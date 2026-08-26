@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO, "experiments"))
 
 from spip.schema import load_instance            # noqa: E402
 from spip.solve import solve_instance            # noqa: E402
@@ -337,7 +338,7 @@ def phase_aggregate(quick=False):
                "primary objective; every emitted plan passed the independent checker.}\n",
                "\\label{tab:exact}\n\\begin{tabular}{lrrrrrr}\\toprule\n",
                "cell & exact $t$ [s] & perm nodes & greedy gap & local gap & ALNS gap "
-               "& checker \\\\\\midrule\n"]
+               "& checker \\\\\n\\midrule\n"]
         fig_sizes, fig_gaps = [], {}
         agg_gap = {}
         for cell, rs in sorted(by_cell.items()):
@@ -379,8 +380,8 @@ def phase_aggregate(quick=False):
         if any(data):
             fig, ax = plt.subplots(figsize=(6, 3))
             ax.boxplot([[100 * g for g in d] if d else [0] for d in data],
-                       labels=[c.replace("small_n", "n=").replace("_d", ",D=").replace("_p2", "")
-                               for c in cells])
+                       tick_labels=[c.replace("small_n", "n=").replace("_d", ",D=").replace("_p2", "")
+                                    for c in cells])
             ax.set_ylabel("ALNS $L_1$ gap (%)")
             ax.set_title("Optimality gap of the fairness-aware ALNS vs.\\ exact enumeration")
             fig.tight_layout()
@@ -399,7 +400,7 @@ def phase_aggregate(quick=False):
                "are deterministic). $V_{\\min} = \\nu$ is the least-satisfied member's normalized "
                "utility. All rows: 100\\% checker pass.}\n",
                "\\label{tab:scaling}\n\\begin{tabular}{llrrrr}\\toprule\n",
-               "instance & method & $L_1$ & $\\nu$ & wall [s] & visits \\\\\\midrule\n"]
+               "instance & method & $L_1$ & $\\\\\n\\midrule\\n"]
         for cell in cells:
             rs = [r for r in rows if r["instance"] == cell]
             for m in METHODS:
@@ -445,7 +446,7 @@ def phase_aggregate(quick=False):
                "$\\nu$ = worst-member satisfaction; $\\sum_h \\omega_h V_h$ = utilitarian part.}\n",
                "\\label{tab:fairness}\n\\begin{tabular}{lrrrr}\\toprule\n",
                "$\\lambda_H$ & $\\nu$ & $\\sum_h\\omega_h V_h$ & $L_1$ & wall [s] "
-               "\\\\\\midrule\n"]
+               "\\\\\n\\midrule\n"]
         first = insts[0]
         series = {}
         for lam in (0.0, 0.5, 1.0, 2.0, 4.0):
@@ -500,7 +501,7 @@ def phase_aggregate(quick=False):
                "diversity = $L_1(\\pi^1) - L_1(\\pi^3)$.}\n",
                "\\label{tab:diversity}\n\\begin{tabular}{llrrrr}\\toprule\n",
                "instance & method & $D_{\\min}$ & $L_1(\\pi^1)$ & $L_1(\\pi^2)$ & $L_1(\\pi^3)$ "
-               "\\\\\\midrule\n"]
+               "\\\\\n\\midrule\n"]
         for r in rows:
             try:
                 plans = json.loads(r["plan_objectives"])
