@@ -1,0 +1,31 @@
+# Exact command log for the experiments in the paper (all from repo root).
+# Every solution artifact emitted by these commands was audited with
+# `python3 -m spip.check <instance> <output>`; verdicts are embedded in the CSVs.
+
+# --- data (real OSM fetch; see data/PROVENANCE.md) ---
+python3 data/fetch_overpass.py
+python3 data/snapshot.py
+python3 tools/build_instances.py --snapshot data/poi_snapshot.json \
+    --out-dir data/instances --seed 20260827 --sizes 20,40,60 --days 1,2 --parties 2,4
+
+# --- Q1: exact small-instance verification grid (30 seeds per cell; 10 seeds at the
+#     envelope edge (10 POIs); every run audited by the independent checker) ---
+python3 experiments/run_all.py --phase e1        # regenerates experiments/small_instances + out/e1_exact.csv
+
+# --- Q2: pilot-grid heuristic comparison (12 OSM-based instances x 30 ALNS seeds) ---
+python3 experiments/run_all.py --phase e2        # out/e2_pilot.csv
+
+# --- Q3: fairness ablation (lambda_H in {0,0.5,1,2,4} + lambda_D on/off) ---
+python3 experiments/run_all.py --phase e3        # out/e3_fairness.csv
+
+# --- Q4: diversity-vs-utility frontier (K=3, D_min sweep {0,0.2,0.4,0.6}) ---
+python3 experiments/run_all.py --phase e4        # out/e4_diversity.csv
+
+# --- aggregation: figures + paper/generated/*.tex fragments ---
+python3 experiments/run_all.py --phase aggregate
+
+# --- tests ---
+python3 -m unittest discover -s tests -t . -v
+
+# --- paper ---
+cd paper && latexmk -pdf main.tex

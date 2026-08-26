@@ -1,0 +1,8 @@
+# Environment (recorded 2026-08-26T23:10:19Z)
+Python 3.14.7
+Darwin distiled 25.4.0 Darwin Kernel Version 25.4.0: Thu Mar 19 19:33:50 PDT 2026; root:xnu-12377.101.15~1/RELEASE_ARM64_T6050 arm64
+Apple M5 Pro
+25769803776
+numpy 2.5.1
+matplotlib 3.11.0
+Latexmk, John Collins, 27 Dec. 2024. Version 4.86a
