@@ -408,7 +408,7 @@ def phase_aggregate(quick=False):
                "are deterministic). $V_{\\min} = \\nu$ is the least-satisfied member's normalized "
                "utility. All rows: 100\\% checker pass.}\n",
                "\\label{tab:scaling}\n\\begin{tabular}{llrrrr}\\toprule\n",
-               "instance & method & $L_1$ & $\\\\\n\\midrule\\n"]
+               "instance & method & L1 & nu & wall [s] & visits \\\\\n\\midrule\n"]
         for cell in cells:
             rs = [r for r in rows if r["instance"] == cell]
             for m in METHODS:

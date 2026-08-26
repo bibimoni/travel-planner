@@ -218,6 +218,11 @@ INPUT ../experiments/out/figs/fig_gap.pdf
 INPUT ./generated/q2_scaling.tex
 INPUT ./generated/q2_scaling.tex
 INPUT generated/q2_scaling.tex
+INPUT ../experiments/out/figs/fig_scaling.pdf
+INPUT ../experiments/out/figs/fig_scaling.pdf
+INPUT ../experiments/out/figs/fig_scaling.pdf
+INPUT ../experiments/out/figs/fig_scaling.pdf
+INPUT ../experiments/out/figs/fig_scaling.pdf
 INPUT ./generated/q3_fairness.tex
 INPUT ./generated/q3_fairness.tex
 INPUT generated/q3_fairness.tex
