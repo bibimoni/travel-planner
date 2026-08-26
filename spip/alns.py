@@ -78,11 +78,11 @@ def destroy_worst(s: Searcher, routes, end_bases, rng, q):
 
 
 def _day_start_base(s: Searcher, routes, d):
-    # day 1 starts at instance start base; only used for detour estimates
-    if d == 0:
-        return s.inst.place_index[s.inst.start_base]
-    # conspectus: detour estimate only; use start base as proxy is wrong for d>0,
-    # but we don't track end bases here — use the instance start base uniformly.
+    # detour estimates only: the worst-removal operator needs a left-neighbor
+    # approximation for the first stop of day d. The correct value is the end
+    # base of day d-1; with end_base_fixed pilots it equals the start base,
+    # and in general the estimate only ranks (never rejects), so using the
+    # trip start base uniformly is an acceptable heuristic approximation.
     return s.inst.place_index[s.inst.start_base]
 
 
@@ -213,7 +213,9 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
     D = inst.config.days
     n = max(1, len(inst.pois))
     if max_iter is None:
-        max_iter = int(min(4000, max(1500, 40 * n * D)))
+        # size-adaptive, capped: 40 iterations per POI-day with a floor that
+        # small instances can afford; documented in SPEC_CORE/paper Sec. 4
+        max_iter = int(min(2000, max(1500, 40 * n * D)))
 
     routes, end_bases, _ = greedy_solve(inst, seed=seed, top_jitter=(3 if banned_assignments else 0))
     cur_ev = s.evaluate(routes, end_bases)
