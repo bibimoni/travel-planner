@@ -137,16 +137,39 @@ class Instance:
         return val
 
     def bucket_factor(self, tau: float) -> float:
-        """Travel-time multiplier for a departure at absolute minute tau."""
+        """Speed divisor in force at absolute minute tau (time-of-day bucket)."""
         tod = tau % MINUTES_PER_DAY
         for start, end, factor in self.buckets:
             if start <= tod < end:
                 return factor
         raise InstanceError(f"buckets do not cover time-of-day {tod}")
 
-    def travel_min(self, i: int, j: int, tau: float) -> int:
-        """t[i,j,m](tau) = ceil(base(i,j) * factor(tau)) in integer minutes."""
-        return int(math.ceil(self.base_time_min(i, j) * self.bucket_factor(tau) - 1e-12))
+    def travel_min(self, i: int, j: int, tau: float) -> float:
+        """t[i,j,m](tau): exact traversal time (real-valued minutes) under the
+        time-of-day speed profile v(t) = speed_kmh / factor(t mod 1440),
+        integrated across bucket boundaries (SPEC_CORE §2, revision 2).
+        FIFO by construction (positive speeds)."""
+        dist = self.base_time_min(i, j)  # base minutes at full speed == dist scaled
+        # base_time_min = 60*dist/speed; remaining is tracked in those minutes.
+        remaining = dist
+        t = float(tau)
+        dur = 0.0
+        # guard: at most len(buckets)+2 boundary crossings can occur per arc at city scale
+        for _ in range(100):
+            tod = t % MINUTES_PER_DAY
+            for (a, b, f) in self.buckets:
+                if a <= tod < b:
+                    span = b - tod
+                    cover = span / f  # base-minutes of distance coverable in this bucket span
+                    if cover >= remaining - 1e-12:
+                        return dur + remaining * f
+                    remaining -= cover
+                    dur += span
+                    t += span
+                    break
+            else:
+                raise InstanceError(f"buckets do not cover time-of-day {tod}")
+        raise InstanceError("travel_min did not converge (degenerate buckets)")
 
     def arc_cost(self, i: int, j: int) -> float:
         """Party-effective money cost of one arc traversal (time-independent part)."""
@@ -154,16 +177,19 @@ class Instance:
         return self.mode.cost_per_km * self.dist_km(i, j) * mult
 
     def check_fifo(self) -> None:
-        """Assert FIFO consistency: tau + t(tau) nondecreasing across bucket edges.
-
-        The canonical earliest-departure schedule (SPEC_CORE §3) is dominance-
-        correct only under FIFO. We scan every bucket edge +/-1 minute for every
-        arc; this is cheap at instance scale and done once at load time.
-        """
+        """Sampled FIFO sanity scan: under speed integration (SPEC_CORE §2) arrival
+        is strictly increasing by construction; this guards against degenerate
+        factor specifications (e.g. factor <= 0, zero-width buckets)."""
+        for (_a, _b, f) in self.buckets:
+            if f <= 0:
+                raise InstanceError(f"bucket factor must be > 0, got {f}")
         edges = sorted({e for (_, e, _) in self.buckets})
         taus = []
         for e in edges:
-            taus.extend([e - 1, e, e + 1])
+            for tau in (e - 1.0, float(e), e + 1.0):
+                if 0.0 <= tau < MINUTES_PER_DAY:
+                    taus.append(tau)
+        taus = sorted(set(taus))
         for i in range(len(self.places)):
             for j in range(len(self.places)):
                 if i == j:

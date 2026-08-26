@@ -29,20 +29,17 @@ def greedy_solve(inst, seed: int = 0, top_jitter: int = 0, regret_k: int = 2):
             # Instance infeasible under its mandatory set: return the empty plan.
             routes, end_bases = s.empty_plan()
             return routes, end_bases, s.evaluate(routes, end_bases)
-        _delta, routes, _ev = hit
+        _dL1, _ratio, routes, _ev, _d, _pos = hit
         remaining.remove(i)
 
     while True:
-        cands = [i for i in remaining if any(True for _ in s.insertion_options(routes, end_bases, i))]
-        if not cands:
-            break
-        step = s.regret_insertion(routes, end_bases, cands, k=regret_k,
+        step = s.regret_insertion(routes, end_bases, list(remaining), k=regret_k,
                                   rng=rng, top_jitter=top_jitter)
         if step is None:
             break
-        delta, routes, _ev = step
-        if delta <= 0:
-            break  # keep greedy monotone: never accept a score-worsening insertion
+        dL1, routes, _ev = step
+        if dL1 <= 1e-12:
+            break  # keep greedy monotone in the primary objective
         inserted = {i for seq in routes for i in seq}
         remaining = [i for i in remaining if i not in inserted]
     return routes, end_bases, s.evaluate(routes, end_bases)

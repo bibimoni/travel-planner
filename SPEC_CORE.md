@@ -76,23 +76,30 @@ latitude/longitude).
 
 *Party size* `N = |members|`; weights `ω_h` are nonnegative and sum to 1.
 
-## 2. Travel-time function `t_ij^m(τ)`
+## 2. Travel-time function `t_ij^m(τ)`  (REVISION 2 — speed-integration model)
 
-For the implemented core `m` is fixed (`config.travel_mode`). Base time:
+For the implemented core `m` is fixed (`config.travel_mode`). Distance:
 
-    base(i,j) = matrix["i|j"]          if a matrix override exists,
-              = 60 * dist_km(i,j) / speed_kmh(m)   otherwise (haversine, R = 6371.0088 km)
+    dist(i,j) = matrix["i|j"] · speed_kmh(m) / 60   if a matrix override exists (matrix stores minutes),
+              = haversine_km(i,j)                    otherwise (WGS84, R = 6371.0088 km)
 
-Travel time in minutes when departing `i` at absolute minute `τ`:
+**Revision 2 (supersedes the earlier ceil(base×factor) model, which is not FIFO for long
+arcs).** Time-of-day-dependent speed: at absolute time `t`, the effective speed is
 
-    t[i,j,m](τ) = ceil( base(i,j) * factor(τ) )
-    factor(τ)  = factor of the unique bucket containing ((τ mod 1440) / 1) ... i.e. time-of-day bucket
+    v(t) = speed_kmh(m) / factor(t mod 1440)
 
-Diagonal `t[i,i]` is never used (no self arcs). The generator guarantees and the loader asserts
-**FIFO consistency**: for every arc, `τ + t(τ)` is nondecreasing across bucket boundaries (true
-whenever adjacent bucket factors satisfy `f_next ≥ f_prev − (boundary_gap)/base`; the loader runs
-an exact scan of all bucket edges per arc and rejects FIFO-violating instances, so canonical
-earliest-departure schedules are dominance-correct).
+with `factor` from the bucket table. Travel time when departing `i` at absolute minute `τ` is the
+exact traversal time under this time-dependent speed (piecewise integration across bucket
+boundaries, crossing midnight as needed):
+
+    t[i,j,m](τ) = min { s ≥ 0 : ∫_τ^{τ+s} v(u) du = dist(i,j) }
+
+computed exactly by walking bucket boundaries. Times are **real-valued minutes** (no rounding);
+integer minutes appear only in instance data (windows, durations, day starts). Because speed is
+positive and time-independent inside each bucket, arrival time `τ + t(τ)` is continuous and
+strictly increasing in `τ` — **FIFO holds by construction** (the loader still runs a sampled
+sanity scan and rejects degenerate factors ≤ 0). Diagonal `t[i,i] = 0` is never used (no self
+arcs).
 
 ## 3. Solution / plan format (`spip-plan/1`, JSON)
 
@@ -115,9 +122,9 @@ A K-plan output is `{ "schema": "spip-output/1", "plans": [ <plan>, ... ] }`.
 **Canonical schedule.** Solvers emit the canonical earliest schedule: day `d` departs the start
 base at exactly `A_d`; each visit has `arrive = dep_prev + t[prev,i](dep_prev)`,
 `start = max(arrive, open(w))` for a chosen window `w` (earliest window that fits),
-`depart = start + q_i`. The checker additionally accepts *delayed* schedules (see §5); the
-canonical one is always feasible iff any schedule for the same sequence+bases is feasible, by
-FIFO.
+`depart = start + q_i`. Times in emitted JSON are real-valued (full float precision; comparisons carry tolerance 1e-6). The checker additionally accepts *delayed*
+schedules (see §5); the canonical one is always feasible iff any schedule for the same
+sequence+bases is feasible, by FIFO.
 
 ## 4. Hard constraints of the implemented core (L0)
 

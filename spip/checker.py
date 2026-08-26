@@ -78,13 +78,33 @@ class RawInstance:
         raise ValueError(f"bucket gap at tod={tod}")
 
     def t_min(self, i_pid, j_pid, tau):
+        """Independent re-implementation of SPEC_CORE §2 (rev. 2): integrate the
+        time-of-day speed profile until dist(i,j) is covered. Real-valued minutes."""
         key = f"{i_pid}|{j_pid}"
         if key in self.matrix:
             base = float(self.matrix[key])
         else:
             a, b = self.places[i_pid], self.places[j_pid]
             base = 60.0 * _hav(a["lat"], a["lon"], b["lat"], b["lon"]) / self.speed
-        return int(math.ceil(base * self.factor(tau) - 1e-12))
+        remaining = base  # base minutes at full speed
+        t = float(tau)
+        dur = 0.0
+        for _ in range(100):
+            tod = t % MINDAY
+            span = None
+            for (a, b, f) in self.buckets:
+                if a <= tod < b:
+                    span = b - tod
+                    cover = span / f
+                    if cover >= remaining - 1e-12:
+                        return dur + remaining * f
+                    remaining -= cover
+                    dur += span
+                    t += span
+                    break
+            if span is None:
+                raise ValueError(f"bucket gap at tod={tod}")
+        raise ValueError("t_min did not converge")
 
     def dist(self, i_pid, j_pid):
         a, b = self.places[i_pid], self.places[j_pid]
@@ -123,17 +143,17 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
             out.append(("F1", f"place {pid} visited twice (days {seen[pid]} and {d})"))
         seen[pid] = d
         leg = inst.t_min(prev_pid, pid, prev_dep)
-        arr = int(rec["arrive"]); st = int(rec["start"]); dep = int(rec["depart"])
-        if arr < prev_dep + leg:
+        arr = float(rec["arrive"]); st = float(rec["start"]); dep = float(rec["depart"])
+        if arr < prev_dep + leg - TOL:
             out.append(("F3", f"{pid} day {d}: arrive {arr} < earliest {prev_dep + leg}"))
-        if st < max(arr, A_d):
+        if st < max(arr, A_d) - TOL:
             out.append(("F3", f"{pid} day {d}: start {st} < max(arrive, day start {A_d})"))
         wins = p.get("windows", {}).get(str(d), [])
         dur = int(p.get("duration", 0))
-        if not any(e <= st and st + dur <= l for (e, l) in wins):
+        if not any(e - TOL <= st and st + dur <= l + TOL for (e, l) in wins):
             out.append(("F3", f"{pid} day {d}: no window covers start {st} + dur {dur}"
                               f" (windows {wins})"))
-        if dep != st + dur:
+        if abs(dep - (st + dur)) > TOL:
             out.append(("F3", f"{pid} day {d}: depart {dep} != start {st} + duration {dur}"))
         # F6
         cap = p.get("capacity")
@@ -166,7 +186,7 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     travel_min += back
     for h in inst.members:
         fatigue[h] += inst.fpm * back
-    if prev_dep + back > horizon:
+    if prev_dep + back > horizon + TOL:
         out.append(("F4", f"day {d}: return arrival {prev_dep + back} > horizon {horizon}"))
     # F7
     for h in inst.members:

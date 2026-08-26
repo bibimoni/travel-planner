@@ -56,53 +56,74 @@ class Searcher:
                 for pos, i in enumerate(seq)]
 
     # ------------------------------------------------------------------ #
-    def best_insertion(self, routes, end_bases, place_idx, rng=None, top_jitter=0):
-        """Best feasible insertion by scalar score; returns (delta, new_routes, ev).
+    def _efficiency(self, base_ev: Eval, ev: Eval):
+        """Insertion ranking: (ΔL1, ΔL1 / (1 + Δcost)). Δcost = w_c·Δmoney + w_t·Δtravel.
 
-        With top_jitter > 0 and an rng, sample uniformly among the top
+        Ranking by the efficiency ratio with a ΔL1-dominance pre-key is the
+        standard prize-per-detour pattern of OP/TOPTW insertion heuristics
+        (cf. score²/Δtime seeding in SAILS); scalar L1 alone starves whenever
+        cost weights make marginal detours look expensive, while cost alone
+        ignores value.
+        """
+        dL1 = ev.L1 - base_ev.L1
+        dcost = (self.inst.config.cost_weight_money * (ev.money - base_ev.money)
+                 + self.inst.config.cost_weight_time * (ev.travel_minutes - base_ev.travel_minutes))
+        return dL1, dL1 / (1.0 + max(0.0, dcost))
+
+    def best_insertion(self, routes, end_bases, place_idx, rng=None, top_jitter=0):
+        """Best feasible insertion ranked by _efficiency; returns
+        (dL1, ratio, new_routes, ev, d, pos) or None if nothing is feasible.
+
+        With top_jitter > 1 and an rng, sample uniformly among the top
         `top_jitter` candidates (deterministic under the seeded rng) — used to
         diversify sequential-K runs of otherwise deterministic construction.
         """
         base_ev = self.evaluate(routes, end_bases)
         cands = []
         for d, pos, new_routes, ev in self.insertion_options(routes, end_bases, place_idx):
-            cands.append((ev.score - base_ev.score, new_routes, ev, d, pos))
+            dL1, ratio = self._efficiency(base_ev, ev)
+            cands.append((dL1, ratio, new_routes, ev, d, pos))
         if not cands:
             return None
-        cands.sort(key=lambda x: -x[0])
+        cands.sort(key=lambda x: (-x[1], x[4], x[5]))
         if rng is not None and top_jitter > 1 and len(cands) > 1:
             pick = rng.randrange(min(top_jitter, len(cands)))
-            return cands[pick][:3]
-        return cands[0][:3]
+            return cands[pick]
+        return cands[0]
 
     def regret_insertion(self, routes, end_bases, candidates, k=2, rng=None, top_jitter=0):
-        """Regret-k insertion: choose the unvisited place with max regret.
+        """Regret-k insertion over efficiency-ranked options.
 
-        regret(p) = sum_{j=1..k-1} (score_j(p) - score_1(p)) over its k best
-        feasible positions; insert the max-regret place at its best position.
+        regret(p) = sum_{j=1..k-1} (ratio_j(p) - ratio_1(p)) — the loss of
+        efficiency if the best option becomes unavailable; insert the place
+        with maximal regret at its best position. Places whose best insertion
+        has ΔL1 <= 0 are skipped (never worth visiting under the primary
+        objective).
         """
         base_ev = self.evaluate(routes, end_bases)
-        best_choice = None  # (regret, delta1, new_routes, ev)
+        best_choice = None  # ((regret, ratio1, dL1), (ratio, new_routes, ev))
         for i in candidates:
             opts = []
             for d, pos, new_routes, ev in self.insertion_options(routes, end_bases, i):
-                opts.append((ev.score - base_ev.score, new_routes, ev))
+                dL1, ratio = self._efficiency(base_ev, ev)
+                opts.append((dL1, ratio, new_routes, ev))
             if not opts:
                 continue
-            opts.sort(key=lambda x: -x[0])
-            regret = sum(opts[0][0] - opts[j][0] for j in range(1, min(k, len(opts))))
+            opts.sort(key=lambda x: -x[1])
+            if opts[0][0] <= 1e-12 and not self.inst.places[i].mandatory:
+                continue
+            regret = sum(opts[0][1] - opts[j][1] for j in range(1, min(k, len(opts))))
             if len(opts) == 1:  # only one feasible spot: treat as very urgent
                 regret += 10.0
             if rng is not None and top_jitter > 1 and len(opts) > 1:
-                # jittered best position among the top ones
                 pick = rng.randrange(min(top_jitter, len(opts)))
                 chosen = opts[pick]
             else:
                 chosen = opts[0]
-            key = (regret, chosen[0])
+            key = (regret, chosen[1], chosen[0])
             if best_choice is None or key > best_choice[0]:
                 best_choice = (key, chosen)
         if best_choice is None:
             return None
-        (_key, (delta, new_routes, ev)) = best_choice
-        return delta, new_routes, ev
+        (_key, (dL1, ratio, new_routes, ev)) = best_choice
+        return dL1, new_routes, ev

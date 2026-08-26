@@ -139,37 +139,32 @@ REPAIR_OPS = ["greedy", "regret2", "regret3"]
 def repair_greedy(s: Searcher, routes, end_bases, removed, rng, fill_unvisited: bool = True):
     routes = [tuple(r) for r in routes]
     remaining = list(removed)
-    while True:
-        best = None  # (delta, i, new_routes, ev)
+    while remaining:
+        best = None  # (ratio, i, new_routes, ev)
         for i in remaining:
             hit = s.best_insertion(routes, end_bases, i)
-            if hit is not None and (best is None or hit[0] > best[0]):
-                best = (hit[0], i, hit[1], hit[2])
-        if best is None and remaining:
-            break
+            if hit is not None and (best is None or (hit[1], hit[0]) > (best[0], best[3])):
+                best = (hit[1], i, hit[2], hit[3], hit[0])
         if best is None:
             break
-        _delta, i, routes, _ev = best
+        _ratio, i, routes, _ev, _dL1 = best
         remaining.remove(i)
-        if not remaining and fill_unvisited:
-            # opportunistic fill (bounded): insert never-visited places while
-            # they improve the scalar score (standard OP-style LNS enhance-
-            # ment; also creates set-level diversity for K-alternatives)
-            for _fill in range(3):
-                best2 = None
-                for i in s.unvisited(routes):
-                    if s.inst.places[i].mandatory:
-                        continue
-                    hit = s.best_insertion(routes, end_bases, i)
-                    if hit is not None and hit[0] > 1e-9 and \
-                            (best2 is None or hit[0] > best2[0]):
-                        best2 = (hit[0], i, hit[1], hit[2])
-                if best2 is None:
-                    break
-                _delta, i, routes, _ev = best2
-            break
-        if not remaining:
-            break
+    if fill_unvisited:
+        # opportunistic fill (bounded): insert never-visited places while they
+        # add primary value (standard OP-style LNS enhancement; also creates
+        # set-level diversity for K-alternatives)
+        for _fill in range(3):
+            best2 = None
+            for i in s.unvisited(routes):
+                if s.inst.places[i].mandatory:
+                    continue
+                hit = s.best_insertion(routes, end_bases, i)
+                if hit is not None and hit[0] > 1e-12 and \
+                        (best2 is None or (hit[1], hit[0]) > (best2[0], best2[3])):
+                    best2 = (hit[1], i, hit[2], hit[3], hit[0])
+            if best2 is None:
+                break
+            _ratio, i, routes, _ev, _dL1 = best2
     return routes, s.evaluate(routes, end_bases)
 
 
@@ -185,7 +180,7 @@ def repair_regret(s: Searcher, routes, end_bases, removed, rng, k: int,
         step = s.regret_insertion(routes, end_bases, pool, k=k)
         if step is None:
             break
-        _delta, routes, _ev = step
+        _dL1, routes, _ev = step
         now = {i for seq in routes for i in seq}
         remaining = [i for i in remaining if i not in now]
         if not remaining:
@@ -218,7 +213,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
     D = inst.config.days
     n = max(1, len(inst.pois))
     if max_iter is None:
-        max_iter = min(4000, max(400, 40 * n * D))
+        max_iter = int(min(4000, max(1500, 40 * n * D)))
 
     routes, end_bases, _ = greedy_solve(inst, seed=seed, top_jitter=(3 if banned_assignments else 0))
     cur_ev = s.evaluate(routes, end_bases)
