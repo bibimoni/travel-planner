@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex main"] 1787782754.87833 "main.aux" "main.bbl" "main" 1787782755.4102 0
+["bibtex main"] 1787782754.87833 "main.aux" "main.bbl" "main" 1787783493.69047 0
   "./references.bib" 1787782237.62929 11615 13e2e0c132c35d0a7157535b57580585 ""
   "/usr/local/texlive/2025/texmf-dist/bibtex/bst/base/plain.bst" 1292289607 20613 bd3fbfa9f64872b81ac57a0dd2ed855f ""
-  "main.aux" 1787782755.25878 8827 2d931d8560a0746c70c44a069bb295aa "pdflatex"
+  "main.aux" 1787783493.53409 8827 2d931d8560a0746c70c44a069bb295aa "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1787782754.93395 "main.tex" "main.pdf" "main" 1787782755.41029 0
+["pdflatex"] 1787783493.19397 "main.tex" "main.pdf" "main" 1787783493.69057 0
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc" 1136849721 2900 1537cc8184ad1792082cd229ecc269f4 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/jknappen/ec/tcrm1095.tfm" 1136768653 1536 02c06700a42be0f5a28664c7273f82e7 ""
@@ -128,13 +128,13 @@
   "/usr/local/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt" 1760505426 3345743 44b17e75aceca61e1af08e907185ced2 ""
   "/usr/local/texlive/2025/texmf.cnf" 1741450484 577 418a7058ec8e006d8704f60ecd22c938 ""
   "generated/data_overview.tex" 1787782351.65698 211 d40be6f21ac4a2dfc073bcc51b578819 ""
-  "generated/q1_exact.tex" 1787782748.56933 1147 a8b37d573f70509069ebe17b4d3a9171 ""
+  "generated/q1_exact.tex" 1787783492.83905 1214 ebba28ee7d5e49139a2336b64fe6ef15 ""
   "generated/q2_scaling.tex" 1787782351.668 205 cf80f4c0dd89364372dbcfecc468f6d5 ""
   "generated/q3_fairness.tex" 1787782351.67185 207 82734b29bcdb3ac0d52d821e8a95d827 ""
   "generated/q4_diversity.tex" 1787782351.67538 209 400eeef4808357326ef1d44fbce1d2ee ""
-  "main.aux" 1787782755.25878 8827 2d931d8560a0746c70c44a069bb295aa "pdflatex"
+  "main.aux" 1787783493.53409 8827 2d931d8560a0746c70c44a069bb295aa "pdflatex"
   "main.bbl" 1787782754.93224 5519 7f9eaa311600ea10a8c750f5505dad17 "bibtex main"
-  "main.out" 1787782755.25944 3771 93e15ee05d68f1e2a729d688e098d310 "pdflatex"
+  "main.out" 1787783493.53455 3771 93e15ee05d68f1e2a729d688e098d310 "pdflatex"
   "main.tex" 1787782327.55543 32383 ef2be1bbf0bb5c57a7a49b4edd02e377 ""
   (generated)
   "main.aux"
