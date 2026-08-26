@@ -1,0 +1,56 @@
+{
+  "schema": "spip-instance/1",
+  "id": "smoke1",
+  "provenance": {"note": "hand-crafted smoke instance, all fields synthetic", "synthetic": true},
+  "config": {
+    "days": 2,
+    "day_start_abs": [480, 1920],
+    "day_budget": [780, 780],
+    "money_budget": 300.0,
+    "k_alternatives": 1,
+    "min_diversity": 0.0,
+    "lambda_day": 0.5,
+    "lambda_member": 1.0,
+    "cost_weight_money": 0.002,
+    "cost_weight_time": 0.001,
+    "travel_mode": "walk"
+  },
+  "party": {
+    "members": [{"id": "h1", "weight": 0.5}, {"id": "h2", "weight": 0.5}],
+    "normalizers": {"h1": 30.0, "h2": 30.0},
+    "fatigue_limit": {"h1": 20.0, "h2": 20.0}
+  },
+  "travel": {
+    "modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0, "cost_kind": "flat", "fatigue_per_min": 0.04}},
+    "buckets": [[0, 1080, 1.0], [1080, 1440, 1.0]],
+    "matrix": null
+  },
+  "places": [
+    {"id": "base_h", "name": "Hotel", "kind": "base", "lat": 21.0285, "lon": 105.8542,
+     "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {}, "values": {"h1": 0.0, "h2": 0.0}},
+    {"id": "p1", "name": "Museum A", "kind": "poi", "lat": 21.0305, "lon": 105.8522,
+     "duration": 90, "fee": 5.0, "fee_kind": "per_person",
+     "windows": {"1": [[540, 690], [810, 1050]], "2": [[1980, 2130], [2250, 2490]]},
+     "values": {"h1": 9.0, "h2": 2.0}, "fatigue": 2.0, "category": "culture"},
+    {"id": "p2", "name": "Temple B", "kind": "poi", "lat": 21.0260, "lon": 105.8560,
+     "duration": 45, "fee": 0.0, "fee_kind": "per_person",
+     "windows": {"1": [[480, 1260]], "2": [[1920, 2700]]},
+     "values": {"h1": 3.0, "h2": 8.0}, "fatigue": 1.0, "category": "worship"},
+    {"id": "p3", "name": "Gallery C", "kind": "poi", "lat": 21.0310, "lon": 105.8480,
+     "duration": 60, "fee": 30.0, "fee_kind": "shared", "capacity": 4,
+     "windows": {"1": [[510, 1050]], "2": [[1950, 2490]]},
+     "values": {"h1": 6.0, "h2": 6.0}, "fatigue": 1.5, "category": "art"},
+    {"id": "p4", "name": "Viewpoint D", "kind": "poi", "lat": 21.0240, "lon": 105.8500,
+     "duration": 30, "fee": 1.0, "fee_kind": "per_person",
+     "windows": {"1": [[480, 1260]], "2": [[1920, 2700]]},
+     "values": {"h1": 1.0, "h2": 5.0}, "fatigue": 1.0,
+     "accessible": {"h2": true}, "category": "view"},
+    {"id": "p5", "name": "Show E", "kind": "poi", "lat": 21.0235, "lon": 105.8580,
+     "duration": 90, "fee": 20.0, "fee_kind": "per_person",
+     "windows": {"1": [[1080, 1260]], "2": [[2520, 2700]]},
+     "values": {"h1": 7.0, "h2": 7.0}, "fatigue": 1.0, "category": "leisure"}
+  ],
+  "start_base": "base_h",
+  "lodging_cost": {"base_h": 10.0},
+  "end_base_fixed": "base_h"
+}

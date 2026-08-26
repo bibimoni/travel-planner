@@ -1,0 +1,207 @@
+# SPEC_CORE — Implemented-core semantics of the shared-party itinerary planner (SPIP)
+
+This file is the **single source of truth** for the implemented experimental core of the methods
+paper. It pins down the semantics that `src/spip/`, the independent checker, the test oracle, the
+data builders, and the experiments all code against directly. The full model of the thesis
+proposal (THESIS_PROPOSAL.md) is a strict superset; anything not listed here (visa chains C10/C11,
+robust deadline chains C14, split/rejoin, multi-modal routing, overnight legs) is **not**
+implemented and is discussed in the paper as a formal extension or future work only.
+
+All times are **integer absolute minutes** from a trip epoch (day 1 start = 0). Money is a real
+number in one abstract currency unit. Distances are kilometers (haversine on WGS84
+latitude/longitude).
+
+## 1. Instance schema (`spip-instance/1`, JSON)
+
+```jsonc
+{
+  "schema": "spip-instance/1",
+  "id": "string",
+  "provenance": { "..." : "free-form provenance block (source, license, retrieved_at, synthetic flags)" },
+  "config": {
+    "days": 2,                    // D >= 1
+    "day_start_abs": [0, 1440],   // A_d, absolute minutes, length D
+    "day_budget": [720, 720],     // B_d minutes, length D; day d horizon = [A_d, A_d + B_d]
+    "money_budget": 400.0,        // G >= 0
+    "k_alternatives": 1,          // K >= 1
+    "min_diversity": 0.0,         // D_min in [0,1], Jaccard distance floor
+    "lambda_day": 0.5,            // λ_D >= 0, weight of worst-day utility μ
+    "lambda_member": 1.0,         // λ_H >= 0, weight of worst-member utility ν
+    "cost_weight_money": 0.002,   // w_c in scalarized score
+    "cost_weight_time": 0.001,    // w_t in scalarized score
+    "travel_mode": "walk"         // the single mode used by the implemented core
+  },
+  "party": {
+    "members": [ { "id": "h1", "weight": 0.5 }, { "id": "h2", "weight": 0.5 } ],
+    "normalizers": { "h1": 250.0, "h2": 200.0 },   // R_h > 0
+    "fatigue_limit": { "h1": 14.0, "h2": 10.0 }    // W_h, same every day; null/absent = no limit
+  },
+  "travel": {
+    "modes": {
+      "walk": { "speed_kmh": 4.5, "cost_per_km": 0.0,  "cost_kind": "flat",
+                "fatigue_per_min": 0.04 },
+      "taxi": { "speed_kmh": 22.0, "cost_per_km": 1.1, "cost_kind": "flat",
+                "fatigue_per_min": 0.01 }
+    },
+    "buckets": [ [0, 510, 1.25], [510, 600, 1.0], [600, 960, 1.15], [960, 1440, 1.0] ],
+    // buckets: [from_abs MOD 1440, to_abs MOD 1440, factor]; must cover [0,1440) without overlap;
+    // factor multiplies base travel time when departure falls inside the bucket (per-day, repeated).
+    "matrix": null  // optional "{i}|{j}": minutes override (base time, before bucket factor); symmetric or both directions given
+  },
+  "places": [
+    {
+      "id": "poi_0001", "name": "...", "kind": "poi",      // kind ∈ {"poi", "base"}
+      "lat": 21.0285, "lon": 105.8542,
+      "duration": 60,                  // q_i minutes, integer > 0 for poi; ignored for base
+      "fee": 2.0,                      // money, >= 0
+      "fee_kind": "per_person",        // "per_person" (× N) or "shared" (× 1)
+      "windows": { "1": [[540, 1020]], "2": [[480, 720], [780, 1080]] },
+      // windows: day-number (1-based) → list of [open, close] absolute minutes within that day.
+      // Missing day ⇒ closed that day. A place with no usable window on any day is unpreferred.
+      // Bases ignore windows (always "open" as day endpoints).
+      "capacity": 8,                   // max party size; absent/null = unbounded
+      "accessible": { "h2": false },   // per-member accessibility; absent member ⇒ true
+      "mandatory": false,
+      "fatigue": 2.0,                  // φ_i (same all members) or {"h1": 2.0, ...}
+      "values": { "h1": 8.0, "h2": 3.0 },   // v_hi >= 0; bases must be all-zero
+      "category": "museum",
+      "meta": {}                       // source ids etc.
+    }
+  ],
+  "start_base": "base_hotel",          // the base where the trip starts (night 0 lodging)
+  "lodging_cost": { "base_hotel": 40.0 },   // h_b per night (party-effective); every base needs one
+  "end_base_fixed": null               // null = optimizer picks end bases; or a base id forcing every day's end
+}
+```
+
+*Party size* `N = |members|`; weights `ω_h` are nonnegative and sum to 1.
+
+## 2. Travel-time function `t_ij^m(τ)`
+
+For the implemented core `m` is fixed (`config.travel_mode`). Base time:
+
+    base(i,j) = matrix["i|j"]          if a matrix override exists,
+              = 60 * dist_km(i,j) / speed_kmh(m)   otherwise (haversine, R = 6371.0088 km)
+
+Travel time in minutes when departing `i` at absolute minute `τ`:
+
+    t[i,j,m](τ) = ceil( base(i,j) * factor(τ) )
+    factor(τ)  = factor of the unique bucket containing ((τ mod 1440) / 1) ... i.e. time-of-day bucket
+
+Diagonal `t[i,i]` is never used (no self arcs). The generator guarantees and the loader asserts
+**FIFO consistency**: for every arc, `τ + t(τ)` is nondecreasing across bucket boundaries (true
+whenever adjacent bucket factors satisfy `f_next ≥ f_prev − (boundary_gap)/base`; the loader runs
+an exact scan of all bucket edges per arc and rejects FIFO-violating instances, so canonical
+earliest-departure schedules are dominance-correct).
+
+## 3. Solution / plan format (`spip-plan/1`, JSON)
+
+```jsonc
+{
+  "schema": "spip-plan/1",
+  "instance_id": "poi_...",
+  "solver": "greedy|local|alns|exact|...",
+  "seed": 42,
+  "days": [
+    { "day": 1, "start_base": "base_hotel", "end_base": "base_hotel",
+      "visits": [ { "place": "poi_a", "arrive": 505, "start": 540, "depart": 600 },
+                  { "place": "poi_b", "arrive": 612, "start": 612, "depart": 672 } ] }
+  ]
+}
+```
+
+A K-plan output is `{ "schema": "spip-output/1", "plans": [ <plan>, ... ] }`.
+
+**Canonical schedule.** Solvers emit the canonical earliest schedule: day `d` departs the start
+base at exactly `A_d`; each visit has `arrive = dep_prev + t[prev,i](dep_prev)`,
+`start = max(arrive, open(w))` for a chosen window `w` (earliest window that fits),
+`depart = start + q_i`. The checker additionally accepts *delayed* schedules (see §5); the
+canonical one is always feasible iff any schedule for the same sequence+bases is feasible, by
+FIFO.
+
+## 4. Hard constraints of the implemented core (L0)
+
+Given plan π with per-day sequences `S_d = (i_1,…,i_{k_d})`, start base `b_{d-1}`, end base `b_d`:
+
+- **F1 visit-once / well-formed**: every `poi` appears in at most one visit of one day; bases never
+  appear as visits; every visit place exists in the instance; days are exactly `1..D` (empty days
+  allowed: `k_d = 0`, `start_base == end_base` … note stay-put is allowed because bases are only
+  endpoints and no arcs are needed — the day is `b_{d-1} → b_d` with zero visits).
+- **F2 end bases**: `start_base` of day 1 is the instance `start_base`; `start_base` of day `d+1`
+  is `end_base` of day `d`; if `end_base_fixed` is set, every `end_base` equals it.
+- **F3 timing & windows**: with `dep_0 = A_d` at the start base: for each visit
+  `arrive_j ≥ dep_{j-1} + t[prev, i_j](dep_{j-1})`; `start_j ≥ max(arrive_j, A_d)`; there exists a
+  window `[e,l] ∈ W_{i_j}^d` with `e ≤ start_j` and `start_j + q_{i_j} ≤ l`; `depart_j = start_j + q_{i_j}`.
+- **F4 day horizon**: after the last visit (or directly from the start base when empty), arrival at
+  the end base `a_end = dep_last + t[last, b_d](dep_last) ≤ A_d + B_d`. (Thus elapsed time —
+  travel + visits + waiting — charges the day budget.)
+- **F5 money budget**: `Σ_i fee_eff(i)·y_i + Σ_{arcs} cost_m(dist) + Σ_{d=1..D} lodging[b_d] ≤ G`
+  with `fee_eff = fee × N` if `per_person` else `fee`; travel `cost_m = cost_per_km(m) × dist`
+  (× 1 because `cost_kind=flat` for the party; a `per_seat` mode would multiply by N — currently
+  no such mode is used); lodging for every day `1..D` (night after day `d`) at `b_d`.
+- **F6 capacity / accessibility**: for every visit `i` on day `d` and member `h`:
+  `N ≤ capacity_i` (if set) and `accessible_i[h] = true`.
+- **F7 fatigue**: for every member `h` and day `d`:
+  `Σ_i φ_{hi} + Σ_{arcs} fatigue_per_min(m) × t_arc ≤ W_h` (if `W_h` set).
+- **F8 mandatory / incompatible**: every `mandatory` place is visited; no incompatible pair
+  (`Exc`, listed per-place as `"incompatible_with": ["id",...]`) is jointly visited.
+- **F9 K-diversity** (across the plans of one output): for every pair of plans `a,b`,
+  `JaccardDist( {(i,d) : i visited on day d in a}, {(i,d) : ... b} ) ≥ D_min`, with
+  `JaccardDist(X,Y) = 1 − |X∩Y| / |X∪|` and `Δ(∅,∅) := 0`.
+
+Hard constraints are **lexicographically prior** to any utility: an infeasible plan is rejected,
+never penalized into feasibility.
+
+## 5. Objective (lexicographic)
+
+Utility definitions given visit set `z`:
+
+- `v_i^G = Σ_h ω_h · v_hi / R_h` (place's group value); day utility `U_d = Σ_{i on day d} v_i^G`.
+- `V_h = Σ_{i,d} v_hi / R_h` (normalized member satisfaction, ∈ [0,1] for sane `R_h`).
+- `μ = min { U_d : day d has ≥ 1 visit i with v_i^G > 0 }`, and `μ = 0` if no such day exists.
+- `ν = min_h V_h`.
+
+Compare plans by **L1 first, then L2** (tolerance 1e-9):
+
+    L1(π) = Σ_h ω_h V_h + λ_D · μ + λ_H · ν      (maximize)
+    L2(π) = money_total + travel_minutes_total    (minimize)   // reported; scalar score below
+
+Search algorithms use the scalarization `score(π) = L1(π) − w_c·money_total − w_t·travel_minutes_total`
+with `w_c, w_t` from config. Final rankings (and the exact method's tie-break) use the
+lexicographic pair `(L1, −L2)`.
+
+## 6. Algorithms (contract)
+
+- **`greedy`**: regret-2 insertion construction from empty days; feasible insertions only.
+- **`local`**: hill-climbing over relocate-within-day, relocate-across-days, swap-across-days,
+  remove, insert; best-improvement until local optimum; feasibility checked for every candidate.
+- **`alns`**: destroy {random, worst, related(Shaw), day} + repair {greedy, regret-2, regret-3};
+  adaptive operator weights (segment update, reaction factor), SA acceptance on scalar score,
+  restarts optional; deterministic under a single integer seed.
+- **`exact`**: complete enumeration with live pruning (per-day route trees, budget/horizon cuts);
+  exact optimum of the lexicographic objective over F1–F8 for small instances (|POI| ≤ 10,
+  D ≤ 2 recommended). Reports node counts and gap = 0 when it completes.
+- **`diverse` (K)**: sequential — compute plan 1; plan k optimizes under the additional ban of
+  plans violating F9 vs plans 1..k−1; the search rejects violating final candidates and retries
+  with fresh derive-seeds; if it cannot satisfy the floor within the restart budget it returns the
+  plans found so far and marks `"diversity_satisfied": false` (never silently).
+
+Every algorithm must (a) only emit plans passing the embedded evaluator, (b) be fully determined
+by `(instance, seed, parameters)`, (c) record wall-time and its parameters.
+
+## 7. Independent checker
+
+`python3 -m spip.check INSTANCE.json OUTPUT.json` exits 0 and prints a JSON verdict
+`{"feasible": true, "violations": [], "objective": {...}}`; any L0 violation is listed with the
+constraint id (F1..F9) and evidence. The checker re-derives everything from the two JSON files,
+shares **no code path** with the search-time feasibility fast path, and must be run on every
+emitted output in every experiment.
+
+## 8. Data integrity rules
+
+- Real POI records come only from the recorded Overpass/OSM fetch (see `data/`); every record keeps
+  `osm_id`, coordinates, name, and the ODbL attribution. Nothing is fabricated as "real".
+- Preferences, windows, fees, capacities, fatigue values are **synthetic**, deterministically
+  derived from `(osm_id, member, seed)` hashes by `tools/build_instances.py`, and are labeled
+  `"synthetic": true` per field group in the instance provenance.
+- All experiment seeds are fixed in `experiments/` scripts; every run is byte-reproducible.

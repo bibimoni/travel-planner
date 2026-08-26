@@ -1,0 +1,342 @@
+"""Instance loading and validation for the SPEC_CORE `spip-instance/1` schema.
+
+Semantics follow SPEC_CORE.md (the single source of truth): integer absolute
+minutes, haversine distances, bucket-based departure-dependent travel times
+t[i,j,m](tau), per-day opening windows in absolute minutes, per-member
+utilities normalized by R_h, party-effective costs, and a lexicographic
+objective (L1 then L2). Only the constraints listed in SPEC_CORE §4 are part
+of the implemented core; visa chains, robustness buffers, split/rejoin, and
+multi-modal routing are out of scope here.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+EARTH_RADIUS_KM = 6371.0088
+MINUTES_PER_DAY = 1440
+
+
+class InstanceError(ValueError):
+    """Raised when an instance violates the schema or its static invariants."""
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Great-circle distance in kilometers (WGS84 mean radius)."""
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlmb = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2.0) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlmb / 2.0) ** 2
+    return 2.0 * EARTH_RADIUS_KM * math.asin(math.sqrt(a))
+
+
+@dataclass(frozen=True)
+class Mode:
+    mid: str
+    speed_kmh: float
+    cost_per_km: float
+    cost_kind: str  # "flat" (one charge per party) or "per_seat" (x N)
+    fatigue_per_min: float
+
+
+@dataclass(frozen=True)
+class Place:
+    pid: str
+    idx: int
+    name: str
+    kind: str  # "poi" | "base"
+    lat: float
+    lon: float
+    duration: int  # q_i minutes (0 for bases)
+    fee: float
+    fee_kind: str  # "per_person" | "shared"
+    windows: dict  # day (int, 1-based) -> list of (open, close) absolute minutes
+    capacity: float  # math.inf when unbounded
+    accessible: dict  # member id -> bool (absent = True)
+    mandatory: bool
+    fatigue: dict  # member id -> float
+    values: dict  # member id -> float
+    category: str
+    incompatible_with: frozenset
+    meta: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Config:
+    days: int
+    day_start_abs: tuple  # A_d per day (absolute minutes)
+    day_budget: tuple  # B_d per day
+    money_budget: float  # G
+    k_alternatives: int
+    min_diversity: float  # D_min
+    lambda_day: float
+    lambda_member: float
+    cost_weight_money: float
+    cost_weight_time: float
+    travel_mode: str
+
+
+@dataclass
+class Instance:
+    iid: str
+    config: Config
+    members: tuple  # member ids
+    weights: dict  # member id -> omega_h
+    normalizers: dict  # member id -> R_h
+    fatigue_limit: dict  # member id -> float or None
+    mode: Mode
+    buckets: tuple  # ((start, end, factor), ...) on minutes-of-day
+    matrix: dict  # "i|j" -> minutes override (base time), or {}
+    places: tuple
+    place_index: dict  # pid -> Place.idx
+    start_base: str
+    lodging_cost: dict  # base pid -> party cost per night
+    end_base_fixed: str | None
+    provenance: dict
+
+    # ------------------------------------------------------------------ #
+    # Derived accessors
+    # ------------------------------------------------------------------ #
+    @property
+    def n_members(self) -> int:
+        return len(self.members)
+
+    def place(self, pid: str) -> Place:
+        return self.places[self.place_index[pid]]
+
+    @property
+    def pois(self) -> list:
+        return [p for p in self.places if p.kind == "poi"]
+
+    @property
+    def bases(self) -> list:
+        return [p for p in self.places if p.kind == "base"]
+
+    def dist_km(self, i: int, j: int) -> float:
+        a, b = self.places[i], self.places[j]
+        return haversine_km(a.lat, a.lon, b.lat, b.lon)
+
+    _base_cache: dict = field(default_factory=dict, repr=False)
+
+    def base_time_min(self, i: int, j: int) -> float:
+        """Distance-based base travel time in minutes (bucket factor NOT applied)."""
+        key = (i, j)
+        hit = self._base_cache.get(key)
+        if hit is not None:
+            return hit
+        a, b = self.places[i], self.places[j]
+        override = self.matrix.get(f"{a.pid}|{b.pid}")
+        if override is not None:
+            val = float(override)
+        else:
+            val = 60.0 * self.dist_km(i, j) / self.mode.speed_kmh
+        self._base_cache[key] = val
+        return val
+
+    def bucket_factor(self, tau: float) -> float:
+        """Travel-time multiplier for a departure at absolute minute tau."""
+        tod = tau % MINUTES_PER_DAY
+        for start, end, factor in self.buckets:
+            if start <= tod < end:
+                return factor
+        raise InstanceError(f"buckets do not cover time-of-day {tod}")
+
+    def travel_min(self, i: int, j: int, tau: float) -> int:
+        """t[i,j,m](tau) = ceil(base(i,j) * factor(tau)) in integer minutes."""
+        return int(math.ceil(self.base_time_min(i, j) * self.bucket_factor(tau) - 1e-12))
+
+    def arc_cost(self, i: int, j: int) -> float:
+        """Party-effective money cost of one arc traversal (time-independent part)."""
+        mult = 1.0 if self.mode.cost_kind == "flat" else float(self.n_members)
+        return self.mode.cost_per_km * self.dist_km(i, j) * mult
+
+    def check_fifo(self) -> None:
+        """Assert FIFO consistency: tau + t(tau) nondecreasing across bucket edges.
+
+        The canonical earliest-departure schedule (SPEC_CORE §3) is dominance-
+        correct only under FIFO. We scan every bucket edge +/-1 minute for every
+        arc; this is cheap at instance scale and done once at load time.
+        """
+        edges = sorted({e for (_, e, _) in self.buckets})
+        taus = []
+        for e in edges:
+            taus.extend([e - 1, e, e + 1])
+        for i in range(len(self.places)):
+            for j in range(len(self.places)):
+                if i == j:
+                    continue
+                arrivals = [tau + self.travel_min(i, j, tau) for tau in taus]
+                for a, b in zip(arrivals, arrivals[1:]):
+                    if b < a - 1e-9:
+                        raise InstanceError(
+                            f"FIFO violation on arc {self.places[i].pid}->{self.places[j].pid}"
+                        )
+
+
+# ---------------------------------------------------------------------- #
+# Loading / validation
+# ---------------------------------------------------------------------- #
+
+def _require(obj: dict, key: str, ctx: str):
+    if key not in obj:
+        raise InstanceError(f"missing key '{key}' in {ctx}")
+    return obj[key]
+
+
+def load_instance(path: str | Path) -> Instance:
+    with open(path, "r", encoding="utf-8") as fh:
+        raw = json.load(fh)
+    return instance_from_dict(raw)
+
+
+def instance_from_dict(raw: dict) -> Instance:
+    if raw.get("schema") != "spip-instance/1":
+        raise InstanceError(f"schema must be 'spip-instance/1', got {raw.get('schema')!r}")
+    iid = str(_require(raw, "id", "root"))
+    c = _require(raw, "config", "root")
+    days = int(_require(c, "days", "config"))
+    day_start_abs = tuple(int(x) for x in _require(c, "day_start_abs", "config"))
+    day_budget = tuple(int(x) for x in _require(c, "day_budget", "config"))
+    if len(day_start_abs) != days or len(day_budget) != days:
+        raise InstanceError("day_start_abs/day_budget must have length == days")
+    config = Config(
+        days=days,
+        day_start_abs=day_start_abs,
+        day_budget=day_budget,
+        money_budget=float(_require(c, "money_budget", "config")),
+        k_alternatives=int(c.get("k_alternatives", 1)),
+        min_diversity=float(c.get("min_diversity", 0.0)),
+        lambda_day=float(c.get("lambda_day", 0.0)),
+        lambda_member=float(c.get("lambda_member", 0.0)),
+        cost_weight_money=float(c.get("cost_weight_money", 0.0)),
+        cost_weight_time=float(c.get("cost_weight_time", 0.0)),
+        travel_mode=str(_require(c, "travel_mode", "config")),
+    )
+
+    party = _require(raw, "party", "root")
+    members = tuple(str(m["id"]) for m in _require(party, "members", "party"))
+    if len(set(members)) != len(members):
+        raise InstanceError("duplicate member ids")
+    weights = {str(m["id"]): float(m.get("weight", 1.0)) for m in party["members"]}
+    wsum = sum(weights.values())
+    if wsum <= 0:
+        raise InstanceError("member weights must sum to > 0")
+    weights = {h: w / wsum for h, w in weights.items()}  # normalize defensively
+    normalizers = {h: float(v) for h, v in _require(party, "normalizers", "party").items()}
+    for h in members:
+        if normalizers.get(h, 0.0) <= 0:
+            raise InstanceError(f"normalizer R_h must be > 0 for member {h}")
+    fatigue_limit = {h: (None if v is None else float(v))
+                     for h, v in party.get("fatigue_limit", {}).items()}
+
+    travel = _require(raw, "travel", "root")
+    modes_raw = _require(travel, "modes", "travel")
+    if config.travel_mode not in modes_raw:
+        raise InstanceError(f"travel_mode {config.travel_mode!r} not in travel.modes")
+    mraw = modes_raw[config.travel_mode]
+    mode = Mode(
+        mid=config.travel_mode,
+        speed_kmh=float(_require(mraw, "speed_kmh", "mode")),
+        cost_per_km=float(mraw.get("cost_per_km", 0.0)),
+        cost_kind=str(mraw.get("cost_kind", "flat")),
+        fatigue_per_min=float(mraw.get("fatigue_per_min", 0.0)),
+    )
+    if mode.cost_kind not in ("flat", "per_seat"):
+        raise InstanceError("cost_kind must be 'flat' or 'per_seat'")
+    buckets = tuple((int(a), int(b), float(f)) for a, b, f in _require(travel, "buckets", "travel"))
+    # Coverage of [0,1440): walk the sorted intervals.
+    ordered = sorted(buckets)
+    cursor = 0
+    for a, b, _f in ordered:
+        if a != cursor:
+            raise InstanceError(f"buckets must tile [0,1440) without gaps/overlap; gap at {a}")
+        cursor = b
+    if cursor != MINUTES_PER_DAY:
+        raise InstanceError(f"buckets must end at {MINUTES_PER_DAY}, got {cursor}")
+    matrix = travel.get("matrix") or {}
+
+    places = []
+    for idx, praw in enumerate(_require(raw, "places", "root")):
+        pid = str(_require(praw, "id", "place"))
+        kind = str(_require(praw, "kind", "place"))
+        if kind not in ("poi", "base"):
+            raise InstanceError(f"place {pid}: kind must be 'poi' or 'base'")
+        windows = {}
+        for dstr, wins in praw.get("windows", {}).items():
+            d = int(dstr)
+            if not (1 <= d <= days):
+                raise InstanceError(f"place {pid}: window day {d} out of range 1..{days}")
+            wl = []
+            for w in wins:
+                e, l = int(w[0]), int(w[1])
+                if not (day_start_abs[d - 1] <= e < l <= day_start_abs[d - 1] + day_budget[d - 1]):
+                    raise InstanceError(
+                        f"place {pid}: window {[e, l]} not inside day {d} horizon")
+                wl.append((e, l))
+            windows[d] = sorted(wl)
+        fee_kind = str(praw.get("fee_kind", "per_person"))
+        if fee_kind not in ("per_person", "shared"):
+            raise InstanceError(f"place {pid}: bad fee_kind {fee_kind!r}")
+        cap = praw.get("capacity")
+        values = {h: float(v) for h, v in praw.get("values", {}).items()}
+        if kind == "base" and any(v != 0.0 for v in values.values()):
+            raise InstanceError(f"base {pid} must have zero values")
+        fatigue_raw = praw.get("fatigue", 0.0)
+        if isinstance(fatigue_raw, dict):
+            fatigue = {h: float(v) for h, v in fatigue_raw.items()}
+        else:
+            fatigue = {h: float(fatigue_raw) for h in members}
+        places.append(Place(
+            pid=pid, idx=idx, name=str(praw.get("name", pid)), kind=kind,
+            lat=float(_require(praw, "lat", "place")),
+            lon=float(_require(praw, "lon", "place")),
+            duration=int(praw.get("duration", 0)),
+            fee=float(praw.get("fee", 0.0)),
+            fee_kind=fee_kind,
+            windows=windows,
+            capacity=math.inf if cap is None else float(cap),
+            accessible={h: bool(v) for h, v in praw.get("accessible", {}).items()},
+            mandatory=bool(praw.get("mandatory", False)),
+            fatigue=fatigue,
+            values=values,
+            category=str(praw.get("category", "")),
+            incompatible_with=frozenset(praw.get("incompatible_with", [])),
+            meta=praw.get("meta", {}),
+        ))
+    pids = [p.pid for p in places]
+    if len(set(pids)) != len(pids):
+        raise InstanceError("duplicate place ids")
+    place_index = {p.pid: p.idx for p in places}
+
+    start_base = str(_require(raw, "start_base", "root"))
+    if start_base not in place_index or places[place_index[start_base]].kind != "base":
+        raise InstanceError("start_base must reference a place of kind 'base'")
+    lodging = {str(k): float(v) for k, v in raw.get("lodging_cost", {}).items()}
+    for b in places:
+        if b.kind == "base" and b.pid not in lodging:
+            raise InstanceError(f"base {b.pid} missing lodging_cost entry")
+    end_fixed = raw.get("end_base_fixed")
+    if end_fixed is not None:
+        end_fixed = str(end_fixed)
+        if end_fixed not in place_index or places[place_index[end_fixed]].kind != "base":
+            raise InstanceError("end_base_fixed must reference a base")
+
+    inst = Instance(
+        iid=iid, config=config, members=members, weights=weights,
+        normalizers=normalizers, fatigue_limit=fatigue_limit, mode=mode,
+        buckets=buckets, matrix=matrix, places=tuple(places),
+        place_index=place_index, start_base=start_base,
+        lodging_cost=lodging, end_base_fixed=end_fixed,
+        provenance=raw.get("provenance", {}),
+    )
+    inst.check_fifo()
+
+    # Symmetrize incompatibilities: listing one direction is enough.
+    for p in places:
+        for q in p.incompatible_with:
+            if q not in place_index:
+                raise InstanceError(f"place {p.pid}: unknown incompatible id {q!r}")
+    return inst
