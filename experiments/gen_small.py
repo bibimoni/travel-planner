@@ -95,6 +95,7 @@ def grid_cells(envelope_edge: bool = False):
                 cells.append((n, d, party))
     if envelope_edge:
         cells.append((10, 1, 2))  # recommended envelope edge
+        cells.append((10, 2, 2))
     return cells
 
 
@@ -102,7 +103,7 @@ def write_grid(outdir: str, seeds: range, envelope_edge_seeds: range):
     os.makedirs(outdir, exist_ok=True)
     paths = []
     for (n, d, p) in grid_cells(envelope_edge=True):
-        use = envelope_edge_seeds if (n, d) == (10, 1) else seeds
+        use = envelope_edge_seeds if n == 10 else seeds
         for s in use:
             inst = gen_small(n, d, p, s)
             path = os.path.join(outdir, f"{inst['id']}.json")

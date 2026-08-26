@@ -119,7 +119,7 @@ def phase_e1(quick=False):
     for path in paths:
         inst = load_instance(path)
         n = len(inst.pois)
-        edge = (n, inst.config.days) == (10, 1)
+        edge = n == 10
         exact_args = Args(time_limit=120.0 if edge else 60.0)
         t0 = time.monotonic()
         best_exact = run_one(inst, path, "exact", 0, exact_args)
