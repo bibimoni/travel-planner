@@ -1,0 +1,6631 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-08-26T22:58:15Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 335641430,
+  "lat": 21.0340035,
+  "lon": 105.8471444,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Đức Thái",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 442031782,
+  "lat": 21.0273109,
+  "lon": 105.8435309,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Khách Sạn Prince",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 442033049,
+  "lat": 21.0258326,
+  "lon": 105.8463672,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "49",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Hai Bà Trưng",
+    "addr:subdistrict": "Trần Hưng Đạo",
+    "air_conditioning": "yes",
+    "brand": "Somerset",
+    "email": "enquiry.hanoi@the-ascott.com",
+    "internet_access": "yes",
+    "name": "Somerset Grand Hanoi",
+    "phone": "+84 24 3934 2342",
+    "reservation": "yes",
+    "stars": "5",
+    "tourism": "hotel",
+    "website": "https://www.discoverasr.com/en/somerset-serviced-residence/vietnam/somerset-grand-hanoi"
+  }
+},
+{
+  "type": "node",
+  "id": 443033827,
+  "lat": 21.0274885,
+  "lon": 105.8545010,
+  "tags": {
+    "artist_name": "Vi Thị Hoa",
+    "height": "10.1",
+    "historic": "memorial",
+    "inscription": "Lý Thái Tổ // 974 - 1028",
+    "material": "bronze",
+    "memorial": "statue",
+    "name": "Tượng đài Lý Thái Tổ",
+    "name:en": "Statue of King Ly Thai To",
+    "name:fr": "Roi Ly Thai To",
+    "name:id": "Patung Raja Ly Thai To",
+    "name:ru": "Имрератор Ли Тхай-То",
+    "name:zh": "黎太祖皇帝雕像",
+    "subject:wikidata": "Q716945",
+    "subject:wikipedia": "vi:Lý Thái Tổ"
+  }
+},
+{
+  "type": "node",
+  "id": 445345255,
+  "lat": 21.0343278,
+  "lon": 105.8504388,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "48",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Ngang",
+    "museum": "history",
+    "name": "Nhà 48 phố Hàng Ngang",
+    "name:en": "House number 48 Hang Ngang Street",
+    "name:zh": "48号横行街民居",
+    "tourism": "museum",
+    "wikidata": "Q10800786",
+    "wikipedia": "vi:Nhà 48 Hàng Ngang"
+  }
+},
+{
+  "type": "node",
+  "id": 707253009,
+  "lat": 21.0353948,
+  "lon": 105.8533211,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Đông Á",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 707253042,
+  "lat": 21.0316783,
+  "lon": 105.8479749,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Thu Giang Guest House",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488307,
+  "lat": 21.0326388,
+  "lon": 105.8495639,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Real Darling Cafe Guesthouse",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488311,
+  "lat": 21.0346495,
+  "lon": 105.8517404,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "49",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Lương Ngọc Quyến",
+    "description": "Hanoi Marriotte Hotel",
+    "name": "Khách Sạn Classic 2",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488313,
+  "lat": 21.0354757,
+  "lon": 105.8527489,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Indochina Queen",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488315,
+  "lat": 21.0293871,
+  "lon": 105.8480711,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Backpackers",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488335,
+  "lat": 21.0354506,
+  "lon": 105.8525879,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Phoenix II",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488337,
+  "lat": 21.0334478,
+  "lon": 105.8500291,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "16",
+    "addr:postcode": "100000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Lương Văn Can",
+    "name": "Phu Hoa",
+    "name:en": "Phu Hoa Tourist Guest House",
+    "note": "add address",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488339,
+  "lat": 21.0336770,
+  "lon": 105.8476149,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "11",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Bát Đàn",
+    "name": "Khách Sạn Little Hanoi Diamond",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488342,
+  "lat": 21.0349399,
+  "lon": 105.8469714,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Little Hanoi",
+    "name:en": "Little Hanoi Deluxe Hotel",
+    "name:fr": "Little Hanoi Hôtel Deluxe",
+    "tourism": "hotel",
+    "website": "https://www.littlehanoideluxehotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 708488343,
+  "lat": 21.0347507,
+  "lon": 105.8516905,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Prince Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488382,
+  "lat": 21.0328310,
+  "lon": 105.8539652,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "41",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bè",
+    "name": "Khách Sạn Classic",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488383,
+  "lat": 21.0326352,
+  "lon": 105.8539615,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Prince 57 Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488386,
+  "lat": 21.0331149,
+  "lon": 105.8504878,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Youth",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488387,
+  "lat": 21.0321235,
+  "lon": 105.8549831,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Tien Thuy Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708488388,
+  "lat": 21.0334005,
+  "lon": 105.8524400,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Gecko 2",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708630499,
+  "lat": 21.0308292,
+  "lon": 105.8493639,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Golden Lotus",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708630512,
+  "lat": 21.0256167,
+  "lon": 105.8514292,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Zephyr Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708695655,
+  "lat": 21.0329471,
+  "lon": 105.8479960,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Bạch Tùng Điệp",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708695656,
+  "lat": 21.0335880,
+  "lon": 105.8528240,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Camellia",
+    "name:zh": "茶花5酒店",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708695657,
+  "lat": 21.0336704,
+  "lon": 105.8473559,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:street": "Bát Đàn",
+    "name": "Khách Sạn Hanoi Gecko III",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 708698000,
+  "lat": 21.0311045,
+  "lon": 105.8494873,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Maison D'Hanoi",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 724829065,
+  "lat": 21.0302108,
+  "lon": 105.8566089,
+  "tags": {
+    "amenity": "atm",
+    "brand": "Vietcombank",
+    "brand:wikidata": "Q6122995",
+    "check_date": "2025-11-02",
+    "name:en": "Hanoi Balcony Hotel",
+    "operator": "Vietcombank",
+    "operator:wikidata": "Q6122995",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 779155034,
+  "lat": 21.0324116,
+  "lon": 105.8539573,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Rising Dragon",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 779155036,
+  "lat": 21.0346906,
+  "lon": 105.8535697,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Elegance 2",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 779155037,
+  "lat": 21.0350341,
+  "lon": 105.8533618,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Sunshine Palace",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 779155042,
+  "lat": 21.0282816,
+  "lon": 105.8483502,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Khách Sạn Joseph's",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 779155047,
+  "lat": 21.0379401,
+  "lon": 105.8518102,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Boutique",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 779155050,
+  "lat": 21.0336734,
+  "lon": 105.8474742,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:street": "Bát Đàn",
+    "name": "Khách Sạn Blue Star",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 779155052,
+  "lat": 21.0327548,
+  "lon": 105.8537342,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Cozy 2",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 963611948,
+  "lat": 21.0305739,
+  "lon": 105.8564189,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "7-9",
+    "addr:street": "Phố Hàng Vôi",
+    "name": "Khách Sạn Thaison I",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 963612048,
+  "lat": 21.0299732,
+  "lon": 105.8536956,
+  "tags": {
+    "fixme": "Verify. At this place I see only a rooster made of plants (date:2017-03-21)",
+    "name:it": "Torre della Penna",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 969250535,
+  "lat": 21.0339948,
+  "lon": 105.8535544,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "109",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Mã Mây",
+    "name": "Khách Sạn Hà Nội Emerald",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250543,
+  "lat": 21.0343564,
+  "lon": 105.8533288,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Sunshine 2",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250546,
+  "lat": 21.0333592,
+  "lon": 105.8537508,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "22",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bè",
+    "name": "Khách Sạn Especen",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250553,
+  "lat": 21.0331185,
+  "lon": 105.8537687,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "32",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bè",
+    "name": "Khách Sạn Bamboo",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250573,
+  "lat": 21.0340122,
+  "lon": 105.8532958,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "106",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Mã Mây",
+    "name": "Khách Sạn Golden Wings",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250577,
+  "lat": 21.0347247,
+  "lon": 105.8533643,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "68",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Mã Mây",
+    "name": "Khách Sạn Friendly",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250583,
+  "lat": 21.0330675,
+  "lon": 105.8539845,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "27",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bè",
+    "name": "Khách Sạn Hoà Bình Palace",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250584,
+  "lat": 21.0338753,
+  "lon": 105.8536358,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "8",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bạc",
+    "name": "Khách Sạn Allura",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 969250591,
+  "lat": 21.0341376,
+  "lon": 105.8535652,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "99",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Mã Mây",
+    "name": "Khách Sạn Golden Wings II",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 970139609,
+  "lat": 21.0323364,
+  "lon": 105.8527534,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "52",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Cầu Gỗ",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 970139640,
+  "lat": 21.0319667,
+  "lon": 105.8540409,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "7",
+    "addr:street": "Phố Hàng Dầu",
+    "name": "Salute Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 970139670,
+  "lat": 21.0323440,
+  "lon": 105.8525425,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 970139680,
+  "lat": 21.0323049,
+  "lon": 105.8534066,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "12",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Cầu Gỗ",
+    "name": "Phú Long Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 970139684,
+  "lat": 21.0320927,
+  "lon": 105.8536784,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi A1",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 973960998,
+  "lat": 21.0315137,
+  "lon": 105.8547329,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Khách Sạn Indochina",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 973961006,
+  "lat": 21.0317015,
+  "lon": 105.8556478,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:street": "Phố Hàng Tre",
+    "name": "Khách Sạn Asia Palace",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 973961026,
+  "lat": 21.0314953,
+  "lon": 105.8549091,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "38",
+    "addr:street": "Phố Lò Sũ",
+    "name": "Khách Sạn Gia Bảo Grand",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 973961077,
+  "lat": 21.0314996,
+  "lon": 105.8548440,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Khách Sạn Hanoi Elegance",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 973961090,
+  "lat": 21.0314439,
+  "lon": 105.8552823,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:street": "Lò Sũ",
+    "name": "Khách Sạn Hanoi Happy",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 973961107,
+  "lat": 21.0314436,
+  "lon": 105.8552453,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "20",
+    "addr:street": "Lò Sũ",
+    "name": "Khách Sạn Boss",
+    "name:zh": "波仕酒店",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 976474319,
+  "lat": 21.0292242,
+  "lon": 105.8454081,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Astoria",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 977647354,
+  "lat": 21.0321562,
+  "lon": 105.8502600,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Trang An",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 977668026,
+  "lat": 21.0312401,
+  "lon": 105.8472175,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "55",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Thành",
+    "name": "Khách Sạn Nam Hải",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 977668073,
+  "lat": 21.0286011,
+  "lon": 105.8437682,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "PAN",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 993037587,
+  "lat": 21.0337024,
+  "lon": 105.8542552,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Stars",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 993037609,
+  "lat": 21.0294692,
+  "lon": 105.8479138,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "29",
+    "addr:street": "Phố Phủ Doãn",
+    "name": "Khách Sạn Bảo Anh",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 993037656,
+  "lat": 21.0311286,
+  "lon": 105.8472821,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "59",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Thành",
+    "name": "Rose Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 993037690,
+  "lat": 21.0295460,
+  "lon": 105.8479124,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "27",
+    "addr:street": "Phố Phủ Doãn",
+    "name": "Trung Nam Hải",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 993037727,
+  "lat": 21.0336742,
+  "lon": 105.8475063,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "21a",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Bát Đàn",
+    "name": "Khách Sạn Hanoi Backpackers Palace",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 997997446,
+  "lat": 21.0323652,
+  "lon": 105.8547395,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "16",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Thùng",
+    "name": "Khách Sạn Hanoi Spark",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 997997591,
+  "lat": 21.0324325,
+  "lon": 105.8537078,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "58",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bè",
+    "name": "Khách Sạn Cozy",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 997997878,
+  "lat": 21.0324639,
+  "lon": 105.8544065,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "90",
+    "addr:postcode": "100000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Nguyễn Hữu Huân",
+    "addr:unit": "B",
+    "email": "info@aquariuslegendhotel.com",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Asia Palace",
+    "name:en": "Aquarius Legend Hotel",
+    "opening_hours": "24/7",
+    "phone": "+84969595857",
+    "tourism": "hotel",
+    "website": "http://www.aquariuslegendhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 997997893,
+  "lat": 21.0327409,
+  "lon": 105.8539635,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "49",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bè",
+    "name": "Khách Sạn Hanoi Orchid",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 998227347,
+  "lat": 21.0319655,
+  "lon": 105.8481020,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Elegance",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 998227765,
+  "lat": 21.0319242,
+  "lon": 105.8479383,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Charming",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 998227908,
+  "lat": 21.0328812,
+  "lon": 105.8495832,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "34",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Quạt",
+    "name": "Khách Sạn Hanoi Eclipse",
+    "note": "add name",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 1051500347,
+  "lat": 21.0346071,
+  "lon": 105.8472826,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Deluxe",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 1378877102,
+  "lat": 21.0315071,
+  "lon": 105.8505621,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Khách Sạn Heart",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 1378877103,
+  "lat": 21.0314747,
+  "lon": 105.8502460,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Golden Sunrise",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 1388459780,
+  "lat": 21.0317073,
+  "lon": 105.8507545,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Morning Star",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 1388459783,
+  "lat": 21.0314317,
+  "lon": 105.8502016,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "34",
+    "addr:street": "Hàng Hành",
+    "name": "Win Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 1491593858,
+  "lat": 21.0290550,
+  "lon": 105.8485059,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "28",
+    "addr:postcode": "110214",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Thọ Xương",
+    "addr:subdistrict": "Hàng Trống",
+    "air_conditioning": "yes",
+    "contact:facebook": "https://www.facebook.com/EspecenHotel",
+    "description": "One of the first mini hotels built since the 1990s, located in the center of the Old Quarter in Hanoi (someone calls this area is Cathedral quarter). It is just a stone’s throw from St. Joseph's Church (Cathedral) on a quiet lane.",
+    "email": "especen@gmail.com",
+    "image": "http://www.especen.vn/card.jpg",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "internet_access:ssid": "Especen hotel",
+    "name": "Especen Hotel",
+    "operator": "Tran My Anh., Pte",
+    "payment:account_cards": "yes",
+    "payment:american_express": "yes",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "payment:diners_club": "yes",
+    "payment:discover_card": "yes",
+    "payment:jcb": "yes",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "payment:visa_debit": "yes",
+    "phone": "+84 (24) 38244401",
+    "ref:vatin": "0101853646",
+    "reservation": "recommended",
+    "rooms": "25",
+    "start_date": "1990s",
+    "tourism": "hotel",
+    "website": "http://www.especen.vn"
+  }
+},
+{
+  "type": "node",
+  "id": 1589474694,
+  "lat": 21.0288266,
+  "lon": 105.8445490,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "195-199",
+    "addr:street": "Phố Hàng Bông",
+    "name": "Silk Path",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 1637382217,
+  "lat": 21.0345522,
+  "lon": 105.8474998,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "43",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Bát Sứ",
+    "internet_access": "wlan",
+    "name": "Rising Dragon Villa",
+    "tourism": "hotel",
+    "website": "www.risingdragonhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 1968198294,
+  "lat": 21.0315942,
+  "lon": 105.8507125,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Khách Sạn Golden LakeView",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2055346105,
+  "lat": 21.0378367,
+  "lon": 105.8472526,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Hanoi Blue Sky",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2184629072,
+  "lat": 21.0344421,
+  "lon": 105.8462418,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "27",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Cửa Đông",
+    "name": "Khách Sạn Calypso Grand",
+    "source": "survey",
+    "stars": "3",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2197076897,
+  "lat": 21.0337977,
+  "lon": 105.8491788,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "53",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bồ",
+    "name": "Khách Sạn La Dolce Vita",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2255900926,
+  "lat": 21.0332046,
+  "lon": 105.8460310,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Mai",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2256217982,
+  "lat": 21.0340919,
+  "lon": 105.8515126,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "96",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bạc",
+    "name": "Khách Sạn Green Diamond",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2256217986,
+  "lat": 21.0341357,
+  "lon": 105.8513362,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "108",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bạc",
+    "name": "Media Central",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2256217988,
+  "lat": 21.0346357,
+  "lon": 105.8520580,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "22a",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Lương Ngọc Quyến",
+    "name": "Khách Sạn Asian Ruby",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2256217989,
+  "lat": 21.0346758,
+  "lon": 105.8497899,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "15",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Cân",
+    "name": "Khách Sạn Hanoi Moment",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2256217991,
+  "lat": 21.0345271,
+  "lon": 105.8520370,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "22",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Ngô Hai Tuong",
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Essence",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067317,
+  "lat": 21.0346794,
+  "lon": 105.8482222,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "67",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Thuốc Bắc",
+    "fixme": "resurvey",
+    "name": "Khách Sạn Indochina Queen II",
+    "note": "check exact location",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067319,
+  "lat": 21.0333615,
+  "lon": 105.8479638,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:street": "Hàng Thiếc",
+    "name": "Oscar Hotel",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067322,
+  "lat": 21.0338392,
+  "lon": 105.8476882,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "10",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Bát Đàn",
+    "contact:email": "sales@quochoahotel.com",
+    "contact:fax": "+84 4 3826 7424",
+    "contact:phone": "+84 4 3828 4528",
+    "contact:website": "http://www.quochoahotel.com",
+    "name": "Quoc Hoa Hanoi Hotel",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067323,
+  "lat": 21.0326664,
+  "lon": 105.8496242,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "33",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Quạt",
+    "name": "Khách Sạn Golden Sun Palace",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067324,
+  "lat": 21.0329421,
+  "lon": 105.8502358,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "3",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Quạt",
+    "name": "Victory Hotel",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067325,
+  "lat": 21.0348688,
+  "lon": 105.8495282,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "20",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Cân",
+    "email": "hanoizestyhotel@gmail.com",
+    "internet_access": "wlan",
+    "name": "Rainbow Hotel",
+    "name:en": "Zesty Hotel",
+    "opening_hours": "24/7",
+    "phone": "0439234034",
+    "source": "survey",
+    "tourism": "hotel",
+    "website": "http://www.hanoizestyhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067326,
+  "lat": 21.0331192,
+  "lon": 105.8477167,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "38",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Thiếc",
+    "name": "Khách Sạn A25",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2259067327,
+  "lat": 21.0335655,
+  "lon": 105.8500019,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "14",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Lương Văn Can",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2308781226,
+  "lat": 21.0344220,
+  "lon": 105.8463831,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Đông Thanh",
+    "stars": "3",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2308781236,
+  "lat": 21.0344071,
+  "lon": 105.8464358,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Ngog Mai Hotel",
+    "stars": "3",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2367214441,
+  "lat": 21.0235107,
+  "lon": 105.8449269,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2415953203,
+  "lat": 21.0295372,
+  "lon": 105.8488609,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Holiday Silver",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2446633202,
+  "lat": 21.0342102,
+  "lon": 105.8535067,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi 3B",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2446633698,
+  "lat": 21.0346404,
+  "lon": 105.8544732,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Friendly Backpacker",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2476338243,
+  "lat": 21.0305670,
+  "lon": 105.8455170,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "25-27",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Ngõ Trạm, Hang Bong Street",
+    "name": "Khách Sạn Golden Cyclo",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2478242282,
+  "lat": 21.0349537,
+  "lon": 105.8480111,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housename": "Art Trendy Hotel",
+    "addr:housenumber": "6A",
+    "addr:postcode": "10000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bút",
+    "name": "Khách Sạn Art Trendy",
+    "phone": "+84 4 3923 4294",
+    "tourism": "hotel",
+    "website": "http://www.arttrendyhotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 2478249568,
+  "lat": 21.0364254,
+  "lon": 105.8470343,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housename": "Tu Linh Palace Hotel",
+    "addr:housenumber": "2B",
+    "addr:postcode": "10000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Gà",
+    "name": "Tu Linh Palace Hotel",
+    "phone": "+84.4.3923.0514",
+    "tourism": "hotel",
+    "website": "http://www.tulinhpalacehotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 2579706614,
+  "lat": 21.0305634,
+  "lon": 105.8495539,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hồ Hoàn Kiếm",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2859940472,
+  "lat": 21.0347635,
+  "lon": 105.8518089,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "49",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Lương Ngọc Quyến",
+    "name": "Khách Sạn Marriotte Ibiz City Hotel",
+    "smoking": "outside",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2921270061,
+  "lat": 21.0315703,
+  "lon": 105.8506713,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "name": "Nhà Khách Madam Moon 2",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 2921270062,
+  "lat": 21.0344162,
+  "lon": 105.8535098,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Nhà Khách Hanoi Guesthouse",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3182140621,
+  "lat": 21.0327085,
+  "lon": 105.8545846,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "65",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Nguyễn Hữu Huân",
+    "name": "Khách Sạn Hanoi Golden Moon",
+    "phone": "+84 98 297 19 18",
+    "tourism": "hotel",
+    "website": "https://hanoigoldenmoonhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 3189922818,
+  "lat": 21.0360324,
+  "lon": 105.8532614,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Medallion",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3222752022,
+  "lat": 21.0337956,
+  "lon": 105.8530368,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "39",
+    "addr:postcode": "1000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bạc",
+    "name": "Lavender Central Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3222754248,
+  "lat": 21.0330899,
+  "lon": 105.8510332,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "58",
+    "addr:postcode": "111000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Đào",
+    "name": "Oriental Suites Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3276917865,
+  "lat": 21.0323445,
+  "lon": 105.8469581,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "65",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Điếu",
+    "name": "Khách Sạn Art Boutique",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3281423761,
+  "lat": 21.0325304,
+  "lon": 105.8493275,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "35",
+    "addr:postcode": "11015",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Quạt",
+    "email": "info@hanoilapalmpremier.com",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Hanoi La Palm Premier Hotel & Spa",
+    "name:en": "Hanoi La Palm Premier Hotel and Spa",
+    "phone": "+84 2439387066",
+    "tourism": "hotel",
+    "website": "https://www.hanoilapalmpremier.com/",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 3298495261,
+  "lat": 21.0305847,
+  "lon": 105.8501334,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "04",
+    "addr:street": "Bảo Khánh",
+    "internet_access": "wlan",
+    "name": "The Palmy Hotel & Spa",
+    "phone": "084438286622",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3378118401,
+  "lat": 21.0349803,
+  "lon": 105.8531725,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Aurora",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3474537336,
+  "lat": 21.0331407,
+  "lon": 105.8524023,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Tirant Hotel",
+    "tourism": "hotel",
+    "website": "https://www.tiranthotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 3475213093,
+  "lat": 21.0317751,
+  "lon": 105.8482993,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "24",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Mành",
+    "name": "Khách Sạn Hanoi Holiday Gold",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3514148625,
+  "lat": 21.0360900,
+  "lon": 105.8525434,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "16",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Buồm",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Box",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3778314445,
+  "lat": 21.0331384,
+  "lon": 105.8470696,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "37",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Điếu",
+    "name": "Khách Sạn Rendezvous",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3824249684,
+  "lat": 21.0353948,
+  "lon": 105.8525004,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Camel City",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 3972522953,
+  "lat": 21.0261665,
+  "lon": 105.8416648,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "brand": "Mercure",
+    "brand:wikidata": "Q1709809",
+    "name": "Khách Sạn Mercure",
+    "operator": "Accor Group",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4049502243,
+  "lat": 21.0352497,
+  "lon": 105.8474960,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Nhà Khách Hanoi Lucky",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4136040289,
+  "lat": 21.0312566,
+  "lon": 105.8499980,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "44",
+    "addr:street": "Hàng Hành",
+    "name": "Khách Sạn Hanoi Imperial",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4149586389,
+  "lat": 21.0348225,
+  "lon": 105.8455716,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4164297190,
+  "lat": 21.0391927,
+  "lon": 105.8511387,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "10",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Trần Nhật Duật",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Golden Diamond",
+    "opening_hours": "24/7",
+    "phone": "0981230886",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4170721790,
+  "lat": 21.0302942,
+  "lon": 105.8489131,
+  "tags": {
+    "name": "Khách Sạn Le Petit",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4171861196,
+  "lat": 21.0245019,
+  "lon": 105.8459685,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "67",
+    "addr:street": "Phố Lý Thường Kiệt",
+    "name:de": "Polizeimuseum",
+    "name:en": "Hanoi Police Museum",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4172441594,
+  "lat": 21.0291318,
+  "lon": 105.8487007,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "14",
+    "addr:street": "Thọ Xương",
+    "internet_access": "wlan",
+    "name": "Splendid Star Grand Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4178588391,
+  "lat": 21.0335223,
+  "lon": 105.8524153,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "16-20",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Ngõ Trung Yên",
+    "name": "Skyline Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4182923406,
+  "lat": 21.0368350,
+  "lon": 105.8497883,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Old Town",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4198645830,
+  "lat": 21.0327185,
+  "lon": 105.8537322,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Hanoi Alibaba",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4210723204,
+  "lat": 21.0345574,
+  "lon": 105.8535202,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "73",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Mã Mây",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Và Spa Matilda Boutique",
+    "rooms": "40",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4239914897,
+  "lat": 21.0344096,
+  "lon": 105.8467548,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "1E",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Cửa Đông",
+    "email": "diamond@hanoiserenityhotel.com",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Hanoi Serenity Diamond",
+    "phone": "+84-24 3968 3333",
+    "tourism": "hotel",
+    "website": "https://www.serenitydiamondhotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 4241602192,
+  "lat": 21.0300134,
+  "lon": 105.8481407,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Luxury",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4253373189,
+  "lat": 21.0342811,
+  "lon": 105.8533216,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "94",
+    "addr:postcode": "11010",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Mã Mây",
+    "internet_access": "wlan",
+    "name": "Khách Sạn La Siesta",
+    "name:en": "La Siesta Classic Ma May",
+    "name:ja": "ラ シエスタ ホテル",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4257008401,
+  "lat": 21.0330335,
+  "lon": 105.8460897,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "6c",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Thành",
+    "name": "Khách Sạn Hanoi Party Backpacker",
+    "phone": "+84432668897",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4267811489,
+  "lat": 21.0262404,
+  "lon": 105.8458094,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "49",
+    "addr:street": "Phố Hai Bà Trưng",
+    "name": "Khách Sạn Somerset Grand Hà Nội",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4278275294,
+  "lat": 21.0338284,
+  "lon": 105.8540754,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Riverside",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4295564389,
+  "lat": 21.0293318,
+  "lon": 105.8437457,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Apt Ez",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4315103859,
+  "lat": 21.0292917,
+  "lon": 105.8438984,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Street",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4318026789,
+  "lat": 21.0347412,
+  "lon": 105.8512580,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Camellia 4",
+    "name:zh": "茶花5酒店",
+    "tourism": "hotel",
+    "website": "http://www.camelliahotelhanoi.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4333617101,
+  "lat": 21.0360245,
+  "lon": 105.8524028,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Box",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4348062890,
+  "lat": 21.0350153,
+  "lon": 105.8470454,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "46",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Gà",
+    "name": "Khách Sạn Hanoi Friends Inn",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4359588089,
+  "lat": 21.0319863,
+  "lon": 105.8476813,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "10C",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Yên Thái",
+    "email": "booking@hanoiserenehotel.com",
+    "internet_access": "wlan",
+    "name:en": "Hanoi Serene Hotel",
+    "phone": "+84439382416",
+    "tourism": "hotel",
+    "website": "http://hanoiserenehotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4365693690,
+  "lat": 21.0314694,
+  "lon": 105.8504970,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:street": "Hàng Hành",
+    "name": "Khách Sạn Hanoi Old Centre",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4375610192,
+  "lat": 21.0265829,
+  "lon": 105.8424048,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "34",
+    "addr:street": "Nam Ngư",
+    "name": "Khách Sạn Hà Nội 123",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4385152889,
+  "lat": 21.0282603,
+  "lon": 105.8573670,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "1C",
+    "addr:street": "Phố Tông Đản",
+    "check_date": "2025-11-02",
+    "email": "dosm@thanglongoperahotel.com",
+    "internet_access": "wlan",
+    "name:en": "Thang Long Opera Hotel",
+    "opening_hours": "24/7",
+    "phone": "+84438244775",
+    "tourism": "hotel",
+    "website": "http://www.thanglongoperahotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4398845990,
+  "lat": 21.0322584,
+  "lon": 105.8549018,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:street": "Phố Hàng Thùng",
+    "internet_access": "wlan",
+    "name": "Khách Sạn B&B",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4411074592,
+  "lat": 21.0368593,
+  "lon": 105.8524202,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "20",
+    "addr:postcode": "111501",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đào Duy Từ",
+    "email": "booking@hanoioldquarterboutique.com",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Hanoi Old Quarter Boutique",
+    "name:vi": "Asia Star Hotel",
+    "opening_hours": "24/7",
+    "tourism": "hotel",
+    "website": "http://hanoioldquarterboutique.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4439900527,
+  "lat": 21.0328950,
+  "lon": 105.8501494,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "1b",
+    "addr:postcode": "100000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Tô Tịch",
+    "contact:email": "info@hanoicharmhotel.com",
+    "contact:facebook": "https://www.facebook.com/HANOI-CHARM-HOTEL-974236569283110/",
+    "contact:fax": "+84 4 3926 3111",
+    "contact:phone": "+84 4 3926 3111",
+    "contact:website": "www.hanoicharmhotel.com",
+    "name": "Khách Sạn Hanoi Charm",
+    "stars": "3",
+    "start_date": "2015-01",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4460389166,
+  "lat": 21.0295113,
+  "lon": 105.8439755,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "5",
+    "addr:street": "Phố Tống Duy Tân",
+    "internet_access": "yes",
+    "name": "Tomodachi House",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4470226889,
+  "lat": 21.0297333,
+  "lon": 105.8442960,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "3D",
+    "addr:street": "Phố Tống Duy Tân",
+    "name": "Khách Sạn Lele & Frog",
+    "name:en": "Hotel Lele & Frog",
+    "name:fr": "Hôtel Lele & Frog",
+    "phone": "04 3937 7999",
+    "tourism": "hotel",
+    "website": "www.lefroghotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4486828193,
+  "lat": 21.0297862,
+  "lon": 105.8463766,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name:en": "Mai Gallery",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 4489385889,
+  "lat": 21.0335078,
+  "lon": 105.8509571,
+  "tags": {
+    "addr:street": "Hàng Đào",
+    "amenity": "marketplace",
+    "name": "Chợ Đêm Hàng Đào – Đồng Xuân",
+    "name:en": "Hanoi Weekend Night Market",
+    "name:fr": "Marché de nuit d'Hanoi",
+    "name:ko": "하노이 야시장",
+    "name:zh": "河内夜市",
+    "opening_hours": "Fr-Su 18:00-00:00",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4499978190,
+  "lat": 21.0235524,
+  "lon": 105.8587723,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "6",
+    "addr:street": "Phố Phạm Ngũ Lão",
+    "addr:subdistrict": "Phan Chu Trinh",
+    "museum": "nature",
+    "name": "Bảo tàng Địa chất Việt Nam",
+    "name:en": "Geological Museum",
+    "opening_hours": "Mo-Fr 08:00-12:00, 13:00-17:00",
+    "phone": "84439331496",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "node",
+  "id": 4504307390,
+  "lat": 21.0322779,
+  "lon": 105.8457887,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "12",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Nguyễn Quang Bích",
+    "internet_access": "wlan",
+    "name": "Khách Sạn La Siesta Trendy",
+    "name:en": "Mojito Bar & Lounge",
+    "phone": "842439234026",
+    "tourism": "hotel",
+    "website": "http://www.hanoilasiestahotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4511223211,
+  "lat": 21.0293065,
+  "lon": 105.8481951,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "45",
+    "addr:street": "Ngõ Huyện",
+    "internet_access": "wlan",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4511225597,
+  "lat": 21.0292494,
+  "lon": 105.8481334,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "45",
+    "addr:street": "Ngõ Huyện",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Golden Snake",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4512973689,
+  "lat": 21.0329803,
+  "lon": 105.8523362,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name:en": "Le Foyer",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4525766290,
+  "lat": 21.0326210,
+  "lon": 105.8466932,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khashc Sạn Fantasea",
+    "name:vi": "Fantasea hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4550957992,
+  "lat": 21.0371003,
+  "lon": 105.8511156,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Pod hotel Hanoi",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4569680690,
+  "lat": 21.0356102,
+  "lon": 105.8533151,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "21",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Mã Mây",
+    "name": "Khách Sạn Green Street",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4571188296,
+  "lat": 21.0327685,
+  "lon": 105.8504022,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Hanoi Heart",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4572907889,
+  "lat": 21.0332192,
+  "lon": 105.8523763,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "amenity": "marketplace",
+    "name": "Chợ Đêm",
+    "name:de": "Nachtmarkt",
+    "name:en": "Night Market",
+    "name:zh": "夜市",
+    "opening_hours": "Fr-Su 19:00-22:00",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 4579850989,
+  "lat": 21.0328004,
+  "lon": 105.8514379,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "81",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Đào",
+    "internet_access": "wlan",
+    "name": "Thanh Binh Hotel",
+    "name:en": "Thanh Binh Hotel",
+    "name:fr": "Thanh Binh Hotel",
+    "name:vi": "Thanh Binh Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4591961189,
+  "lat": 21.0349625,
+  "lon": 105.8503869,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name": "Khách Sạn Emerald Waters & Spa",
+    "name:vi": "Emerald Waters & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4599235590,
+  "lat": 21.0323920,
+  "lon": 105.8539570,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "name:ko": "용 호텔",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4676361991,
+  "lat": 21.0358438,
+  "lon": 105.8512432,
+  "tags": {
+    "name": "Khách Sạn Legacy",
+    "name:vi": "legacy hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4683648690,
+  "lat": 21.0334153,
+  "lon": 105.8523080,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "19",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Dinh Liet Str.",
+    "email": "sales@hanoiromacehotel.com",
+    "internet_access": "wlan",
+    "name:en": "Hanoi Romance Hotel",
+    "opening_hours": "24/7",
+    "phone": "039352678",
+    "tourism": "hotel",
+    "website": "http://hanoiromacehotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4693030993,
+  "lat": 21.0295029,
+  "lon": 105.8486611,
+  "tags": {
+    "name:en": "Art Vietnam",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 4701521789,
+  "lat": 21.0353254,
+  "lon": 105.8493216,
+  "tags": {
+    "addr:street": "Phố Lãn Ông",
+    "name": "Khách Sạn Hoa Trà",
+    "name:vi": "Hoa tra hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4706155559,
+  "lat": 21.0285359,
+  "lon": 105.8482354,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "54-56",
+    "addr:province": "Hanoi",
+    "addr:street": "Phố Ấu Triệu",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Khách Sạn Hanoi Impressive",
+    "stars": "3",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4710547589,
+  "lat": 21.0304522,
+  "lon": 105.8484482,
+  "tags": {
+    "addr:housenumber": "34",
+    "addr:street": "34 Lãn Ông",
+    "name:en": "Camella Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4739119253,
+  "lat": 21.0328135,
+  "lon": 105.8500162,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "4",
+    "addr:postcode": "100000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Tô Tịch",
+    "name": "Khách Sạn Hanoi Focus",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4739119260,
+  "lat": 21.0327666,
+  "lon": 105.8500458,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "8",
+    "addr:postcode": "100000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Tô Tịch",
+    "name": "Khách Sạn Prince",
+    "source": "survey",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4742507123,
+  "lat": 21.0290553,
+  "lon": 105.8509582,
+  "tags": {
+    "historic": "monument",
+    "name": "Đài Tưởng Niệm Vua Lê Thái Tổ",
+    "name:en": "Monument of King Le Thai To",
+    "name:id": "Monumen Raja Le Thai To",
+    "name:zh": "黎太祖黄帝纪念台"
+  }
+},
+{
+  "type": "node",
+  "id": 4772145823,
+  "lat": 21.0358209,
+  "lon": 105.8478557,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "43",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Đồng",
+    "name": "Khách Sạn Golden Holiday",
+    "name:vi": "Golden Holiday Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4775081836,
+  "lat": 21.0324764,
+  "lon": 105.8482285,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "78b",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Nón",
+    "name": "Khách Sạn Hanoi Fantasy",
+    "name:en": "Hanoi Fantasy Hotel",
+    "name:vi": "Hanoi Fantasy Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4790944154,
+  "lat": 21.0320494,
+  "lon": 105.8469688,
+  "tags": {
+    "name": "Nova",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4806907721,
+  "lat": 21.0226110,
+  "lon": 105.8594376,
+  "tags": {
+    "addr:housenumber": "11/33B",
+    "addr:street": "Phố Phạm Ngũ Lão",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Airbnb",
+    "name:vi": "Airbnb",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4828071522,
+  "lat": 21.0316062,
+  "lon": 105.8507332,
+  "tags": {
+    "addr:street": "Hàng Hành",
+    "name": "Khách Sạn Morning",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4885382321,
+  "lat": 21.0318940,
+  "lon": 105.8540481,
+  "tags": {
+    "name": "Khách Sạn Amorito",
+    "name:vi": "Amorito Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4961571023,
+  "lat": 21.0337894,
+  "lon": 105.8549910,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "9a",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Mắm",
+    "name": "Hanoi Panda Hotel",
+    "name:en": "Hanoi Panda Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 4989453423,
+  "lat": 21.0352289,
+  "lon": 105.8520830,
+  "tags": {
+    "name:en": "Propaganda Artwork",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5013888021,
+  "lat": 21.0200525,
+  "lon": 105.8601709,
+  "tags": {
+    "addr:housenumber": "33b",
+    "addr:street": "Phạm Ngũ Lão",
+    "name": "Khách Sạn Ats",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5070808921,
+  "lat": 21.0349204,
+  "lon": 105.8521440,
+  "tags": {
+    "name:en": "Old Quarter",
+    "name:es": "Barrio Antiguo",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5073135422,
+  "lat": 21.0370377,
+  "lon": 105.8472405,
+  "tags": {
+    "internet_access": "wlan",
+    "name": "Diamond Legend Hotel",
+    "name:en": "Diamond Legend Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5087681921,
+  "lat": 21.0369127,
+  "lon": 105.8524040,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "18",
+    "addr:postcode": "111501",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đào Duy Từ",
+    "internet_access": "wlan",
+    "name": "Maya Boutique Hotel",
+    "opening_hours": "24/7",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5102649622,
+  "lat": 21.0339811,
+  "lon": 105.8524431,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "62",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Bạc",
+    "name": "Paradise Boutique Hotel",
+    "source": "http://www.paradiseboutiquehotel.com/",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5137326825,
+  "lat": 21.0290494,
+  "lon": 105.8433260,
+  "tags": {
+    "name": "Khách Sạn Hanoi Sky",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5172225321,
+  "lat": 21.0351499,
+  "lon": 105.8474121,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "18a",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Bát Sứ",
+    "name": "Serene Boutique",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5175030522,
+  "lat": 21.0335130,
+  "lon": 105.8525019,
+  "tags": {
+    "internet_access": "wlan",
+    "name:en": "Real Hanoi Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5203485821,
+  "lat": 21.0276945,
+  "lon": 105.8491471,
+  "tags": {
+    "historic": "memorial"
+  }
+},
+{
+  "type": "node",
+  "id": 5212075122,
+  "lat": 21.0346090,
+  "lon": 105.8475127,
+  "tags": {
+    "name": "Rising Dragon Villa Hotel 43A Bat Su Street",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5248429921,
+  "lat": 21.0347800,
+  "lon": 105.8530341,
+  "tags": {
+    "name": "Khách Sạn Hanoi Nostalgia",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5257947824,
+  "lat": 21.0321562,
+  "lon": 105.8533235,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "21",
+    "addr:street": "Phố Cầu Gỗ",
+    "name": "Khách Sạn Hanoi Bella Rosa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5286250123,
+  "lat": 21.0365271,
+  "lon": 105.8468653,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "91",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Mã",
+    "name": "Nhà Khách Hanoi Lucky 2",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5289738322,
+  "lat": 21.0322443,
+  "lon": 105.8544266,
+  "tags": {
+    "name:ko": "하노이 지니얼 호텔",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5353997224,
+  "lat": 21.0212785,
+  "lon": 105.8474164,
+  "tags": {
+    "addr:housenumber": "21b",
+    "addr:street": "Ha Hoi, Hoan Kiem",
+    "description": "Hotel/Hostel. There's no sign look for number 21b.",
+    "name": "Nhà Khách Dreamcatcher",
+    "phone": "+84 90 453 54 05",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5358175516,
+  "lat": 21.0329310,
+  "lon": 105.8497236,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "24",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hang Quat",
+    "name": "Khách Sạn Golden Charm",
+    "tourism": "hotel",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5360149042,
+  "lat": 21.0294113,
+  "lon": 105.8457184,
+  "tags": {
+    "addr:housenumber": "133",
+    "addr:street": "Phố Hàng Bông",
+    "name": "Khách Sạn Bodega",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5380786521,
+  "lat": 21.0367493,
+  "lon": 105.8521171,
+  "tags": {
+    "name": "Khách Sạn An",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5382107823,
+  "lat": 21.0358507,
+  "lon": 105.8472106,
+  "tags": {
+    "name": "Nova Luxury Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5382848421,
+  "lat": 21.0313991,
+  "lon": 105.8549407,
+  "tags": {
+    "addr:housenumber": "40",
+    "addr:street": "Phố Lò Sũ",
+    "internet_access": "wlan",
+    "name:en": "Hanoi Capella Hotel",
+    "phone": "+84967951432",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5398122121,
+  "lat": 21.0363629,
+  "lon": 105.8527973,
+  "tags": {
+    "name": "Khách Sạn BB's",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5398202825,
+  "lat": 21.0330997,
+  "lon": 105.8448419,
+  "tags": {
+    "addr:housenumber": "15",
+    "addr:street": "Phố Lý Nam Đế",
+    "internet_access": "wlan",
+    "name:en": "Summer Place Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5401241727,
+  "lat": 21.0393724,
+  "lon": 105.8457917,
+  "tags": {
+    "name:en": "Pottery Vase Stalls",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 5404939931,
+  "lat": 21.0333758,
+  "lon": 105.8459461,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "2D",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Thành",
+    "email": "booking@helioslegendhotel.com",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Helios Legend",
+    "name:en": "Helios Legend Hotel",
+    "name:th": "โรงแรม เฮลิออส เลเจ้นด์",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5412026823,
+  "lat": 21.0363074,
+  "lon": 105.8509473,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "51",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Nguyễn Siêu",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Hanoi Golden",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5413473222,
+  "lat": 21.0357127,
+  "lon": 105.8477210,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "45",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Đồng",
+    "name": "Khách Sạn Hanoi La Storia",
+    "tourism": "hotel",
+    "website": "https://www.hanoilastoriahotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 5413473223,
+  "lat": 21.0326769,
+  "lon": 105.8462814,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "16",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Thành",
+    "name:en": "Noble & Swan boutique hotel",
+    "tourism": "hotel",
+    "website": "http://www.nobleandswanboutiquehotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 5415670922,
+  "lat": 21.0353443,
+  "lon": 105.8541414,
+  "tags": {
+    "name": "Khách Sạn Hanoi Cristina",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5418467365,
+  "lat": 21.0319322,
+  "lon": 105.8535289,
+  "tags": {
+    "addr:housenumber": "1",
+    "addr:postcode": "110905",
+    "addr:street": "Phố Cầu Gỗ",
+    "email": "info@hanoilasiestacentralhotel.com",
+    "internet_access": "wlan",
+    "name:en": "La Siesta Central Hotel & Spa",
+    "opening_hours": "24/7",
+    "phone": "+84 24 39380963",
+    "tourism": "hotel",
+    "website": "https://www.hanoilasiestacentralhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 5418806221,
+  "lat": 21.0314700,
+  "lon": 105.8535125,
+  "tags": {
+    "name": "Khách Sạn Emerald Waters & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5428092921,
+  "lat": 21.0291837,
+  "lon": 105.8487890,
+  "tags": {
+    "name:en": "Splendid Holiday Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5430505722,
+  "lat": 21.0331270,
+  "lon": 105.8503996,
+  "tags": {
+    "name:en": "Hanoï sincerity guest house",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5439290821,
+  "lat": 21.0308430,
+  "lon": 105.8503621,
+  "tags": {
+    "name:fr": "Banzella hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5446801923,
+  "lat": 21.0303268,
+  "lon": 105.8497191,
+  "tags": {
+    "name": "Khách Sạn Golden Sun Villa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5492620821,
+  "lat": 21.0365315,
+  "lon": 105.8530672,
+  "tags": {
+    "name": "Quang Hiep Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5509704523,
+  "lat": 21.0363923,
+  "lon": 105.8504145,
+  "tags": {
+    "name": "Khách Sạn Hanoi Boutique",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5520567229,
+  "lat": 21.0378996,
+  "lon": 105.8523642,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "72",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Trần Nhật Duật",
+    "name": "Khách Sạn Hanoi Passion Suite",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5579902324,
+  "lat": 21.0270133,
+  "lon": 105.8503468,
+  "tags": {
+    "name:zh": "河粉店好吃",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5595716821,
+  "lat": 21.0357504,
+  "lon": 105.8475761,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "40",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Đồng",
+    "internet_access": "wlan",
+    "name": "Khách Sạn Antique Angel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5712600182,
+  "lat": 21.0314469,
+  "lon": 105.8504580,
+  "tags": {
+    "addr:housenumber": "25",
+    "addr:street": "Hàng Hành",
+    "email": "info@centrepointhanoihotel.com",
+    "name": "Khách Sạn Centre Point Hà Nội",
+    "phone": "+842432668699",
+    "tourism": "hotel",
+    "website": "https://www.centrepointhanoihotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 5713788598,
+  "lat": 21.0314959,
+  "lon": 105.8505427,
+  "tags": {
+    "addr:housenumber": "23B",
+    "addr:street": "Hàng Hành",
+    "name": "The Artisan Lakeview Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5729394303,
+  "lat": 21.0320281,
+  "lon": 105.8555718,
+  "tags": {
+    "addr:housenumber": "36",
+    "addr:street": "Phố Hàng Tre",
+    "name": "Khách Sạn Hanoi Stella",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5755485433,
+  "lat": 21.0383547,
+  "lon": 105.8467606,
+  "tags": {
+    "name:en": "Public Art for Better Space",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5762649353,
+  "lat": 21.0231777,
+  "lon": 105.8531269,
+  "tags": {
+    "name": "Khách Sạn Dinh",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5773128953,
+  "lat": 21.0300850,
+  "lon": 105.8498880,
+  "tags": {
+    "name:en": "golden sun",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5778191360,
+  "lat": 21.0320854,
+  "lon": 105.8482032,
+  "tags": {
+    "name:en": "Golden Moon Suite Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5802924853,
+  "lat": 21.0298151,
+  "lon": 105.8461839,
+  "tags": {
+    "name": "Khách Sạn Hanoi Gratitude",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5857305394,
+  "lat": 21.0271985,
+  "lon": 105.8560064,
+  "tags": {
+    "artwork_type": "sculpture",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5857310193,
+  "lat": 21.0306387,
+  "lon": 105.8533875,
+  "tags": {
+    "artist_name": "Nguyễn Văn Siêu",
+    "artwork_type": "sculpture",
+    "height": "12",
+    "inscription": "寫青天",
+    "material": "concrete",
+    "name": "Tháp Bút",
+    "name:en": "Pen Tower",
+    "name:id": "Menara Pena",
+    "name:zh": "毛筆塔",
+    "start_date": "1865",
+    "tourism": "artwork",
+    "wikidata": "Q10825830",
+    "wikipedia": "vi:Tháp Bút"
+  }
+},
+{
+  "type": "node",
+  "id": 5885354566,
+  "lat": 21.0347188,
+  "lon": 105.8539766,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "26",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phat Loc",
+    "name": "Hanoi Hotel Royal",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 5922228685,
+  "lat": 21.0339687,
+  "lon": 105.8486278,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "68",
+    "addr:postcode": "10000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bồ",
+    "name": "Hanoi Buddy",
+    "phone": "0438282188",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6026828495,
+  "lat": 21.0370283,
+  "lon": 105.8480140,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "11",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Rươi",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "May Flower",
+    "phone": "+84 24 3533 1111",
+    "stars": "3",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6046636103,
+  "lat": 21.0289049,
+  "lon": 105.8493496,
+  "tags": {
+    "historic": "memorial",
+    "inscription": "Regina Pacis",
+    "material": "steel",
+    "memorial": "statue",
+    "name": "Tượng Đức Mẹ",
+    "name:en": "Virgin Mary Queen of Peace",
+    "name:id": "Bunda Maria"
+  }
+},
+{
+  "type": "node",
+  "id": 6051320086,
+  "lat": 21.0323859,
+  "lon": 105.8505481,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "39",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Gai",
+    "name": "Phòng Trưng Bày Green Palm",
+    "name:en": "Green Palm Gallery",
+    "name:vi": "Green Palm Gallery",
+    "tourism": "gallery"
+  }
+},
+{
+  "type": "node",
+  "id": 6052696094,
+  "lat": 21.0353950,
+  "lon": 105.8455078,
+  "tags": {
+    "name:en": "Hanoi Prime Center Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6053785702,
+  "lat": 21.0240162,
+  "lon": 105.8583591,
+  "tags": {
+    "amenity": "bar",
+    "name": "Binh Minh Jazz Club",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 6065336685,
+  "lat": 21.0224176,
+  "lon": 105.8590972,
+  "tags": {
+    "name:en": "The Tent B&B Hanoi Opera",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6065635287,
+  "lat": 21.0302872,
+  "lon": 105.8484761,
+  "tags": {
+    "name": "Khách Sạn Chân Cầm",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6082646385,
+  "lat": 21.0347504,
+  "lon": 105.8518391,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "47",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Lương Ngọc Quyến",
+    "air_conditioning": "yes",
+    "email": "hanoilegendhotel@gmail.com",
+    "internet_access": "wlan",
+    "name": "Joye Hotel",
+    "operator": "hai lan Co,.ltd",
+    "tourism": "hotel",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 6089622985,
+  "lat": 21.0360441,
+  "lon": 105.8517949,
+  "tags": {
+    "amenity": "theatre",
+    "name": "Thang Long Ca Tru Guild"
+  }
+},
+{
+  "type": "node",
+  "id": 6104782098,
+  "lat": 21.0370945,
+  "lon": 105.8485393,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "77",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hàng Lược",
+    "email": "bookings@hanoilittletown.com",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Hanoi Little Town",
+    "phone": "+84 438283525",
+    "tourism": "hotel",
+    "website": "https://www.hanoilittletown.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 6136026433,
+  "lat": 21.0360518,
+  "lon": 105.8459146,
+  "tags": {
+    "artwork_type": "mural",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 6151703587,
+  "lat": 21.0230844,
+  "lon": 105.8474052,
+  "tags": {
+    "name:en": "Mimi Homestay",
+    "name:ru": "Mimi Homestay (правильное)",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6283080285,
+  "lat": 21.0324960,
+  "lon": 105.8492523,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "41",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hang Quat",
+    "name": "Khách Sạn Hằng My",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6313704085,
+  "lat": 21.0340048,
+  "lon": 105.8513944,
+  "tags": {
+    "name:en": "Hang bac backpacker hostel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6320954686,
+  "lat": 21.0285285,
+  "lon": 105.8436510,
+  "tags": {
+    "internet_access": "wlan",
+    "name": "Khách Sạn Hanoi Lavender",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6361078787,
+  "lat": 21.0322493,
+  "lon": 105.8548553,
+  "tags": {
+    "name": "Khách Sạn Boss Legend",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6363620555,
+  "lat": 21.0299970,
+  "lon": 105.8483610,
+  "tags": {
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Serenity Villa",
+    "stars": "3",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6403391500,
+  "lat": 21.0289149,
+  "lon": 105.8482786,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "42",
+    "addr:street": "Thọ Xương",
+    "name": "Khách Sạn Conifer Grand",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6413588585,
+  "lat": 21.0333537,
+  "lon": 105.8519990,
+  "tags": {
+    "name": "Phòng Tranh Gia Bảo",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 6431958485,
+  "lat": 21.0294309,
+  "lon": 105.8484873,
+  "tags": {
+    "internet_access": "wlan",
+    "name": "Queen Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6503512985,
+  "lat": 21.0303106,
+  "lon": 105.8473701,
+  "tags": {
+    "name": "22land Residence Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6579567133,
+  "lat": 21.0382320,
+  "lon": 105.8489333,
+  "tags": {
+    "artwork_type": "relief",
+    "height": "4.5 m",
+    "material": "metal",
+    "name": "Phù điêu Hà Nội mùa đông năm 1946",
+    "name:en": "Hanoi in 1946 Winter",
+    "start_date": "2004",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 6602474039,
+  "lat": 21.0285134,
+  "lon": 105.8481091,
+  "tags": {
+    "name": "Khách Sạn HC Old Quarter View House",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6815226585,
+  "lat": 21.0323561,
+  "lon": 105.8488498,
+  "tags": {
+    "name:en": "burrow",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6815422385,
+  "lat": 21.0325340,
+  "lon": 105.8488690,
+  "tags": {
+    "name:en": "burrow",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6818682285,
+  "lat": 21.0344659,
+  "lon": 105.8547224,
+  "tags": {
+    "name:en": "zostay hostel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 6872712687,
+  "lat": 21.0383490,
+  "lon": 105.8558339,
+  "tags": {
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 6885394612,
+  "lat": 21.0295393,
+  "lon": 105.8481716,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "52-54",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Ngõ Huyện",
+    "addr:subdistrict": "Hoàn Kiếm",
+    "internet_access": "yes",
+    "name": "Khách Sạn Âu Cơ Art Classic",
+    "phone": "+84 24 3938 6143",
+    "tourism": "hotel",
+    "website": "http://www.aucoartclassichotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 6908481787,
+  "lat": 21.0328573,
+  "lon": 105.8503492,
+  "tags": {
+    "name:en": "Gallery d'art",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 6957687286,
+  "lat": 21.0298354,
+  "lon": 105.8485193,
+  "tags": {
+    "addr:housenumber": "26",
+    "addr:street": "Ngõ Huyện",
+    "name": "Khách Sạn La Maison D'orient",
+    "name:en": "Maison d'Orient",
+    "name:vi": "Maison d'Orient Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7042362985,
+  "lat": 21.0276503,
+  "lon": 105.8446362,
+  "tags": {
+    "name": "Khách Sạn & Spa Acoustic",
+    "name:en": "Acoustic Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7043634685,
+  "lat": 21.0355630,
+  "lon": 105.8477231,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7050407689,
+  "lat": 21.0368965,
+  "lon": 105.8538734,
+  "tags": {
+    "name:en": "Mural",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 7113679185,
+  "lat": 21.0294104,
+  "lon": 105.8483412,
+  "tags": {
+    "name:en": "Iris Legend Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7162699508,
+  "lat": 21.0304675,
+  "lon": 105.8564879,
+  "tags": {
+    "check_date": "2024-11-17",
+    "name": "Khách Sạn & Spa Alise",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7162705032,
+  "lat": 21.0348148,
+  "lon": 105.8511981,
+  "tags": {
+    "name": "Khách Sạn Prince II",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7162740368,
+  "lat": 21.0346916,
+  "lon": 105.8542148,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "22",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Nguyễn Hữu Huân",
+    "name": "The Q Boutique",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7162747201,
+  "lat": 21.0348414,
+  "lon": 105.8515157,
+  "tags": {
+    "name": "Khách Sạn Á Đông",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7162751291,
+  "lat": 21.0347222,
+  "lon": 105.8514189,
+  "tags": {
+    "name": "Khách Sạn A25",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7162755065,
+  "lat": 21.0318801,
+  "lon": 105.8556062,
+  "tags": {
+    "name": "Khách Sạn Hanoi Elpis",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7176398082,
+  "lat": 21.0300647,
+  "lon": 105.8469646,
+  "tags": {
+    "check_date": "2026-07-22",
+    "name": "Khách Sạn Lucky 3",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7176456240,
+  "lat": 21.0311450,
+  "lon": 105.8491386,
+  "tags": {
+    "name": "Khách Sạn Lucky",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7176459836,
+  "lat": 21.0315287,
+  "lon": 105.8496467,
+  "tags": {
+    "name": "Khách Sạn Church Boutique",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7176600661,
+  "lat": 21.0352883,
+  "lon": 105.8459120,
+  "tags": {
+    "name": "Khách Sạn Lavender Old Quarter",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7176893522,
+  "lat": 21.0315778,
+  "lon": 105.8493740,
+  "tags": {
+    "check_date": "2024-05-31",
+    "name": "Silk Queen Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7189874896,
+  "lat": 21.0332502,
+  "lon": 105.8479433,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "25",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Hang Thiec",
+    "name": "Khách Sạn Charming",
+    "phone": "+842438280808",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7202784584,
+  "lat": 21.0388162,
+  "lon": 105.8463983,
+  "tags": {
+    "name": "Khách Sạn Cozy",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 7797398085,
+  "lat": 21.0332797,
+  "lon": 105.8538102,
+  "tags": {
+    "name:en": "Van Handicrafts",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 8440236517,
+  "lat": 21.0352502,
+  "lon": 105.8520170,
+  "tags": {
+    "name:en": "Beer Street",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 9584753988,
+  "lat": 21.0281503,
+  "lon": 105.8497388,
+  "tags": {
+    "name": "Khách Sạn Anatole Hà Nội",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9584753989,
+  "lat": 21.0301863,
+  "lon": 105.8504246,
+  "tags": {
+    "name": "Khách Sạn Solaria Hà Nội",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9586984258,
+  "lat": 21.0331348,
+  "lon": 105.8539771,
+  "tags": {
+    "name": "Khách sạn La Siesta Premium",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9671606210,
+  "lat": 21.0338425,
+  "lon": 105.8552115,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "1",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Khách Sạn Hoa Dương",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9671646477,
+  "lat": 21.0332723,
+  "lon": 105.8518686,
+  "tags": {
+    "name": "Charming Moon Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9711463817,
+  "lat": 21.0318307,
+  "lon": 105.8540486,
+  "tags": {
+    "name:en": "Hanoi Media Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9823699117,
+  "lat": 21.0330476,
+  "lon": 105.8462971,
+  "tags": {
+    "internet_access": "wlan",
+    "name": "Peridot Grand Luxury Boutique Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9931528178,
+  "lat": 21.0307612,
+  "lon": 105.8481999,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "41",
+    "addr:postcode": "100000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bông",
+    "addr:subdistrict": "Hoàn Kiếm",
+    "air_conditioning": "yes",
+    "bar": "yes",
+    "brand": "GM Hospitality Group",
+    "contact:instagram": "https://www.instagram.com/gmpremiumhotelhanoi/",
+    "contact:whatsapp": "+84 34 563 9904",
+    "contact:youtube": "https://www.youtube.com/@GMHospitalityGroup",
+    "email": "booking@gmpremiumhotel.com",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "GM Premium Hotel",
+    "opening_hours": "24/7",
+    "phone": "+84 243 831 6868",
+    "tourism": "hotel",
+    "website": "https://gmpremiumhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 9931530122,
+  "lat": 21.0308515,
+  "lon": 105.8485437,
+  "tags": {
+    "addr:housenumber": "27",
+    "addr:street": "Phố Hàng Bông",
+    "internet_access": "wlan",
+    "name": "Hai Bay",
+    "tourism": "hotel",
+    "website": "https://haibayhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 9931536922,
+  "lat": 21.0361526,
+  "lon": 105.8517615,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "40",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Buồm",
+    "name": "Mina Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 9931538818,
+  "lat": 21.0315726,
+  "lon": 105.8540259,
+  "tags": {
+    "tourism": "gallery"
+  }
+},
+{
+  "type": "node",
+  "id": 10044381091,
+  "lat": 21.0306236,
+  "lon": 105.8418157,
+  "tags": {
+    "air_conditioning": "yes",
+    "bar": "yes",
+    "building:levels": "9",
+    "check_date": "2022-09-22",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "Aira Boutique Hotel",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:mastercard": "yes",
+    "payment:visa": "yes",
+    "stars": "3",
+    "tourism": "hotel",
+    "wikidata": "Q111403017"
+  }
+},
+{
+  "type": "node",
+  "id": 10069701117,
+  "lat": 21.0309521,
+  "lon": 105.8493198,
+  "tags": {
+    "internet_access": "wlan",
+    "name:en": "22Land Residence Hotel",
+    "opening_hours": "24/7",
+    "phone": "0364107777",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10129254617,
+  "lat": 21.0312405,
+  "lon": 105.8555918,
+  "tags": {
+    "name": "Bendecir Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10185041317,
+  "lat": 21.0302329,
+  "lon": 105.8479992,
+  "tags": {
+    "name": "The Noble Swan Hotel & Spa",
+    "name:ru": "Гостиница The Noble Swan",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10251810712,
+  "lat": 21.0344833,
+  "lon": 105.8474409,
+  "tags": {
+    "name:en": "Hanoi Lotus hôtel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10261461409,
+  "lat": 21.0311589,
+  "lon": 105.8500711,
+  "tags": {
+    "addr:housenumber": "39b",
+    "addr:street": "Hàng Hành",
+    "internet_access": "wlan",
+    "name:en": "Golden Sun Hotel Trendy",
+    "phone": "+84982837668",
+    "tourism": "hotel",
+    "website": "https://www.goldensunhoteltrendy.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 10292189433,
+  "lat": 21.0268455,
+  "lon": 105.8416146,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "45",
+    "addr:province": "Hà Nội",
+    "addr:street": "Đường Lê Duẩn",
+    "addr:subdistrict": "Cửa Nam",
+    "name": "Hanoi Aria Central Hotel & Spa",
+    "tourism": "hotel",
+    "website": "https://hanoiariacentralhotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 10572313210,
+  "lat": 21.0321322,
+  "lon": 105.8538075,
+  "tags": {
+    "name:en": "La sinfonia majesty hotel spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10601668708,
+  "lat": 21.0364800,
+  "lon": 105.8542595,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Quận Hoàn Kiếm",
+    "addr:housenumber": "437",
+    "addr:postcode": "10000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Đường Hồng Hà",
+    "addr:subdistrict": "Phường Phúc Tân",
+    "air_conditioning": "yes",
+    "description": "Bên mình có 7 phòng nhà mặt phố Hoàn Kiếm Hà Nội. Nhà mới tinh rất xinh xắn cả nhà ạ 🤗 Có 4 phòng ban công via thoáng đẹp các bạn sẽ cực kỳ thích luôn 👍👍 Có 3 phòng cửa sổ lớn trang trí rèm rất lãng mạn . Phòng giường lớn , có sopha , có bàn ăn ,bàn trà",
+    "email": "nhaphohanoi437@gmail.com",
+    "image": "https://postimg.cc/gallery/pHFBt09",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Nhà Phố Hà Nội 437 Hồng Hà Sinsoledad",
+    "phone": "+84946361977",
+    "rooms": "7",
+    "tourism": "hotel",
+    "website": "https://www.facebook.com/profile.php?id=100008393852508"
+  }
+},
+{
+  "type": "node",
+  "id": 10683479305,
+  "lat": 21.0334999,
+  "lon": 105.8534863,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "19",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bạc",
+    "name:en": "Gia Thinh Hotel",
+    "phone": "+84913315299",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10728833552,
+  "lat": 21.0355170,
+  "lon": 105.8504510,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "116-118",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Madelise Palace Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10728892690,
+  "lat": 21.0325862,
+  "lon": 105.8530341,
+  "tags": {
+    "name": "Trang Trang Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10728916547,
+  "lat": 21.0327824,
+  "lon": 105.8529466,
+  "tags": {
+    "name": "San Grand Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10728948081,
+  "lat": 21.0334289,
+  "lon": 105.8523436,
+  "tags": {
+    "name": "Aviary Hanoi Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10778918205,
+  "lat": 21.0327423,
+  "lon": 105.8504093,
+  "tags": {
+    "name:en": "Aquamarine Hotel & Travel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10872860005,
+  "lat": 21.0334204,
+  "lon": 105.8548044,
+  "tags": {
+    "name:en": "Hanoi High Five hostel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10899908665,
+  "lat": 21.0367433,
+  "lon": 105.8523734,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "5 P. Nguyễn Siêu, Hàng Buồm, Hoàn Kiếm, Hà Nội, Vietnam",
+    "addr:postcode": "10000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Nguyễn Siêu",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Holiday Suites Hotel&Spa",
+    "phone": "+842439290646",
+    "tourism": "hotel",
+    "website": "https://www.hotels.com/ho390409/hanoi-holiday-diamond-hotel-hanoi-vietnam/"
+  }
+},
+{
+  "type": "node",
+  "id": 11002188606,
+  "lat": 21.0323207,
+  "lon": 105.8547447,
+  "tags": {
+    "name:es": "Sistes Inn Hotel DIA 1",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11009488105,
+  "lat": 21.0296316,
+  "lon": 105.8489580,
+  "tags": {
+    "name": "Suddha Boutique Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11034652835,
+  "lat": 21.0215133,
+  "lon": 105.8577557,
+  "tags": {
+    "artwork_type": "bust",
+    "name": "José Martí",
+    "tourism": "artwork",
+    "wikimedia_commons": "File:José Martí Pérez statue of Hanoi in 2015 01.jpg",
+    "wikipedia": "José Martí"
+  }
+},
+{
+  "type": "node",
+  "id": 11047767705,
+  "lat": 21.0346438,
+  "lon": 105.8474933,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "41",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Bát Sứ",
+    "internet_access": "wlan",
+    "name:en": "Hanoi Center Silk Classic Hotel & Travel",
+    "phone": "969835910",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11061842092,
+  "lat": 21.0288522,
+  "lon": 105.8462316,
+  "tags": {
+    "name": "Beryl Signature Hotel and Travel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11061850414,
+  "lat": 21.0302537,
+  "lon": 105.8481420,
+  "tags": {
+    "name": "Golden Legend Diamond Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11110074406,
+  "lat": 21.0206061,
+  "lon": 105.8583797,
+  "tags": {
+    "name:en": "Hanoi Zoological Museum",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "node",
+  "id": 11223334137,
+  "lat": 21.0318432,
+  "lon": 105.8490159,
+  "tags": {
+    "name:pt": "View Legend Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11270646569,
+  "lat": 21.0314862,
+  "lon": 105.8552357,
+  "tags": {
+    "addr:housenumber": "20",
+    "addr:street": "Phố Lò Sũ",
+    "email": "booking@shiningcentralhotel.com",
+    "internet_access": "wlan",
+    "name:en": "Shining Central Hotel",
+    "tourism": "hotel",
+    "website": "https://shiningcentralhotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 11282667569,
+  "lat": 21.0325541,
+  "lon": 105.8491611,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "41",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Quạt",
+    "name:en": "delica hôtel",
+    "name:fr": "delica hôtel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11323035947,
+  "lat": 21.0279594,
+  "lon": 105.8513278,
+  "tags": {
+    "artwork_type": "sculpture",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 11449233337,
+  "lat": 21.0249365,
+  "lon": 105.8556143,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "32",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Tràng Tiền",
+    "addr:subdistrict": "Tràng Tiền",
+    "name": "Blue Gallery",
+    "tourism": "gallery"
+  }
+},
+{
+  "type": "node",
+  "id": 11455539119,
+  "lat": 21.0233840,
+  "lon": 105.8570188,
+  "tags": {
+    "artwork_type": "sculpture",
+    "name:en": "Rose",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 11464509469,
+  "lat": 21.0344128,
+  "lon": 105.8469619,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11492061469,
+  "lat": 21.0314609,
+  "lon": 105.8493899,
+  "tags": {
+    "addr:street": "Phố Hàng Gai",
+    "name": "Golden Silk Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11542261269,
+  "lat": 21.0293411,
+  "lon": 105.8483228,
+  "tags": {
+    "addr:housenumber": "41",
+    "addr:street": "Ngõ Huyện",
+    "email": "hanoihanvethotel@gmail.com",
+    "internet_access": "wlan",
+    "name:en": "Hanvet Boutique Hotel",
+    "phone": "+84 972848823",
+    "tourism": "hotel",
+    "website": "http://hanoihanvethotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 11617825369,
+  "lat": 21.0323850,
+  "lon": 105.8537954,
+  "tags": {
+    "addr:street": "Phố Hàng Bè",
+    "name": "Au Coeur d'Hanoi Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11651495673,
+  "lat": 21.0371792,
+  "lon": 105.8518554,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "13",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Chiếu",
+    "name": "NT Elysian Hotel",
+    "phone": "+84971828699",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11652508537,
+  "lat": 21.0364617,
+  "lon": 105.8507594,
+  "tags": {
+    "name": "Amira Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11659487761,
+  "lat": 21.0369629,
+  "lon": 105.8523607,
+  "tags": {
+    "name": "Cristina Center Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11662704844,
+  "lat": 21.0353492,
+  "lon": 105.8529411,
+  "tags": {
+    "name": "Toa Nha Allure",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11670991360,
+  "lat": 21.0350202,
+  "lon": 105.8530150,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "4",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Kingdom Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671689931,
+  "lat": 21.0364933,
+  "lon": 105.8516265,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "23-25",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Khach San",
+    "name:en": "May de Ville Legend Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671713724,
+  "lat": 21.0362491,
+  "lon": 105.8504830,
+  "tags": {
+    "name": "Hanoi Boutique Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671719716,
+  "lat": 21.0360741,
+  "lon": 105.8487942,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "21",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Classy Boutique Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671720191,
+  "lat": 21.0363065,
+  "lon": 105.8507373,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "1",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Amira Hotel Hanoi",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671721836,
+  "lat": 21.0359308,
+  "lon": 105.8477681,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "35",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Carillon Boutique Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671746794,
+  "lat": 21.0353571,
+  "lon": 105.8481543,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "1",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Vacanza Premier Hotel",
+    "phone": "840978943588",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671756132,
+  "lat": 21.0354901,
+  "lon": 105.8479426,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "24",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Sol Flora",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671832253,
+  "lat": 21.0357668,
+  "lon": 105.8515879,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "55",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Buồm",
+    "name": "Golden Sail Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11671847841,
+  "lat": 21.0352693,
+  "lon": 105.8488745,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "49",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "Classy Holiday Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11672512300,
+  "lat": 21.0359648,
+  "lon": 105.8471292,
+  "tags": {
+    "name": "Golden Rooster Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11729275869,
+  "lat": 21.0339805,
+  "lon": 105.8474362,
+  "tags": {
+    "name": "Ha Giang Majestic Tours",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 11832472665,
+  "lat": 21.0251839,
+  "lon": 105.8462834,
+  "tags": {
+    "historic": "memorial"
+  }
+},
+{
+  "type": "node",
+  "id": 11843072470,
+  "lat": 21.0299524,
+  "lon": 105.8466987,
+  "tags": {
+    "addr:housenumber": "95",
+    "addr:street": "Phố Hàng Bông",
+    "name": "Royal Palace Hotel",
+    "phone": "02438247443",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11878359669,
+  "lat": 21.0329655,
+  "lon": 105.8498347,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "18",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Quạt",
+    "email": "info@amarahanoihotel.com",
+    "internet_access": "wlan",
+    "name": "Amara",
+    "name:en": "Amara Hanoi Hotel",
+    "name:vi": "Amara Hanoi Hotel",
+    "operator": "Beryl Hanoi Hotel Group",
+    "phone": "+84 97 55 272 99;+84 964 520 445;+84 989 886 824",
+    "tourism": "hotel",
+    "website": "https://amarahanoihotel.com"
+  }
+},
+{
+  "type": "node",
+  "id": 12066544200,
+  "lat": 21.0313517,
+  "lon": 105.8503184,
+  "tags": {
+    "addr:housenumber": "31",
+    "addr:street": "Hàng Hành",
+    "name": "Scent Premium",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12089281969,
+  "lat": 21.0357637,
+  "lon": 105.8515223,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "55",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Buồm",
+    "internet_access": "wlan",
+    "name": "Golden Sail Hotel & Spa",
+    "opening_hours": "24/7",
+    "phone": "+84 986 731 929",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12218907906,
+  "lat": 21.0347201,
+  "lon": 105.8475343,
+  "tags": {
+    "name": "Romantique de Hanoi Hôtel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12383456760,
+  "lat": 21.0235557,
+  "lon": 105.8587701,
+  "tags": {
+    "tourism": "museum"
+  }
+},
+{
+  "type": "node",
+  "id": 12407023001,
+  "lat": 21.0317882,
+  "lon": 105.8483705,
+  "tags": {
+    "name": "Silk Hanoi Moment Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12420718801,
+  "lat": 21.0323531,
+  "lon": 105.8514105,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "111",
+    "addr:postcode": "100000",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Đào",
+    "internet_access": "wlan",
+    "name": "DE LA SOIE Hotel & Travel",
+    "phone": "+84 24 3205 2186",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12512384501,
+  "lat": 21.0326087,
+  "lon": 105.8463273,
+  "tags": {
+    "addr:street": "Phố Đường Thành",
+    "name": "Singita Classy Boutique Hotel & Travel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12555926214,
+  "lat": 21.0301098,
+  "lon": 105.8491126,
+  "tags": {
+    "name": "Propaganda",
+    "tourism": "gallery"
+  }
+},
+{
+  "type": "node",
+  "id": 12600406901,
+  "lat": 21.0379531,
+  "lon": 105.8556586,
+  "tags": {
+    "name": "Phúc Tân – Sông Hông",
+    "name:en": "Phúc Tân Public Art Project",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 12644777401,
+  "lat": 21.0315321,
+  "lon": 105.8483464,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "30-34",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Mành",
+    "name": "Hong Ngoc Dynastie Hotel & Spa",
+    "tourism": "hotel",
+    "website": "https://hongngochotels.com/dynastie"
+  }
+},
+{
+  "type": "node",
+  "id": 12680899336,
+  "lat": 21.0233166,
+  "lon": 105.8433082,
+  "tags": {
+    "check_date": "2025-03-19",
+    "name": "Lushstay",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12768212202,
+  "lat": 21.0324091,
+  "lon": 105.8487216,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "55",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Quạt",
+    "name": "AMI Old Quarter hotel",
+    "phone": "+84984531011",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12809567001,
+  "lat": 21.0313574,
+  "lon": 105.8474956,
+  "tags": {
+    "internet_access": "wlan",
+    "name:en": "Hanoi Old town guest palace",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12809605201,
+  "lat": 21.0336825,
+  "lon": 105.8472950,
+  "tags": {
+    "internet_access": "wlan",
+    "name:en": "Sonata Premier Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 12850301901,
+  "lat": 21.0350169,
+  "lon": 105.8476197,
+  "tags": {
+    "name": "Golden Art Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13033490183,
+  "lat": 21.0304911,
+  "lon": 105.8559205,
+  "tags": {
+    "check_date": "2025-07-26",
+    "name": "Hotel Old Quarter 1961",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13039615003,
+  "lat": 21.0278110,
+  "lon": 105.8420516,
+  "tags": {
+    "check_date": "2025-07-31",
+    "name": "Dream Premium Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13068195727,
+  "lat": 21.0353378,
+  "lon": 105.8524268,
+  "tags": {
+    "name": "Amber Hotel",
+    "tourism": "hotel",
+    "website": "https://hanoiamberhotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 13070151888,
+  "lat": 21.0353134,
+  "lon": 105.8522786,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "8/50",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Dao Duy Tu Street",
+    "name": "Hanoi Amber Hotel",
+    "tourism": "hotel",
+    "website": "https://hanoiamberhotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 13073739902,
+  "lat": 21.0298343,
+  "lon": 105.8463000,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "108",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bông",
+    "name": "Eliana Premio Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13088011801,
+  "lat": 21.0356103,
+  "lon": 105.8507001,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13286864016,
+  "lat": 21.0347367,
+  "lon": 105.8526837,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "21a",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Lương Ngọc Quyến",
+    "name": "May De Ville Crown Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13293932001,
+  "lat": 21.0376120,
+  "lon": 105.8459807,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13293932003,
+  "lat": 21.0320627,
+  "lon": 105.8476362,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13293932101,
+  "lat": 21.0320070,
+  "lon": 105.8476244,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13293932301,
+  "lat": 21.0321298,
+  "lon": 105.8476373,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13294043101,
+  "lat": 21.0320704,
+  "lon": 105.8478310,
+  "tags": {
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13340146538,
+  "lat": 21.0327552,
+  "lon": 105.8500609,
+  "tags": {
+    "name": "Sword Lake Hotel and Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13369025401,
+  "lat": 21.0302006,
+  "lon": 105.8504973,
+  "tags": {
+    "name": "Maison Maravelle",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13390915699,
+  "lat": 21.0317484,
+  "lon": 105.8476001,
+  "tags": {
+    "name": "Ancient Lane",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13390932634,
+  "lat": 21.0307328,
+  "lon": 105.8481585,
+  "tags": {
+    "name": "Hôtel du Palace",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13459713501,
+  "lat": 21.0360943,
+  "lon": 105.8524499,
+  "tags": {
+    "name": "Cocoon Old Quater Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13495355401,
+  "lat": 21.0350169,
+  "lon": 105.8475137,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "21",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Bát Sứ",
+    "email": "info@proverbhotel.com",
+    "name": "Proverb Hotel Hanoi",
+    "phone": "(+84) 2433 929 000",
+    "tourism": "hotel",
+    "website": "https://proverbhotel.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 13528963801,
+  "lat": 21.0342443,
+  "lon": 105.8473800,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "51-53",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Bát Sứ",
+    "email": "info@chicboutiquehotelhanoi.com",
+    "internet_access": "wlan",
+    "name": "Hanoi Chic Boutique Hotel",
+    "phone": "+84 974 135 107",
+    "tourism": "hotel",
+    "website": "https://www.chicboutiquehotelhanoi.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 13531432204,
+  "lat": 21.0342718,
+  "lon": 105.8477229,
+  "tags": {
+    "name": "Hanoi Graceful Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13531432208,
+  "lat": 21.0342613,
+  "lon": 105.8478042,
+  "tags": {
+    "name": "Queen Light Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13605535301,
+  "lat": 21.0324502,
+  "lon": 105.8480244,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "26",
+    "addr:province": "Thành phố Hà Nội",
+    "name": "A25",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13641170901,
+  "lat": 21.0242693,
+  "lon": 105.8509827,
+  "tags": {
+    "addr:housenumber": "30C",
+    "addr:street": "Phố Bà Triệu",
+    "internet_access": "wlan",
+    "name": "Minasi HanoiOi Lakeside Hotel",
+    "phone": "+84 24 3398 9989",
+    "tourism": "hotel",
+    "website": "https://minasihotels.com/hotel/hanoioi-hotel-in-hanoi/"
+  }
+},
+{
+  "type": "node",
+  "id": 13684800176,
+  "lat": 21.0266691,
+  "lon": 105.8536485,
+  "tags": {
+    "distance": "0",
+    "highway": "milestone",
+    "name": "0 km",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 13710033291,
+  "lat": 21.0283253,
+  "lon": 105.8551865,
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "36",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Lý Thái Tổ",
+    "addr:subdistrict": "Lý Thái Tổ",
+    "amenity": "theatre",
+    "name": "Rạp Khăn Quàng Đỏ",
+    "name:vi": "GOm Show"
+  }
+},
+{
+  "type": "node",
+  "id": 13821030101,
+  "lat": 21.0314531,
+  "lon": 105.8547921,
+  "tags": {
+    "addr:housenumber": "38",
+    "addr:street": "Phố Lò Sũ",
+    "check_date": "2026-05-12",
+    "cuisine": "vietnamese",
+    "internet_access": "wlan",
+    "level": "9",
+    "name": "Oriana Restaurant",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 13960092080,
+  "lat": 21.0353434,
+  "lon": 105.8471656,
+  "tags": {
+    "name": "L'heritage Hotel & Restaurant",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 14054774704,
+  "lat": 21.0361697,
+  "lon": 105.8487664,
+  "tags": {
+    "addr:housenumber": "24",
+    "addr:street": "Phố Hàng Cá",
+    "check_date": "2026-07-27",
+    "name": "Keypad",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 14085348003,
+  "lat": 21.0353410,
+  "lon": 105.8489984,
+  "tags": {
+    "name:en": "Maya Central Hotel & Spa",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 14090981802,
+  "lat": 21.0330730,
+  "lon": 105.8524768,
+  "tags": {
+    "addr:housenumber": "27-29",
+    "addr:street": "Phố Gia Ngư",
+    "name": "Hotel Emerald Waters Classy",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 14090987501,
+  "lat": 21.0330730,
+  "lon": 105.8524768,
+  "tags": {
+    "addr:housenumber": "27-29",
+    "addr:street": "Phố Gia Ngư",
+    "name": "Hotel Emerald Waters Classy",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 14096883184,
+  "lat": 21.0301529,
+  "lon": 105.8440687,
+  "tags": {
+    "name": "Hanoi Train Street",
+    "tourism": "attraction",
+    "wikipedia": "https://en.wikipedia.org/wiki/Hanoi_Train_Street"
+  }
+},
+{
+  "type": "way",
+  "id": 9566542,
+  "center": {
+    "lat": 21.0307694,
+    "lon": 105.8527822
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "footway",
+    "layer": "1",
+    "lit": "yes",
+    "material": "wood",
+    "name": "Cầu Thê Húc",
+    "name:de": "Rote Brücke",
+    "name:en": "The Huc Bridge",
+    "name:es": "Puente Rojo",
+    "name:fr": "Pont rouge",
+    "name:id": "Jambatan The Huc",
+    "name:ko": "테훅교",
+    "name:ru": "Мост Восходящего солнца",
+    "name:vi": "Cầu Thê Húc",
+    "name:zh": "棲旭橋",
+    "name:zh-Hans": "栖旭桥",
+    "name:zh-Hant": "棲旭橋",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "tourism": "attraction",
+    "wheelchair": "yes",
+    "wikidata": "Q10752403",
+    "wikipedia": "vi:Cầu Thê Húc"
+  }
+},
+{
+  "type": "way",
+  "id": 37933050,
+  "center": {
+    "lat": 21.0241925,
+    "lon": 105.8578253
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "1A",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Tràng Tiền",
+    "addr:subdistrict": "Tràng Tiền",
+    "amenity": "theatre",
+    "building": "yes",
+    "building:colour": "#FAEBBC",
+    "building:levels": "4",
+    "name": "Nhà hát Lớn",
+    "name:de": "Oper",
+    "name:en": "Opera House",
+    "name:es": "Opera de Hanoi",
+    "name:fr": "Opéra de Hanoi",
+    "name:id": "Rumah Opera Hanoi",
+    "name:ko": "하노이 오페라 하우스",
+    "name:ru": "Ханойский оперный театр",
+    "name:vi": "Nhà hát Lớn",
+    "name:zh": "河內大劇院",
+    "official_name": "Nhà hát Lớn Hà Nội",
+    "official_name:en": "Hanoi Opera House",
+    "official_name:vi": "Nhà hát Lớn Hà Nội",
+    "roof:colour": "#A47355",
+    "tourism": "attraction",
+    "wikidata": "Q1186043",
+    "wikimedia_commons": "Category:Hanoi Opera House",
+    "wikipedia": "vi:Nhà hát Lớn Hà Nội"
+  }
+},
+{
+  "type": "way",
+  "id": 37933051,
+  "center": {
+    "lat": 21.0232729,
+    "lon": 105.8578828
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housename": "Hilton Hanoi Opera",
+    "addr:housenumber": "1",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Lê Thánh Tông",
+    "addr:subdistrict": "Phan Chu Trinh",
+    "brand": "Hilton",
+    "brand:wikidata": "Q598884",
+    "building": "hotel",
+    "contact:facebook": "https://www.facebook.com/HiltonHanoiOperahotel",
+    "contact:instagram": "https://www.instagram.com/hiltonhanoiopera",
+    "contact:twitter": "https://twitter.com/hilton_hanoi",
+    "email": "hanoi.opera@hilton.com",
+    "fax": "+84-24-39330500",
+    "internet_access": "yes",
+    "layer": "-1",
+    "name": "Hilton Hanoi Opera",
+    "operator": "Hilton",
+    "phone": "+84-24-39330530",
+    "rooms": "264",
+    "stars": "5",
+    "tourism": "hotel",
+    "website": "https://www.hilton.com/en/hotels/hanhitw-hilton-hanoi-opera/",
+    "wikidata": "Q5764576",
+    "wikimedia_commons": "Category:Hilton Hanoi Opera hotel",
+    "wikipedia": "en:Hilton Hanoi Opera"
+  }
+},
+{
+  "type": "way",
+  "id": 37933256,
+  "center": {
+    "lat": 21.0242432,
+    "lon": 105.8597158
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "1",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Tràng Tiền",
+    "addr:subdistrict": "Phan Chu Trinh",
+    "check_date": "2025-10-31",
+    "landuse": "commercial",
+    "museum": "history",
+    "name": "Bảo tàng Lịch sử Quốc gia Việt Nam",
+    "name:en": "National Museum of Vietnamese History",
+    "name:fr": "Musée national d'histoire vietnamienne",
+    "name:id": "Muzium Sejarah Vietnam",
+    "name:ja": "ベトナム歴史博物館",
+    "name:vi": "Viện Bảo tàng Lịch sử Việt Nam",
+    "name:vi-Hani": "院寶藏歷史越南",
+    "name:zh": "越南历史博物馆",
+    "name:zh-Hans": "越南历史博物馆",
+    "name:zh-Hant": "越南歷史博物館",
+    "opening_hours": "Mo off; Tu-Su 08:00-12:00,13:30-17:00",
+    "operator:type": "government",
+    "tourism": "museum",
+    "wikidata": "Q5370414",
+    "wikimedia_commons": "Category:National Museum of Vietnamese History",
+    "wikipedia": "vi:Bảo tàng Lịch sử Việt Nam"
+  }
+},
+{
+  "type": "way",
+  "id": 37933258,
+  "center": {
+    "lat": 21.0253311,
+    "lon": 105.8586174
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "216",
+    "addr:province": "Hà Nội",
+    "addr:street": "Đường Trần Quang Khải",
+    "addr:subdistrict": "Phan Chu Trinh",
+    "fee": "yes",
+    "landuse": "commercial",
+    "name": "Bảo tàng Lịch sử Quốc gia Việt Nam",
+    "name:en": "Vietnam Museum of Revolution",
+    "name:vi": "Viện Bảo tàng Cách mạng Việt Nam",
+    "name:vi-Hani": "院寶藏革命越南",
+    "name:zh": "越南革命博物馆",
+    "name:zh-Hant": "越南革命博物館",
+    "tourism": "museum",
+    "wikidata": "Q5370340",
+    "wikimedia_commons": "Category:Vietnam Museum of Revolution",
+    "wikipedia": "vi:Bảo tàng Cách mạng Việt Nam"
+  }
+},
+{
+  "type": "way",
+  "id": 178995269,
+  "center": {
+    "lat": 21.0278730,
+    "lon": 105.8522929
+  },
+  "tags": {
+    "access": "private",
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "alt_name": "Quy Sơn Tháp",
+    "alt_name:zh": "龜山塔",
+    "building": "monument",
+    "historic": "monument",
+    "name": "Tháp Rùa",
+    "name:cs": "Želví věž",
+    "name:de": "Schildkrötenturm",
+    "name:en": "Turtle Tower",
+    "name:es": "Torre de la Tortuga",
+    "name:fr": "Tour de la Tortue",
+    "name:id": "Menara Penyu",
+    "name:ja": "亀の塔",
+    "name:ko": "터틀 타워",
+    "name:ru": "Башня Черепахи",
+    "name:vi": "Tháp Rùa",
+    "name:vi-Hani": "塔𪛇",
+    "name:zh": "龜塔",
+    "name:zh-Hans": "龟塔",
+    "name:zh-Hant": "龜塔",
+    "wikidata": "Q1134533",
+    "wikimedia_commons": "Category:Turtle Tower",
+    "wikipedia": "vi:Tháp Rùa"
+  }
+},
+{
+  "type": "way",
+  "id": 222427943,
+  "center": {
+    "lat": 21.0244864,
+    "lon": 105.8555817
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "29",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Tràng Tiền",
+    "air_conditioning": "yes",
+    "bar": "yes",
+    "building": "hotel",
+    "building:levels": "5",
+    "email": "mai.vu@accor.com",
+    "fax": "+84 24 6282 2888",
+    "internet_access": "yes",
+    "name": "Hotel de l'Opera Hanoi",
+    "operator": "Accor",
+    "phone": "+84 24 6282 5555",
+    "rooms": "107",
+    "stars": "5",
+    "swimming_pool": "indoor",
+    "tourism": "hotel",
+    "website": "https://hoteldelopera.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 228075195,
+  "center": {
+    "lat": 21.0222159,
+    "lon": 105.8442347
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "91",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Trần Hưng Đạo",
+    "addr:subdistrict": "Trần Hưng Đạo",
+    "alt_name": "Cung Văn Hóa Hữu Nghị Việt Xô",
+    "amenity": "community_centre",
+    "landuse": "commercial",
+    "layer": "1",
+    "name": "Cung Văn hóa Lao động Hữu nghị Việt Xô",
+    "name:en": "Vietnam-Soviet Friendship Cultural Center",
+    "name:id": "Istana Budaya dan Pertemanan Vietnam-Soviet",
+    "name:ru": "Дворец культуры и труда вьетнамско-советской дружбы",
+    "tourism": "attraction",
+    "website": "https://cungvanhoalaodonghuunghivietxo.vn/",
+    "wikidata": "Q10751146",
+    "wikimedia_commons": "Category:Vietnam-Soviet Friendship Labor Cultural Palace",
+    "wikipedia": "vi:Cung Văn hóa Lao động Hữu nghị Việt Xô"
+  }
+},
+{
+  "type": "way",
+  "id": 242518339,
+  "center": {
+    "lat": 21.0312362,
+    "lon": 105.8453186
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "19",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Nguyễn Văn Tố",
+    "building": "yes",
+    "building:levels": "8",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Spoon Hotel",
+    "phone": "+84 24321123000",
+    "tourism": "hotel",
+    "website": "http://www.spoonhotel.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 242518342,
+  "center": {
+    "lat": 21.0312489,
+    "lon": 105.8453537
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "17",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Nguyễn Văn Tố",
+    "building": "yes",
+    "building:levels": "8",
+    "name": "Rising Dragon Estate Hotel",
+    "tourism": "hotel",
+    "website": "http://risingdragonhotel.com"
+  }
+},
+{
+  "type": "way",
+  "id": 292907018,
+  "center": {
+    "lat": 21.0387814,
+    "lon": 105.8471531
+  },
+  "tags": {
+    "bridge": "yes",
+    "electrified": "no",
+    "gauge": "1000",
+    "layer": "1",
+    "maxspeed": "40",
+    "name": "Đường sắt Hà Nội - Đồng Đăng",
+    "name:en": "Hanoi–Dong Dang Railway",
+    "name:vi": "Đường sắt Hà Nội - Đồng Đăng",
+    "name:vi-Hani": "塘𨫊河內-同登",
+    "name:zh": "河同铁路",
+    "name:zh-Hans": "河同铁路",
+    "name:zh-Hant": "河同鐵路",
+    "operator": "Tổng công ty Đường sắt Việt Nam",
+    "passenger_lines": "1",
+    "railway": "rail",
+    "railway:etcs": "2",
+    "source": "Bing",
+    "tourism": "attraction",
+    "usage": "main",
+    "wikidata": "Q10841016",
+    "wikipedia": "vi:Đường sắt Hà Nội – Đồng Đăng"
+  }
+},
+{
+  "type": "way",
+  "id": 323366879,
+  "center": {
+    "lat": 21.0343509,
+    "lon": 105.8535924
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "87",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Mã Mây",
+    "building": "yes",
+    "name:de": "Historisches Altstadthaus",
+    "name:en": "Heritage House",
+    "opening_hours": "08:30-17:00",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "way",
+  "id": 323367738,
+  "center": {
+    "lat": 21.0395742,
+    "lon": 105.8469553
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "1",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Phan Đình Phùng",
+    "building": "yes",
+    "email": "info@monregencyhotel.com",
+    "internet_access": "yes",
+    "name": "La Passion Classic Hotel",
+    "name:en": "Mon Regency Hotel",
+    "phone": "+84 438282888",
+    "tourism": "hotel",
+    "website": "https://www.monregencyhotel.com"
+  }
+},
+{
+  "type": "way",
+  "id": 340128580,
+  "center": {
+    "lat": 21.0253763,
+    "lon": 105.8464274
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:housenumber": "1",
+    "addr:street": "Phố Hỏa Lò",
+    "alt_name": "Nhà tù Hoả Lò",
+    "alt_name:vi": "Nhà tù Hoả Lò",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Nhà tù Hỏa Lò",
+    "name:de": "Hoa Lo Gefängnis",
+    "name:en": "Hoa Lo Prison",
+    "name:es": "Museo de la Prisión de Hoa Lo",
+    "name:fr": "Prison Hoa Lo (Maison centrale)",
+    "name:it": "Museo della Prigione di Hoa Lo",
+    "name:ko": "하노이 힐턴",
+    "name:ru": "Тюрьма Hoa Lo",
+    "name:vi": "Nhà tù Hoả Lò",
+    "name:zh-Hans": "火炉监狱",
+    "name:zh-Hant": "火爐監獄",
+    "old_name": "Maison Centrale",
+    "opening_hours": "Mo-Su 08:00-17:00",
+    "phone": "84439342253",
+    "tourism": "museum",
+    "wikidata": "Q1359941",
+    "wikimedia_commons": "Category:Hanoi Hilton",
+    "wikipedia": "en:Hỏa Lò Prison"
+  }
+},
+{
+  "type": "way",
+  "id": 451544215,
+  "center": {
+    "lat": 21.0195610,
+    "lon": 105.8551143
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "20",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Phan Chu Trinh",
+    "addr:subdistrict": "Phan Chu Trinh",
+    "brand": "Hilton Garden Inn",
+    "brand:wikidata": "Q1162859",
+    "building": "yes",
+    "building:levels": "10",
+    "contact:facebook": "https://www.facebook.com/HiltonGardenInnHanoihotel",
+    "contact:instagram": "https://www.instagram.com/hiltongardeninn.hn/",
+    "email": "HiltonGardenInn.Hanoi@hilton.com",
+    "internet_access": "yes",
+    "name": "Hilton Garden Inn Hanoi",
+    "name:ja": "ヒルトンガーデンイン ハノイ",
+    "opening_hours": "24/7",
+    "operator": "Hilton",
+    "phone": "+84-24-39449396",
+    "rooms": "87",
+    "smoking": "no",
+    "stars": "4",
+    "tourism": "hotel",
+    "website": "https://www.hilton.com/en/hotels/hanopgi-hilton-garden-inn-hanoi",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 642106059,
+  "center": {
+    "lat": 21.0332140,
+    "lon": 105.8522115
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Khách Sạn Rex Hanoi",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 643142345,
+  "center": {
+    "lat": 21.0255960,
+    "lon": 105.8559891
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "15",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Ngô Quyền",
+    "addr:subdistrict": "Tràng Tiền",
+    "air_conditioning": "yes",
+    "bar": "yes",
+    "brand": "Sofitel",
+    "brand:wikidata": "Q749431",
+    "email": "h1555@sofitel.com",
+    "fax": "+84 24 3826 6920",
+    "landuse": "commercial",
+    "name": "Sofitel Legend Metropole Hà Nội",
+    "phone": "+84 24 3826 6919",
+    "reservation": "yes",
+    "stars": "5",
+    "tourism": "hotel",
+    "website": "https://www.sofitel-legend-metropole-hanoi.com/vi/"
+  }
+},
+{
+  "type": "way",
+  "id": 700840688,
+  "center": {
+    "lat": 21.0341209,
+    "lon": 105.8521738
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "72",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Bạc",
+    "amenity": "theatre",
+    "building": "yes",
+    "name": "Rạp Chuông Vàng",
+    "official_name": "Nhà hát Cải lương Hà Nội"
+  }
+},
+{
+  "type": "way",
+  "id": 700840697,
+  "center": {
+    "lat": 21.0350519,
+    "lon": 105.8518825
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "8B",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Tạ Hiện",
+    "amenity": "theatre",
+    "building": "yes",
+    "name": "Nhà hát Kịch Hà Nội"
+  }
+},
+{
+  "type": "way",
+  "id": 700840702,
+  "center": {
+    "lat": 21.0355189,
+    "lon": 105.8527855
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Trung tâm Giao lưu văn hóa phố cổ Hà Nội",
+    "name:en": "Hanoi Old Quarter Cultural Exchange Centre",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 700840710,
+  "center": {
+    "lat": 21.0359624,
+    "lon": 105.8511175
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "72-74",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Hàng Buồm",
+    "building": "yes",
+    "name": "MK Premier Boutique Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 700853373,
+  "center": {
+    "lat": 21.0315239,
+    "lon": 105.8472386
+  },
+  "tags": {
+    "amenity": "theatre",
+    "building": "yes",
+    "name": "Nhà hát Hồng Hà",
+    "wikidata": "Q10800832",
+    "wikipedia": "vi:Nhà hát Hồng Hà"
+  }
+},
+{
+  "type": "way",
+  "id": 700853410,
+  "center": {
+    "lat": 21.0310639,
+    "lon": 105.8537472
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "building": "yes",
+    "historic": "memorial",
+    "inscription": "Quyết tử / để Tổ quốc / quyết sinh",
+    "memorial": "war_memorial",
+    "name": "Cảm Tử Quân",
+    "name:en": "Suicide Troops",
+    "name:zh": "决死军纪念台"
+  }
+},
+{
+  "type": "way",
+  "id": 701605966,
+  "center": {
+    "lat": 21.0281230,
+    "lon": 105.8507266
+  },
+  "tags": {
+    "addr:district": "quận Hoàn Kiếm",
+    "addr:housenumber": "136",
+    "addr:province": "thành phố Hà Nội",
+    "addr:street": "Phố Hàng Trống",
+    "building": "hotel",
+    "name": "Apricot Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 704134587,
+  "center": {
+    "lat": 21.0243041,
+    "lon": 105.8458882
+  },
+  "tags": {
+    "addr:housenumber": "67",
+    "addr:street": "Phố Lý Thường Kiệt",
+    "building": "yes",
+    "name": "Bảo tàng Công an Hà Nội",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 704134598,
+  "center": {
+    "lat": 21.0248118,
+    "lon": 105.8440751
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "83A",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Lý Thường Kiệt",
+    "addr:subdistrict": "Cửa Nam",
+    "brand": "Mövenpick",
+    "brand:wikidata": "Q691162",
+    "brand:wikipedia": "en:Mövenpick Hotels & Resorts",
+    "building": "yes",
+    "name": "Mövenpick",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 704147259,
+  "center": {
+    "lat": 21.0251691,
+    "lon": 105.8571853
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:country": "VN",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "9",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Lý Đạo Thành",
+    "addr:subdistrict": "Tràng Tiền",
+    "building": "yes",
+    "building:levels": "9",
+    "contact:fax": "+84 24 39369699",
+    "contact:phone": "+84 24 3 266 9999",
+    "contact:website": "https://coniferboutiquehotel.com/",
+    "email": "info@coniferhotel.com.vn",
+    "name": "Conifer Boutique Hotel",
+    "rooms": "42",
+    "stars": "4",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 704147278,
+  "center": {
+    "lat": 21.0234022,
+    "lon": 105.8516031
+  },
+  "tags": {
+    "addr:housenumber": "36",
+    "addr:street": "Phố Lý Thường Kiệt",
+    "email": "info@baotangphunu.org.vn",
+    "fee": "yes",
+    "landuse": "commercial",
+    "name": "Bảo tàng Phụ nữ Việt Nam",
+    "name:de": "Vietnamesische Frauenmuseum",
+    "name:en": "Vietnamese Women's Museum",
+    "name:es": "Museo de mujeres del Vietnam",
+    "name:fr": "Musée des femmes du Vietnam",
+    "name:zh": "越南女士宝物院",
+    "opening_hours": "Mo-Su 08:00-17:00",
+    "source": "grab_hanoi_2018_t1",
+    "tourism": "museum",
+    "website": "https://www.baotangphunu.org.vn/",
+    "wikidata": "Q10743287",
+    "wikimedia_commons": "Category:Vietnamese Women's Museum",
+    "wikipedia": "en:Vietnamese Women's Museum"
+  }
+},
+{
+  "type": "way",
+  "id": 704147333,
+  "center": {
+    "lat": 21.0225802,
+    "lon": 105.8455674
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Bảo tàng Công an nhân dân",
+    "name:en": "National Security Museum",
+    "name:fr": "Musée de la sécurité nationale",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 704147367,
+  "center": {
+    "lat": 21.0233219,
+    "lon": 105.8476390
+  },
+  "tags": {
+    "addr:housenumber": "78",
+    "addr:street": "Phố Thợ Nhuộm",
+    "building": "hotel",
+    "name": "Khách sạn Mường Thanh Grand Hà Nội",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 704153616,
+  "center": {
+    "lat": 21.0266205,
+    "lon": 105.8552836
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "12",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Ngô Quyền",
+    "addr:subdistrict": "Tràng Tiền",
+    "building": "yes",
+    "building:colour": "#DFC86D",
+    "building:levels": "2",
+    "name": "Bắc Bộ Phủ",
+    "name:en": "Tonkin Palace",
+    "roof:colour": "#8C6D63",
+    "tourism": "attraction",
+    "wikidata": "Q10743330",
+    "wikimedia_commons": "Category:State Guest House (Vietnam)",
+    "wikipedia": "vi:Nhà khách Chính phủ"
+  }
+},
+{
+  "type": "way",
+  "id": 704153620,
+  "center": {
+    "lat": 21.0265056,
+    "lon": 105.8537259
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "75",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Đinh Tiên Hoàng",
+    "addr:subdistrict": "Tràng Tiền",
+    "building": "yes",
+    "name": "Tòa nhà trung tâm Bưu điện Hà Nội",
+    "name:en": "Hanoi Post Office",
+    "tourism": "attraction",
+    "wikidata": "Q113457479",
+    "wikimedia_commons": "Category:Hanoi Post Office",
+    "wikipedia": "vi:Bưu điện Hà Nội"
+  }
+},
+{
+  "type": "way",
+  "id": 710176318,
+  "center": {
+    "lat": 21.0250287,
+    "lon": 105.8412824
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "118",
+    "addr:province": "Hà Nội",
+    "addr:street": "Đường Lê Duẩn",
+    "addr:subdistrict": "Cửa Nam",
+    "air_conditioning": "yes",
+    "bar": "yes",
+    "building": "hotel",
+    "contact:facebook": "https://www.facebook.com/mangohotelhanoibyratraco/",
+    "email": "mangohotelhanoi@gmail.com",
+    "name": "Khách sạn Cây Xoài",
+    "name:en": "Mango Hotel",
+    "phone": "+84 91 535 04 04",
+    "reservation": "yes",
+    "rooms": "40",
+    "stars": "3",
+    "tourism": "hotel",
+    "website": "https://mangohotel.vn/"
+  }
+},
+{
+  "type": "way",
+  "id": 711515189,
+  "center": {
+    "lat": 21.0314616,
+    "lon": 105.8553340
+  },
+  "tags": {
+    "addr:housenumber": "18",
+    "addr:street": "Phố Lò Sũ",
+    "breakfast": "yes",
+    "building": "hotel",
+    "building:levels": "9",
+    "name": "Hanoi E Central Hotel",
+    "phone": "+84 24 3938 0175",
+    "tourism": "hotel",
+    "website": "https://www.hanoiecentralhotel.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 765597030,
+  "center": {
+    "lat": 21.0353013,
+    "lon": 105.8519782
+  },
+  "tags": {
+    "description": "Beer Street",
+    "description:ko": "맥주거리",
+    "highway": "residential",
+    "lit": "yes",
+    "motorcar": "no",
+    "name": "Phố Tạ Hiện",
+    "name:en": "Ta Hien Street",
+    "name:etymology:wikidata": "Q10831485",
+    "name:zh": "谢现街",
+    "surface": "asphalt",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "way",
+  "id": 771538781,
+  "center": {
+    "lat": 21.0319353,
+    "lon": 105.8514478
+  },
+  "tags": {
+    "amenity": "fountain",
+    "fountain": "decorative",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "way",
+  "id": 842628260,
+  "center": {
+    "lat": 21.0245454,
+    "lon": 105.8484140
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "44B",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Lý Thường Kiệt",
+    "addr:subdistrict": "Trần Hưng Đạo",
+    "brand": "Meliá",
+    "brand:wikidata": "Q1815030",
+    "building": "hotel",
+    "building:levels": "3",
+    "internet_access": "yes",
+    "internet_access:fee": "customers",
+    "name": "Meliá Hà Nội",
+    "rooms": "306",
+    "tourism": "hotel",
+    "website": "https://www.melia.com/vi/hotels/vietnam/hanoi/melia-hanoi/index.htm"
+  }
+},
+{
+  "type": "way",
+  "id": 854938909,
+  "center": {
+    "lat": 21.0212893,
+    "lon": 105.8433039
+  },
+  "tags": {
+    "addr:housenumber": "1",
+    "addr:street": "Phố Yết Kiêu",
+    "building": "hotel",
+    "building:levels": "7",
+    "name": "TQT Hotel",
+    "tourism": "hotel",
+    "website": "https://tqthotel.com"
+  }
+},
+{
+  "type": "way",
+  "id": 854938911,
+  "center": {
+    "lat": 21.0207784,
+    "lon": 105.8441127
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "14",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Trần Bình Trọng",
+    "addr:subdistrict": "Trần Hưng Đạo",
+    "building": "hotel",
+    "building:levels": "6",
+    "name": "Khách sạn Công đoàn Việt Nam",
+    "name:en": "Trade Union Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 856872189,
+  "center": {
+    "lat": 21.0262369,
+    "lon": 105.8417000
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "94",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Lý Thường Kiệt",
+    "addr:subdistrict": "Cửa Nam",
+    "air_conditioning": "yes",
+    "brand": "Mercure",
+    "brand:wikidata": "Q1709809",
+    "brand:wikipedia": "en:Mercure (hotel)",
+    "building": "hotel",
+    "building:levels": "9",
+    "name": "Khách sạn Mercure Hanoi La Gare",
+    "stars": "4",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 977482378,
+  "center": {
+    "lat": 21.0218698,
+    "lon": 105.8594504
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "33B",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Phạm Ngũ Lão",
+    "addr:subdistrict": "Phan Chu Trinh",
+    "building": "yes",
+    "name": "ATS Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 1040742615,
+  "center": {
+    "lat": 21.0208459,
+    "lon": 105.8519134
+  },
+  "tags": {
+    "access": "yes",
+    "addr:housenumber": "49",
+    "addr:street": "Phố Trần Hưng Đạo",
+    "building": "yes",
+    "check_date": "2024-01-26",
+    "historic": "manor",
+    "import": "grabremote",
+    "name": "Biệt thự 49 Trần Hưng Đạo",
+    "tourism": "attraction",
+    "wikimedia_commons": "File:Biệt thự 49 Trần Hưng Đạo, Hà Nội.jpg"
+  }
+},
+{
+  "type": "way",
+  "id": 1087491321,
+  "center": {
+    "lat": 21.0311547,
+    "lon": 105.8541135
+  },
+  "tags": {
+    "addr:housenumber": "33-35",
+    "addr:street": "Phố Hàng Dầu",
+    "building": "yes",
+    "check_date": "2026-07-20",
+    "email": "info@lasinfoniadelreyhotel.com",
+    "internet_access": "yes",
+    "name": "La Sinfonía del Rey Hotel & Spa",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+84 24 3212 1155",
+    "tourism": "hotel",
+    "website": "https://www.lasinfoniadelreyhotel.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 1118112032,
+  "center": {
+    "lat": 21.0289008,
+    "lon": 105.8450045
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Bespoke Hotel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 1189686007,
+  "center": {
+    "lat": 21.0221282,
+    "lon": 105.8517801
+  },
+  "tags": {
+    "addr:housenumber": "40",
+    "addr:street": "Phố Hàng Bài",
+    "amenity": "theatre",
+    "building": "yes",
+    "name": "Nhà hát Hồ Gươm",
+    "name:en": "Ho Guom Theatre"
+  }
+},
+{
+  "type": "way",
+  "id": 1190941789,
+  "center": {
+    "lat": 21.0317058,
+    "lon": 105.8534504
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "57B",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Phố Đinh Tiên Hoàng",
+    "addr:subdistrict": "Hàng Bạc",
+    "amenity": "theatre",
+    "building": "yes",
+    "email": "marketingthanglongwpt@gmail.com",
+    "name": "Nhà hát Múa rối nước Thăng Long",
+    "name:de": "Thang-Long-Wasserpuppentheater",
+    "name:en": "Thang Long Water Puppet Theatre",
+    "name:es": "Teatro Thang Long (Marionetas de agua)",
+    "name:fr": "Théâtre de Marionnettes sur l'eau - Thang Long",
+    "name:ko": "인형극장",
+    "name:zh": "升龍水上木偶劇",
+    "opening_hours": "Mo-Su 15:00-20:00",
+    "phone": "+84 24 38249494",
+    "website": "http://thanglongwaterpuppet.com"
+  }
+},
+{
+  "type": "way",
+  "id": 1211217613,
+  "center": {
+    "lat": 21.0238575,
+    "lon": 105.8417223
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:housenumber": "115",
+    "addr:postcode": "111000",
+    "addr:province": "Hà Nội",
+    "addr:street": "Tran Hung Dao Street",
+    "addr:subdistrict": "Cửa Nam",
+    "air_conditioning": "yes",
+    "building:levels": "7",
+    "building:material": "glass",
+    "building:part": "yes",
+    "email": "HANDS_TRU@hilton.com",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Tru by Hilton Hanoi Station",
+    "opening_hours": "24/7",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+84 24 3223 2929",
+    "rooms": "119",
+    "stars": "4",
+    "tourism": "hotel",
+    "website": "https://www.hilton.com/en/hotels/handsru-tru-hanoi-station/"
+  }
+},
+{
+  "type": "way",
+  "id": 1219991538,
+  "center": {
+    "lat": 21.0263362,
+    "lon": 105.8533130
+  },
+  "tags": {
+    "building": "tower",
+    "building:levels": "3",
+    "man_made": "tower",
+    "name": "Tháp Hòa Phong",
+    "name:en": "Hoa Phong Tower",
+    "name:zh": "和風塔",
+    "tourism": "attraction",
+    "tower:construction": "brick",
+    "tower:type": "monument",
+    "wikidata": "Q10825843",
+    "wikimedia_commons": "Category:Hoa Phong Tower",
+    "wikipedia": "vi:Tháp Hòa Phong"
+  }
+},
+{
+  "type": "way",
+  "id": 1233792162,
+  "center": {
+    "lat": 21.0251253,
+    "lon": 105.8550051
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "16",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Ngô Quyền",
+    "addr:subdistrict": "Tràng Tiền",
+    "building": "yes",
+    "building:levels": "4",
+    "name": "Nhà triển lãm Mỹ thuật",
+    "name:en": "Painting Exhibition",
+    "operator": "Hội Mỹ thuật Việt Nam",
+    "tourism": "gallery"
+  }
+},
+{
+  "type": "way",
+  "id": 1233984096,
+  "center": {
+    "lat": 21.0257275,
+    "lon": 105.8568118
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "11",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Lê Phụng Hiểu",
+    "addr:subdistrict": "Tràng Tiền",
+    "brand": "Capella Hotels & Resorts",
+    "building": "yes",
+    "building:levels": "8",
+    "email": "info.hanoi@capellahotels.com",
+    "name": "Capella Hanoi",
+    "phone": "+84 24 3987 8888",
+    "rooms": "47",
+    "stars": "5",
+    "tourism": "hotel",
+    "website": "https://capellahotels.com/en/capella-hanoi"
+  }
+},
+{
+  "type": "way",
+  "id": 1234036432,
+  "center": {
+    "lat": 21.0252147,
+    "lon": 105.8573158
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "3",
+    "addr:province": "Hà Nội",
+    "addr:street": "Phố Lý Đạo Thành",
+    "addr:subdistrict": "Tràng Tiền",
+    "building": "yes",
+    "building:levels": "6",
+    "contact:facebook": "https://www.facebook.com/dongphongartgallery",
+    "email": "contact@dongphongartgallery.com",
+    "name": "Đông Phong Art Gallery",
+    "opening_hours": "Mo-Su 09:30-18:30",
+    "phone": "+84 24 393 64 393",
+    "tourism": "gallery",
+    "website": "https://dongphongartgallery.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 1234036435,
+  "center": {
+    "lat": 21.0276214,
+    "lon": 105.8580516
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Hoàn Kiếm",
+    "addr:housenumber": "204",
+    "addr:province": "Hà Nội",
+    "addr:street": "Đường Trần Quang Khải",
+    "addr:subdistrict": "Tràng Tiền",
+    "building": "hotel",
+    "building:levels": "6",
+    "email": "sm.kshongha@gmail.com",
+    "name": "Khách sạn Hồng Hà",
+    "name:en": "Hong Ha Hotel",
+    "phone": "+84 2439 387786",
+    "rooms": "70",
+    "stars": "3",
+    "tourism": "hotel",
+    "website": "https://honghahotel.vn/"
+  }
+},
+{
+  "type": "way",
+  "id": 1247135450,
+  "center": {
+    "lat": 21.0299738,
+    "lon": 105.8431281
+  },
+  "tags": {
+    "access": "private",
+    "landuse": "railway",
+    "name": "Phố đường tàu Hà Nội",
+    "name:en": "Hanoi Train Street",
+    "note": "To understand why this neighborhood came to be, watch this excellent video about the train street: The People Who Hate Us - Rare Earth, and read this news article: Cuộc sống hơn 60 năm ở xóm đường tàu – VnExpress",
+    "operator": "Tổng Công ty Đường sắt Việt Nam",
+    "tourism": "attraction",
+    "wikidata": "Q85788921",
+    "wikipedia": "en:Hanoi Train Street"
+  }
+},
+{
+  "type": "way",
+  "id": 1370926541,
+  "center": {
+    "lat": 21.0195487,
+    "lon": 105.8563475
+  },
+  "tags": {
+    "addr:housenumber": "17A",
+    "addr:street": "Phố Trần Hưng Đạo",
+    "building": "hotel",
+    "email": "sales@desyloia.com",
+    "name": "De Syloia",
+    "phone": "+84 24 3824 5346",
+    "stars": "2",
+    "tourism": "hotel",
+    "website": "https://www.desyloia.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 1370926542,
+  "center": {
+    "lat": 21.0196613,
+    "lon": 105.8559497
+  },
+  "tags": {
+    "addr:housenumber": "21",
+    "addr:street": "Phố Trần Hưng Đạo",
+    "building": "yes",
+    "name": "The Lapis Hà Nội",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 1450066149,
+  "center": {
+    "lat": 21.0334205,
+    "lon": 105.8529220
+  },
+  "tags": {
+    "addr:city": "Hà Nội",
+    "addr:district": "Phường Hoàn Kiếm",
+    "addr:housenumber": "2",
+    "addr:province": "Thành phố Hà Nội",
+    "addr:street": "Ngõ Trung Yên",
+    "building": "yes",
+    "email": "info@kecholegacyhotel.com",
+    "name": "Kecho Legacy Hotel",
+    "name:vi": "Kẻ Chợ",
+    "phone": "+84 39 777 9669",
+    "tourism": "hotel",
+    "website": "https://kecholegacyhotel.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 1457984453,
+  "center": {
+    "lat": 21.0217077,
+    "lon": 105.8417582
+  },
+  "tags": {
+    "building": "hotel",
+    "building:levels": "14",
+    "building:levels:underground": "4",
+    "name": "Nhà khách 151 Lê Duẩn",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 1536248871,
+  "center": {
+    "lat": 21.0209226,
+    "lon": 105.8474410
+  },
+  "tags": {
+    "addr:housenumber": "19B",
+    "addr:street": "Ngõ Xóm Hà Hồi",
+    "building": "yes",
+    "name": "Elegant Suites Central",
+    "tourism": "hotel"
+  }
+}
+
+  ]
+}

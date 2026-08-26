@@ -1,0 +1,1191 @@
+{
+ "schema": "spip-instance/1",
+ "id": "pilot_hoankiem_n20_d2_p4",
+ "provenance": {
+  "source_snapshot": "data/poi_snapshot.json",
+  "snapshot_retrieved_at": "2026-08-26T22:59:11+00:00",
+  "osm_base_timestamp": "2026-08-26T22:58:15Z",
+  "master_seed": 20260827,
+  "builder": "tools/build_instances.py v1",
+  "fields": {
+   "poi_identity/name/coords/category_raw": "real OSM (ODbL)",
+   "base_hotel_identity": "real OSM (ODbL)",
+   "preferences": "synthetic (archetype x hash jitter)",
+   "windows": "synthetic archetypes (OSM opening_hours kept raw in meta)",
+   "fees_numeric": "synthetic (OSM fee tag kept raw in meta)",
+   "capacities": "synthetic",
+   "fatigue": "synthetic",
+   "travel_buckets": "synthetic rush-hour profile"
+  },
+  "license": "OpenStreetMap data (c) OpenStreetMap contributors, ODbL 1.0",
+  "license_url": "https://opendatacommons.org/licenses/odbl/1-0/"
+ },
+ "config": {
+  "days": 2,
+  "day_start_abs": [
+   480,
+   1920
+  ],
+  "day_budget": [
+   780,
+   780
+  ],
+  "money_budget": 1312.5,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.5,
+  "lambda_member": 1.0,
+  "cost_weight_money": 0.002,
+  "cost_weight_time": 0.001,
+  "travel_mode": "walk"
+ },
+ "party": {
+  "members": [
+   {
+    "id": "h1",
+    "weight": 0.25
+   },
+   {
+    "id": "h2",
+    "weight": 0.25
+   },
+   {
+    "id": "h3",
+    "weight": 0.25
+   },
+   {
+    "id": "h4",
+    "weight": 0.25
+   }
+  ],
+  "archetypes": {
+   "h1": "culture-lover",
+   "h2": "foodie-stroller",
+   "h3": "sightseer",
+   "h4": "all-rounder"
+  },
+  "normalizers": {
+   "h1": 112.74,
+   "h2": 122.56,
+   "h3": 117.05,
+   "h4": 114.63
+  },
+  "fatigue_limit": {
+   "h1": 14.0,
+   "h2": 12.0,
+   "h3": 10.0,
+   "h4": 11.0
+  }
+ },
+ "travel": {
+  "modes": {
+   "walk": {
+    "speed_kmh": 4.5,
+    "cost_per_km": 0.0,
+    "cost_kind": "flat",
+    "fatigue_per_min": 0.04
+   }
+  },
+  "buckets": [
+   [
+    0,
+    510,
+    1.25
+   ],
+   [
+    510,
+    570,
+    1.0
+   ],
+   [
+    570,
+    960,
+    1.15
+   ],
+   [
+    960,
+    1200,
+    1.0
+   ],
+   [
+    1200,
+    1440,
+    1.05
+   ]
+  ],
+  "matrix": null
+ },
+ "places": [
+  {
+   "id": "base_335641430",
+   "name": "Khách Sạn Đức Thái (base)",
+   "kind": "base",
+   "lat": 21.0340035,
+   "lon": 105.8471444,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0,
+    "h2": 0.0,
+    "h3": 0.0,
+    "h4": 0.0
+   },
+   "category": "base",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 335641430,
+    "synthetic": {
+     "identity": false
+    }
+   }
+  },
+  {
+   "id": "poi_node_5070808921",
+   "name": "Old Quarter",
+   "kind": "poi",
+   "lat": 21.0349204,
+   "lon": 105.852144,
+   "duration": 50,
+   "fee": 51.6,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      604,
+      1251
+     ]
+    ],
+    "2": [
+     [
+      2033,
+      2700
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.29,
+    "h2": 9.23,
+    "h3": 4.35,
+    "h4": 5.03
+   },
+   "fatigue": 0.99,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5070808921,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_way_1233792162",
+   "name": "Nhà triển lãm Mỹ thuật",
+   "kind": "poi",
+   "lat": 21.0251253,
+   "lon": 105.8550051,
+   "duration": 61,
+   "fee": 46.35,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      511,
+      690
+     ],
+     [
+      810,
+      1019
+     ]
+    ],
+    "2": [
+     [
+      1941,
+      2130
+     ],
+     [
+      2250,
+      2469
+     ]
+    ]
+   },
+   "values": {
+    "h1": 5.6,
+    "h2": 3.58,
+    "h3": 5.84,
+    "h4": 5.75
+   },
+   "fatigue": 1.24,
+   "category": "art",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 1233792162,
+    "geom": "center",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_6053785702",
+   "name": "Binh Minh Jazz Club",
+   "kind": "poi",
+   "lat": 21.0240162,
+   "lon": 105.8583591,
+   "duration": 42,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      613,
+      1242
+     ]
+    ],
+    "2": [
+     [
+      2043,
+      2692
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.38,
+    "h2": 7.63,
+    "h3": 4.31,
+    "h4": 4.56
+   },
+   "fatigue": 0.85,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6053785702,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_7050407689",
+   "name": "Mural",
+   "kind": "poi",
+   "lat": 21.0368965,
+   "lon": 105.8538734,
+   "duration": 38,
+   "fee": 40.74,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      611,
+      1244
+     ]
+    ],
+    "2": [
+     [
+      2026,
+      2700
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.42,
+    "h2": 11.14,
+    "h3": 4.11,
+    "h4": 4.55
+   },
+   "fatigue": 0.79,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 7050407689,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_340128580",
+   "name": "Nhà tù Hỏa Lò",
+   "kind": "poi",
+   "lat": 21.0253763,
+   "lon": 105.8464274,
+   "duration": 68,
+   "fee": 24.51,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      518,
+      690
+     ],
+     [
+      810,
+      1012
+     ]
+    ],
+    "2": [
+     [
+      1954,
+      2130
+     ],
+     [
+      2250,
+      2456
+     ]
+    ]
+   },
+   "values": {
+    "h1": 10.43,
+    "h2": 4.23,
+    "h3": 5.14,
+    "h4": 8.56
+   },
+   "fatigue": 1.38,
+   "category": "culture",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 340128580,
+    "geom": "center",
+    "osm_opening_hours": "Mo-Su 08:00-17:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12600406901",
+   "name": "Phúc Tân – Sông Hông",
+   "kind": "poi",
+   "lat": 21.0379531,
+   "lon": 105.8556586,
+   "duration": 56,
+   "fee": 43.41,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      505,
+      690
+     ],
+     [
+      810,
+      1025
+     ]
+    ],
+    "2": [
+     [
+      1956,
+      2130
+     ],
+     [
+      2250,
+      2454
+     ]
+    ]
+   },
+   "values": {
+    "h1": 8.43,
+    "h2": 3.55,
+    "h3": 7.08,
+    "h4": 4.61
+   },
+   "fatigue": 1.33,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12600406901,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4486828193",
+   "name": "Mai Gallery",
+   "kind": "poi",
+   "lat": 21.0297862,
+   "lon": 105.8463766,
+   "duration": 54,
+   "fee": 36.1,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      498,
+      690
+     ],
+     [
+      810,
+      1032
+     ]
+    ],
+    "2": [
+     [
+      1956,
+      2130
+     ],
+     [
+      2250,
+      2454
+     ]
+    ]
+   },
+   "values": {
+    "h1": 6.58,
+    "h2": 4.26,
+    "h3": 7.92,
+    "h4": 5.04
+   },
+   "fatigue": 1.28,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4486828193,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6579567133",
+   "name": "Phù điêu Hà Nội mùa đông năm 1946",
+   "kind": "poi",
+   "lat": 21.038232,
+   "lon": 105.8489333,
+   "duration": 54,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      514,
+      690
+     ],
+     [
+      810,
+      1016
+     ]
+    ],
+    "2": [
+     [
+      1955,
+      2130
+     ],
+     [
+      2250,
+      2455
+     ]
+    ]
+   },
+   "values": {
+    "h1": 7.9,
+    "h2": 3.37,
+    "h3": 7.49,
+    "h4": 6.08
+   },
+   "fatigue": 1.22,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6579567133,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6051320086",
+   "name": "Phòng Trưng Bày Green Palm",
+   "kind": "poi",
+   "lat": 21.0323859,
+   "lon": 105.8505481,
+   "duration": 61,
+   "fee": 35.57,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      498,
+      690
+     ],
+     [
+      810,
+      1032
+     ]
+    ],
+    "2": [
+     [
+      1958,
+      2130
+     ],
+     [
+      2250,
+      2452
+     ]
+    ]
+   },
+   "values": {
+    "h1": 5.84,
+    "h2": 4.0,
+    "h3": 6.55,
+    "h4": 4.72
+   },
+   "fatigue": 1.22,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6051320086,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 4
+  },
+  {
+   "id": "poi_way_37933050",
+   "name": "Nhà hát Lớn",
+   "kind": "poi",
+   "lat": 21.0241925,
+   "lon": 105.8578253,
+   "duration": 45,
+   "fee": 42.49,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      592,
+      1260
+     ]
+    ],
+    "2": [
+     [
+      2030,
+      2700
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.26,
+    "h2": 9.91,
+    "h3": 6.12,
+    "h4": 5.96
+   },
+   "fatigue": 0.98,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 37933050,
+    "geom": "center",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6413588585",
+   "name": "Phòng Tranh Gia Bảo",
+   "kind": "poi",
+   "lat": 21.0333537,
+   "lon": 105.851999,
+   "duration": 66,
+   "fee": 46.17,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      502,
+      690
+     ],
+     [
+      810,
+      1028
+     ]
+    ],
+    "2": [
+     [
+      1960,
+      2130
+     ],
+     [
+      2250,
+      2450
+     ]
+    ]
+   },
+   "values": {
+    "h1": 7.66,
+    "h2": 3.96,
+    "h3": 6.02,
+    "h4": 5.6
+   },
+   "fatigue": 1.55,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6413588585,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_11729275869",
+   "name": "Ha Giang Majestic Tours",
+   "kind": "poi",
+   "lat": 21.0339805,
+   "lon": 105.8474362,
+   "duration": 58,
+   "fee": 37.08,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      500,
+      690
+     ],
+     [
+      810,
+      1030
+     ]
+    ],
+    "2": [
+     [
+      1939,
+      2130
+     ],
+     [
+      2250,
+      2471
+     ]
+    ]
+   },
+   "values": {
+    "h1": 5.37,
+    "h2": 3.77,
+    "h3": 5.52,
+    "h4": 4.52
+   },
+   "fatigue": 1.3,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 11729275869,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4989453423",
+   "name": "Propaganda Artwork",
+   "kind": "poi",
+   "lat": 21.0352289,
+   "lon": 105.852083,
+   "duration": 61,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      523,
+      690
+     ],
+     [
+      810,
+      1007
+     ]
+    ],
+    "2": [
+     [
+      1941,
+      2130
+     ],
+     [
+      2250,
+      2469
+     ]
+    ]
+   },
+   "values": {
+    "h1": 8.0,
+    "h2": 4.31,
+    "h3": 7.41,
+    "h4": 4.78
+   },
+   "fatigue": 1.24,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4989453423,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_11110074406",
+   "name": "Hanoi Zoological Museum",
+   "kind": "poi",
+   "lat": 21.0206061,
+   "lon": 105.8583797,
+   "duration": 82,
+   "fee": 24.6,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      498,
+      690
+     ],
+     [
+      810,
+      1032
+     ]
+    ],
+    "2": [
+     [
+      1952,
+      2130
+     ],
+     [
+      2250,
+      2458
+     ]
+    ]
+   },
+   "values": {
+    "h1": 8.27,
+    "h2": 4.38,
+    "h3": 6.07,
+    "h4": 6.25
+   },
+   "fatigue": 1.69,
+   "category": "culture",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 11110074406,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_11449233337",
+   "name": "Blue Gallery",
+   "kind": "poi",
+   "lat": 21.0249365,
+   "lon": 105.8556143,
+   "duration": 64,
+   "fee": 43.4,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      506,
+      690
+     ],
+     [
+      810,
+      1024
+     ]
+    ],
+    "2": [
+     [
+      1944,
+      2130
+     ],
+     [
+      2250,
+      2466
+     ]
+    ]
+   },
+   "values": {
+    "h1": 6.4,
+    "h2": 4.38,
+    "h3": 6.37,
+    "h4": 6.61
+   },
+   "fatigue": 1.57,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 11449233337,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_14096883184",
+   "name": "Hanoi Train Street",
+   "kind": "poi",
+   "lat": 21.0301529,
+   "lon": 105.8440687,
+   "duration": 43,
+   "fee": 57.08,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      611,
+      1244
+     ]
+    ],
+    "2": [
+     [
+      2032,
+      2700
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.56,
+    "h2": 9.83,
+    "h3": 4.58,
+    "h4": 5.85
+   },
+   "fatigue": 1.07,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 14096883184,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_11455539119",
+   "name": "Rose",
+   "kind": "poi",
+   "lat": 21.023384,
+   "lon": 105.8570188,
+   "duration": 60,
+   "fee": 34.25,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      520,
+      690
+     ],
+     [
+      810,
+      1010
+     ]
+    ],
+    "2": [
+     [
+      1940,
+      2130
+     ],
+     [
+      2250,
+      2470
+     ]
+    ]
+   },
+   "values": {
+    "h1": 8.42,
+    "h2": 3.59,
+    "h3": 8.39,
+    "h4": 6.55
+   },
+   "fatigue": 1.34,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 11455539119,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13684800176",
+   "name": "0 km",
+   "kind": "poi",
+   "lat": 21.0266691,
+   "lon": 105.8536485,
+   "duration": 44,
+   "fee": 54.59,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ],
+    "2": [
+     [
+      2050,
+      2685
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.53,
+    "h2": 9.35,
+    "h3": 4.5,
+    "h4": 7.49
+   },
+   "fatigue": 1.03,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13684800176,
+    "geom": "node",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_way_704153620",
+   "name": "Tòa nhà trung tâm Bưu điện Hà Nội",
+   "kind": "poi",
+   "lat": 21.0265056,
+   "lon": 105.8537259,
+   "duration": 38,
+   "fee": 48.77,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      590,
+      1260
+     ]
+    ],
+    "2": [
+     [
+      2050,
+      2685
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.9,
+    "h2": 10.56,
+    "h3": 5.29,
+    "h4": 6.04
+   },
+   "fatigue": 0.94,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 704153620,
+    "geom": "center",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_way_9566542",
+   "name": "Cầu Thê Húc",
+   "kind": "poi",
+   "lat": 21.0307694,
+   "lon": 105.8527822,
+   "duration": 40,
+   "fee": 56.74,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      608,
+      1247
+     ]
+    ],
+    "2": [
+     [
+      2042,
+      2693
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.5,
+    "h2": 7.53,
+    "h3": 3.99,
+    "h4": 6.08
+   },
+   "fatigue": 0.97,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 9566542,
+    "geom": "center",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": "yes",
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  }
+ ],
+ "start_base": "base_335641430",
+ "lodging_cost": {
+  "base_335641430": 300.0
+ },
+ "end_base_fixed": "base_335641430"
+}
