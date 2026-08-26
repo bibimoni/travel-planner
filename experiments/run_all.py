@@ -350,6 +350,8 @@ def phase_aggregate(quick=False):
                 gaps = [float(r["gap_L1"]) for r in rs
                         if r["method"] == m and r["gap_L1"] not in (None, "")]
                 mg = mean(gaps) if gaps else float("nan")
+                if abs(mg) < 1e-12:
+                    mg = 0.0  # float-noise clamp: heuristics cannot beat the exact optimum
                 agg_gap[m] = agg_gap.get(m, []) + gaps
                 line.append(f"{100*mg:.2f}\\%" if gaps else "--")
                 fig_gaps.setdefault(m, {})[cell] = gaps
