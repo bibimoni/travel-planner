@@ -268,14 +268,18 @@ def check_output(inst: RawInstance, output: dict) -> dict:
         for (a, b) in inc:
             if a in seen and b in seen:
                 out.append(("F8", f"incompatible pair {a},{b} both visited"))
-        # objective recomputation
+        # objective recomputation (lambdas declared in output metadata win,
+        # else the instance's own config; this is how ablation overrides audit)
+        meta = output.get("metadata", {})
+        lam_d = float(meta.get("lambda_day", inst.lambda_day))
+        lam_h = float(meta.get("lambda_member", inst.lambda_member))
         V = {h: Vsum[h] for h in inst.members}
         used = [u for u, hv in zip(per_day_u, has_value_days) if hv]
         mu = min(used) if used else 0.0
         nu = min(V.values()) if V else 0.0
         wnorm = {h: w / inst.raw_weight_sum for h, w in inst.weights.items()}
         L1 = (sum(wnorm[h] * V[h] for h in inst.members)
-              + inst.lambda_day * mu + inst.lambda_member * nu)
+              + lam_d * mu + lam_h * nu)
         L2 = money + travel_total
         recomputed = {"L1": L1, "L2": L2, "mu": mu, "nu": nu, "V": V,
                       "money": money, "travel_minutes": travel_total,

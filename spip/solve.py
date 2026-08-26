@@ -104,6 +104,8 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
             "seed": seed,
             "k": k,
             "min_diversity": dmin,
+            "lambda_day": inst.config.lambda_day,
+            "lambda_member": inst.config.lambda_member,
             "diversity_satisfied": satisfied,
             "status": "ok" if plans else "infeasible",
             "spip_version": __version__,
@@ -126,6 +128,10 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--k", type=int, default=None)
     ap.add_argument("--dmin", type=float, default=None)
+    ap.add_argument("--lambda-member", type=float, default=None,
+                    help="override config lambda_member (fairness ablation)")
+    ap.add_argument("--lambda-day", type=float, default=None,
+                    help="override config lambda_day")
     ap.add_argument("--iters", type=int, default=None, help="ALNS iterations")
     ap.add_argument("--no-adaptive", action="store_true", help="ALNS: fix operator weights")
     ap.add_argument("--time-limit", type=float, default=None, help="per-plan wall seconds")
@@ -135,6 +141,14 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     inst = load_instance(args.instance)
+    if args.lambda_member is not None or args.lambda_day is not None:
+        import dataclasses
+        repl = {}
+        if args.lambda_member is not None:
+            repl["lambda_member"] = args.lambda_member
+        if args.lambda_day is not None:
+            repl["lambda_day"] = args.lambda_day
+        inst.config = dataclasses.replace(inst.config, **repl)
     k = args.k if args.k is not None else inst.config.k_alternatives
     dmin = args.dmin if args.dmin is not None else inst.config.min_diversity
     out = solve_instance(inst, args.method, args.seed, k, dmin, args)

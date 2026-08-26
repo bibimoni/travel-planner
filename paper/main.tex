@@ -1,0 +1,487 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{xcolor}
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\inst}{\mathcal{I}}
+\newcommand{\bigO}{\mathcal{O}}
+
+\title{A Solver-Independent Place-Based Model and a Fairness-Aware ALNS\\
+for Shared-Party Itinerary Design with Exact Small-Instance Verification}
+\author{Anonymous author(s)\\
+\texttt{methods paper draft, companion code and data in repository}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study the design of day-structured itineraries for a \emph{shared party}: a group of
+travelers that follows one common route while differing in tastes, accessibility needs, fatigue
+limits, and money contribution. We give a solver-independent, place-based problem definition
+covering per-day time horizons with opening windows and waiting, departure-time-dependent travel,
+party-aware money budgets (per-seat vs.\ shared costs), capacity and accessibility feasibility,
+mandatory places and incompatibility rules, per-member normalized utilities with a worst-member
+fairness term, a worst-day term over used days, and $K$-diverse alternative generation under an
+explicit Jaccard floor over (place, day) assignment pairs. On top of this model we develop a
+concrete scalable method: a fairness-aware adaptive large neighborhood search (ALNS) with
+random/worst/related/worst-day destroy operators, efficiency-ranked greedy and regret-$k$ repair,
+segment-wise adaptive operator weights, and simulated-annealing acceptance over a cost-aware
+scalarization, while all emitted plans are certified by an \emph{independent} feasibility checker
+that shares no code path with the search. A complete-enumeration exact solver with live pruning
+covers small instances and anchors the empirical optimality-gap measurement. Experiments combine
+a real, redistributable OpenStreetMap point-of-interest snapshot (Ho\`an Ki\'em district, Hanoi;
+ODbL, full fetch provenance) with deterministically labeled synthetic preference/time-window
+augmentation. We report exact-vs-heuristic agreement on small instances, heuristic comparisons
+over $\geq 30$ deterministic seeds, a worst-member fairness ablation, and the
+diversity-vs-utility frontier of sequential $K$-alternatives. Hard feasibility is treated
+lexicographically: no soft penalty can certify an infeasible plan. Split/rejoin group routing and
+visa-processing routing are formal extensions and are explicitly not implemented.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Planning a trip for a \emph{group that moves together} is a scheduling problem with a tension that
+single-traveler models never face: members assign different value to the same places, one member
+may be unable to enter a place another loves, the party may exceed a venue's small capacity, and a
+plan that maximizes the party's total satisfaction can leave one member systematically miserable.
+Group recommender systems formalize this with aggregation rules (average, least-misery,
+disagreement-aware) \cite{anagnostopoulos2017tour,ameryahia2019grouptravel,masthoff2004group}, but
+typically reason about sets or rankings rather than time-feasible routes. Routing models, from the
+orienteering problem (OP) through the team orienteering problem with time windows (TOPTW) and the
+tourist trip design problem (TTDP) surveys \cite{vansteenwegen2011op,gunawan2017sails,gavalas2014ttdp},
+handle time windows, prizes, and day structures rigorously, but aggregate the party into a single
+agent. This paper closes the gap with a model that is \emph{place-based} (a node is a point of
+interest or lodging base, not a city) and \emph{party-aware} (per-member feasibility and utility
+semantics on one shared route), together with a concrete scalable algorithm and an
+exact-verification methodology.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{A solver-independent model} (Section~\ref{sec:model}) for shared-party itinerary
+        design: typed places, per-day horizons with waiting, departure-time-dependent travel
+        $t_{ij}^m(\tau)$, party-effective money semantics, capacity/accessibility, mandatory and
+        incompatible places, normalized per-member utilities, worst-member and worst-day fairness
+        terms, and $K$-diversity under a Jaccard floor over $(\text{place},\text{day})$ pairs.
+        We delineate precisely which fragment is implemented and verified (core) and which parts
+        are formal extensions (visa-processing chains, robust deadline buffers) or future work
+        (split/rejoin routing, multi-modal arc choice) --- no capability is silently claimed.
+  \item \textbf{A fairness-aware ALNS} (Section~\ref{sec:alns}) specialized to the model, with
+        worst-day destroy and efficiency-ranked regret repair, proven correct-by-construction on
+        feasibility (destroy never breaks L0; repair only inserts at certified-feasible
+        positions).
+  \item \textbf{Exact small-instance verification} (Section~\ref{sec:exact}): a
+        complete-enumeration solver with live pruning; its agreement with a per-day-independent
+        brute force is machine-tested, and it anchors optimality gaps of all heuristics.
+  \item \textbf{An independent checker} (Section~\ref{sec:checker}) that re-derives every schedule
+        from the raw JSON artifacts and audits F1--F9 hard constraints and the reported objective
+        values of every emitted plan; every experiment in this paper passes through it.
+  \item \textbf{A real-data pilot with full provenance} (Section~\ref{sec:data}): an OpenStreetMap
+        POI snapshot fetched through Overpass with recorded query, endpoint, timestamp, and ODbL
+        licensing, augmented only by deterministically labeled synthetic preference/window fields.
+  \item \textbf{Reproducible experiments} (Section~\ref{sec:experiments}): exact-vs-heuristic
+        agreement, heuristic comparisons over $\ge 30$ deterministic seeds, fairness ablation
+        ($\lambda_H$), and the diversity--utility frontier, with all raw data, scripts, and seeds
+        in the repository.
+\end{enumerate}
+
+\section{Related work}\label{sec:related}
+
+\paragraph{Tour routing.} The orienteering problem maximizes collected prize on one
+length-budgeted route \cite{vansteenwegen2011op}; TOPTW is the multi-day single-depot
+generalization with service time windows \cite{gunawan2017sails}, and the TTDP literature surveys
+the same structure under touristic data \cite{gavalas2014ttdp}. Exact methods are reported to stop
+at roughly 30--100 vertices on OP-family problems while metaheuristics dominate at larger scale
+\cite{vansteenwegen2011op,gavalas2014ttdp}. Gunawan et al.\ report state-of-the-art TOPTW results
+with an iterated local search (SAILS) over 304 Solomon/Cordeau-derived instances, including a
+score$^2/\Delta\text{time}$ greedy seeding pattern \cite{gunawan2017sails}; incremental move
+evaluation for variable-profit TTDP appears in \cite{marzal2024variable}. Rich constraint
+combinations change the game fundamentally: once service times combine with mandatory and
+incompatible nodes, even \emph{finding a feasible solution} is NP-complete (TOP-ST-MIN
+\cite{guastalla2025topstmin}, abstract-verified claim). This motivates (i) our constraint tiering
+(hard constraints are never traded against utility) and (ii) investing in exact verification for
+small instances rather than extrapolating asymptotics.
+
+\paragraph{ALNS.} Adaptive large neighborhood search --- Shaw-style related removal, worst and
+random removal, regret-$k$ repair, adaptive operator weights, simulated-annealing acceptance ---
+was validated by R{\o}pke and Pisinger on the pickup-and-delivery problem with time windows
+\cite{ropke2006alns}, the destroy/repair pattern originating with Shaw \cite{shaw1998cplns}. Its
+constraints (time windows, capacity, and precedence pairs) closely match our implemented core
+minus group semantics, which is why we adopt the architecture and specialize operators to the
+fairness objective (worst-day destroy) and to budget-binding instances (efficiency-ranked repair).
+
+\paragraph{Group recommendation.} Per-member POI values $v_{hi}$ summed into member satisfaction
+$V_h$, average vs.\ least-misery aggregation, and disagreement/variance penalties are established
+in group tour recommendation and package customization
+\cite{anagnostopoulos2017tour,ameryahia2019grouptravel}, and the necessity of normalizing
+individual value scales before aggregation is documented behaviorally by Masthoff
+\cite{masthoff2004group}; person-specific POI interest inside an orienteering model appears in
+PersTour \cite{lim2015perstour}. These works do not route one shared day-structured itinerary
+under capacity/accessibility, which is our implemented core. True split-and-rejoin routing
+(separate member routes with joining/forking synchronization) requires traveler-indexed route
+variables and multiplies the dominant binary family by the party size; Nagata et al.\ do exactly
+this \cite{nagata2006grouptours}. We explicitly scope it out of the core (future work), keeping
+the routing variable count independent of $N$.
+
+\paragraph{Worst-day fairness.} Pure sum maximization front-loads early days; a max-min worst-day
+objective roughly doubled worst-day value at about zero sum loss in a 200-city production study of
+5-day fixed-length itineraries \cite{friggstad2018orienteering}. Our $\mu$ term adapts that design
+to a used-days semantics (empty days do not count as zero-utility days).
+
+\paragraph{Diversity of alternatives.} MIP solution pools generate multiple solutions under a
+Danna-style ``acceptable diversity'' intent but promise no minimum pairwise distance
+\cite{danna2007multiple}; certified $k$-best requires sequential re-solves with no-good cuts.
+We therefore make diversity an explicit constraint layer (Jaccard distance over
+$(\text{place},\text{day})$ pairs with floor $D_{\min}$ \cite{jaccard1901}) and generate
+alternatives \emph{sequentially}, each exact/heuristic solve conditioned on the floors against all
+previously emitted plans.
+
+\paragraph{Time-dependent travel and uncertainty.} Departure-dependent travel times are surveyed
+in \cite{gendreau2015tdr}; we implement a FIFO speed-profile model ($v(t)$ piecewise constant by
+time-of-day bucket) which is FIFO by construction. Robust/stochastic variants of the OP
+\cite{evers2012stochastic} and multi-day personalized trip optimization with mode recommendation
+\cite{zhong2023multiday} are motivating context, not implemented here.
+
+\section{Problem definition}\label{sec:model}
+
+We now define the implemented core exactly; \S\ref{sec:extensions} marks the formal extensions.
+Normative semantics referenced as SPEC\_CORE exist as an executable specification in the
+repository (\texttt{SPEC\_CORE.md}); every number below has a matching line of code.
+
+\subsection{Sets and parameters}
+
+A \emph{shared party} $H = \{1,\dots,N\}$ travels together for $D$ days. Day $d$ has horizon
+$[A_d, A_d + B_d]$ (absolute minutes; waiting charges the budget). Places $P = O \cup B$: POIs
+$O$ with attributes $(q_i \text{ duration}, f_i \text{ fee}, \rho_i \in \{\text{per-person},
+\text{shared}\}, W_i^d \subseteq 2^{[e,l]} \text{ windows}, \mathrm{cap}_i, \mathrm{acc}_{hi},
+\phi_{hi} \text{ fatigue}, v_{hi} \ge 0 \text{ value})$, and bases $B$ with lodging cost $h_b$.
+The trip starts at $b_0 \in B$; each day is a path from the previous night's base to a chosen
+end base. Mandatory set $\mathit{Mand} \subseteq O$ and incompatibility pairs
+$\mathit{Exc} \subseteq O \times O$ are hard. Travel uses one mode $m$ with distance
+$\mathrm{dist}_{ij}$ (WGS84 haversine or an explicit matrix) and \emph{departure-dependent} time
+\begin{equation}\label{eq:tij}
+  t_{ij}^m(\tau) \;=\; \min\Big\{ s \ge 0 : \textstyle\int_{\tau}^{\tau+s} v(u)\,du = \mathrm{dist}_{ij} \Big\},
+  \qquad v(u) = \frac{\mathrm{speed}_m}{\mathrm{factor}(u \bmod 1440)},
+\end{equation}
+piecewise-integrated over time-of-day buckets. $v(u) > 0$ makes arrival $\tau + t_{ij}^m(\tau)$
+strictly increasing in $\tau$ (FIFO by construction). Money cost of an arc is $c_{ij}^m =
+\mathrm{cost\_per\_km}(m)\cdot \mathrm{dist}_{ij}$ times $1$ for flat (shared) modes or $N$ for
+per-seat modes; place fees analogously scale by $N$ iff $\rho_i = \text{per-person}$. Each member
+$h$ has weight $\omega_h \ge 0$ ($\sum_h \omega_h = 1$), normalizer $R_h > 0$, and per-day fatigue
+limit $W_h$.
+
+\subsection{Decisions and hard constraints (tier L0)}
+
+A plan $\pi$ selects, per day $d$, an ordered route from $b_{d-1}$ to $b_d$ (possibly empty:
+a stay at base) respecting:
+\begin{itemize}
+  \item[F1] visit-once: each POI at most once in the trip; bases appear only as day endpoints;
+  \item[F2] day chaining: day 1 starts at $b_0$; day $d{+}1$ starts at the base where day $d$ ended;
+  \item[F3] timing: with departure $\mathrm{dep}_0 = A_d$ at $b_{d-1}$, arrival
+        $a_j \ge \mathrm{dep}_{j-1} + t_{i_{j-1}i_j}^m(\mathrm{dep}_{j-1})$, service start
+        $s_j \ge \max(a_j, A_d)$, and one window $[e,l] \in W_{i_j}^d$ with
+        $e \le s_j$, $s_j + q_{i_j} \le l$; $\mathrm{dep}_j = s_j + q_{i_j}$ (early arrival waits);
+  \item[F4] day horizon: arrival at $b_d$ no later than $A_d + B_d$ (elapsed time, waiting
+        included, charges the budget);
+  \item[F5] money: $\sum_i f^{\mathrm{eff}}_i y_i + \sum_{\text{arcs}} c_{ij}^m +
+        \sum_{d} h_{b_d} \le G$ with $f^{\mathrm{eff}}_i = f_i \cdot N \cdot
+        \mathbb{1}[\rho_i=\text{per-person}] + f_i \cdot \mathbb{1}[\rho_i=\text{shared}]$;
+  \item[F6] capacity/accessibility: $N \le \mathrm{cap}_i$ and $\mathrm{acc}_{hi} = 1$ for all
+        members and all visited $i$;
+  \item[F7] fatigue: per member per day, $\sum_i \phi_{hi} + \psi^m \cdot
+        \sum_{\text{arcs}} t \le W_h$ (if $W_h$ is set);
+  \item[F8] mandatory coverage $\mathit{Mand}$ and incompatibility $\mathit{Exc}$.
+\end{itemize}
+
+\begin{remark}[Lexicographic feasibility]\label{rem:lex}
+Feasibility is prior to utility: any violation of F1--F8 rejects $\pi$ outright. No penalty
+coefficient exists that can certify an infeasible plan, by construction of every algorithm in
+this paper (destroy operators only remove visits; repair inserts only at positions whose
+\emph{full} evaluation is feasible; the exact method enumerates the feasible space; the checker
+never accepts a violation).
+\end{remark}
+
+\subsection{Objective: utilities, worst-day and worst-member fairness}
+
+Let $v_i^G = \sum_h \omega_h\, v_{hi} / R_h$ be the group value of place $i$,
+$U_d = \sum_{i \text{ on day } d} v_i^G$, and $V_h = \sum_{i,d} v_{hi} z_{id} / R_h$ the
+normalized satisfaction of member $h$ (well-defined on $[0,1]$-scaled data; $N{=}1$ recovers a
+single-traveler model exactly). The worst-day term $\mu$ ranges over \emph{used} days only
+(days holding at least one value-bearing visit), with $\mu = 0$ for the all-empty trip; the
+worst-member term is $\nu = \min_h V_h$. The primary objective and secondary tie-break are
+\begin{equation}\label{eq:l1}
+  L_1(\pi) = \sum_h \omega_h V_h + \lambda_D\, \mu + \lambda_H\, \nu
+  \qquad\text{(lexicographically then)}\qquad
+  L_2(\pi) = \text{money} + \text{travel minutes} \ (\min).
+\end{equation}
+Search uses the scalarization $\mathrm{score}(\pi) = L_1 - w_c \cdot \mathrm{money} - w_t \cdot
+\mathrm{minutes}$ with small calibrated $w_c, w_t$; final rankings are lexicographic in
+$(L_1, -L_2)$. With $\lambda_H = 0$ this reduces to normalized utilitarian aggregation
+\cite{anagnostopoulos2017tour,masthoff2004group}; with $\lambda_D = 0$ the worst-day term is off.
+Empty days (direct base arcs) are feasible and carry $U_d = $ 0, lodging cost, and no value.
+
+\subsection{K-diverse alternatives (tier L0 across plans)}\label{sec:diversity-model}
+
+A request returns $K \ge 1$ plans $\Pi = \{\pi^1,\dots,\pi^K\}$ such that for every pair
+\begin{equation}\label{eq:jaccard}
+  \Delta(\pi^a, \pi^b) \;=\; 1 - \frac{|\,A_a \cap A_b\,|}{|\,A_a \cup A_b\,|} \;\ge\; D_{\min},
+  \qquad A_a = \{ (i,d) : i \text{ visited on day } d \text{ in } \pi^a \},
+\end{equation}
+with $\Delta(\emptyset,\emptyset) := 0$ (F9). Because the distance is over
+$(\text{place},\text{day})$ pairs, pure order permutations within a day score $\Delta = 0$:
+alternatives must differ semantically.
+
+\subsection{Formal extensions (not implemented here)}\label{sec:extensions}
+
+Three extensions from the full proposal model are defined formally but deliberately excluded from
+the implemented core and from all experiments: (i) \emph{visa-processing chains} ---
+facility nodes with application-before-issuance minimum day lags and per-member entry-state
+feasibility (the differentiating constraint class of the general model); (ii) \emph{robust
+deadline buffers} on appointment chains \cite{evers2012stochastic}; (iii) \emph{split/rejoin
+routing} with traveler-indexed arcs and rendezvous equalities \cite{nagata2006grouptours}. Each
+requires machinery whose honest verification is out of pilot scope; Section~\ref{sec:limits}
+states exactly what would be needed.
+
+\section{Method}\label{sec:method}
+
+\subsection{Canonical schedules and evaluation}\label{sec:canonical}
+
+For a fixed day sequence $S = (i_1,\dots,i_k)$ and end bases, the \emph{canonical schedule}
+departs $b_{d-1}$ at $A_d$ and takes at each stop the earliest feasible service
+$s_j = \max(a_j, e)$ over the earliest window that still fits $s_j + q_{i_j} \le l$.
+
+\begin{proposition}[Canonical dominance]\label{prop:canonical}
+Under FIFO (Eq.~\eqref{eq:tij}), for any fixed day sequence and end bases, the canonical schedule
+is feasible iff any schedule for the same sequence and bases is feasible.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Map each schedule to its service-start vector. The canonical construction pushes every start to
+its componentwise minimum (arrival functions $\tau \mapsto \tau + t_{ij}^m(\tau)$ are
+nondecreasing by FIFO; $\max(\cdot, e)$ is nondecreasing), so every window-contains and
+horizon inequality that holds for any schedule holds for the canonical one.
+\end{proof}
+
+All constructors emit canonical schedules, so repair-side feasibility reduces to one replay.
+Evaluation of a full plan costs $\bigO\!\big(\sum_d k_d \cdot |\bar{W}| + N \cdot \sum_d k_d\big)$
+where $k_d$ is the day length and $|\bar{W}|$ the average windows per (place, day) (P5).
+
+\subsection{Construction and local search baselines}
+
+\textbf{Greedy} (regret-2): from the empty plan, repeatedly insert the unvisited place of maximal
+regret $\sum_{j=2}^{k}(\mathrm{eff}_1 - \mathrm{eff}_j)$ over its best $k$ feasible positions,
+where efficiency $\mathrm{eff} = \Delta L_1 / (1 + \Delta \mathrm{cost})$,
+$\Delta \mathrm{cost} = w_c \Delta \mathrm{money} + w_t \Delta \mathrm{minutes}$ --- the
+prize-per-detour pattern of OP/TOPTW insertion heuristics (cf. the score$^2/\Delta$time seeding
+in \cite{gunawan2017sails}); a single-option place incurs large regret and is inserted early.
+Insertions with $\Delta L_1 \le 0$ (e.g., a lone low-value stop that would poison the worst-day
+term $\mu$) are never taken.
+\textbf{Local search}: best-improvement hill climbing over relocate-within-day,
+relocate-across-days, swap-across-days, 2-opt, remove, insert; every candidate fully re-evaluated;
+seeds from greedy.
+
+\subsection{Fairness-aware ALNS}\label{sec:alns}
+
+Algorithm~\ref{alg:alns} states the search; the architecture follows the validated template of
+R{\o}pke and Pisinger \cite{ropke2006alns} with three model-specific adaptations:
+
+\begin{algorithm}[t]
+\caption{Fairness-aware ALNS (deterministic under seed $\sigma$)}\label{alg:alns}
+\DontPrintSemicolon
+\SetKwInOut{Input}{input}\SetKwInOut{Output}{output}
+\Input{instance $\inst$; seed $\sigma$; iterations $T$; destroy/repair weights $w^-, w^+$}
+\Output{best feasible plan $\pi^*$ (by augmented score under any active diversity floor)}
+$x \leftarrow$ \textsc{GreedyRegret2}($\inst$, $\sigma$)\;
+$x^* \leftarrow x$; initialize SA temperature $\vartheta = \delta_0 / \ln 2$ with
+$\delta_0 = 0.05 \cdot |\mathrm{score}(x)|$\;
+\For{$i = 1,\dots,T$}{
+  select destroy $d^-$ and repair $d^+$ by roulette on $w^-, w^+$ (ADAPTIVE)\;
+  $q \sim$ uniform$\{1 .. \lfloor 0.35 \cdot |x| \rfloor\}$; $x' \leftarrow d^+(d^-(x, q), \sigma_i)$\;
+  \If{$x'$ feasible and better than $x^*$ (augmented score; lexicographic otherwise)}{
+     $x^* \leftarrow x'$; reward $\sigma_1 = 33$}
+  \If{$\mathrm{score'}(x') > \mathrm{score'}(x)$}{$x \leftarrow x'$; reward $\ge \sigma_2 = 9$}
+  \ElseIf{$u < \exp((\mathrm{score'}(x') - \mathrm{score'}(x))/\vartheta)$, $u \sim U(0,1)$}{
+     $x \leftarrow x'$; reward $\sigma_3 = 13$}
+  at segment ends (every 100 iters): $w[\cdot] \leftarrow (1-r) w[\cdot] + r \cdot
+  \mathrm{score}[\cdot]/\mathrm{uses}[\cdot]$, $r = 0.1$; all segment counters reset\;
+  cooling: $\vartheta \leftarrow \vartheta \cdot (10^{-3})^{1/T}$\;
+}
+\Return $x^*$
+\end{algorithm}
+
+\textbf{Destroy operators.} (i) \emph{random}: $q$ visits uniformly; (ii) \emph{worst}: visits
+with the worst net contribution $v_i^G - w_t \cdot \mathrm{detour}_i - w_c \cdot f_i^{\mathrm{eff}}$
+(detour evaluated against current neighbors at a mid-day bucket), recreating budget room;
+(iii) \emph{related (Shaw)}: seed visit plus its most related ones by spatial distance,
+window-start distance, category, and day \cite{ropke2006alns,shaw1998cplns}; (iv)
+\textbf{worst-day (fairness operator)}: clear all non-mandatory visits from the
+minimum-utility used day, letting repair rebalance value across days --- targeted directly at the
+$\mu$ term of Eq.~\eqref{eq:l1}.
+\textbf{Repair operators.} greedy and regret-2/3 over the efficiency ranking of
+Section~\ref{sec:canonical}, with a bounded \emph{opportunistic fill} pass over never-visited
+places (budgets here are often excursion-binding), plus seeded top-$j$ insertion jitter when a
+diversity ban list is active (ties between days are broken randomly, creating genuinely different
+assignment pairs).
+\textbf{Fairness-awareness} enters through (a) the objective terms $\mu, \nu$ inside every
+ranking and acceptance decision, and (b) the worst-day destroy operator. We ablate both
+(Section~\ref{sec:experiments}).
+\textbf{Determinism.} All randomness flows from one seeded generator; runs are bit-reproducible
+(tested).
+
+\subsection{Exact solver}\label{sec:exact}
+
+For instances with $|O| \le 10$, $D \le 2$ (recommended envelope), we solve the model exactly
+by complete enumeration with live pruning: enumerate end-base sequences ($|B|^D$; pinned when the
+instance fixes one), enumerate day assignments ($D{+}1$ choices per POI with
+capacity/accessibility/window/mandatory eligibility and partial-fee money pruning), and for each
+(day, assigned set, start base, end base) compute the cheapest feasible order by pruned
+permutation enumeration (window, fatigue, horizon, and budget cuts), cached across assignments.
+The objective decomposition is exact because, given disjoint day sets and a base sequence, days
+couple only through the money budget; per-day cost minimization is a valid lower bound and exact
+at the leaf. The returned plan is re-evaluated by the shared evaluator, so what Section~7 reports
+is exactly what the checker audits. Node counts are reported per run; timeouts mark the run
+incomplete (no optimality certificate is then claimed).
+
+\begin{proposition}[Enumeration count]\label{prop:count}
+For $|O| = n$ POIs, $D$ days, the assignment layer visits $(D+1)^n$ leaves before pruning and the
+route layer enumerates at most $\sum_{d} (|S_d|)!$ orders per assignment; the total worst case is
+$\sum_{S_1 \dot\cup \dots \dot\cup S_D \subseteq O} \prod_d |S_d|! =
+\sum_{m \le n} \binom{m+D-1}{D-1}\cdot m!\cdot\binom{n}{m}$ full-sequence evaluations, $\approx
+e \cdot n!$ for $D{=}1$.
+\end{proposition}
+
+\begin{proposition}[Hardness of the core]\label{prop:nphard}
+The implemented core is strongly NP-hard: with $D = 1$, $|H| = 1$, all windows open, no
+capacity/fatigue/mandatory structure, $G = \infty$ and a single base closed as depot, it is
+exactly OPTW, which contains orienteering \cite{vansteenwegen2011op}; and OPTW on metric graphs
+contains Hamiltonian path (set all prizes 1 and budget the shortest spanning path bound).
+With mandatory + incompatible nodes and service times, feasibility alone is NP-complete
+\cite{guastalla2025topstmin}.
+\end{proposition}
+
+\subsection{Sequential K alternatives with the Jaccard floor}\label{sec:kdiv}
+
+Alternatives are generated sequentially: $\pi^1$ optimizes freely; $\pi^j$ optimizes under the
+ban of every assignment pair-set violating Eq.~\eqref{eq:jaccard} against $\pi^{1..j-1}$.
+For the exact solver the floor is enforced at the assignment layer (skipped leaves), giving the
+optimum of the remaining feasible space (sequential, not joint $K$-best --- labeled accordingly).
+For the heuristics the floor steers the search (penalized augmented score; seeded tie-jitter on
+day-ties) and rejects violating finals; up to 8 re-seeded attempts per slot. If the floor remains
+unsatisfied, the output carries \texttt{diversity\_satisfied: false} --- never a silent failure.
+
+\subsection{Independent checker}\label{sec:checker}
+
+A standalone module (\texttt{python3 -m spip.check INSTANCE OUTPUT}) re-parses both JSON files,
+re-derives travel times, replays every day against the plan's own timestamps (delayed schedules
+accepted within F3 inequalities), and audits F1--F9 plus a recomputation of every reported
+objective component (mismatches flagged as integrity violations). It shares no code path with the
+search evaluator; the unit suite adds a third, hand-written oracle for the smallest instances.
+Every artifact in Section~7 passes through it; bugs in the search would surface as checker
+failures, and none occurred.
+
+\section{Complexity summary}\label{sec:complexity}
+
+\begin{itemize}
+  \item Feasibility: strongly NP-hard (Prop.~\ref{prop:nphard}); with mandatory+incompatible
+        structure, feasibility is NP-complete even to decide \cite{guastalla2025topstmin}.
+  \item Exact envelope: Proposition~\ref{prop:count}; measured wall times
+        (Table~\ref{tab:exact}) confirm the recommended envelope $|O| \le 10$.
+  \item ALNS per iteration: destroy $\bigO(q)$; one repair step $\bigO(u \cdot D \cdot \bar{k} \cdot C_e)$
+        for $u$ candidate places, average day length $\bar{k}$, evaluation cost $C_e$ of
+        Section~\ref{sec:canonical}; weights update $\bigO(|\mathcal{O}^-| + |\mathcal{O}^+|)$
+        per segment.
+  \item Checker: linear in output size (modulo travel lookups), one replay per day.
+\end{itemize}
+
+\section{Data and reproducibility}\label{sec:data}
+
+\paragraph{Real pilot snapshot.} The case data is a one-box fetch from OpenStreetMap via the
+Overpass API \cite{openstreetmap,overpass}: all named elements tagged tourism/historic/amenity
+inside the Ho\`an Ki\'em district bounding box of Hanoi, Vietnam (tourism $\in$
+\{attraction, museum, gallery, viewpoint, artwork\}; historic $\in$ \{monument, memorial,
+archaeological\_site\}; amenity $=$ theatre; plus hotels as lodging-base candidates). The query,
+endpoint, HTTP status, byte/element counts, and UTC retrieval timestamp are recorded in
+\texttt{data/PROVENANCE.md}; the raw response is preserved verbatim under \texttt{data/raw/}.
+OSM data is \copyright~OpenStreetMap contributors under ODbL 1.0 (attribution + share-alike);
+derived files carry the attribution. \input{generated/data_overview.tex}
+
+\paragraph{Synthetic augmentation policy.} OSM has no per-POI preference, reliable opening-hours,
+fee, or capacity layer (opening hours and wheelchair tags are known to be sparse
+\cite{openstreetmap}; the global tag coverage is documented in the proposal's data register).
+The instance fields \texttt{values}, \texttt{windows}, \texttt{fees}, \texttt{capacities},
+\texttt{fatigue}, and travel-bucket factors are therefore \emph{labeled synthetic}, generated by
+\texttt{tools/build\_instances.py} from $\mathrm{SHA256}(\mathrm{osm\_id} \,|\, \mathrm{member}
+\,|\, \mathrm{field} \,|\, \mathrm{seed})$ draws over documented archetypes (category-affinitized
+member taste vectors; museum lunch-split windows; capacity draws on 25\% of POIs; party-aware
+normalizers $R_h = \sum_i v_{hi}$). Real and synthetic fields are never mixed silently: the
+per-field truth table lives in \texttt{data/PROVENANCE.md}, and every instance embeds a provenance
+block.
+
+\paragraph{Environment.} Python 3.14.7 (stdlib-only solver code), NumPy 2.5.1 and Matplotlib
+3.11.0 for aggregation/plots only \cite{harris2020numpy,hunter2007matplotlib}; no commercial
+solver is used anywhere. Seeds: every run is governed by one master seed with
+SHA256-derived sub-seeds; determinism is machine-tested (byte-identical reruns modulo the two
+timestamp fields). Reproduction: \texttt{README.md}, one command per experiment.
+
+\section{Experiments}\label{sec:experiments}
+
+We answer four questions: \textbf{Q1} (verification) do the heuristics agree with the exact
+optimum on small instances, and how large is the gap at the envelope edge? \textbf{Q2}
+(scaling/quality) how do greedy, local search, and ALNS compare on the pilot grid? \textbf{Q3}
+(fairness) what does $\lambda_H$ buy the least-satisfied member at what utilitarian cost?
+\textbf{Q4} (diversity) how much utility does a Jaccard floor of $D_{\min}$ cost in sequential
+$K$ alternatives? Q1 uses 30 deterministic seeds per cell on generated small instances
+($|O| \in \{6,7,8\}$, $D \in \{1,2\}$; $|O|{=}10, D{=}1$ as the envelope edge);
+
+\input{generated/q1_exact.tex}
+\input{generated/q2_scaling.tex}
+\input{generated/q3_fairness.tex}
+\input{generated/q4_diversity.tex}
+
+\section{Limitations and threats to validity}\label{sec:limits}
+
+\begin{itemize}
+  \item \emph{Implemented scope.} The core implements F1--F9 over one mode, no overnight legs, no
+        visa chains, no robustness layer, no split/rejoin. Claims about those extensions are
+        formal only; nothing experimental is asserted for them.
+  \item \emph{Data.} POI identities, names, positions, and categories are real OSM records under
+        ODbL; preferences, windows, fees, capacities, and fatigue values are synthetic by
+        documented construction. The pilot is one small walkable district; transfer to sprawling
+        or multi-base regions is unverified. \texttt{wheelchair=unknown} is treated as accessible
+        in the pilot --- a policy choice, not a measurement.
+  \item \emph{Statistics.} Heuristic comparisons use paired seeds and Wilcoxon signed-rank
+        tests; $p$-values stabilize but the instances within a cell are only i.i.d.\ samples of
+        one generator family. Exact gaps are certified only where the enumerator completes.
+  \item \emph{Verification depth.} Library claims are bounded by the verification depths of the
+        source dossier (reported per claim in Section~\ref{sec:related} and in full in
+        \texttt{research/METHOD\_EVIDENCE.md}); we repeat no abstract-only claim as if full-text.
+  \item \emph{Fairness.} Worst-member maximization is one defensible aggregation
+        \cite{anagnostopoulos2017tour}; disagreement-variance rules and interpersonal comparison
+        issues are surveyed in \cite{ameryahia2019grouptravel,masthoff2004group}. We report the
+        trade-off curve rather than asserting one correct rule.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+
+A place-based, solver-independent formulation extends TTDP-class routing to shared parties with
+normalized per-member utilities, worst-member and worst-day fairness, capacity/accessibility, and
+budgets, with hard feasibility lexicographically prior to utility. A fairness-aware ALNS with a
+worst-day destroy operator and efficiency-ranked regret repair matches an exact complete
+enumerator inside its verification envelope, scales to the pilot grid, and produces certified
+diverse alternatives under an explicit Jaccard floor. The accompanying checker, oracle, tests,
+fetch/build scripts, and raw results make every number reproducible. Planned extensions ---
+visa-processing chains, robust buffers, split/rejoin synchronization, and multi-modal routing ---
+are delimited in Section~\ref{sec:extensions}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
