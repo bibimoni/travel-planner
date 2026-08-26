@@ -56,7 +56,8 @@ may be unable to enter a place another loves, the party may exceed a venue's sma
 plan that maximizes the party's total satisfaction can leave one member systematically miserable.
 Group recommender systems formalize this with aggregation rules (average, least-misery,
 disagreement-aware) \cite{anagnostopoulos2017tour,ameryahia2019grouptravel,masthoff2004group}, but
-typically reason about sets or rankings rather than time-feasible routes. Routing models, from the
+typically reason about sets, rankings, or untimed tours rather than time-windowed day-structured
+routes. Routing models, from the
 orienteering problem (OP) through the team orienteering problem with time windows (TOPTW) and the
 tourist trip design problem (TTDP) surveys \cite{vansteenwegen2011op,gunawan2017sails,gavalas2014ttdp},
 handle time windows, prizes, and day structures rigorously, but aggregate the party into a single
@@ -115,9 +116,10 @@ small instances rather than extrapolating asymptotics.
 random removal, regret-$k$ repair, adaptive operator weights, simulated-annealing acceptance ---
 was validated by R{\o}pke and Pisinger on the pickup-and-delivery problem with time windows
 \cite{ropke2006alns}, the destroy/repair pattern originating with Shaw \cite{shaw1998cplns}. Its
-constraints (time windows, capacity, and precedence pairs) closely match our implemented core
-minus group semantics, which is why we adopt the architecture and specialize operators to the
-fairness objective (worst-day destroy) and to budget-binding instances (efficiency-ranked repair).
+constraint classes (time windows, capacity, precedence pairs) cover most of our implemented core
+(time windows, capacity) minus group semantics --- the PDPTW-to-TTDP mapping is ours --- which is
+why we adopt the architecture and specialize operators to the fairness objective (worst-day
+destroy) and to budget-binding instances (efficiency-ranked repair).
 
 \paragraph{Group recommendation.} Per-member POI values $v_{hi}$ summed into member satisfaction
 $V_h$, average vs.\ least-misery aggregation, and disagreement/variance penalties are established
@@ -259,15 +261,23 @@ For a fixed day sequence $S = (i_1,\dots,i_k)$ and end bases, the \emph{canonica
 departs $b_{d-1}$ at $A_d$ and takes at each stop the earliest feasible service
 $s_j = \max(a_j, e)$ over the earliest window that still fits $s_j + q_{i_j} \le l$.
 
-\begin{proposition}[Canonical dominance]\label{prop:canonical}
+\begin{proposition}[Canonical dominance, F1--F6, F8]\label{prop:canonical}
 Under FIFO (Eq.~\eqref{eq:tij}), for any fixed day sequence and end bases, the canonical schedule
-is feasible iff any schedule for the same sequence and bases is feasible.
+satisfies the window, horizon, day-structure, money, capacity, mandatory, and incompatibility
+constraints (F1--F6, F8) iff some schedule for the same sequence and bases does. F7 is evaluated
+on the emitted canonical schedule; F7 dominance extends whenever travel durations are
+departure-independent or the travel-fatigue coefficient $\psi^m = 0$.
 \end{proposition}
 \begin{proof}[Proof sketch]
 Map each schedule to its service-start vector. The canonical construction pushes every start to
 its componentwise minimum (arrival functions $\tau \mapsto \tau + t_{ij}^m(\tau)$ are
 nondecreasing by FIFO; $\max(\cdot, e)$ is nondecreasing), so every window-contains and
-horizon inequality that holds for any schedule holds for the canonical one.
+horizon inequality that holds for any schedule holds for the canonical one, and F5/F6/F8 are
+schedule-independent given the visit set. The F7 caveat is real: arrival monotonicity does not
+imply travel-duration monotonicity (a later departure can skip a slow bucket), so with $\psi^m>0$
+a delayed schedule can carry less travel fatigue --- treating F7 on the canonical schedule is a
+\emph{conservative} evaluation (it may reject a delay-feasible day, never certify an infeasible
+one), and pilot instances keep $\psi^m$ small.
 \end{proof}
 
 All constructors emit canonical schedules, so repair-side feasibility reduces to one replay.
@@ -351,20 +361,25 @@ is exactly what the checker audits. Node counts are reported per run; timeouts m
 incomplete (no optimality certificate is then claimed).
 
 \begin{proposition}[Enumeration count]\label{prop:count}
-For $|O| = n$ POIs, $D$ days, the assignment layer visits $(D+1)^n$ leaves before pruning and the
-route layer enumerates at most $\sum_{d} (|S_d|)!$ orders per assignment; the total worst case is
-$\sum_{S_1 \dot\cup \dots \dot\cup S_D \subseteq O} \prod_d |S_d|! =
-\sum_{m \le n} \binom{m+D-1}{D-1}\cdot m!\cdot\binom{n}{m}$ full-sequence evaluations, $\approx
-e \cdot n!$ for $D{=}1$.
+For $|O| = n$ POIs and $D$ days with a fixed end-base sequence, the assignment layer visits
+$(D+1)^n$ leaves before pruning and the route layer enumerates $\prod_d |S_d|!$ orders per
+assignment; choosing $m$ of $n$ POIs and arranging them into $D$ ordered day lists costs
+$\binom{m+D-1}{D-1}\, m!$, so the total worst case is
+$\sum_{m \le n} \binom{m+D-1}{D-1}\, m!\, \binom{n}{m}$ full-sequence evaluations per base
+sequence (times $|B|^D$ when bases are free): exactly $\lfloor e\, n! \rfloor$ for $D{=}1$ and
+asymptotically $e\, n \cdot n!$ for $D{=}2$.
 \end{proposition}
 
 \begin{proposition}[Hardness of the core]\label{prop:nphard}
-The implemented core is strongly NP-hard: with $D = 1$, $|H| = 1$, all windows open, no
-capacity/fatigue/mandatory structure, $G = \infty$ and a single base closed as depot, it is
-exactly OPTW, which contains orienteering \cite{vansteenwegen2011op}; and OPTW on metric graphs
-contains Hamiltonian path (set all prizes 1 and budget the shortest spanning path bound).
-With mandatory + incompatible nodes and service times, feasibility alone is NP-complete
-\cite{guastalla2025topstmin}.
+Optimizing the implemented core is strongly NP-hard: with $D = 1$, $|H| = 1$, all windows open,
+no capacity/fatigue/mandatory structure, $G = \infty$ and a single base closed as depot, it is
+exactly OPTW, which contains the OP \cite{vansteenwegen2011op}; and OP on metric graphs contains
+Hamiltonian path --- given an unweighted graph $G$ on $n$ vertices, take its shortest-path metric
+completion, set all prizes to $1$ and $T_{\max} = n - 1$: an OP solution of prize $n$ exists iff
+$G$ has a Hamiltonian path (a route collecting $n$ unit prizes within length $n-1$ uses only unit
+original edges). All numbers are polynomial in $n$, hence strong NP-hardness. Feasibility in the
+bare core is trivial (the all-empty plan is feasible), but becomes NP-complete to decide once
+mandatory and incompatible nodes meet service times \cite{guastalla2025topstmin}.
 \end{proposition}
 
 \subsection{Sequential K alternatives with the Jaccard floor}\label{sec:kdiv}
@@ -390,14 +405,15 @@ failures, and none occurred.
 \section{Complexity summary}\label{sec:complexity}
 
 \begin{itemize}
-  \item Feasibility: strongly NP-hard (Prop.~\ref{prop:nphard}); with mandatory+incompatible
-        structure, feasibility is NP-complete even to decide \cite{guastalla2025topstmin}.
+  \item Optimization: strongly NP-hard (Prop.~\ref{prop:nphard}); feasibility in the bare core
+        is trivial, and becomes NP-complete to decide under mandatory+incompatible+service-time
+        structure \cite{guastalla2025topstmin}.
   \item Exact envelope: Proposition~\ref{prop:count}; measured wall times
         (Table~\ref{tab:exact}) confirm the recommended envelope $|O| \le 10$.
-  \item ALNS per iteration: destroy $\bigO(q)$; one repair step $\bigO(u \cdot D \cdot \bar{k} \cdot C_e)$
-        for $u$ candidate places, average day length $\bar{k}$, evaluation cost $C_e$ of
-        Section~\ref{sec:canonical}; weights update $\bigO(|\mathcal{O}^-| + |\mathcal{O}^+|)$
-        per segment.
+  \item ALNS per iteration (conservative, full replay): destroy $\bigO(q)$; one repair step
+        $\bigO(u \cdot D \cdot \bar{k} \cdot C_e)$ for $u$ candidate places, average day length
+        $\bar{k}$, evaluation cost $C_e$ of Section~\ref{sec:canonical}; weights update
+        $\bigO(|\mathcal{O}^-| + |\mathcal{O}^+|)$ per segment.
   \item Checker: linear in output size (modulo travel lookups), one replay per day.
 \end{itemize}
 
