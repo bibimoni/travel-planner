@@ -142,10 +142,40 @@ def inst_seed_from(path: str) -> int:
 
 
 def _pilot_instances():
+    """Prefer the builder's index CSV (stable keys); else glob the directory."""
+    idx = os.path.join(REPO, "data", "instances_index.csv")
+    if os.path.exists(idx):
+        out = []
+        with open(idx, newline="") as fh:
+            for row in csv.DictReader(fh):
+                p = row["path"]
+                out.append(p if os.path.isabs(p) else os.path.join(REPO, p))
+        return [p for p in out if os.path.exists(p)]
     if not os.path.isdir(PILOT_DIR):
         return []
     return sorted(os.path.join(PILOT_DIR, f) for f in os.listdir(PILOT_DIR)
                   if f.endswith(".json"))
+
+
+def pilot_pick(paths, n=None, days=None, party=None, fallback_first=1):
+    """Pick pilot instances by attribute match on any of n/days/party parsed
+    from id/filename (tolerant of naming scheme)."""
+    def sig(p):
+        base = os.path.basename(p)
+        return base
+    picked = []
+    for p in paths:
+        s = sig(p)
+        ok = True
+        if n is not None and f"n{n}" not in s and f"-{n}-" not in s and f"_{n}_" not in s:
+            ok = False
+        if days is not None and f"d{days}" not in s and f"days{days}" not in s:
+            ok = False
+        if party is not None and f"p{party}" not in s and f"party{party}" not in s:
+            ok = False
+        if ok:
+            picked.append(p)
+    return picked or paths[:fallback_first]
 
 
 def phase_e2(quick=False):
@@ -171,16 +201,22 @@ def phase_e3(quick=False):
     if not paths:
         print("E3 SKIPPED: data/instances/*.json not present yet")
         return
-    # representative cells: n=40, D=1, party 2 and 4 (fall back to first two)
-    reps = [p for p in paths if "n40" in os.path.basename(p)] or paths[:2]
-    reps = reps[:2]
+    # representative cells: mid-size D=1 instances (party 2 and 4 preferred)
+    reps = pilot_pick(paths, n=40, days=1)[:2] or paths[:2]
     lambdas = [0.0, 0.5, 1.0, 2.0, 4.0]
+    # (lambda_member, lambda_day) grid: fairness sweep + worst-day on/off ablation
+    grid = [(lam, None) for lam in lambdas] + [(None, 0.0)]
     seeds = range(3) if quick else range(30)
     rows = []
     for path in reps:
         base_inst = json.load(open(path))
-        for lam in lambdas:
-            base_inst["config"]["lambda_member"] = lam
+        for lam_m, lam_d in grid:
+            cfg = json.loads(json.dumps(base_inst["config"]))
+            if lam_m is not None:
+                cfg["lambda_member"] = lam_m
+            if lam_d is not None:
+                cfg["lambda_day"] = lam_d
+            base_inst["config"] = cfg
             tmp_inst = os.path.join(OUT, "_tmp_instance.json")
             with open(tmp_inst, "w", encoding="utf-8") as fh:
                 json.dump(base_inst, fh)
@@ -188,7 +224,8 @@ def phase_e3(quick=False):
             for s in seeds:
                 row = run_one(inst, tmp_inst, "alns", s,
                               Args(iters=(300 if quick else None)))
-                row["lambda_member"] = lam
+                row["lambda_member"] = inst.config.lambda_member
+                row["lambda_day"] = inst.config.lambda_day
                 rows.append(row)
         print(f"E3 {os.path.basename(path)} done")
     write_csv(rows, os.path.join(OUT, "e3_fairness.csv"))
@@ -217,7 +254,7 @@ def phase_e4(quick=False):
     # pilot part: alns on one medium instance
     paths = _pilot_instances()
     if paths:
-        med = [p for p in paths if "n20" in os.path.basename(p)] or paths[:1]
+        med = pilot_pick(paths, n=20)[:1] or paths[:1]
         for lam in ([0.0, 0.2, 0.4, 0.6] if not quick else [0.0, 0.4]):
             inst = load_instance(med[0])
             for s in ([1] if quick else [1, 2, 3, 4, 5]):
@@ -345,7 +382,7 @@ def phase_aggregate(quick=False):
                        labels=[c.replace("small_n", "n=").replace("_d", ",D=").replace("_p2", "")
                                for c in cells])
             ax.set_ylabel("ALNS $L_1$ gap (%)")
-            ax.set_title("Optimality gap of the fairness-aware ALNS vs.\ exact enumeration")
+            ax.set_title("Optimality gap of the fairness-aware ALNS vs.\\ exact enumeration")
             fig.tight_layout()
             fig.savefig(os.path.join(OUT, "figs", "fig_gap.pdf"))
             fig.savefig(os.path.join(OUT, "figs", "fig_gap.png"), dpi=160)
@@ -413,7 +450,8 @@ def phase_aggregate(quick=False):
         series = {}
         for lam in (0.0, 0.5, 1.0, 2.0, 4.0):
             sub = [r for r in rows if r["instance"] == first
-                   and float(r.get("lambda_member", "nan") or "0") == lam]
+                   and float(r.get("lambda_member", "nan") or "nan") == lam
+                   and float(r.get("lambda_day", "0.5") or "0.5") != 0.0]
             if not sub:
                 continue
             nu = mean(float(r["nu"]) for r in sub)
@@ -422,6 +460,20 @@ def phase_aggregate(quick=False):
             wt = mean(float(r["wall_s"]) for r in sub)
             series[lam] = (nu, vw, l1, wt)
             tex.append(f"{lam:g} & {nu:.4f} & {vw:.4f} & {l1:.4f} & {wt:.2f} \\\\\n")
+        # worst-day ablation row: lambda_D = 0 at lambda_H = 1.0
+        sub = [r for r in rows if r["instance"] == first
+               and float(r.get("lambda_day", "0.5") or "0.5") == 0.0]
+        if sub:
+            mu_on = mean(float(r["mu"]) for r in rows
+                         if r["instance"] == first
+                         and float(r.get("lambda_member", "1") or "1") == 1.0
+                         and float(r.get("lambda_day", "0.5") or "0.5") != 0.0)
+            mu_off = mean(float(r["mu"]) for r in sub)
+            l1_off = mean(float(r["L1"]) for r in sub)
+            tex.append("\\midrule\n")
+            tex.append(f"\\multicolumn{{5}}{{l}}{{worst-day term off ($\\lambda_D{{}}=0$): "
+                       f"mean $\\mu$ {mu_off:.4f} vs.\\ on {mu_on:.4f}; "
+                       f"$L_1$ {l1_off:.4f}}}\\\\\n")
         tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:
             fh.write("".join(tex))
