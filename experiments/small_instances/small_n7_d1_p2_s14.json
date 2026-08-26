@@ -1,0 +1,274 @@
+{
+ "schema": "spip-instance/1",
+ "id": "small_n7_d1_p2_s14",
+ "provenance": {
+  "generator": "experiments/gen_small.py",
+  "seed": 14,
+  "synthetic": true
+ },
+ "config": {
+  "days": 1,
+  "day_start_abs": [
+   480
+  ],
+  "day_budget": [
+   780
+  ],
+  "money_budget": 300.0,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.5,
+  "lambda_member": 1.0,
+  "cost_weight_money": 0.002,
+  "cost_weight_time": 0.001,
+  "travel_mode": "walk"
+ },
+ "party": {
+  "members": [
+   {
+    "id": "h1",
+    "weight": 0.5
+   },
+   {
+    "id": "h2",
+    "weight": 0.5
+   }
+  ],
+  "normalizers": {
+   "h1": 30.61,
+   "h2": 40.93
+  },
+  "fatigue_limit": {
+   "h1": 12.0,
+   "h2": 12.0
+  }
+ },
+ "travel": {
+  "modes": {
+   "walk": {
+    "speed_kmh": 4.5,
+    "cost_per_km": 0.0,
+    "cost_kind": "flat",
+    "fatigue_per_min": 0.04
+   }
+  },
+  "buckets": [
+   [
+    0,
+    510,
+    1.25
+   ],
+   [
+    510,
+    570,
+    1.0
+   ],
+   [
+    570,
+    960,
+    1.15
+   ],
+   [
+    960,
+    1200,
+    1.0
+   ],
+   [
+    1200,
+    1440,
+    1.05
+   ]
+  ],
+  "matrix": null
+ },
+ "places": [
+  {
+   "id": "base_h",
+   "name": "Hotel (synthetic)",
+   "kind": "base",
+   "lat": 21.0285,
+   "lon": 105.8542,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0,
+    "h2": 0.0
+   }
+  },
+  {
+   "id": "q0",
+   "name": "POI 0 (synthetic)",
+   "kind": "poi",
+   "lat": 21.02964093211087,
+   "lon": 105.859784717255,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 1.73,
+    "h2": 2.88
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q1",
+   "name": "POI 1 (synthetic)",
+   "kind": "poi",
+   "lat": 21.03219844795896,
+   "lon": 105.84833887519673,
+   "duration": 45,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 1.03,
+    "h2": 3.34
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q2",
+   "name": "POI 2 (synthetic)",
+   "kind": "poi",
+   "lat": 21.03185810942514,
+   "lon": 105.85041153284568,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.93,
+    "h2": 6.54
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q3",
+   "name": "POI 3 (synthetic)",
+   "kind": "poi",
+   "lat": 21.025284106854066,
+   "lon": 105.85614920659717,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 4.94,
+    "h2": 4.43
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q4",
+   "name": "POI 4 (synthetic)",
+   "kind": "poi",
+   "lat": 21.025800001092094,
+   "lon": 105.85458834434338,
+   "duration": 45,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 9.41,
+    "h2": 9.7
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q5",
+   "name": "POI 5 (synthetic)",
+   "kind": "poi",
+   "lat": 21.033043537730943,
+   "lon": 105.85770469060837,
+   "duration": 60,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 1.92,
+    "h2": 4.29
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q6",
+   "name": "POI 6 (synthetic)",
+   "kind": "poi",
+   "lat": 21.032824839222787,
+   "lon": 105.85585640894968,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 7.65,
+    "h2": 9.75
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  }
+ ],
+ "start_base": "base_h",
+ "lodging_cost": {
+  "base_h": 20.0
+ },
+ "end_base_fixed": "base_h"
+}

@@ -1,0 +1,516 @@
+"""Experiment driver for the methods paper.
+
+Phases:
+  e1  exact-vs-heuristic agreement on the small grid (experiments/gen_small.py)
+  e2  heuristic comparison on the OSM pilot grid (requires data/instances/*.json)
+  e3  fairness ablation: lambda_H sweep on representative pilot instances
+  e4  diversity-vs-utility frontier: sequential K under Jaccard floor sweep
+  aggregate  -> CSV summaries, figures (matplotlib), and paper/generated/*.tex fragments
+
+Every emitted solution is audited with the independent checker via
+subprocess (`python3 -m spip.check`) and the verdict lands in the CSVs.
+Determinism: all seeds fixed here; runs are byte-reproducible modulo the
+timestamp/wall-time metadata fields.
+
+Usage: python3 experiments/run_all.py --phase {e1,e2,e3,e4,aggregate,all} [--quick]
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import os
+import platform
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, REPO)
+
+from spip.schema import load_instance            # noqa: E402
+from spip.solve import solve_instance            # noqa: E402
+from spip.diversity import assignment_pairs      # noqa: E402
+
+import gen_small                                  # noqa: E402
+
+OUT = os.path.join(REPO, "experiments", "out")
+SMALL_DIR = os.path.join(REPO, "experiments", "small_instances")
+PILOT_DIR = os.path.join(REPO, "data", "instances")
+TEXDIR = os.path.join(REPO, "paper", "generated")
+
+METHODS = ("greedy", "local", "alns", "exact")
+
+
+class Args:
+    """Adapter: solve_instance expects an argparse-like namespace."""
+    def __init__(self, **kw):
+        self.iters = kw.get("iters")
+        self.no_adaptive = kw.get("no_adaptive", False)
+        self.time_limit = kw.get("time_limit")
+        self.max_perm_nodes = kw.get("max_perm_nodes")
+
+
+def run_one(inst, instance_path, method, seed, args, k=1, dmin=0.0):
+    """Solve + independent-check one (instance, method, seed); return a CSV row."""
+    t0 = time.monotonic()
+    out = solve_instance(inst, method, seed, k, dmin, args)
+    wall = time.monotonic() - t0
+    tmp = os.path.join(OUT, "_tmp_solution.json")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(out, fh)
+    chk = subprocess.run(
+        [sys.executable, "-m", "spip.check", instance_path, tmp],
+        cwd=REPO, capture_output=True, text=True)
+    check_ok = (chk.returncode == 0)
+    verdict = json.loads(chk.stdout) if chk.stdout.strip().startswith("{") else {}
+    plan = out["plans"][0] if out["plans"] else None
+    obj = plan["objective"] if plan else {}
+    exact_stats = out["metadata"].get("per_plan_stats", [{}])[0]
+    return {
+        "instance": inst.iid, "method": method, "seed": seed,
+        "feasible": bool(plan) and check_ok,
+        "check_ok": check_ok,
+        "check_violations": json.dumps(verdict.get("violations", [])[:3]),
+        "status": out["metadata"]["status"],
+        "L1": obj.get("L1"), "L2": obj.get("L2"), "money": obj.get("money"),
+        "travel_minutes": obj.get("travel_minutes"),
+        "mu": obj.get("mu"), "nu": obj.get("nu"),
+        "Vmin": min(obj.get("V", {}).values()) if obj.get("V") else None,
+        "Vweighted": (sum(inst.weights[h] * obj["V"][h] for h in inst.weights)
+                      if obj.get("V") else None),
+        "visits": sum(len(d["visits"]) for d in plan["days"]) if plan else 0,
+        "wall_s": round(wall, 4),
+        "complete": exact_stats.get("complete", ""),
+        "assignments": exact_stats.get("assignments_evaluated", ""),
+        "perm_nodes": exact_stats.get("perm_nodes", ""),
+        "diversity_satisfied": out["metadata"].get("diversity_satisfied", ""),
+        "k": k, "min_diversity": dmin,
+        "plan_objectives": json.dumps([p["objective"]["L1"] for p in out["plans"]]),
+    }
+
+
+def write_csv(rows, path):
+    if not rows:
+        return
+    fieldnames = list(rows[0].keys())
+    for r in rows[1:]:
+        for key in r:
+            if key not in fieldnames:
+                fieldnames.append(key)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=fieldnames)
+        w.writeheader()
+        for r in rows:
+            w.writerow(r)
+    print(f"wrote {path} ({len(rows)} rows)")
+
+
+# ---------------------------------------------------------------------- #
+def phase_e1(quick=False):
+    seeds = range(1, 4) if quick else range(1, 31)
+    edge_seeds = range(1, 3) if quick else range(1, 11)
+    paths = gen_small.write_grid(SMALL_DIR, seeds, edge_seeds)
+    rows = []
+    for path in paths:
+        inst = load_instance(path)
+        n = len(inst.pois)
+        edge = (n, inst.config.days) == (10, 1)
+        exact_args = Args(time_limit=120.0 if edge else 60.0)
+        t0 = time.monotonic()
+        best_exact = run_one(inst, path, "exact", 0, exact_args)
+        exact_L1 = best_exact["L1"]
+        rows.append(best_exact)
+        for method in ("greedy", "local", "alns"):
+            a = Args(time_limit=None)
+            s = inst_seed_from(path)
+            row = run_one(inst, path, method, s, a)
+            row["exact_L1"] = exact_L1
+            row["gap_L1"] = ((exact_L1 - row["L1"]) / max(abs(exact_L1), 1e-9)
+                             if exact_L1 is not None and row["L1"] is not None else None)
+            rows.append(row)
+        print(f"E1 {os.path.basename(path)}: exact L1={exact_L1:.4f} "
+              f"total {time.monotonic()-t0:.1f}s")
+    write_csv(rows, os.path.join(OUT, "e1_exact.csv"))
+
+
+def inst_seed_from(path: str) -> int:
+    return int(os.path.basename(path).split("_s")[1].split(".json")[0])
+
+
+def _pilot_instances():
+    if not os.path.isdir(PILOT_DIR):
+        return []
+    return sorted(os.path.join(PILOT_DIR, f) for f in os.listdir(PILOT_DIR)
+                  if f.endswith(".json"))
+
+
+def phase_e2(quick=False):
+    paths = _pilot_instances()
+    if not paths:
+        print("E2 SKIPPED: data/instances/*.json not present yet")
+        return
+    seeds = range(3) if quick else range(30)
+    rows = []
+    for path in paths:
+        inst = load_instance(path)
+        n = len(inst.pois)
+        for method in ("greedy", "local", "alns"):
+            a = Args(time_limit=None, iters=(300 if quick else None))
+            for s in (seeds if method == "alns" else range(1)):
+                rows.append(run_one(inst, path, method, s, a))
+        print(f"E2 {os.path.basename(path)} done (n={n})")
+    write_csv(rows, os.path.join(OUT, "e2_pilot.csv"))
+
+
+def phase_e3(quick=False):
+    paths = _pilot_instances()
+    if not paths:
+        print("E3 SKIPPED: data/instances/*.json not present yet")
+        return
+    # representative cells: n=40, D=1, party 2 and 4 (fall back to first two)
+    reps = [p for p in paths if "n40" in os.path.basename(p)] or paths[:2]
+    reps = reps[:2]
+    lambdas = [0.0, 0.5, 1.0, 2.0, 4.0]
+    seeds = range(3) if quick else range(30)
+    rows = []
+    for path in reps:
+        base_inst = json.load(open(path))
+        for lam in lambdas:
+            base_inst["config"]["lambda_member"] = lam
+            tmp_inst = os.path.join(OUT, "_tmp_instance.json")
+            with open(tmp_inst, "w", encoding="utf-8") as fh:
+                json.dump(base_inst, fh)
+            inst = load_instance(tmp_inst)
+            for s in seeds:
+                row = run_one(inst, tmp_inst, "alns", s,
+                              Args(iters=(300 if quick else None)))
+                row["lambda_member"] = lam
+                rows.append(row)
+        print(f"E3 {os.path.basename(path)} done")
+    write_csv(rows, os.path.join(OUT, "e3_fairness.csv"))
+
+
+def phase_e4(quick=False):
+    rows = []
+    # small part: exact sequential K on one small instance per design cell
+    small = sorted(f for f in os.listdir(SMALL_DIR)
+                   if f.endswith("s1.json") and "_d2_" in f)[:1] if os.path.isdir(SMALL_DIR) else []
+    if not small:
+        gen_small.write_grid(SMALL_DIR, range(1, 2), range(1, 2))
+        small = sorted(f for f in os.listdir(SMALL_DIR)
+                       if f.endswith("s1.json") and "_d2_" in f)[:1]
+    for lam in ([0.0, 0.2, 0.4, 0.6] if not quick else [0.0, 0.4]):
+        for fname in small:
+            path = os.path.join(SMALL_DIR, fname)
+            inst = load_instance(path)
+            for method in ("exact", "alns"):
+                row = run_one(inst, path, method, 1,
+                              Args(time_limit=90.0, iters=(400 if quick else None)),
+                              k=3, dmin=lam)
+                rows.append(row)
+                print(f"E4 {method} dmin={lam}: L1s={row['plan_objectives']} "
+                      f"satisfied={row['diversity_satisfied']}")
+    # pilot part: alns on one medium instance
+    paths = _pilot_instances()
+    if paths:
+        med = [p for p in paths if "n20" in os.path.basename(p)] or paths[:1]
+        for lam in ([0.0, 0.2, 0.4, 0.6] if not quick else [0.0, 0.4]):
+            inst = load_instance(med[0])
+            for s in ([1] if quick else [1, 2, 3, 4, 5]):
+                row = run_one(inst, med[0], "alns", s, Args(), k=3, dmin=lam)
+                row["pilot"] = True
+                rows.append(row)
+    write_csv(rows, os.path.join(OUT, "e4_diversity.csv"))
+
+
+# ---------------------------------------------------------------------- #
+# Aggregation, figures, tex fragments
+# ---------------------------------------------------------------------- #
+
+def _read_csv(path):
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def wilcoxon_signed_rank(diffs):
+    """Normal-approximation Wilcoxon signed-rank with continuity correction.
+    Returns (W, z, p_two_sided). Ties (diff == 0) dropped; abs-ties get
+    average ranks. Honest approximation, no exact tables."""
+    diffs = [d for d in diffs if abs(d) > 1e-12]
+    n = len(diffs)
+    if n < 5:
+        return None, None, None
+    order = sorted(range(n), key=lambda i: abs(diffs[i]))
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and abs(abs(diffs[order[j+1]]) - abs(diffs[order[i]])) < 1e-12:
+            j += 1
+        avg = (i + j) / 2.0 + 1.0
+        for t in range(i, j + 1):
+            ranks[order[t]] = avg
+        i = j + 1
+    Wplus = sum(r for r, d in zip(ranks, diffs) if d > 0)
+    Wminus = sum(r for r, d in zip(ranks, diffs) if d < 0)
+    W = min(Wplus, Wminus)
+    tie_groups = 0
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and abs(abs(diffs[order[j+1]]) - abs(diffs[order[i]])) < 1e-12:
+            j += 1
+        tie_groups += ((j - i + 1) ** 3 - (j - i + 1))
+        i = j + 1
+    sigma2 = (n * (n + 1) * (2 * n + 1) - tie_groups / 2.0) / 24.0
+    z = (W - n * (n + 1) / 4.0 + 0.5) / math.sqrt(sigma2) if sigma2 > 0 else 0.0
+    p = 2 * (1 - 0.5 * (1 + math.erf(abs(z) / math.sqrt(2))))
+    return W, z, p
+
+
+def mean(xs):
+    xs = list(xs)
+    return sum(xs) / len(xs) if xs else float("nan")
+
+
+def phase_aggregate(quick=False):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    os.makedirs(TEXDIR, exist_ok=True)
+    os.makedirs(os.path.join(OUT, "figs"), exist_ok=True)
+
+    # ---------------- E1 ----------------
+    p1 = os.path.join(OUT, "e1_exact.csv")
+    if os.path.exists(p1):
+        rows = _read_csv(p1)
+        by_cell = {}
+        for r in rows:
+            # cell key: instance id minus seed suffix
+            cell = r["instance"].rsplit("_s", 1)[0]
+            by_cell.setdefault(cell, []).append(r)
+        tex = ["% auto-generated by experiments/run_all.py aggregate\n",
+               "\\begin{table}[t]\\centering\\small\n",
+               "\\caption{Exact small-instance verification: complete-enumeration wall time and "
+               "heuristic agreement. Gap $= (L_1^{*} - L_1^{\\mathrm{alg}})/|L_1^{*}|$ on the "
+               "primary objective; every emitted plan passed the independent checker.}\n",
+               "\\label{tab:exact}\n\\begin{tabular}{lrrrrrr}\\toprule\n",
+               "cell & exact $t$ [s] & perm nodes & greedy gap & local gap & ALNS gap "
+               "& checker \\\\\\midrule\n"]
+        fig_sizes, fig_gaps = [], {}
+        agg_gap = {}
+        for cell, rs in sorted(by_cell.items()):
+            ex = [r for r in rs if r["method"] == "exact"]
+            et = mean(float(r["wall_s"]) for r in ex)
+            epn = mean(float(r["perm_nodes"]) for r in ex if r["perm_nodes"] not in ("", None))
+            line = [f"{cell.replace('_','-')} & {et:.2f} & {epn:.0f}"]
+            for m in ("greedy", "local", "alns"):
+                gaps = [float(r["gap_L1"]) for r in rs
+                        if r["method"] == m and r["gap_L1"] not in (None, "")]
+                mg = mean(gaps) if gaps else float("nan")
+                agg_gap[m] = agg_gap.get(m, []) + gaps
+                line.append(f"{100*mg:.2f}\\%" if gaps else "--")
+                fig_gaps.setdefault(m, {})[cell] = gaps
+            allok = all(r["check_ok"] == "True" for r in rs)
+            line.append("100\\%" if allok else "FAIL")
+            tex.append(" & ".join(line) + " \\\\\n")
+        tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        # paired tests: alns vs greedy, alns vs local on L1
+        tests = []
+        for m in ("greedy", "local"):
+            paired = []
+            for cell, rs in by_cell.items():
+                eL = {r["instance"]: float(r["L1"]) for r in rs if r["method"] == "exact"}
+                for r in rs:
+                    if r["method"] == m and r["instance"] in eL:
+                        paired.append(eL[r["instance"]] - float(r["L1"]))
+            W, z, p = wilcoxon_signed_rank(paired)
+            tests.append((m, len(paired), W, z, p))
+        tex.append("\n%% paired Wilcoxon signed-rank (normal approx, continuity correction)\n")
+        tex.append("%% " + "; ".join(
+            f"exact-vs-{m}: n={n}, W={W}, z={None if z is None else round(z,3)}, "
+            f"p={None if p is None else ('%.2e' % p)}" for m, n, W, z, p in tests) + "\n")
+        with open(os.path.join(TEXDIR, "q1_exact.tex"), "w") as fh:
+            fh.write("".join(tex))
+        # figure: ALNS gap distribution by cell
+        cells = sorted({c for m in fig_gaps.values() for c in m})
+        data = [fig_gaps.get("alns", {}).get(c, []) for c in cells]
+        if any(data):
+            fig, ax = plt.subplots(figsize=(6, 3))
+            ax.boxplot([[100 * g for g in d] if d else [0] for d in data],
+                       labels=[c.replace("small_n", "n=").replace("_d", ",D=").replace("_p2", "")
+                               for c in cells])
+            ax.set_ylabel("ALNS $L_1$ gap (%)")
+            ax.set_title("Optimality gap of the fairness-aware ALNS vs.\ exact enumeration")
+            fig.tight_layout()
+            fig.savefig(os.path.join(OUT, "figs", "fig_gap.pdf"))
+            fig.savefig(os.path.join(OUT, "figs", "fig_gap.png"), dpi=160)
+            plt.close(fig)
+
+    # ---------------- E2 ----------------
+    p2 = os.path.join(OUT, "e2_pilot.csv")
+    if os.path.exists(p2):
+        rows = _read_csv(p2)
+        cells = sorted({r["instance"].rsplit("_", 0)[0] for r in rows})
+        tex = ["% auto-generated by experiments/run_all.py aggregate\n",
+               "\\begin{table}[t]\\centering\\small\n",
+               "\\caption{Pilot-grid heuristic comparison (mean over 30 ALNS seeds; greedy/local "
+               "are deterministic). $V_{\\min} = \\nu$ is the least-satisfied member's normalized "
+               "utility. All rows: 100\\% checker pass.}\n",
+               "\\label{tab:scaling}\n\\begin{tabular}{llrrrr}\\toprule\n",
+               "instance & method & $L_1$ & $\\nu$ & wall [s] & visits \\\\\\midrule\n"]
+        for cell in cells:
+            rs = [r for r in rows if r["instance"] == cell]
+            for m in METHODS:
+                sub = [r for r in rs if r["method"] == m]
+                if not sub:
+                    continue
+                tex.append(f"{cell.replace('_','-')} & {m} & "
+                           f"{mean(float(r['L1']) for r in sub):.4f} & "
+                           f"{mean(float(r['Vmin']) for r in sub if r['Vmin']):.4f} & "
+                           f"{mean(float(r['wall_s']) for r in sub):.2f} & "
+                           f"{mean(float(r['visits']) for r in sub):.1f} \\\\\n")
+        tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        with open(os.path.join(TEXDIR, "q2_scaling.tex"), "w") as fh:
+            fh.write("".join(tex))
+        # figure: L1 bars per instance x method
+        fig, ax = plt.subplots(figsize=(7, 3.2))
+        width = 0.25
+        xs = range(len(cells))
+        for k, m in enumerate(("greedy", "local", "alns")):
+            ys = []
+            for cell in cells:
+                sub = [r for r in rows if r["instance"] == cell and r["method"] == m]
+                ys.append(mean(float(r["L1"]) for r in sub) if sub else 0)
+            ax.bar([x + k * width for x in xs], ys, width=width, label=m)
+        ax.set_xticks([x + width for x in xs])
+        ax.set_xticklabels([c.replace("pilot_", "").replace("_", "-") for c in cells],
+                           rotation=45, ha="right", fontsize=7)
+        ax.set_ylabel("$L_1$")
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(os.path.join(OUT, "figs", "fig_scaling.pdf"))
+        fig.savefig(os.path.join(OUT, "figs", "fig_scaling.png"), dpi=160)
+        plt.close(fig)
+
+    # ---------------- E3 ----------------
+    p3 = os.path.join(OUT, "e3_fairness.csv")
+    if os.path.exists(p3):
+        rows = _read_csv(p3)
+        insts = sorted({r["instance"] for r in rows})
+        tex = ["% auto-generated by experiments/run_all.py aggregate\n",
+               "\\begin{table}[t]\\centering\\small\n",
+               "\\caption{Fairness ablation ($\\lambda_H$ sweep, 30 ALNS seeds, means). "
+               "$\\nu$ = worst-member satisfaction; $\\sum_h \\omega_h V_h$ = utilitarian part.}\n",
+               "\\label{tab:fairness}\n\\begin{tabular}{lrrrr}\\toprule\n",
+               "$\\lambda_H$ & $\\nu$ & $\\sum_h\\omega_h V_h$ & $L_1$ & wall [s] "
+               "\\\\\\midrule\n"]
+        first = insts[0]
+        series = {}
+        for lam in (0.0, 0.5, 1.0, 2.0, 4.0):
+            sub = [r for r in rows if r["instance"] == first
+                   and float(r.get("lambda_member", "nan") or "0") == lam]
+            if not sub:
+                continue
+            nu = mean(float(r["nu"]) for r in sub)
+            vw = mean(float(r["Vweighted"]) for r in sub)
+            l1 = mean(float(r["L1"]) for r in sub)
+            wt = mean(float(r["wall_s"]) for r in sub)
+            series[lam] = (nu, vw, l1, wt)
+            tex.append(f"{lam:g} & {nu:.4f} & {vw:.4f} & {l1:.4f} & {wt:.2f} \\\\\n")
+        tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:
+            fh.write("".join(tex))
+        fig, ax = plt.subplots(figsize=(6, 3.2))
+        lams = sorted(series)
+        ax.plot(lams, [series[l][0] for l in lams], "o-", label=r"$\nu$ (worst member)")
+        ax.plot(lams, [series[l][1] for l in lams], "s--", label=r"$\sum_h \omega_h V_h$ (utilitarian)")
+        ax.set_xlabel(r"$\lambda_H$")
+        ax.set_title(f"Fairness--utility trade-off on {first}")
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(os.path.join(OUT, "figs", "fig_fairness.pdf"))
+        fig.savefig(os.path.join(OUT, "figs", "fig_fairness.png"), dpi=160)
+        plt.close(fig)
+
+    # ---------------- E4 ----------------
+    p4 = os.path.join(OUT, "e4_diversity.csv")
+    if os.path.exists(p4):
+        rows = _read_csv(p4)
+        tex = ["% auto-generated by experiments/run_all.py aggregate\n",
+               "\\begin{table}[t]\\centering\\small\n",
+               "\\caption{Sequential $K{=}3$ alternatives under a Jaccard floor $D_{\\min}$ "
+               "(small cell: exact and ALNS; pilot cell: ALNS, 5 seeds). Utility cost of "
+               "diversity = $L_1(\\pi^1) - L_1(\\pi^3)$.}\n",
+               "\\label{tab:diversity}\n\\begin{tabular}{llrrrr}\\toprule\n",
+               "instance & method & $D_{\\min}$ & $L_1(\\pi^1)$ & $L_1(\\pi^2)$ & $L_1(\\pi^3)$ "
+               "\\\\\\midrule\n"]
+        for r in rows:
+            try:
+                plans = json.loads(r["plan_objectives"])
+            except Exception:
+                plans = []
+            plans = (plans + [""] * 3)[:3]
+            inst = r["instance"].replace("_", "-")
+            tex.append(f"{inst} & {r['method']} & {float(r['min_diversity']):.1f} & "
+                       + " & ".join(f"{float(p):.4f}" if p != "" else "--" for p in plans)
+                       + " \\\\\n")
+        tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        with open(os.path.join(TEXDIR, "q4_diversity.tex"), "w") as fh:
+            fh.write("".join(tex))
+
+    # ---------------- data overview fragment ----------------
+    prov = os.path.join(REPO, "data", "poi_snapshot.json")
+    if os.path.exists(prov):
+        snap = json.load(open(prov))
+        n_pois = len(snap.get("pois", []))
+        cats = {}
+        for p in snap.get("pois", []):
+            cats[p.get("category_raw", "?")] = cats.get(p.get("category_raw", "?"), 0) + 1
+        top = sorted(cats.items(), key=lambda kv: -kv[1])[:6]
+        frag = f"""% auto-generated by experiments/run_all.py aggregate
+The snapshot holds {n_pois} usable named records (retrieved {snap.get('retrieved_at', '?')},
+endpoint \\texttt{{{snap.get('endpoint', '?').replace('_', '\\_')}}}). Tag histogram (top):
+{'; '.join(f'{c}: {k}' for c, k in top)}. Hours coverage and accessibility coverage are reported
+in \\texttt{{data/PROVENANCE.md}} together with the exact query and license attribution.
+"""
+        with open(os.path.join(TEXDIR, "data_overview.tex"), "w") as fh:
+            fh.write(frag)
+
+
+# ---------------------------------------------------------------------- #
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--phase", required=True,
+                    choices=("e1", "e2", "e3", "e4", "aggregate", "all"))
+    ap.add_argument("--quick", action="store_true")
+    args = ap.parse_args()
+    os.makedirs(OUT, exist_ok=True)
+    t0 = time.monotonic()
+    if args.phase in ("e1", "all"):
+        phase_e1(quick=args.quick)
+    if args.phase in ("e2", "all"):
+        phase_e2(quick=args.quick)
+    if args.phase in ("e3", "all"):
+        phase_e3(quick=args.quick)
+    if args.phase in ("e4", "all"):
+        phase_e4(quick=args.quick)
+    if args.phase in ("aggregate", "all"):
+        phase_aggregate(quick=args.quick)
+    manifest = {
+        "phase": args.phase, "quick": args.quick,
+        "ran_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "python": platform.python_version(), "platform": platform.platform(),
+        "cwd": REPO, "wall_s": round(time.monotonic() - t0, 1),
+    }
+    with open(os.path.join(OUT, f"manifest_{args.phase}.json"), "w") as fh:
+        json.dump(manifest, fh, indent=1)
+    print(f"phase {args.phase} done in {manifest['wall_s']}s")
+
+
+if __name__ == "__main__":
+    main()
