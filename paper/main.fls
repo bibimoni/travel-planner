@@ -210,6 +210,11 @@ INPUT ./generated/q1_exact.tex
 INPUT generated/q1_exact.tex
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/public/cm/cmti7.tfm
 INPUT /usr/local/texlive/2025/texmf-dist/fonts/tfm/public/cm/cmti7.tfm
+INPUT ../experiments/out/figs/fig_gap.pdf
+INPUT ../experiments/out/figs/fig_gap.pdf
+INPUT ../experiments/out/figs/fig_gap.pdf
+INPUT ../experiments/out/figs/fig_gap.pdf
+INPUT ../experiments/out/figs/fig_gap.pdf
 INPUT ./generated/q2_scaling.tex
 INPUT ./generated/q2_scaling.tex
 INPUT generated/q2_scaling.tex

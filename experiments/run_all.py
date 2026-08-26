@@ -390,6 +390,12 @@ def phase_aggregate(quick=False):
             fig.savefig(os.path.join(OUT, "figs", "fig_gap.pdf"))
             fig.savefig(os.path.join(OUT, "figs", "fig_gap.png"), dpi=160)
             plt.close(fig)
+            with open(os.path.join(TEXDIR, "q1_exact.tex"), "a") as fh:
+                fh.write("\n\\begin{figure}[t]\\centering\n"
+                         "\\includegraphics[width=0.9\\linewidth]{../experiments/out/figs/fig_gap.pdf}\n"
+                         "\\caption{Per-seed ALNS optimality gaps (primary objective) against the "
+                         "complete enumerator, by verification cell.}\\label{fig:gap}\n"
+                         "\\end{figure}\n")
 
     # ---------------- E2 ----------------
     p2 = os.path.join(OUT, "e2_pilot.csv")
@@ -436,6 +442,11 @@ def phase_aggregate(quick=False):
         fig.savefig(os.path.join(OUT, "figs", "fig_scaling.pdf"))
         fig.savefig(os.path.join(OUT, "figs", "fig_scaling.png"), dpi=160)
         plt.close(fig)
+        with open(os.path.join(TEXDIR, "q2_scaling.tex"), "a") as fh:
+            fh.write("\n\\begin{figure}[t]\\centering\n"
+                     "\\includegraphics[width=0.9\\linewidth]{../experiments/out/figs/fig_scaling.pdf}\n"
+                     "\\caption{Primary objective $L_1$ by pilot instance and method (ALNS: mean "
+                     "over 30 seeds).}\\label{fig:scaling}\n\\end{figure}\n")
 
     # ---------------- E3 ----------------
     p3 = os.path.join(OUT, "e3_fairness.csv")
@@ -491,6 +502,11 @@ def phase_aggregate(quick=False):
         fig.savefig(os.path.join(OUT, "figs", "fig_fairness.pdf"))
         fig.savefig(os.path.join(OUT, "figs", "fig_fairness.png"), dpi=160)
         plt.close(fig)
+        with open(os.path.join(TEXDIR, "q3_fairness.tex"), "a") as fh:
+            fh.write("\n\\begin{figure}[t]\\centering\n"
+                     "\\includegraphics[width=0.75\\linewidth]{../experiments/out/figs/fig_fairness.pdf}\n"
+                     "\\caption{Fairness--utility trade-off under the worst-member weight "
+                     "$\\lambda_H$ (30 seeds).}\\label{fig:fairness}\n\\end{figure}\n")
 
     # ---------------- E4 ----------------
     p4 = os.path.join(OUT, "e4_diversity.csv")
