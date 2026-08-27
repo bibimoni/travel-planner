@@ -247,6 +247,11 @@ parameters, or certified infeasibility) · `1` = violations found (verdict JSON 
 constraint ids F1..F9 / OBJ / SCHEMA / TRUST and evidence) · `2` = usage error, parse error, or
 uncertified infeasibility claim (verdict carries an `"error"` detail).
 
+The checker's travel/cost re-derivation mirrors §2 exactly: one-direction matrix lookup
+with haversine fallback, real-valued elapsed minutes charged per leg (waiting never double
+counts, since travel minutes accumulate true inter-departure/arrival spans).
+
+
 ## 8. Data integrity rules
 
 - Real POI records come only from the recorded Overpass/OSM fetch (see `data/`); every record keeps

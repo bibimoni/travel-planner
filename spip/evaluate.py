@@ -300,18 +300,3 @@ def plan_to_json(inst: Instance, routes: list, end_bases: list, ev: Eval,
         "days": out_days,
         "objective": ev.objective_block(lexicographic_optimal=(solver == "exact")),
     }
-
-
-def routes_from_plan_json(inst: Instance, plan: dict):
-    """Parse a spip-plan/1 dict back into (routes, end_bases) place-index form."""
-    routes = []
-    end_bases = []
-    for drec in sorted(plan["days"], key=lambda r: r["day"]):
-        routes.append(tuple(inst.place_index[v["place"]] for v in drec["visits"]))
-        end_bases.append(inst.place_index[drec["end_base"]])
-    # fill missing days with empty routes ending at the running base
-    while len(routes) < inst.config.days:
-        last = end_bases[-1] if end_bases else inst.place_index[inst.start_base]
-        routes.append(tuple())
-        end_bases.append(last)
-    return routes, end_bases
