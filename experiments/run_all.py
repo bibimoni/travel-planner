@@ -568,6 +568,13 @@ def phase_aggregate(quick=False):
     p1 = os.path.join(OUT, "e1_exact.csv")
     if os.path.exists(p1):
         rows = _read_csv(p1)
+
+        def _u_d(n, d):
+            import math
+            e_m = [sum(math.factorial(m) // math.factorial(m - j) for j in range(1, m + 1))
+                   for m in range(n + 1)]
+            u = sum(math.comb(n, m) * e_m[m] for m in range(n + 1))
+            return u * (2 if d == 2 else 1)
         by_cell = {}
         for r in rows:
             # cell key: instance id minus seed suffix
@@ -577,9 +584,12 @@ def phase_aggregate(quick=False):
                "\\begin{table}[t]\\centering\\small\n",
                "\\caption{Exact small-instance verification: complete-enumeration wall time and "
                "heuristic agreement. Gap $= (L_1^{*} - L_1^{\\mathrm{alg}})/|L_1^{*}|$ on the "
-               "primary objective; every emitted plan passed the independent checker.}\n",
-               "\\label{tab:exact}\n\\begin{tabular}{lrrrrrr}\\toprule\n",
-               "cell & exact $t$ [s] & perm nodes & greedy gap & local gap & ALNS gap "
+               "primary objective; every emitted plan passed the independent checker. Perm-node "
+               "counts are cache-cold prefix expansions, stated against their own no-prune "
+               "bound $U_D(n)$ (Proposition~\\ref{prop:count}(b)); the $n{=}10$ rows' gaps are "
+               "canonical-class gaps (Section~\\ref{sec:exact}).}\n",
+               "\\label{tab:exact}\n\\begin{tabular}{lrrrrrrr}\\toprule\n",
+               "cell & exact $t$ [s] & perm nodes & $U_D(n)$ bound & greedy gap & local gap & ALNS gap "
                "& checker \\\\\n\\midrule\n"]
         fig_sizes, fig_gaps = [], {}
         agg_gap = {}
@@ -587,7 +597,10 @@ def phase_aggregate(quick=False):
             ex = [r for r in rs if r["method"] == "exact"]
             et = mean(float(r["wall_s"]) for r in ex)
             epn = mean(float(r["perm_nodes"]) for r in ex if r["perm_nodes"] not in ("", None))
-            line = [f"{cell.replace('_','-')} & {et:.2f} & {epn:.0f}"]
+            import re as _re
+            _mm = _re.match(r"small_n(\d+)_d(\d)_", cell)
+            ub = _u_d(int(_mm.group(1)), int(_mm.group(2))) if _mm else None
+            line = [f"{cell.replace('_','-')} & {et:.2f} & {epn:.0f} & {ub}"]
             for m in ("greedy", "local", "alns"):
                 gaps = [float(r["gap_L1"]) for r in rs
                         if r["method"] == m and r["gap_L1"] not in (None, "")]
