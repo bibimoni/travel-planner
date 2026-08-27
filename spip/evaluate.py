@@ -237,10 +237,13 @@ class Evaluator:
                         violations.append(("F8", f"incompatible pair ({p.pid}, {q}) both visited"))
 
         # objective components (defined even when infeasible, but scoring uses feasible only)
+        # NOTE: iterate in sorted order — `visited` is a set of string ids and hash
+        # randomization would otherwise permute the float summation order across
+        # processes (defense-r1 defect D1; regression test TestHashOrderDeterminism).
         V = {}
         for h in inst.members:
             tot = 0.0
-            for pid in visited:
+            for pid in sorted(visited):
                 tot += inst.places[inst.place_index[pid]].values.get(h, 0.0)
             V[h] = tot / inst.normalizers[h]
         per_day_utility = [x.utility for x in days]

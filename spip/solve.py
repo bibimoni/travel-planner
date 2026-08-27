@@ -84,6 +84,7 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
             s = _derive_seed(seed, j, attempt, method)
             plan, ev, stats = _run_single(inst, method, s, args, banned)
             if plan is None:
+                per_plan_stats.append(stats)  # keep the exact solver's completeness marker
                 break  # instance infeasible
             if not banned or pairwise_ok(plans + [plan], dmin):
                 found = (plan, stats)
@@ -116,7 +117,10 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
             "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         },
     }
-    if plans and method == "exact":
+    if method == "exact":
+        # completeness marker is emitted for exact runs whether or not plans
+        # exist: it is what lets the checker certify (or refuse) an
+        # infeasibility claim (`plans: []`, status infeasible -> SPEC_CORE §7).
         out["metadata"]["complete"] = all(s.get("complete", True) for s in per_plan_stats)
     return out
 

@@ -5,14 +5,24 @@ raw instance/output JSON and re-derives travel functions, schedules, budgets,
 and objective values on its own. A niche gap between search and auditor shows
 up here as a violation, never as a silent pass.
 
-CLI: `python3 -m spip.check INSTANCE.json OUTPUT.json`
-Exit codes: 0 = all plans feasible (incl. F9 diversity when k>1) and objective
-blocks consistent; 1 = violations found (verdict JSON on stdout); 2 = usage /
-parse error.
+CLI: `python3 -m spip.check INSTANCE.json OUTPUT.json [--expect-lambda-day X]
+[--expect-lambda-member X] [--expect-min-diversity X] [--expect-complete]`
+Exit codes: 0 = all plans feasible (incl. F9 diversity under the *requested*
+floor) and objective blocks self-consistent, or a *certified* infeasibility
+report; 1 = violations found (verdict JSON on stdout); 2 = usage / parse
+error, or an uncertified infeasibility claim (verdict carries an "error" key).
+
+Trust boundary (revision-2, defense M3): the `--expect-*` pins carry the
+*request* side. When a pin is supplied, the output's metadata value is advisory
+only and any metadata/request mismatch is a TRUST violation; the recomputation
+uses the pinned (requested) values. "plans: []" + "status: infeasible" passes
+only when metadata.complete is true (an exact-enumeration marker); otherwise
+exit 2. OBJ tolerance is relative: 1e-9 * max(1, |recomputed|).
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import sys
@@ -210,7 +220,24 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     return money, travel_min, fatigue, utility, has_value
 
 
-def check_output(inst: RawInstance, output: dict) -> dict:
+def _pin(name, expect, meta, fallback, out):
+    """Resolve a trust-boundary value: request pin wins; metadata is advisory;
+    instance config is the fallback. A metadata/request mismatch is recorded
+    as a TRUST violation."""
+    want = expect.get(name)
+    declared = meta.get(name)
+    if want is not None:
+        if declared is None or abs(float(declared) - float(want)) > 1e-9:
+            out.append(("TRUST", f"request pin {name}={want} but output metadata "
+                                 f"declares {declared}"))
+        return float(want)
+    if declared is not None:
+        return float(declared)
+    return float(fallback)
+
+
+def check_output(inst: RawInstance, output: dict, expect: dict | None = None) -> dict:
+    expect = expect or {}
     verdict = {"feasible": True, "violations": [], "objective": None}
     if output.get("schema") != "spip-output/1":
         verdict["feasible"] = False
@@ -220,11 +247,33 @@ def check_output(inst: RawInstance, output: dict) -> dict:
     if output.get("instance_id") != inst.id:
         verdict["violations"].append({"plan": None, "constraint": "SCHEMA",
                                       "detail": "instance_id mismatch"})
+    meta = output.get("metadata", {})
+    pin_violations = []
+    lam_d = _pin("lambda_day", expect, meta, inst.lambda_day, pin_violations)
+    lam_h = _pin("lambda_member", expect, meta, inst.lambda_member, pin_violations)
+    dmin = _pin("min_diversity", expect, meta, inst.dmin, pin_violations)
+    if expect.get("complete") and meta.get("complete") is not True:
+        pin_violations.append(("TRUST", "request requires complete certification but "
+                                        "metadata.complete is not true"))
+    for cid, detail in pin_violations:
+        verdict["violations"].append({"plan": None, "constraint": cid, "detail": detail})
+
     plans = output.get("plans", [])
-    if not plans and output.get("metadata", {}).get("status") == "infeasible":
-        # explicit infeasibility report: nothing to check, and not "feasible"
-        verdict["feasible"] = True
-        verdict["objective"] = None
+    if not plans:
+        # infeasibility claims pass only when certified by an exact-enumeration
+        # completeness marker (heuristic runs may not claim infeasibility)
+        certified = (meta.get("status") == "infeasible"
+                     and meta.get("complete") is True)
+        if expect.get("complete") and meta.get("complete") is not True:
+            certified = False
+        if certified and not verdict["violations"]:
+            verdict["objective"] = None
+            verdict["certified_infeasible"] = True
+            return verdict
+        verdict["feasible"] = False
+        verdict["error"] = ("infeasibility claim not certified (plans empty and "
+                            "metadata lacks a true 'complete' marker with "
+                            "status 'infeasible')")
         return verdict
 
     pair_sets = []
@@ -266,18 +315,15 @@ def check_output(inst: RawInstance, output: dict) -> dict:
         for pid, p in inst.places.items():
             if p.get("mandatory") and pid not in seen:
                 out.append(("F8", f"mandatory {pid} not visited"))
-        inc = {}
+        inc = set()
         for pid, p in inst.places.items():
             for q in p.get("incompatible_with", []):
                 inc.add((min(pid, q), max(pid, q)))
-        for (a, b) in inc:
+        for (a, b) in sorted(inc):
             if a in seen and b in seen:
                 out.append(("F8", f"incompatible pair {a},{b} both visited"))
-        # objective recomputation (lambdas declared in output metadata win,
-        # else the instance's own config; this is how ablation overrides audit)
-        meta = output.get("metadata", {})
-        lam_d = float(meta.get("lambda_day", inst.lambda_day))
-        lam_h = float(meta.get("lambda_member", inst.lambda_member))
+        # objective recomputation under the pinned (or, absent pins, the
+        # metadata/advisory) fairness weights
         V = {h: Vsum[h] for h in inst.members}
         used = [u for u, hv in zip(per_day_u, has_value_days) if hv]
         mu = min(used) if used else 0.0
@@ -291,12 +337,14 @@ def check_output(inst: RawInstance, output: dict) -> dict:
                       "per_day_utility": per_day_u}
         rep = plan.get("objective", {})
         for keyname in ("L1", "L2", "mu", "nu", "money", "travel_minutes"):
-            if abs(float(rep.get(keyname, float("nan"))) - float(recomputed[keyname])) > 1e-6:
+            tol = 1e-9 * max(1.0, abs(float(recomputed[keyname])))  # relative OBJ tolerance
+            if abs(float(rep.get(keyname, float("nan"))) - float(recomputed[keyname])) > tol:
                 out.append(("OBJ", f"reported {keyname}={rep.get(keyname)} "
-                                   f"!= recomputed {recomputed[keyname]}"))
+                                   f"!= recomputed {recomputed[keyname]} (tol {tol:g})"))
         for h in inst.members:
-            if abs(float(rep.get("V", {}).get(h, float("nan"))) - V[h]) > 1e-6:
-                out.append(("OBJ", f"reported V[{h}] != recomputed"))
+            tol = 1e-9 * max(1.0, abs(V[h]))
+            if abs(float(rep.get("V", {}).get(h, float("nan"))) - V[h]) > tol:
+                out.append(("OBJ", f"reported V[{h}] != recomputed (tol {tol:g})"))
         if first_objective is None:
             first_objective = recomputed
         for cid, detail in out:
@@ -304,38 +352,51 @@ def check_output(inst: RawInstance, output: dict) -> dict:
         pair_sets.append({(pid, d) for (pid, d) in
                           [(v["place"], int(r["day"])) for r in drecs for v in r["visits"]]})
 
-    # F9 diversity (floor comes from output metadata; falls back to instance config)
-    meta_dmin = output.get("metadata", {}).get("min_diversity", inst.dmin)
+    # F9 diversity under the pinned (or advisory) floor
     if len(plans) > 1:
         for i in range(len(pair_sets)):
             for j in range(i + 1, len(pair_sets)):
                 A, Bs = pair_sets[i], pair_sets[j]
                 dist = 0.0 if (not A and not Bs) else 1 - len(A & Bs) / max(1, len(A | Bs))
-                if dist < float(meta_dmin) - 1e-9:
+                if dist < dmin - 1e-9:
                     verdict["violations"].append({
                         "plan": j, "constraint": "F9",
-                        "detail": f"Jaccard({i},{j}) = {dist:.4f} < floor {meta_dmin}"})
+                        "detail": f"Jaccard({i},{j}) = {dist:.4f} < floor {dmin}"})
     verdict["feasible"] = not verdict["violations"]
     verdict["objective"] = first_objective
     return verdict
 
 
 def main(argv=None) -> int:
-    argv = argv if argv is not None else sys.argv[1:]
-    if len(argv) != 2:
-        print("usage: python3 -m spip.check INSTANCE.json OUTPUT.json", file=sys.stderr)
-        return 2
+    ap = argparse.ArgumentParser(prog="spip.check")
+    ap.add_argument("instance")
+    ap.add_argument("output")
+    ap.add_argument("--expect-lambda-day", type=float, default=None,
+                    help="request-side pin: metadata lambda_day becomes advisory")
+    ap.add_argument("--expect-lambda-member", type=float, default=None,
+                    help="request-side pin: metadata lambda_member becomes advisory")
+    ap.add_argument("--expect-min-diversity", type=float, default=None,
+                    help="request-side pin: metadata min_diversity becomes advisory")
+    ap.add_argument("--expect-complete", action="store_true",
+                    help="request-side pin: output must carry metadata.complete=true")
+    args = ap.parse_args(argv)
     try:
-        with open(argv[0], "r", encoding="utf-8") as fh:
+        with open(args.instance, "r", encoding="utf-8") as fh:
             inst_raw = json.load(fh)
-        with open(argv[1], "r", encoding="utf-8") as fh:
+        with open(args.output, "r", encoding="utf-8") as fh:
             out_raw = json.load(fh)
         inst = RawInstance(inst_raw)
     except (OSError, ValueError, KeyError) as e:
         print(json.dumps({"feasible": False, "error": str(e)}))
         return 2
-    verdict = check_output(inst, out_raw)
+    expect = {"lambda_day": args.expect_lambda_day,
+              "lambda_member": args.expect_lambda_member,
+              "min_diversity": args.expect_min_diversity,
+              "complete": args.expect_complete}
+    verdict = check_output(inst, out_raw, expect=expect)
     print(json.dumps(verdict, indent=2))
+    if "error" in verdict and not verdict["violations"]:
+        return 2  # uncertified infeasibility claim
     return 0 if verdict["feasible"] else 1
 
 

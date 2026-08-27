@@ -1,0 +1,243 @@
+{
+  "schema": "spip-instance/1",
+  "id": "f8_infeasible",
+  "provenance": {
+    "note": "F8 regression fixture: q1/q2 mandatory AND mutually incompatible; certified-infeasible path; all fields synthetic",
+    "synthetic": true
+  },
+  "config": {
+    "days": 1,
+    "day_start_abs": [
+      480
+    ],
+    "day_budget": [
+      780
+    ],
+    "money_budget": 500.0,
+    "k_alternatives": 1,
+    "min_diversity": 0.0,
+    "lambda_day": 0.5,
+    "lambda_member": 1.0,
+    "cost_weight_money": 0.002,
+    "cost_weight_time": 0.001,
+    "travel_mode": "walk"
+  },
+  "party": {
+    "members": [
+      {
+        "id": "h1",
+        "weight": 0.5
+      },
+      {
+        "id": "h2",
+        "weight": 0.5
+      }
+    ],
+    "normalizers": {
+      "h1": 50.0,
+      "h2": 50.0
+    },
+    "fatigue_limit": {
+      "h1": 20.0,
+      "h2": 20.0
+    }
+  },
+  "travel": {
+    "modes": {
+      "walk": {
+        "speed_kmh": 4.5,
+        "cost_per_km": 0.0,
+        "cost_kind": "flat",
+        "fatigue_per_min": 0.04
+      }
+    },
+    "buckets": [
+      [
+        0,
+        1440,
+        1.0
+      ]
+    ],
+    "matrix": null
+  },
+  "places": [
+    {
+      "id": "base_h",
+      "name": "Hotel",
+      "kind": "base",
+      "lat": 21.0285,
+      "lon": 105.8542,
+      "duration": 0,
+      "fee": 0.0,
+      "fee_kind": "shared",
+      "windows": {},
+      "values": {
+        "h1": 0.0,
+        "h2": 0.0
+      }
+    },
+    {
+      "id": "q1",
+      "name": "Mandatory A",
+      "kind": "poi",
+      "lat": 21.0305,
+      "lon": 105.8522,
+      "duration": 45,
+      "fee": 5.0,
+      "fee_kind": "per_person",
+      "windows": {
+        "1": [
+          [
+            540,
+            1080
+          ]
+        ]
+      },
+      "values": {
+        "h1": 9.0,
+        "h2": 4.0
+      },
+      "fatigue": 1.0,
+      "mandatory": true,
+      "category": "culture",
+      "incompatible_with": [
+        "q2"
+      ]
+    },
+    {
+      "id": "q2",
+      "name": "Mandatory B",
+      "kind": "poi",
+      "lat": 21.026,
+      "lon": 105.856,
+      "duration": 45,
+      "fee": 0.0,
+      "fee_kind": "shared",
+      "windows": {
+        "1": [
+          [
+            480,
+            1260
+          ]
+        ]
+      },
+      "values": {
+        "h1": 4.0,
+        "h2": 9.0
+      },
+      "fatigue": 1.0,
+      "mandatory": true,
+      "category": "history",
+      "incompatible_with": [
+        "q1"
+      ]
+    },
+    {
+      "id": "q3",
+      "name": "Plain C",
+      "kind": "poi",
+      "lat": 21.031,
+      "lon": 105.848,
+      "duration": 60,
+      "fee": 3.0,
+      "fee_kind": "shared",
+      "windows": {
+        "1": [
+          [
+            510,
+            1050
+          ]
+        ]
+      },
+      "values": {
+        "h1": 6.0,
+        "h2": 6.0
+      },
+      "fatigue": 1.0,
+      "category": "art"
+    },
+    {
+      "id": "q4",
+      "name": "Plain D",
+      "kind": "poi",
+      "lat": 21.024,
+      "lon": 105.85,
+      "duration": 30,
+      "fee": 1.0,
+      "fee_kind": "per_person",
+      "windows": {
+        "1": [
+          [
+            480,
+            1260
+          ]
+        ]
+      },
+      "values": {
+        "h1": 2.0,
+        "h2": 5.0
+      },
+      "fatigue": 1.0,
+      "category": "view"
+    },
+    {
+      "id": "q5",
+      "name": "Excl E",
+      "kind": "poi",
+      "lat": 21.0235,
+      "lon": 105.858,
+      "duration": 45,
+      "fee": 2.0,
+      "fee_kind": "per_person",
+      "windows": {
+        "1": [
+          [
+            480,
+            1260
+          ]
+        ]
+      },
+      "values": {
+        "h1": 7.0,
+        "h2": 7.0
+      },
+      "fatigue": 1.0,
+      "incompatible_with": [
+        "q6"
+      ],
+      "category": "leisure"
+    },
+    {
+      "id": "q6",
+      "name": "Excl F",
+      "kind": "poi",
+      "lat": 21.029,
+      "lon": 105.859,
+      "duration": 45,
+      "fee": 2.0,
+      "fee_kind": "per_person",
+      "windows": {
+        "1": [
+          [
+            480,
+            1260
+          ]
+        ]
+      },
+      "values": {
+        "h1": 7.0,
+        "h2": 7.0
+      },
+      "fatigue": 1.0,
+      "incompatible_with": [
+        "q5"
+      ],
+      "category": "leisure"
+    }
+  ],
+  "start_base": "base_h",
+  "lodging_cost": {
+    "base_h": 10.0
+  },
+  "end_base_fixed": "base_h"
+}

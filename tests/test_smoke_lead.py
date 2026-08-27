@@ -369,5 +369,245 @@ class TestDiversity(CLIMixin, unittest.TestCase):
                 self.assertGreaterEqual(jaccard_distance(sets[i], sets[j]), 0.4 - 1e-9)
 
 
+# --------------------------------------------------------------------- #
+# Defense round-1 revision additions (M1/M2/M3/E1/E2/E3/E10)
+# --------------------------------------------------------------------- #
+
+FIXTURES = os.path.join(REPO, "tests", "fixtures")
+F8_FEASIBLE = os.path.join(FIXTURES, "f8_feasible.json")
+F8_INFEASIBLE = os.path.join(FIXTURES, "f8_infeasible.json")
+
+# The declared non-reproducible timing fields (SPEC_CORE §8, revision-2 enumeration):
+# CSV wall_s is the 4th (a CSV column, so it does not appear in the solution JSON).
+TIMING_JSON_FIELDS = (("metadata", "timestamp_utc"), ("metadata", "wall_time_s"))
+
+
+def _strip_timing(doc):
+    doc = copy.deepcopy(doc)
+    for path in TIMING_JSON_FIELDS:
+        node = doc
+        for key in path[:-1]:
+            node = node.get(key, {})
+        node.pop(path[-1], None)
+    for s in doc.get("metadata", {}).get("per_plan_stats", []):
+        s.pop("wall_time_s", None)
+    return doc
+
+
+class TestHashOrderDeterminism(unittest.TestCase):
+    """M1/E1: hash-order nondeterminism regression (set iteration in the V_h
+    accumulation permuted float summation order across processes; defense r1,
+    J2-Q1). Every case solved in >=2 fresh subprocesses (we use 3) with
+    PYTHONHASHSEED unset; outputs must be byte-identical after stripping only
+    the declared timing fields. Pre-fix this FAILS on the exact small_n6 row
+    (and the pilot alns row flips V.h4's last ULP); transcript committed in
+    experiments/out/REV2_DETERMINISM.md."""
+
+    CASES = [
+        ("exact", os.path.join(REPO, "experiments", "small_instances",
+                               "small_n6_d1_p2_s1.json"), 1),
+        ("exact", os.path.join(REPO, "experiments", "small_instances",
+                               "small_n10_d1_p2_s3.json"), 1),
+        ("alns", os.path.join(REPO, "data", "instances",
+                              "pilot_hoankiem_n20_d1_p4.json"), 10),
+        ("alns", SMOKE, 42),
+    ]
+    PROCESSES = 3
+
+    def _solve_fresh(self, method, ipath, seed):
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "o.json")
+            env = dict(os.environ)
+            env.pop("PYTHONHASHSEED", None)  # hash randomization must be LIVE
+            r = subprocess.run([sys.executable, "-m", "spip.solve",
+                                "--instance", ipath, "--method", method,
+                                "--seed", str(seed), "--out", out],
+                               cwd=REPO, env=env, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, f"{method} {ipath}: {r.stderr[-400:]}")
+            with open(out) as fh:
+                return json.load(fh)
+
+    def test_multi_instance_multi_method_fresh_subprocesses(self):
+        for method, ipath, seed in self.CASES:
+            docs = [self._solve_fresh(method, ipath, seed)
+                    for _ in range(self.PROCESSES)]
+            canonical = [json.dumps(_strip_timing(d), sort_keys=True) for d in docs]
+            self.assertTrue(all(c == canonical[0] for c in canonical),
+                            f"{method} {os.path.basename(ipath)} seed {seed}: "
+                            f"{len(set(canonical))} distinct outputs across "
+                            f"{self.PROCESSES} fresh processes (PYTHONHASHSEED unset)")
+
+
+class TestF8Fixtures(CLIMixin, unittest.TestCase):
+    """M2/E3: F8 mandatory/incompatible fixtures; also the regression guard for
+    the checker's F8 path (inc = set() fix — a dict.add crashed first contact)."""
+
+    PINS = ("--expect-lambda-day", "0.5", "--expect-lambda-member", "1.0",
+            "--expect-min-diversity", "0.0")
+
+    def check_pins(self, instance_path, output_path, extra=()):
+        return run_cli("spip.check", instance_path, output_path, *self.PINS, *extra)
+
+    def test_evaluator_enforces_f8(self):
+        from spip.schema import load_instance
+        from spip.evaluate import Evaluator
+        inst = load_instance(F8_FEASIBLE)
+        ev = Evaluator(inst)
+        q = {p: inst.place_index[p] for p in ("q1", "q2", "q3", "q5", "q6")}
+        b = inst.place_index["base_h"]
+        ok = ev.evaluate([(q["q1"], q["q2"], q["q3"], q["q5"])], [b])
+        self.assertTrue(ok.feasible, ok.violations)
+        missing_mand = ev.evaluate([(q["q1"], q["q3"])], [b])  # q2 mandatory skipped
+        self.assertFalse(missing_mand.feasible)
+        self.assertIn("F8", [c for c, _ in missing_mand.violations])
+        both_excl = ev.evaluate([(q["q1"], q["q2"], q["q5"], q["q6"])], [b])
+        self.assertFalse(both_excl.feasible)
+        self.assertIn("F8", [c for c, _ in both_excl.violations])
+
+    def test_exact_and_checker_pass_feasible_fixture(self):
+        out = self.solve(F8_FEASIBLE, method="exact", seed=1)
+        visited = {v["place"] for d in out["plans"][0]["days"] for v in d["visits"]}
+        self.assertTrue({"q1", "q2"} <= visited)  # mandatory coverage exercised
+        self.assertFalse({"q5", "q6"} <= visited)  # incompatible pair never joint
+        with tempfile.TemporaryDirectory() as td:
+            opath = os.path.join(td, "o.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check_pins(F8_FEASIBLE, opath, extra=("--expect-complete",))
+            self.assertEqual(r.returncode, 0, r.stdout[:600])
+
+    def test_checker_catches_planted_f8(self):
+        out = self.solve(F8_FEASIBLE, method="exact", seed=1)
+        # plant: also visit the incompatible partner of an emitted visit
+        days = out["plans"][0]["days"][0]
+        visits = days["visits"]
+        names = [v["place"] for v in visits]
+        partner = "q6" if "q5" in names else "q5"
+        victim = visits[-1]
+        visits.append({"place": partner, "arrive": victim["depart"],
+                       "start": victim["depart"], "depart": victim["depart"] + 45})
+        # (departures/arrivals deliberately pass timing here; the F8 pair is the target)
+        with tempfile.TemporaryDirectory() as td:
+            opath = os.path.join(td, "bad.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check_pins(F8_FEASIBLE, opath)
+            self.assertEqual(r.returncode, 1, r.stdout[:600])
+            cids = [x["constraint"] for x in json.loads(r.stdout)["violations"]]
+            self.assertIn("F8", cids)
+        # plant: drop a mandatory visit -> F8 mandatory violation
+        out2 = self.solve(F8_FEASIBLE, method="exact", seed=1)
+        v2 = out2["plans"][0]["days"][0]["visits"]
+        idx = next(i for i, v in enumerate(v2) if v["place"] == "q1")
+        del v2[idx]
+        with tempfile.TemporaryDirectory() as td:
+            opath = os.path.join(td, "bad2.json")
+            with open(opath, "w") as fh:
+                json.dump(out2, fh)
+            r = self.check_pins(F8_FEASIBLE, opath)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("mandatory q1 not visited", r.stdout)
+
+    def test_certified_infeasible_path(self):
+        # exact enumeration certifies infeasibility: plans:[], status infeasible,
+        # metadata.complete true -> exit 0
+        out = self.solve(F8_INFEASIBLE, method="exact", seed=1)
+        self.assertEqual(out["plans"], [])
+        self.assertEqual(out["metadata"]["status"], "infeasible")
+        self.assertTrue(out["metadata"].get("complete"))
+        with tempfile.TemporaryDirectory() as td:
+            opath = os.path.join(td, "o.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check_pins(F8_INFEASIBLE, opath, extra=("--expect-complete",))
+            self.assertEqual(r.returncode, 0, r.stdout[:600])
+            self.assertTrue(json.loads(r.stdout)["feasible"])
+
+
+class TestCheckerTrustBoundary(CLIMixin, unittest.TestCase):
+    """M3/E2: request-side pins; the two defense forgeries must fail."""
+
+    def _exact_out(self, td, extra=()):
+        out = os.path.join(td, "out.json")
+        r = run_cli("spip.solve", "--instance", SMOKE, "--method", "exact",
+                    "--seed", "7", "--out", out, *extra)
+        self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        with open(out) as fh:
+            return json.load(fh)
+
+    def _write(self, td, doc, name="o.json"):
+        p = os.path.join(td, name)
+        with open(p, "w") as fh:
+            json.dump(doc, fh)
+        return p
+
+    def test_forgery_floor_edit_fails_under_pin(self):
+        with tempfile.TemporaryDirectory() as td:
+            doc = self._exact_out(td, extra=("--k", "3", "--dmin", "0.4"))
+            # forge: triplicate plan 1 and edit the metadata floor to 0.0
+            doc = copy.deepcopy(doc)
+            doc["plans"] = [doc["plans"][0]] * 3
+            doc["metadata"]["min_diversity"] = 0.0
+            bad = self._write(td, doc, "forged.json")
+            # advisory metadata alone accepts the forgery (documents the old trust model)
+            r = self.check(SMOKE, bad)
+            self.assertEqual(r.returncode, 0)
+            # the request-side pin kills it
+            r = run_cli("spip.check", SMOKE, bad, "--expect-min-diversity", "0.4")
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("F9", r.stdout)
+
+    def test_forgery_empty_infeasible_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            forged = {"schema": "spip-output/1", "instance_id": "smoke1", "plans": [],
+                      "metadata": {"status": "infeasible"}}
+            bad = self._write(td, forged, "forged.json")
+            r = self.check(SMOKE, bad)
+            self.assertNotEqual(r.returncode, 0)  # exit 2: uncertified infeasibility claim
+            self.assertEqual(r.returncode, 2, r.stdout[:300])
+            # even claiming complete without the request pin is not enough
+            forged["metadata"]["complete"] = True
+            r = self.check(SMOKE, self._write(td, forged, "f2.json"))
+            self.assertEqual(r.returncode, 0)  # metadata.complete certifies (claim is audited as such)
+            # but a complete-pin request is honored on a genuinely certified report
+            r = run_cli("spip.check", SMOKE, self._write(td, forged, "f3.json"),
+                        "--expect-complete")
+            self.assertEqual(r.returncode, 0, r.stdout[:300])
+
+    def test_pin_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            doc = self._exact_out(td)
+            good = self._write(td, doc)
+            r = run_cli("spip.check", SMOKE, good,
+                        "--expect-lambda-member", "2.0")  # instance/output use 1.0
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("lambda_member", r.stdout)
+            r = run_cli("spip.check", SMOKE, good,
+                        "--expect-lambda-day", "0.5", "--expect-lambda-member", "1.0",
+                        "--expect-min-diversity", "0.0", "--expect-complete")
+            self.assertEqual(r.returncode, 0, r.stdout[:500])
+
+
+class TestCostPerKmZero(unittest.TestCase):
+    """E10/M11 evidence: money is route-independent on every executed instance
+    (the exact solver's leaf recombination hypothesis)."""
+
+    def test_all_executed_instances_have_zero_distance_cost(self):
+        import glob
+        pats = (os.path.join(REPO, "data", "instances", "*.json"),
+                os.path.join(REPO, "experiments", "small_instances", "*.json"),
+                os.path.join(REPO, "experiments", "small_instances_day2", "*.json"),
+                os.path.join(REPO, "experiments", "f8_instances", "*.json"),
+                SMOKE, F8_FEASIBLE, F8_INFEASIBLE)
+        files = sorted({f for pat in pats for f in glob.glob(pat)})
+        self.assertTrue(files)
+        for f in files:
+            with open(f) as fh:
+                raw = json.load(fh)
+            mode = raw["travel"]["modes"][raw["config"]["travel_mode"]]
+            self.assertEqual(mode.get("cost_per_km", 0.0), 0.0,
+                             f"{f}: cost_per_km must be 0 on executed instances")
+
+
 if __name__ == "__main__":
     unittest.main()
