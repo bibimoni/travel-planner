@@ -1,0 +1,40 @@
+wrote /var/folders/8s/n16pgznx2q9cq6vn2b04fvq00000gn/T/reverify_e5_4ip3y4bk/e5_operator.csv (65 rows)
+{
+ "phase": "e5",
+ "csv": "e5_operator.csv",
+ "baseline_rows": 60,
+ "rerun_rows": 65,
+ "compared_keys": 60,
+ "missing_in_rerun": [],
+ "added_in_rerun": [
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "0"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "1"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "2"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "3"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "4"
+  ]
+ ],
+ "max_abs_numeric_diff": 295.24,
+ "checker_pins": 65,
+ "checker_pins_all_pass": true
+}
+changed cells: 23
