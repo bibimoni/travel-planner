@@ -398,22 +398,23 @@ asymptotically $e\, n \cdot n!$ for $D{=}2$.
 Optimizing the implemented core is strongly NP-hard.
 \end{proposition}
 \begin{proof}
-With $D = 1$, $|H| = 1$, one base pinned as both endpoints (closed depot), all windows open, no
-capacity/fatigue/mandatory/incompatibility structure, and $G = \infty$, the core is exactly the
-orienteering problem on a metric graph \cite{vansteenwegen2011op}. Metric OP contains Hamiltonian
-path: given an unweighted graph $G = (V, E)$ with $|V| = n$, take the shortest-path metric
-completion (edge length $1$ if in $E$, else $2$), create one POI per vertex with prize $1$ and
-visit duration $1$, and co-locate the base with an arbitrary vertex $v_0$ so both depot spokes
-have length $0$. Set the day budget $B = 2n - 1$. A closed route collecting prize $n$
-(necessarily $n$ distinct POIs) costs $\text{travel} + n \cdot 1$ in duration and travel, so it
-meets $B$ iff its travel is $\le n - 1$, iff the visit order is a permutation of $V$ whose $n-1$
-consecutive legs are all unit edges, i.e., iff $G$ has a Hamiltonian path. All numbers are
-polynomial in $n$, so the core is strongly NP-hard. The two zero-length depot spokes are
-essential to this argument, and they are admissible in the model: a base is an arbitrary typed
-place in $P$, so co-locating it with any vertex of $G$ is a legal instance, and our evaluator and
-checker charge a zero-length leg as zero minutes and zero cost. Without co-location the bound
-would have to be $2n - 1 + 2\ell_{\text{spoke}}$ and the equivalence would fail, which is exactly
-the return-leg flaw a careless statement hides.
+With $D = 1$, $|H| = 1$, all windows open, no capacity/fatigue/mandatory/incompatibility
+structure, $G = \infty$, a start base $b_s$ and a pinned end base $b_t \neq b_s$ (an open day ---
+the core permits distinct endpoints via \texttt{end\_base\_fixed}), the core is exactly a
+path-form orienteering problem on a metric graph. We reduce from the specified-endpoint
+Hamiltonian $s$--$t$ path problem (NP-complete, standard). Given an unweighted graph
+$G = (V, E)$ with designated $s \neq t \in V$, $n = |V|$: use the \emph{1--2 metric completion}
+--- the metric on the complete graph with $\ell(e) = 1$ for $e \in E$ and $\ell(e) = 2$ otherwise ---
+sites for $b_s$ at $s$ and $b_t$ at $t$, and one POI per vertex of $V \setminus \{s, t\}$ ($n - 2$
+POIs), each with prize $1$ and visit duration $1$. Set the day budget $B = 2n - 3$, i.e.
+$(n-1)$ travel minutes $+$ $(n-2)$ service minutes. A day route collecting prize $n - 2$ visits
+every POI and traverses exactly $n - 1$ legs ($b_s \to$ first POI, $n - 3$ inter-POI legs,
+last $\to b_t$); its day cost is $\sum \ell + (n - 2) \le 2n - 3$ iff $\sum \ell \le n - 1$ iff
+every leg is an original edge of $E$, i.e.\ iff the POI order extends $(s, t)$ to an $s$--$t$
+Hamiltonian path of $G$. All numbers are polynomial in $n$, so the core is strongly NP-hard.
+(The tempting closed-depot variant needs both depot spokes length $0$, which under visit-once is
+impossible: the single co-located place cannot be both first and last stop of one route; distinct
+endpoints avoid the return leg altogether.)
 \end{proof}
 Feasibility in the bare core is trivial (the all-empty plan is feasible), but becomes NP-complete
 to decide once mandatory and incompatible nodes meet service times \cite{guastalla2025topstmin}.

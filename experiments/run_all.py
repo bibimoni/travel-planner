@@ -610,14 +610,17 @@ def phase_aggregate(quick=False):
             tex_main.append("\\multicolumn{5}{p{0.9\\linewidth}}{\\emph{operator ablation} (30 seeds, checker-audited, "
                             "$\\lambda_H{=}1,\\ \\lambda_D{=}1$): ALNS full vs.\\ without the "
                             "worst-day destroy operator}\\\\\n")
+            # explicit column header for the panel: values are (L1, mu, nu, checker),
+            # NOT the sweep header (nu, sum-wV, L1, wall) of the rows above
+            tex_main.append("variant & $L_1$ & $\\mu$ & $\\nu$ & checker \\\\\n")
             for variant, label in (("full", "full operator set"), ("no-day-destroy", "without day-destroy")):
                 sub = [r for r in e5 if r["variant"] == variant]
                 if not sub:
                     continue
                 ok = all(r["check_ok"] == "True" for r in sub)
                 tex_main.append(f"{label} & {mean(float(r['L1']) for r in sub):.4f} & "
-                                f"{mean(float(r['mu']) for r in sub):.4f}($\\mu$) & "
-                                f"{mean(float(r['nu']) for r in sub):.4f}($\\nu$) & "
+                                f"{mean(float(r['mu']) for r in sub):.4f} & "
+                                f"{mean(float(r['nu']) for r in sub):.4f} & "
                                 f"{'100\\% pass' if ok else 'FAIL'} \\\\\n")
         tex_main.append("\\bottomrule\n\\end{tabular)}\n\\end{table}\n".replace("end{tabular)}", "end{tabular}"))
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:

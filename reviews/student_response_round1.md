@@ -9,18 +9,30 @@ E5 ablation grid were (re)computed, per instruction.
 
 ## Answers to the five technical questions
 
-**Q1 — Hardness reduction (MAJOR-1).** The criticism is correct: with a closed depot the route
-pays `n−1` inter-POI legs **plus two depot spokes**, so `T_max = n−1` was invalid as written.
-Corrected reduction (`main.tex`, Prop. \ref{prop:nphard}): unweighted `G = (V,E)`, `|V| = n`;
-shortest-path metric completion (unit original edges, length 2 otherwise); one POI per vertex,
-prize 1, visit duration 1, all windows open; the base is **co-located with an arbitrary vertex
-`v_0`** so both depot spokes have length 0 — a legal instance in the model (a base is any typed
-place in `P`, and a zero-length leg is zero minutes / zero cost in evaluator and checker); day
-budget `B = 2n − 1`. A closed route has prize `n` iff it visits all `n` POIs: cost =
-travel + `n` (durations), meeting `B` iff travel ≤ `n − 1`, iff the visit permutation uses only
-unit original edges, i.e. iff `G` has a Hamiltonian path. Polynomially bounded numbers ⇒ strong
-NP-hardness. The proof text now says explicitly that the zero-spoke co-location is the essential
-step that the flawed `T_max = n − 1` statement hid.
+**Q1 — Hardness reduction (MAJOR-1).** The criticism is correct, and to be fully transparent:
+the closed-depot co-location fix in the first revision round was *also* wrong — with visit-once,
+no single place can be both the first and last stop of a route, so at most one depot spoke can
+ever be zero; two zero spokes are unattainable for `n > 2`. The final proof (committed in this
+corrective commit) uses **specified endpoints instead of a closed depot**, which needs no spokes
+trick at all: reduce from the specified-endpoint Hamiltonian `s`–`t` path problem (NP-complete);
+unweighted `G = (V, E)`, designated `s ≠ t`, `|V| = n`; the **1–2 metric completion** (length 1
+for edges of `E`, 2 otherwise — a metric on the complete graph); start base `b_s` at `s` and a
+fixed end base `b_t` at `t` (open day; the core's `end_base_fixed` permits distinct endpoints);
+POIs only for `V ∖ {s, t}` (`n − 2` of them), prize 1, visit duration 1, all windows open; day
+budget `B = 2n − 3` = `(n − 1)` travel `+ (n − 2)` service. A day route gathers all `n − 2`
+prizes iff its `n − 1` legs (`b_s`→first, `n − 3` inter-POI, last→`b_t`) are all original edges,
+iff the visit order plus `(s, t)` is an `s`–`t` Hamiltonian path. Polynomially bounded numbers ⇒
+strong NP-hardness. Both flaws (return-leg `T_max = n−1`, then impossible double-zero co-location)
+are now on record, and the statement in `main.tex` (Prop. \ref{prop:nphard}) carries the `b_s ≠
+b_t` construction plus a parenthetical explaining why the closed-depot variant fails under
+visit-once.
+
+*Errata appended at revision close:* the generated operator-ablation panel in
+`paper/generated/q3_fairness.tex` was column-misaligned (its rows carried `L1, μ, ν, pass` under
+the sweep header `ν, ΣωV, L1, wall`); an explicit panel header `variant & L1 & μ & ν & checker`
+is now emitted by the aggregator (and the per-row `(μ)/(ν)` suffixes were dropped so values are
+not double-labeled). Values themselves were and are correct (0.8317/0.1501/0.3348 and
+0.8306/0.1511/0.3356).
 
 **Q2 — Canonical vs delayed schedules (MAJOR-2).** (a) We do **not** exhibit a pilot
 counterexample, and we do not assert one cannot exist: departure-dependent speeds with
