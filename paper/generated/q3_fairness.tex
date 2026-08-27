@@ -9,14 +9,14 @@ part.}
 \begin{tabular}{lrrrr}\toprule
 cell / $\lambda_H$ & $\nu$ & $\sum_h\omega_h V_h$ & $L_1$ & wall [s] \\
 \midrule
-\multicolumn{5}{l}{\emph{pilot-hoankiem-n40-d1-p2}}\\
+\multicolumn{5}{l}{\emph{cell n40-d1-p2}}\\
 $\lambda_H=0$ & 0.2360 & 0.2515 & 0.3772 & 5.01 \\
 $\lambda_H=0.5$ & 0.2430 & 0.2515 & 0.4987 & 4.80 \\
 $\lambda_H=1$ & 0.2468 & 0.2551 & 0.6295 & 5.27 \\
 $\lambda_H=2$ & 0.2472 & 0.2544 & 0.8760 & 5.08 \\
 $\lambda_H=4$ & 0.2364 & 0.2425 & 1.3095 & 4.24 \\
 \midrule
-\multicolumn{5}{l}{\emph{pilot-hoankiem-n40-d2-p2}}\\
+\multicolumn{5}{l}{\emph{cell n40-d2-p2}}\\
 $\lambda_H=0$ & 0.2785 & 0.3106 & 0.3761 & 6.95 \\
 $\lambda_H=0.5$ & 0.3787 & 0.4017 & 0.6880 & 6.83 \\
 $\lambda_H=1$ & 0.4150 & 0.4238 & 0.9409 & 15.67 \\
@@ -25,7 +25,7 @@ $\lambda_H=4$ & 0.4385 & 0.4405 & 2.3036 & 17.20 \\
 \midrule
 \multicolumn{5}{p{0.9\linewidth}}{\emph{objective-term ablation} on pilot-hoankiem-n40-d2-p2: $\lambda_D$: $0.5 \to 0$ at $\lambda_H=1$ gives $\nu$ 0.4150 $\to$ 0.4359, $\sum_h\omega_h V_h$ 0.4238 $\to$ 0.4385, $\mu$ 0.2043 $\to$ 0.2074: no positive measured effect on these budget-bound cells (Section~7, Q3).}\\
 \midrule
-\multicolumn{5}{l}{\emph{operator ablation} (30 seeds, checker-audited, $\lambda_H{=}1,\ \lambda_D{=}1$): ALNS full vs.\ without the worst-day destroy operator}\\
+\multicolumn{5}{p{0.9\linewidth}}{\emph{operator ablation} (30 seeds, checker-audited, $\lambda_H{=}1,\ \lambda_D{=}1$): ALNS full vs.\ without the worst-day destroy operator}\\
 full operator set & 0.8317 & 0.1501($\mu$) & 0.3348($\nu$) & 100\% pass \\
 without day-destroy & 0.8306 & 0.1511($\mu$) & 0.3356($\nu$) & 100\% pass \\
 \bottomrule

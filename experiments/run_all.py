@@ -566,7 +566,8 @@ def phase_aggregate(quick=False):
         for inst_id in insts:
             sweep = [r for r in rows if r["instance"] == inst_id
                      and float(r.get("lambda_day", "0.5") or "0.5") != 0.0]
-            tex_main.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{inst_id.replace('_', '-')}}}}}\\\\\n")
+            short = inst_id.replace("pilot_hoankiem_", "cell ").replace("small_", "cell ")
+            tex_main.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{short.replace('_', '-')}}}}}\\\\\n")
             series_by_inst[inst_id] = {}
             for lam in (0.0, 0.5, 1.0, 2.0, 4.0):
                 sub = [r for r in sweep if float(r.get("lambda_member", "nan") or "nan") == lam]
@@ -606,7 +607,7 @@ def phase_aggregate(quick=False):
         if os.path.exists(p5):
             e5 = _read_csv(p5)
             tex_main.append("\\midrule\n")
-            tex_main.append("\\multicolumn{5}{l}{\\emph{operator ablation} (30 seeds, checker-audited, "
+            tex_main.append("\\multicolumn{5}{p{0.9\\linewidth}}{\\emph{operator ablation} (30 seeds, checker-audited, "
                             "$\\lambda_H{=}1,\\ \\lambda_D{=}1$): ALNS full vs.\\ without the "
                             "worst-day destroy operator}\\\\\n")
             for variant, label in (("full", "full operator set"), ("no-day-destroy", "without day-destroy")):
