@@ -747,22 +747,16 @@ modified or added by this document.*
 
 ## Errata (revision 2 — appended, not inline-rewritten)
 
-(i) **Q1 counterexample recomputed under Revision-2 speed integration.** The F7 travel-fatigue
-counterexample in Q1 used the *rounded* bucket traversal; under exact speed integration
-(SPEC_CORE §2 rev. 2) the same 8-minute base-length arc gives `t(505) = 9.0` minutes (5 minutes
-of distance covering 5 base-units at factor 1.25 → `5*1.25 = 6.25` real minutes from 505 to the
-bucket boundary at 510 covers... precisely: at τ = 505 the remaining 8.0 base-minutes spend
-(510−505) = 5 real minutes in the 1.25 bucket covering 5/1.25 = 4.0 base units, then 4.0 real
-minutes at factor 1.0 ⇒ `t(505) = 5 + 4.0 = 9.0`; at τ = 510 the arc lies wholly in the 1.0
-bucket ⇒ `t(510) = 8.0`). Arrivals are 514 and 518 respectively: 514 < 518 — a strictly later
-departure with strictly smaller duration and still-earlier-shifting... precisely: the later
-departure still arrives later (514 < 518 fails **as an arrival relation**: 505+9.0 = 514 <
-518 = 510+8.0 holds; FIFO is intact) while carrying one full unit less travel fatigue
-(0.04 × 9.0 vs 0.04 × 8.0). **Conclusion unchanged**: durations are not monotone in τ, so the
-F7 evaluation on the canonical schedule is the one-sided conservative direction stated in Q1
-(may reject a delay-feasible day, never certifies an infeasible one). The defective printed
-values (`t(505) = 9.25`, arrival 514.25) came from the per-bucket rounding of the superseded
-model; the structural claim is unaffected.
+(i) **Q1 counterexample recomputed under Revision-2 speed integration.** The F7
+counterexample in Q1 used per-bucket rounded traversal; under exact speed integration
+(SPEC_CORE §2 rev. 2) the same 8-base-minute arc gives `t(505) = 9.0` (5 minutes in the 1.25
+bucket cover 4.0 base-units, then 4.0 minutes at factor 1.0) and `t(510) = 8.0` (entirely in
+the 1.0 bucket). Arrivals are `505 + 9.0 = 514 < 518 = 510 + 8.0`: order-preserving (FIFO
+intact), but the *later* departure carries 1.0 minute less travel time, hence less travel
+fatigue (`0.04 × 9.0` vs `0.04 × 8.0` in ψ-weighted units). **Conclusion unchanged**: durations
+are not monotone in τ and the F7-on-canonical evaluation is one-sided conservative (may reject
+a delay-feasible day, never certifies an infeasible one). The as-printed values
+(`t(505) = 9.25`) belonged to the superseded rounded model; the structural claim is unaffected.
 
 (ii) **Q6.2 counterexample repaired.** The prefix-lock counterexample sets are
 `A = {1,2,3}`, `B = {1,2,4}`, `C = {1,3,5}` (not `{1,3,4}`): then

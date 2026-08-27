@@ -624,7 +624,7 @@ stop on the second day \emph{lowers} the objective through $\mu$): neither the w
 \emph{term} (Q3: removing $\lambda_D$ slightly improves all measures on these budget-bound
 cells) nor the worst-day \emph{operator} (paired per-seed coin flip, zero mean) is the driver
 --- the combined ablation with $\lambda_D = 0$ \emph{and} the day-destroy operator removed
-retains the full gap, mean $L_1$ $0.8753$ ($+117\%$ over greedy) on $\texttt{n40\_d2\_p2}$
+retains the full gap, mean $L_1$ $0.8755$ ($+117\%$ over greedy) on $\texttt{n40\_d2\_p2}$
 (Table~\ref{tab:fairness}, lower panel). ALNS costs $2$--$22$s vs.\ $<0.1$s for the constructive
 baselines. (Revision note: the local-search baseline's first version accepted moves on the
 scalarized score, which could silently trade $L_1$ for money/time; acceptance is now lexicographic
@@ -657,15 +657,15 @@ our used-days two-day pilot cells. We keep the term in the model (it carries the
 at negligible measured cost here) and flag its calibration in day-richer regimes as open work.
 \emph{Operator-level ablation} (Lower panel of Table~\ref{tab:fairness}): at fixed objective
 $\lambda_H{=}1,\ \lambda_D{=}1$ over 30 seeds on the two-day cell, full ALNS vs.\ ALNS without the
-worst-day destroy operator gives pooled mean $L_1$ $0.8317$ vs.\ $0.8306$ ($\mu$ $0.1501 \to
-0.1511$, a $0.69\%$ difference; $\nu$ within $0.24\%$) --- but pooled means are misleading here.
-The paired per-seed analysis (same 30 seeds, $\Delta L_1 = $ full $-$ ablated) is mean $+0.0011$,
-SD $0.1793$, min $-0.357$, max $+0.360$, with the ablated variant winning on 13 of 30 seeds and
-5 ties: a coin flip per seed with zero mean on the tested cell ($\texttt{n40\_d2\_p2}$,
+worst-day destroy operator gives pooled mean $L_1$ $0.8347$ vs.\ $0.8434$ ($\mu$ $0.1509 \to
+0.1547$; $\nu$ $0.3361 \to 0.3403$) --- but pooled means are misleading here.
+The paired per-seed analysis (same 30 seeds, $\Delta L_1 = $ full $-$ ablated) is mean $-0.0087$,
+SD $0.1729$, min $-0.359$, max $+0.354$, with the ablated variant winning on 14 of 30 seeds and
+4 ties: a coin flip per seed with mean $\approx 0$ on the tested cell ($\texttt{n40\_d2\_p2}$,
 $\lambda_H{=}\lambda_D{=}1$). The operator demonstrably fires --- worst-day destroy is selected
-on 14--18\% of iterations per run, and per-seed operator usage/weight statistics are persisted
+on 12.8--18.9\% of iterations per run, and per-seed operator usage/weight statistics are persisted
 in \texttt{e5\_operator.csv} --- so this is measured neutrality, not an unexercised operator,
-with each emitted plan still passing the pinned checker (60/60).
+with each emitted plan still passing the pinned checker (65/65).
 
 \paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves satisfy
 the floor on every tested run (satisfaction column: 100\% on the tested cells and seeds: 1 small
@@ -679,6 +679,18 @@ at $D_{\min} = 0.2$, and barely moves to $1.7664$ at $0.6$ --- a step-function p
 breakpoints are the near-optimal family's distance order statistics
 (Section~\ref{sec:kdiv}). On the pilot cell the cost of $D_{\min} = 0.6$ is a $7\%$ $L_1$ reduction of the
 third alternative on average.
+
+\paragraph{F8 instrumentation check.} A dedicated synthetic family
+(\texttt{experiments/gen\_f8.py}; disjoint seed stream; \texttt{e\_f8.csv}) exercises the
+mandatory/incompatible tier empirically: 20 feasible instances ($n \in \{6, 10\}$, $D \in
+\{1, 2\}$, each carrying a mandatory cohort of $\lceil n/4 \rceil$ and 1--2 incompatible pairs)
+solved exactly and by ALNS --- all 40 rows pass the pinned checker, every exact optimum visits
+all mandatory places, and ALNS agrees with the exact optimum to a mean $0.4\%$ (worst $2.9\%$)
+relative $L_1$ gap; the $n{=}10, D{=}2$ rows are the envelope edge and each completes in at most $0.6$s with
+mandatory-aware assignment-layer pruning engaged. Four sibling \emph{contradiction}
+instances (a pairwise-incompatible mandatory pair) are certified infeasible by the enumerator
+and accepted as such by the checker under the completeness pin \emph{only} because the output
+carries \texttt{complete: true} --- the exit-2 gate of SPEC\_CORE \S 7 at work.
 
 \input{generated/q1_exact.tex}
 \input{generated/q2_scaling.tex}
