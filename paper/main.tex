@@ -116,7 +116,11 @@ score$^2/\Delta\text{time}$ greedy seeding pattern \cite{gunawan2017sails}; incr
 evaluation for variable-profit TTDP appears in \cite{marzal2024variable}. Rich constraint
 combinations change the game fundamentally: once service times combine with mandatory and
 incompatible nodes, even \emph{finding a feasible solution} is NP-complete (TOP-ST-MIN
-\cite{guastalla2025topstmin}, abstract-verified claim). This motivates (i) our constraint tiering
+\cite{guastalla2025topstmin}, abstract-verified claim).
+Our own mandatory/incompatible tier is implemented and checker-audited and is exercised on a
+dedicated synthetic family (Section~\ref{sec:experiments}); it occurs in none of the small or
+pilot grid instances, so no hardness-of-feasibility claim in this paper leans on
+pilot-grid evidence. This motivates (i) our constraint tiering
 (hard constraints are never traded against utility) and (ii) investing in exact verification for
 small instances rather than extrapolating asymptotics.
 
@@ -584,7 +588,7 @@ on every seed (gap $0.00\%$); at the edge ($n{=}10$) the mean ALNS gap is $0.0\%
 worst observed $5.9\%$ on one of ten seeds --- visible in the plot. Node counts track the
 no-prune worst case of their own unit (Proposition~\ref{prop:count}(b), a distinct counter from
 the leaf bound of part (a)): $3.6$k permutation nodes at $n{=}6, D{=}1$ up to $15.3$M nodes /
-$17.6$s at $n{=}10, D{=}2$, and the $D{=}2/D{=}1$ node ratio is exactly $2.0000$ on every instance
+$17.5$s at $n{=}10, D{=}2$, and the $D{=}2/D{=}1$ node ratio is exactly $2.0000$ on every instance
 pair (the generator's $+1440$ day symmetry makes each set's day-2 solve a node-for-node replay
 of the day-1 solve under a different cache key).
 The enumerator is cross-validated by three committed artifacts: the hand-computed $N{=}1$
@@ -626,8 +630,8 @@ stop on the second day \emph{lowers} the objective through $\mu$): neither the w
 cells) nor the worst-day \emph{operator} (paired per-seed coin flip, zero mean) is the driver
 --- the combined ablation with $\lambda_D = 0$ \emph{and} the day-destroy operator removed
 retains the full gap, mean $L_1$ $0.8755$ ($+117\%$ over greedy) on $\texttt{n40\_d2\_p2}$
-(Table~\ref{tab:fairness}, lower panel). ALNS costs $2$--$22$s vs.\ $<0.1$s for the constructive
-baselines. (Revision note: the local-search baseline's first version accepted moves on the
+(Table~\ref{tab:fairness}, lower panel). ALNS costs $1.2$--$20.7$s per run on cell means (worst single seed $36.5$s) vs.\ $\le 0.15$s
+for the constructive baselines. (Revision note: the local-search baseline's first version accepted moves on the
 scalarized score, which could silently trade $L_1$ for money/time; acceptance is now lexicographic
 in $(L_1, -L_2)$ and the affected E1/E2 rows were recomputed, see
 \texttt{experiments/out/REV1\_LOCAL.md}.)
