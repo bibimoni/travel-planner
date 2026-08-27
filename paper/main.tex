@@ -402,7 +402,10 @@ With $D = 1$, $|H| = 1$, all windows open, no capacity/fatigue/mandatory/incompa
 structure, $G = \infty$, a start base $b_s$ and a pinned end base $b_t \neq b_s$ (an open day ---
 the core permits distinct endpoints via \texttt{end\_base\_fixed}), the core is exactly a
 path-form orienteering problem on a metric graph. We reduce from the specified-endpoint
-Hamiltonian $s$--$t$ path problem (NP-complete, standard). Given an unweighted graph
+Hamiltonian $s$--$t$ path problem. For completeness, the $s$--$t$ variant is NP-complete by a
+one-line reduction from Hamiltonian path: given $H$, add fresh vertices $s$ and $t$ both adjacent
+to every vertex of $H$; any $s$--$t$ Hamiltonian path of the augmented graph reads off a
+Hamiltonian path of $H$ between its first and last internal vertices, and conversely. Given an unweighted graph
 $G = (V, E)$ with designated $s \neq t \in V$, $n = |V|$: use the \emph{1--2 metric completion}
 --- the metric on the complete graph with $\ell(e) = 1$ for $e \in E$ and $\ell(e) = 2$ otherwise ---
 sites for $b_s$ at $s$ and $b_t$ at $t$, and one POI per vertex of $V \setminus \{s, t\}$ ($n - 2$

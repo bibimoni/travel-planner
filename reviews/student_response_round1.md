@@ -52,8 +52,9 @@ finish below its greedy seed — pilot cells showed exactly that (e.g. `n60_d2_p
 vs old local 0.3043). (b) Fixed: `local_search_solve` now accepts only `Eval.better_than`
 (lexicographic (L1, −L2)) improving moves. Post-fix, over all 212 local rows (200 E1 + 12 E2),
 **zero** finals fall below the greedy seed (asserted programmatically; see
-`experiments/out/REV1_LOCAL.md` for the full before/after table, e.g. `n40_d2_p2` local L1 0.4030 →
-0.4614, `n60_d2_p2` 0.3043 → 0.6091). The reported n=10 E1 gap is unchanged at 0.68% mean (greedy
+`experiments/out/REV1_LOCAL.md` for the full before/after table, e.g. `n40_d2_p2`: from greedy seed
+L1 0.4030 to local L1 0.4614 (the old scalar-acceptance local reads 0.4740; the corrected
+lexicographic local reads 0.4614 --- both above the seed), and `n60_d2_p2` 0.3043 → 0.6091). The reported n=10 E1 gap is unchanged at 0.68% mean (greedy
 and local share the same four losing seeds); the E2 narrative strengthened: local ≥ greedy
 everywhere, beats it on 4/12 cells. A regression test (`tests/test_smoke_lead.py`,
 lex-improvement property on fixtures) is added.
@@ -101,13 +102,13 @@ are visible in the displayed rows (ν 0.2785 → 0.4385; ΣωV 0.3106 → 0.4405
 
 ## Re-verification (commands; all from repo root)
 
-- `python3 -m unittest discover -s tests -t .` and with `-W error::ResourceWarning`: **15 tests, OK**.
+- `python3 -m unittest discover -s tests -t .` and with `-W error::ResourceWarning`: **14 tests, OK**.
 - `python3 experiments/run_all.py --phase aggregate`: fragments regenerated.
 - CSV assertions: e1=800, e2=384, e3=360, e4=28, e5=60 rows; checker failures 0 everywhere;
   e4 diversity_satisfied 28/28; exact runs all `complete=True` (per-plan certificates); local <
   greedy cells: 0/212.
 - `cd paper && latexmk -C main.tex && latexmk -pdf main.tex`: clean build, **0 overfull boxes,
-  0 undefined references, 0 undefined citations, 14 pages**.
+  0 undefined references, 0 undefined citations, 15 pages**.
 - Raw results preserved: **no** e1/e2/e3/e4 phase was re-run in full; only `local` rows (212 of
   1184) were recomputed under the corrected acceptance, and E5 (60 rows) is new.
 - Review artifacts: `reviews/supervisor_round1.md` + this response are committed in the repo.

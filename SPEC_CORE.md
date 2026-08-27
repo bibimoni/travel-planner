@@ -226,4 +226,7 @@ emitted output in every experiment.
 - Preferences, windows, fees, capacities, fatigue values are **synthetic**, deterministically
   derived from `(osm_id, member, seed)` hashes by `tools/build_instances.py`, and are labeled
   `"synthetic": true` per field group in the instance provenance.
-- All experiment seeds are fixed in `experiments/` scripts; every run is byte-reproducible.
+- All experiment seeds are fixed in `experiments/` scripts; all **data artifacts** (instances,
+  CSVs, solution JSON) are byte-reproducible across reruns. Figures/PDFs are content-reproducible
+  but may differ byte-wise across builds (tool versions embed creation timestamps in PDF
+  metadata); tables/values in them are generated from the byte-stable CSVs.
