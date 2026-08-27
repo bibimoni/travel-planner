@@ -22,19 +22,25 @@ def gen_f8(n: int, days: int, party: int, seed: int, contradiction: bool = False
     members = [m["id"] for m in inst["party"]["members"]]
     ranked = sorted(range(len(pois)),
                     key=lambda i: -sum(pois[i]["values"].get(h, 0.0) for h in members))
+    # mandatory cohort: value-ranked but only places EVERY member can access
+    # and with unbounded capacity -- a mandatory place the party cannot all
+    # visit is certified-infeasible, which is not what this family measures
+    # (that path is covered by the contradiction instances).
+    pool = [i for i in ranked
+            if not pois[i].get("accessible") and pois[i].get("capacity") is None]
     n_mand = max(1, (n + 3) // 4)  # ceil(n/4)
-    mand_idx = ranked[:n_mand]
+    mand_idx = pool[:n_mand]
     for i in mand_idx:
         pois[i]["mandatory"] = True
     prefix = "f8_contradiction" if contradiction else "f8"
     if contradiction:
         # pin a pairwise-incompatible mandatory pair -> no feasible plan exists
-        a, b = mand_idx[0], mand_idx[1] if len(mand_idx) > 1 else ranked[n_mand]
+        a, b = mand_idx[0], mand_idx[1] if len(mand_idx) > 1 else pool[n_mand]
         pois[a].setdefault("incompatible_with", []).append(pois[b]["id"])
         pois[b].setdefault("incompatible_with", []).append(pois[a]["id"])
     else:
-        # two incompatible pairs among the next-ranked non-mandatory POIs
-        rest = [i for i in ranked if i not in mand_idx]
+        # incompatible pairs among the next-ranked accessible non-mandatory POIs
+        rest = [i for i in pool if i not in mand_idx]
         for a, b in zip(rest[0::2], rest[1::2]):
             pois[a].setdefault("incompatible_with", []).append(pois[b]["id"])
             pois[b].setdefault("incompatible_with", []).append(pois[a]["id"])

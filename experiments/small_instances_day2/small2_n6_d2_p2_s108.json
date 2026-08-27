@@ -1,0 +1,271 @@
+{
+ "schema": "spip-instance/1",
+ "id": "small2_n6_d2_p2_s108",
+ "provenance": {
+  "generator": "experiments/gen_small.py",
+  "seed": 108,
+  "synthetic": true
+ },
+ "config": {
+  "days": 2,
+  "day_start_abs": [
+   480,
+   1920
+  ],
+  "day_budget": [
+   780,
+   780
+  ],
+  "money_budget": 520.0,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.5,
+  "lambda_member": 1.0,
+  "cost_weight_money": 0.002,
+  "cost_weight_time": 0.001,
+  "travel_mode": "walk"
+ },
+ "party": {
+  "members": [
+   {
+    "id": "h1",
+    "weight": 0.5
+   },
+   {
+    "id": "h2",
+    "weight": 0.5
+   }
+  ],
+  "normalizers": {
+   "h1": 57.85,
+   "h2": 38.29
+  },
+  "fatigue_limit": {
+   "h1": 12.0,
+   "h2": 12.0
+  }
+ },
+ "travel": {
+  "modes": {
+   "walk": {
+    "speed_kmh": 4.5,
+    "cost_per_km": 0.0,
+    "cost_kind": "flat",
+    "fatigue_per_min": 0.04
+   }
+  },
+  "buckets": [
+   [
+    0,
+    510,
+    1.25
+   ],
+   [
+    510,
+    570,
+    1.0
+   ],
+   [
+    570,
+    960,
+    1.15
+   ],
+   [
+    960,
+    1200,
+    1.0
+   ],
+   [
+    1200,
+    1440,
+    1.05
+   ]
+  ],
+  "matrix": null
+ },
+ "places": [
+  {
+   "id": "base_h",
+   "name": "Hotel (synthetic)",
+   "kind": "base",
+   "lat": 21.0285,
+   "lon": 105.8542,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0,
+    "h2": 0.0
+   }
+  },
+  {
+   "id": "q0",
+   "name": "POI 0 (synthetic)",
+   "kind": "poi",
+   "lat": 21.02495440272858,
+   "lon": 105.85033967771786,
+   "duration": 60,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ],
+    "2": [
+     [
+      1920,
+      2700
+     ]
+    ]
+   },
+   "values": {
+    "h1": 8.29,
+    "h2": 1.67
+   },
+   "fatigue": 1.0,
+   "category": "culture",
+   "accessible": {
+    "h2": false
+   }
+  },
+  {
+   "id": "q1",
+   "name": "POI 1 (synthetic)",
+   "kind": "poi",
+   "lat": 21.024090305270068,
+   "lon": 105.8506214326326,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "2": [
+     [
+      1950,
+      2130
+     ],
+     [
+      2250,
+      2490
+     ]
+    ]
+   },
+   "values": {
+    "h1": 12.9,
+    "h2": 7.08
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q2",
+   "name": "POI 2 (synthetic)",
+   "kind": "poi",
+   "lat": 21.031601235206498,
+   "lon": 105.84927533959883,
+   "duration": 45,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 14.13,
+    "h2": 7.39
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q3",
+   "name": "POI 3 (synthetic)",
+   "kind": "poi",
+   "lat": 21.024367913665685,
+   "lon": 105.856787286126,
+   "duration": 45,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "2": [
+     [
+      1920,
+      2700
+     ]
+    ]
+   },
+   "values": {
+    "h1": 7.61,
+    "h2": 9.79
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q4",
+   "name": "POI 4 (synthetic)",
+   "kind": "poi",
+   "lat": 21.02629700200069,
+   "lon": 105.85315035179354,
+   "duration": 60,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ],
+    "2": [
+     [
+      1920,
+      2700
+     ]
+    ]
+   },
+   "values": {
+    "h1": 1.81,
+    "h2": 7.41
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q5",
+   "name": "POI 5 (synthetic)",
+   "kind": "poi",
+   "lat": 21.028587842827218,
+   "lon": 105.85135987817645,
+   "duration": 60,
+   "fee": 20.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 13.11,
+    "h2": 4.95
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  }
+ ],
+ "start_base": "base_h",
+ "lodging_cost": {
+  "base_h": 20.0
+ },
+ "end_base_fixed": "base_h"
+}

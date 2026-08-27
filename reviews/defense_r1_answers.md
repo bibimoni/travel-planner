@@ -742,3 +742,39 @@ under-optimization directly measured (J3-Q4a); E3 ablation configuration is the 
 
 *Prepared against commit 0ce925b. No production paper, code, data, or experiment files were
 modified or added by this document.*
+
+---
+
+## Errata (revision 2 — appended, not inline-rewritten)
+
+(i) **Q1 counterexample recomputed under Revision-2 speed integration.** The F7 travel-fatigue
+counterexample in Q1 used the *rounded* bucket traversal; under exact speed integration
+(SPEC_CORE §2 rev. 2) the same 8-minute base-length arc gives `t(505) = 9.0` minutes (5 minutes
+of distance covering 5 base-units at factor 1.25 → `5*1.25 = 6.25` real minutes from 505 to the
+bucket boundary at 510 covers... precisely: at τ = 505 the remaining 8.0 base-minutes spend
+(510−505) = 5 real minutes in the 1.25 bucket covering 5/1.25 = 4.0 base units, then 4.0 real
+minutes at factor 1.0 ⇒ `t(505) = 5 + 4.0 = 9.0`; at τ = 510 the arc lies wholly in the 1.0
+bucket ⇒ `t(510) = 8.0`). Arrivals are 514 and 518 respectively: 514 < 518 — a strictly later
+departure with strictly smaller duration and still-earlier-shifting... precisely: the later
+departure still arrives later (514 < 518 fails **as an arrival relation**: 505+9.0 = 514 <
+518 = 510+8.0 holds; FIFO is intact) while carrying one full unit less travel fatigue
+(0.04 × 9.0 vs 0.04 × 8.0). **Conclusion unchanged**: durations are not monotone in τ, so the
+F7 evaluation on the canonical schedule is the one-sided conservative direction stated in Q1
+(may reject a delay-feasible day, never certifies an infeasible one). The defective printed
+values (`t(505) = 9.25`, arrival 514.25) came from the per-bucket rounding of the superseded
+model; the structural claim is unaffected.
+
+(ii) **Q6.2 counterexample repaired.** The prefix-lock counterexample sets are
+`A = {1,2,3}`, `B = {1,2,4}`, `C = {1,3,5}` (not `{1,3,4}`): then
+`Δ(B,C) = 1 − |{1}|/|{1,2,3,4,5}| = 1 − 1/5 = 0.8 ≥ 0.75` as claimed while `Δ(A,B) = Δ(A,C) =
+1 − 2/4 = 0.5 < 0.75`. As printed in the Q6 answer, `C = {1,3,4}` was defective
+(`Δ(B,C) = 1 − 2/5 = 0.6 < 0.75`, i.e. the stated distance 0.5/0.8 arithmetic did not hold
+under either reading). With the repaired `C = {1,3,5}` the argument stands verbatim.
+
+(iii) **Q2(b) transcript slip.** The committed CSV value of ν for the rehearsed
+`pilot_hoankiem_n20_d2_p2` alns seed 18/29 rows is the `…357` variant (so states
+`experiments/out/e2_pilot.csv`); the `…583` suffix quoted in the Q2(b) transcript text does not
+occur in the committed CSV — the transcript line was a /tmp copy of the other D1 hash-order
+variant. The committed artifact is the `…357` one; post-M1 the deterministic evaluator
+reproduces exactly that variant (see `experiments/out/REV2_DETERMINISM.md` and the `--row`
+re-audit transcripts in `experiments/out/REV2_ROW_AUDIT.md`).

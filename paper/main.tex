@@ -77,7 +77,10 @@ exact-verification methodology.
         $t_{ij}^m(\tau)$, party-effective money semantics, capacity and accessibility, mandatory
         and incompatible places, normalized per-member utilities, worst-member and worst-day
         fairness terms, and $K$-diversity under a Jaccard floor over $(\text{place},\text{day})$
-        pairs.
+        pairs. (The mandatory/incompatible tier is \emph{implemented and checked} --- checker F8
+        audit plus exact assignment-layer pruning --- and exercised on a dedicated synthetic
+        family (Section~\ref{sec:experiments}); none of the small-grid or pilot instances carry
+        it, so it is verified machinery, not an empirically stressed regime of the pilot.)
         We delineate precisely which fragment is implemented and verified (core) and which parts
         are formal extensions (visa-processing chains, robust deadline buffers) or future work
         (split/rejoin routing, multi-modal arc choice) --- no capability is silently claimed.
@@ -382,16 +385,42 @@ enumerator can marginally over-restrict F7 and mis-rank $L_2$ ties against that 
 not assert a tolerance bound on that residual; instead we note that (i) every solver in this paper
 emits canonical schedules, so all reported comparisons are apples-to-apples within one schedule
 semantics, and (ii) the effect direction is known and conservative (never certifying anything
-infeasible). Section~\ref{sec:limits} carries this as a stated limitation.
+infeasible). Section~\ref{sec:limits} carries this as a stated limitation. Two scope hypotheses
+are explicit: the exactness certificate assumes money is route-independent (leaf recombination
+combines per-day cost minima), which holds on every executed instance
+(\texttt{cost\_per\_km} $= 0$)
+--- the general corner, minutes-for-money rerouting when travel has a per-km price, is
+out of scope; and the canonical-class certificate is \emph{non-vacuously unproven on 8 of the 100
+small verification instances} --- \texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6,7,8,9\}}, exactly the
+$F7$-live corner, with worst slack-minus-upper-bound margin $-0.397$ of the post-hoc certificate
+(\texttt{tools/slack\_certificate\_probe.py} reproduces this list) --- so the $n{=}10$ cells'
+``optimality gaps'' are canonical-class gaps, not certified true optimality gaps.
 
-\begin{proposition}[Enumeration count]\label{prop:count}
+\begin{proposition}[Enumeration counts; two distinct units]\label{prop:count}
 For $|O| = n$ POIs and $D$ days with a fixed end-base sequence, the assignment layer visits
-$(D+1)^n$ leaves before pruning and the route layer enumerates $\prod_d |S_d|!$ orders per
-assignment; choosing $m$ of $n$ POIs and arranging them into $D$ ordered day lists costs
-$\binom{m+D-1}{D-1}\, m!$, so the total worst case is
-$\sum_{m \le n} \binom{m+D-1}{D-1}\, m!\, \binom{n}{m}$ full-sequence evaluations per base
-sequence (times $|B|^D$ when bases are free): exactly $\lfloor e\, n! \rfloor$ for $D{=}1$ and
-asymptotically $e\, n \cdot n!$ for $D{=}2$.
+$(D+1)^n$ leaves before pruning, and the route layer enumerates the orders of each day set.
+Two counters must be kept separate.
+\emph{(a) Leaf evaluations.} Choosing $m$ of $n$ POIs and arranging them into $D$ ordered day
+lists costs $\binom{m+D-1}{D-1}\, m!$ full-sequence evaluations, so the total is
+$L_D(n) = \sum_{m \le n} \binom{m+D-1}{D-1}\, m!\, \binom{n}{m}$ per base sequence (times
+$|B|^D$ when bases are free). In closed form: $L_1(n) = n! \sum_{k \le n} 1/k! =
+\lfloor e\, n! \rfloor$ --- this holds for every $n \ge 1$, including $n{=}1$ by direct
+evaluation ($1!\,(1+1) = 2 = \lfloor e \rfloor$, and the standard tail bound only leaves the
+$n{=}1$ case open because the tail sum is $e-2 < 1$) --- and
+$L_2(n) = n \cdot n! \cdot S_n + 1$ with $S_n = \sum_{k \le n} 1/k!$, equivalently
+$L_2(n) = e\, n \cdot n! + (1 - n\, n!\, R_n)$ where $R_n = e - S_n$ and
+$0 < n\, n!\, R_n < 1$ for all $n \ge 1$; hence the relative error against $e\,n\,n!$ is
+$< 1/(e\,n\,n!)$ ($\approx 8.5\cdot 10^{-5}$ at $n{=}6$, super-exponentially smaller after).
+\emph{(b) Measured unit (Table~\ref{tab:exact}).} The implementation reports \emph{cache-cold
+prefix expansions}: one node per candidate extension inside a per-(day, set, start-base,
+end-base) solve, counted on first computation only (cache hits contribute 0). With
+$e(m) = \sum_{j=1}^{m} m!/(m-j)!$ the expansions of an unconstrained $m$-set, the no-pruning
+worst case of this unit at $|B|=1$ is $U_1(n) = \sum_{m} \binom{n}{m} e(m)$ for $D{=}1$ ---
+numerically $U_1(6) = 5232$, $U_1(7) = 37072$, $U_1(8) = 297600$, $U_1(10) = 26812160$. On the
+small grid the day-2 windows are exact $+1440$ shifts of the day-1 ones and the day-cache key
+includes the day, so every set is solved node-for-node twice and $U_2(n) = 2\, U_1(n)$; the
+measured per-instance $D{=}2/D{=}1$ node ratio is exactly $2.0000$ on all 100 pairs
+(code: \texttt{tools/enumeration\_accounting.py}).
 \end{proposition}
 
 \begin{proposition}[Hardness of the core]\label{prop:nphard}
@@ -415,9 +444,15 @@ every POI and traverses exactly $n - 1$ legs ($b_s \to$ first POI, $n - 3$ inter
 last $\to b_t$); its day cost is $\sum \ell + (n - 2) \le 2n - 3$ iff $\sum \ell \le n - 1$ iff
 every leg is an original edge of $E$, i.e.\ iff the POI order extends $(s, t)$ to an $s$--$t$
 Hamiltonian path of $G$. All numbers are polynomial in $n$, so the core is strongly NP-hard.
-(The tempting closed-depot variant needs both depot spokes length $0$, which under visit-once is
-impossible: the single co-located place cannot be both first and last stop of one route; distinct
-endpoints avoid the return leg altogether.)
+(A closed-depot variant must zero both depot spokes via two distinct co-located
+zero-prize dummies --- visit-once forbids revisiting \emph{one} place, not two distinct ones.
+With both spokes zeroed, the closed-depot condition ``leave $s$, visit all POIs, return to $s$
+within budget'' makes the return leg a genuine graph edge $(\mathrm{last}, s) \in E$ (charged 1,
+not 0), so feasible plans correspond to Hamiltonian \emph{cycles} through $s$, turning the
+budgeted all-visit condition at $s$ into a Hamiltonian-cycle requirement; the dummy places are
+additionally taxed by their service durations $q_i > 0$, shifting the budget by their service
+time. That variant thus follows from Hamiltonian cycle instead; we keep the specified-endpoint
+reduction, which needs neither dummies nor a cycle source.)
 \end{proof}
 Feasibility in the bare core is trivial (the all-empty plan is feasible), but becomes NP-complete
 to decide once mandatory and incompatible nodes meet service times \cite{guastalla2025topstmin}.
@@ -432,6 +467,36 @@ For the heuristics the floor steers the search (penalized augmented score; seede
 day-ties) and rejects violating finals; up to 8 re-seeded attempts per slot. If the floor remains
 unsatisfied, the output carries \texttt{diversity\_satisfied: false} --- never a silent failure.
 
+\paragraph{What sequential generation guarantees --- and what it does not.}
+Exactly three properties hold. (i) \emph{Pairwise floor-feasibility by construction}: every
+emitted tuple satisfies Eq.~\eqref{eq:jaccard} pairwise, or the emission is flagged
+unsatisfied. (ii) \emph{Per-slot conditional optimality under exact}: slot $j$'s plan maximizes
+$L_1$ over the plans floor-feasible against the \emph{actually emitted} prefix
+$\hat\pi^{1..j-1}$ (the $l_2$ tie-break included), since skipped leaves are exactly the
+F9-forbidden ones for slot $j$. (iii) $\pi^1$ is the unconstrained optimum. \emph{No global gap
+claim is made}: prefix lock is real (a 3-set counterexample --- $A=\{1,2,3\}, B=\{1,2,4\},
+C=\{1,3,4\}$ at $D_{\min}=0.75$ --- shows a diverse pair $(B,C)$ can exist while no pair contains
+the unique optimum $A$); and relative even to the best $K$-tuple sharing an optimal $\pi^1$, a
+greedy-ordering residual remains (the best $\pi^2$ can exclude much better $\pi^3$). A useful
+\emph{sign} for the reported costs: writing $c_j^{*} = L_1(\pi^{j-1}) - \max\{L_1(\pi) : \pi
+\in F_j(\text{prefix})\}$ for the true slot-conditional cost, any emitted $\hat\pi^j$ is one
+concrete floor-feasible completion, so the measured $\hat c_j = L_1(\hat\pi^{j-1}) -
+L_1(\hat\pi^j) \ge c_j^{*}$ --- measured slot costs \emph{upper-bound} true slot-conditional
+costs (per-slot heuristic non-convergence only inflates them; at slot 2 this is clean, with
+measured $\pi^2$ means overstating the true cost by the slot-2 non-convergence margin, observed
+$\ge 0.026$--$0.172$ on the pilot cell's seeds 1--3).
+
+\paragraph{The plateau is a step function.}
+For a fixed emitted prefix, define $g_j(D) = \max\{L_1(\pi): \pi \in F_j(D, \text{prefix})\}$ and
+$c_j(D) = L_1(\pi^{j-1}) - g_j(D)$. Then $g_j$ is non-increasing in $D$ and $c_j$ is a
+\emph{piecewise-constant non-decreasing step function} whose breakpoints are the order statistics
+of the near-optimal family of alternatives' minimum distances to the prefix: each time $D$
+crosses the minimum distance of the current argmax alternative, that alternative exits the
+feasible set and $c_j$ jumps to the next. The flat region in Table~\ref{tab:diversity}
+($c_3 = 0.20235$ across $D \in \{0.2, 0.4\}$ on the small cell) therefore says the instance's
+third-alternative near-optimal family is distance-sparse in $[0.2, 0.6]$ --- measured flatness
+is derived structure, not anecdote.
+
 \subsection{Independent checker}\label{sec:checker}
 
 A standalone module (\texttt{python3 -m spip.check INSTANCE OUTPUT}) re-parses both JSON files,
@@ -440,7 +505,11 @@ accepted within F3 inequalities), and audits F1--F9 plus a recomputation of ever
 objective component (mismatches flagged as integrity violations). It shares no code path with the
 search evaluator; the unit suite adds a third, hand-written oracle for the smallest instances.
 Every artifact in Section~7 passes through it; bugs in the search would surface as checker
-failures, and none occurred.
+failures, and none occurred. The checker also audits the \emph{request side}: the experiment
+driver pins the requested $\lambda_D, \lambda_H, D_{\min}$ (and completeness for exact runs) on
+every invocation and a mismatch against the output's self-declared metadata is itself a
+violation ({\small\texttt{TRUST}}); an empty-plan infeasibility claim passes only with an
+exact-completeness certificate (exit code 2 otherwise). Full semantics: SPEC\_CORE \S 7.
 
 \section{Complexity summary}\label{sec:complexity}
 
@@ -484,8 +553,15 @@ block.
 \paragraph{Environment.} Python 3.14.7 (stdlib-only solver code), NumPy 2.5.1 and Matplotlib
 3.11.0 for aggregation/plots only \cite{harris2020numpy,hunter2007matplotlib}; no commercial
 solver is used anywhere. Seeds: every run is governed by one master seed with
-SHA256-derived sub-seeds; determinism is machine-tested (byte-identical reruns modulo the two
-timestamp fields). Reproduction: \texttt{README.md}, one command per experiment.
+SHA256-derived sub-seeds; determinism is machine-tested in fresh subprocesses with hash
+randomization live (\texttt{TestHashOrderDeterminism}), and a full-grid 1e-9 re-verification over
+all 1{,}632 CSV rows found no non-timing cell moved
+(\texttt{experiments/out/REV2\_DETERMINISM.md}). Byte-reproducibility holds after excluding
+exactly four declared timing fields: CSV \texttt{wall\_s}; JSON \texttt{metadata.timestamp\_utc},
+\texttt{metadata.wall\_time\_s}, \texttt{metadata.per\_plan\_stats[].wall\_time\_s}. Any single
+row re-derives and re-audits via \texttt{experiments/reverify\_full\_grid.py --row
+INST,METHOD,SEED}.
+Reproduction: \texttt{README.md}, one command per experiment.
 
 \section{Experiments}\label{sec:experiments}
 
@@ -504,25 +580,52 @@ documented in \texttt{experiments/out/TRANSIENT\_REPAIR.md}.
 Figure~\ref{fig:gap}. Inside the
 recommended envelope ($n \le 8$) \emph{all three} heuristics match the exact optimum
 on every seed (gap $0.00\%$); at the edge ($n{=}10$) the mean ALNS gap is $0.0\%$--$0.6\%$ with
-worst observed $5.9\%$ on one of ten seeds --- visible in the plot. Exact enumeration grows as predicted
-(Proposition~\ref{prop:count}): 3.6k permutation nodes at $n{=}6, D{=}1$ up to $15.3\mathrm{M}$
-nodes / $17.6$s at $n{=}10, D{=}2$. The enumerator itself is cross-validated: its optimum on an
-$n{=}10, D{=}1$ instance equals a fully independent brute force (9.8M-eval replay sharing no code)
-to five decimals, and the test suite pins an independently computed $N{=}1$ optimum. Because the
+worst observed $5.9\%$ on one of ten seeds --- visible in the plot. Node counts track the
+no-prune worst case of their own unit (Proposition~\ref{prop:count}(b), a distinct counter from
+the leaf bound of part (a)): $3.6$k permutation nodes at $n{=}6, D{=}1$ up to $15.3$M nodes /
+$17.6$s at $n{=}10, D{=}2$, and the $D{=}2/D{=}1$ node ratio is exactly $2.0000$ on every instance
+pair (the generator's $+1440$ day symmetry makes each set's day-2 solve a node-for-node replay
+of the day-1 solve under a different cache key).
+The enumerator is cross-validated by three committed artifacts: the hand-computed $N{=}1$
+brute-force fixture in the test suite, the per-instance node accounting against the closed forms
+of Proposition~\ref{prop:count} including the exact $2.0000\times$ regularity
+(\texttt{tools/enumeration\_accounting.py}), and the code-independent checker. The $n{=}10$
+cells' gaps are \emph{canonical-class gaps}: the post-hoc slack certificate of
+Section~\ref{sec:exact} is non-vacuously unproven on 8 of the 100 small instances
+(\texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6,...,9\}}, worst slack minus recoverable upper bound
+$-0.397$; the 8-instance list is reproducible via \texttt{tools/slack\_certificate\_probe.py}).
+Because the
 exact bound towers over every heuristic, a significance test is degenerate ($>$95\% ties); we
 therefore report tie counts with Wilson intervals and worst losses instead of a $p$-value
-(Table~\ref{tab:wlt}).
+(Table~\ref{tab:wlt}), at the honest sample size of $n = 100$ independent generator draws (each
+draw contributes one $D{=}1$ and one $D{=}2$ row). Scope of this anchor: on the small grid
+every exact optimum concentrates on one day --- the worst-day term makes any second-day
+extension value-destroying at these budgets, and exact $L_1$/visits/$\mu$ are identical between
+the two variants of every draw --- so the anchor certifies the effectively single-day slice of
+the model; the multi-day and worst-day machinery is exercised by the pilot heuristics (Q2), and
+the day-2-binding family (Table~\ref{tab:day2}) supplies a genuinely multi-day exact anchor.
 
 \paragraph{Q2: pilot grid.} Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}. With the
 lexicographically corrected local-search baseline (see below), the ordering is clean: local search
 never falls below its greedy seed (regression-enforced) and improves on it on 4 of 12 cells (up to
-$+48\%$ in $L_1$). ALNS dominates both baselines on 11 of 12 pilot cells --- vs.\ greedy by
-$+3.8\%$ to $+133.5\%$ in $L_1$ (mean over 30 seeds), vs.\ local search by up to $+104\%$ --- and
-ties them on the loosest cell ($n{=}20, D{=}2, N{=}2$), where greedy is already budget-saturated
-and all three methods return the identical plan (ALNS on each of its 30 seeds). The mechanism is
-visible: with the worst-day term active, single-move local search gets trapped (a lone low-value
-stop on the second day \emph{lowers} the objective through $\mu$), while destroy-repair
-restructuring crosses that valley. ALNS costs $2$--$22$s vs.\ $<0.1$s for the constructive
+$+48\%$ in $L_1$). ALNS improves over both baselines significantly
+(mean-minus-greedy $\ge 2$ across-seed standard deviations) on \emph{8 of 12} pilot cells ---
+vs.\ greedy by $+3.8\%$ to $+133.5\%$ in $L_1$ (mean over 30 seeds) --- and never loses: the
+worst per-seed ALNS-vs-greedy outcome across all 360 runs is an exact tie ($0.000000$). The
+remaining four cells are disclosed individually: $\texttt{n40\_d1\_p4}$ (advantage 0.76 SD) and
+$\texttt{n60\_d1\_p4}$ (0.96 SD) are within seed noise (party-4 single-day cells: budgets
+saturated), $\texttt{n20\_d1\_p4}$ is weak (1.57 SD; all 30 seeds still win, worst cushion
+$+0.0115$), and $\texttt{n20\_d2\_p2}$ is an exact tie, where greedy is already budget-saturated
+and all three methods return the identical plan (ALNS on each of its 30 seeds).
+Table~\ref{tab:scaling} carries the per-cell dispersion (SD column; Figure~\ref{fig:scaling}
+shows error bars). The mechanism behind the multi-day gaps is \emph{generic destroy-repair
+restructuring} crossing the $\mu$-valley that myopic insertion cannot cross (a lone low-value
+stop on the second day \emph{lowers} the objective through $\mu$): neither the worst-day
+\emph{term} (Q3: removing $\lambda_D$ slightly improves all measures on these budget-bound
+cells) nor the worst-day \emph{operator} (paired per-seed coin flip, zero mean) is the driver
+--- the combined ablation with $\lambda_D = 0$ \emph{and} the day-destroy operator removed
+retains the full gap, mean $L_1$ $0.8753$ ($+117\%$ over greedy) on $\texttt{n40\_d2\_p2}$
+(Table~\ref{tab:fairness}, lower panel). ALNS costs $2$--$22$s vs.\ $<0.1$s for the constructive
 baselines. (Revision note: the local-search baseline's first version accepted moves on the
 scalarized score, which could silently trade $L_1$ for money/time; acceptance is now lexicographic
 in $(L_1, -L_2)$ and the affected E1/E2 rows were recomputed, see
@@ -536,9 +639,15 @@ $\lambda_H$ grows (the 30-seed spread of $\nu$ falls from $\pm 0.010$ at $\lambd
 $\pm 0.001$ at $\lambda_H{=}4$ on the two-day cell), which hampers acceptance dynamics: an honest
 boundary of the approach. On the two-day cell the fairness effect is stronger and monotone in
 $\lambda_H$: $\nu$ rises $+57\%$ from $\lambda_H{=}0$ to $\lambda_H{=}4$, and the utilitarian
-sum itself rises $+42\%$ --- the accessibility-restricted member (capacity/wheelchair edges of the
-pilot generator) is underserved enough by pure $L_1$-sum maximization that fairness-guided moves
-recover genuinely missed value. The worst-day ablation is a deliberately reported negative:
+sum itself rises $+42\%$. \emph{That magnitude is largely search dynamics, not recovered
+value} --- re-running the $\lambda_H{=}0$ cell at $5\times$ iterations ($10{,}000$ vs $2{,}000$,
+seeds 0--4, committed control arm) lifts its mean utilitarian sum from $0.3112$ to $0.3829$,
+$\approx 54\%$ of the way to the $\lambda_H{=}4$ mean ($0.4405$, SD $0.0022$), with no fairness
+term at all. At equal compute the $\nu$ gradient steepens the acceptance landscape and improves
+search trajectories; consistently, the utilitarian across-seed SD at $\lambda_H{=}0$ is $0.0301$
+--- the grid's largest --- versus $0.0022$ at $\lambda_H{=}4$. We therefore claim only that the
+fairness term acts as a search signal here; the stronger ``recover genuinely missed value''
+reading of round 1 is withdrawn. The worst-day ablation is a deliberately reported negative:
 removing $\lambda_D$ at fixed $\lambda_H{=}1$ on the two-day cell slightly \emph{improves} all
 measures ($\nu$ $+5.0\%$, $\sum_h \omega_h V_h$ $+3.5\%$, worst-day $\mu$ $+1.5\%$; objective-term ablation panel of
 Table~\ref{tab:fairness}) --- on these tightly budget-bound two-day cells the money constraint
@@ -548,17 +657,27 @@ our used-days two-day pilot cells. We keep the term in the model (it carries the
 at negligible measured cost here) and flag its calibration in day-richer regimes as open work.
 \emph{Operator-level ablation} (Lower panel of Table~\ref{tab:fairness}): at fixed objective
 $\lambda_H{=}1,\ \lambda_D{=}1$ over 30 seeds on the two-day cell, full ALNS vs.\ ALNS without the
-worst-day destroy operator gives mean $L_1$ $0.8317$ vs.\ $0.8306$ and sub-$0.5\%$ differences in
-$\mu$ and $\nu$ --- within seed noise. The measured fairness gains therefore come from the
-objective terms, not from the specialized operator: a separation we now report instead of
-asserting, with each emitted plan still passing the independent checker (60/60).
+worst-day destroy operator gives pooled mean $L_1$ $0.8317$ vs.\ $0.8306$ ($\mu$ $0.1501 \to
+0.1511$, a $0.69\%$ difference; $\nu$ within $0.24\%$) --- but pooled means are misleading here.
+The paired per-seed analysis (same 30 seeds, $\Delta L_1 = $ full $-$ ablated) is mean $+0.0011$,
+SD $0.1793$, min $-0.357$, max $+0.360$, with the ablated variant winning on 13 of 30 seeds and
+5 ties: a coin flip per seed with zero mean on the tested cell ($\texttt{n40\_d2\_p2}$,
+$\lambda_H{=}\lambda_D{=}1$). The operator demonstrably fires --- worst-day destroy is selected
+on 14--18\% of iterations per run, and per-seed operator usage/weight statistics are persisted
+in \texttt{e5\_operator.csv} --- so this is measured neutrality, not an unexercised operator,
+with each emitted plan still passing the pinned checker (60/60).
 
 \paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves satisfy
-the floor in every run (satisfaction column: 100\% everywhere). On the small cell the exact and
-ALNS third alternatives coincide to the third decimal, and the utility cost of diversity is
+the floor on every tested run (satisfaction column: 100\% on the tested cells and seeds: 1 small
++ 5 pilot per $D_{\min}$). The reported utility costs quantify the mechanism exactly on the
+small exact column; on the ALNS rows they are \emph{upper bounds} on the true slot-conditional
+costs (per-slot heuristic non-convergence; Section~\ref{sec:kdiv}), and no global gap to the
+best joint $K$-tuple is claimed anywhere. On the small cell the exact and
+ALNS third alternatives agree within $10^{-3}$, and the utility cost of diversity is
 quantified exactly: plan $\pi^3$ moves from the optimum ($1.9696$) to $1.7672$ ($-10.3\%$) already
-at $D_{\min} = 0.2$, and barely moves to $1.7664$ at $0.6$ --- the same surviving
-alternative binds the floor throughout. On the pilot cell the cost of $D_{\min} = 0.6$ is a $7\%$ $L_1$ reduction of the
+at $D_{\min} = 0.2$, and barely moves to $1.7664$ at $0.6$ --- a step-function plateau whose
+breakpoints are the near-optimal family's distance order statistics
+(Section~\ref{sec:kdiv}). On the pilot cell the cost of $D_{\min} = 0.6$ is a $7\%$ $L_1$ reduction of the
 third alternative on average.
 
 \input{generated/q1_exact.tex}

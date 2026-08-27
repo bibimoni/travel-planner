@@ -188,11 +188,17 @@ class Evaluator:
         return de
 
     # ------------------------------------------------------------------ #
-    def evaluate(self, routes: list, end_bases: list) -> Eval:
+    def evaluate(self, routes: list, end_bases: list, mandatory_pending: bool = False) -> Eval:
         """Full plan evaluation. routes[d] = tuple of place indices (day d+1).
 
         end_bases[d] = base index hosting the night after day d+1.
         Day d+1's start base is end_bases[d-1]; day 1 starts at inst.start_base.
+
+        mandatory_pending=True skips the "mandatory place not yet visited" F8
+        violation -- used for *intermediate* search states while mandatory
+        places are still being inserted (the incompatible-pair half of F8 is
+        always enforced). Anything emitted as a final plan is evaluated with
+        the default strict semantics.
         """
         inst = self.inst
         violations = []
@@ -227,9 +233,10 @@ class Evaluator:
 
         # F8 mandatory / incompatible
         visited = set(seen.keys())
-        for p in inst.places:
-            if p.mandatory and p.pid not in visited:
-                violations.append(("F8", f"mandatory place {p.pid} not visited"))
+        if not mandatory_pending:
+            for p in inst.places:
+                if p.mandatory and p.pid not in visited:
+                    violations.append(("F8", f"mandatory place {p.pid} not visited"))
         for p in inst.places:
             if p.pid in visited:
                 for q in p.incompatible_with:

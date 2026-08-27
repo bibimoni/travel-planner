@@ -49,7 +49,7 @@ Artifacts produced (all under experiments/out/, owned by C2):
 
 ## Anomalies
 
-1. **E3 lambda_H sweep has a sticky-config interaction (data labeled correctly, ablation identity shifted).**
+1. **[SUPERSEDED — see addendum] E3 lambda_H sweep has a sticky-config interaction (data labeled correctly, ablation identity shifted).**
    `phase_e3` mutates `base_inst["config"]` in place across the grid, so each grid point deep-copies the
    *previous* point's config. The intended "worst-day off" grid point `(lambda_member=None, lambda_day=0.0)`
    therefore inherits `lambda_member=4.0` from the preceding sweep point instead of the pilot base

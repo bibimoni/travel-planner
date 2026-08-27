@@ -165,7 +165,7 @@ def repair_greedy(s: Searcher, routes, end_bases, removed, rng, fill_unvisited: 
             if best2 is None:
                 break
             _ratio, i, routes, _ev, _dL1 = best2
-    return routes, s.evaluate(routes, end_bases)
+    return routes, s.evaluate_partial(routes, end_bases)
 
 
 def repair_regret(s: Searcher, routes, end_bases, removed, rng, k: int,
@@ -186,7 +186,7 @@ def repair_regret(s: Searcher, routes, end_bases, removed, rng, k: int,
         if not remaining:
             # one regret pass over unvisited has already filled the plan
             break
-    return routes, s.evaluate(routes, end_bases)
+    return routes, s.evaluate_partial(routes, end_bases)
 
 
 # ---------------------------------------------------------------------- #
@@ -218,7 +218,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
         max_iter = int(min(2000, max(1500, 40 * n * D)))
 
     routes, end_bases, _ = greedy_solve(inst, seed=seed, top_jitter=(3 if banned_assignments else 0))
-    cur_ev = s.evaluate(routes, end_bases)
+    cur_ev = s.evaluate_partial(routes, end_bases)
     cur_routes = [tuple(r) for r in routes]
 
     def augmented_score(routes_, ev):
@@ -326,6 +326,9 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
         "used_destroy": dict(used_d), "used_repair": dict(used_r),
         "adaptive": adaptive, "seed": seed,
     }
+    # final plan: strict evaluation (mandatory coverage enforced) -- if the
+    # greedy seed could not cover a (jointly unsatisfiable) mandatory set, this
+    # carries the F8 violation and the driver will not emit it as "ok".
     return best_routes, end_bases, s.evaluate(best_routes, end_bases), stats
 
 

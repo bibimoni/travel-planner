@@ -508,6 +508,21 @@ class TestF8Fixtures(CLIMixin, unittest.TestCase):
             self.assertEqual(r.returncode, 1)
             self.assertIn("mandatory q1 not visited", r.stdout)
 
+    def test_heuristics_cover_mandatory_and_pass_checker(self):
+        # greedy/alns must visit the mandatory set when satisfiable (the
+        # relaxed-then-strict F8 contract; found by this family in defense r2)
+        for method in ("greedy", "local", "alns"):
+            out = self.solve(F8_FEASIBLE, method=method, seed=3)
+            self.assertEqual(out["metadata"]["status"], "ok")
+            visited = {v["place"] for d in out["plans"][0]["days"] for v in d["visits"]}
+            self.assertTrue({"q1", "q2"} <= visited, f"{method}: {visited}")
+            with tempfile.TemporaryDirectory() as td:
+                opath = os.path.join(td, "o.json")
+                with open(opath, "w") as fh:
+                    json.dump(out, fh)
+                r = self.check_pins(F8_FEASIBLE, opath)
+                self.assertEqual(r.returncode, 0, f"{method}: {r.stdout[:400]}")
+
     def test_certified_infeasible_path(self):
         # exact enumeration certifies infeasibility: plans:[], status infeasible,
         # metadata.complete true -> exit 0

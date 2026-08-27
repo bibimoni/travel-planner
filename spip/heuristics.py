@@ -32,7 +32,15 @@ class Searcher:
         return [tuple() for _ in range(self.inst.config.days)], end_bases
 
     def evaluate(self, routes, end_bases) -> Eval:
+        """Strict plan evaluation (anything emitted as a final plan)."""
         return self.ev.evaluate([tuple(r) for r in routes], list(end_bases))
+
+    def evaluate_partial(self, routes, end_bases) -> Eval:
+        """Search-state evaluation: tolerates as-yet uninserted mandatory places
+        (F8 incompatible pairs still enforced). Used only inside construction
+        and repair; final plans always go through `evaluate`."""
+        return self.ev.evaluate([tuple(r) for r in routes], list(end_bases),
+                                mandatory_pending=True)
 
     # ------------------------------------------------------------------ #
     def insertion_options(self, routes, end_bases, place_idx):
@@ -43,7 +51,7 @@ class Searcher:
             for pos in range(len(seq) + 1):
                 new_routes = list(routes)
                 new_routes[d] = tuple(seq[:pos]) + (place_idx,) + tuple(seq[pos:])
-                ev = self.evaluate(new_routes, end_bases)
+                ev = self.evaluate_partial(new_routes, end_bases)
                 if ev.feasible:
                     yield d, pos, new_routes, ev
 
@@ -78,7 +86,7 @@ class Searcher:
         `top_jitter` candidates (deterministic under the seeded rng) — used to
         diversify sequential-K runs of otherwise deterministic construction.
         """
-        base_ev = self.evaluate(routes, end_bases)
+        base_ev = self.evaluate_partial(routes, end_bases)
         cands = []
         for d, pos, new_routes, ev in self.insertion_options(routes, end_bases, place_idx):
             dL1, ratio = self._efficiency(base_ev, ev)
@@ -100,7 +108,7 @@ class Searcher:
         has ΔL1 <= 0 are skipped (never worth visiting under the primary
         objective).
         """
-        base_ev = self.evaluate(routes, end_bases)
+        base_ev = self.evaluate_partial(routes, end_bases)
         best_choice = None  # ((regret, ratio1, dL1), (ratio, new_routes, ev))
         for i in candidates:
             opts = []

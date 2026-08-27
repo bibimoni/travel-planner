@@ -69,7 +69,7 @@ latitude/longitude).
     }
   ],
   "start_base": "base_hotel",          // the base where the trip starts (night 0 lodging)
-  "lodging_cost": { "base_hotel": 40.0 },   // h_b per night (party-effective); every base needs one
+  "lodging_cost": { "base_hotel": 40.0 },   // h_b per night (party-effective); every base needs one; h_b >= 0 (zero explicitly allowed)
   "end_base_fixed": null               // null = optimizer picks end bases; or a base id forcing every day's end
 }
 ```
@@ -199,6 +199,9 @@ lexicographic pair `(L1, −L2)`.
   less travel fatigue or fewer travel minutes, so the enumerator can marginally over-restrict F7
   and mis-rank L2 ties. All heuristics also emit canonical schedules, so comparisons remain
   apples-to-apples; no tolerance bound beyond canonical-schedule equality is asserted.
+  Additionally, leaf recombination (per-day cost minima combined across days) assumes money is
+  route-independent — satisfied on every executed instance (`cost_per_km = 0`); the general
+  corner (minutes-for-money rerouting when `cost_per_km > 0`) is out of scope (paper §4.4).
 - **Matrix override consistency:** when `travel.matrix["i|j"]` is present it stores base travel
   **minutes**; the implied distance used by money cost (F5) and travel minutes is
   `minutes × speed_kmh / 60` — evaluator and checker both derive cost from the override, never
@@ -208,16 +211,41 @@ lexicographic pair `(L1, −L2)`.
   with fresh derive-seeds; if it cannot satisfy the floor within the restart budget it returns the
   plans found so far and marks `"diversity_satisfied": false` (never silently).
 
-Every algorithm must (a) only emit plans passing the embedded evaluator, (b) be fully determined
-by `(instance, seed, parameters)`, (c) record wall-time and its parameters.
+Every algorithm must (a) only emit plans passing the embedded evaluator — search-time
+intermediate states may tolerate *pending* mandatory places (F8's mandatory-not-visited half is
+relaxed while construction/repair is still inserting; the incompatible-pair half is never
+relaxed), but final plans are evaluated strictly, and a heuristic that cannot reach strict
+feasibility emits **no plan**: the output then carries `"plans": []` with
+`status: "no_feasible_plan_found"` (never a silent or mislabeled infeasible plan; only the
+exact solver's completeness marker grounds a certified `"status": "infeasible"`), (b) be fully
+determined by `(instance, seed, parameters)`, (c) record wall-time and its parameters.
 
 ## 7. Independent checker
 
-`python3 -m spip.check INSTANCE.json OUTPUT.json` exits 0 and prints a JSON verdict
-`{"feasible": true, "violations": [], "objective": {...}}`; any L0 violation is listed with the
-constraint id (F1..F9) and evidence. The checker re-derives everything from the two JSON files,
+`python3 -m spip.check INSTANCE.json OUTPUT.json` re-derives everything from the two JSON files,
 shares **no code path** with the search-time feasibility fast path, and must be run on every
 emitted output in every experiment.
+
+**Certification semantics (revision 2).** A passing verdict (exit 0) certifies: (i) feasibility
+of every emitted plan under F1–F9, and (ii) self-consistency of the reported objective blocks —
+both **under the *requested* parameters**, not merely the output's self-declared ones. The
+request side is carried by the optional pins `--expect-lambda-day`, `--expect-lambda-member`,
+`--expect-min-diversity`, `--expect-complete` (the experiment driver passes them from its run
+manifest; see `experiments/run_all.py`). When a pin is supplied, the corresponding
+`metadata` value in the output is **advisory only**: the recomputation uses the pinned value,
+and any metadata/request mismatch is itself a violation (`TRUST`). Without pins, metadata
+values act as advisories (ablation overrides), falling back to the instance config. Objective
+component comparisons use relative tolerance `1e-9 * max(1, |recomputed|)`.
+
+**Infeasibility certification.** An output with `"plans": []` is accepted (exit 0, verdict
+carries `"certified_infeasible": true`) only when `metadata.status == "infeasible"` **and**
+`metadata.complete == true` — the exact enumerator's completeness marker. A heuristic run has
+no completeness certificate, so it must not claim infeasibility; an uncertified claim exits 2.
+
+**Exit codes.** `0` = pass (feasibility F1–F9 + objective self-consistency under the requested
+parameters, or certified infeasibility) · `1` = violations found (verdict JSON lists them with
+constraint ids F1..F9 / OBJ / SCHEMA / TRUST and evidence) · `2` = usage error, parse error, or
+uncertified infeasibility claim (verdict carries an `"error"` detail).
 
 ## 8. Data integrity rules
 
@@ -227,6 +255,10 @@ emitted output in every experiment.
   derived from `(osm_id, member, seed)` hashes by `tools/build_instances.py`, and are labeled
   `"synthetic": true` per field group in the instance provenance.
 - All experiment seeds are fixed in `experiments/` scripts; all **data artifacts** (instances,
-  CSVs, solution JSON) are byte-reproducible across reruns. Figures/PDFs are content-reproducible
+  CSVs, solution JSON) are byte-reproducible across reruns **after excluding exactly these four
+  declared timing fields**: CSV column `wall_s`; solution-JSON `metadata.timestamp_utc`,
+  `metadata.wall_time_s`, and `metadata.per_plan_stats[].wall_time_s`. (Revision-2 determinism
+  statement and full-grid re-verification: `experiments/out/REV2_DETERMINISM.md`.)
+  Figures/PDFs are content-reproducible
   but may differ byte-wise across builds (tool versions embed creation timestamps in PDF
   metadata); tables/values in them are generated from the byte-stable CSVs.

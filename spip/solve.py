@@ -77,6 +77,8 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
     banned = []
     per_plan_stats = []
     satisfied = True
+    infeasible_certified = False  # exact solver ran to completeness with no plan
+    search_failed = False         # heuristic could not reach evaluator-feasibility
     for j in range(1, k + 1):
         found = None
         max_attempts = 1 if k == 1 else 8
@@ -85,7 +87,13 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
             plan, ev, stats = _run_single(inst, method, s, args, banned)
             if plan is None:
                 per_plan_stats.append(stats)  # keep the exact solver's completeness marker
+                infeasible_certified = (method == "exact")
                 break  # instance infeasible
+            if not ev.feasible:
+                # heuristic's final plan fails the embedded evaluator (e.g. an
+                # unsatisfiable mandatory set): never emit it as "ok".
+                search_failed = True
+                break
             if not banned or pairwise_ok(plans + [plan], dmin):
                 found = (plan, stats)
                 break
@@ -108,7 +116,9 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
             "lambda_day": inst.config.lambda_day,
             "lambda_member": inst.config.lambda_member,
             "diversity_satisfied": satisfied,
-            "status": "ok" if plans else "infeasible",
+            "status": ("ok" if plans else
+                       "infeasible" if infeasible_certified
+                       else "no_feasible_plan_found"),
             "spip_version": __version__,
             "python": platform.python_version(),
             "platform": platform.platform(),

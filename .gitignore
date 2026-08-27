@@ -8,3 +8,4 @@ paper/*.synctex.gz
 paper/*.bbl
 paper/*.blg
 paper/*.log
+experiments/out/_tmp_*
