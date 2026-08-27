@@ -11,7 +11,7 @@
 | OSM base timestamp | 2026-08-26T22:58:15Z (`osm3s.timestamp_osm_base` in the raw response) |
 | HTTP status / bytes / elements | 200 / 146,748 bytes / 458 elements |
 | raw file | `data/raw/overpass_hoankiem_latest.json` (+ timestamped copy) |
-| curated snapshot | `data/poi_snapshot.json` (61 named POIs, 367 named hotel candidates, 30 unnamed elements dropped) |
+| curated snapshot | `data/poi_snapshot.json` (61 named POIs in Overpass response order + **all 367 named hotel records**, sorted deterministically by (osm_type, osm_id); 30 unnamed elements dropped) |
 | license | OpenStreetMap data © OpenStreetMap contributors, **ODbL 1.0** — <https://opendatacommons.org/licenses/odbl/1-0/>. Attribution + share-alike apply to derived databases; derived instance files in `data/instances/` carry this attribution. |
 | fetch script | `data/fetch_overpass.py` (stdlib-only; exits nonzero rather than fabricating) |
 
@@ -19,7 +19,7 @@
 
 | experiment field | status | how produced |
 |---|---|---|
-| POI identity, name, coordinates, `category_raw` tag, hotel base identity | **real OSM** (ODbL) | fetch + `data/snapshot.py` curation |
+| POI identity, name, coordinates, `category_raw` tag, hotel base identity | **real OSM** (ODbL) | fetch + `data/snapshot.py` curation; pilot base PINNED to OSM node 335641430 by osm_id |
 | raw `opening_hours`, raw `fee`/`charge`, `wheelchair` tags | **real OSM**, kept verbatim in `meta.osm_*` of each place (not used directly: sparse) | snapshot |
 | preference values `v_{hi}`, normalizers `R_h` | **synthetic** | `tools/build_instances.py`: category affinity of the member archetype × SHA256(osm_id\|member\|field\|seed) jitter ∈ [0.75, 1.25] × 10; `R_h = Σ_i v_{hi}` |
 | time windows | **synthetic** archetypes by category (culture/art lunch-split 08:30–11:30 & 13:30–17:00; history morning-early; view long; leisure late), ±15 min hash jitter, clamped to the day horizon | builder |
@@ -28,6 +28,17 @@
 | fatigue φ_i and member limits W_h | **synthetic**: φ_i = duration/45·(1 ± 0.125); W_h per archetype (10–14) | builder |
 | travel buckets / mode | **synthetic** rush-hour speed-divisor profile (walk 4.5 km/h; FIFO by speed integration per SPEC_CORE §2 rev. 2); distances = haversine over **real** coordinates | builder |
 | money budget G | **synthetic**: 0.7 × (party fees of the cheapest 60% of POIs + lodging 300/night × days) | builder |
+
+## Pilot lodging base pin
+
+The pilot lodging base is **PINNED to OSM node 335641430** ("Khách Sạn Đức Thái"), selected
+by `osm_id` in `tools/build_instances.py` (`BASE_OSM_ID`, overridable via `--base-osm-id`)
+— never by list position in the snapshot's `hotels` array. The pinned hotel is recorded in
+each instance as `places[0]` with `places[0].meta.osm_id == 335641430` (and `start_base ==
+"base_335641430"`). Instance files are **byte-frozen** (regeneration must reproduce
+`data/instances/*.json` byte-for-byte), so the snapshot truncation/base rule is disclosed
+here and in the snapshot header (`hotel_records_stored`) rather than by editing instance
+provenance. `tools/verify_pilot_byte_identity.py` re-proves all three gates.
 
 ## Coverage caveats (relevant to the paper's threats-to-validity)
 

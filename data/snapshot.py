@@ -67,6 +67,10 @@ def main() -> int:
             hotels.append(rec)
         else:
             pois.append(rec)
+    # hotels: persist ALL named records, deterministically sorted so the file
+    # no longer depends on Overpass response order. pois stay in response
+    # order: tools/build_instances.py samples pois positionally.
+    hotels.sort(key=lambda h: (h["osm_type"], h["osm_id"]))
     fetch_meta = {}
     try:
         fetch_meta = json.load(open("data/raw/overpass_hoankiem_fetch_meta.json",
@@ -82,12 +86,13 @@ def main() -> int:
         "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
         "named_pois": len(pois),
         "named_hotels": len(hotels),
+        "hotel_records_stored": f"all {len(hotels)} named hotels, sorted by (osm_type, osm_id)",
         "dropped_unnamed": dropped_unnamed,
         "category_histogram": dict(Counter(p["category_raw"] for p in pois)),
         "opening_hours_coverage": sum(1 for p in pois if p["opening_hours"]) / max(1, len(pois)),
         "wheelchair_coverage": sum(1 for p in pois if p["wheelchair"]) / max(1, len(pois)),
         "pois": pois,
-        "hotels": hotels[:5],
+        "hotels": hotels,
     }
     osm3 = raw.get("osm3s")
     if isinstance(osm3, dict) and osm3.get("timestamp_osm_base"):

@@ -29,6 +29,10 @@ BUCKETS = [[0, 510, 1.25], [510, 570, 1.0], [570, 960, 1.15],
 # speed is divided by `factor` per bucket; t(tau) integrates the profile
 # (SPEC_CORE §2 rev. 2), which is FIFO by construction for any factors > 0.
 
+# Pinned pilot lodging base: OSM node 335641430 ("Khách Sạn Đức Thái").
+# Selection by hotels[0] (Overpass response order) is forbidden.
+BASE_OSM_ID = 335641430
+
 CATEGORY_OF_RAW = {
     "tourism=museum": "culture", "tourism=gallery": "art",
     "tourism=attraction": "leisure", "tourism=artwork": "art",
@@ -80,7 +84,8 @@ def windows_for(cat: str, day: int, seed: int, osm_id) -> list:
     return [j(480, 1080)]
 
 
-def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int) -> dict:
+def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
+              base_osm_id: int = BASE_OSM_ID) -> dict:
     rng = random.Random(f"{master_seed}|{n}|{days}|{party}")
     pool = list(snapshot["pois"])
     if n > len(pool):
@@ -97,8 +102,14 @@ def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int) -
     member_arch = {m["id"]: m["archetype"] for m in members}
 
     places = []
-    # lodging base: first hotel candidate from the snapshot
-    hotel = snapshot["hotels"][0]
+    # lodging base: pinned OSM node, selected by osm_id (never list position)
+    hotel = next((h for h in snapshot["hotels"]
+                  if h["osm_type"] == "node" and h["osm_id"] == base_osm_id),
+                 None)
+    if hotel is None:
+        raise SystemExit(
+            f"pinned lodging base node/{base_osm_id} not found among the "
+            f"{len(snapshot['hotels'])} hotel records in the snapshot")
     base_id = f"base_{hotel['osm_id']}"
     places.append({
         "id": base_id, "name": hotel["name"] + " (base)", "kind": "base",
@@ -226,6 +237,8 @@ def main() -> int:
     ap.add_argument("--sizes", default="20,40,60")
     ap.add_argument("--days", default="1,2")
     ap.add_argument("--parties", default="2,4")
+    ap.add_argument("--base-osm-id", type=int, default=BASE_OSM_ID,
+                    help="pinned lodging base OSM node id (default: pilot pin)")
     args = ap.parse_args()
 
     snap = json.load(open(args.snapshot, encoding="utf-8"))
@@ -234,7 +247,7 @@ def main() -> int:
     for n in [int(x) for x in args.sizes.split(",")]:
         for d in [int(x) for x in args.days.split(",")]:
             for p in [int(x) for x in args.parties.split(",")]:
-                inst = build_one(snap, n, d, p, args.seed)
+                inst = build_one(snap, n, d, p, args.seed, args.base_osm_id)
                 path = os.path.join(args.out_dir, inst["id"] + ".json")
                 with open(path, "w", encoding="utf-8") as fh:
                     json.dump(inst, fh, indent=1, ensure_ascii=False)

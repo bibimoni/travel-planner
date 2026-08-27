@@ -1,0 +1,19 @@
+pois array: identical to committed snapshot (61 named POIs)
+hotels stored: 367 (committed snapshot: 5); named_hotels header: 367
+instance byte-identity check (rebuilt vs committed):
+  PASS pilot_hoankiem_n20_d1_p2  sha256=d7a9911d814ab23c...  base=base_335641430
+  PASS pilot_hoankiem_n20_d1_p4  sha256=ffbdffcdcffb3cca...  base=base_335641430
+  PASS pilot_hoankiem_n20_d2_p2  sha256=0f421b5712c9033f...  base=base_335641430
+  PASS pilot_hoankiem_n20_d2_p4  sha256=5441339449f07374...  base=base_335641430
+  PASS pilot_hoankiem_n40_d1_p2  sha256=4c08842be80b7128...  base=base_335641430
+  PASS pilot_hoankiem_n40_d1_p4  sha256=acd1d4b3dfe23d2f...  base=base_335641430
+  PASS pilot_hoankiem_n40_d2_p2  sha256=e6e1dd54ec6e6e96...  base=base_335641430
+  PASS pilot_hoankiem_n40_d2_p4  sha256=bd19835d02960be0...  base=base_335641430
+  PASS pilot_hoankiem_n60_d1_p2  sha256=35dc664f6ef535b4...  base=base_335641430
+  PASS pilot_hoankiem_n60_d1_p4  sha256=29bf629e5fe62111...  base=base_335641430
+  PASS pilot_hoankiem_n60_d2_p2  sha256=48546c6fc5f77e12...  base=base_335641430
+  PASS pilot_hoankiem_n60_d2_p4  sha256=f582b731bed50df2...  base=base_335641430
+
+12/12 pilot instances byte-identical to committed files; base pinned at base_335641430; snapshot pois unchanged.
+ALL CHECKS PASS
+exit=0
