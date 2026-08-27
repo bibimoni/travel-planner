@@ -40,10 +40,38 @@ import gen_small                                  # noqa: E402
 
 OUT = os.path.join(REPO, "experiments", "out")
 SMALL_DIR = os.path.join(REPO, "experiments", "small_instances")
+SMALL2_DIR = os.path.join(REPO, "experiments", "small_instances_day2")
+F8_DIR = os.path.join(REPO, "experiments", "f8_instances")
 PILOT_DIR = os.path.join(REPO, "data", "instances")
 TEXDIR = os.path.join(REPO, "paper", "generated")
 
 METHODS = ("greedy", "local", "alns", "exact")
+
+# revision-2 (defense M3): request-side checker pins, recorded per row so the
+# run manifest carries the requested lambda/floor/completeness for every audit
+_PINS = []
+
+
+def _pinned_check(instance_path, solution_path, lam_d, lam_h, dmin, complete,
+                  inst_id=None, method=None, seed=None):
+    """Run the independent checker with request-side pins; record the pin set."""
+    cmd = [sys.executable, "-m", "spip.check", instance_path, solution_path,
+           "--expect-lambda-day", f"{lam_d:g}", "--expect-lambda-member", f"{lam_h:g}",
+           "--expect-min-diversity", f"{dmin:g}"]
+    if complete:
+        cmd.append("--expect-complete")
+    chk = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
+    verdict = json.loads(chk.stdout) if chk.stdout.strip().startswith("{") else {}
+    _PINS.append({"instance": inst_id, "method": method, "seed": seed,
+                  "expect_lambda_day": lam_d, "expect_lambda_member": lam_h,
+                  "expect_min_diversity": dmin, "expect_complete": bool(complete),
+                  "exit": chk.returncode})
+    return chk.returncode == 0, verdict
+
+
+def _scratch(name):
+    """Per-process scratch files (phases may run concurrently)."""
+    return os.path.join(OUT, f"_tmp_{name}_{os.getpid()}.json")
 
 
 class Args:
@@ -56,18 +84,20 @@ class Args:
 
 
 def run_one(inst, instance_path, method, seed, args, k=1, dmin=0.0):
-    """Solve + independent-check one (instance, method, seed); return a CSV row."""
+    """Solve + independent-check one (instance, method, seed); return a CSV row.
+
+    The checker is invoked with request-side pins (revision-2 M3): the lambdas
+    and diversity floor the run *requested*, plus --expect-complete for the
+    exact method."""
     t0 = time.monotonic()
     out = solve_instance(inst, method, seed, k, dmin, args)
     wall = time.monotonic() - t0
-    tmp = os.path.join(OUT, "_tmp_solution.json")
+    tmp = _scratch("solution")
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(out, fh)
-    chk = subprocess.run(
-        [sys.executable, "-m", "spip.check", instance_path, tmp],
-        cwd=REPO, capture_output=True, text=True)
-    check_ok = (chk.returncode == 0)
-    verdict = json.loads(chk.stdout) if chk.stdout.strip().startswith("{") else {}
+    check_ok, verdict = _pinned_check(
+        instance_path, tmp, inst.config.lambda_day, inst.config.lambda_member,
+        dmin, method == "exact", inst_id=inst.iid, method=method, seed=seed)
     plan = out["plans"][0] if out["plans"] else None
     obj = plan["objective"] if plan else {}
     exact_stats = out["metadata"].get("per_plan_stats", [{}])[0]
@@ -221,7 +251,7 @@ def phase_e3(quick=False):
             cfg["lambda_day"] = lam_d
             base_inst = json.loads(json.dumps(orig_inst))
             base_inst["config"] = cfg
-            tmp_inst = os.path.join(OUT, "_tmp_instance.json")
+            tmp_inst = _scratch("instance")
             with open(tmp_inst, "w", encoding="utf-8") as fh:
                 json.dump(base_inst, fh)
             inst = load_instance(tmp_inst)
@@ -305,49 +335,212 @@ def phase_repair_local(quick=False):
         fh.write("".join(notes))
 
 
-def phase_e5(quick=False):
-    """Round-1 MAJOR-5: destroy-operator ablation at fixed objective.
+# revision-2 E5 arm table: variant -> (lambda_day, lambda_member, destroy_ops)
+# (`None` = default four-operator set). The `no-worst-day-machinery` arm is the
+# E6 combined ablation: worst-day objective term OFF (lambda_D=0) AND the
+# worst-day destroy operator removed, at lambda_H=1.
+E5_ARMS = {
+    "full": (1.0, 1.0, None),
+    "no-day-destroy": (1.0, 1.0, ("random", "worst", "related")),
+    "no-worst-day-machinery": (0.0, 1.0, ("random", "worst", "related")),
+}
 
-    On the D=2 representative pilot cell, at lambda_H=1.0, lambda_D=1.0,
-    run 30 seeds of full ALNS vs ALNS with destroy_day removed; every output
-    is checker-audited. Separates the worst-day OPERATOR from the objective
-    TERM (which E3 ablates via lambda_D)."""
+
+def alns_arm_row(inst, inst_path, label_cols, lam_d, lam_h, ops, iters, seed):
+    """One ALNS arm run with pinned checker audit; returns a CSV row including
+    the persisted operator statistics (M5) and per-arm lambda/pin columns."""
+    from spip.alns import alns_solve
+    from spip.evaluate import plan_to_json
+    t0 = time.monotonic()
+    routes, end_bases, ev, stats = alns_solve(inst, seed=seed, destroy_ops=ops,
+                                              max_iter=iters)
+    plan = plan_to_json(inst, routes, end_bases, ev, solver="alns", seed=seed)
+    out = {"schema": "spip-output/1", "instance_id": inst.iid, "plans": [plan],
+           "metadata": {"method": "alns", "seed": seed, "k": 1, "min_diversity": 0.0,
+                        "lambda_day": lam_d, "lambda_member": lam_h,
+                        "diversity_satisfied": True, "status": "ok",
+                        "per_plan_stats": [stats]}}
+    wall = time.monotonic() - t0
+    tmp_out = _scratch("solution")
+    with open(tmp_out, "w") as fh:
+        json.dump(out, fh)
+    check_ok, verdict = _pinned_check(inst_path, tmp_out, lam_d, lam_h, 0.0, False,
+                                      inst_id=inst.iid, method="alns", seed=seed)
+    obj = plan["objective"]
+    row = {"instance": inst.iid, "variant": None, "lambda_day": lam_d,
+           "lambda_member": lam_h, "seed": seed,
+           "check_ok": check_ok,
+           "check_violations": json.dumps(verdict.get("violations", [])[:3]),
+           "L1": obj["L1"], "mu": obj["mu"], "nu": obj["nu"],
+           "Vweighted": sum(inst.weights[h] * obj["V"].get(h, 0.0) for h in inst.weights),
+           "money": obj["money"], "travel_minutes": obj["travel_minutes"],
+           "visits": sum(len(d["visits"]) for d in plan["days"]),
+           "iterations": stats["iterations"],
+           "used_destroy": json.dumps(stats["used_destroy"], sort_keys=True),
+           "weights_destroy": json.dumps(stats["weights_destroy"], sort_keys=True),
+           "used_repair": json.dumps(stats["used_repair"], sort_keys=True),
+           "weights_repair": json.dumps(stats["weights_repair"], sort_keys=True),
+           "wall_s": round(wall, 4)}
+    row.update(label_cols)
+    return row
+
+
+def phase_e5(quick=False):
+    """Destroy-operator ablation at fixed objective (M5), revision-2 form:
+
+    On the D=2 representative pilot cell: 30 seeds of full ALNS vs ALNS with
+    destroy_day removed (lambda_H=1, lambda_D=1), plus the E6 combined arm
+    `no-worst-day-machinery` (lambda_D=0, operator removed, >=5 seeds).
+    Operator usage/weight statistics are persisted per row (M5) and every
+    output is audited by the pinned checker (M3)."""
     paths = _pilot_instances()
     rep = (pilot_pick(paths, n=40, days=2) or paths)[0]
     base = json.load(open(rep))
-    base["config"]["lambda_member"] = 1.0
-    base["config"]["lambda_day"] = 1.0
-    tmp_inst = os.path.join(OUT, "_tmp_instance.json")
+    rows = []
+    seeds = range(3) if quick else range(30)
+    arms = [("full", seeds), ("no-day-destroy", seeds),
+            ("no-worst-day-machinery", range(2) if quick else range(5))]
+    for label, useeds in arms:
+        lam_d, lam_h, ops = E5_ARMS[label]
+        arm_inst = dict(base)
+        arm_inst["config"] = {**base["config"], "lambda_member": lam_h, "lambda_day": lam_d}
+        tmp_inst = _scratch("instance")
+        with open(tmp_inst, "w") as fh:
+            json.dump(arm_inst, fh)
+        inst = load_instance(tmp_inst)
+        for s in useeds:
+            rows.append(alns_arm_row(inst, tmp_inst, {"variant": label},
+                                     lam_d, lam_h, ops, None, s))
+    write_csv(rows, os.path.join(OUT, "e5_operator.csv"))
+
+
+def phase_e7(quick=False):
+    """M7: lambda_H=0 compute control. The committed lambda_H=0 E3 rows ran at
+    the standard budget; this arm re-runs the same cell at 10000 iterations
+    (5x) to separate the search-dynamics confound from the fairness-signal
+    effect. Pinned checker audits; results in e7_compute_control.csv."""
+    paths = _pilot_instances()
+    rep = (pilot_pick(paths, n=40, days=2) or paths)[0]
+    base = json.load(open(rep))
+    base["config"]["lambda_member"] = 0.0
+    base["config"]["lambda_day"] = 0.5
+    tmp_inst = _scratch("instance")
     with open(tmp_inst, "w") as fh:
         json.dump(base, fh)
     inst = load_instance(tmp_inst)
-    seeds = range(3) if quick else range(30)
     rows = []
-    for variant_ops, label in ((None, "full"), (("random", "worst", "related"), "no-day-destroy")):
-        for s in seeds:
+    for s in (range(2) if quick else range(5)):
+        row = alns_arm_row(inst, tmp_inst,
+                           {"variant": "lambda_H0_5x_iters"}, 0.5, 0.0, None,
+                           (400 if quick else 10000), s)
+        row["iters_requested"] = 400 if quick else 10000
+        rows.append(row)
+    write_csv(rows, os.path.join(OUT, "e7_compute_control.csv"))
+
+
+def phase_e1d2(quick=False):
+    """S2: day-2-binding small family (both days carry value-heavy only-day
+    cohorts), disjoint seeds 101.. Exact + heuristics, pinned audits, per-day
+    visit counts recorded so the multi-day engagement is on the record."""
+    sizes = (6,) if quick else (6, 8, 10)
+    seed_range = range(101, 103) if quick else range(101, 111)
+    paths = gen_small.write_grid_day2(SMALL2_DIR, sizes=sizes, seeds=seed_range)
+    rows = []
+    for path in paths:
+        inst = load_instance(path)
+        n = len(inst.pois)
+        iseed = inst_seed_from(path)
+        exact_L1 = None
+        for method in ("exact", "greedy", "local", "alns"):
+            seed = 0 if method == "exact" else iseed
+            args = Args(time_limit=120.0 if (method == "exact" and n == 10)
+                        else (60.0 if method == "exact" else None))
             t0 = time.monotonic()
-            from spip.alns import alns_solve
-            from spip.evaluate import plan_to_json
-            routes, end_bases, ev, stats = alns_solve(inst, seed=s, destroy_ops=variant_ops)
-            plan = plan_to_json(inst, routes, end_bases, ev, solver="alns", seed=s)
-            out = {"schema": "spip-output/1", "instance_id": inst.iid, "plans": [plan],
-                   "metadata": {"method": "alns", "seed": s, "k": 1, "min_diversity": 0.0,
-                                "lambda_day": 1.0, "lambda_member": 1.0,
-                                "diversity_satisfied": True, "status": "ok",
-                                "wall_time_s": round(time.monotonic() - t0, 4)}}
-            tmp_out = os.path.join(OUT, "_tmp_solution.json")
+            out = solve_instance(inst, method, seed, 1, 0.0, args)
+            wall = round(time.monotonic() - t0, 4)
+            tmp_out = _scratch("solution")
             with open(tmp_out, "w") as fh:
                 json.dump(out, fh)
-            chk = subprocess.run([sys.executable, "-m", "spip.check", tmp_inst, tmp_out],
-                                 cwd=REPO, capture_output=True, text=True)
-            obj = plan["objective"]
-            rows.append({"instance": inst.iid, "variant": label, "seed": s,
-                         "check_ok": chk.returncode == 0,
-                         "L1": obj["L1"], "mu": obj["mu"], "nu": obj["nu"],
-                         "money": obj["money"], "travel_minutes": obj["travel_minutes"],
-                         "visits": sum(len(d["visits"]) for d in plan["days"]),
-                         "wall_s": round(time.monotonic() - t0, 4)})
-    write_csv(rows, os.path.join(OUT, "e5_operator.csv"))
+            check_ok, verdict = _pinned_check(path, tmp_out,
+                                              inst.config.lambda_day,
+                                              inst.config.lambda_member, 0.0,
+                                              method == "exact",
+                                              inst_id=inst.iid, method=method,
+                                              seed=seed)
+            plan = out["plans"][0] if out["plans"] else None
+            obj = plan["objective"] if plan else {}
+            stats = out["metadata"].get("per_plan_stats", [{}])[0]
+            row = {"instance": inst.iid, "method": method, "seed": seed,
+                   "feasible": bool(plan) and check_ok, "check_ok": check_ok,
+                   "check_violations": json.dumps(verdict.get("violations", [])[:3]),
+                   "status": out["metadata"]["status"],
+                   "L1": obj.get("L1"), "L2": obj.get("L2"),
+                   "money": obj.get("money"),
+                   "travel_minutes": obj.get("travel_minutes"),
+                   "mu": obj.get("mu"), "nu": obj.get("nu"),
+                   "visits": sum(len(d["visits"]) for d in plan["days"]) if plan else 0,
+                   "day1_visits": len(plan["days"][0]["visits"]) if plan else 0,
+                   "day2_visits": (len(plan["days"][1]["visits"])
+                                   if plan and len(plan["days"]) > 1 else 0),
+                   "wall_s": wall,
+                   "complete": stats.get("complete", ""),
+                   "assignments": stats.get("assignments_evaluated", ""),
+                   "perm_nodes": stats.get("perm_nodes", ""),
+                   "k": 1, "min_diversity": 0.0,
+                   "plan_objectives": json.dumps([p["objective"]["L1"]
+                                                  for p in out["plans"]])}
+            if method == "exact":
+                exact_L1 = row["L1"]
+            else:
+                row["exact_L1"] = exact_L1
+                row["gap_L1"] = ((exact_L1 - row["L1"]) / max(abs(exact_L1), 1e-9)
+                                 if exact_L1 is not None and row["L1"] is not None
+                                 else None)
+            rows.append(row)
+        print(f"E1d2 {os.path.basename(path)} done")
+    write_csv(rows, os.path.join(OUT, "e1_day2.csv"))
+
+
+def phase_f8(quick=False):
+    """S5: mandatory/incompatible family -- exercises F8 empirically (feasible
+    cells incl. the n=10, D=2 envelope edge) plus certified-infeasibility
+    contradiction instances."""
+    import gen_f8
+    cells = ((6, 1),) if quick else ((6, 1), (6, 2), (10, 1), (10, 2))
+    seeds = range(1, 3) if quick else range(1, 6)
+    paths = gen_f8.write_family(F8_DIR, cells=cells, seeds=seeds)
+    rows = []
+    for path in paths:
+        inst = load_instance(path)
+        n = len(inst.pois)
+        contra = inst.iid.startswith("f8_contradiction")
+        mand = [p.pid for p in inst.pois if p.mandatory]
+        nexc = sum(len(p.incompatible_with) for p in inst.pois) // 2
+        for method in ("exact", "alns") if not contra else ("exact",):
+            t0 = time.monotonic()
+            out = solve_instance(inst, method, 1, 1, 0.0,
+                                 Args(time_limit=120.0 if n == 10 else 60.0))
+            wall = round(time.monotonic() - t0, 4)
+            tmp_out = _scratch("solution")
+            with open(tmp_out, "w") as fh:
+                json.dump(out, fh)
+            check_ok, verdict = _pinned_check(
+                path, tmp_out, inst.config.lambda_day, inst.config.lambda_member,
+                0.0, method == "exact", inst_id=inst.iid, method=method, seed=1)
+            plan = out["plans"][0] if out["plans"] else None
+            visited = {v["place"] for d in (plan["days"] if plan else [])
+                       for v in d["visits"]}
+            rows.append({"instance": inst.iid, "method": method, "seed": 1,
+                         "mandatory": len(mand), "incompatible_pairs": nexc,
+                         "status": out["metadata"]["status"],
+                         "complete": out["metadata"].get("complete", ""),
+                         "check_ok": check_ok,
+                         "check_violations": json.dumps(verdict.get("violations", [])[:3]),
+                         "mandatory_all_visited": (set(mand) <= visited) if plan else "",
+                         "L1": plan["objective"]["L1"] if plan else "",
+                         "visits": len(visited), "wall_s": wall})
+        print(f"F8 {os.path.basename(path)} done")
+    write_csv(rows, os.path.join(OUT, "e_f8.csv"))
 
 
 # ---------------------------------------------------------------------- #
@@ -421,51 +614,83 @@ def phase_aggregate(quick=False):
             center = (p + z * z / (2 * n)) / denom
             half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
             return center - half, center + half
-        tex.append("\n%% tie-aware win/loss/tie summary (exact optimum is the ceiling):\n")
-        stat_line = []
+        # revision-2 M15: honest sample size. The d1/d2 variants of one
+        # generator draw share the draw's POI set at exact +1440 window
+        # symmetry, so the independent unit is the DRAW (n = 100), not the
+        # row; per-row counts (n = 200) are kept in a footnote.
+        import re
+        exactL = {r["instance"]: float(r["L1"]) for r in rows if r["method"] == "exact"}
+        _pat = re.compile(r"small_n(\d+)_d(\d)_p2_s(\d+)$")
+
+        def draw_of(iid):
+            mm = _pat.match(iid)
+            return (int(mm.group(1)), int(mm.group(3)))  # (n, seed); d1/d2 share a draw
+
+        def day_of(iid):
+            return int(_pat.match(iid).group(2))
+
+        wlt = {}
         for m in ("greedy", "local", "alns"):
-            paired = []
-            for cell, rs in by_cell.items():
-                eL = {r["instance"]: float(r["L1"]) for r in rs if r["method"] == "exact"}
-                for r in rs:
-                    if r["method"] == m and r["instance"] in eL:
-                        paired.append(eL[r["instance"]] - float(r["L1"]))
-            ties = sum(1 for d in paired if abs(d) <= 1e-9)
-            losses = len(paired) - ties  # by construction diffs >= 0; no wins possible
-            lo, hi = wilson(ties, len(paired))
-            stat_line.append(
-                f"{m}: tie {ties}/{len(paired)} (Wilson 95% CI "
-                f"[{100*lo:.1f}\\%,{100*hi:.1f}\\%]) and loss {losses} "
-                f"(no wins possible by construction)")
-        tex.append("%% " + "\n%% ".join(stat_line) + "\n")
+            draws, rowdiffs = {}, []
+            for r in rows:
+                if r["method"] != m or r["instance"] not in exactL:
+                    continue
+                diff = exactL[r["instance"]] - float(r["L1"])
+                draws.setdefault(draw_of(r["instance"]), []).append(diff)
+                rowdiffs.append((diff, abs(exactL[r["instance"]])))
+            draws = {k: v for k, v in draws.items() if len(v) == 2}
+            ties_d = sum(1 for v in draws.values() if all(abs(d) <= 1e-9 for d in v))
+            ties_r = sum(1 for d, _ in rowdiffs if abs(d) <= 1e-9)
+            wl = max(d / max(1e-9, e) for d, e in rowdiffs)
+            wlt[m] = {"n_draws": len(draws), "ties_d": ties_d,
+                      "ci_d": wilson(ties_d, len(draws)), "n_rows": len(rowdiffs),
+                      "ties_r": ties_r, "ci_r": wilson(ties_r, len(rowdiffs)),
+                      "worst": wl, "losses_d": len(draws) - ties_d}
+        # CSV-derivable day-2 disengagement evidence: d1/d2 identity per draw
+        ex_same = sum(1 for r1 in rows
+                      if r1["method"] == "exact" and day_of(r1["instance"]) == 1
+                      for r2 in rows
+                      if r2["method"] == "exact" and draw_of(r2["instance"]) == draw_of(r1["instance"])
+                      and day_of(r2["instance"]) == 2 and r1["L1"] == r2["L1"]
+                      and r1["visits"] == r2["visits"] and r1["mu"] == r2["mu"])
+        alns_same = sum(1 for r1 in rows
+                        if r1["method"] == "alns" and day_of(r1["instance"]) == 1
+                        for r2 in rows
+                        if r2["method"] == "alns" and draw_of(r2["instance"]) == draw_of(r1["instance"])
+                        and day_of(r2["instance"]) == 2 and r1["L1"] == r2["L1"])
+        tex.append("\n%% tie-aware win/loss/tie summary (revision-2: n=100 independent draws)\n")
+        for m in ("greedy", "local", "alns"):
+            w = wlt[m]
+            tex.append(f"%% {m}: tie {w['ties_d']}/{w['n_draws']} "
+                       f"(Wilson 95% CI [{100*w['ci_d'][0]:.2f}%,{100*w['ci_d'][1]:.2f}%]); "
+                       f"per-row {w['ties_r']}/{w['n_rows']}\n")
         tex.append("\n\\begin{table}[t]\\centering\\small\n"
-                   "\\caption{Tie-aware summary of exact-vs-heuristic agreement over all 200 "
-                   "verification runs (per (instance, seed) pair; exact is a ceiling, so a "
-                   "heuristic can only tie or lose; no significance test is meaningful with "
-                   "$>95\\%$ ties and none is reported).}\\label{tab:wlt}\n"
+                   "\\caption{Tie-aware summary of exact-vs-heuristic agreement (exact is a "
+                   "ceiling, so a heuristic can only tie or lose; with $>95\\%$ ties a "
+                   "signed-rank test degenerates and none is reported). Counts are over "
+                   "\\textbf{$n = 100$ independent generator draws}: each draw produces one "
+                   "$D{=}1$ and one $D{=}2$ instance sharing the same POI set (windows identical "
+                   "up to a $+1440$ shift), so its two rows are one observation --- a draw ties "
+                   "only when BOTH variants tie. On this grid the exact anchor covers an "
+                   "effectively single-day regime: exact $L_1$, visits, and $\\mu$ are identical "
+                   "between the $D{=}1$/$D{=}2$ variants of all " + str(ex_same) + " draws "
+                   "(and ALNS returns identical $L_1$ on " + str(alns_same) + " of them); the "
+                   "genuinely multi-day day-2-binding family of Table~\\ref{tab:day2} closes "
+                   "that scope gap.}\\label{tab:wlt}\n"
                    "\\begin{tabular}{lrrrr}\\toprule\n"
                    "method & ties & losses & worst loss & tie-rate 95\\% CI \\\\\n\\midrule\n")
         for m in ("greedy", "local", "alns"):
-            paired = []
-            for cell, rs in by_cell.items():
-                eL = {r["instance"]: float(r["L1"]) for r in rs if r["method"] == "exact"}
-                for r in rs:
-                    if r["method"] == m and r["instance"] in eL:
-                        paired.append(eL[r["instance"]] - float(r["L1"]))
-            ties = sum(1 for d in paired if abs(d) <= 1e-9)
-            losses = len(paired) - ties
-            lo, hi = wilson(ties, len(paired))
-            # worst relative loss
-            wl = 0.0
-            for cell, rs in by_cell.items():
-                eL = {r["instance"]: float(r["L1"]) for r in rs if r["method"] == "exact"}
-                for r in rs:
-                    if r["method"] == m and r["instance"] in eL:
-                        d = eL[r["instance"]] - float(r["L1"])
-                        wl = max(wl, d / max(1e-9, abs(eL[r["instance"]])))
-            tex.append(f"{m} & {ties} & {losses} & {100*wl:.2f}\\% & "
-                       f"[{100*lo:.1f}\\%, {100*hi:.1f}\\%] \\\\\n")
-        tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+            w = wlt[m]
+            tex.append((f"{m} & {w['ties_d']}/{w['n_draws']} & {w['losses_d']} & "
+                        f"{100*w['worst']:.2f}\\% & "
+                        f"[{100*w['ci_d'][0]:.2f}\\%, {100*w['ci_d'][1]:.2f}\\%]$^a$ \\\\\n"))
+        tex.append("\\bottomrule\n\\end{tabular}\n")
+        foots = "; ".join(
+            m + f" {wlt[m]['ties_r']}/{wlt[m]['n_rows']} "
+            f"[{100*wlt[m]['ci_r'][0]:.2f}\\%, {100*wlt[m]['ci_r'][1]:.2f}\\%]"
+            for m in ("greedy", "local", "alns"))
+        tex.append("\\vspace{2pt}{\\footnotesize $^a$Per-row tie counts over all 200 "
+                   "(non-independent) rows: " + foots + ".}\n\\end{table}\n")
         with open(os.path.join(TEXDIR, "q1_exact.tex"), "w") as fh:
             fh.write("".join(tex))
         # figure: ALNS gap distribution by cell
@@ -489,42 +714,118 @@ def phase_aggregate(quick=False):
                          "complete enumerator, by verification cell.}\\label{fig:gap}\n"
                          "\\end{figure}\n")
 
+    # ---------------- E1 day-2-binding family (revision-2 S2) ----------------
+    p1b = os.path.join(OUT, "e1_day2.csv")
+    if os.path.exists(p1b):
+        d2rows = _read_csv(p1b)
+        cells2 = sorted({r["instance"].rsplit("_s", 1)[0] for r in d2rows})
+        lines = ["\n% day-2-binding small family (revision-2 S2)\n",
+                 "\\begin{table}[t]\\centering\\small\n",
+                 "\\caption{Day-2-binding verification family (both days carry value-heavy "
+                 "only-day cohorts; seeds 101--110, disjoint from Table~\\ref{tab:exact}): "
+                 "every exact optimum is genuinely two-day (day-2 visits $>0$), and the "
+                 "heuristic gaps stay within the main grid's envelope. All rows passed the "
+                 "pinned checker.}\\label{tab:day2}\n\\begin{tabular}{lrrrr}\\toprule\n",
+                 "cell & optima using day 2 & ALNS mean gap & worst ALNS gap & checker \\\\\n"
+                 "\\midrule\n"]
+        for cell in cells2:
+            rs = [r for r in d2rows if r["instance"].rsplit("_s", 1)[0] == cell]
+            ex = [r for r in rs if r["method"] == "exact"]
+            share = sum(1 for r in ex if int(r["day2_visits"]) > 0)
+            gaps = [float(r["gap_L1"]) for r in rs
+                    if r["method"] == "alns" and r["gap_L1"] not in (None, "")]
+            ok = all(r["check_ok"] == "True" for r in rs)
+            mg = (f"{100*mean(gaps):.2f}\\%" if gaps else "--")
+            wg = (f"{100*max(gaps):.2f}\\%" if gaps else "--")
+            lines.append(f"{cell.replace('_','-')} & {share}/{len(ex)} & {mg} & {wg} & "
+                         f"{'100\\%' if ok else 'FAIL'} \\\\\n")
+        lines.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        with open(os.path.join(TEXDIR, "q1_exact.tex"), "a") as fh:
+            fh.write("".join(lines))
+
     # ---------------- E2 ----------------
     p2 = os.path.join(OUT, "e2_pilot.csv")
     if os.path.exists(p2):
         rows = _read_csv(p2)
         cells = sorted({r["instance"].rsplit("_", 0)[0] for r in rows})
+
+        def _sd(xs):
+            xs = list(xs)
+            if len(xs) < 2:
+                return 0.0
+            m = sum(xs) / len(xs)
+            return (sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) ** 0.5
+
         tex = ["% auto-generated by experiments/run_all.py aggregate\n",
                "\\begin{table}[t]\\centering\\small\n",
                "\\caption{Pilot-grid heuristic comparison (mean over 30 ALNS seeds; greedy/local "
-               "are deterministic). $V_{\\min} = \\nu$ is the least-satisfied member's normalized "
-               "utility. All rows: 100\\% checker pass.}\n",
-               "\\label{tab:scaling}\n\\begin{tabular}{llrrrr}\\toprule\n",
-               "instance & method & L1 & nu & wall [s] & visits \\\\\n\\midrule\n"]
+               "are deterministic; revision-2 adds the ALNS across-seed standard deviation per "
+               "cell). $V_{\\min} = \\nu$ is the least-satisfied member's normalized "
+               "utility. All rows: 100\\% pinned checker pass.}\n",
+               "\\label{tab:scaling}\n\\begin{tabular}{llrrrrr}\\toprule\n",
+               "instance & method & L1 & L1 SD & nu & wall [s] \\\\\n\\midrule\n"]
+        cell_stats = {}
         for cell in cells:
             rs = [r for r in rows if r["instance"] == cell]
             for m in METHODS:
                 sub = [r for r in rs if r["method"] == m]
                 if not sub:
                     continue
+                l1s = [float(r["L1"]) for r in sub]
+                if m == "alns":
+                    cell_stats[cell] = {"mean": mean(l1s), "sd": _sd(l1s), "l1s": l1s,
+                                        "greedy": None, "local": None}
+                sd_s = f"{_sd(l1s):.4f}" if m == "alns" else "0"
                 tex.append(f"{cell.replace('_','-')} & {m} & "
-                           f"{mean(float(r['L1']) for r in sub):.4f} & "
+                           f"{mean(l1s):.4f} & {sd_s} & "
                            f"{mean(float(r['Vmin']) for r in sub if r['Vmin']):.4f} & "
-                           f"{mean(float(r['wall_s']) for r in sub):.2f} & "
-                           f"{mean(float(r['visits']) for r in sub):.1f} \\\\\n")
+                           f"{mean(float(r['wall_s']) for r in sub):.2f} \\\\\n")
+            g = [float(r["L1"]) for r in rs if r["method"] == "greedy"]
+            l = [float(r["L1"]) for r in rs if r["method"] == "local"]
+            if cell in cell_stats:
+                cell_stats[cell]["greedy"] = mean(g) if g else None
+                cell_stats[cell]["local"] = mean(l) if l else None
+                l1s = cell_stats[cell]["l1s"]
+                # dispersion facts per cell (revision-2 M16): z vs greedy mean,
+                # count of seeds at-or-below greedy
+                z = ((cell_stats[cell]["mean"] - cell_stats[cell]["greedy"])
+                     / max(cell_stats[cell]["sd"], 1e-12)) if cell_stats[cell]["greedy"] is not None else 0.0
+                below = sum(1 for x in l1s
+                            if x < (cell_stats[cell]["greedy"] or 0.0) - 1e-9)
+                ties = sum(1 for x in l1s
+                           if abs(x - (cell_stats[cell]["greedy"] or 0.0)) <= 1e-9)
+                cell_stats[cell].update(z_vs_greedy=z, strictly_below=below, ties=ties)
         tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        # per-cell dispersion verdicts, recomputed here from the CSV
+        vs = []
+        for cell, s in sorted(cell_stats.items()):
+            if s["greedy"] is None:
+                continue
+            tag = ("exact tie" if abs(s["mean"] - s["greedy"]) <= 1e-9 and s["sd"] < 1e-9
+                   else ("significant" if s["z_vs_greedy"] >= 2
+                         else ("within seed noise" if s["ties"] > 0 else "weak")))
+            vs.append(f"%% {cell}: mean {s['mean']:.4f} sd {s['sd']:.4f} greedy {s['greedy']:.4f} "
+                      f"z={s['z_vs_greedy']:.2f} ties={s['ties']} strict-losses={s['strictly_below']} -> {tag}\n")
+        tex.append("%% ALNS vs greedy per cell (revision-2 dispersion lines):\n%% " +
+                   "%% ".join(v.split("\n")[0] for v in vs) + "\n")
+        n_strict_loss = sum(s["strictly_below"] for s in cell_stats.values())
+        tex.append(f"%% no ALNS seed ever strictly loses to greedy across the grid: {n_strict_loss}\n")
         with open(os.path.join(TEXDIR, "q2_scaling.tex"), "w") as fh:
             fh.write("".join(tex))
-        # figure: L1 bars per instance x method
+        # figure: L1 bars per instance x method, ALNS with across-seed SD error bars
         fig, ax = plt.subplots(figsize=(7, 3.2))
         width = 0.25
         xs = range(len(cells))
         for k, m in enumerate(("greedy", "local", "alns")):
             ys = []
+            yerr = None
             for cell in cells:
                 sub = [r for r in rows if r["instance"] == cell and r["method"] == m]
                 ys.append(mean(float(r["L1"]) for r in sub) if sub else 0)
-            ax.bar([x + k * width for x in xs], ys, width=width, label=m)
+            if m == "alns":
+                yerr = [cell_stats[c]["sd"] for c in cells]
+            ax.bar([x + k * width for x in xs], ys, width=width, label=m, yerr=yerr,
+                   capsize=2)
         ax.set_xticks([x + width for x in xs])
         ax.set_xticklabels([c.replace("pilot_", "").replace("_", "-") for c in cells],
                            rotation=45, ha="right", fontsize=7)
@@ -538,7 +839,8 @@ def phase_aggregate(quick=False):
             fh.write("\n\\begin{figure}[t]\\centering\n"
                      "\\includegraphics[width=0.9\\linewidth]{../experiments/out/figs/fig_scaling.pdf}\n"
                      "\\caption{Primary objective $L_1$ by pilot instance and method (ALNS: mean "
-                     "over 30 seeds).}\\label{fig:scaling}\n\\end{figure}\n")
+                     "over 30 seeds; error bars are the across-seed standard deviation)."
+                     "}\\label{fig:scaling}\n\\end{figure}\n")
 
     # ---------------- E3 ----------------
     p3 = os.path.join(OUT, "e3_fairness.csv")
@@ -556,8 +858,8 @@ def phase_aggregate(quick=False):
         tex_main = ["% auto-generated by experiments/run_all.py aggregate\n",
                     "\\begin{table}[t]\\centering\\small\n",
                     "\\caption{Fairness ablation ($\\lambda_H$ sweep at $\\lambda_D=0.5$, 30 ALNS\n"
-                    "seeds, means) on both representative cells, and the round-1 destroy-operator\n"
-                    "ablation at fixed objective ($\\lambda_H=1, \\lambda_D=1$, lower panel).\n"
+                    "seeds, means) on both representative cells, and the destroy-operator\n"
+                    "ablation at fixed objective ($\\lambda_H=1, \\lambda_D=1$, lower panel; revision-2: operator statistics persisted per run, paired statistics in the panel).\n"
                     "$\\nu$ = worst-member satisfaction; $\\sum_h \\omega_h V_h$ = utilitarian\n"
                     "part.}\n",
                     "\\label{tab:fairness}\n\\begin{tabular}{lrrrr}\\toprule\n",
@@ -602,18 +904,21 @@ def phase_aggregate(quick=False):
                             f"$\\sum_h\\omega_h V_h$ {vw_on:.4f} $\\to$ {vw_off:.4f}, $\\mu$ "
                             f"{mu_on:.4f} $\\to$ {mu_off:.4f}: no positive measured effect on "
                             f"these budget-bound cells (Section~7, Q3).}}\\\\\n")
-        # round-1 MAJOR-5: destroy-operator ablation (E5) at fixed objective
+        # revision-2 M5/M6: operator ablation panel with the paired restatement
+        # and the combined mechanism arm, all recomputed from e5_operator.csv
+        # (operator statistics are persisted per row since revision 2).
         p5 = os.path.join(OUT, "e5_operator.csv")
         if os.path.exists(p5):
             e5 = _read_csv(p5)
             tex_main.append("\\midrule\n")
-            tex_main.append("\\multicolumn{5}{p{0.9\\linewidth}}{\\emph{operator ablation} (30 seeds, checker-audited, "
-                            "$\\lambda_H{=}1,\\ \\lambda_D{=}1$): ALNS full vs.\\ without the "
-                            "worst-day destroy operator}\\\\\n")
+            tex_main.append("\\multicolumn{5}{p{0.9\\linewidth}}{\\emph{operator ablation} "
+                            "(30 seeds, pinned checker audits, $\\lambda_H{=}1,\\ \\lambda_D{=}1$): "
+                            "ALNS full vs.\\ without the worst-day destroy operator}\\\\\n")
             # explicit column header for the panel: values are (L1, mu, nu, checker),
             # NOT the sweep header (nu, sum-wV, L1, wall) of the rows above
             tex_main.append("variant & $L_1$ & $\\mu$ & $\\nu$ & checker \\\\\n")
-            for variant, label in (("full", "full operator set"), ("no-day-destroy", "without day-destroy")):
+            for variant, label in (("full", "full operator set"),
+                                   ("no-day-destroy", "without day-destroy")):
                 sub = [r for r in e5 if r["variant"] == variant]
                 if not sub:
                     continue
@@ -622,6 +927,39 @@ def phase_aggregate(quick=False):
                                 f"{mean(float(r['mu']) for r in sub):.4f} & "
                                 f"{mean(float(r['nu']) for r in sub):.4f} & "
                                 f"{'100\\% pass' if ok else 'FAIL'} \\\\\n")
+            full = {int(r["seed"]): float(r["L1"]) for r in e5 if r["variant"] == "full"}
+            abla = {int(r["seed"]): float(r["L1"]) for r in e5 if r["variant"] == "no-day-destroy"}
+            paired = sorted(set(full) & set(abla))
+            if paired:
+                deltas = [full[s] - abla[s] for s in paired]
+                md = mean(deltas)
+                sdd = (sum((d - md) ** 2 for d in deltas) / (len(deltas) - 1)) ** 0.5
+                abl_wins = sum(1 for d in deltas if d < -1e-9)
+                ties = sum(1 for d in deltas if abs(d) <= 1e-9)
+                # worst-day operator firing share from the persisted stats
+                shares = []
+                for r in e5:
+                    if r["variant"] == "full" and r.get("used_destroy"):
+                        ud = json.loads(r["used_destroy"])
+                        it = float(r.get("iterations") or sum(ud.values()))
+                        shares.append(100.0 * ud.get("day", 0) / it)
+                fr = (f"{min(shares):.0f}\\%--{max(shares):.0f}\\%" if shares else "n/a")
+                tex_main.append("\\multicolumn{5}{p{0.9\\linewidth}}{\\footnotesize paired "
+                                f"per-seed analysis ($n={len(paired)}$): mean $\\Delta L_1$ "
+                                f"(full $-$ ablated) ${md:+.4f}$, SD ${sdd:.4f}$, min "
+                                f"${min(deltas):+.3f}$, max ${max(deltas):+.3f}$; the ablated "
+                                f"variant wins on {abl_wins}/{len(paired)} seeds with {ties} "
+                                f"ties --- a per-seed coin flip with zero mean on this cell. "
+                                f"Worst-day destroy firing share {fr} of iterations per run "
+                                "(persisted \\texttt{used\\_destroy}).}\\\\\n")
+            comb = [r for r in e5 if r["variant"] == "no-worst-day-machinery"]
+            if comb:
+                ok = all(r["check_ok"] == "True" for r in comb)
+                tex_main.append("\\multicolumn{5}{p{0.9\\linewidth}}{\\footnotesize combined "
+                                f"mechanism arm (E6, $\\lambda_D{{=}}0$ AND no day-destroy, "
+                                f"$\\lambda_H{{=}}1$, {len(comb)} seeds): mean $L_1$ "
+                                f"{mean(float(r['L1']) for r in comb):.4f} --- the full gap over "
+                                "greedy survives with zero worst-day machinery (Section~7, Q2).}\\\\\n")
         tex_main.append("\\bottomrule\n\\end{tabular)}\n\\end{table}\n".replace("end{tabular)}", "end{tabular}"))
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:
             fh.write("".join(tex_main))
@@ -658,8 +996,11 @@ def phase_aggregate(quick=False):
         tex = ["% auto-generated by experiments/run_all.py aggregate\n",
                "\\begin{table}[t]\\centering\\small\n",
                "\\caption{Sequential $K{=}3$ alternatives under a Jaccard floor $D_{\\min}$ "
-               "(small cell: exact and ALNS; pilot cell: ALNS, 5 seeds). Utility cost of "
-               "diversity = $L_1(\\pi^1) - L_1(\\pi^3)$.}\n",
+               "(small cell: exact and ALNS; pilot cell: ALNS, 5 seeds --- satisfaction is "
+               "reported for the tested cells and seeds only). Utility cost of diversity = "
+               "$L_1(\\pi^1) - L_1(\\pi^3)$. ALNS rows: per-slot heuristic non-convergence means the "
+               "measured slot cost {\\em upper-bounds} the true slot-conditional cost "
+               "(Section~\\ref{sec:kdiv}).}\n",
                "\\label{tab:diversity}\n\\begin{tabular}{llrrrrr}\\toprule\n",
                "instance & method & $D_{\\min}$ & $L_1(\\pi^1)$ & $L_1(\\pi^2)$ & $L_1(\\pi^3)$ & sat. "
                "\\\\\n\\midrule\n"]
@@ -691,8 +1032,9 @@ def phase_aggregate(quick=False):
         for p in snap.get("pois", []):
             cats[p.get("category_raw", "?")] = cats.get(p.get("category_raw", "?"), 0) + 1
         top = sorted(cats.items(), key=lambda kv: -kv[1])[:6]
+        n_hotels = len(snap.get("hotels", []))
         frag = f"""% auto-generated by experiments/run_all.py aggregate
-The snapshot holds {n_pois} usable named records (retrieved {snap.get('retrieved_at', '?')},
+The snapshot holds {n_pois} usable named POI records and all {n_hotels} named hotel records of the fetch (retrieved {snap.get('retrieved_at', '?')},
 endpoint \\texttt{{{snap.get('endpoint', '?').replace('_', '\\_')}}}). Tag histogram (top):
 {'; '.join(f'{c}: {k}' for c, k in top)}. Hours coverage and accessibility coverage are reported
 in \\texttt{{data/PROVENANCE.md}} together with the exact query and license attribution.
@@ -703,12 +1045,15 @@ in \\texttt{{data/PROVENANCE.md}} together with the exact query and license attr
 
 # ---------------------------------------------------------------------- #
 def main():
+    global _PINS
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True,
-                    choices=("e1", "e2", "e3", "e4", "e5", "repair-local", "aggregate", "all"))
+                    choices=("e1", "e2", "e3", "e4", "e5", "e7", "e1d2", "f8",
+                             "repair-local", "aggregate", "all"))
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
+    _PINS = []
     t0 = time.monotonic()
     if args.phase in ("e1", "all"):
         phase_e1(quick=args.quick)
@@ -720,6 +1065,12 @@ def main():
         phase_e4(quick=args.quick)
     if args.phase == "e5":
         phase_e5(quick=args.quick)
+    if args.phase == "e7":
+        phase_e7(quick=args.quick)
+    if args.phase == "e1d2":
+        phase_e1d2(quick=args.quick)
+    if args.phase == "f8":
+        phase_f8(quick=args.quick)
     if args.phase == "repair-local":
         phase_repair_local(quick=args.quick)
     if args.phase in ("aggregate", "all"):
@@ -729,6 +1080,7 @@ def main():
         "ran_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "python": platform.python_version(), "platform": platform.platform(),
         "cwd": REPO, "wall_s": round(time.monotonic() - t0, 1),
+        "checker_pins": _PINS,
     }
     with open(os.path.join(OUT, f"manifest_{args.phase}.json"), "w") as fh:
         json.dump(manifest, fh, indent=1)

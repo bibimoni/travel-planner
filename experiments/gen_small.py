@@ -21,8 +21,13 @@ def _u01(*parts) -> float:
     return int(h[:8], 16) / 0xFFFFFFFF
 
 
-def gen_small(n: int, days: int, party: int, seed: int) -> dict:
-    """A small same-city instance around a synthetic downtown grid."""
+def gen_small(n: int, days: int, party: int, seed: int, day2_binding: bool = False) -> dict:
+    """A small same-city instance around a synthetic downtown grid.
+
+    day2_binding=True (revision-2 SHOULD S2 family, requires days=2): the top
+    ceil(n/3) value POIs get day-2-ONLY windows and a 50% value boost, so no
+    optimum can concentrate on day 1 — the exact anchor becomes genuinely
+    multi-day. Ids are prefixed `small2_` to keep the original grid byte-frozen."""
     members = [f"h{j+1}" for j in range(party)]
     places = [{
         "id": "base_h", "name": "Hotel (synthetic)", "kind": "base",
@@ -53,10 +58,28 @@ def gen_small(n: int, days: int, party: int, seed: int) -> dict:
         if party >= 2 and _u01(seed, i, "acc") < 0.1:
             p["accessible"] = {members[-1]: False}
         places.append(p)
+    if day2_binding:
+        assert days == 2, "day2_binding requires days=2"
+        pois = places[1:]
+        # both days get value-heavy ONLY-day cohorts (alternating value ranks,
+        # 1.5x boost), so every high-value plan must split across days — the
+        # mu-driven single-day degeneracy of the main grid cannot occur.
+        totals = sorted(range(len(pois)),
+                        key=lambda i: -sum(pois[i]["values"][h] for h in members))
+        heavy = totals[: max(2, (2 * n) // 3)]
+        for rank, i in enumerate(heavy):
+            keep = 2 if rank % 2 else 1
+            move = {"1": [], "2": []}
+            for dstr, wins in pois[i]["windows"].items():
+                move[dstr] = wins if int(dstr) == keep else []
+            pois[i]["windows"] = {d: [list(w) for w in wl]
+                                  for d, wl in move.items() if wl}
+            pois[i]["values"] = {h: round(1.5 * v, 2) for h, v in pois[i]["values"].items()}
     norm = {h: round(sum(pla["values"][h] for pla in places[1:]), 2) for h in members}
+    prefix = "small2" if day2_binding else "small"
     return {
         "schema": "spip-instance/1",
-        "id": f"small_n{n}_d{days}_p{party}_s{seed}",
+        "id": f"{prefix}_n{n}_d{days}_p{party}_s{seed}",
         "provenance": {"generator": "experiments/gen_small.py", "seed": seed,
                        "synthetic": True},
         "config": {
@@ -113,7 +136,24 @@ def write_grid(outdir: str, seeds: range, envelope_edge_seeds: range):
     return paths
 
 
+def write_grid_day2(outdir: str, sizes=(6, 8, 10), seeds=range(101, 111)):
+    """Revision-2 S2 family: day-2-binding D=2 instances, disjoint seed budget
+    (101+) from the main grid."""
+    os.makedirs(outdir, exist_ok=True)
+    paths = []
+    for n in sizes:
+        for s in seeds:
+            inst = gen_small(n, 2, 2, s, day2_binding=True)
+            path = os.path.join(outdir, f"{inst['id']}.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(inst, fh, indent=1)
+            paths.append(path)
+    return paths
+
+
 if __name__ == "__main__":
     ps = write_grid(os.path.join(os.path.dirname(__file__), "small_instances"),
                     range(1, 31), range(1, 11))
     print(f"wrote {len(ps)} small instances")
+    ps = write_grid_day2(os.path.join(os.path.dirname(__file__), "small_instances_day2"))
+    print(f"wrote {len(ps)} day-2-binding instances")
