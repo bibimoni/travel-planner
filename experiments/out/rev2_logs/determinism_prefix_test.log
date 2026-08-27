@@ -1,0 +1,24 @@
+# PRE-FIX transcript (2026-08-27T19:17:52Z, HEAD=2e5a6c5, tests present but spip/evaluate.py NOT yet fixed)
+$ python3 -m unittest tests.test_smoke_lead.TestHashOrderDeterminism -v
+test_multi_instance_multi_method_fresh_subprocesses (tests.test_smoke_lead.TestHashOrderDeterminism.test_multi_instance_multi_method_fresh_subprocesses) ... FAIL
+
+======================================================================
+FAIL: test_multi_instance_multi_method_fresh_subprocesses (tests.test_smoke_lead.TestHashOrderDeterminism.test_multi_instance_multi_method_fresh_subprocesses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/distiled/Dev/travel-planner/tests/test_smoke_lead.py", line 435, in test_multi_instance_multi_method_fresh_subprocesses
+    self.assertTrue(all(c == canonical[0] for c in canonical),
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    f"{method} {os.path.basename(ipath)} seed {seed}: "
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    f"{len(set(canonical))} distinct outputs across "
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    f"{self.PROCESSES} fresh processes (PYTHONHASHSEED unset)")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : exact small_n6_d1_p2_s1.json seed 1: 3 distinct outputs across 3 fresh processes (PYTHONHASHSEED unset)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.132s
+
+FAILED (failures=1)
+exit=1

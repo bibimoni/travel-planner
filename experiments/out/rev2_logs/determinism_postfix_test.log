@@ -1,0 +1,9 @@
+# POST-FIX transcript (2026-08-27T19:20:07Z, working tree: M1 sorted(visited) applied)
+$ python3 -m unittest tests.test_smoke_lead.TestHashOrderDeterminism -v
+test_multi_instance_multi_method_fresh_subprocesses (tests.test_smoke_lead.TestHashOrderDeterminism.test_multi_instance_multi_method_fresh_subprocesses) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 74.663s
+
+OK
+exit=0

@@ -1,0 +1,23 @@
+... 20/200 instances
+... 40/200 instances
+... 60/200 instances
+... 80/200 instances
+... 100/200 instances
+... 120/200 instances
+... 140/200 instances
+... 160/200 instances
+... 180/200 instances
+... 200/200 instances
+checked 600 (plan,day,member) triples over 200 instances
+certificate FAILS (slack <= UB):
+  small_n10_d1_p2_s6: 2 triples, slack 0.082727 h, UB 0.479318 h
+  small_n10_d1_p2_s7: 2 triples, slack 0.586297 h, UB 0.603426 h
+  small_n10_d1_p2_s8: 2 triples, slack 0.542749 h, UB 0.614313 h
+  small_n10_d1_p2_s9: 2 triples, slack 0.309252 h, UB 0.672687 h
+  small_n10_d2_p2_s6: 2 triples, slack 0.082727 h, UB 0.479318 h
+  small_n10_d2_p2_s7: 2 triples, slack 0.586297 h, UB 0.603426 h
+  small_n10_d2_p2_s8: 2 triples, slack 0.542749 h, UB 0.614313 h
+  small_n10_d2_p2_s9: 2 triples, slack 0.309252 h, UB 0.672687 h
+min slack-UB margin over the grid: -0.396591 h (small_n10_d1_p2_s6, day 1, h1)
+failing instances: ['small_n10_d1_p2_s6', 'small_n10_d1_p2_s7', 'small_n10_d1_p2_s8', 'small_n10_d1_p2_s9', 'small_n10_d2_p2_s6', 'small_n10_d2_p2_s7', 'small_n10_d2_p2_s8', 'small_n10_d2_p2_s9']
+matches documented 8-instance list (16 triples) -- the revision-2 qualifier names exactly these

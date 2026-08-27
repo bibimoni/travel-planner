@@ -1,0 +1,13 @@
+{
+ "phase": "e4",
+ "csv": "e4_diversity.csv",
+ "baseline_rows": 28,
+ "rerun_rows": 28,
+ "compared_keys": 28,
+ "missing_in_rerun": [],
+ "added_in_rerun": [],
+ "changed_cells": [],
+ "max_abs_numeric_diff": 0.0,
+ "checker_pins": 28,
+ "checker_pins_all_pass": true
+}

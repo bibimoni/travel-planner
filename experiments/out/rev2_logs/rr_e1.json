@@ -1,0 +1,13 @@
+{
+ "phase": "e1",
+ "csv": "e1_exact.csv",
+ "baseline_rows": 800,
+ "rerun_rows": 800,
+ "compared_keys": 800,
+ "missing_in_rerun": [],
+ "added_in_rerun": [],
+ "changed_cells": [],
+ "max_abs_numeric_diff": 0.0,
+ "checker_pins": 800,
+ "checker_pins_all_pass": true
+}

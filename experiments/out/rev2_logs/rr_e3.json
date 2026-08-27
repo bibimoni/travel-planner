@@ -1,0 +1,3329 @@
+{
+ "phase": "e3",
+ "csv": "e3_fairness.csv",
+ "baseline_rows": 360,
+ "rerun_rows": 360,
+ "compared_keys": 360,
+ "missing_in_rerun": [],
+ "added_in_rerun": [],
+ "changed_cells": [
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.3862349787979751",
+   "rerun": "0.38002316441435463",
+   "abs_diff": 0.006211814383620451
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "535.3279723436358",
+   "rerun": "562.9199202656129",
+   "abs_diff": 27.591947921977066
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "479.18",
+   "rerun": "500.82",
+   "abs_diff": 21.639999999999986
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "56.14797234363584",
+   "rerun": "62.099920265612916",
+   "abs_diff": 5.951947921977073
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25748998586531674",
+   "rerun": "0.2533487762762364",
+   "abs_diff": 0.004141209589080319
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.22711244612772627",
+   "rerun": "0.24352444386400243",
+   "abs_diff": 0.016411997736276163
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.22711244612772627",
+   "rerun": "0.24352444386400243",
+   "abs_diff": 0.016411997736276163
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.25748998586531674",
+   "rerun": "0.2533487762762364",
+   "abs_diff": 0.004141209589080319
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "1",
+    "0.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.3862349787979751]",
+   "rerun": "[0.38002316441435463]",
+   "abs_diff": 0.006211814383620451
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.3862349787979751",
+   "rerun": "0.3800460541038968",
+   "abs_diff": 0.006188924694078279
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "535.4753226868804",
+   "rerun": "486.6638493556229",
+   "abs_diff": 48.8114733312575
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "479.18",
+   "rerun": "428.62",
+   "abs_diff": 50.56
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "56.295322686880354",
+   "rerun": "58.04384935562292",
+   "abs_diff": 1.7485266687425636
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25748998586531674",
+   "rerun": "0.25336403606926455",
+   "abs_diff": 0.004125949796052186
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.22711244612772627",
+   "rerun": "0.24413610835811034",
+   "abs_diff": 0.017023662230384068
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.22711244612772627",
+   "rerun": "0.24413610835811034",
+   "abs_diff": 0.017023662230384068
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.25748998586531674",
+   "rerun": "0.25336403606926455",
+   "abs_diff": 0.004125949796052186
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "5",
+    "0.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.3862349787979751]",
+   "rerun": "[0.3800460541038968]",
+   "abs_diff": 0.006188924694078279
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.3862349787979751",
+   "rerun": "0.3910046052162379",
+   "abs_diff": 0.00476962641826284
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "535.4943510069874",
+   "rerun": "578.9354204002304",
+   "abs_diff": 43.44106939324308
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "479.18",
+   "rerun": "516.08",
+   "abs_diff": 36.900000000000034
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "56.31435100698731",
+   "rerun": "62.855420400230344",
+   "abs_diff": 6.541069393243035
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25748998586531674",
+   "rerun": "0.2606697368108252",
+   "abs_diff": 0.003179750945508486
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.22711244612772627",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.024900962082625905
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.22711244612772627",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.024900962082625905
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.25748998586531674",
+   "rerun": "0.2606697368108253",
+   "abs_diff": 0.0031797509455085415
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.3862349787979751]",
+   "rerun": "[0.3910046052162379]",
+   "abs_diff": 0.00476962641826284
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.3848143012353362",
+   "rerun": "0.3910046052162379",
+   "abs_diff": 0.006190303980901701
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "482.0804409098913",
+   "rerun": "578.7514795438062",
+   "abs_diff": 96.67103863391492
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "428.62",
+   "rerun": "516.08",
+   "abs_diff": 87.46000000000004
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "53.46044090989133",
+   "rerun": "62.671479543806136",
+   "abs_diff": 9.211038633914804
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25654286749022415",
+   "rerun": "0.2606697368108252",
+   "abs_diff": 0.004126869320601079
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.2497061512341648",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.0023072569761873607
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.2497061512341648",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.0023072569761873607
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.25654286749022415",
+   "rerun": "0.2606697368108253",
+   "abs_diff": 0.004126869320601134
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "28",
+    "0.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.3848143012353362]",
+   "rerun": "[0.3910046052162379]",
+   "abs_diff": 0.006190303980901701
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.5043742672656725",
+   "rerun": "0.5171016222721293",
+   "abs_diff": 0.01272735500645683
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "601.4616840569261",
+   "rerun": "591.1277307269198",
+   "abs_diff": 10.333953330006239
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "547.96",
+   "rerun": "526.16",
+   "abs_diff": 21.800000000000068
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "53.50168405692599",
+   "rerun": "64.96773072691983",
+   "abs_diff": 11.466046669993837
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.2522829879998217",
+   "rerun": "0.26090407804661186",
+   "abs_diff": 0.00862109004679018
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.2518995705318798",
+   "rerun": "0.25149101040442295",
+   "abs_diff": 0.00040856012745682513
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.2518995705318798",
+   "rerun": "0.25149101040442295",
+   "abs_diff": 0.00040856012745682513
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.25228298799982174",
+   "rerun": "0.26090407804661186",
+   "abs_diff": 0.008621090046790125
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.5043742672656725]",
+   "rerun": "[0.5171016222721293]",
+   "abs_diff": 0.01272735500645683
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "490.7436701822908",
+   "rerun": "488.1015354410369",
+   "abs_diff": 2.6421347412539262
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "7",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "62.12367018229083",
+   "rerun": "59.48153544103691",
+   "abs_diff": 2.642134741253919
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.5120750184045131",
+   "rerun": "0.517011309321414",
+   "abs_diff": 0.004936290916900954
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "522.2982715610244",
+   "rerun": "581.1922735432603",
+   "abs_diff": 58.894001982235864
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "469.1",
+   "rerun": "516.08",
+   "abs_diff": 46.98000000000002
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "53.19827156102443",
+   "rerun": "65.11227354326029",
+   "abs_diff": 11.91400198223586
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25765458615268727",
+   "rerun": "0.2606697368108252",
+   "abs_diff": 0.003015150658137955
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.25118627835096424",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.0008271298593879317
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.25118627835096424",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.0008271298593879317
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.2576545861526873",
+   "rerun": "0.2606697368108253",
+   "abs_diff": 0.003015150658137955
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "9",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.5120750184045131]",
+   "rerun": "[0.517011309321414]",
+   "abs_diff": 0.004936290916900954
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.5096673768524186",
+   "rerun": "0.512075018404513",
+   "abs_diff": 0.002407641552094386
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "491.89087099270847",
+   "rerun": "522.2982715610244",
+   "abs_diff": 30.40740056831595
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "428.62",
+   "rerun": "469.1",
+   "abs_diff": 40.48000000000002
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "63.27087099270845",
+   "rerun": "53.19827156102443",
+   "abs_diff": 10.072599431684026
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.2565428674902241",
+   "rerun": "0.25765458615268727",
+   "abs_diff": 0.0011117186624631792
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.2497061512341648",
+   "rerun": "0.25118627835096424",
+   "abs_diff": 0.001480127116799429
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.2497061512341648",
+   "rerun": "0.25118627835096424",
+   "abs_diff": 0.001480127116799429
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.25654286749022415",
+   "rerun": "0.25765458615268727",
+   "abs_diff": 0.0011117186624631237
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "11",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.5096673768524186]",
+   "rerun": "[0.512075018404513]",
+   "abs_diff": 0.002407641552094386
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.4912040465853895",
+   "rerun": "0.49979120186183823",
+   "abs_diff": 0.00858715527644871
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "702.8583867750333",
+   "rerun": "535.3279723436358",
+   "abs_diff": 167.5304144313975
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "634.44",
+   "rerun": "479.18",
+   "abs_diff": 155.26000000000005
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "68.41838677503328",
+   "rerun": "56.14797234363584",
+   "abs_diff": 12.270414431397441
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25127183997541774",
+   "rerun": "0.25748998586531674",
+   "abs_diff": 0.006218145889898996
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.22859257324452573",
+   "rerun": "0.22711244612772627",
+   "abs_diff": 0.0014801271167994567
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.22859257324452573",
+   "rerun": "0.22711244612772627",
+   "abs_diff": 0.0014801271167994567
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.2512718399754178",
+   "rerun": "0.25748998586531674",
+   "abs_diff": 0.006218145889898941
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "14",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.4912040465853895]",
+   "rerun": "[0.49979120186183823]",
+   "abs_diff": 0.00858715527644871
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.4868980708709335",
+   "rerun": "0.5096673768524186",
+   "abs_diff": 0.022769305981485077
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "604.6756747297591",
+   "rerun": "484.88667465973003",
+   "abs_diff": 119.78900007002903
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "526.82",
+   "rerun": "428.62",
+   "abs_diff": 98.20000000000005
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "77.85567472975906",
+   "rerun": "56.26667465973005",
+   "abs_diff": 21.58900007002901
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.24739080729574187",
+   "rerun": "0.25654286749022415",
+   "abs_diff": 0.009152060194482281
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.23162371985464153",
+   "rerun": "0.2497061512341648",
+   "abs_diff": 0.018082431379523284
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.23162371985464153",
+   "rerun": "0.2497061512341648",
+   "abs_diff": 0.018082431379523284
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.2473908072957418",
+   "rerun": "0.25654286749022415",
+   "abs_diff": 0.009152060194482337
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "8",
+   "rerun": "9",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.4868980708709335]",
+   "rerun": "[0.5096673768524186]",
+   "abs_diff": 0.022769305981485077
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.5120750184045131",
+   "rerun": "0.5096673768524186",
+   "abs_diff": 0.002407641552094497
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "522.2982715610244",
+   "rerun": "488.1015354410369",
+   "abs_diff": 34.19673611998752
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "469.1",
+   "rerun": "428.62",
+   "abs_diff": 40.48000000000002
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "53.19827156102443",
+   "rerun": "59.48153544103691",
+   "abs_diff": 6.283263880012484
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25765458615268727",
+   "rerun": "0.25654286749022415",
+   "abs_diff": 0.0011117186624631237
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.25118627835096424",
+   "rerun": "0.2497061512341648",
+   "abs_diff": 0.001480127116799429
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.25118627835096424",
+   "rerun": "0.2497061512341648",
+   "abs_diff": 0.001480127116799429
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.2576545861526873",
+   "rerun": "0.25654286749022415",
+   "abs_diff": 0.0011117186624631792
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.5120750184045131]",
+   "rerun": "[0.5096673768524186]",
+   "abs_diff": 0.002407641552094497
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.5051973886991307",
+   "rerun": "0.517011309321414",
+   "abs_diff": 0.01181392062228337
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "496.6222776881739",
+   "rerun": "578.7514795438062",
+   "abs_diff": 82.12920185563235
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "428.62",
+   "rerun": "516.08",
+   "abs_diff": 87.46000000000004
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "68.00227768817389",
+   "rerun": "62.671479543806136",
+   "abs_diff": 5.330798144367755
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.25372249693984383",
+   "rerun": "0.2606697368108252",
+   "abs_diff": 0.006947239870981392
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.2492272865787297",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.002786121631622479
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.2492272865787297",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.002786121631622479
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.2537224969398439",
+   "rerun": "0.2606697368108253",
+   "abs_diff": 0.006947239870981392
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "23",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.5051973886991307]",
+   "rerun": "[0.517011309321414]",
+   "abs_diff": 0.01181392062228337
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.5043742672656725",
+   "rerun": "0.4741984418216979",
+   "abs_diff": 0.03017582544397457
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "601.4616840569261",
+   "rerun": "561.4341199815447",
+   "abs_diff": 40.027564075381406
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "547.96",
+   "rerun": "477.8",
+   "abs_diff": 70.16000000000003
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "53.50168405692599",
+   "rerun": "83.63411998154466",
+   "abs_diff": 30.13243592461867
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.2522829879998217",
+   "rerun": "0.24010817826104608",
+   "abs_diff": 0.012174809738775605
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.2518995705318798",
+   "rerun": "0.22807234886025768",
+   "abs_diff": 0.0238272216716221
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.2518995705318798",
+   "rerun": "0.22807234886025768",
+   "abs_diff": 0.0238272216716221
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.25228298799982174",
+   "rerun": "0.24010817826104608",
+   "abs_diff": 0.01217480973877566
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "9",
+   "rerun": "8",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "29",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.5043742672656725]",
+   "rerun": "[0.4741984418216979]",
+   "abs_diff": 0.03017582544397457
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6364584893289202",
+   "rerun": "0.6430180134265902",
+   "abs_diff": 0.006559524097669911
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "580.4686619112404",
+   "rerun": "578.9354204002304",
+   "abs_diff": 1.5332415110099191
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "511.78",
+   "rerun": "516.08",
+   "abs_diff": 4.300000000000068
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "68.68866191124042",
+   "rerun": "62.855420400230344",
+   "abs_diff": 5.833241511010073
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.2571673837555941",
+   "rerun": "0.2606697368108252",
+   "abs_diff": 0.003502353055231111
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.2507074136955291",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.00130599451482305
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.2507074136955291",
+   "rerun": "0.2520134082103522",
+   "abs_diff": 0.00130599451482305
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.2571673837555941",
+   "rerun": "0.2606697368108253",
+   "abs_diff": 0.0035023530552311666
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d1_p2",
+    "alns",
+    "25",
+    "1.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6364584893289202]",
+   "rerun": "[0.6430180134265902]",
+   "abs_diff": 0.006559524097669911
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "23",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "892.6533619521591",
+   "rerun": "892.5909818495246",
+   "abs_diff": 0.06238010263450633
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "23",
+    "0.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "151.97336195215905",
+   "rerun": "151.91098184952455",
+   "abs_diff": 0.06238010263450633
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.36520476254420176",
+   "rerun": "0.3697168492590285",
+   "abs_diff": 0.004512086714826724
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "892.9663217015665",
+   "rerun": "892.5909818495246",
+   "abs_diff": 0.3753398520418614
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "152.2863217015664",
+   "rerun": "151.91098184952455",
+   "abs_diff": 0.3753398520418614
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.12808797947989858",
+   "rerun": "0.12616852600232561",
+   "abs_diff": 0.0019194534775729688
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.28891558124695016",
+   "rerun": "0.2965354153372621",
+   "abs_diff": 0.007619834090311917
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.28891558124695016",
+   "rerun": "0.2965354153372621",
+   "abs_diff": 0.007619834090311917
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.30116077280425246",
+   "rerun": "0.30663258625786566",
+   "abs_diff": 0.005471813453613195
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "26",
+    "0.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.36520476254420176]",
+   "rerun": "[0.3697168492590285]",
+   "abs_diff": 0.004512086714826724
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6526784600924397",
+   "rerun": "0.6829803333247721",
+   "abs_diff": 0.030301873232332466
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1176.445813187164",
+   "rerun": "1218.6862867927482",
+   "abs_diff": 42.24047360558416
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1014.62",
+   "rerun": "1068.34",
+   "abs_diff": 53.719999999999914
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "161.8258131871641",
+   "rerun": "150.34628679274823",
+   "abs_diff": 11.47952639441587
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.18519701308899808",
+   "rerun": "0.19593308055818423",
+   "abs_diff": 0.01073606746918615
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.014939379152434207
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.014939379152434207
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.3820273278957504",
+   "rerun": "0.3994914778172727",
+   "abs_diff": 0.017464149921522287
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "14",
+   "rerun": "15",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "0",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6526784600924397]",
+   "rerun": "[0.6829803333247721]",
+   "abs_diff": 0.030301873232332466
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6634388514476991",
+   "rerun": "0.6829803333247721",
+   "abs_diff": 0.019541481877073053
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1195.4336614161894",
+   "rerun": "1218.6862867927482",
+   "abs_diff": 23.252625376558854
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1024.26",
+   "rerun": "1068.34",
+   "abs_diff": 44.07999999999993
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "171.1736614161893",
+   "rerun": "150.34628679274823",
+   "abs_diff": 20.827374623441074
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.19534427954443775",
+   "rerun": "0.19593308055818423",
+   "abs_diff": 0.0005888010137464761
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.3406028302240907",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.03044180023272397
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.3406028302240907",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.03044180023272397
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.3954652965634349",
+   "rerun": "0.3994914778172727",
+   "abs_diff": 0.004026181253837802
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "14",
+   "rerun": "15",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6634388514476991]",
+   "rerun": "[0.6829803333247721]",
+   "abs_diff": 0.019541481877073053
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6526784600924397",
+   "rerun": "0.6829803333247721",
+   "abs_diff": 0.030301873232332466
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1181.9226104722113",
+   "rerun": "1218.6862867927482",
+   "abs_diff": 36.76367632053689
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1014.62",
+   "rerun": "1068.34",
+   "abs_diff": 53.719999999999914
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "167.30261047221123",
+   "rerun": "150.34628679274823",
+   "abs_diff": 16.956323679462997
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.18519701308899808",
+   "rerun": "0.19593308055818423",
+   "abs_diff": 0.01073606746918615
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.014939379152434207
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.014939379152434207
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.3820273278957504",
+   "rerun": "0.3994914778172727",
+   "abs_diff": 0.017464149921522287
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "14",
+   "rerun": "15",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "4",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6526784600924397]",
+   "rerun": "[0.6829803333247721]",
+   "abs_diff": 0.030301873232332466
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6541845790549491",
+   "rerun": "0.6829803333247721",
+   "abs_diff": 0.02879575426982306
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1190.305822982511",
+   "rerun": "1218.6862867927482",
+   "abs_diff": 28.38046381023719
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1003.02",
+   "rerun": "1068.34",
+   "abs_diff": 65.31999999999994
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "187.28582298251115",
+   "rerun": "150.34628679274823",
+   "abs_diff": 36.93953618976292
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.17687375780704948",
+   "rerun": "0.19593308055818423",
+   "abs_diff": 0.019059322751134755
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.3769378026350362",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.005893172178221495
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.3769378026350362",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.005893172178221495
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.37727879883390625",
+   "rerun": "0.3994914778172727",
+   "abs_diff": 0.02221267898336643
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "14",
+   "rerun": "15",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "15",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6541845790549491]",
+   "rerun": "[0.6829803333247721]",
+   "abs_diff": 0.02879575426982306
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6908190572639996",
+   "rerun": "0.6520816348691483",
+   "abs_diff": 0.03873742239485134
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1230.6186646733972",
+   "rerun": "1171.026159993282",
+   "abs_diff": 59.592504680115326
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1072.82",
+   "rerun": "1014.62",
+   "abs_diff": 58.19999999999993
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "157.79866467339718",
+   "rerun": "156.4061599932819",
+   "abs_diff": 1.3925046801152803
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.19581264940222165",
+   "rerun": "0.18400336264241535",
+   "abs_diff": 0.011809286759806303
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.38708337180315755",
+   "rerun": "0.3561052513043805",
+   "abs_diff": 0.030978120498777073
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.38708337180315755",
+   "rerun": "0.3561052513043805",
+   "abs_diff": 0.030978120498777073
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.39937104666130996",
+   "rerun": "0.3820273278957504",
+   "abs_diff": 0.017343718765559568
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "15",
+   "rerun": "14",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "16",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6908190572639996]",
+   "rerun": "[0.6520816348691483]",
+   "abs_diff": 0.03873742239485134
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6526784600924397",
+   "rerun": "0.7032772557805335",
+   "abs_diff": 0.05059879568809378
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1181.9226104722113",
+   "rerun": "1232.8564924600612",
+   "abs_diff": 50.93388198784987
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1014.62",
+   "rerun": "1084.66",
+   "abs_diff": 70.04000000000008
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "167.30261047221123",
+   "rerun": "148.19649246006117",
+   "abs_diff": 19.106118012150063
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.18519701308899808",
+   "rerun": "0.20325739604602094",
+   "abs_diff": 0.018060382957022864
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.37288390075447614",
+   "abs_diff": 0.016778649450095662
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.37288390075447614",
+   "abs_diff": 0.016778649450095662
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.3820273278957504",
+   "rerun": "0.4152066073802849",
+   "abs_diff": 0.03317927948453453
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "14",
+   "rerun": "15",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "19",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6526784600924397]",
+   "rerun": "[0.7032772557805335]",
+   "abs_diff": 0.05059879568809378
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "20",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1230.6186646733972",
+   "rerun": "1230.7645793815661",
+   "abs_diff": 0.1459147081689025
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "20",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "157.79866467339718",
+   "rerun": "157.94457938156614",
+   "abs_diff": 0.14591470816895935
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6526784600924397",
+   "rerun": "0.6829803333247721",
+   "abs_diff": 0.030301873232332466
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1181.9226104722113",
+   "rerun": "1218.6862867927482",
+   "abs_diff": 36.76367632053689
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1014.62",
+   "rerun": "1068.34",
+   "abs_diff": 53.719999999999914
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "167.30261047221123",
+   "rerun": "150.34628679274823",
+   "abs_diff": 16.956323679462997
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.18519701308899808",
+   "rerun": "0.19593308055818423",
+   "abs_diff": 0.01073606746918615
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.014939379152434207
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.3561052513043805",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.014939379152434207
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.3820273278957504",
+   "rerun": "0.3994914778172727",
+   "abs_diff": 0.017464149921522287
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "14",
+   "rerun": "15",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6526784600924397]",
+   "rerun": "[0.6829803333247721]",
+   "abs_diff": 0.030301873232332466
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "27",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1230.6186646733972",
+   "rerun": "1230.7645793815661",
+   "abs_diff": 0.1459147081689025
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "27",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "157.79866467339718",
+   "rerun": "157.94457938156614",
+   "abs_diff": 0.14591470816895935
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.6908190572639996",
+   "rerun": "0.6829803333247721",
+   "abs_diff": 0.007838723939227465
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1230.6186646733972",
+   "rerun": "1218.6862867927482",
+   "abs_diff": 11.932377880649028
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1072.82",
+   "rerun": "1068.34",
+   "abs_diff": 4.480000000000018
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "157.79866467339718",
+   "rerun": "150.34628679274823",
+   "abs_diff": 7.452377880648953
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.19581264940222165",
+   "rerun": "0.19593308055818423",
+   "abs_diff": 0.00012043115596258036
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.38708337180315755",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.016038741346342866
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.38708337180315755",
+   "rerun": "0.3710446304568147",
+   "abs_diff": 0.016038741346342866
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.39937104666130996",
+   "rerun": "0.3994914778172727",
+   "abs_diff": 0.00012043115596271914
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "28",
+    "0.5",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.6908190572639996]",
+   "rerun": "[0.6829803333247721]",
+   "abs_diff": 0.007838723939227465
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "0.9248167291853511",
+   "rerun": "0.9266022074314111",
+   "abs_diff": 0.0017854782460600127
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1207.122396703628",
+   "rerun": "1198.0632965542977",
+   "abs_diff": 9.059100149330334
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1071.82",
+   "rerun": "1070.98",
+   "abs_diff": 0.8399999999999181
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "135.30239670362812",
+   "rerun": "127.08329655429759",
+   "abs_diff": 8.21910014933053
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.199389170813405",
+   "rerun": "0.19907785158365882",
+   "abs_diff": 0.0003113192297461709
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.4091958267934631",
+   "rerun": "0.4118839382906047",
+   "abs_diff": 0.0026881114971415987
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.4091958267934631",
+   "rerun": "0.4118839382906047",
+   "abs_diff": 0.0026881114971415987
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.41592631698518545",
+   "rerun": "0.41517934334897705",
+   "abs_diff": 0.0007469736362084034
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "visits",
+   "baseline": "15",
+   "rerun": "16",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "24",
+    "1.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[0.9248167291853511]",
+   "rerun": "[0.9266022074314111]",
+   "abs_diff": 0.0017854782460600127
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "1.4173335189265175",
+   "rerun": "1.4057529500803005",
+   "abs_diff": 0.011580568846216943
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1176.9004801433425",
+   "rerun": "1187.5946199629836",
+   "abs_diff": 10.694139819641123
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1039.76",
+   "rerun": "1045.42",
+   "abs_diff": 5.660000000000082
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "137.14048014334244",
+   "rerun": "142.17461996298348",
+   "abs_diff": 5.034139819641041
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.43624488570248865",
+   "rerun": "0.4312525806088361",
+   "abs_diff": 0.00499230509365256
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.43624488570248865",
+   "rerun": "0.4312525806088361",
+   "abs_diff": 0.00499230509365256
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.4384391264446337",
+   "rerun": "0.43684316778572174",
+   "abs_diff": 0.0015959586589119334
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "3",
+    "2.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[1.4173335189265175]",
+   "rerun": "[1.4057529500803005]",
+   "abs_diff": 0.011580568846216943
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "9",
+    "2.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "1.4228048419949229",
+   "rerun": "1.4215378854578058",
+   "abs_diff": 0.0012669565371170588
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "9",
+    "2.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1184.7005078849738",
+   "rerun": "1177.2138891694044",
+   "abs_diff": 7.486618715569421
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "9",
+    "2.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "141.62050788497385",
+   "rerun": "134.13388916940437",
+   "abs_diff": 7.4866187155694774
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "9",
+    "2.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.21789801450861646",
+   "rerun": "0.2153641014343816",
+   "abs_diff": 0.002533913074234867
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "9",
+    "2.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[1.4228048419949229]",
+   "rerun": "[1.4215378854578058]",
+   "abs_diff": 0.0012669565371170588
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "1.4092242440097742",
+   "rerun": "1.4232981313921909",
+   "abs_diff": 0.014073887382416661
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1185.8627356881427",
+   "rerun": "1189.7453570983491",
+   "abs_diff": 3.8826214102064114
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1046.98",
+   "rerun": "1043.08",
+   "abs_diff": 3.900000000000091
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "138.88273568814273",
+   "rerun": "146.66535709834915",
+   "abs_diff": 7.782621410206417
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.19726361692374594",
+   "rerun": "0.218884593303152",
+   "abs_diff": 0.02162097637940605
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.4364324623765119",
+   "rerun": "0.43763272089373106",
+   "abs_diff": 0.001200258517219166
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.4364324623765119",
+   "rerun": "0.43763272089373106",
+   "abs_diff": 0.001200258517219166
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.4377275107948773",
+   "rerun": "0.43859039295315283",
+   "abs_diff": 0.0008628821582755131
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "25",
+    "2.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[1.4092242440097742]",
+   "rerun": "[1.4232981313921909]",
+   "abs_diff": 0.014073887382416661
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "L1",
+   "baseline": "2.299134797869161",
+   "rerun": "2.3113758856993663",
+   "abs_diff": 0.012241087830205277
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "L2",
+   "baseline": "1170.3108826402374",
+   "rerun": "1218.0752812590913",
+   "abs_diff": 47.764398618853875
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "money",
+   "baseline": "1032.78",
+   "rerun": "1083.44",
+   "abs_diff": 50.66000000000008
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "travel_minutes",
+   "baseline": "137.5308826402374",
+   "rerun": "134.63528125909124",
+   "abs_diff": 2.8956013811461503
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "mu",
+   "baseline": "0.2184606656878347",
+   "rerun": "0.21929699166765526",
+   "abs_diff": 0.0008363259798205569
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "nu",
+   "baseline": "0.4378964753575316",
+   "rerun": "0.4398108179122405",
+   "abs_diff": 0.0019143425547089032
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "Vmin",
+   "baseline": "0.4378964753575316",
+   "rerun": "0.4398108179122405",
+   "abs_diff": 0.0019143425547089032
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "Vweighted",
+   "baseline": "0.438318563595117",
+   "rerun": "0.4424841182165764",
+   "abs_diff": 0.0041655546214594
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "alns",
+    "2",
+    "4.0",
+    "0.5"
+   ],
+   "column": "plan_objectives",
+   "baseline": "[2.299134797869161]",
+   "rerun": "[2.3113758856993663]",
+   "abs_diff": 0.012241087830205277
+  }
+ ],
+ "max_abs_numeric_diff": 167.5304144313975,
+ "checker_pins": 360,
+ "checker_pins_all_pass": true
+}

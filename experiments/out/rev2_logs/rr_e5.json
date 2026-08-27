@@ -1,0 +1,293 @@
+{
+ "phase": "e5",
+ "csv": "e5_operator.csv",
+ "baseline_rows": 60,
+ "rerun_rows": 65,
+ "compared_keys": 60,
+ "missing_in_rerun": [],
+ "added_in_rerun": [
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "0"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "1"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "2"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "3"
+  ],
+  [
+   "pilot_hoankiem_n40_d2_p2",
+   "no-worst-day-machinery",
+   "4"
+  ]
+ ],
+ "changed_cells": [
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "0"
+   ],
+   "column": "L1",
+   "baseline": "1.0016186281447124",
+   "rerun": "1.0878542661872113",
+   "abs_diff": 0.0862356380424989
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "0"
+   ],
+   "column": "mu",
+   "baseline": "0.19362555303538376",
+   "rerun": "0.21163115234032737",
+   "abs_diff": 0.01800559930494361
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "0"
+   ],
+   "column": "nu",
+   "baseline": "0.39623137269622005",
+   "rerun": "0.43763272089373106",
+   "abs_diff": 0.04140134819751101
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "0"
+   ],
+   "column": "money",
+   "baseline": "1051.8600000000001",
+   "rerun": "1043.08",
+   "abs_diff": 8.7800000000002
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "0"
+   ],
+   "column": "travel_minutes",
+   "baseline": "167.31361319930357",
+   "rerun": "145.64912372641578",
+   "abs_diff": 21.664489472887794
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "0"
+   ],
+   "column": "visits",
+   "baseline": "15",
+   "rerun": "16",
+   "abs_diff": 1.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "1"
+   ],
+   "column": "L1",
+   "baseline": "0.7245124930760813",
+   "rerun": "0.7293365275974533",
+   "abs_diff": 0.004824034521371923
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "1"
+   ],
+   "column": "mu",
+   "baseline": "0.12134449148095365",
+   "rerun": "0.12616852600232561",
+   "abs_diff": 0.004824034521371964
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "full",
+    "1"
+   ],
+   "column": "travel_minutes",
+   "baseline": "154.49695076188243",
+   "rerun": "155.04723156953514",
+   "abs_diff": 0.5502808076527117
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "17"
+   ],
+   "column": "L1",
+   "baseline": "1.0697442954086591",
+   "rerun": "1.088210356026904",
+   "abs_diff": 0.01846606061824496
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "17"
+   ],
+   "column": "mu",
+   "baseline": "0.2054839363651063",
+   "rerun": "0.21713233085727848",
+   "abs_diff": 0.01164839449217217
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "17"
+   ],
+   "column": "nu",
+   "baseline": "0.4314467731511403",
+   "rerun": "0.4354566270034909",
+   "abs_diff": 0.004009853852350642
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "17"
+   ],
+   "column": "money",
+   "baseline": "1039.6599999999999",
+   "rerun": "1020.22",
+   "abs_diff": 19.439999999999827
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "17"
+   ],
+   "column": "travel_minutes",
+   "baseline": "136.48960193205087",
+   "rerun": "137.20159668084779",
+   "abs_diff": 0.7119947487969114
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "20"
+   ],
+   "column": "L1",
+   "baseline": "0.7334153143612987",
+   "rerun": "1.0890252488808034",
+   "abs_diff": 0.35560993451950473
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "20"
+   ],
+   "column": "mu",
+   "baseline": "0.13024731276617108",
+   "rerun": "0.21763902613850541",
+   "abs_diff": 0.08739171337233434
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "20"
+   ],
+   "column": "nu",
+   "baseline": "0.2965354153372621",
+   "rerun": "0.4355091865940357",
+   "abs_diff": 0.13897377125677363
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "20"
+   ],
+   "column": "money",
+   "baseline": "740.6800000000001",
+   "rerun": "1035.92",
+   "abs_diff": 295.24
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "20"
+   ],
+   "column": "travel_minutes",
+   "baseline": "151.68734545990168",
+   "rerun": "133.33844041520902",
+   "abs_diff": 18.348905044692657
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "20"
+   ],
+   "column": "visits",
+   "baseline": "11",
+   "rerun": "16",
+   "abs_diff": 5.0
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "22"
+   ],
+   "column": "L1",
+   "baseline": "0.7245124930760813",
+   "rerun": "0.7334153143612988",
+   "abs_diff": 0.008902821285217466
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "22"
+   ],
+   "column": "mu",
+   "baseline": "0.12134449148095365",
+   "rerun": "0.13024731276617108",
+   "abs_diff": 0.008902821285217424
+  },
+  {
+   "key": [
+    "pilot_hoankiem_n40_d2_p2",
+    "no-day-destroy",
+    "22"
+   ],
+   "column": "travel_minutes",
+   "baseline": "154.49695076188243",
+   "rerun": "151.68734545990168",
+   "abs_diff": 2.8096053019807528
+  }
+ ],
+ "max_abs_numeric_diff": 295.24,
+ "checker_pins": 65,
+ "checker_pins_all_pass": true
+}
