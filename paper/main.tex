@@ -449,13 +449,52 @@ timestamp fields). Reproduction: \texttt{README.md}, one command per experiment.
 
 \section{Experiments}\label{sec:experiments}
 
-We answer four questions: \textbf{Q1} (verification) do the heuristics agree with the exact
-optimum on small instances, and how large is the gap at the envelope edge? \textbf{Q2}
-(scaling/quality) how do greedy, local search, and ALNS compare on the pilot grid? \textbf{Q3}
-(fairness) what does $\lambda_H$ buy the least-satisfied member at what utilitarian cost?
-\textbf{Q4} (diversity) how much utility does a Jaccard floor of $D_{\min}$ cost in sequential
-$K$ alternatives? Q1 uses 30 deterministic seeds per cell on generated small instances
-($|O| \in \{6,7,8\}$, $D \in \{1,2\}$; $|O|{=}10, D{=}1$ as the envelope edge);
+All runs execute on one Apple M5 Pro (24 GB) with Python 3.14.7; per-run wall times are in the
+tables and the raw CSVs. We answer four questions: \textbf{Q1} (verification) do the heuristics
+agree with the exact optimum on small instances, and how large is the gap at the envelope edge?
+\textbf{Q2} (scaling/quality) how do greedy, local search, and ALNS compare on the pilot grid?
+\textbf{Q3} (fairness) what does $\lambda_H$ buy the least-satisfied member at what utilitarian
+cost? \textbf{Q4} (diversity) how much utility does a Jaccard floor of $D_{\min}$ cost in
+sequential $K$ alternatives? Every emitted plan --- all cells, all seeds --- passes the
+independent checker before inclusion; the one audit incident (a transient subprocess-level flake
+in 3 of 384 first-pass checker invocations during Q2, repaired after bit-identical reruns) is
+documented in \texttt{experiments/out/TRANSIENT\_REPAIR.md}.
+
+\paragraph{Q1: exact verification.} Table~\ref{tab:exact} and Figure~\ref{fig:gap}. Inside the
+recommended envelope ($n \le 8$) \emph{all three} heuristics match the exact lexicographic optimum
+on every seed (gap $0.00\%$); at the edge ($n{=}10$) the mean ALNS gap is $0.0\%$--$0.6\%$ with
+worst observed $5.9\%$ on one of ten seeds --- visible in the plot --- while greedy and local
+search lose $0.68\%$ on both $n{=}10$ cells. Exact enumeration grows as predicted
+(Proposition~\ref{prop:count}): 3.6k permutation nodes at $n{=}6, D{=}1$ up to $15.3\mathrm{M}$
+nodes / $17.6$s at $n{=}10, D{=}2$. The enumerator itself is cross-validated: its optimum on an
+$n{=}10, D{=}1$ instance equals a fully independent brute force (9.8M-eval replay sharing no code)
+to five decimals, and the test suite pins an independently computed $N{=}1$ optimum.
+
+\paragraph{Q2: pilot grid.} Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}. ALNS dominates
+greedy on 11 of 12 pilot cells (by $+3.8\%$ to $+133.5\%$ in $L_1$, mean over 30 seeds; the one
+tie is the loosest cell $n{=}20, D{=}2, N{=}2$ where construction already saturates the budget) and
+dominates local search on 10 of 12. The mechanism is visible: with the worst-day term active,
+single-move local search gets trapped (a lone low-value stop on the second day \emph{lowers} the
+objective through $\mu$), while destroy-repair restructuring crosses that valley. ALNS costs
+$2$--$22$s vs.\ $<0.1$s for the constructive baselines.
+
+\paragraph{Q3: fairness.} Table~\ref{tab:fairness} and Figure~\ref{fig:fairness}. On the
+single-day cell, raising $\lambda_H$ from 0 to 2 lifts the worst member's satisfaction $\nu$
+($+4.9\%$) at negligible utilitarian cost; at $\lambda_H = 4$ both measures drop slightly --- the
+score landscape becomes nearly flat (30-seed variance collapses to $10^{-3}$), which hampers
+acceptance dynamics: an honest boundary of the approach. On the two-day cell the effect is
+stronger: $\nu$ rises $+56\%$ from $\lambda_H{=}0$ to $4$, because a member with a restricted
+accessible set is systematically underserved by pure sum maximization. The worst-day ablation
+($\lambda_D$: $0.5 \to 0$ at fixed $\lambda_H{=}1.0$, two-day cell) removes the only instrument
+protecting the second day; reported in the table footnote with its sign and magnitude.
+
+\paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves satisfy
+the floor in every run (satisfaction column: 100\% everywhere). On the small cell the exact and
+ALNS third alternatives coincide to the third decimal, and the utility cost of diversity is
+quantified exactly: plan $\pi^3$ moves from the optimum ($1.9696$) to $1.7672$ ($-10.3\%$) already
+at $D_{\min} = 0.2$, and barely moves to $1.7664$ at $0.6$ --- the same surviving
+alternative binds the floor throughout. On the pilot cell the cost of $D_{\min} = 0.6$ is a $7\%$ $L_1$ reduction of the
+third alternative on average.
 
 \input{generated/q1_exact.tex}
 \input{generated/q2_scaling.tex}

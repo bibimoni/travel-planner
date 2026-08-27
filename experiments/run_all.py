@@ -202,21 +202,24 @@ def phase_e3(quick=False):
     if not paths:
         print("E3 SKIPPED: data/instances/*.json not present yet")
         return
-    # representative cells: mid-size D=1 instances (party 2 and 4 preferred)
-    reps = pilot_pick(paths, n=40, days=1)[:2] or paths[:2]
+    # representative cells: one D=1 and one D=2 mid-size instance (the worst-day
+    # (lambda_D) ablation is vacuous on D=1, so the D=2 cell is required)
+    reps = (pilot_pick(paths, n=40, days=1)[:1] or paths[:1])
+    reps += (pilot_pick(paths, n=40, days=2)[:1] or [])
+    reps = reps or paths[:2]
     lambdas = [0.0, 0.5, 1.0, 2.0, 4.0]
-    # (lambda_member, lambda_day) grid: fairness sweep + worst-day on/off ablation
-    grid = [(lam, None) for lam in lambdas] + [(None, 0.0)]
+    # explicit (lambda_member, lambda_day) grid: fairness sweep at lambda_D=0.5
+    # plus the worst-day ablation at the default lambda_H=1.0
+    grid = [(lam, 0.5) for lam in lambdas] + [(1.0, 0.0)]
     seeds = range(3) if quick else range(30)
     rows = []
     for path in reps:
-        base_inst = json.load(open(path))
+        orig_inst = json.load(open(path))
         for lam_m, lam_d in grid:
-            cfg = json.loads(json.dumps(base_inst["config"]))
-            if lam_m is not None:
-                cfg["lambda_member"] = lam_m
-            if lam_d is not None:
-                cfg["lambda_day"] = lam_d
+            cfg = json.loads(json.dumps(orig_inst["config"]))  # fresh copy from disk
+            cfg["lambda_member"] = lam_m
+            cfg["lambda_day"] = lam_d
+            base_inst = json.loads(json.dumps(orig_inst))
             base_inst["config"] = cfg
             tmp_inst = os.path.join(OUT, "_tmp_instance.json")
             with open(tmp_inst, "w", encoding="utf-8") as fh:
@@ -474,19 +477,28 @@ def phase_aggregate(quick=False):
             wt = mean(float(r["wall_s"]) for r in sub)
             series[lam] = (nu, vw, l1, wt)
             tex.append(f"{lam:g} & {nu:.4f} & {vw:.4f} & {l1:.4f} & {wt:.2f} \\\\\n")
-        # worst-day ablation row: lambda_D = 0 at lambda_H = 1.0
-        sub = [r for r in rows if r["instance"] == first
+        # worst-day ablation row: lambda_D = 0 at lambda_H = 1.0, evaluated on the
+        # D=2 representative cell (vacuous on D=1)
+        d2_insts = [i for i in insts if "_d2_" in i]
+        ref = d2_insts[0] if d2_insts else first
+        sub = [r for r in rows if r["instance"] == ref
                and float(r.get("lambda_day", "0.5") or "0.5") == 0.0]
         if sub:
             mu_on = mean(float(r["mu"]) for r in rows
-                         if r["instance"] == first
+                         if r["instance"] == ref
                          and float(r.get("lambda_member", "1") or "1") == 1.0
                          and float(r.get("lambda_day", "0.5") or "0.5") != 0.0)
             mu_off = mean(float(r["mu"]) for r in sub)
+            nu_on = mean(float(r["nu"]) for r in rows
+                         if r["instance"] == ref
+                         and float(r.get("lambda_member", "1") or "1") == 1.0
+                         and float(r.get("lambda_day", "0.5") or "0.5") != 0.0)
+            nu_off = mean(float(r["nu"]) for r in sub)
             l1_off = mean(float(r["L1"]) for r in sub)
             tex.append("\\midrule\n")
-            tex.append(f"\\multicolumn{{5}}{{l}}{{worst-day term off ($\\lambda_D{{}}=0$): "
-                       f"mean $\\mu$ {mu_off:.4f} vs.\\ on {mu_on:.4f}; "
+            tex.append(f"\\multicolumn{{5}}{{l}}{{worst-day term off ($\\lambda_D{{}}=0$, "
+                       f"instance {ref.replace('_', '-')}): mean $\\mu$ {mu_off:.4f} vs.\\ on "
+                       f"{mu_on:.4f}; $\\nu$ {nu_off:.4f} vs.\\ {nu_on:.4f}; "
                        f"$L_1$ {l1_off:.4f}}}\\\\\n")
         tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:
@@ -517,19 +529,24 @@ def phase_aggregate(quick=False):
                "\\caption{Sequential $K{=}3$ alternatives under a Jaccard floor $D_{\\min}$ "
                "(small cell: exact and ALNS; pilot cell: ALNS, 5 seeds). Utility cost of "
                "diversity = $L_1(\\pi^1) - L_1(\\pi^3)$.}\n",
-               "\\label{tab:diversity}\n\\begin{tabular}{llrrrr}\\toprule\n",
-               "instance & method & $D_{\\min}$ & $L_1(\\pi^1)$ & $L_1(\\pi^2)$ & $L_1(\\pi^3)$ "
+               "\\label{tab:diversity}\n\\begin{tabular}{llrrrrr}\\toprule\n",
+               "instance & method & $D_{\\min}$ & $L_1(\\pi^1)$ & $L_1(\\pi^2)$ & $L_1(\\pi^3)$ & sat. "
                "\\\\\n\\midrule\n"]
+        # group by (instance, method, dmin): mean per-plan L1 over seeds + honest
+        # floor-satisfaction rate
+        groups = {}
         for r in rows:
-            try:
-                plans = json.loads(r["plan_objectives"])
-            except Exception:
-                plans = []
-            plans = (plans + [""] * 3)[:3]
-            inst = r["instance"].replace("_", "-")
-            tex.append(f"{inst} & {r['method']} & {float(r['min_diversity']):.1f} & "
-                       + " & ".join(f"{float(p):.4f}" if p != "" else "--" for p in plans)
-                       + " \\\\\n")
+            key = (r["instance"], r["method"], float(r["min_diversity"]))
+            plans = json.loads(r["plan_objectives"])
+            g = groups.setdefault(key, {"runs": 0, "sat": 0, "L": [[], [], []]})
+            g["runs"] += 1
+            g["sat"] += 1 if r["diversity_satisfied"] == "True" else 0
+            for kk in range(min(3, len(plans))):
+                g["L"][kk].append(float(plans[kk]))
+        for (inst, method, dmin), g in sorted(groups.items()):
+            cells = [f"{mean(g['L'][kk]):.4f}" if g["L"][kk] else "--" for kk in range(3)]
+            tex.append(f"{inst.replace('_', '-')} & {method} & {dmin:.1f} & "
+                       + " & ".join(cells) + f" & {g['sat']}/{g['runs']} \\\\\n")
         tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
         with open(os.path.join(TEXDIR, "q4_diversity.tex"), "w") as fh:
             fh.write("".join(tex))

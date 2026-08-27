@@ -1,0 +1,9 @@
+{
+ "phase": "e3",
+ "quick": true,
+ "ran_at_utc": "2026-08-27T01:27:25+00:00",
+ "python": "3.14.7",
+ "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+ "cwd": "/Users/distiled/Dev/travel-planner",
+ "wall_s": 69.5
+}
