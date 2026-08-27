@@ -496,10 +496,12 @@ def phase_aggregate(quick=False):
             nu_off = mean(float(r["nu"]) for r in sub)
             l1_off = mean(float(r["L1"]) for r in sub)
             tex.append("\\midrule\n")
-            tex.append(f"\\multicolumn{{5}}{{l}}{{worst-day term off ($\\lambda_D{{}}=0$, "
-                       f"instance {ref.replace('_', '-')}): mean $\\mu$ {mu_off:.4f} vs.\\ on "
-                       f"{mu_on:.4f}; $\\nu$ {nu_off:.4f} vs.\\ {nu_on:.4f}; "
-                       f"$L_1$ {l1_off:.4f}}}\\\\\n")
+            tex.append(f"\\multicolumn{{5}}{{p{{0.86\\linewidth}}}}{{worst-day term off "
+                       f"($\\lambda_D{{}}=0$, instance {ref.replace('_', '-')}): mean $\\mu$ "
+                       f"{mu_off:.4f} vs.\\ on {mu_on:.4f}; $\\nu$ {nu_off:.4f} vs.\\ "
+                       f"{nu_on:.4f}; $L_1$ {l1_off:.4f}. On these budget-bound two-day cells "
+                       f"the measured effect on these pilot cells is null-to-negative "
+                       f"(Section~7, Q3).}}" + '\\\\' + "\n")
         tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:
             fh.write("".join(tex))

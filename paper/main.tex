@@ -7,6 +7,8 @@
 \usepackage{hyperref}
 \usepackage[ruled,vlined]{algorithm2e}
 \usepackage{xcolor}
+\usepackage{microtype}
+\emergencystretch=1.2em
 
 \newtheorem{definition}{Definition}
 \newtheorem{proposition}{Proposition}
@@ -70,9 +72,10 @@ exact-verification methodology.
 \begin{enumerate}
   \item \textbf{A solver-independent model} (Section~\ref{sec:model}) for shared-party itinerary
         design: typed places, per-day horizons with waiting, departure-time-dependent travel
-        $t_{ij}^m(\tau)$, party-effective money semantics, capacity/accessibility, mandatory and
-        incompatible places, normalized per-member utilities, worst-member and worst-day fairness
-        terms, and $K$-diversity under a Jaccard floor over $(\text{place},\text{day})$ pairs.
+        $t_{ij}^m(\tau)$, party-effective money semantics, capacity and accessibility, mandatory
+        and incompatible places, normalized per-member utilities, worst-member and worst-day
+        fairness terms, and $K$-diversity under a Jaccard floor over $(\text{place},\text{day})$
+        pairs.
         We delineate precisely which fragment is implemented and verified (core) and which parts
         are formal extensions (visa-processing chains, robust deadline buffers) or future work
         (split/rejoin routing, multi-modal arc choice) --- no capability is silently claimed.
@@ -221,10 +224,11 @@ single-traveler model exactly). The worst-day term $\mu$ ranges over \emph{used}
 (days holding at least one value-bearing visit), with $\mu = 0$ for the all-empty trip; the
 worst-member term is $\nu = \min_h V_h$. The primary objective and secondary tie-break are
 \begin{equation}\label{eq:l1}
-  L_1(\pi) = \sum_h \omega_h V_h + \lambda_D\, \mu + \lambda_H\, \nu
-  \qquad\text{(lexicographically then)}\qquad
-  L_2(\pi) = \text{money} + \text{travel minutes} \ (\min).
+  L_1(\pi) = \sum_h \omega_h V_h + \lambda_D\, \mu + \lambda_H\, \nu \ (\max),
+  \qquad
+  L_2(\pi) = \text{money} + \text{travel minutes} \ (\min),
 \end{equation}
+compared lexicographically ($L_1$ first, $L_2$ second).
 Search uses the scalarization $\mathrm{score}(\pi) = L_1 - w_c \cdot \mathrm{money} - w_t \cdot
 \mathrm{minutes}$ with small calibrated $w_c, w_t$; final rankings are lexicographic in
 $(L_1, -L_2)$. With $\lambda_H = 0$ this reduces to normalized utilitarian aggregation
@@ -352,10 +356,10 @@ For instances with $|O| \le 10$, $D \le 2$ (recommended envelope), we solve the 
 by complete enumeration with live pruning: enumerate end-base sequences ($|B|^D$; pinned when the
 instance fixes one), enumerate day assignments ($D{+}1$ choices per POI with
 capacity/accessibility/window/mandatory eligibility and partial-fee money pruning), and for each
-(day, assigned set, start base, end base) compute the cheapest feasible order by pruned
-permutation enumeration (window, fatigue, horizon, and budget cuts), cached across assignments.
-The objective decomposition is exact because, given disjoint day sets and a base sequence, days
-couple only through the money budget; per-day cost minimization is a valid lower bound and exact
+quadruple (day, assigned set, start base, end base) compute the cheapest feasible order by pruned
+permutation enumeration (window, fatigue, horizon, and budget cuts), cached across assignments
+(the cache hits dominate: many assignments share day-sets). The objective decomposition is exact
+because, given disjoint day sets and a base sequence, days couple only through the money budget; per-day cost minimization is a valid lower bound and exact
 at the leaf. The returned plan is re-evaluated by the shared evaluator, so what Section~7 reports
 is exactly what the checker audits. Node counts are reported per run; timeouts mark the run
 incomplete (no optimality certificate is then claimed).
@@ -537,12 +541,12 @@ third alternative on average.
 \section{Conclusion}\label{sec:conclusion}
 
 A place-based, solver-independent formulation extends TTDP-class routing to shared parties with
-normalized per-member utilities, worst-member and worst-day fairness, capacity/accessibility, and
-budgets, with hard feasibility lexicographically prior to utility. A fairness-aware ALNS with a
-worst-day destroy operator and efficiency-ranked regret repair matches an exact complete
-enumerator inside its verification envelope, scales to the pilot grid, and produces certified
-diverse alternatives under an explicit Jaccard floor. The accompanying checker, oracle, tests,
-fetch/build scripts, and raw results make every number reproducible. Planned extensions ---
+normalized per-member utilities, worst-member and worst-day fairness, capacity and
+accessibility, and budgets, with hard feasibility lexicographically prior to utility. A
+fairness-aware ALNS with a worst-day destroy operator and efficiency-ranked regret repair matches
+an exact complete enumerator inside its verification envelope, scales to the pilot grid, and
+produces certified diverse alternatives under an explicit Jaccard floor. The accompanying checker,
+oracle, tests, fetch and build scripts, and raw results make every number reproducible. Planned extensions ---
 visa-processing chains, robust buffers, split/rejoin synchronization, and multi-modal routing ---
 are delimited in Section~\ref{sec:extensions}.
 
