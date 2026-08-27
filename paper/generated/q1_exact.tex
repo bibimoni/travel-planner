@@ -17,8 +17,22 @@ small-n8-d2-p2 & 0.56 & 371535 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
 \end{tabular}
 \end{table}
 
-%% paired Wilcoxon signed-rank (normal approx, continuity correction)
-%% exact-vs-greedy: n=200, W=None, z=None, p=None; exact-vs-local: n=200, W=None, z=None, p=None
+%% tie-aware win/loss/tie summary (exact optimum is the ceiling):
+%% greedy: tie 196/200 (Wilson 95% CI [95.0\%,99.2\%]) and loss 4 (no wins possible by construction)
+%% local: tie 196/200 (Wilson 95% CI [95.0\%,99.2\%]) and loss 4 (no wins possible by construction)
+%% alns: tie 199/200 (Wilson 95% CI [97.2\%,99.9\%]) and loss 1 (no wins possible by construction)
+
+\begin{table}[t]\centering\small
+\caption{Tie-aware summary of exact-vs-heuristic agreement over all 200 verification runs (per (instance, seed) pair; exact is a ceiling, so a heuristic can only tie or lose; no significance test is meaningful with $>95\%$ ties and none is reported).}\label{tab:wlt}
+\begin{tabular}{lrrrr}\toprule
+method & ties & losses & worst loss & tie-rate 95\% CI \\
+\midrule
+greedy & 196 & 4 & 5.90\% & [95.0\%, 99.2\%] \\
+local & 196 & 4 & 5.90\% & [95.0\%, 99.2\%] \\
+alns & 199 & 1 & 5.90\% & [97.2\%, 99.9\%] \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[t]\centering
 \includegraphics[width=0.9\linewidth]{../experiments/out/figs/fig_gap.pdf}

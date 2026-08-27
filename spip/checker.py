@@ -63,7 +63,7 @@ class RawInstance:
         # weights are normalized at load time by the schema; recompute raw sums to compare
         self.raw_weight_sum = wsum
         self.R = {h: float(v) for h, v in raw["party"]["normalizers"].items()}
-        self.fatigue_limit = dict(raw["party"].get("fatigue_limit", {}))
+        self.fatigue_limit = dict(raw["party"].get("fatigue_limit") or {})
         self.places = {p["id"]: p for p in raw["places"]}
         self.start_base = raw["start_base"]
         self.lodging = {k: float(v) for k, v in raw.get("lodging_cost", {}).items()}
@@ -107,6 +107,11 @@ class RawInstance:
         raise ValueError("t_min did not converge")
 
     def dist(self, i_pid, j_pid):
+        """SPEC_CORE §2: a matrix override stores base minutes; the implied
+        distance is minutes x speed/60 (cost must use it too, MAJOR-7 fix)."""
+        key = f"{i_pid}|{j_pid}"
+        if key in self.matrix:
+            return float(self.matrix[key]) * self.speed / 60.0
         a, b = self.places[i_pid], self.places[j_pid]
         return _hav(a["lat"], a["lon"], b["lat"], b["lon"])
 

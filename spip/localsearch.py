@@ -2,8 +2,10 @@
 
 Neighborhoods: relocate within a day, relocate across days, 2-opt within a
 day, swap across days, remove a visit, insert an unvisited place. Every
-candidate is fully re-evaluated; only feasible improving moves are taken.
-Deterministic (fixed neighborhood scan order; first strictly-best move).
+candidate is fully re-evaluated; moves are accepted only when feasible AND
+lexicographically better on (L1, -L2) (Eval.better_than) — the baseline never
+trades the primary objective for cost (see paper Remark 3.1 / MAJOR-1 fix).
+Deterministic (fixed neighborhood scan order).
 """
 
 from __future__ import annotations
@@ -89,12 +91,16 @@ def local_search_solve(inst, seed: int = 0, max_rounds: int = 200, init: str = "
     routes = [tuple(r) for r in routes]
 
     for _round in range(max_rounds):
-        best = None  # (score, routes)
+        best = None  # (lex_key, eval, routes)
         for nr, neb in _neighbors(s, routes, end_bases):
             ev = s.evaluate(nr, neb)
             if not ev.feasible:
                 continue
-            if ev.score > cur.score + 1e-9 and (best is None or ev.score > best[0].score):
+            # lexicographic acceptance (L1 first, L2 second): the local-search
+            # baseline must never trade the primary objective away for cost
+            # savings (MAJOR-3 fix; scalar score remains the ALNS acceptance
+            # currency, by design, there only)
+            if ev.better_than(cur) and (best is None or ev.better_than(best[0])):
                 best = (ev, nr)
         if best is None:
             break

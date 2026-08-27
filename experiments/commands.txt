@@ -29,3 +29,8 @@ python3 -m unittest discover -s tests -t . -v
 
 # --- paper ---
 cd paper && latexmk -pdf main.tex
+
+# --- round-1 revision phases ---
+python3 experiments/run_all.py --phase repair-local  # lexicographic local rows only (e1/e2)
+python3 experiments/run_all.py --phase e5            # worst-day operator ablation (30 seeds, checker-audited)
+python3 experiments/run_all.py --phase aggregate

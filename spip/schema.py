@@ -116,7 +116,13 @@ class Instance:
         return [p for p in self.places if p.kind == "base"]
 
     def dist_km(self, i: int, j: int) -> float:
+        """Effective distance: SPEC_CORE §2. A matrix override stores the base
+        travel minutes; the implied distance is override × speed/60, so cost,
+        time, and distance stay consistent on matrix-based instances."""
         a, b = self.places[i], self.places[j]
+        override = self.matrix.get(f"{a.pid}|{b.pid}")
+        if override is not None:
+            return float(override) * self.mode.speed_kmh / 60.0
         return haversine_km(a.lat, a.lon, b.lat, b.lon)
 
     _base_cache: dict = field(default_factory=dict, repr=False)
@@ -256,7 +262,7 @@ def instance_from_dict(raw: dict) -> Instance:
         if normalizers.get(h, 0.0) <= 0:
             raise InstanceError(f"normalizer R_h must be > 0 for member {h}")
     fatigue_limit = {h: (None if v is None else float(v))
-                     for h, v in party.get("fatigue_limit", {}).items()}
+                     for h, v in (party.get("fatigue_limit") or {}).items()}
 
     travel = _require(raw, "travel", "root")
     modes_raw = _require(travel, "modes", "travel")

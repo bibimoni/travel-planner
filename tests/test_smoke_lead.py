@@ -187,6 +187,159 @@ class TestJaccard(unittest.TestCase):
         self.assertAlmostEqual(jaccard_distance(A, E), 1 - 2 / 3)
 
 
+class TestMatrixOverrideConsistency(CLIMixin, unittest.TestCase):
+    """MAJOR-7 regression: a matrix override defines BOTH travel time and the
+    effective distance used by money cost (SPEC_CORE S2), in the evaluator and
+    the independent checker alike. The overrides here deliberately disagree
+    with haversine so a haversine-cost code path cannot pass by accident."""
+
+    def _instance(self):
+        return {
+            "schema": "spip-instance/1", "id": "mtx_override_test",
+            "provenance": {"synthetic": True},
+            "config": {"days": 1, "day_start_abs": [480], "day_budget": [780],
+                       "money_budget": 500.0, "k_alternatives": 1, "min_diversity": 0.0,
+                       "lambda_day": 0.5, "lambda_member": 1.0,
+                       "cost_weight_money": 0.002, "cost_weight_time": 0.001,
+                       "travel_mode": "cart"},
+            "party": {"members": [{"id": "h1", "weight": 1.0}],
+                      "normalizers": {"h1": 10.0}, "fatigue_limit": None},
+            "travel": {"modes": {"cart": {"speed_kmh": 60.0, "cost_per_km": 2.0,
+                                          "cost_kind": "flat", "fatigue_per_min": 0.0}},
+                       "buckets": [[0, 1440, 1.0]],
+                       # override: 30 base minutes each way => implied distance
+                       # 30 min * 60 km/h / 60 = 30 km => arc cost 2.0*30 = 60/leg
+                       "matrix": {"b|q1": 30.0, "q1|b": 30.0}},
+            "places": [
+                {"id": "b", "name": "Base", "kind": "base", "lat": 21.0000, "lon": 105.0000,
+                 "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+                 "values": {"h1": 0.0}},
+                {"id": "q1", "name": "POI", "kind": "poi", "lat": 21.0010, "lon": 105.0000,
+                 "duration": 45, "fee": 5.0, "fee_kind": "shared",
+                 "windows": {"1": [[480, 1200]]}, "values": {"h1": 5.0}}],
+            "start_base": "b", "lodging_cost": {"b": 10.0}, "end_base_fixed": "b"}
+
+    def test_matrix_drives_cost_and_passes_checker(self):
+        with tempfile.TemporaryDirectory() as td:
+            ipath = os.path.join(td, "m.json")
+            with open(ipath, "w") as fh:
+                json.dump(self._instance(), fh)
+            out = self.solve(ipath, method="exact", seed=1)
+            plan = out["plans"][0]
+            self.assertEqual(sum(len(d["visits"]) for d in plan["days"]), 1)
+            obj = plan["objective"]
+            # money = fee(shared, x1) + 2 legs x (2.0 units/km x 30 km) + lodging
+            self.assertAlmostEqual(obj["money"], 5.0 + 2 * (2.0 * 30.0) + 10.0, places=9,
+                                   msg="arc cost must come from the override-implied distance")
+            self.assertAlmostEqual(obj["travel_minutes"], 60.0, places=6)
+            opath = os.path.join(td, "o.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check(ipath, opath)
+            self.assertEqual(r.returncode, 0, r.stdout[:400])
+
+
+class TestEmptyDayRelocation(CLIMixin, unittest.TestCase):
+    """MINOR-1 regression: an empty day MAY relocate directly from one base to
+    another (b_{d-1} -> b_d, zero visits), charged to the day horizon."""
+
+    def _instance(self):
+        return {
+            "schema": "spip-instance/1", "id": "two_base_test",
+            "provenance": {"synthetic": True},
+            "config": {"days": 2, "day_start_abs": [480, 1920], "day_budget": [780, 780],
+                       "money_budget": 8000.0, "k_alternatives": 1, "min_diversity": 0.0,
+                       "lambda_day": 0.5, "lambda_member": 1.0,
+                       "cost_weight_money": 0.002, "cost_weight_time": 0.001,
+                       "travel_mode": "walk"},
+            "party": {"members": [{"id": "h1", "weight": 1.0}],
+                      "normalizers": {"h1": 10.0}, "fatigue_limit": None},
+            "travel": {"modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
+                                          "cost_kind": "flat", "fatigue_per_min": 0.04}},
+                       "buckets": [[0, 1440, 1.0]], "matrix": None},
+            "places": [
+                {"id": "b1", "name": "Base1", "kind": "base", "lat": 21.0285, "lon": 105.8542,
+                 "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+                 "values": {"h1": 0.0}},
+                {"id": "b2", "name": "Base2", "kind": "base", "lat": 21.0600, "lon": 105.8900,
+                 "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+                 "values": {"h1": 0.0}},
+                {"id": "q1", "name": "POI", "kind": "poi", "lat": 21.0300, "lon": 105.8560,
+                 "duration": 45, "fee": 1.0, "fee_kind": "shared",
+                 "windows": {"1": [[540, 1080]]}, "values": {"h1": 5.0}}],
+            "start_base": "b1", "lodging_cost": {"b1": 50.0, "b2": 60.0},
+            "end_base_fixed": None}
+
+    def test_empty_day_relocation_validates(self):
+        with tempfile.TemporaryDirectory() as td:
+            ipath = os.path.join(td, "tb.json")
+            with open(ipath, "w") as fh:
+                json.dump(self._instance(), fh)
+            # hand-build the relocation plan via the evaluator (canonical times)
+            from spip.schema import load_instance
+            from spip.evaluate import Evaluator, plan_to_json
+            inst = load_instance(ipath)
+            ev = Evaluator(inst)
+            b1 = inst.place_index["b1"]; b2 = inst.place_index["b2"]
+            q1 = inst.place_index["q1"]
+            # day 1: visit q1, end at b1; day 2: EMPTY relocation b1 -> b2
+            res = ev.evaluate([(q1,), tuple()], [b1, b2])
+            self.assertTrue(res.feasible, res.violations)
+            self.assertAlmostEqual(res.money, 1.0 + 50.0 + 60.0, places=9)
+            out = {"schema": "spip-output/1", "instance_id": inst.iid,
+                   "plans": [plan_to_json(inst, [(q1,), tuple()], [b1, b2], res,
+                                          solver="exact", seed=0)],
+                   "metadata": {"method": "exact", "seed": 0, "k": 1, "min_diversity": 0.0,
+                                "lambda_day": 0.5, "lambda_member": 1.0,
+                                "diversity_satisfied": True, "status": "ok"}}
+            opath = os.path.join(td, "o.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check(ipath, opath)
+            self.assertEqual(r.returncode, 0, r.stdout[:600])
+            # and the exact solver finds a feasible plan on this open-base instance
+            doc = self.solve(ipath, method="exact", seed=1)
+            self.assertEqual(doc["metadata"]["status"], "ok")
+            r2 = self.check(ipath, os.path.join(td, "o2.json")) if False else None
+            # checker on solver output:
+            opath2 = os.path.join(td, "o2.json")
+            with open(opath2, "w") as fh:
+                json.dump(doc, fh)
+            self.assertEqual(self.check(ipath, opath2).returncode, 0)
+
+
+class TestLocalLexicographic(CLIMixin, unittest.TestCase):
+    """MAJOR-3 regression: the local-search baseline accepts lexicographically and
+    therefore never returns below its greedy seed on the primary objective."""
+
+    def test_local_never_below_greedy_on_L1(self):
+        from spip.schema import load_instance
+        from spip.greedy import greedy_solve
+        from spip.localsearch import local_search_solve
+        for path, seeds in ((SMOKE, (0, 1, 7)),):
+            inst = load_instance(path)
+            for s in seeds:
+                _gr, _geb, gev = greedy_solve(inst, seed=s)
+                _lr, _leb, lev = local_search_solve(inst, seed=s)
+                self.assertGreaterEqual(lev.L1, gev.L1 - 1e-9,
+                                        f"{path} seed {s}: local L1 {lev.L1} < greedy {gev.L1}")
+                # and if L1 ties, L2 must not be worse (lexicographic property)
+                if abs(lev.L1 - gev.L1) <= 1e-9:
+                    self.assertLessEqual(lev.L2, gev.L2 + 1e-9)
+        # plus two generated cells
+        import gen_small
+        for (n, d) in ((6, 2), (7, 1)):
+            raw = gen_small.gen_small(n, d, 2, 11)
+            with tempfile.TemporaryDirectory() as td:
+                ipath = os.path.join(td, "g.json")
+                with open(ipath, "w") as fh:
+                    json.dump(raw, fh)
+                inst = load_instance(ipath)
+                _gr, _geb, gev = greedy_solve(inst, seed=11)
+                _lr, _leb, lev = local_search_solve(inst, seed=11)
+                self.assertGreaterEqual(lev.L1, gev.L1 - 1e-9)
+
+
 class TestDeterminism(CLIMixin, unittest.TestCase):
     def test_alns_byte_deterministic(self):
         a = self.solve(SMOKE, method="alns", seed=42)

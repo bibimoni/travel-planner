@@ -268,6 +268,88 @@ def phase_e4(quick=False):
     write_csv(rows, os.path.join(OUT, "e4_diversity.csv"))
 
 
+def phase_repair_local(quick=False):
+    """Round-1 MAJOR-3 repair: recompute ONLY the `local` rows of e1/e2 under
+    lexicographic acceptance (same seeds, same instances; exact/greedy/alns
+    rows are untouched). Documents the change in experiments/out/REV1_LOCAL.md
+    with a per-instance before/after table."""
+    notes = ["# Round-1 revision: local-search rows recomputed under lexicographic acceptance\n",
+             "(MAJOR-3: scalar acceptance could lower L1 below the greedy seed; acceptance is now\n",
+             "Eval.better_than). Only method=local rows were replaced, same seeds/instance files.\n\n",
+             "| csv | instance | seed | L1 before | L1 after |\n|---|---|---|---|---|\n"]
+    for csvname, seedspec in (("e1_exact.csv", "seed_from_filename"), ("e2_pilot.csv", "0")):
+        path = os.path.join(OUT, csvname)
+        rows = _read_csv(path)
+        replaced = 0
+        for r in rows:
+            if r["method"] != "local":
+                continue
+            inst_file = (os.path.join(SMALL_DIR, r["instance"] + ".json")
+                         if r["instance"].startswith("small_")
+                         else os.path.join(PILOT_DIR, r["instance"] + ".json"))
+            seed = int(r["seed"])
+            inst = load_instance(inst_file)
+            row = run_one(inst, inst_file, "local", seed, Args(time_limit=None))
+            before = r["L1"]
+            after = row["L1"]
+            if csvname == "e1_exact.csv":
+                row["exact_L1"] = r["exact_L1"]
+                row["gap_L1"] = ((float(r["exact_L1"]) - row["L1"]) / max(abs(float(r["exact_L1"])), 1e-9)
+                                 if row["L1"] is not None else None)
+            notes.append(f"| {csvname} | {r['instance']} | {seed} | {before} | {after} |\n")
+            r.update(row)
+            replaced += 1
+        write_csv(rows, path)
+        print(f"repair-local: {csvname}: replaced {replaced} local rows")
+    with open(os.path.join(OUT, "REV1_LOCAL.md"), "w") as fh:
+        fh.write("".join(notes))
+
+
+def phase_e5(quick=False):
+    """Round-1 MAJOR-5: destroy-operator ablation at fixed objective.
+
+    On the D=2 representative pilot cell, at lambda_H=1.0, lambda_D=1.0,
+    run 30 seeds of full ALNS vs ALNS with destroy_day removed; every output
+    is checker-audited. Separates the worst-day OPERATOR from the objective
+    TERM (which E3 ablates via lambda_D)."""
+    paths = _pilot_instances()
+    rep = (pilot_pick(paths, n=40, days=2) or paths)[0]
+    base = json.load(open(rep))
+    base["config"]["lambda_member"] = 1.0
+    base["config"]["lambda_day"] = 1.0
+    tmp_inst = os.path.join(OUT, "_tmp_instance.json")
+    with open(tmp_inst, "w") as fh:
+        json.dump(base, fh)
+    inst = load_instance(tmp_inst)
+    seeds = range(3) if quick else range(30)
+    rows = []
+    for variant_ops, label in ((None, "full"), (("random", "worst", "related"), "no-day-destroy")):
+        for s in seeds:
+            t0 = time.monotonic()
+            from spip.alns import alns_solve
+            from spip.evaluate import plan_to_json
+            routes, end_bases, ev, stats = alns_solve(inst, seed=s, destroy_ops=variant_ops)
+            plan = plan_to_json(inst, routes, end_bases, ev, solver="alns", seed=s)
+            out = {"schema": "spip-output/1", "instance_id": inst.iid, "plans": [plan],
+                   "metadata": {"method": "alns", "seed": s, "k": 1, "min_diversity": 0.0,
+                                "lambda_day": 1.0, "lambda_member": 1.0,
+                                "diversity_satisfied": True, "status": "ok",
+                                "wall_time_s": round(time.monotonic() - t0, 4)}}
+            tmp_out = os.path.join(OUT, "_tmp_solution.json")
+            with open(tmp_out, "w") as fh:
+                json.dump(out, fh)
+            chk = subprocess.run([sys.executable, "-m", "spip.check", tmp_inst, tmp_out],
+                                 cwd=REPO, capture_output=True, text=True)
+            obj = plan["objective"]
+            rows.append({"instance": inst.iid, "variant": label, "seed": s,
+                         "check_ok": chk.returncode == 0,
+                         "L1": obj["L1"], "mu": obj["mu"], "nu": obj["nu"],
+                         "money": obj["money"], "travel_minutes": obj["travel_minutes"],
+                         "visits": sum(len(d["visits"]) for d in plan["days"]),
+                         "wall_s": round(time.monotonic() - t0, 4)})
+    write_csv(rows, os.path.join(OUT, "e5_operator.csv"))
+
+
 # ---------------------------------------------------------------------- #
 # Aggregation, figures, tex fragments
 # ---------------------------------------------------------------------- #
@@ -275,42 +357,6 @@ def phase_e4(quick=False):
 def _read_csv(path):
     with open(path, newline="", encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
-
-
-def wilcoxon_signed_rank(diffs):
-    """Normal-approximation Wilcoxon signed-rank with continuity correction.
-    Returns (W, z, p_two_sided). Ties (diff == 0) dropped; abs-ties get
-    average ranks. Honest approximation, no exact tables."""
-    diffs = [d for d in diffs if abs(d) > 1e-12]
-    n = len(diffs)
-    if n < 5:
-        return None, None, None
-    order = sorted(range(n), key=lambda i: abs(diffs[i]))
-    ranks = [0.0] * n
-    i = 0
-    while i < n:
-        j = i
-        while j + 1 < n and abs(abs(diffs[order[j+1]]) - abs(diffs[order[i]])) < 1e-12:
-            j += 1
-        avg = (i + j) / 2.0 + 1.0
-        for t in range(i, j + 1):
-            ranks[order[t]] = avg
-        i = j + 1
-    Wplus = sum(r for r, d in zip(ranks, diffs) if d > 0)
-    Wminus = sum(r for r, d in zip(ranks, diffs) if d < 0)
-    W = min(Wplus, Wminus)
-    tie_groups = 0
-    i = 0
-    while i < n:
-        j = i
-        while j + 1 < n and abs(abs(diffs[order[j+1]]) - abs(diffs[order[i]])) < 1e-12:
-            j += 1
-        tie_groups += ((j - i + 1) ** 3 - (j - i + 1))
-        i = j + 1
-    sigma2 = (n * (n + 1) * (2 * n + 1) - tie_groups / 2.0) / 24.0
-    z = (W - n * (n + 1) / 4.0 + 0.5) / math.sqrt(sigma2) if sigma2 > 0 else 0.0
-    p = 2 * (1 - 0.5 * (1 + math.erf(abs(z) / math.sqrt(2))))
-    return W, z, p
 
 
 def mean(xs):
@@ -362,21 +408,64 @@ def phase_aggregate(quick=False):
             line.append("100\\%" if allok else "FAIL")
             tex.append(" & ".join(line) + " \\\\\n")
         tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
-        # paired tests: alns vs greedy, alns vs local on L1
-        tests = []
-        for m in ("greedy", "local"):
+        # Round-1 MAJOR-4: tie-aware win/loss/tie reporting (no significance
+        # theater). A heuristic can never *win* against the complete
+        # enumerator, so a signed-rank test degenerates (nearly all diffs are
+        # zero). We report tie counts per method with a Wilson 95% CI on the
+        # tie rate, and the worst observed loss; no p-value is claimed.
+        def wilson(k, n, z=1.959964):
+            if n == 0:
+                return (float("nan"), float("nan"))
+            p = k / n
+            denom = 1 + z * z / n
+            center = (p + z * z / (2 * n)) / denom
+            half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+            return center - half, center + half
+        tex.append("\n%% tie-aware win/loss/tie summary (exact optimum is the ceiling):\n")
+        stat_line = []
+        for m in ("greedy", "local", "alns"):
             paired = []
             for cell, rs in by_cell.items():
                 eL = {r["instance"]: float(r["L1"]) for r in rs if r["method"] == "exact"}
                 for r in rs:
                     if r["method"] == m and r["instance"] in eL:
                         paired.append(eL[r["instance"]] - float(r["L1"]))
-            W, z, p = wilcoxon_signed_rank(paired)
-            tests.append((m, len(paired), W, z, p))
-        tex.append("\n%% paired Wilcoxon signed-rank (normal approx, continuity correction)\n")
-        tex.append("%% " + "; ".join(
-            f"exact-vs-{m}: n={n}, W={W}, z={None if z is None else round(z,3)}, "
-            f"p={None if p is None else ('%.2e' % p)}" for m, n, W, z, p in tests) + "\n")
+            ties = sum(1 for d in paired if abs(d) <= 1e-9)
+            losses = len(paired) - ties  # by construction diffs >= 0; no wins possible
+            lo, hi = wilson(ties, len(paired))
+            stat_line.append(
+                f"{m}: tie {ties}/{len(paired)} (Wilson 95% CI "
+                f"[{100*lo:.1f}\\%,{100*hi:.1f}\\%]) and loss {losses} "
+                f"(no wins possible by construction)")
+        tex.append("%% " + "\n%% ".join(stat_line) + "\n")
+        tex.append("\n\\begin{table}[t]\\centering\\small\n"
+                   "\\caption{Tie-aware summary of exact-vs-heuristic agreement over all 200 "
+                   "verification runs (per (instance, seed) pair; exact is a ceiling, so a "
+                   "heuristic can only tie or lose; no significance test is meaningful with "
+                   "$>95\\%$ ties and none is reported).}\\label{tab:wlt}\n"
+                   "\\begin{tabular}{lrrrr}\\toprule\n"
+                   "method & ties & losses & worst loss & tie-rate 95\\% CI \\\\\n\\midrule\n")
+        for m in ("greedy", "local", "alns"):
+            paired = []
+            for cell, rs in by_cell.items():
+                eL = {r["instance"]: float(r["L1"]) for r in rs if r["method"] == "exact"}
+                for r in rs:
+                    if r["method"] == m and r["instance"] in eL:
+                        paired.append(eL[r["instance"]] - float(r["L1"]))
+            ties = sum(1 for d in paired if abs(d) <= 1e-9)
+            losses = len(paired) - ties
+            lo, hi = wilson(ties, len(paired))
+            # worst relative loss
+            wl = 0.0
+            for cell, rs in by_cell.items():
+                eL = {r["instance"]: float(r["L1"]) for r in rs if r["method"] == "exact"}
+                for r in rs:
+                    if r["method"] == m and r["instance"] in eL:
+                        d = eL[r["instance"]] - float(r["L1"])
+                        wl = max(wl, d / max(1e-9, abs(eL[r["instance"]])))
+            tex.append(f"{m} & {ties} & {losses} & {100*wl:.2f}\\% & "
+                       f"[{100*lo:.1f}\\%, {100*hi:.1f}\\%] \\\\\n")
+        tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
         with open(os.path.join(TEXDIR, "q1_exact.tex"), "w") as fh:
             fh.write("".join(tex))
         # figure: ALNS gap distribution by cell
@@ -463,64 +552,100 @@ def phase_aggregate(quick=False):
                "\\label{tab:fairness}\n\\begin{tabular}{lrrrr}\\toprule\n",
                "$\\lambda_H$ & $\\nu$ & $\\sum_h\\omega_h V_h$ & $L_1$ & wall [s] "
                "\\\\\n\\midrule\n"]
-        first = insts[0]
-        series = {}
-        for lam in (0.0, 0.5, 1.0, 2.0, 4.0):
-            sub = [r for r in rows if r["instance"] == first
-                   and float(r.get("lambda_member", "nan") or "nan") == lam
-                   and float(r.get("lambda_day", "0.5") or "0.5") != 0.0]
-            if not sub:
-                continue
-            nu = mean(float(r["nu"]) for r in sub)
-            vw = mean(float(r["Vweighted"]) for r in sub)
-            l1 = mean(float(r["L1"]) for r in sub)
-            wt = mean(float(r["wall_s"]) for r in sub)
-            series[lam] = (nu, vw, l1, wt)
-            tex.append(f"{lam:g} & {nu:.4f} & {vw:.4f} & {l1:.4f} & {wt:.2f} \\\\\n")
-        # worst-day ablation row: lambda_D = 0 at lambda_H = 1.0, evaluated on the
-        # D=2 representative cell (vacuous on D=1)
+        series_by_inst = {}
+        tex_main = ["% auto-generated by experiments/run_all.py aggregate\n",
+                    "\\begin{table}[t]\\centering\\small\n",
+                    "\\caption{Fairness ablation ($\\lambda_H$ sweep at $\\lambda_D=0.5$, 30 ALNS\n"
+                    "seeds, means) on both representative cells, and the round-1 destroy-operator\n"
+                    "ablation at fixed objective ($\\lambda_H=1, \\lambda_D=1$, lower panel).\n"
+                    "$\\nu$ = worst-member satisfaction; $\\sum_h \\omega_h V_h$ = utilitarian\n"
+                    "part.}\n",
+                    "\\label{tab:fairness}\n\\begin{tabular}{lrrrr}\\toprule\n",
+                    "cell / $\\lambda_H$ & $\\nu$ & $\\sum_h\\omega_h V_h$ & $L_1$ & wall [s] "
+                    "\\\\\n\\midrule\n"]
+        for inst_id in insts:
+            sweep = [r for r in rows if r["instance"] == inst_id
+                     and float(r.get("lambda_day", "0.5") or "0.5") != 0.0]
+            tex_main.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{inst_id.replace('_', '-')}}}}}\\\\\n")
+            series_by_inst[inst_id] = {}
+            for lam in (0.0, 0.5, 1.0, 2.0, 4.0):
+                sub = [r for r in sweep if float(r.get("lambda_member", "nan") or "nan") == lam]
+                if not sub:
+                    continue
+                nu = mean(float(r["nu"]) for r in sub)
+                vw = mean(float(r["Vweighted"]) for r in sub)
+                l1 = mean(float(r["L1"]) for r in sub)
+                wt = mean(float(r["wall_s"]) for r in sub)
+                series_by_inst[inst_id][lam] = (nu, vw, l1, wt)
+                tex_main.append(f"$\\lambda_H={lam:g}$ & {nu:.4f} & {vw:.4f} & {l1:.4f} & {wt:.2f} \\\\\n")
+            tex_main.append("\\midrule\n")
+        # worst-day objective-term ablation (lambda_D 0.5 -> 0 at lambda_H = 1, D=2 cell)
         d2_insts = [i for i in insts if "_d2_" in i]
-        ref = d2_insts[0] if d2_insts else first
-        sub = [r for r in rows if r["instance"] == ref
-               and float(r.get("lambda_day", "0.5") or "0.5") == 0.0]
-        if sub:
-            mu_on = mean(float(r["mu"]) for r in rows
-                         if r["instance"] == ref
-                         and float(r.get("lambda_member", "1") or "1") == 1.0
-                         and float(r.get("lambda_day", "0.5") or "0.5") != 0.0)
-            mu_off = mean(float(r["mu"]) for r in sub)
-            nu_on = mean(float(r["nu"]) for r in rows
-                         if r["instance"] == ref
-                         and float(r.get("lambda_member", "1") or "1") == 1.0
-                         and float(r.get("lambda_day", "0.5") or "0.5") != 0.0)
-            nu_off = mean(float(r["nu"]) for r in sub)
-            l1_off = mean(float(r["L1"]) for r in sub)
-            tex.append("\\midrule\n")
-            tex.append(f"\\multicolumn{{5}}{{p{{0.86\\linewidth}}}}{{worst-day term off "
-                       f"($\\lambda_D{{}}=0$, instance {ref.replace('_', '-')}): mean $\\mu$ "
-                       f"{mu_off:.4f} vs.\\ on {mu_on:.4f}; $\\nu$ {nu_off:.4f} vs.\\ "
-                       f"{nu_on:.4f}; $L_1$ {l1_off:.4f}. On these budget-bound two-day cells "
-                       f"the measured effect on these pilot cells is null-to-negative "
-                       f"(Section~7, Q3).}}" + '\\\\' + "\n")
-        tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+        ref = d2_insts[0] if d2_insts else insts[0]
+        sub_off = [r for r in rows if r["instance"] == ref
+                   and float(r.get("lambda_day", "0.5") or "0.5") == 0.0
+                   and float(r.get("lambda_member", "1") or "1") == 1.0]
+        if sub_off:
+            on = [r for r in rows if r["instance"] == ref
+                  and float(r.get("lambda_member", "1") or "1") == 1.0
+                  and float(r.get("lambda_day", "0.5") or "0.5") != 0.0]
+            mu_off = mean(float(r["mu"]) for r in sub_off)
+            mu_on = mean(float(r["mu"]) for r in on)
+            nu_off = mean(float(r["nu"]) for r in sub_off)
+            nu_on = mean(float(r["nu"]) for r in on)
+            vw_off = mean(float(r["Vweighted"]) for r in sub_off)
+            vw_on = mean(float(r["Vweighted"]) for r in on)
+            tex_main.append(f"\\multicolumn{{5}}{{p{{0.9\\linewidth}}}}{{\\emph{{objective-term "
+                            f"ablation}} on {ref.replace('_', '-')}: $\\lambda_D$: $0.5 \\to 0$ at "
+                            f"$\\lambda_H=1$ gives $\\nu$ {nu_on:.4f} $\\to$ {nu_off:.4f}, "
+                            f"$\\sum_h\\omega_h V_h$ {vw_on:.4f} $\\to$ {vw_off:.4f}, $\\mu$ "
+                            f"{mu_on:.4f} $\\to$ {mu_off:.4f}: no positive measured effect on "
+                            f"these budget-bound cells (Section~7, Q3).}}\\\\\n")
+        # round-1 MAJOR-5: destroy-operator ablation (E5) at fixed objective
+        p5 = os.path.join(OUT, "e5_operator.csv")
+        if os.path.exists(p5):
+            e5 = _read_csv(p5)
+            tex_main.append("\\midrule\n")
+            tex_main.append("\\multicolumn{5}{l}{\\emph{operator ablation} (30 seeds, checker-audited, "
+                            "$\\lambda_H{=}1,\\ \\lambda_D{=}1$): ALNS full vs.\\ without the "
+                            "worst-day destroy operator}\\\\\n")
+            for variant, label in (("full", "full operator set"), ("no-day-destroy", "without day-destroy")):
+                sub = [r for r in e5 if r["variant"] == variant]
+                if not sub:
+                    continue
+                ok = all(r["check_ok"] == "True" for r in sub)
+                tex_main.append(f"{label} & {mean(float(r['L1']) for r in sub):.4f} & "
+                                f"{mean(float(r['mu']) for r in sub):.4f}($\\mu$) & "
+                                f"{mean(float(r['nu']) for r in sub):.4f}($\\nu$) & "
+                                f"{'100\\% pass' if ok else 'FAIL'} \\\\\n")
+        tex_main.append("\\bottomrule\n\\end{tabular)}\n\\end{table}\n".replace("end{tabular)}", "end{tabular}"))
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:
-            fh.write("".join(tex))
-        fig, ax = plt.subplots(figsize=(6, 3.2))
-        lams = sorted(series)
-        ax.plot(lams, [series[l][0] for l in lams], "o-", label=r"$\nu$ (worst member)")
-        ax.plot(lams, [series[l][1] for l in lams], "s--", label=r"$\sum_h \omega_h V_h$ (utilitarian)")
-        ax.set_xlabel(r"$\lambda_H$")
-        ax.set_title(f"Fairness--utility trade-off on {first}")
-        ax.legend()
+            fh.write("".join(tex_main))
+        # two-panel figure: nu and sumW V by lambda_H for both cells
+        fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.1), sharex=True)
+        lams = [0.0, 0.5, 1.0, 2.0, 4.0]
+        for inst_id in insts:
+            s = series_by_inst.get(inst_id, {})
+            xs = [l for l in lams if l in s]
+            short = inst_id.replace("pilot_hoankiem_", "").replace("_", "-")
+            axes[0].plot(xs, [s[l][0] for l in xs], "o-", label=short)
+            axes[1].plot(xs, [s[l][1] for l in xs], "s--", label=short)
+        axes[0].set_ylabel(r"$\nu$ (worst member)")
+        axes[1].set_ylabel(r"$\sum_h \omega_h V_h$ (utilitarian)")
+        for a in axes:
+            a.set_xlabel(r"$\lambda_H$")
+        axes[1].legend(loc="lower right", fontsize=7)
+        fig.suptitle("Fairness--utility trade-off on both representative cells")
         fig.tight_layout()
         fig.savefig(os.path.join(OUT, "figs", "fig_fairness.pdf"))
         fig.savefig(os.path.join(OUT, "figs", "fig_fairness.png"), dpi=160)
         plt.close(fig)
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "a") as fh:
             fh.write("\n\\begin{figure}[t]\\centering\n"
-                     "\\includegraphics[width=0.75\\linewidth]{../experiments/out/figs/fig_fairness.pdf}\n"
+                     "\\includegraphics[width=0.95\\linewidth]{../experiments/out/figs/fig_fairness.pdf}\n"
                      "\\caption{Fairness--utility trade-off under the worst-member weight "
-                     "$\\lambda_H$ (30 seeds).}\\label{fig:fairness}\n\\end{figure}\n")
+                     "$\\lambda_H$ on BOTH representative cells (30 seeds each).}"
+                     "\\label{fig:fairness}\n\\end{figure}\n")
 
     # ---------------- E4 ----------------
     p4 = os.path.join(OUT, "e4_diversity.csv")
@@ -576,7 +701,7 @@ in \\texttt{{data/PROVENANCE.md}} together with the exact query and license attr
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True,
-                    choices=("e1", "e2", "e3", "e4", "aggregate", "all"))
+                    choices=("e1", "e2", "e3", "e4", "e5", "repair-local", "aggregate", "all"))
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -589,6 +714,10 @@ def main():
         phase_e3(quick=args.quick)
     if args.phase in ("e4", "all"):
         phase_e4(quick=args.quick)
+    if args.phase == "e5":
+        phase_e5(quick=args.quick)
+    if args.phase == "repair-local":
+        phase_repair_local(quick=args.quick)
     if args.phase in ("aggregate", "all"):
         phase_aggregate(quick=args.quick)
     manifest = {

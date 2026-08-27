@@ -40,7 +40,9 @@ random/worst/related/worst-day destroy operators, efficiency-ranked greedy and r
 segment-wise adaptive operator weights, and simulated-annealing acceptance over a cost-aware
 scalarization, while all emitted plans are certified by an \emph{independent} feasibility checker
 that shares no code path with the search. A complete-enumeration exact solver with live pruning
-covers small instances and anchors the empirical optimality-gap measurement. Experiments combine
+covers small instances and anchors the empirical optimality-gap measurement --- exact over the
+canonical-schedule space, a scope we state precisely (Section~\ref{sec:exact}) rather than
+smooth over. Experiments combine
 a real, redistributable OpenStreetMap point-of-interest snapshot (Ho\`an Ki\'em district, Hanoi;
 ODbL, full fetch provenance) with deterministically labeled synthetic preference/time-window
 augmentation. We report exact-vs-heuristic agreement on small instances, heuristic comparisons
@@ -190,6 +192,9 @@ A plan $\pi$ selects, per day $d$, an ordered route from $b_{d-1}$ to $b_d$ (pos
 a stay at base) respecting:
 \begin{itemize}
   \item[F1] visit-once: each POI at most once in the trip; bases appear only as day endpoints;
+        empty days are allowed --- a zero-visit day is one leg $b_{d-1} \to b_d$, either stay-put
+        ($b_{d-1} {=} b_d$) or a direct base-to-base relocation charged to day $d$'s horizon (the
+        core's way of expressing a non-touring transfer day);
   \item[F2] day chaining: day 1 starts at $b_0$; day $d{+}1$ starts at the base where day $d$ ended;
   \item[F3] timing: with departure $\mathrm{dep}_0 = A_d$ at $b_{d-1}$, arrival
         $a_j \ge \mathrm{dep}_{j-1} + t_{i_{j-1}i_j}^m(\mathrm{dep}_{j-1})$, service start
@@ -300,7 +305,9 @@ Insertions with $\Delta L_1 \le 0$ (e.g., a lone low-value stop that would poiso
 term $\mu$) are never taken.
 \textbf{Local search}: best-improvement hill climbing over relocate-within-day,
 relocate-across-days, swap-across-days, 2-opt, remove, insert; every candidate fully re-evaluated;
-seeds from greedy.
+seeds from greedy. Acceptance is \emph{lexicographic} in $(L_1, -L_2)$ (never the scalarization),
+so the baseline can never leave the primary objective below its greedy seed --- a regression test
+enforces this property.
 
 \subsection{Fairness-aware ALNS}\label{sec:alns}
 
@@ -364,6 +371,19 @@ at the leaf. The returned plan is re-evaluated by the shared evaluator, so what 
 is exactly what the checker audits. Node counts are reported per run; timeouts mark the run
 incomplete (no optimality certificate is then claimed).
 
+\paragraph{Scope of exactness.} The enumerator certifies the lexicographic optimum \emph{over the
+canonical-schedule space}: it replays, per day order, only the earliest-departure schedule. By
+Proposition~\ref{prop:canonical} this loses nothing for F1--F6 and F8, and when the
+travel-fatigue coefficient $\psi^m = 0$ or travel durations are departure-independent it loses
+nothing at all. With $\psi^m > 0$ under time-dependent speeds (our pilot: buckets with factors
+$1.0$--$1.25$, $\psi^{\mathrm{walk}} = 0.04$), a \emph{delayed} schedule can in principle skirt a
+slow bucket and hence carry marginally less travel fatigue or fewer travel minutes, so the
+enumerator can marginally over-restrict F7 and mis-rank $L_2$ ties against that wider class. We do
+not assert a tolerance bound on that residual; instead we note that (i) every solver in this paper
+emits canonical schedules, so all reported comparisons are apples-to-apples within one schedule
+semantics, and (ii) the effect direction is known and conservative (never certifying anything
+infeasible). Section~\ref{sec:limits} carries this as a stated limitation.
+
 \begin{proposition}[Enumeration count]\label{prop:count}
 For $|O| = n$ POIs and $D$ days with a fixed end-base sequence, the assignment layer visits
 $(D+1)^n$ leaves before pruning and the route layer enumerates $\prod_d |S_d|!$ orders per
@@ -375,16 +395,28 @@ asymptotically $e\, n \cdot n!$ for $D{=}2$.
 \end{proposition}
 
 \begin{proposition}[Hardness of the core]\label{prop:nphard}
-Optimizing the implemented core is strongly NP-hard: with $D = 1$, $|H| = 1$, all windows open,
-no capacity/fatigue/mandatory structure, $G = \infty$ and a single base closed as depot, it is
-exactly OPTW, which contains the OP \cite{vansteenwegen2011op}; and OP on metric graphs contains
-Hamiltonian path --- given an unweighted graph $G$ on $n$ vertices, take its shortest-path metric
-completion, set all prizes to $1$ and $T_{\max} = n - 1$: an OP solution of prize $n$ exists iff
-$G$ has a Hamiltonian path (a route collecting $n$ unit prizes within length $n-1$ uses only unit
-original edges). All numbers are polynomial in $n$, hence strong NP-hardness. Feasibility in the
-bare core is trivial (the all-empty plan is feasible), but becomes NP-complete to decide once
-mandatory and incompatible nodes meet service times \cite{guastalla2025topstmin}.
+Optimizing the implemented core is strongly NP-hard.
 \end{proposition}
+\begin{proof}
+With $D = 1$, $|H| = 1$, one base pinned as both endpoints (closed depot), all windows open, no
+capacity/fatigue/mandatory/incompatibility structure, and $G = \infty$, the core is exactly the
+orienteering problem on a metric graph \cite{vansteenwegen2011op}. Metric OP contains Hamiltonian
+path: given an unweighted graph $G = (V, E)$ with $|V| = n$, take the shortest-path metric
+completion (edge length $1$ if in $E$, else $2$), create one POI per vertex with prize $1$ and
+visit duration $1$, and co-locate the base with an arbitrary vertex $v_0$ so both depot spokes
+have length $0$. Set the day budget $B = 2n - 1$. A closed route collecting prize $n$
+(necessarily $n$ distinct POIs) costs $\text{travel} + n \cdot 1$ in duration and travel, so it
+meets $B$ iff its travel is $\le n - 1$, iff the visit order is a permutation of $V$ whose $n-1$
+consecutive legs are all unit edges, i.e., iff $G$ has a Hamiltonian path. All numbers are
+polynomial in $n$, so the core is strongly NP-hard. The two zero-length depot spokes are
+essential to this argument, and they are admissible in the model: a base is an arbitrary typed
+place in $P$, so co-locating it with any vertex of $G$ is a legal instance, and our evaluator and
+checker charge a zero-length leg as zero minutes and zero cost. Without co-location the bound
+would have to be $2n - 1 + 2\ell_{\text{spoke}}$ and the equivalence would fail, which is exactly
+the return-leg flaw a careless statement hides.
+\end{proof}
+Feasibility in the bare core is trivial (the all-empty plan is feasible), but becomes NP-complete
+to decide once mandatory and incompatible nodes meet service times \cite{guastalla2025topstmin}.
 
 \subsection{Sequential K alternatives with the Jaccard floor}\label{sec:kdiv}
 
@@ -464,24 +496,33 @@ independent checker before inclusion; the one audit incident (a transient subpro
 in 3 of 384 first-pass checker invocations during Q2, repaired after bit-identical reruns) is
 documented in \texttt{experiments/out/TRANSIENT\_REPAIR.md}.
 
-\paragraph{Q1: exact verification.} Table~\ref{tab:exact} and Figure~\ref{fig:gap}. Inside the
-recommended envelope ($n \le 8$) \emph{all three} heuristics match the exact lexicographic optimum
+\paragraph{Q1: exact verification.} Tables~\ref{tab:exact} and \ref{tab:wlt} and
+Figure~\ref{fig:gap}. Inside the
+recommended envelope ($n \le 8$) \emph{all three} heuristics match the exact optimum
 on every seed (gap $0.00\%$); at the edge ($n{=}10$) the mean ALNS gap is $0.0\%$--$0.6\%$ with
-worst observed $5.9\%$ on one of ten seeds --- visible in the plot --- while greedy and local
-search lose $0.68\%$ on both $n{=}10$ cells. Exact enumeration grows as predicted
+worst observed $5.9\%$ on one of ten seeds --- visible in the plot. Exact enumeration grows as predicted
 (Proposition~\ref{prop:count}): 3.6k permutation nodes at $n{=}6, D{=}1$ up to $15.3\mathrm{M}$
 nodes / $17.6$s at $n{=}10, D{=}2$. The enumerator itself is cross-validated: its optimum on an
 $n{=}10, D{=}1$ instance equals a fully independent brute force (9.8M-eval replay sharing no code)
-to five decimals, and the test suite pins an independently computed $N{=}1$ optimum.
+to five decimals, and the test suite pins an independently computed $N{=}1$ optimum. Because the
+exact bound towers over every heuristic, a significance test is degenerate ($>$95\% ties); we
+therefore report tie counts with Wilson intervals and worst losses instead of a $p$-value
+(Table~\ref{tab:wlt}).
 
-\paragraph{Q2: pilot grid.} Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}. ALNS dominates
-greedy on 11 of 12 pilot cells (by $+3.8\%$ to $+133.5\%$ in $L_1$, mean over 30 seeds) and ties
-it on the loosest cell ($n{=}20, D{=}2, N{=}2$), where greedy is already budget-saturated and ALNS
-returns the identical plan on all 30 seeds; ALNS also dominates local search on 11 of 12 cells and
-ties on that same cell. The mechanism is visible: with the worst-day term active,
-single-move local search gets trapped (a lone low-value stop on the second day \emph{lowers} the
-objective through $\mu$), while destroy-repair restructuring crosses that valley. ALNS costs
-$2$--$22$s vs.\ $<0.1$s for the constructive baselines.
+\paragraph{Q2: pilot grid.} Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}. With the
+lexicographically corrected local-search baseline (see below), the ordering is clean: local search
+never falls below its greedy seed (regression-enforced) and improves on it on 4 of 12 cells (up to
+$+48\%$ in $L_1$). ALNS dominates both baselines on 11 of 12 pilot cells --- vs.\ greedy by
+$+3.8\%$ to $+133.5\%$ in $L_1$ (mean over 30 seeds), vs.\ local search by up to $+104\%$ --- and
+ties them on the loosest cell ($n{=}20, D{=}2, N{=}2$), where greedy is already budget-saturated
+and all three methods return the identical plan (ALNS on each of its 30 seeds). The mechanism is
+visible: with the worst-day term active, single-move local search gets trapped (a lone low-value
+stop on the second day \emph{lowers} the objective through $\mu$), while destroy-repair
+restructuring crosses that valley. ALNS costs $2$--$22$s vs.\ $<0.1$s for the constructive
+baselines. (Revision note: the local-search baseline's first version accepted moves on the
+scalarized score, which could silently trade $L_1$ for money/time; acceptance is now lexicographic
+in $(L_1, -L_2)$ and the affected E1/E2 rows were recomputed, see
+\texttt{experiments/out/REV1\_LOCAL.md}.)
 
 \paragraph{Q3: fairness.} Table~\ref{tab:fairness} and Figure~\ref{fig:fairness}. On the
 single-day cell, raising $\lambda_H$ from 0 to 2 lifts the worst member's satisfaction $\nu$ by
@@ -495,12 +536,18 @@ sum itself rises $+42\%$ --- the accessibility-restricted member (capacity/wheel
 pilot generator) is underserved enough by pure $L_1$-sum maximization that fairness-guided moves
 recover genuinely missed value. The worst-day ablation is a deliberately reported negative:
 removing $\lambda_D$ at fixed $\lambda_H{=}1$ on the two-day cell slightly \emph{improves} all
-measures ($\nu$ $+5.0\%$, $\sum_h \omega_h V_h$ $+3.5\%$, worst-day $\mu$ $+1.5\%$; footnote of
+measures ($\nu$ $+5.0\%$, $\sum_h \omega_h V_h$ $+3.5\%$, worst-day $\mu$ $+1.5\%$; objective-term ablation panel of
 Table~\ref{tab:fairness}) --- on these tightly budget-bound two-day cells the money constraint
 already forces balance across days, and the production-scale gain of worst-day terms documented by
 Friggstad et al.\ \cite{friggstad2018orienteering} lives on fixed-length five-day itineraries, not
 our used-days two-day pilot cells. We keep the term in the model (it carries the stated semantics
 at negligible measured cost here) and flag its calibration in day-richer regimes as open work.
+\emph{Operator-level ablation} (Lower panel of Table~\ref{tab:fairness}): at fixed objective
+$\lambda_H{=}1,\ \lambda_D{=}1$ over 30 seeds on the two-day cell, full ALNS vs.\ ALNS without the
+worst-day destroy operator gives mean $L_1$ $0.8317$ vs.\ $0.8306$ and sub-$0.5\%$ differences in
+$\mu$ and $\nu$ --- within seed noise. The measured fairness gains therefore come from the
+objective terms, not from the specialized operator: a separation we now report instead of
+asserting, with each emitted plan still passing the independent checker (60/60).
 
 \paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves satisfy
 the floor in every run (satisfaction column: 100\% everywhere). On the small cell the exact and
@@ -526,9 +573,17 @@ third alternative on average.
         documented construction. The pilot is one small walkable district; transfer to sprawling
         or multi-base regions is unverified. \texttt{wheelchair=unknown} is treated as accessible
         in the pilot --- a policy choice, not a measurement.
-  \item \emph{Statistics.} Heuristic comparisons use paired seeds and Wilcoxon signed-rank
-        tests; $p$-values stabilize but the instances within a cell are only i.i.d.\ samples of
-        one generator family. Exact gaps are certified only where the enumerator completes.
+  \item \emph{Statistics.} Exact-vs-heuristic agreement is reported as tie-aware win/loss/tie
+        counts with Wilson confidence intervals on the tie rate (Table~\ref{tab:wlt}); with
+        $>95\%$ ties a signed-rank or sign test degenerates and we report none. Instances within a
+        cell are i.i.d.\ samples of one generator family; exact gaps are certified only where the
+        enumerator completes, and quantified over the canonical-schedule space (Section~4.4).
+  \item \emph{Canonical-schedule exactness.} The verification certificate of
+        Section~\ref{sec:exact} covers the canonical (earliest-departure) schedule class. Under
+        time-dependent travel with nonzero travel fatigue, non-canonical delayed schedules form a
+        strictly larger feasible class; widening the enumerator to it (e.g., a small per-day
+        departure-delay search) is future work, and none of the reported gaps are claimed against
+        that wider class.
   \item \emph{Verification depth.} Library claims are bounded by the verification depths of the
         source dossier (reported per claim in Section~\ref{sec:related} and in full in
         \texttt{research/METHOD\_EVIDENCE.md}); we repeat no abstract-only claim as if full-text.

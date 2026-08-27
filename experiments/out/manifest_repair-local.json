@@ -1,0 +1,9 @@
+{
+ "phase": "repair-local",
+ "quick": false,
+ "ran_at_utc": "2026-08-27T07:26:34+00:00",
+ "python": "3.14.7",
+ "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+ "cwd": "/Users/distiled/Dev/travel-planner",
+ "wall_s": 5.4
+}

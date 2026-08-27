@@ -132,8 +132,11 @@ Given plan π with per-day sequences `S_d = (i_1,…,i_{k_d})`, start base `b_{d
 
 - **F1 visit-once / well-formed**: every `poi` appears in at most one visit of one day; bases never
   appear as visits; every visit place exists in the instance; days are exactly `1..D` (empty days
-  allowed: `k_d = 0`, `start_base == end_base` … note stay-put is allowed because bases are only
-  endpoints and no arcs are needed — the day is `b_{d-1} → b_d` with zero visits).
+  allowed: `k_d = 0` — the day is a single leg `b_{d-1} → b_d` with zero visits. A stay-put day
+  (`b_{d-1} == b_d`, zero travel) and a **direct base-to-base relocation on an otherwise empty
+  day** (`b_{d-1} != b_d`, one travel leg, charged to the day's horizon) are both legal; this is
+  how inter-region moves on rest days are expressed in the core. Empty days still charge the
+  night's lodging at `b_d`.
 - **F2 end bases**: `start_base` of day 1 is the instance `start_base`; `start_base` of day `d+1`
   is `end_base` of day `d`; if `end_base_fixed` is set, every `end_base` equals it.
 - **F3 timing & windows**: with `dep_0 = A_d` at the start base: for each visit
@@ -182,12 +185,24 @@ lexicographic pair `(L1, −L2)`.
 - **`greedy`**: regret-2 insertion construction from empty days; feasible insertions only.
 - **`local`**: hill-climbing over relocate-within-day, relocate-across-days, swap-across-days,
   remove, insert; best-improvement until local optimum; feasibility checked for every candidate.
+  Acceptance is **lexicographic** (`Eval.better_than`: L1 first, then -L2): the local baseline
+  never trades L1 away for cost savings (a scalar-score acceptance would, silently).
 - **`alns`**: destroy {random, worst, related(Shaw), day} + repair {greedy, regret-2, regret-3};
   adaptive operator weights (segment update, reaction factor), SA acceptance on scalar score,
   restarts optional; deterministic under a single integer seed.
 - **`exact`**: complete enumeration with live pruning (per-day route trees, budget/horizon cuts);
   exact optimum of the lexicographic objective over F1–F8 for small instances (|POI| ≤ 10,
-  D ≤ 2 recommended). Reports node counts and gap = 0 when it completes.
+  D ≤ 2 recommended). Reports node counts and gap = 0 when it completes. **Scope:** exactness
+  holds over the space of *canonical earliest-departure schedules* (§3) — by Proposition:
+  canonical dominance covers F1–F6/F8; with nonzero travel fatigue (ψ > 0) and
+  departure-dependent travel durations, a non-canonical (delayed) schedule can in principle carry
+  less travel fatigue or fewer travel minutes, so the enumerator can marginally over-restrict F7
+  and mis-rank L2 ties. All heuristics also emit canonical schedules, so comparisons remain
+  apples-to-apples; no tolerance bound beyond canonical-schedule equality is asserted.
+- **Matrix override consistency:** when `travel.matrix["i|j"]` is present it stores base travel
+  **minutes**; the implied distance used by money cost (F5) and travel minutes is
+  `minutes × speed_kmh / 60` — evaluator and checker both derive cost from the override, never
+  from haversine, on overridden arcs.
 - **`diverse` (K)**: sequential — compute plan 1; plan k optimizes under the additional ban of
   plans violating F9 vs plans 1..k−1; the search rejects violating final candidates and retries
   with fresh derive-seeds; if it cannot satisfy the floor within the restart budget it returns the
