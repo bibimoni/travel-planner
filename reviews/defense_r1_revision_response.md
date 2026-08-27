@@ -318,4 +318,13 @@ Open deviations vs the directive, stated honestly:
   S6 done partially (dead code deleted, symmetry semantics documented; the one-direction matrix
   caveat is documented in SPEC §7).
 
-Final freeze commit: see the last commit line below (filled at freeze time).
+Independent audit (companion "paper-audit", read-only vs base `0ce925b`): displayed numbers
+recomputed from committed CSVs — PASS; retractions R1–R13 diff-visible — PASS 13/13; SPEC §7
+semantics match `spip/checker.py` behavior (exit codes 0/1/2 verified on smoke output) — PASS;
+paper diagnostics 0 overfull / 0 undefined / 18 pages — PASS. Two flagged stale prose numbers
+were fixed in response (the Q2 wall-time sentence and the TOP-ST-MIN adjacent scoping clause;
+commit `3e2187e`).
+
+Final freeze: HEAD at the time this line was written = `3e2187e` (the commit landing this
+line plus audit fixups is the revision freeze commit; production tree frozen afterwards for the
+fresh three-judge cycle).
