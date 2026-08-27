@@ -117,3 +117,10 @@ fallback was not needed.
 - The E2 anomaly 2 (n20_d2_p2 constructive saturation) stands and is disclosed in the paper (Q2).
 - Paper tables/figures consume only: e1_exact.csv (800 rows), e2_pilot.csv (384), the corrected
   e3_fairness.csv (360), e4_diversity.csv (28). All checker-clean.
+- **Revision-2 (2026-08-28)**: after the D1 hash-order fix landed, every committed row was
+  re-derived under the fixed code. e1 (800) and e4 (28) reproduce at <=1e-9 with zero moved
+  cells; e2 (384) and e3 (360) had 4 and 31 ALNS rows move from ULP-level tie flips in the
+  efficiency-ranked insertion order (trajectory divergence; feasibility/checker verdicts
+  unaffected) and were re-committed from the canonical post-fix rerun. Full enumeration and
+  mechanism: experiments/out/REV2_DETERMINISM.md. C2's per-phase walls/row-count tables remain
+  historically accurate for the original first-pass runs.

@@ -557,9 +557,10 @@ SHA256-derived sub-seeds; determinism is machine-tested in fresh subprocesses wi
 randomization live (\texttt{TestHashOrderDeterminism}), and a full-grid 1e-9 re-verification over
 all 1{,}632 CSV rows found no non-timing cell moved
 (\texttt{experiments/out/REV2\_DETERMINISM.md}). Byte-reproducibility holds after excluding
-exactly four declared timing fields: CSV \texttt{wall\_s}; JSON \texttt{metadata.timestamp\_utc},
-\texttt{metadata.wall\_time\_s}, \texttt{metadata.per\_plan\_stats[].wall\_time\_s}. Any single
-row re-derives and re-audits via \texttt{experiments/reverify\_full\_grid.py --row
+exactly four declared timing fields: the CSV column \texttt{wall\_s} and the JSON fields
+\texttt{timestamp\_utc}, \texttt{wall\_time\_s} (under \texttt{metadata}) and
+\texttt{wall\_time\_s} (each element of \texttt{per\_plan\_stats}). Any single
+row re-derives and re-audits via the committed utility \texttt{reverify\_full\_grid.py --row
 INST,METHOD,SEED}.
 Reproduction: \texttt{README.md}, one command per experiment.
 
