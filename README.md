@@ -49,7 +49,15 @@ python3 experiments/run_all.py --phase e1   # exact agreement (30 seeds per cell
 python3 experiments/run_all.py --phase e2   # pilot-grid comparison
 python3 experiments/run_all.py --phase e3   # fairness ablation (lambda_H sweep)
 python3 experiments/run_all.py --phase e4   # diversity-vs-utility frontier
+python3 experiments/run_all.py --phase e5   # destroy-operator ablation (+ combined mechanism arm)
+python3 experiments/run_all.py --phase e7   # lambda_H=0 compute control (5x iterations)
+python3 experiments/run_all.py --phase e1d2 # day-2-binding verification family (S2)
+python3 experiments/run_all.py --phase f8   # mandatory/incompatible family (F8 exercised, S5)
 python3 experiments/run_all.py --phase aggregate
+
+# determinism re-verification (full grid, 1e-9 diff vs baseline) and per-row re-audit
+python3 experiments/reverify_full_grid.py --full-phase e2 --baseline <dir> --report <out.json>
+python3 experiments/reverify_full_grid.py --row pilot_hoankiem_n20_d1_p4,alns,10
 
 # tests (stdlib unittest, no pytest needed)
 python3 -m unittest discover -s tests -t . -v
