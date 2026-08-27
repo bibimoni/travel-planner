@@ -98,3 +98,22 @@ fallback was not needed.
    inspected at ~06:02, E4 (07:28) against the modified one — E4's log format and 28-row structure match the
    inspected version's code, so the modification appears not to affect the E4 path. A 0-byte `e3_run2.log`
    (07:24) likewise is not from C2.
+
+---
+
+## Lead reconciliation addendum (2026-08-27, after C2's notes)
+
+- **Anomaly 1 (E3 grid confound) RESOLVED.** The sticky-config bug C2 correctly identified was
+  fixed in `experiments/run_all.py` (commit "E3 grid confound fixed"): the grid is now explicit
+  `(lambda_member, lambda_day)` pairs `[(0,.5),(.5,.5),(1,.5),(2,.5),(4,.5),(1,.0)]`, deep-copied
+  from the on-disk instance every iteration. The **final** `experiments/out/e3_fairness.csv`
+  (360 rows, all checker-clean) is the corrected-grid rerun (`e3_run3.log`, 3632 s). C2's E3 wall
+  time and row counts above describe the superseded first run; C2's analysis prose remains valid
+  for interpreting the corrected table. Do not cite first-run E3 numbers anywhere.
+- **Anomaly 5 wording**: the D=1 lambda_D observation is vacuous by construction (used-days mu on a
+  single used day is that day's utility); the meaningful D=2 measurement is in the corrected CSV
+  and shows no positive measured effect on these budget-bound pilot cells (see paper Sec. 7, Q3).
+  The framing "barely changes behavior" is superseded.
+- The E2 anomaly 2 (n20_d2_p2 constructive saturation) stands and is disclosed in the paper (Q2).
+- Paper tables/figures consume only: e1_exact.csv (800 rows), e2_pilot.csv (384), the corrected
+  e3_fairness.csv (360), e4_diversity.csv (28). All checker-clean.

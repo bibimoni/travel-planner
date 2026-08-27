@@ -98,38 +98,39 @@
 \@writefile{toc}{\contentsline {section}{\numberline {7}Experiments}{8}{section.7}\protected@file@percent }
 \newlabel{sec:experiments}{{7}{8}{Experiments}{section.7}{}}
 \@writefile{toc}{\contentsline {paragraph}{Q1: exact verification.}{8}{section*.11}\protected@file@percent }
+\citation{friggstad2018orienteering}
 \@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Exact small-instance verification: complete-enumeration wall time and heuristic agreement. Gap $= (L_1^{*} - L_1^{\mathrm  {alg}})/|L_1^{*}|$ on the primary objective; every emitted plan passed the independent checker.}}{9}{table.1}\protected@file@percent }
 \newlabel{tab:exact}{{1}{9}{Exact small-instance verification: complete-enumeration wall time and heuristic agreement. Gap $= (L_1^{*} - L_1^{\mathrm {alg}})/|L_1^{*}|$ on the primary objective; every emitted plan passed the independent checker}{table.1}{}}
 \@writefile{toc}{\contentsline {paragraph}{Q2: pilot grid.}{9}{section*.12}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Q3: fairness.}{9}{section*.13}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Q4: diversity.}{9}{section*.14}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {8}Limitations and threats to validity}{9}{section.8}\protected@file@percent }
-\newlabel{sec:limits}{{8}{9}{Limitations and threats to validity}{section.8}{}}
-\citation{anagnostopoulos2017tour}
-\citation{ameryahia2019grouptravel}
-\citation{masthoff2004group}
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Per-seed ALNS optimality gaps (primary objective) against the complete enumerator, by verification cell.}}{10}{figure.1}\protected@file@percent }
 \newlabel{fig:gap}{{1}{10}{Per-seed ALNS optimality gaps (primary objective) against the complete enumerator, by verification cell}{figure.1}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Primary objective $L_1$ by pilot instance and method (ALNS: mean over 30 seeds).}}{10}{figure.2}\protected@file@percent }
 \newlabel{fig:scaling}{{2}{10}{Primary objective $L_1$ by pilot instance and method (ALNS: mean over 30 seeds)}{figure.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {9}Conclusion}{10}{section.9}\protected@file@percent }
-\newlabel{sec:conclusion}{{9}{10}{Conclusion}{section.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Limitations and threats to validity}{10}{section.8}\protected@file@percent }
+\newlabel{sec:limits}{{8}{10}{Limitations and threats to validity}{section.8}{}}
+\citation{anagnostopoulos2017tour}
+\citation{ameryahia2019grouptravel}
+\citation{masthoff2004group}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Pilot-grid heuristic comparison (mean over 30 ALNS seeds; greedy/local are deterministic). $V_{\min } = \nu $ is the least-satisfied member's normalized utility. All rows: 100\% checker pass.}}{11}{table.2}\protected@file@percent }
+\newlabel{tab:scaling}{{2}{11}{Pilot-grid heuristic comparison (mean over 30 ALNS seeds; greedy/local are deterministic). $V_{\min } = \nu $ is the least-satisfied member's normalized utility. All rows: 100\% checker pass}{table.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {9}Conclusion}{11}{section.9}\protected@file@percent }
+\newlabel{sec:conclusion}{{9}{11}{Conclusion}{section.9}{}}
 \bibstyle{plain}
 \bibdata{references}
 \bibcite{ameryahia2019grouptravel}{1}
 \bibcite{anagnostopoulos2017tour}{2}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Pilot-grid heuristic comparison (mean over 30 ALNS seeds; greedy/local are deterministic). $V_{\min } = \nu $ is the least-satisfied member's normalized utility. All rows: 100\% checker pass.}}{11}{table.2}\protected@file@percent }
-\newlabel{tab:scaling}{{2}{11}{Pilot-grid heuristic comparison (mean over 30 ALNS seeds; greedy/local are deterministic). $V_{\min } = \nu $ is the least-satisfied member's normalized utility. All rows: 100\% checker pass}{table.2}{}}
 \bibcite{danna2007multiple}{3}
 \bibcite{evers2012stochastic}{4}
 \bibcite{friggstad2018orienteering}{5}
-\bibcite{gavalas2014ttdp}{6}
-\bibcite{gendreau2015tdr}{7}
-\bibcite{guastalla2025topstmin}{8}
 \@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Fairness ablation ($\lambda _H$ sweep, 30 ALNS seeds, means). $\nu $ = worst-member satisfaction; $\DOTSB \sum@ \slimits@ _h \omega _h V_h$ = utilitarian part.}}{12}{table.3}\protected@file@percent }
 \newlabel{tab:fairness}{{3}{12}{Fairness ablation ($\lambda _H$ sweep, 30 ALNS seeds, means). $\nu $ = worst-member satisfaction; $\sum _h \omega _h V_h$ = utilitarian part}{table.3}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Fairness--utility trade-off under the worst-member weight $\lambda _H$ (30 seeds).}}{12}{figure.3}\protected@file@percent }
 \newlabel{fig:fairness}{{3}{12}{Fairness--utility trade-off under the worst-member weight $\lambda _H$ (30 seeds)}{figure.3}{}}
+\bibcite{gavalas2014ttdp}{6}
+\bibcite{gendreau2015tdr}{7}
+\bibcite{guastalla2025topstmin}{8}
 \bibcite{gunawan2017sails}{9}
 \bibcite{harris2020numpy}{10}
 \bibcite{hunter2007matplotlib}{11}
@@ -138,12 +139,12 @@
 \bibcite{marzal2024variable}{14}
 \bibcite{masthoff2004group}{15}
 \bibcite{nagata2006grouptours}{16}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Sequential $K{=}3$ alternatives under a Jaccard floor $D_{\min }$ (small cell: exact and ALNS; pilot cell: ALNS, 5 seeds). Utility cost of diversity = $L_1(\pi ^1) - L_1(\pi ^3)$.}}{13}{table.4}\protected@file@percent }
+\newlabel{tab:diversity}{{4}{13}{Sequential $K{=}3$ alternatives under a Jaccard floor $D_{\min }$ (small cell: exact and ALNS; pilot cell: ALNS, 5 seeds). Utility cost of diversity = $L_1(\pi ^1) - L_1(\pi ^3)$}{table.4}{}}
 \bibcite{overpass}{17}
 \bibcite{openstreetmap}{18}
 \bibcite{ropke2006alns}{19}
 \bibcite{shaw1998cplns}{20}
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Sequential $K{=}3$ alternatives under a Jaccard floor $D_{\min }$ (small cell: exact and ALNS; pilot cell: ALNS, 5 seeds). Utility cost of diversity = $L_1(\pi ^1) - L_1(\pi ^3)$.}}{13}{table.4}\protected@file@percent }
-\newlabel{tab:diversity}{{4}{13}{Sequential $K{=}3$ alternatives under a Jaccard floor $D_{\min }$ (small cell: exact and ALNS; pilot cell: ALNS, 5 seeds). Utility cost of diversity = $L_1(\pi ^1) - L_1(\pi ^3)$}{table.4}{}}
 \bibcite{vansteenwegen2011op}{21}
 \bibcite{zhong2023multiday}{22}
 \gdef \@abspage@last{14}

@@ -1,16 +1,16 @@
 # Fdb version 4
-["bibtex main"] 1787794074.48741 "main.aux" "main.bbl" "main" 1787794075.06977 0
+["bibtex main"] 1787801956.35246 "main.aux" "main.bbl" "main" 1787801956.87551 0
   "./references.bib" 1787785866.27184 11707 2a9e723bdb377437cb20f8a6e9896acb ""
   "/usr/local/texlive/2025/texmf-dist/bibtex/bst/base/plain.bst" 1292289607 20613 bd3fbfa9f64872b81ac57a0dd2ed855f ""
-  "main.aux" 1787794074.90252 11331 de5445c06f681baa74947a24e86403c2 "pdflatex"
+  "main.aux" 1787801956.71849 11370 464f3962bba413a8c26288d4cb1835de "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1787794074.54744 "main.tex" "main.pdf" "main" 1787794075.06987 0
-  "../experiments/out/figs/fig_fairness.pdf" 1787793935.33539 19906 f0c6abf17f63181183cd57a7da12ff3a ""
-  "../experiments/out/figs/fig_gap.pdf" 1787793935.17547 19220 10a363cc4c56a3828dda6d34815ced5f ""
-  "../experiments/out/figs/fig_scaling.pdf" 1787793935.25781 13582 0d5fac0fe60693f1139ac64d0ab95b03 ""
+["pdflatex"] 1787801956.4073 "main.tex" "main.pdf" "main" 1787801956.87561 0
+  "../experiments/out/figs/fig_fairness.pdf" 1787801853.77602 19882 1f943a82fa181ad058ea98eebf21feed ""
+  "../experiments/out/figs/fig_gap.pdf" 1787801853.59536 19220 36894006ba43780aa5b7ea091fd5ddf5 ""
+  "../experiments/out/figs/fig_scaling.pdf" 1787801853.69004 13582 8845481cd6b9696453b0e46d80a903bf ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc" 1136849721 2900 1537cc8184ad1792082cd229ecc269f4 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/jknappen/ec/tcrm1095.tfm" 1136768653 1536 02c06700a42be0f5a28664c7273f82e7 ""
@@ -132,15 +132,15 @@
   "/usr/local/texlive/2025/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1760505638 5467155 19efa205003f9ecad95fbbaa6ff24da1 ""
   "/usr/local/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt" 1760505426 3345743 44b17e75aceca61e1af08e907185ced2 ""
   "/usr/local/texlive/2025/texmf.cnf" 1741450484 577 418a7058ec8e006d8704f60ecd22c938 ""
-  "generated/data_overview.tex" 1787793935.36184 483 34437f8b921a55e65fed866f9ec99359 ""
-  "generated/q1_exact.tex" 1787793935.20162 1461 66286266eae69aee36fc656aa0c55052 ""
-  "generated/q2_scaling.tex" 1787793935.29575 3091 3f8ec33e544fe30652bbf410317e765f ""
-  "generated/q3_fairness.tex" 1787793935.36137 1007 3861f1a00f94e12e7c7078588aea4a93 ""
-  "generated/q4_diversity.tex" 1787793935.36164 1305 9ed7e9e8995390cf5253df860b263f47 ""
-  "main.aux" 1787794074.90252 11331 de5445c06f681baa74947a24e86403c2 "pdflatex"
-  "main.bbl" 1787794074.54553 5523 e8ced11bcf00ea0e4e3be2ab8ff19ad7 "bibtex main"
-  "main.out" 1787794074.9033 3771 93e15ee05d68f1e2a729d688e098d310 "pdflatex"
-  "main.tex" 1787794073.93593 37052 989d7cae3acd206e27179bd26423a493 ""
+  "generated/data_overview.tex" 1787801853.80568 483 34437f8b921a55e65fed866f9ec99359 ""
+  "generated/q1_exact.tex" 1787801853.63006 1461 66286266eae69aee36fc656aa0c55052 ""
+  "generated/q2_scaling.tex" 1787801853.7309 3091 3f8ec33e544fe30652bbf410317e765f ""
+  "generated/q3_fairness.tex" 1787801853.80494 1007 9e151285f98281fbb411464a5412df1d ""
+  "generated/q4_diversity.tex" 1787801853.80525 1305 9ed7e9e8995390cf5253df860b263f47 ""
+  "main.aux" 1787801956.71849 11370 464f3962bba413a8c26288d4cb1835de "pdflatex"
+  "main.bbl" 1787801956.40552 5523 e8ced11bcf00ea0e4e3be2ab8ff19ad7 "bibtex main"
+  "main.out" 1787801956.71924 3771 93e15ee05d68f1e2a729d688e098d310 "pdflatex"
+  "main.tex" 1787801953.12295 38011 ed00aa3d613680459b753842867393e9 ""
   (generated)
   "main.aux"
   "main.log"

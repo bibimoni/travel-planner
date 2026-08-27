@@ -59,10 +59,12 @@ class TestCheckerViolations(CLIMixin, unittest.TestCase):
 
     def _mutated(self, td, fn):
         out = self._solve_to_disk(td)
-        doc = json.load(open(out))
+        with open(out) as fh:
+            doc = json.load(fh)
         fn(doc)
         bad = os.path.join(td, "bad.json")
-        json.dump(doc, open(bad, "w"))
+        with open(bad, "w") as fh:
+            json.dump(doc, fh)
         return bad
 
     def test_planted_window_violation_caught(self):
@@ -109,7 +111,8 @@ class TestExactAndN1(CLIMixin, unittest.TestCase):
 
     def test_exact_matches_bruteforce_and_n1_semantics(self):
         # hand-build a 4-POI single-member twin of the smoke instance
-        inst = json.load(open(SMOKE))
+        with open(SMOKE) as fh:
+            inst = json.load(fh)
         inst["id"] = "smoke_n1_test"
         inst["party"]["members"] = [{"id": "h1", "weight": 1.0}]
         inst["party"]["normalizers"] = {"h1": 30.0}
@@ -120,7 +123,8 @@ class TestExactAndN1(CLIMixin, unittest.TestCase):
                 p["accessible"] = {"h1": p["accessible"].get("h1", True)}
         with tempfile.TemporaryDirectory() as td:
             ipath = os.path.join(td, "n1.json")
-            json.dump(inst, open(ipath, "w"))
+            with open(ipath, "w") as fh:
+                json.dump(inst, fh)
             out = self.solve(ipath, method="exact", seed=1)
             plan = out["plans"][0]
             obj = plan["objective"]
@@ -145,7 +149,8 @@ class TestExactAndN1(CLIMixin, unittest.TestCase):
             r = run_cli("spip.solve", "--instance", SMOKE, "--method", "exact",
                         "--seed", "1", "--out", out)
             self.assertEqual(r.returncode, 0, r.stderr[-300:])
-            doc = json.load(open(out))
+            with open(out) as fh:
+                doc = json.load(fh)
             self.assertTrue(doc["plans"][0]["objective"]["lexicographic_optimal"])
             self.assertTrue(doc["metadata"]["complete"])
 

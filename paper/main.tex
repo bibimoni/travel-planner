@@ -471,22 +471,32 @@ $n{=}10, D{=}1$ instance equals a fully independent brute force (9.8M-eval repla
 to five decimals, and the test suite pins an independently computed $N{=}1$ optimum.
 
 \paragraph{Q2: pilot grid.} Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}. ALNS dominates
-greedy on 11 of 12 pilot cells (by $+3.8\%$ to $+133.5\%$ in $L_1$, mean over 30 seeds; the one
-tie is the loosest cell $n{=}20, D{=}2, N{=}2$ where construction already saturates the budget) and
-dominates local search on 10 of 12. The mechanism is visible: with the worst-day term active,
+greedy on 11 of 12 pilot cells (by $+3.8\%$ to $+133.5\%$ in $L_1$, mean over 30 seeds) and ties
+it on the loosest cell ($n{=}20, D{=}2, N{=}2$), where greedy is already budget-saturated and ALNS
+returns the identical plan on all 30 seeds; ALNS also dominates local search on 11 of 12 cells and
+ties on that same cell. The mechanism is visible: with the worst-day term active,
 single-move local search gets trapped (a lone low-value stop on the second day \emph{lowers} the
 objective through $\mu$), while destroy-repair restructuring crosses that valley. ALNS costs
 $2$--$22$s vs.\ $<0.1$s for the constructive baselines.
 
 \paragraph{Q3: fairness.} Table~\ref{tab:fairness} and Figure~\ref{fig:fairness}. On the
-single-day cell, raising $\lambda_H$ from 0 to 2 lifts the worst member's satisfaction $\nu$
-($+4.9\%$) at negligible utilitarian cost; at $\lambda_H = 4$ both measures drop slightly --- the
-score landscape becomes nearly flat (30-seed variance collapses to $10^{-3}$), which hampers
-acceptance dynamics: an honest boundary of the approach. On the two-day cell the effect is
-stronger: $\nu$ rises $+56\%$ from $\lambda_H{=}0$ to $4$, because a member with a restricted
-accessible set is systematically underserved by pure sum maximization. The worst-day ablation
-($\lambda_D$: $0.5 \to 0$ at fixed $\lambda_H{=}1.0$, two-day cell) removes the only instrument
-protecting the second day; reported in the table footnote with its sign and magnitude.
+single-day cell, raising $\lambda_H$ from 0 to 2 lifts the worst member's satisfaction $\nu$ by
+$+4.7\%$ at negligible utilitarian cost ($\sum_h \omega_h V_h$ $0.2515 \to 0.2544$); at
+$\lambda_H = 4$ both measures drop slightly --- the score landscape becomes nearly flat as
+$\lambda_H$ grows (the 30-seed spread of $\nu$ falls from $\pm 0.010$ at $\lambda_H{=}1$ to
+$\pm 0.001$ at $\lambda_H{=}4$ on the two-day cell), which hampers acceptance dynamics: an honest
+boundary of the approach. On the two-day cell the fairness effect is stronger and monotone in
+$\lambda_H$: $\nu$ rises $+57\%$ from $\lambda_H{=}0$ to $\lambda_H{=}4$, and the utilitarian
+sum itself rises $+42\%$ --- the accessibility-restricted member (capacity/wheelchair edges of the
+pilot generator) is underserved enough by pure $L_1$-sum maximization that fairness-guided moves
+recover genuinely missed value. The worst-day ablation is a deliberately reported negative:
+removing $\lambda_D$ at fixed $\lambda_H{=}1$ on the two-day cell slightly \emph{improves} all
+measures ($\nu$ $+5.0\%$, $\sum_h \omega_h V_h$ $+3.5\%$, worst-day $\mu$ $+1.5\%$; footnote of
+Table~\ref{tab:fairness}) --- on these tightly budget-bound two-day cells the money constraint
+already forces balance across days, and the production-scale gain of worst-day terms documented by
+Friggstad et al.\ \cite{friggstad2018orienteering} lives on fixed-length five-day itineraries, not
+our used-days two-day pilot cells. We keep the term in the model (it carries the stated semantics
+at negligible measured cost here) and flag its calibration in day-richer regimes as open work.
 
 \paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves satisfy
 the floor in every run (satisfaction column: 100\% everywhere). On the small cell the exact and
