@@ -1,0 +1,369 @@
+{
+ "schema": "spip-instance/1",
+ "id": "small_n10_d1_p2_s25",
+ "provenance": {
+  "generator": "experiments/gen_small.py",
+  "seed": 25,
+  "synthetic": true
+ },
+ "config": {
+  "days": 1,
+  "day_start_abs": [
+   480
+  ],
+  "day_budget": [
+   780
+  ],
+  "money_budget": 300.0,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.5,
+  "lambda_member": 1.0,
+  "cost_weight_money": 0.002,
+  "cost_weight_time": 0.001,
+  "travel_mode": "walk"
+ },
+ "party": {
+  "members": [
+   {
+    "id": "h1",
+    "weight": 0.5
+   },
+   {
+    "id": "h2",
+    "weight": 0.5
+   }
+  ],
+  "normalizers": {
+   "h1": 55.8,
+   "h2": 57.73
+  },
+  "fatigue_limit": {
+   "h1": 12.0,
+   "h2": 12.0
+  }
+ },
+ "travel": {
+  "modes": {
+   "walk": {
+    "speed_kmh": 4.5,
+    "cost_per_km": 0.0,
+    "cost_kind": "flat",
+    "fatigue_per_min": 0.04
+   }
+  },
+  "buckets": [
+   [
+    0,
+    510,
+    1.25
+   ],
+   [
+    510,
+    570,
+    1.0
+   ],
+   [
+    570,
+    960,
+    1.15
+   ],
+   [
+    960,
+    1200,
+    1.0
+   ],
+   [
+    1200,
+    1440,
+    1.05
+   ]
+  ],
+  "matrix": null
+ },
+ "places": [
+  {
+   "id": "base_h",
+   "name": "Hotel (synthetic)",
+   "kind": "base",
+   "lat": 21.0285,
+   "lon": 105.8542,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0,
+    "h2": 0.0
+   }
+  },
+  {
+   "id": "q0",
+   "name": "POI 0 (synthetic)",
+   "kind": "poi",
+   "lat": 21.028908769507524,
+   "lon": 105.84848361560785,
+   "duration": 60,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 9.35,
+    "h2": 2.72
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q1",
+   "name": "POI 1 (synthetic)",
+   "kind": "poi",
+   "lat": 21.029758109041317,
+   "lon": 105.84945204922847,
+   "duration": 45,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      510,
+      690
+     ],
+     [
+      810,
+      1050
+     ]
+    ]
+   },
+   "values": {
+    "h1": 6.44,
+    "h2": 9.75
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q2",
+   "name": "POI 2 (synthetic)",
+   "kind": "poi",
+   "lat": 21.02594001465464,
+   "lon": 105.85160786217419,
+   "duration": 60,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.63,
+    "h2": 1.24
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q3",
+   "name": "POI 3 (synthetic)",
+   "kind": "poi",
+   "lat": 21.033854586113094,
+   "lon": 105.8572998839096,
+   "duration": 60,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 9.81,
+    "h2": 4.1
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q4",
+   "name": "POI 4 (synthetic)",
+   "kind": "poi",
+   "lat": 21.030364977511546,
+   "lon": 105.85336534950984,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      510,
+      690
+     ],
+     [
+      810,
+      1050
+     ]
+    ]
+   },
+   "values": {
+    "h1": 8.17,
+    "h2": 7.11
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q5",
+   "name": "POI 5 (synthetic)",
+   "kind": "poi",
+   "lat": 21.030477887446988,
+   "lon": 105.85774010087475,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 5.52,
+    "h2": 5.41
+   },
+   "fatigue": 1.0,
+   "category": "culture",
+   "capacity": 4
+  },
+  {
+   "id": "q6",
+   "name": "POI 6 (synthetic)",
+   "kind": "poi",
+   "lat": 21.031106360825852,
+   "lon": 105.85339018866243,
+   "duration": 60,
+   "fee": 20.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      510,
+      690
+     ],
+     [
+      810,
+      1050
+     ]
+    ]
+   },
+   "values": {
+    "h1": 1.59,
+    "h2": 7.19
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  },
+  {
+   "id": "q7",
+   "name": "POI 7 (synthetic)",
+   "kind": "poi",
+   "lat": 21.033404857042925,
+   "lon": 105.85645059156033,
+   "duration": 45,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      480,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 1.03,
+    "h2": 6.46
+   },
+   "fatigue": 1.0,
+   "category": "culture",
+   "capacity": 4
+  },
+  {
+   "id": "q8",
+   "name": "POI 8 (synthetic)",
+   "kind": "poi",
+   "lat": 21.022822231636457,
+   "lon": 105.85120648502051,
+   "duration": 60,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      510,
+      690
+     ],
+     [
+      810,
+      1050
+     ]
+    ]
+   },
+   "values": {
+    "h1": 8.93,
+    "h2": 6.86
+   },
+   "fatigue": 1.0,
+   "category": "culture",
+   "capacity": 4
+  },
+  {
+   "id": "q9",
+   "name": "POI 9 (synthetic)",
+   "kind": "poi",
+   "lat": 21.032328320187013,
+   "lon": 105.8511840218469,
+   "duration": 45,
+   "fee": 10.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      510,
+      690
+     ],
+     [
+      810,
+      1050
+     ]
+    ]
+   },
+   "values": {
+    "h1": 1.33,
+    "h2": 6.89
+   },
+   "fatigue": 1.0,
+   "category": "culture"
+  }
+ ],
+ "start_base": "base_h",
+ "lodging_cost": {
+  "base_h": 20.0
+ },
+ "end_base_fixed": "base_h"
+}

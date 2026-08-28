@@ -12,9 +12,10 @@ grid. For every (instance, day, member) at the exact optimum:
 
 The canonical-class certificate is non-vacuous where slack > UB; it FAILS
 (slack <= UB) exactly where a delayed schedule could in principle recover
-enough travel fatigue to admit a better assignment. Expected result (defense
-r1): exactly 16 failing triples, all on small_n10_{d1,d2}_p2_s{6,7,8,9}, worst
-margin -0.3966 h; the script asserts against that documented list so the
+enough travel fatigue to admit a better assignment. Expected result (pinned,
+post camera-ready edge extension): exactly 48 failing triples on exactly the 24
+instances in EXPECTED_FAIL_INSTANCES (worst margin -0.6899 h,
+small_n10_d1_p2_s13); the script asserts against that pinned list so the
 named-instance qualifier in the paper stays reproducible.
 
 Usage: python3 tools/slack_certificate_probe.py [--limit N]
@@ -32,8 +33,15 @@ sys.path.insert(0, REPO)
 from spip.schema import load_instance  # noqa: E402
 from spip.exact import exact_solve  # noqa: E402
 
+# The documented failing set on the main grid (envelope edge n=10; all F7-live).
+# Grew with the camera-ready edge extension (seeds 1-10 -> 1-30, J3-Q2): the
+# 8 round-1 seeds {6..9} plus {11,12,13,21,22,26,27,30} — worst margin moved from
+# -0.397 h to -0.690 h. This list IS the assertion the paper's named-instance
+# qualifier now cites; extend it only by regenerating this probe and updating the
+# paper text in the same commit.
 EXPECTED_FAIL_INSTANCES = {f"small_n10_{d}_p2_s{s}"
-                           for d in ("d1", "d2") for s in (6, 7, 8, 9)}
+                           for d in ("d1", "d2")
+                           for s in (6, 7, 8, 9, 11, 12, 13, 21, 22, 26, 27, 30)}
 
 
 def probe(path):
@@ -68,10 +76,16 @@ def main():
     limit = None
     if "--limit" in sys.argv:
         limit = int(sys.argv[sys.argv.index("--limit") + 1])
+    # camera-ready (J3-Q5): cover BOTH grids — the main small grid AND the
+    # day-2-binding family (the genuinely multi-day anchor).
     paths = sorted(glob.glob(os.path.join(REPO, "experiments", "small_instances",
                                           "small_n*_d*_p2_s*.json")))
+    d2_paths = sorted(glob.glob(os.path.join(REPO, "experiments",
+                                             "small_instances_day2",
+                                             "small2_n*_d2_p2_s*.json")))
     if limit:
         paths = paths[:limit]
+        d2_paths = d2_paths[:limit]
     all_fails, all_margins = [], []
     for i, p in enumerate(paths):
         f, m = probe(p)
@@ -80,6 +94,18 @@ def main():
         if (i + 1) % 20 == 0:
             print(f"... {i + 1}/{len(paths)} instances", flush=True)
     print(f"checked {len(all_margins)} (plan,day,member) triples over {len(paths)} instances")
+    # day-2-binding family (no assertion list — the documented result is 0 failures)
+    d2_fails, d2_margins = [], []
+    for p in d2_paths:
+        f, m = probe(p)
+        d2_fails.extend(f)
+        d2_margins.extend(m)
+    if d2_margins:
+        worst = min(x[5] for x in d2_margins)
+        wr = min(d2_margins, key=lambda x: x[5])
+        print(f"day-2 family: {len(d2_margins)} triples over {len(d2_paths)} instances; "
+              f"failures {len(d2_fails)}; worst slack-UB margin {worst:+.6f} h "
+              f"({wr[0]}, day {wr[1]}, {wr[2]})")
     if all_fails:
         by = {}
         for iid, d, h, s, u in all_fails:

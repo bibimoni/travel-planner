@@ -5,34 +5,39 @@
 \begin{tabular}{lrrrrrrr}\toprule
 cell & exact $t$ [s] & perm nodes & $U_D(n)$ bound & greedy gap & local gap & ALNS gap & checker \\
 \midrule
-small-n10-d1-p2 & 8.67 & 7643722 & 26812160 & 0.68\% & 0.68\% & 0.59\% & 100\% \\
-small-n10-d2-p2 & 17.55 & 15287445 & 53624320 & 0.68\% & 0.68\% & 0.00\% & 100\% \\
+small-n10-d1-p2 & 13.88 & 11355892 & 26812160 & 1.52\% & 1.52\% & 0.42\% & 100\% \\
+small-n10-d2-p2 & 27.01 & 22711785 & 53624320 & 1.52\% & 1.52\% & 0.22\% & 100\% \\
 small-n6-d1-p2 & 0.01 & 3571 & 5232 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
 small-n6-d2-p2 & 0.01 & 7142 & 10464 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
 small-n7-d1-p2 & 0.04 & 24605 & 37072 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
-small-n7-d2-p2 & 0.08 & 49211 & 74144 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
-small-n8-d1-p2 & 0.27 & 185768 & 297600 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
-small-n8-d2-p2 & 0.56 & 371535 & 595200 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
+small-n7-d2-p2 & 0.09 & 49211 & 74144 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
+small-n8-d1-p2 & 0.29 & 185768 & 297600 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
+small-n8-d2-p2 & 0.60 & 371535 & 595200 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-%% tie-aware win/loss/tie summary (revision-2: n=100 independent draws)
-%% greedy: tie 98/100 (Wilson 95% CI [93.00%,99.45%]); per-row 196/200
-%% local: tie 98/100 (Wilson 95% CI [93.00%,99.45%]); per-row 196/200
-%% alns: tie 99/100 (Wilson 95% CI [94.55%,99.82%]); per-row 199/200
+%% stratified tie summary (camera-ready: pooled + envelope-edge)
+%% greedy: pooled 110/120 [85.34%,95.41%]; edge 20/30 [48.78%,80.77%]; interior 90/90
+%% local: pooled 110/120 [85.34%,95.41%]; edge 20/30 [48.78%,80.77%]; interior 90/90
+%% alns: pooled 117/120 [92.91%,99.15%]; edge 27/30 [74.38%,96.54%]; interior 90/90
 
 \begin{table}[t]\centering\small
-\caption{Tie-aware summary of exact-vs-heuristic agreement (exact is a ceiling, so a heuristic can only tie or lose; with $>95\%$ ties a signed-rank test degenerates and none is reported). Counts are over \textbf{$n = 100$ independent generator draws}: each draw produces one $D{=}1$ and one $D{=}2$ instance sharing the same POI set (windows identical up to a $+1440$ shift), so its two rows are one observation --- a draw ties only when BOTH variants tie. On this grid the exact anchor covers an effectively single-day regime: exact $L_1$, visits, and $\mu$ are identical between the $D{=}1$/$D{=}2$ variants of all 100 draws (and ALNS returns identical $L_1$ on 99 of them); the genuinely multi-day day-2-binding family of Table~\ref{tab:day2} closes that scope gap.}\label{tab:wlt}
-\begin{tabular}{lrrrr}\toprule
-method & ties & losses & worst loss & tie-rate 95\% CI \\
+\caption{Tie-aware exact-vs-heuristic agreement (exact is a ceiling: ties or losses only; with $>90\%$ ties a signed-rank test degenerates and none is reported). The independent unit is the \emph{generator draw}: each draw produces one $D{=}1$ and one $D{=}2$ instance sharing the same POI set (windows shifted $+1440$), so a draw ties only when BOTH variants tie. The table is \textbf{stratified}: the interior strata ($n \le 8$, 90 draws) are 100\% ties for every method by envelope construction, so the pooled interval is dominated by them; the \emph{envelope edge} ($n{=}10$, now the same 30-seed budget as the interior) is the load-bearing stratum for the gap claims. On this grid the exact anchor covers an effectively single-day regime: exact $L_1$/visits/$\mu$ identical between $D$ variants on 120/120 draws (ALNS identical on 119); the day-2-binding family (Table~\ref{tab:day2}) closes the multi-day scope gap.}\label{tab:wlt}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrr}\toprule
+stratum & method & ties & losses & worst loss & tie-rate 95\% CI \\
 \midrule
-greedy & 98/100 & 2 & 5.90\% & [93.00\%, 99.45\%]$^a$ \\
-local & 98/100 & 2 & 5.90\% & [93.00\%, 99.45\%]$^a$ \\
-alns & 99/100 & 1 & 5.90\% & [94.55\%, 99.82\%]$^a$ \\
+\multirow[c]{3}{*}{pooled (all draws)} & greedy & 110/120 & 10 & 10.26\% & [85.34\%, 95.41\%] \\
+& local & 110/120 & 10 & 10.26\% & [85.34\%, 95.41\%] \\
+& alns & 117/120 & 3 & 6.50\% & [92.91\%, 99.15\%] \\
+\midrule
+\multirow[c]{3}{*}{envelope edge ($n{=}10$)} & greedy & 20/30 & 10 & 10.26\% & [48.78\%, 80.77\%] \\
+& local & 20/30 & 10 & 10.26\% & [48.78\%, 80.77\%] \\
+& alns & 27/30 & 3 & 6.50\% & [74.38\%, 96.54\%] \\
 \bottomrule
 \end{tabular}
-\vspace{2pt}{\footnotesize $^a$Per-row tie counts over all 200 (non-independent) rows: greedy 196/200 [94.97\%, 99.22\%]; local 196/200 [94.97\%, 99.22\%]; alns 199/200 [97.22\%, 99.91\%].}
+\vspace{2pt}{\footnotesize Per-row tie counts over all 240 (non-independent) rows, pooled: greedy 220/240 [87.48\%, 94.54\%]; local 220/240 [87.48\%, 94.54\%]; alns 235/240 [95.22\%, 99.11\%].}
 \end{table}
 
 \begin{figure}[t]\centering
@@ -42,7 +47,7 @@ alns & 99/100 & 1 & 5.90\% & [94.55\%, 99.82\%]$^a$ \\
 
 % day-2-binding small family (revision-2 S2)
 \begin{table}[t]\centering\small
-\caption{Day-2-binding verification family (both days carry value-heavy only-day cohorts; seeds 101--110, disjoint from Table~\ref{tab:exact}): every exact optimum is genuinely two-day (day-2 visits $>0$), and the heuristic gaps stay within the main grid's envelope. All rows passed the pinned checker.}\label{tab:day2}
+\caption{Day-2-binding verification family (both days carry value-heavy only-day cohorts; seeds 101--110, disjoint from Table~\ref{tab:exact}): every exact optimum is genuinely two-day (day-2 visits $>0$). Gaps are \emph{canonical-class} gaps in the sense of Section~\ref{sec:exact} --- and here the slack certificate of that section PASSES on all 30 instances (worst margin $+4.13$ h; \texttt{tools/slack\_certificate\_probe.py covers this family}). Seed-budget note: 10 instances per cell with one ALNS run each; read the worst $0.03\%$ gap against the main grid's $5.90\%$ ten-seed edge with that asymmetry stated. All rows passed the pinned checker.}\label{tab:day2}
 \begin{tabular}{lrrrr}\toprule
 cell & optima using day 2 & ALNS mean gap & worst ALNS gap & checker \\
 \midrule

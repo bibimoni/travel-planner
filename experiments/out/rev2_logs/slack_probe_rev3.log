@@ -1,0 +1,44 @@
+... 20/240 instances
+... 40/240 instances
+... 60/240 instances
+... 80/240 instances
+... 100/240 instances
+... 120/240 instances
+... 140/240 instances
+... 160/240 instances
+... 180/240 instances
+... 200/240 instances
+... 220/240 instances
+... 240/240 instances
+checked 720 (plan,day,member) triples over 240 instances
+day-2 family: 120 triples over 30 instances; failures 0; worst slack-UB margin +4.127502 h (small2_n10_d2_p2_s109, day 2, h1)
+certificate FAILS (slack <= UB):
+  small_n10_d1_p2_s11: 2 triples, slack 0.219731 h, UB 0.445067 h
+  small_n10_d1_p2_s12: 2 triples, slack 0.045634 h, UB 0.488591 h
+  small_n10_d1_p2_s13: 2 triples, slack 0.048048 h, UB 0.737988 h
+  small_n10_d1_p2_s21: 2 triples, slack 0.520507 h, UB 0.619873 h
+  small_n10_d1_p2_s22: 2 triples, slack 0.451074 h, UB 0.637231 h
+  small_n10_d1_p2_s26: 2 triples, slack 0.597346 h, UB 0.600663 h
+  small_n10_d1_p2_s27: 2 triples, slack 0.492125 h, UB 0.626969 h
+  small_n10_d1_p2_s30: 2 triples, slack 0.263737 h, UB 0.434066 h
+  small_n10_d1_p2_s6: 2 triples, slack 0.082727 h, UB 0.479318 h
+  small_n10_d1_p2_s7: 2 triples, slack 0.586297 h, UB 0.603426 h
+  small_n10_d1_p2_s8: 2 triples, slack 0.542749 h, UB 0.614313 h
+  small_n10_d1_p2_s9: 2 triples, slack 0.309252 h, UB 0.672687 h
+  small_n10_d2_p2_s11: 2 triples, slack 0.219731 h, UB 0.445067 h
+  small_n10_d2_p2_s12: 2 triples, slack 0.045634 h, UB 0.488591 h
+  small_n10_d2_p2_s13: 2 triples, slack 0.048048 h, UB 0.737988 h
+  small_n10_d2_p2_s21: 2 triples, slack 0.520507 h, UB 0.619873 h
+  small_n10_d2_p2_s22: 2 triples, slack 0.451074 h, UB 0.637231 h
+  small_n10_d2_p2_s26: 2 triples, slack 0.597346 h, UB 0.600663 h
+  small_n10_d2_p2_s27: 2 triples, slack 0.492125 h, UB 0.626969 h
+  small_n10_d2_p2_s30: 2 triples, slack 0.263737 h, UB 0.434066 h
+  small_n10_d2_p2_s6: 2 triples, slack 0.082727 h, UB 0.479318 h
+  small_n10_d2_p2_s7: 2 triples, slack 0.586297 h, UB 0.603426 h
+  small_n10_d2_p2_s8: 2 triples, slack 0.542749 h, UB 0.614313 h
+  small_n10_d2_p2_s9: 2 triples, slack 0.309252 h, UB 0.672687 h
+min slack-UB margin over the grid: -0.689940 h (small_n10_d1_p2_s13, day 1, h1)
+failing instances: ['small_n10_d1_p2_s11', 'small_n10_d1_p2_s12', 'small_n10_d1_p2_s13', 'small_n10_d1_p2_s21', 'small_n10_d1_p2_s22', 'small_n10_d1_p2_s26', 'small_n10_d1_p2_s27', 'small_n10_d1_p2_s30', 'small_n10_d1_p2_s6', 'small_n10_d1_p2_s7', 'small_n10_d1_p2_s8', 'small_n10_d1_p2_s9', 'small_n10_d2_p2_s11', 'small_n10_d2_p2_s12', 'small_n10_d2_p2_s13', 'small_n10_d2_p2_s21', 'small_n10_d2_p2_s22', 'small_n10_d2_p2_s26', 'small_n10_d2_p2_s27', 'small_n10_d2_p2_s30', 'small_n10_d2_p2_s6', 'small_n10_d2_p2_s7', 'small_n10_d2_p2_s8', 'small_n10_d2_p2_s9']
+MISMATCH vs documented list:
+  extra: ['small_n10_d1_p2_s11', 'small_n10_d1_p2_s12', 'small_n10_d1_p2_s13', 'small_n10_d1_p2_s21', 'small_n10_d1_p2_s22', 'small_n10_d1_p2_s26', 'small_n10_d1_p2_s27', 'small_n10_d1_p2_s30', 'small_n10_d2_p2_s11', 'small_n10_d2_p2_s12', 'small_n10_d2_p2_s13', 'small_n10_d2_p2_s21', 'small_n10_d2_p2_s22', 'small_n10_d2_p2_s26', 'small_n10_d2_p2_s27', 'small_n10_d2_p2_s30']
+  missing: []

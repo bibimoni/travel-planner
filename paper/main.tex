@@ -38,7 +38,10 @@ explicit Jaccard floor over (place, day) assignment pairs. On top of this model 
 concrete scalable method: a fairness-aware adaptive large neighborhood search (ALNS) with
 random/worst/related/worst-day destroy operators, efficiency-ranked greedy and regret-$k$ repair,
 segment-wise adaptive operator weights, and simulated-annealing acceptance over a cost-aware
-scalarization, while all emitted plans are certified by an \emph{independent} feasibility checker
+scalarization; the model-specific destroy specialization turns out cell-dependent (evaluated
+neutral on the tested ablation cell, negative as a standalone elsewhere) and we report that
+measurement rather than claim an advantage, while all emitted plans are certified by an
+\emph{independent} feasibility checker
 that shares no code path with the search. A complete-enumeration exact solver with live pruning
 covers small instances and anchors the empirical optimality-gap measurement --- exact over the
 canonical-schedule space, a scope we state precisely (Section~\ref{sec:exact}) rather than
@@ -84,10 +87,14 @@ exact-verification methodology.
         We delineate precisely which fragment is implemented and verified (core) and which parts
         are formal extensions (visa-processing chains, robust deadline buffers) or future work
         (split/rejoin routing, multi-modal arc choice) --- no capability is silently claimed.
-  \item \textbf{A fairness-aware ALNS} (Section~\ref{sec:alns}) specialized to the model, with
-        worst-day destroy and efficiency-ranked regret repair, proven correct-by-construction on
-        feasibility (destroy never breaks L0; repair only inserts at certified-feasible
-        positions).
+  \item \textbf{A fairness-aware ALNS} (Section~\ref{sec:alns}) specialized to the model's
+        objective, with worst-day destroy and efficiency-ranked regret repair, proven
+        correct-by-construction on feasibility (destroy never breaks L0; repair only inserts at
+        certified-feasible positions) --- and \emph{measured, not asserted}: the worst-day
+        specialization is evaluated per cell and found cell-dependent (per-seed neutral on the
+        tested ablation cell; negative as a standalone change on the larger and party-4 probe
+        cells; the persistent driver is generic destroy-repair plus the fairness objective's
+        search-signal effect), with all ablation arms committed (Section~\ref{sec:experiments}).
   \item \textbf{Exact small-instance verification} (Section~\ref{sec:exact}): a
         complete-enumeration solver with live pruning; its agreement with a per-day-independent
         brute force is machine-tested, and it anchors optimality gaps of all heuristics.
@@ -394,10 +401,14 @@ are explicit: the exactness certificate assumes money is route-independent (leaf
 combines per-day cost minima), which holds on every executed instance
 (\texttt{cost\_per\_km} $= 0$)
 --- the general corner, minutes-for-money rerouting when travel has a per-km price, is
-out of scope; and the canonical-class certificate is \emph{non-vacuously unproven on 8 of the 100
-small verification instances} --- \texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6,7,8,9\}}, exactly the
-$F7$-live corner, with worst slack-minus-upper-bound margin $-0.397$ of the post-hoc certificate
-(\texttt{tools/slack\_certificate\_probe.py} reproduces this list) --- so the $n{=}10$ cells'
+out of scope; the enumeration's early-exit prunes are sound only under sign hypotheses now pinned
+in the schema and enforced by the loader (nonnegative fees, lodging, per-member fatigue, per-km
+cost, per-minute travel fatigue; SPEC\_CORE \S 1/\S 6; a pruning-tense family with the money
+prunes demonstrably firing is asserted equal to a prune-free oracle in the test suite); and the
+canonical-class certificate is \emph{non-vacuously unproven on 24 of the 240
+small verification instances} --- \texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6\!-\!9, 11\!-\!13, 21, 22, 26, 27, 30\}}, exactly the
+$F7$-live corner, with worst slack-minus-upper-bound margin $-0.690$ of the post-hoc certificate
+(\texttt{tools/slack\_certificate\_probe.py} pins this list by assertion) --- so the $n{=}10$ cells'
 ``optimality gaps'' are canonical-class gaps, not certified true optimality gaps.
 
 \begin{proposition}[Enumeration counts; two distinct units]\label{prop:count}
@@ -510,10 +521,18 @@ objective component (mismatches flagged as integrity violations). It shares no c
 search evaluator; the unit suite adds a third, hand-written oracle for the smallest instances.
 Every artifact in Section~7 passes through it; bugs in the search would surface as checker
 failures, and none occurred. The checker also audits the \emph{request side}: the experiment
-driver pins the requested $\lambda_D, \lambda_H, D_{\min}$ (and completeness for exact runs) on
-every invocation and a mismatch against the output's self-declared metadata is itself a
-violation ({\small\texttt{TRUST}}); an empty-plan infeasibility claim passes only with an
-exact-completeness certificate (exit code 2 otherwise). Full semantics: SPEC\_CORE \S 7.
+driver pins the requested $\lambda_D, \lambda_H, D_{\min}$, the plan count $K$, and
+completeness (for exact runs) on every invocation and a mismatch against the output's
+self-declared metadata is itself a violation ({\small\texttt{TRUST}}); diversity underdelivery
+passes only as a flagged shortfall, never silently. Two scopes of certification are kept
+distinct: every \emph{feasible} plan is fully re-derived from the documents, while an
+infeasibility \emph{claim} rests on a solver-provenance completeness marker (exit code 2
+without it) — the checker certifies the document, not the computation — except where the
+checker can prove infeasibility itself (a mandatory place pair sharing an incompatibility edge;
+the four contradiction instances of the F8 family are independently certified this way).
+Travel minutes are pinned to the traversal convention (SPEC\_CORE \S 5), so evaluator and
+checker compute the identical quantity on canonical and delayed schedules alike. Full
+semantics: SPEC\_CORE \S 7.
 
 \section{Complexity summary}\label{sec:complexity}
 
@@ -586,31 +605,40 @@ documented in \texttt{experiments/out/TRANSIENT\_REPAIR.md}.
 \paragraph{Q1: exact verification.} Tables~\ref{tab:exact} and \ref{tab:wlt} and
 Figure~\ref{fig:gap}. Inside the
 recommended envelope ($n \le 8$) \emph{all three} heuristics match the exact optimum
-on every seed (gap $0.00\%$); at the edge ($n{=}10$) the mean ALNS gap is $0.0\%$--$0.6\%$ with
-worst observed $5.9\%$ on one of ten seeds --- visible in the plot. Node counts track the
+on every seed (gap $0.00\%$); at the edge ($n{=}10$, same 30-seed budget as the interior from
+camera ready --- exact solve means $13.9$s/$27.0$s for $D{=}1$/$D{=}2$) the mean ALNS gap is
+$0.42\%$ ($D{=}1$) / $0.22\%$ ($D{=}2$) with worst observed $6.50\%$ --- visible in the plot.
+Node counts track the
 no-prune worst case of their own unit (Proposition~\ref{prop:count}(b), a distinct counter from
-the leaf bound of part (a)): $3.6$k permutation nodes at $n{=}6, D{=}1$ up to $15.3$M nodes /
-$17.5$s at $n{=}10, D{=}2$, and the $D{=}2/D{=}1$ node ratio is exactly $2.0000$ on every instance
+the leaf bound of part (a)): $3.6$k permutation nodes at $n{=}6, D{=}1$ up to $22.7$M nodes on
+average (max $51.7$M) at $n{=}10, D{=}2$, and the $D{=}2/D{=}1$ node ratio is exactly $2.0000$ on every instance
 pair (the generator's $+1440$ day symmetry makes each set's day-2 solve a node-for-node replay
 of the day-1 solve under a different cache key).
-The enumerator is cross-validated by three committed artifacts: the hand-computed $N{=}1$
-brute-force fixture in the test suite, the per-instance node accounting against the closed forms
-of Proposition~\ref{prop:count} including the exact $2.0000\times$ regularity
-(\texttt{tools/enumeration\_accounting.py}), and the code-independent checker. The $n{=}10$
+The enumerator is cross-validated by artifacts with explicitly distinct scopes: the node accounting
+against the closed forms of Proposition~\ref{prop:count} (including the exact $2.0000\times$
+regularity; \texttt{tools/enumeration\_accounting.py}) certifies \emph{termination and workload}
+of the cache-disciplined search — it detects no prune over- or under-activity signal and is not an
+optimality guarantee; \emph{optimality retention} rests on the hand-computed $N{=}1$ brute-force
+fixture, the pruning-tense family asserted equal to a prune-free oracle in the suite (money prunes
+provably firing there), the slack-probe qualification below, and the code-independent checker. The $n{=}10$
 cells' gaps are \emph{canonical-class gaps}: the post-hoc slack certificate of
-Section~\ref{sec:exact} is non-vacuously unproven on 8 of the 100 small instances
-(\texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6,...,9\}}, worst slack minus recoverable upper bound
-$-0.397$; the 8-instance list is reproducible via \texttt{tools/slack\_certificate\_probe.py}).
+Section~\ref{sec:exact} is non-vacuously unproven on 24 of the 240 small instances ---
+every one of the extended 60-instance edge seed set
+\texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6..9,11..13,21..22,26..27,30\}}, worst slack minus recoverable upper bound
+$-0.690$; the named list is enumerated by \texttt{tools/slack\_certificate\_probe.py} with a
+pinned assertion, and the day-2 family below passes it everywhere).
 Because the
-exact bound towers over every heuristic, a significance test is degenerate ($>$95\% ties); we
-therefore report tie counts with Wilson intervals and worst losses instead of a $p$-value
-(Table~\ref{tab:wlt}), at the honest sample size of $n = 100$ independent generator draws (each
-draw contributes one $D{=}1$ and one $D{=}2$ row). Scope of this anchor: on the small grid
+exact bound towers over every heuristic, a significance test is degenerate ($>$95\% ties
+interior); we therefore report tie counts with Wilson intervals and worst losses instead of a
+$p$-value (Table~\ref{tab:wlt}), \emph{stratified} because a pooled CI is dominated by the 90
+guaranteed-tie interior draws: the load-bearing stratum is the envelope edge ($n{=}10$, $n{=}30$
+independent draws from camera ready). Scope of this anchor: on the small grid
 every exact optimum concentrates on one day --- the worst-day term makes any second-day
 extension value-destroying at these budgets, and exact $L_1$/visits/$\mu$ are identical between
 the two variants of every draw --- so the anchor certifies the effectively single-day slice of
 the model; the multi-day and worst-day machinery is exercised by the pilot heuristics (Q2), and
-the day-2-binding family (Table~\ref{tab:day2}) supplies a genuinely multi-day exact anchor.
+the day-2-binding family (Table~\ref{tab:day2}) supplies a genuinely multi-day exact anchor (whose
+slack certificate passes on all 30 instances, worst margin $+4.13$ h).
 
 \paragraph{Q2: pilot grid.} Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}. With the
 lexicographically corrected local-search baseline (see below), the ordering is clean: local search
@@ -636,7 +664,13 @@ stop on the second day \emph{lowers} the objective through $\mu$): neither the w
 cells) nor the worst-day \emph{operator} (paired per-seed coin flip, zero mean) is the driver
 --- the combined ablation with $\lambda_D = 0$ \emph{and} the day-destroy operator removed
 retains the full gap, mean $L_1$ $0.8755$ ($+117\%$ over greedy) on $\texttt{n40\_d2\_p2}$
-(Table~\ref{tab:fairness}, lower panel). ALNS costs $1.2$--$20.7$s per run on cell means (worst single seed $36.5$s) vs.\ $\le 0.15$s
+(Table~\ref{tab:fairness}, lower panel). A multi-cell control (committed at camera ready;
+Table~\ref{tab:fairness} bottom panel) shows this is an \emph{interaction, not a mechanism
+uniformly}: on \texttt{n60\_d2\_p2} removing the day operator alone at $\lambda_D{=}1$ \emph{raises}
+the mean ($0.5021 \to 0.6506$, all five paired seeds), while on \texttt{n40\_d2\_p4} the same
+removal at $\lambda_D{=}1$ drops the arm below greedy ($0.4768$, $-15.7\%$) unless $\lambda_D$ is
+also removed ($0.6706$, $+18.6\%$) --- the term and its operator compensate each other on
+budget-tight cells, and neither is a standalone driver anywhere. ALNS costs $1.2$--$20.7$s per run on cell means (worst single seed $36.5$s) vs.\ $\le 0.15$s
 for the constructive baselines. (Revision note: the local-search baseline's first version accepted moves on the
 scalarized score, which could silently trade $L_1$ for money/time; acceptance is now lexicographic
 in $(L_1, -L_2)$ and the affected E1/E2 rows were recomputed, see
@@ -652,9 +686,10 @@ boundary of the approach. On the two-day cell the fairness effect is stronger an
 $\lambda_H$: $\nu$ rises $+57\%$ from $\lambda_H{=}0$ to $\lambda_H{=}4$, and the utilitarian
 sum itself rises $+41.8\%$. \emph{That magnitude is largely search dynamics, not recovered
 value} --- re-running the $\lambda_H{=}0$ cell at $5\times$ iterations ($10{,}000$ vs $2{,}000$,
-seeds 0--4, committed control arm) lifts its mean utilitarian sum from $0.3113$ to $0.3829$,
-$\approx 55\%$ of the way to the $\lambda_H{=}4$ mean ($0.4406$, SD $0.0022$), with no fairness
-term at all. At equal compute the $\nu$ gradient steepens the acceptance landscape and improves
+seeds 0--4, committed control arm) lifts its mean utilitarian sum from its matched 5-seed mean
+$0.3113$ (the 30-seed mean $0.3108$ of the same cell is the one Table~\ref{tab:fairness}
+displays) to $0.3829$, $\approx 55\%$ of the way to the $\lambda_H{=}4$ mean ($0.4406$, SD
+$0.0022$), with no fairness term at all. At equal compute the $\nu$ gradient steepens the acceptance landscape and improves
 search trajectories; consistently, the utilitarian across-seed SD at $\lambda_H{=}0$ is $0.0301$
 --- the grid's largest --- versus $0.0022$ at $\lambda_H{=}4$. We therefore claim only that the
 fairness term acts as a search signal here; the stronger ``recover genuinely missed value''
@@ -720,10 +755,14 @@ carries \texttt{complete: true} --- the exit-2 gate of SPEC\_CORE \S 7 at work.
         or multi-base regions is unverified. \texttt{wheelchair=unknown} is treated as accessible
         in the pilot --- a policy choice, not a measurement.
   \item \emph{Statistics.} Exact-vs-heuristic agreement is reported as tie-aware win/loss/tie
-        counts with Wilson confidence intervals on the tie rate (Table~\ref{tab:wlt}); with
+        counts with Wilson confidence intervals on the tie rate, stratified interior vs.\ envelope
+        edge (Table~\ref{tab:wlt}); with
         $>95\%$ ties a signed-rank or sign test degenerates and we report none. Instances within a
         cell are i.i.d.\ samples of one generator family; exact gaps are certified only where the
-        enumerator completes, and quantified over the canonical-schedule space (Section~4.4).
+        enumerator completes, and quantified over the canonical-schedule space (Section~4.4). The
+        mechanism/fairness ablations are one- to few-cell by pilot compute budget, and the
+        committed multi-cell arm check shows they are cell-dependent (an interaction, not a
+        portable law).
   \item \emph{Canonical-schedule exactness.} The verification certificate of
         Section~\ref{sec:exact} covers the canonical (earliest-departure) schedule class. Under
         time-dependent travel with nonzero travel fatigue, non-canonical delayed schedules form a
