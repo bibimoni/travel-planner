@@ -479,7 +479,7 @@ $L_1$ over the plans floor-feasible against the \emph{actually emitted} prefix
 $\hat\pi^{1..j-1}$ (the $l_2$ tie-break included), since skipped leaves are exactly the
 F9-forbidden ones for slot $j$. (iii) $\pi^1$ is the unconstrained optimum. \emph{No global gap
 claim is made}: prefix lock is real (a 3-set counterexample --- $A=\{1,2,3\}, B=\{1,2,4\},
-C=\{1,3,4\}$ at $D_{\min}=0.75$ --- shows a diverse pair $(B,C)$ can exist while no pair contains
+C=\{1,3,5\}$ at $D_{\min}=0.75$ --- shows a diverse pair $(B,C)$ can exist while no pair contains
 the unique optimum $A$); and relative even to the best $K$-tuple sharing an optimal $\pi^1$, a
 greedy-ordering residual remains (the best $\pi^2$ can exclude much better $\pi^3$). A useful
 \emph{sign} for the reported costs: writing $c_j^{*} = L_1(\pi^{j-1}) - \max\{L_1(\pi) : \pi
@@ -558,9 +558,11 @@ block.
 3.11.0 for aggregation/plots only \cite{harris2020numpy,hunter2007matplotlib}; no commercial
 solver is used anywhere. Seeds: every run is governed by one master seed with
 SHA256-derived sub-seeds; determinism is machine-tested in fresh subprocesses with hash
-randomization live (\texttt{TestHashOrderDeterminism}), and a full-grid 1e-9 re-verification over
-all 1{,}632 CSV rows found no non-timing cell moved
-(\texttt{experiments/out/REV2\_DETERMINISM.md}). Byte-reproducibility holds after excluding
+randomization live (\texttt{TestHashOrderDeterminism}), and a full-grid 1e-9 re-verification
+reproduces all 1{,}632 committed CSV rows at 1e-9 under the fixed code; the post-fix drift
+against the frozen round-1 baseline was 40 ALNS rows---all enumerated, with every downstream
+table/figure/prose number re-derived from the adopted post-fix CSVs,
+in \texttt{experiments/out/REV2\_DETERMINISM.md}. Byte-reproducibility holds after excluding
 exactly four declared timing fields: the CSV column \texttt{wall\_s} and the JSON fields
 \texttt{timestamp\_utc}, \texttt{wall\_time\_s} (under \texttt{metadata}) and
 \texttt{wall\_time\_s} (each element of \texttt{per\_plan\_stats}). Any single
@@ -615,13 +617,17 @@ lexicographically corrected local-search baseline (see below), the ordering is c
 never falls below its greedy seed (regression-enforced) and improves on it on 4 of 12 cells (up to
 $+48\%$ in $L_1$). ALNS improves over both baselines significantly
 (mean-minus-greedy $\ge 2$ across-seed standard deviations) on \emph{8 of 12} pilot cells ---
-vs.\ greedy by $+3.8\%$ to $+133.5\%$ in $L_1$ (mean over 30 seeds) --- and never loses: the
+vs.\ greedy by $+14.0\%$ to $+133.5\%$ in $L_1$ (mean over 30 seeds, over those 8 cells; the
+named weak/noise cells span $+3.8\%$ to $+11.7\%$ and the tie cell is $+0.0\%$) --- and never
+loses: the
 worst per-seed ALNS-vs-greedy outcome across all 360 runs is an exact tie ($0.000000$). The
 remaining four cells are disclosed individually: $\texttt{n40\_d1\_p4}$ (advantage 0.76 SD) and
 $\texttt{n60\_d1\_p4}$ (0.96 SD) are within seed noise (party-4 single-day cells: budgets
 saturated), $\texttt{n20\_d1\_p4}$ is weak (1.57 SD; all 30 seeds still win, worst cushion
 $+0.0115$), and $\texttt{n20\_d2\_p2}$ is an exact tie, where greedy is already budget-saturated
-and all three methods return the identical plan (ALNS on each of its 30 seeds).
+and all three methods reach the identical primary objective value $L_1$ (ALNS on each of its
+30 seeds; $L_2$ tie-break levels differ by $0.15$ travel minutes, so schedule identity is not
+claimed).
 Table~\ref{tab:scaling} carries the per-cell dispersion (SD column; Figure~\ref{fig:scaling}
 shows error bars). The mechanism behind the multi-day gaps is \emph{generic destroy-repair
 restructuring} crossing the $\mu$-valley that myopic insertion cannot cross (a lone low-value

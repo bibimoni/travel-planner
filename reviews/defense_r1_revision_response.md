@@ -102,7 +102,7 @@ request-side pins; per-row pins are persisted in `experiments/out/manifest_*.jso
   iterations, λ_H = 0, λ_D = 0.5 on `n40_d2_p2`), 5/5 pinned checker pass. Per-seed utilitarian
   0.3173→0.3943 / 0.3012→0.4244 / 0.2878→0.3233 / 0.3369→0.3966 / 0.3133→0.3761.
 - **Text:** the "+42% recovers genuinely missed value" sentence is replaced by the
-  gradient-as-search-signal statement with the dispersion decomposition (ν SD ±0.010→±0.001;
+  gradient-as-search-signal statement with the dispersion decomposition (ν SD ±0.014→±0.001;
   utilitarian SD 0.0301 at λ_H=0 vs 0.0022 at λ_H=4; compute-alone closure recomputed from the
   committed CSVs — see final numbers section).
 
@@ -244,7 +244,7 @@ request-side pins; per-row pins are persisted in `experiments/out/manifest_*.jso
   found and fixed (heuristics could emit F8-violating plans labeled "ok"; now pending-mandatory
   search semantics + strict final evaluation + `no_feasible_plan_found`; regression-tested).
 - **S6** (checker asymmetry cleanup): partial — deterministic verdict ordering (sorted) added;
-  `routes_from_plan_json` left in place (public API surface; documented as such);
+  `routes_from_plan_json` deleted (dead code; commit `29e4fd3`);
 
 (the final-figures section with re-derived numbers, walls, and test totals follows below)
 
@@ -325,6 +325,43 @@ paper diagnostics 0 overfull / 0 undefined / 18 pages — PASS. Two flagged stal
 were fixed in response (the Q2 wall-time sentence and the TOP-ST-MIN adjacent scoping clause;
 commit `3e2187e`).
 
-Final freeze: HEAD at the time this line was written = `3e2187e` (the commit landing this
-line plus audit fixups is the revision freeze commit; production tree frozen afterwards for the
-fresh three-judge cycle).
+Freeze record (amended at the rereview-correction touch): the finalized response body landed at
+pre-freeze HEAD `3e2187e`; the revision freeze commit was `1dfd4b5` (which contained this
+response). A fresh strict rereview (`reviews/supervisor_defense_r1_rereview.md`) then found
+blockers B1–B3 and nits N1–N6, all text-level; the present rereview-correction commit (parent:
+`1dfd4b5`) lands exactly those fixes — its own hash is intentionally not self-referenced here
+(`git log -1` shows it). Production tree frozen anew at that commit for the fresh three-judge
+cycle.
+
+## Fresh strict rereview (`reviews/supervisor_defense_r1_rereview.md`, HEAD `1dfd4b5`) — corrections
+
+The rereview passed all M1–M19, R1–R13, E1–E10 and the Part-6 pack with independent
+recomputation, but gated on three factual text defects plus advised nits. All landed here
+(text-only; no CSV/code/experiment changes):
+
+- **B1** — `paper/main.tex` §6: the sentence claiming the full-grid 1e-9 re-verification "found no
+  non-timing cell moved" contradicted `REV2_DETERMINISM.md` (its own enumeration: 40 of 1,632
+  baseline rows moved). Rewritten to state both facts: all 1,632 committed rows reproduce at 1e-9
+  under the fixed code, and the post-fix drift vs the frozen round-1 baseline was 40 ALNS rows,
+  fully enumerated with re-derivation.
+- **B2** — §4.5 prefix-lock witness: defective `C = {1,3,4}` (Δ(B,C) = 0.5 < 0.75 — no diverse
+  pair at all) re-introduced into the paper; corrected to the erratum'd `C = {1,3,5}`
+  (Δ(B,C) = 0.8 ≥ 0.75; Δ(A,B) = Δ(A,C) = 0.5).
+- **B3** — §7-Q2 range: "+3.8% to +133.5%" over the significant-8 claim was internally
+  inconsistent (+3.8% belongs to an excluded within-noise cell). Now "+14.0% to +133.5%" over the
+  8 significant cells, with the excluded cells' spans stated (+3.8%..+11.7%, tie +0.0%).
+- **N1** — §7-Q2 `n20_d2_p2`: "identical plan" → identical primary objective `L_1` on every seed;
+  `L_2` differs by 0.15 travel minutes, so schedule identity is no longer claimed.
+- **N2** — this document's M7 body: stale probe ν SD ±0.010→±0.001 corrected to the CSV-derived
+  ±0.014→±0.001.
+- **N3** — this document's S6 row: stale "left in place" cell corrected; `routes_from_plan_json`
+  was deleted (commit `29e4fd3`).
+- **N4** — answers erratum (ii): its own parenthetical arithmetic corrected to `1 − 2/4 = 0.5`.
+- **N5** — freeze-hash handling: the impossible self-reference replaced by an explicit parent/
+  freeze description (see "Freeze record" above).
+- **N6** — answers erratum (iii): digit-level clarification (17-digit vs shortest round-trip
+  prints of adjacent doubles, 1 ULP) added.
+
+Post-fix verification this session: 24/24 tests green (`-W error::ResourceWarning`);
+`--phase aggregate` regenerated fragments byte-identical to committed (the corrections touch
+`main.tex` prose only); `latexmk` clean (0 overfull, 0 undefined refs/citations, 18 pages).

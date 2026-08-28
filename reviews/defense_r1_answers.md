@@ -762,13 +762,18 @@ a delay-feasible day, never certifies an infeasible one). The as-printed values
 `A = {1,2,3}`, `B = {1,2,4}`, `C = {1,3,5}` (not `{1,3,4}`): then
 `Δ(B,C) = 1 − |{1}|/|{1,2,3,4,5}| = 1 − 1/5 = 0.8 ≥ 0.75` as claimed while `Δ(A,B) = Δ(A,C) =
 1 − 2/4 = 0.5 < 0.75`. As printed in the Q6 answer, `C = {1,3,4}` was defective
-(`Δ(B,C) = 1 − 2/5 = 0.6 < 0.75`, i.e. the stated distance 0.5/0.8 arithmetic did not hold
-under either reading). With the repaired `C = {1,3,5}` the argument stands verbatim.
+(`Δ(B,C) = 1 − 2/4 = 0.5 < 0.75`, i.e. the claimed 0.8 did not hold for the printed sets).
+(First printing of this erratum wrote `1 − 2/5 = 0.6`; corrected — |B ∪ C| = |{1,2,3,4}| = 4.) With the repaired `C = {1,3,5}` the argument stands verbatim.
 
 (iii) **Q2(b) transcript slip.** The committed CSV value of ν for the rehearsed
 `pilot_hoankiem_n20_d2_p2` alns seed 18/29 rows is the `…357` variant (so states
 `experiments/out/e2_pilot.csv`); the `…583` suffix quoted in the Q2(b) transcript text does not
 occur in the committed CSV — the transcript line was a /tmp copy of the other D1 hash-order
 variant. The committed artifact is the `…357` one; post-M1 the deterministic evaluator
-reproduces exactly that variant (see `experiments/out/REV2_DETERMINISM.md` and the `--row`
-re-audit transcripts in `experiments/out/REV2_ROW_AUDIT.md`).
+reproduces that row within the documented last-ULP class (see `experiments/out/REV2_DETERMINISM.md`
+and the `--row` re-audit transcripts in `experiments/out/REV2_ROW_AUDIT.md`).
+(Digit-level note, rereview N6: the round-1 CSV cell prints `0.35018743713998357` and the
+adopted post-M1 CSV cell prints `0.3501874371399835` — adjacent doubles, Δ = 1 ULP
+(5.6×10⁻¹⁷), so a literal `grep 357` no longer matches the CSV; both parse inside the 1e-9
+re-audit and 1e-6 checker tolerances. The `…357` shorthand still identifies the committed
+variant family modulo this last-ULP representation class; conclusion unchanged.)
