@@ -7,11 +7,15 @@ fix, and the committed --row re-audit utility (M14).
     code path with pinned checker audits and diffs every non-timing column
     against the pre-revision baseline CSVs (float columns at <=1e-9).
 
---row: |python3 experiments/reverify_full_grid.py --row pilot_hoankiem_n20_d1_p4,alns,10|
-    Re-derives exactly one committed CSV row (any of e1/e1d2/e2/e3/e4/e5/e7,
-    disambiguated by the row's lambda/dmin/variant columns), re-audits it with
-    the pinned checker, and diffs every non-timing column at 1e-9. Exit 0 iff
-    checker passes and the row reproduces.
+--row: |python3 experiments/reverify_full_grid.py --row pilot_hoankiem_n20_d1_p4,alns,10 \
+        [--csv e3_fairness.csv] [--lam LAM_MEMBER,LAM_DAY] [--dmin X] [--variant V]|
+    Re-derives exactly one committed CSV row (any of e1/e1d2/e2/e3/e4/e5/e7/f8,
+    disambiguated by `--csv` and the row's lambda/dmin/variant columns),
+    re-audits it with the pinned checker, and diffs every non-timing column at
+    1e-9 (empty CSV cells normalize against rerun Nones). FAIL-CLOSED: exit 2
+    whenever the key resolves to zero or more than one row — an audit tool must
+    error on unresolved ambiguity, never pick a first match. Exit 0 iff checker
+    passes and the row reproduces.
 """
 
 from __future__ import annotations
@@ -65,6 +69,8 @@ def cell_diffs(base, new):
         b, n = str(b), str(n)  # CSV cells are strings; rerun rows carry raw values
         if b == n:
             continue
+        if b == '' and n in ('None', ''):
+            continue  # empty committed cell vs absent rerun value (same semantic: no value)
         ad = _num_diff(b, n)
         if ad is not None and ad <= NUM_TOL * max(1.0, abs(_safe_float(b)),
                                                 abs(_safe_float(n))):
@@ -218,15 +224,19 @@ def rederive_row(inst_id, method, seed, ctx=None):
     return row, run_all._PINS[-1]
 
 
-def find_committed_row(inst_id, method, seed):
-    """Locate the committed CSV row, returning (csv_name, row, ctx) — errors on
-    ambiguity."""
+def find_committed_row(inst_id, method, seed, selectors=None):
+    """Locate exactly one committed CSV row. selectors may carry csv /
+    lambda_member / lambda_day / min_diversity / variant. FAIL-CLOSED: errors
+    unless exactly one row survives."""
+    selectors = selectors or {}
     found = []
     for phase, csvname in PHASE_CSV.items():
         p = os.path.join(run_all.OUT, csvname)
         if not os.path.exists(p):
             p = os.path.join(REPO, "experiments", "out", csvname)
         if not os.path.exists(p):
+            continue
+        if selectors.get("csv") and csvname != selectors["csv"]:
             continue
         for r in read_csv(p):
             if r.get("instance") != inst_id:
@@ -236,25 +246,51 @@ def find_committed_row(inst_id, method, seed):
             if seed is not None and str(r.get("seed")) != str(seed):
                 continue
             found.append((csvname, r))
+    for col in ("lambda_member", "lambda_day", "min_diversity", "variant"):
+        if col in selectors:
+            found = [c for c in found if str(c[1].get(col)) == str(selectors[col])]
     if not found:
-        raise SystemExit(f"row ({inst_id},{method},{seed}) not found in any committed CSV")
-    if len({c for c, _ in found}) > 1:
-        raise SystemExit(f"ambiguous row across CSVs: {[c for c, _ in found]} — "
-                         "disambiguate with --csv")
+        raise SystemExit(f"no matching row ({inst_id},{method},{seed}) under "
+                         f"selectors {selectors} — exit 2 (fail-closed)")
+    if len(found) > 1:
+        remain = [c + ":{" + ", ".join(
+            f"{k}={r.get(k)}" for k in ("lambda_member", "lambda_day", "min_diversity",
+                                        "k", "variant") if r.get(k) not in (None, "")) + "}"
+                  for c, r in found]
+        raise SystemExit(f"AMBIGUOUS — selectors resolve to {len(found)} rows; remaining "
+                         f"candidates: {remain} — exit 2 (fail-closed)")
     csvname, row = found[0]
     ctx = {}
     for col in ("lambda_member", "lambda_day", "min_diversity", "k", "variant",
                 "iters_requested"):
         if row.get(col) not in (None, ""):
             ctx[col] = row[col]
-    if "variant" in ctx and "iters_requested" not in ctx:
-        pass
     return csvname, row, ctx
 
 
-def row_audit(inst_id, method, seed):
+def parse_row_args(argv):
+    selectors = {}
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--csv":
+            selectors["csv"] = argv[i + 1]
+        elif argv[i] == "--lam":
+            selectors["lambda_member"], selectors["lambda_day"] = argv[i + 1].split(",")
+        elif argv[i] == "--dmin":
+            selectors["min_diversity"] = argv[i + 1]
+        elif argv[i] == "--variant":
+            selectors["variant"] = argv[i + 1]
+        else:
+            raise SystemExit(f"unknown --row selector {argv[i]}")
+        i += 2
+    return selectors
+
+
+def row_audit(inst_id, method, seed, selectors=None):
     old_out = run_all.OUT
-    csvname, committed, ctx = find_committed_row(inst_id, method, seed)
+    import tempfile as _tf
+    run_all.OUT = _tf.mkdtemp(prefix="rowaudit_out_")
+    csvname, committed, ctx = find_committed_row(inst_id, method, seed, selectors)
     rerun, pin = rederive_row(inst_id, method, seed, ctx)
     run_all.OUT = old_out
     diffs = cell_diffs(committed, rerun)
@@ -280,7 +316,15 @@ def main(argv=None):
         return 0 if not r["changed_cells"] and not r["missing_in_rerun"] and r["checker_pins_all_pass"] else 1
     if argv and argv[0] == "--row":
         inst_id, method, seed = argv[1].split(",")
-        return 0 if row_audit(inst_id, method, seed) else 1
+        selectors = parse_row_args(argv[2:])
+        try:
+            ok = row_audit(inst_id, method, seed, selectors)
+        except SystemExit as e:
+            if isinstance(e.code, str):  # row resolution failure: fail closed
+                print(e.code, file=sys.stderr)
+                return 2
+            raise
+        return 0 if ok else 1
     print(__doc__)
     return 2
 

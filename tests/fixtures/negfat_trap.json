@@ -1,0 +1,130 @@
+{
+ "schema": "spip-instance/1",
+ "id": "negfat_trap",
+ "provenance": {
+  "synthetic": true,
+  "note": "J1-Q1 witness"
+ },
+ "config": {
+  "days": 1,
+  "day_start_abs": [
+   480
+  ],
+  "day_budget": [
+   780
+  ],
+  "money_budget": 500.0,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.5,
+  "lambda_member": 1.0,
+  "cost_weight_money": 0.002,
+  "cost_weight_time": 0.001,
+  "travel_mode": "walk"
+ },
+ "party": {
+  "members": [
+   {
+    "id": "h1",
+    "weight": 1.0
+   }
+  ],
+  "normalizers": {
+   "h1": 90.0
+  },
+  "fatigue_limit": {
+   "h1": 10.0
+  }
+ },
+ "travel": {
+  "modes": {
+   "walk": {
+    "speed_kmh": 4.5,
+    "cost_per_km": 0.0,
+    "cost_kind": "flat",
+    "fatigue_per_min": 0.0
+   }
+  },
+  "buckets": [
+   [
+    0,
+    1440,
+    1.0
+   ]
+  ],
+  "matrix": null
+ },
+ "places": [
+  {
+   "id": "b",
+   "name": "Base",
+   "kind": "base",
+   "lat": 21.0285,
+   "lon": 105.8542,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0
+   }
+  },
+  {
+   "id": "q1",
+   "name": "Q1",
+   "kind": "poi",
+   "lat": 21.0305,
+   "lon": 105.8522,
+   "duration": 30,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      480,
+      720
+     ]
+    ]
+   },
+   "values": {
+    "h1": 50.0
+   },
+   "fatigue": {
+    "h1": 12.0
+   },
+   "mandatory": true,
+   "category": "x"
+  },
+  {
+   "id": "q2",
+   "name": "Q2",
+   "kind": "poi",
+   "lat": 21.026,
+   "lon": 105.856,
+   "duration": 30,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      900,
+      1100
+     ]
+    ]
+   },
+   "values": {
+    "h1": 40.0
+   },
+   "fatigue": {
+    "h1": -5.0
+   },
+   "mandatory": true,
+   "category": "x"
+  }
+ ],
+ "start_base": "b",
+ "lodging_cost": {
+  "b": 10.0
+ },
+ "end_base_fixed": "b"
+}

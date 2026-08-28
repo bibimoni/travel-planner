@@ -275,9 +275,11 @@ quantized. §6's sentence is scoped to "byte-reproducible given fixed code", nev
 perturbation-stability — with the rereview B1 wording stating the 40-row drift explicitly.
 
 **No significance classification is ULP-fragile.** Recomputed this session from the frozen
-baseline e2 CSV vs the adopted CSV: all 12 cells' z values move ≤ 0.04 (e.g. n40_d1_p2
-6.47→6.45; n60_d2_p4 5.61→5.63), tie counts identical (9/3/30/0), every cell's
-significant/weak/noise/tie label unchanged. (Transcript in the concession matrix below.)
+baseline e2 CSV vs the adopted CSV: all 12 cells' z values move by at most max |Δz| = 0.046
+(n40_d2_p2, 22.51→22.47; e.g. n40_d1_p2 6.47→6.45; n60_d2_p4 5.61→5.63), tie counts identical
+(9/3/30/0), every cell's significant/weak/noise/tie label unchanged. (Transcript in the
+concession matrix below. Verdict-cycle erratum to this sentence: the first printing said
+"≤ 0.04"; the recomputed envelope is 0.046.)
 ---
 
 ## Judge 3 (methodology / statistics / Q1-journal editor)
@@ -408,8 +410,8 @@ Adoption-equality mechanical report (`/tmp/j2/adoption_report.json`): 315/315 mo
 
 Row-audit fix demonstrations: five transcripts in the Judge-2 Q1/Q3 blocks (all exit 0).
 
-z-classification stability baseline→adopted (all 12 cells, labels unchanged; z Δ ≤ 0.04; tie
-counts identical): printed in full in my session transcript.
+z-classification stability baseline→adopted (all 12 cells, labels unchanged; max |Δz| = 0.046;
+tie counts identical): printed in full in my session transcript.
 
 ## Concession / rebuttal matrix
 
@@ -425,7 +427,7 @@ counts identical): printed in full in my session transcript.
 | J2-Q3 | '' vs None false-fail on contradiction rows | CONCESSION | empty-cell normalization; f8 `--row` fixture test; full empty-cell scan committed in this answer | contradiction rows audit exit 0 under /tmp fix |
 | J2-Q4 | manifest reproducibility unscoped | QUALIFICATION | SPEC §8 + code comment sentences | — (text) |
 | J2-Q5 | adoption 315/315 was prose | CONCESSION | mechanical report committed (`adoption_report.json`) | report generated this session, 0 mismatches |
-| J2-Q6 | determinism framing / ULP fragility | REBUTTAL | exact comparison sites listed; quantization rationale stated; classification stability verified (12/12 labels unchanged, z Δ ≤ 0.04) | computed both CSV generations |
+| J2-Q6 | determinism framing / ULP fragility | REBUTTAL | exact comparison sites listed; quantization rationale stated; classification stability verified (12/12 labels unchanged, max |\u0394z| = 0.046) | computed both CSV generations |
 | J3-Q1 | worst-day specialization inert ⇒ headline | QUALIFICATION (framing revision) + new interaction evidence | Contribution-2/abstract rewrite reports evaluated cell-dependence; multi-cell arms committed as CSV (not /tmp); no operator-alone-driver claim anywhere | n60/p4 5-seed arms run this session (operator harmful on n60; λ_D-without-operator collapses below greedy on p4) |
 | J3-Q2 | pooled CI dominated by 90 trivial draws; edge 10 seeds | PARTIAL CONCESSION | stratified pooled+edge CIs in tab:wlt/text; edge extended to 30 seeds (bounded +10–15 min); wall rationale stated | edge-only CIs recomputed exactly ([59.6,98.2]/[49.0,94.3]) |
 | J3-Q3 | single-cell mechanism | CONCESSION IN PART | multi-cell ablation CSV committed; §7-Q2 mechanism qualified as cell-dependent interaction | replication probes above |

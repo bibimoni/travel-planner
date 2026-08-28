@@ -268,6 +268,15 @@ def instance_from_dict(raw: dict) -> Instance:
     modes_raw = _require(travel, "modes", "travel")
     if config.travel_mode not in modes_raw:
         raise InstanceError(f"travel_mode {config.travel_mode!r} not in travel.modes")
+    for mid, mm in modes_raw.items():
+        if float(mm.get("speed_kmh", 0.0)) <= 0:
+            raise InstanceError(f"mode {mid}: speed_kmh must be > 0")
+        if float(mm.get("cost_per_km", 0.0)) < 0:
+            raise InstanceError(f"mode {mid}: cost_per_km must be >= 0")
+        if float(mm.get("fatigue_per_min", 0.0)) < 0:
+            raise InstanceError(f"mode {mid}: fatigue_per_min must be >= 0")
+    if config.money_budget < 0:
+        raise InstanceError("money_budget must be >= 0")
     mraw = modes_raw[config.travel_mode]
     mode = Mode(
         mid=config.travel_mode,
@@ -316,11 +325,19 @@ def instance_from_dict(raw: dict) -> Instance:
         values = {h: float(v) for h, v in praw.get("values", {}).items()}
         if kind == "base" and any(v != 0.0 for v in values.values()):
             raise InstanceError(f"base {pid} must have zero values")
+        if float(praw.get("fee", 0.0)) < 0:
+            raise InstanceError(f"place {pid}: fee must be >= 0")
         fatigue_raw = praw.get("fatigue", 0.0)
         if isinstance(fatigue_raw, dict):
             fatigue = {h: float(v) for h, v in fatigue_raw.items()}
         else:
             fatigue = {h: float(fatigue_raw) for h in members}
+        # Nonnegativity: the exact enumerator's prefix/prune soundness depends on
+        # every fatigue increment being >= 0 (SPEC_CORE §1/§6). A rest-stop
+        # (phi < 0) would silently invalidate the day-total-vs-prefix agreement.
+        for h, v in fatigue.items():
+            if v < 0:
+                raise InstanceError(f"place {pid}: fatigue must be >= 0 (member {h}: {v})")
         places.append(Place(
             pid=pid, idx=idx, name=str(praw.get("name", pid)), kind=kind,
             lat=float(_require(praw, "lat", "place")),
@@ -347,6 +364,8 @@ def instance_from_dict(raw: dict) -> Instance:
     if start_base not in place_index or places[place_index[start_base]].kind != "base":
         raise InstanceError("start_base must reference a place of kind 'base'")
     lodging = {str(k): float(v) for k, v in raw.get("lodging_cost", {}).items()}
+    if any(v < 0 for v in lodging.values()):
+        raise InstanceError("lodging_cost (h_b) must be >= 0 everywhere")
     for b in places:
         if b.kind == "base" and b.pid not in lodging:
             raise InstanceError(f"base {b.pid} missing lodging_cost entry")

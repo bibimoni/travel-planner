@@ -53,19 +53,21 @@ _PINS = []
 
 
 def _pinned_check(instance_path, solution_path, lam_d, lam_h, dmin, complete,
-                  inst_id=None, method=None, seed=None):
+                  inst_id=None, method=None, seed=None, k=None):
     """Run the independent checker with request-side pins; record the pin set."""
     cmd = [sys.executable, "-m", "spip.check", instance_path, solution_path,
            "--expect-lambda-day", f"{lam_d:g}", "--expect-lambda-member", f"{lam_h:g}",
            "--expect-min-diversity", f"{dmin:g}"]
     if complete:
         cmd.append("--expect-complete")
+    if k is not None:
+        cmd += ["--expect-k", str(int(k))]
     chk = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
     verdict = json.loads(chk.stdout) if chk.stdout.strip().startswith("{") else {}
     _PINS.append({"instance": inst_id, "method": method, "seed": seed,
                   "expect_lambda_day": lam_d, "expect_lambda_member": lam_h,
                   "expect_min_diversity": dmin, "expect_complete": bool(complete),
-                  "exit": chk.returncode})
+                  "expect_k": k, "exit": chk.returncode})
     return chk.returncode == 0, verdict
 
 
@@ -97,7 +99,7 @@ def run_one(inst, instance_path, method, seed, args, k=1, dmin=0.0):
         json.dump(out, fh)
     check_ok, verdict = _pinned_check(
         instance_path, tmp, inst.config.lambda_day, inst.config.lambda_member,
-        dmin, method == "exact", inst_id=inst.iid, method=method, seed=seed)
+        dmin, method == "exact", inst_id=inst.iid, method=method, seed=seed, k=k)
     plan = out["plans"][0] if out["plans"] else None
     obj = plan["objective"] if plan else {}
     exact_stats = out["metadata"].get("per_plan_stats", [{}])[0]
@@ -142,8 +144,10 @@ def write_csv(rows, path):
 
 # ---------------------------------------------------------------------- #
 def phase_e1(quick=False):
+    # camera-ready (J3-Q2): the n=10 envelope edge carries the same 30-seed
+    # budget as the interior cells (exact walls ~9~18s/instance; stated in paper)
     seeds = range(1, 4) if quick else range(1, 31)
-    edge_seeds = range(1, 3) if quick else range(1, 11)
+    edge_seeds = range(1, 3) if quick else range(1, 31)
     paths = gen_small.write_grid(SMALL_DIR, seeds, edge_seeds)
     rows = []
     for path in paths:
@@ -365,7 +369,7 @@ def alns_arm_row(inst, inst_path, label_cols, lam_d, lam_h, ops, iters, seed):
     with open(tmp_out, "w") as fh:
         json.dump(out, fh)
     check_ok, verdict = _pinned_check(inst_path, tmp_out, lam_d, lam_h, 0.0, False,
-                                      inst_id=inst.iid, method="alns", seed=seed)
+                                      inst_id=inst.iid, method="alns", seed=seed, k=1)
     obj = plan["objective"]
     row = {"instance": inst.iid, "variant": None, "lambda_day": lam_d,
            "lambda_member": lam_h, "seed": seed,
@@ -412,6 +416,32 @@ def phase_e5(quick=False):
             rows.append(alns_arm_row(inst, tmp_inst, {"variant": label},
                                      lam_d, lam_h, ops, None, s))
     write_csv(rows, os.path.join(OUT, "e5_operator.csv"))
+
+
+def phase_e5x(quick=False):
+    """J3-Q1/Q3 (camera-ready): the E5 arm family on two further cells — the
+    size axis (n60_d2_p2) and the party-4 noise cell (n40_d2_p4) — 5 seeds per
+    arm, pinned audits. Probes first demonstrated this in /tmp at the r2
+    defense; this is the committed form."""
+    paths = _pilot_instances()
+    cells = [pilot_pick(paths, n=60, days=2)[0], pilot_pick(paths, n=40, days=2, party=4)[0]]
+    arms = (("full", E5_ARMS["full"]), ("no-day-destroy", E5_ARMS["no-day-destroy"]),
+            ("no-worst-day-machinery", E5_ARMS["no-worst-day-machinery"]))
+    rows = []
+    for cell_path in cells:
+        base = json.load(open(cell_path))
+        for label, (lam_d, lam_h, ops) in arms:
+            arm_inst = dict(base)
+            arm_inst["config"] = {**base["config"], "lambda_member": lam_h, "lambda_day": lam_d}
+            tmp_inst = _scratch("instance")
+            with open(tmp_inst, "w") as fh:
+                json.dump(arm_inst, fh)
+            inst = load_instance(tmp_inst)
+            for s in (range(2) if quick else range(5)):
+                rows.append(alns_arm_row(inst, tmp_inst, {"variant": label},
+                                         lam_d, lam_h, ops, None, s))
+        print(f"E5x {os.path.basename(cell_path)} done")
+    write_csv(rows, os.path.join(OUT, "e5_multicell.csv"))
 
 
 def phase_e7(quick=False):
@@ -466,7 +496,7 @@ def phase_e1d2(quick=False):
                                               inst.config.lambda_member, 0.0,
                                               method == "exact",
                                               inst_id=inst.iid, method=method,
-                                              seed=seed)
+                                              seed=seed, k=1)
             plan = out["plans"][0] if out["plans"] else None
             obj = plan["objective"] if plan else {}
             stats = out["metadata"].get("per_plan_stats", [{}])[0]
@@ -526,7 +556,7 @@ def phase_f8(quick=False):
                 json.dump(out, fh)
             check_ok, verdict = _pinned_check(
                 path, tmp_out, inst.config.lambda_day, inst.config.lambda_member,
-                0.0, method == "exact", inst_id=inst.iid, method=method, seed=1)
+                0.0, method == "exact", inst_id=inst.iid, method=method, seed=1, k=1)
             plan = out["plans"][0] if out["plans"] else None
             visited = {v["place"] for d in (plan["days"] if plan else [])
                        for v in d["visits"]}
@@ -627,10 +657,11 @@ def phase_aggregate(quick=False):
             center = (p + z * z / (2 * n)) / denom
             half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
             return center - half, center + half
-        # revision-2 M15: honest sample size. The d1/d2 variants of one
-        # generator draw share the draw's POI set at exact +1440 window
-        # symmetry, so the independent unit is the DRAW (n = 100), not the
-        # row; per-row counts (n = 200) are kept in a footnote.
+        # camera-ready (J3-Q2): stratified reporting. Independent unit = the
+        # generator draw (d1/d2 variants share a POI set at +1440 symmetry).
+        # Pooled counts are the grid summary; the EDGE stratum (n=10) is where
+        # all losses live; the INTERIOR (n<=8) is 100% ties by construction
+        # of the recommended envelope.
         import re
         exactL = {r["instance"]: float(r["L1"]) for r in rows if r["method"] == "exact"}
         _pat = re.compile(r"small_n(\d+)_d(\d)_p2_s(\d+)$")
@@ -642,11 +673,12 @@ def phase_aggregate(quick=False):
         def day_of(iid):
             return int(_pat.match(iid).group(2))
 
-        wlt = {}
-        for m in ("greedy", "local", "alns"):
+        def wlt_for(m, sub=None):
             draws, rowdiffs = {}, []
             for r in rows:
                 if r["method"] != m or r["instance"] not in exactL:
+                    continue
+                if sub is not None and draw_of(r["instance"])[0] != sub:
                     continue
                 diff = exactL[r["instance"]] - float(r["L1"])
                 draws.setdefault(draw_of(r["instance"]), []).append(diff)
@@ -655,10 +687,29 @@ def phase_aggregate(quick=False):
             ties_d = sum(1 for v in draws.values() if all(abs(d) <= 1e-9 for d in v))
             ties_r = sum(1 for d, _ in rowdiffs if abs(d) <= 1e-9)
             wl = max(d / max(1e-9, e) for d, e in rowdiffs)
-            wlt[m] = {"n_draws": len(draws), "ties_d": ties_d,
-                      "ci_d": wilson(ties_d, len(draws)), "n_rows": len(rowdiffs),
-                      "ties_r": ties_r, "ci_r": wilson(ties_r, len(rowdiffs)),
-                      "worst": wl, "losses_d": len(draws) - ties_d}
+            return {"n_draws": len(draws), "ties_d": ties_d, "ci_d": wilson(ties_d, len(draws)),
+                    "n_rows": len(rowdiffs), "ties_r": ties_r,
+                    "ci_r": wilson(ties_r, len(rowdiffs)), "worst": wl,
+                    "losses_d": len(draws) - ties_d, "losses_r": len(rowdiffs) - ties_r}
+
+        wlt = {m: {"pooled": wlt_for(m), "edge": wlt_for(m, 10), "interior": wlt_for(m, 8)}
+               for m in ("greedy", "local", "alns")}
+        # fix interior: n<=8 cells grouped (max size 8) — sub=10 handled edge
+        for m in ("greedy", "local", "alns"):
+            draws, rds = {}, []
+            for r in rows:
+                if r["method"] != m or r["instance"] not in exactL:
+                    continue
+                if draw_of(r["instance"])[0] >= 10:
+                    continue
+                diff = exactL[r["instance"]] - float(r["L1"])
+                draws.setdefault(draw_of(r["instance"]), []).append(diff)
+                rds.append(diff)
+            draws = {k: v for k, v in draws.items() if len(v) == 2}
+            ties_d = sum(1 for v in draws.values() if all(abs(d) <= 1e-9 for d in v))
+            wlt[m]["interior"] = {"n_draws": len(draws), "ties_d": ties_d,
+                                  "ci_d": wilson(ties_d, len(draws)),
+                                  "losses_d": len(draws) - ties_d}
         # CSV-derivable day-2 disengagement evidence: d1/d2 identity per draw
         ex_same = sum(1 for r1 in rows
                       if r1["method"] == "exact" and day_of(r1["instance"]) == 1
@@ -671,39 +722,53 @@ def phase_aggregate(quick=False):
                         for r2 in rows
                         if r2["method"] == "alns" and draw_of(r2["instance"]) == draw_of(r1["instance"])
                         and day_of(r2["instance"]) == 2 and r1["L1"] == r2["L1"])
-        tex.append("\n%% tie-aware win/loss/tie summary (revision-2: n=100 independent draws)\n")
+        n_draws = wlt["alns"]["pooled"]["n_draws"]
+        n_edge = wlt["alns"]["edge"]["n_draws"]
+        tex.append("\n%% stratified tie summary (camera-ready: pooled + envelope-edge)\n")
         for m in ("greedy", "local", "alns"):
-            w = wlt[m]
-            tex.append(f"%% {m}: tie {w['ties_d']}/{w['n_draws']} "
-                       f"(Wilson 95% CI [{100*w['ci_d'][0]:.2f}%,{100*w['ci_d'][1]:.2f}%]); "
-                       f"per-row {w['ties_r']}/{w['n_rows']}\n")
+            tex.append(
+                f"%% {m}: pooled {wlt[m]['pooled']['ties_d']}/{n_draws} "
+                f"[{100*wlt[m]['pooled']['ci_d'][0]:.2f}%,{100*wlt[m]['pooled']['ci_d'][1]:.2f}%]; "
+                f"edge {wlt[m]['edge']['ties_d']}/{n_edge} "
+                f"[{100*wlt[m]['edge']['ci_d'][0]:.2f}%,{100*wlt[m]['edge']['ci_d'][1]:.2f}%]; "
+                f"interior {wlt[m]['interior']['ties_d']}/{wlt[m]['interior']['n_draws']}\n")
         tex.append("\n\\begin{table}[t]\\centering\\small\n"
-                   "\\caption{Tie-aware summary of exact-vs-heuristic agreement (exact is a "
-                   "ceiling, so a heuristic can only tie or lose; with $>95\\%$ ties a "
-                   "signed-rank test degenerates and none is reported). Counts are over "
-                   "\\textbf{$n = 100$ independent generator draws}: each draw produces one "
-                   "$D{=}1$ and one $D{=}2$ instance sharing the same POI set (windows identical "
-                   "up to a $+1440$ shift), so its two rows are one observation --- a draw ties "
-                   "only when BOTH variants tie. On this grid the exact anchor covers an "
-                   "effectively single-day regime: exact $L_1$, visits, and $\\mu$ are identical "
-                   "between the $D{=}1$/$D{=}2$ variants of all " + str(ex_same) + " draws "
-                   "(and ALNS returns identical $L_1$ on " + str(alns_same) + " of them); the "
-                   "genuinely multi-day day-2-binding family of Table~\\ref{tab:day2} closes "
-                   "that scope gap.}\\label{tab:wlt}\n"
-                   "\\begin{tabular}{lrrrr}\\toprule\n"
-                   "method & ties & losses & worst loss & tie-rate 95\\% CI \\\\\n\\midrule\n")
-        for m in ("greedy", "local", "alns"):
-            w = wlt[m]
-            tex.append((f"{m} & {w['ties_d']}/{w['n_draws']} & {w['losses_d']} & "
-                        f"{100*w['worst']:.2f}\\% & "
-                        f"[{100*w['ci_d'][0]:.2f}\\%, {100*w['ci_d'][1]:.2f}\\%]$^a$ \\\\\n"))
+                   "\\caption{Tie-aware exact-vs-heuristic agreement (exact is a ceiling: ties or "
+                   "losses only; with $>90\\%$ ties a signed-rank test degenerates and none is "
+                   "reported). The independent unit is the \\emph{generator draw}: each draw "
+                   "produces one $D{=}1$ and one $D{=}2$ instance sharing the same POI set "
+                   "(windows shifted $+1440$), so a draw ties only when BOTH variants tie. The "
+                   "table is \\textbf{stratified}: the interior strata ($n \\le 8$, 90 draws) "
+                   "are 100\\% ties for every method by envelope construction, so the pooled "
+                   "interval is dominated by them; the \\emph{envelope edge} ($n{=}10$, now the "
+                   "same 30-seed budget as the interior) is the load-bearing stratum for the gap "
+                   "claims. On this grid the exact anchor covers an effectively single-day regime: "
+                   "exact $L_1$/visits/$\\mu$ identical between $D$ variants on " + str(ex_same) +
+                   "/" + str(n_draws) + " draws (ALNS identical on " + str(alns_same) + "); the "
+                   "day-2-binding family (Table~\\ref{tab:day2}) closes the multi-day scope gap.}"
+                   "\\label{tab:wlt}\n\\setlength{\\tabcolsep}{4pt}\n"
+                   "\\begin{tabular}{llrrrr}\\toprule\n"
+                   "stratum & method & ties & losses & worst loss & tie-rate 95\\% CI \\\\\n"
+                   "\\midrule\n")
+        for tier, label in (("pooled", "pooled (all draws)"), ("edge", "envelope edge ($n{=}10$)")):
+            first = True
+            for m in ("greedy", "local", "alns"):
+                w = wlt[m][tier]
+                tex.append((f"\\multirow[c]{{3}}{{*}}{{{label}}} " if first else "") +
+                           f"& {m} & {w['ties_d']}/{w['n_draws']} & {w['losses_d']} & "
+                           f"{100*w['worst']:.2f}\\% & "
+                           f"[{100*w['ci_d'][0]:.2f}\\%, {100*w['ci_d'][1]:.2f}\\%] \\\\\n")
+                first = False
+            tex.append("\\midrule\n" if tier == "pooled" else "")
         tex.append("\\bottomrule\n\\end{tabular}\n")
         foots = "; ".join(
-            m + f" {wlt[m]['ties_r']}/{wlt[m]['n_rows']} "
-            f"[{100*wlt[m]['ci_r'][0]:.2f}\\%, {100*wlt[m]['ci_r'][1]:.2f}\\%]"
+            m + f" {wlt[m]['pooled']['ties_r']}/{wlt[m]['pooled']['n_rows']} "
+            f"[{100*wlt[m]['pooled']['ci_r'][0]:.2f}\\%, {100*wlt[m]['pooled']['ci_r'][1]:.2f}\\%]"
             for m in ("greedy", "local", "alns"))
-        tex.append("\\vspace{2pt}{\\footnotesize $^a$Per-row tie counts over all 200 "
-                   "(non-independent) rows: " + foots + ".}\n\\end{table}\n")
+        tex.append("\\vspace{2pt}{\\footnotesize Per-row tie counts over all "
+                   + str(wlt["alns"]["pooled"]["n_rows"]) + " (non-independent) rows, pooled: "
+                   + foots + ".}\n\\end{table}\n")
+
         with open(os.path.join(TEXDIR, "q1_exact.tex"), "w") as fh:
             fh.write("".join(tex))
         # figure: ALNS gap distribution by cell
@@ -736,9 +801,14 @@ def phase_aggregate(quick=False):
                  "\\begin{table}[t]\\centering\\small\n",
                  "\\caption{Day-2-binding verification family (both days carry value-heavy "
                  "only-day cohorts; seeds 101--110, disjoint from Table~\\ref{tab:exact}): "
-                 "every exact optimum is genuinely two-day (day-2 visits $>0$), and the "
-                 "heuristic gaps stay within the main grid's envelope. All rows passed the "
-                 "pinned checker.}\\label{tab:day2}\n\\begin{tabular}{lrrrr}\\toprule\n",
+                 "every exact optimum is genuinely two-day (day-2 visits $>0$). Gaps are "
+                 "\\emph{canonical-class} gaps in the sense of Section~\\ref{sec:exact} --- "
+                 "and here the slack certificate of that section PASSES on all 30 instances "
+                 "(worst margin $+4.13$ h; \\texttt{tools/slack\\_certificate\\_probe.py covers "
+                 "this family}). Seed-budget note: 10 instances per cell with one ALNS run each; "
+                 "read the worst $0.03\\%$ gap against the main grid's $5.90\\%$ ten-seed edge "
+                 "with that asymmetry stated. All rows passed the pinned checker.}"
+                 "\\label{tab:day2}\n\\begin{tabular}{lrrrr}\\toprule\n",
                  "cell & optima using day 2 & ALNS mean gap & worst ALNS gap & checker \\\\\n"
                  "\\midrule\n"]
         for cell in cells2:
@@ -973,6 +1043,31 @@ def phase_aggregate(quick=False):
                                 f"$\\lambda_H{{=}}1$, {len(comb)} seeds): mean $L_1$ "
                                 f"{mean(float(r['L1']) for r in comb):.4f} --- the full gap over "
                                 "greedy survives with zero worst-day machinery (Section~7, Q2).}\\\\\n")
+            p6 = os.path.join(OUT, "e5_multicell.csv")
+            if os.path.exists(p6):
+                e6x = _read_csv(p6)
+                tex_main.append("\\midrule\n")
+                tex_main.append("\\multicolumn{5}{p{0.9\\linewidth}}{\\emph{multi-cell arm check} "
+                                "(5 seeds per arm, pinned audits; cell-generality control "
+                                "committed at camera-ready)}\\\\\n")
+                tex_main.append("cell / arm & $L_1$ & SD & & checker \\\\\n")
+                for inst_id in sorted({r["instance"] for r in e6x}):
+                    cshort = inst_id.replace("pilot_hoankiem_", "")
+                    for variant, lab in (("full", "full"),
+                                         ("no-day-destroy", "no day-destroy"),
+                                         ("no-worst-day-machinery",
+                                          "combined ($\\lambda_D{=}0$, no day-destroy)")):
+                        sub = [r for r in e6x if r["instance"] == inst_id
+                               and r["variant"] == variant]
+                        if not sub:
+                            continue
+                        l1s = [float(r["L1"]) for r in sub]
+                        m = mean(l1s)
+                        sd = (sum((x - m) ** 2 for x in l1s) / (len(l1s) - 1)) ** 0.5 \
+                            if len(l1s) > 1 else 0.0
+                        ok = all(r["check_ok"] == "True" for r in sub)
+                        tex_main.append(f"{cshort.replace('_','-')} {lab} & {m:.4f} & "
+                                        f"{sd:.4f} & & {'100\\% pass' if ok else 'FAIL'} \\\\\n")
         tex_main.append("\\bottomrule\n\\end{tabular)}\n\\end{table}\n".replace("end{tabular)}", "end{tabular}"))
         with open(os.path.join(TEXDIR, "q3_fairness.tex"), "w") as fh:
             fh.write("".join(tex_main))
@@ -1061,7 +1156,7 @@ def main():
     global _PINS
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True,
-                    choices=("e1", "e2", "e3", "e4", "e5", "e7", "e1d2", "f8",
+                    choices=("e1", "e2", "e3", "e4", "e5", "e5x", "e7", "e1d2", "f8",
                              "repair-local", "aggregate", "all"))
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
@@ -1078,6 +1173,8 @@ def main():
         phase_e4(quick=args.quick)
     if args.phase == "e5":
         phase_e5(quick=args.quick)
+    if args.phase == "e5x":
+        phase_e5x(quick=args.quick)
     if args.phase == "e7":
         phase_e7(quick=args.quick)
     if args.phase == "e1d2":
@@ -1088,6 +1185,9 @@ def main():
         phase_repair_local(quick=args.quick)
     if args.phase in ("aggregate", "all"):
         phase_aggregate(quick=args.quick)
+    # run record: `ran_at_utc`/`wall_s` are declared non-reproducible fields
+    # (SPEC_CORE §8); aggregate-phase manifests carry an empty checker_pins
+    # list by construction (aggregate performs no audits).
     manifest = {
         "phase": args.phase, "quick": args.quick,
         "ran_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),

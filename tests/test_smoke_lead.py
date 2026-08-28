@@ -624,5 +624,234 @@ class TestCostPerKmZero(unittest.TestCase):
                              f"{f}: cost_per_km must be 0 on executed instances")
 
 
+# --------------------------------------------------------------------- #
+# Defense round-2 camera-ready additions (J1 B1/B3/B5, J2 Q1--Q3)
+# --------------------------------------------------------------------- #
+
+NEG_TRAP = os.path.join(FIXTURES, "negfat_trap.json")
+TENSE = [os.path.join(FIXTURES, f"tense_n6_d2_s{s}.json") for s in (41, 43)]
+
+
+class TestNonnegativeInputs(unittest.TestCase):
+    """J1-B1: the prune soundness hypotheses (SPEC §1 pins: phi, psi, fee, h_b,
+    cost_per_km >= 0) hold on every executed/committed instance."""
+
+    def test_executed_grid_nonnegative_everywhere(self):
+        import glob
+        pats = (os.path.join(REPO, "data", "instances", "*.json"),
+                os.path.join(REPO, "experiments", "small_instances", "*.json"),
+                os.path.join(REPO, "experiments", "small_instances_day2", "*.json"),
+                os.path.join(REPO, "experiments", "f8_instances", "*.json"),
+                SMOKE, F8_FEASIBLE, F8_INFEASIBLE) + tuple(TENSE)
+        files = sorted({f for pat in pats for f in glob.glob(pat)})
+        self.assertGreaterEqual(len(files), 269)
+        for f in files:
+            with open(f) as fh:
+                raw = json.load(fh)
+            for m in raw["travel"]["modes"].values():
+                self.assertGreaterEqual(m.get("cost_per_km", 0.0), 0.0, f)
+                self.assertGreaterEqual(m.get("fatigue_per_min", 0.0), 0.0, f)
+                self.assertGreater(m.get("speed_kmh", 0.0), 0.0, f)
+            for p in raw["places"]:
+                self.assertGreaterEqual(p.get("fee", 0.0), 0.0, f)
+                ft = p.get("fatigue", 0.0)
+                vals = ft.values() if isinstance(ft, dict) else (ft,)
+                for v in vals:
+                    self.assertGreaterEqual(float(v), 0.0, f + ":" + p["id"])
+            for v in raw.get("lodging_cost", {}).values():
+                self.assertGreaterEqual(float(v), 0.0, f)
+            self.assertGreaterEqual(raw["config"]["money_budget"], 0.0, f)
+
+
+class TestLoaderSignEnforcement(unittest.TestCase):
+    """J1-B1/N1: the negative-fatigue witness is loader-REJECTED; so is a
+    negative cost_per_km. (Pre-fix the witness loaded and produced a false
+    certified-infeasible verdict — see defense_r2 answers, judge 1 Q1.)"""
+
+    def test_negative_fatigue_witness_loader_rejected(self):
+        from spip.schema import load_instance, InstanceError
+        with self.assertRaises(InstanceError):
+            load_instance(NEG_TRAP)
+
+    def test_negative_cost_per_km_rejected(self):
+        from spip.schema import instance_from_dict, InstanceError
+        with open(F8_FEASIBLE) as fh:
+            raw = json.load(fh)
+        raw["travel"]["modes"]["walk"]["cost_per_km"] = -0.5
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+    def test_nonneg_fixtures_load(self):
+        from spip.schema import load_instance
+        for p in TENSE:
+            load_instance(p)
+
+
+def _naive_optimum(inst):
+    """Prune-free reference for the tense family: full assignment x permutation
+    enumeration over Evaluator semantics (window/fatigue/horizon/budget all
+    *evaluated*, never pruned early), lexicographic incumbent. Same canonical
+    class, no early-exit anywhere: this is what exact must agree with."""
+    import itertools
+    from spip.evaluate import Evaluator
+    ev = Evaluator(inst)
+    pois = []
+    for p in inst.pois:
+        ok = (inst.n_members <= p.capacity + 1e-9
+              and all(p.accessible.get(h, True) for h in inst.members)
+              and p.windows)
+        if not ok:
+            assert not p.mandatory, "ineligible mandatory != this family's design"
+            continue
+        pois.append(p)
+    D = inst.config.days
+    b0 = inst.place_index[inst.start_base]
+    eb = b0  # end_base_fixed is pinned on this family
+    best = None  # (key, L1, L2)
+
+    def day_best(day, S):
+        """min (money+travel) over ALL orders, full evals, no pruning."""
+        best_d = None
+        for perm in itertools.permutations(S):
+            de = ev.eval_day(day, perm, eb, eb)
+            if not de.feasible:
+                continue
+            c = de.fees + de.travel_cost + de.lodging + de.travel_minutes
+            if best_d is None or c < best_d[0]:
+                best_d = (c, de)
+        return best_d
+
+    for assign in itertools.product(range(D + 1), repeat=len(pois)):
+        dsets = [[] for _ in range(D)]
+        skipped_mand = False
+        for p, a in zip(pois, assign):
+            if a == 0:
+                if p.mandatory:
+                    skipped_mand = True
+                    break
+            elif a - 1 not in range(D) or (a) not in p.windows:
+                skipped_mand = True
+                break
+            else:
+                dsets[a - 1].append(p.idx)
+        if skipped_mand:
+            continue
+        # F8 incompatibility (static leaf check)
+        visited = {inst.places[i].pid for d in dsets for i in d}
+        exc = {(min(p.pid, q), max(p.pid, q)) for p in inst.places
+               for q in p.incompatible_with}
+        if any(a in visited and b in visited for a, b in exc):
+            continue
+        day_routes, day_money, day_travel, okf = [], 0.0, 0, True
+        for d in range(D):
+            hit = day_best(d + 1, tuple(dsets[d]))
+            if hit is None:
+                okf = False
+                break
+            day_routes.append(hit[1].seq)
+        if not okf:
+            continue
+        res = ev.evaluate(day_routes, [eb] * D)
+        if not res.feasible:
+            continue  # leaf-only budget gate
+        key = (round(res.L1, 9), -round(res.L2, 9))
+        if best is None or key > best[0]:
+            best = (key, res.L1, res.L2)
+    return best
+
+
+class TestTensePruneOracle(unittest.TestCase):
+    """J1-Q5/B5: exact equals a prune-free oracle on pruning-tense instances;
+    the money prune demonstrably fires (assignments < (D+1)^n)."""
+
+    def test_exact_matches_prune_free_oracle_and_prunes_fire(self):
+        from spip.schema import load_instance
+        from spip.exact import exact_solve
+        for path in TENSE:
+            inst = load_instance(path)
+            assert inst.mode.cost_per_km == 0.0  # oracle requires route-independent money
+            routes, eb, ev, stats = exact_solve(inst, seed=0, time_limit_s=60)
+            self.assertIsNotNone(routes, path)
+            n, D = len(inst.pois), inst.config.days
+            self.assertLess(stats["assignments_evaluated"], (D + 1) ** n,
+                            f"{path}: assignment-layer money prune never fired")
+            best = _naive_optimum(inst)
+            self.assertIsNotNone(best)
+            self.assertAlmostEqual(ev.L1, best[1], places=9, msg=path)
+            self.assertAlmostEqual(ev.L2, best[2], places=6, msg=path)
+
+
+class TestKCountTrust(CLIMixin, unittest.TestCase):
+    """J1-Q3 / B3: plan-count arithmetic is checker-enforced."""
+
+    def _k3(self, td):
+        out = os.path.join(td, "k3.json")
+        r = run_cli("spip.solve", "--instance", SMOKE, "--method", "exact",
+                    "--seed", "7", "--k", "3", "--dmin", "0.4", "--out", out)
+        self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        with open(out) as fh:
+            return json.load(fh)
+
+    def test_truncation_caught_advisory_and_pinned(self):
+        with tempfile.TemporaryDirectory() as td:
+            doc = self._k3(td)
+            doc["plans"] = doc["plans"][:2]
+            bad = os.path.join(td, "k2.json")
+            with open(bad, "w") as fh:
+                json.dump(doc, fh)
+            r = self.check(SMOKE, bad)  # advisory arithmetic: satisfied=true but len!=k
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("diversity_satisfied", r.stdout)
+            r = run_cli("spip.check", SMOKE, bad, "--expect-k", "3")
+            self.assertEqual(r.returncode, 1)
+
+    def test_flagged_shortfall_and_full_delivery_pass(self):
+        with tempfile.TemporaryDirectory() as td:
+            doc = self._k3(td)
+            good = os.path.join(td, "k3ok.json")
+            with open(good, "w") as fh:
+                json.dump(doc, fh)
+            r = run_cli("spip.check", SMOKE, good, "--expect-k", "3",
+                        "--expect-min-diversity", "0.4", "--expect-lambda-day", "0.5",
+                        "--expect-lambda-member", "1.0", "--expect-complete")
+            self.assertEqual(r.returncode, 0, r.stdout[-300:])
+            doc2 = copy.deepcopy(doc)
+            doc2["plans"] = doc2["plans"][:2]
+            doc2["metadata"]["diversity_satisfied"] = False
+            ff = os.path.join(td, "k2flag.json")
+            with open(ff, "w") as fh:
+                json.dump(doc2, fh)
+            r = run_cli("spip.check", SMOKE, ff, "--expect-k", "3")
+            self.assertEqual(r.returncode, 0, r.stdout[-300:])
+
+
+class TestRowAuditAddressing(unittest.TestCase):
+    """J2-Q1/Q2/Q3: full-selector fail-closed --row addressing."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(REPO, "experiments"))
+        from reverify_full_grid import row_audit, find_committed_row
+        self.row_audit = row_audit
+        self.find_committed_row = find_committed_row
+
+    def test_all_six_e3_lambda_rows_of_one_key(self):
+        for lam in (("0.0", "0.5"), ("0.5", "0.5"), ("1.0", "0.5"),
+                    ("2.0", "0.5"), ("4.0", "0.5"), ("1.0", "0.0")):
+            ok = self.row_audit("pilot_hoankiem_n40_d1_p2", "alns", 1,
+                                {"csv": "e3_fairness.csv",
+                                 "lambda_member": lam[0], "lambda_day": lam[1]})
+            self.assertTrue(ok, f"lambda row {lam}")
+
+    def test_underspecified_key_fails_closed(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.find_committed_row("pilot_hoankiem_n40_d2_p2", "alns", 0)
+        self.assertIn("AMBIGUOUS", str(cm.exception))
+
+    def test_certified_infeasible_row_audits_clean(self):
+        ok = self.row_audit("f8_contradiction_n6_d1_p2_s99", "exact", 1,
+                            {"csv": "e_f8.csv"})
+        self.assertTrue(ok)
+
+
 if __name__ == "__main__":
     unittest.main()

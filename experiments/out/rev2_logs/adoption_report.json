@@ -1,0 +1,12 @@
+{
+ "equal_cells": 315,
+ "total_moved_cells": 315,
+ "mismatches": [],
+ "baseline_git_blobs": {
+  "e1_exact": "ba61116803897b6850a8b7000d46036f61b33c5d",
+  "e2_pilot": "b177489ae736a371d2a7d190b043680be144806a",
+  "e3_fairness": "83db04ee636d5cb379323c0c5dd8fd5bd121f453",
+  "e4_diversity": "391d75dddb25dad0bb377b07e9b613b8b0afcf7a",
+  "e5_operator": "4eae486c133bab86f273f800db82bbe83ee81e6f"
+ }
+}

@@ -6,18 +6,35 @@ and objective values on its own. A niche gap between search and auditor shows
 up here as a violation, never as a silent pass.
 
 CLI: `python3 -m spip.check INSTANCE.json OUTPUT.json [--expect-lambda-day X]
-[--expect-lambda-member X] [--expect-min-diversity X] [--expect-complete]`
+[--expect-lambda-member X] [--expect-min-diversity X] [--expect-k N]
+[--expect-complete]`
 Exit codes: 0 = all plans feasible (incl. F9 diversity under the *requested*
 floor) and objective blocks self-consistent, or a *certified* infeasibility
 report; 1 = violations found (verdict JSON on stdout); 2 = usage / parse
 error, or an uncertified infeasibility claim (verdict carries an "error" key).
 
-Trust boundary (revision-2, defense M3): the `--expect-*` pins carry the
-*request* side. When a pin is supplied, the output's metadata value is advisory
-only and any metadata/request mismatch is a TRUST violation; the recomputation
-uses the pinned (requested) values. "plans: []" + "status: infeasible" passes
-only when metadata.complete is true (an exact-enumeration marker); otherwise
-exit 2. OBJ tolerance is relative: 1e-9 * max(1, |recomputed|).
+Trust boundary (revision-2/-3, defense M3 + judge-1 Q2/Q4 + judge-2 D-series):
+the `--expect-*` pins carry the *request* side. When a pin is supplied, the
+output's metadata value is advisory only and any metadata/request mismatch is a
+TRUST violation; the recomputation uses the pinned (requested) values.
+Fortification details:
+- `plans: []` + `"status": "infeasible"` passes only when (a) metadata.complete
+  is true — a solver-provenance marker (only the exact method sets it); the
+  marker is *schema-checked, not re-derived*: the checker certifies the
+  document, not the computation — or (b) the instance's infeasibility is
+  *statically proven* by the checker itself (a mandatory place pair sharing an
+  incompatibility edge; `statically_proven_infeasible` advisory field). Else
+  exit 2.
+- Travel/L2 convention (pinned, SPEC §5): travel minutes = *traversal* minutes
+  Σ t_leg at each leg's reported departure time. The checker accumulates the
+  same `leg` it computes for F3; on canonical schedules this equals elapsed
+  (arrive − dep_prev) identically, and the convention is now shared for delayed
+  schedules too (waiting never enters L2).
+- Plan-count trust (SPEC §6/§7): with `--expect-k N`, underdelivery of plans
+  passes ONLY as a flagged shortfall (`diversity_satisfied: false`), never
+  silently; independently of the pin, `diversity_satisfied: true` requires
+  `len(plans) == metadata.k`.
+- OBJ tolerance is relative: 1e-9 * max(1, |recomputed|).
 """
 
 from __future__ import annotations
@@ -184,9 +201,13 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
             fat = p.get("fatigue", 0.0)
             fatigue[h] += (fat.get(h, 0.0) if isinstance(fat, dict) else float(fat))
             Vsum[h] += p.get("values", {}).get(h, 0.0) / inst.R[h]
-        travel_min += arr - prev_dep
+        # travel/L2 and F7-travel charge the *traversal* time of the leg at its
+        # reported departure (SPEC §5 pin): identical to elapsed on canonical
+        # schedules (arrive == dep_prev + leg there), and the shared convention
+        # for delayed ones (genuine waiting never enters either).
+        travel_min += leg
         for h in inst.members:
-            fatigue[h] += inst.fpm * (arr - prev_dep)
+            fatigue[h] += inst.fpm * leg
         # group utility of this stop
         utility += sum(inst.weights[h] * p.get("values", {}).get(h, 0.0) / inst.R[h]
                        for h in inst.members) / inst.raw_weight_sum
@@ -218,6 +239,20 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     money += day_arc_cost + inst.lodging.get(end_pid, 0.0)
     has_value = utility > 0
     return money, travel_min, fatigue, utility, has_value
+
+
+def _statically_infeasible(inst) -> str | None:
+    """Cheap self-verifiable infeasibility proof: some pair of mandatory places
+    forms an incompatibility edge. Returns the evidence string or None."""
+    mand = {pid for pid, p in inst.places.items() if bool(p.get("mandatory"))}
+    edges = set()
+    for pid, p in inst.places.items():
+        for q in p.get("incompatible_with", []) or []:
+            edges.add((min(pid, q), max(pid, q)))
+    for a, b in sorted(edges):
+        if a in mand and b in mand:
+            return f"mandatory places {a} and {b} are incompatible"
+    return None
 
 
 def _pin(name, expect, meta, fallback, out):
@@ -260,21 +295,53 @@ def check_output(inst: RawInstance, output: dict, expect: dict | None = None) ->
 
     plans = output.get("plans", [])
     if not plans:
-        # infeasibility claims pass only when certified by an exact-enumeration
-        # completeness marker (heuristic runs may not claim infeasibility)
+        # infeasibility claims pass only when certified by (a) an
+        # exact-enumeration completeness marker (a solver-provenance marker —
+        # schema-checked, not re-derived: heuristics may not claim
+        # infeasibility at all) or (b) a proof the checker can verify itself:
+        # a mandatory place pair sharing an incompatibility edge.
         certified = (meta.get("status") == "infeasible"
                      and meta.get("complete") is True)
         if expect.get("complete") and meta.get("complete") is not True:
             certified = False
-        if certified and not verdict["violations"]:
+        static_ok = _statically_infeasible(inst)
+        if static_ok:
+            verdict["statically_proven_infeasible"] = True
+            verdict["static_proof"] = static_ok
+        if (certified or static_ok) and not verdict["violations"]:
             verdict["objective"] = None
             verdict["certified_infeasible"] = True
+            if not static_ok:
+                verdict["certified_by"] = ("solver-provenance 'complete' marker "
+                                           "(document checked, computation trusted)")
+            else:
+                verdict["certified_by"] = "static mandatory-and-incompatibility proof"
             return verdict
         verdict["feasible"] = False
         verdict["error"] = ("infeasibility claim not certified (plans empty and "
-                            "metadata lacks a true 'complete' marker with "
-                            "status 'infeasible')")
+                            "neither a true 'complete' marker with "
+                            "status 'infeasible' nor a static proof applies)")
         return verdict
+    # plan-count arithmetic (request trust + advisory cross-check)
+    meta_k = meta.get("k")
+    expect_k = expect.get("k")
+    if expect_k is not None:
+        if meta_k is None or int(meta_k) != int(expect_k):
+            verdict["violations"].append({"plan": None, "constraint": "TRUST",
+                                          "detail": f"request pin k={expect_k} but metadata k={meta_k}"})
+        if len(plans) > int(expect_k):
+            verdict["violations"].append({"plan": None, "constraint": "SCHEMA",
+                                          "detail": f"emitted {len(plans)} plans > requested k={expect_k}"})
+        elif len(plans) < int(expect_k):
+            if meta.get("diversity_satisfied") is not False:
+                verdict["violations"].append({
+                    "plan": None, "constraint": "SCHEMA",
+                    "detail": f"{len(plans)} < k={expect_k} plans emitted without a "
+                              f"'diversity_satisfied: false' shortfall flag — never silently"})
+    if meta.get("diversity_satisfied") is True and meta_k is not None \
+            and len(plans) != int(meta_k):
+        verdict["violations"].append({"plan": None, "constraint": "SCHEMA",
+                                      "detail": f"diversity_satisfied=true but len(plans){len(plans)} != metadata.k {meta_k}"})
 
     pair_sets = []
     first_objective = None
@@ -379,6 +446,8 @@ def main(argv=None) -> int:
                     help="request-side pin: metadata min_diversity becomes advisory")
     ap.add_argument("--expect-complete", action="store_true",
                     help="request-side pin: output must carry metadata.complete=true")
+    ap.add_argument("--expect-k", type=int, default=None,
+                    help="request-side pin: requested plan count K")
     args = ap.parse_args(argv)
     try:
         with open(args.instance, "r", encoding="utf-8") as fh:
@@ -392,7 +461,8 @@ def main(argv=None) -> int:
     expect = {"lambda_day": args.expect_lambda_day,
               "lambda_member": args.expect_lambda_member,
               "min_diversity": args.expect_min_diversity,
-              "complete": args.expect_complete}
+              "complete": args.expect_complete,
+              "k": args.expect_k}
     verdict = check_output(inst, out_raw, expect=expect)
     print(json.dumps(verdict, indent=2))
     if "error" in verdict and not verdict["violations"]:

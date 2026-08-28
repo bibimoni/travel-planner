@@ -39,7 +39,7 @@ latitude/longitude).
   "travel": {
     "modes": {
       "walk": { "speed_kmh": 4.5, "cost_per_km": 0.0,  "cost_kind": "flat",
-                "fatigue_per_min": 0.04 },
+                "fatigue_per_min": 0.04 },   // speed_kmh > 0; cost_per_km >= 0; fatigue_per_min (psi^m) >= 0
       "taxi": { "speed_kmh": 22.0, "cost_per_km": 1.1, "cost_kind": "flat",
                 "fatigue_per_min": 0.01 }
     },
@@ -62,7 +62,7 @@ latitude/longitude).
       "capacity": 8,                   // max party size; absent/null = unbounded
       "accessible": { "h2": false },   // per-member accessibility; absent member ⇒ true
       "mandatory": false,
-      "fatigue": 2.0,                  // φ_i (same all members) or {"h1": 2.0, ...}
+      "fatigue": 2.0,                  // φ_i (same all members) or {"h1": 2.0, ...}; must be >= 0 per member
       "values": { "h1": 8.0, "h2": 3.0 },   // v_hi >= 0; bases must be all-zero
       "category": "museum",
       "meta": {}                       // source ids etc.
@@ -75,6 +75,13 @@ latitude/longitude).
 ```
 
 *Party size* `N = |members|`; weights `ω_h` are nonnegative and sum to 1.
+
+**Sign/domain pins (the exact enumerator's pruning soundness hypotheses — rev-3, defense J1-Q1):**
+`fee >= 0`, `h_b >= 0`, `fatigue >= 0` (every member), `cost_per_km >= 0`,
+`fatigue_per_min >= 0`, `speed_kmh > 0`, `money_budget >= 0`. The loader
+(`spip/schema.py`) *enforces* all of them (`InstanceError` on violation) — they are part of the
+schema language, not conventions; a rest-stop instance with negative φ is deliberately rejected.
+All 269 executed instance files satisfy them (guard: `TestNonnegativeInputs`).
 
 ## 2. Travel-time function `t_ij^m(τ)`  (REVISION 2 — speed-integration model)
 
@@ -180,6 +187,17 @@ Search algorithms use the scalarization `score(π) = L1(π) − w_c·money_total
 with `w_c, w_t` from config. Final rankings (and the exact method's tie-break) use the
 lexicographic pair `(L1, −L2)`.
 
+**Travel-minutes convention (pinned, rev-3 / defense J1-Q4):** `travel_minutes` counts
+**traversal** minutes — the sum over arcs of `t_ij^m(dep_prev)` at the arc's reported departure
+time. On canonical schedules this equals the checker's elapsed replay (`arrive − dep_prev` per
+leg) identically, since canonical emission sets `arrive = dep_prev + t(dep_prev)` per leg; the
+checker accumulates the same `leg` it computes for F3, so the two implementations agree on
+*any* schedule (canonical or delayed). Genuine waiting (early arrival at a window, or a
+later-than-earliest departure) never enters `L2`'s travel term under this convention; the §4.4/§6
+canonical-gap caveat refers to traversal minutes under bucket-skipping. Every §7 artifact is
+canonical-only, so the distinction is unreachable in all reported experiments (all four
+constructors emit via the canonical replay).
+
 ## 6. Algorithms (contract)
 
 - **`greedy`**: regret-2 insertion construction from empty days; feasible insertions only.
@@ -192,7 +210,17 @@ lexicographic pair `(L1, −L2)`.
   restarts optional; deterministic under a single integer seed.
 - **`exact`**: complete enumeration with live pruning (per-day route trees, budget/horizon cuts);
   exact optimum of the lexicographic objective over F1–F8 for small instances (|POI| ≤ 10,
-  D ≤ 2 recommended). Reports node counts and gap = 0 when it completes. **Scope:** exactness
+  D ≤ 2 recommended). Reports node counts and gap = 0 when it completes. **Prune soundness
+  hypotheses (rev-3):** every early-exit is infeasibility-only, and the ones that require sign
+  hypotheses are: per-day money prune (`fees + travel + lodging > G` before the node increment;
+  future arcs add ≥ 0), assignment-layer partial-fee + full-lodging prunes (future fees ≥ 0), and
+  the F7 prefix prune inside the per-day route tree (every fatigue increment ≥ 0 — day-total F7
+  equals its running-prefix form only under this sign). All are pinned in §1 and enforced by the
+  loader; window/horizon/mandatory/static-eligibility prunes need no sign hypothesis (monotone
+  arrival; static membership), and the diversity floor prunes nothing internally. The
+  pruning-tense cross-check family (`tests/fixtures/tense_*.json`, money prunes demonstrably
+  firing: 243⁄729 and 313⁄729 assignments evaluated) is asserted equal to a prune-free oracle
+  (`TestTensePruneOracle`). **Scope:** exactness
   holds over the space of *canonical earliest-departure schedules* (§3) — by Proposition:
   canonical dominance covers F1–F6/F8; with nonzero travel fatigue (ψ > 0) and
   departure-dependent travel durations, a non-canonical (delayed) schedule can in principle carry
@@ -237,15 +265,29 @@ and any metadata/request mismatch is itself a violation (`TRUST`). Without pins,
 values act as advisories (ablation overrides), falling back to the instance config. Objective
 component comparisons use relative tolerance `1e-9 * max(1, |recomputed|)`.
 
-**Infeasibility certification.** An output with `"plans": []` is accepted (exit 0, verdict
-carries `"certified_infeasible": true`) only when `metadata.status == "infeasible"` **and**
-`metadata.complete == true` — the exact enumerator's completeness marker. A heuristic run has
-no completeness certificate, so it must not claim infeasibility; an uncertified claim exits 2.
+**Infeasibility certification — precise trust model (rev-3, defense J1-Q2).** The checker
+certifies a *document*, not a *computation*: `"plans": []` with `status: "infeasible"` passes
+(exit 0, `"certified_infeasible": true`) iff
+(a) `metadata.complete == true` — a **solver-provenance marker** set only by the exact
+enumerator (`solve.py`); the marker is *schema-checked, not re-derived*: re-enumerating would
+duplicate the solver inside the checker and destroy the code-independence the checker is for —
+or (b) the checker can *prove* infeasibility itself: when a `mandatory` place pair shares an
+`incompatible_with` edge the verdict also carries `"statically_proven_infeasible": true` with
+the evidence — that claim is marker-free. Anything else with empty plans exits 2. A heuristic
+run has no completeness certificate, so it must not claim infeasibility at all.
+
+**Plan-count trust (rev-3, defense J1-Q3).** F9 is certified *pairwise among the emitted
+plans*; delivery-versus-request is a separate axis: `len(plans) == metadata.k` is required
+whenever `metadata.diversity_satisfied == true`, and under `--expect-k N` underdelivery passes
+only as a flagged shortfall (`diversity_satisfied: false`) — never silently (SPEC §6's
+`diverse` contract, now checker-enforced). `status` and `diversity_satisfied` are advisory
+metadata, cross-checked only by this arithmetic.
 
 **Exit codes.** `0` = pass (feasibility F1–F9 + objective self-consistency under the requested
-parameters, or certified infeasibility) · `1` = violations found (verdict JSON lists them with
-constraint ids F1..F9 / OBJ / SCHEMA / TRUST and evidence) · `2` = usage error, parse error, or
-uncertified infeasibility claim (verdict carries an `"error"` detail).
+parameters, delivery-vs-request arithmetic, or certified infeasibility) · `1` = violations found
+(verdict JSON lists them with constraint ids F1..F9 / OBJ / SCHEMA / TRUST and evidence) ·
+`2` = usage error, parse error, or uncertified infeasibility claim (verdict carries an
+`"error"` detail).
 
 The checker's travel/cost re-derivation mirrors §2 exactly: one-direction matrix lookup
 with haversine fallback, real-valued elapsed minutes charged per leg (waiting never double
@@ -262,8 +304,11 @@ counts, since travel minutes accumulate true inter-departure/arrival spans).
 - All experiment seeds are fixed in `experiments/` scripts; all **data artifacts** (instances,
   CSVs, solution JSON) are byte-reproducible across reruns **after excluding exactly these four
   declared timing fields**: CSV column `wall_s`; solution-JSON `metadata.timestamp_utc`,
-  `metadata.wall_time_s`, and `metadata.per_plan_stats[].wall_time_s`. (Revision-2 determinism
-  statement and full-grid re-verification: `experiments/out/REV2_DETERMINISM.md`.)
+  `metadata.wall_time_s`, and `metadata.per_plan_stats[].wall_time_s`. Run **manifests**
+  (`experiments/out/manifest_*.json`) are run records, not data artifacts: their `ran_at_utc` and
+  `wall_s` are declared non-reproducible, and aggregate-phase manifests carry an empty
+  `checker_pins` list by construction (the aggregate phase performs no audits). (Revision-2
+  determinism statement and full-grid re-verification: `experiments/out/REV2_DETERMINISM.md`.)
   Figures/PDFs are content-reproducible
   but may differ byte-wise across builds (tool versions embed creation timestamps in PDF
   metadata); tables/values in them are generated from the byte-stable CSVs.

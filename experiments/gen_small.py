@@ -153,7 +153,7 @@ def write_grid_day2(outdir: str, sizes=(6, 8, 10), seeds=range(101, 111)):
 
 if __name__ == "__main__":
     ps = write_grid(os.path.join(os.path.dirname(__file__), "small_instances"),
-                    range(1, 31), range(1, 11))
+                    range(1, 31), range(1, 31))  # camera-ready: edge = 30 seeds (J3-Q2)
     print(f"wrote {len(ps)} small instances")
     ps = write_grid_day2(os.path.join(os.path.dirname(__file__), "small_instances_day2"))
     print(f"wrote {len(ps)} day-2-binding instances")

@@ -68,12 +68,14 @@ differ by visited-POI sets on the margin, hence L1/L2/money moves of O(0.01–0.
 
 Adoption: the committed CSVs were replaced by the canonical post-fix reruns
 (`run_all.py --phase e2|e3|e5`); canonical outputs equal the reverify reruns on all moved cells
-(37/37, 255/255, 23/23 within 1e-12). Every downstream table/figure was then regenerated from
-the adopted CSVs (`--phase aggregate`), and every affected prose number was re-derived (paper
-§7-Q2 means/SDs/z-classifications — all classifications unchanged; §7-Q3 sweep values
-+3.8%/+41.8%, ν SD ±0.014→±0.001, utilitarian SD 0.0301 vs 0.0022, compute-control closure
-55%; E5 paired statement mean −0.0087, SD 0.1729, 14/30 ablated wins, 4 ties, firing share
-12.8–18.9%; E6 combined arm mean 0.8755).
+— mechanically verified cell-by-cell at 1e-12 in the committed report
+`experiments/out/rev2_logs/adoption_report.json` (315/315 equal; the same report cites the git
+blob hashes of the five pre-baseline CSVs at `0ce925b`). Every downstream table/figure was then
+regenerated from the adopted CSVs (`--phase aggregate`), and every affected prose number was
+re-derived (paper §7-Q2 means/SDs/z-classifications — all classifications unchanged; §7-Q3 sweep
+values +3.8%/+41.8%, ν SD ±0.014→±0.001, utilitarian SD 0.0301 vs 0.0022, compute-control
+closure 55%; E5 paired statement mean −0.0087, SD 0.1729, 14/30 ablated wins, 4 ties, firing
+share 12.8–18.9%; E6 combined arm mean 0.8755).
 
 No exact row, no greedy row, and no local row moved anywhere (628 of 1,632 rows are
 non-ALNS and all reproduce at ≤1e-9; within ALNS, 964 of 1,004 rows reproduce at ≤1e-9 — the
@@ -86,6 +88,18 @@ Full-vs-ablated pooled means at 4 decimals: full 0.8317→0.8347, ablated 0.8306
 flip with mean ≈ 0 (−0.0087), SD 0.1729, min −0.359, max +0.354, ablated wins 14/30 with 4 ties;
 the operator demonstrably fires (worst-day destroy 12.8–18.9% of iterations per run from the
 persisted `used_destroy`).
+
+### Camera-ready addendum (defense round 2)
+
+- The n=10 envelope edge was extended to the same 30-seed budget as the interior (J3-Q2):
+  `e1_exact.csv` grew its n=10 block from 20 to 60 instances (800 → 960 rows); pre-existing rows
+  are byte-preserved modulo the frozen timing field (the phase re-ran under the same post-M1 code).
+  The 1,632-row language above refers to the revision-2 baseline grid; the final grid is larger
+  and entirely pin-audited (manifest_e1.json).
+- Row audits now accept full selectors (`--csv/--lam/--dmin/--variant`, fail-closed) and empty
+  cells normalize correctly; extended transcripts (including a moved e3/e5 row and a certified-
+  infeasible f8 row): `experiments/out/REV2_ROW_AUDIT.md`.
+- Manifest timing fields `ran_at_utc`/`wall_s` are declared non-reproducible (SPEC §8).
 
 ## 5. Byte-reproducibility statement (M14)
 
