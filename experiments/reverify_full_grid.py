@@ -196,7 +196,8 @@ def rederive_row(inst_id, method, seed, ctx=None):
         if lam_d is None:
             lam_d, lam_h = float(ctx["lambda_day"]), float(ctx["lambda_member"])
             ops = None
-        base = json.load(open(path))
+        with open(path, encoding="utf-8") as fh:
+            base = json.load(fh)
         base["config"]["lambda_member"] = lam_h
         base["config"]["lambda_day"] = lam_d
         tmp_inst = run_all._scratch("instance")
@@ -209,7 +210,8 @@ def rederive_row(inst_id, method, seed, ctx=None):
         path = tmp_inst
         return row, run_all._PINS[-1]
     if "lambda_member" in ctx:  # e3 grid row
-        base = json.load(open(path))
+        with open(path, encoding="utf-8") as fh:
+            base = json.load(fh)
         base["config"]["lambda_member"] = float(ctx["lambda_member"])
         base["config"]["lambda_day"] = float(ctx["lambda_day"])
         tmp_inst = run_all._scratch("instance")

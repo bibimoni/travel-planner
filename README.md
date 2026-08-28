@@ -50,6 +50,7 @@ python3 experiments/run_all.py --phase e2   # pilot-grid comparison
 python3 experiments/run_all.py --phase e3   # fairness ablation (lambda_H sweep)
 python3 experiments/run_all.py --phase e4   # diversity-vs-utility frontier
 python3 experiments/run_all.py --phase e5   # destroy-operator ablation (+ combined mechanism arm)
+python3 experiments/run_all.py --phase e5x  # multi-cell operator/term interaction probe
 python3 experiments/run_all.py --phase e7   # lambda_H=0 compute control (5x iterations)
 python3 experiments/run_all.py --phase e1d2 # day-2-binding verification family (S2)
 python3 experiments/run_all.py --phase f8   # mandatory/incompatible family (F8 exercised, S5)
