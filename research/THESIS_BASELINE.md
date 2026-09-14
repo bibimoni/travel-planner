@@ -2,6 +2,8 @@
 
 **Topic:** *Building an AI-assisted Personalized Group Travel Planning Platform for Travellers*  
 **Research date:** 2026-09-02  
+**Evaluation companion:** [`research/EVALUATION_VALIDATION.md`](EVALUATION_VALIDATION.md)
+**Per-work evidence dossier:** [`research/RELATED_WORK_EVIDENCE.md`](RELATED_WORK_EVIDENCE.md) — headline benchmark numbers for A1–A3/M2–M12, differentiation claims D1–D6, and the benchmark map B1–C6.  
 **Scope:** academic baseline, mathematical model, Agentic AI, related work, and business progress.
 
 ## Evidence method
