@@ -1,0 +1,88 @@
+\section{Giới thiệu}
+
+\subsection{Động cơ của đề tài}
+\label{sec:dong-co}
+
+Lập lịch trình du lịch cho một \emph{nhóm đi cùng nhau} là bài toán xếp lịch có
+mâu thuẫn mà mô hình một-du-khách không gặp phải: các thành viên đánh giá khác
+nhau về cùng một địa điểm, một thành viên có thể không tham gia được hoạt động
+mà thành viên khác mong muốn (ràng buộc cứng về tiếp cận, sức khỏe, ăn uống),
+và phương án tối đa hóa tổng hài lòng của cả nhóm có thể khiến một thành viên
+liên tục bị thiệt thòi. Các hệ gợi ý nhóm thường suy luận trên tập điểm hoặc
+xếp hạng chưa có cấu trúc ngày; các mô hình định tuyến họ OP/TOPTW xử lý cửa sổ
+thời gian chặt chẽ nhưng gom cả nhóm thành một tác tử duy nhất. Trong khi đó,
+các hệ lập lịch trình dựa trên mô hình ngôn ngữ lớn (LLM) đa dụng cho kết quả
+khả thi rất thấp --- benchmark TravelPlanner ghi nhận tỉ lệ đạt toàn bộ ràng
+buộc chỉ khoảng 0,6\%~\cite{travelplanner}. Hai điểm nghẽn này --- \emph{tính
+khả thi} và \emph{công bằng giữa các thành viên} --- là đối tượng đề tài nhắm
+tới: một nền tảng lập lịch trình nhóm cá nhân hóa có hỗ trợ AI, trong đó LLM
+chỉ khai thác yêu cầu từ hội thoại và giải thích kết quả, còn việc sinh và
+chứng nhận lịch trình do bộ giải ràng buộc và bộ kiểm tra độc lập đảm nhiệm.
+
+\subsection{Mục tiêu}
+\label{sec:muc-tieu}
+
+Đề tài đặt ra bốn mục tiêu:
+\begin{enumerate}
+  \item Xây dựng mô hình ràng buộc cho nhóm du khách đi chung một lộ trình
+        nhiều ngày: sở thích và ràng buộc cứng ở mức từng thành viên, tối ưu
+        theo hướng khả thi-trước (feasibility-first) kiểu TOPTW với các ràng
+        buộc F1--F9, hàm mục tiêu $\sum_h \omega_h \cdot u_h + \lambda_D \cdot
+        \mu + \lambda_H \cdot \nu$ cân bằng tổng hữu ích với công bằng theo
+        ngày tệ nhất và thành viên tệ nhất, đồng thời sinh $K$ phương án đa
+        dạng thỏa ngưỡng Jaccard.
+  \item Hiện thực bộ giải (greedy, tìm kiếm cục bộ, ALNS, và bộ giải chính xác
+        cho cục bộ nhỏ) cùng một \emph{bộ kiểm tra độc lập} tái suy toàn bộ lịch
+        trình từ dữ liệu gốc và chứng nhận mọi phương án đầu ra.
+  \item Thiết kế luồng trích xuất yêu cầu bằng AI: LLM chỉ phân tích hội thoại
+        thành yêu cầu có cấu trúc và giải thích kết quả, không sinh hay sửa
+        lịch trình.
+  \item Lên kế hoạch đánh giá có chuyên gia chấm điểm với các nhánh thí nghiệm
+        E0/E1/E2 (Chương 4).
+\end{enumerate}
+
+\subsection{Phạm vi}
+\label{sec:pham-vi}
+
+\textbf{Bao gồm:} mô hình và bộ giải cho một nhóm $N$ thành viên đi chung một
+lộ trình nhiều ngày; ràng buộc cứng mức thành viên (tiếp cận, mệt mỏi, ăn
+uống, địa điểm bắt buộc); công bằng worst-day/worst-member; $K$ phương án thay
+thế đa dạng; bộ kiểm tra độc lập; trích xuất yêu cầu và giải thích bằng LLM;
+kế hoạch đánh giá chuyên gia.
+
+\textbf{Loại trừ} (dời sang đồ án tốt nghiệp hoặc hướng nghiên cứu sau):
+đặt chỗ và thanh toán; tích hợp OTA trực tuyến; định tuyến tách--tái hợp nhóm
+trong ngày; xử lý chuỗi thủ tục thị thực; học mô hình thị hiếu từ đánh giá của
+người dùng; điều phối đa tác tử (multi-agent orchestration).
+
+\subsection{Ý nghĩa}
+\label{sec:y-nghia}
+
+\subsubsection{Ý nghĩa thực tiễn}
+
+Nền tảng hướng tới người dùng thực tế với lịch trình được chứng nhận khả thi thay
+vì văn bản ``trông có vẻ đúng'': mọi ràng buộc cứng được kiểm tra trước khi tối
+ưu hữu ích, và mỗi phương án đều đi qua bộ kiểm tra độc lập. Cách tách vai trò
+này cho phép tận dụng LLM ở khâu giao tiếp tự nhiên mà không đánh đổi độ tin
+cậy của lịch trình đầu ra.
+
+\subsubsection{Ý nghĩa khoa học}
+
+Đề tài kết hợp hai yếu tố chưa thấy đồng thời trong các công trình đã khảo sát:
+(i) ngữ nghĩa công bằng mức thành viên trên một lộ trình chung có cấu trúc
+ngày và cửa sổ thời gian (các mô hình OP/TOPTW hiện hữu gom nhóm thành một tác
+tử); (ii) phương pháp chứng nhận độc lập mọi phương án đầu ra bằng bộ kiểm tra
+tách biệt khỏi bộ giải, thay vì tin vào chính thuật toán sinh.
+
+\subsection{Cấu trúc báo cáo}
+\label{sec:cau-truc}
+
+\begin{itemize}
+  \item \textbf{Chương 1} giới thiệu động cơ, mục tiêu và phạm vi đề tài.
+  \item \textbf{Chương 2} trình bày các công trình liên quan.
+  \item \textbf{Chương 3} trình bày thiết kế hệ thống: mô hình ràng buộc, bộ
+        giải, bộ kiểm tra và luồng AI.
+  \item \textbf{Chương 4} trình bày kế hoạch kiểm thử và đánh giá với các
+        nhánh E0/E1/E2 và chấm điểm chuyên gia.
+  \item \textbf{Chương 5} kết luận và nêu hướng phát triển.
+\end{itemize}

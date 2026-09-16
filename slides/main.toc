@@ -1,0 +1,13 @@
+\babel@toc {english}{}\relax 
+\beamer@sectionintoc {1}{Giới thiệu đề tài của nhóm}{4}{0}{1}
+\beamer@subsectionintoc {1}{1}{Bối cảnh và nhu cầu}{5}{0}{1}
+\beamer@subsectionintoc {1}{2}{Bài toán lập lịch nhóm}{6}{0}{1}
+\beamer@subsectionintoc {1}{3}{Thị trường hiện tại}{8}{0}{1}
+\beamer@subsectionintoc {1}{4}{Mục tiêu đề tài}{9}{0}{1}
+\beamer@subsectionintoc {1}{5}{Định vị giải pháp}{10}{0}{1}
+\beamer@sectionintoc {2}{Định hướng sản phẩm}{11}{0}{2}
+\beamer@subsectionintoc {2}{1}{Kiến trúc ba tầng}{12}{0}{2}
+\beamer@subsectionintoc {2}{2}{Chức năng, giải pháp và phạm vi giai đoạn 1}{13}{0}{2}
+\beamer@subsectionintoc {2}{3}{Roadmap}{14}{0}{2}
+\beamer@sectionintoc {3}{Tên gọi và nhận diện}{15}{0}{3}
+\beamer@sectionintoc {4}{Landing page}{17}{0}{4}

@@ -1,0 +1,619 @@
+\documentclass[aspectratio=169]{beamer}
+
+% ============================================================
+% GIAO DIỆN
+% ============================================================
+\usetheme{Madrid}
+\usefonttheme{structurebold}
+\usefonttheme[onlymath]{serif}
+
+\definecolor{BKTemplate}{rgb}{0.11765,0.30588,0.47451}
+\definecolor{HarmoBlue}{RGB}{38,170,226}
+\definecolor{HarmoOrange}{RGB}{247,92,38}
+\usecolortheme[named=BKTemplate]{structure}
+\setbeamercolor{title}{fg=BKTemplate,bg=}
+\setbeamercolor{problem highlight}{fg=white,bg=red!75!black}
+\setbeamercolor{section divider}{fg=white,bg=BKTemplate}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}[numbered]
+
+% ============================================================
+% GÓI LỆNH CẦN THIẾT
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese,english]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+
+% ============================================================
+% THÔNG TIN LUẬN VĂN -- THAY NỘI DUNG TẠI ĐÂY
+% ============================================================
+\newcommand{\tentruong}{Trường Đại học Bách khoa -- ĐHQG TP.HCM}
+\newcommand{\tenkhoa}{Khoa Khoa học và Kỹ thuật Máy tính}
+\newcommand{\tendetaien}{Building an AI-assisted Personalized Group Travel Planning Platform}
+\newcommand{\tendetaivi}{Xây dựng Nền tảng Lập Kế hoạch Du lịch Nhóm Cá nhân hóa được hỗ trợ bởi AI}
+\newcommand{\giangvien}{PGS.TS Võ Thị Ngọc Châu}
+\newcommand{\baocao}{Báo cáo tuần 1}
+\newcommand{\ngaybaocao}{05/09/2026}
+\newcommand{\madetai}{249}
+\newcommand{\nguon}[1]{%
+  \par\vspace{0.08cm}%
+  {\tiny\color{gray}Nguồn: #1}%
+}
+
+\title[LVTN]{%
+  \textbf{\tendetaien}
+}
+\subtitle{\tendetaivi}
+\author[Nhóm sinh viên]{Nhóm sinh viên thực hiện}
+\institute[Khoa/Bộ môn]{\tentruong\\\tenkhoa}
+\date[05/09/2026]{\baocao{} -- \ngaybaocao}
+
+% Chân trang gọn: mã đề tài, ngày báo cáo và số trang.
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox{%
+    \begin{beamercolorbox}[wd=.34\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=0.7em]{author in head/foot}%
+      Mã đề tài: \madetai
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.38\paperwidth,ht=2.6ex,dp=1.1ex,center]{title in head/foot}%
+      \baocao{} -- \ngaybaocao
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.28\paperwidth,ht=2.6ex,dp=1.1ex,rightskip=1.1em plus 1fil]{date in head/foot}%
+      \hfill\insertframenumber/\inserttotalframenumber
+    \end{beamercolorbox}%
+  }
+}
+
+% Tự động chèn một trang chuyển phần trước mỗi section.
+\AtBeginSection[]{%
+  \begin{frame}[plain]
+    \vfill
+    \centering
+    {\large\color{BKTemplate}\bfseries PHẦN \insertsectionnumber\par}
+    \vspace{0.35cm}
+    \begin{beamercolorbox}[rounded=true,sep=1.2em,wd=0.78\textwidth,center]{section divider}
+      {\LARGE\bfseries\insertsectionhead}
+    \end{beamercolorbox}
+    \vspace{0.35cm}
+    {\small\color{gray}HarmoTrek -- Đồng bộ sở thích, Trọn vẹn hành trình.\par}
+    \vfill
+  \end{frame}
+}
+
+\begin{document}
+
+% ============================================================
+% SLIDE 1 -- TRANG BÌA
+% ============================================================
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{images/FrontBackground.pdf}%
+}
+\begin{frame}[plain]
+  \vspace*{1.35cm}
+  \begin{center}
+    {\Large\bfseries ĐỒ ÁN CHUYÊN NGÀNH\par}
+
+    \vspace{0.38cm}
+    {\large\bfseries \tendetaien\par}
+    \vspace{0.18cm}
+    {\normalsize\itshape \tendetaivi\par}
+
+    \vspace{0.42cm}
+    {\normalsize
+      \textbf{Giảng viên hướng dẫn:} \giangvien\par
+      \textbf{Mã đề tài:} \madetai\par
+    }
+
+    \vspace{0.35cm}
+    {\small \tentruong\par}
+    {\small \tenkhoa\par}
+
+    \vfill
+    {\normalsize\bfseries \baocao{} -- \ngaybaocao\par}
+    \vspace{0.28cm}
+  \end{center}
+\end{frame}
+
+% Nền dùng cho các slide còn lại
+\setbeamertemplate{background canvas}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[inner sep=0pt] at (current page.center) {%
+      \includegraphics[width=\paperwidth,height=\paperheight]{images/Background.pdf}%
+    };
+    % Che logo sát mép có sẵn trong nền và đặt lại với khoảng cách phù hợp.
+    \fill[white]
+      ([xshift=-0.95cm,yshift=0.32cm]current page.south east)
+      rectangle
+      ([yshift=1.28cm]current page.south east);
+    \node[anchor=south east,inner sep=0pt]
+      at ([xshift=-0.35cm,yshift=0.68cm]current page.south east)
+      {\includegraphics[height=0.52cm]{images/BK.png}};
+  \end{tikzpicture}%
+}
+
+% ============================================================
+% SLIDE 2 -- THÔNG TIN NHÓM SINH VIÊN
+% ============================================================
+\begin{frame}{Thông tin nhóm thực hiện}
+  \small
+  \begin{center}
+    \textbf{\tendetaien}\\[0.12cm]
+    \textit{\tendetaivi}
+
+    \vspace{0.38cm}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{cl}
+      \toprule
+      \textbf{MSSV} & \textbf{Họ và tên} \\
+      \midrule
+      2312538 & Ôn Hà Ngọc Như \\
+      2313280 & Nguyễn Duy Thịnh \\
+      2310211 & Đặng Nguyên Bảo \\
+      \bottomrule
+    \end{tabular}
+
+    \vspace{0.38cm}
+    \textbf{Giảng viên hướng dẫn:} \giangvien\\
+    \textbf{Mã đề tài:} \madetai
+  \end{center}
+\end{frame}
+
+% ============================================================
+% SLIDE 3 -- MỤC LỤC
+% ============================================================
+\begin{frame}{Mục lục}
+  \small
+  \tableofcontents
+\end{frame}
+
+% ============================================================
+% PHẦN 1 -- GIỚI THIỆU ĐỀ TÀI CỦA NHÓM
+% ============================================================
+\section{Giới thiệu đề tài của nhóm}
+
+\subsection{Bối cảnh và nhu cầu}
+\begin{frame}{1.1. Bối cảnh và nhu cầu}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{block}{Bối cảnh}
+        \begin{itemize}
+          \item Du lịch Việt Nam tăng trưởng mạnh; khách quốc tế năm 2026 được kỳ vọng đạt khoảng \textbf{25 triệu lượt}.
+          \item Xu hướng chuyển từ \textbf{tour trọn gói} sang du lịch \textbf{tự túc theo nhóm nhỏ}, linh hoạt và cá nhân hóa.
+          \item Không có công ty lữ hành điều phối, du khách phải tự sắp xếp địa điểm, thời gian, di chuyển và chi phí.
+        \end{itemize}
+      \end{block}
+
+    \column{0.48\textwidth}
+      \begin{block}{Khó khăn của người dùng}
+        \begin{itemize}
+          \item Nhóm \textbf{4--8 người} phải dùng nhiều công cụ rời rạc: Maps, Zalo, Sheets và Splitwise.
+          \item Khó thống nhất sở thích; kết quả thường chỉ là danh sách địa điểm, chưa phải lịch trình khả thi.
+          \item Dễ gặp lỗi về giờ mở cửa, thời gian di chuyển và ngân sách.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+
+  \begin{alertblock}{Nhu cầu cốt lõi}
+    Một nền tảng chung giúp tổng hợp sở thích, phối hợp quyết định và tạo lịch trình nhóm khả thi.
+  \end{alertblock}
+
+  {\tiny\color{gray}Nguồn tham khảo: Brandinu \& Trautmann (2014); VnEconomy (2026).}
+\end{frame}
+
+\subsection{Bài toán lập lịch nhóm}
+\begin{frame}{1.2. Bài toán khó ở đâu? -- Bốn tầng quyết định}
+  \small
+
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{block}{1. Chọn địa điểm}
+        Lấy địa điểm nào trong hàng trăm ứng viên?
+      \end{block}
+
+      \begin{block}{3. Xếp thứ tự}
+        Đi theo trình tự nào trong từng ngày?
+      \end{block}
+
+    \column{0.48\textwidth}
+      \begin{block}{2. Gán ngày}
+        Mỗi địa điểm được xếp vào ngày nào?
+      \end{block}
+
+      \begin{block}{4. Định giờ}
+        Đến và rời lúc nào để khớp giờ mở cửa?
+      \end{block}
+  \end{columns}
+
+  \vspace{0.08cm}
+  \centering
+  \textit{Bốn tầng ràng buộc lẫn nhau: đổi một địa điểm có thể làm hỏng giờ giấc của cả ngày.}
+
+  \vspace{0.18cm}
+  \begin{alertblock}{Tầng khó thêm của bài toán nhóm}
+    Cả nhóm phải đi chung \textbf{một lộ trình}, trong khi mỗi người có ngân sách, sở thích và giờ tham gia khác nhau.
+
+    \vspace{0.08cm}
+    Ví dụ: có người tối thứ Sáu mới đến, người khác sáng Chủ nhật phải về. Một lịch làm 6 người vui nhưng 2 người bị bỏ lại vẫn là \textbf{lịch hỏng}.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{1.2. Bài toán khó ở đâu? -- Ràng buộc và tính khả thi}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.12}
+  \centering
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.50\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}}
+    \toprule
+    \textbf{Ràng buộc cứng -- vi phạm là lịch hỏng} &
+    \textbf{Sở thích mềm -- có thể đánh đổi} \\
+    \midrule
+    Giờ mở cửa của địa điểm & Loại địa điểm mỗi người thích \\
+    Thời gian di chuyển thật giữa hai điểm & Nhịp độ: nhiều điểm hay thong thả \\
+    Quỹ thời gian của một ngày & Mức chi tiêu mong muốn \\
+    \textbf{Trần ngân sách của từng người} & Giờ bắt đầu ngày \\
+    \textbf{Giờ đến và giờ rời của từng người} & \\
+    \textbf{Điểm bắt buộc phải đến / phải tránh} & \\
+    Phương tiện: có người không chạy được xe máy & \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.04cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+      \begin{block}{Ràng buộc chung}
+        Giờ mở cửa, thời gian di chuyển và quỹ thời gian là \textbf{nguồn gây vô khả thi chính}.
+      \end{block}
+    \column{0.49\textwidth}
+      \begin{block}{Ràng buộc riêng từng người}
+        Các dòng in đậm là điểm khác biệt giữa bài toán nhóm và bài toán một người.
+      \end{block}
+  \end{columns}
+
+  \vspace{0cm}
+  \begin{beamercolorbox}[rounded=true,sep=0.8ex,wd=0.96\textwidth,center]{problem highlight}
+    \scriptsize\bfseries
+    Đây không phải bài toán gợi ý địa điểm. Đây là bài toán xếp lịch có ràng buộc
+    cho nhiều người phải đi chung một đường.
+  \end{beamercolorbox}
+
+  \vspace{0.03cm}
+  {\fontsize{5.2}{5.8}\selectfont\color{gray}
+    GroupTravelBench: 9 mô hình ngôn ngữ hàng đầu đều đạt dưới 12\% tỷ lệ kế hoạch hợp lệ
+    (arXiv:2605.25200, 06/2026). GPT-4 chỉ đạt 0,6\% tỷ lệ thành công trên TravelPlanner
+    (Xie et al., ICML 2024).}
+\end{frame}
+
+\subsection{Thị trường hiện tại}
+\begin{frame}{1.3. Thị trường hiện tại}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}}
+    \toprule
+    Nhu cầu & Ví dụ & Nhận định \\
+    \midrule
+    Tạo lịch bằng AI & Mindtrip, Layla, Wanderlog, Tripomatic, Tripadvisor, Booking.com & Đã phổ biến \\
+    Cùng sửa kế hoạch & Mindtrip, Wanderlog, Tripsy, Lambus, Google Maps & Đã có \\
+    Tài liệu và chi phí & TripIt, Tripsy, Lambus, Wanderlog & Khá hoàn thiện \\
+    Đặt dịch vụ, dẫn đường & Google, Booking.com, Expedia, Airbnb & Lợi thế nền tảng \\
+    \bottomrule
+  \end{tabular}
+
+  \begin{block}{Điểm đáng chú ý}
+    Tính năng nhiều; phần \textbf{giải thích đánh đổi trong nhóm} và \textbf{kiểm tra tính khả thi} ít được công khai rõ.
+  \end{block}
+
+  \nguon{\href{https://mindtrip.ai/}{Mindtrip}; \href{https://wanderlog.com/}{Wanderlog}; \href{https://www.tripit.com/web/free}{TripIt}; \href{https://tripsy.app/}{Tripsy}; \href{https://www.lambus.com/product}{Lambus}; \href{https://tripomatic.com/en}{Tripomatic}.}
+\end{frame}
+
+\subsection{Mục tiêu đề tài}
+\begin{frame}{1.4. Mục tiêu đề tài}
+  \footnotesize
+
+  \begin{block}{Mục tiêu tổng quát}
+    \textbf{Xây dựng nền tảng lập lịch trình du lịch nhóm 2-8 người, trong đó AI chỉ hiểu yêu cầu và giải thích kết quả; lịch trình do bộ giải tối ưu sinh ra và được một trình kiểm chứng độc lập xác nhận khả thi trước khi hiển thị.}
+  \end{block}
+
+  \vspace{0.08cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}
+      \begin{block}{1. Khả thi có chứng chỉ}
+        \scriptsize
+        Mọi lịch hiển thị đều được \textbf{trình kiểm chứng xác nhận}.
+
+        \vspace{0.12cm}
+        Trình kiểm chứng không dùng chung mã với bộ giải: \textbf{bộ giải không tự chấm điểm mình}.
+      \end{block}
+
+    \column{0.32\textwidth}
+      \begin{block}{2. Công bằng nhóm đo được}
+        \scriptsize
+        Đánh giá trên hai trục: \textbf{người ít hài lòng nhất} và \textbf{ngày tệ nhất}.
+
+        \vspace{0.12cm}
+        Cung cấp bảng số để cả nhóm cùng nhìn và quyết định, thay vì tranh luận cảm tính.
+      \end{block}
+
+    \column{0.32\textwidth}
+      \begin{alertblock}{3. Tái hoạch định ổn định}
+        \scriptsize
+        Khi lịch bị lệch giờ, hệ thống sửa với \textbf{số thay đổi nhỏ nhất} so với kế hoạch gốc.
+
+        \vspace{0.12cm}
+        Không bắt người dùng làm lại từ đầu. Đây là \textbf{đóng góp chính của đề tài}.
+      \end{alertblock}
+  \end{columns}
+
+  \vfill
+  \begin{beamercolorbox}[rounded=true,sep=0.8ex,wd=0.93\textwidth,center]{problem highlight}
+    \scriptsize\bfseries
+    Qua các tài liệu công khai đã khảo sát, chưa sản phẩm nào công bố là có đồng thời cả ba đặc điểm trên.
+  \end{beamercolorbox}
+\end{frame}
+
+\subsection{Định vị giải pháp}
+\begin{frame}[t]{1.5. Định vị: khác gì hai nhóm K22 và sản phẩm hiện có}
+  \vspace{0.12cm}
+  \fontsize{5.8}{6.5}\selectfont
+
+  \begin{beamercolorbox}[rounded=true,sep=0.65ex,wd=0.94\textwidth,center]{problem highlight}
+    \scriptsize\bfseries So sánh theo cấu trúc hệ thống, không theo số lượng tính năng.
+  \end{beamercolorbox}
+
+  \vspace{0.08cm}
+  \centering
+  \setlength{\tabcolsep}{2.3pt}
+  \renewcommand{\arraystretch}{1.20}
+  \begin{tabular}{%
+    >{\bfseries\raggedright\arraybackslash}p{0.13\textwidth}
+    >{\raggedright\arraybackslash}p{0.16\textwidth}
+    >{\raggedright\arraybackslash}p{0.17\textwidth}
+    >{\raggedright\arraybackslash}p{0.16\textwidth}
+    >{\columncolor{BKTemplate!10}\raggedright\arraybackslash}p{0.27\textwidth}}
+    \toprule
+    \textbf{Tiêu chí} &
+    \textbf{K22-A: API + LLM} &
+    \textbf{K22-B: dữ liệu + review} &
+    \textbf{Sản phẩm thương mại} &
+    \textbf{Itero -- nhóm mình} \\
+    \midrule
+    Ai sinh lịch trình &
+    LLM sinh trực tiếp &
+    LLM dùng dữ liệu đã kéo về &
+    LLM hoặc heuristic nội bộ &
+    Bộ giải tối ưu: CP-SAT cho ca nhỏ, ALNS cho ca lớn; LLM chỉ dịch yêu cầu \\
+
+    Bảo đảm khả thi &
+    Vài bước kiểm tra trong luồng &
+    Dựa vào dữ liệu và đánh giá cộng đồng &
+    Không công bố &
+    Trình kiểm chứng độc lập, không dùng chung mã với bộ giải \\
+
+    Tối ưu cho ai &
+    Một người dùng &
+    Một người dùng + cộng đồng &
+    Một người dùng; nhóm chủ yếu chia sẻ tài liệu &
+    Cả nhóm đi chung một lộ trình; mỗi người có ngân sách, sở thích và giờ tham gia riêng \\
+
+    \rowcolor{yellow!13}
+    Công bằng nhóm &
+    -- & -- & Không công bố &
+    Hai trục: \textbf{người thiệt nhất} + \textbf{ngày tệ nhất}, có số đo \\
+
+    \rowcolor{yellow!13}
+    Khi kế hoạch lệch &
+    Sinh lại từ đầu & Sửa tay & Sửa tay hoặc gợi ý &
+    Tái hoạch định ổn định: \textbf{tối thiểu số thay đổi} \\
+
+    \rowcolor{yellow!13}
+    Đối chứng khoa học &
+    -- & -- & -- &
+    Ba nhánh E0/E1/E2, tách lỗi hiểu ý khỏi lỗi tối ưu \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.08cm}
+  {\scriptsize\bfseries\color{BKTemplate}
+    HarmoTrek là hệ thống duy nhất trong bảng có đồng thời ba cấu phần ở ba hàng được tô màu.}
+\end{frame}
+
+
+% ============================================================
+% PHẦN 2 -- PRODUCT DIRECTION
+% ============================================================
+\section{Định hướng sản phẩm}
+
+\subsection{Kiến trúc ba tầng}
+\begin{frame}[t]{2.1. Kiến trúc ba tầng}
+  \scriptsize
+  \vspace{0.08cm}
+  \centering
+  \begin{tikzpicture}[
+      node distance=0.18cm,
+      layer/.style={draw=BKTemplate, very thick, rounded corners,
+                    minimum width=9.8cm, minimum height=0.72cm,
+                    text width=9.35cm, align=center},
+      semantic/.style={layer, fill=blue!8},
+      decision/.style={layer, fill=green!9},
+      verify/.style={layer, fill=orange!12},
+      result/.style={draw, rounded corners, minimum height=0.48cm,
+                     text width=3.8cm, align=center},
+      arrow/.style={->, thick, color=BKTemplate}
+    ]
+    \node[font=\small\bfseries] (input) {Hội thoại tiếng Việt của nhóm};
+
+    \node[semantic, below=of input] (semantic) {%
+      \textbf{TẦNG NGỮ NGHĨA -- AI hỗ trợ}\\[-0.02cm]
+      Hiểu yêu cầu $\cdot$ trích ràng buộc $\cdot$ ước lượng sở thích từng người};
+
+    \node[decision, below=0.39cm of semantic] (decision) {%
+      \textbf{TẦNG QUYẾT ĐỊNH -- Bộ giải tối ưu}\\[-0.02cm]
+      CP-SAT cho ca nhỏ $\cdot$ ALNS cho ca lớn};
+
+    \node[verify, below=0.34cm of decision] (verify) {%
+      \textbf{TẦNG KIỂM CHỨNG -- Độc lập}\\[-0.02cm]
+      Không dùng chung mã với bộ giải};
+
+    \node[result, fill=green!13, below=0.34cm of verify, xshift=-2.35cm] (show) {%
+      \textbf{Đạt} $\Rightarrow$ Hiển thị cho nhóm};
+    \node[result, fill=red!10, below=0.34cm of verify, xshift=2.35cm] (reject) {%
+      \textbf{Không đạt} $\Rightarrow$ Loại bỏ, không hiển thị như lịch khả thi};
+
+    \draw[arrow] (input) -- (semantic);
+    \draw[arrow] (semantic) -- node[right,font=\tiny,fill=white,inner sep=1pt] {%
+      JSON hợp lệ theo lược đồ} (decision);
+    \draw[arrow] (decision) -- node[right,font=\tiny,fill=white,inner sep=1pt] {%
+      Lịch trình đề xuất} (verify);
+    \draw[arrow] (verify.south) -- ++(0,-0.12cm) -| (show.north);
+    \draw[arrow] (verify.south) -- ++(0,-0.12cm) -| (reject.north);
+  \end{tikzpicture}
+
+  \vspace{0.04cm}
+  \begin{alertblock}{Nguyên tắc thẩm quyền}
+    \centering\scriptsize
+    \textbf{AI} được viết yêu cầu và lời giải thích. \textbf{Chỉ bộ giải} được sinh lịch trình.
+    \textbf{Chỉ trình kiểm chứng} được xác nhận lịch trình.
+  \end{alertblock}
+
+  \note{Slide này trả lời trực tiếp yêu cầu ``agentic AI'' trong email ngày 27/08:
+  nhóm không né AI mà đặt AI đúng vào phần AI làm tốt.}
+\end{frame}
+
+
+\subsection{Chức năng, giải pháp và phạm vi giai đoạn 1}
+\begin{frame}{2.2. Chức năng, giải pháp và phạm vi giai đoạn 1}
+  \scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \column{0.54\textwidth}
+      \begin{block}{Sáu chức năng chính $(\geq 2n,\ n=3)$}
+        \begin{enumerate}
+          \item Tạo nhóm và thu thập sở thích qua hội thoại tiếng Việt.
+          \item Sinh lịch trình tối ưu có bảo đảm tính khả thi.
+          \item Kiểm chứng độc lập và giải thích lịch trình.
+          \item Bảng công bằng nhóm và so sánh $K$ phương án.
+          \item Ghim địa điểm và tái hoạch định ổn định khi kế hoạch lệch.
+          \item Không gian chuyến đi: chia sẻ, ngân sách, xuất lịch ICS/PDF.
+        \end{enumerate}
+      \end{block}
+
+    \column{0.43\textwidth}
+      \begin{block}{Ba giải pháp cho bài toán mục tiêu $(\geq 2)$}
+        \tiny
+        \renewcommand{\arraystretch}{1.25}
+        \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{0.51\linewidth}>{\raggedright\arraybackslash}p{0.39\linewidth}}
+          \toprule
+          Giải pháp & Vai trò \\
+          \midrule
+          CP-SAT/MILP chính xác & Mốc tối ưu cho ca nhỏ \\
+          ALNS nhận thức công bằng & Giải pháp sản phẩm cho ca lớn \\
+          Tác nhân LLM thuần & Đối chứng: đo vì sao cần tầng quyết định \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+  \end{columns}
+
+  \vspace{0.08cm}
+  \begin{block}{Phạm vi giai đoạn 1}
+    \begin{itemize}
+      \item \textbf{Làm:} một địa bàn Việt Nam $\cdot$ một phương tiện $\cdot$ 1--3 ngày $\cdot$ nhóm $\leq 8$ người.
+      \item \textbf{Chưa làm:} visa và đa quốc gia $\cdot$ vé máy bay/tàu liên tỉnh $\cdot$ đặt chỗ và thanh toán $\cdot$ sổ chi tiêu và ví vé (P1/P2).
+    \end{itemize}
+  \end{block}
+
+  \vspace{0.02cm}
+  \begin{beamercolorbox}[rounded=true,sep=0.7ex,wd=0.91\textwidth,center]{block title}
+    \scriptsize
+    Lược đồ dữ liệu vẫn giữ \textbf{múi giờ, mã quốc gia và tiền tệ}: mở rộng về sau là bài toán dữ liệu, không phải viết lại hệ thống.
+  \end{beamercolorbox}
+\end{frame}
+
+\subsection{Roadmap}
+\begin{frame}{2.3. Lộ trình 14 tuần và tiêu chí đo}
+  \small
+  \centering
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{>{\bfseries\centering\arraybackslash}p{0.13\textwidth}%
+                  >{\raggedright\arraybackslash}p{0.50\textwidth}%
+                  >{\raggedright\arraybackslash}p{0.27\textwidth}}
+    \toprule
+    Phase & Nội dung & Mốc \\
+    \midrule
+    Phase 1 &
+    Dữ liệu địa bàn + bộ giải chính xác + trình kiểm chứng &
+    Cổng G1 -- Sprint 05 (11/10) \\
+
+    \rowcolor{yellow!15}
+    Phase 2 &
+    ALNS công bằng + \textbf{tái hoạch định ổn định} (đóng góp chính) &
+    Cổng G2 -- Sprint 08 (01/11) \\
+
+    Phase 3 &
+    Tầng ngữ nghĩa, đủ sáu chức năng và thực nghiệm &
+    Đóng băng tính năng (22/11) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3cm}
+  \begin{block}{Tiêu chí đo được}
+    \begin{itemize}
+      \item \textbf{100\%} lịch trình hiển thị đều có xác nhận từ trình kiểm chứng.
+      \item Nhóm chọn được lịch mà \textbf{không cần bảng tính riêng}.
+      \item Khi lịch lệch, số thay đổi so với kế hoạch gốc \textbf{nhỏ hơn phương án sinh lại từ đầu}.
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\section{Tên gọi và nhận diện}
+\begin{frame}{HarmoTrek -- Tên gọi và nhận diện}
+  \scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \column{0.37\textwidth}
+      \centering
+      \includegraphics[width=0.88\linewidth]{prism-uploads/image_3.png}
+
+      \vspace{0.12cm}
+      {\Large\bfseries
+        \textcolor{HarmoBlue}{Harmo}\textcolor{HarmoOrange}{Trek}}
+
+      \vspace{0.08cm}
+      {\footnotesize\itshape
+        ``Đồng bộ sở thích, Trọn vẹn hành trình.''}
+
+    \column{0.60\textwidth}
+      \begin{block}{Ý nghĩa tên gọi}
+        \textbf{\textcolor{HarmoBlue}{Harmo} -- Harmony (Sự hài hòa):}
+        cân bằng sở thích giữa các thành viên, giảm xung đột và giữ ổn định phần lớn kế hoạch đã thống nhất khi tái hoạch định.
+
+        \vspace{0.08cm}
+        \textbf{\textcolor{HarmoOrange}{Trek} -- Hành trình:}
+        đại diện cho chuyến đi tự túc theo nhóm nhỏ và cam kết tạo ra lịch trình khả thi, được kiểm chứng chặt chẽ về thời gian và toán học.
+      \end{block}
+
+      \begin{block}{Ý nghĩa hình khối}
+        \tiny
+        \renewcommand{\arraystretch}{1.20}
+        \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.66\linewidth}}
+          \toprule
+          Hình & Ý nghĩa \\
+          \midrule
+          Khối lưới xanh & Không gian phương án: các đỉnh là thành viên và điểm dừng; các cạnh là ràng buộc thời gian. \\
+          Đường cam & Một lộ trình đã được kiểm chứng đi xuyên qua không gian ràng buộc. \\
+          Khúc quay đường cam & Vòng lặp phá--sửa của thuật toán và tái hoạch định khi kế hoạch lệch. \\
+          Hai màu tách bạch & \textcolor{HarmoBlue}{Xanh là ràng buộc}; \textcolor{HarmoOrange}{cam là câu trả lời}. \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\section{Landing page}
+\begin{frame}{Landing page}
+\end{frame}
+% Thêm các \section và frame mới phía trên dòng này khi hoàn thiện nội dung.
+\end{document}

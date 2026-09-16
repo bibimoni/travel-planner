@@ -1,0 +1,59 @@
+\section{Công trình liên quan}
+\label{sec:cong-trinh-lien-quan}
+
+Đề tài này nằm ở giao điểm của bốn mạch nghiên cứu.
+Thứ nhất, họ bài toán định hướng và lập lịch trình du lịch trong văn liệu tối ưu tổ hợp, cung cấp mô hình toán học cho tuyến đi nhiều ngày.
+Thứ hai, cá nhân hoá và gợi ý lịch trình cho nhóm trong văn liệu hệ gợi ý, cung cấp cách biểu diễn sở thích và các chiến lược tổng hợp sở thích nhiều người.
+Thứ ba, thuật toán metaheuristic (siêu heurístic, tức các khung heurístic tổng quát) cho bài toán định tuyến có ràng buộc, cung cấp hướng thuật toán cho bộ giải của hệ thống.
+Thứ tư, làn sóng gần đây dùng mô hình ngôn ngữ lớn (large language model -- LLM) lập lịch trình trực tiếp, cùng các benchmark đo độ tin cậy của hướng này.
+Mục này lần lượt rà soát từng mạch; cuối mỗi mạch, mục ``Liên hệ với đề tài'' đối chiếu cụ thể ranh giới giữa các công trình đã có và đóng góp của đề tài.
+Các thuật ngữ tiếng Anh được giải thích trong ngoặc đơn ở lần xuất hiện đầu tiên.
+
+\subsection{Bài toán định hướng và lập lịch trình du lịch}
+\label{subsec:op-ttdp}
+
+Nền tảng toán học của bài toán lập lịch trình du lịch là bài toán định hướng (orienteering problem -- OP): chọn một tập con các địa điểm và sắp xếp thành một tuyến đi sao cho tổng điểm sở thích (score) của các địa điểm được ghé là lớn nhất, dưới ràng buộc ngân sách thời gian cho trước.
+Khảo sát của Vansteenwegen và cộng sự~\cite{vansteenwegen2011op} hệ thống hoá bài toán này cùng các biến thể và hướng giải phổ biến.
+
+Hai biến thể quan trọng với đề tài là OP với cửa sổ thời gian (orienteering problem with time windows -- OPTW), trong đó mỗi địa điểm chỉ được ghé trong khoảng giờ cho phép; và OP nhóm (team orienteering problem -- TOP), trong đó có nhiều tuyến đồng thời và mỗi địa điểm chỉ đếm điểm một lần.
+Kết hợp cả hai cho TOP với cửa sổ thời gian (TOPTW): một cấu hình tự nhiên của chuyến đi nhiều ngày, mỗi ngày là một tuyến có giờ.
+Gunawan và cộng sự~\cite{gunawan2017sails} trình bày họ thuật toán tinh chỉnh (well-tuned) cho TOPTW, cho thấy các heurístic chất lượng cao cho bài toán này cần được hiệu chỉnh kỹ từng toán tử thay vì chỉ áp dụng một khung chung.
+
+Trong bối cảnh du lịch, họ bài toán trên được biết đến dưới tên bài toán thiết kế chuyến đi du lịch (tourist trip design problem -- TTDP).
+Gavalas và cộng sự~\cite{gavalas2014ttdp} khảo sát các hướng thuật toán cho TTDP: mô hình chính tắc ánh xạ mỗi ngày của chuyến đi thành một tuyến của TOPTW, đồng thời bổ sung các ràng buộc thực tế như giờ mở--đóng cửa và thời lượng tham quan. Marzal và Sebastia~\cite{marzal2024variable} mở rộng TTDP với giá trị điểm đến biến thiên theo thời điểm trong ngày (variable profit) và giải bằng tìm kiếm cục bộ gia tăng (incremental local search) --- tín hiệu cho thấy nhu cầu mô hình hoá giá trị phụ thuộc giờ đang tăng, nhưng vẫn xoay quanh một du khách đơn lẻ.
+Mới hơn, Zhong và cộng sự~\cite{zhong2023multiday} mở rộng bài toán sang cá nhân hoá nhiều ngày kèm cửa sổ thời gian và gợi ý phương tiện di chuyển, phản ánh xu hướng đưa thêm yếu tố thực tế vào mô hình tối ưu.
+
+\textbf{Liên hệ với đề tài:} Mô hình bài toán của đề tài --- lịch nhiều ngày, mỗi ngày một tuyến, cửa sổ thời gian, điểm sở thích --- kế thừa trực tiếp tuyến OP $\rightarrow$ OPTW $\rightarrow$ TOP/TOPTW $\rightarrow$ TTDP nói trên; điểm khác biệt nằm ở ràng buộc theo thành viên đặt ngay trên tuyến chung trong bộ giải, chứ không phải một biến thể mới về cấu trúc tuyến.
+
+\subsection{Cá nhân hoá và lập lịch cho nhóm}
+\label{subsec:ca-nhan-hoa-nhom}
+
+Ở phía một người dùng, Lim và cộng sự~\cite{lim2015perstour} (phong cách PersTour) cá nhân hoá tuyến tham quan theo sở thích và thời lượng tham quan ước lượng riêng của từng người dùng, thay vì chỉ tối đa hoá độ nổi tiếng của địa điểm.
+Ở phía nhóm, Anagnostopoulos và cộng sự~\cite{anagnostopoulos2017tour} nghiên cứu gợi ý tour cho nhóm bằng các chiến lược tổng hợp (aggregation) sở thích thành viên thành một tiêu chí chung.
+Masthoff~\cite{masthoff2004group} chỉ ra, qua bài toán chọn chuỗi nội dung cho nhóm xem, rằng lấy trung bình sở thích của nhóm là chưa đủ: việc chọn chiến lược tổng hợp (trung bình, theo người khó tính nhất, hay thoả mãn luân phiên) định hình trực tiếp sự hài lòng của cả nhóm.
+Hai công trình xử lý trực tiếp chuyến đi nhóm là Nagata và cộng sự~\cite{nagata2006grouptours} --- lập lịch cho nhóm có thể tách ra và nhập lại trong ngày (joining and forking) --- và GroupTravel của Amer-Yahia và cộng sự~\cite{ameryahia2019grouptravel} --- tuỳ biến gói du lịch cho nhóm với các mục tiêu hài lòng tổng hợp.
+
+Gần nhất với đòi hỏi công bằng của đề tài, Friggstad và cộng sự~\cite{friggstad2018orienteering} dùng thuật toán định hướng để sinh lịch trình nhiều ngày với hàm mục tiêu max--min theo ngày (tối đa hoá chất lượng của ngày tệ nhất), và bản thân các tác giả nêu việc nâng tiêu chí max--min này lên cấp nhóm --- công bằng giữa các thành viên --- là một hướng tương lai còn để ngỏ.
+
+\textbf{Liên hệ với đề tài:} Trong các công trình đã rà soát, chưa có công trình nào kết hợp đồng thời một tuyến chung có cửa sổ thời gian chịu ràng buộc theo thành viên với một tiêu chí công bằng max--min hai trục (thành viên $\times$ ngày); đề tài tiếp nối đúng kẽ hở mà Friggstad và cộng sự để lại, bằng cách đưa bảng công bằng thành viên $\times$ ngày vào cả quá trình giải lẫn giao diện của hệ thống.
+
+\subsection{Thuật toán metaheuristic và độ khó của tính khả thi}
+\label{subsec:metaheuristic}
+
+Khung metaheuristic phù hợp nhất cho định tuyến có cửa sổ thời gian là tìm kiếm lân cận lớn thích ứng (adaptive large neighborhood search -- ALNS) của Røpke và Pisinger~\cite{ropke2006alns}: các toán tử huỷ và sửa (destroy/repair) được chọn thích ứng theo thành tích trong quá trình chạy.
+Ý tưởng này bắt nguồn từ phép loại bỏ Shaw (Shaw removal) của Shaw~\cite{shaw1998cplns}: huỷ cùng lúc các biến liên quan nhau để tạo biên độ sửa có ý nghĩa cho bước tái chèn.
+Để so sánh nhiều phương án cho người dùng, ý tưởng sinh đồng thời nhiều nghiệm chất lượng cao từ một bài toán tối ưu (solution pool) được Danna và cộng sự~\cite{danna2007multiple} hình thức hoá cho lập trình nguyên hỗn hợp; đề tài mượn tinh thần này khi trình bày $K$ phương án thay vì một lịch trình duy nhất.
+Về dữ liệu di chuyển, Gendreau và cộng sự~\cite{gendreau2015tdr} ghi nhận rằng thời gian di chuyển thực tế phụ thuộc thời điểm trong ngày (time-dependent routing) --- một giới hạn được thừa nhận khi đề tài dùng bảng thời gian tĩnh.
+Cuối cùng, Guastalla và cộng sự~\cite{guastalla2025topstmin} chứng minh rằng với TOP có thời gian phục vụ và nút bắt buộc/không tương thích (TOP-ST-MIN), riêng việc kiểm tra tính khả thi (feasibility) đã là vấn đề NP-đầy đủ.
+
+\textbf{Liên hệ với đề tài:} Vì ngay cả kiểm tra khả thi cũng đã NP-đầy đủ, đề tài chọn metaheuristic kiểu destroy/repair có truyền thống dẫn chứng trong văn liệu (ALNS với Shaw removal) làm bộ giải, và đầu tư vào tầng kiểm tra -- chẩn đoán khả thi thay vì chứng minh tính tối ưu --- lựa chọn phù hợp với cả bằng chứng văn liệu lẫn nguồn lực của một khoá luận.
+
+\subsection{Trí tuệ nhân tạo tạo lịch trình và benchmark}
+\label{subsec:ai-benchmark}
+
+Làn sóng gần đây cho LLM tự lập lịch trình đã được benchmark TravelPlanner~\cite{travelplanner} đo một cách trung thực: tác tử LLM tốt nhất thời điểm công bố chỉ đạt 0,6\% tỷ lệ kế hoạch thoả mọi ràng buộc cứng --- tức lập lịch thuần LLM chưa đáng tin cho các ràng buộc có thể kiểm tra bằng máy.
+Hướng khắc phục tự nhiên là ghép LLM với bộ giải tối ưu.
+Personal Travel Solver (PTS) của Shao và cộng sự~\cite{personal-travel-solver} làm theo hướng này: LLM khai thác và diễn giải sở thích, còn một bộ giải chịu trách nhiệm tính khả thi, cho một người dùng duy nhất.
+Kết quả của PTS cho thấy kiến trúc lai LLM--bộ giải khả thi và cải thiện rõ chất lượng so với lập lịch thuần LLM; tuy nhiên PTS vẫn là bài toán một người, và lớp xác nhận khả thi nằm trong chính bộ giải thay vì một bộ kiểm độc lập có thể chỉ rõ lỗi của từng phương án.
+
+\textbf{Liên hệ với đề tài:} Đề tài tiếp nối hướng lai của PTS nhưng với kiến trúc bổ sung khác biệt trên hai trục: LLM chỉ làm giao diện hội thoại và hỗ trợ soạn yêu cầu trong khi bộ giải metaheuristic sinh lịch cho \emph{nhóm} người; và một bộ kiểm (checker) độc lập --- không dùng chung mô hình với bộ giải --- cấp chứng chỉ khả thi cho từng phương án trước khi trình bày, với con số 0,6\% của TravelPlanner là lập luận trực tiếp biện minh cho tầng kiểm chứng này.

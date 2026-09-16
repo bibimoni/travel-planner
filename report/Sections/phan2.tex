@@ -1,0 +1,624 @@
+\section{Kiến thức và công nghệ nền tảng}
+\label{sec:co-so-ly-thuyet}
+
+\subsection{Bối cảnh lĩnh vực và định vị đề tài}
+\label{sec:tong-quan-du-lich}
+
+\subsubsection{Các khái niệm nền tảng}
+
+% \paragraph{Du lịch}
+Theo cách hiểu được dùng trong thống kê du lịch quốc tế, du lịch là hoạt động của người đi đến và lưu lại tại một nơi ngoài môi trường sống thường xuyên của mình trong thời gian liên tục không quá một năm, nhằm mục đích nghỉ ngơi, công vụ hoặc mục đích khác không phải để làm việc hưởng lương tại nơi đến. Luật Du lịch Việt Nam số 09/2017/QH14~\cite{tourism-law-2017} tiếp cận theo cùng tinh thần và định nghĩa các khái niệm nền tảng: khách du lịch, sản phẩm du lịch, tuyến du lịch, chương trình du lịch, kinh doanh dịch vụ lữ hành.
+
+% \paragraph{Ba khái niệm thường bị dùng lẫn lộn}
+Trong tài liệu ngành, ba cụm từ \textit{"gợi ý điểm đến"}, \textit{"lập lịch trình"} và \textit{"quản lý chuyến đi"} thường được dùng thay thế cho nhau. Với đề tài này, chúng là ba bài toán khác nhau về bản chất, và việc phân biệt chúng là một trong những cơ sở để xác định phạm vi nghiên cứu.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.1cm}|>{\raggedright\arraybackslash}X|P{2.8cm}|P{2.8cm}|}
+        \hline
+        \textbf{Khái niệm} & \textbf{Đầu ra} & \textbf{Loại bài toán} & \textbf{Vai trò trong đề tài} \\
+        \hline
+        Gợi ý điểm đến & Danh sách địa điểm được xếp hạng theo mức phù hợp, không có thứ tự thời gian, không có ràng buộc giờ giấc & Bài toán hệ gợi ý & Dùng như một bước sinh tập ứng viên \\
+        \hline
+        Lập lịch trình& Một lịch trình: tập địa điểm được chọn, phân bổ vào từng ngày, sắp thứ tự trong ngày, gán mốc thời gian đến--rời, thoả mãn giờ mở cửa và thời gian di chuyển & Bài toán tối ưu tổ hợp có ràng buộc & Trọng tâm của đề tài \\
+        \hline
+        Quản lý chuyến đi& Vé, tài liệu, chi tiêu, nhắc lịch & Bài toán ứng dụng nghiệp vụ& Phần tối thiểu để sản phẩm dùng được \\
+        \hline
+    \end{tabularx}
+    \caption{Phân biệt gợi ý điểm đến, lập lịch trình và quản lý chuyến đi}
+    \label{tab:khai-niem-du-lich}
+\end{table}
+\FloatBarrier
+
+Rất nhiều sản phẩm trên thị trường mạnh ở gợi ý và quản lý nhưng xử lý lập lịch trình một cách sơ sài --- sinh ra một danh sách trông giống lịch trình nhưng không bảo đảm đi được trên thực tế.
+
+% \paragraph{Phát biểu vị trí của đề tài}
+
+Đề tài thuộc lĩnh vực công nghệ du lịch, cụ thể là nhánh hệ hỗ trợ ra quyết định cho lập kế hoạch chuyến đi. Lĩnh vực này giao với hai nhánh của khoa học máy tính: tối ưu tổ hợp có ràng buộc và xử lý ngôn ngữ tự nhiên bằng mô hình ngôn ngữ lớn. Đối tượng phục vụ là nhóm du khách tự tổ chức chuyến đi, đi chung một lộ trình nhưng mỗi thành viên có sở thích và ràng buộc cứng riêng.
+\subsubsection{Cấu trúc ngành và chuỗi giá trị du lịch}
+Du lịch không phải một sản phẩm đơn lẻ mà là một chuỗi giá trị gồm nhiều tác nhân độc lập, mỗi tác nhân nắm giữ một phần dữ liệu khác nhau. Cấu trúc này lý giải vì sao không có một nơi nào nắm toàn bộ bài toán của người dùng.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.3cm}|P{3.7cm}|P{2.8cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Lớp trong chuỗi} & \textbf{Tác nhân tiêu biểu} & \textbf{Dữ liệu họ nắm} & \textbf{Liên quan tới đề tài} \\
+        \hline
+        Tài nguyên và điểm đến & Điểm tham quan, bảo tàng, khu du lịch, chính quyền địa phương & Giờ mở cửa, giá vé, sức chứa, quy định & Rất cao --- là dữ liệu đầu vào bắt buộc của bài toán \\
+        \hline
+        Nhà cung cấp dịch vụ & Khách sạn, nhà hàng, vận tải, hướng dẫn viên & Tồn kho, giá theo thời điểm & Trung bình --- giai đoạn 1 không đặt chỗ \\
+        \hline
+        Trung gian phân phối & Đại lý lữ hành, OTA, metasearch, GDS & Giá, khả dụng, hành vi đặt & Trung bình --- là bối cảnh cạnh tranh \\
+        \hline
+        Công cụ hỗ trợ hành trình & Bản đồ, ứng dụng lập lịch trình, ứng dụng chia tiền & Ý định, sở thích, lịch trình & Rất cao --- đây chính là lớp đề tài tham gia \\
+        \hline
+        Khách du lịch & Cá nhân, nhóm bạn, gia đình, đoàn & Sở thích, ràng buộc, ngân sách & Rất cao --- là chủ thể của bài toán \\
+        \hline
+    \end{tabularx}
+    \caption{Chuỗi giá trị du lịch và vị trí tham gia của đề tài}
+    \label{tab:chuoi-gia-tri-du-lich}
+\end{table}
+\FloatBarrier
+
+\textbf{Hệ quả thiết kế.} Đề tài không tham gia lớp phân phối mà tham gia lớp công cụ hỗ trợ hành trình, cụ thể là công đoạn lập kế hoạch và điều chỉnh kế hoạch. Việc xác định đúng lớp này quyết định đối thủ so sánh của đề tài là các công cụ lập lịch trình, không phải các nền tảng đặt chỗ --- và vì vậy quyết định cách xây dựng bảng đối sánh ở Chương 3.
+
+\subsubsection{Các mô hình kinh doanh chủ đạo}
+\label{sec:mo-hinh-kinh-doanh-du-lich}
+Hiểu mô hình kinh doanh của ngành giải thích được vì sao thị trường để trống đúng chỗ đề tài nhắm tới.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.5cm}|P{3.3cm}|P{3.3cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Mô hình} & \textbf{Cách kiếm tiền} & \textbf{Ví dụ} & \textbf{Hệ quả cho chất lượng lập lịch} \\
+        \hline
+        Hoa hồng trên giao dịch & Phần trăm trên mỗi đơn đặt phòng, vé & OTA: Booking, Agoda, Traveloka & Mọi nỗ lực kỹ thuật dồn vào phễu đặt chỗ; lập lịch chỉ là công cụ dẫn dắt \\
+        \hline
+        Quảng cáo và giới thiệu & Trả tiền theo lượt chuyển tiếp & Metasearch: Kayak, Skyscanner & Tối ưu cho so giá, không cho tính khả thi của lịch \\
+        \hline
+        Thuê bao / freemium & Người dùng trả phí định kỳ & Một số công cụ lập lịch trình & Có động cơ làm tốt trải nghiệm lập lịch, nhưng thị trường sẵn sàng trả phí còn nhỏ \\
+        \hline
+        Cấp phép doanh nghiệp (B2B) & Bán công nghệ cho doanh nghiệp du lịch & Nhà cung cấp phần mềm điều hành tour & Chất lượng thuật toán có giá trị, nhưng khách hàng là doanh nghiệp, không phải nhóm bạn \\
+        \hline
+        Nghiên cứu / lõi mở & Công bố mô hình và công cụ, thương mại hoá sau & Vị trí của đề tài ở giai đoạn này & Ưu tiên tính đúng đắn và khả năng tái lập hơn quy mô người dùng \\
+        \hline
+    \end{tabularx}
+    \caption{Các mô hình kinh doanh trong lĩnh vực công nghệ du lịch}
+    \label{tab:mo-hinh-kinh-doanh-du-lich}
+\end{table}
+\FloatBarrier
+
+\textbf{Nhận định then chốt.} Ba mô hình đầu --- chiếm phần lớn thị trường --- không có động cơ kinh tế trực tiếp để đầu tư vào chất lượng thuật toán lập lịch, vì chất lượng đó không chuyển thành doanh thu một cách trực tiếp và cũng không quảng cáo được bằng một dòng tính năng. Đây là một cách giải thích cấu trúc cho khoảng trống thị trường mà mục 3.4 sẽ trình bày, và nó mạnh hơn cách giải thích ``thị trường chưa nghĩ ra''.
+
+\subsubsection{Khách hàng mục tiêu và phân khúc}
+
+\paragraph{Định nghĩa phân khúc}
+Du lịch nhóm cá nhân hoá là hình thức du lịch trong đó một nhóm người cùng đi trên một lộ trình chung, nhưng mỗi thành viên giữ nguyên sở thích riêng và các ràng buộc cứng riêng (trần ngân sách, giờ có thể tham gia, điểm bắt buộc phải đến hoặc phải tránh, khả năng về phương tiện), và nhóm tự tổ chức chuyến đi thay vì mua một chương trình trọn gói.
+
+Ba yếu tố trong định nghĩa đều là điều kiện cần. Bỏ bất kỳ yếu tố nào cũng ra một bài toán khác:
+\begin{itemize}
+    \item Bỏ ``một lộ trình chung'' $\rightarrow$ thành bài toán lập lịch cá nhân song song, mỗi người một lịch, không có xung đột để giải.
+    \item Bỏ ``ràng buộc cứng riêng'' $\rightarrow$ thành bài toán gợi ý nhóm thuần tuý, chỉ cần tổng hợp sở thích, không cần bảo đảm khả thi.
+    \item Bỏ ``tự tổ chức'' $\rightarrow$ thành bài toán điều hành tour, trong đó doanh nghiệp lữ hành mới là người ra quyết định.
+\end{itemize}
+
+\paragraph{Phân loại nhóm theo cấu trúc xã hội}
+Các loại nhóm khác nhau tạo ra các dạng ràng buộc và động lực quyết định khác nhau.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.5cm}|P{1.3cm}|>{\raggedright\arraybackslash}X|P{3.5cm}|P{1.9cm}|}
+        \hline
+        \textbf{Loại nhóm} & \textbf{Quy mô điển hình} & \textbf{Đặc trưng ràng buộc} & \textbf{Đặc trưng ra quyết định} & \textbf{Ưu tiên của đề tài} \\
+        \hline
+        Nhóm bạn bè cùng lứa & 3--8 & Ngân sách chênh lệch rõ; giờ đến/rời khác nhau do lịch học, lịch làm & Bình đẳng, dễ nể nhau, ngại nói về tiền & Cao nhất \\
+        \hline
+        Cặp đôi & 2 & Ràng buộc ít, sở thích thường đã hoà hợp & Thương lượng trực tiếp, nhanh & Cao \\
+        \hline
+        Gia đình hạt nhân & 3--5 & Ràng buộc nhịp độ, giờ nghỉ; có người quyết chính & Một người quyết, người khác góp ý & Trung bình \\
+        \hline
+        Nhóm đồng nghiệp / team building & 5--8+ & Ngân sách do tổ chức duyệt; ràng buộc lịch chung & Có người tổ chức được uỷ quyền & Trung bình \\
+        \hline
+        Nhóm nhiều thế hệ & 5--10 & Ràng buộc nhịp độ và khả năng di chuyển rất khác nhau & Phức tạp, dễ xung đột ngầm & Thấp \\
+        \hline
+        Đoàn lớn có tổ chức & $>20$ & Ràng buộc hậu cần, vận chuyển theo lô & Do điều hành tour quyết & Ngoài phạm vi \\
+        \hline
+    \end{tabularx}
+    \caption{Phân loại nhóm du lịch theo cấu trúc xã hội}
+    \label{tab:phan-khuc-nhom-du-lich}
+\end{table}
+\FloatBarrier
+
+Đề tài chọn nhóm bạn bè cùng lứa làm nhóm người dùng chính, vì đây là loại nhóm mà ba đặc điểm sau cần được giải quyết đồng thời: (i) người tổ chức không mặc nhiên được quyết định thay sở thích của từng thành viên; (ii) ngân sách và thời gian tham gia có thể khác nhau; (iii) thành viên có thể im lặng chấp nhận để tránh tranh luận, dẫn đến bất mãn ngầm. Các khoảng quy mô trong Bảng~\ref{tab:phan-khuc-nhom-du-lich} chỉ mô tả phân khúc, không phải giới hạn đầu vào của thuật toán. Hệ thống không áp đặt giới hạn cứng 4--8 người; phạm vi không bao gồm nghiệp vụ điều hành đoàn theo lô, chứ không loại nhóm chỉ vì vượt một số lượng thành viên cố định.
+
+\paragraph{Đặc trưng kỹ thuật: bài toán nhóm so với bài toán cá nhân}
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.1cm}|P{4.3cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Khía cạnh} & \textbf{Lập lịch cho một người} & \textbf{Lập lịch cho nhóm} \\
+        \hline
+        Hàm mục tiêu & Một hàm duy nhất & $n$ hàm tiện ích cá nhân, phải tổng hợp \\
+        \hline
+        Khái niệm ``tốt'' & Tối đa hoá tiện ích & Cần thêm định nghĩa công bằng \\
+        \hline
+        \textbf{Ràng buộc cứng} & \textbf{Của một người} & \textbf{Hợp của $n$ tập ràng buộc $\rightarrow$ không gian nghiệm co rất nhanh} \\
+        \hline
+        Thời gian tham gia & Liên tục suốt chuyến & Có thể lệch nhau (đến muộn, về sớm) \\
+        \hline
+        Ngân sách & Một trần & $n$ trần khác nhau trên cùng một lộ trình \\
+        \hline
+        Chấp nhận kết quả & Một người quyết & Cần đồng thuận, và cần giải thích để đồng thuận \\
+        \hline
+        Khi có sự cố & Một người thích nghi & Mọi thay đổi ảnh hưởng tới tất cả \\
+        \hline
+    \end{tabularx}
+    \caption{So sánh bài toán lập lịch cá nhân và lập lịch cho nhóm}
+    \label{tab:lap-lich-ca-nhan-va-nhom}
+\end{table}
+\FloatBarrier
+
+Hàng in đậm nhấn mạnh rằng khi thêm thành viên, hợp các ràng buộc có thể làm thu hẹp không gian nghiệm. Vì vậy, hệ thống cần quy trình thông báo xung đột và xin xác nhận điều chỉnh khi không tìm được lịch trình khả thi, như trình bày tại mục~\ref{sec:rang-buoc-lich-trinh}; không được tự bỏ ràng buộc của thành viên để tạo ra một lịch trình có vẻ hợp lệ.
+
+\paragraph{Năm vai trò trong một nhóm du lịch}
+Quyết định của một nhóm không phải trung bình cộng của các cá nhân mà là kết quả tương tác giữa các vai trò. Đề tài mô hình hoá năm vai trò sau:
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|P{3.7cm}|P{4.6cm}|P{\dimexpr\linewidth-8.3cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+        \hline
+        \textbf{Vai trò} & \textbf{Việc họ làm} & \textbf{Rủi ro nếu hệ thống không hỗ trợ} \\
+        \hline
+        Người khởi xướng (initiator) & Nêu ý tưởng đi chơi, tạo nhóm & Không có gì xảy ra nếu người này bỏ cuộc \\
+        \hline
+        Người lập kế hoạch (planner) & Tìm địa điểm, dựng lịch, tổng hợp ý kiến & Kiệt sức; đây là người chịu phần lớn 16 giờ lập kế hoạch~\cite{travel-planning-survey} \\
+        \hline
+        Người ảnh hưởng (influencer) & Nói nhiều nhất trong nhóm chat & Sở thích của người này lấn át phần còn lại \\
+        \hline
+        Người trả tiền (payer) & Ứng tiền, chia tiền & Xung đột về ngân sách xuất hiện muộn, khi đã chốt lịch \\
+        \hline
+        Thành viên im lặng (silent member) & Đồng ý cho xong & Đây là người mà chỉ số công bằng của đề tài sinh ra để bảo vệ \\
+        \hline
+    \end{tabular}
+    \caption{Năm vai trò trong nhóm du lịch và rủi ro cần được hỗ trợ}
+    \label{tab:vai-tro-nhom-du-lich}
+\end{table}
+\FloatBarrier
+
+\textbf{Hệ quả thiết kế.} Vai trò cuối cùng là lý do trực tiếp cho quyết định thiết kế quan trọng nhất ở tầng trải nghiệm: hệ thống phải hiển thị mức hài lòng của từng thành viên dưới dạng số, thay vì để nhóm tự cảm nhận. Một con số hiện ra trên màn hình cho phép thành viên im lặng ``nói'' mà không phải mở lời.
+
+\paragraph{Quản trị nhóm theo vai trò}
+\label{sec:quan-tri-nhom}
+Năm vai trò xã hội nêu trên không đồng nhất với quyền truy cập phần mềm. Đề tài đề xuất mô hình quản trị theo vai trò (Role-Based Governance) với hai vai trò vận hành: \textbf{Trưởng nhóm (Group Leader)} thiết lập chính sách chung, ngân sách trần, ngày đi, điểm bắt buộc và chốt phiên bản lịch trình cuối cùng; \textbf{Thành viên (Group Member)} khai báo sở thích, ngân sách cá nhân, thời gian tham gia, giới hạn thể lực và bình chọn các phương án. Trưởng nhóm đồng thời có hồ sơ sở thích như các thành viên khác, không được cộng thêm trọng số tiện ích chỉ vì có quyền chốt lịch.
+
+Quyền chốt lịch không cho phép trưởng nhóm bỏ qua ràng buộc cứng hoặc tự sửa giới hạn cá nhân của người khác. Chính sách chung được công khai; nếu ngân sách hoặc lịch tham gia thay đổi, hệ thống phải kiểm tra lại tính khả thi và yêu cầu những người bị ảnh hưởng xác nhận. Quy mô nhóm là tham số đầu vào; giới hạn tài nguyên và thời gian giải sẽ được đo trong thực nghiệm, không được diễn giải thành cam kết hỗ trợ số lượng thành viên không giới hạn.
+
+\subsubsection{Bốn thế hệ công nghệ du lịch}
+Công nghệ du lịch đã phát triển qua bốn thế hệ, mỗi thế hệ giải một bài toán khác nhau và có một đơn vị thông tin riêng.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.9cm}|P{3.9cm}|>{\raggedright\arraybackslash}X|P{2.4cm}|}
+        \hline
+        \textbf{Thế hệ} & \textbf{Đại diện} & \textbf{Bài toán được giải} & \textbf{Đơn vị thông tin} \\
+        \hline
+        1. Hệ phân phối toàn cầu (GDS) & Amadeus, Sabre, Travelport & Kết nối tồn kho của hãng vận chuyển với đại lý & Chỗ ngồi, phòng \\
+        \hline
+        2. Đại lý du lịch trực tuyến (OTA) & Booking, Agoda, Traveloka, Expedia & Bán trực tiếp tới người tiêu dùng & Giao dịch đặt chỗ \\
+        \hline
+        3. Siêu tìm kiếm và đánh giá & Kayak, Skyscanner, TripAdvisor & So sánh giá và chất lượng & Giá, xếp hạng, nhận xét \\
+        \hline
+        4. Công cụ lập kế hoạch và trợ lý hành trình & Wanderlog, TripIt, Stippl, Mindtrip, TripHunter, trợ lý dựa trên LLM & Sắp chuyến đi thành một kế hoạch dùng được & Lịch trình \\
+        \hline
+    \end{tabularx}
+    \caption{Bốn thế hệ công nghệ du lịch}
+    \label{tab:the-he-cong-nghe-du-lich}
+\end{table}
+\FloatBarrier
+
+Đề tài nằm ở thế hệ thứ tư. Ba thế hệ đầu đều đã có mô hình doanh thu rõ ràng; thế hệ thứ tư thì chưa, và vì vậy --- như đã phân tích ở mục~\ref{sec:mo-hinh-kinh-doanh-du-lich} --- phần lớn nỗ lực đầu tư của thị trường vẫn tập trung vào bề rộng tính năng thay vì vào chất lượng thuật toán lập lịch.
+
+\subsubsection{Du lịch thông minh và hai mức cá nhân hoá}
+Khái niệm du lịch thông minh (smart tourism) mô tả việc ứng dụng dữ liệu lớn, thiết bị kết nối, dịch vụ dựa trên vị trí và trí tuệ nhân tạo để nâng cao trải nghiệm của khách và hiệu quả quản lý điểm đến~\cite{smart-tourism}. Ba thành phần thường được nhắc tới: điểm đến thông minh (hạ tầng dữ liệu mở của địa phương), trải nghiệm thông minh (cá nhân hoá theo ngữ cảnh), và hệ sinh thái kinh doanh thông minh.
+
+Đề tài thuộc thành phần thứ hai, và đóng góp một cách hiểu chặt hơn về cá nhân hoá --- phân biệt hai mức:
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{4.4cm}|>{\raggedright\arraybackslash}X|P{3.4cm}|}
+        \hline
+        \textbf{Mức} & \textbf{Nội dung} & \textbf{Ai đang làm} \\
+        \hline
+        Cá nhân hoá ở mức nội dung (content personalization) & Gợi ý đúng thứ người dùng thích & Hầu hết sản phẩm hiện có \\
+        \hline
+        Cá nhân hoá ở mức kế hoạch (plan-level personalization) & Tôn trọng các ràng buộc cứng riêng của từng người bên trong một kế hoạch chung & Chỗ đề tài nhắm tới \\
+        \hline
+    \end{tabularx}
+    \caption{Hai mức cá nhân hoá trong công nghệ du lịch}
+    \label{tab:hai-muc-ca-nhan-hoa}
+\end{table}
+\FloatBarrier
+
+Mục 2.4 sẽ hình thức hoá sự phân biệt này.
+
+\subsubsection{Bối cảnh thị trường}
+Toàn bộ số liệu trong mục này là thống kê nhà nước và khảo sát ngành, dùng để mô tả bối cảnh, không dùng làm căn cứ cho phát biểu kỹ thuật.
+
+\paragraph{Bối cảnh quốc tế}
+Theo World Tourism Barometer số tháng 01/2026 của UN Tourism~\cite{tourism-barometer-2026}, năm 2025 thế giới ghi nhận khoảng 1,52 tỷ lượt khách quốc tế, tăng 4\% so với 2024 và cao hơn 4\% so với mức trước đại dịch năm 2019. Tổng thu từ du lịch quốc tế đạt khoảng 1,9 nghìn tỷ USD. Khu vực châu Á -- Thái Bình Dương đón 331 triệu lượt (tăng 6\%) nhưng vẫn thấp hơn khoảng 9\% so với 2019 --- nghĩa là khu vực này còn dư địa phục hồi lớn nhất. Dự báo 2026: tăng 3--4\%.
+
+\paragraph{Bối cảnh Việt Nam}
+Năm 2025, Việt Nam đón khoảng 21,2 triệu lượt khách quốc tế, phục vụ khoảng 135,5 triệu lượt khách nội địa, và tổng thu từ du lịch lần đầu vượt mốc 1 triệu tỷ đồng~\cite{vietnam-tourism-2025}. Mục tiêu 2026: 25 triệu lượt quốc tế và 150 triệu lượt nội địa.
+
+Hai đặc điểm của thị trường Việt Nam có ý nghĩa trực tiếp với đề tài:
+
+Thứ nhất, quy mô khách nội địa lớn hơn khách quốc tế khoảng sáu lần. Với tỷ lệ 135,5 triệu so với 21,2 triệu, phân khúc dễ tiếp cận nhất cho một sản phẩm sinh viên là khách nội địa đi ngắn ngày trong nước --- đúng phạm vi đề tài chọn. Điều này cũng làm cho việc thực nghiệm với người dùng thật trở nên khả thi.
+
+Thứ hai, chuyến đi nội địa thiên về tự tổ chức. Chuyến cuối tuần, đi theo nhóm bạn, bằng phương tiện cá nhân hoặc thuê xe là hình thức phổ biến; tỷ trọng mua trọn gói qua công ty lữ hành thấp hơn nhiều so với khách quốc tế. Nghĩa là việc lập kế hoạch nằm trong tay chính người đi, và đó là nơi công cụ hỗ trợ có giá trị.
+
+\paragraph{Bốn chuyển dịch định hình bài toán}
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|P{3.6cm}|P{4.4cm}|P{\dimexpr\linewidth-8cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+        \hline
+        \textbf{Chuyển dịch} & \textbf{Nội dung} & \textbf{Hệ quả cho đề tài} \\
+        \hline
+        1. Từ mua trọn gói sang tự tổ chức & Khách trẻ ngày càng tự ghép các mảnh của chuyến đi & Gánh nặng lập kế hoạch chuyển từ điều hành tour sang chính du khách, nhưng du khách không có công cụ nghiệp vụ mà điều hành tour có \\
+        \hline
+        2. Từ phân phối vật lý sang phân phối số & Tìm kiếm, so sánh, đặt dịch vụ đã chuyển gần hết lên nền tảng số & Nghịch lý: thông tin dư thừa nhưng quyết định khó hơn --- hàng trăm lựa chọn, không công cụ nào kiểm được chúng có ghép thành một ngày đi được không \\
+        \hline
+        3. Từ sản phẩm đại trà sang cá nhân hoá & Cá nhân hoá trở thành kỳ vọng mặc định & Cá nhân hoá đang được triển khai chủ yếu ở mức cá nhân, trong khi chuyến đi thực tế diễn ra theo nhóm \\
+        \hline
+        4. Từ công cụ tra cứu sang trợ lý sinh nội dung & Mô hình ngôn ngữ đã bước vào quy trình lập kế hoạch: 37\% người đã dùng AI cho việc tạo lịch trình~\cite{ai-itinerary-survey} & Người dùng đang được dẫn tới đúng chỗ công nghệ chưa đủ tin cậy ($\leq 11\%$ kế hoạch hợp lệ~\cite{grouptravelbench}) \\
+        \hline
+    \end{tabular}
+    \caption{Bốn chuyển dịch của thị trường và hệ quả đối với đề tài}
+    \label{tab:chuyen-dich-thi-truong-du-lich}
+\end{table}
+\FloatBarrier
+
+\textbf{Hệ quả thiết kế.} Bốn chuyển dịch dẫn tới ba quyết định: (i) chọn khách nội địa, nhóm nhỏ, chuyến ngắn ngày làm phân khúc mục tiêu; (ii) chọn cá nhân hoá theo nhóm thay vì theo cá nhân; (iii) dùng AI nhưng không giao cho AI việc sinh lịch trình.
+
+\clearpage
+\subsubsection{Bảy điểm nghẽn thực tế của phân khúc}
+\label{sec:diem-nghen-du-lich-nhom}
+Mỗi điểm nghẽn dưới đây được nối tới thành phần hệ thống xử lý nó, và tới chỉ số dùng để đo xem việc xử lý có hiệu quả không.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|P{0.45cm}|P{3.2cm}|P{\dimexpr\linewidth-9.05cm-10\tabcolsep-6\arrayrulewidth\relax}|P{1.4cm}|P{4cm}|}
+        \hline
+        \textbf{\#} & \textbf{Điểm nghẽn} & \textbf{Bằng chứng} & \textbf{Mức} & \textbf{Thành phần xử lý} \\
+        \hline
+        1 & Chi phí thời gian lập kế hoạch, dồn lên một người & 16 giờ trung bình, $>20$ giờ với Gen Z -- Millennials~\cite{travel-planning-survey} & Cao & Thu thập yêu cầu qua hội thoại (QT-02); bộ giải sinh lịch tự động (QT-04) \\
+        \hline
+        2 & Công cụ rời rạc --- không nơi nào giữ toàn bộ bài toán & Nhóm điển hình dùng đồng thời: nhắn tin, bản đồ, trang đánh giá, bảng tính, ứng dụng chia tiền. Không công cụ nào biết về các công cụ còn lại & Trung bình & Mô hình dữ liệu chuyến đi thống nhất (mục 5.3.2) \\
+        \hline
+        3 & Lịch trình trông hợp lý nhưng không đi được & TravelPlanner 0,6\%~\cite{travelplanner}; GroupTravelBench $\leq 11\%$~\cite{grouptravelbench}; TREK trung vị 6,6\%~\cite{trek}. Lỗi phổ biến nhất trên GroupTravelBench: thiếu phần di chuyển trong thành phố & Rất cao & Tầng kiểm chứng độc lập và chứng chỉ khả thi (QT-04) \\
+        \hline
+        4 & Bất mãn ngầm và thiếu công cụ nói về đánh đổi & GroupTravelBench: điểm công bằng nhóm cao nhất 54,6\%~\cite{grouptravelbench} & Cao & Bảng công bằng hai trục (mục 2.4.5); so sánh $K$ phương án (QT-06) \\
+        \hline
+        5 & Vô nghiệm được báo như một lỗi, không như một cuộc thương lượng & TREK có 267/800 tác vụ cố ý vô khả thi~\cite{trek}; các công cụ hiện có hoặc im lặng bỏ bớt ràng buộc, hoặc báo lỗi chung chung & Cao & Chẩn đoán vô khả thi và thương lượng nới ràng buộc (QT-05) \\
+        \hline
+        6 & Kế hoạch vỡ khi đang đi, phải làm lại từ đầu & Cả ba benchmark đều không có tác vụ nào về tái hoạch định & Rất cao & Tái hoạch định có ràng buộc ổn định (QT-07) --- đóng góp chính \\
+        \hline
+        7 & Dữ liệu điểm đến ở Việt Nam thưa và không đồng nhất & Trường giờ mở cửa trên nguồn mở thường thiếu, sai định dạng, hoặc lỗi thời & Cao & Quy trình hợp nhất dữ liệu ba lớp và gán nhãn tin cậy (QT-03, mục 2.6.4) \\
+        \hline
+    \end{tabular}
+    \caption{Bảy điểm nghẽn của du lịch nhóm cá nhân hoá và thành phần xử lý}
+    \label{tab:diem-nghen-du-lich-nhom}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Xử lý thời gian, phân loại địa điểm và ràng buộc hậu cần}
+\label{sec:phan-loai-poi}
+Trong mô hình đề xuất, địa điểm quan tâm (Point of Interest, POI) được phân loại theo đặc tính thời gian đã xác minh, thay vì chỉ dựa vào tên loại hình:
+\begin{itemize}
+    \item \textbf{Nhóm 1 --- Có giờ hoạt động cố định (Time-bound POIs):} bảo tàng, nhà hàng, khu vui chơi hoặc bất kỳ địa điểm nào có khung giờ tiếp nhận khách. Với khung hoạt động $[e_p,l_p]$, thời điểm bắt đầu tham quan $a_p$ và thời lượng lưu lại $d_p$ phải thoả $e_p \leq a_p$ và $a_p+d_p \leq l_p$. Địa điểm có nhiều ca hoạt động phải được xếp trọn trong một ca hợp lệ của ngày tham quan.
+    \item \textbf{Nhóm 2 --- Mở cửa tự do (Flexible POIs):} không gian mở đã xác minh không có giới hạn đóng/mở cửa, chẳng hạn một số công viên, bãi biển hoặc phố đi bộ. Không áp dụng cửa sổ giờ mở cửa cho nhóm này; có thể dùng làm điểm đệm khi tối ưu thời gian trống, nhưng vẫn phải tính thời lượng lưu lại, di chuyển, ngân sách, khung giờ chuyến đi và giới hạn thể lực.
+\end{itemize}
+Một công viên có cổng đóng theo giờ vẫn thuộc Nhóm 1. Thiếu thông tin giờ mở cửa không đồng nghĩa với mở cửa tự do: dữ liệu chưa rõ phải được đánh dấu để xác minh hoặc loại khỏi tập ứng viên được chứng nhận khả thi. Các giới hạn an toàn hay tiếp cận đã biết vẫn được áp dụng cho cả hai nhóm.
+
+\textbf{Ràng buộc cứng là bắt buộc.} Thời gian di chuyển giữa các điểm phải lấy từ ma trận hành trình gắn với phương tiện và dữ liệu tuyến đường thực tế; không thay bằng khoảng cách đường thẳng hoặc thời gian do mô hình ngôn ngữ suy đoán. Tổng chi phí trong phạm vi ngân sách đã thống nhất không được vượt ngân sách trần của nhóm, đồng thời phần chi phí phân bổ cho từng người không vượt trần cá nhân. Hệ thống chỉ tối ưu sở thích và công bằng trong tập lịch trình thoả toàn bộ ràng buộc cứng. Cách kiểm tra và xử lý dữ liệu thiếu được cụ thể hoá tại mục~\ref{sec:rang-buoc-lich-trinh}.
+
+\subsubsection{Kết luận mục 2.1}
+Đề tài nằm ở lớp công cụ hỗ trợ lập kế hoạch trong chuỗi giá trị du lịch, phục vụ phân khúc nhóm tự tổ chức chuyến đi ngắn ngày. Cấu trúc mô hình kinh doanh của ngành giải thích vì sao lớp này bị đầu tư ít nhất vào chất lượng thuật toán. Bốn chuyển dịch --- tự tổ chức hoá, số hoá, cá nhân hoá và AI hoá --- cùng dồn về một điểm: người dùng phải tự giải một bài toán khó bằng những công cụ không được thiết kế để giải nó, và công nghệ mới nhất đang được tin dùng cho đúng việc nó làm kém nhất. Bảy điểm nghẽn ở mục~\ref{sec:diem-nghen-du-lich-nhom} đều có thành phần hệ thống tương ứng và chỉ số đo tương ứng.
+
+\subsection{Hành trình khách hàng (Customer Journey) trong du lịch}
+\label{sec:hanh-trinh-khach-hang}
+Mục~\ref{sec:tong-quan-du-lich} mô tả lĩnh vực theo góc nhìn cấu trúc ngành. Mục này mô tả cùng lĩnh vực đó theo góc nhìn của người dùng: họ đi qua những giai đoạn nào, làm gì, nghĩ gì, khó chịu ở đâu, và hệ thống chạm vào đâu.
+
+\subsubsection{Định nghĩa và các khái niệm}
+Hành trình khách hàng (customer journey) là chuỗi trải nghiệm mà một người trải qua khi tương tác với một sản phẩm hoặc dịch vụ, từ lúc nảy sinh nhu cầu đến sau khi nhu cầu đã được đáp ứng. Ba khái niệm đi kèm:
+\begin{itemize}
+    \item \textbf{Điểm chạm (touchpoint):} mỗi lần người dùng tiếp xúc với sản phẩm hoặc với một thành phần của hệ sinh thái dịch vụ --- một màn hình, một thông báo, một tin nhắn trong nhóm chat.
+    \item \textbf{Khoảnh khắc quyết định (moment of truth):} điểm chạm mà tại đó người dùng hình thành phán xét về giá trị của sản phẩm.
+    \item \textbf{Bản đồ hành trình (journey map):} biểu diễn trực quan của hành trình theo giai đoạn, gồm hành động, suy nghĩ, cảm xúc, điểm đau và cơ hội cải thiện.
+\end{itemize}
+
+Một nhận định đặc thù của đề tài: khoảnh khắc quyết định quan trọng nhất không phải lúc lịch trình hiện ra, mà là lúc kế hoạch bị vỡ trong chuyến đi --- đó là lúc người dùng biết công cụ này có thật sự đứng về phía họ hay không. Mục~\ref{sec:quy-tac-dinh-ket} sẽ đưa ra căn cứ tâm lý học cho nhận định này.
+
+Bản đồ hành trình có hai công dụng trong một báo cáo kỹ thuật, ngoài công dụng thiết kế: (i) nó sinh ra danh sách yêu cầu chức năng theo cách khó bỏ sót hơn là liệt kê tính năng; (ii) nó sinh ra bộ chỉ số đánh giá trải nghiệm dùng ở Chương 7.
+
+\subsubsection{Mô hình năm giai đoạn và định vị của đề tài}
+Trong ngành du lịch, hành trình khách hàng thường được mô tả bằng năm giai đoạn kinh điển:
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.6cm}|P{2.8cm}|P{2.6cm}|P{2.4cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Giai đoạn} & \textbf{Nội dung} & \textbf{Câu hỏi chi phối} & \textbf{Mức tham gia của HarmoTrek} & \textbf{Lý do} \\
+        \hline
+        1. Mơ ước (Dreaming) & Nảy sinh mong muốn, tìm cảm hứng & ``Đi đâu bây giờ?'' & Thấp & Đã có nhiều nền tảng làm tốt (mạng xã hội, video, blog) \\
+        \hline
+        2. Lập kế hoạch (Planning) & Nghiên cứu, so sánh, dựng lịch trình & ``Đi như thế nào cho hợp lý?'' & Rất cao --- trọng tâm & Đây là nơi bài toán khó và chưa được giải tốt \\
+        \hline
+        3. Đặt chỗ (Booking) & Chốt và thanh toán dịch vụ & ``Đặt ở đâu, giá bao nhiêu?'' & Không (giai đoạn 1) & Cần hợp đồng đối tác; không đóng góp cho nghiên cứu \\
+        \hline
+        4. Trải nghiệm (Experiencing) & Thực hiện chuyến đi & ``Giờ đi đâu tiếp?'' & Cao --- điểm khác biệt & Tái hoạch định ổn định nằm ở đây \\
+        \hline
+        5. Chia sẻ (Sharing) & Kể lại, đánh giá, lưu giữ & ``Chuyến đi vừa rồi thế nào?'' & Thấp & Chỉ thu thập phản hồi phục vụ đánh giá \\
+        \hline
+    \end{tabularx}
+    \caption{Năm giai đoạn của hành trình du lịch và mức tham gia của HarmoTrek}
+    \label{tab:nam-giai-doan-hanh-trinh}
+\end{table}
+\FloatBarrier
+
+\textbf{Điểm cần nhấn.} Hầu hết công cụ lập lịch trình trên thị trường dừng ở giai đoạn 2 và bàn giao người dùng cho thực tế ở giai đoạn 4. Việc đề tài kéo dài sự hiện diện sang giai đoạn 4 chính là điều làm cho đóng góp về tái hoạch định có ý nghĩa với người dùng, chứ không chỉ có ý nghĩa với một bài báo.
+
+\subsubsection{Vai trò của gợi ý hành trình dựa trên AI}
+Trong mô hình năm giai đoạn, trí tuệ nhân tạo đã và đang được đưa vào theo ba cách khác nhau, với mức rủi ro rất khác nhau:
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.5cm}|P{1.5cm}|>{\raggedright\arraybackslash}X|P{3.2cm}|}
+        \hline
+        \textbf{Cách dùng AI} & \textbf{Giai đoạn} & \textbf{Nếu sai thì sao} & \textbf{Mức rủi ro} \\
+        \hline
+        Sinh cảm hứng và gợi ý điểm đến & 1 & Người dùng thấy gợi ý nhạt, bỏ qua & Thấp \\
+        \hline
+        Hiểu yêu cầu và giải thích kết quả & 2 & Ràng buộc bị ghi sai, nhưng người dùng xác nhận được trước khi dùng & Trung bình, kiểm soát được \\
+        \hline
+        Sinh trực tiếp lịch trình & 2 & Nhóm đứng trước một địa điểm đóng cửa; ngân sách của một người bị vượt & Cao, và không tự phát hiện được \\
+        \hline
+    \end{tabularx}
+    \caption{Các cách sử dụng AI trong hành trình du lịch và mức rủi ro}
+    \label{tab:ai-trong-hanh-trinh}
+\end{table}
+\FloatBarrier
+
+Ba benchmark ở mục 1.1.2 đo chính xác cách dùng thứ ba, và cho kết quả 0,6\% -- 6,6\% -- $\leq 11\%$. Đây là căn cứ định lượng cho nguyên tắc chi phối toàn bộ kiến trúc của đề tài, phát biểu đầy đủ ở mục 2.5.1:
+\begin{quote}
+    \itshape Dùng AI ở nơi đầu vào là ngôn ngữ hoặc dữ liệu bẩn của con người, và ở nơi đầu ra là ngôn ngữ cho con người đọc. Không dùng AI ở nơi kết quả sai làm chuyến đi hỏng.
+\end{quote}
+
+\subsubsection{Hành trình của nhóm khác hành trình của cá nhân ở đâu}
+Mô hình năm giai đoạn được xây dựng cho một khách du lịch cá nhân. Khi chủ thể là một nhóm, ba khác biệt xuất hiện --- và cả ba đều sinh ra yêu cầu chức năng.
+
+\textbf{Khác biệt 1 --- Mỗi giai đoạn có thêm một vòng lặp đồng thuận.} Cá nhân đi từ ``tìm hiểu'' sang ``quyết định'' trong đầu mình. Nhóm phải đi qua vòng đề xuất $\rightarrow$ thảo luận $\rightarrow$ phản đối hoặc im lặng $\rightarrow$ chốt. Vòng lặp này là nơi thời gian bị đốt nhiều nhất và cũng là nơi phát sinh bất mãn.
+
+\textbf{Khác biệt 2 --- Trạng thái cảm xúc trong nhóm không đồng nhất.} Ở cùng một thời điểm, người lập kế hoạch có thể đang kiệt sức, người ảnh hưởng đang hào hứng, còn thành viên im lặng đang thấy chuyến đi ``không phải của mình''. Một bản đồ hành trình cho nhóm vì vậy phải có nhiều đường cảm xúc song song, không phải một đường.
+
+\textbf{Khác biệt 3 --- Điểm đau xuất hiện lệch pha.} Với cá nhân, điểm đau lớn nhất thường ở giai đoạn 2 (quá nhiều lựa chọn). Với nhóm, điểm đau lớn nhất xuất hiện muộn: trong chuyến đi, khi sự bất mãn ngầm tích tụ từ giai đoạn 2 mới bộc lộ. Đây là lý do các chỉ số của hệ thống phải đo được sự bất mãn trước khi nó bộc lộ --- chính là chức năng của bảng công bằng.
+
+\subsubsection{Bản đồ hành trình chi tiết của nhóm người dùng mục tiêu}
+\label{sec:ban-do-hanh-trinh-nhom}
+Bản đồ hành trình được trình bày qua hai bảng cùng sử dụng các giai đoạn A--J: Bảng~\ref{tab:hanh-trinh-trai-nghiem} mô tả trải nghiệm của nhóm; Bảng~\ref{tab:hanh-trinh-can-thiep} nối từng giai đoạn với sự can thiệp của hệ thống, quy trình và chỉ số đo.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.5cm}|>{\raggedright\arraybackslash}X|P{3.2cm}|P{4.2cm}|}
+        \hline
+        \textbf{Giai đoạn} & \textbf{Hành động của nhóm} & \textbf{Suy nghĩ / cảm xúc} & \textbf{Điểm đau} \\
+        \hline
+        A. Nảy ý định & Một người rủ trong nhóm chat; mọi người ừ hử & Hào hứng nhưng mơ hồ & Không ai biết bắt đầu từ đâu; ý tưởng dễ chết yểu \\
+        \hline
+        B. Khai yêu cầu $\bigstar$ & Mỗi người nói ngân sách, thời gian rảnh, chỗ muốn đi & Ngại nói về tiền; ngại đòi hỏi & Người ít tiền im lặng; người bận không dám nói mình về sớm \\
+        \hline
+        C. Chờ kết quả & Chờ hệ thống sinh phương án & Sốt ruột; nghi ngờ máy có hiểu không & Không biết máy đang làm gì; không biết mình khai đúng chưa \\
+        \hline
+        D. Xem phương án & Xem $K$ lịch trình, so sánh & Choáng ngợp nếu quá nhiều lựa chọn & Không biết dựa vào gì để chọn \\
+        \hline
+        E. Gặp vô nghiệm $\bigstar$ & Hệ thống báo không có lịch nào thoả mãn & Thất vọng, đổ lỗi cho nhau hoặc cho ứng dụng & Không biết ai phải nhường, nhường bao nhiêu \\
+        \hline
+        F. Chốt kế hoạch & Bình chọn, chốt & Nhẹ nhõm; vẫn còn e ngại & Sợ chốt xong lại đổi \\
+        \hline
+        G. Trước giờ đi & Xem lại lịch, chia sẻ, xuất lịch & An tâm & Thông tin nằm rải rác nhiều nơi \\
+        \hline
+        H. Đang đi --- êm & Bám theo lịch & Thoải mái & Không có \\
+        \hline
+        I. Đang đi --- vỡ kế hoạch $\bigstar$ & Kẹt xe, quán đóng cửa, trễ giờ & Căng thẳng; sợ hỏng cả ngày & Phải tính lại tại chỗ, trong lúc mệt và mất bình tĩnh \\
+        \hline
+        J. Sau chuyến đi & Kể lại, chia tiền, đánh giá & Hài lòng hoặc tiếc nuối & Không ai biết ai đã phải nhường gì \\
+        \hline
+    \end{tabularx}
+    \caption{Bản đồ hành trình nhóm: hành động, cảm xúc và điểm đau}
+    \label{tab:hanh-trinh-trai-nghiem}
+\end{table}
+\FloatBarrier
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.5cm}|>{\raggedright\arraybackslash}X|P{1.3cm}|P{4.5cm}|}
+        \hline
+        \textbf{Giai đoạn} & \textbf{Hệ thống can thiệp thế nào} & \textbf{Quy trình} & \textbf{Chỉ số đo} \\
+        \hline
+        A. Nảy ý định & Tạo không gian chuyến đi trong một thao tác; biến cuộc trò chuyện thành một đối tượng có trạng thái & QT-01 & Tỷ lệ nhóm tạo xong chuyến đi sau khi mở ứng dụng \\
+        \hline
+        B. Khai yêu cầu $\bigstar$ & Khai riêng tư từng người; hệ thống chỉ hiển thị hệ quả, không hiển thị con số của người khác & QT-02 & Tỷ lệ thành viên khai đủ ràng buộc cứng; thời gian khai trung bình \\
+        \hline
+        C. Chờ kết quả & Hiển thị lại bản khai bằng ngôn ngữ người đọc được để xác nhận; hiển thị tiến trình giải & QT-04 & Thời gian sinh phương án (p50, p95) \\
+        \hline
+        D. Xem phương án & Chỉ đưa $K$ nhỏ (3--5), khác nhau theo trục có tên gọi rõ; kèm bảng công bằng & QT-06 & Thời gian ra quyết định; tỷ lệ nhóm chọn được không cần công cụ ngoài \\
+        \hline
+        E. Gặp vô nghiệm $\bigstar$ & Chỉ rõ mâu thuẫn nằm ở đâu; đưa 2--3 phương án nới đã chứng minh có nghiệm, kèm hệ quả & QT-05 & Tỷ lệ ca vô nghiệm được giải quyết bằng $\geq 1$ phương án nới hợp lệ \\
+        \hline
+        F. Chốt kế hoạch & Đóng băng kế hoạch gốc, ghi nhật ký quyết định & QT-06 & Tỷ lệ chuyến đi được chốt \\
+        \hline
+        G. Trước giờ đi & Xuất lịch chuẩn iCalendar, chế độ xem ngoại tuyến & QT-06 & Tỷ lệ dùng chức năng xuất lịch \\
+        \hline
+        H. Đang đi --- êm & Hiển thị điểm kế tiếp, thời gian di chuyển thực tế & QT-07 & Độ lệch thời gian thực tế so với dự báo \\
+        \hline
+        I. Đang đi --- vỡ kế hoạch $\bigstar$ & Báo bằng một câu nói; hệ thống sửa ít nhất có thể và nói rõ đã đổi gì & QT-07 & Số thay đổi so với kế hoạch gốc; thời gian tái hoạch định \\
+        \hline
+        J. Sau chuyến đi & Đối chiếu tiện ích dự báo với hài lòng thực tế & QT-08 & Sai lệch dự báo--thực tế; điểm hài lòng từng thành viên \\
+        \hline
+    \end{tabularx}
+    \caption{Bản đồ hành trình nhóm: can thiệp của hệ thống, quy trình và chỉ số đo}
+    \label{tab:hanh-trinh-can-thiep}
+\end{table}
+\FloatBarrier
+
+Ba hàng đánh dấu $\bigstar$ --- B, E và I --- là ba khoảnh khắc quyết định của sản phẩm. Chúng trùng khớp với ba đóng góp kỹ thuật của đề tài: công bằng nhóm (N4), thương lượng có bảo chứng (N2), và tái hoạch định ổn định (N1).
+
+\subsubsection{Chân dung người dùng và công việc cần hoàn thành}
+
+\paragraph{Persona 1 --- ``Người ôm việc'' (planner)}
+Sinh viên năm ba, là người luôn bị nhóm đẩy cho việc lên lịch; đã từng mở mười mấy tab để so quán ăn với quãng đường. \textbf{Công việc cần hoàn thành:} ``Giúp tôi ra được một lịch mà cả nhóm gật đầu, mà tôi không phải làm việc của một điều hành tour.'' \textbf{Chỉ số thành công:} thời gian bỏ ra giảm rõ rệt; không bị trách khi có người không hài lòng.
+
+\paragraph{Persona 2 --- ``Người không dám đòi'' (silent member)}
+Ngân sách eo hẹp hơn phần còn lại, hoặc bận nên chỉ tham gia được một phần chuyến đi. \textbf{Công việc cần hoàn thành:} ``Giúp tôi nói ra giới hạn của mình mà không phải nói thành lời trước cả nhóm.'' \textbf{Chỉ số thành công:} ràng buộc của họ được tôn trọng; mức hài lòng của họ không nằm ở đáy.
+
+\paragraph{Persona 3 --- ``Người ứng tiền'' (payer)}
+Người thường ứng trước và quyết toán sau. \textbf{Công việc cần hoàn thành:} ``Cho tôi biết sớm phương án này có vượt khả năng của ai không, trước khi chốt.'' \textbf{Chỉ số thành công:} không có bất ngờ về chi phí sau khi chốt.
+
+\paragraph{Persona 4 --- ``Người giữ dữ liệu'' (data steward)}
+Thành viên nhóm nghiên cứu vận hành quy trình thu thập và xác minh dữ liệu điểm đến. \textbf{Công việc cần hoàn thành:} ``Cho tôi biết địa điểm nào đang dựa trên dữ liệu suy đoán, để tôi xác minh đúng chỗ.'' \textbf{Chỉ số thành công:} tỷ lệ trường \textit{verified} tăng theo thời gian với công sức bỏ ra ít nhất.
+
+Phát biểu theo khung Jobs-to-be-Done:
+\begin{quote}
+    \itshape Khi nhóm chúng tôi muốn đi chơi ngắn ngày và ai cũng bận, chúng tôi muốn một cách để ra được lịch trình đi được thật, có tính đến giới hạn riêng của từng người, để không ai phải hy sinh trong im lặng và không ai phải ôm hết việc lên kế hoạch.
+\end{quote}
+
+\subsubsection{Cơ sở tâm lý học của trải nghiệm}
+\label{sec:tam-ly-hoc-trai-nghiem}
+Bốn lý thuyết sau được dùng trực tiếp để biện minh cho các quyết định giao diện và thuật toán. Đây là phần làm cho các quyết định thiết kế ở Chương 5 không phải lựa chọn tuỳ tiện.
+
+\paragraph{Quá tải lựa chọn (choice overload)}
+Khi số lựa chọn tăng quá một ngưỡng, chất lượng quyết định và sự hài lòng với quyết định giảm chứ không tăng~\cite{choice-overload}.
+
+\textbf{Hệ quả thiết kế:} hệ thống trả về $K$ nhỏ (3--5) phương án, mỗi phương án khác nhau theo một trục có tên gọi được (``tiết kiệm nhất'', ``ít di chuyển nhất'', ``cân bằng nhất giữa các thành viên''), thay vì trả về hàng chục biến thể gần giống nhau. Đây cũng là ràng buộc thiết kế cho cơ chế sinh phương án đa dạng ở mục 2.3.8.
+
+\paragraph{Lý thuyết kỳ vọng -- xác nhận (expectation confirmation theory)}
+Sự hài lòng không phụ thuộc vào chất lượng tuyệt đối mà vào khoảng cách giữa kỳ vọng và trải nghiệm thực tế~\cite{expectation-confirmation}.
+
+\textbf{Hệ quả thiết kế:} hệ thống không được hứa quá. Một chứng chỉ khả thi ghi rõ ``dựa trên dữ liệu giờ mở cửa mức \textit{parsed}, chưa xác minh trực tiếp'' tạo ra kỳ vọng đúng, và vì vậy an toàn hơn một lời khẳng định chắc nịch. Đây là căn cứ tâm lý học cho quy tắc nhãn tin cậy ở mục 2.6.4.
+
+\paragraph{Quy tắc đỉnh -- kết (peak--end rule)}
+\label{sec:quy-tac-dinh-ket}
+Ký ức về một trải nghiệm bị chi phối bởi khoảnh khắc mạnh nhất và khoảnh khắc cuối cùng, không phải bởi trung bình~\cite{peak-end-rule}.
+
+\textbf{Hệ quả thiết kế:} khoảnh khắc ``kế hoạch vỡ giữa chuyến đi'' (hàng I trong bản đồ hành trình) là đỉnh tiêu cực tiềm tàng của toàn bộ trải nghiệm. Xử lý tốt khoảnh khắc này có giá trị cao hơn nhiều so với việc cải thiện thêm 5\% chất lượng lịch trình ban đầu. Đây là một lập luận độc lập, từ phía trải nghiệm, ủng hộ việc chọn tái hoạch định ổn định làm đóng góp chính --- bổ sung cho lập luận từ phía khoảng trống nghiên cứu ở Chương 3. Quy tắc này cũng là căn cứ cho trục công bằng thứ hai (ngày tệ nhất) ở mục 2.4.5.
+
+\paragraph{Công bằng thủ tục (procedural justice)}
+Con người chấp nhận một kết quả bất lợi dễ dàng hơn nhiều nếu họ thấy quy trình dẫn tới kết quả đó là công bằng và minh bạch~\cite{procedural-justice}.
+
+\textbf{Hệ quả thiết kế:} đây là cơ sở lý thuyết cho việc hệ thống phải giải thích lịch trình, chứ không chỉ đưa ra lịch trình. Một thành viên biết rằng ``địa điểm mình muốn bị loại vì nó đóng cửa vào ngày duy nhất cả nhóm rảnh'' sẽ chấp nhận dễ hơn nhiều so với việc chỉ thấy nó biến mất. Nói cách khác: chức năng giải thích không phải tính năng phụ, nó là điều kiện để nhóm đạt đồng thuận.
+
+\subsubsection{Sơ đồ dịch vụ}
+Bản đồ hành trình mô tả những gì người dùng thấy. Sơ đồ dịch vụ (service blueprint) bổ sung những gì diễn ra phía sau, và là cầu nối giữa mục~\ref{sec:hanh-trinh-khach-hang} với kiến trúc ở mục 5.3.1.
+
+\begin{figure}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|*{5}{>{\raggedright\arraybackslash}X|}}
+        \hline
+        \textbf{Người dùng} & \textbf{Khai yêu cầu} & \textbf{Xem phương án} & \textbf{Chốt} & \textbf{Báo sự cố} & \textbf{Xem lịch mới} \\
+        \hline
+        \multicolumn{6}{c}{\textit{Đường tương tác với người dùng}} \\
+        \hline
+        Sân khấu (frontstage) & Giao diện hội thoại & Bảng so sánh + bảng công bằng & Nút chốt & Ô chat nhanh & Danh sách thay đổi \\
+        \hline
+        \multicolumn{6}{c}{\textit{Đường hiển thị}} \\
+        \hline
+        Hậu trường (backstage) & Trích ràng buộc (AI) & Sinh giải thích (AI) & --- & Trích delta (AI) & Diễn giải thay đổi (AI) \\
+        \hline
+        \multicolumn{6}{c}{\textit{Đường tương tác nội bộ}} \\
+        \hline
+        Hệ thống hỗ trợ & Kiểm lược đồ; kho dữ liệu điểm đến & Bộ giải + kiểm chứng + tính công bằng & Đóng băng phiên bản & Bộ giải chế độ ổn định & Kiểm chứng lại \\
+        \hline
+    \end{tabularx}
+    \caption{Sơ đồ dịch vụ của HarmoTrek theo các điểm chạm chính}
+    \label{fig:so-do-dich-vu-harmotrek}
+\end{figure}
+\FloatBarrier
+
+Ba đường ngang tương ứng với ba tầng kiến trúc: những gì người dùng thấy, những gì AI diễn giải, và những gì các thành phần tất định bảo đảm. Đọc sơ đồ theo chiều dọc cho thấy một tính chất thiết kế quan trọng: ở mọi cột, luôn có một thành phần tất định đứng dưới cùng làm nền. Không có cột nào mà AI là lớp cuối cùng trước khi kết quả tới người dùng.
+
+\subsubsection{Bộ chỉ số đo hành trình}
+Từ bản đồ hành trình, đề tài rút ra bộ chỉ số trải nghiệm dùng trong kế hoạch đánh giá tại mục~\ref{sec:danh-gia-chuyen-gia}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3cm}|>{\raggedright\arraybackslash}X|P{3.7cm}|}
+        \hline
+        \textbf{Nhóm chỉ số} & \textbf{Chỉ số} & \textbf{Cách đo} \\
+        \hline
+        Hiệu quả & Thời gian từ lúc tạo chuyến đi tới lúc chốt kế hoạch & Nhật ký hệ thống \\
+        \hline
+        Hiệu quả & Số lần nhóm phải rời ứng dụng để dùng công cụ khác & Quan sát trong thực nghiệm \\
+        \hline
+        Chất lượng quyết định & Tỷ lệ nhóm chốt được kế hoạch mà không cần bảng tính riêng & Quan sát + phỏng vấn \\
+        \hline
+        Công bằng cảm nhận & Chênh lệch giữa mức hài lòng cao nhất và thấp nhất trong nhóm & Bảng hỏi sau chuyến đi \\
+        \hline
+        Tin cậy & Tỷ lệ người dùng kiểm tra lại giờ mở cửa bằng công cụ khác & Bảng hỏi \\
+        \hline
+        Phục hồi & Mức hài lòng sau khi hệ thống xử lý một sự cố & Bảng hỏi tình huống \\
+        \hline
+        Tải nhận thức & Điểm NASA-TLX của người lập kế hoạch~\cite{nasa-tlx} & Thang đo chuẩn \\
+        \hline
+        Khả dụng tổng thể & Điểm SUS~\cite{system-usability-scale} & Thang đo chuẩn \\
+        \hline
+    \end{tabularx}
+    \caption{Bộ chỉ số đánh giá trải nghiệm theo hành trình khách hàng}
+    \label{tab:chi-so-hanh-trinh}
+\end{table}
+\FloatBarrier
+
+\paragraph{Rubric đánh giá chất lượng lịch trình}
+\label{sec:rubric-co-so}
+Bên cạnh các chỉ số hành trình, đề tài xây dựng rubric dùng thống nhất cho đánh giá bởi chuyên gia. Đây là rubric vận hành của đề tài, không phải thang đo đã được kiểm định độc lập. Bốn chiều đánh giá gồm:
+\begin{enumerate}
+    \item \textbf{Tính khả thi (Feasibility):} Pass/Fail; chỉ Pass khi không vi phạm bất kỳ ràng buộc cứng nào, bao gồm giờ mở cửa của POI Nhóm 1, thời gian di chuyển và ngân sách trần.
+    \item \textbf{Độ hài lòng nhóm (Group Satisfaction):} Likert 1--5, phản ánh mức độ đáp ứng sở thích của các thành viên trên cùng một lịch trình.
+    \item \textbf{Công bằng theo thành viên ít hài lòng nhất (Rawlsian Fairness):} Likert 1--5, tập trung vào việc bảo vệ trải nghiệm của thành viên có mức đáp ứng thấp nhất, không chỉ tối đa hoá mức trung bình.
+    \item \textbf{Chất lượng giải thích của AI (AI Reasoning Quality):} Likert 1--5, đánh giá tính có căn cứ, nhất quán và hữu ích của lời giải thích, đặc biệt là các thẻ AI Tips.
+\end{enumerate}
+Điểm hài lòng và công bằng do chuyên gia chấm thể hiện đánh giá theo hồ sơ đầu vào, không thay thế cảm nhận tự báo cáo của người dùng. Các mốc chấm cụ thể và quy trình đối chiếu lịch trình tham chiếu do chuyên gia xây dựng được trình bày tại mục~\ref{sec:rubric-thuc-nghiem}; điểm mềm cao không bù được lỗi khả thi.
+
+\subsubsection{Kết luận mục 2.2}
+Hành trình của một nhóm du lịch khác hành trình của một cá nhân ở ba điểm: có thêm vòng lặp đồng thuận, có nhiều đường cảm xúc song song, và có điểm đau xuất hiện lệch pha về phía sau. Ba khoảnh khắc quyết định --- khai yêu cầu, gặp vô nghiệm, và vỡ kế hoạch khi đang đi --- trùng khớp với ba đóng góp kỹ thuật của đề tài. Bốn lý thuyết tâm lý ở mục~\ref{sec:tam-ly-hoc-trai-nghiem} cho thấy các quyết định thiết kế (giới hạn $K$ nhỏ, chứng chỉ ghi rõ mức dữ liệu, ưu tiên tái hoạch định, bắt buộc phải giải thích) đều có căn cứ chứ không tuỳ tiện.

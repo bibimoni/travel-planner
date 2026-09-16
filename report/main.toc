@@ -1,0 +1,63 @@
+\contentsline {section}{Danh mục từ viết tắt}{5}{section*.2}%
+\contentsline {section}{Danh mục hình}{6}{section*.3}%
+\contentsline {section}{Danh mục bảng}{7}{section*.5}%
+\contentsline {section}{\numberline {1}Giới thiệu}{10}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Động cơ của đề tài}{10}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Mục tiêu}{10}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Phạm vi}{10}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Ý nghĩa}{11}{subsection.1.4}%
+\contentsline {subsubsection}{\numberline {1.4.1}Ý nghĩa thực tiễn}{11}{subsubsection.1.4.1}%
+\contentsline {subsubsection}{\numberline {1.4.2}Ý nghĩa khoa học}{11}{subsubsection.1.4.2}%
+\contentsline {subsection}{\numberline {1.5}Cấu trúc báo cáo}{11}{subsection.1.5}%
+\contentsline {section}{\numberline {2}Công trình liên quan}{12}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Bài toán định hướng và lập lịch trình du lịch}{12}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Cá nhân hoá và lập lịch cho nhóm}{12}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Thuật toán metaheuristic và độ khó của tính khả thi}{13}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Trí tuệ nhân tạo tạo lịch trình và benchmark}{13}{subsection.2.4}%
+\contentsline {section}{\numberline {3}Thiết kế quản trị nhóm, dữ liệu và lập lịch}{15}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Quản trị nhóm và quy trình chốt lịch}{15}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Thu thập và làm giàu dữ liệu địa điểm thực tế}{15}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Quy trình hợp nhất dữ liệu}{15}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}Các trường dữ liệu phục vụ kiểm chứng}{16}{subsubsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.3}Mô hình ràng buộc và kiểm chứng lịch trình}{16}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}Thiết lập bài toán và nguyên tắc khả thi trước tiện ích}{16}{subsubsection.3.3.1}%
+\contentsline {paragraph}{\numberline {3.3.1.1}Mô hình di chuyển phụ thuộc thời điểm xuất phát (departure-dependent).}{17}{paragraph.3.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}Cửa sổ thời gian và ma trận di chuyển}{18}{subsubsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}Ngân sách nhóm và ngân sách cá nhân}{19}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}Hàm mục tiêu: tiện ích nhóm và công bằng hai trục}{20}{subsubsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.5}K phương án đa dạng và bộ kiểm tra độc lập}{21}{subsubsection.3.3.5}%
+\contentsline {subsection}{\numberline {3.4}Phương pháp giải bài toán lập lịch trình}{21}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Độ khó của bài toán và hệ quả thiết kế}{21}{subsubsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}Lịch trình chính tắc và chi phí đánh giá}{22}{subsubsection.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.3}Baseline: chèn tham lam regret-2 và tìm kiếm cục bộ}{22}{subsubsection.3.4.3}%
+\contentsline {subsubsection}{\numberline {3.4.4}Bộ giải chính: tìm kiếm lân cận lớn thích nghi có nhận thức công bằng}{23}{subsubsection.3.4.4}%
+\contentsline {subsubsection}{\numberline {3.4.5}Bộ giải chính xác cho bài toán nhỏ}{24}{subsubsection.3.4.5}%
+\contentsline {subsubsection}{\numberline {3.4.6}Sinh tuần tự $K$ phương án đa dạng}{25}{subsubsection.3.4.6}%
+\contentsline {subsubsection}{\numberline {3.4.7}Tóm tắt độ phức tạp}{25}{subsubsection.3.4.7}%
+\contentsline {subsubsection}{\numberline {3.4.8}Kiểm chứng độc lập và phạm vi chứng nhận}{25}{subsubsection.3.4.8}%
+\contentsline {subsubsection}{\numberline {3.4.9}Kiểm chứng sơ bộ của chồng bộ giải}{26}{subsubsection.3.4.9}%
+\contentsline {section}{\numberline {4}Kế hoạch kiểm thử và đánh giá thực nghiệm}{28}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Mục tiêu và trạng thái thực hiện}{28}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Thiết kế thử nghiệm}{28}{subsection.4.2}%
+\contentsline {subsubsection}{\numberline {4.2.1}Ba nhánh thực nghiệm}{28}{subsubsection.4.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2}Bộ testcase}{29}{subsubsection.4.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.3}Hai dạng đầu vào từ cùng một ground-truth instance}{29}{subsubsection.4.2.3}%
+\contentsline {subsubsection}{\numberline {4.2.4}Lịch trình tham chiếu do chuyên gia lập}{30}{subsubsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.3}Ai chấm cái gì: máy, chuyên gia, và vai trò giới hạn của giám khảo LLM}{30}{subsection.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}Phân tầng chấm điểm}{30}{subsubsection.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}Chấm tự động: tính khả thi Pass/Fail}{31}{subsubsection.4.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.3}Chấm chuyên gia: ba chiều chất lượng theo thang Likert 1--5}{31}{subsubsection.4.3.3}%
+\contentsline {subsubsection}{\numberline {4.3.4}Tổ chức chấm độc lập}{32}{subsubsection.4.3.4}%
+\contentsline {subsubsection}{\numberline {4.3.5}Vai trò giới hạn của giám khảo LLM}{32}{subsubsection.4.3.5}%
+\contentsline {subsection}{\numberline {4.4}Chỉ số báo cáo theo câu hỏi nghiên cứu}{33}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Giới hạn và đe dọa tính hợp lệ}{33}{subsection.4.5}%
+\contentsline {section}{\numberline {5}Kết luận}{35}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Kết quả đạt được}{35}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Hạn chế}{35}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Hướng phát triển}{36}{subsection.5.3}%
+\contentsline {section}{\numberline {6}Tài liệu tham khảo}{36}{section.6}%
+\contentsline {section}{\numberline {A}Mẫu testcase và phiếu đánh giá chuyên gia}{39}{appendix.A}%
+\contentsline {subsection}{\numberline {A.1}Quy ước chuẩn bị dữ liệu}{39}{subsection.A.1}%
+\contentsline {subsection}{\numberline {A.2}TC-FAM-01: Gia đình có trẻ nhỏ}{39}{subsection.A.2}%
+\contentsline {subsection}{\numberline {A.3}TC-FRD-01: Nhóm bạn có sở thích và ngân sách khác nhau}{39}{subsection.A.3}%
+\contentsline {subsection}{\numberline {A.4}Biểu mẫu bàn giao và phiếu chấm}{40}{subsection.A.4}%

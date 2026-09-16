@@ -224,7 +224,7 @@ E1/E2 conversational comparison [E42, MD].
 
 | ID | Source | DOI / exact official URL | Source date | Depth | Limitation |
 |---|---|---|---|---|---|
-| E1 | Zheng, L., Chiang, W.-L., Sheng, Y., et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, NeurIPS 2023 Datasets & Benchmarks Track | https://arxiv.org/abs/2306.05685 | 2023-06-09 (v4 2023-12-24) | AB | bias magnitudes and mitigation procedures in body not read |
+| E1 | Zheng, L., Chiang, W.-L., Sheng, Y., et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, NeurIPS 2023 Datasets & Benchmarks Track | https://arxiv.org/abs/2306.05685 | 2023-06-09 (v4 2023-12-24) | **FT (upgraded 2026-09-14)** | GPT-4 judge–human agreement 85% (S2) vs human–human 81%; math-grading failure 14/20 default → 6/20 CoT → 3/20 reference-guided (Table 4); position consistency GPT-4 65.0% default (Table 2), swap-order mitigation; verbosity "repetitive list" failure Claude/GPT-3.5 91.3%, GPT-4 8.7% (Table 3); GPT-4 self-favoring ~10% higher win rate |
 | E2 | Wang, P., Li, L., Chen, L., et al., *Large Language Models are not Fair Evaluators*, ACL 2024 (Long) | DOI 10.18653/v1/2024.acl-long.511; https://aclanthology.org/2024.acl-long.511/; arXiv:2305.17926 | 2023-05-29 (v2 2023-08-30) | AB | calibration-framework details in body |
 | E3 | Dubois, Y., Galambosi, B., Liang, P., Hashimoto, T.B., *Length-Controlled AlpacaEval: A Simple Way to Debias Automatic Evaluators*, COLM 2024 | https://arxiv.org/abs/2404.04475 | 2024 | AB | regression-debias procedure in body |
 | E4 | Panickssery, A., Bowman, S.R., Feng, S., *LLM Evaluators Recognize and Favor Their Own Generations* | https://arxiv.org/abs/2404.13076 | 2024-04-15 | AB | venue not verified — cite as arXiv |
@@ -294,7 +294,7 @@ E1/E2 conversational comparison [E42, MD].
 1. **Instrument bodies** (Brooke 1996 items/scoring; Jian et al. item wording; UMUAI 2012 ResQue
    items; Sauro & Lewis 2016 norms) — all MD now; no instrument-level claim until read.
 2. **τ-bench / τ² paper bodies** — exact pass^k formula and protocol (currently AB).
-3. **Judge-pitfall bodies** (Zheng, Wang, Panickssery, LC-AlpacaEval) — effect magnitudes; cite
+3. **Judge-pitfall bodies** (Wang, Panickssery, LC-AlpacaEval) — effect magnitudes; cite when quoted. (Zheng E1 done 2026-09-14: FT with magnitudes, see register.)
    numbers only after FT.
 4. **Faulkner 2003 numeric results** (the commonly quoted 75–99% discovery range at n=5) — verify
    in body before quoting.

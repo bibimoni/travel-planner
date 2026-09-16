@@ -1,0 +1,210 @@
+\section{Định hướng phát triển theo giai đoạn}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/httt-Roadmap.png}
+    \caption{Lộ trình phát triển dự kiến qua 5 giai đoạn}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/Online Gantt 20260505 (3).png}
+    \caption{Biểu đồ kế hoạch triển khai theo các giai đoạn phát triển}
+\end{figure}
+
+\pagebreak
+    
+
+%%%% NĂM 1 %%%%
+\subsection{Giai đoạn 1: Khởi tạo nền tảng: nghiên cứu, định hình và thiết kế}
+\subsubsection{Chiến lược kinh doanh \& vận hành}
+
+Giai đoạn khởi tạo là giai đoạn đặt nền móng, tập trung hoàn toàn vào việc giải mã thị trường. Hoạt động cốt lõi là tiến hành khảo sát sâu rộng nhu cầu thực tế của cả hai tệp khách hàng tiềm năng: \textit{người dùng cá nhân} và \textit{các doanh nghiệp vừa và nhỏ (SME)}. 
+
+Những dữ liệu từ thực địa này là cơ sở để đội ngũ chốt mô hình kinh doanh thông qua Business Model Canvas, xác định rõ dòng doanh thu, cấu trúc chi phí, kênh phân phối và đặc biệt là định hình chính xác nỗi đau mà hệ thống EquipCare sẽ giải quyết. Giai đoạn này chưa vội vàng phát hành sản phẩm mà ưu tiên tính chính xác trong định hướng chiến lược để tránh lãng phí nguồn lực.
+
+\subsubsection{Kiến trúc hệ thống \& tích hợp}
+
+Về mặt kỹ thuật, giai đoạn đầu là thời điểm thiết kế toàn bộ bản vẽ thi công cho phần mềm. Đội ngũ tập trung thiết kế kiến trúc tổng thể, bao gồm việc xây dựng các sơ đồ luồng dữ liệu (DFD), sơ đồ thực thể mối quan hệ (ERD), đặc tả Use-case chi tiết. Đây cũng là lúc đưa ra các quyết định sống còn về lựa chọn công nghệ cốt lõi. 
+
+Hệ thống ưu tiên thiết lập hạ tầng Cloud linh hoạt kết hợp với việc ứng dụng các framework hiệu năng cao, có nhiều lựa chọn và quy trình kỹ thuật cần được thống nhất trong giai đoạn này. Đồng thời, cần quyết định các hệ quản trị cơ sở dữ liệu mạnh mẽ, có tính nhất quán cao. Việc lựa chọn công nghệ chuẩn hóa ngay từ đầu giúp nền tảng dễ dàng mở rộng quy mô trong các giai đoạn tiếp theo.
+
+Định hướng kiến trúc hệ thống theo mô hình Cloud-native và Microservices nhằm đảm bảo khả năng mở rộng trong các giai đoạn tiếp theo. Thiết kế 4 module độc lập cốt lõi: \textit{Warranty Vault, Service Marketplace, SME Dashboard, và API}. Đánh giá khả năng tích hợp các công nghệ nâng cao như AI Matching Engine và OCR nhằm chuẩn bị cho các tính năng phân tích và tự động hóa ở các giai đoạn sau và công nghệ nhận dạng ký tự quang học (OCR) thông qua Google Vision API.
+
+\subsubsection{Quản trị dữ liệu \& phân tích}
+Đi đôi với thiết kế hệ thống, giai đoạn đầu tiên tập trung vào việc hoạch định chiến lược dữ liệu dài hạn và cấu trúc cơ sở dữ liệu cốt lõi. Đồng thời chuẩn bị nền tảng thu thập dữ liệu để tương lai hướng tới khai thác nguồn dữ liệu có giá trị dài hạn về độ bền thực tế của từng nhãn hiệu máy. Các luồng dữ liệu về thông tin thiết bị, hồ sơ thợ sửa chữa và lịch sử giao dịch được định chuẩn hóa để đảm bảo tính toàn vẹn ngay từ khâu thu thập đầu tiên, tránh tình trạng rác dữ liệu khi mở rộng hệ sinh thái sau này.
+
+\subsubsection{Bảo mật \& tuân thủ}
+Dù sản phẩm chưa chính thức ra mắt, tư duy "Bảo mật từ khâu thiết kế" đã được áp dụng. Đội ngũ thiết lập các chính sách mã hóa dữ liệu người dùng cơ bản và phân quyền truy cập hệ thống. Các điều khoản dịch vụ (TOS) và chính sách quyền riêng tư chuẩn bị cho đợt ra mắt cũng được xây dựng dựa trên các khung pháp lý hiện hành để sẵn sàng thu thập dữ liệu hợp pháp. Tích hợp Luật Bảo vệ Người tiêu dùng 2023 (làm cơ sở pháp lý cho e-Warranty) và Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân làm rào cản phòng thủ chặn các đối thủ nước ngoài.
+
+\subsubsection{Marketing \& tăng trưởng người dùng}
+
+Trọng tâm marketing của năm đầu tiên không phải là chạy quảng cáo thu hút tải app, mà là xây dựng bộ nhận diện thương hiệu và chiến lược nội dung nhất quán. Các thông điệp truyền thông được thiết kế để tuyên truyền tầm quan trọng của việc bảo trì thiết bị định kỳ, từ đó khơi gợi nhu cầu trước khi sản phẩm thực sự xuất hiện. Đồng thời, tiến hành cá nhân hóa chiến lược marketing dựa trên chân dung người dùng cụ thể như dân IT, chủ homestay hay chủ chuỗi F\&B. Truyền thông nhấn mạnh vào việc bỏ quên bảo dưỡng làm tăng 15-20\% tiền điện để kích thích nhu cầu.
+
+\subsubsection{Quản lý hệ sinh thái}
+Ở giai đoạn này, hoạt động quản lý hệ sinh thái chủ yếu xoay quanh việc nghiên cứu trải nghiệm người dùng (UX). Đội ngũ tiến hành phỏng vấn sâu, thử nghiệm các bản prototype tĩnh với các nhóm thợ sửa chữa và người dùng gia đình để tinh chỉnh luồng thao tác, đảm bảo ứng dụng khi ra mắt sẽ có giao diện trực quan và dễ sử dụng nhất cho cả hai phía cung - cầu.
+
+Mở rộng thêm, giai đoạn này cần lên phương án giải quyết bài toán \textit{Thiếu thợ/Khách giai đoạn đầu} bằng cách nhấn mạnh vào giải pháp cung cấp luồng việc định kỳ, ổn định quanh năm cho thợ để thu hút cung.
+
+\subsubsection{Tài chính}
+Giai đoạn này xác định rõ là thời kỳ chấp nhận lỗ vận hành để xây dựng nền tảng và người dùng. Doanh thu trong giai đoạn đầu này là 0 đồng. Các nguồn lực tài chính chủ yếu được phân bổ cho chi phí nghiên cứu và phát triển (R\&D), thiết kế hệ thống và các hoạt động khảo sát thị trường. Qua đó, cần thiết kế trước luồng chia sẻ doanh thu và thuật toán giải ngân tự động trên hệ thống.
+
+
+%%%% NĂM 2 %%%%
+\subsection{Giai đoạn 2: Ra mắt thị trường - chinh phục B2C và xây dựng mạng lưới}
+\subsubsection{Chiến lược kinh doanh \& vận hành}
+
+Bước sang giai đoạn 2, EquipCare chính thức ra mắt thị trường. Chiến lược kinh doanh lúc này chuyển trọng tâm sang việc thu hút và giữ chân tệp người dùng cá nhân làm đòn bẩy. Việc tập trung vào B2C giúp nền tảng có ngay một lượng giao dịch đủ lớn để kiểm chứng luồng vận hành, tạo thói quen sử dụng cho khách hàng và làm cơ sở dữ liệu thực tế trước khi tự tin bước sang chào bán các gói phức tạp hơn cho doanh nghiệp ở năm tiếp theo. Qua đó, thiết lập mục tiêu dần thay đổi hành vi người tiêu dùng từ \textit{Bảo trì phản ứng (Reactive)} sang \textit{Bảo trì phòng ngừa (Preventive)}, giúp giảm chi phí tàng hình và tăng tuổi thọ thiết bị. 
+\subsubsection{Kiến trúc hệ thống \& tích hợp}
+
+Đây là giai đoạn của những đợt phát hành quan trọng. Đội ngũ kỹ thuật hoàn thiện và phát triển MVP cho phiên bản Mobile App, sau đó chính thức đưa lên các kho ứng dụng. Các tính năng cốt lõi như tạo yêu cầu sửa chữa, tìm thợ gần nhất, chat trực tuyến và đánh giá dịch vụ được ưu tiên hoàn thiện. Hệ thống cũng bắt đầu được giám sát chặt chẽ qua các công cụ theo dõi lỗi và hiệu suất để đảm bảo app hoạt động mượt mà trong các đợt tăng trưởng đột biến.
+
+
+\subsubsection{Quản trị dữ liệu \& phân tích}
+Khi dữ liệu thực bắt đầu đổ về, công tác quản trị dữ liệu được kích hoạt để chuẩn hóa danh mục thiết bị, danh mục dịch vụ và phân loại thợ. Quan trọng nhất, giai đoạn ra mắt sẽ thiết lập cơ chế tự động tính toán TCO (Tổng chi phí sở hữu) để chuẩn bị dữ liệu cho Dashboard quản lý nội bộ. 
+
+Hệ thống bước đầu thu thập và phân tích lịch sử sửa chữa nhằm chuẩn bị dữ liệu cho các tính năng khuyến nghị tối ưu chi phí ở các giai đoạn tiếp theo. Bảng điều khiển này giúp đội ngũ vận hành theo dõi theo thời gian thực các chỉ số quan trọng như: tỷ lệ ghép đơn thành công, thời gian phản hồi của thợ, và điểm hài lòng của khách hàng.
+
+\subsubsection{Bảo mật \& tuân thủ}
+Với sự gia nhập của hàng chục nghìn người dùng và hàng trăm thợ sửa, hệ thống bắt đầu áp dụng xác thực đa yếu tố (OTP qua SMS/Email) khi đăng ký tài khoản. Các luồng thanh toán và hoa hồng nội bộ được giám sát để chống gian lận, đồng thời đảm bảo thông tin cá nhân của khách hàng (như địa chỉ nhà, số điện thoại) chỉ được hiển thị cho thợ khi cuốc xe đã được xác nhận. 
+
+Đưa vào vận hành hệ thống gọi điện VOIP in-app giúp ẩn hoàn toàn số điện thoại thật của thợ và khách, chống tình trạng đi đêm (bypass nền tảng). Cập nhật cơ chế thanh toán tạm giữ tiền để bảo vệ quyền lợi người dùng cho đến khi họ xác nhận hài lòng.
+
+\subsubsection{Marketing \& tăng trưởng người dùng}
+
+Giai đoạn ra mắt đánh dấu các chiến dịch tăng trưởng thực chiến. Nền tảng thực hiện đợt Beta Launch tập trung tại hai thị trường trọng điểm là Thành phố Hồ Chí Minh và Hà Nội, với cột mốc đầu tiên là đạt 500 người dùng tích cực. Sau khi tối ưu hóa tỷ lệ chuyển đổi, chiến lược chuyển sang xây dựng cộng đồng thông qua các chương trình ưu đãi, vòng quay giới thiệu, hướng đến mục tiêu đầy tham vọng: cán mốc 1.000 người dùng vào cuối năm. Gắn mốc vào lộ trình tổng thể tiến tới kiểm soát 4.000-5.000 người dùng cá nhân trong 3 năm đầu, tập trung nguồn lực ở phân khúc dân cư thành thị am hiểu công nghệ.
+
+\subsubsection{Quản lý hệ sinh thái}
+Trong giai đoạn 2, việc xây dựng và quản lý mạng lưới nhà cung cấp được đặt lên hàng đầu. Đội ngũ phát triển đối tác trực tiếp đi tuyển dụng và tiến hành Onboard cho 50 đến 100 thợ sửa chữa đầu tiên, đảm bảo họ hiểu rõ quy chuẩn dịch vụ và cách sử dụng ứng dụng. Một nguồn cung chất lượng cao là chìa khóa để giữ chân 1.000 người dùng B2C bên trên.
+
+Mở rộng thêm, giai đoạn này kích hoạt hệ thống đánh giá 2 chiều: \textit{thợ đánh giá khách} và \textit{khách đánh giá thợ} để xây dựng một hệ sinh thái chất lượng, minh bạch. Thợ mới chưa có điểm sẽ được gán mức 3.5 sao khởi điểm để có cơ hội nhận đơn.
+
+\subsubsection{Tài chính}
+Giai đoạn này chính thức ghi nhận dòng tiền vào hệ thống. Nguồn doanh thu khởi thủy đến từ việc thu phí hoa hồng trực tiếp từ các thợ sửa chữa, dao động ở mức 10-15\% trên mỗi giao dịch thành công. Dù doanh thu giai đoạn này chưa thể bù đắp toàn bộ chi phí vận hành và marketing, nhưng nó chứng minh được tính khả thi của mô hình kinh doanh và khả năng tạo ra dòng tiền từ nền tảng. Quá trình thu phí hoa hồng được thực hiện hoàn toàn tự động, trừ thẳng vào khoản tiền Escrow đã tạm giữ ngay sau khi dịch vụ được nghiệm thu thành công
+
+% Giai đoạn thứ 3-4
+\subsection{Giai đoạn 3: B2B Onboarding - khai thác phân khúc doanh nghiệp}
+
+\subsubsection{Chiến lược kinh doanh \& vận hành}
+Cột mốc trung tâm của giai đoạn thứ ba là chính thức ra mắt gói dịch vụ Quản gia thiết bị dành riêng cho khách hàng doanh nghiệp. Đây không đơn thuần là một tính năng bổ sung, mà là sự tái định vị sản phẩm: EquipCare chuyển từ ứng dụng tiện ích cá nhân sang một công cụ quản trị tài sản cố định chuyên nghiệp dành cho doanh nghiệp. Gói dịch vụ được thiết kế theo mô hình đăng ký định kỳ (subscription), với hai phân hạng phù hợp quy mô khác nhau của SME (gói 499.000-999.000), tạo ra nguồn doanh thu có tính dự báo cao và ổn định theo tháng, khác biệt hoàn toàn so với doanh thu hoa hồng từng giao dịch của giai đoạn trước.
+
+Chiến lược tiếp cận B2B trong giai đoạn ba tập trung vào ba ngành dọc có mật độ thiết bị cao và nhu cầu bảo trì liên tục: chuỗi F\&B (quán cafe, nhà hàng), \textit{cơ sở lưu trú (homestay, khách sạn nhỏ)} và \textit{văn phòng doanh nghiệp}. Đây là những nhóm khách hàng đồng thời thỏa mãn hai điều kiện quan trọng, \textit{có vấn đề quản lý thiết bị} rõ ràng và \textit{có ngân sách vận hành đủ để chi trả cho một giải pháp phần mềm chuyên biệt}. 
+
+Quy trình bán hàng B2B được thiết kế theo hướng tư vấn giải pháp, trong đó đội ngũ sales trực tiếp tiếp cận các chủ chuỗi, trình bày minh chứng tiết kiệm chi phí dựa trên dữ liệu thực từ giai đoạn pilot.
+
+\subsubsection{Kiến trúc hệ thống \& tích hợp}
+Về phía kỹ thuật, giai đoạn onboarding chứng kiến sự ra đời của SME Dashboard, giao diện quản lý tập trung được thiết kế đặc thù cho nhu cầu vận hành doanh nghiệp. Dashboard cho phép nhà quản lý theo dõi toàn bộ danh mục thiết bị được tổ chức theo cấu trúc không gian thực tế: từng phòng, từng tầng, từng chi nhánh. Thay vì phải hỏi nhân viên tại từng cơ sở về tình trạng thiết bị, người quản lý chuỗi có thể nắm bắt toàn bộ bức tranh tài sản chỉ qua một màn hình. Hệ thống hiển thị trạng thái thiết bị theo mã màu trực quan: xanh (bình thường), vàng (sắp đến hạn bảo dưỡng), đỏ (cần xử lý ngay), giúp ưu tiên hóa hành động mà không cần đọc báo cáo chi tiết.
+
+Song song với việc phát triển giao diện người dùng, giai đoạn ba cũng là thời điểm triển khai tích hợp API với các hệ thống ERP và CRM của các chuỗi bán lẻ lớn. Kết nối này cho phép thông tin mua hàng, bao gồm ngày mua, mã sản phẩm, serial number và thời hạn bảo hành, được đồng bộ tự động vào EquipCare ngay tại thời điểm giao dịch phát sinh tại điểm bán lẻ. Đối với doanh nghiệp SME đang quản lý hàng chục đến hàng trăm thiết bị, việc loại bỏ hoàn toàn bước nhập liệu thủ công không chỉ tiết kiệm thời gian mà còn loại trừ sai sót dữ liệu, nguồn gốc của nhiều tranh chấp bảo hành trong thực tế.
+
+\subsubsection{Quản trị dữ liệu \& phân tích}
+Giai đoạn thứ ba đánh dấu bước chuyển quan trọng trong chiến lược dữ liệu của nền tảng: từ việc thu thập và lưu trữ thụ động sang cung cấp insight có giá trị cho khách hàng doanh nghiệp. Hệ thống triển khai module báo cáo chi phí bảo trì tự động, cho phép kế toán doanh nghiệp nhận báo cáo tổng hợp theo tháng và quý mà không cần tập hợp số liệu thủ công. Mỗi giao dịch dịch vụ qua nền tảng đều tự động tạo ra hóa đơn VAT điện tử hợp lệ, giải quyết trực tiếp nỗi đau về chứng từ kế toán mà nhiều SME gặp phải khi thuê thợ bên ngoài.
+
+Quan trọng hơn, hệ thống bắt đầu cung cấp các phân tích sâu hơn về xu hướng hỏng hóc theo từng loại thiết bị và theo từng chi nhánh. Khi một chi nhánh có chi phí bảo trì bất thường so với baseline của toàn chuỗi, hệ thống tự động gắn cờ cảnh báo cho quản lý cấp cao, biến EquipCare từ công cụ ghi chép thành một hệ thống giám sát chủ động. Đây chính là lớp giá trị mà các giải pháp gọi thợ thông thường không thể cung cấp, và là lý do để SME duy trì đăng ký dài hạn thay vì chỉ sử dụng theo sự vụ.
+
+\subsubsection{Bảo mật \& tuân thủ}
+Khi chuyển sang phục vụ khách hàng doanh nghiệp, yêu cầu về bảo mật và tuân thủ pháp lý được nâng lên một cấp độ mới. Trong giai đoạn ba, hệ thống tiến hành kiểm toán bảo mật toàn diện và thực hiện penetration testing, quy trình mô phỏng tấn công có kiểm soát để phát hiện lỗ hổng bảo mật trước khi chúng bị khai thác trong thực tế. Đây là yêu cầu thực tiễn khi nền tảng bắt đầu lưu trữ dữ liệu tài chính và tài sản của các doanh nghiệp, nơi một sự cố bảo mật có thể gây thiệt hại pháp lý và uy tín nghiêm trọng. Đồng thời, toàn bộ quy trình xử lý dữ liệu người dùng được rà soát và chuẩn hóa theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân tại Việt Nam, vừa là nghĩa vụ pháp lý, vừa là lợi thế cạnh tranh so với các nền tảng nước ngoài đang phải đối mặt với rào cản lưu trữ dữ liệu ngoài lãnh thổ.
+
+\subsubsection{Marketing \& tăng trưởng người dùng}
+Chiến lược marketing giai đoạn ba chuyển hướng toàn diện sang kênh B2B. Thay vì các chiến dịch quảng cáo đại trà, đội ngũ marketing tập trung vào các hoạt động tiếp cận có mục tiêu: tham gia hội thảo ngành F\&B và khách sạn, xây dựng casestudy từ các SME đã sử dụng thành công trong giai đoạn pilot, và triển khai chương trình dùng thử miễn phí có giới hạn thời gian dành riêng cho chuỗi cafe và homestay. Song song đó, chương trình referral và giữ chân người dùng B2C từ giai đoạn trước được duy trì nhằm đảm bảo nền tảng người dùng cá nhân tiếp tục tăng trưởng ổn định lên khoảng 2.000 người dùng vào cuối giai đoạn ba.
+
+\subsubsection{Quản lý hệ sinh thái}
+Giai đoạn ba cũng là thời điểm đầu tư nghiêm túc vào chất lượng hệ sinh thái dịch vụ. Chương trình đào tạo người dùng được triển khai trực tiếp tại các cơ sở SME, hướng dẫn nhân viên quán cafe, nhà hàng và homestay cách sử dụng ứng dụng để ghi nhận sự cố, đặt lịch bảo trì và xác nhận hoàn thành dịch vụ. Về phía cung ứng, hệ thống xác minh và đánh giá thợ sửa được nâng cấp với quy trình KYC chặt chẽ hơn, bao gồm kiểm tra chứng chỉ chuyên môn và lịch sử dịch vụ. Cơ chế rating hai chiều, khách đánh giá thợ và thợ đánh giá khách, được vận hành đầy đủ, tạo ra áp lực chất lượng tự nhiên trong toàn bộ mạng lưới mà không cần giám sát thủ công từ phía nền tảng.
+
+\subsubsection{Tài chính}
+Giai đoạn thứ ba ghi nhận bước tăng trưởng doanh thu đáng kể so với giai đoạn trước, phản ánh hiệu quả bước đầu của chiến lược B2B Onboarding. Với khoảng 50 doanh nghiệp SME được tiếp nhận và tổng người dùng B2C đạt 2.000, doanh thu toàn nền tảng ước đạt 23-32 triệu đồng mỗi tháng, chủ yếu đến từ phí đăng ký gói "Quản gia thiết bị" và hoa hồng trên các giao dịch dịch vụ. Đây là giai đoạn chi phí vận hành vẫn còn ở mức cao do đầu tư đồng thời vào đội ngũ sales B2B, nâng cấp hạ tầng kỹ thuật và triển khai chương trình đào tạo khách hàng. Tuy nhiên, tốc độ tăng doanh thu bắt đầu vượt tốc độ tăng chi phí, tín hiệu cho thấy mô hình kinh doanh đang dần tiến đến ngưỡng hiệu quả tài chính trong giai đoạn tiếp theo.
+
+\subsection{Giai đoạn 4: Scale \& Affiliate - mở rộng quy mô và đa dạng hóa doanh thu}
+
+\subsubsection{Chiến lược kinh doanh \& vận hành}
+
+Bước sang giai đoạn thứ tư, EquipCare mở rộng mô hình kinh doanh theo chiều ngang thông qua việc triển khai chính thức kênh Affiliate, hình thức hợp tác trong đó các đối tác bên ngoài (nhà phân phối linh kiện, đại lý thiết bị) nhận hoa hồng khi giới thiệu hoặc phục vụ khách hàng thông qua nền tảng. Sự mở rộng này không chỉ tạo thêm luồng doanh thu mà còn làm dày thêm hệ sinh thái: người dùng và SME có thể tiếp cận linh kiện chính hãng ngay trong cùng một ứng dụng mà không cần thoát ra ngoài tìm kiếm nguồn cung riêng.
+
+Song song đó, giai đoạn bốn cũng là thời điểm khởi động đàm phán đối tác chiến lược với các nhà sản xuất thiết bị lớn như Samsung, LG và Daikin. Với cơ sở dữ liệu vòng đời thiết bị được tích lũy qua 3 giai đoạn vận hành, EquipCare sở hữu một tài sản thông tin có giá trị thực sự đối với các nhà sản xuất, dữ liệu về tỷ lệ hỏng hóc thực tế, chu kỳ thay thế linh kiện và mức độ hài lòng dịch vụ hậu mãi.
+
+\subsubsection{Kiến trúc hệ thống \& hạ tầng}
+Tăng trưởng khối lượng giao dịch khi số lượng SME tăng gấp đôi đến gấp ba so với giai đoạn ba đặt ra yêu cầu nâng cấp hạ tầng kỹ thuật đáng kể. Hệ thống được tái cấu trúc để chịu tải lớn hơn thông qua việc tối ưu hóa kiến trúc microservices và mở rộng năng lực tự động co giãn (auto-scaling) của cụm Kubernetes. Điều này đảm bảo nền tảng không gặp sự cố hiệu năng vào các thời điểm cao điểm.
+
+Giai đoạn bốn cũng chứng kiến sự tích hợp chính thức của module AI phân tích tuổi thọ thiết bị. Hệ thống bắt đầu ứng dụng các mô hình học máy nhằm hỗ trợ phân tích lịch sử bảo trì và đưa ra các khuyến nghị dự báo sự cố ở mức cơ bản, từ đó đưa ra khuyến nghị sửa chữa hay thay mới dựa trên phân tích TCO.
+
+\subsubsection{Quản trị dữ liệu \& phân tích nâng cao}
+Sang giai đoạn tư, năng lực phân tích dữ liệu được nâng cấp với sự hỗ trợ của AI. Mô hình dự đoán hỏng hóc được xây dựng dựa trên toàn bộ lịch sử thiết bị trên nền tảng, đạt đủ độ tin cậy thống kê để đưa ra khuyến nghị mang tính dự báo.
+
+Công cụ tối ưu chi phí vận hành cũng được mở rộng: hệ thống không chỉ báo cáo chi phí đã phát sinh mà còn chủ động đề xuất lịch bảo dưỡng tối ưu và phân bổ ngân sách phù hợp cho từng SME.
+
+\subsubsection{Bảo mật \& cam kết dịch vụ}
+Với tỷ trọng doanh thu từ B2B ngày càng tăng, độ tin cậy hệ thống trở thành yếu tố cạnh tranh cốt lõi. Giai đoạn bốn thiết lập quy trình security audit định kỳ hàng năm và triển khai SLA với cam kết uptime 99.9\%.
+
+Cam kết này được đảm bảo thông qua hạ tầng đa vùng (multi-region) và cơ chế failover tự động, giúp duy trì tiêu chuẩn vận hành cao.
+
+\subsubsection{Marketing \& mở rộng toàn quốc}
+Chiến lược marketing chuyển sang mở rộng diện rộng. Chương trình Affiliate Marketing được triển khai, thu hút các đại lý phân phối linh kiện tham gia nền tảng với cơ chế hoa hồng rõ ràng.
+
+Chiến dịch PR quốc gia được triển khai nhằm nâng cao nhận diện thương hiệu và hỗ trợ mở rộng thị trường ra ngoài các thành phố lớn.
+
+\subsubsection{Quản lý hệ sinh thái \& chuỗi cung ứng}
+Giai đoạn bốn đánh dấu sự hoàn thiện hệ sinh thái khi chuỗi cung ứng linh kiện được tích hợp trực tiếp. Các đối tác Affiliate niêm yết giá công khai và giao dịch qua hệ thống. Điều này giúp minh bạch giá linh kiện và tạo thêm nguồn doanh thu từ phí giới thiệu và top listing cho thợ sửa.
+
+\subsubsection{Tài chính}
+Giai đoạn thứ tư là cột mốc tài chính quan trọng khi EquipCare tiến đến gần cột mốc hòa vốn. Với 50-100 SME, 4.000 người dùng B2C và doanh thu 80-130 triệu đồng mỗi tháng, nền tảng dự kiến chạm gần điểm hòa vốn vận hành.
+
+Chi phí không tăng tuyến tính nhờ tự động hóa và chuẩn hóa quy trình. Ngoài nguồn thu subscription, doanh thu từ affiliate và hiển thị ưu tiên bắt đầu chiếm tỷ trọng đáng kể. Khi đạt hòa vốn, nền tảng bắt đầu tạo dòng tiền dương, đặt nền tảng cho giai đoạn tăng trưởng bền vững trong giai đoạn tiếp theo.
+
+% Giai đoạn thứ 5
+\subsection{Giai đoạn 5: Tối ưu hóa AI \& tăng trưởng bền vững}
+\subsubsection{Chiến lược kinh doanh \& vận hành}
+Bước vào giai đoạn thứ năm, EquipCare chuyển sang pha tăng trưởng có lợi nhuận, một trạng thái hoàn toàn khác so với bốn giai đoạn trước khi ưu tiên tuyệt đối được đặt vào việc chiếm lĩnh thị trường. Nếu giai đoạn trước là mở rộng diện rộng, thì giai đoạn 5 là đào sâu theo chiều dọc: nâng cao giá trị trên mỗi khách hàng hiện có, tăng tỷ lệ giữ chân, và biến dữ liệu bốn giai đoạn tích lũy thành sản phẩm và dịch vụ mới tạo ra doanh thu.
+
+Chiến lược kinh doanh trọng tâm của giai đoạn 5 xoay quanh hai trục:
+\begin{enumerate}
+    \item Trục thứ nhất là nâng cấp (upsell) và bán kèm (cross-sell) trong nền khách hàng hiện có: các SME đang dùng gói cơ bản được chào mời nâng cấp lên gói Enterprise với các tính năng AI nâng cao, API mở và SLA ưu tiên; người dùng B2C được tiếp cận với sản phẩm bảo hiểm thiết bị và gói linh kiện chính hãng theo hợp đồng năm. 
+    \item Trục thứ hai là mở rộng địa lý có chọn lọc sang các thị trường Đông Nam Á có điểm tương đồng với Việt Nam về cơ cấu doanh nghiệp, trước mắt là khảo sát thị trường và xây dựng quan hệ đối tác địa phương tại Thái Lan và Indonesia, nơi thị trường quản lý bảo trì thiết bị cho F\&B, chuỗi quản lý cửa hàng,  \ldots đang ở giai đoạn sơ khai tương tự Việt Nam ba năm trước.
+\end{enumerate}
+
+Một hướng kinh doanh mới quan trọng trong giai đoạn 5 là khai thác tài sản dữ liệu theo cách tạo ra giá trị cho bên thứ ba. Với cơ sở dữ liệu hàng chục nghìn thiết bị theo từng model, nhà sản xuất, vùng địa lý và điều kiện sử dụng, EquipCare sở hữu bộ dữ liệu vòng đời thiết bị thực tế mà không hãng sản xuất hay công ty bảo hiểm nào có được. Dữ liệu này được thương mại hóa dưới dạng báo cáo ngành, được ẩn danh hóa theo quy định, cung cấp cho các đối tác chiến lược như Samsung, Daikin và các công ty bảo hiểm thiết bị điện tử đang muốn hiểu rõ hơn về hành vi hỏng hóc thực tế trên thị trường.
+
+\subsubsection{Kiến trúc hệ thống \& hạ tầng}
+
+Giai đoạn thứ 5 hoàn thiện kiến trúc hệ thống theo hai hướng song song. 
+\begin{enumerate}
+    \item Hướng thứ nhất là tối ưu hóa hiệu năng và chi phí hạ tầng: sau bốn giai đoạn tăng trưởng, hệ thống đã tích lũy đủ dữ liệu thực tế về các đối tác sử dụng để tối ưu hóa tài nguyên trên điện toán đám mây. Thay vì dự phòng theo đỉnh cao nhất lý thuyết, hệ thống áp dụng predictive scaling, tự động tăng năng lực trước các đợt cao điểm dự báo được (mùa hè với máy lạnh, dịp Tết với thiết bị gia dụng) và thu hẹp trong giai đoạn thấp điểm. Điều này cho phép duy trì chất lượng dịch vụ đồng đều trong khi giảm chi phí hạ tầng khoảng 20-30\% so với mô hình static provisioning.
+    \item Hướng thứ hai là mở API Platform cho đối tác: thay vì tự xây dựng mọi tính năng, EquipCare chuyển sang mô hình nền tảng mở nơi các đối tác có thể tích hợp dịch vụ và dữ liệu với nền tảng thông qua API mở. API được thiết kế theo tiêu chuẩn REST và GraphQL, có tài liệu đầy đủ, sandbox thử nghiệm và cơ chế rate limiting theo tier đối tác. Đây là bước chuyển từ phần mềm sang hệ sinh thái, tạo ra một lớp giá trị mới mà không đòi hỏi đầu tư phát triển nội bộ tương ứng.
+\end{enumerate}
+Về phía người dùng cuối, giai đoạn 5 cũng là thời điểm triển khai tính năng offline-first cho Mobile App, cho phép thợ sửa và nhân viên của doanh nghiệp tiếp tục ghi nhận thông tin và cập nhật trạng thái ngay cả khi mất kết nối Internet, với dữ liệu tự động đồng bộ khi có mạng trở lại. Đây là yêu cầu thực tế từ các thợ sửa làm việc trong tòa nhà có sóng yếu, và từ chuỗi homestay ở vùng ngoại ô có kết nối không ổn định.
+
+\subsubsection{Quản trị dữ liệu \& phân tích AI nâng cao}
+
+Đây là giai đoạn mà lợi thế dữ liệu của EquipCare thực sự được khai thác ở mức độ cao nhất. Với hàng chục nghìn thiết bị đang được theo dõi liên tục và hàng trăm nghìn giao dịch dịch vụ được ghi nhận, các mô hình AI trong giai đoạn 5 đạt ngưỡng độ chính xác đủ để cung cấp dự đoán có giá trị thương mại thực sự, không chỉ là báo cáo quá khứ hay dashboard trực quan.
+
+Module AI Predictive Maintenance được nâng cấp với khả năng dự báo xác suất hỏng hóc theo từng thiết bị trong khung thời gian 30/60/90 ngày tới, dựa trên kết hợp ba nguồn tín hiệu: lịch sử bảo trì của thiết bị đó, pattern hỏng hóc của các thiết bị cùng model trong cùng điều kiện khí hậu, và dữ liệu bảo dưỡng định kỳ. Kết quả được biến thành lịch bảo dưỡng chủ động thay vì chờ thiết bị hỏng rồi mới xử lý, chiến lược reactive tốn kém và gây gián đoạn kinh doanh, hệ thống tự động đề xuất lịch kiểm tra phòng ngừa, tính toán chi phí bảo dưỡng nhỏ so với chi phí sửa chữa khẩn cấp, và thuyết phục người dùng hành động trước.
+
+Một tính năng mới quan trọng là Benchmark ngành: SME có thể so sánh chi phí bảo trì của mình với benchmark ẩn danh của các doanh nghiệp cùng ngành, cùng quy mô và cùng danh mục thiết bị. Một quán cafe 3 chi nhánh biết mình đang chi bảo trì nhiều hơn 40\% so với mức trung bình của chuỗi cafe tương tự, thông tin này vừa tạo ra nhu cầu tối ưu hóa vừa giúp doanh nghiệp đánh giá hiệu quả vận hành và đưa ra quyết định tối ưu chi phí dựa trên dữ liệu thực tế.
+
+\subsubsection{Bảo mật \& cam kết dịch vụ}
+
+Giai đoạn thứ 5 đánh dấu bước trưởng thành của chương trình an toàn thông tin: từ những hoạt động tuân thủ rời rạc, EquipCare đã xây dựng được quy trình bảo mật có hệ thống và tích hợp trực tiếp vào toàn bộ vòng đời phát triển phần mềm. Việc kiểm tra an toàn không còn diễn ra theo từng đợt hàng năm mà trở thành hoạt động liên tục, mỗi chu kỳ phát triển đều có danh sách kiểm tra bảo mật, mỗi lần cập nhật mã nguồn đều được phân tích tự động, và định kỳ theo quý đều tiến hành đánh giá lỗ hổng cho từng phần của hệ thống. Đồng thời, trong bối cảnh EquipCare đang hướng đến mở rộng ra thị trường quốc tế, công tác chuẩn bị tuân thủ các quy định pháp lý ở nước ngoài cũng đã được khởi động từ giai đoạn thứ 5.
+
+\subsubsection{Marketing \& tăng trưởng người dùng}
+
+Chiến lược marketing giai đoạn 5 chuyển trọng tâm từ thu hút người dùng đến giữ chân người dùng và kiếm tiền. Với cơ sở người dùng B2C đạt trên 5.000 và SME trên 150 doanh nghiệp, chi phí giữ chân một khách hàng hiện có thấp hơn 5–7 lần so với chi phí thu hút khách mới. Chương trình khuyến mãi được triển khai với cơ chế tích điểm trên mỗi giao dịch dịch vụ và gia hạn subscription, đổi điểm lấy ưu đãi dịch vụ hoặc tiếp cận tính năng Premium, tạo ra vòng lặp gắn kết ngăn cản người dùng chuyển sang nền tảng cạnh tranh.
+
+Giai đoạn 5 cũng là thời điểm EquipCare xây dựng cộng đồng thực sự xung quanh nền tảng. Forum kỹ thuật nơi thợ sửa chia sẻ kinh nghiệm xử lý sự cố theo model thiết bị; cộng đồng SME chia sẻ cách quản lý tài sản tốt nhất; chương trình chứng nhận "Kỹ thuật viên EquipCare Certified" tạo ra nguồn thợ chất lượng cao với danh tính gắn với nền tảng. Đây là tài sản thương hiệu dài hạn mà không thể bị sao chép bởi đối thủ chỉ đơn giản bằng cách đầu tư tiền vào quảng cáo.
+
+Về mặt địa lý, đội ngũ phát triển khởi động các chuyến thăm dò thị trường tại Bangkok và Jakarta, không phải ra mắt sản phẩm ngay, mà là xây dựng quan hệ với các hiệp hội F\&B và các ngành địa phương, tìm kiếm đối tác phân phối tiềm năng, và thu thập dữ liệu thị trường để chuẩn bị cho quyết định mở rộng quốc tế trong giai đoạn thứ sáu nếu điều kiện thuận lợi.
+
+\subsubsection{Quản lý hệ sinh thái \& chuỗi cung ứng}
+Giai đoạn thứ 5 chứng kiến hệ sinh thái đạt đến trạng thái tự vận hành: mạng lưới 400+ thợ sửa được xác minh, phân bổ đều khắp các tỉnh thành lớn, vận hành theo bộ tiêu chuẩn chất lượng dịch vụ (SLA) được giám sát tự động bởi hệ thống. EquipCare không còn phải can thiệp thủ công vào từng vụ tranh chấp hay từng trường hợp thợ vi phạm, cơ chế tự điều tiết thông qua \textit{rating, deposit và escrow} đã tạo ra áp lực chất lượng đủ mạnh từ bên trong hệ sinh thái.
+
+Trọng tâm quản lý hệ sinh thái giai đoạn 5 dịch chuyển sang nâng chất lượng trung bình lên: thay vì chỉ loại bỏ thợ kém, nền tảng đầu tư vào việc nâng cao năng lực của thợ trung bình lên mức thợ tốt. Chương trình đào tạo kỹ thuật, kết hợp giữa nội dung số học online và workshop thực hành theo nhóm, tập trung vào các model thiết bị phổ biến nhất trên nền tảng (máy lạnh, máy pha cafe, máy giặt thương mại). Thợ hoàn thành đào tạo nhận chứng chỉ và được ưu tiên trong thuật toán matching, tạo ra cơ chế khuyến khích học tập tích cực.
+
+Với các đối tác chiến lược như Samsung, Daikin và LG được khởi động đàm phán từ giai đoạn thứ tư đến giai đoạn năm một số hợp đồng đầu tiên dự kiến được ký kết. Hình thức hợp tác không phải là quan hệ bán hàng đơn giản mà là tích hợp dịch vụ hậu mãi chính hãng: khi thiết bị của một hãng còn trong thời hạn bảo hành, EquipCare kết nối người dùng trực tiếp với mạng lưới kỹ thuật viên được hãng ủy quyền, nền tảng thu phí điều phối thay vì hoa hồng trên dịch vụ. Từng bước mở rộng vai trò từ nền tảng trung gian dịch vụ sang hạ tầng hỗ trợ vận hành hậu mãi và bảo hành thiết bị, tạo nên lớp giá trị hoàn toàn mới và khó bị thay thế.
+
+\subsubsection{Tài chính}
+
+Giai đoạn thứ 5 là đỉnh điểm tài chính của lộ trình năm giai đoạn: EquipCare chuyển hoàn toàn sang giai đoạn có lợi nhuận ròng bền vững. Với hơn 100 SME đang trả phí subscription, trong đó một phần đã nâng lên gói Enterprise cao hơn, cùng hơn 5.000 người dùng B2C đang hoạt động, và các luồng doanh thu mới từ API platform, data licensing và hợp tác hãng sản xuất, tổng doanh thu ước đạt 160-250 triệu đồng mỗi tháng.
+
+Điều quan trọng hơn con số tuyệt đối là cơ cấu doanh thu đã trở nên đa dạng và bền vững: không còn phụ thuộc vào một luồng duy nhất. Phí subscription B2B đóng góp khoảng 55–60\% tổng doanh thu, nguồn thu có tính dự báo cao và ít biến động. Commission giao dịch và affiliate đóng góp khoảng 25–30\%. Các luồng mới từ API licensing, data insights và chứng nhận kỹ thuật viên đóng góp phần còn lại nhưng có tốc độ tăng trưởng nhanh nhất, được kỳ vọng trở thành động lực tằng trường quan trọng trong giai đoạn tiếp theo sau năm giai đoạn.
+
+Chi phí vận hành trong năm giai đoạn ước ở mức 160–225 triệu đồng mỗi tháng, tăng nhẹ so với giai đoạn 4 do đầu tư vào đội ngũ AI/data science, chương trình đào tạo hệ sinh thái và hoạt động thăm dò thị trường quốc tế. Tuy nhiên, nhờ lợi thế kinh tế quy mô trong mô hình phần mềm, chi phí phục vụ thêm một SME hoặc một người dùng mới thấp hơn nhiều so với chi phí phục vụ những khách hàng đầu tiên, biên lợi nhuận ròng kỳ vọng đạt được trong năm giai đoạn dự kiến đạt 30–40\%, tạo ra dòng tiền tự do đủ để tái đầu tư vào tăng trưởng hoặc xem xét các lựa chọn tài chính chiến lược cho giai đoạn tiếp theo.
+
+Kết thúc giai đoạn thứ 5, EquipCare không chỉ là một ứng dụng thành công mà đã trở thành hạ tầng số cho quản lý vòng đời thiết bị tại Việt Nam, tạo ra giá trị thực sự và đo lường được cho ba nhóm: người dùng cá nhân tiết kiệm thời gian và tiền bạc, SME tối ưu chi phí vận hành và ra quyết định tốt hơn, và thợ sửa chữa có thu nhập ổn định hơn với đường dẫn khách hàng minh bạch. Đây là nền tảng vững chắc nhất để bước vào bất kỳ giai đoạn tăng trưởng nào tiếp theo.
+

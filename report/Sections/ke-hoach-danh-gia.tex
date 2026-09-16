@@ -1,0 +1,182 @@
+\section{Kế hoạch kiểm thử và đánh giá thực nghiệm}
+\label{sec:danh-gia-chuyen-gia}
+
+\subsection{Mục tiêu và trạng thái thực hiện}
+Đánh giá được thiết kế để trả lời bốn câu hỏi nghiên cứu:
+\begin{enumerate}[label=\textbf{RQ\arabic*.}, leftmargin=1.6cm]
+    \item \textbf{Tính khả thi:} lịch trình có thực hiện được trên bộ dữ liệu đầu vào hay không, kể cả khi yêu cầu vô nghiệm thì hệ thống có trả lời đúng là vô nghiệm không?
+    \item \textbf{Đáp ứng sở thích từng thành viên:} mức đáp ứng sở thích có bảo vệ thành viên ít hài lòng nhất của nhóm hay không?
+    \item \textbf{Giải thích có căn cứ:} thông tin AI sinh ra có giải thích được lựa chọn bằng căn cứ kiểm tra được hay không?
+    \item \textbf{Phân tách nguồn lỗi:} khi đầu vào là hội thoại tự nhiên, các thất bại xuất phát từ khâu AI hiểu yêu cầu (elicitation) hay từ khâu bộ giải tối ưu?
+\end{enumerate}
+Để trả lời RQ4, mỗi testcase được thử ở hai dạng đầu vào --- có cấu trúc (structured input) và ngôn ngữ tự nhiên (natural-language input) --- trên ba nhánh thực nghiệm (experimental arms) ở mục~\ref{sec:ba-nhanh}. Phương pháp chính là đánh giá bởi chuyên gia du lịch kết hợp bộ kiểm tra ràng buộc tất định; không dùng một mô hình AI khác làm giám khảo duy nhất.
+
+\textbf{Trạng thái:} nội dung chương này là kế hoạch thực nghiệm. Báo cáo chưa ghi nhận chuyên gia đã tham gia, lịch trình tham chiếu đã được xác nhận hoặc điểm đánh giá đã thu thập; vì vậy không trình bày số liệu giả định như kết quả thực nghiệm.
+
+\subsection{Thiết kế thử nghiệm}
+\label{sec:thiet-ke-testcase}
+
+\subsubsection{Ba nhánh thực nghiệm}
+\label{sec:ba-nhanh}
+Ba nhánh chạy trên cùng bộ dữ liệu và cùng một bộ giải; ký hiệu E0/E1/E2 do nhóm quy ước:
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.9cm}|P{3.1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhánh} & \textbf{Đầu vào} & \textbf{Đường xử lý} & \textbf{Vai trò trong đánh giá} \\
+        \hline
+        \textbf{E0} --- structured-input baseline & Ground-truth instance (bản ghi có cấu trúc) & Đi thẳng vào bộ giải và bộ kiểm tra, không qua lớp AI & Đo chất lượng tối ưu thuần tuý của bộ giải; là mốc so sánh của E2 cho câu hỏi RQ4 \\
+        \hline
+        \textbf{E2} --- LLM--solver pipeline (hệ thống đề xuất) & Kịch bản hội thoại tự nhiên & AI trích xuất hội thoại thành instance có cấu trúc $\rightarrow$ bộ giải $\rightarrow$ bộ kiểm tra $\rightarrow$ AI giải thích kết quả & Trả lời cả bốn câu hỏi RQ1--RQ4; mọi khác biệt với E0 trên cùng bộ giải được quy cho lỗi hiểu yêu cầu (elicitation error), không phải lỗi tối ưu \\
+        \hline
+        \textbf{E1} --- LLM-only control (đối chứng kiểm soát) & Cùng kịch bản hội thoại của E2 & Mô hình ngôn ngữ tự viết trực tiếp lịch trình, không dùng bộ giải và bộ kiểm tra & Lượng hoá đóng góp của tầng tối ưu; tham chiếu ngoài: trên benchmark công khai TravelPlanner, tác tử LLM tự lập lịch tốt nhất thời điểm công bố chỉ đạt 0,6\% tỷ lệ kế hoạch thoả mọi ràng buộc~\cite{travelplanner}; dự kiến E1 thấp hơn rõ rệt E0/E2, và con số này sẽ được kiểm chứng lại trên chính bộ testcase của nhóm thay vì dùng trực tiếp số liệu cũ \\
+        \hline
+    \end{tabularx}
+    \caption{Ba nhánh thực nghiệm trên cùng bộ testcase}
+    \label{tab:ba-nhanh}
+\end{table}
+\FloatBarrier
+
+Các testcase vô nghiệm (infeasible cases) được giữ riêng ở cả ba nhánh: với E2, mục tiêu là hệ thống phát hiện và trả lời đúng đó là yêu cầu xung đột (infeasibility detection); với E1, ghi nhận tỷ lệ AI vẫn sinh lịch vi phạm thay vì từ chối --- một điểm khác biệt về độ tin cậy giữa hai kiến trúc.
+
+\subsubsection{Bộ testcase}
+Nhóm nghiên cứu sẽ tự thiết kế các testcase đại diện cho gia đình có trẻ nhỏ, nhóm bạn thích khám phá và cặp đôi nghỉ dưỡng. Mỗi testcase gồm hồ sơ từng thành viên, ngày và giờ tham gia, điểm xuất phát/kết thúc, phương tiện, ngân sách nhóm và cá nhân, điểm bắt buộc/phải tránh, giới hạn thể lực, cùng phiên bản POI và ma trận di chuyển. Mức ngân sách và thời gian được chọn để tạo các trường hợp ràng buộc rộng, sát giới hạn và xung đột, không chỉ các tình huống dễ giải.
+
+Bộ testcase nền tảng dự kiến gồm 18 tình huống: ba loại nhóm, ba trọng tâm ràng buộc (thời gian, ngân sách, kết hợp thời gian--ngân sách) và hai trạng thái khả thi/vô khả thi được chuyên gia cùng bộ kiểm tra xác nhận. Sở thích khác biệt được bố trí trong mỗi loại nhóm để đánh giá công bằng; riêng xung đột sở thích mềm không đủ để kết luận vô nghiệm. Đây là quy mô thiết kế ban đầu, không phải số testcase đã hoàn thành. Bổ sung ca biên về địa điểm chưa rõ giờ mở cửa, ma trận thiếu tuyến, review mâu thuẫn và nhóm trên tám người. Với ca vô khả thi, mục tiêu là phát hiện xung đột và trả lời đúng, không ép hệ thống tạo lịch vi phạm. Kết quả phải tách ca vô nghiệm đã được xác nhận khỏi ca hết thời gian tìm kiếm.
+
+\subsubsection{Hai dạng đầu vào từ cùng một ground-truth instance}
+\label{sec:hai-dang-dau-vao}
+Mỗi testcase được xây dựng từ một \textit{ground-truth instance} có cấu trúc, mô tả đầy đủ các trường yêu cầu của nhóm. Từ instance này sinh ra hai dạng đầu vào: (a) \textbf{đầu vào có cấu trúc} (structured input) --- bản ghi dữ liệu đưa thẳng vào bộ giải; và (b) \textbf{đầu vào ngôn ngữ tự nhiên} (natural-language input) --- kịch bản hội thoại được diễn giải từ chính instance đó, trình bày theo cách người dùng thực tế nói, không thêm ràng buộc mới ngoài ground truth. Mỗi instance đi kèm một \textit{tập trường ground truth} (gold fields): danh sách các trường bắt buộc phải được lớp AI trích xuất đúng (ngày đi, ngân sách, ràng buộc cứng, sở thích của từng thành viên), đóng vai trò tham chiếu khi chấm độ chính xác trích xuất của khâu hiểu yêu cầu.
+
+\subsubsection{Lịch trình tham chiếu do chuyên gia lập}
+Nhóm dự kiến mời người có kinh nghiệm thực tiễn như hướng dẫn viên hoặc người điều hành tour xây dựng lịch trình tham chiếu từ cùng hồ sơ và cùng bộ dữ liệu mà hệ thống sử dụng. Chuyên gia lập lịch trước khi xem kết quả hệ thống để hạn chế ảnh hưởng từ phương án AI. Nhóm ghi nhận kinh nghiệm liên quan, phạm vi địa bàn và vai trò của từng người; nếu chuyên gia bổ sung dữ liệu thực địa, bộ dữ liệu phải được cập nhật cho cả hai phía trước khi so sánh.
+
+Lịch trình chuyên gia phải có thứ tự điểm đến, giờ đến/rời, thời lượng di chuyển, chi phí phân bổ và lý do lực chọn. Bộ kiểm tra độc lập rà soát lịch trình này; lỗi hoặc dữ liệu thiếu được trả lại để chỉnh sửa. Lịch trình đã xác nhận đóng vai trò \textit{ground truth tham chiếu}, không được coi là nghiệm tối ưu duy nhất: hai lịch khác nhau vẫn có thể cùng khả thi và đáp ứng tốt hồ sơ nhóm. Với ca vô nghiệm, hồ sơ tham chiếu cần nêu tập ràng buộc xung đột và căn cứ kết luận, thay vì để trống lịch rồi tự coi là bằng chứng vô nghiệm.
+
+Các testcase dùng hiệu chỉnh hệ thống được tách khỏi tập đánh giá cuối; không dùng điểm chuyên gia trên tập cuối để điều chỉnh tham số rồi báo cáo lại như đánh giá độc lập. Mẫu đầu vào và biểu mẫu bàn giao cho chuyên gia được cung cấp tại Phụ lục~\ref{app:testcase}.
+
+\subsection{Ai chấm cái gì: máy, chuyên gia, và vai trò giới hạn của giám khảo LLM}
+\label{sec:rubric-thuc-nghiem}
+
+\subsubsection{Phân tầng chấm điểm}
+Nguyên tắc được công bố rõ từ đầu: \textbf{mọi nội dung có thể kiểm chứng bằng chương trình đều được chấm tự động} (programmatic evaluation); chuyên gia chỉ chấm các trục cảm nhận không có ground truth cho máy tính. Bảng~\ref{tab:phan-tang-cham} tóm tắt việc phân công này.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{2.5cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Trục được chấm} & \textbf{Bên chấm} & \textbf{Dụng cụ / cách chấm} \\
+        \hline
+        Tính khả thi (F1--F9: cửa sổ thời gian, di chuyển, ngân sách, điểm bắt buộc/phải tránh, sức chứa/tiếp cận, thể lực, đa dạng) & Máy & Bộ kiểm tra độc lập (mục~\ref{sec:rang-buoc-lich-trinh}); kết luận Pass / Fail / ``chưa đủ dữ liệu để kiểm chứng'' \\
+        \hline
+        Độ chính xác trích xuất trường yêu cầu (field-recovery accuracy) & Máy & So instance do AI trích xuất với gold fields của ground-truth instance; đếm tỷ lệ đúng \emph{tách theo loại trường và theo từng thành viên} \\
+        \hline
+        Tính lặp giữa các lần chạy (run consistency) & Máy & Chạy lặp cùng dữ liệu; báo cáo tỷ lệ đạt mỗi lần và tỷ lệ đạt ở mọi lần chạy (tương đương chỉ số $\mathrm{pass}^k$~\cite{tau-bench}) \\
+        \hline
+        Chỉ số tiện ích nội bộ theo thành viên ($u_h$, $U_{\mathrm{tb}}$, $U_{\min}$, độ chênh tiện ích, thời gian giải) & Máy & Đọc từ đầu ra bộ giải; không tự quy đổi thành điểm Likert \\
+        \hline
+        Mức hài lòng của nhóm và của từng thành viên (trục cảm nhận) & Chuyên gia & Rubric Likert 1--5 (Bảng~\ref{tab:rubric-chuyen-gia}), kèm nhận xét và dẫn chứng \\
+        \hline
+        Công bằng cảm nhận & Chuyên gia & Rubric Likert 1--5; chuyên gia tự xác định thành viên ít được đáp ứng nhất từ hồ sơ + lịch trình, không sao chép $u_h$ của hệ thống \\
+        \hline
+        Chất lượng giải thích AI & Chuyên gia (con số báo cáo) & Rubric Likert 1--5; giám khảo LLM, nếu có, chỉ đóng vai trò phụ trợ nội bộ theo giao thức ở mục~\ref{sec:llm-judge} \\
+        \hline
+    \end{tabularx}
+    \caption{Phân tầng: máy chấm phần kiểm chứng được, chuyên gia chấm phần cảm nhận}
+    \label{tab:phan-tang-cham}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Chấm tự động: tính khả thi Pass/Fail}
+Một lịch trình chỉ được chấm Pass khi tất cả kiểm tra bắt buộc đều đạt: khung hoạt động của POI Nhóm 1; thời lượng tham quan và di chuyển trên ma trận đã cố định; thời gian bắt đầu/kết thúc; ngân sách nhóm và cá nhân; điểm bắt buộc/phải tránh; điều kiện tham gia và thể lực. Thiếu dữ liệu bắt buộc được ghi riêng là ``chưa đủ dữ liệu để kiểm chứng'', không tính là Pass. Phiếu chấm ghi từng vi phạm và vị trí trong lịch, không chỉ một nhãn tổng hợp. Mục tiêu thiết kế là 100\% lịch được chấp nhận phải thoả ràng buộc, không phải tuyên bố tỷ lệ Pass thực nghiệm đã đạt 100\%.
+
+\subsubsection{Chấm chuyên gia: ba chiều chất lượng theo thang Likert 1--5}
+Chuyên gia dùng các mốc dưới đây thống nhất cho mọi testcase. Điểm 2 và 4 có mô tả riêng để giảm cách hiểu tuỳ ý. Rubric được thử trên một tập hiệu chỉnh trước khi cố định cho đợt đánh giá chính thức.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Điểm} & \textbf{Hài lòng nhóm} & \textbf{Công bằng} & \textbf{Giải thích AI} \\
+        \hline
+        1 & Hầu như không đáp ứng sở thích trọng tâm của nhóm & Bỏ qua nhu cầu chính của ít nhất một thành viên & Sai, không có căn cứ hoặc mâu thuẫn với dữ liệu/lịch trình \\
+        \hline
+        2 & Chỉ đáp ứng một phần nhỏ, nhiều nhu cầu chính bị bỏ sót & Thành viên ít hài lòng nhất được đáp ứng rất ít, đánh đổi không được xử lý & Căn cứ yếu; phần lớn lời khuyên chung chung hoặc thiếu liên hệ với nhóm \\
+        \hline
+        3 & Đáp ứng các nhu cầu cơ bản, còn một số đánh đổi đáng kể & Mọi người được đáp ứng ở mức cơ bản nhưng còn chênh lệch rõ & Giải thích cơ bản đúng, còn thiếu căn cứ hoặc lý do đánh đổi \\
+        \hline
+        4 & Đáp ứng phần lớn ưu tiên, chỉ còn thiếu sót nhỏ & Thành viên ít hài lòng nhất được bảo vệ tốt, còn chênh lệch nhỏ có giải thích & Có căn cứ, phù hợp nhóm, chỉ còn thiếu sót nhỏ về giải thích hoặc bất định \\
+        \hline
+        5 & Đáp ứng rất tốt ưu tiên của mọi thành viên trong điều kiện đã cho & Bảo vệ rõ nhu cầu cốt lõi của người ít hài lòng nhất, không hy sinh một người để tăng điểm chung & Nhất quán, truy được nguồn, giải thích rõ đánh đổi và giới hạn dữ liệu, lời khuyên dùng được \\
+        \hline
+    \end{tabularx}
+    \caption{Mốc chấm ba chiều chất lượng theo thang Likert 1--5}
+    \label{tab:rubric-chuyen-gia}
+\end{table}
+\FloatBarrier
+
+Mỗi điểm cần kèm nhận xét và dẫn chứng từ lịch trình, hồ sơ thành viên hoặc review nguồn. Chuyên gia xác định thành viên ít được đáp ứng nhất từ hồ sơ và lịch trình, không chỉ sao chép thành viên có $u_h$ thấp nhất do hệ thống tính. Nếu không có review để đánh giá phần tóm tắt, ghi ``không áp dụng'' cho phần đó và nêu số mẫu thực sự được chấm; không mặc định cho điểm tối đa. Chất lượng giải thích của AI được chấm trên đầu ra của hệ thống, không gán điểm AI cho lịch thủ công không có phần này.
+
+\subsubsection{Tổ chức chấm độc lập}
+Dự kiến bố trí ít nhất hai chuyên gia chấm độc lập mỗi testcase; ưu tiên tách người lập lịch tham chiếu và người chấm. Nếu không thể tách hoàn toàn, báo cáo phải công bố sự chồng lặp và xem đó là giới hạn nghiên cứu. Các lịch được trình bày theo cùng biểu mẫu, ẩn nhãn nguồn sinh và xáo trộn thứ tự trong phần chấm khả thi, hài lòng và công bằng. Phần đánh giá giải thích được tổ chức riêng vì hình thức văn bản có thể làm lộ nguồn sinh.
+
+Nhóm giữ điểm độc lập ban đầu, sau đó mới trao đổi các trường hợp bất đồng và ghi lý do hiệu chỉnh nếu có. Báo cáo số chuyên gia, số lịch đã chấm, tỷ lệ trùng điểm và tỷ lệ chênh không quá một mức cho từng chiều; không tuyên bố rubric loại bỏ hoàn toàn tính chủ quan. Phỏng vấn hoặc bảng hỏi người dùng thực tế, nếu thực hiện, được báo cáo riêng với điểm chuyên gia.
+
+\subsubsection{Vai trò giới hạn của giám khảo LLM}
+\label{sec:llm-judge}
+Một mô hình ngôn ngữ khác \textbf{không bao giờ là giám khảo duy nhất} cho bất kỳ kết luận nào của chương: mọi trục có ground truth thì máy chấm, mọi trục cảm nhận thì chuyên gia chấm. Nếu giai đoạn sau cần thêm giám khảo LLM phụ (chỉ cho khâu soạn thảo nội bộ, không phải con số báo cáo), quy trình bắt buộc là~\cite{llm-as-judge}: (i) giám khảo LLM chỉ được chấm các trục văn bản mở như chất lượng diễn giải --- thứ không có chân lý máy tính; (ii) trước khi dùng, độ trùng kết quả giữa giám khảo LLM và một mẫu nhỏ do chuyên gia chấm phải đạt ngưỡng công bố trước (calibration); (iii) mọi so sánh cặp phải đổi chỗ thứ tự hai phương án và chấm hai lần (position swap) để loại thiên vị vị trí, chỉ công nhận thắng khi nhất quán cả hai chiều; (iv) mô hình chấm phải khác mô hình sinh nội dung, vì giám khảo có xu hướng ưu ái đầu ra của chính mình.
+
+\subsection{Chỉ số báo cáo theo câu hỏi nghiên cứu}
+\label{sec:chi-so-thuc-nghiem}
+Bảng~\ref{tab:chi-so-cau-hoi} ánh xạ từng câu hỏi nghiên cứu tới chỉ số và nhánh tương ứng. Mẫu số và số lượng tuyệt đối luôn xuất hiện cùng tỷ lệ; trường hợp không sinh được lịch không được âm thầm loại khỏi đánh giá độ bao phủ; không gộp Pass/Fail và điểm Likert thành một tổng điểm có thể che khuất vi phạm cứng, và điểm mềm của lịch Fail (nếu thu thập để phân tích lỗi) phải được tách riêng.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\linewidth}{|P{1.7cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|P{1.9cm}|}
+        \hline
+        \textbf{Câu hỏi} & \textbf{Chỉ số báo cáo} & \textbf{Nhánh} & \textbf{Tính bởi} \\
+        \hline
+        RQ1 (có nghiệm) & Tỷ lệ hệ thống trả được lịch (delivery rate); tỷ lệ lịch đạt Pass theo bộ kiểm tra; tỷ lệ testcase có ít nhất một lịch Pass trong giới hạn thời gian & E0, E1, E2 & Máy \\
+        \hline
+        RQ1 (vô nghiệm) & Tỷ lệ phát hiện đúng / kết luận sai / không kết luận; tỷ lệ E1 sinh lịch vi phạm thay vì từ chối & E0, E2 (và E1) & Máy \\
+        \hline
+        RQ2 --- từng thành viên & Tiện ích chuẩn hoá từng thành viên $u_h$, $U_{\mathrm{tb}}$, $U_{\min}$, độ chênh tiện ích giữa các thành viên & E0, E2 & Máy (đầu ra bộ giải) \\
+        \hline
+        RQ2 --- cảm nhận & Phân bố điểm Likert các chiều Hài lòng/Công bằng: trung vị và khoảng tứ phân vị theo từng chiều và từng loại nhóm; so sánh ghép cặp với lịch chuyên gia trên cùng testcase & E2 (+ lịch tham chiếu) & Chuyên gia \\
+        \hline
+        RQ3 & Điểm Likert chiều Giải thích AI trên mẫu thực sự được chấm (lịch thủ công ghi ``không áp dụng'') & E2 & Chuyên gia \\
+        \hline
+        RQ4 & Độ chính xác trích xuất trường (field-recovery accuracy) tách theo loại trường và theo thành viên; chênh lệch chỉ số E0--E2 trên cùng testcase (lỗi elicitation); chất lượng tối ưu E2 kỳ vọng không giảm so với E0 khi trích xuất đúng & E0, E2 & Máy \\
+        \hline
+        Độ tin cậy & Tỷ lệ đạt mỗi lần chạy và tỷ lệ đạt ở cả ba lần chạy ($\mathrm{pass}^k$)~\cite{tau-bench}; thời gian giải; số trường hợp thiếu dữ liệu & Mọi nhánh & Máy \\
+        \hline
+    \end{tabularx}
+    \caption{Ánh xạ câu hỏi nghiên cứu $\rightarrow$ chỉ số $\rightarrow$ nhánh}
+    \label{tab:chi-so-cau-hoi}
+\end{table}
+\FloatBarrier
+
+Kiểm thử kỹ thuật bổ trợ gồm: kiểm tra quyền trưởng nhóm/thành viên; từ chối chốt lịch khi còn lỗi; đúng phân loại hai nhóm POI; tính đủ chặng đi và về; chi phí bằng trần và vượt trần; thay đổi phiên bản sau bình chọn; và thẻ AI Review không thêm dữ kiện ngoài nguồn. Các kiểm thử tự động dùng để phát hiện lỗi triển khai, không thay thế bộ testcase do nhóm thiết kế và đánh giá chuyên gia.
+
+Để tái lập thực nghiệm, mỗi lần chạy cần lưu mã testcase, phiên bản dữ liệu, ma trận di chuyển, cấu hình bộ giải, giới hạn thời gian, mô hình và cấu hình sinh văn bản, đầu ra, kết quả kiểm tra và phiếu chấm. Chỉ lưu hoặc chia sẻ nội dung nguồn trong phạm vi được phép. Nếu có thành phần ngẫu nhiên, kế hoạch dự kiến chạy lặp ba lần cho mỗi testcase với cùng dữ liệu, công bố toàn bộ lần chạy thay vì chỉ chọn kết quả tốt nhất. Các giới hạn cần thảo luận gồm số chuyên gia, tính đại diện của kịch bản, độ mới của dữ liệu và khoảng cách giữa đánh giá trên hồ sơ với trải nghiệm chuyến đi thực tế.
+
+\subsection{Giới hạn và đe dọa tính hợp lệ}
+\label{sec:gioi-han-danh-gia}
+Chương này khép lại bằng việc gom các giới hạn --- của cả tầng bộ giải đã hiện thực lẫn kế hoạch đánh giá chuyên gia --- thành một chỗ, để mọi con số báo cáo sau này không bị đọc quá phạm vi của chúng:
+\begin{itemize}
+    \item \emph{Các trường ngữ nghĩa là tổng hợp trên hình học thực tế.} Định danh, tên, tọa độ và loại hình POI là bản ghi OpenStreetMap thật theo giấy phép ODbL, nhưng toàn bộ các trường quyết định chất lượng lịch trình --- sở thích từng thành viên, cửa sổ giờ, phí tham quan, sức chứa và mức hao sức --- được tổng hợp tất định có tài liệu chứ không phải quan sát thực địa (mục~\ref{sec:du-lieu-poi}). Hệ quả: mọi kết luận về mức đáp ứng sở thích hay công bằng là minh hoạ trên lớp dữ liệu tổng hợp, không phải khẳng định về thị hiếu du khách thật. Riêng trường hợp tiếp cận, \texttt{wheelchair=unknown} được \emph{coi là tiếp cận được} trong bản thí điểm --- đây là một lựa chọn chính sách, không phải một phép đo.
+    \item \emph{Phong bì chứng nhận chính xác hạn hẹp.} Bộ giải chính xác chỉ chứng nhận được nghiệm tối ưu trong phong bì $|O|\le 10$ địa điểm, $D\le 2$ ngày, và chỉ trên không gian lịch trình chính tắc (xuất phát sớm nhất khả dĩ); họ lịch trì hoãn --- lớn hơn thực sự khi di chuyển phụ thuộc giờ xuất phát và hao sức di chuyển khác không --- chưa được chứng nhận (xem mục~\ref{sec:giai-chinh-xac} và tiểu mục~\ref{sec:kiem-chung-so-bo}). Ngoài phong bì đó, mọi con số chất lượng là của heuristic, không phải khe cách tới nghiệm tối ưu.
+    \item \emph{Hàm mục tiêu công bằng là một lựa chọn, không phải lựa chọn duy nhất.} Thành phần nâng sàn thành viên ít hài lòng nhất có chặn trên tổng tiện ích theo trọng số (một rào bảo vệ có chặn dạng worst-member đặt lên tổng vị lợi) là một phương án tổng hợp \emph{bảo vệ được}, không phải quy tắc công bằng đúng duy nhất; đánh giá chỉ báo cáo đường đánh đổi (trade-off) giữa tiện ích chung và mức sàn, không khẳng định một quy tắc công bằng đúng tuyệt đối.
+    \item \emph{Đe dọa từ phía đánh giá chuyên gia.} Số chuyên gia dự kiến ít nên độ bao phủ quan điểm hạn chế; các kịch bản testcase do nhóm tự thiết kế nên tính đại diện cho đa dạng nhu cầu du lịch thật chưa được bảo đảm; và chấm điểm trên hồ sơ và lịch trình giấy còn khoảng cách so với trải nghiệm của một chuyến đi thực tế. Điểm Likert thu được vì thế chỉ là bằng chứng về cảm nhận trên hồ sơ, không phải phép đo mức hài lòng sau chuyến đi.
+    \item \emph{Độ mới của dữ liệu (staleness).} Giờ mở cửa, phí tham quan và ma trận di chuyển là ảnh chụp tại thời điểm thu thập hoặc nạp, và có thể lệch so với thực tế tại thời điểm chạy thực nghiệm; mọi kết luận chỉ hợp lệ tương ứng với phiên bản dữ liệu đã đóng, và khi triển khai thật cần cơ chế cảnh báo dữ liệu cũ thay vì mặc định mọi mốc giờ còn đúng.
+    \item \emph{Khả năng khái quát từ bản thí điểm.} Bản thí điểm là một quận nhỏ di chuyển đi bộ được (khu phố cổ Hoàn Kiếm); việc chuyển sang vùng trải rộng, nhiều điểm lưu trú hay nhiều phương tiện chưa được kiểm chứng, và các kết luận rút ra từ thí nghiệm cắt bỏ thành phần (ablation) phụ thuộc vào ô thực nghiệm cụ thể chứ chưa phải quy luật khái quát.
+\end{itemize}
