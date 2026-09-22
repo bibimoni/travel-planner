@@ -21,6 +21,7 @@
     \item Bộ giải chính xác chỉ khả thi tới cỡ $n\leq 10$ địa điểm do không gian liệt kê tăng siêu giai thừa; ngoài phạm vi đó, mọi câu trả lời đến từ heuristic và bắt buộc đi kèm kiểm chứng độc lập.
     \item Tính chính xác của bộ liệt kê phát biểu trong lớp lịch trình chính tắc (canonical schedules): khi xét giới hạn thể lực cùng tốc độ di chuyển biến thiên theo buổi, việc đánh giá trên lịch chính tắc chỉ đảm bảo an toàn một chiều --- có thể loại oan một ngày vốn đi được nếu trì hoãn, nhưng không bao giờ công nhận nhầm một phương án vô nghiệm.
     \item Hàm công bằng hai trục worst-member/worst-day là một lựa chọn thiết kế hợp lý đã được kiểm chứng ở mức máy, không phải lựa chọn duy nhất đúng; các hệ số và trọng số của hàm mục tiêu là tham số thiết kế cần hiệu chỉnh thêm khi có đánh giá chuyên gia.
+    \item Mô hình theo lớp ngày với điểm neo qua đêm tại base nên không biểu đạt được di chuyển xuyên đêm (xe đêm, tàu nằm, chạy tiếp sau nửa đêm); cách gần nhất trong khung hiện tại là transfer day với khung giờ mở rộng --- xem đây là quy ước mô hình, không phải tính năng được hỗ trợ.
     \item Đánh giá với chuyên gia du lịch và với người dùng thực tế chưa được chạy; mọi kết luận về chất lượng cảm nhận (mức hài lòng, công bằng cảm nhận, chất lượng giải thích AI) hiện mới ở dạng kế hoạch.
 \end{itemize}
 
@@ -34,5 +35,6 @@ Sang giai đoạn đồ án tốt nghiệp, nhóm dự kiến theo các hướng
     \item \textbf{Mở rộng dữ liệu:} bổ sung địa bàn và nguồn địa điểm được cấp phép, dần thay thế phần hồ sơ sở thích tổng hợp bằng dữ liệu người dùng thực tế.
     \item \textbf{Mở rộng tách và gặp lại nhóm trong ngày (split/rejoin):} đã được nhận diện nhưng loại khỏi phạm vi, vì vượt ngoài giả thiết một lộ trình chung cho cả nhóm của mô hình hiện tại.
     \item \textbf{Chuỗi ràng buộc phụ thuộc kiểu thị thực (visa chains):} loại khỏi phạm vi; cần cơ chế lập kế hoạch có phụ thuộc thứ tự và thời hạn giữa các nhiệm vụ, hiện khung bài toán chưa hỗ trợ.
+    \item \textbf{Đệm thời gian bền cho chuỗi hẹn hạn (robust deadline buffers):} loại khỏi phạm vi; cần mô hình hoá thời gian ngẫu nhiên và tiêu chí bền trên chuỗi phụ thuộc~\cite{evers2012stochastic}, hiện khung bài toán là tất định.
     \item \textbf{Sở thích học từ tương tác (learned taste):} loại khỏi phạm vi; cần vòng lặp thu thập phản hồi sau chuyến đi đã chốt, thay cho sở thích khai báo tĩnh hiện nay.
 \end{itemize}

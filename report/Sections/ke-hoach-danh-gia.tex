@@ -78,11 +78,11 @@ Nguyên tắc được công bố rõ từ đầu: \textbf{mọi nội dung có 
         \hline
         Tính lặp giữa các lần chạy (run consistency) & Máy & Chạy lặp cùng dữ liệu; báo cáo tỷ lệ đạt mỗi lần và tỷ lệ đạt ở mọi lần chạy (tương đương chỉ số $\mathrm{pass}^k$~\cite{tau-bench}) \\
         \hline
-        Chỉ số tiện ích nội bộ theo thành viên ($u_h$, $U_{\mathrm{tb}}$, $U_{\min}$, độ chênh tiện ích, thời gian giải) & Máy & Đọc từ đầu ra bộ giải; không tự quy đổi thành điểm Likert \\
+        Chỉ số tiện ích nội bộ theo thành viên ($V_h$, tiện ích trung bình và thấp nhất $\nu$, độ chênh tiện ích, thời gian giải) & Máy & Đọc từ đầu ra bộ giải; không tự quy đổi thành điểm Likert \\
         \hline
         Mức hài lòng của nhóm và của từng thành viên (trục cảm nhận) & Chuyên gia & Rubric Likert 1--5 (Bảng~\ref{tab:rubric-chuyen-gia}), kèm nhận xét và dẫn chứng \\
         \hline
-        Công bằng cảm nhận & Chuyên gia & Rubric Likert 1--5; chuyên gia tự xác định thành viên ít được đáp ứng nhất từ hồ sơ + lịch trình, không sao chép $u_h$ của hệ thống \\
+        Công bằng cảm nhận & Chuyên gia & Rubric Likert 1--5; chuyên gia tự xác định thành viên ít được đáp ứng nhất từ hồ sơ + lịch trình, không sao chép $V_h$ của hệ thống \\
         \hline
         Chất lượng giải thích AI & Chuyên gia (con số báo cáo) & Rubric Likert 1--5; giám khảo LLM, nếu có, chỉ đóng vai trò phụ trợ nội bộ theo giao thức ở mục~\ref{sec:llm-judge} \\
         \hline
@@ -122,7 +122,7 @@ Chuyên gia dùng các mốc dưới đây thống nhất cho mọi testcase. Đ
 \end{table}
 \FloatBarrier
 
-Mỗi điểm cần kèm nhận xét và dẫn chứng từ lịch trình, hồ sơ thành viên hoặc review nguồn. Chuyên gia xác định thành viên ít được đáp ứng nhất từ hồ sơ và lịch trình, không chỉ sao chép thành viên có $u_h$ thấp nhất do hệ thống tính. Nếu không có review để đánh giá phần tóm tắt, ghi ``không áp dụng'' cho phần đó và nêu số mẫu thực sự được chấm; không mặc định cho điểm tối đa. Chất lượng giải thích của AI được chấm trên đầu ra của hệ thống, không gán điểm AI cho lịch thủ công không có phần này.
+Mỗi điểm cần kèm nhận xét và dẫn chứng từ lịch trình, hồ sơ thành viên hoặc review nguồn. Chuyên gia xác định thành viên ít được đáp ứng nhất từ hồ sơ và lịch trình, không chỉ sao chép thành viên có $V_h$ thấp nhất do hệ thống tính. Nếu không có review để đánh giá phần tóm tắt, ghi ``không áp dụng'' cho phần đó và nêu số mẫu thực sự được chấm; không mặc định cho điểm tối đa. Chất lượng giải thích của AI được chấm trên đầu ra của hệ thống, không gán điểm AI cho lịch thủ công không có phần này.
 
 \subsubsection{Tổ chức chấm độc lập}
 Dự kiến bố trí ít nhất hai chuyên gia chấm độc lập mỗi testcase; ưu tiên tách người lập lịch tham chiếu và người chấm. Nếu không thể tách hoàn toàn, báo cáo phải công bố sự chồng lặp và xem đó là giới hạn nghiên cứu. Các lịch được trình bày theo cùng biểu mẫu, ẩn nhãn nguồn sinh và xáo trộn thứ tự trong phần chấm khả thi, hài lòng và công bằng. Phần đánh giá giải thích được tổ chức riêng vì hình thức văn bản có thể làm lộ nguồn sinh.
@@ -149,7 +149,7 @@ Bảng~\ref{tab:chi-so-cau-hoi} ánh xạ từng câu hỏi nghiên cứu tới 
         \hline
         RQ1 (vô nghiệm) & Tỷ lệ phát hiện đúng / kết luận sai / không kết luận; tỷ lệ E1 sinh lịch vi phạm thay vì từ chối & E0, E2 (và E1) & Máy \\
         \hline
-        RQ2 --- từng thành viên & Tiện ích chuẩn hoá từng thành viên $u_h$, $U_{\mathrm{tb}}$, $U_{\min}$, độ chênh tiện ích giữa các thành viên & E0, E2 & Máy (đầu ra bộ giải) \\
+        RQ2 --- từng thành viên & Tiện ích chuẩn hoá từng thành viên $V_h$, tiện ích trung bình và thấp nhất ($\nu$), độ chênh tiện ích giữa các thành viên & E0, E2 & Máy (đầu ra bộ giải) \\
         \hline
         RQ2 --- cảm nhận & Phân bố điểm Likert các chiều Hài lòng/Công bằng: trung vị và khoảng tứ phân vị theo từng chiều và từng loại nhóm; so sánh ghép cặp với lịch chuyên gia trên cùng testcase & E2 (+ lịch tham chiếu) & Chuyên gia \\
         \hline
