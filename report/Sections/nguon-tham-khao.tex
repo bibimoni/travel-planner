@@ -3,6 +3,16 @@
 }
 \newcommand{\ReportSourceText}[1]{\csname reportsource@#1\endcsname}
 
+% =====================================================================
+% Trích dẫn theo chuẩn IEEE numbered: [n] Tác giả, "Tên bài",
+% Tạp chí/Hội nghị, vol./no./pp., năm, doi.
+% Nguồn web không có DOI: kèm [Online]. Available: và ngày truy cập.
+% Nguồn học thuật: metadata đối chiếu từ paper/references.bib.
+% =====================================================================
+
+% --- Các nguồn chưa được trích dẫn trong các tệp đang biên dịch (phục vụ phan2);
+%     giữ nguyên khai báo, chưa đưa vào danh mục cho tới khi được \cite ---
+
 \DeclareReportSource{tourism-law-2017}{Quốc hội, \textit{Luật Du lịch số 09/2017/QH14}, ban hành ngày 19/06/2017. Cổng Thông tin điện tử Chính phủ: \url{https://chinhphu.vn/default.aspx?pageid=27160&docid=190290}.}
 
 \DeclareReportSource{travel-planning-survey}{Khảo sát thời gian lập kế hoạch chuyến đi. \textit{Cần bổ sung tên tài liệu, tác giả và đường dẫn} (mã nguồn cũ: 37).}
@@ -16,14 +26,6 @@
 \DeclareReportSource{ai-itinerary-survey}{Khảo sát sử dụng AI để tạo lịch trình. \textit{Cần bổ sung tên khảo sát, đơn vị thực hiện và đường dẫn} (mã nguồn cũ: 38).}
 
 \DeclareReportSource{grouptravelbench}{GroupTravelBench. \textit{Cần bổ sung tác giả, tên công trình đầy đủ và đường dẫn} (mã nguồn cũ: 25).}
-
-\DeclareReportSource{travelplanner}{Xie, J., Godey, N., Zhao, W., et al. (2024), \textit{TravelPlanner: A Benchmark for Real-World Planning with Language Agents}, Proceedings of ICML 2024, PMLR 235, \url{https://proceedings.mlr.press/v235/xie24j.html}.}
-
-\DeclareReportSource{evers2012stochastic}{Evers, L., Glorie, K., van der Ster, S., Barros, A. I., \& Monsuur, H. (2012), \textit{The Orienteering Problem under Uncertainty: Stochastic Programming and Robust Optimization compared}, Econometric Institute, Erasmus University Rotterdam, số EI 2012-21.}
-
-\DeclareReportSource{llm-as-judge}{Zheng, L., Chiang, W.-L., Sheng, Y., et al. (2023), \textit{Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena}, NeurIPS 2023 Datasets and Benchmarks Track, \url{https://arxiv.org/abs/2306.05685}.}
-
-\DeclareReportSource{tau-bench}{Yao, S., Shinn, N., et al. (2024), \textit{$\tau$-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains}, arXiv:2406.12045, \url{https://arxiv.org/abs/2406.12045}.}
 
 \DeclareReportSource{trek}{TREK. \textit{Cần bổ sung tác giả, tên công trình đầy đủ và đường dẫn} (mã nguồn cũ: 26).}
 
@@ -39,44 +41,52 @@
 
 \DeclareReportSource{system-usability-scale}{Nguồn về thang đo khả dụng System Usability Scale (SUS). \textit{Cần bổ sung tác giả, tên tài liệu đầy đủ và đường dẫn} (mã nguồn cũ: 31).}
 
-% --- Các nguồn cho mục Công trình liên quan (sec:cong-trinh-lien-quan) ---
+% --- Các nguồn được trích dẫn, chuẩn IEEE, đặt theo thứ tự \cite xuất hiện ---
 
-\DeclareReportSource{vansteenwegen2011op}{Vansteenwegen, P., Souffriau, W., Van Oudheusden, D. (2011), \textit{The orienteering problem: A survey}, European Journal of Operational Research, 209(1), 1--10, DOI: \url{https://doi.org/10.1016/j.ejor.2010.03.045}.}
+\DeclareReportSource{travelplanner}{J.~Xie, N.~Godey, W.~Zhao, et al., ``TravelPlanner: A benchmark for real-world planning with language agents,'' in \textit{Proc. ICML 2024} (PMLR 235), 2024. [Online]. Available: \url{https://proceedings.mlr.press/v235/xie24j.html} (truy cập ngày 23/9/2026).}
 
-\DeclareReportSource{gunawan2017sails}{Gunawan, A., Lau, H.~C., Vansteenwegen, P., Lu, K. (2017), \textit{Well-tuned algorithms for the Team Orienteering Problem with Time Windows}, Journal of the Operational Research Society, 68(8), 861--876, DOI: \url{https://doi.org/10.1057/s41274-017-0244-1}.}
+\DeclareReportSource{vansteenwegen2011op}{P.~Vansteenwegen, W.~Souffriau, and D.~Van Oudheusden, ``The orienteering problem: A survey,'' \textit{European Journal of Operational Research}, vol. 209, no. 1, pp. 1--10, 2011, doi: 10.1016/j.ejor.2010.03.045.}
 
-\DeclareReportSource{gavalas2014ttdp}{Gavalas, D., Konstantopoulos, C., Mastakas, K., Pantziou, G. (2014), \textit{A survey on algorithmic approaches for solving tourist trip design problems}, Journal of Heuristics, 20(3), 291--328, DOI: \url{https://doi.org/10.1007/s10732-014-9242-5}.}
+\DeclareReportSource{gunawan2017sails}{A.~Gunawan, H.~C.~Lau, P.~Vansteenwegen, and K.~Lu, ``Well-tuned algorithms for the Team Orienteering Problem with Time Windows,'' \textit{Journal of the Operational Research Society}, vol. 68, no. 8, pp. 861--876, 2017, doi: 10.1057/s41274-017-0244-1.}
 
-\DeclareReportSource{zhong2023multiday}{Zhong, J., Wang, X., Li, L. (2023), \textit{Optimization for the Multiday Urban Personalized Trip Design Problem With Time Windows and Transportation Mode Recommendations}, Transportation Research Record, 2677(5), 1349--1366, DOI: \url{https://doi.org/10.1177/03611981221143116}.}
+\DeclareReportSource{gavalas2014ttdp}{D.~Gavalas, C.~Konstantopoulos, K.~Mastakas, and G.~Pantziou, ``A survey on algorithmic approaches for solving tourist trip design problems,'' \textit{Journal of Heuristics}, vol. 20, no. 3, pp. 291--328, 2014, doi: 10.1007/s10732-014-9242-5.}
 
-\DeclareReportSource{lim2015perstour}{Lim, K.~H., Chan, J., Leckie, C., Karunasekera, S. (2015), \textit{Personalized Tour Recommendation Based on User Interests and Points of Interest Visit Durations}, Proceedings of IJCAI 2015, 1778--1784, \url{https://www.ijcai.org/Abstract/15/253}.}
+\DeclareReportSource{marzal2024variable}{E.~Marzal and L.~Sebastia, ``Solving the tourist trip design problem with time windows and variable profit using incremental local search,'' \textit{Applied Soft Computing}, vol. 155, Art. no. 111399, 2024, doi: 10.1016/j.asoc.2024.111399.}
 
-\DeclareReportSource{masthoff2004group}{Masthoff, J. (2004), \textit{Group Modeling: Selecting a Sequence of Television Items to Suit a Group of Viewers}, User Modeling and User-Adapted Interaction, 14, 37--85, DOI: \url{https://doi.org/10.1023/B:USER.0000010138.79319.fd}.}
+\DeclareReportSource{zhong2023multiday}{J.~Zhong, X.~Wang, and L.~Li, ``Optimization for the multiday urban personalized trip design problem with time windows and transportation mode recommendations,'' \textit{Transportation Research Record}, vol. 2677, no. 5, pp. 1349--1366, 2023, doi: 10.1177/03611981221143116.}
 
-\DeclareReportSource{anagnostopoulos2017tour}{Anagnostopoulos, A., Atassi, R., Becchetti, L., Fazzone, A., Silvestri, F. (2017), \textit{Tour Recommendation for Groups}, Data Mining and Knowledge Discovery, 31(5), 1157--1188, DOI: \url{https://doi.org/10.1007/s10618-016-0477-7}.}
+\DeclareReportSource{lim2015perstour}{K.~H.~Lim, J.~Chan, C.~Leckie, and S.~Karunasekera, ``Personalized tour recommendation based on user interests and points of interest visit durations,'' in \textit{Proc. IJCAI 2015}, 2015, pp. 1778--1784. [Online]. Available: \url{https://www.ijcai.org/Abstract/15/253} (truy cập ngày 23/9/2026).}
 
-\DeclareReportSource{nagata2006grouptours}{Nagata, M., Murata, Y., Shibata, N., Yasumoto, K., Ito, M. (2006), \textit{A Method to Plan Group Tours with Joining and Forking}, Proceedings of SEAL 2006, LNCS 4247, 881--888, DOI: \url{https://doi.org/10.1007/11903697_111}.}
+\DeclareReportSource{anagnostopoulos2017tour}{A.~Anagnostopoulos, R.~Atassi, L.~Becchetti, A.~Fazzone, and F.~Silvestri, ``Tour recommendation for groups,'' \textit{Data Mining and Knowledge Discovery}, vol. 31, no. 5, pp. 1157--1188, 2017, doi: 10.1007/s10618-016-0477-7.}
 
-\DeclareReportSource{ameryahia2019grouptravel}{Amer-Yahia, S., Elbassuoni, S., Omidvar-Tehrani, B., Borromeo, R.~M., Farokhnejad, M. (2019), \textit{GroupTravel: Customizing Travel Packages for Groups}, Proceedings of EDBT 2019, 133--144, DOI: \url{https://doi.org/10.5441/002/edbt.2019.13}.}
+\DeclareReportSource{masthoff2004group}{J.~Masthoff, ``Group modeling: Selecting a sequence of television items to suit a group of viewers,'' \textit{User Modeling and User-Adapted Interaction}, vol. 14, pp. 37--85, 2004, doi: 10.1023/B:USER.0000010138.79319.fd.}
 
-\DeclareReportSource{friggstad2018orienteering}{Friggstad, Z., Gollapudi, S., Kollias, K., Sarlos, T., Swamy, C., Tomkins, A. (2018), \textit{Orienteering Algorithms for Generating Travel Itineraries}, Proceedings of WSDM 2018, 180--188, DOI: \url{https://doi.org/10.1145/3159652.3159697}.}
+\DeclareReportSource{nagata2006grouptours}{M.~Nagata, Y.~Murata, N.~Shibata, K.~Yasumoto, and M.~Ito, ``A method to plan group tours with joining and forking,'' in \textit{Proc. SEAL 2006} (LNCS 4247), 2006, pp. 881--888, doi: 10.1007/11903697\_111.}
 
-\DeclareReportSource{ropke2006alns}{R{\o}pke, S., Pisinger, D. (2006), \textit{An Adaptive Large Neighborhood Search Heuristic for the Pickup and Delivery Problem with Time Windows}, Transportation Science, 40, 455--472, DOI: \url{https://doi.org/10.1287/trsc.1050.0135}.}
+\DeclareReportSource{ameryahia2019grouptravel}{S.~Amer-Yahia, S.~Elbassuoni, B.~Omidvar-Tehrani, R.~M.~Borromeo, and M.~Farokhnejad, ``GroupTravel: Customizing travel packages for groups,'' in \textit{Proc. EDBT 2019}, 2019, pp. 133--144, doi: 10.5441/002/edbt.2019.13.}
 
-\DeclareReportSource{shaw1998cplns}{Shaw, P. (1998), \textit{Using Constraint Programming and Local Search Methods to Solve Vehicle Routing Problems}, Proceedings of CP-98.}
+\DeclareReportSource{friggstad2018orienteering}{Z.~Friggstad, S.~Gollapudi, K.~Kollias, T.~Sarlos, C.~Swamy, and A.~Tomkins, ``Orienteering algorithms for generating travel itineraries,'' in \textit{Proc. WSDM 2018}, 2018, pp. 180--188, doi: 10.1145/3159652.3159697.}
 
-\DeclareReportSource{openstreetmap}{{OpenStreetMap contributors}, \textit{OpenStreetMap}, \url{https://www.openstreetmap.org}; dữ liệu \copyright\ OpenStreetMap contributors, mở theo giấy phép Open Database License (ODbL) 1.0, \url{https://opendatacommons.org/licenses/odbl/1-0/}.}
+\DeclareReportSource{ropke2006alns}{S.~R{\o}pke and D.~Pisinger, ``An adaptive large neighborhood search heuristic for the pickup and delivery problem with time windows,'' \textit{Transportation Science}, vol. 40, pp. 455--472, 2006, doi: 10.1287/trsc.1050.0135.}
 
-\DeclareReportSource{overpass}{Olbricht, R., \textit{Overpass API}, \url{https://overpass-api.de/}.}
+\DeclareReportSource{shaw1998cplns}{P.~Shaw, ``Using constraint programming and local search methods to solve vehicle routing problems,'' in \textit{Proc. CP-98}, 1998.}
 
-\DeclareReportSource{jaccard1901}{Jaccard, P. (1901), \textit{Étude comparative de la distribution florale dans une portion des Alpes et du Jura}, Bulletin de la Société Vaudoise des Sciences Naturelles, 37(142), 547--579, DOI: \url{https://doi.org/10.5169/seals-266450}.}
+\DeclareReportSource{danna2007multiple}{E.~Danna, M.~Fenelon, Z.~Gu, and R.~Wunderling, ``Generating multiple solutions for mixed integer programming problems,'' in \textit{Proc. IPCO 2007} (LNCS 4513), 2007, pp. 280--294, doi: 10.1007/978-3-540-72792-7\_22.}
 
-\DeclareReportSource{marzal2024variable}{Marzal, E., Sebastia, L. (2024), \textit{Solving the tourist trip design problem with time windows and variable profit using incremental local search}, Applied Soft Computing, 155, 111399, DOI: \url{https://doi.org/10.1016/j.asoc.2024.111399}.}
+\DeclareReportSource{gendreau2015tdr}{M.~Gendreau, G.~Ghiani, and E.~Guerriero, ``Time-dependent routing problems: A review,'' \textit{Computers \& Operations Research}, vol. 64, pp. 189--197, 2015, doi: 10.1016/j.cor.2015.06.001.}
 
-\DeclareReportSource{danna2007multiple}{Danna, E., Fenelon, M., Gu, Z., Wunderling, R. (2007), \textit{Generating Multiple Solutions for Mixed Integer Programming Problems}, Proceedings of IPCO 2007, LNCS 4513, 280--294, DOI: \url{https://doi.org/10.1007/978-3-540-72792-7_22}.}
+\DeclareReportSource{guastalla2025topstmin}{A.~Guastalla, R.~Aringhieri, and P.~Hosteins, ``The team orienteering problem with service times and mandatory \& incompatible nodes (TOP-ST-MIN),'' \textit{Computers \& Operations Research}, vol. 183, Art. no. 107170, 2025, doi: 10.1016/j.cor.2025.107170.}
 
-\DeclareReportSource{gendreau2015tdr}{Gendreau, M., Ghiani, G., Guerriero, E. (2015), \textit{Time-dependent routing problems: A review}, Computers \& Operations Research, 64, 189--197, DOI: \url{https://doi.org/10.1016/j.cor.2015.06.001}.}
+\DeclareReportSource{personal-travel-solver}{Z.~Shao, J.~Wu, W.~Chen, and X.~Wang, ``Personal Travel Solver: A preference-driven LLM-solver system for travel planning,'' in \textit{Proc. ACL 2025 (Long Papers)}, 2025. [Online]. Available: \url{https://aclanthology.org/2025.acl-long.1339/} (truy cập ngày 23/9/2026).}
 
-\DeclareReportSource{guastalla2025topstmin}{Guastalla, A., Aringhieri, R., Hosteins, P. (2025), \textit{The team orienteering problem with service times and mandatory \& incompatible nodes (TOP-ST-MIN)}, Computers \& Operations Research, 183, 107170, DOI: \url{https://doi.org/10.1016/j.cor.2025.107170}.}
+\DeclareReportSource{openstreetmap}{{OpenStreetMap contributors}, ``OpenStreetMap,'' [Online]. Available: \url{https://www.openstreetmap.org} (truy cập ngày 23/9/2026); dữ liệu \copyright\ OpenStreetMap contributors, mở theo giấy phép Open Database License (ODbL) 1.0, \url{https://opendatacommons.org/licenses/odbl/1-0/}.}
 
-\DeclareReportSource{personal-travel-solver}{Shao và cộng sự (2025), \textit{Personal Travel Solver: A Preference-Driven LLM-Solver System for Travel Planning}, Proceedings of ACL 2025, \url{https://aclanthology.org/2025.acl-long.1339/}.}
+\DeclareReportSource{overpass}{R.~Olbricht, ``Overpass API,'' [Online]. Available: \url{https://overpass-api.de/} (truy cập ngày 23/9/2026).}
+
+\DeclareReportSource{jaccard1901}{P.~Jaccard, ``\'Etude comparative de la distribution florale dans une portion des Alpes et du Jura,'' \textit{Bulletin de la Soci\'et\'e Vaudoise des Sciences Naturelles}, vol. 37, no. 142, pp. 547--579, 1901, doi: 10.5169/seals-266450.}
+
+\DeclareReportSource{evers2012stochastic}{L.~Evers, K.~Glorie, S.~van~der Ster, A.~I.~Barros, and H.~Monsuur, ``The orienteering problem under uncertainty: Stochastic programming and robust optimization compared,'' Econometric Institute, Erasmus University Rotterdam, Rep. EI 2012-21, 2012.}
+
+\DeclareReportSource{tau-bench}{S.~Yao, N.~Shinn, P.~Razavi, and K.~Narasimhan, ``$\tau$-bench: A benchmark for tool-agent-user interaction in real-world domains,'' arXiv:2406.12045, 2024, doi: 10.48550/arXiv.2406.12045.}
+
+\DeclareReportSource{llm-as-judge}{L.~Zheng, W.-L.~Chiang, Y.~Sheng, et al., ``Judging LLM-as-a-judge with MT-Bench and Chatbot Arena,'' in \textit{Proc. NeurIPS 2023, Datasets and Benchmarks Track}, 2023. [Online]. Available: \url{https://arxiv.org/abs/2306.05685} (truy cập ngày 23/9/2026).}
