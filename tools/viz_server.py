@@ -305,10 +305,9 @@ def build_solve_job(q):
         cmd += ["--iters", q["iters"][0]]
     if q.get("lambda_member"):
         cmd += ["--lambda-member", q["lambda_member"][0]]
-    if q.get("k") and int(q["k"][0]) > 1:
-        if method.endswith("-rust"):
-            raise ValueError("K variants are python-solver only for now — pick alns/greedy without '-rust'")
-        cmd += ["--k", q["k"][0]]
+    k = int(q.get("k", ["1"])[0] or "1")
+    if k > 1 and not method.endswith("-rust"):
+        cmd += ["--k", str(k)]
         if q.get("dmin"):
             cmd += ["--dmin", q["dmin"][0]]
     if q.get("lambda_day"):
@@ -323,16 +322,64 @@ def run_solve(q):
         cmd, _inst_path, out_path, data = build_solve_job(q)
     except ValueError as e:
         return {"error": str(e)}, 400
+    method = q.get("method", ["alns"])[0]
+    k = int(q.get("k", ["1"])[0] or "1")
+    dmin = float(q.get("dmin", ["0.4"])[0] or "0.4")
+    if method.endswith("-rust") and k > 1:
+        result = rust_k_sweep(cmd, k, dmin)
+        return _finish_result(result, data), 200
     proc = subprocess.run(cmd + ["--out", out_path], cwd=ROOT,
-                          capture_output=True, text=True, timeout=300)
+                          capture_output=True, text=True, timeout=600)
     if proc.returncode != 0:
         return {"error": proc.stderr.strip()[-500:] or proc.stdout.strip()[-500:]}, 500
     return _finish_result(out_path, data), 200
 
 
+def rust_k_sweep(cmd, k, dmin, emit=None):
+    """Sequential-K for the Rust companion: re-seed deterministically, keep plans
+    whose (place,day) assignment sets are >= dmin Jaccard apart from accepted ones.
+    Honest note: python's --k steers search via diversity penalty; this only filters."""
+    from spip.diversity import jaccard_distance
+    accepted, banned_pairs = [], []
+    si = cmd.index("--seed")
+    seed0 = int(cmd[si + 1])
+    attempts = 0
+    while len(accepted) < k and attempts < max(8, 8 * k):
+        attempts += 1
+        c2 = cmd[:]
+        c2[si + 1] = str(seed0 + 7919 * attempts)
+        if emit:
+            emit("stage", {"msg": f"variant {len(accepted) + 1}/{k} — attempt {attempts}"})
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tf:
+            out = tf.name
+        rc = subprocess.run(c2 + ["--out", out], cwd=ROOT,
+                            capture_output=True, text=True, timeout=600)
+        if rc.returncode != 0:
+            continue
+        r = json.loads(Path(out).read_text())
+        if not r.get("plans"):
+            continue
+        plan = r["plans"][0]
+        pairs = {(v["place"], d["day"]) for d in plan["days"] for v in d["visits"]}
+        if all(jaccard_distance(pairs, b) >= dmin - 1e-9 for b in banned_pairs):
+            accepted.append(plan)
+            banned_pairs.append(pairs)
+    return {
+        "schema": "spip-output/1",
+        "instance_id": accepted[0]["instance_id"] if accepted else "",
+        "plans": accepted,
+        "metadata": {"method": cmd[cmd.index("--method") + 1] + "-rust", "k": k,
+                     "min_diversity": dmin,
+                     "diversity_satisfied": len(accepted) == k,
+                     "note": "sequential-K via deterministic seed sweep + dmin filter "
+                             "(rust companion: no in-search diversity steering)",
+                     "attempts": attempts},
+    }
+
+
 def _finish_result(out_path, data):
-    """Shared post-processing for sync + SSE solve paths."""
-    result = json.loads(Path(out_path).read_text())
+    """Shared post-processing for sync + SSE solve paths (path OR result dict)."""
+    result = out_path if isinstance(out_path, dict) else json.loads(Path(out_path).read_text())
     result["instance"] = data
     try:
         from spip.schema import instance_from_dict
@@ -390,6 +437,16 @@ class Handler(BaseHTTPRequestHandler):
             emit("error", {"error": str(e)})
             return
         method = q.get("method", ["alns"])[0]
+        k = int(q.get("k", ["1"])[0] or "1")
+        if method.endswith("-rust") and k > 1:
+            emit("stage", {"msg": f"started {method} · sequential-K={k} (seed sweep)", "pct": 0})
+            dmin = float(q.get("dmin", ["0.4"])[0] or "0.4")
+            try:
+                result = rust_k_sweep(cmd, k, dmin, emit=emit)
+                emit("result", _finish_result(result, data))
+            except Exception as e:  # noqa: BLE001
+                emit("error", {"error": str(e)})
+            return
         emit("stage", {"msg": f"started {method}", "pct": 0})
         proc = subprocess.Popen(cmd + ["--out", out_path], cwd=ROOT,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
