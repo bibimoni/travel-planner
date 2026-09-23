@@ -53,7 +53,7 @@ def _run_single(inst, method: str, seed: int, args, banned):
             adaptive=not args.no_adaptive,
             banned_assignments=banned,
             diversity_penalty=(1.0 if banned else 0.0),
-            time_limit_s=args.time_limit)
+            time_limit_s=args.time_limit, progress=getattr(args, "progress", False))
     elif method == "exact":
         routes, end_bases, ev, stats = exact_solve(
             inst, seed=seed, time_limit_s=args.time_limit,
@@ -147,6 +147,7 @@ def main(argv=None) -> int:
     ap.add_argument("--lambda-day", type=float, default=None,
                     help="override config lambda_day")
     ap.add_argument("--iters", type=int, default=None, help="ALNS iterations")
+    ap.add_argument("--progress", action="store_true", help="print PROGRESS it/total lines to stderr (for streaming dashboards)")
     ap.add_argument("--no-adaptive", action="store_true", help="ALNS: fix operator weights")
     ap.add_argument("--time-limit", type=float, default=None, help="per-plan wall seconds")
     ap.add_argument("--max-perm-nodes", type=int, default=None,

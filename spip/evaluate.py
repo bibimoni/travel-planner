@@ -87,6 +87,13 @@ class Evaluator:
     def __init__(self, inst: Instance):
         self.inst = inst
         self._day_cache: dict = {}
+        # hoisted F8 data: scanning all places per evaluate() call dominates at n>>100
+        self._mandatory = [p.pid for p in inst.places if p.mandatory]  # instance order: keep violation text/ordering identical
+        self._incompat = [(p.pid, p.incompatible_with) for p in inst.places
+                          if p.incompatible_with]
+        # hoisted per-place member values in member order (kills dict.get per pair)
+        self._vals = {p.pid: [p.values.get(h, 0.0) for h in inst.members]
+                      for p in inst.places}
         # group value per place index: v_i^G = sum_h omega_h * v_hi / R_h
         self.gval = {}
         for p in inst.places:
@@ -234,24 +241,25 @@ class Evaluator:
         # F8 mandatory / incompatible
         visited = set(seen.keys())
         if not mandatory_pending:
-            for p in inst.places:
-                if p.mandatory and p.pid not in visited:
-                    violations.append(("F8", f"mandatory place {p.pid} not visited"))
-        for p in inst.places:
-            if p.pid in visited:
-                for q in p.incompatible_with:
+            for pid in self._mandatory:
+                if pid not in visited:
+                    violations.append(("F8", f"mandatory place {pid} not visited"))
+        for pid, qs in self._incompat:
+            if pid in visited:
+                for q in qs:
                     if q in visited:
-                        violations.append(("F8", f"incompatible pair ({p.pid}, {q}) both visited"))
+                        violations.append(("F8", f"incompatible pair ({pid}, {q}) both visited"))
 
         # objective components (defined even when infeasible, but scoring uses feasible only)
         # NOTE: iterate in sorted order — `visited` is a set of string ids and hash
         # randomization would otherwise permute the float summation order across
         # processes (defense-r1 defect D1; regression test TestHashOrderDeterminism).
+        sv = sorted(visited)
         V = {}
-        for h in inst.members:
+        for j, h in enumerate(inst.members):
             tot = 0.0
-            for pid in sorted(visited):
-                tot += inst.places[inst.place_index[pid]].values.get(h, 0.0)
+            for pid in sv:
+                tot += self._vals[pid][j]
             V[h] = tot / inst.normalizers[h]
         per_day_utility = [x.utility for x in days]
         mu_days = [x.utility for x in days if x.has_value_visit]

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 import random
+import sys
 
 from .heuristics import Searcher
 from .greedy import greedy_solve
@@ -136,6 +137,22 @@ REPAIR_OPS = ["greedy", "regret2", "regret3"]
 # Repair operators
 # ---------------------------------------------------------------------- #
 
+# Large-instance guard: opportunistic fill over ALL unvisited POIs is O(n²)
+# per repair. Above BIG_N, fill only from the top-POOL_CAP unvisited by group
+# value. Deliberately gated so n<=200 behavior (and every pinned experiment)
+# stays bit-identical; the cap only changes search trajectories at n>>200,
+# where the unpruned pass is computationally infeasible anyway.
+BIG_N, POOL_CAP = 200, 60
+
+
+def _fill_pool(s: Searcher, routes):
+    extra = [i for i in s.unvisited(routes) if not s.inst.places[i].mandatory]
+    if len(s.poi_idx) > BIG_N:
+        extra.sort(key=lambda i: -s.ev.gval.get(i, 0.0))
+        del extra[POOL_CAP:]
+    return extra
+
+
 def repair_greedy(s: Searcher, routes, end_bases, removed, rng, fill_unvisited: bool = True):
     routes = [tuple(r) for r in routes]
     remaining = list(removed)
@@ -155,9 +172,7 @@ def repair_greedy(s: Searcher, routes, end_bases, removed, rng, fill_unvisited: 
         # set-level diversity for K-alternatives)
         for _fill in range(3):
             best2 = None
-            for i in s.unvisited(routes):
-                if s.inst.places[i].mandatory:
-                    continue
+            for i in _fill_pool(s, routes):
                 hit = s.best_insertion(routes, end_bases, i)
                 if hit is not None and hit[0] > 1e-12 and \
                         (best2 is None or (hit[1], hit[0]) > (best2[0], best2[3])):
@@ -175,8 +190,7 @@ def repair_regret(s: Searcher, routes, end_bases, removed, rng, k: int,
     while True:
         pool = list(remaining)
         if fill_unvisited:
-            pool += [i for i in s.unvisited(routes)
-                     if i not in pool and not s.inst.places[i].mandatory]
+            pool += [i for i in _fill_pool(s, routes) if i not in pool]
         step = s.regret_insertion(routes, end_bases, pool, k=k)
         if step is None:
             break
@@ -197,7 +211,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
                reaction: float = 0.1, q_fraction: float = 0.35, init: str = "greedy",
                destroy_ops=None, repair_ops=None, adaptive: bool = True,
                banned_assignments=None, diversity_penalty: float = 0.0,
-               time_limit_s: float | None = None):
+               time_limit_s: float | None = None, progress: bool = False):
     """Returns (routes, end_bases, eval_best, stats dict).
 
     banned_assignments: optional list of assignment pair-sets from earlier
@@ -278,6 +292,11 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
             cand_routes, cand_ev = repair_regret(s, cand_routes, end_bases, removed, rng, 2)
         else:
             cand_routes, cand_ev = repair_regret(s, cand_routes, end_bases, removed, rng, 3)
+
+        if progress:
+            step = max(1, max_iter // 100)
+            if (it + 1) % step == 0:
+                print(f"PROGRESS {it + 1}/{max_iter}", file=sys.stderr, flush=True)
 
         cand_aug = augmented_score(cand_routes, cand_ev)
         reward = 0.0
