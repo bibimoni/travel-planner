@@ -440,6 +440,8 @@ createApp({
           || instances.find(i => i.group === 'pilot')?.path || instances[0].path;
         if (hp.get('method')) this.s.method = hp.get('method');
         if (hp.get('seed')) this.s.seed = +hp.get('seed');
+        if (hp.get('k')) this.s.k = +hp.get('k');
+        if (hp.get('dmin')) this.s.dmin = +hp.get('dmin');
         await this.loadInstance();
         if (hp.get('go')) this.solve();
       }

@@ -209,10 +209,16 @@
   <section id="left">
     <div id="objective">
       <div class="dtitle">Result</div>
+      <div v-if="res.metadata && res.metadata.diversity_satisfied === false" class="warnline">
+        ⚠ diversity floor violated (jaccard): {{ pairwise || '—' }} · satisfied: ✗
+        <template v-if="res.metadata.k && res.plans.length < res.metadata.k">
+          — requested K={{ res.metadata.k }}, only {{ res.plans.length }} plan(s) met the floor{{ res.metadata.attempts ? ` (stopped after ${res.metadata.attempts} attempts)` : '' }}
+        </template>
+      </div>
       <div class="plantabs" v-if="res.plans.length > 1">
         <button v-for="(p, i) in res.plans" :key="i" :class="{active: i === activePlan}" @click="activePlan = i">
           Plan {{ i + 1 }} · L1 {{ fmt(p.objective.L1) }}</button>
-        <span class="dim" v-if="pairwise">diversity (jaccard): {{ pairwise }} · satisfied: {{ res.metadata?.diversity_satisfied ? '✓' : '✗' }}</span>
+        <span class="dim" v-if="pairwise && res.metadata?.diversity_satisfied">diversity (jaccard): {{ pairwise }} · satisfied: ✓</span>
       </div>
       <table>
         <tr><th>instance</th><th>solver</th><th>L1 mean util</th><th>L2 min util</th><th>L1+L2 score</th><th>money</th><th>travel min</th></tr>
