@@ -324,6 +324,15 @@ createApp({
         .map(([d, wl]) => `d${d}: ` + wl.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ')).join(' · ');
       return w || 'always';
     },
+    /** v_i^G = Σ_h ω_h · v_hi / R_h — this stop's contribution to the day's U_d */
+    groupValue(pid) {
+      const inst = this.res.instance;
+      const p = inst.places.find(x => x.id === pid);
+      if (!p) return 0;
+      const norms = inst.party.normalizers || {};
+      return inst.party.members.reduce((s, m) =>
+        s + m.weight * ((p.values || {})[m.id] ?? 0) / (norms[m.id] || 1), 0);
+    },
     placeName(pid) {
       const p = this.res.instance.places.find(x => x.id === pid);
       return p ? p.name.replace(' (synthetic)', '').replace(' (base)', '') : pid;

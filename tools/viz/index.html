@@ -260,21 +260,23 @@
           </span>
         </div>
         <table>
-          <tr><th>stop</th><th>arrive</th><th>visit</th><th>stay</th></tr>
-          <tr><td>— depart base</td><td>{{ clock(res.instance.config.day_start_abs[di]) }}</td><td></td><td></td></tr>
+          <tr><th>stop</th><th>arrive</th><th>visit</th><th>stay</th><th title="group value contribution: Σ_h ω_h · v_hi / R_h — summed, this day's U_d">v_i^G</th></tr>
+          <tr><td>— depart base</td><td>{{ clock(res.instance.config.day_start_abs[di]) }}</td><td colspan="3"></td></tr>
           <template v-for="v in d.visits" :key="v.place">
             <tr v-if="v.start - v.arrive > 0.5" class="vwait">
               <td>… wait at {{ placeName(v.place) }}</td><td>{{ clock(v.arrive) }}</td>
-              <td>opens {{ clock(v.start) }}</td><td>+{{ Math.round(v.start - v.arrive) }} min</td>
+              <td>opens {{ clock(v.start) }}</td><td>+{{ Math.round(v.start - v.arrive) }} min</td><td></td>
             </tr>
             <tr :title="visitTitle(v, d.day)">
               <td>{{ placeName(v.place) }}{{ mustSet.has(v.place) ? ' ★' : '' }}</td><td>{{ clock(v.arrive) }}</td>
               <td>{{ clock(v.start) }}–{{ clock(v.depart) }}</td><td>{{ Math.round(v.depart - v.start) }} min</td>
+              <td class="dim" style="font-size:11.5px">{{ fmt(groupValue(v.place), 4) }}</td>
             </tr>
           </template>
-          <tr v-if="!d.visits.length"><td colspan="4" style="color:var(--muted)">rest day — no visits fit the budget</td></tr>
+          <tr v-if="!d.visits.length"><td colspan="5" style="color:var(--muted)">rest day — no visits fit the budget</td></tr>
           <tr v-if="dayStats(di) && dayStats(di).return_base != null">
             <td>— return base</td><td>{{ clock(dayStats(di).return_base) }}</td>
+            <td colspan="2"></td><td class="dim" style="font-size:12px;font-weight:600" title="U_d — day utility = Σ v_i^G">{{ fmt(obj.per_day_utility?.[di], 3) }}</td>
             <td colspan="2" class="dim">{{ earlyNote(di) }}</td>
           </tr>
         </table>
