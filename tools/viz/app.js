@@ -59,6 +59,13 @@ function updateMap(res, planIdx = 0) {
   const visited = new Set(plan.days.flatMap(d => d.visits.map(v => v.place)));
   const el = document.getElementById('osmmap');
   if (!el) return;
+  // Vue unmounts <main> (and #osmmap) whenever res is null — a MAP bound to a
+  // dead container must be dropped and rebuilt against the fresh node.
+  if (MAP && MAP.getContainer() !== el) {
+    MAP.remove();
+    MAP = null;
+    LAYER = null;
+  }
   if (!MAP) {
     MAP = L.map(el);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
