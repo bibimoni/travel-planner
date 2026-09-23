@@ -11,7 +11,8 @@ async function jget(url) {
 }
 
 // ---- BM25 over POIs (folded accents) ----------------------------------------
-const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+const fold = s => s.toLowerCase().normalize('NFD')
+  .replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'd');
 const tokenize = s => fold(s).split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
 
 function buildPoiSearch(inst) {
@@ -342,7 +343,7 @@ createApp({
       this.mustSet.clear();
       this.poiChecked = this.pois.map(p => p.id);
       this.hotels = (this.inst._hotels || [])
-        .slice().sort((a, b) => fold(a.name).localeCompare(fold(b.name)));
+        .slice().sort((a, b) => fold(a.name) < fold(b.name) ? -1 : fold(a.name) > fold(b.name) ? 1 : 0);
       this.s.baseOsmId = (this.inst.start_base.match(/base_(\d+)$/) || [])[1] || '';
       this.s.days = this.inst.config.days;
       this.s.party = this.inst.party.members.length;
@@ -422,14 +423,18 @@ createApp({
     try {
       const { instances } = await jget('/api/instances');
       this.instances = instances;
-      // URL deep-link: #run=1..3 runs that example preset after load
-      const run = (location.hash.match(/run=(\d)/) || [])[1];
-      const preset = PRESETS[(+run || 0) - 1];
-      if (preset) {
-        this.applyPreset(preset);
+      // URL deep-links: #run=N (example preset) or #instance=path&method=alns&go=1
+      const hp = new URLSearchParams(location.hash.slice(1));
+      const run = hp.get('run');
+      if (run && PRESETS[+run - 1]) {
+        this.applyPreset(PRESETS[+run - 1]);
       } else {
-        this.s.instancePath = instances.find(i => i.group === 'pilot')?.path || instances[0].path;
+        this.s.instancePath = hp.get('instance')
+          || instances.find(i => i.group === 'pilot')?.path || instances[0].path;
+        if (hp.get('method')) this.s.method = hp.get('method');
+        if (hp.get('seed')) this.s.seed = +hp.get('seed');
         await this.loadInstance();
+        if (hp.get('go')) this.solve();
       }
     } catch (e) {
       this.statusErr = true;
