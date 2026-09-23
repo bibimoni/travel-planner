@@ -533,4 +533,12 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=8777)
     args = ap.parse_args()
     print(f"SPIP viz → http://localhost:{args.port}")
-    ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
+    try:
+        ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
+    except OSError as e:
+        if getattr(e, "errno", None) == 48:
+            print(f"port {args.port} is busy — a viz server is probably already running:\n"
+                  f"  → just use http://localhost:{args.port}\n"
+                  f"  → or restart with: tools/viz.sh")
+            raise SystemExit(0)
+        raise
