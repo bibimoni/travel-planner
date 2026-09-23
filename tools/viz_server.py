@@ -364,6 +364,11 @@ def rust_k_sweep(cmd, k, dmin, emit=None):
         if all(jaccard_distance(pairs, b) >= dmin - 1e-9 for b in banned_pairs):
             accepted.append(plan)
             banned_pairs.append(pairs)
+    note = ("sequential-K via deterministic seed sweep + dmin filter "
+            "(rust companion: no in-search diversity steering)")
+    if "greedy" in cmd:
+        note += ("; greedy construction is deterministic per seed — variants are "
+                 "identical by construction, so dmin rejects them. Use alns*(randomized).")
     return {
         "schema": "spip-output/1",
         "instance_id": accepted[0]["instance_id"] if accepted else "",
@@ -371,8 +376,7 @@ def rust_k_sweep(cmd, k, dmin, emit=None):
         "metadata": {"method": cmd[cmd.index("--method") + 1] + "-rust", "k": k,
                      "min_diversity": dmin,
                      "diversity_satisfied": len(accepted) == k,
-                     "note": "sequential-K via deterministic seed sweep + dmin filter "
-                             "(rust companion: no in-search diversity steering)",
+                     "note": note,
                      "attempts": attempts},
     }
 

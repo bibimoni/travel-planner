@@ -214,6 +214,7 @@
         <template v-if="res.metadata.k && res.plans.length < res.metadata.k">
           — requested K={{ res.metadata.k }}, only {{ res.plans.length }} plan(s) met the floor{{ res.metadata.attempts ? ` (stopped after ${res.metadata.attempts} attempts)` : '' }}
         </template>
+        <template v-if="res.metadata.note"><br>{{ res.metadata.note }}</template>
       </div>
       <div class="plantabs" v-if="res.plans.length > 1">
         <button v-for="(p, i) in res.plans" :key="i" :class="{active: i === activePlan}" @click="activePlan = i">

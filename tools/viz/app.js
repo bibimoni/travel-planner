@@ -216,7 +216,7 @@ createApp({
           ? `n=${n}: greedy ≈ seconds; ALNS set iters explicitly (100 ≈ 1 min) — without it, auto-capped at 90 s wall`
           : `default here: ${Math.min(2000, Math.max(1500, 40 * n * D))} (= min(2000, max(1500, 40·${n}·${D})))`,
         lm: `file: ${cfg.lambda_member} · 0 = off · 1 = moderate · 2+ strong`,
-        ld: `file: ${cfg.lambda_day} · 0 = off · lifts empty days`,
+        ld: `file: ${cfg.lambda_day} · 0 = off · balances USED days (μ = min day-utility over days with visits) — starting an unused day pays one λ_D·μ hit, so big λ_D + heuristic search = fewer days used`,
         vals: this.s.valMode === 'flat'
           ? 'flat: every v_hi equal → utility ranks by stop count/cost; fairness ν trivially equal'
           : this.s.valMode === 'custom' ? "each member's default rating on every POI (replaces archetype values)" : '',
