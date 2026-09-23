@@ -17,7 +17,8 @@ are **not** implemented (see the paper's scope statements).
 |---|---|---|
 | `spip/` | solver package: schema, evaluator, greedy / local search / ALNS / exact enumerator, sequential-K diversity, checker, CLI | lead |
 | `tests/` | independent test oracle + fixtures + unittest suite | companion B |
-| `data/` | Overpass fetch script, raw + curated OSM snapshot (ODbL), provenance | companion C |
+| `data/` | Overpass fetch script, raw + curated OSM snapshots (ODbL), provenance; `data/datasets/vn500/` = curated national ~500-POI dataset (30 destinations, quota-weighted), hotel pool kept raw | companion C |
+| `tools/viz/` + `tools/viz_server.py` | interactive plan visualizer (map, timeline, budget overrides, K-variants, rust solver bridge) | viz |
 | `tools/build_instances.py` | deterministic pilot-instance builder (labeled synthetic augmentation) | companion C |
 | `experiments/` | small-instance generator, experiment driver, raw CSV/JSON, figures, run manifests | lead + companions |
 | `paper/` | `main.tex`, `references.bib`, generated result fragments | lead |

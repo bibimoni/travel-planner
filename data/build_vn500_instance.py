@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Build a solvable SPIP instance from the curated national dataset.
+
+Input : data/datasets/vn500/places.json  (real OSM selection, ODbL)
+        data/datasets/vn500/hotels.json  (raw accommodation candidates)
+Output: data/instances/pilot_vietnam_n500_d10_p4.json
+
+Deliberately one base (single pinned Hanoi hotel) — the model's current
+limitation; multi-base / grand-tour support is a known TODO (paper/TODO.md).
+The instance is honest about it in provenance and ships with `car` as the
+default mode so inter-province distances are survivable for demos.
+
+Synthetic fields (values/windows/fees/fatigue) follow the repo's archetype
+recipe exactly and are labeled in provenance.fields.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+
+sys.path.insert(0, ".")
+from tools.build_instances import (ARCHETYPES, BUCKETS, DAY1, DAY_BUDGET,
+                                   DURATION, FATIGUE_LIMIT, FEE_BASE_K,
+                                   u01, windows_for)
+
+PLACES = "data/datasets/vn500/places.json"
+HOTELS = "data/datasets/vn500/hotels.json"
+OUT = "data/instances/pilot_vietnam_n500_d10_p4.json"
+SEED = 20260923
+DAYS = 10
+PARTY = 4
+
+GRABCAR_HN = {"speed_kmh": 25.0, "cost_per_km": 25.14 + 11.0,
+              "fixed_cost": 15.66, "cost_kind": "flat",
+              "fatigue_per_min": 0.01}
+
+
+def hav_km(a, b, c, d):
+    r = 6371.0
+    p1, p2 = math.radians(a), math.radians(c)
+    dp, dl = math.radians(c - a), math.radians(d - b)
+    x = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(x))
+
+
+def main() -> int:
+    curated = json.load(open(PLACES))
+    hotels = json.load(open(HOTELS))
+    named = [h for h in hotels if h.get("name")]
+    base = min(named, key=lambda h: hav_km(h["lat"], h["lon"], 21.028, 105.852))
+
+    arch = list(ARCHETYPES)
+    members = [{"id": f"h{j+1}", "weight": round(1.0 / PARTY, 6),
+                "archetype": arch[j % len(arch)]} for j in range(PARTY)]
+    mids = [m["id"] for m in members]
+    m_arch = {m["id"]: m["archetype"] for m in members}
+
+    places = [{
+        "id": "base_" + base["osm_id"].split("/")[-1],
+        "name": base["name"] + " (base)", "kind": "base", "lat": base["lat"],
+        "lon": base["lon"], "duration": 0, "fee": 0.0, "fee_kind": "shared",
+        "windows": {}, "values": {h: 0.0 for h in mids}, "category": "base",
+        "meta": {"osm_type": base["osm_id"].split("/")[0],
+                 "osm_id": int(base["osm_id"].split("/")[-1]),
+                 "synthetic": {"identity": False},
+                 "note": "single-base placeholder — multi-base is a known TODO"},
+    }]
+
+    total = {h: 0.0 for h in mids}
+    rows = []
+    for rec in curated:
+        cat = rec["category"]
+        oid = rec["osm_id"].split("/")[-1]
+        vals = {}
+        for h in mids:
+            aff = ARCHETYPES[m_arch[h]][cat]
+            jit = 0.75 + 0.5 * u01(oid, h, "value", SEED)
+            vals[h] = round(10.0 * aff * jit, 2)
+        for h in mids:
+            total[h] += vals[h]
+        rows.append((rec, cat, vals))
+    normalizers = {h: round(total[h], 2) for h in mids}
+
+    for rec, cat, vals in rows:
+        otype, oid = rec["osm_id"].split("/")
+        dur = max(20, int(DURATION.get(cat, 45) + 15 * (u01(oid, "dur", SEED) - 0.5)))
+        fee = 0.0
+        if u01(oid, "feez", SEED) > 0.15:
+            fee = round(FEE_BASE_K.get(cat, 20.0) * (0.8 + 0.4 * u01(oid, "fee", SEED)), 2)
+        entry = {
+            "id": f"poi_{otype}_{oid}", "name": rec["name"], "kind": "poi",
+            "lat": rec["lat"], "lon": rec["lon"], "duration": dur, "fee": fee,
+            "fee_kind": "per_person" if fee > 0 else "shared",
+            "windows": {str(d): windows_for(cat, d, SEED, oid)
+                        for d in range(1, DAYS + 1)},
+            "values": vals,
+            "fatigue": round(dur / 45.0 * (1.0 + 0.25 * (u01(oid, "fat", SEED) - 0.5)), 2),
+            "category": cat,
+            "meta": {"osm_type": otype, "osm_id": int(oid), "geom": "point",
+                     "category_raw": rec["kind"],
+                     "destination": rec["destination"], "province": rec["province"],
+                     "wikidata": rec["wikidata"], "wikipedia": rec["wikipedia"],
+                     "synthetic": {"values": True, "windows": True,
+                                   "fee_numeric": True, "capacity": True,
+                                   "fatigue": True, "category": False,
+                                   "destination_label": True}},
+        }
+        if u01(oid, "cap", SEED) < 0.25:
+            entry["capacity"] = [2, 4, 8][int(3 * u01(oid, "capv", SEED))]
+        places.append(entry)
+
+    fees = sorted(p["fee"] * (PARTY if p["fee_kind"] == "per_person" else 1.0)
+                  for p in places[1:])
+    take = fees[: max(1, math.ceil(0.6 * len(fees)))]
+    budget = round(0.7 * (sum(take) + 300.0 * DAYS), 1)
+    fatigue = {m["id"]: FATIGUE_LIMIT[m_arch[m["id"]]] for m in members}
+
+    inst = {
+        "schema": "spip-instance/1",
+        "id": f"pilot_vietnam_n{len(rows)}_d{DAYS}_p{PARTY}",
+        "provenance": {
+            "source_dataset": "data/datasets/vn500 (curate_vn500.py over "
+                              "data/raw/overpass_vnnational_20260923T175255Z.json)",
+            "master_seed": SEED,
+            "builder": "data/build_vn500_instance.py v1",
+            "stepping_stone": "single fixed base (Hanoi) — multi-base TODO; "
+                              "national distances are real, so this instance "
+                              "demonstrates the single-base limit honestly",
+            "fields": {"poi identity/name/coords/category/destination": "real OSM (ODbL)",
+                       "prefs": "synthetic (archetype x hash jitter)",
+                       "windows": "synthetic recipe; real OSM non-standard hours "
+                                  "not yet turned into date-aware windows (TODO #4)",
+                       "fees_numeric": "synthetic recipe",
+                       "car_rates": "GrabCar Hanoi reference (Apr 2025), labeled"},
+            "license": "OpenStreetMap data (c) OSM contributors, ODbL 1.0",
+            "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+        },
+        "config": {
+            "days": DAYS,
+            "day_start_abs": [DAY1 + 1440 * (d - 1) for d in range(1, DAYS + 1)],
+            "day_budget": [DAY_BUDGET] * DAYS,
+            "money_budget": budget,
+            "k_alternatives": 1, "min_diversity": 0.0,
+            "lambda_day": 0.5, "lambda_member": 1.0,
+            "cost_weight_money": 0.002, "cost_weight_time": 0.001,
+            "travel_mode": "walk",  # hub default: route-independent money (E10/M11
+                                    # guard in tests); switch to car via viz override
+        },
+        "party": {"members": [{"id": m["id"], "weight": m["weight"]} for m in members],
+                  "archetypes": m_arch, "normalizers": normalizers,
+                  "fatigue_limit": fatigue},
+        "travel": {"modes": {
+                       "walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
+                                "cost_kind": "flat", "fatigue_per_min": 0.04},
+                       "car": GRABCAR_HN},
+                   "buckets": BUCKETS, "matrix": None},
+        "places": places,
+        "start_base": places[0]["id"],
+        "lodging_cost": {places[0]["id"]: 300.0},
+        "end_base_fixed": places[0]["id"],
+    }
+    with open(OUT, "w", encoding="utf-8") as fh:
+        json.dump(inst, fh, ensure_ascii=False, indent=1)
+    print(f"wrote {OUT}: n={len(rows)} d={DAYS} p={PARTY} base={base['name']}"
+          f" budget={budget} kVND")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
