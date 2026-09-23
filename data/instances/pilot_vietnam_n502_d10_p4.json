@@ -2,7 +2,6 @@
  "schema": "spip-instance/1",
  "id": "pilot_vietnam_n502_d10_p4",
  "provenance": {
-  "source_snapshot": "data/datasets/vn500/vn_snapshot.json",
   "source_dataset": "data/datasets/vn500 (curate_vn500.py over data/raw/overpass_vnnational_20260923T175255Z.json)",
   "master_seed": 20260923,
   "builder": "data/build_vn500_instance.py v1",
