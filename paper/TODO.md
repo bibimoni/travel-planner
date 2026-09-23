@@ -1,0 +1,78 @@
+# TODO — paper backlog
+
+Candidate extensions and write-up tasks. Items here are **not** part of the
+implemented core (SPEC_CORE.md stays the source of truth for what exists).
+
+## Candidate extension: per-leg mode choice (walk / GrabCar / …)
+
+The implemented core fixes a single `travel_mode` per instance (`m` fixed,
+SPEC_CORE §2). The viz experiments (tools/viz_server.py, GrabCar HN pricing
+folded from grab.com/vn 2025 fares: 28.5k₫ base/2 km + 9.8k₫/km + 442₫/min)
+show mode *choice* is where the interesting decisions live:
+
+- at shoestring budgets the solver correctly refuses Grab hops between
+  adjacent Hoàn Kiếm POIs (~36k₫/leg vs 46.8k₫ spare) — walk only;
+- at 2000k₫ budgets it flips to car-heavy plans (12+ stops).
+
+A mixed model would let the solver pick walk vs Grab **per leg**: walk within
+a cluster, Grab between clusters.
+
+Hard parts, in dependency order:
+
+1. **Fixed-charge fare structure.** F5 travel cost is currently per-km
+   (`arc_cost = cost_per_km · dist · mult`). Grab's 2-km minimum/base fare is
+   a fixed charge per *booking* (per contiguous run of car arcs), which breaks
+   the pure per-arc accounting — day evaluation must group consecutive car
+   legs into bookings.
+2. **Per-arc mode assignment** in `spip/evaluate.py` (timing + cost + fatigue
+   per chosen mode) with the same replay in `spip/checker.py`; F3/F5/F7
+   semantics must stay bit-identical between the two.
+3. **Search operators**: ALNS destroy/repair must mutate per-leg modes, not
+   just POI sets; exact enumerator state (route tree) gains a mode dimension —
+   re-check the F7 prefix-prune and dominance arguments under per-mode
+   fatigue rates.
+4. **Data**: keep walk + GrabCar HN as the two grounded modes; GrabBike as
+   optional third (cheaper, 1 pax). Straight-line distance caveat stands.
+
+Not in scope here: road-network routing, surge pricing, multi-day rentals.
+
+## Candidate extension: multi-base trips (hotel relocation)
+
+The schema already allows it (`lodging_cost` per base, F2 chains days:
+day d+1 starts at day d's end base), but built instances pin one hotel and
+the solvers hold `end_bases` fixed — relocation is outside the search space.
+To make it real: a "relocate" destroy/repair operator mutating `end_bases[d]`
+at day boundaries, lodging charged per chosen base, and the identical replay
+inspip/checker.py. Motivation pairs with per-leg mode choice (walk in-cluster,
+Grab between clusters, sleep at the next cluster's hotel). Interacts with
+viz base picker (tools/viz_server.py `base=` swaps the single home base).
+
+## Data plane: date-aware opening windows (solver untouched)
+
+The core already keys windows per day (`windows.get(day, ())`; a missing day =
+closed), so anchoring the trip to real dates is a **builder-only** change:
+parse the raw OSM `opening_hours` strings currently kept verbatim in
+`meta` (weekday rules incl. "museums closed Monday"), resolve them against
+the trip's start date + holiday calendar, and emit absolute-minute windows
+`{"1": …, "2": …}` per trip day. Days are otherwise anonymous
+(`day k = 480 + 1440·(k−1)`), so evaluator/checker/solvers need zero changes.
+
+Steps: day-1 anchoring option in `tools/build_instances.py`, an
+`opening_hours` parser (weekday/day-range subset + documented fallbacks for
+unparseable tags), weekday factors into the rush-hour buckets, provenance
+note marking windows as real instead of synthetic archetypes.
+
+Non-goals: solver-side recurrence expansion, realtime holiday APIs.
+
+## Fee kind: per-minute / per-hour pricing
+
+F5 fees are currently one-time only (`fee × N` per_person, `fee × 1` shared,
+`fee = 0` free). Real venues include time-priced offers (bike/boat rental,
+karaoke, co-working): add `fee_kind: "per_minute"` with
+`fee_eff = fee × duration_minutes (× N if per_person)`, preserving the
+shared/per_person multiplier orthogonality.
+
+Blast radius is deliberately small but must be exact: the fee line in
+`spip/evaluate.py`, the identical replay in `spip/checker.py`, the allowed
+`fee_kind` list in `spip/schema.py`, one instance builder example, and tests
+for both evaluator and checker on a per-minute venue.
