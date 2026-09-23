@@ -120,6 +120,7 @@ def main() -> int:
         "schema": "spip-instance/1",
         "id": f"pilot_vietnam_n{len(rows)}_d{DAYS}_p{PARTY}",
         "provenance": {
+            "source_snapshot": "data/datasets/vn500/vn_snapshot.json",
             "source_dataset": "data/datasets/vn500 (curate_vn500.py over "
                               "data/raw/overpass_vnnational_20260923T175255Z.json)",
             "master_seed": SEED,
