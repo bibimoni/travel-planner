@@ -1,0 +1,335 @@
+//! Plan/day evaluation. Port of spip/evaluate.py: canonical earliest-schedule
+//! replay per day (F3/F4), capacity/accessibility (F6), fatigue (F7),
+//! plan-level F1/F2/F5/F8, and the lexicographic objective (L1, L2, score).
+
+use crate::model::{Instance, EPS};
+use std::collections::HashMap;
+
+#[derive(Clone)]
+pub struct VisitEval {
+    pub place: usize,
+    pub arrive: f64,
+    pub start: f64,
+    pub depart: f64,
+}
+
+#[derive(Clone, Default)]
+pub struct DayEval {
+    pub feasible: bool,
+    pub visits: Vec<VisitEval>,
+    pub fees: f64,
+    pub utility: f64,
+    pub has_value_visit: bool,
+    pub travel_minutes: f64,
+    pub travel_cost: f64,
+    pub lodging: f64,
+    pub arrive_end: f64,
+    pub start_base: usize,
+    pub end_base: usize,
+}
+
+#[derive(Clone)]
+pub struct Eval {
+    pub feasible: bool,
+    pub days: Vec<DayEval>,
+    pub v: Vec<f64>, // member-order V_h
+    pub mu: f64,
+    pub nu: f64,
+    pub l1: f64,
+    pub l2: f64,
+    pub score: f64,
+    pub money: f64,
+    pub travel_minutes: f64,
+    pub per_day_utility: Vec<f64>,
+}
+
+impl Eval {
+    pub fn better_than(&self, other: &Eval) -> bool {
+        if (self.l1 - other.l1).abs() > EPS {
+            return self.l1 > other.l1;
+        }
+        self.l2 < other.l2 - EPS
+    }
+}
+
+pub struct Evaluator {
+    pub gval: Vec<f64>, // place idx -> group value v_i^G
+    mandatory: Vec<String>,
+    incompat: Vec<(String, Vec<String>)>,
+    vals: Vec<Vec<f64>>, // place idx -> member-order values
+    day_cache: std::cell::RefCell<HashMap<(usize, Vec<usize>, usize, usize), DayEval>>,
+}
+
+impl Evaluator {
+    pub fn new(inst: &Instance) -> Self {
+        let gval: Vec<f64> = inst
+            .places
+            .iter()
+            .map(|p| {
+                inst.members
+                    .iter()
+                    .enumerate()
+                    .map(|(m, _)| {
+                        inst.members[m].weight
+                            * p.values.as_ref().and_then(|v| v.get(&inst.members[m].id)).unwrap_or(&0.0)
+                            / inst.normalizers[m]
+                    })
+                    .sum()
+            })
+            .collect();
+        Evaluator {
+            gval,
+            mandatory: inst
+                .places
+                .iter()
+                .filter(|p| p.mandatory)
+                .map(|p| p.id.clone())
+                .collect(),
+            incompat: inst
+                .places
+                .iter()
+                .filter(|p| p.incompatible_with.as_ref().map(|v| !v.is_empty()).unwrap_or(false))
+                .map(|p| (p.id.clone(), p.incompatible_with.clone().unwrap_or_default()))
+                .collect(),
+            vals: inst
+                .places
+                .iter()
+                .map(|p| {
+                    inst.members
+                        .iter()
+                        .map(|m| p.values.as_ref().and_then(|v| v.get(&m.id)).copied().unwrap_or(0.0))
+                        .collect()
+                })
+                .collect(),
+            day_cache: std::cell::RefCell::new(HashMap::new()),
+        }
+    }
+
+    pub fn eval_day(
+        &self,
+        inst: &Instance,
+        day: usize,
+        seq: &[usize],
+        start_base: usize,
+        end_base: usize,
+    ) -> DayEval {
+        let key = (day, seq.to_vec(), start_base, end_base);
+        if let Some(hit) = self.day_cache.borrow().get(&key) {
+            return hit.clone();
+        }
+        let out = self.eval_day_uncached(inst, day, seq, start_base, end_base);
+        self.day_cache.borrow_mut().insert(key, out.clone());
+        out
+    }
+
+    fn eval_day_uncached(
+        &self,
+        inst: &Instance,
+        day: usize,
+        seq: &[usize],
+        start_base: usize,
+        end_base: usize,
+    ) -> DayEval {
+        let a_d = inst.config.day_start_abs[day - 1];
+        let horizon_end = a_d + inst.config.day_budget[day - 1];
+        let mut de = DayEval {
+            feasible: true,
+            visits: Vec::new(),
+            fees: 0.0,
+            utility: 0.0,
+            has_value_visit: false,
+            travel_minutes: 0.0,
+            travel_cost: 0.0,
+            lodging: inst.lodging[end_base],
+            arrive_end: 0.0,
+            start_base,
+            end_base,
+        };
+
+        // F6 capacity/accessibility + fees/utility (timing-independent)
+        for &idx in seq {
+            let p = &inst.places[idx];
+            if p.kind != "poi" {
+                de.feasible = false;
+                continue;
+            }
+            if (inst.n_members() as f64) > p.capacity + EPS {
+                de.feasible = false;
+            }
+            for m in &inst.members {
+                if !p.accessible.as_ref().and_then(|a| a.get(&m.id)).copied().unwrap_or(true) {
+                    de.feasible = false;
+                }
+            }
+            de.fees += p.fee * if p.fee_kind == "per_person" { inst.n_members() as f64 } else { 1.0 };
+            de.utility += self.gval[idx];
+            if self.gval[idx] > 0.0 {
+                de.has_value_visit = true;
+            }
+        }
+
+        // F3/F4: canonical earliest replay
+        let mut t = a_d;
+        let mut cur = start_base;
+        for &idx in seq {
+            let p = &inst.places[idx];
+            let leg = inst.travel_min(cur, idx, t);
+            de.travel_minutes += leg;
+            de.travel_cost += inst.arc_cost(cur, idx);
+            let arrive = t + leg;
+            // earliest feasible start inside one window with room for duration
+            let mut best: Option<f64> = None;
+            if let Some(wins) = p.windows.as_ref().and_then(|w| w.get(day.to_string().as_str())) {
+                for [e, l] in wins {
+                    let s = arrive.max(*e);
+                    if s + p.duration <= *l && best.map(|b| s < b).unwrap_or(true) {
+                        best = Some(s);
+                    }
+                }
+            }
+            let s = match best {
+                Some(s) => s,
+                None => {
+                    de.feasible = false;
+                    break;
+                }
+            };
+            let depart = s + p.duration;
+            de.visits.push(VisitEval { place: idx, arrive, start: s, depart });
+            t = depart;
+            cur = idx;
+        }
+        if de.feasible {
+            let leg_end = inst.travel_min(cur, end_base, t);
+            de.travel_minutes += leg_end;
+            de.travel_cost += inst.arc_cost(cur, end_base);
+            let arrive_end = t + leg_end;
+            de.arrive_end = arrive_end;
+            if arrive_end > horizon_end {
+                de.feasible = false;
+            }
+        }
+
+        // F7 fatigue per member per day
+        for (mi, m) in inst.members.iter().enumerate() {
+            if let Some(limit) = inst.fatigue_limit[mi] {
+                let total: f64 = seq
+                    .iter()
+                    .map(|&idx| inst.visit_fatigue(idx, mi, &m.id))
+                    .sum::<f64>()
+                    + inst.mode.fatigue_per_min * de.travel_minutes;
+                if total > limit + EPS {
+                    de.feasible = false;
+                }
+            }
+        }
+        de
+    }
+
+    /// Full plan evaluation. mandatory_pending=true skips the "mandatory not
+    /// yet visited" half of F8 (search states); final plans use strict mode.
+    pub fn evaluate(
+        &self,
+        inst: &Instance,
+        routes: &[Vec<usize>],
+        end_bases: &[usize],
+        mandatory_pending: bool,
+    ) -> Eval {
+        let mut feasible = true;
+        let mut seen: HashMap<String, usize> = HashMap::new();
+
+        // F1: well-formed, visit-once
+        for (d, seq) in routes.iter().enumerate() {
+            for &idx in seq {
+                let pid = &inst.places[idx].id;
+                if inst.places[idx].kind != "poi" {
+                    feasible = false;
+                }
+                if seen.insert(pid.clone(), d + 1).is_some() {
+                    feasible = false;
+                }
+            }
+        }
+        // F2: end bases
+        if let Some(ebf) = inst.end_base_fixed {
+            for &eb in end_bases {
+                if eb != ebf {
+                    feasible = false;
+                }
+            }
+        }
+        // day evaluations
+        let mut days: Vec<DayEval> = Vec::with_capacity(inst.config.days);
+        let mut sb = inst.start_base;
+        for d in 0..inst.config.days {
+            let eb = end_bases[d];
+            days.push(self.eval_day(inst, d + 1, &routes[d], sb, eb));
+            sb = eb;
+        }
+        if days.iter().any(|d| !d.feasible) {
+            feasible = false;
+        }
+        let money: f64 = days.iter().map(|d| d.fees + d.travel_cost + d.lodging).sum();
+        let travel_minutes: f64 = days.iter().map(|d| d.travel_minutes).sum();
+
+        // F5
+        if money > inst.config.money_budget + EPS {
+            feasible = false;
+        }
+        // F8
+        let visited: std::collections::HashSet<&String> = seen.keys().collect();
+        if !mandatory_pending {
+            for pid in &self.mandatory {
+                if !visited.contains(pid) {
+                    feasible = false;
+                }
+            }
+        }
+        for (pid, qs) in &self.incompat {
+            if visited.contains(pid) && qs.iter().any(|q| visited.contains(&q)) {
+                feasible = false;
+            }
+        }
+
+        // objective (defined even when infeasible; scoring uses feasible only)
+        let mut sv: Vec<&String> = visited.into_iter().collect();
+        sv.sort();
+        let v: Vec<f64> = (0..inst.members.len())
+            .map(|j| {
+                sv.iter()
+                    .map(|pid| self.vals[inst.place_index[*pid]][j])
+                    .sum::<f64>()
+                    / inst.normalizers[j]
+            })
+            .collect();
+        let per_day_utility: Vec<f64> = days.iter().map(|d| d.utility).collect();
+        let mu = days
+            .iter()
+            .filter(|d| d.has_value_visit)
+            .map(|d| d.utility)
+            .fold(f64::INFINITY, f64::min);
+        let mu = if mu.is_finite() { mu } else { 0.0 };
+        let nu = v.iter().cloned().fold(f64::INFINITY, f64::min);
+        let nu = if nu.is_finite() { nu } else { 0.0 };
+        let l1: f64 = (0..inst.members.len()).map(|j| inst.members[j].weight * v[j]).sum::<f64>()
+            + inst.config.lambda_day * mu
+            + inst.config.lambda_member * nu;
+        let l2 = money + travel_minutes;
+        let score = l1
+            - inst.config.cost_weight_money * money
+            - inst.config.cost_weight_time * travel_minutes;
+        Eval {
+            feasible,
+            days,
+            v,
+            mu,
+            nu,
+            l1,
+            l2,
+            score,
+            money,
+            travel_minutes,
+            per_day_utility,
+        }
+    }
+}

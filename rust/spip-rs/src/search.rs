@@ -1,0 +1,655 @@
+//! Greedy construction + ALNS. Port of spip/greedy.py, spip/heuristics.py,
+//! spip/alns.py (Ropke & Pisinger 2006 template; SPEC_CORE §6).
+//! Deterministic under a single integer seed via an internal SplitMix64 PRNG.
+
+use crate::eval::{Eval, Evaluator};
+use crate::model::Instance;
+use std::collections::HashMap;
+
+// --------------------------------------------------------------------- PRNG
+
+pub struct Rng(u64);
+
+impl Rng {
+    pub fn new(seed: u64) -> Self {
+        Rng(seed.wrapping_add(0x9E3779B97F4A7C15))
+    }
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+        z ^ (z >> 31)
+    }
+    /// [0,1)
+    pub fn random(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+    pub fn randrange(&mut self, n: usize) -> usize {
+        (self.next_u64() % n.max(1) as u64) as usize
+    }
+    /// inclusive [lo, hi]
+    pub fn randint(&mut self, lo: usize, hi: usize) -> usize {
+        lo + self.randrange(hi - lo + 1)
+    }
+    pub fn shuffle<T>(&mut self, v: &mut Vec<T>) {
+        for i in (1..v.len()).rev() {
+            let j = self.randrange(i + 1);
+            v.swap(i, j);
+        }
+    }
+}
+
+// ----------------------------------------------------------------- Searcher
+
+pub struct Searcher {
+    pub ev: Evaluator,
+    pub poi_idx: Vec<usize>,
+    pub n_days: usize,
+    /// per-place fee contribution
+    fee_eff: Vec<f64>,
+}
+
+impl Searcher {
+    pub fn new(inst: &Instance) -> Self {
+        Searcher {
+            ev: Evaluator::new(inst),
+            poi_idx: inst.poi_indices(),
+            n_days: inst.config.days,
+            fee_eff: inst
+                .places
+                .iter()
+                .map(|p| p.fee * if p.fee_kind == "per_person" { inst.n_members() as f64 } else { 1.0 })
+                .collect(),
+        }
+    }
+
+    pub fn empty_plan(&self, inst: &Instance) -> (Vec<Vec<usize>>, Vec<usize>) {
+        let eb = inst.end_base_fixed.unwrap_or(inst.start_base);
+        (vec![Vec::new(); self.n_days], vec![eb; self.n_days])
+    }
+
+    pub fn evaluate(&self, inst: &Instance, routes: &[Vec<usize>], eb: &[usize]) -> Eval {
+        self.ev.evaluate(inst, routes, eb, false)
+    }
+
+    pub fn evaluate_partial(&self, inst: &Instance, routes: &[Vec<usize>], eb: &[usize]) -> Eval {
+        self.ev.evaluate(inst, routes, eb, true)
+    }
+
+    /// every feasible insertion of place p: (day, pos, new_routes, eval)
+    pub fn insertion_options<'a>(
+        &'a self,
+        inst: &'a Instance,
+        routes: &'a [Vec<usize>],
+        eb: &'a [usize],
+        p: usize,
+    ) -> impl Iterator<Item = (usize, usize, Vec<Vec<usize>>, Eval)> + 'a {
+        (0..self.n_days).flat_map(move |d| {
+            let seq = &routes[d];
+            (0..=seq.len()).filter_map(move |pos| {
+                let mut nr: Vec<Vec<usize>> = routes.to_vec();
+                nr[d] = [&seq[..pos], &[p], &seq[pos..]].concat();
+                let ev = self.evaluate_partial(inst, &nr, eb);
+                if ev.feasible {
+                    Some((d, pos, nr, ev))
+                } else {
+                    None
+                }
+            })
+        })
+    }
+
+    pub fn unvisited(&self, routes: &[Vec<usize>]) -> Vec<usize> {
+        let seen: std::collections::HashSet<usize> =
+            routes.iter().flat_map(|s| s.iter().copied()).collect();
+        self.poi_idx.iter().copied().filter(|i| !seen.contains(i)).collect()
+    }
+
+    pub fn visited(&self, routes: &[Vec<usize>]) -> Vec<(usize, usize, usize)> {
+        routes
+            .iter()
+            .enumerate()
+            .flat_map(|(d, seq)| seq.iter().enumerate().map(move |(pos, &i)| (d, pos, i)))
+            .collect()
+    }
+
+    /// insertion ranking: (ΔL1, ΔL1 / (1 + Δcost))
+    fn efficiency(&self, inst: &Instance, base: &Eval, ev: &Eval) -> (f64, f64) {
+        let d_l1 = ev.l1 - base.l1;
+        let dcost = inst.config.cost_weight_money * (ev.money - base.money)
+            + inst.config.cost_weight_time * (ev.travel_minutes - base.travel_minutes);
+        (d_l1, d_l1 / (1.0 + dcost.max(0.0)))
+    }
+
+    pub fn best_insertion(
+        &self,
+        inst: &Instance,
+        routes: &[Vec<usize>],
+        eb: &[usize],
+        p: usize,
+        rng: Option<&mut Rng>,
+        top_jitter: usize,
+    ) -> Option<(f64, f64, Vec<Vec<usize>>, Eval, usize, usize)> {
+        let base_ev = self.evaluate_partial(inst, routes, eb);
+        let mut cands: Vec<(f64, f64, Vec<Vec<usize>>, Eval, usize, usize)> = Vec::new();
+        for (d, pos, nr, ev) in self.insertion_options(inst, routes, eb, p) {
+            let (d_l1, ratio) = self.efficiency(inst, &base_ev, &ev);
+            cands.push((d_l1, ratio, nr, ev, d, pos));
+        }
+        if cands.is_empty() {
+            return None;
+        }
+        cands.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap().then(a.4.cmp(&b.4)).then(a.5.cmp(&b.5)));
+        match rng {
+            Some(r) if top_jitter > 1 && cands.len() > 1 => {
+                let pick = r.randrange(top_jitter.min(cands.len()));
+                Some(cands.swap_remove(pick))
+            }
+            _ => Some(cands.swap_remove(0)),
+        }
+    }
+
+    /// regret-k insertion over efficiency-ranked options (heuristics.py)
+    pub fn regret_insertion(
+        &self,
+        inst: &Instance,
+        routes: &[Vec<usize>],
+        eb: &[usize],
+        candidates: &[usize],
+        k: usize,
+        rng: Option<&mut Rng>,
+        top_jitter: usize,
+    ) -> Option<(f64, Vec<Vec<usize>>, Eval)> {
+        let base_ev = self.evaluate_partial(inst, routes, eb);
+        let mut best_choice: Option<((f64, f64, f64), (f64, Vec<Vec<usize>>, Eval))> = None;
+        for &i in candidates {
+            let mut opts: Vec<(f64, f64, Vec<Vec<usize>>, Eval)> = Vec::new();
+            for (_d, _pos, nr, ev) in self.insertion_options(inst, routes, eb, i) {
+                let (d_l1, ratio) = self.efficiency(inst, &base_ev, &ev);
+                opts.push((d_l1, ratio, nr, ev));
+            }
+            if opts.is_empty() {
+                continue;
+            }
+            opts.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+            if opts[0].0 <= 1e-12 && !inst.places[i].mandatory {
+                continue;
+            }
+            let mut regret: f64 =
+                (1..k.min(opts.len())).map(|j| opts[0].1 - opts[j].1).sum();
+            if opts.len() == 1 {
+                regret += 10.0; // only one feasible spot: very urgent
+            }
+            let _ = rng; // diversity jitter intentionally unused (no sequential-K here)
+            let chosen = opts.swap_remove(0); // deterministic best
+            let key = (regret, chosen.1, chosen.0);
+            if best_choice.as_ref().map(|(bk, _)| key > *bk).unwrap_or(true) {
+                best_choice = Some((key, (chosen.0, chosen.2, chosen.3)));
+            }
+        }
+        best_choice.map(|(_k, (d_l1, routes, ev))| (d_l1, routes, ev))
+    }
+}
+
+// ------------------------------------------------------------------- greedy
+
+pub fn greedy_solve(inst: &Instance, seed: u64) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
+    let mut rng = Rng::new(seed);
+    let s = Searcher::new(inst);
+    let (mut routes, end_bases) = s.empty_plan(inst);
+
+    // mandatory first
+    let mut mandatory: Vec<usize> =
+        s.poi_idx.iter().copied().filter(|&i| inst.places[i].mandatory).collect();
+    mandatory.sort_unstable();
+    for i in mandatory {
+        match s.best_insertion(inst, &routes, &end_bases, i, None, 0) {
+            Some((_d, _r, nr, _ev, _p, _pos)) => routes = nr,
+            None => return s.empty_plan(inst).0.pipe(|r| {
+                let eb2 = s.empty_plan(inst).1;
+                let ev = s.evaluate(inst, &r, &eb2);
+                (r, eb2, ev)
+            }),
+        }
+    }
+
+    // regret-2 construction loop
+    loop {
+        let remaining = s.unvisited(&routes);
+        if remaining.is_empty() {
+            break;
+        }
+        match s.regret_insertion(inst, &routes, &end_bases, &remaining, 2, Some(&mut rng), 0) {
+            None => break,
+            Some((d_l1, nr, _ev)) => {
+                if d_l1 <= 1e-12 {
+                    break; // greedy stays monotone in L1
+                }
+                routes = nr;
+            }
+        }
+    }
+    let ev = s.evaluate(inst, &routes, &end_bases);
+    (routes, end_bases, ev)
+}
+
+// small pipe helper to keep the mandatory-infeasible branch readable
+trait Pipe: Sized {
+    fn pipe<R>(self, f: impl FnOnce(Self) -> R) -> R {
+        f(self)
+    }
+}
+impl<T> Pipe for T {}
+
+// --------------------------------------------------------------------- ALNS
+
+const SIGMA_BEST: f64 = 33.0;
+const SIGMA_BETTER: f64 = 9.0;
+const SIGMA_ACCEPTED: f64 = 13.0;
+
+const DESTROY_OPS: [&str; 4] = ["random", "worst", "related", "day"];
+const REPAIR_OPS: [&str; 3] = ["greedy", "regret2", "regret3"];
+
+fn remove_entries(routes: &[Vec<usize>], entries: &[(usize, usize, usize)]) -> Vec<Vec<usize>> {
+    let mut nr: Vec<Vec<usize>> = routes.to_vec();
+    let mut by_day: HashMap<usize, Vec<usize>> = HashMap::new();
+    for &(d, pos, _i) in entries {
+        by_day.entry(d).or_default().push(pos);
+    }
+    for (d, mut positions) in by_day {
+        positions.sort_unstable_by(|a, b| b.cmp(a));
+        for pos in positions {
+            nr[d].remove(pos);
+        }
+    }
+    nr
+}
+
+fn destroy_random(
+    s: &Searcher,
+    inst: &Instance,
+    routes: &[Vec<usize>],
+    rng: &mut Rng,
+    q: usize,
+) -> (Vec<Vec<usize>>, Vec<usize>) {
+    let mut visited = s.visited(routes);
+    rng.shuffle(&mut visited);
+    let mut picked = Vec::new();
+    for e in visited {
+        if inst.places[e.2].mandatory {
+            continue;
+        }
+        picked.push(e);
+        if picked.len() >= q {
+            break;
+        }
+    }
+    let removed: Vec<usize> = picked.iter().map(|e| e.2).collect();
+    (remove_entries(routes, &picked), removed)
+}
+
+fn destroy_worst(
+    s: &Searcher,
+    inst: &Instance,
+    routes: &[Vec<usize>],
+    rng: &mut Rng,
+    q: usize,
+) -> (Vec<Vec<usize>>, Vec<usize>) {
+    let mut scored: Vec<(f64, (usize, usize, usize))> = Vec::new();
+    for (d, pos, i) in s.visited(routes) {
+        let p = &inst.places[i];
+        if p.mandatory {
+            continue;
+        }
+        let seq = &routes[d];
+        let tau_mid = inst.config.day_start_abs[d] + inst.config.day_budget[d] / 2.0;
+        let prev_idx = if pos > 0 { seq[pos - 1] } else { inst.start_base };
+        let mut detour = inst.travel_min(prev_idx, i, tau_mid);
+        if pos + 1 < seq.len() {
+            detour += inst.travel_min(i, seq[pos + 1], tau_mid)
+                - inst.travel_min(prev_idx, seq[pos + 1], tau_mid);
+        }
+        let net = s.ev.gval[i]
+            - inst.config.cost_weight_time * detour
+            - inst.config.cost_weight_money * s.fee_eff[i];
+        scored.push((net + rng.random() * 1e-6, (d, pos, i)));
+    }
+    scored.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let picked: Vec<(usize, usize, usize)> =
+        scored.iter().take(q).map(|&(_c, e)| e).collect();
+    let removed: Vec<usize> = picked.iter().map(|e| e.2).collect();
+    (remove_entries(routes, &picked), removed)
+}
+
+fn destroy_related(
+    s: &Searcher,
+    inst: &Instance,
+    routes: &[Vec<usize>],
+    rng: &mut Rng,
+    q: usize,
+) -> (Vec<Vec<usize>>, Vec<usize>) {
+    let visited: Vec<(usize, usize, usize)> = s
+        .visited(routes)
+        .into_iter()
+        .filter(|e| !inst.places[e.2].mandatory)
+        .collect();
+    if visited.is_empty() {
+        return (routes.to_vec(), Vec::new());
+    }
+    let seed_e = visited[rng.randrange(visited.len())];
+    let seed_p = &inst.places[seed_e.2];
+    let seed_open = seed_p
+        .windows
+        .as_ref()
+        .and_then(|w| w.get(&(seed_e.0 + 1).to_string()))
+        .and_then(|w| w.first())
+        .map(|w| w[0])
+        .unwrap_or(0.0);
+    let mut ranked: Vec<(f64, (usize, usize, usize))> = visited
+        .iter()
+        .map(|&e| {
+            let p = &inst.places[e.2];
+            let dist = inst.dist_km(seed_e.2, e.2) + 1e-9;
+            let p_open = p
+                .windows
+                .as_ref()
+                .and_then(|w| w.get(&(e.0 + 1).to_string()))
+                .and_then(|w| w.first())
+                .map(|w| w[0])
+                .unwrap_or(0.0);
+            let time_diff = (p_open - seed_open).abs() / 1440.0;
+            let cat = if p.category == seed_p.category { 0.0 } else { 1.0 };
+            let day_diff = if e.0 == seed_e.0 { 0.0 } else { 1.0 };
+            (4.0 * dist + 8.0 * time_diff + 2.0 * cat + 3.0 * day_diff, e)
+        })
+        .collect();
+    ranked.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let picked: Vec<(usize, usize, usize)> =
+        ranked.iter().take(q).map(|&(_r, e)| e).collect();
+    let removed: Vec<usize> = picked.iter().map(|e| e.2).collect();
+    (remove_entries(routes, &picked), removed)
+}
+
+fn destroy_day(
+    s: &Searcher,
+    inst: &Instance,
+    routes: &[Vec<usize>],
+) -> (Vec<Vec<usize>>, Vec<usize>) {
+    let mut per_day: Vec<(f64, usize)> = routes
+        .iter()
+        .enumerate()
+        .filter(|(_, seq)| !seq.is_empty())
+        .map(|(d, seq)| (seq.iter().map(|&i| s.ev.gval[i]).sum(), d))
+        .collect();
+    if per_day.is_empty() {
+        return (routes.to_vec(), Vec::new());
+    }
+    per_day.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let d = per_day[0].1;
+    let removed: Vec<usize> =
+        routes[d].iter().copied().filter(|&i| !inst.places[i].mandatory).collect();
+    let mut nr = routes.to_vec();
+    nr[d] = routes[d].iter().copied().filter(|&i| inst.places[i].mandatory).collect();
+    (nr, removed)
+}
+
+// ------------------------------------------------------------------ repairs
+
+const BIG_N: usize = 200; // same gate as spip/alns.py
+const POOL_CAP: usize = 60;
+
+fn fill_pool(s: &Searcher, inst: &Instance, routes: &[Vec<usize>]) -> Vec<usize> {
+    let mut extra: Vec<usize> = s
+        .unvisited(routes)
+        .into_iter()
+        .filter(|&i| !inst.places[i].mandatory)
+        .collect();
+    if s.poi_idx.len() > BIG_N {
+        extra.sort_by(|&a, &b| s.ev.gval[b].partial_cmp(&s.ev.gval[a]).unwrap());
+        extra.truncate(POOL_CAP);
+    }
+    extra
+}
+
+fn repair_greedy(
+    s: &Searcher,
+    inst: &Instance,
+    routes: &[Vec<usize>],
+    eb: &[usize],
+    removed: Vec<usize>,
+) -> (Vec<Vec<usize>>, Eval) {
+    let mut routes = routes.to_vec();
+    let mut remaining = removed;
+    while !remaining.is_empty() {
+        let mut best: Option<(f64, usize, Vec<Vec<usize>>, Eval, f64)> = None;
+        for &i in &remaining {
+            if let Some(hit) = s.best_insertion(inst, &routes, eb, i, None, 0) {
+                if best
+                    .as_ref()
+                    .map(|b| (hit.1, hit.0) > (b.0, b.4))
+                    .unwrap_or(true)
+                {
+                    best = Some((hit.1, i, hit.2, hit.3, hit.0));
+                }
+            }
+        }
+        match best {
+            None => break,
+            Some((_ratio, i, nr, _ev, _d)) => {
+                routes = nr;
+                remaining.retain(|&x| x != i);
+            }
+        }
+    }
+    for _fill in 0..3 {
+        let mut best2: Option<(f64, usize, Vec<Vec<usize>>, Eval, f64)> = None;
+        for i in fill_pool(s, inst, &routes) {
+            if let Some(hit) = s.best_insertion(inst, &routes, eb, i, None, 0) {
+                if hit.0 > 1e-12
+                    && best2
+                        .as_ref()
+                        .map(|b| (hit.1, hit.0) > (b.0, b.4))
+                        .unwrap_or(true)
+                {
+                    best2 = Some((hit.1, i, hit.2, hit.3, hit.0));
+                }
+            }
+        }
+        match best2 {
+            None => break,
+            Some((_r, i, nr, _ev, _d)) => {
+                let _ = i;
+                routes = nr;
+            }
+        }
+    }
+    let ev = s.evaluate_partial(inst, &routes, eb);
+    (routes, ev)
+}
+
+fn repair_regret(
+    s: &Searcher,
+    inst: &Instance,
+    routes: &[Vec<usize>],
+    eb: &[usize],
+    removed: Vec<usize>,
+    k: usize,
+) -> (Vec<Vec<usize>>, Eval) {
+    let mut routes = routes.to_vec();
+    let mut remaining = removed;
+    loop {
+        let mut pool = remaining.clone();
+        for i in fill_pool(s, inst, &routes) {
+            if !pool.contains(&i) {
+                pool.push(i);
+            }
+        }
+        match s.regret_insertion(inst, &routes, eb, &pool, k, None, 0) {
+            None => break,
+            Some((_d, nr, _ev)) => {
+                routes = nr;
+                let now: std::collections::HashSet<usize> =
+                    routes.iter().flat_map(|r| r.iter().copied()).collect();
+                remaining.retain(|i| !now.contains(i));
+                if remaining.is_empty() {
+                    break;
+                }
+            }
+        }
+    }
+    let ev = s.evaluate_partial(inst, &routes, eb);
+    (routes, ev)
+}
+
+// ------------------------------------------------------------------ main loop
+
+fn roulette(weights: &[(f64); 4], rng: &mut Rng) -> usize {
+    let total: f64 = weights.iter().sum();
+    let (ws, total) = if total <= 0.0 { ([1.0; 4], 4.0) } else { (*weights, total) };
+    let r = rng.random() * total;
+    let mut acc = 0.0;
+    for (i, w) in ws.iter().enumerate() {
+        acc += w;
+        if r <= acc {
+            return i;
+        }
+    }
+    ws.len() - 1
+}
+
+fn roulette3(weights: &[f64; 3], rng: &mut Rng) -> usize {
+    let total: f64 = weights.iter().sum();
+    let r = rng.random() * if total > 0.0 { total } else { 3.0 };
+    let mut acc = 0.0;
+    for (i, w) in weights.iter().enumerate() {
+        acc += if total > 0.0 { *w } else { 1.0 };
+        if r <= acc {
+            return i;
+        }
+    }
+    2
+}
+
+pub fn alns_solve(
+    inst: &Instance,
+    seed: u64,
+    max_iter: Option<usize>,
+    time_limit_s: Option<f64>,
+    progress: bool,
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
+    let mut rng = Rng::new(seed);
+    let s = Searcher::new(inst);
+    let n = s.poi_idx.len().max(1);
+    let d = inst.config.days;
+    let max_iter =
+        max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
+
+    let (routes0, end_bases, _) = greedy_solve(inst, seed);
+    let mut cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
+    let mut cur_aug = cur_ev.score;
+    let mut cur_routes = routes0.clone();
+    let mut best_routes = routes0;
+    let mut best_ev = cur_ev.clone();
+
+    let mut w_d = [1.0f64; 4];
+    let mut w_r = [1.0f64; 3];
+    let mut seg_score_d = [0.0f64; 4];
+    let mut seg_score_r = [0.0f64; 3];
+    let mut seg_used_d = [0usize; 4];
+    let mut seg_used_r = [0usize; 3];
+
+    let delta0 = (cur_ev.score.abs() * 0.05).max(1e-6);
+    let mut t = delta0 / std::f64::consts::LN_2;
+    let cooling = (1e-3f64).powf(1.0 / max_iter as f64);
+    let t_start = std::time::Instant::now();
+    // indicatif: live bar on a TTY; auto-hidden when piped (subprocess/SSE path).
+    let bar = indicatif::ProgressBar::new(max_iter as u64);
+    bar.set_style(
+        indicatif::ProgressStyle::with_template(
+            "{spinner} {percent:>3}% [{bar:40.cyan/blue}] {pos}/{len} it · ETA {eta_precise}",
+        )
+        .unwrap(),
+    );
+    let pstep = (max_iter / 100).max(1);
+
+    for it in 0..max_iter {
+        if let Some(limit) = time_limit_s {
+            if t_start.elapsed().as_secs_f64() > limit {
+                break;
+            }
+        }
+        let dop = roulette(&w_d, &mut rng);
+        let rop = roulette3(&w_r, &mut rng);
+        seg_used_d[dop] += 1;
+        seg_used_r[rop] += 1;
+
+        let total_visits: usize = cur_routes.iter().map(|r| r.len()).sum();
+        let qmax = (0.35 * total_visits.max(1) as f64) as usize;
+        let q = rng.randint(1, qmax.max(1));
+
+        let (cand_routes, removed) = match DESTROY_OPS[dop] {
+            "random" => destroy_random(&s, inst, &cur_routes, &mut rng, q),
+            "worst" => destroy_worst(&s, inst, &cur_routes, &mut rng, q),
+            "related" => destroy_related(&s, inst, &cur_routes, &mut rng, q),
+            _ => destroy_day(&s, inst, &cur_routes),
+        };
+        let (cand_routes, cand_ev) = match REPAIR_OPS[rop] {
+            "greedy" => repair_greedy(&s, inst, &cand_routes, &end_bases, removed),
+            "regret2" => repair_regret(&s, inst, &cand_routes, &end_bases, removed, 2),
+            _ => repair_regret(&s, inst, &cand_routes, &end_bases, removed, 3),
+        };
+
+        let cand_aug = cand_ev.score;
+        let mut reward = 0.0;
+        if cand_ev.feasible {
+            if cand_ev.better_than(&best_ev) {
+                best_routes = cand_routes.clone();
+                best_ev = cand_ev.clone();
+                reward = SIGMA_BEST;
+            }
+            if cand_aug > cur_aug + 1e-9 {
+                cur_routes = cand_routes;
+                cur_ev = cand_ev;
+                cur_aug = cand_aug;
+                if reward == 0.0 {
+                    reward = SIGMA_BETTER;
+                }
+            } else if rng.random() < ((cand_aug - cur_aug) / t).exp() {
+                cur_routes = cand_routes;
+                cur_ev = cand_ev;
+                cur_aug = cand_aug;
+                reward = SIGMA_ACCEPTED;
+            }
+        }
+
+        bar.inc(1);
+        if progress && (it + 1) % pstep == 0 {
+            eprintln!("PROGRESS {}/{}", it + 1, max_iter);
+        }
+        seg_score_d[dop] += reward;
+        seg_score_r[rop] += reward;
+        if (it + 1) % 100 == 0 {
+            for op in 0..4 {
+                if seg_used_d[op] > 0 {
+                    w_d[op] = w_d[op] * 0.9 + 0.1 * seg_score_d[op] / seg_used_d[op] as f64;
+                }
+                seg_score_d[op] = 0.0;
+                seg_used_d[op] = 0;
+            }
+            for op in 0..3 {
+                if seg_used_r[op] > 0 {
+                    w_r[op] = w_r[op] * 0.9 + 0.1 * seg_score_r[op] / seg_used_r[op] as f64;
+                }
+                seg_score_r[op] = 0.0;
+                seg_used_r[op] = 0;
+            }
+        }
+        t *= cooling;
+    }
+
+    bar.finish_and_clear();
+    // strict final evaluation (mandatory coverage enforced)
+    let final_ev = s.evaluate(inst, &best_routes, &end_bases);
+    (best_routes, end_bases, final_ev)
+}
