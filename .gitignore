@@ -10,3 +10,7 @@
 *.toc
 *.lof
 *.lot
+__pycache__/
+*.pyc
+.DS_Store
+target/
