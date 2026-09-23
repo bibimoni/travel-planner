@@ -1,0 +1,8 @@
+{
+ "endpoint": "https://overpass-api.de/api/interpreter",
+ "http_status": 200,
+ "bytes": 297643,
+ "elements": 1239,
+ "retrieved_at_utc": "2026-09-23T15:01:55+00:00",
+ "raw_path": "data/raw/overpass_nhatrang_20260923T150155Z.json"
+}

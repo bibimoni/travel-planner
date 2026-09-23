@@ -1,13 +1,5 @@
 path,id,n_pois,days,party,money_budget,seed
-data/instances/pilot_hoankiem_n20_d1_p2.json,pilot_hoankiem_n20_d1_p2,20,1,2,598.7,20260827
-data/instances/pilot_hoankiem_n20_d1_p4.json,pilot_hoankiem_n20_d1_p4,20,1,4,1214.6,20260827
-data/instances/pilot_hoankiem_n20_d2_p2.json,pilot_hoankiem_n20_d2_p2,20,2,2,646.8,20260827
-data/instances/pilot_hoankiem_n20_d2_p4.json,pilot_hoankiem_n20_d2_p4,20,2,4,1312.5,20260827
-data/instances/pilot_hoankiem_n40_d1_p2.json,pilot_hoankiem_n40_d1_p2,40,1,2,908.2,20260827
-data/instances/pilot_hoankiem_n40_d1_p4.json,pilot_hoankiem_n40_d1_p4,40,1,4,1687.1,20260827
-data/instances/pilot_hoankiem_n40_d2_p2.json,pilot_hoankiem_n40_d2_p2,40,2,2,1092.6,20260827
-data/instances/pilot_hoankiem_n40_d2_p4.json,pilot_hoankiem_n40_d2_p4,40,2,4,1808.4,20260827
-data/instances/pilot_hoankiem_n60_d1_p2.json,pilot_hoankiem_n60_d1_p2,60,1,2,1297.1,20260827
-data/instances/pilot_hoankiem_n60_d1_p4.json,pilot_hoankiem_n60_d1_p4,60,1,4,2384.1,20260827
-data/instances/pilot_hoankiem_n60_d2_p2.json,pilot_hoankiem_n60_d2_p2,60,2,2,1507.1,20260827
-data/instances/pilot_hoankiem_n60_d2_p4.json,pilot_hoankiem_n60_d2_p4,60,2,4,2594.1,20260827
+data/instances/pilot_hcmc_n1000_d1_p2.json,pilot_hcmc_n1000_d1_p2,1000,1,2,29360.3,20260827
+data/instances/pilot_hcmc_n1000_d1_p4.json,pilot_hcmc_n1000_d1_p4,1000,1,4,56624.7,20260827
+data/instances/pilot_hcmc_n1000_d2_p2.json,pilot_hcmc_n1000_d2_p2,1000,2,2,29477.1,20260827
+data/instances/pilot_hcmc_n1000_d2_p4.json,pilot_hcmc_n1000_d2_p4,1000,2,4,57276.5,20260827

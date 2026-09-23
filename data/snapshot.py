@@ -17,7 +17,7 @@ from collections import Counter
 RAW = "data/raw/overpass_hoankiem_latest.json"
 OUT = "data/poi_snapshot.json"
 
-CANDIDATE_TAGS = ("tourism", "historic", "amenity")
+CANDIDATE_TAGS = ("tourism", "historic", "amenity", "leisure")
 
 
 def category_raw(tags: dict) -> str:
@@ -28,7 +28,14 @@ def category_raw(tags: dict) -> str:
 
 
 def main() -> int:
-    raw = json.load(open(RAW, encoding="utf-8"))
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", default=RAW)
+    ap.add_argument("--out", default=OUT)
+    ap.add_argument("--meta", default="data/raw/overpass_hoankiem_fetch_meta.json")
+    ap.add_argument("--bbox", default="21.0195,105.8410,21.0395,105.8615")
+    args = ap.parse_args()
+    raw = json.load(open(args.input, encoding="utf-8"))
     elements = raw.get("elements", [])
     seen = set()
     pois, hotels = [], []
@@ -73,15 +80,14 @@ def main() -> int:
     hotels.sort(key=lambda h: (h["osm_type"], h["osm_id"]))
     fetch_meta = {}
     try:
-        fetch_meta = json.load(open("data/raw/overpass_hoankiem_fetch_meta.json",
-                                    encoding="utf-8"))
+        fetch_meta = json.load(open(args.meta, encoding="utf-8"))
     except OSError:
         pass
     snap = {
         "retrieved_at": fetch_meta.get("retrieved_at_utc"),
         "endpoint": fetch_meta.get("endpoint", "https://overpass-api.de/api/interpreter"),
-        "bbox": "21.0195,105.8410,21.0395,105.8615",
-        "source_query_file": "data/fetch_overpass.py (QUERY constant)",
+        "bbox": args.bbox,
+        "source_query_file": "data/fetch_overpass.py (QUERY or WIDE_QUERY constant)",
         "license": "OpenStreetMap data (c) OpenStreetMap contributors, ODbL 1.0",
         "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
         "named_pois": len(pois),
@@ -97,7 +103,7 @@ def main() -> int:
     osm3 = raw.get("osm3s")
     if isinstance(osm3, dict) and osm3.get("timestamp_osm_base"):
         snap["osm_base_timestamp"] = osm3["timestamp_osm_base"]
-    with open(OUT, "w", encoding="utf-8") as fh:
+    with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(snap, fh, indent=1, ensure_ascii=False)
     print(json.dumps({k: snap[k] for k in
                       ("named_pois", "named_hotels", "dropped_unnamed",

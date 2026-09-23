@@ -85,7 +85,8 @@ def windows_for(cat: str, day: int, seed: int, osm_id) -> list:
 
 
 def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
-              base_osm_id: int = BASE_OSM_ID) -> dict:
+              base_osm_id: int = BASE_OSM_ID, snap_path: str = "data/poi_snapshot.json",
+              label: str = "hoankiem") -> dict:
     rng = random.Random(f"{master_seed}|{n}|{days}|{party}")
     pool = list(snapshot["pois"])
     if n > len(pool):
@@ -157,6 +158,7 @@ def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
             "category": cat,
             "meta": {"osm_type": rec["osm_type"], "osm_id": rec["osm_id"],
                      "geom": rec["geom"],
+                     "category_raw": rec["category_raw"],
                      "osm_opening_hours": rec["opening_hours"],
                      "osm_fee": rec["fee"], "osm_wheelchair": rec["wheelchair"],
                      "synthetic": {"values": True, "windows": True, "fee_numeric": True,
@@ -183,9 +185,9 @@ def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
 
     inst = {
         "schema": "spip-instance/1",
-        "id": f"pilot_hoankiem_n{n}_d{days}_p{party}",
+        "id": f"pilot_{label}_n{n}_d{days}_p{party}",
         "provenance": {
-            "source_snapshot": "data/poi_snapshot.json",
+            "source_snapshot": snap_path,
             "snapshot_retrieved_at": snapshot.get("retrieved_at"),
             "osm_base_timestamp": snapshot.get("osm_base_timestamp"),
             "master_seed": master_seed,
@@ -237,6 +239,7 @@ def main() -> int:
     ap.add_argument("--sizes", default="20,40,60")
     ap.add_argument("--days", default="1,2")
     ap.add_argument("--parties", default="2,4")
+    ap.add_argument("--label", default="hoankiem", help="city label used in instance ids")
     ap.add_argument("--base-osm-id", type=int, default=BASE_OSM_ID,
                     help="pinned lodging base OSM node id (default: pilot pin)")
     args = ap.parse_args()
@@ -247,7 +250,7 @@ def main() -> int:
     for n in [int(x) for x in args.sizes.split(",")]:
         for d in [int(x) for x in args.days.split(",")]:
             for p in [int(x) for x in args.parties.split(",")]:
-                inst = build_one(snap, n, d, p, args.seed, args.base_osm_id)
+                inst = build_one(snap, n, d, p, args.seed, args.base_osm_id, args.snapshot, args.label)
                 path = os.path.join(args.out_dir, inst["id"] + ".json")
                 with open(path, "w", encoding="utf-8") as fh:
                     json.dump(inst, fh, indent=1, ensure_ascii=False)

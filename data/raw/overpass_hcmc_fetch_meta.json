@@ -1,0 +1,8 @@
+{
+ "endpoint": "https://overpass-api.de/api/interpreter",
+ "http_status": 200,
+ "bytes": 1614440,
+ "elements": 5766,
+ "retrieved_at_utc": "2026-09-23T15:07:39+00:00",
+ "raw_path": "data/raw/overpass_hcmc_20260923T150739Z.json"
+}

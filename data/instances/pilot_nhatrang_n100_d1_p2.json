@@ -1,0 +1,4157 @@
+{
+ "schema": "spip-instance/1",
+ "id": "pilot_nhatrang_n100_d1_p2",
+ "provenance": {
+  "source_snapshot": "data/poi_snapshot_nhatrang.json",
+  "snapshot_retrieved_at": "2026-09-23T15:01:55+00:00",
+  "osm_base_timestamp": "2026-09-22T08:45:51Z",
+  "master_seed": 20260827,
+  "builder": "tools/build_instances.py v1",
+  "fields": {
+   "poi_identity/name/coords/category_raw": "real OSM (ODbL)",
+   "base_hotel_identity": "real OSM (ODbL)",
+   "preferences": "synthetic (archetype x hash jitter)",
+   "windows": "synthetic archetypes (OSM opening_hours kept raw in meta)",
+   "fees_numeric": "synthetic (OSM fee tag kept raw in meta)",
+   "capacities": "synthetic",
+   "fatigue": "synthetic",
+   "travel_buckets": "synthetic rush-hour profile"
+  },
+  "license": "OpenStreetMap data (c) OpenStreetMap contributors, ODbL 1.0",
+  "license_url": "https://opendatacommons.org/licenses/odbl/1-0/"
+ },
+ "config": {
+  "days": 1,
+  "day_start_abs": [
+   480
+  ],
+  "day_budget": [
+   780
+  ],
+  "money_budget": 3282.0,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.5,
+  "lambda_member": 1.0,
+  "cost_weight_money": 0.002,
+  "cost_weight_time": 0.001,
+  "travel_mode": "walk"
+ },
+ "party": {
+  "members": [
+   {
+    "id": "h1",
+    "weight": 0.5
+   },
+   {
+    "id": "h2",
+    "weight": 0.5
+   }
+  ],
+  "archetypes": {
+   "h1": "culture-lover",
+   "h2": "foodie-stroller"
+  },
+  "normalizers": {
+   "h1": 299.05,
+   "h2": 913.78
+  },
+  "fatigue_limit": {
+   "h1": 14.0,
+   "h2": 12.0
+  }
+ },
+ "travel": {
+  "modes": {
+   "walk": {
+    "speed_kmh": 4.5,
+    "cost_per_km": 0.0,
+    "cost_kind": "flat",
+    "fatigue_per_min": 0.04
+   }
+  },
+  "buckets": [
+   [
+    0,
+    510,
+    1.25
+   ],
+   [
+    510,
+    570,
+    1.0
+   ],
+   [
+    570,
+    960,
+    1.15
+   ],
+   [
+    960,
+    1200,
+    1.0
+   ],
+   [
+    1200,
+    1440,
+    1.05
+   ]
+  ],
+  "matrix": null
+ },
+ "places": [
+  {
+   "id": "base_1412288821",
+   "name": "Happy House (base)",
+   "kind": "base",
+   "lat": 12.2350426,
+   "lon": 109.1967819,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0,
+    "h2": 0.0
+   },
+   "category": "base",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 1412288821,
+    "synthetic": {
+     "identity": false
+    }
+   }
+  },
+  {
+   "id": "poi_node_12189361126",
+   "name": "BaLaBaLa Restaurant",
+   "kind": "poi",
+   "lat": 12.2361862,
+   "lon": 109.1968288,
+   "duration": 52,
+   "fee": 40.32,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.6,
+    "h2": 9.58
+   },
+   "fatigue": 1.08,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12189361126,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4945244821",
+   "name": "Yvan coffaee 972 đường 2/4",
+   "kind": "poi",
+   "lat": 12.2615696,
+   "lon": 109.1932632,
+   "duration": 44,
+   "fee": 52.52,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      606,
+      1249
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.56,
+    "h2": 10.47
+   },
+   "fatigue": 1.0,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4945244821,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_3333781736",
+   "name": "Loc Tho Pagoda",
+   "kind": "poi",
+   "lat": 12.2613177,
+   "lon": 109.1693071,
+   "duration": 41,
+   "fee": 55.12,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      597,
+      1258
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.44,
+    "h2": 9.04
+   },
+   "fatigue": 0.95,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 3333781736,
+    "geom": "node",
+    "category_raw": "amenity=place_of_worship",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13828416397",
+   "name": "F4M Sinh To",
+   "kind": "poi",
+   "lat": 12.2355955,
+   "lon": 109.1971154,
+   "duration": 45,
+   "fee": 42.81,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      597,
+      1258
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.22,
+    "h2": 8.53
+   },
+   "fatigue": 0.9,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13828416397,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12506928019",
+   "name": "79",
+   "kind": "poi",
+   "lat": 12.261154,
+   "lon": 109.1903646,
+   "duration": 37,
+   "fee": 40.86,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      601,
+      1254
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.96,
+    "h2": 8.8
+   },
+   "fatigue": 0.73,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12506928019,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5178455206",
+   "name": "Voila Cafe",
+   "kind": "poi",
+   "lat": 12.2383895,
+   "lon": 109.1905547,
+   "duration": 47,
+   "fee": 41.19,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      611,
+      1244
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.35,
+    "h2": 10.77
+   },
+   "fatigue": 0.96,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5178455206,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_2069606494",
+   "name": "Le Bouchon",
+   "kind": "poi",
+   "lat": 12.2368046,
+   "lon": 109.1938621,
+   "duration": 51,
+   "fee": 50.99,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      606,
+      1249
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.48,
+    "h2": 8.09
+   },
+   "fatigue": 1.15,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 2069606494,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_557175763",
+   "name": "Công Viên Yến Phi",
+   "kind": "poi",
+   "lat": 12.2541837,
+   "lon": 109.1957232,
+   "duration": 40,
+   "fee": 58.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      593,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.18,
+    "h2": 11.21
+   },
+   "fatigue": 0.8,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 557175763,
+    "geom": "center",
+    "category_raw": "leisure=park",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_10783731446",
+   "name": "TT Pilates Nha Trang",
+   "kind": "poi",
+   "lat": 12.2387309,
+   "lon": 109.1952138,
+   "duration": 45,
+   "fee": 52.02,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      589,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.01,
+    "h2": 8.54
+   },
+   "fatigue": 1.09,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 10783731446,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "24/7",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6435134985",
+   "name": "Starbucks",
+   "kind": "poi",
+   "lat": 12.2333943,
+   "lon": 109.1974046,
+   "duration": 45,
+   "fee": 45.44,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      594,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.15,
+    "h2": 9.93
+   },
+   "fatigue": 1.11,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6435134985,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13977391977",
+   "name": "Calo Mango House",
+   "kind": "poi",
+   "lat": 12.2654652,
+   "lon": 109.1963958,
+   "duration": 43,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      608,
+      1247
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.33,
+    "h2": 7.91
+   },
+   "fatigue": 0.84,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13977391977,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_2068752793",
+   "name": "Linh",
+   "kind": "poi",
+   "lat": 12.2375275,
+   "lon": 109.195093,
+   "duration": 45,
+   "fee": 44.6,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      597,
+      1258
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.62,
+    "h2": 7.43
+   },
+   "fatigue": 0.98,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 2068752793,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6081460485",
+   "name": "Melissa Restaurant",
+   "kind": "poi",
+   "lat": 12.2343489,
+   "lon": 109.1958992,
+   "duration": 46,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      599,
+      1256
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.47,
+    "h2": 7.99
+   },
+   "fatigue": 0.92,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6081460485,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_11946774369",
+   "name": "Wow pizza",
+   "kind": "poi",
+   "lat": 12.2269019,
+   "lon": 109.1994232,
+   "duration": 37,
+   "fee": 53.17,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      614,
+      1241
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.94,
+    "h2": 7.11
+   },
+   "fatigue": 0.89,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 11946774369,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": "Mo-Su 11:00-22:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5587049921",
+   "name": "4 Mua - juice bar and snacks",
+   "kind": "poi",
+   "lat": 12.2449427,
+   "lon": 109.1938789,
+   "duration": 45,
+   "fee": 45.87,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      601,
+      1254
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.21,
+    "h2": 10.01
+   },
+   "fatigue": 1.08,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5587049921,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12919741501",
+   "name": "Every day",
+   "kind": "poi",
+   "lat": 12.234907,
+   "lon": 109.1953636,
+   "duration": 50,
+   "fee": 55.77,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      606,
+      1249
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.58,
+    "h2": 7.36
+   },
+   "fatigue": 1.2,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12919741501,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_1074395647",
+   "name": "Happy Beach",
+   "kind": "poi",
+   "lat": 12.2427369,
+   "lon": 109.1969669,
+   "duration": 43,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      597,
+      1258
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.65,
+    "h2": 9.98
+   },
+   "fatigue": 0.88,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 1074395647,
+    "geom": "center",
+    "category_raw": "amenity=bar",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_12941994006",
+   "name": "Cilantro",
+   "kind": "poi",
+   "lat": 12.2336525,
+   "lon": 109.1961083,
+   "duration": 45,
+   "fee": 59.75,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      588,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.87,
+    "h2": 9.91
+   },
+   "fatigue": 1.07,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12941994006,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6861462485",
+   "name": "Park of Marital Stones",
+   "kind": "poi",
+   "lat": 12.2707818,
+   "lon": 109.205638,
+   "duration": 40,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      599,
+      1256
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.32,
+    "h2": 9.47
+   },
+   "fatigue": 0.96,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6861462485,
+    "geom": "node",
+    "category_raw": "tourism=attraction",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5323277021",
+   "name": "Trung Nguyen Legend",
+   "kind": "poi",
+   "lat": 12.2407205,
+   "lon": 109.1918672,
+   "duration": 40,
+   "fee": 50.83,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      602,
+      1253
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.26,
+    "h2": 9.34
+   },
+   "fatigue": 0.83,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5323277021,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5521848029",
+   "name": "Iced Coffee",
+   "kind": "poi",
+   "lat": 12.2349474,
+   "lon": 109.1957741,
+   "duration": 45,
+   "fee": 49.97,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      586,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.36,
+    "h2": 7.75
+   },
+   "fatigue": 0.94,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5521848029,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13654575382",
+   "name": "SINH TỐ CÔ TƯ",
+   "kind": "poi",
+   "lat": 12.2424638,
+   "lon": 109.1812134,
+   "duration": 39,
+   "fee": 55.06,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      609,
+      1246
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.61,
+    "h2": 11.2
+   },
+   "fatigue": 0.88,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13654575382,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13806748159",
+   "name": "Palms bistro",
+   "kind": "poi",
+   "lat": 12.2415959,
+   "lon": 109.1953776,
+   "duration": 50,
+   "fee": 51.75,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      587,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.28,
+    "h2": 7.55
+   },
+   "fatigue": 1.06,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13806748159,
+    "geom": "node",
+    "category_raw": "amenity=bar",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_12728380901",
+   "name": "Starbucks Nha Trang Center",
+   "kind": "poi",
+   "lat": 12.2478974,
+   "lon": 109.1957221,
+   "duration": 44,
+   "fee": 59.31,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      605,
+      1250
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.61,
+    "h2": 9.61
+   },
+   "fatigue": 1.0,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12728380901,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": "Mo-Su 07:00-22:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4874565521",
+   "name": "S:House (S House)",
+   "kind": "poi",
+   "lat": 12.278474,
+   "lon": 109.1992399,
+   "duration": 39,
+   "fee": 42.26,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      586,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.27,
+    "h2": 9.88
+   },
+   "fatigue": 0.87,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4874565521,
+    "geom": "node",
+    "category_raw": "tourism=hostel",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13818131101",
+   "name": "Nhị Ký Quán (утка по сингапурски можно на вынос)",
+   "kind": "poi",
+   "lat": 12.2572274,
+   "lon": 109.1919768,
+   "duration": 44,
+   "fee": 52.37,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      599,
+      1256
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.32,
+    "h2": 10.51
+   },
+   "fatigue": 1.01,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13818131101,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_7793311185",
+   "name": "Cậu Hảo",
+   "kind": "poi",
+   "lat": 12.2559764,
+   "lon": 109.1925116,
+   "duration": 41,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      601,
+      1254
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.03,
+    "h2": 10.41
+   },
+   "fatigue": 0.93,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 7793311185,
+    "geom": "node",
+    "category_raw": "tourism=apartment",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5151537621",
+   "name": "Jen's homestay",
+   "kind": "poi",
+   "lat": 12.262899,
+   "lon": 109.1889431,
+   "duration": 46,
+   "fee": 53.14,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      607,
+      1248
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.69,
+    "h2": 10.61
+   },
+   "fatigue": 0.99,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5151537621,
+    "geom": "node",
+    "category_raw": "tourism=guest_house",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13508626301",
+   "name": "PANAMAM HOTEL",
+   "kind": "poi",
+   "lat": 12.2365908,
+   "lon": 109.1964834,
+   "duration": 48,
+   "fee": 40.56,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      610,
+      1245
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.46,
+    "h2": 9.68
+   },
+   "fatigue": 1.0,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13508626301,
+    "geom": "node",
+    "category_raw": "tourism=hostel",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5279205821",
+   "name": "43 Phước Huệ",
+   "kind": "poi",
+   "lat": 12.2841277,
+   "lon": 109.190429,
+   "duration": 45,
+   "fee": 42.96,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.96,
+    "h2": 9.89
+   },
+   "fatigue": 0.88,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5279205821,
+    "geom": "node",
+    "category_raw": "tourism=apartment",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13834534601",
+   "name": "Góc Hà Nội",
+   "kind": "poi",
+   "lat": 12.239847,
+   "lon": 109.1919992,
+   "duration": 40,
+   "fee": 57.09,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      604,
+      1251
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.66,
+    "h2": 9.96
+   },
+   "fatigue": 0.78,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13834534601,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5025470521",
+   "name": "Bãi xe tháp bà",
+   "kind": "poi",
+   "lat": 12.264624,
+   "lon": 109.1963576,
+   "duration": 49,
+   "fee": 46.26,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      586,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.54,
+    "h2": 11.14
+   },
+   "fatigue": 1.1,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5025470521,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_node_5314283432",
+   "name": "Cafe Ánh Dương",
+   "kind": "poi",
+   "lat": 12.2428442,
+   "lon": 109.1851148,
+   "duration": 50,
+   "fee": 54.38,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      590,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.32,
+    "h2": 11.16
+   },
+   "fatigue": 1.05,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5314283432,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_node_4059862329",
+   "name": "Koctr",
+   "kind": "poi",
+   "lat": 12.2378923,
+   "lon": 109.1962381,
+   "duration": 41,
+   "fee": 56.3,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      609,
+      1246
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.83,
+    "h2": 7.64
+   },
+   "fatigue": 0.93,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4059862329,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 10:00-22:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 4
+  },
+  {
+   "id": "poi_way_1520883417",
+   "name": "Shrimp Garden Buffet",
+   "kind": "poi",
+   "lat": 12.2295941,
+   "lon": 109.1986243,
+   "duration": 47,
+   "fee": 56.85,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      589,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.25,
+    "h2": 10.03
+   },
+   "fatigue": 0.97,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 1520883417,
+    "geom": "center",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_2598944962",
+   "name": "Bamboo",
+   "kind": "poi",
+   "lat": 12.2422894,
+   "lon": 109.1920157,
+   "duration": 38,
+   "fee": 41.94,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      614,
+      1241
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.27,
+    "h2": 10.89
+   },
+   "fatigue": 0.91,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 2598944962,
+    "geom": "node",
+    "category_raw": "amenity=bar",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4646624629",
+   "name": "Pizza Hut",
+   "kind": "poi",
+   "lat": 12.2476697,
+   "lon": 109.1892751,
+   "duration": 50,
+   "fee": 45.72,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      614,
+      1241
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.17,
+    "h2": 10.95
+   },
+   "fatigue": 1.04,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4646624629,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13833662802",
+   "name": "Vietnamese heritage",
+   "kind": "poi",
+   "lat": 12.2301445,
+   "lon": 109.1966647,
+   "duration": 39,
+   "fee": 48.49,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      589,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.79,
+    "h2": 9.77
+   },
+   "fatigue": 0.84,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13833662802,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 4
+  },
+  {
+   "id": "poi_node_14023802747",
+   "name": "Oh, Pelmeshki! Russian Cuisine",
+   "kind": "poi",
+   "lat": 12.2367455,
+   "lon": 109.1937851,
+   "duration": 48,
+   "fee": 45.39,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      606,
+      1249
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.5,
+    "h2": 8.1
+   },
+   "fatigue": 1.02,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 14023802747,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4445784195",
+   "name": "Dang Van Quyen",
+   "kind": "poi",
+   "lat": 12.2537022,
+   "lon": 109.1938962,
+   "duration": 39,
+   "fee": 42.76,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      587,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.53,
+    "h2": 9.07
+   },
+   "fatigue": 0.82,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4445784195,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 10:00-22:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13508160134",
+   "name": "CJ-6",
+   "kind": "poi",
+   "lat": 12.2344395,
+   "lon": 109.1932281,
+   "duration": 40,
+   "fee": 58.78,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      597,
+      1258
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.35,
+    "h2": 10.73
+   },
+   "fatigue": 0.96,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13508160134,
+    "geom": "node",
+    "category_raw": "historic=aircraft",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_4888960821",
+   "name": "Hai minh 86 tran phu",
+   "kind": "poi",
+   "lat": 12.2290636,
+   "lon": 109.1974894,
+   "duration": 41,
+   "fee": 41.64,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      614,
+      1241
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.29,
+    "h2": 10.54
+   },
+   "fatigue": 0.99,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4888960821,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  },
+  {
+   "id": "poi_node_5153200222",
+   "name": "Booze Cruise Grilled Steak",
+   "kind": "poi",
+   "lat": 12.2333791,
+   "lon": 109.1947752,
+   "duration": 47,
+   "fee": 41.56,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      608,
+      1247
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.67,
+    "h2": 6.84
+   },
+   "fatigue": 1.08,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5153200222,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4913888421",
+   "name": "Cf",
+   "kind": "poi",
+   "lat": 12.2369609,
+   "lon": 109.1836579,
+   "duration": 48,
+   "fee": 46.9,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      608,
+      1247
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.32,
+    "h2": 7.58
+   },
+   "fatigue": 0.97,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4913888421,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5139485321",
+   "name": "Vfruit",
+   "kind": "poi",
+   "lat": 12.2393071,
+   "lon": 109.1921464,
+   "duration": 44,
+   "fee": 49.23,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.65,
+    "h2": 8.28
+   },
+   "fatigue": 1.01,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5139485321,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_7251295185",
+   "name": "Tuan's",
+   "kind": "poi",
+   "lat": 12.2337917,
+   "lon": 109.1948043,
+   "duration": 49,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      589,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.04,
+    "h2": 10.86
+   },
+   "fatigue": 1.07,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 7251295185,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 10:30-22:30",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4630952692",
+   "name": "Sushi Sakura",
+   "kind": "poi",
+   "lat": 12.2407423,
+   "lon": 109.1910039,
+   "duration": 45,
+   "fee": 58.75,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      614,
+      1241
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.52,
+    "h2": 7.37
+   },
+   "fatigue": 0.92,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4630952692,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 09:00-20:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 4
+  },
+  {
+   "id": "poi_node_3842213668",
+   "name": "Palm Beach",
+   "kind": "poi",
+   "lat": 12.2358562,
+   "lon": 109.1958796,
+   "duration": 38,
+   "fee": 51.75,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      608,
+      1247
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.3,
+    "h2": 9.72
+   },
+   "fatigue": 0.91,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 3842213668,
+    "geom": "node",
+    "category_raw": "tourism=hostel",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12713277103",
+   "name": "Thien Phuoc Vegetarian",
+   "kind": "poi",
+   "lat": 12.2672146,
+   "lon": 109.1967759,
+   "duration": 51,
+   "fee": 53.58,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      602,
+      1253
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.2,
+    "h2": 8.99
+   },
+   "fatigue": 1.05,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12713277103,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 08:00-20:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5358473921",
+   "name": "cafe coc",
+   "kind": "poi",
+   "lat": 12.2410269,
+   "lon": 109.1907678,
+   "duration": 42,
+   "fee": 40.85,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      612,
+      1243
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.48,
+    "h2": 7.56
+   },
+   "fatigue": 0.86,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5358473921,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6531968585",
+   "name": "Quán cơm cô lan",
+   "kind": "poi",
+   "lat": 12.2809746,
+   "lon": 109.2001958,
+   "duration": 47,
+   "fee": 44.4,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.26,
+    "h2": 8.63
+   },
+   "fatigue": 0.98,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6531968585,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_node_12373538711",
+   "name": "O.HE Seafood buffet BBQ HOtPot",
+   "kind": "poi",
+   "lat": 12.2375922,
+   "lon": 109.1902425,
+   "duration": 50,
+   "fee": 46.9,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      607,
+      1248
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.13,
+    "h2": 7.5
+   },
+   "fatigue": 1.18,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12373538711,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5052512923",
+   "name": "Nhà trọ hương khuê 205 dương văn nga",
+   "kind": "poi",
+   "lat": 12.2756536,
+   "lon": 109.1921274,
+   "duration": 45,
+   "fee": 55.32,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      610,
+      1245
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.64,
+    "h2": 10.19
+   },
+   "fatigue": 1.02,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5052512923,
+    "geom": "node",
+    "category_raw": "tourism=hostel",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_557175765",
+   "name": "Công viên Yến Phi",
+   "kind": "poi",
+   "lat": 12.254456,
+   "lon": 109.1962982,
+   "duration": 38,
+   "fee": 50.1,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      604,
+      1251
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.35,
+    "h2": 8.19
+   },
+   "fatigue": 0.95,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 557175765,
+    "geom": "center",
+    "category_raw": "leisure=park",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12553234501",
+   "name": "Bean House Coffee",
+   "kind": "poi",
+   "lat": 12.2351946,
+   "lon": 109.1933692,
+   "duration": 49,
+   "fee": 53.02,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      597,
+      1258
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.47,
+    "h2": 8.61
+   },
+   "fatigue": 0.99,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12553234501,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": "Mo-Su 06:00-18:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 4
+  },
+  {
+   "id": "poi_node_12925128659",
+   "name": "Haidilao Hot Pot",
+   "kind": "poi",
+   "lat": 12.2482833,
+   "lon": 109.1960134,
+   "duration": 44,
+   "fee": 55.92,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      612,
+      1243
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.56,
+    "h2": 8.5
+   },
+   "fatigue": 1.02,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12925128659,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_406136497",
+   "name": "Central Park",
+   "kind": "poi",
+   "lat": 12.2289754,
+   "lon": 109.1996096,
+   "duration": 38,
+   "fee": 40.7,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      602,
+      1253
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.93,
+    "h2": 9.21
+   },
+   "fatigue": 0.78,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 406136497,
+    "geom": "center",
+    "category_raw": "tourism=attraction",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6267679686",
+   "name": "BoBo Pizza",
+   "kind": "poi",
+   "lat": 12.2439428,
+   "lon": 109.1901625,
+   "duration": 44,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      604,
+      1251
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.12,
+    "h2": 11.08
+   },
+   "fatigue": 0.96,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6267679686,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5031395027",
+   "name": "coffee shop",
+   "kind": "poi",
+   "lat": 12.2398083,
+   "lon": 109.1857687,
+   "duration": 46,
+   "fee": 55.41,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      586,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.48,
+    "h2": 10.7
+   },
+   "fatigue": 1.12,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5031395027,
+    "geom": "node",
+    "category_raw": "amenity=bar",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5190501625",
+   "name": "Lao Ca Keo",
+   "kind": "poi",
+   "lat": 12.2418285,
+   "lon": 109.1922054,
+   "duration": 51,
+   "fee": 53.11,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      610,
+      1245
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.48,
+    "h2": 6.79
+   },
+   "fatigue": 1.14,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5190501625,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_1227426876",
+   "name": "The Busa Park",
+   "kind": "poi",
+   "lat": 12.2882292,
+   "lon": 109.2053536,
+   "duration": 41,
+   "fee": 41.44,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      595,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.32,
+    "h2": 10.46
+   },
+   "fatigue": 0.96,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 1227426876,
+    "geom": "center",
+    "category_raw": "amenity=bar",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12189361114",
+   "name": "Anh’s",
+   "kind": "poi",
+   "lat": 12.2334618,
+   "lon": 109.1962218,
+   "duration": 40,
+   "fee": 43.79,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      588,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.97,
+    "h2": 10.51
+   },
+   "fatigue": 0.96,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12189361114,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_node_5004111122",
+   "name": "Thiên đường travel 01 đường 1B phạm văn đồng",
+   "kind": "poi",
+   "lat": 12.2805929,
+   "lon": 109.201933,
+   "duration": 53,
+   "fee": 34.0,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      520,
+      690
+     ],
+     [
+      810,
+      1010
+     ]
+    ]
+   },
+   "values": {
+    "h1": 6.3,
+    "h2": 4.42
+   },
+   "fatigue": 1.32,
+   "category": "art",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5004111122,
+    "geom": "node",
+    "category_raw": "tourism=artwork",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13508160129",
+   "name": "MiG-15",
+   "kind": "poi",
+   "lat": 12.2346934,
+   "lon": 109.1928634,
+   "duration": 37,
+   "fee": 40.01,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.74,
+    "h2": 9.42
+   },
+   "fatigue": 0.78,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13508160129,
+    "geom": "node",
+    "category_raw": "historic=aircraft",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_2076777552",
+   "name": "The local",
+   "kind": "poi",
+   "lat": 12.2348316,
+   "lon": 109.1958196,
+   "duration": 38,
+   "fee": 45.05,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      592,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.76,
+    "h2": 6.83
+   },
+   "fatigue": 0.77,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 2076777552,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_node_2068752814",
+   "name": "Oh! SuShi Bar",
+   "kind": "poi",
+   "lat": 12.2367575,
+   "lon": 109.1955,
+   "duration": 43,
+   "fee": 47.43,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      599,
+      1256
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.58,
+    "h2": 9.92
+   },
+   "fatigue": 0.88,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 2068752814,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_11461499369",
+   "name": "Com Nie Huong Vi Viet",
+   "kind": "poi",
+   "lat": 12.2384902,
+   "lon": 109.1929222,
+   "duration": 43,
+   "fee": 53.41,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      614,
+      1241
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.66,
+    "h2": 7.5
+   },
+   "fatigue": 0.84,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 11461499369,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5019129721",
+   "name": "Trà sữa soda 136 tháp bà",
+   "kind": "poi",
+   "lat": 12.2652537,
+   "lon": 109.1967494,
+   "duration": 43,
+   "fee": 57.55,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      603,
+      1252
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.9,
+    "h2": 10.52
+   },
+   "fatigue": 0.95,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5019129721,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_1339754846",
+   "name": "Nhà thờ Giáo xứ Ngọc Thủy",
+   "kind": "poi",
+   "lat": 12.2637523,
+   "lon": 109.1821051,
+   "duration": 38,
+   "fee": 42.21,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      590,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.29,
+    "h2": 8.43
+   },
+   "fatigue": 0.8,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 1339754846,
+    "geom": "center",
+    "category_raw": "amenity=place_of_worship",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_2070423581",
+   "name": "Vuon Dua",
+   "kind": "poi",
+   "lat": 12.2430511,
+   "lon": 109.1934362,
+   "duration": 45,
+   "fee": 42.08,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      601,
+      1254
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.02,
+    "h2": 10.72
+   },
+   "fatigue": 0.97,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 2070423581,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 4
+  },
+  {
+   "id": "poi_node_9905458418",
+   "name": "Com Nha",
+   "kind": "poi",
+   "lat": 12.2436611,
+   "lon": 109.1891679,
+   "duration": 42,
+   "fee": 46.81,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      607,
+      1248
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.3,
+    "h2": 9.44
+   },
+   "fatigue": 0.89,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 9905458418,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 10:00-15:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_2068752784",
+   "name": "House of Sweets",
+   "kind": "poi",
+   "lat": 12.2383286,
+   "lon": 109.1949856,
+   "duration": 47,
+   "fee": 45.58,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      599,
+      1256
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.51,
+    "h2": 9.89
+   },
+   "fatigue": 1.11,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 2068752784,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4679852993",
+   "name": "Cosmos Restaurant",
+   "kind": "poi",
+   "lat": 12.2339661,
+   "lon": 109.1960088,
+   "duration": 40,
+   "fee": 51.53,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.05,
+    "h2": 6.95
+   },
+   "fatigue": 0.83,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4679852993,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_868630553",
+   "name": "Công viên Mỹ Gia 2 - Khu A",
+   "kind": "poi",
+   "lat": 12.2353509,
+   "lon": 109.1702248,
+   "duration": 45,
+   "fee": 46.54,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      598,
+      1257
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.3,
+    "h2": 10.77
+   },
+   "fatigue": 0.91,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 868630553,
+    "geom": "center",
+    "category_raw": "leisure=park",
+    "osm_opening_hours": "24/7",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13893328301",
+   "name": "Прокат, аренда скутера, мопеда, байка. Кепки, футболки.",
+   "kind": "poi",
+   "lat": 12.2268116,
+   "lon": 109.199256,
+   "duration": 48,
+   "fee": 42.46,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      602,
+      1253
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.93,
+    "h2": 10.83
+   },
+   "fatigue": 1.08,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13893328301,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": "Mo-Su 08:00-20:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13839107102",
+   "name": "Frau Waffle",
+   "kind": "poi",
+   "lat": 12.2377243,
+   "lon": 109.1945066,
+   "duration": 50,
+   "fee": 47.28,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      586,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.47,
+    "h2": 8.19
+   },
+   "fatigue": 1.05,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13839107102,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_1631229605",
+   "name": "Sea Breeze",
+   "kind": "poi",
+   "lat": 12.23354,
+   "lon": 109.1948933,
+   "duration": 46,
+   "fee": 44.77,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      610,
+      1245
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.41,
+    "h2": 8.67
+   },
+   "fatigue": 0.89,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 1631229605,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5055136921",
+   "name": "Trái cây thu hoa 131 điện biêm phủ",
+   "kind": "poi",
+   "lat": 12.2885305,
+   "lon": 109.20349,
+   "duration": 44,
+   "fee": 56.97,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      606,
+      1249
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.57,
+    "h2": 7.5
+   },
+   "fatigue": 0.96,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5055136921,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5025340023",
+   "name": "BPackers Hostel",
+   "kind": "poi",
+   "lat": 12.238954,
+   "lon": 109.1928869,
+   "duration": 38,
+   "fee": 47.96,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      602,
+      1253
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.19,
+    "h2": 8.73
+   },
+   "fatigue": 0.8,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5025340023,
+    "geom": "node",
+    "category_raw": "tourism=hostel",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6482086587",
+   "name": "Chay Viên Giác",
+   "kind": "poi",
+   "lat": 12.2769594,
+   "lon": 109.1967496,
+   "duration": 51,
+   "fee": 51.49,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      591,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.44,
+    "h2": 11.09
+   },
+   "fatigue": 1.2,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6482086587,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": "Mo-Su 09:00-20:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_6390770786",
+   "name": "Guava Bar",
+   "kind": "poi",
+   "lat": 12.2354485,
+   "lon": 109.1947248,
+   "duration": 40,
+   "fee": 52.46,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      600,
+      1255
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.78,
+    "h2": 9.8
+   },
+   "fatigue": 0.95,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 6390770786,
+    "geom": "node",
+    "category_raw": "amenity=bar",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13180426408",
+   "name": "V87 Restaurant & Craft Beer",
+   "kind": "poi",
+   "lat": 12.2327534,
+   "lon": 109.1950842,
+   "duration": 51,
+   "fee": 57.16,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      590,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.65,
+    "h2": 8.09
+   },
+   "fatigue": 1.24,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13180426408,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_7048301385",
+   "name": "amazing fish & noodle soup",
+   "kind": "poi",
+   "lat": 12.2493049,
+   "lon": 109.1932842,
+   "duration": 37,
+   "fee": 55.55,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      599,
+      1256
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.34,
+    "h2": 9.46
+   },
+   "fatigue": 0.74,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 7048301385,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13481644301",
+   "name": "Chakokoro",
+   "kind": "poi",
+   "lat": 12.2429089,
+   "lon": 109.1885233,
+   "duration": 49,
+   "fee": 59.4,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      606,
+      1249
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.21,
+    "h2": 8.44
+   },
+   "fatigue": 1.18,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13481644301,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": "Mo-Su 08:30-20:30",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12739477602",
+   "name": "Cóm Gà - suòn - 30k",
+   "kind": "poi",
+   "lat": 12.2553479,
+   "lon": 109.1699519,
+   "duration": 48,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      594,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.04,
+    "h2": 7.5
+   },
+   "fatigue": 1.02,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12739477602,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_776811000",
+   "name": "Tòa Giám Mục Nha Trang",
+   "kind": "poi",
+   "lat": 12.2471761,
+   "lon": 109.1958959,
+   "duration": 43,
+   "fee": 56.94,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      611,
+      1244
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.09,
+    "h2": 7.65
+   },
+   "fatigue": 1.0,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 776811000,
+    "geom": "center",
+    "category_raw": "amenity=place_of_worship",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5295099423",
+   "name": "Nhà hàng Lanterns",
+   "kind": "poi",
+   "lat": 12.2377424,
+   "lon": 109.1936352,
+   "duration": 41,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      598,
+      1257
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.6,
+    "h2": 9.46
+   },
+   "fatigue": 0.89,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5295099423,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 07:00-23:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_1470174903",
+   "name": "Ngoc Thanh",
+   "kind": "poi",
+   "lat": 12.2610343,
+   "lon": 109.1912173,
+   "duration": 38,
+   "fee": 56.89,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      599,
+      1256
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.88,
+    "h2": 10.55
+   },
+   "fatigue": 0.93,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 1470174903,
+    "geom": "center",
+    "category_raw": "amenity=place_of_worship",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_node_13185716501",
+   "name": "Black Coffe premium Roastery",
+   "kind": "poi",
+   "lat": 12.2363621,
+   "lon": 109.1939572,
+   "duration": 38,
+   "fee": 45.41,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      598,
+      1257
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.06,
+    "h2": 10.01
+   },
+   "fatigue": 0.77,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13185716501,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4119713089",
+   "name": "Omar's Tandoori cafe",
+   "kind": "poi",
+   "lat": 12.2353188,
+   "lon": 109.1941905,
+   "duration": 39,
+   "fee": 49.85,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      612,
+      1243
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.49,
+    "h2": 7.19
+   },
+   "fatigue": 0.92,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4119713089,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": "Mo-Su 10:00-22:30",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_12103602209",
+   "name": "CGóc Hà Nội (Hanoi Corner)",
+   "kind": "poi",
+   "lat": 12.2413047,
+   "lon": 109.1930089,
+   "duration": 38,
+   "fee": 51.64,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      587,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.71,
+    "h2": 10.03
+   },
+   "fatigue": 0.82,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 12103602209,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4987772021",
+   "name": "MC",
+   "kind": "poi",
+   "lat": 12.2821548,
+   "lon": 109.2024981,
+   "duration": 43,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      603,
+      1252
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.75,
+    "h2": 8.61
+   },
+   "fatigue": 0.86,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4987772021,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_way_1470261188",
+   "name": "Hội Thánh Tin Lành Việt Nam - Chi Hội Vĩnh Phước",
+   "kind": "poi",
+   "lat": 12.2718224,
+   "lon": 109.1976426,
+   "duration": 43,
+   "fee": 49.36,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      588,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.48,
+    "h2": 10.15
+   },
+   "fatigue": 1.0,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "way",
+    "osm_id": 1470261188,
+    "geom": "center",
+    "category_raw": "amenity=place_of_worship",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_13833662803",
+   "name": "Money",
+   "kind": "poi",
+   "lat": 12.2321413,
+   "lon": 109.1952568,
+   "duration": 51,
+   "fee": 59.51,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      612,
+      1243
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.67,
+    "h2": 10.71
+   },
+   "fatigue": 1.01,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 13833662803,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": "Mo-Su 06:30-22:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 4
+  },
+  {
+   "id": "poi_node_5035934021",
+   "name": "Hisky 58 đặng tất",
+   "kind": "poi",
+   "lat": 12.2760811,
+   "lon": 109.1984998,
+   "duration": 45,
+   "fee": 48.81,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      605,
+      1250
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.84,
+    "h2": 9.18
+   },
+   "fatigue": 0.92,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5035934021,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_10281720909",
+   "name": "Cà phê sạch Nguyễn chất 100%",
+   "kind": "poi",
+   "lat": 12.2512654,
+   "lon": 109.1939861,
+   "duration": 48,
+   "fee": 41.08,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      594,
+      1260
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.06,
+    "h2": 8.02
+   },
+   "fatigue": 1.13,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 10281720909,
+    "geom": "node",
+    "category_raw": "amenity=cafe",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5920416285",
+   "name": "Alice",
+   "kind": "poi",
+   "lat": 12.2391108,
+   "lon": 109.193474,
+   "duration": 38,
+   "fee": 50.9,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      608,
+      1247
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.19,
+    "h2": 8.88
+   },
+   "fatigue": 0.79,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5920416285,
+    "geom": "node",
+    "category_raw": "amenity=bar",
+    "osm_opening_hours": "Mo-Su 09:00-02:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 8
+  },
+  {
+   "id": "poi_node_5544095321",
+   "name": "Yen vegetarian",
+   "kind": "poi",
+   "lat": 12.2415308,
+   "lon": 109.193971,
+   "duration": 39,
+   "fee": 58.63,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      608,
+      1247
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.99,
+    "h2": 9.1
+   },
+   "fatigue": 0.89,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5544095321,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_4594267392",
+   "name": "Nha Trang Water puppet theater",
+   "kind": "poi",
+   "lat": 12.2389398,
+   "lon": 109.1961604,
+   "duration": 45,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      607,
+      1248
+     ]
+    ]
+   },
+   "values": {
+    "h1": 3.21,
+    "h2": 7.95
+   },
+   "fatigue": 1.0,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 4594267392,
+    "geom": "node",
+    "category_raw": "amenity=theatre",
+    "osm_opening_hours": "Mo-Su 14:00-22:00",
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   }
+  },
+  {
+   "id": "poi_node_5139465324",
+   "name": "Vfruit",
+   "kind": "poi",
+   "lat": 12.239976,
+   "lon": 109.1921289,
+   "duration": 41,
+   "fee": 58.73,
+   "fee_kind": "per_person",
+   "windows": {
+    "1": [
+     [
+      596,
+      1259
+     ]
+    ]
+   },
+   "values": {
+    "h1": 2.41,
+    "h2": 7.07
+   },
+   "fatigue": 0.92,
+   "category": "leisure",
+   "meta": {
+    "osm_type": "node",
+    "osm_id": 5139465324,
+    "geom": "node",
+    "category_raw": "amenity=restaurant",
+    "osm_opening_hours": null,
+    "osm_fee": null,
+    "osm_wheelchair": null,
+    "synthetic": {
+     "values": true,
+     "windows": true,
+     "fee_numeric": true,
+     "capacity": true,
+     "fatigue": true
+    }
+   },
+   "capacity": 2
+  }
+ ],
+ "start_base": "base_1412288821",
+ "lodging_cost": {
+  "base_1412288821": 300.0
+ },
+ "end_base_fixed": "base_1412288821"
+}
