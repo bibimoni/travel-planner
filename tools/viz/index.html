@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPIP solver viz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<style>[v-cloak]{display:none}</style>
+</head>
+<body>
+<div id="app" v-cloak>
+<header>
+  <h1>SPIP solver viz</h1>
+  <span class="hint">Shared-Party Itinerary Planner — pick a condition, run, inspect the plan</span>
+</header>
+
+<section id="examples">
+  <span>Examples:</span>
+  <button v-for="(p, i) in presets" :key="i" @click="applyPreset(p)">{{ i + 1 }} · {{ p.label }}</button>
+</section>
+
+<section id="controls">
+  <fieldset>
+    <legend>1 · Problem</legend>
+    <label title="An instance is one saved problem file (JSON): the POIs, the party, the budgets, the days. Pick one, then bend its conditions below.">Instance
+      <select v-model="s.instancePath" @change="loadInstance">
+        <optgroup v-for="g in instanceGroups" :key="g.label" :label="g.label">
+          <option v-for="i in g.items" :value="i.path" :key="i.path">{{ i.id }}</option>
+        </optgroup>
+      </select>
+    </label>
+    <label title="1–8 people. Extra members are generated with the builder's own recipe (archetype × hash, labeled in provenance).">Party size
+      <input type="number" min="1" max="8" step="1" v-model.number="s.party">
+    </label>
+    <div class="range">{{ ranges.party }}</div>
+    <label title="Trip days. Cut works anywhere; pilot extends to 4 (windows minted via builder recipe).">Days
+      <select v-model.number="s.days" @change="syncDayRows"><option v-for="k in maxDays" :value="k" :key="k">{{ k }}</option></select>
+    </label>
+    <label title="Home base for the trip — real hotels from this instance's OSM snapshot. Coordinates real; lodging price reused; labeled in provenance.">Base (hotel)
+      <select v-model="s.baseOsmId" :disabled="!hotels.length">
+        <option v-if="!hotels.length" value="">(file base only)</option>
+        <option v-for="h in hotels" :value="String(h.osm_id)" :key="h.osm_id">{{ h.name }}</option>
+      </select>
+    </label>
+    <label title="Per-member POI preference scores. file = synthetic archetype recipe. flat = 'we don't know'. custom = per-member default.">H values
+      <select v-model="s.valMode" @change="syncValRows">
+        <option value="">file (archetype recipe)</option>
+        <option value="flat">flat — unknown prefs</option>
+        <option value="custom">custom per member</option>
+      </select>
+    </label>
+    <div v-if="s.valMode === 'flat'" class="frow"><label class="frow">all members ≈
+      <input type="number" step="0.5" min="0" placeholder="5.0" v-model="s.valAll"></label></div>
+    <div v-if="s.valMode === 'custom'" id="valrows">
+      <label v-for="h in members" :key="h" class="frow">{{ h }}
+        <input type="number" step="0.5" min="0" placeholder="5.0" v-model="s.valCustom[h]"></label>
+    </div>
+    <div class="range" v-if="ranges.vals">{{ ranges.vals }}</div>
+    <details id="poibox"><summary>POIs ({{ poiChecked.length }}/{{ pois.length }} selected{{ mustSet.size ? ' · ★' + mustSet.size : '' }})</summary>
+      <div id="poipop">
+        <div class="poiops"><a @click.prevent="poiChecked = pois.map(p => p.id)">all</a> ·
+          <a @click.prevent="poiChecked = []">none</a>
+          <input id="poifilter" placeholder="BM25 filter…" v-model="s.poiPickerQ"></div>
+        <div id="poilist">
+          <label v-for="p in pickerRows" :key="p.id" class="poirow">
+            <input type="checkbox" :value="p.id" v-model="poiChecked" :disabled="p.mandatory">
+            <span>{{ p.shortName }}</span><em>{{ p.category }}</em>
+            <a class="star" :class="{on: mustSet.has(p.id) || p.mandatory}"
+               :title="p.mandatory ? 'mandatory in file (F8)' : 'must-go (F8)'"
+               @click.prevent.stop="!p.mandatory && toggleMust(p.id)">{{ mustSet.has(p.id) || p.mandatory ? '★' : '☆' }}</a>
+          </label>
+        </div>
+      </div>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>2 · Limits (F5–F7)</legend>
+    <label title="F5: fees + travel cost + lodging must fit.">Money budget
+      <input type="number" step="0.1" min="0" v-model="s.moneyBudget" :placeholder="inst?.config.money_budget"></label>
+    <div class="range">{{ ranges.money }}</div>
+    <label title="F4: minutes available per day from the day start.">Min/day
+      <input type="number" step="30" min="60" v-model="s.dayBudget" :placeholder="inst?.config.day_budget[0]"></label>
+    <div class="range">{{ ranges.day }}</div>
+    <div class="flabel" title="F7: max fatigue points per member per day (visits + travel). Empty = file value for that member.">Fatigue limit / member</div>
+    <div id="fatiguelist">
+      <label v-for="m in members" :key="m" class="frow">{{ m }}
+        <input type="number" step="0.5" min="0" v-model="s.fatigue[m]"
+               :placeholder="fileFatigue[m] ?? 'no limit'"></label>
+    </div>
+    <div class="range">{{ ranges.fatigue }}</div>
+    <label title="F6: enforced = members skip POIs flagged inaccessible to them; ignore = all open to all.">Accessibility
+      <select v-model="s.acc"><option value="enforce">enforce (F6)</option><option value="ignore">ignore</option></select></label>
+    <div class="flabel" title="Per-day departure from base. Empty = file value.">Day start / day</div>
+    <div id="daystartrows">
+      <label v-for="k in s.days" :key="k" class="frow">d{{ k }}
+        <input type="time" step="900" v-model="s.dayStarts[k - 1]" :placeholder="dayStartPlaceholder(k - 1)"></label>
+    </div>
+    <div class="range">{{ ranges.start }}</div>
+    <label title="walk = file mode. car = GrabCar HN 2025 fare (28.5k base/2km + 9.8k/km + 442đ/min → ≈51.8 kVND/km, labeled; haversine distance, rush-hour table reused).">Travel mode
+      <select v-model="s.modeSel"><option value="">walk (file)</option><option value="car">car = GrabCar HN</option></select></label>
+    <label title="Base speed of the active mode; effective speed = this ÷ factor(time-of-day). Empty = preset.">Speed km/h (base)
+      <input type="number" step="0.5" min="0.5" v-model="s.speed" :placeholder="s.modeSel === 'car' ? '20 (Grab preset)' : fileSpeed"></label>
+    <div class="range">{{ ranges.speed }}</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>3 · Solver</legend>
+    <label title="greedy = fast construction · local = +local search · alns = the paper's metaheuristic · exact = brute-force optimum (small only) · -rust = Rust companion build">Method
+      <select v-model="s.method">
+        <option value="alns">alns</option><option value="alns-rust">alns-rust (fast)</option>
+        <option value="greedy">greedy</option><option value="greedy-rust">greedy-rust</option>
+        <option value="local">local</option><option value="exact">exact (small only)</option>
+      </select></label>
+    <label title="Random seed — same instance + method + seed = same plan.">Seed
+      <input type="number" min="0" v-model.number="s.seed"></label>
+    <label title="ALNS iterations. Empty = solver default.">ALNS iters
+      <input type="number" min="10" placeholder="default" v-model="s.iters"></label>
+    <div class="range">{{ ranges.iters }}</div>
+    <label title="F9 sequential-K: return K diverse plans (banned-assignment rounds). Python solvers only.">Variants K
+      <input type="number" min="1" max="5" step="1" placeholder="1" v-model="s.k"></label>
+    <label title="Minimum Jaccard distance between variant plans' (place,day) assignment sets. 0.3–0.5 meaningfully different.">min diversity dmin
+      <input type="number" step="0.05" min="0" max="1" placeholder="0.4" v-model="s.dmin"></label>
+    <div class="range" v-if="s.k > 1">K>1: python solvers only · each variant seeded the same way</div>
+    <label title="λ_H: weight of ν = least-satisfied member's utility in L1. 0 = off.">λ member (fairness across people)
+      <input type="number" step="0.1" min="0" placeholder="cfg" v-model="s.lambdaMember"></label>
+    <div class="range">{{ ranges.lm }}</div>
+    <label title="λ_D: weight of μ = minimum day-utility in L1. Higher = spread value across days.">λ day (fairness across days)
+      <input type="number" step="0.1" min="0" placeholder="cfg" v-model="s.lambdaDay"></label>
+    <div class="range">{{ ranges.ld }}</div>
+  </fieldset>
+
+  <div class="solvebox">
+    <button id="solve" @click="solve" :disabled="solving">Solve</button>
+    <span id="status" :class="{err: statusErr}">{{ statusText }}</span>
+  </div>
+</section>
+<div id="pbar" :class="{live: solving}"><div id="pfill" :style="{width: pct + '%'}"></div></div>
+
+<section id="detail" v-if="inst">
+  <div class="dtitle">Data source</div>
+  <div class="drow"><code>{{ s.instancePath }}</code></div>
+  <div class="drow" v-if="prov.builder">built by <code>{{ prov.builder }}</code><template v-if="prov.master_seed"> · seed {{ prov.master_seed }}</template></div>
+  <div class="drow" v-if="prov.source_snapshot">POIs from <code>{{ prov.source_snapshot }}</code> (OSM {{ prov.osm_base_timestamp }})</div>
+  <div class="drow" v-if="prov.viz_augmentation" style="color:#8b4fbf">⚠ customized: {{ prov.viz_augmentation }}</div>
+  <div class="drow" v-if="realFields.length"><b>real OSM:</b> {{ realFields.join(', ') }}</div>
+  <div class="drow" v-if="synthFields.length"><b>synthetic:</b> {{ synthFields.join(', ') }}</div>
+  <div class="drow dim" v-if="prov.license">{{ prov.license }}</div>
+  <div class="dtitle">Condition in file</div>
+  <div class="drow">{{ inst.config.days }} day(s) · starts {{ inst.config.day_start_abs.map(clock).join(', ') }}
+    · {{ inst.config.day_budget.join('/') }} min · money {{ inst.config.money_budget }}
+    · {{ inst.config.travel_mode }} {{ inst.travel.modes[inst.config.travel_mode].speed_kmh }} km/h</div>
+  <div class="drow">party: <span v-for="m in members" :key="m">{{ m }} (w {{ memberWeight(m) }}, fatigue ≤ {{ fileFatigue[m] ?? '∞' }}) </span></div>
+  <div class="drow chips"><span v-for="(n, c) in catCounts" :key="c" class="chip">{{ c }} ×{{ n }}</span></div>
+
+  <div class="dtitle" style="margin-top:10px">Instance content — {{ inst.id }}
+    <span class="dim">({{ inst.places.length }} places, values shown as {{ members.join(' / ') }})</span></div>
+  <div class="poibar">
+    <input placeholder="BM25 filter: name / category / id…" v-model="s.tableQ">
+    <select v-model.number="POIB.pageSize">
+      <option :value="25">25/page</option><option :value="50">50/page</option><option :value="100">100/page</option>
+    </select>
+    <button @click="POIB.page--" :disabled="POIB.page === 0">← prev</button>
+    <span class="dim">{{ pageRange }}</span>
+    <button @click="POIB.page++" :disabled="POIB.page >= pageCount - 1">next →</button>
+  </div>
+  <div class="twrapper"><table>
+    <tr><th>#</th><th>place</th><th>category</th><th>dur (min)</th><th>fee</th><th>value {{ members.join('/') }}</th>
+        <th>fatigue</th><th>opening windows</th><th>accessible</th><th>must-go</th></tr>
+    <tr v-for="(p, i) in tableRows" :key="p.id">
+      <td>{{ p.no }}</td>
+      <td>{{ (p.mandatory ? '★ ' : '') + p.shortName }}</td>
+      <td>{{ p.kind === 'base' ? '⌂ base' : p.category }}</td>
+      <td>{{ p.duration || '—' }}</td>
+      <td>{{ p.fee ? fmt(p.fee, 1) + (p.fee_kind === 'per_person' ? '/p' : '') : '0' }}</td>
+      <td>{{ members.map(h => fmt((p.values || {})[h] ?? 0, 1)).join(' / ') }}</td>
+      <td>{{ fatigueText(p) }}</td>
+      <td class="win">{{ windowsText(p) }}</td>
+      <td v-if="p.kind === 'base'" class="dim">—</td>
+      <td v-else-if="p.mandatory"><a class="star on" title="mandatory in file (F8)">★</a></td>
+      <td v-else><a class="star" :class="{on: mustSet.has(p.id)}" title="must-go (F8)"
+                    @click="toggleMust(p.id)">{{ mustSet.has(p.id) ? '★' : '☆' }}</a></td>
+    </tr>
+    <tr v-if="!tableRows.length"><td colspan="10" class="dim">no POI matches "{{ s.tableQ }}"</td></tr>
+  </table></div>
+
+  <div class="dtitle" style="margin-top:12px">Rush-hour table — travel.buckets
+    <span class="dim">(effective = base {{ fileSpeed }} km/h ÷ factor; scales with your Speed input)</span></div>
+  <div class="speedstrip">
+    <span v-for="(b, i) in inst.travel.buckets" :key="i"
+          :style="{flex: b[1] - b[0], background: `rgba(209,96,13,${(Math.min(0.9, Math.max(0.08, (b[2] - 0.85) / 0.6))).toFixed(2)}`}"
+          :title="`${clock(b[0])}–${clock(b[1])} ×${b[2]} → ${(fileSpeed / b[2]).toFixed(1)} km/h`"></span>
+  </div>
+  <div class="stripx"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+  <table class="buckettbl">
+    <tr><th>time of day</th><th>factor</th><th>speed @ base {{ fileSpeed }}</th><th></th></tr>
+    <tr v-for="(b, i) in inst.travel.buckets" :key="'b' + i">
+      <td>{{ clock(b[0]) }}–{{ clock(b[1]) }}</td><td>×{{ b[2] }}</td>
+      <td>{{ (fileSpeed / b[2]).toFixed(1) }} km/h</td>
+      <td>{{ b[2] >= 1.2 ? 'rush hour' : b[2] > 1.05 ? 'busy' : 'free flow' }}</td>
+    </tr>
+  </table>
+  <div class="drow dim" style="margin-top:6px">mode: {{ inst.config.travel_mode }} · lodging {{ JSON.stringify(inst.lodging_cost) }}/day
+    · fatigue {{ inst.travel.modes[inst.config.travel_mode].fatigue_per_min }} pts per walked minute</div>
+</section>
+
+<main v-if="res">
+  <section id="left">
+    <div id="objective">
+      <div class="dtitle">Result</div>
+      <div class="plantabs" v-if="res.plans.length > 1">
+        <button v-for="(p, i) in res.plans" :key="i" :class="{active: i === activePlan}" @click="activePlan = i">
+          Plan {{ i + 1 }} · L1 {{ fmt(p.objective.L1) }}</button>
+        <span class="dim" v-if="pairwise">diversity (jaccard): {{ pairwise }} · satisfied: {{ res.metadata?.diversity_satisfied ? '✓' : '✗' }}</span>
+      </div>
+      <table>
+        <tr><th>instance</th><th>solver</th><th>L1 mean util</th><th>L2 min util</th><th>L1+L2 score</th><th>money</th><th>travel min</th></tr>
+        <tr><td>{{ res.instance_id }}</td><td>{{ plan.solver }} (seed {{ plan.seed }})</td>
+            <td>{{ fmt(obj.mu) }}</td><td>{{ fmt(obj.nu) }}</td><td><b>{{ fmt(obj.L1 + obj.L2) }}</b></td>
+            <td>{{ fmt(obj.money, 1) }} / {{ res.instance.config.money_budget }}
+              <div class="dim" style="font-size:11px" v-if="plan.money_breakdown">= lodging {{ fmt(plan.money_breakdown.lodging, 1) }} + fees {{ fmt(plan.money_breakdown.fees, 1) }} + travel {{ fmt(plan.money_breakdown.travel, 1) }}</div></td>
+            <td>{{ fmt(obj.travel_minutes, 1) }}</td></tr>
+      </table>
+      <div v-if="obj.lexicographic_optimal" style="color:#5b9a3c;font-size:12px;margin-top:4px">✓ certified lexicographic optimum (exact)</div>
+    </div>
+    <div id="fairness">
+      <table><tr><th>member</th><th>utility V</th><th></th><th>weight</th></tr>
+        <tr v-for="(m, i) in planMembers" :key="m">
+          <td>{{ m }}</td><td>{{ fmt(obj.V[m]) }}</td>
+          <td style="width:50%"><div class="bar" :class="{b2: i % 2}" :style="{width: (100 * obj.V[m] / maxV) + '%'}"></div></td>
+          <td>{{ memberWeight(m, res.instance) }}</td>
+        </tr>
+      </table>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">per-day mean utility: [{{ (obj.per_day_utility || []).map(u => fmt(u)).join(', ') }}]</div>
+    </div>
+    <div id="osmmap" v-once></div>
+    <div v-if="noLeaflet" class="dim" style="padding:12px">map needs network (Leaflet + OSM tiles)</div>
+    <div id="maplegend">
+      <span v-for="(d, i) in plan.days" :key="d.day"><i :style="{background: DAYCOLORS[i % 4]}"></i>day {{ d.day }} ({{ d.visits.length }} stops)</span>
+      <span><i style="background:#1c2430"></i>base</span><span style="color:#b3261e">◌ waited for opening</span>
+    </div>
+  </section>
+  <section id="right">
+    <div id="timeline">
+      <template v-for="(d, di) in plan.days" :key="d.day">
+        <div class="daynav"><b :style="{color: DAYCOLORS[di % 4]}">Day {{ d.day }}</b>
+          <span class="hint">budget {{ res.instance.config.day_budget[di] }} min from {{ clock(res.instance.config.day_start_abs[di]) }}</span>
+          <span class="fchips" v-if="dayStats(di)">fatigue
+            <span v-for="(v, h) in dayStats(di).fatigue" :key="h" class="fchip"
+                  :class="{binding: isBinding(di, h, v)}"
+                  :title="isBinding(di, h, v) ? 'F7 binding — this member is exhausted; day ends early because of them' : ''">
+              {{ h }} {{ fmt(v, 1) }}/{{ dayStats(di).fatigue_limit[h] ?? '∞' }}</span>
+          </span>
+        </div>
+        <table>
+          <tr><th>stop</th><th>arrive</th><th>visit</th><th>stay</th></tr>
+          <tr><td>— depart base</td><td>{{ clock(res.instance.config.day_start_abs[di]) }}</td><td></td><td></td></tr>
+          <template v-for="v in d.visits" :key="v.place">
+            <tr v-if="v.start - v.arrive > 0.5" class="vwait">
+              <td>… wait at {{ placeName(v.place) }}</td><td>{{ clock(v.arrive) }}</td>
+              <td>opens {{ clock(v.start) }}</td><td>+{{ Math.round(v.start - v.arrive) }} min</td>
+            </tr>
+            <tr :title="visitTitle(v, d.day)">
+              <td>{{ placeName(v.place) }}{{ mustSet.has(v.place) ? ' ★' : '' }}</td><td>{{ clock(v.arrive) }}</td>
+              <td>{{ clock(v.start) }}–{{ clock(v.depart) }}</td><td>{{ Math.round(v.depart - v.start) }} min</td>
+            </tr>
+          </template>
+          <tr v-if="!d.visits.length"><td colspan="4" style="color:var(--muted)">rest day — no visits fit the budget</td></tr>
+          <tr v-if="dayStats(di) && dayStats(di).return_base != null">
+            <td>— return base</td><td>{{ clock(dayStats(di).return_base) }}</td>
+            <td colspan="2" class="dim">{{ earlyNote(di) }}</td>
+          </tr>
+        </table>
+      </template>
+    </div>
+  </section>
+</main>
+
+<section v-if="res && !res.plans.length" id="detail">
+  <div class="dtitle">Result</div>
+  <div style="color:#b3261e;font-size:13px">No feasible plan under this condition.
+    Fixed costs (lodging {{ JSON.stringify(res.instance.lodging_cost) }}) may already exceed the money budget — try raising it.</div>
+</section>
+
+<footer>plain HTML + Vue&nbsp;3 (CDN, no build) · solver runs via <code>tools/viz_server.py</code> · share a run: add <code>#run=1</code>…<code>#run=3</code> to the URL</footer>
+</div>
+<script src="vendor/vue.global.prod.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
