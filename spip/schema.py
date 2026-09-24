@@ -96,6 +96,7 @@ class Instance:
     lodging_cost: dict  # base pid -> party cost per night
     end_base_fixed: str | None
     provenance: dict
+    matrix_km: dict = field(default_factory=dict)  # "i|j" -> real road km (same keyspace)
 
     # ------------------------------------------------------------------ #
     # Derived accessors
@@ -122,6 +123,9 @@ class Instance:
         a, b = self.places[i], self.places[j]
         override = self.matrix.get(f"{a.pid}|{b.pid}")
         if override is not None:
+            real_km = self.matrix_km.get(f"{a.pid}|{b.pid}")
+            if real_km is not None:
+                return float(real_km)  # real road distance — immune to speed overrides
             return float(override) * self.mode.speed_kmh / 60.0
         return haversine_km(a.lat, a.lon, b.lat, b.lon)
 
@@ -298,10 +302,12 @@ def instance_from_dict(raw: dict) -> Instance:
     if cursor != MINUTES_PER_DAY:
         raise InstanceError(f"buckets must end at {MINUTES_PER_DAY}, got {cursor}")
     matrix = travel.get("matrix") or {}
+    matrix_km = travel.get("matrix_km") or {}
+    mode_name = config.travel_mode
     if matrix and isinstance(next(iter(matrix.values())), dict):
-        # nested per-mode form: {"<mode>": {"i|j": minutes, ...}, ...}
-        mode_name = config.travel_mode
         matrix = matrix.get(mode_name) or {}
+    if matrix_km and isinstance(next(iter(matrix_km.values())), dict):
+        matrix_km = matrix_km.get(mode_name) or {}
 
     places = []
     for idx, praw in enumerate(_require(raw, "places", "root")):
@@ -382,7 +388,7 @@ def instance_from_dict(raw: dict) -> Instance:
     inst = Instance(
         iid=iid, config=config, members=members, weights=weights,
         normalizers=normalizers, fatigue_limit=fatigue_limit, mode=mode,
-        buckets=buckets, matrix=matrix, places=tuple(places),
+        buckets=buckets, matrix=matrix, matrix_km=matrix_km, places=tuple(places),
         place_index=place_index, start_base=start_base,
         lodging_cost=lodging, end_base_fixed=end_fixed,
         provenance=raw.get("provenance", {}),

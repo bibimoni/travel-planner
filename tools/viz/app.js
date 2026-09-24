@@ -342,6 +342,17 @@ createApp({
         ? `F6: not accessible for ${d.join(', ')} (e.g. wheelchair=no in OSM); Accessibility=enforce applies, ignore lifts all`
         : 'F6: no restriction — every member may visit (default)';
     },
+    /** true when the ACTIVE mode has real road times (speed input must be frozen) */
+    speedLocked() {
+      const inst = (this.res && this.res.instance) || this.inst;
+      if (!inst) return false;
+      const mode = this.s.modeSel || inst.config.travel_mode;
+      const sum = inst._matrix_summary, m = inst.travel && inst.travel.matrix;
+      if (sum) return sum['(active mode)'] != null || sum[mode] != null;
+      if (!m) return false;
+      const nested = Object.values(m)[0] && typeof Object.values(m)[0] === 'object';
+      return nested ? !!m[mode] : true;
+    },
     /** truth-in-labeling: real-road-time matrix visibility, pre- and post-solve.
         Sources: last solve result if present, else the loaded instance panel. */
     matrixInfo() {
@@ -353,7 +364,7 @@ createApp({
       const m = inst.travel && inst.travel.matrix;
       if (!summary && !m) return '';
       const at = (inst.provenance && inst.provenance.matrix_retrieved_at || '').slice(0, 10);
-      const mode = this.s.mode || inst.config.travel_mode;
+      const mode = this.s.modeSel || inst.config.travel_mode;
       if (summary) {
         const ks = Object.keys(summary);
         if (ks[0] === '(active mode)')

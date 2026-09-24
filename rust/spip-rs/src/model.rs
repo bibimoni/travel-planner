@@ -70,6 +70,25 @@ pub struct RawTravel {
     /// flat {"i|j": minutes} or nested per-mode {"<mode>": {"i|j": minutes}}
     #[serde(default)]
     pub matrix: Option<serde_json::Value>,
+    /// same shape for real road kilometers
+    #[serde(default)]
+    pub matrix_km: Option<serde_json::Value>,
+}
+
+fn flatten_matrix(v: Option<serde_json::Value>, mode: &str) -> HashMap<String, f64> {
+    let mut out = HashMap::new();
+    if let Some(m) = v {
+        if let Some(top) = m.as_object() {
+            let nested = top.values().next().map(|v| v.is_object()).unwrap_or(false);
+            let src = if nested { top.get(mode).and_then(|v| v.as_object()) } else { Some(top) };
+            if let Some(flat) = src {
+                for (k, v) in flat {
+                    if let Some(x) = v.as_f64() { out.insert(k.clone(), x); }
+                }
+            }
+        }
+    }
+    out
 }
 
 #[derive(Deserialize, Clone)]
@@ -116,6 +135,7 @@ pub struct Instance {
     pub mode: RawMode,
     pub buckets: Vec<[f64; 3]>,
     pub matrix: HashMap<String, f64>,
+    pub matrix_km: HashMap<String, f64>,
     pub start_base: usize,
     pub end_base_fixed: Option<usize>,
     pub lodging: Vec<f64>,          // base idx -> cost/night
@@ -148,6 +168,9 @@ impl Instance {
     pub fn dist_km(&self, i: usize, j: usize) -> f64 {
         let key = format!("{}|{}", self.places[i].id, self.places[j].id);
         if let Some(ov) = self.matrix.get(&key) {
+            if let Some(km) = self.matrix_km.get(&key) {
+                return *km;  // real road km — immune to speed overrides
+            }
             return ov * self.mode.speed_kmh / 60.0;
         }
         self.haversine_km(i, j)
@@ -279,29 +302,8 @@ impl RawInstance {
             config: self.config,
             mode,
             buckets: self.travel.buckets,
-            matrix: {
-                let mut out = HashMap::new();
-                if let Some(m) = self.travel.matrix {
-                    if let Some(top) = m.as_object() {
-                        let nested = top.values().next()
-                            .map(|v| v.is_object()).unwrap_or(false);
-                        let src = if nested {
-                            top.get(&travel_mode_name)
-                                .and_then(|v| v.as_object())
-                        } else {
-                            Some(top)
-                        };
-                        if let Some(flat) = src {
-                            for (k, v) in flat {
-                                if let Some(x) = v.as_f64() {
-                                    out.insert(k.clone(), x);
-                                }
-                            }
-                        }
-                    }
-                }
-                out
-            },
+            matrix: flatten_matrix(self.travel.matrix, &travel_mode_name),
+            matrix_km: flatten_matrix(self.travel.matrix_km, &travel_mode_name),
             start_base,
             end_base_fixed,
             lodging,

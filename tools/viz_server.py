@@ -211,7 +211,15 @@ def apply_overrides(inst, q):
                    "haversine distance, instance rush-hour factors reused")
     if q.get("speed"):
         mode = cfg["travel_mode"]
-        inst["travel"]["modes"][mode]["speed_kmh"] = float(q["speed"][0])
+        m = (inst.get("travel") or {}).get("matrix") or {}
+        has_matrix_for_mode = (mode in m) if m and isinstance(
+            next(iter(m.values())), dict) else bool(m)
+        if has_matrix_for_mode:
+            aug.append(
+                f"speed override ignored: mode '{mode}' is governed by the real "
+                f"OSRM time matrix (you cannot out-drive real roads)")
+        else:
+            inst["travel"]["modes"][mode]["speed_kmh"] = float(q["speed"][0])
     if q.get("base"):  # swap the home base to another real hotel from the source snapshot
         oid = q["base"][0]
         snap_rel = (inst.get("provenance") or {}).get("source_snapshot")
