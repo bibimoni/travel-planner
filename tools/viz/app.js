@@ -474,7 +474,8 @@ createApp({
         const d = JSON.parse(e.data);
         if (d.total) {
           this.pct = d.pct;
-          this.statusText = `solving… ${d.i}/${d.total} iters (${d.pct}%) · ${d.elapsed ?? 0}s`;
+          const vtag = d.variant ? `variant ${d.variant}/${d.k} · ` : '';
+          this.statusText = `solving… ${vtag}${d.i}/${d.total} iters (${d.pct}%) · ${d.elapsed ?? 0}s`;
         } else {
           this.statusText = `solving… ${d.elapsed ?? 0}s`;
         }

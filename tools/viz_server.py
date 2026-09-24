@@ -360,9 +360,27 @@ def rust_k_sweep(cmd, k, dmin, emit=None):
             emit("stage", {"msg": f"variant {len(accepted) + 1}/{k} — attempt {attempts}"})
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tf:
             out = tf.name
-        rc = subprocess.run(c2 + ["--out", out], cwd=ROOT,
-                            capture_output=True, text=True, timeout=600)
-        if rc.returncode != 0:
+        # stream the attempt's stderr so ALNS iterations reach the UI bar
+        proc = subprocess.Popen(c2 + ["--out", out], cwd=ROOT,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                text=True)
+        try:
+            for line in proc.stderr or []:
+                if emit and line.startswith("PROGRESS "):
+                    try:
+                        a, b = line.split()[1].split("/")
+                        emit("progress", {"i": int(a), "total": int(b),
+                                          "pct": round(100 * int(a) / int(b), 1),
+                                          "variant": len(accepted) + 1, "k": k,
+                                          "attempt": attempts})
+                    except (ValueError, IndexError):
+                        pass
+            rc_return = proc.wait(timeout=600)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            continue
+        if rc_return != 0:
             continue
         r = json.loads(Path(out).read_text())
         if not r.get("plans"):
