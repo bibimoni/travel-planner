@@ -325,6 +325,20 @@ createApp({
       return w || 'always';
     },
     /** v_i^G = Σ_h ω_h · v_hi / R_h — this stop's contribution to the day's U_d */
+    /** truth-in-labeling: does the ACTIVE mode have a real road-time matrix? */
+    matrixInfo() {
+      const inst = this.res && this.res.instance;
+      if (!inst) return '';
+      const m = inst.travel && inst.travel.matrix;
+      if (!m) return '';
+      const mode = this.s.mode || inst.config.travel_mode;
+      const flat = m[mode] && typeof m[mode] === 'object' ? m[mode]
+                 : (Object.values(m)[0] && typeof Object.values(m)[0] !== 'object' ? m : null);
+      if (!flat) return '';
+      const at = (inst.provenance && inst.provenance.matrix_retrieved_at || '').slice(0, 10);
+      return `OSRM ${mode} road times: ${Object.keys(flat).length.toLocaleString()} pairs` +
+             (at ? ` (fetched ${at})` : '');
+    },
     groupValue(pid) {
       const inst = this.res.instance;
       const p = inst.places.find(x => x.id === pid);

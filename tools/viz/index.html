@@ -98,7 +98,8 @@
         <input type="time" step="900" v-model="s.dayStarts[k - 1]" :placeholder="dayStartPlaceholder(k - 1)"></label>
     </div>
     <div class="range">{{ ranges.start }}</div>
-    <label title="walk = file mode. car = GrabCar HN 2025 fare (28.5k base/2km + 9.8k/km + 442đ/min → ≈51.8 kVND/km, labeled; haversine distance, rush-hour table reused).">Travel mode
+    <label title="walk = file mode. car = GrabCar HN 2025 fare (28.5k base/2km + 9.8k/km + 442đ/min → ≈51.8 kVND/km, labeled; road times from the travel matrix when present, else haversine).">Travel mode
+      <span class="dim" style="font-size:11px;color:var(--accent)" v-if="matrixInfo()">✓ {{ matrixInfo() }}</span>
       <select v-model="s.modeSel"><option value="">walk (file)</option><option value="car">car = GrabCar HN</option></select></label>
     <label title="Base speed of the active mode; effective speed = this ÷ factor(time-of-day). Empty = preset.">Speed km/h (base)
       <input type="number" step="0.5" min="0.5" v-model="s.speed" :placeholder="s.modeSel === 'car' ? '20 (Grab preset)' : fileSpeed"></label>
