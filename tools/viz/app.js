@@ -412,8 +412,12 @@ createApp({
       this.es = es;
       es.addEventListener('progress', e => {
         const d = JSON.parse(e.data);
-        this.pct = d.pct;
-        this.statusText = `solving… ${d.i}/${d.total} iters (${d.pct}%)`;
+        if (d.total) {
+          this.pct = d.pct;
+          this.statusText = `solving… ${d.i}/${d.total} iters (${d.pct}%) · ${d.elapsed ?? 0}s`;
+        } else {
+          this.statusText = `solving… ${d.elapsed ?? 0}s`;
+        }
       });
       es.addEventListener('stage', e => { this.statusText = JSON.parse(e.data).msg; });
       es.addEventListener('error', e => {

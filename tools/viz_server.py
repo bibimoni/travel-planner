@@ -457,7 +457,8 @@ class Handler(BaseHTTPRequestHandler):
                                 text=True, bufsize=1)
         t0 = time.monotonic()
         tail = []
-        while proc.poll() is None:
+        last_prog: dict = {}  # last known i/total/pct — merged into every tick so
+        while proc.poll() is None:  # the UI status line never alternates formats
             r, _, _ = select.select([proc.stderr], [], [], 1.0)
             if r:
                 line = proc.stderr.readline()
@@ -466,12 +467,13 @@ class Handler(BaseHTTPRequestHandler):
                     if line.startswith("PROGRESS "):
                         try:
                             a, b = line.split()[1].split("/")
-                            emit("progress", {"i": int(a), "total": int(b),
-                                              "pct": round(100 * int(a) / int(b), 1)})
+                            last_prog = {"i": int(a), "total": int(b),
+                                         "pct": round(100 * int(a) / int(b), 1)}
                         except (ValueError, IndexError):
                             pass
                     continue
-            emit("stage", {"msg": f"solving… {time.monotonic() - t0:.0f}s elapsed"})
+            emit("progress", {**last_prog,
+                              "elapsed": round(time.monotonic() - t0)})
         for line in proc.stderr:  # drain
             tail.append(line.rstrip())
         if proc.returncode != 0:
