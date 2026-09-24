@@ -505,11 +505,22 @@ createApp({
       this.instances = instances;
       // URL deep-links: #run=N (example preset) or #instance=path&method=alns&go=1
       const hp = new URLSearchParams(location.hash.slice(1));
+      // persisted form state: restore when no deep link drives the config
+      const saved = !location.hash && (() => {
+        try { return JSON.parse(localStorage.getItem('spipviz-state') || 'null'); }
+        catch (_) { return null; }
+      })();
+      if (saved && instances.some(i => i.path === saved.s?.instancePath)) {
+        Object.assign(this.s, saved.s);
+        (saved.must || []).forEach(id => this.mustSet.add(id));
+        if (saved.poiChecked) this._restoreChecked = saved.poiChecked;
+      }
       const run = hp.get('run');
       if (run && PRESETS[+run - 1]) {
         this.applyPreset(PRESETS[+run - 1]);
       } else {
         this.s.instancePath = hp.get('instance')
+          || (saved && saved.s.instancePath)
           || instances.find(i => i.group === 'pilot')?.path || instances[0].path;
         if (hp.get('method')) this.s.method = hp.get('method');
         if (hp.get('seed')) this.s.seed = +hp.get('seed');
@@ -523,6 +534,21 @@ createApp({
           .forEach(id => this.mustSet.add(id));
         if (hp.get('go')) this.solve();
       }
+      if (saved) {  // loadInstance() resets these from the file — re-apply
+        if (this._restoreChecked?.length) this.poiChecked = this._restoreChecked;
+        if (!hp.get('days') && saved.s.days) this.s.days = saved.s.days;
+        this.s.dayStarts = Array.from({ length: this.s.days },
+                                      (_, i) => this.s.dayStarts[i] || '');
+      }
+      // persist on any change (single JSON stringify, debounced)
+      let saveT = null;
+      this.$watch(() => JSON.stringify([this.s, [...this.mustSet], this.poiChecked]),
+        v => {
+          clearTimeout(saveT);
+          saveT = setTimeout(() => {
+            try { localStorage.setItem('spipviz-state', v); } catch (_) {}
+          }, 400);
+        });
     } catch (e) {
       this.statusErr = true;
       this.statusText = 'failed to load: ' + e.message;
