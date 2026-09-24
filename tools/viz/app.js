@@ -479,7 +479,14 @@ createApp({
           this.statusText = `solving… ${d.elapsed ?? 0}s`;
         }
       });
-      es.addEventListener('stage', e => { this.statusText = JSON.parse(e.data).msg; });
+      es.addEventListener('stage', e => {
+        const d = JSON.parse(e.data);
+        this.statusText = d.msg;
+        // variant sweeps have no iteration stream: move the bar on variant steps
+        const m = /^variant (\d+)\/(\d+)/.exec(d.msg || '');
+        if (m) this.pct = Math.round(100 * (+m[1] - 1) / +m[2]);
+        if (d.pct != null && !this.pct) this.pct = d.pct;
+      });
       es.addEventListener('error', e => {
         let msg = 'connection lost';
         try { msg = JSON.parse(e.data).error || msg; } catch (_) {}

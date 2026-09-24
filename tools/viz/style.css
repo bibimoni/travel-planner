@@ -102,8 +102,13 @@ footer{margin:10px 20px 20px;color:var(--muted);font-size:12px}
 #controls .poirow .star.on{color:#e2a500}
 #controls .poirow .star:hover{color:#e2a500}
 #pbar{height:3px;background:transparent;transition:background .2s}
-#pbar.live{background:#e7edf3}
+#pbar.live{background:#e7edf3;position:relative;overflow:hidden}
 #pfill{height:100%;width:0;background:var(--d1);transition:width .35s ease}
+/* always-alive while solving: sweep sheen even when no iteration stream exists */
+#pbar.live::after{content:'';position:absolute;inset:0;width:34%;border-radius:2px;
+  background:linear-gradient(90deg,transparent,rgba(21,101,167,.55),transparent);
+  animation:sweep 1.15s linear infinite}
+@keyframes sweep{from{left:-35%}to{left:101%}}
 .poibar{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .poibar input{flex:0 1 260px;padding:5px 8px;border:1px solid var(--line);border-radius:6px}
 .poibar select{padding:5px;border:1px solid var(--line);border-radius:6px}
