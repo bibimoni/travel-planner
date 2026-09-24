@@ -512,6 +512,14 @@ class Handler(BaseHTTPRequestHandler):
                         data["_hotels"] = [{"osm_id": h["osm_id"], "name": h["name"],
                                             "osm_type": h["osm_type"]}
                                            for h in sh.get("hotels", [])]
+                # the road-time matrix can be ~13 MB; summarize for the picker
+                m = (data.get("travel") or {}).get("matrix")
+                if m:
+                    if any(isinstance(v, dict) for v in m.values()):
+                        data["_matrix_summary"] = {k: len(v) for k, v in m.items()}
+                    else:
+                        data["_matrix_summary"] = {"(active mode)": len(m)}
+                    data["travel"]["matrix"] = None
                 return self._send(data)
             if url.path == "/api/solve":
                 body, code = run_solve(q)

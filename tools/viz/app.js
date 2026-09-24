@@ -342,19 +342,37 @@ createApp({
         ? `F6: not accessible for ${d.join(', ')} (e.g. wheelchair=no in OSM); Accessibility=enforce applies, ignore lifts all`
         : 'F6: no restriction — every member may visit (default)';
     },
-    /** truth-in-labeling: does the ACTIVE mode have a real road-time matrix? */
+    /** truth-in-labeling: real-road-time matrix visibility, pre- and post-solve.
+        Sources: last solve result if present, else the loaded instance panel. */
     matrixInfo() {
-      const inst = this.res && this.res.instance;
+      const inst = (this.res && this.res.instance) || this.inst;
       if (!inst) return '';
+      // counts come from either the picker summary (payload-stripped) or a
+      // full embedded matrix (solve results)
+      const summary = inst._matrix_summary;
       const m = inst.travel && inst.travel.matrix;
-      if (!m) return '';
-      const mode = this.s.mode || inst.config.travel_mode;
-      const flat = m[mode] && typeof m[mode] === 'object' ? m[mode]
-                 : (Object.values(m)[0] && typeof Object.values(m)[0] !== 'object' ? m : null);
-      if (!flat) return '';
+      if (!summary && !m) return '';
       const at = (inst.provenance && inst.provenance.matrix_retrieved_at || '').slice(0, 10);
-      return `OSRM ${mode} road times: ${Object.keys(flat).length.toLocaleString()} pairs` +
-             (at ? ` (fetched ${at})` : '');
+      const mode = this.s.mode || inst.config.travel_mode;
+      if (summary) {
+        const ks = Object.keys(summary);
+        if (ks[0] === '(active mode)')
+          return `OSRM road times: ${summary[ks[0]].toLocaleString()} pairs` +
+                 (at ? ` (fetched ${at})` : '');
+        if (summary[mode])
+          return `OSRM ${mode} road times: ${summary[mode].toLocaleString()} pairs` +
+                 (at ? ` (fetched ${at})` : '');
+        return `synthetic haversine for ${mode} — real OSRM matrix available: ${ks.join(', ')}`;
+      }
+      const nested = Object.values(m)[0] && typeof Object.values(m)[0] === 'object';
+      if (!nested)
+        return `OSRM road times: ${Object.keys(m).length.toLocaleString()} pairs` +
+               (at ? ` (fetched ${at})` : '');
+      const have = Object.keys(m);
+      if (m[mode])
+        return `OSRM ${mode} road times: ${Object.keys(m[mode]).length.toLocaleString()} pairs` +
+               (at ? ` (fetched ${at})` : '');
+      return `synthetic haversine for ${mode} — real OSRM matrix available: ${have.join(', ')}`;
     },
     groupValue(pid) {
       const inst = this.res.instance;
