@@ -325,6 +325,23 @@ createApp({
       return w || 'always';
     },
     /** v_i^G = Σ_h ω_h · v_hi / R_h — this stop's contribution to the day's U_d */
+    /** F6: accessible by default (= to everyone) unless the instance flags exclusions */
+    accDenied(p) {
+      const a = p.accessible;
+      if (!a) return [];
+      return Object.keys(a).filter(m => a[m] === false || a[m] === 0);
+    },
+    accText(p) {
+      if (p.kind === 'base') return '—';
+      const d = this.accDenied(p);
+      return d.length ? '✗ ' + d.join(', ') : '✓ all';
+    },
+    accTip(p) {
+      const d = this.accDenied(p);
+      return d.length
+        ? `F6: not accessible for ${d.join(', ')} (e.g. wheelchair=no in OSM); Accessibility=enforce applies, ignore lifts all`
+        : 'F6: no restriction — every member may visit (default)';
+    },
     /** truth-in-labeling: does the ACTIVE mode have a real road-time matrix? */
     matrixInfo() {
       const inst = this.res && this.res.instance;

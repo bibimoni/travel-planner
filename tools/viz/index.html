@@ -179,6 +179,8 @@
       <td>{{ fatigueText(p) }}</td>
       <td class="win">{{ windowsText(p) }}</td>
       <td v-if="p.kind === 'base'" class="dim">—</td>
+      <td v-else :title="accTip(p)">{{ accText(p) }}</td>
+      <td v-if="p.kind === 'base'" class="dim">—</td>
       <td v-else-if="p.mandatory"><a class="star on" title="mandatory in file (F8)">★</a></td>
       <td v-else><a class="star" :class="{on: mustSet.has(p.id)}" title="must-go (F8)"
                     @click="toggleMust(p.id)">{{ mustSet.has(p.id) ? '★' : '☆' }}</a></td>
