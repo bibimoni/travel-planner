@@ -298,6 +298,10 @@ def instance_from_dict(raw: dict) -> Instance:
     if cursor != MINUTES_PER_DAY:
         raise InstanceError(f"buckets must end at {MINUTES_PER_DAY}, got {cursor}")
     matrix = travel.get("matrix") or {}
+    if matrix and isinstance(next(iter(matrix.values())), dict):
+        # nested per-mode form: {"<mode>": {"i|j": minutes, ...}, ...}
+        mode_name = config.travel_mode
+        matrix = matrix.get(mode_name) or {}
 
     places = []
     for idx, praw in enumerate(_require(raw, "places", "root")):

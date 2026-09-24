@@ -67,8 +67,9 @@ pub struct RawTravel {
     pub modes: HashMap<String, RawMode>,
     /// [[start_tod, end_tod, factor], ...] covering [0,1440)
     pub buckets: Vec<[f64; 3]>,
+    /// flat {"i|j": minutes} or nested per-mode {"<mode>": {"i|j": minutes}}
     #[serde(default)]
-    pub matrix: Option<HashMap<String, f64>>,
+    pub matrix: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -232,6 +233,7 @@ impl RawInstance {
             .enumerate()
             .map(|(i, p)| (p.id.clone(), i))
             .collect();
+        let travel_mode_name = self.config.travel_mode.clone();
         let mode = self
             .travel
             .modes
@@ -277,7 +279,29 @@ impl RawInstance {
             config: self.config,
             mode,
             buckets: self.travel.buckets,
-            matrix: self.travel.matrix.unwrap_or_default(),
+            matrix: {
+                let mut out = HashMap::new();
+                if let Some(m) = self.travel.matrix {
+                    if let Some(top) = m.as_object() {
+                        let nested = top.values().next()
+                            .map(|v| v.is_object()).unwrap_or(false);
+                        let src = if nested {
+                            top.get(&travel_mode_name)
+                                .and_then(|v| v.as_object())
+                        } else {
+                            Some(top)
+                        };
+                        if let Some(flat) = src {
+                            for (k, v) in flat {
+                                if let Some(x) = v.as_f64() {
+                                    out.insert(k.clone(), x);
+                                }
+                            }
+                        }
+                    }
+                }
+                out
+            },
             start_base,
             end_base_fixed,
             lodging,
