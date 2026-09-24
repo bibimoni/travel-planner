@@ -504,7 +504,12 @@ createApp({
         if (hp.get('seed')) this.s.seed = +hp.get('seed');
         if (hp.get('k')) this.s.k = +hp.get('k');
         if (hp.get('dmin')) this.s.dmin = +hp.get('dmin');
+        if (hp.get('mode')) this.s.modeSel = hp.get('mode');
+        if (hp.get('money')) this.s.moneyBudget = hp.get('money');
         await this.loadInstance();
+        if (hp.get('days')) this.s.days = hp.get('days');  // after loadInstance: it resets s.days
+        if (hp.get('must')) hp.get('must').split(',').filter(Boolean)
+          .forEach(id => this.mustSet.add(id));
         if (hp.get('go')) this.solve();
       }
     } catch (e) {
