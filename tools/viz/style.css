@@ -52,7 +52,8 @@ main{display:grid;grid-template-columns:minmax(340px,1.1fr) 1fr;gap:14px;padding
 #objective table,#timeline table{width:100%;border-collapse:collapse;font-size:13px}
 #objective td,#objective th,#timeline td,#timeline th{padding:3px 6px;text-align:right;border-bottom:1px solid var(--line)}
 #objective th,#timeline th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
-#objective td:first-child,#timeline td:first-child{text-align:left}
+#objective td:first-child,#timeline td:first-child{text-align:left;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* OSM has junk-ish review-text names; clamp visual, keep full name in title tooltip */
 .bar{height:12px;background:var(--d1);border-radius:3px;min-width:2px}
 .bar.b2{background:var(--d2)}
 #map{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px}

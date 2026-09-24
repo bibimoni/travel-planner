@@ -298,7 +298,7 @@
               <td>opens {{ clock(v.start) }}</td><td>+{{ Math.round(v.start - v.arrive) }} min</td><td></td>
             </tr>
             <tr :title="visitTitle(v, d.day)">
-              <td>{{ placeName(v.place) }}{{ mustSet.has(v.place) ? ' ★' : '' }}</td><td>{{ clock(v.arrive) }}</td>
+              <td :title="placeName(v.place)">{{ placeName(v.place) }}{{ mustSet.has(v.place) ? ' ★' : '' }}</td><td>{{ clock(v.arrive) }}</td>
               <td>{{ clock(v.start) }}–{{ clock(v.depart) }}</td><td>{{ Math.round(v.depart - v.start) }} min</td>
               <td class="dim" style="font-size:11.5px">{{ fmt(groupValue(v.place), 4) }}</td>
             </tr>
