@@ -510,17 +510,20 @@ createApp({
         try { return JSON.parse(localStorage.getItem('spipviz-state') || 'null'); }
         catch (_) { return null; }
       })();
-      if (saved && instances.some(i => i.path === saved.s?.instancePath)) {
-        Object.assign(this.s, saved.s);
-        (saved.must || []).forEach(id => this.mustSet.add(id));
-        if (saved.poiChecked) this._restoreChecked = saved.poiChecked;
+      // payload shape: [s, mustArray, poiCheckedArray] — see the $watch below
+      const savedOK = Array.isArray(saved) && saved[0] && typeof saved[0] === 'object';
+      const sv = savedOK ? saved[0] : {};
+      if (savedOK && instances.some(i => i.path === sv.instancePath)) {
+        Object.assign(this.s, sv);
+        (saved[1] || []).forEach(id => this.mustSet.add(id));
+        if (Array.isArray(saved[2])) this._restoreChecked = saved[2];
       }
       const run = hp.get('run');
       if (run && PRESETS[+run - 1]) {
         this.applyPreset(PRESETS[+run - 1]);
       } else {
         this.s.instancePath = hp.get('instance')
-          || (saved && saved.s.instancePath)
+          || (savedOK && sv.instancePath)
           || instances.find(i => i.group === 'pilot')?.path || instances[0].path;
         if (hp.get('method')) this.s.method = hp.get('method');
         if (hp.get('seed')) this.s.seed = +hp.get('seed');
@@ -534,9 +537,9 @@ createApp({
           .forEach(id => this.mustSet.add(id));
         if (hp.get('go')) this.solve();
       }
-      if (saved) {  // loadInstance() resets these from the file — re-apply
+      if (savedOK) {  // loadInstance() resets these from the file — re-apply
         if (this._restoreChecked?.length) this.poiChecked = this._restoreChecked;
-        if (!hp.get('days') && saved.s.days) this.s.days = saved.s.days;
+        if (!hp.get('days') && sv.days) this.s.days = sv.days;
         this.s.dayStarts = Array.from({ length: this.s.days },
                                       (_, i) => this.s.dayStarts[i] || '');
       }
