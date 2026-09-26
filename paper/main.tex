@@ -252,6 +252,28 @@ Search uses the scalarization $\mathrm{score}(\pi) = L_1 - w_c \cdot \mathrm{mon
 \mathrm{minutes}$ with small calibrated $w_c, w_t$; final rankings are lexicographic in
 $(L_1, -L_2)$. With $\lambda_H = 0$ this reduces to normalized utilitarian aggregation
 \cite{anagnostopoulos2017tour,masthoff2004group}; with $\lambda_D = 0$ the worst-day term is off.
+
+\begin{remark}[Gauge freedom of the objective coefficients]\label{rem:gauge}
+No coefficient multiplies $\sum_h \omega_h V_h$ in Eq.~\eqref{eq:l1}, by gauge choice rather
+than omission. For any $c > 0$, $c\,L_1(\pi) \ge c\,L_1(\pi')$ iff $L_1(\pi) \ge L_1(\pi')$,
+so positive rescaling of $L_1$ preserves its order and its ties, leaves $L_2$ untouched, and
+hence leaves the lexicographic ranking --- and every exact/checker-verified optimum ---
+unchanged: the coefficient triple is identifiable only up to joint positive scale, and we fix
+the gauge $\lambda_U \equiv 1$ on the interpretable base block. The pinned normalization
+$\sum_h \omega_h = 1$ holds $\omega$ outside this freedom --- a block coefficient cannot be
+absorbed into weights constrained to sum to one --- so $\omega_h$ parameterizes the
+within-block member mix, not the block scale. Under this gauge, $\lambda_D$
+(resp.\ $\lambda_H$) reads as the exchange rate of one unit of worst-day (resp.\ worst-member)
+utility against weighted group utility, the reading the Q3 sweeps use. The invariance is
+scoped to the lexicographic objective: the search scalarization $\mathrm{score}$ above
+presupposes the gauge, since score-level invariance would additionally require $w_c, w_t$ to
+co-scale. The gauge invariance is stated and proved in exact real arithmetic. The shipped
+exact solver compares rounded keys ($\mathrm{round}(\cdot, 9)$, \texttt{spip/exact.py}); a
+rescaling that places two distinct plans within the $10^{-9}$ rounding radius could in
+principle flip a near-tie at machine tolerance. Every grid executed in this paper operates
+with macroscopic objective gaps, so no executed comparison lies within the rounding radius;
+a fixture test pins the behavior at two points of one ray.
+\end{remark}
 Empty days (direct base arcs) are feasible and carry $U_d = $ 0, lodging cost, and no value.
 
 \subsection{K-diverse alternatives (tier L0 across plans)}\label{sec:diversity-model}

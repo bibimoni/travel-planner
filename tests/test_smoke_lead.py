@@ -171,6 +171,26 @@ class TestObjectiveFairness(CLIMixin, unittest.TestCase):
         self.assertAlmostEqual(o["L1"], expected, places=9,
                                msg="L1 must equal sum wV + lambda_D*mu + lambda_H*nu")
 
+    def test_gauge_ray_invariance_exact(self):
+        # rem:gauge behavior pin (decision_r3_item3 C1, erratum-corrected: lambda_U is gauge-
+        # fixed at 1, so only the lambda-bearing tail (L1 - sum(wV)) scales along the ray;
+        # L1' == 2*L1 would require scaling lambda_U too, which the gauge forbids).
+        out_a = self.solve(SMOKE, method="exact", seed=1,
+                           extra=("--lambda-day", "0.5", "--lambda-member", "1.0"))
+        out_b = self.solve(SMOKE, method="exact", seed=1,
+                           extra=("--lambda-day", "1.0", "--lambda-member", "2.0"))
+        pa, pb = out_a["plans"][0], out_b["plans"][0]
+        routes_a = [[v["place"] for v in d["visits"]] + [d.get("end_base")] for d in pa["days"]]
+        routes_b = [[v["place"] for v in d["visits"]] + [d.get("end_base")] for d in pb["days"]]
+        self.assertEqual(routes_a, routes_b,
+                         "same ray, same lexicographic optimum: plans must be identical")
+        base_a = sum(0.5 * v for v in pa["objective"]["V"].values())
+        base_b = sum(0.5 * v for v in pb["objective"]["V"].values())
+        self.assertAlmostEqual(base_a, base_b, places=9)
+        tail_a = pa["objective"]["L1"] - base_a
+        tail_b = pb["objective"]["L1"] - base_b
+        self.assertAlmostEqual(tail_b / tail_a, 2.0, places=9,
+                               msg="the (lambda_D, lambda_H) tail must scale exactly along the ray")
 
 class TestJaccard(unittest.TestCase):
     def test_unit_cases_and_pair_semantics(self):

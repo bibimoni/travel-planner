@@ -95,3 +95,6 @@ The claim stands; its scope is stated one decimal of honesty more. Judge-verifie
 **Companion artifact (verbatim spec):** `test_gauge_ray_invariance_exact` — one small instance solved by the exact solver twice, with (λ_day, λ_member) = (0.5, 1.0) and (1.0, 2.0) (same ray, c = 2, w_c/w_t co-scaled per this record's condition); assert identical emitted routes and end_bases, and L1′ = 2·L1 to relative tolerance 1e-9. This is a behavior pin, not a proof of float invariance; the paper claims the former, scoped by the clause above.
 
 **Amendments applied: 1.** The verdict (REJECT the λ_U addition + ADOPT the remark) is unchanged; only the remark body gains the scope sentence and the suite gains the behavior pin.
+
+### Implementation erratum (caught by test authoring, item-3 implementation)
+C1's `L1′ = 2·L1` assertion is mathematically impossible under the gauge: λ_U ≡ 1 is **not** scaled along the ray, so only the λ-bearing tail `L1 − ΣωV` scales by c. Shipped test asserts plan identity + `tail′/tail = 2` @1e-9 instead. The remark's claim (lexicographic invariance) is untouched; the erratum is in the *numeric pin's form*. Judge-drafted verbatim specs remain subject to compile-and-run.
