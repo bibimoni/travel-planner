@@ -1,7 +1,9 @@
 """Fairness-aware Adaptive Large Neighborhood Search (SPEC_CORE §6).
 
 Architecture follows the validated ALNS template of Ropke & Pisinger (2006):
-random / worst / related (Shaw) / worst-day destroy operators, greedy and
+random / worst / related (Shaw) / worst-day destroy operators (plus a gated
+multi-base relocation destroy: active only when the instance has >1 base and
+no pinned end base), greedy and
 regret-2/3 repair operators, adaptive operator weights updated per segment
 with a reaction factor, and simulated-annealing acceptance on the scalarized
 score. Fairness-awareness enters through the objective's worst-member (ν) and
@@ -117,6 +119,18 @@ def destroy_related(s: Searcher, routes, rng, q):
     return _remove_entries(routes, picked), {e[2] for e in picked}
 
 
+def destroy_relocate(s: Searcher, routes, end_bases, rng):
+    """Multi-base relocation (decision record r3 item 5): resite one day
+    boundary's end base. Routes are untouched --- empty days are already F1
+    relocation legs, used days simply close at the new base; candidates go
+    through full evaluate_partial before acceptance like every other op."""
+    d = rng.randrange(len(end_bases))
+    others = [b.idx for b in s.inst.bases if b.idx != end_bases[d]]
+    nb = list(end_bases)
+    nb[d] = others[rng.randrange(len(others))]
+    return [tuple(r) for r in routes], set(), nb
+
+
 def destroy_day(s: Searcher, routes, end_bases, rng):
     """Fairness-oriented: clear the least-rewarding used day (worst-day destroy)."""
     per_day = []
@@ -227,7 +241,17 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
     import time as _time
     rng = random.Random(seed)
     s = Searcher(inst)
-    destroy_ops = destroy_ops or DESTROY_OPS
+    if not destroy_ops:
+        destroy_ops = list(DESTROY_OPS)
+        # Relocation enters the default inventory ONLY on multi-base unpinned
+        # instances (decision r3 item 5, criterion E1): single-base or
+        # pinned-base runs consume the identical RNG stream, so every pinned
+        # experiment number is preserved byte-for-byte (the gate is pinned by
+        # test_alns_byte_deterministic and the gate-pin tests in
+        # TestRelocationOperators). Callers passing an explicit op list are
+        # untouched.
+        if len(inst.bases) > 1 and inst.end_base_fixed is None:
+            destroy_ops.append("relocate")
     repair_ops = repair_ops or REPAIR_OPS
     D = inst.config.days
     n = max(1, len(inst.pois))
@@ -239,6 +263,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
     routes, end_bases, _ = greedy_solve(inst, seed=seed, top_jitter=(3 if banned_assignments else 0))
     cur_ev = s.evaluate_partial(routes, end_bases)
     cur_routes = [tuple(r) for r in routes]
+    cur_bases = list(end_bases)
 
     def augmented_score(routes_, ev):
         if diversity_penalty and banned_assignments:
@@ -251,6 +276,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
 
     cur_aug = augmented_score(cur_routes, cur_ev)
     best_routes, best_ev = [tuple(r) for r in cur_routes], cur_ev
+    best_bases = list(cur_bases)
     best_aug = cur_aug
 
     weights_d = {op: 1.0 for op in destroy_ops}
@@ -282,21 +308,24 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
 
         q = max(1, int(q_fraction * max(1, sum(len(r) for r in cur_routes))))
         q = rng.randint(1, q)
+        cand_bases = cur_bases
         if dop == "random":
             cand_routes, removed = destroy_random(s, cur_routes, rng, q)
         elif dop == "worst":
-            cand_routes, removed = destroy_worst(s, cur_routes, end_bases, rng, q)
+            cand_routes, removed = destroy_worst(s, cur_routes, cur_bases, rng, q)
         elif dop == "related":
             cand_routes, removed = destroy_related(s, cur_routes, rng, q)
+        elif dop == "relocate":
+            cand_routes, removed, cand_bases = destroy_relocate(s, cur_routes, cur_bases, rng)
         else:
-            cand_routes, removed = destroy_day(s, cur_routes, end_bases, rng)
+            cand_routes, removed = destroy_day(s, cur_routes, cur_bases, rng)
 
         if rop == "greedy":
-            cand_routes, cand_ev = repair_greedy(s, cand_routes, end_bases, removed, rng)
+            cand_routes, cand_ev = repair_greedy(s, cand_routes, cand_bases, removed, rng)
         elif rop == "regret2":
-            cand_routes, cand_ev = repair_regret(s, cand_routes, end_bases, removed, rng, 2)
+            cand_routes, cand_ev = repair_regret(s, cand_routes, cand_bases, removed, rng, 2)
         else:
-            cand_routes, cand_ev = repair_regret(s, cand_routes, end_bases, removed, rng, 3)
+            cand_routes, cand_ev = repair_regret(s, cand_routes, cand_bases, removed, rng, 3)
 
         if progress:
             step = max(1, max_iter // 100)
@@ -313,15 +342,18 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
                 else cand_ev.better_than(best_ev)
             if better_incumbent:
                 best_routes, best_ev = [tuple(r) for r in cand_routes], cand_ev
+                best_bases = list(cand_bases)
                 best_aug = cand_aug
                 reward = SIGMA_BEST
             if cand_aug > cur_aug + 1e-9:
                 cur_routes, cur_ev = [tuple(r) for r in cand_routes], cand_ev
+                cur_bases = list(cand_bases)
                 cur_aug = cand_aug
                 if reward == 0.0:
                     reward = SIGMA_BETTER
             elif rng.random() < math.exp((cand_aug - cur_aug) / T):
                 cur_routes, cur_ev = [tuple(r) for r in cand_routes], cand_ev
+                cur_bases = list(cand_bases)
                 cur_aug = cand_aug
                 reward = SIGMA_ACCEPTED
 
@@ -353,7 +385,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
     # final plan: strict evaluation (mandatory coverage enforced) -- if the
     # greedy seed could not cover a (jointly unsatisfiable) mandatory set, this
     # carries the F8 violation and the driver will not emit it as "ok".
-    return best_routes, end_bases, s.evaluate(best_routes, end_bases), stats
+    return best_routes, best_bases, s.evaluate(best_routes, best_bases), stats
 
 
 def _roulette(weights: dict, rng: random.Random):

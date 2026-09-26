@@ -1,7 +1,9 @@
 """Local-search baseline: best-improvement hill climbing (SPEC_CORE §6).
 
 Neighborhoods: relocate within a day, relocate across days, 2-opt within a
-day, swap across days, remove a visit, insert an unvisited place. Every
+day, swap across days, remove a visit, insert an unvisited place, and --- on
+multi-base unpinned instances only --- end-base relocation at a day boundary.
+Every
 candidate is fully re-evaluated; moves are accepted only when feasible AND
 lexicographically better on (L1, -L2) (Eval.better_than) — the baseline never
 trades the primary objective for cost (see paper Remark 3.1 / MAJOR-1 fix).
@@ -78,6 +80,17 @@ def _neighbors(s: Searcher, routes, end_bases):
                 nr[d] = tuple(routes[d][:pos]) + (i,) + tuple(routes[d][pos:])
                 yield nr, end_bases
 
+    # end-base relocation (decision record r3 item 5): resite one day
+    # boundary's end base, routes untouched. Gated off on single-base or
+    # pinned instances, where nothing extra is yielded and pinned
+    # trajectories are unchanged.
+    if inst.end_base_fixed is None and len(inst.bases) > 1:
+        for d in range(D):
+            for b in inst.bases:
+                if b.idx != end_bases[d]:
+                    yield [tuple(r) for r in routes], \
+                        end_bases[:d] + [b.idx] + end_bases[d + 1:]
+
 
 def local_search_solve(inst, seed: int = 0, max_rounds: int = 200, init: str = "greedy",
                        start=None, start_jitter: int = 0):
@@ -88,11 +101,12 @@ def local_search_solve(inst, seed: int = 0, max_rounds: int = 200, init: str = "
     else:
         routes, end_bases, _ = greedy_solve(inst, seed=seed, top_jitter=start_jitter)
     cur = s.evaluate(routes, end_bases)
+    cur_bases = list(end_bases)
     routes = [tuple(r) for r in routes]
 
     for _round in range(max_rounds):
-        best = None  # (lex_key, eval, routes)
-        for nr, neb in _neighbors(s, routes, end_bases):
+        best = None  # (eval, routes, end_bases)
+        for nr, neb in _neighbors(s, routes, cur_bases):
             ev = s.evaluate(nr, neb)
             if not ev.feasible:
                 continue
@@ -101,8 +115,8 @@ def local_search_solve(inst, seed: int = 0, max_rounds: int = 200, init: str = "
             # savings (MAJOR-3 fix; scalar score remains the ALNS acceptance
             # currency, by design, there only)
             if ev.better_than(cur) and (best is None or ev.better_than(best[0])):
-                best = (ev, nr)
+                best = (ev, nr, list(neb))
         if best is None:
             break
-        cur, routes = best
-    return routes, end_bases, s.evaluate(routes, end_bases)
+        cur, routes, cur_bases = best
+    return routes, cur_bases, s.evaluate(routes, cur_bases)

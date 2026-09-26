@@ -1476,5 +1476,323 @@ class TestPerMinuteFees(CLIMixin, unittest.TestCase):
             self.assertTrue(json.loads(r.stdout)["feasible"])
 
 
+# --------------------------------------------------------------------- #
+# Defense round-3 ITEM 5: multi-base relocation (solver-layer) and the
+# business-layer compositionality refutation
+# (reviews/decision_r3_item5_multi-base.md incl. R3 defense amendments A1-A3).
+# The two TestMultiBaseComposition tests ARE the rejection evidence for the
+# business-layer solver-chaining architecture (criterion E2): the refuted
+# class is one-shot chaining with a segment-static POI partition and any
+# fixed budget pre-allocation (amendment A1).
+# --------------------------------------------------------------------- #
+
+_ZERO_MODE = {"speed_kmh": 60.0, "cost_per_km": 0.0, "cost_kind": "flat",
+              "fatigue_per_min": 0.0}
+
+
+def _mb_instance(iid, pois, days, starts, G, lam_d, lam_h, base_id="home",
+                 lodging=0.0, end_fixed="home"):
+    """Item-5 test instance: zeroed travel matrix (all off-diagonal arc
+    minutes equal --- this is amendment A2's L2-equality-by-construction), hut
+    fee/fodder values as given, single member h1 with R_h = 10."""
+    base = {"id": base_id, "name": base_id, "kind": "base", "lat": 21.0, "lon": 105.0,
+            "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+            "values": {"h1": 0.0}}
+    ids = [base_id] + [p["id"] for p in pois]
+    mat = {f"{a}|{c}": 0.0 for a in ids for c in ids if a != c}
+    return {
+        "schema": "spip-instance/1", "id": iid,
+        "provenance": {"synthetic": True, "note": "item-5 compositionality test"},
+        "config": {"days": days, "day_start_abs": starts, "day_budget": [780] * days,
+                   "money_budget": G, "k_alternatives": 1, "min_diversity": 0.0,
+                   "lambda_day": lam_d, "lambda_member": lam_h,
+                   "cost_weight_money": 0.002, "cost_weight_time": 0.001,
+                   "travel_mode": "walk"},
+        "party": {"members": [{"id": "h1", "weight": 1.0}],
+                  "normalizers": {"h1": 10.0}, "fatigue_limit": None},
+        "travel": {"modes": {"walk": dict(_ZERO_MODE)}, "buckets": [[0, 1440, 1.0]],
+                   "matrix": mat},
+        "places": [base] + pois, "start_base": base_id,
+        "lodging_cost": {base_id: lodging}, "end_base_fixed": end_fixed}
+
+
+def _win(day, span=780):
+    w0 = 480 + (day - 1) * 1440
+    return {str(day): [[w0, w0 + span]]}
+
+
+def _poi(pid, day, value, fee=0.0, mandatory=False):
+    p = {"id": pid, "name": pid, "kind": "poi", "lat": 21.0, "lon": 105.0,
+         "duration": 60, "fee": fee, "fee_kind": "per_person",
+         "windows": _win(day), "values": {"h1": value}}
+    if mandatory:
+        p["mandatory"] = True
+    return p
+
+
+class TestMultiBaseComposition(unittest.TestCase):
+    """Test-1 (money/F5 arm) and Test-2 (mu arm, G=inf) verbatim from
+    reviews/decision_r3_item5_multi-base.md S3.A. Segment sub-instances are
+    constructed inline in the test: there is deliberately NO production
+    business layer --- the counterexample exists without chaining code being
+    shippable (record S2, smaller-diff clause)."""
+
+    def test_chained_optimal_infeasible_but_joint_feasible(self):
+        """Test-1 money arm: one-shot chaining with ANY fixed budget split is
+        killed: segment 1's optimum (visit p1, fee 60) leaves 40 of G=100 for
+        segment 2, where mandatory q (fee 50) is then certified infeasible;
+        yet the joint optimum {skip p1, visit q} exists (110 > 100 would
+        violate F5; p1 alone violates F8)."""
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        from spip.exact import exact_solve
+        p1 = _poi("p1", 1, 100.0, fee=60.0)
+        q = _poi("q", 2, 1.0, fee=50.0, mandatory=True)
+        joint_raw = _mb_instance("c1_joint", [p1, q], 2, [480, 1920],
+                                 100.0, 0.5, 1.0)
+        # business-layer emulation: segment 1 gets the FULL budget (the most
+        # favorable possible pre-allocation to the first segment)
+        seg1_raw = _mb_instance("c1_seg1", [dict(p1)], 1, [480],
+                                100.0, 0.5, 1.0)
+        q_sub = dict(q)
+        q_sub["windows"] = {"1": q["windows"]["2"]}  # re-indexed to the sub-instance's own day
+        seg2_raw = _mb_instance("c1_seg2", [q_sub], 1, [1920],
+                                100.0 - 60.0, 0.5, 1.0)  # budget hand-off: remainder
+
+        seg1 = instance_from_dict(seg1_raw)
+        r1, _eb1, ev1, st1 = exact_solve(seg1, seed=0, time_limit_s=60)
+        self.assertIsNotNone(r1)
+        self.assertTrue(st1["complete"])
+        self.assertEqual([seg1.places[i].pid for i in r1[0]], ["p1"])
+        self.assertEqual(ev1.money, 60.0)  # segment-1 optimum spends 60
+
+        seg2 = instance_from_dict(seg2_raw)
+        r2, _eb2, _ev2, st2 = exact_solve(seg2, seed=0, time_limit_s=60)
+        # the chained composition is INFEASIBLE at the second segment,
+        # certified (complete enumeration ran to exhaustion)
+        self.assertIsNone(r2)
+        self.assertTrue(st2.get("infeasible"))
+        self.assertTrue(st2["complete"])
+
+        # the chained concatenation re-evaluated by the JOINT evaluator is
+        # F5-infeasible (110 > 100) --- no "smaller fee choice" defense: the
+        # segment-1 solver was optimal given its budget
+        joint = instance_from_dict(joint_raw)
+        ev = Evaluator(joint)
+        ix = joint.place_index
+        concat = ev.evaluate([(ix["p1"],), (ix["q"],)], [ix["home"]] * 2)
+        self.assertFalse(concat.feasible)
+        self.assertIn("F5", [c for c, _ in concat.violations])
+
+        # the joint exact solver DOES find the feasible plan
+        rj, ebj, evj, stj = exact_solve(joint, seed=0, time_limit_s=60)
+        self.assertIsNotNone(rj)
+        self.assertTrue(stj["complete"])  # certificate asymmetry: joint is a
+        # completed enumeration; the chained path cannot even return a plan
+        self.assertNotIn(joint.place_index["p1"], [i for seq in rj for i in seq])
+        self.assertAlmostEqual(evj.money, 50.0, places=9)
+
+    def test_chained_optimal_lex_worse_than_joint_under_unlimited_budget(self):
+        """Test-2 mu arm (G=inf, fees 0): the budget-bookkeeping defense is
+        dead by construction, so any chained loss runs through trip-global mu
+        alone. Earliest-window-day partition: x (windows on days 2,3,4) is
+        pinned to segment 1 there; z (value 0.1) is mandatory so segment 2
+        cannot drop day 4. lambda_D = 0.5 (the record's "e.g. 1" is ill-posed:
+        at lambda_D = 1 the segment-1 optimum is a tie --- skip-a lifts mu to
+        1.0 at exactly the Sigma-V cost of visiting it --- so the chained
+        outcome would be enumeration-order dependent; 0.5 makes both segment
+        optima unique).
+        A2 arithmetic: mu is formed over v_i^G = sum omega_h v_hi / R_h with
+        R = 10, so the chained-vs-joint mu gap is 0.5 - 0.01 and the L1 gap is
+        lambda_D * 0.49 --- asserted below ONLY from engine-derived numbers.
+        L2 equality is forced by construction (zeroed travel matrix, fees 0,
+        lodging 0) and asserted as a precondition line BEFORE comparing L1."""
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        from spip.exact import exact_solve
+        x = _poi("x", 2, 5.0)
+        x["windows"] = {str(d): _win(d)[str(d)] for d in (2, 3, 4)}
+        pois = [_poi("a", 1, 5.0), _poi("b", 2, 5.0), _poi("c", 3, 5.0),
+                _poi("z", 4, 0.1, mandatory=True), x]
+        G = 1e9  # unlimited money: the money arm is ruled out as the cause
+        joint_raw = _mb_instance("c2_joint", pois, 4, [480, 1920, 3360, 4800],
+                                 G, 0.5, 0.0)
+        # segment 1 = days 1-2, with x's window clipped to day 2 (its earliest
+        # window day --- *a* partition rule a business layer would need; the
+        # point of the test is that no segment-static rule is safe)
+        x1 = dict(x)
+        x1["windows"] = {"2": x["windows"]["2"]}
+        seg1_raw = _mb_instance("c2_seg1", [pois[0], pois[1], x1], 2, [480, 1920],
+                                G, 0.5, 0.0)
+        c2, z2 = dict(pois[2]), dict(pois[3])
+        c2["windows"] = {"1": pois[2]["windows"]["3"]}  # re-indexed sub-days
+        z2["windows"] = {"2": pois[3]["windows"]["4"]}
+        seg2_raw = _mb_instance("c2_seg2", [c2, z2], 2, [3360, 4800],
+                                G, 0.5, 0.0)
+
+        r1, _e, _ev1, _s1 = exact_solve(instance_from_dict(seg1_raw), seed=0,
+                                        time_limit_s=60)
+        r2, _e, _ev2, _s2 = exact_solve(instance_from_dict(seg2_raw), seed=0,
+                                        time_limit_s=60)
+        self.assertIsNotNone(r1)
+        self.assertIsNotNone(r2)
+
+        # chained concatenation (joint day indexing), re-scored by the JOINT
+        # evaluator --- never hand-derived in the test
+        joint = instance_from_dict(joint_raw)
+        ev = Evaluator(joint)
+        ix = joint.place_index
+        chain = [(ix["a"],), (ix["b"], ix["x"]), (ix["c"],), (ix["z"],)]
+        res_chain = ev.evaluate(chain, [ix["home"]] * 4)
+        self.assertTrue(res_chain.feasible, res_chain.violations)
+        self.assertEqual(res_chain.per_day_utility, [0.5, 1.0, 0.5, 0.01])
+        self.assertEqual(res_chain.mu, 0.01)
+
+        rj, ebj, ev_joint, stj = exact_solve(joint, seed=0, time_limit_s=60)
+        self.assertIsNotNone(rj)
+        self.assertTrue(stj["complete"])
+        # the joint optimum places the boundary-straddling x on day 4
+        self.assertIn(ix["x"], rj[3])
+        self.assertEqual(ev_joint.mu, 0.5)
+
+        # A2 PRECONDITION (asserted before any L1 comparison): equal Sigma-V
+        # (both visit the identical POI set) and L2 equality BY CONSTRUCTION
+        # --- a future matrix edit turns the test red HERE, not in a silent
+        # unequal-L2 comparison
+        self.assertAlmostEqual(res_chain.V["h1"], ev_joint.V["h1"], places=9)
+        self.assertAlmostEqual(res_chain.L2, ev_joint.L2, places=12)
+        self.assertEqual(res_chain.L2, 0.0)
+
+        # strict lexicographic gap, engine-derived arithmetic only:
+        # L1_joint - L1_chain == lambda_D * (mu_joint - mu_chain) == 0.5*0.49
+        lam = joint.config.lambda_day
+        gap = ev_joint.L1 - res_chain.L1
+        self.assertAlmostEqual(gap, lam * (ev_joint.mu - res_chain.mu), places=9)
+        self.assertAlmostEqual(gap, 0.5 * 0.49, places=9)
+        self.assertTrue(ev_joint.better_than(res_chain))
+        self.assertFalse(res_chain.better_than(ev_joint))
+
+
+class TestRelocationOperators(CLIMixin, unittest.TestCase):
+    """Adopted-side proof obligations (record S3.A): the gated relocate op
+    actually moves end bases and emits checker-passing plans with bit-identical
+    objectives; the localsearch base-swap reaches the cheaper base; and the
+    gate keeps pinned/single-base RNG streams untouched."""
+
+    def _instance(self):
+        ids = ["b1", "b2", "q"]
+        mat = {f"{a}|{c}": 0.0 for a in ids for c in ids if a != c}
+        mat.update({"b1|q": 60.0, "q|b1": 60.0, "b2|q": 5.0, "q|b2": 5.0,
+                    "b1|b2": 5.0, "b2|b1": 5.0})
+        return {
+            "schema": "spip-instance/1", "id": "reloc_op_test",
+            "provenance": {"synthetic": True, "note": "item-5 relocation op"},
+            "config": {"days": 2, "day_start_abs": [480, 1920],
+                       "day_budget": [780, 780], "money_budget": 10000.0,
+                       "k_alternatives": 1, "min_diversity": 0.0,
+                       "lambda_day": 0.5, "lambda_member": 1.0,
+                       "cost_weight_money": 0.002, "cost_weight_time": 0.001,
+                       "travel_mode": "walk"},
+            "party": {"members": [{"id": "h1", "weight": 1.0}],
+                      "normalizers": {"h1": 10.0}, "fatigue_limit": None},
+            "travel": {"modes": {"walk": dict(_ZERO_MODE)},
+                       "buckets": [[0, 1440, 1.0]], "matrix": mat},
+            "places": [
+                {"id": "b1", "name": "B1", "kind": "base", "lat": 21.0,
+                 "lon": 105.0, "duration": 0, "fee": 0.0, "fee_kind": "shared",
+                 "windows": {}, "values": {"h1": 0.0}},
+                {"id": "b2", "name": "B2", "kind": "base", "lat": 21.0005,
+                 "lon": 105.0005, "duration": 0, "fee": 0.0,
+                 "fee_kind": "shared", "windows": {}, "values": {"h1": 0.0}},
+                {"id": "q", "name": "Q", "kind": "poi", "lat": 21.0006,
+                 "lon": 105.0006, "duration": 30, "fee": 0.0,
+                 "fee_kind": "shared", "windows": {"2": [[1920, 2700]]},
+                 "values": {"h1": 5.0}}],
+            # lopsided geometry: stay-put costs lodging 100 + travel 120;
+            # relocate b1->b2 on the empty day 1 costs lodging 20 + travel 15
+            "start_base": "b1", "lodging_cost": {"b1": 50.0, "b2": 10.0},
+            "end_base_fixed": None}
+
+    def test_alns_relocate_operator_changes_bases_and_passes_checker(self):
+        from spip.schema import instance_from_dict
+        from spip.evaluate import plan_to_json
+        from spip.alns import alns_solve
+        from spip.exact import exact_solve
+        raw = self._instance()
+        inst = instance_from_dict(raw)
+        b1 = inst.place_index["b1"]
+        b2 = inst.place_index["b2"]
+        # exact baseline for this fixture is (b2, b2): the relocation
+        # neighborhood is not chasing a heuristic mirage
+        _r, eeb, eev, _st = exact_solve(inst, seed=0, time_limit_s=60)
+        self.assertEqual(list(eeb), [b2, b2])
+        routes, end_bases, ev, stats = alns_solve(inst, seed=3, max_iter=500)
+        self.assertGreater(stats["used_destroy"].get("relocate", 0), 0,
+                           "the relocate op must actually fire on this instance")
+        self.assertNotEqual(list(end_bases), [b1, b1],
+                            "end_bases must move off the all-start-base seed")
+        self.assertEqual(list(end_bases), [b2, b2])
+        self.assertAlmostEqual(ev.L1, eev.L1, places=9)
+        self.assertAlmostEqual(ev.L2, eev.L2, places=9)
+        # independent checker on the emitted plan JSON: exit 0 and
+        # objectives/money recomputed bit-for-bit (planted-objective pattern)
+        with tempfile.TemporaryDirectory() as td:
+            ipath = os.path.join(td, "mb.json")
+            with open(ipath, "w") as fh:
+                json.dump(raw, fh)
+            out = {"schema": "spip-output/1", "instance_id": inst.iid,
+                   "plans": [plan_to_json(inst, routes, end_bases, ev,
+                                          solver="alns", seed=3)],
+                   "metadata": {"method": "alns", "seed": 3, "k": 1,
+                                "min_diversity": 0.0, "lambda_day": 0.5,
+                                "lambda_member": 1.0, "status": "ok"}}
+            opath = os.path.join(td, "o.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check(ipath, opath)
+            self.assertEqual(r.returncode, 0, r.stdout[:600])
+            verdict = json.loads(r.stdout)
+            self.assertTrue(verdict["feasible"])
+            self.assertEqual(verdict["objective"]["money"], ev.money)
+            self.assertEqual(verdict["objective"]["L1"], ev.L1)
+            self.assertEqual(verdict["objective"]["L2"], ev.L2)
+
+    def test_localsearch_base_swap_improves_lodging(self):
+        from spip.schema import instance_from_dict
+        from spip.greedy import greedy_solve
+        from spip.localsearch import local_search_solve
+        inst = instance_from_dict(self._instance())
+        b1 = inst.place_index["b1"]
+        b2 = inst.place_index["b2"]
+        _gr, geb, gev = greedy_solve(inst, seed=0)
+        self.assertEqual(list(geb), [b1, b1])  # greedy seeds stay-put
+        routes, end_bases, lev = local_search_solve(inst, seed=0)
+        self.assertEqual(list(end_bases), [b2, b2])
+        self.assertAlmostEqual(lev.L1, gev.L1, places=9)   # same visit set
+        self.assertLess(lev.L2, gev.L2)                    # cheaper lodging+legs
+        self.assertEqual(lev.money, 20.0)                  # 2 nights x 10.0
+
+    def test_relocate_op_gated_off_on_pinned_or_single_base_instances(self):
+        """RNG-contamination guard (E1 bit-identity invariant): the relocate
+        op enters the destroy inventory ONLY on multi-base unpinned
+        instances; otherwise used_destroy has the historical 4-key shape."""
+        from spip.schema import instance_from_dict, load_instance
+        from spip.alns import alns_solve, DESTROY_OPS
+        raw = self._instance()
+        raw["end_base_fixed"] = "b1"  # pinned: gate must close
+        inst_pinned = instance_from_dict(raw)
+        _r, _b, _e, stats_p = alns_solve(inst_pinned, seed=3, max_iter=50)
+        self.assertNotIn("relocate", stats_p["used_destroy"])
+        self.assertEqual(list(stats_p["used_destroy"]), list(DESTROY_OPS))
+        inst_smoke = load_instance(SMOKE)  # single base: gate must close
+        _r, _b, _e, stats_s = alns_solve(inst_smoke, seed=3, max_iter=50)
+        self.assertNotIn("relocate", stats_s["used_destroy"])
+        self.assertEqual(list(stats_s["used_destroy"]), list(DESTROY_OPS))
+        # and the multi-base unpinned fixture does open the gate
+        _r, _b, _e, stats_m = alns_solve(instance_from_dict(self._instance()),
+                                         seed=3, max_iter=50)
+        self.assertIn("relocate", stats_m["used_destroy"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -207,10 +207,14 @@ constructors emit via the canonical replay).
 
 - **`greedy`**: regret-2 insertion construction from empty days; feasible insertions only.
 - **`local`**: hill-climbing over relocate-within-day, relocate-across-days, swap-across-days,
-  remove, insert; best-improvement until local optimum; feasibility checked for every candidate.
+  remove, insert, and — on multi-base unpinned instances only — end-base relocation at a day
+  boundary; best-improvement until local optimum; feasibility checked for every candidate.
   Acceptance is **lexicographic** (`Eval.better_than`: L1 first, then -L2): the local baseline
   never trades L1 away for cost savings (a scalar-score acceptance would, silently).
 - **`alns`**: destroy {random, worst, related(Shaw), day} + repair {greedy, regret-2, regret-3};
+  on multi-base unpinned instances the default destroy inventory additionally gains `relocate`
+  (resite one day boundary's `end_bases[d]`; gated so single-base/pinned runs keep identical
+  RNG streams and bytes, decision record r3 item 5);
   adaptive operator weights (segment update, reaction factor), SA acceptance on scalar score,
   restarts optional; deterministic under a single integer seed.
 - **`exact`**: complete enumeration with live pruning (per-day route trees, budget/horizon cuts);

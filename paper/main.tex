@@ -235,6 +235,23 @@ a stay at base) respecting:
   \item[F8] mandatory coverage $\mathit{Mand}$ and incompatibility $\mathit{Exc}$.
 \end{itemize}
 
+\begin{remark}[End-base relocation is in the search space]\label{rem:relocation}
+The end-base sequence $(b_d)$ is a decision of the model, not an input: the exact solver
+enumerates all $|B|^D$ sequences when the instance pins no end base (\S\ref{sec:exact}), and
+the heuristic stack carries the same choice in its search space --- an ALNS relocation
+destroy operator and a local-search base-swap neighborhood at day boundaries, both gated to
+multi-base unpinned instances so that single-base or pinned runs keep bit-identical
+trajectories. We deliberately do \emph{not} compose multi-day trips by chaining per-segment
+solvers in a business layer: within the refuted class --- one-shot chaining with a
+segment-static POI partition and any fixed budget pre-allocation --- no optimality
+certificate survives composition, because the chained per-segment optimum can be
+F5-infeasible while a joint plan exists, and even at $G {=} \infty$ the trip-global
+worst-day term $\mu$ does not distribute over segments (machine-executed counterexamples:
+\texttt{tests/test\_smoke\_lead.py}, class \texttt{TestMultiBaseComposition}). A
+certificate-preserving composition would have to retain each segment's full Pareto frontier
+over (per-day utility vector, money), which is the joint solver with extra bookkeeping.
+\end{remark}
+
 \begin{remark}[Time-metered venue fees]\label{rem:perminute}
 The per-minute kind bills the fixed service duration $q_i$, not realized dwell; fees therefore
 remain a function of the visited set alone, so the schedule-independence clause of
@@ -367,7 +384,8 @@ in \cite{gunawan2017sails}); a single-option place incurs large regret and is in
 Insertions with $\Delta L_1 \le 0$ (e.g., a lone low-value stop that would poison the worst-day
 term $\mu$) are never taken.
 \textbf{Local search}: best-improvement hill climbing over relocate-within-day,
-relocate-across-days, swap-across-days, 2-opt, remove, insert; every candidate fully re-evaluated;
+relocate-across-days, swap-across-days, 2-opt, remove, insert, and --- on multi-base
+unpinned instances --- end-base relocation at a day boundary; every candidate fully re-evaluated;
 seeds from greedy. Acceptance is \emph{lexicographic} in $(L_1, -L_2)$ (never the scalarization),
 so the baseline can never leave the primary objective below its greedy seed --- a regression test
 enforces this property.
@@ -408,7 +426,9 @@ with the worst net contribution $v_i^G - w_t \cdot \mathrm{detour}_i - w_c \cdot
 window-start distance, category, and day \cite{ropke2006alns,shaw1998cplns}; (iv)
 \textbf{worst-day (fairness operator)}: clear all non-mandatory visits from the
 minimum-utility used day, letting repair rebalance value across days --- targeted directly at the
-$\mu$ term of Eq.~\eqref{eq:l1}.
+$\mu$ term of Eq.~\eqref{eq:l1}; (v) \emph{relocate (multi-base, unpinned instances only)}:
+resite one day boundary's end base $b_d$ with routes untouched --- the F1 relocation model
+made operational in the heuristic search space (Remark~\ref{rem:relocation}).
 \textbf{Repair operators.} greedy and regret-2/3 over the efficiency ranking of
 Section~\ref{sec:canonical}, with a bounded \emph{opportunistic fill} pass over never-visited
 places (budgets here are often excursion-binding), plus seeded top-$j$ insertion jitter when a

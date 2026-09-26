@@ -39,13 +39,23 @@ Not in scope here: road-network routing, surge pricing, multi-day rentals.
 ## Candidate extension: multi-base trips (hotel relocation)
 
 The schema already allows it (`lodging_cost` per base, F2 chains days:
-day d+1 starts at day d's end base), but built instances pin one hotel and
-the solvers hold `end_bases` fixed — relocation is outside the search space.
-To make it real: a "relocate" destroy/repair operator mutating `end_bases[d]`
-at day boundaries, lodging charged per chosen base, and the identical replay
-inspip/checker.py. Motivation pairs with per-leg mode choice (walk in-cluster,
-Grab between clusters, sleep at the next cluster's hotel). Interacts with
-viz base picker (tools/viz_server.py `base=` swaps the single home base).
+day d+1 starts at day d's end base), but built instances pin one hotel.
+Solver state (corrected at R3 item 5, amendment A3; the previous sentence
+that "the solvers hold `end_bases` fixed" was FALSE for the exact solver):
+end bases: the exact solver enumerates |B|^D end-base combinations when
+`end_base_fixed` is unset (`exact.py:179–184`); the heuristic stack (greedy
+seed, ALNS/LS operators) held end bases fixed at the instance's
+`end_base_fixed` and had no relocation operator — UNTIL the item-5 revision,
+which added a gated ALNS `relocate` destroy op and a localsearch base-swap
+neighborhood (multi-base unpinned instances only; gated so pinned/single-base
+RNG streams are byte-identical). Lodging is charged per chosen base and the
+identical replay in spip/checker.py needed no change (checker.py:273–280,
+355–364 already per-chosen-base generic). Motivation pairs with per-leg mode
+choice (walk in-cluster, Grab between clusters, sleep at the next cluster's
+hotel). Still missing: builders emit only pinned-base instances and no
+multi-base experiment family exists, so every reported number is single-base.
+Interacts with viz base picker (tools/viz_server.py `base=` swaps the single
+home base).
 
 ## Data plane: date-aware opening windows (solver untouched)
 
