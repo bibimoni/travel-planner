@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from .bookings import booking_cost, booking_runs
 from .schema import Instance, LEDGER_TOL
 
 # Unified ledger/objective comparison tolerance (decision_r3_item2 amendment
@@ -47,6 +48,10 @@ class DayEval:
     lodging: float = 0.0
     utility: float = 0.0  # U_d (group value of stops this day)
     has_value_visit: bool = False
+    # Per-leg modes actually replayed (decision_r3_item4): one mode id per
+    # traversed leg, len == len(seq) + 1, last entry = return-leg mode.
+    # Always filled (default mode repeated for single-mode instances).
+    leg_modes: tuple = ()
     # F7 running-peak diagnostics (energy recast, decision_r3_item2 rev2):
     # per-member running ledger peak, peak slack W_h - peak (members with a
     # limit), and canonical leg minutes inside the (last) peak-attaining
@@ -112,23 +117,57 @@ class Evaluator:
                 inst.weights[h] * p.values.get(h, 0.0) / inst.normalizers[h]
                 for h in inst.members
             )
+        # Per-leg modes (decision_r3_item4): mode registry and the set of
+        # "car" modes billed per booking run (A1: base_fare > 0 or
+        # cost_per_min > 0). Empty car set => old per-leg billing everywhere.
+        self._modes_by_id = dict(inst.modes) if inst.modes else {inst.mode.mid: inst.mode}
+        self._car_modes = frozenset(
+            mid for mid, mm in self._modes_by_id.items()
+            if mm.base_fare > 0 or mm.cost_per_min > 0)
+
+    def _arc_cost_m(self, i: int, j: int, mobj) -> float:
+        """Per-leg money cost under `mobj` -- NON-car modes only (car modes
+        bill per booking run instead). Identical float arithmetic to
+        Instance.arc_cost on the default-mode fast path."""
+        inst = self.inst
+        if mobj.mid == inst.mode.mid:
+            return inst.arc_cost(i, j)
+        mult = 1.0 if mobj.cost_kind == "flat" else float(inst.n_members)
+        return mobj.cost_per_km * inst.dist_km(i, j) * mult
 
     # ------------------------------------------------------------------ #
-    def eval_day(self, day: int, seq: tuple, start_base: int, end_base: int) -> DayEval:
-        key = (day, seq, start_base, end_base)
+    def eval_day(self, day: int, seq: tuple, start_base: int, end_base: int,
+                 leg_modes: tuple | None = None) -> DayEval:
+        # leg_modes[k] = mode of the leg into seq[k]; leg_modes[len(seq)] =
+        # return-leg mode (spip-plan/2). None => default mode on every leg
+        # (spip-plan/1 semantics; every committed instance behaves as before).
+        if leg_modes is None:
+            leg_modes = (self.inst.config.travel_mode,) * (len(seq) + 1)
+        else:
+            leg_modes = tuple(str(m) for m in leg_modes)
+            if len(leg_modes) != len(seq) + 1:
+                raise ValueError(
+                    f"leg_modes has {len(leg_modes)} entries, want len(seq)+1 "
+                    f"= {len(seq) + 1}")
+            for m in leg_modes:
+                if m not in self._modes_by_id:
+                    raise ValueError(f"unknown leg mode {m!r}")
+        key = (day, seq, start_base, end_base, leg_modes)
         hit = self._day_cache.get(key)
         if hit is not None:
             return hit
-        out = self._eval_day(day, seq, start_base, end_base)
+        out = self._eval_day(day, seq, start_base, end_base, leg_modes)
         self._day_cache[key] = out
         return out
 
-    def _eval_day(self, day: int, seq: tuple, start_base: int, end_base: int) -> DayEval:
+    def _eval_day(self, day: int, seq: tuple, start_base: int, end_base: int,
+                  leg_modes: tuple) -> DayEval:
         inst = self.inst
         A_d = inst.config.day_start_abs[day - 1]
         horizon_end = A_d + inst.config.day_budget[day - 1]
         de = DayEval(day=day, seq=seq, start_base=start_base, end_base=end_base,
-                     feasible=True, depart_base=A_d, lodging=inst.lodging_cost[inst.places[end_base].pid])
+                     feasible=True, depart_base=A_d, lodging=inst.lodging_cost[inst.places[end_base].pid],
+                     leg_modes=leg_modes)
 
         # F6 capacity / accessibility and F7 fatigue-per-visit (timing-independent parts)
         for idx in seq:
@@ -190,14 +229,28 @@ class Evaluator:
         travel_min = 0
         travel_cost = 0.0
         windows_ok = True
-        for idx in seq:
+        # Per-leg booking ledgers (decision_r3_item4): mode id, distance and
+        # BUCKET-FREE base minutes per traversed leg, billed per booking run
+        # below. Money thus depends on (seq, modes, bases) only; realized
+        # bucket-scaled traversal sets timing/L2 minutes/F7, never money
+        # (amendments A1/A2 -- the schedule-independence re-proof).
+        leg_mode_ids: list = []
+        leg_dists: list = []
+        leg_bmins: list = []
+        for k, idx in enumerate(seq):
             p = inst.places[idx]
-            leg = inst.travel_min(cur, idx, t)
+            mobj = self._modes_by_id[leg_modes[k]]
+            leg_base = inst.base_time_min_m(cur, idx, mobj)
+            leg = inst.travel_min_m(cur, idx, t, mobj)
             travel_min += leg
-            travel_cost += inst.arc_cost(cur, idx)
+            if mobj.mid not in self._car_modes:
+                travel_cost += self._arc_cost_m(cur, idx, mobj)
+            leg_mode_ids.append(mobj.mid)
+            leg_dists.append(inst.dist_km(cur, idx))
+            leg_bmins.append(leg_base)
             legs_done += leg
             for h in inst.members:
-                _f7_increment(h, inst.mode.fatigue_rate(h) * leg, "travel leg")
+                _f7_increment(h, mobj.fatigue_rate(h) * leg, "travel leg")
             arrive = t + leg
             # earliest service start inside one window with enough room
             best = None
@@ -225,18 +278,37 @@ class Evaluator:
         # mid-route (the checker charges it identically; only an F3 window
         # break leaves the day without a complete timing chain).
         if windows_ok:
-            leg_end = inst.travel_min(cur, end_base, t)
+            mobj = self._modes_by_id[leg_modes[len(seq)]]
+            leg_base = inst.base_time_min_m(cur, end_base, mobj)
+            leg_end = inst.travel_min_m(cur, end_base, t, mobj)
             travel_min += leg_end
-            travel_cost += inst.arc_cost(cur, end_base)
+            if mobj.mid not in self._car_modes:
+                travel_cost += self._arc_cost_m(cur, end_base, mobj)
+            leg_mode_ids.append(mobj.mid)
+            leg_dists.append(inst.dist_km(cur, end_base))
+            leg_bmins.append(leg_base)
             legs_done += leg_end
             for h in inst.members:
-                _f7_increment(h, inst.mode.fatigue_rate(h) * leg_end, "return leg")
+                _f7_increment(h, mobj.fatigue_rate(h) * leg_end, "return leg")
             arrive_end = t + leg_end
             de.arrive_end = arrive_end
             if arrive_end > horizon_end:
                 de.feasible = False
                 de.violations.append(
                     ("F4", f"day {day}: arrival at end base {arrive_end} > horizon {horizon_end}"))
+        # Booking fares (decision_r3_item4, amendment A1 formula): one
+        # base_fare per maximal same-mode car run (first base_km km included)
+        # + cost_per_km on excess km + cost_per_min on summed bucket-free
+        # base minutes. Runs cover exactly the traversed legs (an F3 window
+        # break still bills the legs that happened, matching the old
+        # per-leg accumulation order). All-zero booking fields (every
+        # committed instance) => no runs => byte-identical money.
+        for (ra, rb) in booking_runs(leg_mode_ids, self._car_modes):
+            travel_cost += booking_cost(
+                leg_mode_ids[ra],
+                list(zip(leg_dists[ra:rb], leg_bmins[ra:rb])),
+                self._modes_by_id[leg_mode_ids[ra]],
+            )
         de.fatigue_peak = peak
         de.fatigue_peak_travel = peak_travel
         de.fatigue_slack = {h: inst.fatigue_limit[h] - peak[h]
@@ -247,7 +319,8 @@ class Evaluator:
         return de
 
     # ------------------------------------------------------------------ #
-    def evaluate(self, routes: list, end_bases: list, mandatory_pending: bool = False) -> Eval:
+    def evaluate(self, routes: list, end_bases: list, mandatory_pending: bool = False,
+                 leg_modes: list | None = None) -> Eval:
         """Full plan evaluation. routes[d] = tuple of place indices (day d+1).
 
         end_bases[d] = base index hosting the night after day d+1.
@@ -258,8 +331,14 @@ class Evaluator:
         places are still being inserted (the incompatible-pair half of F8 is
         always enforced). Anything emitted as a final plan is evaluated with
         the default strict semantics.
+
+        leg_modes[d] (optional) = tuple of mode ids for day d+1's legs,
+        len(seq)+1 entries, last = return-leg mode (decision_r3_item4);
+        None => the instance default mode on every leg.
         """
         inst = self.inst
+        if leg_modes is None:
+            leg_modes = [None] * inst.config.days
         violations = []
         days = []
         # structural checks F1/F2
@@ -279,7 +358,7 @@ class Evaluator:
             if inst.end_base_fixed is not None:
                 if inst.places[eb].pid != inst.end_base_fixed:
                     violations.append(("F2", f"day {d+1}: end base must be {inst.end_base_fixed}"))
-            days.append(self.eval_day(d + 1, tuple(routes[d]), sb, eb))
+            days.append(self.eval_day(d + 1, tuple(routes[d]), sb, eb, leg_modes[d]))
             sb = eb
         de_ok = all(x.feasible for x in days)
         money = sum(x.fees + x.travel_cost + x.lodging for x in days)

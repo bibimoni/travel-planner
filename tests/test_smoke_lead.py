@@ -1794,5 +1794,212 @@ class TestRelocationOperators(CLIMixin, unittest.TestCase):
         self.assertIn("relocate", stats_m["used_destroy"])
 
 
+# --------------------------------------------------------------------- #
+# Item 4 slice B: per-leg modes -- exact guard, booking parity, certified
+# predicate sweep, schedule-independent booking money, /2 checker round-trip
+# (decision_r3_item4_per-leg-modes.md amendments A1/A2/A3).
+# --------------------------------------------------------------------- #
+
+def _two_mode_instance(iid="twomode", day_start=480):
+    """Smallest two-mode instance: walk (default) + car (booking fare)."""
+    return {
+        "schema": "spip-instance/1", "id": iid,
+        "provenance": {"synthetic": True},
+        "config": {"days": 1, "day_start_abs": [day_start], "day_budget": [780],
+                   "money_budget": 100000.0, "k_alternatives": 1, "min_diversity": 0.0,
+                   "lambda_day": 0.0, "lambda_member": 0.0,
+                   "cost_weight_money": 0.0, "cost_weight_time": 0.0,
+                   "travel_mode": "walk"},
+        "party": {"members": [{"id": "h1", "weight": 1.0}],
+                  "normalizers": {"h1": 10.0}, "fatigue_limit": None},
+        "travel": {"modes": {
+                       "walk": {"speed_kmh": 5.0, "cost_per_km": 0.0,
+                                "cost_kind": "flat", "fatigue_per_min": 0.5},
+                       "car": {"speed_kmh": 40.0, "cost_per_km": 0.0,
+                               "cost_kind": "flat", "fatigue_per_min": 0.1,
+                               "base_fare": 20000.0, "base_km": 2.0,
+                               "cost_per_min": 400.0}},
+                   # bucket boundary at 720: factor 2 in the evening half
+                   "buckets": [[0, 720, 1.0], [720, 1440, 2.0]],
+                   "leg_modes": ["walk", "car"]},
+        "places": [
+            {"id": "b", "name": "Base", "kind": "base", "lat": 21.0, "lon": 105.0,
+             "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+             "values": {"h1": 0.0}},
+            {"id": "q1", "name": "POI1", "kind": "poi", "lat": 21.02, "lon": 105.0,
+             "duration": 45, "fee": 5.0, "fee_kind": "shared",
+             "windows": {"1": [[day_start, day_start + 780]]}, "values": {"h1": 5.0}},
+            {"id": "q2", "name": "POI2", "kind": "poi", "lat": 21.04, "lon": 105.01,
+             "duration": 30, "fee": 7.0, "fee_kind": "shared",
+             "windows": {"1": [[day_start, day_start + 780]]}, "values": {"h1": 3.0}}],
+        "start_base": "b", "lodging_cost": {"b": 0.0}, "end_base_fixed": "b"}
+
+
+class TestExactModeGuard(unittest.TestCase):
+    """A3 artifact 1: exact_solve certifies mode-fixed instances only (D3)."""
+
+    def test_exact_rejects_mixed_mode_instance(self):
+        from spip.schema import instance_from_dict, InstanceError
+        from spip.exact import exact_solve
+        inst = instance_from_dict(_two_mode_instance())
+        with self.assertRaises(InstanceError):
+            exact_solve(inst)
+        # mode-fixed twin (leg_modes absent => default mode everywhere) solves
+        raw = _two_mode_instance(iid="twomode_fixed")
+        del raw["travel"]["leg_modes"]
+        routes, end_bases, ev, stats = exact_solve(instance_from_dict(raw))
+        self.assertTrue(ev.feasible, ev.violations)
+
+
+class TestBookingRunParity(unittest.TestCase):
+    """A3 artifact 3: checker re-declares spip/bookings.py textually; the two
+    declarations must agree bit-for-bit on a battery of day sequences."""
+
+    CARS = frozenset({"car"})
+
+    def test_booking_runs_battery(self):
+        import spip.bookings as bk
+        import spip.checker as ck
+        battery = [
+            ["car", "car", "walk", "car"],   # walk splits: two bookings
+            ["walk", "walk"],                  # walk-only day: none
+            [],                                # empty day: none
+            ["car"],                           # single car return leg only
+            ["car", "walk", "car", "car", "walk"],
+            ["walk", "car", "car"],            # trailing run incl. return
+        ]
+        expected = [[(0, 2), (3, 4)], [], [], [(0, 1)], [(0, 1), (2, 4)], [(1, 3)]]
+        for seq, want in zip(battery, expected):
+            self.assertEqual([tuple(r) for r in bk.booking_runs(seq, self.CARS)], want)
+            self.assertEqual(ck.booking_runs(seq, self.CARS),
+                             bk.booking_runs(seq, self.CARS), f"sequence {seq}")
+
+    def test_booking_cost_battery(self):
+        import spip.bookings as bk
+        import spip.checker as ck
+        mode = ck._ModeRec({"speed_kmh": 40.0, "cost_per_km": 100.0,
+                            "base_fare": 20000.0, "base_km": 2.0,
+                            "cost_per_min": 400.0})
+        for legs in [[(1.0, 10.0), (3.0, 20.0)], [(0.0, 0.0)], [], [(0.5, 5.0)]]:
+            self.assertEqual(ck.booking_cost("car", legs, mode),
+                             bk.booking_cost("car", legs, mode), f"legs {legs}")
+
+    def test_booking_run_day_boundary_two_fares(self):
+        """A3 boundary rule: the same leg pattern split across a midnight is
+        two bookings (base fare twice); inside one day it is one."""
+        import spip.bookings as bk
+        mode = bk_day_boundary_mode()
+        one = bk.booking_runs(["car", "car", "car"], self.CARS)
+        self.assertEqual([tuple(r) for r in one], [(0, 3)])
+        # day A legs + day B legs billed as separate days' run lists
+        a = bk.booking_runs(["car", "car"], self.CARS)
+        b = bk.booking_runs(["car"], self.CARS)
+        cost_one = bk.booking_cost("car", [(1.0, 6.0), (1.0, 6.0), (1.0, 6.0)], mode)
+        cost_split = (bk.booking_cost("car", [(1.0, 6.0), (1.0, 6.0)], mode)
+                      + bk.booking_cost("car", [(1.0, 6.0)], mode))
+        self.assertEqual(len(a) + len(b), 2)
+        self.assertNotEqual(cost_one, cost_split)  # second base fare added
+        self.assertEqual(cost_split - cost_one, 20000.0)
+
+
+def bk_day_boundary_mode():
+    import spip.schema as sc
+    return sc.Mode(mid="car", speed_kmh=40.0, cost_per_km=0.0,
+                   cost_kind="flat", fatigue_per_min=0.0,
+                   base_fare=20000.0, base_km=2.0, cost_per_min=400.0)
+
+
+class TestCertifiedGridModePredicate(unittest.TestCase):
+    """A3 artifact 2 (extends the line-610 sweep): every mode on the certified
+    grid satisfies leg_modes singleton AND cost_per_km == 0 AND
+    cost_per_min == 0; violators are REPORTED, the predicate is not loosened."""
+
+    def test_certified_grid_mode_predicate(self):
+        import glob
+        pats = (os.path.join(REPO, "experiments", "small_instances", "*.json"),
+                os.path.join(REPO, "experiments", "small_instances_day2", "*.json"))
+        files = sorted({f for pat in pats for f in glob.glob(pat)})
+        self.assertTrue(files)
+        violators = []
+        for f in files:
+            with open(f) as fh:
+                raw = json.load(fh)
+            travel = raw["travel"]
+            default = raw["config"]["travel_mode"]
+            if set(travel.get("leg_modes") or [default]) != {default}:
+                violators.append(f + ": non-singleton leg_modes")
+            for mid, m in travel["modes"].items():
+                if m.get("cost_per_km", 0.0) != 0.0:
+                    violators.append(f + f": {mid} cost_per_km != 0")
+                if m.get("cost_per_min", 0.0) != 0.0:
+                    violators.append(f + f": {mid} cost_per_min != 0")
+        self.assertEqual(violators, [],
+                         "certified-grid predicate violators:\n" + "\n".join(violators))
+
+
+class TestBookingMoneyScheduleIndependent(unittest.TestCase):
+    """A2 companion test: booking money is a function of (seq, modes, bases)
+    only -- a canonical departure on either side of a bucket boundary bills
+    byte-identical money (timing differs, money does not)."""
+
+    def _money(self, day_start):
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        inst = instance_from_dict(_two_mode_instance(day_start=day_start))
+        q1, q2, b = (inst.place_index["q1"], inst.place_index["q2"],
+                     inst.place_index["b"])
+        ev = Evaluator(inst).evaluate([(q1, q2)], [b],
+                                      leg_modes=[("car", "car", "car")])
+        self.assertTrue(ev.feasible, ev.violations)
+        return ev
+
+    def test_booking_money_schedule_independent(self):
+        ev_fast = self._money(480)   # whole day inside the factor-1 bucket
+        ev_slow = self._money(800)   # canonical departures in the factor-2 bucket
+        self.assertNotEqual(ev_fast.travel_minutes, ev_slow.travel_minutes)
+        self.assertEqual(ev_fast.money, ev_slow.money)  # byte-identical floats
+
+
+class TestPlanV2CheckerRoundTrip(unittest.TestCase):
+    """A1/D2: a spip-plan/2 document with per-leg modes is audited by the
+    checker against the instance; recomputed money matches the evaluator
+    bit-for-bit."""
+
+    def test_plan_v2_money_bitwise(self):
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        raw = _two_mode_instance()
+        inst = instance_from_dict(raw)
+        q1, q2, b = (inst.place_index["q1"], inst.place_index["q2"],
+                     inst.place_index["b"])
+        modes = ("car", "walk", "car")  # run-breaking middle leg
+        ev = Evaluator(inst).evaluate([(q1, q2)], [b], leg_modes=[modes])
+        self.assertTrue(ev.feasible, ev.violations)
+        visits = []
+        for v, mid in zip(ev.days[0].visits, modes[:-1]):
+            visits.append({"place": inst.places[v.place].pid, "arrive": v.arrive,
+                           "start": v.start, "depart": v.depart, "mode": mid})
+        out = {"schema": "spip-output/1", "instance_id": inst.iid,
+               "plans": [{"schema": "spip-plan/2", "instance_id": inst.iid,
+                          "solver": "hand", "seed": 0,
+                          "days": [{"day": 1, "start_base": "b", "end_base": "b",
+                                    "visits": visits, "return_mode": modes[-1]}],
+                          "objective": ev.objective_block(False)}],
+               "metadata": {}}
+        with tempfile.TemporaryDirectory() as td:
+            ip = os.path.join(td, "i.json")
+            op = os.path.join(td, "o.json")
+            with open(ip, "w") as fh:
+                json.dump(raw, fh)
+            with open(op, "w") as fh:
+                json.dump(out, fh)
+            r = run_cli("spip.check", ip, op)
+            self.assertEqual(r.returncode, 0, r.stdout[:600])
+            verdict = json.loads(r.stdout)
+        # recomputed money equals the evaluator's float exactly (bitwise)
+        self.assertEqual(verdict["objective"]["money"], ev.money)
+        self.assertEqual(out["plans"][0]["objective"]["money"], ev.money)
+
+
 if __name__ == "__main__":
     unittest.main()

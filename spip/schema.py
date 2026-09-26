@@ -45,6 +45,15 @@ class Mode:
     cost_per_km: float
     cost_kind: str  # "flat" (one charge per party) or "per_seat" (x N)
     fatigue_per_min: object  # float, or per-member dict {member id: float} (kcal/min)
+    # Booking-fare fields (decision_r3_item4, amendments A1/A2): a mode with
+    # base_fare > 0 or cost_per_min > 0 is a "car" mode billed per BOOKING --
+    # one base fare per maximal same-mode run of legs within a day (first
+    # base_km km of the run included), plus cost_per_km on excess km and
+    # cost_per_min on the bucket-FREE base duration. All-0.0 defaults keep
+    # every committed instance on the old per-leg billing, byte-identical.
+    base_fare: float = 0.0
+    base_km: float = 0.0
+    cost_per_min: float = 0.0
 
     def fatigue_rate(self, member: str) -> float:
         """Per-member per-minute leg fatigue (kcal/min; psi_h). A float value
@@ -117,6 +126,12 @@ class Instance:
     provenance: dict
     matrix_km: dict = field(default_factory=dict)  # "i|j" -> real road km (same keyspace)
     member_mass: dict = field(default_factory=dict)  # member id -> mass_kg (optional, F7 energy recast)
+    # Per-leg multi-modal arc choice (decision_r3_item4, rev §1c): every parsed
+    # mode keyed by id (`mode` stays the default config.travel_mode entry), and
+    # the instance-level leg-mode choice set; default (travel_mode,) keeps
+    # every committed instance a single-mode (= spip-plan/1) instance.
+    modes: dict = field(default_factory=dict)
+    leg_modes: tuple = ()
 
     # ------------------------------------------------------------------ #
     # Derived accessors
@@ -174,14 +189,36 @@ class Instance:
                 return factor
         raise InstanceError(f"buckets do not cover time-of-day {tod}")
 
+    def base_time_min_m(self, i: int, j: int, mode: "Mode") -> float:
+        """Bucket-free base duration of arc (i,j) under `mode` (decision record
+        item 4, per-leg modes). Haversine arcs: 60*dist/mode.speed exactly.
+        Matrix overrides are stored at the DEFAULT mode's base minutes
+        (travel.matrix[arc]); a non-default mode scales them by the speed
+        ratio -- pinned convention, keeps committed overrides exact. For the
+        default mode itself the ratio is exactly 1.0 (x/x), so this reduces
+        to base_time_min bit-for-bit."""
+        return self.base_time_min(i, j) * self.mode.speed_kmh / mode.speed_kmh
+
     def travel_min(self, i: int, j: int, tau: float) -> float:
         """t[i,j,m](tau): exact traversal time (real-valued minutes) under the
         time-of-day speed profile v(t) = speed_kmh / factor(t mod 1440),
         integrated across bucket boundaries (SPEC_CORE §2, revision 2).
         FIFO by construction (positive speeds)."""
-        dist = self.base_time_min(i, j)  # base minutes at full speed == dist scaled
-        # base_time_min = 60*dist/speed; remaining is tracked in those minutes.
-        remaining = dist
+        return self._integrate(self.base_time_min(i, j), tau)
+
+    def travel_min_m(self, i: int, j: int, tau: float, mode: "Mode") -> float:
+        """travel_min under an arbitrary mode: the bucket profile stays
+        instance-global (SPEC_CORE §2); only the base duration scales with the
+        mode's speed (base_time_min_m)."""
+        return self._integrate(self.base_time_min_m(i, j, mode), tau)
+
+    def _integrate(self, base_minutes: float, tau: float) -> float:
+        """Exact traversal minutes for an arc of `base_minutes` bucket-free
+        duration under the time-of-day factor profile, integrated across
+        bucket boundaries (SPEC_CORE §2, revision 2). FIFO by construction
+        (positive speeds). base_minutes = 60*dist/speed of the chosen mode;
+        `remaining` is tracked in those base minutes."""
+        remaining = base_minutes
         t = float(tau)
         dur = 0.0
         # guard: at most len(buckets)+2 boundary crossings can occur per arc at city scale
@@ -312,23 +349,43 @@ def instance_from_dict(raw: dict) -> Instance:
                         f"mode {mid}: fatigue_per_min must be >= 0 (member {mh}: {mv})")
         elif float(fpm_raw) < 0:
             raise InstanceError(f"mode {mid}: fatigue_per_min must be >= 0")
+        for _key in ("base_fare", "base_km", "cost_per_min"):
+            if float(mm.get(_key, 0.0)) < 0:
+                raise InstanceError(f"mode {mid}: {_key} must be >= 0")
+        if float(mm.get("base_km", 0.0)) > 0 and float(mm.get("base_fare", 0.0)) == 0:
+            # free "included km" without a base fare is silently unmetered;
+            # pin it at load (decision_r3_item4 booking-fare fields)
+            raise InstanceError(f"mode {mid}: base_km > 0 requires base_fare > 0")
     if config.money_budget < 0:
         raise InstanceError("money_budget must be >= 0")
-    mraw = modes_raw[config.travel_mode]
-    fpm_val = mraw.get("fatigue_per_min", 0.0)
-    if isinstance(fpm_val, dict):
-        fpm_val = {h: float(v) for h, v in fpm_val.items()}
-    else:
-        fpm_val = float(fpm_val)
-    mode = Mode(
-        mid=config.travel_mode,
-        speed_kmh=float(_require(mraw, "speed_kmh", "mode")),
-        cost_per_km=float(mraw.get("cost_per_km", 0.0)),
-        cost_kind=str(mraw.get("cost_kind", "flat")),
-        fatigue_per_min=fpm_val,
-    )
-    if mode.cost_kind not in ("flat", "per_seat"):
-        raise InstanceError("cost_kind must be 'flat' or 'per_seat'")
+    # Parse EVERY mode in travel.modes (per-leg arc choice, decision_r3_item4);
+    # `mode` stays the default config.travel_mode entry for back-compat.
+    all_modes = {}
+    for mid, mm in modes_raw.items():
+        fpm_val = mm.get("fatigue_per_min", 0.0)
+        if isinstance(fpm_val, dict):
+            fpm_val = {h: float(v) for h, v in fpm_val.items()}
+        else:
+            fpm_val = float(fpm_val)
+        all_modes[mid] = Mode(
+            mid=mid,
+            speed_kmh=float(_require(mm, "speed_kmh", "mode")),
+            cost_per_km=float(mm.get("cost_per_km", 0.0)),
+            cost_kind=str(mm.get("cost_kind", "flat")),
+            fatigue_per_min=fpm_val,
+            base_fare=float(mm.get("base_fare", 0.0)),
+            base_km=float(mm.get("base_km", 0.0)),
+            cost_per_min=float(mm.get("cost_per_min", 0.0)),
+        )
+        if all_modes[mid].cost_kind not in ("flat", "per_seat"):
+            raise InstanceError("cost_kind must be 'flat' or 'per_seat'")
+    mode = all_modes[config.travel_mode]
+    # Instance-level leg-mode choice set (§1c of the item-4 record): absent
+    # => every leg uses the default mode and the plan format stays /1.
+    leg_modes = tuple(str(x) for x in (travel.get("leg_modes") or [config.travel_mode]))
+    for mid in leg_modes:
+        if mid not in all_modes:
+            raise InstanceError(f"leg_modes entry {mid!r} not in travel.modes")
     buckets = tuple((int(a), int(b), float(f)) for a, b, f in _require(travel, "buckets", "travel"))
     # Coverage of [0,1440): walk the sorted intervals.
     ordered = sorted(buckets)
@@ -457,6 +514,8 @@ def instance_from_dict(raw: dict) -> Instance:
         lodging_cost=lodging, end_base_fixed=end_fixed,
         provenance=raw.get("provenance", {}),
         member_mass=member_mass,
+        modes=all_modes,
+        leg_modes=leg_modes,
     )
     inst.check_fifo()
 
@@ -466,3 +525,11 @@ def instance_from_dict(raw: dict) -> Instance:
             if q not in place_index:
                 raise InstanceError(f"place {p.pid}: unknown incompatible id {q!r}")
     return inst
+
+
+def plan_format_version(inst: Instance) -> str:
+    """Plan schema id to emit (decision_r3_item4 §1c): spip-plan/2 carries a
+    per-leg `mode` on each visit record plus a per-day `return_mode`; single-
+    mode instances keep emitting spip-plan/1 (the checker infers the leg mode
+    as the instance's lone mode). Emitted by plan writers in evaluate.py."""
+    return "spip-plan/2" if len(inst.leg_modes) > 1 else "spip-plan/1"

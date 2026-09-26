@@ -56,6 +56,59 @@ TOL = 1e-6
 LEDGER_TOL = 1e-9
 
 
+# Booking helpers: TEXTUAL mirror of spip/bookings.py (decision_r3_item4
+# amendment A3 artifact 3: the checker stays spip-import-free, so the grouping
+# helper is re-declared, not imported). tests/test_smoke_lead.py::
+# TestBookingRunParity asserts bit-for-bit agreement of both declarations.
+def booking_runs(day_leg_modes: list, car_modes: frozenset) -> list:
+    """Maximal same-mode car runs within one day (start, end-exclusive)."""
+    runs = []
+    i, n = 0, len(day_leg_modes)
+    while i < n:
+        m = day_leg_modes[i]
+        j = i + 1
+        while j < n and day_leg_modes[j] == m:
+            j += 1
+        if m in car_modes:
+            runs.append((i, j))
+        i = j
+    return runs
+
+
+def booking_cost(run_mode: str, legs: list, mode_obj) -> float:
+    """A1 fare: base_fare once per moved run (first base_km included) +
+    cost_per_km on excess km + cost_per_min x bucket-free base minutes."""
+    dist = 0.0
+    minutes = 0.0
+    for d, bm in legs:
+        dist += d
+        minutes += bm
+    cost = mode_obj.cost_per_km * max(0.0, dist - mode_obj.base_km)
+    cost += mode_obj.cost_per_min * minutes
+    if dist > 0.0:
+        cost += mode_obj.base_fare
+    return cost
+
+
+class _ModeRec:
+    """Tiny local per-mode record (mirrors schema.Mode's replay fields)."""
+
+    def __init__(self, mm):
+        self.speed_kmh = float(mm["speed_kmh"])
+        self.cost_per_km = float(mm.get("cost_per_km", 0.0))
+        self.cost_kind = mm.get("cost_kind", "flat")
+        self.fpm = mm.get("fatigue_per_min", 0.0)
+        self.base_fare = float(mm.get("base_fare", 0.0))
+        self.base_km = float(mm.get("base_km", 0.0))
+        self.cost_per_min = float(mm.get("cost_per_min", 0.0))
+
+    def fpm_of(self, h):
+        f = self.fpm
+        if isinstance(f, dict):
+            return float(f.get(h, 0.0))
+        return float(f)
+
+
 # ---------------------------------------------------------------------- #
 # Independent travel / schedule machinery (checker's own implementation)
 # ---------------------------------------------------------------------- #
@@ -88,6 +141,12 @@ class RawInstance:
         self.cost_km = float(m.get("cost_per_km", 0.0))
         self.cost_kind = m.get("cost_kind", "flat")
         self.fpm = m.get("fatigue_per_min", 0.0)  # float or per-member dict
+        # Per-leg modes (decision_r3_item4): every travel.modes entry parsed
+        # into a local record; a mode is a "car" (billed per booking run)
+        # when base_fare > 0 or cost_per_min > 0 (shipped convention).
+        self.modes = {mid: _ModeRec(mm) for mid, mm in raw["travel"]["modes"].items()}
+        self.car_modes = frozenset(mid for mid, mm in self.modes.items()
+                                   if mm.base_fare > 0 or mm.cost_per_min > 0)
         self.buckets = [(int(a), int(b), float(f)) for a, b, f in raw["travel"]["buckets"]]
         self.matrix = raw["travel"].get("matrix") or {}
         self.members = [x["id"] for x in raw["party"]["members"]]
@@ -118,15 +177,24 @@ class RawInstance:
                 return f
         raise ValueError(f"bucket gap at tod={tod}")
 
-    def t_min(self, i_pid, j_pid, tau):
-        """Independent re-implementation of SPEC_CORE §2 (rev. 2): integrate the
-        time-of-day speed profile until dist(i,j) is covered. Real-valued minutes."""
+    def base_min(self, i_pid, j_pid, mode):
+        """Bucket-free base duration of the arc under `mode` (schema
+        base_time_min_m): default-mode base minutes x default.speed/mode.speed,
+        identical op order."""
         key = f"{i_pid}|{j_pid}"
         if key in self.matrix:
             base = float(self.matrix[key])
         else:
             a, b = self.places[i_pid], self.places[j_pid]
             base = 60.0 * _hav(a["lat"], a["lon"], b["lat"], b["lon"]) / self.speed
+        return base * self.speed / mode.speed_kmh
+
+    def t_min(self, i_pid, j_pid, tau, mode=None):
+        """Independent re-implementation of SPEC_CORE §2 (rev. 2): integrate the
+        time-of-day speed profile until dist(i,j) is covered. Real-valued minutes."""
+        if mode is None:
+            mode = self.modes[self.mode_id]
+        base = self.base_min(i_pid, j_pid, mode)
         remaining = base  # base minutes at full speed
         t = float(tau)
         dur = 0.0
@@ -178,6 +246,33 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
 
     prev_pid = drec["start_base"]
     prev_dep = A_d
+    # Per-leg mode ledger (decision_r3_item4, spip-plan/2): visit record
+    # `mode`, day record `return_mode`; absent => default mode. Booking fares
+    # bill BUCKET-FREE base minutes (amendment A1) per maximal same-mode car
+    # run (A3); intermediate walk legs break a run but are billed per-leg.
+    leg_mode_ids = []
+    leg_dists = []
+    leg_bmins = []
+    day_arc_cost = 0.0
+
+    def _resolve_mode(mid, ctx):
+        if mid not in inst.modes:
+            out.append(("SCHEMA", f"day {d}: unknown {ctx} {mid!r}"))
+            return inst.mode_id
+        return mid
+
+    def _bill_leg(a_pid, b_pid, mode_id, mrec, bm):
+        nonlocal day_arc_cost
+        leg_mode_ids.append(mode_id)
+        leg_dists.append(inst.dist(a_pid, b_pid))
+        leg_bmins.append(bm)
+        if mode_id not in inst.car_modes:
+            if mode_id == inst.mode_id:
+                day_arc_cost += inst.arc_cost(a_pid, b_pid)
+            else:
+                mult = 1.0 if mrec.cost_kind == "flat" else float(inst.N)
+                day_arc_cost += mrec.cost_per_km * inst.dist(a_pid, b_pid) * mult
+
     for rec in visits:
         pid = rec["place"]
         p = inst.places.get(pid)
@@ -189,7 +284,10 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
         if pid in seen:
             out.append(("F1", f"place {pid} visited twice (days {seen[pid]} and {d})"))
         seen[pid] = d
-        leg = inst.t_min(prev_pid, pid, prev_dep)
+        lmode = _resolve_mode(rec.get("mode", inst.mode_id), "mode")
+        mrec = inst.modes[lmode]
+        leg = inst.t_min(prev_pid, pid, prev_dep, mrec)
+        _bill_leg(prev_pid, pid, lmode, mrec, inst.base_min(prev_pid, pid, mrec))
         arr = float(rec["arrive"]); st = float(rec["start"]); dep = float(rec["depart"])
         if arr < prev_dep + leg - TOL:
             out.append(("F3", f"{pid} day {d}: arrive {arr} < earliest {prev_dep + leg}"))
@@ -207,7 +305,7 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
         # check after EACH increment. Signed stop increments (recovery stops)
         # lower the current ledger, never the recorded peak.
         for h in inst.members:
-            fatigue[h] += inst.fpm_of(h) * leg
+            fatigue[h] += mrec.fpm_of(h) * leg
             if fatigue[h] > peak[h]:
                 peak[h] = fatigue[h]
             lim = inst.fatigue_limit.get(h)
@@ -258,10 +356,13 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     if end_pid not in inst.places or inst.places[end_pid].get("kind") != "base":
         out.append(("F2", f"day {d}: end base {end_pid} is not a base"))
         end_pid = inst.start_base
-    back = inst.t_min(prev_pid, end_pid, prev_dep)
+    rmode = _resolve_mode(drec.get("return_mode", inst.mode_id), "return_mode")
+    rmrec = inst.modes[rmode]
+    back = inst.t_min(prev_pid, end_pid, prev_dep, rmrec)
+    _bill_leg(prev_pid, end_pid, rmode, rmrec, inst.base_min(prev_pid, end_pid, rmrec))
     travel_min += back
     for h in inst.members:
-        fatigue[h] += inst.fpm_of(h) * back
+        fatigue[h] += rmrec.fpm_of(h) * back
         if fatigue[h] > peak[h]:
             peak[h] = fatigue[h]
         lim = inst.fatigue_limit.get(h)
@@ -270,13 +371,16 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
                               f"fatigue peak to {peak[h]:.6g} > limit {lim}"))
     if prev_dep + back > horizon + TOL:
         out.append(("F4", f"day {d}: return arrival {prev_dep + back} > horizon {horizon}"))
-    # arc cost + lodging
-    cur = drec["start_base"]
-    day_arc_cost = 0.0
-    for rec in visits:
-        day_arc_cost += inst.arc_cost(cur, rec["place"])
-        cur = rec["place"]
-    day_arc_cost += inst.arc_cost(cur, end_pid)
+    # Booking fares (mirror of the evaluator's run billing, amendment A1):
+    # maximal same-mode car runs within the day, billed on bucket-free base
+    # minutes; the day boundary always ends a run (two bookings across a
+    # midnight split, base fare charged twice -- standing per-used-day
+    # convention).
+    for (ra, rb) in booking_runs(leg_mode_ids, inst.car_modes):
+        day_arc_cost += booking_cost(
+            leg_mode_ids[ra],
+            list(zip(leg_dists[ra:rb], leg_bmins[ra:rb])),
+            inst.modes[leg_mode_ids[ra]])
     money += day_arc_cost + inst.lodging.get(end_pid, 0.0)
     has_value = utility > 0
     return money, travel_min, fatigue, peak, utility, has_value

@@ -31,7 +31,7 @@ import math
 import time
 
 from .evaluate import Evaluator
-from .schema import LEDGER_TOL
+from .schema import InstanceError, LEDGER_TOL
 from .diversity import jaccard_distance
 
 
@@ -324,6 +324,9 @@ def _exc_pairs(inst):
 
 def exact_solve(inst, seed: int = 0, time_limit_s: float | None = None,
                 max_perm_nodes: int | None = None, banned_assignments=None):
+    if len(inst.leg_modes) > 1:
+        raise InstanceError("exact solver certifies mode-fixed instances only "
+                            "(D3): len(leg_modes) > 1; use the heuristic stack")
     solver = ExactSolver(inst, banned_assignments=banned_assignments,
                          time_limit_s=time_limit_s, max_perm_nodes=max_perm_nodes)
     routes, end_bases, ev, stats = solver.solve()
