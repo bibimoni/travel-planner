@@ -47,6 +47,13 @@ import sys
 EARTH_RADIUS_KM = 6371.0088
 MINDAY = 1440
 TOL = 1e-6
+# Ledger comparisons (F7 running-peak fatigue, F5 money) use 1e-9 -- the same
+# value as spip.schema.LEDGER_TOL, re-declared here as a LITERAL because the
+# checker stays stdlib-only and spip-import-free (decision_r3_item2 amendment
+# B3 / J1-Q3); a suite test asserts the two declarations match. The coarser
+# TOL survives only for non-ledger timestamp/window replays over user-reported
+# times (input-noise semantics, not part of the proof surface).
+LEDGER_TOL = 1e-9
 
 
 # ---------------------------------------------------------------------- #
@@ -80,7 +87,7 @@ class RawInstance:
         self.speed = float(m["speed_kmh"])
         self.cost_km = float(m.get("cost_per_km", 0.0))
         self.cost_kind = m.get("cost_kind", "flat")
-        self.fpm = float(m.get("fatigue_per_min", 0.0))
+        self.fpm = m.get("fatigue_per_min", 0.0)  # float or per-member dict
         self.buckets = [(int(a), int(b), float(f)) for a, b, f in raw["travel"]["buckets"]]
         self.matrix = raw["travel"].get("matrix") or {}
         self.members = [x["id"] for x in raw["party"]["members"]]
@@ -96,6 +103,13 @@ class RawInstance:
         self.lodging = {k: float(v) for k, v in raw.get("lodging_cost", {}).items()}
         self.end_fixed = raw.get("end_base_fixed")
         self.dmin = float(c.get("min_diversity", 0.0))
+
+    def fpm_of(self, h):
+        """Per-member leg fatigue rate psi_h (kcal/min); flat float or dict."""
+        f = self.fpm
+        if isinstance(f, dict):
+            return float(f.get(h, 0.0))
+        return float(f)
 
     def factor(self, tau):
         tod = tau % MINDAY
@@ -159,6 +173,7 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     money = 0.0
     travel_min = 0
     fatigue = {h: 0.0 for h in inst.members}
+    peak = {h: 0.0 for h in inst.members}
     utility = 0.0
 
     prev_pid = drec["start_base"]
@@ -187,6 +202,18 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
                               f" (windows {wins})"))
         if abs(dep - (st + dur)) > TOL:
             out.append(("F3", f"{pid} day {d}: depart {dep} != start {st} + duration {dur}"))
+        # F7 running-ledger, mandated increment order (item2-rev2 amendment B1):
+        # the leg INTO this stop first, then the stop increment, with a peak
+        # check after EACH increment. Signed stop increments (recovery stops)
+        # lower the current ledger, never the recorded peak.
+        for h in inst.members:
+            fatigue[h] += inst.fpm_of(h) * leg
+            if fatigue[h] > peak[h]:
+                peak[h] = fatigue[h]
+            lim = inst.fatigue_limit.get(h)
+            if lim is not None and fatigue[h] > float(lim) + LEDGER_TOL:
+                out.append(("F7", f"member {h} day {d}: leg into {pid} raises running "
+                                  f"fatigue peak to {peak[h]:.6g} > limit {lim}"))
         # F6
         cap = p.get("capacity")
         if cap is not None and inst.N > float(cap) + TOL:
@@ -194,20 +221,24 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
         for h in inst.members:
             if p.get("accessible", {}).get(h, True) is False:
                 out.append(("F6", f"{pid} day {d}: not accessible to {h}"))
-        # money, fatigue, utility
+        # money, fatigue (stop increment, second), utility
         fee = float(p.get("fee", 0.0))
         money += fee * (inst.N if p.get("fee_kind", "per_person") == "per_person" else 1.0)
         for h in inst.members:
             fat = p.get("fatigue", 0.0)
             fatigue[h] += (fat.get(h, 0.0) if isinstance(fat, dict) else float(fat))
+            if fatigue[h] > peak[h]:
+                peak[h] = fatigue[h]
+            lim = inst.fatigue_limit.get(h)
+            if lim is not None and fatigue[h] > float(lim) + LEDGER_TOL:
+                out.append(("F7", f"member {h} day {d}: stop {pid} raises running "
+                                  f"fatigue peak to {peak[h]:.6g} > limit {lim}"))
             Vsum[h] += p.get("values", {}).get(h, 0.0) / inst.R[h]
-        # travel/L2 and F7-travel charge the *traversal* time of the leg at its
-        # reported departure (SPEC §5 pin): identical to elapsed on canonical
-        # schedules (arrive == dep_prev + leg there), and the shared convention
-        # for delayed ones (genuine waiting never enters either).
+        # travel/L2 charges the *traversal* time of the leg at its reported
+        # departure (SPEC §5 pin): identical to elapsed on canonical schedules
+        # (arrive == dep_prev + leg there), and the shared convention for
+        # delayed ones (genuine waiting never enters L2).
         travel_min += leg
-        for h in inst.members:
-            fatigue[h] += inst.fpm * leg
         # group utility of this stop
         utility += sum(inst.weights[h] * p.get("values", {}).get(h, 0.0) / inst.R[h]
                        for h in inst.members) / inst.raw_weight_sum
@@ -221,14 +252,15 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     back = inst.t_min(prev_pid, end_pid, prev_dep)
     travel_min += back
     for h in inst.members:
-        fatigue[h] += inst.fpm * back
+        fatigue[h] += inst.fpm_of(h) * back
+        if fatigue[h] > peak[h]:
+            peak[h] = fatigue[h]
+        lim = inst.fatigue_limit.get(h)
+        if lim is not None and fatigue[h] > float(lim) + LEDGER_TOL:
+            out.append(("F7", f"member {h} day {d}: return leg raises running "
+                              f"fatigue peak to {peak[h]:.6g} > limit {lim}"))
     if prev_dep + back > horizon + TOL:
         out.append(("F4", f"day {d}: return arrival {prev_dep + back} > horizon {horizon}"))
-    # F7
-    for h in inst.members:
-        lim = inst.fatigue_limit.get(h)
-        if lim is not None and fatigue[h] > float(lim) + TOL:
-            out.append(("F7", f"member {h} day {d}: fatigue {fatigue[h]:.4f} > {lim}"))
     # arc cost + lodging
     cur = drec["start_base"]
     day_arc_cost = 0.0
@@ -238,7 +270,7 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     day_arc_cost += inst.arc_cost(cur, end_pid)
     money += day_arc_cost + inst.lodging.get(end_pid, 0.0)
     has_value = utility > 0
-    return money, travel_min, fatigue, utility, has_value
+    return money, travel_min, fatigue, peak, utility, has_value
 
 
 def _statically_infeasible(inst) -> str | None:
@@ -344,6 +376,7 @@ def check_output(inst: RawInstance, output: dict, expect: dict | None = None) ->
                                       "detail": f"diversity_satisfied=true but len(plans){len(plans)} != metadata.k {meta_k}"})
 
     pair_sets = []
+    plan_peaks = []
     first_objective = None
     for pi, plan in enumerate(plans):
         out = []  # per-plan violations as (cid, detail)
@@ -368,15 +401,17 @@ def check_output(inst: RawInstance, output: dict, expect: dict | None = None) ->
         money = 0.0
         travel_total = 0
         per_day_u = []
+        day_peaks = {}  # day -> {member: F7 running-peak ledger} (diagnostic)
         has_value_days = []
         for r in drecs:
-            dm, tm, _fat, u, hv = _check_day(inst, plan, r, seen, out, Vsum)
+            dm, tm, _fat, dpeak, u, hv = _check_day(inst, plan, r, seen, out, Vsum)
             money += dm
             travel_total += tm
             per_day_u.append(u)
             has_value_days.append(hv)
-        # F5
-        if money > inst.G + TOL:
+            day_peaks[int(r["day"])] = dpeak
+        # F5 (ledger-class comparison: unified 1e-9 gate, amendment B3/J2-Q6)
+        if money > inst.G + LEDGER_TOL:
             out.append(("F5", f"money {money:.4f} > budget {inst.G}"))
         # F8 mandatory / incompatible
         for pid, p in inst.places.items():
@@ -416,6 +451,7 @@ def check_output(inst: RawInstance, output: dict, expect: dict | None = None) ->
             first_objective = recomputed
         for cid, detail in out:
             verdict["violations"].append({"plan": pi, "constraint": cid, "detail": detail})
+        plan_peaks.append({str(dd): dict(day_peaks[dd]) for dd in sorted(day_peaks)})
         pair_sets.append({(pid, d) for (pid, d) in
                           [(v["place"], int(r["day"])) for r in drecs for v in r["visits"]]})
 
@@ -431,6 +467,8 @@ def check_output(inst: RawInstance, output: dict, expect: dict | None = None) ->
                         "detail": f"Jaccard({i},{j}) = {dist:.4f} < floor {dmin}"})
     verdict["feasible"] = not verdict["violations"]
     verdict["objective"] = first_objective
+    # additive diagnostics (running-peak F7): per plan, per day, per member
+    verdict["fatigue_peaks"] = plan_peaks
     return verdict
 
 

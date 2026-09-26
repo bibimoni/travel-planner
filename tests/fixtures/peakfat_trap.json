@@ -1,0 +1,54 @@
+{
+ "schema": "spip-instance/1",
+ "id": "peakfat_trap",
+ "provenance": {
+  "synthetic": true,
+  "note": "J1-Q1 / amendment B1 running-peak fixture: order p1-then-m is the only window-feasible order, its ledger 20 -> 70 -> 110 > W=100 -> 50 proves the day-total -> running-peak semantics change (day-total incl. closing leg = 60 <= 100 would have passed).",
+  "errata": "record spec had m window [560,1440]; loader pins windows inside the day horizon [480,1260], so [560,1260] is used. p1 duration set to 30 (record allowed [20,40]). b->m=10 and m->p1=40 legs added (record left them unspecified; m-first is ruled out by windows, so they only pin down enumeration)."
+ },
+ "config": {
+  "days": 1,
+  "day_start_abs": [480],
+  "day_budget": [780],
+  "money_budget": 1000.0,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.5,
+  "lambda_member": 1.0,
+  "cost_weight_money": 0.002,
+  "cost_weight_time": 0.001,
+  "travel_mode": "walk"
+ },
+ "party": {
+  "members": [{"id": "h1", "weight": 1.0}],
+  "normalizers": {"h1": 10.0},
+  "fatigue_limit": {"h1": 100.0}
+ },
+ "travel": {
+  "modes": {
+   "walk": {"speed_kmh": 4.5, "cost_per_km": 0.0, "cost_kind": "flat",
+            "fatigue_per_min": 1.0}
+  },
+  "buckets": [[0, 1440, 1.0]],
+  "matrix": {"b|p1": 20.0, "p1|b": 10.0,
+             "p1|m": 40.0, "m|p1": 40.0,
+             "b|m": 10.0, "m|b": 10.0}
+ },
+ "places": [
+  {"id": "b", "name": "Base", "kind": "base", "lat": 21.0000, "lon": 105.0000,
+   "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+   "values": {"h1": 0.0}},
+  {"id": "p1", "name": "Morning POI", "kind": "poi", "lat": 21.0010, "lon": 105.0010,
+   "duration": 30, "fee": 0.0, "fee_kind": "shared",
+   "windows": {"1": [[480, 540]]}, "values": {"h1": 5.0},
+   "fatigue": 50.0, "mandatory": true},
+  {"id": "m", "name": "Late meal stop", "kind": "poi", "lat": 21.0020, "lon": 105.0000,
+   "duration": 30, "fee": 0.0, "fee_kind": "shared",
+   "windows": {"1": [[560, 1260]]}, "values": {"h1": 5.0},
+   "fatigue": -60.0, "recovers": true, "recovery_cap": 100.0,
+   "mandatory": true}
+ ],
+ "start_base": "b",
+ "lodging_cost": {"b": 10.0},
+ "end_base_fixed": "b"
+}

@@ -76,3 +76,20 @@ Blast radius is deliberately small but must be exact: the fee line in
 `spip/evaluate.py`, the identical replay in `spip/checker.py`, the allowed
 `fee_kind` list in `spip/schema.py`, one instance builder example, and tests
 for both evaluator and checker on a per-minute venue.
+
+## Future arm: harsher-bucket sensitivity (envelope up to 1.5)
+
+The R3 defense (J2-Q9) scoped the factor≡1 sensitivity arm to robustness
+**toward flatter profiles only**. The TDVRP benchmark's rush-hour speed
+divisors (Ichoua et al. 2003, α = 1.5–4) are vehicular and do **not** transfer
+to a 4.5 km/h pedestrian profile over a ~1 km district — car congestion scales
+motorized free-flow speed; walking speed is crowding-limited; no measured
+pedestrian time-of-day instrument exists for Hanoi. Hence our 1.0–1.25
+envelope stays labeled synthetic.
+
+A harsher arm would be a one-flag extension of the flat-arm harness
+(`BUCKETS_HARSH` alongside `BUCKETS_FLAT` in `experiments/gen_small.py`, same
+`run_all.py` phase pattern), printing results exactly as emitted. Gate: it is
+only worth running if a pedestrian-scale justification for a ≥1.5 walking
+envelope is found — which does not exist at this round (the record is explicit
+that even the mild envelope is ungrounded in magnitude).

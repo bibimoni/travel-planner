@@ -1,0 +1,70 @@
+TNGo public bike share (Hanoi) — frozen verbatim tariff quotes
+================================================================
+
+Frozen verbatim excerpts; this file, not the network, is the reproduction terminus
+(same pattern as data/external/fao2004_human_energy_requirements_excerpt.md).
+
+Frozen at the R3 defense-restoration round per reviews/decision_r3_item6_per-minute-fees.md
+amendment A2 (J3-Q8 (i)/(ii)/(iv)) and reviews/defense_r3decisions_answers_judge3.md Q8.
+Source page: https://tngo.vn/ — official tariff section of the TNGo public bike share
+(operator: vantaiso.com.vn), fetched HTTP 200 at the record turn 2026-09-26 (decision
+record F4) and RE-VERIFIED LIVE at freeze time 2026-09-26 (HTTP 200, 63,882 bytes; every
+quoted fragment below present verbatim, grep-checked).
+
+Structural anchor (Wayback): capture 20241009093915
+  http://web.archive.org/web/20241009093915/https://tngo.vn/
+  CDX at freeze time (2026-09-26): statuscode 200, digest 4TG3UMJAFQVTY4OR5JBF42XNWJDHL6XD.
+Capture-coverage check (performed at implementation time per A2(iv), byte grep on the
+capture body, 47,060 bytes):
+  * The classic-bike block (line 1) IS present verbatim in the 2024-10 capture (the capture
+    additionally prints a "Thời hạn: 60 phút" field, and spells the overage line
+    "Cước phi quá thời lượng" without the acute accent that the live page / record quote
+    normalizes as "Cước phí"; the capture also carries classic "Vé ngày 50.000 điểm
+    TNGo/ngày" and "Vé tháng 79.000 điểm TNGo/tháng" lines — not used).
+  * The VNĐ-denominated e-bike blocks (lines 2-5) are NOT present in the 2024-10 capture:
+    at 2024-10 the e-bike tab still sold điểm tickets ("Vé lượt 20.000 điểm TNGo/lượt").
+    The VNĐ block tariff is newer than the capture, so FOR LINES 2-5 THIS FREEZE FILE
+    GOVERNS, exactly as in the FAO/Grab freezes (that is the freeze's purpose, not a
+    workaround). The capture anchors the product structure (time-blocked tickets plus
+    per-15-minute overage) and the classic line verbatim.
+  * Live-page note: the 3-hour product is printed on the live page as
+    "Vé 3 giờ trong ngày 60.000 VNĐ/vé" ("Thời lượng: 180 phút"); the record's quote
+    "Vé 3 giờ 60.000 VNĐ/vé" elides "trong ngày". Disclosed, not hidden.
+
+Frozen quotes (transcribed from the record's live fetch; re-verified live + against the
+capture as above; retrieval date 2026-09-26):
+
+  CLASSIC BIKE (điểm TNGo — points, NOT VNĐ):
+  (1) "Vé lượt 10.000 điểm TNGo/lượt — Thời lượng 60 phút —
+       Cước phí quá thời lượng 3.000 điểm/15 phút"
+
+  E-BIKE (VNĐ):
+  (2) "Vé 15 phút 10.000 VNĐ/vé"
+  (3) "Vé 30 phút 20.000 VNĐ/vé"
+  (4) "Vé 60 phút 35.000 VNĐ/vé"
+  (5) "Vé 3 giờ 60.000 VNĐ/vé"   (live page: "Vé 3 giờ trong ngày 60.000 VNĐ/vé")
+
+A2(iv) grouped these as "the four quoted tariff lines": line 1 plus the three blocks (2)-(4);
+line 5 is kept because the defense arithmetic (below) derives from all four e-bike products.
+
+Derived rates (DERIVED, not printed rows — arithmetic recomputed at defense and re-checked
+at freeze time), VNĐ per minute per rider:
+      10,000 / 15 min  = 666.7
+      20,000 / 30 min  = 666.7
+      35,000 / 60 min  = 583.3   <- the model-grounding block (item-6 builder example)
+      60,000 / 180 min = 333.3
+Model grounding (verbatim builder comment to land, per A2):
+      "TNGo e-bike official block: 35,000 VNĐ / 60 min = 583.3 VNĐ/min per rider
+       (tngo.vn, 2026-09-26); on the instance money scale (kVND, FEE_BASE_K units)
+       => fee = 0.58 per minute."
+
+CURRENCY RULE (A2, binding): the classic-bike "điểm TNGo" tariff (line 1: 10,000 điểm/60 min)
+is NOT used for pricing: NO official điểm<->VNĐ cash rate was fetchable, and no điểm->VNĐ
+conversion is performed anywhere in this repository. The per-minute venue fee exemplar is
+grounded on the VNĐ-denominated e-bike blocks only.
+
+Semantics note (A3 / Q8(iii), recorded, not hidden): the anchor bills PER RIDER ("Vé lượt" =
+one person, one trip). The modelled `per_minute` venue fee bills fee x q_i once PER PARTY —
+a deliberate, printed divergence justified in the paper's F5 remark (venue booking, not a
+transit ticket); the per-person alternative was admissible and was rejected on smaller-diff
+grounds.

@@ -1,0 +1,37 @@
+{
+ "grids": {
+  "small": {
+   "undecided_instances": [
+    "small_n10_d1_p2_s11",
+    "small_n10_d1_p2_s12",
+    "small_n10_d1_p2_s13",
+    "small_n10_d1_p2_s21",
+    "small_n10_d1_p2_s22",
+    "small_n10_d1_p2_s26",
+    "small_n10_d1_p2_s27",
+    "small_n10_d1_p2_s30",
+    "small_n10_d1_p2_s6",
+    "small_n10_d1_p2_s7",
+    "small_n10_d1_p2_s8",
+    "small_n10_d1_p2_s9",
+    "small_n10_d2_p2_s11",
+    "small_n10_d2_p2_s12",
+    "small_n10_d2_p2_s13",
+    "small_n10_d2_p2_s21",
+    "small_n10_d2_p2_s22",
+    "small_n10_d2_p2_s26",
+    "small_n10_d2_p2_s27",
+    "small_n10_d2_p2_s30",
+    "small_n10_d2_p2_s6",
+    "small_n10_d2_p2_s7",
+    "small_n10_d2_p2_s8",
+    "small_n10_d2_p2_s9"
+   ]
+  },
+  "small2": {
+   "undecided_instances": []
+  }
+ },
+ "schema": "slack-certificate-pins/1",
+ "semantics": "running-peak F7 (item2-rev2 B2/item1 A4): s_h = W_h - Pi_h; UB_h = psi_h*(span_max-1)*peak-prefix leg minutes (last peak-attaining prefix); undecided iff s_h <= UB_h"
+}

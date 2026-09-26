@@ -25,9 +25,47 @@
 | time windows | **synthetic** archetypes by category (culture/art lunch-split 08:30–11:30 & 13:30–17:00; history morning-early; view long; leisure late), ±15 min hash jitter, clamped to the day horizon | builder |
 | numeric fees | **synthetic** category base × jitter (85% of POIs pay); `fee_kind = per_person` iff fee > 0 | builder |
 | capacities | **synthetic**: 25% of POIs draw cap ∈ {2, 4, 8} | builder |
-| fatigue φ_i and member limits W_h | **synthetic**: φ_i = duration/45·(1 ± 0.125); W_h per archetype (10–14) | builder |
+| fatigue φ/ψ rates, recovery structure, and member limits W_h | **grounded, with disclosed conventions** (R3 energy recast; per-constant measured-vs-fit truth table below) — constants of the *regenerated* instances: ψ^walk = 2.8 kcal/min net at M = 60 kg, φ = duration × 1.3 kcal/min net, W_h per archetype (710.4 / 1031.8 / 1276.5 / 1571.6 kcal). **Interim state disclosure:** pre-recast committed instance bytes still carry the superseded synthetic constants (φ_i = duration/45·(1 ± 0.125); W_h = 10–14) until the R3 migration commit regenerates them and re-pins the byte-identity gate in the same commit | builder; anchors cited from the FAO 2004 freeze (below) |
 | travel buckets / mode | **synthetic** rush-hour speed-divisor profile (walk 4.5 km/h; FIFO by speed integration per SPEC_CORE §2 rev. 2); distances = haversine over **real** coordinates | builder |
 | money budget G | **synthetic**: 0.7 × (party fees of the cheapest 60% of POIs + lodging 300/night × days) | builder |
+
+## External anchors added at the R3 round (item 2: energy recast)
+
+| anchor / field | value | provenance / class |
+|---|---|---|
+| FAO/WHO/UNU 2004 energy-requirement anchors (Schofield BMR equations as Table 5.2 rows; PAL bands 1.40–1.69 / 1.70–1.99 / 2.00–2.40; requirement rows 2 800 / 2 300 / 2 400 kcal) | **cited** — verbatim excerpts frozen in-repo at `data/external/fao2004_human_energy_requirements_excerpt.md` (that file, not the network, is the reproduction terminus); report ISBN 92-5-105212-3; official site `fao.org/4/Y5686E/` script-blocked, read via Wayback capture (access route only); retrieved 2026-09-26 | decision record `reviews/decision_r3_item2_rev2_energy-budget.md`; bib key `fao2004energy` |
+| WHO anchor (sanity note only) | adult mean BMI, Vietnam 2016, crude, NCD-RisC-modeled: male 21.9 [95% CI 21.4–22.5]; both-sexes 21.9 | **cited, non-load-bearing** — WHO GHO API, indicator `NCD_BMI_MEANC`, filter `SpatialDimension eq 'VNM' and TimeDimension eq 2016`, endpoint `https://ghoapi.azureedge.net/api/NCD_BMI_MEANC`, retrieved 2026-09-26; role: sanity note for adopting the 55–70 kg FAO rows; never used as a number inside any budget |
+
+**Negative assertion (standing acceptance rule, J3-Q4):** the National Nutrition Survey
+2019–20 (National Institute of Nutrition / MoH) and WHO STEPS Vietnam 2009/2015/2021 are
+**UNVERIFIED — fetch failed (unfetchable to scripted clients), excluded**: they are not cited
+in any load-bearing role and appear **nowhere** in `paper/`, `spip/`, `data/instances/`,
+`experiments/`, `tools/`, or `SPEC_CORE.md` — this note is their single permitted in-repo
+mention. Acceptance grep (must return no hits):
+`grep -rnE "STEPS|Nutrition Survey|nin\.vn|viendinhduong" paper/ spip/ data/instances/ experiments/ tools/ SPEC_CORE.md`
+
+### F7 energy recast — per-constant measured-vs-fit truth table (verbatim per amendment B7)
+
+This classification appears identically here and in the paper's F7 remark. No constant in the
+recast ships as "grounded" unless it sits in the first two rows of this table.
+
+| constant | value(s) | class |
+|---|---|---|
+| BMR equations & coefficients | Table 5.2 rows | **cited** (FAO 2004 Table 5.2, frozen per B6) |
+| PAL bands | 1.40–1.69 / 1.70–1.99 / 2.00–2.40 | **cited** (Table 5.3) |
+| Palette picks per archetype | 1.55 / 1.75 / 1.80 / 1.90 | **within-band researcher pick** (band cited; point disclosed, not grounded) |
+| Body masses | {55, 60, 70} kg | **within-cited-table researcher pick** (rows cited; pick disclosed; WHO-GHO BMI 21.9 sanity note only, never derivational) |
+| W_h decomposition | W_h = (PAL−1)·BMR | **derived** from the report's own definitions (PAL = TEE/BMR; resting ≈ 1×BMR; labeled derived, not a printed row) |
+| Small-grid budget | W = 750 kcal | **within-band researcher pick, fit to preserve the 1.33 experimental corner** — fit-to-outcome; disclosed and covered by the B5 sensitivity arm |
+| Meal credit | r_meal = 550 kcal | **instrument-free convention** (no instrument exists; see the J3-lane negative assertion: no meal-energy instrument is fetchable this round) |
+| Meal cap | r_meal ≤ ⅓ daily row requirement | **instrument-free convention** — invented round fraction |
+| `recovery_cap` C_max | default = r_meal | **instrument-free convention**; loader-level abuse guard, not physiology |
+
+Meal-cap wording, verbatim replacement for the record's struck "derivable" claim:
+
+> "…rule `r_meal ≤ (1/3) × daily requirement` … — an invented convention: a round one-third
+> fraction of the table-row daily requirement, chosen for interpretability; nothing in the
+> fetched material supports any specific meal-size bound."
 
 ## Pilot lodging base pin
 

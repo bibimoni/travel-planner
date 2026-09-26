@@ -13,9 +13,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from .schema import Instance
+from .schema import Instance, LEDGER_TOL
 
-EPS = 1e-9
+# Unified ledger/objective comparison tolerance (decision_r3_item2 amendment
+# B3 / J1-Q3): value lives in spip.schema; the checker re-declares it
+# literally (stdlib-only) and the suite asserts the declarations match.
+EPS = LEDGER_TOL
 
 
 @dataclass
@@ -44,6 +47,14 @@ class DayEval:
     lodging: float = 0.0
     utility: float = 0.0  # U_d (group value of stops this day)
     has_value_visit: bool = False
+    # F7 running-peak diagnostics (energy recast, decision_r3_item2 rev2):
+    # per-member running ledger peak, peak slack W_h - peak (members with a
+    # limit), and canonical leg minutes inside the (last) peak-attaining
+    # prefix (the slack-certificate UB span, item1 amendment A4). Additive
+    # only; no pre-existing key renamed.
+    fatigue_peak: dict = field(default_factory=dict)  # member -> peak ledger
+    fatigue_slack: dict = field(default_factory=dict)  # member -> W_h - peak
+    fatigue_peak_travel: dict = field(default_factory=dict)  # member -> leg minutes inside peak prefix
 
 
 @dataclass
@@ -139,16 +150,46 @@ class Evaluator:
             if self.gval[idx] > 0:
                 de.has_value_visit = True
 
-        # F3/F4: canonical earliest schedule replay
+        # F3/F4: canonical earliest schedule replay, with the F7 energy ledger
+        # accumulated in the mandated running-peak order (amendment B1): per
+        # stop -- (i) leg increment psi_h * leg, peak-check; (ii) stop
+        # increment phi_hj, peak-check; after the route, the closing return-leg
+        # increment, peak-check. Under the shipped phi >= 0 instances the peak
+        # coincides with the old day-total; signed recovery phi at
+        # `recovers: true` stops lowers the SUBSEQUENT ledger, never the past.
+        fatigue = {h: 0.0 for h in inst.members}
+        peak = {h: 0.0 for h in inst.members}
+        peak_travel = {h: 0.0 for h in inst.members}
+        legs_done = 0.0  # canonical leg minutes accumulated so far
+
+        def _f7_increment(h, amount, verb, place_pid=None):
+            fatigue[h] += amount
+            if fatigue[h] >= peak[h]:
+                # "max over peak-attaining prefixes": on ties keep the LATEST
+                # prefix (more canonical leg minutes inside it)
+                peak[h] = fatigue[h]
+                peak_travel[h] = legs_done
+            lim = inst.fatigue_limit.get(h)
+            if lim is not None and fatigue[h] > lim + LEDGER_TOL:
+                de.feasible = False
+                where = f" at {place_pid}" if place_pid else ""
+                de.violations.append(
+                    ("F7", f"member {h} day {day}: {verb} raises running fatigue peak "
+                           f"to {peak[h]:.6g} > limit {lim:g}{where}"))
+
         t = A_d
         cur = start_base
         travel_min = 0
         travel_cost = 0.0
+        windows_ok = True
         for idx in seq:
             p = inst.places[idx]
             leg = inst.travel_min(cur, idx, t)
             travel_min += leg
             travel_cost += inst.arc_cost(cur, idx)
+            legs_done += leg
+            for h in inst.members:
+                _f7_increment(h, inst.mode.fatigue_rate(h) * leg, "travel leg")
             arrive = t + leg
             # earliest service start inside one window with enough room
             best = None
@@ -158,6 +199,7 @@ class Evaluator:
                     if best is None or s < best[0]:
                         best = (s, (e, l))
             if best is None:
+                windows_ok = False
                 de.feasible = False
                 de.violations.append(
                     ("F3", f"place {p.pid} day {day}: arrive {arrive}, "
@@ -166,32 +208,34 @@ class Evaluator:
             s, win = best
             depart = s + p.duration
             de.visits.append(VisitEval(place=idx, arrive=arrive, start=s, depart=depart, window=win))
+            for h in inst.members:
+                _f7_increment(h, p.fatigue.get(h, 0.0), "stop visit", p.pid)
             t = depart
             cur = idx
-        if de.feasible:
+        # The closing return leg exists whenever the visit chain timed out
+        # cleanly -- including on days already ruled infeasible by an F7 peak
+        # mid-route (the checker charges it identically; only an F3 window
+        # break leaves the day without a complete timing chain).
+        if windows_ok:
             leg_end = inst.travel_min(cur, end_base, t)
             travel_min += leg_end
             travel_cost += inst.arc_cost(cur, end_base)
+            legs_done += leg_end
+            for h in inst.members:
+                _f7_increment(h, inst.mode.fatigue_rate(h) * leg_end, "return leg")
             arrive_end = t + leg_end
             de.arrive_end = arrive_end
             if arrive_end > horizon_end:
                 de.feasible = False
                 de.violations.append(
                     ("F4", f"day {day}: arrival at end base {arrive_end} > horizon {horizon_end}"))
+        de.fatigue_peak = peak
+        de.fatigue_peak_travel = peak_travel
+        de.fatigue_slack = {h: inst.fatigue_limit[h] - peak[h]
+                            for h in inst.members
+                            if inst.fatigue_limit.get(h) is not None}
         de.travel_minutes = travel_min
         de.travel_cost = travel_cost
-
-        # F7 fatigue per member (visits + travel), per day
-        for h in inst.members:
-            limit = inst.fatigue_limit.get(h)
-            if limit is None:
-                continue
-            total = sum(inst.places[idx].fatigue.get(h, 0.0) for idx in seq)
-            total += inst.mode.fatigue_per_min * travel_min
-            if total > limit + EPS:
-                de.feasible = False
-                de.violations.append(
-                    ("F7", f"member {h} day {day}: fatigue {total:.3f} > limit {limit:g}"))
         return de
 
     # ------------------------------------------------------------------ #

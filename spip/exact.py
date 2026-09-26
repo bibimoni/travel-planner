@@ -31,6 +31,7 @@ import math
 import time
 
 from .evaluate import Evaluator
+from .schema import LEDGER_TOL
 from .diversity import jaccard_distance
 
 
@@ -106,7 +107,7 @@ class ExactSolver:
                    for i in S)
         lodging = inst.lodging_cost[inst.places[eb].pid]
         budget_left = inst.config.money_budget  # per-day upper bound prune uses full G
-        fpm = inst.mode.fatigue_per_min
+        psi = [inst.mode.fatigue_rate(h) for h in inst.members]  # per-member kcal/min
         limits = [inst.fatigue_limit.get(h) for h in inst.members]
 
         best = {"cost": math.inf, "seq": None, "travel": 0, "money": 0.0}
@@ -122,10 +123,10 @@ class ExactSolver:
                 leg = inst.travel_min(cur, eb, t)
                 if t + leg > horizon_end:
                     return  # F4
-                new_fatigue = [fatigue[m] + fpm * leg for m in range(len(inst.members))]
+                new_fatigue = [fatigue[m] + psi[m] * leg for m in range(len(inst.members))]
                 for m, h in enumerate(inst.members):
                     lim = limits[m]
-                    if lim is not None and new_fatigue[m] > lim + 1e-9:
+                    if lim is not None and new_fatigue[m] > lim + LEDGER_TOL:
                         return  # F7 on the closing leg (evaluator charges it too)
                 money_d = fees + travel_cost + inst.arc_cost(cur, eb) + lodging
                 travel_d = travel_min + leg
@@ -149,10 +150,21 @@ class ExactSolver:
                 okf = True
                 new_fatigue = []
                 for m, h in enumerate(inst.members):
-                    val = fatigue[m] + pj.fatigue.get(h, 0.0) + fpm * leg_min
-                    new_fatigue.append(val)
                     lim = limits[m]
-                    if lim is not None and val > lim + 1e-9:
+                    # Running-peak F7 with leg-then-stop endpoint checks
+                    # (item2-rev2 amendment B1): the merged leg+stop check
+                    # could let a negative stop increment mask an after-leg
+                    # peak violation; checking each endpoint separately is
+                    # exactly the lemma's hypotheses (i)-(ii). The prune needs
+                    # NO sign condition on phi: a violated endpoint peak is
+                    # inherited by every completion (prefix causality).
+                    after_leg = fatigue[m] + psi[m] * leg_min
+                    if lim is not None and after_leg > lim + LEDGER_TOL:
+                        okf = False
+                        break
+                    after_stop = after_leg + pj.fatigue.get(h, 0.0)
+                    new_fatigue.append(after_stop)
+                    if lim is not None and after_stop > lim + LEDGER_TOL:
                         okf = False
                         break
                 if not okf:

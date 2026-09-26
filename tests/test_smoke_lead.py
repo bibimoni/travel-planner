@@ -670,14 +670,28 @@ class TestNonnegativeInputs(unittest.TestCase):
                 raw = json.load(fh)
             for m in raw["travel"]["modes"].values():
                 self.assertGreaterEqual(m.get("cost_per_km", 0.0), 0.0, f)
-                self.assertGreaterEqual(m.get("fatigue_per_min", 0.0), 0.0, f)
+                fpm = m.get("fatigue_per_min", 0.0)
+                if isinstance(fpm, dict):
+                    for h, v in fpm.items():
+                        self.assertGreaterEqual(float(v), 0.0, f + ":psi:" + h)
+                else:
+                    self.assertGreaterEqual(float(fpm), 0.0, f)
                 self.assertGreater(m.get("speed_kmh", 0.0), 0.0, f)
             for p in raw["places"]:
                 self.assertGreaterEqual(p.get("fee", 0.0), 0.0, f)
                 ft = p.get("fatigue", 0.0)
                 vals = ft.values() if isinstance(ft, dict) else (ft,)
-                for v in vals:
-                    self.assertGreaterEqual(float(v), 0.0, f + ":" + p["id"])
+                if p.get("recovers"):
+                    # F7 energy recast: flagged recovery stops carry a SIGNED
+                    # phi in [-recovery_cap, 0] instead of the >= 0 pin
+                    cap = float(p["recovery_cap"])
+                    self.assertGreaterEqual(cap, 0.0, f + ":" + p["id"])
+                    for v in vals:
+                        self.assertGreaterEqual(float(v), -cap, f + ":" + p["id"])
+                        self.assertLessEqual(float(v), 0.0, f + ":" + p["id"])
+                else:
+                    for v in vals:
+                        self.assertGreaterEqual(float(v), 0.0, f + ":" + p["id"])
             for v in raw.get("lodging_cost", {}).values():
                 self.assertGreaterEqual(float(v), 0.0, f)
             self.assertGreaterEqual(raw["config"]["money_budget"], 0.0, f)
@@ -871,6 +885,399 @@ class TestRowAuditAddressing(unittest.TestCase):
         ok = self.row_audit("f8_contradiction_n6_d1_p2_s99", "exact", 1,
                             {"csv": "e_f8.csv"})
         self.assertTrue(ok)
+
+
+# --------------------------------------------------------------------- #
+# Defense round-3 ITEM 2: energy-budget recast (running-peak F7)
+# --------------------------------------------------------------------- #
+
+PEAK_TRAP = os.path.join(FIXTURES, "peakfat_trap.json")
+
+
+def _energy_instance(iid, stop_phi, psi=1.0, limit=100.0, extra_places=(),
+                     matrix=None, mandatory=True):
+    """Minimal bucket-free (factor 1.0) energy-ledger test instance: base b,
+    POI q with stop fatigue stop_phi, integer legs via matrix override.
+    Ledger after increments: 90 (leg) -> 90+stop_phi (stop) -> +0 (return)."""
+    return {
+        "schema": "spip-instance/1", "id": iid,
+        "provenance": {"synthetic": True, "note": "ledger tolerance band test"},
+        "config": {"days": 1, "day_start_abs": [480], "day_budget": [780],
+                   "money_budget": 1000.0, "k_alternatives": 1, "min_diversity": 0.0,
+                   "lambda_day": 0.5, "lambda_member": 1.0,
+                   "cost_weight_money": 0.002, "cost_weight_time": 0.001,
+                   "travel_mode": "walk"},
+        "party": {"members": [{"id": "h1", "weight": 1.0}],
+                  "normalizers": {"h1": 10.0}, "fatigue_limit": {"h1": limit}},
+        "travel": {"modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
+                                      "cost_kind": "flat", "fatigue_per_min": psi}},
+                   "buckets": [[0, 1440, 1.0]],
+                   "matrix": matrix if matrix is not None else {"b|q": 90.0, "q|b": 0.0}},
+        "places": [
+            {"id": "b", "name": "Base", "kind": "base", "lat": 21.0, "lon": 105.0,
+             "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+             "values": {"h1": 0.0}},
+            *extra_places,
+            {"id": "q", "name": "POI", "kind": "poi", "lat": 21.0, "lon": 105.0,
+             "duration": 10, "fee": 0.0, "fee_kind": "shared",
+             "windows": {"1": [[480, 1260]]}, "values": {"h1": 5.0},
+             "fatigue": stop_phi, "mandatory": mandatory}],
+        "start_base": "b", "lodging_cost": {"b": 10.0}, "end_base_fixed": "b"}
+
+
+class TestLedgerToleranceConstant(unittest.TestCase):
+    """B3/J1-Q3: the unified (LEDGER_TOL, LEDGER_TOL) = (1e-9, 1e-9) pair.
+    The checker re-declares it as a LITERAL (stdlib-only, no spip imports), so
+    the suite pins literal-text equality of the two declarations."""
+
+    def test_ledger_tol_declarations_agree(self):
+        import spip.schema
+        import spip.checker
+        self.assertEqual(spip.schema.LEDGER_TOL, 1e-9)
+        self.assertEqual(spip.checker.LEDGER_TOL, spip.schema.LEDGER_TOL)
+        src = open(os.path.join(REPO, "spip", "checker.py"), encoding="utf-8").read()
+        self.assertIn("LEDGER_TOL = 1e-9", src, "checker must re-declare the literal")
+        self.assertNotIn("import spip", src)
+        self.assertNotIn("from spip", src)
+        # the coarser TOL survives only for timestamp/window replays
+        self.assertEqual(spip.checker.TOL, 1e-6)
+
+
+class TestRecoverySignEnforcement(unittest.TestCase):
+    """B4/J1-Q10 (item-2 rows): every new sign surface is loader-enforced."""
+
+    def _base_raw(self):
+        with open(PEAK_TRAP) as fh:
+            raw = json.load(fh)
+        raw["places"][0].pop("mandatory", None)
+        raw["places"][1]["mandatory"] = False
+        raw["places"][2]["mandatory"] = False
+        return raw
+
+    def test_negative_per_member_psi_rejected(self):
+        from spip.schema import instance_from_dict, InstanceError
+        raw = self._base_raw()
+        raw["travel"]["modes"]["walk"]["fatigue_per_min"] = {"h1": -0.5}
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+    def test_per_member_psi_dict_loads_and_drives_ledger(self):
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        raw = _energy_instance("psi_dict", 5.0, psi={"h1": 2.0}, limit=1000.0)
+        inst = instance_from_dict(raw)
+        ev = Evaluator(inst)
+        q = inst.place_index["q"]; b = inst.place_index["b"]
+        res = ev.evaluate([(q,)], [b])
+        self.assertTrue(res.feasible, res.violations)
+        # ledger: leg 90 * psi 2.0 = 180, stop +5 -> peak 185
+        self.assertEqual(res.days[0].fatigue_peak["h1"], 185.0)
+
+    def test_flagged_positive_phi_rejected(self):
+        from spip.schema import instance_from_dict, InstanceError
+        raw = self._base_raw()
+        raw["places"][2]["fatigue"] = 10.0  # recovers stop must stay in [-cap, 0]
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+    def test_flagged_phi_below_cap_rejected(self):
+        from spip.schema import instance_from_dict, InstanceError
+        raw = self._base_raw()
+        raw["places"][2]["fatigue"] = -120.0  # recovery_cap is 100
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+    def test_flagged_in_band_loads_and_restores(self):
+        # recovers:true with -cap <= phi <= 0 loads; the negative increment
+        # lowers the ledger in the replay (peak unchanged at pre-meal level)
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        with open(PEAK_TRAP) as fh:
+            raw = json.load(fh)
+        inst = instance_from_dict(raw)  # the trap fixture itself must load
+        self.assertTrue(inst.place("m").recovers)
+        self.assertEqual(inst.place("m").recovery_cap, 100.0)
+        self.assertEqual(inst.place("m").fatigue["h1"], -60.0)
+
+    def test_negative_recovery_cap_rejected(self):
+        from spip.schema import instance_from_dict, InstanceError
+        raw = self._base_raw()
+        raw["places"][2]["recovery_cap"] = -1.0
+        raw["places"][2]["fatigue"] = -0.5
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+    def test_recovery_cap_without_flag_rejected(self):
+        from spip.schema import instance_from_dict, InstanceError
+        raw = self._base_raw()
+        raw["places"][1]["recovery_cap"] = 5.0  # p1 is not recovers-flagged
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+    def test_recovers_requires_cap(self):
+        from spip.schema import instance_from_dict, InstanceError
+        raw = self._base_raw()
+        raw["places"][2]["fatigue"] = -60.0
+        del raw["places"][2]["recovery_cap"]
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+
+class TestPeakFatigueTrap(CLIMixin, unittest.TestCase):
+    """B1/J1-Q1 fixture: forced order p1 -> m gives ledger 20 -> 70 -> 110!
+    (leg into the meal) -> 50; day-total is 60 incl. the closing leg, i.e. the
+    old day-total semantics would PASS this day. All three engines must agree
+    on running-peak infeasibility with peak exactly 110.0."""
+
+    def _eval(self):
+        from spip.schema import load_instance
+        from spip.evaluate import Evaluator
+        inst = load_instance(PEAK_TRAP)
+        ev = Evaluator(inst)
+        ix = inst.place_index
+        res = ev.evaluate([(ix["p1"], ix["m"])], [ix["b"]])
+        return inst, ix, res
+
+    def test_evaluator_infeasible_peak_exactly_110(self):
+        _inst, _ix, res = self._eval()
+        self.assertFalse(res.feasible)
+        self.assertIn("F7", [c for c, _ in res.violations])
+        self.assertEqual(res.days[0].fatigue_peak["h1"], 110.0)
+        self.assertEqual(res.days[0].fatigue_slack["h1"], -10.0)
+
+    def test_exact_infeasible(self):
+        from spip.schema import load_instance
+        from spip.exact import exact_solve
+        inst = load_instance(PEAK_TRAP)
+        routes, _eb, ev, stats = exact_solve(inst, seed=0, time_limit_s=30)
+        self.assertIsNone(routes)
+        self.assertTrue(stats.get("infeasible"))
+        self.assertTrue(stats.get("complete"))
+
+    def test_checker_bit_identical_peak(self):
+        from spip.evaluate import plan_to_json
+        inst, ix, res = self._eval()
+        out = {"schema": "spip-output/1", "instance_id": inst.iid,
+               "plans": [plan_to_json(inst, [(ix["p1"], ix["m"])], [ix["b"]],
+                                      res, solver="exact", seed=0)],
+               "metadata": {"method": "exact", "seed": 0, "k": 1,
+                            "min_diversity": 0.0, "lambda_day": 0.5,
+                            "lambda_member": 1.0, "status": "ok"}}
+        with tempfile.TemporaryDirectory() as td:
+            opath = os.path.join(td, "o.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check(PEAK_TRAP, opath)
+            self.assertEqual(r.returncode, 1, r.stdout[:400])
+            v = json.loads(r.stdout)
+            self.assertIn("F7", [x["constraint"] for x in v["violations"]])
+            checker_peak = v["fatigue_peaks"][0]["1"]["h1"]
+            # exact float equality: the independent replay must reproduce the
+            # evaluator's peak bit-for-bit on the same emitted plan
+            self.assertEqual(repr(checker_peak), "110.0")
+            self.assertEqual(checker_peak, res.days[0].fatigue_peak["h1"])
+
+
+class TestLedgerToleranceBand(CLIMixin, unittest.TestCase):
+    """B3/J1-Q3 + J2-Q6: three-point boundary {W-5e-7, W, W+5e-7}; the unified
+    1e-9 gate must give identical verdicts in evaluator, checker, and exact.
+    Canonical peak is 90 + phi by construction (psi = 1.0, integer legs)."""
+
+    VARIANTS = (("minus", 9.9999995, True), ("zero", 10.0, True),
+                ("plus", 10.0000005, False))
+
+    def test_ledger_tolerance_band(self):
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator, plan_to_json
+        from spip.exact import exact_solve
+        for name, phi, expected in self.VARIANTS:
+            inst = instance_from_dict(_energy_instance(f"tolband_{name}", phi))
+            ev = Evaluator(inst)
+            q = inst.place_index["q"]; b = inst.place_index["b"]
+            res = ev.evaluate([(q,)], [b])
+            peak = res.days[0].fatigue_peak["h1"]
+            self.assertAlmostEqual(peak, 90.0 + phi, delta=1e-8, msg=name)
+            self.assertEqual(res.feasible, expected, f"{name}: evaluator")
+            # exact must agree: feasible variants emit the visit, plus-variant
+            # must certify infeasible (q is mandatory)
+            routes, _eb, evx, stats = exact_solve(inst, seed=0, time_limit_s=30)
+            self.assertEqual(routes is not None, expected, f"{name}: exact")
+            # checker on the evaluator-emitted plan
+            out = {"schema": "spip-output/1", "instance_id": inst.iid,
+                   "plans": [plan_to_json(inst, [(q,)], [b], res, solver="exact", seed=0)],
+                   "metadata": {"method": "exact", "seed": 0, "k": 1,
+                                "min_diversity": 0.0, "lambda_day": 0.5,
+                                "lambda_member": 1.0, "status": "ok"}}
+            import spip.checker as _chk
+            verdict = _chk.check_output(_chk.RawInstance(
+                json.loads(json.dumps(_energy_instance(f"tolband_{name}", phi)))), out)
+            self.assertEqual(verdict["feasible"], expected, f"{name}: checker")
+            self.assertEqual(verdict["fatigue_peaks"][0]["1"]["h1"], peak,
+                             f"{name}: checker peak must be bit-identical")
+
+
+class TestMealBeforeUnlocks(unittest.TestCase):
+    """§7.4/§4.3: meal ordered BEFORE the long walk unlocks feasibility that
+    meal-after does not. Day-totals are identical between the two orders -- the
+    effect runs through the running peak, not the total."""
+
+    def _instance(self):
+        # legs: short = 10 min, long walk = 90 min; psi = 1.0 kcal/min
+        # meal-before: b->s1->s2->m->(90)->s3->s4->b
+        # meal-after : b->s1->s2->(90)->s3->s4->m->b
+        legs = {"b|s1": 10, "s1|s2": 10, "s2|m": 10, "m|s3": 90,
+                "s3|s4": 10, "s4|b": 10,
+                "s2|s3": 90, "s4|m": 10, "m|b": 10}
+        raw = _energy_instance("meal_unlocks", 60.0, psi=1.0, limit=300.0,
+                               matrix={k: float(v) for k, v in legs.items()},
+                               extra_places=())
+        # replace the single-q layout with the five-stop one
+        stops = []
+        for pid in ("s1", "s2", "s3", "s4"):
+            stops.append({"id": pid, "name": pid, "kind": "poi",
+                          "lat": 21.0, "lon": 105.0, "duration": 10,
+                          "fee": 0.0, "fee_kind": "shared",
+                          "windows": {"1": [[480, 1260]]},
+                          "values": {"h1": 5.0}, "fatigue": 60.0,
+                          "mandatory": True})
+        stops.append({"id": "m", "name": "meal", "kind": "poi",
+                      "lat": 21.0, "lon": 105.0, "duration": 30,
+                      "fee": 0.0, "fee_kind": "shared",
+                      "windows": {"1": [[480, 1260]]},
+                      "values": {"h1": 1.0}, "fatigue": -450.0,
+                      "recovers": True, "recovery_cap": 550.0,
+                      "mandatory": True})
+        raw["id"] = "meal_unlocks"
+        raw["places"] = [raw["places"][0]] + stops
+        return raw
+
+    def test_order_dependence_and_shared_day_total(self):
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        from spip.exact import exact_solve
+        inst = instance_from_dict(self._instance())
+        ev = Evaluator(inst)
+        ix = inst.place_index
+        b = ix["b"]
+        before = [ix[p] for p in ("s1", "s2", "m", "s3", "s4")]
+        after = [ix[p] for p in ("s1", "s2", "s3", "s4", "m")]
+        ok = ev.evaluate([before], [b])
+        bad = ev.evaluate([after], [b])
+        self.assertTrue(ok.feasible, ok.violations)     # peak 150 <= 300
+        self.assertFalse(bad.feasible)                  # peak 370 > 300
+        self.assertIn("F7", [c for c, _ in bad.violations])
+        self.assertEqual(ok.days[0].fatigue_peak["h1"], 150.0)
+        self.assertEqual(bad.days[0].fatigue_peak["h1"], 370.0)
+        # identical increment multiset -> identical OLD day-total (-70):
+        # the recast's effect is carried by the peak, never the total
+        from spip.schema import LEDGER_TOL  # noqa: F401 (documents shared gate)
+        self.assertEqual(10 + 60 + 10 + 60 + 10 - 450 + 90 + 60 + 10 + 60 + 10,
+                         10 + 60 + 10 + 60 + 90 + 60 + 10 + 60 + 10 - 450 + 10)
+        # exact finds the feasible (meal-before) plan although the same five
+        # stops in meal-after order are infeasible
+        routes, _eb, evx, stats = exact_solve(inst, seed=0, time_limit_s=30)
+        self.assertIsNotNone(routes)
+        self.assertTrue(evx.feasible)
+
+
+class TestSignedPhiBitIdentity(unittest.TestCase):
+    """§7.2 miniature: on seeded signed-phi instances the evaluator and the
+    checker must agree exactly on (feasible, per-day per-member peaks) for the
+    same emitted plan -- this is amendment B1 hypothesis (iii) exercised."""
+
+    def test_seeded_signed_instances_engine_agreement(self):
+        import random
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator, plan_to_json
+        import spip.checker as _chk
+        rng = random.Random(20260926)
+        for trial in range(12):
+            n = rng.randint(1, 4)
+            legs, stops = {}, []
+            chain = ["b"] + [f"s{i}" for i in range(n)] + ["b"]
+            for a, bq in zip(chain, chain[1:]):
+                legs[f"{a}|{bq}"] = float(rng.randint(0, 30))
+            for i in range(n):
+                if rng.random() < 0.4:
+                    stops.append({"id": f"s{i}", "name": f"s{i}", "kind": "poi",
+                                  "lat": 21.0, "lon": 105.0, "duration": 10,
+                                  "fee": 0.0, "fee_kind": "shared",
+                                  "windows": {"1": [[480, 1260]]},
+                                  "values": {"h1": 5.0},
+                                  "fatigue": -float(rng.randint(0, 40)),
+                                  "recovers": True, "recovery_cap": 40.0,
+                                  "mandatory": True})
+                else:
+                    stops.append({"id": f"s{i}", "name": f"s{i}", "kind": "poi",
+                                  "lat": 21.0, "lon": 105.0, "duration": 10,
+                                  "fee": 0.0, "fee_kind": "shared",
+                                  "windows": {"1": [[480, 1260]]},
+                                  "values": {"h1": 5.0},
+                                  "fatigue": float(rng.randint(0, 60)),
+                                  "mandatory": True})
+            raw = _energy_instance(f"signed_{trial}", 0.0,
+                                   limit=float(rng.choice((80, 150, 300))))
+            raw["id"] = f"signed_{trial}"
+            raw["travel"]["matrix"] = legs
+            raw["places"] = [raw["places"][0]] + stops
+            raw["party"]["fatigue_limit"] = {"h1": raw["party"]["fatigue_limit"]["h1"]}
+            raw["party"]["normalizers"] = {"h1": 10.0 * len(stops)}
+            inst = instance_from_dict(raw)
+            ev = Evaluator(inst)
+            order = tuple(inst.place_index[f"s{i}"] for i in range(n))
+            b = inst.place_index["b"]
+            res = ev.evaluate([order], [b])
+            out = {"schema": "spip-output/1", "instance_id": inst.iid,
+                   "plans": [plan_to_json(inst, [order], [b], res,
+                                          solver="exact", seed=0)],
+                   "metadata": {"method": "exact", "seed": 0, "k": 1,
+                                "min_diversity": 0.0, "lambda_day": 0.5,
+                                "lambda_member": 1.0, "status": "ok"}}
+            verdict = _chk.check_output(_chk.RawInstance(raw), out)
+            self.assertEqual(verdict["feasible"], res.feasible,
+                             f"trial {trial}: verdict mismatch {verdict['violations']}")
+            self.assertEqual(verdict["fatigue_peaks"][0]["1"]["h1"],
+                             res.days[0].fatigue_peak["h1"],
+                             f"trial {trial}: peak bits differ")
+
+
+class TestFlatPairing(unittest.TestCase):
+    """R3 item-1 flat-arm pairing assertion (pre-registration §1, J2-Q8 verbatim):
+    every committed `small_*` instance and its `smallf_*` twin are byte-equal
+    after deleting the travel.buckets field (canonical JSON, sorted keys), and
+    the id differs exactly by the `smallf_` prefix. Failure labels the arm's
+    outputs between-family, so this fail-closes."""
+
+    SMALL_DIR = os.path.join(REPO, "experiments", "small_instances")
+    FLAT_DIR = os.path.join(REPO, "experiments", "small_instances_flat")
+
+    def _canon(self, obj):
+        o = json.loads(json.dumps(obj))
+        o["travel"].pop("buckets", None)
+        iid = o.pop("id")
+        return json.dumps(o, sort_keys=True, separators=(",", ":")), iid
+
+    def test_flat_pair_is_byte_identical(self):
+        small_files = sorted(f for f in os.listdir(self.SMALL_DIR)
+                             if f.startswith("small_") and f.endswith(".json"))
+        flat_files = sorted(f for f in os.listdir(self.FLAT_DIR)
+                            if f.startswith("smallf_") and f.endswith(".json"))
+        self.assertTrue(small_files, "committed small_ grid missing")
+        self.assertEqual(["smallf_" + f[len("small_"):] for f in small_files],
+                         flat_files, "flat family is not the exact twin set of small_")
+        for fname in small_files:
+            with open(os.path.join(self.SMALL_DIR, fname)) as fh:
+                a = json.load(fh)
+            with open(os.path.join(self.FLAT_DIR,
+                                   "smallf_" + fname[len("small_"):])) as fh:
+                b = json.load(fh)
+            ca, ia = self._canon(a)
+            cb, ib = self._canon(b)
+            self.assertEqual(ca, cb, f"pairing broken at {fname}: "
+                                    "flat twin differs outside travel.buckets/id")
+            self.assertEqual(ib, "smallf_" + ia[len("small_"):])
+            self.assertEqual(b["travel"]["buckets"], [[0, 1440, 1.0]])
+            self.assertNotEqual(a["travel"]["buckets"], [[0, 1440, 1.0]])
 
 
 if __name__ == "__main__":

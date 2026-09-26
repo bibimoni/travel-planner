@@ -18,6 +18,11 @@ from pathlib import Path
 
 EARTH_RADIUS_KM = 6371.0088
 MINUTES_PER_DAY = 1440
+# Unified per-day ledger (F7 fatigue, F5 money) comparison tolerance, shared
+# with the independent checker by literal re-declaration (decision_r3_item2
+# amendment B3 / J1-Q3): 1e-9 sits >= 1 decade above the float noise floor of
+# a day ledger (~2e-11) and 3 decades tighter than the old 1e-6 gate.
+LEDGER_TOL = 1e-9
 
 
 class InstanceError(ValueError):
@@ -39,7 +44,15 @@ class Mode:
     speed_kmh: float
     cost_per_km: float
     cost_kind: str  # "flat" (one charge per party) or "per_seat" (x N)
-    fatigue_per_min: float
+    fatigue_per_min: object  # float, or per-member dict {member id: float} (kcal/min)
+
+    def fatigue_rate(self, member: str) -> float:
+        """Per-member per-minute leg fatigue (kcal/min; psi_h). A float value
+        is uniform across the party (backwards-compatible flat form)."""
+        f = self.fatigue_per_min
+        if isinstance(f, dict):
+            return float(f.get(member, 0.0))
+        return float(f)
 
 
 @dataclass(frozen=True)
@@ -62,6 +75,12 @@ class Place:
     category: str
     incompatible_with: frozenset
     meta: dict = field(default_factory=dict)
+    # Energy-restoration stops (F7 energy recast, decision_r3_item2 rev2):
+    # a `recovers: true` place may carry a SIGNED stop fatigue phi in
+    # [-recovery_cap, 0] (a meal restores energy); recovery_cap is then
+    # required. Unflagged places keep the phi >= 0 pin.
+    recovers: bool = False
+    recovery_cap: float | None = None
 
 
 @dataclass(frozen=True)
@@ -97,6 +116,7 @@ class Instance:
     end_base_fixed: str | None
     provenance: dict
     matrix_km: dict = field(default_factory=dict)  # "i|j" -> real road km (same keyspace)
+    member_mass: dict = field(default_factory=dict)  # member id -> mass_kg (optional, F7 energy recast)
 
     # ------------------------------------------------------------------ #
     # Derived accessors
@@ -261,6 +281,13 @@ def instance_from_dict(raw: dict) -> Instance:
     if wsum <= 0:
         raise InstanceError("member weights must sum to > 0")
     weights = {h: w / wsum for h, w in weights.items()}  # normalize defensively
+    member_mass = {}
+    for m in party["members"]:
+        if "mass_kg" in m:
+            mm_kg = float(m["mass_kg"])
+            if not (mm_kg > 0):
+                raise InstanceError(f"member {m['id']}: mass_kg must be > 0")
+            member_mass[str(m["id"])] = mm_kg
     normalizers = {h: float(v) for h, v in _require(party, "normalizers", "party").items()}
     for h in members:
         if normalizers.get(h, 0.0) <= 0:
@@ -277,17 +304,28 @@ def instance_from_dict(raw: dict) -> Instance:
             raise InstanceError(f"mode {mid}: speed_kmh must be > 0")
         if float(mm.get("cost_per_km", 0.0)) < 0:
             raise InstanceError(f"mode {mid}: cost_per_km must be >= 0")
-        if float(mm.get("fatigue_per_min", 0.0)) < 0:
+        fpm_raw = mm.get("fatigue_per_min", 0.0)
+        if isinstance(fpm_raw, dict):
+            for mh, mv in fpm_raw.items():
+                if float(mv) < 0:
+                    raise InstanceError(
+                        f"mode {mid}: fatigue_per_min must be >= 0 (member {mh}: {mv})")
+        elif float(fpm_raw) < 0:
             raise InstanceError(f"mode {mid}: fatigue_per_min must be >= 0")
     if config.money_budget < 0:
         raise InstanceError("money_budget must be >= 0")
     mraw = modes_raw[config.travel_mode]
+    fpm_val = mraw.get("fatigue_per_min", 0.0)
+    if isinstance(fpm_val, dict):
+        fpm_val = {h: float(v) for h, v in fpm_val.items()}
+    else:
+        fpm_val = float(fpm_val)
     mode = Mode(
         mid=config.travel_mode,
         speed_kmh=float(_require(mraw, "speed_kmh", "mode")),
         cost_per_km=float(mraw.get("cost_per_km", 0.0)),
         cost_kind=str(mraw.get("cost_kind", "flat")),
-        fatigue_per_min=float(mraw.get("fatigue_per_min", 0.0)),
+        fatigue_per_min=fpm_val,
     )
     if mode.cost_kind not in ("flat", "per_seat"):
         raise InstanceError("cost_kind must be 'flat' or 'per_seat'")
@@ -342,11 +380,31 @@ def instance_from_dict(raw: dict) -> Instance:
             fatigue = {h: float(v) for h, v in fatigue_raw.items()}
         else:
             fatigue = {h: float(fatigue_raw) for h in members}
-        # Nonnegativity: the exact enumerator's prefix/prune soundness depends on
-        # every fatigue increment being >= 0 (SPEC_CORE §1/§6). A rest-stop
-        # (phi < 0) would silently invalidate the day-total-vs-prefix agreement.
+        recovers = bool(praw.get("recovers", False))
+        cap_raw = praw.get("recovery_cap")
+        recovery_cap = None if cap_raw is None else float(cap_raw)
+        if recovery_cap is not None and recovery_cap < 0:
+            raise InstanceError(f"place {pid}: recovery_cap must be >= 0")
+        if recovery_cap is not None and not recovers:
+            raise InstanceError(f"place {pid}: recovery_cap requires 'recovers': true")
+        if recovers and recovery_cap is None:
+            raise InstanceError(f"place {pid}: recovers stops must declare recovery_cap")
+        # Sign discipline (F7 running-peak recast, decision_r3_item2 amendment B1):
+        # prefix-prune soundness now rests on PREFIX CAUSALITY (a violated
+        # running peak cannot be un-happened by any later increment, of any
+        # sign), not on a global phi >= 0 pin. What the prune still needs is
+        # the per-mode psi >= 0 pin (within-leg monotonicity), enforced above.
+        # Signed stop fatigue is admitted ONLY at `recovers: true` places and
+        # must lie in [-recovery_cap, 0]; unflagged stops keep the >= 0 pin, so
+        # every committed instance stays loader-valid and negfat_trap.json
+        # (phi = -5 without the flag) still raises.
         for h, v in fatigue.items():
-            if v < 0:
+            if recovers:
+                if not (-recovery_cap <= v <= 0.0):
+                    raise InstanceError(
+                        f"place {pid}: recovery fatigue must lie in "
+                        f"[-recovery_cap, 0] (member {h}: {v})")
+            elif v < 0:
                 raise InstanceError(f"place {pid}: fatigue must be >= 0 (member {h}: {v})")
         places.append(Place(
             pid=pid, idx=idx, name=str(praw.get("name", pid)), kind=kind,
@@ -364,6 +422,8 @@ def instance_from_dict(raw: dict) -> Instance:
             category=str(praw.get("category", "")),
             incompatible_with=frozenset(praw.get("incompatible_with", [])),
             meta=praw.get("meta", {}),
+            recovers=recovers,
+            recovery_cap=recovery_cap,
         ))
     pids = [p.pid for p in places]
     if len(set(pids)) != len(pids):
@@ -392,6 +452,7 @@ def instance_from_dict(raw: dict) -> Instance:
         place_index=place_index, start_base=start_base,
         lodging_cost=lodging, end_base_fixed=end_fixed,
         provenance=raw.get("provenance", {}),
+        member_mass=member_mass,
     )
     inst.check_fifo()
 
