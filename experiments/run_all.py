@@ -177,20 +177,30 @@ def inst_seed_from(path: str) -> int:
     return int(os.path.basename(path).split("_s")[1].split(".json")[0])
 
 
-def _pilot_instances():
-    """Prefer the builder's index CSV (stable keys); else glob the directory."""
-    idx = os.path.join(REPO, "data", "instances_index.csv")
-    if os.path.exists(idx):
-        out = []
-        with open(idx, newline="") as fh:
-            for row in csv.DictReader(fh):
-                p = row["path"]
-                out.append(p if os.path.isabs(p) else os.path.join(REPO, p))
-        return [p for p in out if os.path.exists(p)]
-    if not os.path.isdir(PILOT_DIR):
-        return []
-    return sorted(os.path.join(PILOT_DIR, f) for f in os.listdir(PILOT_DIR)
-                  if f.endswith(".json"))
+def _pilot_instances(family):
+    """Per-family pilot manifest resolver (J2-Q15 new-defect fix,
+    reviews/defense_r3decisions_answers_judge2.md Q15 + item-6 record
+    amendment): the monolithic data/instances_index.csv (4 hcmc rows)
+    desynced from the committed e2 family (12 disjoint pilot_hoankiem_*
+    instances), so rerunning e2 at pre-fix HEAD could not reproduce the
+    committed CSVs. The family argument is REQUIRED and resolves
+    data/instances_index_<family>.csv with no silent whole-index fallback;
+    a missing manifest or a missing listed JSON raises."""
+    idx = os.path.join(REPO, "data", f"instances_index_{family}.csv")
+    if not os.path.exists(idx):
+        raise FileNotFoundError(
+            f"pilot family manifest missing: {idx} (no whole-index fallback; "
+            f"see defense_r3decisions_answers_judge2.md Q15)")
+    out = []
+    with open(idx, newline="") as fh:
+        for row in csv.DictReader(fh):
+            p = row["path"]
+            ap = p if os.path.isabs(p) else os.path.join(REPO, p)
+            if not os.path.exists(ap):
+                raise FileNotFoundError(
+                    f"manifest {idx} lists {row['id']} at {ap}; file missing")
+            out.append(ap)
+    return out
 
 
 def pilot_pick(paths, n=None, days=None, party=None, fallback_first=1):
@@ -215,7 +225,7 @@ def pilot_pick(paths, n=None, days=None, party=None, fallback_first=1):
 
 
 def phase_e2(quick=False):
-    paths = _pilot_instances()
+    paths = _pilot_instances("e2_hoankiem")
     if not paths:
         print("E2 SKIPPED: data/instances/*.json not present yet")
         return
@@ -233,7 +243,7 @@ def phase_e2(quick=False):
 
 
 def phase_e3(quick=False):
-    paths = _pilot_instances()
+    paths = _pilot_instances("e2_hoankiem")
     if not paths:
         print("E3 SKIPPED: data/instances/*.json not present yet")
         return
@@ -291,7 +301,7 @@ def phase_e4(quick=False):
                 print(f"E4 {method} dmin={lam}: L1s={row['plan_objectives']} "
                       f"satisfied={row['diversity_satisfied']}")
     # pilot part: alns on one medium instance
-    paths = _pilot_instances()
+    paths = _pilot_instances("e2_hoankiem")
     if paths:
         med = pilot_pick(paths, n=20)[:1] or paths[:1]
         for lam in ([0.0, 0.2, 0.4, 0.6] if not quick else [0.0, 0.4]):
@@ -398,7 +408,7 @@ def phase_e5(quick=False):
     `no-worst-day-machinery` (lambda_D=0, operator removed, >=5 seeds).
     Operator usage/weight statistics are persisted per row (M5) and every
     output is audited by the pinned checker (M3)."""
-    paths = _pilot_instances()
+    paths = _pilot_instances("e2_hoankiem")
     rep = (pilot_pick(paths, n=40, days=2) or paths)[0]
     base = json.load(open(rep))
     rows = []
@@ -424,7 +434,7 @@ def phase_e5x(quick=False):
     size axis (n60_d2_p2) and the party-4 noise cell (n40_d2_p4) — 5 seeds per
     arm, pinned audits. Probes first demonstrated this in /tmp at the r2
     defense; this is the committed form."""
-    paths = _pilot_instances()
+    paths = _pilot_instances("e2_hoankiem")
     cells = [pilot_pick(paths, n=60, days=2)[0], pilot_pick(paths, n=40, days=2, party=4)[0]]
     arms = (("full", E5_ARMS["full"]), ("no-day-destroy", E5_ARMS["no-day-destroy"]),
             ("no-worst-day-machinery", E5_ARMS["no-worst-day-machinery"]))
@@ -450,7 +460,7 @@ def phase_e7(quick=False):
     the standard budget; this arm re-runs the same cell at 10000 iterations
     (5x) to separate the search-dynamics confound from the fairness-signal
     effect. Pinned checker audits; results in e7_compute_control.csv."""
-    paths = _pilot_instances()
+    paths = _pilot_instances("e2_hoankiem")
     rep = (pilot_pick(paths, n=40, days=2) or paths)[0]
     base = json.load(open(rep))
     base["config"]["lambda_member"] = 0.0
@@ -1204,6 +1214,471 @@ def _flat_aggregate(n_pairs, e4_mismatch):
 
 
 # ---------------------------------------------------------------------- #
+# e8 ("band"): R3 item-2-rev2 amendment B5 / experiments/PREREGISTRATION_
+# r3_energy.md section 5 -- PAL band-endpoint sensitivity arm on the
+# committed small_n10 grid (the family where the F7-live corner lives).
+# All W values below are frozen constants of the pre-registration; they are
+# data here, never re-derived.
+# ---------------------------------------------------------------------- #
+
+BAND_PREREG = ("experiments/PREREGISTRATION_r3_energy.md section 5 "
+               "(reviews/decision_r3_item2_rev2_energy-budget.md amendment B5)")
+# Small-grid row, flat M=60 male: corner = within-band pick (committed grid,
+# control arm), lower/upper = Table 5.3 sedentary-light band endpoints
+# (PAL 1.40 / 1.69 against BMR(60 kg M)).
+BAND_ARMS = (("corner", 750.0), ("lower", 638.2), ("upper", 1101.0))
+# Prereg section-5 archetype rows, carried as DATA only: they bind per member
+# on pilot mixed-capacity parties, while this arm runs the flat M=60 male
+# small grid (the prereg's cell-set / W|L|T / fairness clauses are small-grid
+# statements). Sweeping them belongs to the pilot (e2) family; the scope
+# decision is stated verbatim in every fragment header (dispatch-authorized
+# ambiguity resolution).
+BAND_ARCHETYPE_ENDPOINTS = {"sightseer": (516.6, 891.2),
+                            "all_rounder": (963.0, 1361.9),
+                            "foodie_stroller": (1116.9, 1579.7),
+                            "culture_lover": (1222.3, 1728.7)}
+BAND_PREDICTED_UPPER_RATIO = 0.8996  # 990.5/1101.0, prereg section 5
+BAND_CELLS = ("small_n10_d1_p2", "small_n10_d2_p2")
+
+
+def _band_instance_paths(seeds):
+    """Committed small_n10 d1/d2 corner files at the given seeds. Never
+    regenerated here -- the arm measures the committed grid under budget
+    overrides only."""
+    paths = []
+    for cell in BAND_CELLS:
+        for s in seeds:
+            p = os.path.join(SMALL_DIR, f"{cell}_s{s}.json")
+            assert os.path.exists(p), f"committed band instance missing: {p}"
+            paths.append(p)
+    return paths
+
+
+def _band_override(path, w):
+    """Write a per-arm twin of `path` with every member's fatigue_limit set to
+    w (flat M=60 male endpoint), nothing else touched; returns the scratch
+    path (the pinned checker must audit the same W the solver saw)."""
+    with open(path, encoding="utf-8") as fh:
+        raw = json.load(fh)
+    raw["party"]["fatigue_limit"] = {h: w for h in raw["party"]["fatigue_limit"]}
+    tmp = _scratch(f"band{w:g}")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(raw, fh)
+    return tmp
+
+
+def phase_band(quick=False):
+    """e8 band-endpoint sensitivity arm
+    (decision_r3_item2_rev2_energy-budget.md amendment B5 +
+    experiments/PREREGISTRATION_r3_energy.md section 5).
+
+    Pipeline: (1) assert the committed small_n10 d1/d2 corner grid; (2) per
+    arm W in {corner 750.0 (control = committed bytes), lower 638.2, upper
+    1101.0} solve every instance under a per-member fatigue_limit override
+    through the same exact + greedy/local/ALNS + pinned-checker pipeline as
+    phase_e1, measuring incumbent F7 liveness by the J2-Q2 machine definition
+    (min over (d,h) [W_h - peak_{d,h}] <= 1e-9 via the shared evaluator's
+    peak fields); (3) cross-check the corner arm's exact L1 values bit-equal
+    against the committed e1_exact.csv (the arm runs the committed bytes, so
+    a mismatch means the grid drifted); (4) evaluate the three pre-registered
+    invariance clauses and emit paper/generated/q_energy_band_*.tex +
+    out/e_band_verdict.json.
+
+    --quick runs a seed-truncated mechanics smoke only (3 seeds/cell): no
+    fragments, no verdict JSON (the pre-registered clauses govern the
+    full-budget run alone)."""
+    seeds = range(1, 4) if quick else range(1, 31)
+    suffix = "_quick" if quick else ""
+    paths = _band_instance_paths(seeds)
+    rows, live_rows = [], []
+    for path in paths:
+        t_wall = time.monotonic()
+        headline = []
+        for arm, w in BAND_ARMS:
+            apath = path if arm == "corner" else _band_override(path, w)
+            inst = load_instance(apath)
+            t0 = time.monotonic()
+            out = solve_instance(inst, "exact", 0, 1, 0.0,
+                                 Args(time_limit=120.0))
+            wall_e = time.monotonic() - t0
+            tmp = _scratch("solution")
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(out, fh)
+            check_ok, verdict = _pinned_check(
+                apath, tmp, inst.config.lambda_day, inst.config.lambda_member,
+                0.0, True, inst_id=inst.iid, method="exact", seed=0, k=1)
+            plan = out["plans"][0] if out["plans"] else None
+            obj = plan["objective"] if plan else {}
+            stats = out["metadata"].get("per_plan_stats", [{}])[0]
+            exact_L1 = obj.get("L1")
+            slack, _ = (_plan_min_f7_slack(inst, plan) if plan else (None, None))
+            f7_live = None if slack is None else bool(slack <= 1e-9)
+            rows.append({
+                "instance": inst.iid, "arm": arm, "band_W": w,
+                "method": "exact", "seed": 0,
+                "feasible": bool(plan) and check_ok,
+                "check_ok": check_ok,
+                "check_violations": json.dumps(verdict.get("violations", [])[:3]),
+                "status": out["metadata"]["status"],
+                "L1": exact_L1, "L2": obj.get("L2"), "money": obj.get("money"),
+                "travel_minutes": obj.get("travel_minutes"),
+                "mu": obj.get("mu"), "nu": obj.get("nu"),
+                "Vmin": min(obj.get("V", {}).values()) if obj.get("V") else None,
+                "Vweighted": (sum(inst.weights[h] * obj["V"][h] for h in inst.weights)
+                              if obj.get("V") else None),
+                "visits": sum(len(d["visits"]) for d in plan["days"]) if plan else 0,
+                "wall_s": round(wall_e, 4),
+                "complete": stats.get("complete", ""),
+                "assignments": stats.get("assignments_evaluated", ""),
+                "perm_nodes": stats.get("perm_nodes", ""),
+                "diversity_satisfied": out["metadata"].get("diversity_satisfied", ""),
+                "k": 1, "min_diversity": 0.0,
+                "plan_objectives": json.dumps([p["objective"]["L1"] for p in out["plans"]]),
+                "min_f7_slack": "" if slack is None else repr(slack),
+                "f7_live": "" if f7_live is None else f7_live,
+            })
+            live_rows.append({
+                "instance": inst.iid, "arm": arm, "band_W": w,
+                "method": "exact", "status": out["metadata"]["status"],
+                "complete": stats.get("complete", ""),
+                "L1": exact_L1 if exact_L1 is not None else "",
+                "min_f7_slack": "" if slack is None else repr(slack),
+                "f7_live": "" if f7_live is None else f7_live,
+            })
+            for method in ("greedy", "local", "alns"):
+                row = run_one(inst, apath, method, inst_seed_from(path),
+                              Args(time_limit=None))
+                row["exact_L1"] = exact_L1
+                row["gap_L1"] = ((exact_L1 - row["L1"]) / max(abs(exact_L1), 1e-9)
+                                 if exact_L1 is not None and row["L1"] is not None
+                                 else None)
+                row["arm"] = arm
+                row["band_W"] = w
+                rows.append(row)
+            headline.append(f"{arm}:live={f7_live if f7_live is not None else '?'}")
+        print(f"BAND {os.path.basename(path)}: {' '.join(headline)} "
+              f"total {time.monotonic() - t_wall:.1f}s")
+    write_csv(rows, os.path.join(OUT, f"e_band_exact{suffix}.csv"))
+    write_csv(live_rows, os.path.join(OUT, f"e_band_liveness{suffix}.csv"))
+
+    # quick smoke + full-run headline: per-arm live counts (measured, J2-Q2)
+    for arm, w in BAND_ARMS:
+        ar = [r for r in live_rows if r["arm"] == arm and r["f7_live"] != ""]
+        nlive = sum(1 for r in ar if r["f7_live"] is True)
+        print(f"BAND arm {arm} (W={w}): F7-live {nlive}/{len(ar)} incumbents")
+    if quick:
+        print("BAND --quick smoke done: fragments/verdict skipped "
+              "(the pre-registered clauses govern the full-budget run only)")
+        return
+
+    # corner arm runs the committed bytes: its exact L1s must be bit-equal to
+    # the committed e1_exact.csv (same condition, same grid)
+    committed = {r["instance"]: float(r["L1"])
+                 for r in _read_csv(os.path.join(OUT, "e1_exact.csv"))
+                 if r["method"] == "exact"}
+    l1_mm = [r["instance"] for r in rows
+             if r["arm"] == "corner" and r["method"] == "exact"
+             and (r["instance"] not in committed
+                  or abs(committed[r["instance"]] - float(r["L1"])) > 1e-9)]
+    print(f"BAND: corner-arm exact-L1 mismatches vs committed e1: "
+          f"{len(l1_mm)} {l1_mm[:5]}")
+    _band_aggregate(l1_mm)
+
+
+def _band_aggregate(l1_mm):
+    """Frozen-clause evaluation for phase band (verbatim from
+    experiments/PREREGISTRATION_r3_energy.md section 5; all numbers computed
+    from this arm's CSVs -- no hand-typed values). Emits
+    paper/generated/q_energy_band_*.tex and out/e_band_verdict.json."""
+    os.makedirs(TEXDIR, exist_ok=True)
+    rows = _read_csv(os.path.join(OUT, "e_band_exact.csv"))
+    live = _read_csv(os.path.join(OUT, "e_band_liveness.csv"))
+    methods = ("greedy", "local", "alns")
+    endpoints = ("lower", "upper")
+    w_by_arm = {a: w for a, w in BAND_ARMS}
+
+    def cell_of(iid):
+        return iid.rsplit("_s", 1)[0]
+
+    def seed_of(iid):
+        return int(iid.rsplit("_s", 1)[1])
+
+    def sd_sample(xs):
+        xs = list(xs)
+        if len(xs) < 2:
+            return 0.0
+        m = sum(xs) / len(xs)
+        return (sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) ** 0.5
+
+    gaps, fair = {}, {}
+    exact_t, exact_ok = {}, {}
+    for r in rows:
+        key = (r["arm"], cell_of(r["instance"]), r["method"])
+        if r["method"] == "exact":
+            exact_t.setdefault(key, []).append(float(r["wall_s"]))
+            exact_ok.setdefault((r["arm"], cell_of(r["instance"])), []).append(
+                r["check_ok"] == "True")
+        else:
+            if r.get("gap_L1") not in ("", None):
+                gaps.setdefault(key, []).append(float(r["gap_L1"]))
+            if r.get("mu") not in ("", None):
+                fair.setdefault(key, {})[seed_of(r["instance"])] = (
+                    float(r["mu"]), float(r["nu"]))
+    live_by, peak_ratio = {}, {}
+    for r in live:
+        if r["f7_live"] in ("", None):
+            continue
+        key = (r["arm"], cell_of(r["instance"]))
+        live_by.setdefault(key, []).append(r["f7_live"] == "True")
+        if r["min_f7_slack"] not in ("", None):
+            w = float(r["band_W"])
+            peak_ratio.setdefault(key, {})[r["instance"]] = (
+                w - float(r["min_f7_slack"])) / w
+
+    # ---- clause (i): F7-live set non-empty at the corner assignment ------
+    live_counts = {f"{a}/{c}": (sum(live_by.get((a, c), [])),
+                                len(live_by.get((a, c), [])))
+                   for a, _w in BAND_ARMS for c in BAND_CELLS}
+    corner_live = sum(ct for a, c in live_by if a == "corner" for ct in c)
+    clause_i = {"definition": "F7-live := min over (d,h) [W_h - peak_{d,h}] <= "
+                              "1e-9 at the exact incumbent (J2-Q2 machine "
+                              "definition, evaluator peak fields)",
+                "corner_live_instances": corner_live,
+                "pass": corner_live > 0}
+
+    # ---- clause (ii): W/L/T ordering unchanged at each endpoint ----------
+    def _sig_text(sig):
+        return " < ".join("/".join(g) for g in sig)
+
+    ord_detail, ord_flips = [], []
+    for cell in BAND_CELLS:
+        sig_c = _order_sig({m: mean(gaps[("corner", cell, m)]) for m in methods})
+        for arm in endpoints:
+            sig_e = _order_sig({m: mean(gaps[(arm, cell, m)]) for m in methods})
+            same = (sig_e == sig_c)
+            rec = {"cell": cell, "endpoint": arm,
+                   "ordering_corner": _sig_text(sig_c),
+                   "ordering_endpoint": _sig_text(sig_e), "same": same}
+            ord_detail.append(rec)
+            if not same:
+                ord_flips.append(rec)
+    clause_ii = {"reference": "mean gap_L1 ordering of {greedy, local, alns} "
+                              "per cell at the corner arm (same tie rule as the "
+                              "flat arm: _order_sig, tol 1e-9)",
+                 "pass": not ord_flips, "flips": ord_flips,
+                 "detail": ord_detail}
+
+    # ---- clause (iii): fairness sign direction (2*SE materiality) --------
+    fair_detail, fair_bad, n_material = [], [], 0
+    for cell in BAND_CELLS:
+        for mi, mname in enumerate(("mu", "nu")):
+            for a, b in (("greedy", "local"), ("greedy", "alns"),
+                         ("local", "alns")):
+                sa = fair.get(("corner", cell, a), {})
+                sb = fair.get(("corner", cell, b), {})
+                ks = sorted(set(sa) & set(sb))
+                diffs = [sa[k][mi] - sb[k][mi] for k in ks]
+                if len(diffs) < 2:
+                    continue
+                md = mean(diffs)
+                se = sd_sample(diffs) / (len(diffs) ** 0.5)
+                if abs(md) <= 2 * se:
+                    continue
+                n_material += 1
+                for arm in endpoints:
+                    ea = fair.get((arm, cell, a), {})
+                    eb = fair.get((arm, cell, b), {})
+                    kf = sorted(set(ea) & set(eb))
+                    mf = (mean([ea[k][mi] - eb[k][mi] for k in kf])
+                          if kf else float("nan"))
+                    preserved = bool((md > 0 and mf > 0) or (md < 0 and mf < 0))
+                    rec = {"cell": cell, "endpoint": arm, "metric": mname,
+                           "pair": [a, b], "delta_corner": md,
+                           "two_se_corner": 2 * se, "delta_endpoint": mf,
+                           "preserved": preserved,
+                           "endpoint_exactly_zero": mf == 0.0}
+                    fair_detail.append(rec)
+                    if not preserved:
+                        fair_bad.append(rec)
+    clause_iii = {"test": "|delta| > 2*SE (paired per-seed mu/nu diffs on the "
+                          "corner arm) defines material; sign must persist at "
+                          "each endpoint",
+                  "material_differences_corner": n_material,
+                  "not_preserved": fair_bad, "pass": not fair_bad}
+
+    # ---- mandated damaging disclosure: measured, not assumed -------------
+    upper_ratios = {c: peak_ratio.get(("upper", c), {}) for c in BAND_CELLS}
+    corner_peaks = {c: {i: 750.0 * v
+                        for i, v in peak_ratio.get(("corner", c), {}).items()}
+                    for c in BAND_CELLS}
+    all_upper = [(i, v) for c in BAND_CELLS for i, v in upper_ratios[c].items()]
+    max_upper = (max(all_upper, key=lambda kv: kv[1])
+                 if all_upper else (None, None))
+    all_corner_peaks = [(i, v) for c in BAND_CELLS
+                        for i, v in corner_peaks[c].items()]
+    max_corner_peak = (max(all_corner_peaks, key=lambda kv: kv[1])
+                       if all_corner_peaks else (None, None))
+    upper_live = sum(ct for a, c in live_by if a == "upper" for ct in c)
+    upper_n = sum(len(live_by.get(("upper", c), [])) for c in BAND_CELLS)
+    disclosure = {
+        "mandate": "decision_r3_item2_rev2_energy-budget.md amendment B5: the "
+                   "paper prints, next to the budget table, that the 1.33 "
+                   "F7-live corner ceases to exist at the band's upper endpoint "
+                   "under unchanged day-shape -- REPORTED from measurement "
+                   "here, never assumed",
+        "prereg_predicted_corner_ratio_at_upper": BAND_PREDICTED_UPPER_RATIO,
+        "measured_max_implied_load_ratio_at_upper": max_upper[1],
+        "measured_at_instance": max_upper[0],
+        "measured_max_incumbent_peak_at_corner_kcal": max_corner_peak[1],
+        "measured_max_peak_instance_at_corner": max_corner_peak[0],
+        "upper_arm_f7_live_instances": upper_live,
+        "upper_arm_instances": upper_n,
+        "corner_status_at_upper_endpoint":
+            ("slack -- no upper-arm incumbent is F7-binding"
+             if upper_live == 0 else
+             f"still live on {upper_live}/{upper_n} incumbents "
+             f"(qualification, not tuned away)"),
+        "per_cell_upper_ratios_top3":
+            {c: sorted(v.items(), key=lambda kv: kv[1], reverse=True)[:3]
+             for c, v in upper_ratios.items()}}
+
+    overall = bool(clause_i["pass"] and clause_ii["pass"]
+                   and clause_iii["pass"] and not l1_mm)
+    verdict = {
+        "pre_registration": BAND_PREREG,
+        "arms": dict(BAND_ARMS),
+        "scope_decision": ("run: the small-grid flat M=60 male row (the "
+                           "F7-live corner family, small_n10 d1/d2 x 30 "
+                           "seeds); carried as data only: the archetype "
+                           "endpoint rows (they bind per member on pilot "
+                           "mixed-capacity parties, so their sweep belongs to "
+                           "the pilot e2 family, not this arm) -- "
+                           "dispatch-authorized resolution of the prereg "
+                           "section-5 scope ambiguity"),
+        "archetype_endpoints_data": BAND_ARCHETYPE_ENDPOINTS,
+        "grid": {"cells": list(BAND_CELLS), "seeds_per_cell": 30,
+                 "instances": len(live),
+                 "mechanism": "committed small_ bytes; per-member fatigue_limit "
+                              "overridden to the endpoint W only"},
+        "corner_l1_crosscheck_mismatches_vs_committed_e1": l1_mm,
+        "clause_i_live_set_nonempty_at_corner": clause_i,
+        "clause_ii_wlt_ordering": clause_ii,
+        "clause_iii_fairness_sign": clause_iii,
+        "damaging_disclosure": disclosure,
+        "overall_pre_registered_invariance": overall}
+    with open(os.path.join(OUT, "e_band_verdict.json"), "w") as fh:
+        json.dump(verdict, fh, indent=1)
+    print(f"BAND verdict: overall={overall} (clause i live@corner="
+          f"{corner_live}; ii flips={len(ord_flips)}; iii bad="
+          f"{len(fair_bad)}/{n_material}; disclosure upper max-ratio "
+          f"{max_upper[1]} at {max_upper[0]}, upper-live {upper_live}/{upper_n})")
+
+    # ---------------- fragments (auto-generated; no hand-typed numbers) ---
+    arch_txt = ", ".join(f"{k} {v[0]}/{v[1]}"
+                         for k, v in BAND_ARCHETYPE_ENDPOINTS.items())
+    hdr = ("% auto-generated by experiments/run_all.py band (phase e8) -- PAL "
+           "band-endpoint sensitivity arm\n"
+           "% governed by " + BAND_PREREG + " (frozen before the constants "
+           "migration); band values corner 750.0 / lower 638.2 / upper "
+           "1101.0 kcal (flat M=60 male small-grid row)\n"
+           "% scope decision: archetype endpoint rows (" + arch_txt +
+           " kcal) are carried as data only -- they bind per member on pilot "
+           "mixed-capacity parties, so their sweep belongs to the pilot "
+           "(e2) family, not this small-grid arm\n")
+
+    tex = [hdr,
+           "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{3.5pt}\n",
+           "\\caption{Band-endpoint sensitivity arm for the $F7$ energy budget "
+           "(decision record amendment B5; pre-registration \\S 5): the "
+           "\\texttt{small\\_n10} corner family re-solved with every member's "
+           "budget $W_h$ overridden to the Table~5.3 sedentary-light band "
+           "endpoints (flat $M{=}60\\,\\mathrm{kg}$ male row: lower "
+           f"{w_by_arm['lower']}, upper {w_by_arm['upper']}~kcal) and at the "
+           f"corner control {w_by_arm['corner']}~kcal (committed grid bytes). "
+           "Gap columns list \\emph{corner $|$ lower $|$ upper} per method "
+           "against that arm's own exact incumbent; `ord.\\ same (l, u)' "
+           "asserts equality of the mean-gap rank ordering of \\{greedy, "
+           "local, ALNS\\} at each endpoint vs the corner (pre-registered "
+           "clause (ii)). The lower panel is the $F7$-liveness panel per "
+           "J2-Q2's machine definition "
+           "($\\min_{d,h}\\,[W_h - \\mathrm{peak}_{d,h}] \\le 10^{-9}$ at the "
+           "exact incumbent), with the measured maximum implied corner-load "
+           "ratio at the upper endpoint (the damaging disclosure: reported, "
+           "not assumed).}\\label{tab:energyband}\n"
+           "\\begin{tabular}{lrrrrrr}\\toprule\n",
+           "cell & exact $t$ [s] c$|$l$|$u & greedy & local & ALNS & "
+           "ord.\\ same (l, u) & checker \\\\\n",
+           "\\midrule\n"]
+    sig_c_txt = {d["cell"]: d["ordering_corner"] for d in ord_detail}
+    ord_same = {(d["cell"], d["endpoint"]): d["same"] for d in ord_detail}
+    for cell in BAND_CELLS:
+        t3 = " $|$ ".join(
+            f"{mean(exact_t.get((a, cell, 'exact'), [float('nan')])):.2f}"
+            for a, _w in BAND_ARMS)
+        gap_cols = " & ".join(
+            " $|$ ".join(f"{100*mean(gaps[(a, cell, m)]):.2f}\\%"
+                         for a, _w in BAND_ARMS) for m in methods)
+        ok = all(r for a, _w in BAND_ARMS
+                 for r in exact_ok.get((a, cell), []))
+        tex.append(f"{_esc(cell)[6:]} & {t3} & {gap_cols} & "
+                   f"{'yes' if ord_same[(cell, 'lower')] else '\\\\textbf{NO}'}, "
+                   f"{'yes' if ord_same[(cell, 'upper')] else '\\\\textbf{NO}'} & "
+                   f"{'100\\%' if ok else 'FAIL'} \\\\\n")
+        tex.append(f"% {cell} corner ordering: {sig_c_txt[cell]}\n")
+    tex.append("\\bottomrule\n\\end{tabular}\n")
+    tex.append("\\par\\medskip\n\\begin{tabular}{lllll}\\toprule\n"
+               "cell & $F7$-live corner & lower & upper & max implied load "
+               "ratio at upper \\\\\n\\midrule\n")
+    for cell in BAND_CELLS:
+        lc = [f"{lc_}/{ln_}" for lc_, ln_ in
+              (live_counts[f"{a}/{cell}"] for a, _w in BAND_ARMS)]
+        ratio_txt = "---"
+        if upper_ratios[cell]:
+            i_best, r_best = max(upper_ratios[cell].items(), key=lambda kv: kv[1])
+            ratio_txt = f"{r_best:.4f} ({_esc(i_best)})"
+        tex.append(f"{_esc(cell)[6:]} & {lc[0]} & {lc[1]} & {lc[2]} & "
+                   f"{ratio_txt} \\\\\n")
+    tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    with open(os.path.join(TEXDIR, "q_energy_band_endpoints.tex"), "w") as fh:
+        fh.write("".join(tex))
+
+    fair_txt = "; ".join(
+        f"{_esc(d['cell'])[6:]} {'$\\mu$' if d['metric'] == 'mu' else '$\\nu$'} "
+        f"{d['pair'][0]}-{d['pair'][1]} @ {d['endpoint']}: "
+        f"{d['delta_corner']:+.4f} \\to {d['delta_endpoint']:+.4f} "
+        f"{'kept' if d['preserved'] else '\\textbf{LOST}'}"
+        for d in fair_detail) or "none material on the corner arm"
+    ii_txt = ("unchanged at both endpoints" if not ord_flips else
+              "CHANGED (qualification printed, not tuned away): "
+              + "; ".join(_esc(d["cell"]) + "@" + d["endpoint"]
+                          for d in ord_flips))
+    summ = (
+        hdr +
+        "Pre-registered band-endpoint clauses (frozen before the constants "
+        "migration): (i) the $F7$-live set at the corner assignment is "
+        + ("\\textbf{non-empty}" if clause_i["pass"]
+           else "\\textbf{EMPTY -- FAILED}")
+        + f" ({corner_live} corner-arm incumbents binding); (ii) the W/L/T "
+        f"ordering of \\{{greedy, local, ALNS\\}} is {ii_txt}; (iii) "
+        f"fairness-direction sign persistence: {n_material} material "
+        f"corner-arm differences, {len(fair_bad)} sign losses ({fair_txt}). "
+        f"Damaging disclosure (mandated, measured): the small-grid corner's "
+        f"existence is band-dependent --- the pre-registration predicts "
+        f"corner load $990.5/1101.0 = {BAND_PREDICTED_UPPER_RATIO}$ (slack) "
+        f"at the sedentary-band top endpoint; the measured maximum implied "
+        f"load ratio at the upper endpoint over this arm's incumbents is "
+        f"{max_upper[1]}"
+        + (f" ({_esc(max_upper[0])})" if max_upper[0] else "")
+        + f", and {upper_live}/{upper_n} upper-arm incumbents are "
+        f"$F7$-binding. Corner-arm exact-$L_1$ re-derivation mismatches vs "
+        f"the committed e1 anchor: {len(l1_mm)}. "
+        "\\textbf{Overall pre-registered invariance verdict: "
+        + ("INVARIANT." if overall else "VIOLATED (see per-clause counts).")
+        + "}\n")
+    with open(os.path.join(TEXDIR, "q_energy_band_summary.tex"), "w") as fh:
+        fh.write(summ)
+
+# ---------------------------------------------------------------------- #
 # Aggregation, figures, tex fragments
 # ---------------------------------------------------------------------- #
 
@@ -1822,7 +2297,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True,
                     choices=("e1", "e2", "e3", "e4", "e5", "e5x", "e7", "e1d2", "f8",
-                             "flat", "e6", "repair-local", "aggregate", "all"))
+                             "flat", "e6", "band", "repair-local", "aggregate", "all"))
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -1848,6 +2323,8 @@ def main():
         phase_f8(quick=args.quick)
     if args.phase in ("flat", "e6"):
         phase_flat(quick=args.quick)
+    if args.phase == "band":
+        phase_band(quick=args.quick)
     if args.phase == "repair-local":
         phase_repair_local(quick=args.quick)
     if args.phase in ("aggregate", "all"):

@@ -2091,5 +2091,46 @@ class TestModeFlipOperators(CLIMixin, unittest.TestCase):
                     self.assertNotIn("mode", v)
 
 
+class TestE2FamilyManifest(unittest.TestCase):
+    """J2-Q15 new-defect fix (reviews/defense_r3decisions_answers_judge2.md
+    Q15): data/instances_index.csv (4 hcmc rows) desynced from the committed
+    e2 family, so _pilot_instances() block-reproduced the committed
+    e2_pilot.csv. Fix: per-family manifest data/instances_index_e2_hoankiem.csv
+    enumerating exactly the 12 committed e2 ids + a required family argument
+    with no silent whole-index fallback. This test pins both sides."""
+
+    def test_e2_family_manifest(self):
+        import csv
+        sys.path.insert(0, os.path.join(REPO, "experiments"))
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "run_all", os.path.join(REPO, "experiments", "run_all.py"))
+        run_all = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(run_all)
+
+        manifest = os.path.join(REPO, "data", "instances_index_e2_hoankiem.csv")
+        with open(manifest, newline="", encoding="utf-8") as fh:
+            mrows = list(csv.DictReader(fh))
+        m_ids = {r["id"] for r in mrows}
+        with open(os.path.join(REPO, "experiments", "out", "e2_pilot.csv"),
+                  newline="", encoding="utf-8") as fh:
+            c_ids = {r["instance"] for r in csv.DictReader(fh)}
+        self.assertEqual(len(m_ids), 12, "manifest must enumerate exactly the "
+                                         "12 committed e2 ids")
+        self.assertEqual(m_ids, c_ids,
+                         "manifest ids must equal the ids in the committed "
+                         "experiments/out/e2_pilot.csv")
+        # every manifest row must carry an existing instance file
+        for r in mrows:
+            self.assertTrue(os.path.exists(os.path.join(REPO, r["path"])),
+                            f"manifest path missing: {r['path']}")
+        # the driver resolves exactly those 12 via the family manifest...
+        paths = run_all._pilot_instances("e2_hoankiem")
+        self.assertEqual({os.path.basename(p)[:-5] for p in paths}, m_ids)
+        # ...and there is no silent fallback for an un-manifested family
+        with self.assertRaises(FileNotFoundError):
+            run_all._pilot_instances("definitely_not_a_family")
+
+
 if __name__ == "__main__":
     unittest.main()
