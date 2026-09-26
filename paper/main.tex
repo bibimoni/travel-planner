@@ -12,6 +12,7 @@
 
 \newtheorem{definition}{Definition}
 \newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
 \newtheorem{remark}{Remark}
 
 \newcommand{\inst}{\mathcal{I}}
@@ -184,7 +185,7 @@ A \emph{shared party} $H = \{1,\dots,N\}$ travels together for $D$ days. Day $d$
 $[A_d, A_d + B_d]$ (absolute minutes; waiting charges the budget). Places $P = O \cup B$: POIs
 $O$ with attributes $(q_i \text{ duration}, f_i \text{ fee}, \rho_i \in \{\text{per-person},
 \text{shared}, \text{per-minute}\}, W_i^d \subseteq 2^{[e,l]} \text{ windows}, \mathrm{cap}_i, \mathrm{acc}_{hi},
-\phi_{hi} \text{ fatigue}, v_{hi} \ge 0 \text{ value})$, and bases $B$ with lodging cost $h_b$.
+\phi_{hi} \text{ energy cost [kcal]}, v_{hi} \ge 0 \text{ value})$, and bases $B$ with lodging cost $h_b$.
 The trip starts at $b_0 \in B$; each day is a path from the previous night's base to a chosen
 end base. Mandatory set $\mathit{Mand} \subseteq O$ and incompatibility pairs
 $\mathit{Exc} \subseteq O \times O$ are hard. Travel uses one mode $m$ with distance
@@ -218,8 +219,8 @@ the per-minute component metered on bucket-free base durations so that money is 
 instances are point-in-time observations retrieved 2026-09-26 from the operator's official
 page, baked into instance files as data; no claim of currentness is made (freeze and licensing
 stance in \texttt{data/PROVENANCE.md}). Each member
-$h$ has weight $\omega_h \ge 0$ ($\sum_h \omega_h = 1$), normalizer $R_h > 0$, and per-day fatigue
-limit $W_h$.
+$h$ has weight $\omega_h \ge 0$ ($\sum_h \omega_h = 1$), normalizer $R_h > 0$, and per-day energy budget $W_h$ in kcal
+(F7 below; provenance and conventions in Remark~\ref{rem:energy}).
 
 \subsection{Decisions and hard constraints (tier L0)}
 
@@ -243,10 +244,75 @@ a stay at base) respecting:
         + f_i \cdot q_i \cdot \mathbb{1}[\rho_i=\text{per-minute}]$;
   \item[F6] capacity/accessibility: $N \le \mathrm{cap}_i$ and $\mathrm{acc}_{hi} = 1$ for all
         members and all visited $i$;
-  \item[F7] fatigue: per member per day, $\sum_i \phi_{hi} + \psi^m \cdot
-        \sum_{\text{arcs}} t \le W_h$ (if $W_h$ is set);
+  \item[F7] fatigue (energy budget): per member per day, an energy ledger in kcal accumulates
+        along the emitted route in leg-then-stop order --- each traversed leg (the day-closing
+        return arc included) adds $\psi_h^m$ kcal/min times its realized travel minutes, and
+        each visited stop adds $\phi_{hi}$, where a stop flagged \texttt{recovers} (food/rest
+        with intake) may instead \emph{credit} the ledger with
+        $-\,\mathrm{recovery\_cap} \le \phi_{hi} \le 0$ --- and the ledger's \emph{running
+        peak} must never exceed the member's budget $W_h$ at any increment (if $W_h$ is set).
+        Meals therefore matter by \emph{when} you eat them, not by the day total alone: a meal
+        before a long walking stretch lowers the subsequent peak and can make a day feasible
+        that the same meal at its end cannot. The shipped evaluator, the independent checker,
+        and the exact enumerator all replay exactly this leg-then-stop running-peak semantics,
+        bit-identically (Lemma~\ref{lem:prefix});
   \item[F8] mandatory coverage $\mathit{Mand}$ and incompatibility $\mathit{Exc}$.
 \end{itemize}
+
+\begin{remark}[Energy budgets: provenance and conventions]\label{rem:energy}
+F7's magnitudes are anchored in human-energy-expenditure physiology rather than invented:
+$W_h = (\mathrm{PAL}_h - 1)\cdot \mathrm{BMR}_h$ derives --- as a labeled derivation, not a
+printed table row --- from the FAO/WHO/UNU 2004 report's own definitions
+($\mathrm{PAL} = \mathrm{TEE}/\mathrm{BMR}$; resting $\approx 1\times\mathrm{BMR}$), with
+$\mathrm{PAL}_h$ placed inside the report's printed activity bands and $\mathrm{BMR}_h$ from
+its adopted Schofield equations by sex, age band, and body mass \cite{fao2004energy}.
+Activity rates are anchored to the 2011 Compendium of Physical Activities under its printed
+convention $1\,\mathrm{MET} = 1\,\mathrm{kcal/kg/h}$ net above quiet rest
+\cite{ainsworth2011compendium}, made member-dependent as $\psi_h^m = (\mathrm{MET}^m -
+1)\cdot M_h / 60$ through archetype body masses $M_h \in \{55, 60, 70\}$ kg; the masses and
+the within-band PAL picks are researcher choices inside cited bands --- disclosed, not grounded
+--- with the one available Vietnam-specific datum (WHO mean adult BMI $21.9$, 2016) entering
+only as a sanity note. The meal credit $r_{\mathrm{meal}} = 550$ kcal per recovering stop is an
+instrument-free convention: no meal-energy instrument exists in our sources, and the printed
+cap $r_{\mathrm{meal}} \le \tfrac{1}{3}$ of the table-row daily requirement is an invented
+round fraction, chosen for interpretability --- nothing in the fetched material supports any
+specific meal-size bound. On the small verification grid the flat budget $W = 750$ kcal is a
+within-band pick \emph{fit to preserve the pre-recast difficulty corner}, disclosed as
+difficulty calibration; the fit is conceded, and the corner's dependence on the pick is printed,
+not tuned away: at the cited band's top endpoint $W = 1101.0$ kcal the corner load is
+$990.5/1101.0 = 0.90$ --- slack --- so this corner exists at the picked budgets and ceases to
+exist at the band's upper endpoint under an unchanged day shape, with the band-endpoint
+sensitivity sweep of Section~\ref{sec:experiments} measuring the effect. A floor-at-zero
+ledger variant (banking cannot go negative) was considered and rejected: it would waste an
+early meal whenever the ledger is empty, inverting the intended effect; no banking floor is
+imposed, trip length and visit-once bounding the ledger by construction.
+\end{remark}
+
+\begin{lemma}[Prefix-prune soundness under running-peak F7]\label{lem:prefix}
+Let the ledger of a route prefix be accumulated in the mandated increment order --- travel-leg
+increment, then stop increment (and, for the last visit, the closing return-leg increment) ---
+with the peak checked after \emph{each} increment. The prefix prune (drop every branch whose
+current peak exceeds $W_h$) is sound under signed stop increments $\phi$ if all of:
+(i) \emph{prefix causality}: the ledger sequence of any completion extends that of the prefix
+element-wise (later increments append; earlier increments never change), so $\max$ over the
+completion is at least $\max$ over the prefix --- a violated prefix peak is inherited by every
+completion; (ii) \emph{within-increment monotonicity, atomic endpoint checks}: each leg
+increment is monotone non-decreasing in elapsed travel because the per-member leg rate
+satisfies $\psi_h^m \ge 0$ per mode (schema pin), and each stop increment is applied as one
+atomic endpoint check, so checking at increment endpoints attains the true running peak and no
+intra-increment overshoot is missed --- no sign condition on $\phi$ is needed, strictly weaker
+than the retired global $\phi \ge 0$ pin; and (iii) \emph{uniform mandated order}: the
+leg-then-stop order, with a peak check after every increment, is applied identically in the
+evaluator, the independent checker, and the enumerator.
+\end{lemma}
+\begin{proof}[Proof sketch]
+By induction over prefix length. Base: the empty prefix has peak $0 \le W_h$. Step: appending
+one increment; by (ii) the new peak is attained at an increment endpoint and is caught by the
+endpoint check; by (i) any violation the check sees persists in all completions, so pruning
+discards no feasible completion; conversely a prefix passing all endpoint checks has peak
+$\le W_h$ by construction. Monotonicity of $\max$ over sequence extension is all that is used
+--- no lower bound on future recovery is assumed.
+\end{proof}
 
 \begin{remark}[End-base relocation is in the search space]\label{rem:relocation}
 The end-base sequence $(b_d)$ is a decision of the model, not an input: the exact solver
@@ -382,7 +448,7 @@ Under FIFO (Eq.~\eqref{eq:tij}), for any fixed day sequence and end bases, the c
 satisfies the window, horizon, day-structure, money, capacity, mandatory, and incompatibility
 constraints (F1--F6, F8) iff some schedule for the same sequence and bases does. F7 is evaluated
 on the emitted canonical schedule; F7 dominance extends whenever travel durations are
-departure-independent or the travel-fatigue coefficient $\psi^m = 0$.
+departure-independent or every per-member travel-energy rate $\psi_h^m = 0$.
 \end{proposition}
 \begin{proof}[Proof sketch]
 Map each schedule to its service-start vector. The canonical construction pushes every start to
@@ -390,10 +456,10 @@ its componentwise minimum (arrival functions $\tau \mapsto \tau + t_{ij}^m(\tau)
 nondecreasing by FIFO; $\max(\cdot, e)$ is nondecreasing), so every window-contains and
 horizon inequality that holds for any schedule holds for the canonical one, and F5/F6/F8 are
 schedule-independent given the visit set. The F7 caveat is real: arrival monotonicity does not
-imply travel-duration monotonicity (a later departure can skip a slow bucket), so with $\psi^m>0$
-a delayed schedule can carry less travel fatigue --- treating F7 on the canonical schedule is a
+imply travel-duration monotonicity (a later departure can skip a slow bucket), so with $\psi_h^m>0$
+a delayed schedule can carry less travel energy --- treating F7 on the canonical schedule is a
 \emph{conservative} evaluation (it may reject a delay-feasible day, never certify an infeasible
-one), and pilot instances keep $\psi^m$ small.
+one), and pilot instances keep $\psi_h^m$ small.
 \end{proof}
 
 All constructors emit canonical schedules, so repair-side feasibility reduces to one replay.
@@ -484,7 +550,7 @@ incomplete (no optimality certificate is then claimed).
 \paragraph{Scope of exactness.} The enumerator certifies the lexicographic optimum \emph{over the
 canonical-schedule space}: it replays, per day order, only the earliest-departure schedule. By
 Proposition~\ref{prop:canonical} this loses nothing for F1--F6 and F8, and when the
-travel-fatigue coefficient $\psi^m = 0$ or travel durations are departure-independent it loses
+every per-member travel-energy rate $\psi_h^m = 0$ or travel durations are departure-independent it loses
 nothing at all. The departure-independence hole above has, historically, two readings under the
 two F7 semantics this paper ships: under the former day-total ledger a delayed schedule could
 shed bucketed travel minutes anywhere in the day and thereby lower the aggregate; under the
@@ -509,8 +575,11 @@ feasibility audits (independent-checker accepts), time-to-solution, and quality 
 unchanged heuristic baselines --- never certified optimality gaps;
 --- the general corner, minutes-for-money rerouting when travel has a per-km price, is
 out of scope; the enumeration's early-exit prunes are sound only under sign hypotheses now pinned
-in the schema and enforced by the loader (nonnegative fees, lodging, per-member fatigue, per-km
-cost, per-minute travel fatigue; SPEC\_CORE \S 1/\S 6; a pruning-tense family with the money
+in the schema and enforced by the loader (nonnegative fees, lodging, per-km
+cost, per-member per-minute travel-energy rate $\psi_h^m \ge 0$, and stop energy costs
+$\phi_{hi} \ge 0$ at every stop not flagged \texttt{recovers}; the signed recovery credits the
+flag admits are sound by prefix causality rather than a sign pin, Lemma~\ref{lem:prefix};
+SPEC\_CORE \S 1/\S 6; a pruning-tense family with the money
 prunes demonstrably firing is asserted equal to a prune-free oracle in the test suite); and the
 canonical-class certificate is \emph{non-vacuously unproven on 24 of the 240
 small verification instances} --- \texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6\!-\!9, 11\!-\!13, 21, 22, 26, 27, 30\}}, exactly the
@@ -877,6 +946,16 @@ speed is crowding-limited, and no measured pedestrian time-of-day instrument exi
 (item-1 record \S 1b); our $1.0$--$1.25$ envelope remains labeled synthetic, with robustness
 claims restricted to the flattened direction this arm measures.
 
+\paragraph{Energy-band sensitivity arm (planned, pre-registered).}
+Discharging the energy recast's fit-to-outcome concession (Remark~\ref{rem:energy}), each
+archetype budget $W_h$ is additionally swept at both endpoints of its cited FAO activity band
+and the small grid's flat budget likewise, with the F7-live cell set, the win/loss/tie ordering
+of \{greedy, local search, ALNS\}, and the fairness-effect direction reported per endpoint
+from regenerated runs (generated tables \texttt{q\_energy\_band\_*.tex}). The sweep executes
+with this revision's grid regeneration under its pre-registration
+(\texttt{experiments/PREREGISTRATION\_r3\_energy.md}); until those tables exist, no endpoint
+numbers are asserted beyond the generator-constant arithmetic of Remark~\ref{rem:energy}.
+
 \input{generated/q_flat_exact.tex}
 \input{generated/q_flat_fairness.tex}
 \input{generated/q_flat_diversity.tex}
@@ -888,8 +967,9 @@ claims restricted to the flattened direction this arm measures.
         visa chains, no robustness layer, no split/rejoin. Claims about those extensions are
         formal only; nothing experimental is asserted for them.
   \item \emph{Data.} POI identities, names, positions, and categories are real OSM records under
-        ODbL; preferences, windows, fees, capacities, and fatigue values are synthetic by
-        documented construction. The pilot is one small walkable district; transfer to sprawling
+        ODbL; preferences, windows, fees, capacities, and energy (fatigue) values are synthetic by
+        documented construction, with the energy rates and budgets anchored to published
+        energy-expenditure norms (Remark~\ref{rem:energy}). The pilot is one small walkable district; transfer to sprawling
         or multi-base regions is unverified. \texttt{wheelchair=unknown} is treated as accessible
         in the pilot --- a policy choice, not a measurement.
   \item \emph{Statistics.} Exact-vs-heuristic agreement is reported as tie-aware win/loss/tie
