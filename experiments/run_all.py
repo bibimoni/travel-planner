@@ -41,6 +41,7 @@ import gen_small                                  # noqa: E402
 OUT = os.path.join(REPO, "experiments", "out")
 SMALL_DIR = os.path.join(REPO, "experiments", "small_instances")
 SMALL2_DIR = os.path.join(REPO, "experiments", "small_instances_day2")
+FLAT_DIR = os.path.join(REPO, "experiments", "small_instances_flat")
 F8_DIR = os.path.join(REPO, "experiments", "f8_instances")
 PILOT_DIR = os.path.join(REPO, "data", "instances")
 TEXDIR = os.path.join(REPO, "paper", "generated")
@@ -574,8 +575,672 @@ def phase_f8(quick=False):
 
 
 # ---------------------------------------------------------------------- #
+# e6 ("flat"): R3 item-1 factor==1 sensitivity arm. Governed by
+# experiments/PREREGISTRATION_r3_flat-arm.md (frozen before the arm first
+# ran; criteria evaluated verbatim below, no re-tuning after seeing results).
+# ---------------------------------------------------------------------- #
+
+def _flat_pairing_assert(only_ids=None):
+    """Pre-registration section-1 pairing assertion (fail-closed arm gate):
+    for every committed small_* instance and its smallf_* twin, byte-equality
+    after deleting travel.buckets (canonical JSON, sorted keys) plus the exact
+    `smallf_` id-prefix relation. A failure means the arm measures something
+    between-family, not a bucket sensitivity arm — stop instead.
+
+    only_ids restricts the sweep (quick-smoke mode); the full arm always
+    passes None and asserts over ALL committed pairs."""
+    def _canon(path):
+        with open(path, encoding="utf-8") as fh:
+            o = json.load(fh)
+        iid = o.pop("id")
+        o["travel"].pop("buckets", None)
+        return json.dumps(o, sort_keys=True, separators=(",", ":")), iid
+    smalls = sorted(f for f in os.listdir(SMALL_DIR)
+                    if f.startswith("small_") and f.endswith(".json"))
+    if only_ids is not None:
+        smalls = [f for f in smalls if f[:-len(".json")] in only_ids]
+    assert smalls, "committed small_ grid missing"
+    for f in smalls:
+        ca, ia = _canon(os.path.join(SMALL_DIR, f))
+        cb, ib = _canon(os.path.join(FLAT_DIR, "smallf_" + f[len("small_"):]))
+        assert ib == "smallf_" + ia[len("small_"):], f"id relation: {ia} vs {ib}"
+        assert ca == cb, f"pairing broken at {f}: twin differs outside travel.buckets"
+    return len(smalls)
+
+
+def _plan_min_f7_slack(inst, plan):
+    """J2-Q2 measurement: min over (d,h) [W_h - peak_{d,h}] of the plan's
+    canonical replay (shared-evaluator running-peak F7 diagnostics)."""
+    from spip.evaluate import Evaluator
+    routes = [tuple(inst.place_index[v["place"]] for v in d["visits"])
+              for d in plan["days"]]
+    end_bases = [inst.place_index[d["end_base"]] for d in plan["days"]]
+    res = Evaluator(inst).evaluate(routes, end_bases)
+    slacks = [s for de in res.days for s in de.fatigue_slack.values()]
+    return (min(slacks) if slacks else None), res.feasible
+
+
+def _order_sig(vals, tol=1e-9):
+    """Rank-with-ties signature of {method: scalar}, lower = better.
+    Two methods tie iff their values differ by <= tol."""
+    groups = []  # (ref value of first member, [methods])
+    for m, v in sorted(vals.items(), key=lambda kv: (kv[1], kv[0])):
+        if groups and abs(v - groups[-1][0]) <= tol:
+            groups[-1][1].append(m)
+        else:
+            groups.append((v, [m]))
+    return tuple(tuple(sorted(ms)) for _, ms in groups)
+
+
+def phase_flat(quick=False):
+    """e6 flat-bucket sensitivity arm (R3 item 1 decision_r3_item1_speed-profile.md
+    A1-A3 + PREREGISTRATION_r3_flat-arm.md).
+
+    Pipeline: (1) generate the smallf_* family and fail-close on the pairing
+    assertion; (2) re-derive the committed bucketed grid's exact-incumbent
+    F7-liveness indicators (measurement-only re-solve; every instance's L1 is
+    cross-checked bit-equal against the committed e1_exact.csv so the
+    re-derivation cannot drift from the certified anchor); (3) run the smallf_
+    family through the same exact + W/L/T + mu/nu pipeline as phase_e1;
+    (4) mirror the small-instance part of phase_e4 (K-diversity) on the flat
+    twin, re-measured on the bucketed twin because the committed e4 CSV lacks
+    the achieved-Jaccard columns (its per-slot L1s are cross-checked bit-equal
+    against the committed CSV); (5) evaluate the frozen acceptance criteria
+    and emit paper/generated/q_flat_*.tex + out/e_flat_verdict.json.
+
+    --quick runs a seed-truncated mechanics smoke only: no fragments, no
+    verdict (the pre-registration governs the full-budget run alone)."""
+    seeds = range(1, 4) if quick else range(1, 31)
+    edge_seeds = range(1, 3) if quick else range(1, 31)
+    suffix = "_quick" if quick else ""
+    paths = gen_small.write_grid_flat(FLAT_DIR, seeds, edge_seeds)
+    n_pairs = _flat_pairing_assert(
+        only_ids={"small_" + os.path.basename(p)[len("smallf_"):-len(".json")]
+                  for p in paths} if quick else None)
+    print(f"FLAT: pairing assertion passed for {n_pairs} committed pairs")
+
+    live_rows = []
+
+    # ---- (2) bucketed incumbent liveness re-derivation -----------------------
+    if not quick:
+        committed = {r["instance"]: r for r in _read_csv(os.path.join(OUT, "e1_exact.csv"))
+                     if r["method"] == "exact"}
+        bpaths = sorted(os.path.join(SMALL_DIR, f) for f in os.listdir(SMALL_DIR)
+                        if f.startswith("small_") and f.endswith(".json"))
+        for path in bpaths:
+            inst = load_instance(path)
+            n = len(inst.pois)
+            out = solve_instance(inst, "exact", 0, 1, 0.0,
+                                 Args(time_limit=120.0 if n == 10 else 60.0))
+            plan = out["plans"][0] if out["plans"] else None
+            slack, _ = (_plan_min_f7_slack(inst, plan) if plan else (None, None))
+            cl1 = committed.get(inst.iid, {}).get("L1")
+            live_rows.append({
+                "instance": inst.iid, "arm": "bucketed", "method": "exact",
+                "status": out["metadata"]["status"],
+                "complete": out["metadata"].get("per_plan_stats", [{}])[0].get("complete", ""),
+                "L1": plan["objective"]["L1"] if plan else "",
+                "committed_exact_L1": cl1 if cl1 is not None else "",
+                "l1_bit_equal": ("" if cl1 is None or plan is None
+                                 else abs(float(cl1) - plan["objective"]["L1"]) <= 1e-9),
+                "min_f7_slack": "" if slack is None else repr(slack),
+                "f7_live": "" if slack is None else bool(slack <= 1e-9),
+            })
+        mm = [r["instance"] for r in live_rows if r["l1_bit_equal"] is False]
+        print(f"FLAT: bucketed liveness re-derived on {len(bpaths)} instances; "
+              f"L1-vs-committed mismatches: {len(mm)} {mm[:5]}")
+
+    # ---- (3) flat arm: exact anchor + heuristics (mirrors phase_e1) ----------
+    rows = []
+    for path in paths:
+        inst = load_instance(path)
+        n = len(inst.pois)
+        t0 = time.monotonic()
+        out = solve_instance(inst, "exact", 0, 1, 0.0,
+                             Args(time_limit=120.0 if n == 10 else 60.0))
+        wall_e = time.monotonic() - t0
+        tmp = _scratch("solution")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(out, fh)
+        check_ok, verdict = _pinned_check(path, tmp, inst.config.lambda_day,
+                                          inst.config.lambda_member, 0.0, True,
+                                          inst_id=inst.iid, method="exact", seed=0, k=1)
+        plan = out["plans"][0] if out["plans"] else None
+        obj = plan["objective"] if plan else {}
+        stats = out["metadata"].get("per_plan_stats", [{}])[0]
+        exact_L1 = obj.get("L1")
+        slack, _ = (_plan_min_f7_slack(inst, plan) if plan else (None, None))
+        rows.append({
+            "instance": inst.iid, "method": "exact", "seed": 0,
+            "feasible": bool(plan) and check_ok,
+            "check_ok": check_ok,
+            "check_violations": json.dumps(verdict.get("violations", [])[:3]),
+            "status": out["metadata"]["status"],
+            "L1": exact_L1, "L2": obj.get("L2"), "money": obj.get("money"),
+            "travel_minutes": obj.get("travel_minutes"),
+            "mu": obj.get("mu"), "nu": obj.get("nu"),
+            "Vmin": min(obj.get("V", {}).values()) if obj.get("V") else None,
+            "Vweighted": (sum(inst.weights[h] * obj["V"][h] for h in inst.weights)
+                          if obj.get("V") else None),
+            "visits": sum(len(d["visits"]) for d in plan["days"]) if plan else 0,
+            "wall_s": round(wall_e, 4),
+            "complete": stats.get("complete", ""),
+            "assignments": stats.get("assignments_evaluated", ""),
+            "perm_nodes": stats.get("perm_nodes", ""),
+            "diversity_satisfied": out["metadata"].get("diversity_satisfied", ""),
+            "k": 1, "min_diversity": 0.0,
+            "plan_objectives": json.dumps([p["objective"]["L1"] for p in out["plans"]]),
+            "min_f7_slack": "" if slack is None else repr(slack),
+            "f7_live": "" if slack is None else bool(slack <= 1e-9),
+        })
+        live_rows.append({
+            "instance": inst.iid, "arm": "flat", "method": "exact",
+            "status": out["metadata"]["status"],
+            "complete": stats.get("complete", ""),
+            "L1": exact_L1 if exact_L1 is not None else "",
+            "committed_exact_L1": "", "l1_bit_equal": "",
+            "min_f7_slack": "" if slack is None else repr(slack),
+            "f7_live": "" if slack is None else bool(slack <= 1e-9),
+        })
+        for method in ("greedy", "local", "alns"):
+            row = run_one(inst, path, method, inst_seed_from(path), Args(time_limit=None))
+            row["exact_L1"] = exact_L1
+            row["gap_L1"] = ((exact_L1 - row["L1"]) / max(abs(exact_L1), 1e-9)
+                             if exact_L1 is not None and row["L1"] is not None else None)
+            rows.append(row)
+        print(f"FLAT {os.path.basename(path)}: exact L1={exact_L1:.4f} "
+              f"total {time.monotonic()-t0:.1f}s")
+    write_csv(rows, os.path.join(OUT, f"e_flat_exact{suffix}.csv"))
+    write_csv(live_rows, os.path.join(OUT, f"e_flat_liveness{suffix}.csv"))
+
+    # ---- (4) K-diversity mirror (small part of phase_e4, both twins) ---------
+    from spip.diversity import assignment_pairs, jaccard_distance, min_pairwise_distance
+    div_rows = []
+    for tpath, arm in ((os.path.join(SMALL_DIR, "small_n10_d2_p2_s1.json"), "bucketed"),
+                       (os.path.join(FLAT_DIR, "smallf_n10_d2_p2_s1.json"), "flat")):
+        if not os.path.exists(tpath):
+            continue
+        inst = load_instance(tpath)
+        for lam in ([0.0, 0.4] if quick else [0.0, 0.2, 0.4, 0.6]):
+            for method in ("exact", "alns"):
+                t0 = time.monotonic()
+                out = solve_instance(inst, method, 1, 3, lam,
+                                     Args(time_limit=90.0,
+                                          iters=(400 if quick else None)))
+                wall = round(time.monotonic() - t0, 4)
+                tmp = _scratch("solution")
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    json.dump(out, fh)
+                check_ok, verdict = _pinned_check(
+                    tpath, tmp, inst.config.lambda_day, inst.config.lambda_member,
+                    lam, method == "exact", inst_id=inst.iid, method=method, seed=1, k=3)
+                sets = [assignment_pairs(p) for p in out["plans"]]
+                pairs = [jaccard_distance(sets[i], sets[j])
+                         for i in range(len(sets)) for j in range(i + 1, len(sets))]
+                div_rows.append({
+                    "instance": inst.iid, "arm": arm, "method": method, "seed": 1,
+                    "k": 3, "min_diversity": lam, "wall_s": wall,
+                    "status": out["metadata"]["status"],
+                    "complete": out["metadata"].get("per_plan_stats", [{}])[0].get("complete", ""),
+                    "check_ok": check_ok,
+                    "check_violations": json.dumps(verdict.get("violations", [])[:3]),
+                    "diversity_satisfied": out["metadata"].get("diversity_satisfied", ""),
+                    "L1_slots": json.dumps([p["objective"]["L1"] for p in out["plans"]]),
+                    "d_achieved": (min_pairwise_distance(out["plans"])
+                                   if len(out["plans"]) > 1 else ""),
+                    "j_mean": (sum(pairs) / len(pairs)) if pairs else "",
+                })
+                print(f"FLAT-div {arm}/{method} dmin={lam}: "
+              f"L1s={div_rows[-1]['L1_slots']}")
+    write_csv(div_rows, os.path.join(OUT, f"e_flat_diversity{suffix}.csv"))
+
+    if quick:
+        print("FLAT --quick smoke done: fragments/verdict skipped "
+              "(the pre-registered criteria govern the full-budget run only)")
+        return
+
+    # cross-check: bucketed diversity re-run is bit-equal to the committed e4 rows
+    committed_e4 = [r for r in _read_csv(os.path.join(OUT, "e4_diversity.csv"))
+                    if r["instance"].startswith("small_")]
+    e4_mismatch = []
+    for r in div_rows:
+        if r["arm"] != "bucketed":
+            continue
+        for cr in committed_e4:
+            if (cr["method"] == r["method"]
+                    and abs(float(cr["min_diversity"]) - r["min_diversity"]) < 1e-12):
+                old = json.loads(cr["plan_objectives"])
+                new = json.loads(r["L1_slots"])
+                if (len(old) != len(new)
+                        or any(abs(float(a) - float(b)) > 1e-9 for a, b in zip(old, new))):
+                    e4_mismatch.append((r["method"], r["min_diversity"], old, new))
+    print(f"FLAT: bucketed-diversity vs committed e4 L1 mismatches: {len(e4_mismatch)}",
+          e4_mismatch)
+    _flat_aggregate(n_pairs, e4_mismatch)
+
+
+def _esc(s):
+    return str(s).replace("_", "\\_")
+
+
+def _flat_aggregate(n_pairs, e4_mismatch):
+    """Frozen-criteria evaluation for phase e6 (verbatim from
+    experiments/PREREGISTRATION_r3_flat-arm.md sections 3-5; no re-tuning,
+    all numbers computed here from committed CSVs + this arm's CSVs).
+    Emits paper/generated/q_flat_*.tex and out/e_flat_verdict.json."""
+    import re
+    os.makedirs(TEXDIR, exist_ok=True)
+    b_rows = _read_csv(os.path.join(OUT, "e1_exact.csv"))
+    f_rows = _read_csv(os.path.join(OUT, "e_flat_exact.csv"))
+    live = _read_csv(os.path.join(OUT, "e_flat_liveness.csv"))
+    drows = _read_csv(os.path.join(OUT, "e_flat_diversity.csv"))
+    methods = ("greedy", "local", "alns")
+    pat = re.compile(r"smallf?_n(\d+)_d(\d+)_p(\d+)_s(\d+)$")
+
+    def cell_of(iid):
+        return iid.rsplit("_s", 1)[0]
+
+    def twin_of(iid):
+        if iid.startswith("smallf_"):
+            return "small_" + iid[len("smallf_"):]
+        return "smallf_" + iid[len("small_"):]
+
+    def draw_of(iid):
+        m = pat.match(iid)
+        return (int(m.group(1)), int(m.group(4)))
+
+    def sd_sample(xs):
+        xs = list(xs)
+        if len(xs) < 2:
+            return 0.0
+        m = sum(xs) / len(xs)
+        return (sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) ** 0.5
+
+    # ---------------- criterion 1: mean-gap W/L/T ordering persistence ------
+    b_gap, b_by_i, f_gap, f_by_i = {}, {}, {}, {}
+    for rows, gapm, byi in ((b_rows, b_gap, b_by_i), (f_rows, f_gap, f_by_i)):
+        for r in rows:
+            if r["method"] in methods and r.get("gap_L1") not in ("", None):
+                g = float(r["gap_L1"])
+                gapm.setdefault((cell_of(r["instance"]), r["method"]), []).append(g)
+                byi.setdefault(r["instance"], {})[r["method"]] = g
+    cell_rows, cell_flips = [], []
+    for cell in sorted({c for (c, _m) in b_gap}):
+        fcell = twin_of(cell)
+        means_b = {m: mean(b_gap[(cell, m)]) for m in methods}
+        means_f = {m: mean(f_gap[(fcell, m)]) for m in methods}
+        sb, sf = _order_sig(means_b), _order_sig(means_f)
+        if sb != sf:
+            cell_flips.append(cell)
+        cell_rows.append({"cell": cell, "means_b": means_b, "means_f": means_f,
+                          "flip": sb != sf})
+    inst_flips = []
+    for iid, fm in sorted(f_by_i.items()):
+        bm = b_by_i.get(twin_of(iid))
+        if bm and all(m in bm for m in methods) and all(m in fm for m in methods):
+            if _order_sig(bm) != _order_sig(fm):
+                inst_flips.append(iid)
+    draws = {}
+    for iid in f_by_i:
+        draws.setdefault(draw_of(iid), []).append(iid)
+    draw_flips = [d for d, ids in sorted(draws.items())
+                  if any(i in inst_flips for i in ids)]
+    n_draws = len(draws)
+    wi = wilson(len(draw_flips), n_draws)
+    cp = binom_upper_cp(len(draw_flips), n_draws)
+    crit1 = {"unit": "generator draw (n, seed); d1/d2 variants of a draw share POI sets",
+             "cells": len(cell_rows), "cell_flips": cell_flips,
+             "instance_flips": len(inst_flips), "n_instances": len(f_by_i),
+             "flip_instances": inst_flips,
+             "draw_flips": len(draw_flips), "n_draws": n_draws,
+             "draw_flip_rate": len(draw_flips) / n_draws,
+             "wilson95_on_draw_reversal_rate": [wi[0], wi[1]],
+             "clopper_pearson_upper95": cp,
+             "pass_cell_ordering": not cell_flips,
+             "pass_wilson_upper_lt_5pct": bool(wi[1] < 0.05),
+             "pass_sign_le_5pct_and_cp_upper_lt_10pct":
+                 bool(len(draw_flips) <= 0.05 * n_draws and cp < 0.10)}
+
+    # ---------------- criterion 2: fairness sign persistence (mu/nu) --------
+    def mu_nu(rows):
+        out = {}
+        for r in rows:
+            if r.get("mu") not in ("", None) and r["method"] in methods:
+                seed = int(pat.match(r["instance"]).group(4))
+                out.setdefault((cell_of(r["instance"]), r["method"]), {})[seed] = (
+                    float(r["mu"]), float(r["nu"]))
+        return out
+    b_mn, f_mn = mu_nu(b_rows), mu_nu(f_rows)
+    fair_detail, fair_bad, n_material = [], [], 0
+    for cell in sorted({c for (c, _m) in b_mn}):
+        fcell = twin_of(cell)
+        for mi, mname in enumerate(("mu", "nu")):
+            for a, b in (("greedy", "local"), ("greedy", "alns"), ("local", "alns")):
+                sa, sb_ = b_mn.get((cell, a), {}), b_mn.get((cell, b), {})
+                ks = sorted(set(sa) & set(sb_))
+                diffs = [sa[k][mi] - sb_[k][mi] for k in ks]
+                if len(diffs) < 2:
+                    continue
+                md = mean(diffs)
+                se = sd_sample(diffs) / (len(diffs) ** 0.5)
+                if abs(md) <= 2 * se:  # not material on the bucketed grid
+                    continue
+                n_material += 1
+                fa, fb_ = f_mn.get((fcell, a), {}), f_mn.get((fcell, b), {})
+                kf = sorted(set(fa) & set(fb_))
+                mf = mean([fa[k][mi] - fb_[k][mi] for k in kf]) if kf else float("nan")
+                preserved = bool((md > 0 and mf > 0) or (md < 0 and mf < 0))
+                rec = {"cell": cell, "metric": mname, "pair": [a, b],
+                       "delta_bucketed": md, "se_bucketed": se,
+                       "delta_flat": mf, "preserved": preserved,
+                       "flat_exactly_zero": mf == 0.0}
+                fair_detail.append(rec)
+                if not preserved:
+                    fair_bad.append(rec)
+    crit2 = {"material_differences_bucketed": n_material,
+             "sign_not_preserved": fair_bad,
+             "test": "|Delta| > 2*SE (paired per-seed diffs, SE recomputed from committed "
+                     "per-seed CSVs) defines material; sign must persist on the flat grid",
+             "pass": not fair_bad}
+
+    # ---------------- criterion 3: diversity ordering persistence -----------
+    div_tab = []
+    for r in drows:
+        slots = [float(x) for x in json.loads(r["L1_slots"])]
+        div_tab.append({"arm": r["arm"], "method": r["method"],
+                        "dmin": float(r["min_diversity"]), "slots": slots,
+                        "d_achieved": (float(r["d_achieved"])
+                                       if r["d_achieved"] not in ("", None) else None),
+                        "j_mean": (float(r["j_mean"])
+                                   if r["j_mean"] not in ("", None) else None),
+                        "sat": r["diversity_satisfied"], "check_ok": r["check_ok"]})
+    div_ord = {}
+    for metric in ("d_achieved", "j_mean"):
+        per, got = {}, {}
+        for arm in ("bucketed", "flat"):
+            for m in ("exact", "alns"):
+                xs = [d[metric] for d in div_tab
+                      if d["arm"] == arm and d["method"] == m and d[metric] is not None]
+                if xs:
+                    per[f"{arm}/{m}"] = mean(xs)
+        for arm in ("bucketed", "flat"):
+            if f"{arm}/exact" in per and f"{arm}/alns" in per:
+                d_ = per[f"{arm}/exact"] - per[f"{arm}/alns"]
+                got[arm] = (1 if d_ > 0 else (-1 if d_ < 0 else 0))
+        div_ord[metric] = {"means": per,
+                           "sign_exact_minus_alns_bucketed": got.get("bucketed"),
+                           "sign_exact_minus_alns_flat": got.get("flat"),
+                           "preserved": got.get("bucketed") == got.get("flat")}
+    crit3 = {"metric_orderings": div_ord,
+             "pass": all(v["preserved"] for v in div_ord.values())}
+
+    # ------------- criterion 4 (rephrased per pre-reg section 0 / A1-A2) -----
+    unexplained, incomplete_exact = [], []
+    for r in f_rows:
+        gl = r.get("gap_L1")
+        neg = gl not in ("", None) and float(gl) < -1e-9
+        if r["method"] == "exact" and str(r.get("complete")) != "True":
+            incomplete_exact.append(r["instance"])  # compute-budget, not a hole violation
+            continue
+        if r["check_ok"] != "True" or r["feasible"] != "True" or neg:
+            unexplained.append([r["instance"], r["method"], gl])
+    crit4 = {"closure": "proposition-level (decision_r3_item1_speed-profile.md amendment "
+                        "A1): with all bucket factors == 1 every leg duration is a "
+                        "timing-independent constant, so every increment of the F7 prefix "
+                        "ledger -- hence the ledger sequence and its running peak -- is "
+                        "independent of departure times; canonical and delayed schedules of "
+                        "the same visit order have identical ledgers and day-level dominance "
+                        "follows (Prop. prop:canonical). No slack probe runs on the flat "
+                        "family (amendment A2). Operational failure rule: any flat-family "
+                        "exact/heuristic gap not explained by day-level dominance is "
+                        "reported and changes the paper text, never the buckets.",
+             "operationalization": "unexplained := a flat row where the heuristic strictly "
+                        "beats the exact incumbent (gap < -1e-9) or the pinned checker "
+                        "rejected an emitted plan",
+             "unexplained_rows": unexplained, "pass": not unexplained,
+             "flat_exact_incomplete": incomplete_exact,
+             "incomplete_note": "exact timeouts are a compute-budget fact, not a dominance "
+                        "violation; affected cells are incumbent-anchored, named here if any"}
+
+    # ------------- section-5 coinvariant: F7 budget-liveness panel ----------
+    live_b, live_f, slack_b, slack_f = {}, {}, {}, {}
+    for r in live:
+        if r["arm"] == "bucketed":
+            live_b[r["instance"]] = r["f7_live"] == "True"
+            if r["min_f7_slack"] not in ("", None):
+                slack_b[r["instance"]] = float(r["min_f7_slack"])
+        else:
+            live_f[r["instance"]] = r["f7_live"] == "True"
+            if r["min_f7_slack"] not in ("", None):
+                slack_f[r["instance"]] = float(r["min_f7_slack"])
+    cell_panel, mortal = {}, []
+    for iid, lv in sorted(live_b.items()):
+        cell = cell_of(iid)
+        p = cell_panel.setdefault(cell, {"b_live": 0, "f_live_of_b": 0, "mortal": []})
+        if lv:
+            p["b_live"] += 1
+            if live_f.get(twin_of(iid)):
+                p["f_live_of_b"] += 1
+            else:
+                p["mortal"].append(iid)
+                mortal.append(iid)
+    reborn = [iid for iid, lv in sorted(live_f.items())
+              if lv and not live_b.get(twin_of(iid))]
+    l1_mm = [r["instance"] for r in live
+             if r.get("l1_bit_equal") not in ("", "True")]
+    liveness = {"definition": "f7_live := min over (d,h) [W_h - peak_{d,h}] <= 1e-9 at the "
+                              "exact incumbent (J2-Q2 measurement definition)",
+                "bucketed_live_instances": sum(live_b.values()),
+                "flat_live_instances": sum(live_f.values()),
+                "cells_L_bucketed_live": sorted(c for c, p in cell_panel.items()
+                                                if p["b_live"] > 0),
+                "cell_panel": cell_panel,
+                "mortal_under_flattening": mortal,
+                "reborn_anomaly": reborn,
+                "bucketed_L1_bit_equal_mismatches_vs_committed_e1": l1_mm}
+
+    # ------------- overall verdict + machine-readable record ----------------
+    overall = bool(crit1["pass_cell_ordering"] and crit1["pass_wilson_upper_lt_5pct"]
+                   and crit1["pass_sign_le_5pct_and_cp_upper_lt_10pct"]
+                   and crit2["pass"] and crit3["pass"] and crit4["pass"]
+                   and not e4_mismatch and not l1_mm)
+    verdict = {"pre_registration": "experiments/PREREGISTRATION_r3_flat-arm.md "
+                                   "(byte-identical reviews/PREREGISTRATION_r3_flat-arm.md)",
+               "pairing_pairs_asserted": n_pairs, "pairing_ok": True,
+               "criterion1_wlt_gap_ordering": crit1,
+               "criterion2_fairness_sign": crit2,
+               "criterion3_diversity_ordering": crit3,
+               "criterion4_certificate_closure_rephrased": crit4,
+               "budget_liveness_coinvariant": liveness,
+               "e4_bucketed_crosscheck_mismatches": e4_mismatch,
+               "overall_persists": overall}
+    with open(os.path.join(OUT, "e_flat_verdict.json"), "w") as fh:
+        json.dump(verdict, fh, indent=1)
+    print(f"FLAT verdict: overall_persists={overall} "
+          f"(c1 cells {crit1['cell_flips']} draws {len(draw_flips)}/{n_draws} "
+          f"wilson-upper {100*wi[1]:.2f}% cp-upper {100*cp:.2f}%; "
+          f"c2 bad {len(fair_bad)}/{n_material}; c3 pass {crit3['pass']}; "
+          f"c4 unexplained {len(unexplained)}; live {liveness['bucketed_live_instances']}b/"
+          f"{liveness['flat_live_instances']}f mortal {len(mortal)})")
+
+    # ------------- fragments (auto-generated; no hand-typed numbers) --------
+    hdr = ("% auto-generated by experiments/run_all.py flat (phase e6) -- flat-bucket "
+           "sensitivity arm\n% governed by experiments/PREREGISTRATION_r3_flat-arm.md "
+           "(frozen before the arm first ran); numbers recomputed from committed CSVs\n")
+
+    tex = [hdr,
+           "\\begin{table}[t]\\centering\\small\\setlength{\\tabcolsep}{3.5pt}\n",
+           "\\caption{Flat-bucket sensitivity arm (all factors $\\equiv 1$): mirror of "
+           "Table~\\ref{tab:exact} on the \\texttt{smallf\\_*} byte-twin family "
+           f"({n_pairs} pairing-asserted twins). "
+           "Mean-gap columns list \\emph{bucketed $|$ flat} per method; `ord.\\ same' asserts "
+           "equality of the mean-gap rank ordering of \\{greedy, local, ALNS\\} across arms "
+           "(pre-registration criterion 1). The lower panel is the budget-liveness coinvariant "
+           "(pre-registration \\S 5): $F7$-binding per J2-Q2's measurement "
+           "($\\min_{d,h}\\,[W_h - \\mathrm{peak}_{d,h}] \\le 10^{-9}$ at the exact incumbent) "
+           "on both families; instances dying under flattening are \\emph{constraint-mortal "
+           "under flattening} and are excluded from the persistence claims of their cell.}"
+           "\\label{tab:flatexact}\n\\begin{tabular}{lrrrrrr}\\toprule\n",
+           "cell & exact $t$ [s] & greedy & local & ALNS & ord.\\ same & checker \\\\\n",
+           "\\midrule\n"]
+    f_exact_t = {}
+    f_ok = {}
+    for r in f_rows:
+        ckey = cell_of(r["instance"])
+        if r["method"] == "exact":
+            f_exact_t.setdefault(ckey, []).append(float(r["wall_s"]))
+        f_ok.setdefault(ckey, []).append(r["check_ok"] == "True")
+    for cr in cell_rows:
+        cell, fcell = cr["cell"], twin_of(cr["cell"])
+        tval = mean(f_exact_t.get(fcell, [float("nan")]))
+        gaps = " & ".join(f"{100*cr['means_b'][m]:.2f}\\% $|$ {100*cr['means_f'][m]:.2f}\\%"
+                           for m in methods)
+        ok = all(f_ok.get(fcell, []))
+        tex.append(f"{_esc(cell)[6:]} & {tval:.2f} & {gaps} & "
+                   f"{'yes' if not cr['flip'] else '\\textbf{NO}'} & "
+                   f"{'100\\%' if ok else 'FAIL'} \\\\\n")
+    tex.append("\\bottomrule\n\\end{tabular}\n")
+    tex.append("\\par\\medskip\n\\begin{tabular}{llll}\\toprule\n"
+               "cell & $F7$-live (bucketed) & still live (flat) & mortal under flattening "
+               "\\\\\n\\midrule\n")
+    for cell, p in sorted(cell_panel.items()):
+        ids = ", ".join(_esc(i)[-4:] for i in p["mortal"]) or "---"
+        tex.append(f"{_esc(cell)[6:]} & {p['b_live']} & {p['f_live_of_b']} & {ids} \\\\\n")
+    tot_b = sum(live_b.values()); tot_f = sum(live_f.values())
+    tex.append(f"\\midrule\nall cells & {tot_b} & {tot_f} & {len(mortal)} mortal \\\\\n"
+               "\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    tex.append(f"% criterion-1 stats: {len(cell_flips)}/{len(cell_rows)} cells flipped; "
+               f"{len(inst_flips)}/{len(f_by_i)} per-instance ordering flips; "
+               f"draw-level (independent units) {len(draw_flips)}/{n_draws} "
+               f"Wilson 95% CI [{wi[0]:.6f},{wi[1]:.6f}], Clopper-Pearson upper {cp:.6f}\n")
+    with open(os.path.join(TEXDIR, "q_flat_exact.tex"), "w") as fh:
+        fh.write("".join(tex))
+
+    tex = [hdr,
+           "\\begin{table}[t]\\centering\\small\n",
+           "\\caption{Flat-arm fairness mirror ($\\mu$ worst-day, $\\nu$ worst-member): "
+           "per-cell method means, bucketed $|$ flat. The material-sign panel lists every "
+           "method-pair difference material on the bucketed grid ($|\\Delta| > 2\\cdot\\mathrm{SE}$, "
+           "paired per-seed, SE recomputed from the committed per-seed CSVs) and whether its "
+           "sign persists under flattening (pre-registration criterion 2).}"
+           "\\label{tab:flatfair}\n\\begin{tabular}{llrrrr}\\toprule\n",
+           "cell & method & $\\mu$ bucketed $|$ flat & $\\nu$ bucketed $|$ flat \\\\\n\\midrule\n"]
+    for cell in sorted({c for (c, _m) in b_mn}):
+        for m in methods:
+            mb = b_mn.get((cell, m), {})
+            mf = f_mn.get((twin_of(cell), m), {})
+            if not mb:
+                continue
+            tex.append(f"{_esc(cell)[6:]} & {m} & "
+                       f"{mean(v[0] for v in mb.values()):.4f} $|$ "
+                       f"{mean(v[0] for v in mf.values()):.4f} & "
+                       f"{mean(v[1] for v in mb.values()):.4f} $|$ "
+                       f"{mean(v[1] for v in mf.values()):.4f} \\\\\n")
+        tex.append("\\midrule\n")
+    tex.append("\\end{tabular}\n\\par\\medskip\n")
+    tex.append("\\begin{tabular}{lllrrrr}\\toprule\n"
+               "cell & metric & pair & $\\Delta_{\\mathrm{bucketed}}$ & $2\\cdot$SE & "
+               "$\\Delta_{\\mathrm{flat}}$ & sign kept \\\\\n\\midrule\n")
+    for d in fair_detail:
+        tex.append(f"{_esc(d['cell'])[6:]} & ${'\\mu' if d['metric']=='mu' else '\\nu'}$ & "
+                   f"{d['pair'][0]}$-${d['pair'][1]} & {d['delta_bucketed']:+.4f} & "
+                   f"{2*d['se_bucketed']:.4f} & {d['delta_flat']:+.4f} & "
+                   f"{'yes' if d['preserved'] else '\\textbf{NO}'} \\\\\n")
+    tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    tex.append(f"% criterion-2: {n_material} material bucketed differences; "
+               f"sign not preserved: {len(fair_bad)}; pass={crit2['pass']}\n")
+    with open(os.path.join(TEXDIR, "q_flat_fairness.tex"), "w") as fh:
+        fh.write("".join(tex))
+
+    tex = [hdr,
+           "\\begin{table}[t]\\centering\\small\n",
+           "\\caption{Flat-arm $K$-diversity mirror (sequential $K{=}3$ on the "
+           "\\texttt{small(\\,f)\\_n10\\_d2\\_p2\\_s1} twin pair, one seed; mirrors the "
+           "small-instance panel of Table~\\ref{tab:diversity}, with achieved minimum "
+           "pairwise distance and mean Jaccard added). Slot cost $c_j = L_1(\\pi^1) - "
+           "L_1(\\pi^j)$. Arm ordering by mean $D_{\\min}$-achieved and by mean Jaccard "
+           "must persist across families (pre-registration criterion 3): "
+           + "; ".join(f"{k}: {'preserved' if v['preserved'] else '\\textbf{FLIPPED}'}"
+                        for k, v in div_ord.items()) + ".}"
+           "\\label{tab:flatdiv}\n\\begin{tabular}{lllrrrrr}\\toprule\n",
+           "arm & method & $D_{\\min}$ & $c_2$ & $c_3$ & $D_{\\min}$-achieved & mean Jac. "
+           "& sat. \\\\\n\\midrule\n"]
+    for d in div_tab:
+        c2 = d["slots"][0] - d["slots"][1] if len(d["slots"]) > 1 else float("nan")
+        c3 = d["slots"][0] - d["slots"][2] if len(d["slots"]) > 2 else float("nan")
+        tex.append(f"{d['arm']} & {d['method']} & {d['dmin']:.1f} & {c2:.4f} & {c3:.4f} & "
+                   f"{d['d_achieved'] if d['d_achieved'] is not None else '--'} & "
+                   f"{d['j_mean']:.4f} & {d['sat']} \\\\\n")
+    tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    with open(os.path.join(TEXDIR, "q_flat_diversity.tex"), "w") as fh:
+        fh.write("".join(tex))
+
+    mortal_named = ", ".join(_esc(i) for i in mortal) or "none"
+    summ = (
+        hdr +
+        f"Pairing held for all {n_pairs} committed byte-twins. On the bucketed grid "
+        f"{tot_b} incumbents are $F7$-binding (cells "
+        + ", ".join(_esc(c) for c in liveness["cells_L_bucketed_live"]) + "); under "
+        f"flattening {len(mortal)} become \\emph{{constraint-mortal under flattening}} "
+        f"({mortal_named}), {tot_f - sum(p['f_live_of_b'] for p in cell_panel.values())} "
+        f"flat-live instances have no bucketed-live twin (anomaly --- must be empty: "
+        f"{len(reborn)}), and {tot_f} flat incumbents stay $F7$-binding overall. "
+        f"Gap-ordering reversals: {len(cell_flips)}/{len(cell_rows)} cells, "
+        f"{len(draw_flips)}/{n_draws} independent draws (Wilson 95\\% CI "
+        f"[{100*wi[0]:.2f}\\%, {100*wi[1]:.2f}\\%]; Clopper--Pearson upper "
+        f"{100*cp:.2f}\\%). Material fairness signs preserved: "
+        f"{n_material - len(fair_bad)}/{n_material}. Diversity arm orderings: "
+        + "; ".join(f"{k} {'preserved' if v['preserved'] else 'FLIPPED'}"
+                     for k, v in div_ord.items()) + ". "
+        f"Flat-family exact/heuristic gaps unexplained by day-level dominance: "
+        f"{len(unexplained)}; flat exact runs incomplete (time limit): "
+        f"{len(incomplete_exact)} {', '.join(_esc(i) for i in incomplete_exact) if incomplete_exact else ''}. "
+        f"Cross-checks against the committed bucketed artifacts: {len(l1_mm)} exact-$L_1$ "
+        f"re-derivation mismatches, {len(e4_mismatch)} diversity re-run mismatches. "
+        f"\\textbf{{Overall pre-registered persistence verdict: "
+        f"{'PERSISTS' if overall else 'DOES NOT PERSIST (see per-criterion counts)'}.}}\n")
+    with open(os.path.join(TEXDIR, "q_flat_summary.tex"), "w") as fh:
+        fh.write(summ)
+
+
+# ---------------------------------------------------------------------- #
 # Aggregation, figures, tex fragments
 # ---------------------------------------------------------------------- #
+
+def wilson(k, n, z=1.959964):
+    """Wilson 95% score interval (module-level; z pinned by
+    experiments/PREREGISTRATION_r3_flat-arm.md section 3). The aggregate
+    phase keeps its own inline copy so existing fragments stay untouched."""
+    if n == 0:
+        return (float("nan"), float("nan"))
+    p = k / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return center - half, center + half
+
+
+def binom_upper_cp(k, n, level=0.95):
+    """One-sided Clopper-Pearson upper bound on a binomial rate from k/n
+    (bisection on the exact lower-tail sum; stdlib only)."""
+    if n == 0:
+        return float("nan")
+    if k == n:
+        return 1.0
+    alpha = 1.0 - level
+
+    def lower_tail(p):
+        return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i)
+                   for i in range(0, k + 1))
+    lo, hi = 0.0, 1.0
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if lower_tail(mid) > alpha:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
 
 def _read_csv(path):
     with open(path, newline="", encoding="utf-8") as fh:
@@ -1157,7 +1822,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True,
                     choices=("e1", "e2", "e3", "e4", "e5", "e5x", "e7", "e1d2", "f8",
-                             "repair-local", "aggregate", "all"))
+                             "flat", "e6", "repair-local", "aggregate", "all"))
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -1181,6 +1846,8 @@ def main():
         phase_e1d2(quick=args.quick)
     if args.phase == "f8":
         phase_f8(quick=args.quick)
+    if args.phase in ("flat", "e6"):
+        phase_flat(quick=args.quick)
     if args.phase == "repair-local":
         phase_repair_local(quick=args.quick)
     if args.phase in ("aggregate", "all"):

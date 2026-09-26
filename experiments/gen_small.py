@@ -15,19 +15,34 @@ import os
 BUCKETS = [[0, 510, 1.25], [510, 570, 1.0], [570, 960, 1.15],
            [960, 1200, 1.0], [1200, 1440, 1.05]]
 
+# R3 item-1 (decision_r3_item1_speed-profile.md, ADOPT-MODIFIED A2): the
+# pre-registered factor==1 sensitivity arm (experiments/PREREGISTRATION_r3_flat-arm.md).
+# Opt-in variant of the SAME generator: buckets forced flat, id prefix
+# `smallf_`, every other byte identical to the `small_` twin (the pairing
+# invariant is pinned by tests/test_smoke_lead.py::TestFlatPairing). The
+# `small_`/`small2_` families keep their byte-frozen buckets.
+BUCKETS_FLAT = [[0, 1440, 1.0]]
+
 
 def _u01(*parts) -> float:
     h = hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()
     return int(h[:8], 16) / 0xFFFFFFFF
 
 
-def gen_small(n: int, days: int, party: int, seed: int, day2_binding: bool = False) -> dict:
+def gen_small(n: int, days: int, party: int, seed: int, day2_binding: bool = False,
+              flat_buckets: bool = False) -> dict:
     """A small same-city instance around a synthetic downtown grid.
 
     day2_binding=True (revision-2 SHOULD S2 family, requires days=2): the top
     ceil(n/3) value POIs get day-2-ONLY windows and a 50% value boost, so no
     optimum can concentrate on day 1 — the exact anchor becomes genuinely
-    multi-day. Ids are prefixed `small2_` to keep the original grid byte-frozen."""
+    multi-day. Ids are prefixed `small2_` to keep the original grid byte-frozen.
+
+    flat_buckets=True (R3 item-1 sensitivity arm): buckets are replaced by
+    BUCKETS_FLAT and the id prefix becomes `smallf_`; nothing else changes
+    (byte-level twin of the `small_` instance modulo those two fields). The
+    flat arm is defined over the main grid only."""
+    assert not (day2_binding and flat_buckets), "flat arm is defined over the main grid only"
     members = [f"h{j+1}" for j in range(party)]
     places = [{
         "id": "base_h", "name": "Hotel (synthetic)", "kind": "base",
@@ -76,7 +91,7 @@ def gen_small(n: int, days: int, party: int, seed: int, day2_binding: bool = Fal
                                   for d, wl in move.items() if wl}
             pois[i]["values"] = {h: round(1.5 * v, 2) for h, v in pois[i]["values"].items()}
     norm = {h: round(sum(pla["values"][h] for pla in places[1:]), 2) for h in members}
-    prefix = "small2" if day2_binding else "small"
+    prefix = "smallf" if flat_buckets else ("small2" if day2_binding else "small")
     return {
         "schema": "spip-instance/1",
         "id": f"{prefix}_n{n}_d{days}_p{party}_s{seed}",
@@ -100,7 +115,7 @@ def gen_small(n: int, days: int, party: int, seed: int, day2_binding: bool = Fal
         "travel": {
             "modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
                                "cost_kind": "flat", "fatigue_per_min": 0.04}},
-            "buckets": BUCKETS,
+            "buckets": BUCKETS_FLAT if flat_buckets else BUCKETS,
             "matrix": None,
         },
         "places": places,
@@ -129,6 +144,22 @@ def write_grid(outdir: str, seeds: range, envelope_edge_seeds: range):
         use = envelope_edge_seeds if n == 10 else seeds
         for s in use:
             inst = gen_small(n, d, p, s)
+            path = os.path.join(outdir, f"{inst['id']}.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(inst, fh, indent=1)
+            paths.append(path)
+    return paths
+
+
+def write_grid_flat(outdir: str, seeds: range, envelope_edge_seeds: range):
+    """R3 item-1 flat-bucket family: the `small_` grid with BUCKETS_FLAT, ids
+    prefixed `smallf_` (same cells and seed budget as write_grid)."""
+    os.makedirs(outdir, exist_ok=True)
+    paths = []
+    for (n, d, p) in grid_cells(envelope_edge=True):
+        use = envelope_edge_seeds if n == 10 else seeds
+        for s in use:
+            inst = gen_small(n, d, p, s, flat_buckets=True)
             path = os.path.join(outdir, f"{inst['id']}.json")
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(inst, fh, indent=1)

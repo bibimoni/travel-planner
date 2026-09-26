@@ -194,7 +194,14 @@ $\mathrm{dist}_{ij}$ (WGS84 haversine or an explicit matrix) and \emph{departure
   \qquad v(u) = \frac{\mathrm{speed}_m}{\mathrm{factor}(u \bmod 1440)},
 \end{equation}
 piecewise-integrated over time-of-day buckets. $v(u) > 0$ makes arrival $\tau + t_{ij}^m(\tau)$
-strictly increasing in $\tau$ (FIFO by construction). Money cost of an arc is $c_{ij}^m =
+strictly increasing in $\tau$ (FIFO by construction). The step-profile form is the dispatching
+literature's standard time-dependent construction --- a piecewise-constant speed profile
+chosen for its FIFO property \cite{ichoua2003vehicle}; that literature's benchmark rush-hour
+speed divisors $\alpha = 1.5$--$4$ \cite{ichoua2003vehicle} are \emph{vehicular} and do not
+calibrate a walking pilot, so our milder $1.0$--$1.25$ factor envelope is disclosed-synthetic
+(\S\ref{sec:data}) and the robustness of the headline signatures in the flattened direction is
+measured, not argued, by the factor$\,\equiv 1$ sensitivity arm of \S\ref{sec:experiments}
+(Tables~\ref{tab:flatexact}--\ref{tab:flatdiv}). Money cost of an arc is $c_{ij}^m =
 \mathrm{cost\_per\_km}(m)\cdot \mathrm{dist}_{ij}$ times $1$ for flat (shared) modes or $N$ for
 per-seat modes; place fees analogously scale by $N$ iff $\rho_i = \text{per-person}$. Each member
 $h$ has weight $\omega_h \ge 0$ ($\sum_h \omega_h = 1$), normalizer $R_h > 0$, and per-day fatigue
@@ -411,10 +418,15 @@ incomplete (no optimality certificate is then claimed).
 canonical-schedule space}: it replays, per day order, only the earliest-departure schedule. By
 Proposition~\ref{prop:canonical} this loses nothing for F1--F6 and F8, and when the
 travel-fatigue coefficient $\psi^m = 0$ or travel durations are departure-independent it loses
-nothing at all. With $\psi^m > 0$ under time-dependent speeds (our pilot: buckets with factors
-$1.0$--$1.25$, $\psi^{\mathrm{walk}} = 0.04$), a \emph{delayed} schedule can in principle skirt a
-slow bucket and hence carry marginally less travel fatigue or fewer travel minutes, so the
-enumerator can marginally over-restrict F7 and mis-rank $L_2$ ties against that wider class. We do
+nothing at all. The departure-independence hole above has, historically, two readings under the
+two F7 semantics this paper ships: under the former day-total ledger a delayed schedule could
+shed bucketed travel minutes anywhere in the day and thereby lower the aggregate; under the
+current running-peak ledger a delayed schedule can shed only the travel minutes inside the
+peak-attaining prefix (item 2 rev2 defense amendment, J1-Q2 bound), so the hole is
+\emph{narrower} but identical in mechanism --- travel fatigue that depends on departure times.
+In both readings the hole closes exactly when travel durations are departure-independent
+(Proposition~\ref{prop:canonical}); the certified grid's 24/240 count is reported under the
+shipped peak semantics. We do
 not assert a tolerance bound on that residual; instead we note that (i) every solver in this paper
 emits canonical schedules, so all reported comparisons are apples-to-apples within one schedule
 semantics, and (ii) the effect direction is known and conservative (never certifying anything
@@ -764,6 +776,34 @@ carries \texttt{complete: true} --- the exit-2 gate of SPEC\_CORE \S 7 at work.
 \input{generated/q2_scaling.tex}
 \input{generated/q3_fairness.tex}
 \input{generated/q4_diversity.tex}
+
+\paragraph{Flat-bucket sensitivity arm (factor $\equiv 1$).}
+Pre-registered (\texttt{experiments/PREREGISTRATION\_r3\_flat-arm.md}, committed frozen before
+the arm first ran) as the discharge of the speed-profile finding: every small verification
+instance re-runs as a byte-identical twin with all bucket factors set to $1$ (the pairing is
+asserted per twin by \texttt{test\_flat\_pair\_is\_byte\_identical}), with the acceptance
+thresholds fixed in advance --- Wilson CI on the ordering-reversal rate, the paired sign-test
+count, the $2\cdot\mathrm{SE}$ materiality filter, and the budget-liveness mortality panel ---
+and evaluated verbatim, no bucket re-tuning after seeing results.
+\input{generated/q_flat_summary.tex}
+The certificate side is closed by theorem, not probe: on the flat family every leg duration is
+timing-independent, so Proposition~\ref{prop:canonical}'s departure-independence clause gives
+canonical-class exactness outright (the slack probe is degenerate there --- on flat buckets the
+delay-recoverable upper bound is identically $0$ and this record's engineered slack-$0$ corner
+would manufacture false flags --- so the probe stays scoped to the bucketed grid, item-1 record
+amendments A1--A2).
+The sensitivity arm tests robustness \emph{toward flatter time-of-day profiles only}
+(factor $\equiv 1$), not toward harsher rush-hour envelopes. The vehicular benchmark divisors of
+the TDVRP literature (Ichoua et al.\ 2003 \cite{ichoua2003vehicle}, $\alpha = 1.5$--$4$) do
+\emph{not} transfer to a 4.5~km/h pedestrian profile over a ${\sim}1$~km district: car
+congestion scales motorized free-flow speed with signal and traffic density, whereas walking
+speed is crowding-limited, and no measured pedestrian time-of-day instrument exists for Hanoi
+(item-1 record \S 1b); our $1.0$--$1.25$ envelope remains labeled synthetic, with robustness
+claims restricted to the flattened direction this arm measures.
+
+\input{generated/q_flat_exact.tex}
+\input{generated/q_flat_fairness.tex}
+\input{generated/q_flat_diversity.tex}
 
 \section{Limitations and threats to validity}\label{sec:limits}
 
