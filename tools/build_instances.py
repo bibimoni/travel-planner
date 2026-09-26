@@ -49,8 +49,12 @@ ARCHETYPES = {
     "sightseer": {"culture": 0.6, "art": 0.7, "history": 0.7, "leisure": 0.5, "view": 1.0},
     "all-rounder": {"culture": 0.7, "art": 0.6, "history": 0.6, "leisure": 0.6, "view": 0.6},
 }
-FATIGUE_LIMIT = {"culture-lover": 14.0, "foodie-stroller": 12.0,
-                 "sightseer": 10.0, "all-rounder": 11.0}
+# R3 item-2 energy recast (FROZEN prereg experiments/PREREGISTRATION_r3_energy.md
+# S2 table): W_h = (PAL-1) x BMR (FAO 2004 Table 5.2/5.3, kcal/day), within-band
+# picks disclosed fit-to-outcome there. Superseded abstract units:
+# culture-lover 14.0, foodie-stroller 12.0, all-rounder 11.0, sightseer 10.0.
+FATIGUE_LIMIT = {"culture-lover": 1571.6, "foodie-stroller": 1276.5,
+                 "sightseer": 710.4, "all-rounder": 1031.8}
 DURATION = {"culture": 75, "art": 60, "history": 40, "leisure": 45, "view": 25}
 FEE_BASE_K = {"culture": 30.0, "art": 40.0, "history": 20.0, "leisure": 50.0, "view": 10.0}
 
@@ -163,7 +167,10 @@ def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
             "windows": {str(d): windows_for(cat, d, master_seed, rec["osm_id"])
                         for d in range(1, days + 1)},
             "values": vals,
-            "fatigue": round(dur / 45.0 * (1.0 + 0.25 * (u01(rec["osm_id"], "fat", master_seed) - 0.5)), 2),
+            # Prereg S2: stop phi = duration x 1.3 kcal/min (amble 2.3 MET code
+            # 17151). Multiplicative +/-jitter structure preserved from the
+            # superseded (dur/45 abstract units) line; scale changes only.
+            "fatigue": round(dur * 1.3 * (1.0 + 0.25 * (u01(rec["osm_id"], "fat", master_seed) - 0.5)), 2),
             "category": cat,
             "meta": {"osm_type": rec["osm_type"], "osm_id": rec["osm_id"],
                      "geom": rec["geom"],
@@ -247,7 +254,9 @@ def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
         },
         "travel": {
             "modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
-                               "cost_kind": "flat", "fatigue_per_min": 0.04}},
+                               # Prereg S2: psi^walk = 2.8 kcal/min (3.8 MET walk,
+                               # net-above-rest, M = 60). Superseded 0.04.
+                               "cost_kind": "flat", "fatigue_per_min": 2.8}},
             "buckets": BUCKETS,
             "matrix": None,
         },

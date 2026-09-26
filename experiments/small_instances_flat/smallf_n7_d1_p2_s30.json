@@ -39,8 +39,8 @@
    "h2": 47.8
   },
   "fatigue_limit": {
-   "h1": 12.0,
-   "h2": 12.0
+   "h1": 750.0,
+   "h2": 750.0
   }
  },
  "travel": {
@@ -49,7 +49,7 @@
     "speed_kmh": 4.5,
     "cost_per_km": 0.0,
     "cost_kind": "flat",
-    "fatigue_per_min": 0.04
+    "fatigue_per_min": 2.8
    }
   },
   "buckets": [
@@ -102,7 +102,7 @@
     "h1": 4.52,
     "h2": 9.56
    },
-   "fatigue": 1.0,
+   "fatigue": 78.0,
    "category": "culture"
   },
   {
@@ -126,7 +126,7 @@
     "h1": 9.34,
     "h2": 4.26
    },
-   "fatigue": 1.0,
+   "fatigue": 58.5,
    "category": "culture"
   },
   {
@@ -150,7 +150,7 @@
     "h1": 9.6,
     "h2": 6.88
    },
-   "fatigue": 1.0,
+   "fatigue": 78.0,
    "category": "culture"
   },
   {
@@ -178,7 +178,7 @@
     "h1": 1.22,
     "h2": 9.52
    },
-   "fatigue": 1.0,
+   "fatigue": 78.0,
    "category": "culture"
   },
   {
@@ -202,7 +202,7 @@
     "h1": 4.07,
     "h2": 5.97
    },
-   "fatigue": 1.0,
+   "fatigue": 58.5,
    "category": "culture"
   },
   {
@@ -230,7 +230,7 @@
     "h1": 7.52,
     "h2": 5.44
    },
-   "fatigue": 1.0,
+   "fatigue": 58.5,
    "category": "culture"
   },
   {
@@ -254,7 +254,7 @@
     "h1": 6.03,
     "h2": 6.17
    },
-   "fatigue": 1.0,
+   "fatigue": 78.0,
    "category": "culture"
   }
  ],

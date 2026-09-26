@@ -30,7 +30,9 @@ AFF = {"culture-lover": {"culture": 1.0, "art": 0.7, "history": 0.9, "leisure": 
        "foodie-stroller": {"culture": 0.4, "art": 0.4, "history": 0.5, "leisure": 0.9, "view": 0.6},
        "sightseer": {"culture": 0.6, "art": 0.7, "history": 0.7, "leisure": 0.5, "view": 1.0},
        "all-rounder": {"culture": 0.7, "art": 0.6, "history": 0.6, "leisure": 0.6, "view": 0.6}}
-FAT = {"culture-lover": 14.0, "foodie-stroller": 12.0, "sightseer": 10.0, "all-rounder": 11.0}
+# Same conceptual constant as tools/build_instances.py FATIGUE_LIMIT (R3 item-2
+# energy recast, frozen prereg experiments/PREREGISTRATION_r3_energy.md S2).
+FAT = {"culture-lover": 1571.6, "foodie-stroller": 1276.5, "sightseer": 710.4, "all-rounder": 1031.8}
 
 
 def _u01(*parts):
@@ -210,7 +212,9 @@ def apply_overrides(inst, q):
             "cost_per_km": 51.8,     # viz-only approximation (labeled above): NOT a
                                      # verified fare — see MAJOR-4 / data/PROVENANCE.md
             "cost_kind": "flat",     # one Grab booking covers the whole party
-            "fatigue_per_min": 0.01, # sitting in a car tires less than walking
+            "fatigue_per_min": 1.0,  # riding rate from the item-2 recast:
+                                     # psi^riding = 1.0 kcal/min (2.0 MET, prereg
+                                     # S2); superseded viz pick 0.01
         }
         aug.append("car mode = STALE viz approximation of a GrabCar 4-seat HN fare, folded "
                    "to 51.8 kVND/km at 20 km/h, 0.7km hops — superseded by the official "

@@ -66,7 +66,13 @@ def gen_small(n: int, days: int, party: int, seed: int, day2_binding: bool = Fal
             "id": f"q{i}", "name": f"POI {i} (synthetic)", "kind": "poi",
             "lat": lat, "lon": lon, "duration": dur, "fee": fee,
             "fee_kind": "per_person", "windows": wm, "values": vals,
-            "fatigue": 1.0, "category": "culture",
+            # R3 item-2 energy recast (FROZEN pre-registration:
+            # experiments/PREREGISTRATION_r3_energy.md S2): stop phi =
+            # duration x 1.3 kcal/min (Compendium amble 2.3 MET code 17151,
+            # flat M = 60 kg). SCALE CHANGE ONLY vs the superseded abstract
+            # unit phi = 1.0/stop: seeds, draws, and family structure are
+            # byte-identical; 45 min -> 58.5 kcal, 60 min -> 78.0 kcal.
+            "fatigue": dur * 1.3, "category": "culture",
         }
         if _u01(seed, i, "cap") < 0.15:
             p["capacity"] = 4  # binding only for party 4
@@ -110,11 +116,17 @@ def gen_small(n: int, days: int, party: int, seed: int, day2_binding: bool = Fal
         "party": {
             "members": [{"id": h, "weight": 1.0 / party} for h in members],
             "normalizers": norm,
-            "fatigue_limit": {h: 12.0 for h in members},
+            # Prereg S2 (fits the 1.33 corner, disclosed fit-to-outcome):
+            # W = 750 kcal for both members (implied PAL ~1.47/1.55, inside
+            # the cited sedentary-light band 1.40-1.69). Superseded W = 12.0.
+            "fatigue_limit": {h: 750.0 for h in members},
         },
         "travel": {
             "modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
-                               "cost_kind": "flat", "fatigue_per_min": 0.04}},
+                               # Prereg S2: psi^walk = 2.8 kcal/min (3.8 MET
+                               # walk, net-above-rest, flat M = 60 kg).
+                               # Superseded 0.04 abstract units/min.
+                               "cost_kind": "flat", "fatigue_per_min": 2.8}},
             "buckets": BUCKETS_FLAT if flat_buckets else BUCKETS,
             "matrix": None,
         },
@@ -188,3 +200,10 @@ if __name__ == "__main__":
     print(f"wrote {len(ps)} small instances")
     ps = write_grid_day2(os.path.join(os.path.dirname(__file__), "small_instances_day2"))
     print(f"wrote {len(ps)} day-2-binding instances")
+    # Keep the flat arm's twins regenerable from THIS entry point: a constants
+    # migration that refreshes small_ but not smallf_ breaks the byte-twin
+    # invariant pinned by tests/test_smoke_lead.py::TestFlatPairing. Same seed
+    # budget as write_grid (range(1,31), edge range(1,31)) per run_all.flat_arm.
+    ps = write_grid_flat(os.path.join(os.path.dirname(__file__), "small_instances_flat"),
+                         range(1, 31), range(1, 31))
+    print(f"wrote {len(ps)} flat-bucket instances")
