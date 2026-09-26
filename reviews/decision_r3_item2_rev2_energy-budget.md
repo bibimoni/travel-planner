@@ -285,3 +285,6 @@ No constant in the recast ships as "grounded" unless it sits in the first two ro
 - The §7 test list is superseded-as-incomplete in two places: test 2's bit-identity demand gains the truth that today the three engines disagree in increment *order* (B1 hypothesis (iii) is a precondition for the bit-identity to be testable), and test 5 (history-unfixable regression across all three engines) is sharpened into the B1 `peakfat_trap.json` per-engine fixture with the exact ledger 20→70→110>100→50.
 
 **Amendments applied: 7 (B1–B7), + 1 coordination flag (B8 second bullet).**
+
+### Post-re-verdict errata (from defense_r3decisions_reverdict_judge1.md, non-blocking)
+- `peakfat_trap.json` fixture: day-total is **60** (50 omits closing leg m→b=10); still ≤W=100, peak-110 assertion unaffected. Also set p1 `duration` ∈ [20,40] so the fixture loads with both windows satisfiable.

@@ -173,3 +173,7 @@ Concession: the recast claims only that the n=10 corner load is preserved at 1.3
 (This amendment lands in this record because this record's §4.6 carried the falsified exact-untouched claim and the e1/e2 re-emission gates the honesty of its I5 check; the same re-run obligations bind items 1/2/5 through their own records' amendments and the shared migration commit of A4.)
 
 **Amendments applied: 6 (A1–A6), from lanes J1-Q9 (A1), J3-Q8(i)/(ii)/(iv) (A2), J3-Q8(iii) (A3), J2-Q15 ledger (A4), J2-Q15 new defect (A5), J2-Q16 (A6). All CONCESSION / REVISION REQUIRED labels on the source questions; no REBUTTAL lane touched this record.**
+
+### Post-re-verdict errata (from defense_r3decisions_reverdict_judge1.md, non-blocking)
+- `_fee_of` sketch: schema field is `Place.duration` (schema.py:53), not `p.service_min` — rename at implementation; semantics (fee × q_i per party) unchanged.
+- Q10 row 7 lands HERE (B4's pointer): negative `per_minute` fee must raise at load — behavior already standing via the kind-agnostic fee≥0 pin (schema.py:339-340); add the explicit test row. Also add the loader-pin coverage meta-row (every sign pin has a test).
