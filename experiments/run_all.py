@@ -1106,7 +1106,7 @@ def _flat_aggregate(n_pairs, e4_mismatch):
         gaps = " & ".join(f"{100*cr['means_b'][m]:.2f}\\% $|$ {100*cr['means_f'][m]:.2f}\\%"
                            for m in methods)
         ok = all(f_ok.get(fcell, []))
-        tex.append(f"{_esc(cell)[6:]} & {tval:.2f} & {gaps} & "
+        tex.append(f"{_cell_short(cell)} & {tval:.2f} & {gaps} & "
                    f"{'yes' if not cr['flip'] else '\\textbf{NO}'} & "
                    f"{'100\\%' if ok else 'FAIL'} \\\\\n")
     tex.append("\\bottomrule\n\\end{tabular}\n")
@@ -1115,7 +1115,7 @@ def _flat_aggregate(n_pairs, e4_mismatch):
                "\\\\\n\\midrule\n")
     for cell, p in sorted(cell_panel.items()):
         ids = ", ".join(_esc(i)[-4:] for i in p["mortal"]) or "---"
-        tex.append(f"{_esc(cell)[6:]} & {p['b_live']} & {p['f_live_of_b']} & {ids} \\\\\n")
+        tex.append(f"{_cell_short(cell)} & {p['b_live']} & {p['f_live_of_b']} & {ids} \\\\\n")
     tot_b = sum(live_b.values()); tot_f = sum(live_f.values())
     tex.append(f"\\midrule\nall cells & {tot_b} & {tot_f} & {len(mortal)} mortal \\\\\n"
                "\\bottomrule\n\\end{tabular}\n\\end{table}\n")
@@ -1141,7 +1141,7 @@ def _flat_aggregate(n_pairs, e4_mismatch):
             mf = f_mn.get((twin_of(cell), m), {})
             if not mb:
                 continue
-            tex.append(f"{_esc(cell)[6:]} & {m} & "
+            tex.append(f"{_cell_short(cell)} & {m} & "
                        f"{mean(v[0] for v in mb.values()):.4f} $|$ "
                        f"{mean(v[0] for v in mf.values()):.4f} & "
                        f"{mean(v[1] for v in mb.values()):.4f} $|$ "
@@ -1152,7 +1152,7 @@ def _flat_aggregate(n_pairs, e4_mismatch):
                "cell & metric & pair & $\\Delta_{\\mathrm{bucketed}}$ & $2\\cdot$SE & "
                "$\\Delta_{\\mathrm{flat}}$ & sign kept \\\\\n\\midrule\n")
     for d in fair_detail:
-        tex.append(f"{_esc(d['cell'])[6:]} & ${'\\mu' if d['metric']=='mu' else '\\nu'}$ & "
+        tex.append(f"{_cell_short(d['cell'])} & ${'\\mu' if d['metric']=='mu' else '\\nu'}$ & "
                    f"{d['pair'][0]}$-${d['pair'][1]} & {d['delta_bucketed']:+.4f} & "
                    f"{2*d['se_bucketed']:.4f} & {d['delta_flat']:+.4f} & "
                    f"{'yes' if d['preserved'] else '\\textbf{NO}'} \\\\\n")
@@ -1170,7 +1170,7 @@ def _flat_aggregate(n_pairs, e4_mismatch):
            "pairwise distance and mean Jaccard added). Slot cost $c_j = L_1(\\pi^1) - "
            "L_1(\\pi^j)$. Arm ordering by mean $D_{\\min}$-achieved and by mean Jaccard "
            "must persist across families (pre-registration criterion 3): "
-           + "; ".join(f"{k}: {'preserved' if v['preserved'] else '\\textbf{FLIPPED}'}"
+           + "; ".join(f"{_esc(k)}: {'preserved' if v['preserved'] else '\\textbf{FLIPPED}'}"
                         for k, v in div_ord.items()) + ".}"
            "\\label{tab:flatdiv}\n\\begin{tabular}{lllrrrrr}\\toprule\n",
            "arm & method & $D_{\\min}$ & $c_2$ & $c_3$ & $D_{\\min}$-achieved & mean Jac. "
@@ -1200,7 +1200,7 @@ def _flat_aggregate(n_pairs, e4_mismatch):
         f"[{100*wi[0]:.2f}\\%, {100*wi[1]:.2f}\\%]; Clopper--Pearson upper "
         f"{100*cp:.2f}\\%). Material fairness signs preserved: "
         f"{n_material - len(fair_bad)}/{n_material}. Diversity arm orderings: "
-        + "; ".join(f"{k} {'preserved' if v['preserved'] else 'FLIPPED'}"
+        + "; ".join(f"{_esc(k)} {'preserved' if v['preserved'] else 'FLIPPED'}"
                      for k, v in div_ord.items()) + ". "
         f"Flat-family exact/heuristic gaps unexplained by day-level dominance: "
         f"{len(unexplained)}; flat exact runs incomplete (time limit): "
@@ -1620,7 +1620,7 @@ def _band_aggregate(l1_mm):
                          for a, _w in BAND_ARMS) for m in methods)
         ok = all(r for a, _w in BAND_ARMS
                  for r in exact_ok.get((a, cell), []))
-        tex.append(f"{_esc(cell)[6:]} & {t3} & {gap_cols} & "
+        tex.append(f"{_cell_short(cell)} & {t3} & {gap_cols} & "
                    f"{'yes' if ord_same[(cell, 'lower')] else '\\\\textbf{NO}'}, "
                    f"{'yes' if ord_same[(cell, 'upper')] else '\\\\textbf{NO}'} & "
                    f"{'100\\%' if ok else 'FAIL'} \\\\\n")
@@ -1636,14 +1636,14 @@ def _band_aggregate(l1_mm):
         if upper_ratios[cell]:
             i_best, r_best = max(upper_ratios[cell].items(), key=lambda kv: kv[1])
             ratio_txt = f"{r_best:.4f} ({_esc(i_best)})"
-        tex.append(f"{_esc(cell)[6:]} & {lc[0]} & {lc[1]} & {lc[2]} & "
+        tex.append(f"{_cell_short(cell)} & {lc[0]} & {lc[1]} & {lc[2]} & "
                    f"{ratio_txt} \\\\\n")
     tex.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     with open(os.path.join(TEXDIR, "q_energy_band_endpoints.tex"), "w") as fh:
         fh.write("".join(tex))
 
     fair_txt = "; ".join(
-        f"{_esc(d['cell'])[6:]} {'$\\mu$' if d['metric'] == 'mu' else '$\\nu$'} "
+        f"{_cell_short(d['cell'])} {'$\\mu$' if d['metric'] == 'mu' else '$\\nu$'} "
         f"{d['pair'][0]}-{d['pair'][1]} @ {d['endpoint']}: "
         f"{d['delta_corner']:+.4f} \\to {d['delta_endpoint']:+.4f} "
         f"{'kept' if d['preserved'] else '\\textbf{LOST}'}"
