@@ -1,5 +1,7 @@
 # Decision record — Round 3, ITEM 2 (fatigue-met): F7 φ/ψ ad-hoc vs MET/kcal recast
 
+> **SUPERSEDED by `reviews/decision_r3_item2_rev2_energy-budget.md`** — including that record's "## R3 defense amendments (applied at 6d26363 round)" section, which is where all item-2 defense amendments (B1–B8) live. This file remains only as superseded evidence (its §2(a) Compendium verification is reused there; nothing here is normative).
+
 - **Item:** MAJOR-2 of reviews/supervisor_round3.md ("Fatigue F7: ad-hoc φ/ψ units vs an energy-expenditure (MET/kcal) formulation?"), section `### MAJOR-2`, decision criterion (B1)/(B2).
 - **Artifact:** commit `42fc644` (pinned). Repo facts read this turn against that tree.
 - **Verifier:** research companion (read-only), this turn.

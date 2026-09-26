@@ -44,12 +44,12 @@ Subconditions:
 **New citations / text (paper):**
 1. `paper/references.bib`: add `ichoua2003vehicle` — Ichoua S., Gendreau M., Potvin J.-Y., "Vehicle dispatching with time-dependent travel times", EJOR 144(2):379–396, 2003, doi:10.1016/S0377-2217(02)00147-9.
 2. `paper/main.tex` §2 TD-travel paragraph (~line 169-172): extend one sentence — the FIFO speed-profile implemented is the Ichoua-style step speed profile (cite), noting benchmark speed divisors in that literature run α = 1.5–4 for *vehicular* rush hours while our walking pilot uses the milder disclosed-synthetic envelope 1.0–1.25. `data/PROVENANCE.md:29` row stays "synthetic" (honesty: class grounded, magnitudes not).
-3. Limitations/§4.4: add the one-sentence qualification the supervisor demands — the 24/240 slack-certificate hole is **bucket-induced** (ψ>0 ∧ departure-dependence); under factor≡1 the canonical-class certificate is exact; see the new sensitivity arm.
+3. Limitations/§4.4: add the one-sentence qualification the supervisor demands — the 24/240 slack-certificate hole is **bucket-induced** (ψ>0 ∧ departure-dependence); under factor≡1 the canonical-class certificate is exact; see the new sensitivity arm. **Wording superseded by defense amendment A3 below (J1-Q4): the verbatim hole-conditions replacement sentence there is what lands in the `main.tex:392–397` region (it covers both F7 semantics readings).**
 
 **Sensitivity arm (A2) — code/experiments:**
 4. `experiments/gen_small.py`: add an opt-in flat-bucket variant (e.g., `flat_buckets=True` → `BUCKETS_FLAT = [[0,1440,1.0]]`, id prefix `smallf_`) so the existing `small_`/`small2_` grid stays **byte-frozen** (pilot byte-identity gate `tools/verify_pilot_byte_identity.py` must keep passing).
 5. `experiments/run_all.py`: new phase (e.g., `e5` "flat-bucket sensitivity") running the same solvers over the flat family, emitting `paper/generated/q_flat_*.tex` (auto-generated header convention at `run_all.py:613+`); W/L/T, μ/ν fairness means, K-diversity stats mirrored against the bucketed grid. Acceptance the supervisor set: the W/L/T and fairness signatures persist (same direction/ordering) under factor≡1.
-6. Exact solver expectations on the flat family: the ψ>0-via-buckets hole must **close** — re-run the slack probe on flat instances; expected 0 failing triples (document in the run log; `tools/slack_certificate_probe.py` gains an input-family flag or a flat-family probe script, pinned lists stay for the bucketed grid).
+6. Exact solver expectations on the flat family: the ψ>0-via-buckets hole must **close** — ~~re-run the slack probe on flat instances; expected 0 failing triples~~ **SUPERSEDED by defense amendment A1/A2 below (J1-Q4): the flat-arm acceptance is closed by Prop. `prop:canonical`'s departure-independence clause, and the slack probe is dropped from the flat arm** (on flat buckets the correct UB ≡ 0 and the record's own slack-0 engineered corner would manufacture false flags). Pinned lists stay for the bucketed grid, re-derived per amendment A4 (J1-Q2).
 
 **Invariants that must be re-established:**
 - Checker replay bit-identity untouched (same `travel_min` code path; factor≡1 is data, not code).
@@ -64,3 +64,43 @@ Subconditions:
 - **"Did the flat arm kill any headline claim?"** — the arm must show signature persistence; if a table flips (e.g., W/L/T ordering changes), the paper must report that, not tune buckets. Pre-register this: all regenerate, no cherry-picking.
 - **"Why no Hanoi measurement?"** — honest position: no public official minute-resolution pedestrian speed instrument for Hanoi was found (TomTom motorized and unfetchable-verified → excluded per citing rules); flagged as future work, not asserted.
 - **Wayback-hosted Ichoua copy** is for verification only; the bib entry cites the canonical DOI/publisher record (verified via Crossref), not the mirror.
+
+## R3 defense amendments (applied at 6d26363 round)
+
+Folded in from `reviews/defense_r3decisions_answers_judge1.md` (J1-Q4, J1-Q2 — both CONCESSION / REVISION REQUIRED). Blocks below are verbatim from the answers file; implementation happens in the post-defense window, this section is the binding spec.
+
+### A1 (J1-Q4): flat-arm acceptance re-routed from the probe to Prop. `prop:canonical`
+
+Supersedes §3 item 6's "re-run the slack probe on flat instances; expected 0 failing triples". Verbatim replacement:
+
+> The flat-arm acceptance criterion is: canonical-class exactness on the flat family follows *from Prop. `prop:canonical`'s departure-independence clause* (`main.tex:289–292` — F7 dominance extends verbatim "whenever travel durations are departure-independent"). Under the shipped running-peak semantics the closure proof is one line: **with all bucket factors ≡ 1, every leg duration is a timing-independent constant, so every increment of the F7 prefix ledger — and hence the entire ledger sequence and its running peak — is independent of departure times; the canonical and any delayed schedule of the same visit order have identical ledgers, and day-level dominance follows.** (Under the old day-total semantics the same sentence holds by sums.) No probe is part of this argument.
+
+Why the old acceptance was falsified (J1-Q4 verified finding, recorded so the trail shows the reason, not just the replacement): on the flat family the delay-sheddable fraction of every arc is exactly 0, so the *correct* UB is 0 — and this record's own engineered F7-live corner (item 2 rev2 §2.5, load ≈ 1.13/1.33) produces optima whose peak slack is exactly 0, which a UB = 0 probe then "flags" (slack ≤ UB) — a manufactured false flag, not a theorem consequence. Neither the old nor the unmodified probe run implies "0 failing triples" from any theorem.
+
+### A2 (J1-Q4): slack probe scoped — dropped from the flat arm, bucketed-only
+
+Verbatim:
+
+> The slack probe is *dropped from the flat arm* (rationale above: on flat buckets UB ≡ 0 and engineered slack-0 optima would manufacture false flags; the probe measures slack against a delay-recovery bound that is degenerate by construction on that family). It stays in force for the bucketed grid only, with the span-parameterized UB of A4 (`span_max` read from the instance; flat instances yield UB ≡ 0 and the probe is vacuous-consistent if run, but it is not run as an acceptance instrument). This also resolves the apparent tension with Judge 3's Q5 pre-registration point about "0 flat-family failures": that failure-rule survives rephrased as *any flat-family exact/heuristic gap not explained by the proposition's day-level dominance*, no probe required; the student records both statements' reconciliation in the record.
+
+(The reconciliation sentence J3's rule maps to: item 1's flat-arm pre-registration keeps its W/L/T, fairness-sign and diversity-ordering criteria; the "0 failing triples" certificate-closure criterion is the one rephrased to the proposition-level statement above.)
+
+### A3 (J1-Q4): hole-conditions sentence — verbatim replacement for the `main.tex:392–397` region
+
+> "The departure-independence hole above has, historically, two readings under the two F7 semantics this paper ships: under the former day-total ledger a delayed schedule could shed bucketed travel minutes anywhere in the day and thereby lower the aggregate; under the current running-peak ledger a delayed schedule can shed only the travel minutes inside the peak-attaining prefix (item 2 rev2 defense amendment, J1-Q2 bound), so the hole is *narrower* but identical in mechanism — travel fatigue that depends on departure times. In both readings the hole closes exactly when travel durations are departure-independent (Prop. `prop:canonical`); the certified grid's 24/240 count is reported under the shipped peak semantics."
+
+### A4 (J1-Q2): slack-certificate probe re-derived under peak semantics (bucketed grid only)
+
+The pre-recast probe formulas (`ub = fpm·0.25·travel` at `tools/slack_certificate_probe.py:61`; day-total `fat`/`slack` at :66–68) are day-total mathematics and certify nothing under the shipped running-peak semantics; "re-pin the list" from stale formulas was conceded as not a re-derivation. Verbatim replacement spec (lands in record §5/§7.6 of the item-2 rev2 record and in the probe rewrite; mirrored here because this record's §3.6/§4 story cites the probe):
+
+Definitions: for day d and member h with limit W_h, let Π_h = running peak of the canonical schedule's F7 ledger (per the mandated increment order of item-2-rev2 amendment B1), so **peak slack is s_h = W_h − Π_h**. The probe's one-sided question stays the same in kind — *can a delayed schedule shed enough travel fatigue to beat the canonical peak?* — but the recoverable budget is now per-prefix: a delay can only shed bucketed travel minutes that occur *at or after* the position of the peak-attaining prefix; post-peak recovery is never credited, which makes the bound valid for signed φ automatically.
+
+Upper bound (re-derived):
+
+> **UB_h = ψ_h · (span_max − 1) · max over peak-attaining prefixes P of (Σ canonical arc minutes of legs *inside* P)**, where `span_max` is the instance's observed maximal bucket factor (`span_max = 1.25` on the shipped grid; parameterized, not hard-coded — the 0.25 constant at :61 is exactly `span_max − 1` specialized, and the rewrite takes it from the instance, so vacuity on flat buckets falls out: `span_max = 1.0 ⇒ UB ≡ 0`).
+
+Validity argument (verbatim): a departing-later schedule gains, per leg ℓ, at most `ψ_h·(span_max − 1)·t_ℓ` of sheddable fatigue. The canonical peak Π_h is attained at the end of some prefix P; any leg after P enters the ledger only after the peak and cannot reduce it; any meal/recovery stop after P likewise cannot lower Π_h (recovery reduces the *current* ledger at its own position, not the recorded maximum). Hence every delayed schedule sharing the canonical visit order has peak ≥ Π_h − UB_h; taking the max over peak-attaining prefixes covers ties. Therefore s_h > UB_h ⇒ no same-order delayed schedule has strictly smaller peak — the certificate's one-sided conclusion; when the probe cannot establish the inequality the cell is **undecided** (standing convention retained; the probe never asserts inexactness).
+
+Pin discipline (verbatim): the probe gains a `--write-pins` mode; the committed pinned-undecided list must be byte-identical to a `--write-pins` output, and a regression test reruns the probe and asserts equality with the committed pins (hand-edited pins ⇒ test failure). Post-rewrite expectations: on the shipped bucketed grid the re-derived UB is *tighter* on days whose peak prefix excludes late-day legs, so the pinned undecided set is a subset-or-equal of the day-total one computed instance-by-instance; on the `smallf_*` flat family UB ≡ 0 and the probe is vacuous-consistent (0 failing triples is then implied by arithmetic, not asserted — and the flat arm additionally does not need the probe at all, per A2). The `small2_*` family pins gain the explicit assertion `d2_fails == []` under the new formulas, one line per family pin.
+
+**Amendments applied: 4 (A1–A4), both from J1 lanes Q4 and Q2 as scoped. J3-Q5's flat-arm pre-registration spec (`experiments/PREREGISTRATION_r3_flat-arm.md`) stands as answered in `defense_r3decisions_answers_judge3.md` and is consistent with A1/A2; not re-folded here (out of this amendment round's scope).**

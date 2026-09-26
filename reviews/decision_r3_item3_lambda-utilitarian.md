@@ -70,7 +70,9 @@ co-scale.
 \end{remark}
 ```
 
-**Implementation delta after insertion (invariants to re-establish):** none functional — text-only change. Validation burden for the main session: (i) `latexmk` still compiles, `rem:gauge` resolves, no new overfulls; (ii) no `spip/` change, so checker replay bit-identity, probe pins (`tools/slack_certificate_probe.py`), Prop. `prop:count`/`prop:canonical` scopes, and all `paper/generated/*.tex` numbers stand **untouched** (no stale numbers: the remark introduces no numbers); (iii) no test changes. This is the smallest diff satisfying the criterion: a remark only, versus any variant touching schema/experiments, which would force regeneration for zero behavioral change.
+**Defense amendment C1 (J1-Q5, QUALIFICATION) extends this remark:** the invariance sentence "leaves every exact/checker-verified optimum unchanged" is true of the *real-arithmetic* claim and of every grid actually executed, but not a theorem about floats — the shipped exact solver compares rounded keys (`round(·, 9)`, `spip/exact.py:283`). The verbatim scope clause (below) is appended to the remark body at insertion time.
+
+**Implementation delta after insertion (invariants to re-establish):** none functional — text-only change. Validation burden for the main session: (i) `latexmk` still compiles, `rem:gauge` resolves, no new overfulls; (ii) no `spip/` change, so checker replay bit-identity, probe pins (`tools/slack_certificate_probe.py`), Prop. `prop:count`/`prop:canonical` scopes, and all `paper/generated/*.tex` numbers stand **untouched** (no stale numbers: the remark introduces no numbers); (iii) no test changes *(amended by C1 below: exactly one companion test is added, `test_gauge_ray_invariance_exact`)*. This remains otherwise the smallest diff satisfying the criterion: a remark only, versus any variant touching schema/experiments, which would force regeneration for zero behavioral change.
 
 ## 5. Risks / what the judges will probe
 
@@ -79,3 +81,17 @@ co-scale.
 3. **The (b)-trap.** If any defense prose says "ω would be unidentifiable" it is false (Σω_h = 1 pins ω; plus ω enters μ via v_i^G, `main.tex:239-240`). The remark deliberately phrases the reason as scale invariance only; defender answers must do the same.
 4. **"Why not normalize on λ_D or λ_H instead?"** Equivalent gauges; fixing the interpretable utilitarian base is the conventional, least-surprising choice; no content changes either way.
 5. **Edge case c ≤ 0 / negative λ.** The invariance needs c > 0; negative scaling reverses order. In practice all emitted instances use λ_D, λ_H ≥ 0 (defaults 0.0, `schema.py:248-249`; built values 0.5/1.0), so the ray argument is on the positive orthant. Non-issue, but the answer should be ready.
+
+## R3 defense amendments (applied at 6d26363 round)
+
+### C1 (J1-Q5 — QUALIFICATION): rounding scope clause for the gauge remark
+
+The claim stands; its scope is stated one decimal of honesty more. Judge-verified facts (re-verified by the defender at `3811fd7`): zero grep hits for any utilitarian λ beyond the pinned `lambda_day`/`lambda_member` pair; the one numerical residue is real — the shipped exact solver compares `key = (round(L1, 9), -round(L2, 9))` (`spip/exact.py:283`), and positive rescaling by c does not commute with rounding: two plans whose L1 difference lands inside the 1e-9 rounding radius could, after rescaling, round differently and flip a near-tie. Every grid executed operates with macroscopic objective gaps (orders of magnitude above 1e-9), so no executed comparison lies within the rounding radius.
+
+**Scope clause to land in the remark (verbatim amendment, appended to the §4 remark body):**
+
+> "The gauge invariance is stated and proved in exact real arithmetic. The shipped exact solver compares rounded keys (`round(·, 9)`, `spip/exact.py:283`); a rescaling that places two distinct plans within the 1e-9 rounding radius could in principle flip a near-tie at machine tolerance. Every grid executed in this paper operates with macroscopic objective gaps, so no executed comparison lies within the rounding radius; the fixture test below pins the behavior at two points of one ray."
+
+**Companion artifact (verbatim spec):** `test_gauge_ray_invariance_exact` — one small instance solved by the exact solver twice, with (λ_day, λ_member) = (0.5, 1.0) and (1.0, 2.0) (same ray, c = 2, w_c/w_t co-scaled per this record's condition); assert identical emitted routes and end_bases, and L1′ = 2·L1 to relative tolerance 1e-9. This is a behavior pin, not a proof of float invariance; the paper claims the former, scoped by the clause above.
+
+**Amendments applied: 1.** The verdict (REJECT the λ_U addition + ADOPT the remark) is unchanged; only the remark body gains the scope sentence and the suite gains the behavior pin.
