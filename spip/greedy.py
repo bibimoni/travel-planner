@@ -29,7 +29,7 @@ def greedy_solve(inst, seed: int = 0, top_jitter: int = 0, regret_k: int = 2):
             # Instance infeasible under its mandatory set: return the empty plan.
             routes, end_bases = s.empty_plan()
             return routes, end_bases, s.evaluate(routes, end_bases)
-        _dL1, _ratio, routes, _ev, _d, _pos = hit
+        _dL1, _ratio, routes, _ev, _d, _pos, _nm = hit
         remaining.remove(i)
 
     while True:
@@ -37,7 +37,7 @@ def greedy_solve(inst, seed: int = 0, top_jitter: int = 0, regret_k: int = 2):
                                   rng=rng, top_jitter=top_jitter)
         if step is None:
             break
-        dL1, routes, _ev = step
+        dL1, routes, _ev, _nm = step
         if dL1 <= 1e-12:
             break  # keep greedy monotone in the primary objective
         inserted = {i for seq in routes for i in seq}

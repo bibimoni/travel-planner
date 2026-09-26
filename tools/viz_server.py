@@ -196,18 +196,26 @@ def apply_overrides(inst, q):
         for p in inst["places"]:
             p.pop("accessible", None)
     aug = []
-    if q.get("mode") == ["car"]:  # viz-added mode, priced as GrabCar 4-seat Hanoi (grab.com/vn, 2025):
-        # 28.473k base (first 2km) + 9.818k/km + 442d/min. Schema has cost_per_km only, so fold:
-        # base over a typical ~0.7km hop (40.7) + per-km (9.8) + per-min at 20km/h (1.3) ~ 51.8 kVND/km
+    if q.get("mode") == ["car"]:  # viz-added mode, priced as GrabCar 4-seat Hanoi.
+        # STALE APPROXIMATION — superseded by the item-4 freeze
+        # (data/external/grab_vn_car_fares_2026-09-26.txt, amendment A8): the
+        # official page (grab.com/vn/car/, retrieved 2026-09-26) reads 25k min
+        # covering 2 km + 8.5k/km + 0.4k/min; the digit set folded below was
+        # never verified and must not ship outside this labeled note.
+        # viz keeps the old per-km fold (schema here has cost_per_km only):
+        # base over a typical ~0.7km hop + per-km + per-min at 20km/h ~ 51.8 kVND/km
         cfg["travel_mode"] = "car"
         inst["travel"]["modes"]["car"] = {
             "speed_kmh": 20.0,       # Hanoi traffic, straight-line — no road network
-            "cost_per_km": 51.8,     # GrabCar HN effective kVND/km (base+km+min folded, see above)
+            "cost_per_km": 51.8,     # viz-only approximation (labeled above): NOT a
+                                     # verified fare — see MAJOR-4 / data/PROVENANCE.md
             "cost_kind": "flat",     # one Grab booking covers the whole party
             "fatigue_per_min": 0.01, # sitting in a car tires less than walking
         }
-        aug.append("car mode = GrabCar 4-seat Hanoi fare (grab.com/vn 2025: 28.5k base/2km, "
-                   "9.8k/km, 442d/min) folded to 51.8 kVND/km at 20 km/h, 0.7km hops; "
+        aug.append("car mode = STALE viz approximation of a GrabCar 4-seat HN fare, folded "
+                   "to 51.8 kVND/km at 20 km/h, 0.7km hops — superseded by the official "
+                   "25k min/2km + 8.5k/km + 400d/min freeze (grab.com/vn/car/ retrieved "
+                   "2026-09-26; data/external/grab_vn_car_fares_2026-09-26.txt); "
                    "haversine distance, instance rush-hour factors reused")
     if q.get("speed"):
         mode = cfg["travel_mode"]

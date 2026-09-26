@@ -21,7 +21,7 @@ import time
 from datetime import datetime, timezone
 
 from . import __version__
-from .schema import load_instance
+from .schema import load_instance, plan_format_version
 from .evaluate import plan_to_json, Evaluator
 from .diversity import jaccard_distance, assignment_pairs, pairwise_ok
 from .greedy import greedy_solve
@@ -120,6 +120,7 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
                        "infeasible" if infeasible_certified
                        else "no_feasible_plan_found"),
             "spip_version": __version__,
+            "format_version": plan_format_version(inst),
             "python": platform.python_version(),
             "platform": platform.platform(),
             "wall_time_s": round(sum(s.get("wall_time_s", 0.0) for s in per_plan_stats), 6),

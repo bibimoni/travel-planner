@@ -418,21 +418,34 @@ class Evaluator:
 
 def plan_to_json(inst: Instance, routes: list, end_bases: list, ev: Eval,
                  solver: str, seed: int) -> dict:
-    """Render an evaluated plan in the `spip-plan/1` format with canonical times."""
+    """Render an evaluated plan with canonical times. Multi-mode instances
+    emit `spip-plan/2` (per-leg `mode` on visits, `return_mode` per day;
+    decision_r3_item4 §1c); single-mode instances emit byte-identical
+    `spip-plan/1` documents."""
+    from .schema import plan_format_version
+    fmt = plan_format_version(inst)
     out_days = []
     for x in ev.days:
-        visits = [{
-            "place": inst.places[v.place].pid,
-            "arrive": v.arrive, "start": v.start, "depart": v.depart,
-        } for v in x.visits]
-        out_days.append({
+        visits = []
+        for k, v in enumerate(x.visits):
+            rec = {
+                "place": inst.places[v.place].pid,
+                "arrive": v.arrive, "start": v.start, "depart": v.depart,
+            }
+            if fmt == "spip-plan/2":
+                rec["mode"] = x.leg_modes[k]
+            visits.append(rec)
+        drec = {
             "day": x.day,
             "start_base": inst.places[x.start_base].pid,
             "end_base": inst.places[x.end_base].pid,
             "visits": visits,
-        })
+        }
+        if fmt == "spip-plan/2":
+            drec["return_mode"] = x.leg_modes[-1]
+        out_days.append(drec)
     return {
-        "schema": "spip-plan/1",
+        "schema": fmt,
         "instance_id": inst.iid,
         "solver": solver,
         "seed": seed,

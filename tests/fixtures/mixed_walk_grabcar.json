@@ -1,0 +1,56 @@
+{
+  "schema": "spip-instance/1",
+  "id": "mixed_walk_grabcar",
+  "provenance": {
+    "synthetic": true,
+    "note": "item 4 slice C test fixture: walk + GrabCar 4-seat HN fares (official page grab.com/vn/car/, retrieved 2026-09-26: min 25.000d/2 km, 8.500d/km, 400d/min; surge excluded). Factor==1 buckets (amendment A4). Money in VND, same convention as the slice-B builders.",
+    "sources": ["data/external/grab_vn_car_fares_2026-09-26.txt"]
+  },
+  "config": {
+    "days": 1,
+    "day_start_abs": [480],
+    "day_budget": [780],
+    "money_budget": 200000.0,
+    "k_alternatives": 1,
+    "min_diversity": 0.0,
+    "lambda_day": 0.0,
+    "lambda_member": 0.0,
+    "cost_weight_money": 0.002,
+    "cost_weight_time": 0.001,
+    "travel_mode": "walk"
+  },
+  "party": {
+    "members": [{"id": "h1", "weight": 1.0}],
+    "normalizers": {"h1": 10.0},
+    "fatigue_limit": null
+  },
+  "travel": {
+    "modes": {
+      "walk": {"speed_kmh": 5.0, "cost_per_km": 0.0, "cost_kind": "flat",
+               "fatigue_per_min": 0.5},
+      "grabcar_hn": {"speed_kmh": 20.0, "cost_per_km": 8500.0,
+                     "cost_kind": "flat", "fatigue_per_min": 0.1,
+                     "base_fare": 25000.0, "base_km": 2.0,
+                     "cost_per_min": 400.0}
+    },
+    "buckets": [[0, 1440, 1.0]],
+    "leg_modes": ["walk", "grabcar_hn"]
+  },
+  "places": [
+    {"id": "b", "name": "Base", "kind": "base", "lat": 21.0, "lon": 105.0,
+     "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+     "values": {"h1": 0.0}},
+    {"id": "q1", "name": "POI1", "kind": "poi", "lat": 21.02, "lon": 105.0,
+     "duration": 45, "fee": 5000.0, "fee_kind": "shared", "mandatory": true,
+     "windows": {"1": [[480, 1260]]}, "values": {"h1": 5.0}},
+    {"id": "q2", "name": "POI2", "kind": "poi", "lat": 21.04, "lon": 105.01,
+     "duration": 30, "fee": 7000.0, "fee_kind": "shared",
+     "windows": {"1": [[480, 1260]]}, "values": {"h1": 3.0}},
+    {"id": "q3", "name": "POI3", "kind": "poi", "lat": 21.01, "lon": 105.03,
+     "duration": 60, "fee": 10000.0, "fee_kind": "shared",
+     "windows": {"1": [[480, 1260]]}, "values": {"h1": 4.0}}
+  ],
+  "start_base": "b",
+  "lodging_cost": {"b": 0.0},
+  "end_base_fixed": "b"
+}

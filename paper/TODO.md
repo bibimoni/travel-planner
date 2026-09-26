@@ -7,7 +7,7 @@ implemented core (SPEC_CORE.md stays the source of truth for what exists).
 
 The implemented core fixes a single `travel_mode` per instance (`m` fixed,
 SPEC_CORE §2). The viz experiments (tools/viz_server.py, GrabCar HN pricing
-folded from grab.com/vn 2025 fares: 28.5k₫ base/2 km + 9.8k₫/km + 442₫/min)
+a STALE pre-freeze approximation folded from unverified fare digits — official GrabCar 4-seat HN fares per the item-4 freeze are 25k₫ min/2 km + 8.5k₫/km + 400₫/min, grab.com/vn/car/ retrieved 2026-09-26, `data/external/grab_vn_car_fares_2026-09-26.txt`)
 show mode *choice* is where the interesting decisions live:
 
 - at shoestring budgets the solver correctly refuses Grab hops between

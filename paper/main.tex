@@ -204,7 +204,20 @@ measured, not argued, by the factor$\,\equiv 1$ sensitivity arm of \S\ref{sec:ex
 (Tables~\ref{tab:flatexact}--\ref{tab:flatdiv}). Money cost of an arc is $c_{ij}^m =
 \mathrm{cost\_per\_km}(m)\cdot \mathrm{dist}_{ij}$ times $1$ for flat (shared) modes or $N$ for
 per-seat modes; place fees analogously scale by $N$ iff $\rho_i = \text{per-person}$, while a
-per-minute fee bills $f_i \cdot q_i$ once per party (Remark~\ref{rem:perminute}). Each member
+per-minute fee bills $f_i \cdot q_i$ once per party (Remark~\ref{rem:perminute}). An instance
+may further declare a per-instance \emph{leg-mode choice set} $\mathcal{M}$ (default $\{m\}$,
+which recovers the single-mode model byte-for-byte): each traversed leg --- each visit-to-visit
+or base-to-stop arc, including the day-closing return arc --- then draws its mode from
+$\mathcal{M}$, placing the model in the multiday multimodal trip-design class of
+\cite{zhong2023multiday} (mode \emph{recommendation} policies remain out of scope). Fares with
+a fixed charge bill per \emph{booking}: a maximal run of consecutive same-mode fare-bearing
+legs within one day (a walk leg re-hails the car; a new day always opens a new booking), with
+the per-minute component metered on bucket-free base durations so that money is fixed by
+(sequences, mode vector, bases) alone --- keeping F5 schedule-independent
+(Section~\ref{sec:canonical}, Remark~\ref{rem:bookings}). Grab fares used in multi-mode
+instances are point-in-time observations retrieved 2026-09-26 from the operator's official
+page, baked into instance files as data; no claim of currentness is made (freeze and licensing
+stance in \texttt{data/PROVENANCE.md}). Each member
 $h$ has weight $\omega_h \ge 0$ ($\sum_h \omega_h = 1$), normalizer $R_h > 0$, and per-day fatigue
 limit $W_h$.
 
@@ -268,6 +281,20 @@ rents the unit to the party as a whole, as with a boat or karaoke room); the cit
 anchor bills per rider, and that per-person convention is deliberately \emph{not} carried
 over, because the modeled object is a venue booking, not a transit ticket. Re-scoping the
 exemplar to per-person ($\times N$) was admissible and is rejected on smaller-diff grounds.
+\end{remark}
+
+\begin{remark}[Bookings and the money census]\label{rem:bookings}
+Under the combined shipped model, money decomposes as (i) visit fees $\sum_i f^{\mathrm{eff}}_i y_i$
+--- per-person/shared kinds bill fee$\times$(party rule), per-minute bills $f_i \cdot q_i$ on the
+fixed per-place service duration --- all functions of the visit set; (ii) bookings, billed base
+fare $+$ per-km planned distance $+$ per-minute bucket-free base duration per maximal same-mode
+fare-bearing run within a day --- functions of (sequences, mode vector, bases), fixed before any
+timing decision; and (iii) lodging $\sum_d h_{b_d}$, a function of the chosen end bases. No
+schedule variable appears in any channel, so Proposition~\ref{prop:canonical}'s money clause
+survives the combined model and the complete census of schedule-sensitive quantities remains
+the F7 travel ledger and L2's travel minutes. Metering realized (bucket-scaled) minutes at fare
+time would be the more literal billing clock; the base-duration convention is disclosed as a
+modeling choice, not a verified-fare claim.
 \end{remark}
 
 \begin{remark}[Lexicographic feasibility]\label{rem:lex}
@@ -473,7 +500,13 @@ semantics, and (ii) the effect direction is known and conservative (never certif
 infeasible). Section~\ref{sec:limits} carries this as a stated limitation. Two scope hypotheses
 are explicit: the exactness certificate assumes money is route-independent (leaf recombination
 combines per-day cost minima), which holds on every executed instance
-(\texttt{cost\_per\_km} $= 0$)
+(\texttt{cost\_per\_km} $= 0$, single leg mode, per-mode \texttt{cost\_per\_min} $= 0$ --- the
+certified-grid predicate is swept by assertion in the test suite); the certified lane is
+\emph{mode-fixed}: the exact driver refuses any instance whose leg-mode choice set is
+non-singleton (an explicit \texttt{InstanceError} guard, pinned by a negative test), so
+mixed-mode instances are heuristic-lane material only and their claims are restricted to
+feasibility audits (independent-checker accepts), time-to-solution, and quality against the
+unchanged heuristic baselines --- never certified optimality gaps;
 --- the general corner, minutes-for-money rerouting when travel has a per-km price, is
 out of scope; the enumeration's early-exit prunes are sound only under sign hypotheses now pinned
 in the schema and enforced by the loader (nonnegative fees, lodging, per-member fatigue, per-km
@@ -486,8 +519,11 @@ $F7$-live corner, with worst slack-minus-upper-bound margin $-0.690$ of the post
 ``optimality gaps'' are canonical-class gaps, not certified true optimality gaps.
 
 \begin{proposition}[Enumeration counts; two distinct units]\label{prop:count}
-For $|O| = n$ POIs and $D$ days with a fixed end-base sequence, the assignment layer visits
+For $|O| = n$ POIs and $D$ days with a fixed end-base sequence and a fixed leg-mode assignment,
+the assignment layer visits
 $(D+1)^n$ leaves before pruning, and the route layer enumerates the orders of each day set.
+(Per-leg mode choice multiplies the route layer, not the assignment layer; the certified lane
+is mode-fixed, so no recount is owed --- Remark~\ref{rem:bookings}.)
 Two counters must be kept separate.
 \emph{(a) Leaf evaluations.} Choosing $m$ of $n$ POIs and arranging them into $D$ ordered day
 lists costs $\binom{m+D-1}{D-1}\, m!$ full-sequence evaluations, so the total is

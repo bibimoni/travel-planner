@@ -1,0 +1,38 @@
+Grab Vietnam — GrabCar fare freeze (item 4 / decision_r3_item4_per-leg-modes.md amendment A8)
+=============================================================================================
+
+URL requested : https://www.grab.com/vn/car/
+URL effective : https://www.grab.com/vn/transport/car/  (301/302 redirect, followed with -L)
+HTTP status   : 200
+Size          : 185,309 bytes (matches the defense-time re-verification byte count in the R3 record)
+Retrieved     : 2026-09-26 (this slice-C turn, live fetch via `curl -sL`; tag-stripped text quoted below)
+
+The page is JS-rendered in a browser but the fare table below ships in the
+static HTML body; the four GrabCar 4-seat Hanoi (HN) lines freight the model.
+The 2024-10 Wayback route was falsified at the R3 defense (J3-Q6: 302 shell,
+JS-rendered non-content-bearing capture) — PERMANENCE IS PROVIDED BY THIS
+IN-REPO FREEZE, NOT THE ARCHIVE. These are point-in-time observations baked
+into instance files as data; no claim of currentness is made.
+
+Quoted verbatim (tag-stripped page body, block in source order):
+
+    Chi phí GrabCar 4 chỗ HN
+    Giá tối thiểu
+    25.000đ/2 km đầu
+    Giá mỗi km
+    8.500đ/km
+    Giá mỗi phút
+    400đ/phút
+
+Surge disclaimer (also on the page; explicitly EXCLUDED from the model):
+
+    Lưu ý: Cả hai dịch vụ GrabCar 4 chỗ và 7 chỗ đều áp dụng biểu giá linh
+    động khi nhu cầu tăng cao, dựa theo khu vực, thời điểm trong ngày.
+
+Model mapping (spip Mode fields, money in VND):
+
+    grabcar_hn: speed_kmh = 20.0 (urban traffic assumption, synthetic —
+                 "bucket magnitude synthetic" per the item-1 bucket sentence);
+                 cost_per_km = 8500.0; base_fare = 25000.0 (covers the first
+                 2.0 km: base_km = 2.0); cost_per_min = 400.0, billed on the
+                 bucket-free base duration per amendment A1; surge excluded.

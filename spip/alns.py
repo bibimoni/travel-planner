@@ -3,7 +3,8 @@
 Architecture follows the validated ALNS template of Ropke & Pisinger (2006):
 random / worst / related (Shaw) / worst-day destroy operators (plus a gated
 multi-base relocation destroy: active only when the instance has >1 base and
-no pinned end base), greedy and
+no pinned end base; plus a per-leg mode-flip destroy, active only when the
+instance offers >1 leg mode), greedy and
 regret-2/3 repair operators, adaptive operator weights updated per segment
 with a reaction factor, and simulated-annealing acceptance on the scalarized
 score. Fairness-awareness enters through the objective's worst-member (ν) and
@@ -33,14 +34,21 @@ SIGMA_ACCEPTED = 13.0  # accepted non-improving
 # Destroy operators
 # ---------------------------------------------------------------------- #
 
-def _remove_entries(routes, entries):
+def _remove_entries(routes, entries, modes=None):
+    """Remove (d, pos, i) entries; when explicit leg-mode state is carried,
+    apply the shared removal rule (heuristics module docstring): the removed
+    stop's arrival leg is dropped, survivors keep their arrival modes."""
     nr = [list(r) for r in routes]
+    nm = [list(m) for m in modes] if modes is not None else None
     for (d, pos, _i) in sorted(entries, key=lambda e: (e[0], -e[1])):
         nr[d].pop(pos)
-    return [tuple(r) for r in nr]
+        if nm is not None:
+            nm[d].pop(pos)
+    return [tuple(r) for r in nr], \
+        ([tuple(m) for m in nm] if nm is not None else None)
 
 
-def destroy_random(s: Searcher, routes, rng, q):
+def destroy_random(s: Searcher, routes, rng, q, modes=None):
     visited = s.visited(routes)
     rng.shuffle(visited)
     picked = []
@@ -50,10 +58,11 @@ def destroy_random(s: Searcher, routes, rng, q):
         picked.append(e)
         if len(picked) >= q:
             break
-    return _remove_entries(routes, picked), {e[2] for e in picked}
+    nr, nm = _remove_entries(routes, picked, modes)
+    return nr, {e[2] for e in picked}, nm
 
 
-def destroy_worst(s: Searcher, routes, end_bases, rng, q):
+def destroy_worst(s: Searcher, routes, end_bases, rng, q, modes=None):
     """Remove visits with the worst value-per-detour-cost ratio."""
     inst = s.inst
     scored = []
@@ -82,7 +91,8 @@ def destroy_worst(s: Searcher, routes, end_bases, rng, q):
         scored.append((net + rng.random() * 1e-6, (d, pos, i)))
     scored.sort(key=lambda x: x[0])
     picked = [e for (_c, e) in scored[:q]]
-    return _remove_entries(routes, picked), {e[2] for e in picked}
+    nr, nm = _remove_entries(routes, picked, modes)
+    return nr, {e[2] for e in picked}, nm
 
 
 def _day_start_base(s: Searcher, routes, d):
@@ -94,7 +104,7 @@ def _day_start_base(s: Searcher, routes, d):
     return s.inst.place_index[s.inst.start_base]
 
 
-def destroy_related(s: Searcher, routes, rng, q):
+def destroy_related(s: Searcher, routes, rng, q, modes=None):
     """Shaw-style related removal: seed + the most related other visits."""
     inst = s.inst
     visited = [(d, pos, i) for (d, pos, i) in s.visited(routes)
@@ -116,10 +126,11 @@ def destroy_related(s: Searcher, routes, rng, q):
 
     ranked = sorted(visited, key=relatedness)
     picked = ranked[:q]
-    return _remove_entries(routes, picked), {e[2] for e in picked}
+    nr, nm = _remove_entries(routes, picked, modes)
+    return nr, {e[2] for e in picked}, nm
 
 
-def destroy_relocate(s: Searcher, routes, end_bases, rng):
+def destroy_relocate(s: Searcher, routes, end_bases, rng, modes=None):
     """Multi-base relocation (decision record r3 item 5): resite one day
     boundary's end base. Routes are untouched --- empty days are already F1
     relocation legs, used days simply close at the new base; candidates go
@@ -128,10 +139,29 @@ def destroy_relocate(s: Searcher, routes, end_bases, rng):
     others = [b.idx for b in s.inst.bases if b.idx != end_bases[d]]
     nb = list(end_bases)
     nb[d] = others[rng.randrange(len(others))]
-    return [tuple(r) for r in routes], set(), nb
+    return [tuple(r) for r in routes], set(), nb, modes
 
 
-def destroy_day(s: Searcher, routes, end_bases, rng):
+def destroy_mode_flip(s: Searcher, routes, end_bases, modes, rng):
+    """Per-leg mode flip (decision record r3 item 4): reassign one leg's mode
+    to a different member of the instance choice set. Routes untouched; the
+    flipped candidate is re-evaluated (booking fares + per-mode timing) during
+    repair/acceptance like every other op. Never registered on single-mode
+    instances (the gate below), so their RNG stream is untouched."""
+    d = rng.randrange(len(routes))
+    k = rng.randrange(len(routes[d]) + 1)
+    cur = modes[d][k]
+    others = [m for m in s.inst.leg_modes if m != cur]
+    if not others:
+        return [tuple(r) for r in routes], set(), modes
+    nm = list(modes)
+    row = list(nm[d])
+    row[k] = others[rng.randrange(len(others))]
+    nm[d] = tuple(row)
+    return [tuple(r) for r in routes], set(), nm
+
+
+def destroy_day(s: Searcher, routes, end_bases, rng, modes=None):
     """Fairness-oriented: clear the least-rewarding used day (worst-day destroy)."""
     per_day = []
     for d, seq in enumerate(routes):
@@ -139,13 +169,18 @@ def destroy_day(s: Searcher, routes, end_bases, rng):
         if seq:
             per_day.append((u, d))
     if not per_day:
-        return [tuple(r) for r in routes], set()
+        return [tuple(r) for r in routes], set(), modes
     per_day.sort()
     d = per_day[0][1]
     removed = {i for i in routes[d] if not s.inst.places[i].mandatory}
     nr = list(routes)
     nr[d] = tuple(i for i in routes[d] if s.inst.places[i].mandatory)
-    return nr, removed
+    nm = None
+    if modes is not None:
+        kept = [pos for pos, i in enumerate(routes[d]) if i not in removed]
+        nm = list(modes)
+        nm[d] = tuple(modes[d][p] for p in kept) + (modes[d][-1],)
+    return nr, removed, nm
 
 
 DESTROY_OPS = ["random", "worst", "related", "day"]
@@ -172,19 +207,19 @@ def _fill_pool(s: Searcher, routes):
     return extra
 
 
-def repair_greedy(s: Searcher, routes, end_bases, removed, rng, fill_unvisited: bool = True):
+def repair_greedy(s: Searcher, routes, end_bases, removed, rng,
+                  modes=None, fill_unvisited: bool = True):
     routes = [tuple(r) for r in routes]
     remaining = list(removed)
     while remaining:
-        best = None  # (ratio, i, new_routes, ev)
+        best = None  # (ratio, i, new_routes, ev, dL1, new_modes)
         for i in remaining:
-            hit = s.best_insertion(routes, end_bases, i)
+            hit = s.best_insertion(routes, end_bases, i, modes=modes)
             if hit is not None and (best is None or (hit[1], hit[0]) > (best[0], best[3])):
-                best = (hit[1], i, hit[2], hit[3], hit[0])
+                best = (hit[1], i, hit[2], hit[3], hit[0], hit[6])
         if best is None:
             break
-        _ratio, i, routes, _ev, _dL1 = best
-        remaining.remove(i)
+        _ratio, i, routes, _ev, _dL1, modes = best
     if fill_unvisited:
         # opportunistic fill (bounded): insert never-visited places while they
         # add primary value (standard OP-style LNS enhancement; also creates
@@ -192,34 +227,34 @@ def repair_greedy(s: Searcher, routes, end_bases, removed, rng, fill_unvisited: 
         for _fill in range(3):
             best2 = None
             for i in _fill_pool(s, routes):
-                hit = s.best_insertion(routes, end_bases, i)
+                hit = s.best_insertion(routes, end_bases, i, modes=modes)
                 if hit is not None and hit[0] > 1e-12 and \
                         (best2 is None or (hit[1], hit[0]) > (best2[0], best2[3])):
-                    best2 = (hit[1], i, hit[2], hit[3], hit[0])
+                    best2 = (hit[1], i, hit[2], hit[3], hit[0], hit[6])
             if best2 is None:
                 break
-            _ratio, i, routes, _ev, _dL1 = best2
-    return routes, s.evaluate_partial(routes, end_bases)
+            _ratio, i, routes, _ev, _dL1, modes = best2
+    return routes, s.evaluate_partial(routes, end_bases, modes), modes
 
 
 def repair_regret(s: Searcher, routes, end_bases, removed, rng, k: int,
-                  fill_unvisited: bool = True):
+                  modes=None, fill_unvisited: bool = True):
     routes = [tuple(r) for r in routes]
     remaining = list(removed)
     while True:
         pool = list(remaining)
         if fill_unvisited:
             pool += [i for i in _fill_pool(s, routes) if i not in pool]
-        step = s.regret_insertion(routes, end_bases, pool, k=k)
+        step = s.regret_insertion(routes, end_bases, pool, k=k, modes=modes)
         if step is None:
             break
-        _dL1, routes, _ev = step
+        _dL1, routes, _ev, modes = step
         now = {i for seq in routes for i in seq}
         remaining = [i for i in remaining if i not in now]
         if not remaining:
             # one regret pass over unvisited has already filled the plan
             break
-    return routes, s.evaluate_partial(routes, end_bases)
+    return routes, s.evaluate_partial(routes, end_bases, modes), modes
 
 
 # ---------------------------------------------------------------------- #
@@ -252,6 +287,13 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
         # untouched.
         if len(inst.bases) > 1 and inst.end_base_fixed is None:
             destroy_ops.append("relocate")
+        # Mode-flip enters the default inventory ONLY on multi-mode instances
+        # (decision r3 item 4, slice C): single-mode runs consume the
+        # identical RNG stream, so every pinned experiment number is preserved
+        # byte-for-byte (gate pinned by test_alns_byte_deterministic and the
+        # gate tests in TestModeFlipOperators).
+        if len(inst.leg_modes) > 1:
+            destroy_ops.append("mode_flip")
     repair_ops = repair_ops or REPAIR_OPS
     D = inst.config.days
     n = max(1, len(inst.pois))
@@ -261,7 +303,10 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
         max_iter = int(min(2000, max(1500, 40 * n * D)))
 
     routes, end_bases, _ = greedy_solve(inst, seed=seed, top_jitter=(3 if banned_assignments else 0))
-    cur_ev = s.evaluate_partial(routes, end_bases)
+    # Explicit leg-mode state is carried only on multi-mode instances; None
+    # keeps the single-mode fast path (and all pinned trajectories) untouched.
+    cur_modes = s.modes_default(routes) if len(inst.leg_modes) > 1 else None
+    cur_ev = s.evaluate_partial(routes, end_bases, cur_modes)
     cur_routes = [tuple(r) for r in routes]
     cur_bases = list(end_bases)
 
@@ -277,6 +322,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
     cur_aug = augmented_score(cur_routes, cur_ev)
     best_routes, best_ev = [tuple(r) for r in cur_routes], cur_ev
     best_bases = list(cur_bases)
+    best_modes = list(cur_modes) if cur_modes is not None else None
     best_aug = cur_aug
 
     weights_d = {op: 1.0 for op in destroy_ops}
@@ -310,22 +356,24 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
         q = rng.randint(1, q)
         cand_bases = cur_bases
         if dop == "random":
-            cand_routes, removed = destroy_random(s, cur_routes, rng, q)
+            cand_routes, removed, cand_modes = destroy_random(s, cur_routes, rng, q, cur_modes)
         elif dop == "worst":
-            cand_routes, removed = destroy_worst(s, cur_routes, cur_bases, rng, q)
+            cand_routes, removed, cand_modes = destroy_worst(s, cur_routes, cur_bases, rng, q, cur_modes)
         elif dop == "related":
-            cand_routes, removed = destroy_related(s, cur_routes, rng, q)
+            cand_routes, removed, cand_modes = destroy_related(s, cur_routes, rng, q, cur_modes)
         elif dop == "relocate":
-            cand_routes, removed, cand_bases = destroy_relocate(s, cur_routes, cur_bases, rng)
+            cand_routes, removed, cand_bases, cand_modes = destroy_relocate(s, cur_routes, cur_bases, rng, cur_modes)
+        elif dop == "mode_flip":
+            cand_routes, removed, cand_modes = destroy_mode_flip(s, cur_routes, cur_bases, cur_modes, rng)
         else:
-            cand_routes, removed = destroy_day(s, cur_routes, cur_bases, rng)
+            cand_routes, removed, cand_modes = destroy_day(s, cur_routes, cur_bases, rng, cur_modes)
 
         if rop == "greedy":
-            cand_routes, cand_ev = repair_greedy(s, cand_routes, cand_bases, removed, rng)
+            cand_routes, cand_ev, cand_modes = repair_greedy(s, cand_routes, cand_bases, removed, rng, cand_modes)
         elif rop == "regret2":
-            cand_routes, cand_ev = repair_regret(s, cand_routes, cand_bases, removed, rng, 2)
+            cand_routes, cand_ev, cand_modes = repair_regret(s, cand_routes, cand_bases, removed, rng, 2, cand_modes)
         else:
-            cand_routes, cand_ev = repair_regret(s, cand_routes, cand_bases, removed, rng, 3)
+            cand_routes, cand_ev, cand_modes = repair_regret(s, cand_routes, cand_bases, removed, rng, 3, cand_modes)
 
         if progress:
             step = max(1, max_iter // 100)
@@ -343,17 +391,20 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
             if better_incumbent:
                 best_routes, best_ev = [tuple(r) for r in cand_routes], cand_ev
                 best_bases = list(cand_bases)
+                best_modes = (list(cand_modes) if cand_modes is not None else None)
                 best_aug = cand_aug
                 reward = SIGMA_BEST
             if cand_aug > cur_aug + 1e-9:
                 cur_routes, cur_ev = [tuple(r) for r in cand_routes], cand_ev
                 cur_bases = list(cand_bases)
+                cur_modes = (list(cand_modes) if cand_modes is not None else None)
                 cur_aug = cand_aug
                 if reward == 0.0:
                     reward = SIGMA_BETTER
             elif rng.random() < math.exp((cand_aug - cur_aug) / T):
                 cur_routes, cur_ev = [tuple(r) for r in cand_routes], cand_ev
                 cur_bases = list(cand_bases)
+                cur_modes = (list(cand_modes) if cand_modes is not None else None)
                 cur_aug = cand_aug
                 reward = SIGMA_ACCEPTED
 
@@ -385,7 +436,7 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
     # final plan: strict evaluation (mandatory coverage enforced) -- if the
     # greedy seed could not cover a (jointly unsatisfiable) mandatory set, this
     # carries the F8 violation and the driver will not emit it as "ok".
-    return best_routes, best_bases, s.evaluate(best_routes, best_bases), stats
+    return best_routes, best_bases, s.evaluate(best_routes, best_bases, best_modes), stats
 
 
 def _roulette(weights: dict, rng: random.Random):

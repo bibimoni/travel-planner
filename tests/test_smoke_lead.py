@@ -2001,5 +2001,95 @@ class TestPlanV2CheckerRoundTrip(unittest.TestCase):
         self.assertEqual(out["plans"][0]["objective"]["money"], ev.money)
 
 
+# --------------------------------------------------------------------- #
+# Item 4 slice C: heuristics/plan-format -- gated ALNS mode-flip op, LS
+# mode-swap neighborhood, spip-plan/2 round-trip via solver + checker CLI
+# (decision_r3_item4_per-leg-modes.md §3 items 1/2/5 + A1/A3).
+# --------------------------------------------------------------------- #
+
+class TestModeFlipOperators(CLIMixin, unittest.TestCase):
+    """Gate discipline mirrors item 5's relocate gate: single-mode instances
+    must keep byte-identical trajectories (no op registered, no RNG consumed,
+    no mode keys emitted); multi-mode instances expose and use the operator."""
+
+    FIXTURE = os.path.join(REPO, "tests", "fixtures", "mixed_walk_grabcar.json")
+
+    def test_mode_flip_gated_off_single_mode(self):
+        from spip.schema import load_instance
+        from spip.alns import alns_solve
+        inst = load_instance(SMOKE)
+        _r, _eb, _ev, stats = alns_solve(inst, seed=42, max_iter=50)
+        self.assertNotIn("mode_flip", stats["used_destroy"])
+        self.assertNotIn("mode_flip", stats["weights_destroy"])
+
+    def test_mode_flip_fires_on_multi_mode(self):
+        from spip.schema import instance_from_dict
+        from spip.alns import alns_solve
+        inst = instance_from_dict(_two_mode_instance())
+        routes, end_bases, ev, stats = alns_solve(inst, seed=3, max_iter=400)
+        self.assertGreater(stats["used_destroy"].get("mode_flip", 0), 0,
+                           "the mode-flip op must fire on a two-mode instance")
+        self.assertTrue(ev.feasible, ev.violations)
+        # every emitted leg mode stays inside the instance choice set
+        for x in ev.days:
+            self.assertEqual(len(x.leg_modes), len(x.seq) + 1)
+            for m in x.leg_modes:
+                self.assertIn(m, inst.leg_modes)
+
+    def test_local_search_mode_swap_adopts_cheap_car(self):
+        from spip.schema import instance_from_dict
+        from spip.localsearch import local_search_solve
+        raw = _two_mode_instance(iid="cheapcar")
+        # car cheap enough that a flipped leg improves L2 (money + minutes)
+        raw["travel"]["modes"]["car"]["base_fare"] = 10.0
+        raw["travel"]["modes"]["car"]["cost_per_min"] = 0.0
+        inst = instance_from_dict(raw)
+        routes, end_bases, ev = local_search_solve(inst, seed=0)
+        self.assertTrue(ev.feasible, ev.violations)
+        used = [m for x in ev.days for m in x.leg_modes]
+        self.assertIn("car", used,
+                      "LS mode-swap must adopt a strictly L2-better car leg")
+
+    def test_local_search_gated_off_single_mode(self):
+        from spip.schema import load_instance
+        from spip.localsearch import _neighbors, local_search_solve
+        from spip.heuristics import Searcher
+        inst = load_instance(SMOKE)
+        s = Searcher(inst)
+        routes, end_bases, _ev = local_search_solve(inst, seed=11)
+        nms = [nm for _nr, _neb, nm in _neighbors(s, routes, end_bases)]
+        self.assertTrue(all(nm is None for nm in nms))
+
+    def test_mixed_instance_alns_checker_cli(self):
+        """Real-fare walk+GrabCar fixture (A4 factor==1 data): solve via ALNS,
+        plan must be spip-plan/2 and pass the independent checker CLI."""
+        out = self.solve(self.FIXTURE, method="alns", seed=5)
+        self.assertEqual(out["metadata"]["format_version"], "spip-plan/2")
+        plan = out["plans"][0]
+        self.assertEqual(plan["schema"], "spip-plan/2")
+        modes = [v["mode"] for v in plan["days"][0]["visits"]]
+        self.assertIn("return_mode", plan["days"][0])
+        for m in modes + [plan["days"][0]["return_mode"]]:
+            self.assertIn(m, ("walk", "grabcar_hn"))
+        with tempfile.TemporaryDirectory() as td:
+            opath = os.path.join(td, "plan.json")
+            with open(opath, "w") as fh:
+                json.dump({"schema": "spip-output/1",
+                           "instance_id": plan["instance_id"],
+                           "plans": [plan], "metadata": {}}, fh)
+            r = self.check(self.FIXTURE, opath)
+        self.assertEqual(r.returncode, 0, r.stdout[:600] + r.stderr[-600:])
+
+    def test_single_mode_plan_has_no_mode_keys(self):
+        out = self.solve(SMOKE, method="alns", seed=42)
+        self.assertEqual(out["metadata"]["format_version"], "spip-plan/1")
+        for p in out["plans"]:
+            self.assertEqual(p["schema"], "spip-plan/1")
+            for day in p["days"]:
+                self.assertNotIn("return_mode", day)
+                for v in day["visits"]:
+                    self.assertNotIn("mode", v)
+
+
 if __name__ == "__main__":
     unittest.main()
