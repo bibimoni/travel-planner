@@ -183,7 +183,7 @@ repository (\texttt{SPEC\_CORE.md}); every number below has a matching line of c
 A \emph{shared party} $H = \{1,\dots,N\}$ travels together for $D$ days. Day $d$ has horizon
 $[A_d, A_d + B_d]$ (absolute minutes; waiting charges the budget). Places $P = O \cup B$: POIs
 $O$ with attributes $(q_i \text{ duration}, f_i \text{ fee}, \rho_i \in \{\text{per-person},
-\text{shared}\}, W_i^d \subseteq 2^{[e,l]} \text{ windows}, \mathrm{cap}_i, \mathrm{acc}_{hi},
+\text{shared}, \text{per-minute}\}, W_i^d \subseteq 2^{[e,l]} \text{ windows}, \mathrm{cap}_i, \mathrm{acc}_{hi},
 \phi_{hi} \text{ fatigue}, v_{hi} \ge 0 \text{ value})$, and bases $B$ with lodging cost $h_b$.
 The trip starts at $b_0 \in B$; each day is a path from the previous night's base to a chosen
 end base. Mandatory set $\mathit{Mand} \subseteq O$ and incompatibility pairs
@@ -203,7 +203,8 @@ calibrate a walking pilot, so our milder $1.0$--$1.25$ factor envelope is disclo
 measured, not argued, by the factor$\,\equiv 1$ sensitivity arm of \S\ref{sec:experiments}
 (Tables~\ref{tab:flatexact}--\ref{tab:flatdiv}). Money cost of an arc is $c_{ij}^m =
 \mathrm{cost\_per\_km}(m)\cdot \mathrm{dist}_{ij}$ times $1$ for flat (shared) modes or $N$ for
-per-seat modes; place fees analogously scale by $N$ iff $\rho_i = \text{per-person}$. Each member
+per-seat modes; place fees analogously scale by $N$ iff $\rho_i = \text{per-person}$, while a
+per-minute fee bills $f_i \cdot q_i$ once per party (Remark~\ref{rem:perminute}). Each member
 $h$ has weight $\omega_h \ge 0$ ($\sum_h \omega_h = 1$), normalizer $R_h > 0$, and per-day fatigue
 limit $W_h$.
 
@@ -225,13 +226,32 @@ a stay at base) respecting:
         included, charges the budget);
   \item[F5] money: $\sum_i f^{\mathrm{eff}}_i y_i + \sum_{\text{arcs}} c_{ij}^m +
         \sum_{d} h_{b_d} \le G$ with $f^{\mathrm{eff}}_i = f_i \cdot N \cdot
-        \mathbb{1}[\rho_i=\text{per-person}] + f_i \cdot \mathbb{1}[\rho_i=\text{shared}]$;
+        \mathbb{1}[\rho_i=\text{per-person}] + f_i \cdot \mathbb{1}[\rho_i=\text{shared}]
+        + f_i \cdot q_i \cdot \mathbb{1}[\rho_i=\text{per-minute}]$;
   \item[F6] capacity/accessibility: $N \le \mathrm{cap}_i$ and $\mathrm{acc}_{hi} = 1$ for all
         members and all visited $i$;
   \item[F7] fatigue: per member per day, $\sum_i \phi_{hi} + \psi^m \cdot
         \sum_{\text{arcs}} t \le W_h$ (if $W_h$ is set);
   \item[F8] mandatory coverage $\mathit{Mand}$ and incompatibility $\mathit{Exc}$.
 \end{itemize}
+
+\begin{remark}[Time-metered venue fees]\label{rem:perminute}
+The per-minute kind bills the fixed service duration $q_i$, not realized dwell; fees therefore
+remain a function of the visited set alone, so the schedule-independence clause of
+Proposition~\ref{prop:canonical} and the money route-independence scope of
+\S\ref{sec:exact} are unaffected. Billing realized dwell (arrival-to-departure, waiting
+included) would make F5 schedule-dependent and is excluded from the core model; it belongs
+to the waiting-dynamics extension territory. Time-metered pricing is official practice in
+Hanoi mobility services: the TNGo public-bike tariff \cite{tngo2026tariff} (retrieved
+2026-09-26) sells fixed-duration blocks (15/30/60\,min; 3\,h) plus per-15-minute overage.
+Our per-minute venue fee is the analogous construction for attractions; it is not claimed
+to be evidenced by venue tariffs. The per-minute convention bills $f_i \cdot q_i$ once
+\emph{per party} (a venue
+rents the unit to the party as a whole, as with a boat or karaoke room); the cited mobility
+anchor bills per rider, and that per-person convention is deliberately \emph{not} carried
+over, because the modeled object is a venue booking, not a transit ticket. Re-scoping the
+exemplar to per-person ($\times N$) was admissible and is rejected on smaller-diff grounds.
+\end{remark}
 
 \begin{remark}[Lexicographic feasibility]\label{rem:lex}
 Feasibility is prior to utility: any violation of F1--F8 rejects $\pi$ outright. No penalty

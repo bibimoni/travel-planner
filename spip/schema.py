@@ -65,7 +65,7 @@ class Place:
     lon: float
     duration: int  # q_i minutes (0 for bases)
     fee: float
-    fee_kind: str  # "per_person" | "shared"
+    fee_kind: str  # "per_person" (x N) | "shared" (x 1) | "per_minute" (fee x q_i, once per party)
     windows: dict  # day (int, 1-based) -> list of (open, close) absolute minutes
     capacity: float  # math.inf when unbounded
     accessible: dict  # member id -> bool (absent = True)
@@ -367,12 +367,16 @@ def instance_from_dict(raw: dict) -> Instance:
                 wl.append((e, l))
             windows[d] = sorted(wl)
         fee_kind = str(praw.get("fee_kind", "per_person"))
-        if fee_kind not in ("per_person", "shared"):
+        # per_minute: bills fee x q_i once per party (decision record
+        # reviews/decision_r3_item6_per-minute-fees.md, A3/Q8(iii))
+        if fee_kind not in ("per_person", "shared", "per_minute"):
             raise InstanceError(f"place {pid}: bad fee_kind {fee_kind!r}")
         cap = praw.get("capacity")
         values = {h: float(v) for h, v in praw.get("values", {}).items()}
         if kind == "base" and any(v != 0.0 for v in values.values()):
             raise InstanceError(f"base {pid} must have zero values")
+        # kind-agnostic sign pin: covers per_minute rates too (R3 item-6
+        # erratum, Q10 row 7 -- negative per_minute must raise at load)
         if float(praw.get("fee", 0.0)) < 0:
             raise InstanceError(f"place {pid}: fee must be >= 0")
         fatigue_raw = praw.get("fatigue", 0.0)

@@ -70,7 +70,12 @@ def destroy_worst(s: Searcher, routes, end_bases, rng, q):
         if nxt_idx is not None:
             detour += inst.travel_min(i, nxt_idx, tau_mid) - inst.travel_min(prev_idx, nxt_idx, tau_mid)
         value = s.ev.gval[i]
-        fee = p.fee * (inst.n_members if p.fee_kind == "per_person" else 1.0)
+        # ranking estimate only (never feasibility: repair/acceptance run the
+        # shared Evaluator); mirrors the F5 fee rule incl. per_minute (fee x
+        # q_i once per party, decision record item 6). Identical values on
+        # every committed instance (none carry per_minute).
+        fee = p.fee * (p.duration if p.fee_kind == "per_minute"
+                       else (inst.n_members if p.fee_kind == "per_person" else 1.0))
         net = value - inst.config.cost_weight_time * detour - inst.config.cost_weight_money * fee
         scored.append((net + rng.random() * 1e-6, (d, pos, i)))
     scored.sort(key=lambda x: x[0])

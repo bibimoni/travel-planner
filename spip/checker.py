@@ -222,8 +222,17 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
             if p.get("accessible", {}).get(h, True) is False:
                 out.append(("F6", f"{pid} day {d}: not accessible to {h}"))
         # money, fatigue (stop increment, second), utility
+        # (venue-fee rule mirrors the evaluator bit-for-bit: per_minute bills
+        # fee x q_i once per party -- the fixed service duration only, never
+        # realized dwell/waiting; decision record item 6, A3/Q8(iii))
         fee = float(p.get("fee", 0.0))
-        money += fee * (inst.N if p.get("fee_kind", "per_person") == "per_person" else 1.0)
+        fkind = p.get("fee_kind", "per_person")
+        if fkind == "per_minute":
+            money += fee * int(p.get("duration", 0))
+        elif fkind == "per_person":
+            money += fee * inst.N
+        else:  # "shared"
+            money += fee
         for h in inst.members:
             fat = p.get("fatigue", 0.0)
             fatigue[h] += (fat.get(h, 0.0) if isinstance(fat, dict) else float(fat))

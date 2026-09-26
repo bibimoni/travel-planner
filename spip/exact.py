@@ -48,6 +48,22 @@ def earliest_service(inst, pidx: int, day: int, arrive: int):
     return best
 
 
+def _fee_of(p, n_members):
+    """F5 venue-fee arithmetic, single definition for BOTH exact-solver fee
+    sites (decision record item 6, amendment A1 / J1-Q9: previously hard-coded
+    two-kind at what was then exact.py:105-106 and :222/:224, which would
+    under-bill a per_minute venue and mis-certify the budget comparison).
+    Mirrors Evaluator/checker bit-for-bit:
+      per_person -> fee * n_members;  per_minute -> fee * q_i once per party
+      (Place.duration; realized dwell is never billed);  shared -> fee.
+    """
+    if p.fee_kind == "per_person":
+        return p.fee * n_members
+    if p.fee_kind == "per_minute":
+        return p.fee * p.duration
+    return p.fee  # "shared"
+
+
 class ExactSolver:
     def __init__(self, inst, banned_assignments=None, time_limit_s: float | None = None,
                  max_perm_nodes: int | None = None):
@@ -103,8 +119,7 @@ class ExactSolver:
         inst = self.inst
         A_d = inst.config.day_start_abs[day - 1]
         horizon_end = A_d + inst.config.day_budget[day - 1]
-        fees = sum(inst.places[i].fee * (inst.n_members if inst.places[i].fee_kind == "per_person" else 1.0)
-                   for i in S)
+        fees = sum(_fee_of(inst.places[i], inst.n_members) for i in S)
         lodging = inst.lodging_cost[inst.places[eb].pid]
         budget_left = inst.config.money_budget  # per-day upper bound prune uses full G
         psi = [inst.mode.fatigue_rate(h) for h in inst.members]  # per-member kcal/min
@@ -231,7 +246,7 @@ class ExactSolver:
         # day 0 (skip) — forbidden for mandatory places
         if not inst.places[i].mandatory:
             self._assign_rec(k + 1, day_sets, end_bases, best, fees_so_far)
-        fee_i = inst.places[i].fee * (inst.n_members if inst.places[i].fee_kind == "per_person" else 1.0)
+        fee_i = _fee_of(inst.places[i], inst.n_members)
         for d in self._window_days[i]:
             if fees_so_far + fee_i + lodging_total > inst.config.money_budget + 1e-9:
                 continue  # money prune: adding i can only make money worse

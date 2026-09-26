@@ -54,6 +54,15 @@ FATIGUE_LIMIT = {"culture-lover": 14.0, "foodie-stroller": 12.0,
 DURATION = {"culture": 75, "art": 60, "history": 40, "leisure": 45, "view": 25}
 FEE_BASE_K = {"culture": 30.0, "art": 40.0, "history": 20.0, "leisure": 50.0, "view": 10.0}
 
+# TNGo e-bike official block: 35,000 VND / 60 min = 583.3 VND/min per rider
+# (tngo.vn, 2026-09-26); on the instance money scale (kVND, FEE_BASE_K units)
+# => fee = 0.58 per minute. The classic-bike "diem TNGo" tariff
+# (10,000 diem/60 min) is NOT used for pricing: no official diem<->VND cash
+# rate was fetchable. Verbatim tariff lines frozen at
+# data/external/tngo_vn_tariff_2026-09-26.txt (that file governs, per
+# reviews/decision_r3_item6_per-minute-fees.md amendment A2).
+TNGO_EBIKE_PER_MINUTE_K = 0.58
+
 DAY1 = 480  # 08:00 absolute minutes
 DAY_BUDGET = 780  # horizon [08:00, 21:00]
 
@@ -86,7 +95,7 @@ def windows_for(cat: str, day: int, seed: int, osm_id) -> list:
 
 def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
               base_osm_id: int = BASE_OSM_ID, snap_path: str = "data/poi_snapshot.json",
-              label: str = "hoankiem") -> dict:
+              label: str = "hoankiem", time_priced: bool = False) -> dict:
     rng = random.Random(f"{master_seed}|{n}|{days}|{party}")
     pool = list(snapshot["pois"])
     if n > len(pool):
@@ -173,9 +182,28 @@ def build_one(snapshot: dict, n: int, days: int, party: int, master_seed: int,
             entry["accessible"] = {member_ids[-1]: False}
         places.append(entry)
 
+    # time-metered example (item 6): with --time-priced, ONE venue (first
+    # leisure POI of the sample, else the first POI) becomes a per-minute
+    # rental grounded on the TNGo e-bike block (see TNGO_EBIKE_PER_MINUTE_K).
+    # Opt-in only: default pilot builds never set the flag, so no committed
+    # pilot instance bytes change (record I5 / amendment A4).
+    if time_priced:
+        tgt = next((p for p in places[1:] if p.get("category") == "leisure"),
+                   places[1])
+        tgt["fee"] = TNGO_EBIKE_PER_MINUTE_K
+        tgt["fee_kind"] = "per_minute"
+        tgt["meta"].setdefault("synthetic", {})["fee_numeric"] = False
+        tgt["meta"]["time_pricing"] = {
+            "fee_kind": "per_minute",
+            "party_rule": "fee x q_i once per party (realized dwell never billed)",
+            "source": "TNGo e-bike block 35,000 VND/60 min = 583.3 VND/min per rider (tngo.vn)",
+            "retrieved": "2026-09-26",
+            "freeze": "data/external/tngo_vn_tariff_2026-09-26.txt"}
+
     # binding-but-not-starving budget: 0.7 x (fees of the cheapest-60% POI set
     # for the whole party + lodging for all nights), rounded
-    fees = sorted(p["fee"] * (party if p["fee_kind"] == "per_person" else 1.0)
+    fees = sorted(p["fee"] * (p["duration"] if p["fee_kind"] == "per_minute"
+                              else (party if p["fee_kind"] == "per_person" else 1.0))
                   for p in places[1:])
     take = fees[: max(1, math.ceil(0.6 * len(fees)))]
     lodging = 300.0 * days
@@ -242,6 +270,9 @@ def main() -> int:
     ap.add_argument("--label", default="hoankiem", help="city label used in instance ids")
     ap.add_argument("--base-osm-id", type=int, default=BASE_OSM_ID,
                     help="pinned lodging base OSM node id (default: pilot pin)")
+    ap.add_argument("--time-priced", action="store_true",
+                    help="convert one leisure venue to a TNGo-grounded per_minute rental "
+                         "(item-6 example; OFF in all default/pilot builds)")
     args = ap.parse_args()
 
     snap = json.load(open(args.snapshot, encoding="utf-8"))
@@ -250,7 +281,8 @@ def main() -> int:
     for n in [int(x) for x in args.sizes.split(",")]:
         for d in [int(x) for x in args.days.split(",")]:
             for p in [int(x) for x in args.parties.split(",")]:
-                inst = build_one(snap, n, d, p, args.seed, args.base_osm_id, args.snapshot, args.label)
+                inst = build_one(snap, n, d, p, args.seed, args.base_osm_id, args.snapshot, args.label,
+                                 time_priced=args.time_priced)
                 path = os.path.join(args.out_dir, inst["id"] + ".json")
                 with open(path, "w", encoding="utf-8") as fh:
                     json.dump(inst, fh, indent=1, ensure_ascii=False)

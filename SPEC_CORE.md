@@ -54,7 +54,10 @@ latitude/longitude).
       "lat": 21.0285, "lon": 105.8542,
       "duration": 60,                  // q_i minutes, integer > 0 for poi; ignored for base
       "fee": 2.0,                      // money, >= 0
-      "fee_kind": "per_person",        // "per_person" (× N) or "shared" (× 1)
+      "fee_kind": "per_person",        // "per_person" (x N), "shared" (x 1), or
+                                        // "per_minute" (fee x q_i, ONCE PER PARTY; the
+                                        // fixed service duration q_i is billed, realized
+                                        // dwell / waiting never is)
       "windows": { "1": [[540, 1020]], "2": [[480, 720], [780, 1080]] },
       // windows: day-number (1-based) → list of [open, close] absolute minutes within that day.
       // Missing day ⇒ closed that day. A place with no usable window on any day is unpreferred.
@@ -153,7 +156,9 @@ Given plan π with per-day sequences `S_d = (i_1,…,i_{k_d})`, start base `b_{d
   the end base `a_end = dep_last + t[last, b_d](dep_last) ≤ A_d + B_d`. (Thus elapsed time —
   travel + visits + waiting — charges the day budget.)
 - **F5 money budget**: `Σ_i fee_eff(i)·y_i + Σ_{arcs} cost_m(dist) + Σ_{d=1..D} lodging[b_d] ≤ G`
-  with `fee_eff = fee × N` if `per_person` else `fee`; travel `cost_m = cost_per_km(m) × dist`
+  with `fee_eff = fee × N` (`per_person`), `fee × q_i` once per party (`per_minute` — the
+  fixed service duration `q_i` is billed; realized dwell, waiting included, is never billed),
+  or `fee` (`shared`); travel `cost_m = cost_per_km(m) × dist`
   (× 1 because `cost_kind=flat` for the party; a `per_seat` mode would multiply by N — currently
   no such mode is used); lodging for every day `1..D` (night after day `d`) at `b_d`.
 - **F6 capacity / accessibility**: for every visit `i` on day `d` and member `h`:

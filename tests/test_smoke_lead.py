@@ -1280,5 +1280,201 @@ class TestFlatPairing(unittest.TestCase):
             self.assertNotEqual(a["travel"]["buckets"], [[0, 1440, 1.0]])
 
 
+# --------------------------------------------------------------------- #
+# Defense round-3 ITEM 6: per-minute (time-metered) venue fees
+# (reviews/decision_r3_item6_per-minute-fees.md incl. amendments A1-A3 and
+# the post-re-verdict errata)
+# --------------------------------------------------------------------- #
+
+def _per_minute_instance(iid, win_open=600, G=1000.0, extra=(), mandatory=True):
+    """Minimal time-metered-fee instance: base b, one per_minute rental r
+    (fee 0.58 kVND/min = TNGo e-bike 60-min block grounding, q_i = 45 min),
+    party of 2. Day starts 480; leg b->r is 60 min, so service arrives 540
+    and WAITS for the [win_open, 1200] window whenever win_open > 540 -- the
+    planted idle waiting that must NOT be billed (invariant I2). Return leg
+    is 5 min; arcs cost 0; lodging 10.0."""
+    return {
+        "schema": "spip-instance/1", "id": iid,
+        "provenance": {"synthetic": True, "note": "item-6 per_minute fee test"},
+        "config": {"days": 1, "day_start_abs": [480], "day_budget": [780],
+                   "money_budget": G, "k_alternatives": 1, "min_diversity": 0.0,
+                   "lambda_day": 0.5, "lambda_member": 1.0,
+                   "cost_weight_money": 0.002, "cost_weight_time": 0.001,
+                   "travel_mode": "walk"},
+        "party": {"members": [{"id": "h1", "weight": 0.5},
+                              {"id": "h2", "weight": 0.5}],
+                  "normalizers": {"h1": 10.0, "h2": 10.0}},
+        "travel": {"modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
+                                      "cost_kind": "flat", "fatigue_per_min": 0.0}},
+                   "buckets": [[0, 1440, 1.0]],
+                   "matrix": {"b|r": 60.0, "r|b": 5.0, "b|f": 10.0, "f|b": 10.0,
+                              "r|f": 5.0, "f|r": 5.0}},
+        "places": [
+            {"id": "b", "name": "Base", "kind": "base", "lat": 21.0, "lon": 105.0,
+             "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+             "values": {"h1": 0.0, "h2": 0.0}},
+            *extra,
+            {"id": "r", "name": "Rental", "kind": "poi", "lat": 21.001, "lon": 105.0,
+             "duration": 45, "fee": 0.58, "fee_kind": "per_minute",
+             "windows": {"1": [[win_open, 1200]]},
+             "values": {"h1": 9.0, "h2": 9.0}, "fatigue": 5.0,
+             "mandatory": mandatory}],
+        "start_base": "b", "lodging_cost": {"b": 10.0}, "end_base_fixed": "b"}
+
+
+FREE_POI = {"id": "f", "name": "Free lookout", "kind": "poi",
+            "lat": 21.0005, "lon": 105.0005, "duration": 20,
+            "fee": 0.0, "fee_kind": "shared", "windows": {"1": [[480, 1260]]},
+            "values": {"h1": 1.0, "h2": 1.0}, "fatigue": 0.0}
+
+
+class TestPerMinuteFees(CLIMixin, unittest.TestCase):
+    """Item 6 deliverables: I2 (waiting not billed), A1(a) three-way
+    bit-identical money incl. the budget-boundary mis-certification case,
+    plus the loader sign-pin rows (post-re-verdict errata, Q10 row 7)."""
+
+    FEE = 0.58  # kVND/min (TNGo e-bike 35,000 VND/60 min, freeze file cited)
+    QI = 45
+    LODGING = 10.0
+
+    def _solve_and_check(self, raw, td):
+        ipath = os.path.join(td, "inst.json")
+        with open(ipath, "w") as fh:
+            json.dump(raw, fh)
+        out = self.solve(ipath, method="exact", seed=1)
+        opath = os.path.join(td, "out.json")
+        with open(opath, "w") as fh:
+            json.dump(out, fh)
+        r = self.check(ipath, opath)
+        return out, r
+
+    def test_waiting_is_not_billed(self):
+        """I2: arrive 540, window opens 600 -> 60 idle minutes of dwell; money
+        must be fee x q_i once per party (+ lodging), and a no-wait twin
+        instance must bill bitwise-identically. A dwell-billing regression
+        (arrive->depart) would inflate both."""
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator, plan_to_json
+        import spip.checker as _chk
+        monies = []
+        for win_open in (600, 540):  # (waiting, no waiting): same money
+            raw = _per_minute_instance(f"pm_wait_{win_open}", win_open=win_open)
+            inst = instance_from_dict(raw)
+            ev = Evaluator(inst)
+            r_ix, b_ix = inst.place_index["r"], inst.place_index["b"]
+            res = ev.evaluate([(r_ix,)], [b_ix])
+            self.assertTrue(res.feasible, res.violations)
+            if win_open == 600:
+                v = res.days[0].visits[0]
+                self.assertEqual(v.arrive, 540)
+                self.assertEqual(v.start, 600)  # 60 min idle waiting happened
+            self.assertEqual(res.days[0].fees, self.FEE * self.QI)  # not x N!
+            self.assertEqual(res.money, self.FEE * self.QI + 0.0 + self.LODGING)
+            monies.append(res.money)
+            out = {"schema": "spip-output/1", "instance_id": inst.iid,
+                   "plans": [plan_to_json(inst, [(r_ix,)], [b_ix], res,
+                                          solver="exact", seed=0)],
+                   "metadata": {"method": "exact", "seed": 0, "k": 1,
+                                "min_diversity": 0.0, "lambda_day": 0.5,
+                                "lambda_member": 1.0, "status": "ok"}}
+            verdict = _chk.check_output(_chk.RawInstance(raw), out)
+            self.assertTrue(verdict["feasible"], verdict["violations"])
+            self.assertEqual(verdict["objective"]["money"], res.money)
+        self.assertEqual(monies[0], monies[1])  # waiting changed dwell, not money
+
+    def test_three_way_money_bit_identical(self):
+        """A1(a): evaluator F5 money, checker replay, and the exact solver's
+        _fee_of arithmetic agree BITWISE on a per_minute instance."""
+        from spip.schema import instance_from_dict
+        from spip.evaluate import Evaluator
+        from spip.exact import _fee_of
+        import spip.checker as _chk
+        raw = _per_minute_instance("pm_3way")
+        inst = instance_from_dict(raw)
+        ev = Evaluator(inst)
+        r_ix, b_ix = inst.place_index["r"], inst.place_index["b"]
+        res = ev.evaluate([(r_ix,)], [b_ix])
+        exact_fees = _fee_of(inst.place("r"), inst.n_members)
+        self.assertEqual(res.days[0].fees, exact_fees)  # int 2 members unused
+        with tempfile.TemporaryDirectory() as td:
+            out, r = self._solve_and_check(raw, td)
+            self.assertEqual(r.returncode, 0, r.stdout[-300:])
+            verdict = json.loads(r.stdout)
+            self.assertTrue(verdict["feasible"], verdict["violations"])
+            self.assertEqual(verdict["objective"]["money"],
+                             out["plans"][0]["objective"]["money"])
+            self.assertEqual(verdict["objective"]["money"],
+                             exact_fees + 0.0 + self.LODGING)
+
+    def test_budget_boundary_not_mis_certified(self):
+        """A1(a) budget-boundary: per-minute billing (0.58 x 45 = 26.1) is
+        exactly what pushes money 36.1 over G = 30 even though the venue fee
+        alone (0.58 + lodging 10) fits. Pre-fix exact.py would have admitted
+        r internally and returned a plan the evaluator/checker reject; the
+        fixed enumerator must return the feasible r-free plan."""
+        raw = _per_minute_instance("pm_boundary", G=30.0, extra=(FREE_POI,),
+                                   mandatory=False)
+        with tempfile.TemporaryDirectory() as td:
+            out, r = self._solve_and_check(raw, td)
+            self.assertEqual(r.returncode, 0, r.stdout[-300:])
+            self.assertTrue(json.loads(r.stdout)["feasible"])
+            plan = out["plans"][0]
+            visited = {v["place"] for d in plan["days"] for v in d["visits"]}
+            self.assertNotIn("r", visited)
+            self.assertIn("f", visited)
+            self.assertEqual(plan["objective"]["money"], self.LODGING)
+
+    def test_negative_per_minute_fee_rejected(self):
+        """Post-re-verdict erratum, Q10 row 7 (explicit): a negative
+        per_minute rate must raise at load via the kind-agnostic fee >= 0
+        pin."""
+        from spip.schema import instance_from_dict, InstanceError
+        raw = _per_minute_instance("pm_neg")
+        raw["places"][1]["fee"] = -0.5  # places[1] is r (no extra POIs here)
+        with self.assertRaises(InstanceError):
+            instance_from_dict(raw)
+
+    def test_fee_sign_pin_covers_every_kind(self):
+        """Meta-row (same erratum): the fee >= 0 pin is exercised for EVERY
+        allowed fee_kind, so its loader coverage is total, not sampled."""
+        from spip.schema import instance_from_dict, InstanceError
+        for kind in ("per_person", "shared", "per_minute"):
+            raw = _per_minute_instance(f"pm_neg_{kind}")
+            raw["places"][1]["fee"] = -0.5
+            raw["places"][1]["fee_kind"] = kind
+            with self.assertRaises(InstanceError, msg=f"kind={kind}"):
+                instance_from_dict(raw)
+
+    def test_builder_time_priced_example_roundtrip(self):
+        """The builder example: --time-priced converts exactly one leisure
+        venue to a TNGo-grounded per_minute rental; default builds carry no
+        per_minute venue (I5: pilot bytes untouched). Solve + checker
+        round-trip on the example must exit clean."""
+        sys.path.insert(0, os.path.join(REPO, "tools"))
+        from build_instances import build_one, TNGO_EBIKE_PER_MINUTE_K
+        with open(os.path.join(REPO, "data", "poi_snapshot.json")) as fh:
+            snap = json.load(fh)
+        demo = build_one(snap, 20, 1, 2, 20260827, label="tngo_demo",
+                         time_priced=True)
+        pm = [p for p in demo["places"] if p["fee_kind"] == "per_minute"]
+        self.assertEqual(len(pm), 1)
+        self.assertEqual(pm[0]["fee"], TNGO_EBIKE_PER_MINUTE_K)
+        self.assertIn("time_pricing", pm[0]["meta"])
+        default = build_one(snap, 20, 1, 2, 20260827, label="tngo_demo")
+        self.assertFalse(any(p["fee_kind"] == "per_minute"
+                             for p in default["places"]))
+        with tempfile.TemporaryDirectory() as td:
+            ipath = os.path.join(td, "demo.json")
+            with open(ipath, "w") as fh:
+                json.dump(demo, fh)
+            out = self.solve(ipath, method="alns", seed=7)
+            opath = os.path.join(td, "out.json")
+            with open(opath, "w") as fh:
+                json.dump(out, fh)
+            r = self.check(ipath, opath)
+            self.assertEqual(r.returncode, 0, r.stdout[:400])
+            self.assertTrue(json.loads(r.stdout)["feasible"])
+
+
 if __name__ == "__main__":
     unittest.main()

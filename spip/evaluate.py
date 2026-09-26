@@ -145,7 +145,15 @@ class Evaluator:
                 if not p.accessible.get(h, True):
                     de.feasible = False
                     de.violations.append(("F6", f"place {p.pid} not accessible to member {h}"))
-            de.fees += p.fee * (inst.n_members if p.fee_kind == "per_person" else 1.0)
+            if p.fee_kind == "per_minute":
+                # time-metered venue fee: the FIXED service duration q_i is
+                # billed, once per party; realized dwell / waiting is never
+                # billed (decision record item 6, A3/Q8(iii); I2 invariant)
+                de.fees += p.fee * p.duration
+            elif p.fee_kind == "per_person":
+                de.fees += p.fee * inst.n_members
+            else:  # "shared"
+                de.fees += p.fee
             de.utility += self.gval[idx]
             if self.gval[idx] > 0:
                 de.has_value_visit = True
