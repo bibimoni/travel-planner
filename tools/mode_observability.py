@@ -23,6 +23,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FAMILIES = ["pilot_hoankiem_n20_d1_p2", "pilot_hoankiem_n20_d1_p4", "pilot_hoankiem_n40_d1_p2"]
 MULTIPLIERS = (0.5, 1.0, 1.5, 2.0, 3.0)
+# Amendment-1 arm scope (pre-pass extended BEFORE the arm runs; do not reorder):
+ARM_FAMILIES = ("pilot_hoankiem_n20_d1_p2", "pilot_hoankiem_n20_d1_p4",
+                "pilot_hoankiem_n20_d2_p2", "pilot_hoankiem_n20_d2_p4",
+                "pilot_hoankiem_n40_d1_p2", "pilot_hoankiem_n40_d1_p4",
+                "pilot_hoankiem_n40_d2_p2", "pilot_hoankiem_n40_d2_p4",
+                "pilot_hoankiem_n60_d1_p2", "pilot_hoankiem_n60_d1_p4")
+ARM_MULTIPLIERS = (0.5, 1.0, 1.5, 2.0)
 CAR_SPEED_KMH = 20.0  # GrabCar HN city preset (viz note; also the frozen fare source speed class)
 
 
@@ -61,6 +68,32 @@ def run():
     feasible = [c for c in out["cells"] if c["car_leg_budget_feasible"]]
     out["summary"] = {"cells": len(out["cells"]), "car_feasible": len(feasible),
                       "car_infeasible": len(out["cells"]) - len(feasible)}
+    # amendment-1 arm pre-pass block (same arithmetic, arm's pinned cell set)
+    arm_cells = []
+    for fam in ARM_FAMILIES:
+        f = ROOT / "data" / "instances" / f"{fam}.json"
+        if not f.is_file():
+            continue
+        inst = json.loads(f.read_text())
+        places = inst["places"]
+        d_min = min(hav_km(a, b) for i, a in enumerate(places) for b in places[i + 1:])
+        t_min = d_min / (CAR_SPEED_KMH / 60.0)
+        car_cost = 25.0 + (8.5 * (d_min - 2.0) if d_min > 2.0 else 0.0) + 0.4 * t_min
+        spend_floor = sum(p.get("fee", 0.0) for p in places if p.get("mandatory")) \
+            + sum(inst["config"].get("lodging_cost") or [])
+        g = inst["config"]["money_budget"]
+        for m in ARM_MULTIPLIERS:
+            cell_budget = round(g * m, 3)
+            arm_cells.append({"instance": fam, "multiplier": m, "G_cell_kVND": cell_budget,
+                              "min_arc_km": round(d_min, 4),
+                              "min_car_leg_cost_kVND": round(car_cost, 3),
+                              "min_other_spend_kVND": round(spend_floor, 3),
+                              "car_leg_budget_feasible":
+                                  (car_cost + spend_floor) <= cell_budget})
+    af = [c for c in arm_cells if c["car_leg_budget_feasible"]]
+    out["arm_cells"] = arm_cells
+    out["arm_summary"] = {"cells": len(arm_cells), "car_feasible": len(af),
+                          "car_infeasible": len(arm_cells) - len(af)}
     return out
 
 

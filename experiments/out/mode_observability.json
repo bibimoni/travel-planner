@@ -1,4 +1,371 @@
 {
+  "arm_cells": [
+    {
+      "G_cell_kVND": 299.35,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 598.7,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 898.05,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 1197.4,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 607.3,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 1214.6,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 1821.9,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 2429.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 323.4,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p2",
+      "min_arc_km": 0.0072,
+      "min_car_leg_cost_kVND": 25.009,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 646.8,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p2",
+      "min_arc_km": 0.0072,
+      "min_car_leg_cost_kVND": 25.009,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 970.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p2",
+      "min_arc_km": 0.0072,
+      "min_car_leg_cost_kVND": 25.009,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 1293.6,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p2",
+      "min_arc_km": 0.0072,
+      "min_car_leg_cost_kVND": 25.009,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 656.25,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p4",
+      "min_arc_km": 0.0199,
+      "min_car_leg_cost_kVND": 25.024,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 1312.5,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p4",
+      "min_arc_km": 0.0199,
+      "min_car_leg_cost_kVND": 25.024,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 1968.75,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p4",
+      "min_arc_km": 0.0199,
+      "min_car_leg_cost_kVND": 25.024,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 2625.0,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d2_p4",
+      "min_arc_km": 0.0199,
+      "min_car_leg_cost_kVND": 25.024,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 454.1,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 908.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 1362.3,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 1816.4,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 843.55,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 1687.1,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 2530.65,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 3374.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 546.3,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 1092.6,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 1638.9,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 2185.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 904.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 1808.4,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 2712.6,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 3616.8,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d2_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 648.55,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 1297.1,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 1945.65,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 2594.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 1192.05,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 2384.1,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 3576.15,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 4768.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n60_d1_p4",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    }
+  ],
+  "arm_summary": {
+    "car_feasible": 40,
+    "car_infeasible": 0,
+    "cells": 40
+  },
   "cells": [
     {
       "G_cell_kVND": 299.35,
