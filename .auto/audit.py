@@ -169,8 +169,18 @@ check("a6_calibration_csv",
 # ---- hand-typed numbers guard: machine-emitted arm stats must live in fragments only ----
 for tok, why in (("0.0282", "max-regression digit belongs to q_modes_arm fragment"),
                  ("524", "car-adoption count belongs to fragment"),
-                 ("1{,}080", "ALNS run count belongs to fragment")):
-    check(f"handtyped_{tok.replace('{,}','_')}", tok in main,
+                 ("1{,}080", "ALNS run count belongs to fragment"),
+                 ("13.9", "pre-migration exact wall (regenerate; now in q1_stats)"),
+                 ("27.0", "pre-migration exact wall"),
+                 ("0.42\\%", "pre-migration gap mean"),
+                 ("6.50", "pre-migration worst gap"),
+                 ("22.7", "pre-migration node mean"),
+                 ("51.7", "pre-migration node max"),
+                 ("0.8347", "pre-migration e5 pooled mean"),
+                 ("0.8434", "pre-migration e5 pooled mean"),
+                 ("-0.0087", "pre-migration e5 paired mean"),
+                 ("0.1729", "pre-migration e5 paired SD")):
+    check(f"handtyped_{tok.replace('{,}','_').replace(chr(92),'_').replace('%','')[:14]}", tok in main,
           f"{tok} appears in main.tex; {why}")
 
 print(f"METRIC issues={issues}")

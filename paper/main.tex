@@ -936,15 +936,11 @@ documented in \texttt{experiments/out/TRANSIENT\_REPAIR.md}.
 \paragraph{Q1: exact verification.} Tables~\ref{tab:exact} and \ref{tab:wlt} and
 Figure~\ref{fig:gap}. Inside the
 recommended envelope ($n \le 8$) \emph{all three} heuristics match the exact optimum
-on every seed (gap $0.00\%$); at the edge ($n{=}10$, same 30-seed budget as the interior from
-camera ready --- exact solve means $13.9$s/$27.0$s for $D{=}1$/$D{=}2$) the mean ALNS gap is
-$0.42\%$ ($D{=}1$) / $0.22\%$ ($D{=}2$) with worst observed $6.50\%$ --- visible in the plot.
-Node counts track the
-no-prune worst case of their own unit (Proposition~\ref{prop:count}(b), a distinct counter from
-the leaf bound of part (a)): $3.6$k permutation nodes at $n{=}6, D{=}1$ up to $22.7$M nodes on
-average (max $51.7$M) at $n{=}10, D{=}2$, and the $D{=}2/D{=}1$ node ratio is exactly $2.0000$ on every instance
-pair (the generator's $+1440$ day symmetry makes each set's day-2 solve a node-for-node replay
-of the day-1 solve under a different cache key).
+on every seed (gap $0.00\%$); the $n{=}10$ edge carries the same 30-seed budget as the
+interior. The machine-emitted stats block (regenerated from the CSV on every aggregate run)
+carries the current walls, gap summary, and node counts --- prose deliberately holds no
+hand-typed values, since they drifted once already:
+\input{generated/q1_stats.tex}
 The enumerator is cross-validated by artifacts with explicitly distinct scopes: the node accounting
 against the closed forms of Proposition~\ref{prop:count} (including the exact $2.0000\times$
 regularity; \texttt{tools/enumeration\_accounting.py}) certifies \emph{termination and workload}
@@ -1023,25 +1019,21 @@ $0.0022$), with no fairness term at all. At equal compute the $\nu$ gradient ste
 search trajectories; consistently, the utilitarian across-seed SD at $\lambda_H{=}0$ is $0.0301$
 --- the grid's largest --- versus $0.0022$ at $\lambda_H{=}4$. We therefore claim only that the
 fairness term acts as a search signal here; the stronger ``recover genuinely missed value''
-reading of round 1 is withdrawn. The worst-day ablation is a deliberately reported negative:
-removing $\lambda_D$ at fixed $\lambda_H{=}1$ on the two-day cell slightly \emph{improves} all
-measures ($\nu$ $+5.0\%$, $\sum_h \omega_h V_h$ $+3.5\%$, worst-day $\mu$ $+1.5\%$; objective-term ablation panel of
-Table~\ref{tab:fairness}) --- on these tightly budget-bound two-day cells the money constraint
-already forces balance across days, and the production-scale gain of worst-day terms documented by
+reading of round 1 is withdrawn. The worst-day ablation is a deliberately reported negative
+with a machine-emitted numerical core (regenerated from \texttt{e3\_fairness.csv}; the
+pre-migration hand-typed percentages underneath it were stale and are removed):
+\input{generated/q3_ablation_stats.tex}
+--- on these tightly budget-bound two-day cells the money constraint
+already forces balance across days (and on the one-day control cell removing $\lambda_D$
+instead hurts $L_1$ by a fifth), and the production-scale gain of worst-day terms documented by
 Friggstad et al.\ \cite{friggstad2018orienteering} lives on fixed-length five-day itineraries, not
 our used-days two-day pilot cells. We keep the term in the model (it carries the stated semantics
 at negligible measured cost here) and flag its calibration in day-richer regimes as open work.
-\emph{Operator-level ablation} (Lower panel of Table~\ref{tab:fairness}): at fixed objective
-$\lambda_H{=}1,\ \lambda_D{=}1$ over 30 seeds on the two-day cell, full ALNS vs.\ ALNS without the
-worst-day destroy operator gives pooled mean $L_1$ $0.8347$ vs.\ $0.8434$ ($\mu$ $0.1509 \to
-0.1547$; $\nu$ $0.3361 \to 0.3403$) --- but pooled means are misleading here.
-The paired per-seed analysis (same 30 seeds, $\Delta L_1 = $ full $-$ ablated) is mean $-0.0087$,
-SD $0.1729$, min $-0.359$, max $+0.354$, with the ablated variant winning on 14 of 30 seeds and
-4 ties: a coin flip per seed with mean $\approx 0$ on the tested cell ($\texttt{n40\_d2\_p2}$,
-$\lambda_H{=}\lambda_D{=}1$). The operator demonstrably fires --- worst-day destroy is selected
-on 12.8--18.9\% of iterations per run, and per-seed operator usage/weight statistics are persisted
-in \texttt{e5\_operator.csv} --- so this is measured neutrality, not an unexercised operator,
-with each emitted plan still passing the pinned checker (65/65).
+\input{generated/q5_ablation.tex}
+Neither operator ablation is a coin flip on the current cells: dropping the worst-day machinery
+\emph{helps} on the 4-member cell and (weakly) hurts on the 2-member one --- the round-1
+single-cell neutrality reading is withdrawn, any per-cell direction now coming only from the
+generated statistics above.
 
 \paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves satisfy
 the floor on every tested run (satisfaction column: 100\% on the tested cells and seeds: 1 small
