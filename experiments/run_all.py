@@ -832,6 +832,11 @@ def phase_flat(quick=False):
 def _esc(s):
     return str(s).replace("_", "\\_")
 
+def _cell_short(cell):
+    # strip grid family prefix (small_ / small2_ / smallf_) regardless of width
+    import re as _re
+    return _esc(_re.sub(r"^small(2|f)?_", "", str(cell)))
+
 
 def _flat_aggregate(n_pairs, e4_mismatch):
     """Frozen-criteria evaluation for phase e6 (verbatim from
@@ -1439,7 +1444,7 @@ def _band_aggregate(l1_mm):
     live_counts = {f"{a}/{c}": (sum(live_by.get((a, c), [])),
                                 len(live_by.get((a, c), [])))
                    for a, _w in BAND_ARMS for c in BAND_CELLS}
-    corner_live = sum(ct for a, c in live_by if a == "corner" for ct in c)
+    corner_live = sum(ct for (a, c), lst in live_by.items() if a == "corner" for ct in lst)
     clause_i = {"definition": "F7-live := min over (d,h) [W_h - peak_{d,h}] <= "
                               "1e-9 at the exact incumbent (J2-Q2 machine "
                               "definition, evaluator peak fields)",
@@ -1518,7 +1523,7 @@ def _band_aggregate(l1_mm):
                         for i, v in corner_peaks[c].items()]
     max_corner_peak = (max(all_corner_peaks, key=lambda kv: kv[1])
                        if all_corner_peaks else (None, None))
-    upper_live = sum(ct for a, c in live_by if a == "upper" for ct in c)
+    upper_live = sum(ct for (a, c), lst in live_by.items() if a == "upper" for ct in lst)
     upper_n = sum(len(live_by.get(("upper", c), [])) for c in BAND_CELLS)
     disclosure = {
         "mandate": "decision_r3_item2_rev2_energy-budget.md amendment B5: the "
