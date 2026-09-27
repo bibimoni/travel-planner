@@ -3,40 +3,45 @@
 Candidate extensions and write-up tasks. Items here are **not** part of the
 implemented core (SPEC_CORE.md stays the source of truth for what exists).
 
-## Candidate extension: per-leg mode choice (walk / GrabCar / …)
+## LANDED (R3 round-4 autoresearch): per-leg mode choice (walk / GrabCar / …)
 
-The implemented core fixes a single `travel_mode` per instance (`m` fixed,
-SPEC_CORE §2). The viz experiments (tools/viz_server.py, GrabCar HN pricing
-a STALE pre-freeze approximation folded from unverified fare digits — official GrabCar 4-seat HN fares per the item-4 freeze are 25k₫ min/2 km + 8.5k₫/km + 400₫/min, grab.com/vn/car/ retrieved 2026-09-26, `data/external/grab_vn_car_fares_2026-09-26.txt`)
-show mode *choice* is where the interesting decisions live:
+Implemented end-to-end (item 4 of the R3 defense): `spip/bookings.py` groups maximal
+same-mode runs into bookings billed on bucket-free base durations (fixed-charge fare
+structure, former hard part 1); per-arc mode assignment is bit-identical between
+`spip/evaluate.py` and `spip/checker.py` (TestBookingRunParity battery); ALNS carries gated
+mode-flip/mode-swap operators (former hard part 3); the exact lane refuses mixed instances
+by explicit guard (its route tree stays mode-fixed). Evidence chain in the paper: A7
+observability pre-pass (Table mode-observability), A6 w_c/w_t calibration
+(q_modes_wc_sensitivity), A5 companion-gap chain (q_modes_companion_gap), full arm
+(q_modes_arm). The stale viz fare fold mentioned below is superseded by the official freeze
+(25k₫/2km + 8.5k₫/km + 400₫/min, grab.com/vn/car/ retrieved 2026-09-26).
+
+Historical motivation (kept for origin trail): exploratory viz solves once showed
 
 - at shoestring budgets the solver correctly refuses Grab hops between
   adjacent Hoàn Kiếm POIs (~36k₫/leg vs 46.8k₫ spare) — walk only;
 - at 2000k₫ budgets it flips to car-heavy plans (12+ stops).
 
-A mixed model would let the solver pick walk vs Grab **per leg**: walk within
-a cluster, Grab between clusters.
+A mixed model now exists: the solver picks walk vs Grab **per leg** (walk within
+a cluster, Grab between clusters), exactly as predicted here; the arm's flip report
+(`q_modes_arm.tex`) reproduces the shoestring→car-heavy transition across budget
+multipliers with the official fare freeze.
 
-Hard parts, in dependency order:
+Hard parts (all closed, see the landed note above for pointers):
 
-1. **Fixed-charge fare structure.** F5 travel cost is currently per-km
-   (`arc_cost = cost_per_km · dist · mult`). Grab's 2-km minimum/base fare is
-   a fixed charge per *booking* (per contiguous run of car arcs), which breaks
-   the pure per-arc accounting — day evaluation must group consecutive car
-   legs into bookings.
-2. **Per-arc mode assignment** in `spip/evaluate.py` (timing + cost + fatigue
-   per chosen mode) with the same replay in `spip/checker.py`; F3/F5/F7
-   semantics must stay bit-identical between the two.
-3. **Search operators**: ALNS destroy/repair must mutate per-leg modes, not
-   just POI sets; exact enumerator state (route tree) gains a mode dimension —
-   re-check the F7 prefix-prune and dominance arguments under per-mode
-   fatigue rates.
-4. **Data**: keep walk + GrabCar HN as the two grounded modes; GrabBike as
-   optional third (cheaper, 1 pax). Straight-line distance caveat stands.
+1. ~~**Fixed-charge fare structure**~~ — done via `spip/bookings.py` (maximal same-mode runs,
+   billed on bucket-free base durations; evaluator/checker bit-identical).
+2. ~~**Per-arc mode assignment**~~ — done in evaluate/checker with parity battery
+   (F3/F5/F7 bit-identical).
+3. **Search operators** — ALNS mode-flip/mode-swap done, gated; the exact enumerator
+   deliberately does NOT gain a mode dimension (mode-fixed certification lane, guarded);
+   the F7 prefix-prune was re-proven under per-mode rates in paper Lemma `lem:prefix`.
+4. **Data**: walk + GrabCar HN are the two grounded modes; GrabBike remains an optional
+   third (cheaper, 1 pax). Straight-line distance caveat stands.
 
 Not in scope here: road-network routing, surge pricing, multi-day rentals.
 
-## Candidate extension: multi-base trips (hotel relocation)
+## LANDED (R3 round 3 + round-4 observability): multi-base trips (hotel relocation)
 
 The schema already allows it (`lodging_cost` per base, F2 chains days:
 day d+1 starts at day d's end base), but built instances pin one hotel.
@@ -74,9 +79,15 @@ note marking windows as real instead of synthetic archetypes.
 
 Non-goals: solver-side recurrence expansion, realtime holiday APIs.
 
-## Fee kind: per-minute / per-hour pricing
+## LANDED (R3 item 6): Fee kind per-minute / per-hour pricing
 
-F5 fees are currently one-time only (`fee × N` per_person, `fee × 1` shared,
+Done: `fee_kind: "per_minute"` bills `fee × duration` per party (waiting/dwell never billed),
+othogonal to the per_person/shared multiplier; implemented in `spip/schema.py`,
+`spip/evaluate.py`, `spip/checker.py`, `spip/exact.py` (`_fee_of`); TNGo freeze in
+`data/external/`; paper Section F5 + remark rem:perminute. Remaining product note below kept
+as context:
+
+F5 fees also include one-time variants (`fee × N` per_person, `fee × 1` shared,
 `fee = 0` free). Real venues include time-priced offers (bike/boat rental,
 karaoke, co-working): add `fee_kind: "per_minute"` with
 `fee_eff = fee × duration_minutes (× N if per_person)`, preserving the

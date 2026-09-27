@@ -119,6 +119,18 @@ untracked = subprocess.run(["git", "status", "--porcelain", "paper/generated"],
 check("stale_fragments", diff.returncode != 0 or bool(untracked),
       f"paper/generated drifts after re-aggregate: {untracked[:200]}")
 
+# ---- source-of-truth doc sync (SPEC_CORE.md is cited as truth from the paper) ----
+spec = (ROOT / "SPEC_CORE.md").read_text()
+todo = (ROOT / "paper" / "TODO.md").read_text()
+anchor("spec_running_peak", r"running[ -]peak", spec, "SPEC_CORE.md")
+anchor("spec_recovers", r"recovers", spec, "SPEC_CORE.md")
+check("spec_rest_rejection_gone", "deliberately rejected" in spec,
+      "SPEC_CORE still claims negative-phi instances are rejected (false since energy recast)")
+anchor("spec_leg_modes", r"leg_modes", spec, "SPEC_CORE.md")
+anchor("todo_modes_landed", r"LANDED .* per-leg mode choice", todo, "paper/TODO.md")
+anchor("todo_relocation_landed", r"LANDED .* multi-base", todo, "paper/TODO.md")
+anchor("todo_perminute_landed", r"LANDED .* per-minute", todo, "paper/TODO.md")
+
 # ---- code<->paper contract: prose constants must match tools/build_instances.py exactly ----
 code = (ROOT / "tools" / "build_instances.py").read_text()
 fm = re.search(r"FATIGUE_LIMIT\s*=\s*\{([^}]*)\}", code)

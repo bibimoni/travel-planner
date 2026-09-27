@@ -29,20 +29,25 @@ latitude/longitude).
     "lambda_member": 1.0,         // λ_H >= 0, weight of worst-member utility ν
     "cost_weight_money": 0.002,   // w_c in scalarized score
     "cost_weight_time": 0.001,    // w_t in scalarized score
-    "travel_mode": "walk"         // the single mode used by the implemented core
+    "travel_mode": "walk"         // default mode; see leg_modes below for per-leg choice
   },
   "party": {
     "members": [ { "id": "h1", "weight": 0.5 }, { "id": "h2", "weight": 0.5 } ],
     "normalizers": { "h1": 250.0, "h2": 200.0 },   // R_h > 0
-    "fatigue_limit": { "h1": 14.0, "h2": 10.0 }    // W_h, same every day; null/absent = no limit
+    "fatigue_limit": { "h1": 750.0, "h2": 710.4 }  // W_h energy budget, kcal/day (energy recast);
+                                   // same every day; null/absent = no limit
   },
   "travel": {
     "modes": {
       "walk": { "speed_kmh": 4.5, "cost_per_km": 0.0,  "cost_kind": "flat",
-                "fatigue_per_min": 0.04 },   // speed_kmh > 0; cost_per_km >= 0; fatigue_per_min (psi^m) >= 0
+                "fatigue_per_min": 2.8 },   // psi^m in kcal/min (walk amble 3.8 MET @60kg)
       "taxi": { "speed_kmh": 22.0, "cost_per_km": 1.1, "cost_kind": "flat",
-                "fatigue_per_min": 0.01 }
+                "fatigue_per_min": 1.0,     // riding rate (2.0 MET @60kg)
+                "base_fare": 25.0, "base_km": 2.0, "cost_per_min": 0.4 }
+                // booking fields (optional): fares billed per maximal same-mode run
+                // (see bookings note below), metered on bucket-free base durations
     },
+    "leg_modes": ["walk", "taxi"],  // optional; absent/absent-or-singleton = fixed travel_mode
     "buckets": [ [0, 510, 1.25], [510, 600, 1.0], [600, 960, 1.15], [960, 1440, 1.0] ],
     // buckets: [from_abs MOD 1440, to_abs MOD 1440, factor]; must cover [0,1440) without overlap;
     // factor multiplies base travel time when departure falls inside the bucket (per-day, repeated).
@@ -65,7 +70,10 @@ latitude/longitude).
       "capacity": 8,                   // max party size; absent/null = unbounded
       "accessible": { "h2": false },   // per-member accessibility; absent member ⇒ true
       "mandatory": false,
-      "fatigue": 2.0,                  // φ_i (same all members) or {"h1": 2.0, ...}; must be >= 0 per member
+      "fatigue": 2.0,                  // phi_i in kcal (same all members) or {"h1": 2.0, ...};
+                                        // >= 0 per member UNLESS the stop is flagged (next fields)
+      "recovers": false,               // true = recovery stop: phi may be NEGATIVE (e.g. meal)
+      "recovery_cap": 550.0,           // required when recovers=true: bounds the signed credit
       "values": { "h1": 8.0, "h2": 3.0 },   // v_hi >= 0; bases must be all-zero
       "category": "museum",
       "meta": {}                       // source ids etc.
@@ -79,11 +87,12 @@ latitude/longitude).
 
 *Party size* `N = |members|`; weights `ω_h` are nonnegative and sum to 1.
 
-**Sign/domain pins (the exact enumerator's pruning soundness hypotheses — rev-3, defense J1-Q1):**
-`fee >= 0`, `h_b >= 0`, `fatigue >= 0` (every member), `cost_per_km >= 0`,
-`fatigue_per_min >= 0`, `speed_kmh > 0`, `money_budget >= 0`. The loader
-(`spip/schema.py`) *enforces* all of them (`InstanceError` on violation) — they are part of the
-schema language, not conventions; a rest-stop instance with negative φ is deliberately rejected.
+**Sign/domain pins (the exact enumerator's pruning soundness hypotheses — rev-4, energy recast):**
+`fee >= 0`, `h_b >= 0`, `cost_per_km >= 0`, `fatigue_per_min >= 0`, `speed_kmh > 0`,
+`money_budget >= 0`, and `fatigue(phi) >= 0` at every stop NOT flagged `recovers`; integer
+`recovery_cap > 0` required when `recovers` is true (the signed credit is bounded and the
+running-peak ledger's prefix causality preserves prune soundness — paper Lemma `lem:prefix`).
+The loader (`spip/schema.py`) *enforces* all of them (`InstanceError` on violation).
 All 269 executed instance files satisfy them (guard: `TestNonnegativeInputs`).
 
 ## 2. Travel-time function `t_ij^m(τ)`  (REVISION 2 — speed-integration model)
@@ -163,8 +172,12 @@ Given plan π with per-day sequences `S_d = (i_1,…,i_{k_d})`, start base `b_{d
   no such mode is used); lodging for every day `1..D` (night after day `d`) at `b_d`.
 - **F6 capacity / accessibility**: for every visit `i` on day `d` and member `h`:
   `N ≤ capacity_i` (if set) and `accessible_i[h] = true`.
-- **F7 fatigue**: for every member `h` and day `d`:
-  `Σ_i φ_{hi} + Σ_{arcs} fatigue_per_min(m) × t_arc ≤ W_h` (if `W_h` set).
+- **F7 per-day energy budget (running-peak ledger)**: for every member `h` and day `d`,
+  increments are accumulated in canonical order --- travel-leg increment $\psi^m_h \cdot t$, then
+  the stop increment $\phi_{hi}$ (signed at `recovers` stops), and the closing leg last --- and
+  the ledger's **running peak** must satisfy `peak <= W_h` (if `W_h` set). When every increment
+  is nonnegative this equals the former day-total form; signed meal credits are what make the
+  running-peak formulation matter (a meal before a long walk helps; after, it doesn't).
 - **F8 mandatory / incompatible**: every `mandatory` place is visited; no incompatible pair
   (`Exc`, listed per-place as `"incompatible_with": ["id",...]`) is jointly visited.
 - **F9 K-diversity** (across the plans of one output): for every pair of plans `a,b`,
@@ -223,8 +236,9 @@ constructors emit via the canonical replay).
   hypotheses (rev-3):** every early-exit is infeasibility-only, and the ones that require sign
   hypotheses are: per-day money prune (`fees + travel + lodging > G` before the node increment;
   future arcs add ≥ 0), assignment-layer partial-fee + full-lodging prunes (future fees ≥ 0), and
-  the F7 prefix prune inside the per-day route tree (every fatigue increment ≥ 0 — day-total F7
-  equals its running-prefix form only under this sign). All are pinned in §1 and enforced by the
+  the F7 prefix prune inside the per-day route tree (rev-4: increments may be signed only at
+  `recovers` stops bounded by `recovery_cap`; soundness hypotheses = paper Lemma `lem:prefix`,
+  including the $\psi_h^m \ge 0$ pin). All are pinned in §1 and enforced by the
   loader; window/horizon/mandatory/static-eligibility prunes need no sign hypothesis (monotone
   arrival; static membership), and the diversity floor prunes nothing internally. The
   pruning-tense cross-check family (`tests/fixtures/tense_*.json`, money prunes demonstrably
