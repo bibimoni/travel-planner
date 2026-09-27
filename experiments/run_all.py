@@ -2414,7 +2414,7 @@ in \\texttt{{data/PROVENANCE.md}} together with the exact query and license attr
                          f"empty of {n_cells} here). A7 flip-report prefix: "
                          f"{len(car_cells)} of {n_cells} cells carry at least one "
                          f"car-adopting ALNS incumbent ({n_car}/{n_alns} ALNS runs with "
-                         f"≥1 Grab leg), so mode choice is measured behavior, not an "
+                         f"$\\ge$1 Grab leg), so mode choice is measured behavior, not an "
                          "artifact of infeasibility (all 12 cells car-budget-feasible by "
                          "Table~\\ref{tab:mode-observability}).}\n")
             lines.append("\\label{tab:modes-wc-sensitivity}\n")
