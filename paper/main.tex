@@ -731,6 +731,77 @@ semantics: SPEC\_CORE \S 7.
   \item Checker: linear in output size (modulo travel lookups), one replay per day.
 \end{itemize}
 
+\section{Deployment in the application}\label{sec:deployment}
+
+SPIP is the planning core of the companion application report (Vietnamese thesis document
+in \texttt{report/}), whose functional scope defines six requirement groups, FR-01..FR-09.
+This section pins the traceability between those requirements and the model/solver surface
+formalised above, and states honestly which application needs are \emph{not} part of the
+model (they consume the schema and plan formats as contracts instead).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{p{3.6cm}p{6.3cm}p{3.4cm}}
+    \toprule
+    \textbf{Application requirement} & \textbf{Model/solver surface (this paper)} & \textbf{Code} \\
+    \midrule
+    FR-01: group with per-member preferences and constraints
+      & Heterogeneous values $v_{hi}$, weights $\omega_h$, normalizers $R_h$,
+        per-member energy budgets $W_h$ (F7 energy recast, Remark~\ref{rem:energy}),
+        accessibility $\mathrm{acc}_{hi}$ (F6), mandatory/incompatible sets (F8)
+      & \texttt{spip/schema.py} \\
+    FR-02: Vietnamese conversation for requirement capture
+      & \emph{Out of model scope.} The NL layer produces structured instance fields
+        (weights, budgets, must-go sets) that the schema validates; the paper only
+        fixes the contract's semantics.
+      & --- (application layer) \\
+    FR-04: feasibility-first itinerary generation
+      & Lexicographic feasibility F1--F8 before utility
+        (Sections~\ref{sec:model}, \ref{sec:canonical}); greedy/regret-2 baselines;
+        fairness-aware ALNS; exact certifier within the declared envelope
+        (Prop.~\ref{prop:count}, Table~\ref{tab:exact})
+      & \texttt{spip/alns.py, spip/exact.py} \\
+    FR-04 (cont.): trips spanning multiple lodgings
+      & Day chaining F2 with per-day end bases; transfer days; solver-layer
+        end-base move + relocate operator (item-5; Remark~\ref{rem:relocation})
+      & \texttt{spip/alns.py} \\
+    FR-04.3 / FR-06.3: independent verification and explanation
+      & Independent checker replaying the canonical timeline and the same five
+        failure classes (Section~\ref{sec:checker}); plans emitted as auditable
+        JSON (\texttt{spip-plan/1|2}) with per-visit times and modes
+      & \texttt{spip/checker.py} \\
+    FR-06: fairness display and $K$ comparable alternatives
+      & Per-member satisfaction terms $L_2$, worst-day loads $L_3$; sequential
+        $K$-alternatives under the Jaccard floor (Section~\ref{sec:kdiv})
+      & \texttt{spip/diversity.py} \\
+    FR-07: replanning when reality diverges from the plan
+      & \emph{Mostly application layer.} The paper provides the static primitive: a
+        re-solve on the updated instance is exactly the certified pipeline of
+        Sections~\ref{sec:method} and \ref{sec:checker}; in-trip state hand-over
+        (visited-set pinning, time origin shift) is product logic, not modelled here.
+      & --- (application layer) \\
+    FR-08/FR-09: shared trip workspace, export, POI review
+      & \emph{Out of model scope.} The solver's plan JSON and the visualisation
+        tool (which can attach real OSRM road-time matrices, Section~\ref{sec:data})
+        are the exported artifacts the workspace consumes.
+      & \texttt{tools/viz\_server.py} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Traceability from the application's functional requirements (report/, ph\`an~1)
+           to the model and solver surface, and to the code this paper's numbers come from.
+           Rows marked \emph{out of model scope} are application-layer responsibilities that
+           consume the instance schema and plan format as contracts.}
+  \label{tab:deployment}
+\end{table}
+
+Two application realities drove the R3 extensions described above, and are worth naming
+because they predate the model changes rather than postdating them: venues priced by the
+minute (Hano\i's TNGo public bicycle tariff; per-minute F5 arithmetic) and ride-hailing
+fares that are per \emph{booking}, not per km (GrabCar Hanoi; Remarks~\ref{rem:perminute},
+\ref{rem:bookings}). The requirements table above is the contract each such extension
+serves.
+
 \section{Data and reproducibility}\label{sec:data}
 
 \paragraph{Real pilot snapshot.} The case data is a one-box fetch from OpenStreetMap via the
