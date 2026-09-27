@@ -1,1 +1,0 @@
-- Full mixed-mode arm (the Q-mode result tables on pilot families at the A6-selected regime (wc=2e-4, wt=5e-4), flip-report prefix per A7 rule) — all pre-reg deliverables A5/A6/A7 now landed; arm unblocked. Larger grids (n40/n60 pilots) if compute budget allows.
