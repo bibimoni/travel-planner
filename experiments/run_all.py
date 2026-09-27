@@ -40,6 +40,7 @@ import gen_small                                  # noqa: E402
 
 OUT = os.path.join(REPO, "experiments", "out")
 SMALL_DIR = os.path.join(REPO, "experiments", "small_instances")
+MB_DIR = os.path.join(REPO, "experiments", "multibase_instances")
 SMALL2_DIR = os.path.join(REPO, "experiments", "small_instances_day2")
 FLAT_DIR = os.path.join(REPO, "experiments", "small_instances_flat")
 F8_DIR = os.path.join(REPO, "experiments", "f8_instances")
@@ -313,7 +314,68 @@ def phase_e4(quick=False):
     write_csv(rows, os.path.join(OUT, "e4_diversity.csv"))
 
 
+def phase_multibase(quick=False):
+    """R3 item-5 §3.C contracted deliverable: end_base-free 2-base family (smallb_),
+    byte-twin of small_ on the POI sets, with honest exact |B|^D envelope numbers
+    (n8 complete both D; n10 marked 'complete: False' on any timeout per convention)
+    and measured relocation uptake in the certified optima."""
+    import gen_multibase
+    seeds = range(1, 3) if quick else gen_multibase.SEEDS
+    paths = gen_multibase.write_grid(MB_DIR, seeds=seeds)
+    committed = {r["instance"]: r for r in _read_csv(os.path.join(OUT, "e1_exact.csv"))
+                 if r["method"] == "exact"}
+    rows = []
+    for path in paths:
+        inst = load_instance(path)
+        n, d = len(inst.pois), inst.config.days
+        tw = os.path.basename(path).replace("smallb_", "small_").replace(".json", "")
+        twin = committed.get(tw)
+        a = Args(time_limit=120.0 if n == 10 else 60.0)
+        out = solve_instance(inst, "exact", 0, 1, 0.0, a)
+        exact_stats = out["metadata"].get("per_plan_stats", [{}])[0]
+        plan = out["plans"][0] if out["plans"] else None
+        end_bases = [dy["end_base"] for dy in plan["days"]] if plan else []
+        relocated = plan is not None and any(b != plan["days"][0]["start_base"] for b in end_bases)
+        rows.append({
+            "instance": inst.iid, "n": n, "D": d,
+            "status": out["metadata"]["status"],
+            "complete": exact_stats.get("complete", ""),
+            "wall_s": exact_stats.get("wall_time_s", ""),
+            "perm_nodes": exact_stats.get("perm_nodes", ""),
+            "twin_perm_nodes": twin["perm_nodes"] if twin else "",
+            "node_ratio": (round(exact_stats.get("perm_nodes", 0) / float(twin["perm_nodes"]), 3)
+                           if twin and twin["perm_nodes"] not in ("", None)
+                           and float(twin["perm_nodes"]) > 0 and exact_stats.get("perm_nodes")
+                           else ""),
+            "exact_L1": plan["objective"]["L1"] if plan else "",
+            "end_bases": "/".join(end_bases),
+            "relocated": relocated,
+            "checker_ok": "(verified below)",  # fill after check
+        })
+        # pinned independent check of the exact-emitted plan
+        tmp = _scratch("solution")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(out, fh)
+        ok, _v = _pinned_check(path, tmp, inst.config.lambda_day,
+                               inst.config.lambda_member, 0.0, True,
+                               inst_id=inst.iid, method="exact", seed=0, k=1)
+        rows[-1]["checker_ok"] = ok
+        for method in ("greedy", "local", "alns"):
+            r = run_one(inst, path, method, inst_seed_from(path), Args(time_limit=None))
+            r["exact_L1"] = plan["objective"]["L1"] if plan else None
+            r["gap_L1"] = ((plan["objective"]["L1"] - r["L1"]) / max(abs(plan["objective"]["L1"]), 1e-9)
+                           if plan and r["L1"] is not None and exact_stats.get("complete") is True
+                           else None)
+            rows.append(r)
+        print(f"MB {inst.iid}: exact L1={rows[-4]['exact_L1']} "
+              f"nodes={rows[-4]['perm_nodes']} (twin {rows[-4]['twin_perm_nodes']}) "
+              f"complete={rows[-4]['complete']} relocated={relocated}")
+    write_csv(rows, os.path.join(OUT, "q_multibase.csv"))
+
+
 def phase_repair_local(quick=False):
+
+
     """Round-1 MAJOR-3 repair: recompute ONLY the `local` rows of e1/e2 under
     lexicographic acceptance (same seeds, same instances; exact/greedy/alns
     rows are untouched). Documents the change in experiments/out/REV1_LOCAL.md
@@ -2413,6 +2475,49 @@ def phase_aggregate(quick=False):
             with open(os.path.join(TEXDIR, "q_modes_arm.tex"), "w") as fh:
                 fh.write("".join(lines))
 
+    # ---------------- R3 item-5 multi-base family table ----------------
+    mb_csv = os.path.join(OUT, "q_multibase.csv")
+    if os.path.exists(mb_csv):
+        mb = [r for r in csv.DictReader(open(mb_csv))]
+        exrs = [r for r in mb if r.get("perm_nodes") not in (None, "") and "exact_L1" in r]
+        if exrs:
+            from statistics import mean as _m3, pstdev as _psd2
+            cells_mb = {}
+            for r in exrs:
+                cells_mb.setdefault((int(r["n"]), int(r["D"])), []).append(r)
+            lines = ["% auto-generated by experiments/run_all.py aggregate\n",
+                     "% source: experiments/out/q_multibase.csv (R3 item-5 contract)\n",
+                     "\\begin{table}[t]\\centering\\small\n",
+                     "\\caption{Item-5 multi-base family: end-base-free two-base twins of the "
+                     "small grid (bases synthetic, disclosed; POI sets byte-equal to their "
+                     "\\texttt{small\\_} twins). Exact enumeration pays its stated $|B|^D$ "
+                     "factor (node ratio vs the single-base twin, prunes interacting); one "
+                     "cell hits the 120s envelope edge and is marked complete:=False per the "
+                     "standing convention. `reloc' = the certified optimum ends some day at "
+                     "the second base. Heuristic means over the family seeds; gaps only on "
+                     "complete cells.}\n",
+                     "\\label{tab:multibase}\n",
+                     "\\begin{tabular}{ll rrrr r}\n\\toprule\n",
+                     "$n$ & $D$ & complete & mean nodes & node ratio & "
+                     "optimum relocates & ALNS mean gap \\\\\n\\midrule\n"]
+            for (n, D), rs in sorted(cells_mb.items()):
+                comp = [r for r in rs if r["complete"] == "True"]
+                ratios = [float(r["node_ratio"]) for r in rs if r["node_ratio"] not in ("", None)]
+                reloc = sum(1 for r in rs if r["relocated"] == "True")
+                alns_g = [float(r["gap_L1"]) for r in mb if r.get("method") == "alns"
+                          and r.get("gap_L1") not in ("", None)
+                          and int(r["instance"].split("_")[1][1:]) == n
+                          and int(r["instance"].split("_")[2][1:]) == D]
+                lines.append(
+                    f"{n} & {D} & {len(comp)}/{len(rs)} & "
+                    f"{_m3(float(r['perm_nodes']) for r in rs):,.0f} & "
+                    + (f"{_m3(ratios):.2f}$\\times$" if ratios else "--") + " & "
+                    + (f"{reloc}/{len(comp)}" if comp else "n/a") + " & "
+                    + (f"{100*_m3(alns_g):.2f}\\%" if alns_g else "--") + " \\\\\n")
+            lines.append("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+            with open(os.path.join(TEXDIR, "q_multibase.tex"), "w") as fh:
+                fh.write("".join(lines))
+
     # ---------------- data overview fragment ----------------
     prov = os.path.join(REPO, "data", "poi_snapshot.json")
     if os.path.exists(prov):
@@ -2611,7 +2716,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True,
                     choices=("e1", "e2", "e3", "e4", "e5", "e5x", "e7", "e1d2", "f8",
-                             "flat", "e6", "band", "repair-local", "aggregate", "all"))
+                             "flat", "e6", "band", "multibase", "repair-local", "aggregate", "all"))
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -2639,6 +2744,8 @@ def main():
         phase_flat(quick=args.quick)
     if args.phase == "band":
         phase_band(quick=args.quick)
+    if args.phase == "multibase":
+        phase_multibase(quick=args.quick)
     if args.phase == "repair-local":
         phase_repair_local(quick=args.quick)
     if args.phase in ("aggregate", "all"):

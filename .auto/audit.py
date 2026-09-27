@@ -154,6 +154,9 @@ check("a7_prepass_fragment", not (ROOT / "paper" / "generated" / "q_modes_observ
 anchor("arm_table", r"tab:modes-arm")
 check("arm_csv", not (ROOT / "experiments" / "out" / "q_modes_arm.csv").is_file(),
       "mixed-mode arm output missing (run experiments/mixed_arm.py)")
+anchor("multibase_table", r"tab:multibase")
+check("multibase_csv", not (ROOT / "experiments" / "out" / "q_multibase.csv").is_file(),
+      "R3 item-5 multi-base family not run (python3 experiments/run_all.py --phase multibase)")
 anchor("a5_companion_table", r"tab:modes-companion-gap")
 check("a5_companion_csv",
       not (ROOT / "experiments" / "out" / "q_modes_companion.csv").is_file(),
