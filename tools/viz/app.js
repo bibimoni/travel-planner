@@ -210,8 +210,8 @@ createApp({
         money: `lodging ≈ ${lodging}/day + fees ${Math.min(...fees)}–${Math.max(...fees)}/stop · file: ${cfg.money_budget}`,
         day: `file: ${cfg.day_budget.join('/')} min (= ${dayH}) · relaxed ≈ 480`,
         start: `file: ${clock(cfg.day_start_abs[0])} · afternoon trip: 13:00 (morning venues forfeit)`,
-        fatigue: `a stop costs ~${Math.min(...fat)}–${Math.max(...fat)} pts + ${m.fatigue_per_min}/walk-min · fit adult 12–14 · elderly/child 5–8`,
-        speed: 'walk: elderly 3 · child 4 · adult 4.5–5 · car city: 20–30',
+        fatigue: `stop cost ~${Math.min(...fat)}–${Math.max(...fat)} kcal + ${m.fatigue_per_min} kcal per walked min · archetype budgets 710.4–1571.6 kcal/day (FAO/WHO 2004 PAL×BMR — see data/PROVENANCE.md)`,
+        speed: 'walk: elderly 3 · child 4 · adult 4.5–5 · GrabCar (HN city): ~20 — booking fare 25k/2km + 8.5k/km + 0.4k/min (official, 2026-09-26)',
         iters: n > 200
           ? `n=${n}: greedy ≈ seconds; ALNS set iters explicitly (100 ≈ 1 min) — without it, auto-capped at 90 s wall`
           : `default here: ${Math.min(2000, Math.max(1500, 40 * n * D))} (= min(2000, max(1500, 40·${n}·${D})))`,

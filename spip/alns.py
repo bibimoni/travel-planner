@@ -110,7 +110,7 @@ def destroy_related(s: Searcher, routes, rng, q, modes=None):
     visited = [(d, pos, i) for (d, pos, i) in s.visited(routes)
                if not inst.places[i].mandatory]
     if not visited:
-        return [tuple(r) for r in routes], set()
+        return [tuple(r) for r in routes], set(), modes
     seed_e = visited[rng.randrange(len(visited))]
     seed_p = inst.places[seed_e[2]]
     seed_open = seed_p.windows.get(seed_e[0] + 1, [(0, 0)])[0][0]

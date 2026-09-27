@@ -198,29 +198,34 @@ def apply_overrides(inst, q):
         for p in inst["places"]:
             p.pop("accessible", None)
     aug = []
-    if q.get("mode") == ["car"]:  # viz-added mode, priced as GrabCar 4-seat Hanoi.
-        # STALE APPROXIMATION — superseded by the item-4 freeze
-        # (data/external/grab_vn_car_fares_2026-09-26.txt, amendment A8): the
-        # official page (grab.com/vn/car/, retrieved 2026-09-26) reads 25k min
-        # covering 2 km + 8.5k/km + 0.4k/min; the digit set folded below was
-        # never verified and must not ship outside this labeled note.
-        # viz keeps the old per-km fold (schema here has cost_per_km only):
-        # base over a typical ~0.7km hop + per-km + per-min at 20km/h ~ 51.8 kVND/km
-        cfg["travel_mode"] = "car"
-        inst["travel"]["modes"]["car"] = {
+    if q.get("mode") in (["car"], ["mixed"]):  # viz-added mode: GrabCar 4-seat Hanoi.
+        # Item-4 booking fares, frozen from the official page (grab.com/vn/car/,
+        # retrieved 2026-09-26; data/external/grab_vn_car_fares_2026-09-26.txt):
+        # 25k VND min covering 2 km + 8.5k VND/km + 400 VND/min — billed per maximal
+        # same-mode run on bucket-free base minutes (schema bookings semantics).
+        inst["travel"]["modes"]["grabcar_hn"] = {
             "speed_kmh": 20.0,       # Hanoi traffic, straight-line — no road network
-            "cost_per_km": 51.8,     # viz-only approximation (labeled above): NOT a
-                                     # verified fare — see MAJOR-4 / data/PROVENANCE.md
+            "cost_per_km": 8.5,      # kVND/km beyond the 2 km base (freeze, 2026-09-26)
+            "base_fare": 25.0,       # kVND per booking run, first 2 km included
+            "base_km": 2.0,
+            "cost_per_min": 0.4,     # kVND/min-of-base-traversal (freeze)
             "cost_kind": "flat",     # one Grab booking covers the whole party
-            "fatigue_per_min": 1.0,  # riding rate from the item-2 recast:
-                                     # psi^riding = 1.0 kcal/min (2.0 MET, prereg
-                                     # S2); superseded viz pick 0.01
+            "fatigue_per_min": 1.0,  # psi^riding = 1.0 kcal/min (2.0 MET, prereg)
         }
-        aug.append("car mode = STALE viz approximation of a GrabCar 4-seat HN fare, folded "
-                   "to 51.8 kVND/km at 20 km/h, 0.7km hops — superseded by the official "
-                   "25k min/2km + 8.5k/km + 400d/min freeze (grab.com/vn/car/ retrieved "
-                   "2026-09-26; data/external/grab_vn_car_fares_2026-09-26.txt); "
-                   "haversine distance, instance rush-hour factors reused")
+        if q.get("mode") == ["mixed"]:
+            # per-leg mode choice (item 4): walk in-cluster, Grab between clusters;
+            # heuristic lane only (exact rejects mixed instances by design)
+            inst["travel"]["leg_modes"] = ["walk", "grabcar_hn"]
+            aug.append("per-leg mode choice (walk + GrabCar HN, heuristic-lane only): "
+                       "official GrabCar fares billed per booking run on base durations "
+                       "(25k/2km + 8.5k/km + 0.4k/min; freeze 2026-09-26); haversine "
+                       "distance, instance rush-hour factors reused")
+        else:
+            cfg["travel_mode"] = "grabcar_hn"
+            aug.append("car mode = GrabCar 4-seat HN at official fares (25k min/2km + "
+                       "8.5k/km + 0.4k/min, billed on base durations; grab.com/vn/car/ "
+                       "retrieved 2026-09-26, freeze in data/external/), haversine "
+                       "distance, instance rush-hour factors reused")
     if q.get("speed"):
         mode = cfg["travel_mode"]
         m = (inst.get("travel") or {}).get("matrix") or {}
@@ -309,6 +314,11 @@ def build_solve_job(q):
         raise ValueError(
             f"exact is exponential — for toy instances (≤10 POIs), this one has {n_pois}. "
             "Use greedy/alns.")
+    if method == "exact" and len((data.get("travel") or {}).get("leg_modes") or []) > 1:
+        raise ValueError(
+            "exact certifies mode-fixed instances only (paper §exactness scope): this "
+            "view has per-leg mode choice. Use alns/local — mixed-mode results are "
+            "heuristic-lane by design.")
     if method.endswith("-rust"):
         if not RUST_BIN.is_file():
             raise ValueError("Rust companion not built: cd rust/spip-rs && cargo build --release")
@@ -437,17 +447,14 @@ def _finish_result(out_path, data):
                 "lodging": round(sum(d.lodging for d in evd.days), 2),
             }
             mode = instance_from_dict(data).mode
-            places_by_id = {p["id"]: p for p in data["places"]}
             flim = data["party"].get("fatigue_limit") or {}
             plan["day_stats"] = []
-            def fat_val(pf, h):
-                return pf.get(h, 0.0) if isinstance(pf, dict) else (pf or 0.0)
             for de, dj in zip(evd.days, plan["days"]):
-                used = {}
-                for h in [m["id"] for m in data["party"]["members"]]:
-                    f = sum(fat_val(places_by_id[v["place"]].get("fatigue"), h)
-                            for v in dj["visits"])
-                    used[h] = round(f + mode.fatigue_per_min * de.travel_minutes, 2)
+                # Energy recast: the binding metric is the running PEAK of the
+                # kcal ledger (leg-then-stop order, signed meal credits), not
+                # the day total — read it straight from the evaluator.
+                used = {h: round(de.fatigue_peak.get(h, 0.0), 2)
+                        for h in [m["id"] for m in data["party"]["members"]]}
                 plan["day_stats"].append({
                     "return_base": round(float(de.arrive_end), 1),
                     "fatigue": used,

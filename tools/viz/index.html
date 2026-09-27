@@ -83,7 +83,7 @@
     <label title="F4: minutes available per day from the day start.">Min/day
       <input type="number" step="30" min="60" v-model="s.dayBudget" :placeholder="inst?.config.day_budget[0]"></label>
     <div class="range">{{ ranges.day }}</div>
-    <div class="flabel" title="F7: max fatigue points per member per day (visits + travel). Empty = file value for that member.">Fatigue limit / member</div>
+    <div class="flabel" title="F7 running-peak energy ledger (R3 recast): each member's daily energy budget in kcal — walking charges the mode's kcal/min rate, stops charge their kcal cost, meal/recovery stops refund. The RUNNING PEAK binds, not the day total. Empty = file value for that member.">Energy budget (kcal/day)</div>
     <div id="fatiguelist">
       <label v-for="m in members" :key="m" class="frow">{{ m }}
         <input type="number" step="0.5" min="0" v-model="s.fatigue[m]"
@@ -100,11 +100,11 @@
     <div class="range">{{ ranges.start }}</div>
     <label title="walk = file mode. car = STALE viz approximation of a GrabCar HN fare (pre-freeze digits folded to ≈51.8 kVND/km; superseded by the official 25k min/2km + 8.5k/km + 400đ/min freeze, grab.com/vn/car/ retrieved 2026-09-26 — data/PROVENANCE.md; road times from the travel matrix when present, else haversine).">Travel mode
       <span class="dim" style="font-size:11px;color:var(--accent)" v-if="matrixInfo()">✓ {{ matrixInfo() }}</span>
-      <select v-model="s.modeSel"><option value="">walk (file)</option><option value="car">car = GrabCar HN</option></select></label>
+      <select v-model="s.modeSel"><option value="">walk (file)</option><option value="mixed">walk + Grab (per leg)</option><option value="car">GrabCar HN (all legs)</option></select></label>
     <label title="Base speed of the active mode; effective speed = this ÷ factor(time-of-day). Empty = preset.">Speed km/h (base)
       <input type="number" step="0.5" min="0.5" v-model="s.speed" :disabled="speedLocked"
              :title="speedLocked ? 'this mode is governed by the real OSRM time matrix — speed cannot override real road times' : ''"
-             :placeholder="s.modeSel === 'car' ? '20 (Grab preset)' : fileSpeed"></label>
+             :placeholder="s.modeSel !== '' ? '20 (Grab preset)' : fileSpeed"></label>
     <div class="dim" style="font-size:11px;margin:-4px 0 4px" v-if="speedLocked">governed by real OSRM times — override disabled</div>
     <div class="range">{{ ranges.speed }}</div>
   </fieldset>
@@ -155,7 +155,7 @@
   <div class="drow">{{ inst.config.days }} day(s) · starts {{ inst.config.day_start_abs.map(clock).join(', ') }}
     · {{ inst.config.day_budget.join('/') }} min · money {{ inst.config.money_budget }}
     · {{ inst.config.travel_mode }} {{ inst.travel.modes[inst.config.travel_mode].speed_kmh }} km/h</div>
-  <div class="drow">party: <span v-for="m in members" :key="m">{{ m }} (w {{ memberWeight(m) }}, fatigue ≤ {{ fileFatigue[m] ?? '∞' }}) </span></div>
+  <div class="drow">party: <span v-for="m in members" :key="m">{{ m }} (w {{ memberWeight(m) }}, energy ≤ {{ fileFatigue[m] ?? '∞' }} kcal) </span></div>
   <div class="drow chips"><span v-for="(n, c) in catCounts" :key="c" class="chip">{{ c }} ×{{ n }}</span></div>
 
   <div class="dtitle" style="margin-top:10px">Instance content — {{ inst.id }}
@@ -207,8 +207,8 @@
       <td>{{ b[2] >= 1.2 ? 'rush hour' : b[2] > 1.05 ? 'busy' : 'free flow' }}</td>
     </tr>
   </table>
-  <div class="drow dim" style="margin-top:6px">mode: {{ inst.config.travel_mode }} · lodging {{ JSON.stringify(inst.lodging_cost) }}/day
-    · fatigue {{ inst.travel.modes[inst.config.travel_mode].fatigue_per_min }} pts per walked minute</div>
+  <div class="drow dim" style="margin-top:6px">mode: {{ inst.config.travel_mode }}{{ inst.travel.leg_modes?.length > 1 ? ' + per-leg choice: ' + inst.travel.leg_modes.join('/') : '' }} · lodging {{ JSON.stringify(inst.lodging_cost) }}/day
+    · travel energy {{ inst.travel.modes[inst.config.travel_mode].fatigue_per_min }} kcal/min</div>
 </section>
 
 <main v-if="res && res.plans && !res.plans.length">
