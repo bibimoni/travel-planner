@@ -166,6 +166,13 @@ check("a6_calibration_csv",
       not (ROOT / "experiments" / "out" / "q_modes_wc_calibration.csv").is_file(),
       "A6 calibration output missing (run experiments/calibrate_wc.py)")
 
+# ---- hand-typed numbers guard: machine-emitted arm stats must live in fragments only ----
+for tok, why in (("0.0282", "max-regression digit belongs to q_modes_arm fragment"),
+                 ("524", "car-adoption count belongs to fragment"),
+                 ("1{,}080", "ALNS run count belongs to fragment")):
+    check(f"handtyped_{tok.replace('{,}','_')}", tok in main,
+          f"{tok} appears in main.tex; {why}")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")

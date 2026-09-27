@@ -354,9 +354,11 @@ worst-day term $\mu$ does not distribute over segments (machine-executed counter
 certificate-preserving composition would have to retain each segment's full Pareto frontier
 over (per-day utility vector, money), which is the joint solver with extra bookkeeping.
 Relocation is also \emph{exercised}, not merely reachable: on the contracted two-base family
-(Table~\ref{tab:multibase}) the certified optimum relocates to the second hotel on the late
-arrival draws, exact node counts multiply by the stated $|B|^D$ envelope factor, and the
-heuristic-stack gap closes to zero on every complete cell.
+(Table~\ref{tab:multibase}) the certified optimum relocates to the second hotel on the
+`s2' seed draws (1/5 per cell; on $D{=}2$ it ends only the last day there), exact node
+counts multiply by the stated $|B|^D$ envelope factor, and the heuristic-stack gap closes
+to zero on every complete cell. We report the incidence as observation; no causal mechanism
+for the seed-level selection is claimed.
 \end{remark}
 
 \begin{remark}[Time-metered venue fees]\label{rem:perminute}
@@ -616,19 +618,18 @@ search point $(w_c, w_t) = (2\mathrm{e}{-}3,\ 1\mathrm{e}{-}3)$ is \emph{not}
 minimal-stable, and the calibration's selected regime, not the inherited one, is the
 standing search regime for every mixed-mode number that follows.
 \input{generated/q_modes_companion_gap.tex}
+The A5 companion chain (Table~\ref{tab:modes-companion-gap}) pairs every frozen mixed-mode
+cell with its walk-only companion under the same search regime; improvement incidence and
+ties are reported by the table itself (unknown-gap heuristic evidence, carrying the
+caption's verbatim transfer argument), with no certified optima anywhere in this cell set
+(the exact envelope is $n \le 10$ and every pilot here is $n \ge 20$).
 \input{generated/q_multibase.tex}
-The A5 companion chain (Table~\ref{tab:modes-companion-gap}) then pairs every frozen
-mixed-mode cell with its walk-only companion under the same search regime: mixed-mode
-improves mean $L_1$ exactly on the cells where the budget multiplier leaves room for the
-booking minimum, and never hurts on the others --- unknown-gap heuristic evidence, carrying
-the verbatim transfer argument of the caption, with no certified optima anywhere in this
-cell set (the exact envelope is $n \le 10$ and every pilot here is $n \ge 20$).
 \input{generated/q_modes_arm.tex}
-The full arm (Table~\ref{tab:modes-arm}, amendment-1 frozen scope) confirms the pattern at
-pilot scale: Grab adoption concentrates where budgets clear the booking minimum, improves
-mean $L_1$ on the majority of non-empty cells, and regresses by at most $0.0282$ $L_1$ on
-the remainder --- printed two-sided, since this arm's numbers are descriptive of the
-acceptance regime's noise, not certified improvements.
+The full arm (Table~\ref{tab:modes-arm}, amendment-1 frozen scope) shows Grab adoption
+concentrating where budgets clear the booking minimum, with mean-$L_1$ improvements on the
+majority of non-empty cells and small regressions elsewhere --- the table prints both
+directions, since these arm numbers are descriptive of the acceptance regime's noise,
+not certified improvements.
 --- the general corner, minutes-for-money rerouting when travel has a per-km price, is
 out of scope; the enumeration's early-exit prunes are sound only under sign hypotheses now pinned
 in the schema and enforced by the loader (nonnegative fees, lodging, per-km
