@@ -1035,18 +1035,15 @@ Neither operator ablation is a coin flip on the current cells: dropping the wors
 single-cell neutrality reading is withdrawn, any per-cell direction now coming only from the
 generated statistics above.
 
-\paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves satisfy
-the floor on every tested run (satisfaction column: 100\% on the tested cells and seeds: 1 small
-+ 5 pilot per $D_{\min}$). The reported utility costs quantify the mechanism exactly on the
-small exact column; on the ALNS rows they are \emph{upper bounds} on the true slot-conditional
+\paragraph{Q4: diversity.} Table~\ref{tab:diversity}. Sequential conditional re-solves versus
+the floor: the machine-emitted block below carries the quantitative summary (regenerated
+from \texttt{e4\_diversity.csv}; hand-typed predecessors here were stale or wrong --- the
+pilot-cell figure had drifted and the `satisfied on every run' claim did not survive the
+camera-ready grid):
+\input{generated/q4_stats.tex}
+On the ALNS rows the utility costs are \emph{upper bounds} on the true slot-conditional
 costs (per-slot heuristic non-convergence; Section~\ref{sec:kdiv}), and no global gap to the
-best joint $K$-tuple is claimed anywhere. On the small cell the exact and
-ALNS third alternatives agree within $10^{-3}$, and the utility cost of diversity is
-quantified exactly: plan $\pi^3$ moves from the optimum ($1.9696$) to $1.7672$ ($-10.3\%$) already
-at $D_{\min} = 0.2$, and barely moves to $1.7664$ at $0.6$ --- a step-function plateau whose
-breakpoints are the near-optimal family's distance order statistics
-(Section~\ref{sec:kdiv}). On the pilot cell the cost of $D_{\min} = 0.6$ is a $7\%$ $L_1$ reduction of the
-third alternative on average.
+best joint $K$-tuple is claimed anywhere.
 
 \paragraph{F8 instrumentation check.} A dedicated synthetic family
 (\texttt{experiments/gen\_f8.py}; disjoint seed stream; \texttt{e\_f8.csv}) exercises the
