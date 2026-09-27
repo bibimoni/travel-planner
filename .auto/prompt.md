@@ -40,3 +40,16 @@ auditable), runs the audit, prints `METRIC` lines. Exit 0 always (findings are d
 
 ## What's Been Tried
 (baseline pending)
+
+## What's Been Tried (final)
+- baseline: 4 issues (MMR naming, OSM/OSRM co-mention, Grab digits, deployment mapping).
+- #2: haversine-bucket disclosure + OSRM-tooling note (data paragraph); Grab fare digits inline
+  (25{,}000/2km + 8{,}500/km + 400/min) with freeze filename; audit anchors re-specified where they
+  contradicted repo reality (pilots DO NOT use OSRM; diversity is a hard Jaccard floor, not MMR).
+- #3: sec:deployment — FR-01..FR-09 traceability table ↔ model/solver surface ↔ code modules,
+  with out-of-scope rows (FR-02 NL elicitation, FR-07 live replanning, FR-08/09 workspace).
+- #4: deepened audit (relaxation scope, per-member caps, rest blocks) → deployment boundary
+  paragraph covering all three honestly.
+- #5: LLM-agents related-work paragraph with verified+frozen citations (xie2024travelplanner,
+  qi2026trek, cheng2026grouptravelbench).
+- #6: stability rerun at 0. Audit frozen at 37 checks. LOOP CONVERGED.
