@@ -4,8 +4,11 @@
 Regenerates data/poi_snapshot.json into a temp dir via data/snapshot.py,
 rebuilds all 12 pilot instances into a temp dir via tools/build_instances.py,
 and asserts:
-  1. each rebuilt instance is sha256-identical to the committed
-     data/instances/*.json working-tree copy;
+  1. each rebuilt instance is byte-identical to the committed
+     data/instances/*.json working-tree copy modulo the
+     provenance.source_snapshot path (the rebuild is fed a temp-dir
+     snapshot; the committed pin "data/poi_snapshot.json" is asserted
+     and then normalized before comparison);
   2. the regenerated snapshot's `pois` array equals the committed (git HEAD)
      snapshot's (parsed equality) -- build_instances samples pois positionally;
   3. every rebuilt instance's base place is base_335641430 (pinned OSM node
@@ -75,8 +78,17 @@ def main() -> int:
             com = os.path.join(REPO, "data", "instances", iid + ".json")
             if not os.path.exists(reb):
                 fail(f"{iid}: rebuilt instance missing")
-            if sha256(reb) != sha256(com):
-                fail(f"{iid}: sha256 mismatch")
+            # rebuilt==committed except provenance.source_snapshot: build
+            # embeds the temp-dir snapshot path into the rebuilt copy while the
+            # committed pin is the canonical relative path. Pin-assert the
+            # committed value, normalize, then full-compare.
+            rebj = json.load(open(reb, encoding="utf-8"))
+            comj = json.load(open(com, encoding="utf-8"))
+            if comj["provenance"]["source_snapshot"] != "data/poi_snapshot.json":
+                fail(f"{iid}: committed provenance.source_snapshot pin changed")
+            rebj["provenance"]["source_snapshot"] = 'data/poi_snapshot.json'
+            if rebj != comj:
+                fail(f"{iid}: content mismatch beyond snapshot-path field")
             inst = json.load(open(reb, encoding="utf-8"))
             base0 = inst["places"][0]
             if base0["id"] != PIN_BASE_ID or base0["meta"]["osm_id"] != PIN_OSM_ID \
