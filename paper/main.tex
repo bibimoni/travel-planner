@@ -802,6 +802,23 @@ fares that are per \emph{booking}, not per km (GrabCar Hanoi; Remarks~\ref{rem:p
 \ref{rem:bookings}). The requirements table above is the contract each such extension
 serves.
 
+Three further application requirements meet the model at an honest boundary rather than
+inside it, and are stated here so the mapping is complete. (i) \emph{Conflict relaxation
+proposals} (application RQ1: on contradictory requirements, propose a trade-off instead of
+reporting infeasibility) are application-layer policy: the model and checker answer only
+feasible/infeasible with reasons, and the solver's exact envelope measures infeasibility
+gaps (Section~\ref{sec:experiments}); designing \emph{which} relaxation to offer is a
+product-level interaction, listed as future work. (ii) \emph{Per-member budget caps} beside
+the group cap $G$ (F5) are an application extension: F5 in this paper is group-total, and
+per-member caps change the constraint surface (fee sharing depends on which costs are
+per-person vs shared and on party composition over time); the schema already separates
+the two fee kinds so the extension can be costed exactly later. (iii) \emph{Reserved rest
+blocks} (e.g.\ a fixed lunch window that must not receive visits) require no new
+primitive: they are realized as a mandatory recovery stop with a fixed time window, whose
+F7 \emph{energy} credit models the meal (Remark~\ref{rem:energy}, meal credit) and whose
+mandatory flag applies F8; the application creates it once per day at requirement-capture
+time.
+
 \section{Data and reproducibility}\label{sec:data}
 
 \paragraph{Real pilot snapshot.} The case data is a one-box fetch from OpenStreetMap via the

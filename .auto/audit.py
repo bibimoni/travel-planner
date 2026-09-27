@@ -65,6 +65,9 @@ anchor("diversity_floor_vs_mmr", r"Danna[\s\S]{0,2000}Jaccard")  # hard-floor di
 anchor("exact_mixed_guard", r"mode-fixed")
 anchor("independent_checker", r"checker")
 anchor("data_provenance", r"haversine[\s\S]{0,500}OSRM")  # haversine grid + OSRM (tooling) both named
+anchor("relaxation_scoped", r"[Rr]elaxation")  # RQ1 conflict-relaxation must be honestly scoped (app layer / future work)
+anchor("per_member_budget", r"[Pp]er-member budget|individual budget")  # app wants per-member caps beside group cap F5
+anchor("rest_block_meal_stop", r"lunch|reserved rest|meal stop")  # app rest blocks realized via recovery stops
 anchor("slack_pins_current", r"42/240|42 of the 240")
 anchor("flat_arm_honesty", r"Wilson")
 
