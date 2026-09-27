@@ -986,11 +986,12 @@ Table~\ref{tab:scaling} carries the per-cell dispersion (SD column; Figure~\ref{
 shows error bars). The mechanism behind the multi-day gaps is \emph{generic destroy-repair
 restructuring} crossing the $\mu$-valley that myopic insertion cannot cross (a lone low-value
 stop on the second day \emph{lowers} the objective through $\mu$): neither the worst-day
-\emph{term} (Q3: removing $\lambda_D$ slightly improves all measures on these budget-bound
-cells) nor the worst-day \emph{operator} (paired per-seed coin flip, zero mean) is the driver
---- the combined ablation with $\lambda_D = 0$ \emph{and} the day-destroy operator removed
-retains the full gap, mean $L_1$ $0.8755$ ($+117\%$ over greedy) on $\texttt{n40\_d2\_p2}$
-(Table~\ref{tab:fairness}, lower panel). A multi-cell control (committed at camera ready;
+\emph{term} (Q3: the $\lambda_D$ removal directions vary across cells --- the machine-emitted
+block above) nor the worst-day \emph{operator} (cell-dependent, two-sided; the E5 statistics
+block) is the driver
+--- the double-removal (combined) behavior is reported as-is in Table~\ref{tab:fairness}'s
+lower panel (it out-scores the full stack on the 4-member cell and falls short on the
+2-member one), and the legacy single-cell ``retains the full gap'' reading is withdrawn. A multi-cell control (committed at camera ready;
 Table~\ref{tab:fairness} bottom panel) shows this is an \emph{interaction, not a mechanism
 uniformly}: on \texttt{n60\_d2\_p2} removing the day operator alone at $\lambda_D{=}1$ \emph{raises}
 the mean ($0.5021 \to 0.6506$, all five paired seeds), while on \texttt{n40\_d2\_p4} the same

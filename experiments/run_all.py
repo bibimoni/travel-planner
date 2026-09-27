@@ -2598,7 +2598,7 @@ in \\texttt{{data/PROVENANCE.md}} together with the exact query and license attr
             if nfail_cell:
                 fc = nfail_cell[0]
                 fail_note = (f" (the {len(rows4)-nsat} excluded runs are "
-                             f"{fc[0].replace('pilot_hoankiem_','')} at $D_{{min}} = {fc[1]}$, "
+                             f"\\texttt{{{fc[0].replace('pilot_hoankiem_','').replace('_','-')}}} at $D_{{min}} = {fc[1]}$, "
                              f"$K = {fc[2]}$: the sequential chain cannot sustain the floor "
                              "there and the run degrades gracefully to fewer alternatives --- "
                              "labeled, not silent)")
