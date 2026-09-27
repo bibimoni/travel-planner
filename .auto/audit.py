@@ -196,6 +196,18 @@ for tok, why in (("0.0282", "max-regression digit belongs to q_modes_arm fragmen
     check(f"handtyped_{tok.replace('{,}','_').replace(chr(92),'_').replace('%','')[:14]}", tok in main,
           f"{tok} appears in main.tex; {why}")
 
+# ---- inline path reality check: every repo path cited in the paper must exist ----
+skip_frag = {"q_", "main.tex"}
+for mm in re.finditer(r"\\texttt\{([^}]+)\}", main):
+    whole = mm.group(1).replace("\\_", "_")
+    for part in re.split(r",\s*", whole):
+        pth = part.split(" {")[0].split("{")[0].strip()
+        if "/" not in pth or pth.startswith(("spip-", "http")):
+            continue
+        if not (ROOT / pth.replace("\\ ", " ")).exists():
+            check(f"missing_path_{pth.replace('/', '_').replace('.', '_')[:60]}", True,
+                  f"paper cites {pth} but it does not exist")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
