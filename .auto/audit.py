@@ -78,6 +78,15 @@ for key in ("fao2004energy", "ainsworth2011compendium", "ichoua2003vehicle"):
     anchor(f"bib_{key}", r"@" + r"\w+\{" + key, bib, "references.bib")
 anchor("grab_freeze", r"[Gg]rab[\s\S]*25\{?,?\}?000|grab\\_vn\\_car\\_fares")
 anchor("tngo_freeze", r"TNGo")
+for key, pat, why in (("xie2024travelplanner", "2402.01622", "0.6% LLM agent pass rate"),
+                      ("qi2026trek", "2607.26977", "267/800 infeasible, 6.6% median"),
+                      ("cheng2026grouptravelbench", "2605.25200", "multi-user plan validity <12%")):
+    cited = re.search(r"\\cite\{[^}]*" + key + r"[^}]*\}", main) is not None
+    check(f"cite_{key}", not cited, f"missing \\cite for {why}")
+    anchor(f"bib_{key}", r"@" + r"\w+\{" + key, bib, "references.bib")
+    ff = ROOT / "data" / "external" / f"arxiv_{pat}.txt"
+    check(f"freeze_file_{key}", not ff.is_file() or "ABSTRACT" not in ff.read_text(),
+          f"evidence freeze {ff.name} missing")
 
 # ---- report consistency: objective form agreement ----
 rep_has_lambda = re.search(r"1 *- *\\lambda", report) is not None

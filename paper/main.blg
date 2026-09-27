@@ -3,46 +3,48 @@ Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: main.aux
 The style file: plain.bst
 Database file #1: references.bib
+Warning--empty journal in cheng2026grouptravelbench
 Warning--empty institution in fao2004energy
-You've used 26 entries,
+Warning--empty journal in qi2026trek
+You've used 29 entries,
             2118 wiz_defined-function locations,
-            667 strings with 9710 characters,
-and the built_in function-call counts, 9732 in all, are:
-= -- 963
-> -- 486
+            680 strings with 10629 characters,
+and the built_in function-call counts, 11005 in all, are:
+= -- 1068
+> -- 605
 < -- 8
-+ -- 198
-- -- 166
-* -- 712
-:= -- 1599
-add.period$ -- 85
-call.type$ -- 26
-change.case$ -- 161
++ -- 245
+- -- 210
+* -- 816
+:= -- 1834
+add.period$ -- 97
+call.type$ -- 29
+change.case$ -- 192
 chr.to.int$ -- 0
-cite$ -- 27
-duplicate$ -- 336
-empty$ -- 731
-format.name$ -- 166
-if$ -- 2015
+cite$ -- 32
+duplicate$ -- 370
+empty$ -- 793
+format.name$ -- 210
+if$ -- 2254
 int.to.chr$ -- 0
-int.to.str$ -- 26
-missing$ -- 21
-newline$ -- 140
-num.names$ -- 52
-pop$ -- 154
+int.to.str$ -- 29
+missing$ -- 24
+newline$ -- 158
+num.names$ -- 58
+pop$ -- 190
 preamble$ -- 1
-purify$ -- 134
+purify$ -- 162
 quote$ -- 0
-skip$ -- 247
+skip$ -- 268
 stack$ -- 0
-substring$ -- 662
-swap$ -- 82
+substring$ -- 677
+swap$ -- 84
 text.length$ -- 8
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 104
-warning$ -- 1
-while$ -- 95
-width$ -- 28
-write$ -- 298
-(There was 1 warning)
+type$ -- 116
+warning$ -- 3
+while$ -- 101
+width$ -- 31
+write$ -- 332
+(There were 3 warnings)

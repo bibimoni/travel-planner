@@ -167,6 +167,19 @@ $(\text{place},\text{day})$ pairs with floor $D_{\min}$ \cite{jaccard1901}) and 
 alternatives \emph{sequentially}, each exact/heuristic solve conditioned on the floors against all
 previously emitted plans.
 
+\paragraph{LLM planning agents.} A parallel line asks language agents to plan trips end to
+end; current results motivate keeping a deterministic constraint layer in the loop.
+TravelPlanner reports a 0.6\% full-constraint pass rate for GPT-4-based agents
+\cite{xie2024travelplanner}; TREK, whose 800 tasks include 267 provably infeasible ones
+with typed causes, finds a 6.6\% median fully-feasible rate across 15 agents
+\cite{qi2026trek}; and the multi-user GroupTravelBench finds plan validity below 12\% even
+for the strongest frontier agents \cite{cheng2026grouptravelbench}. Each benchmark grades
+outcomes with soft or LLM-judged components except TREK's deterministic evaluator; all
+three are agent benchmarks with black-box pricing in mind rather than a formal scheduling
+model, so we treat them as motivation (Section~\ref{sec:intro}) and as the application's
+evaluation control arm (E1, Section~\ref{sec:deployment}), not as baselines our solvers
+can be run against.
+
 \paragraph{Time-dependent travel and uncertainty.} Departure-dependent travel times are surveyed
 in \cite{gendreau2015tdr}; we implement a FIFO speed-profile model ($v(t)$ piecewise constant by
 time-of-day bucket) which is FIFO by construction. Robust/stochastic variants of the OP

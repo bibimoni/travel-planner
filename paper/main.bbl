@@ -22,6 +22,15 @@ Aris Anagnostopoulos, Reem Atassi, Luca Becchetti, Adriano Fazzone, and
 \newblock Tour recommendation for groups.
 \newblock {\em Data Mining and Knowledge Discovery}, 31(5):1157--1188, 2017.
 
+\bibitem{cheng2026grouptravelbench}
+Xiang Cheng, Yulan Hu, Lulu Zheng, Xiangwen Zhang, Zheng Pan, Xin Li, and Yong
+  Liu.
+\newblock Grouptravelbench: Benchmarking {LLM} agents on multi-person travel
+  planning.
+\newblock 2026.
+\newblock Abstract page fetched 2026-09 (v3, 2026-09-22); freeze:
+  \texttt{data/external/arxiv\_2605.25200.txt}.
+
 \bibitem{danna2007multiple}
 Emilie Danna, Mary Fenelon, Zonghao Gu, and Roland Wunderling.
 \newblock Generating multiple solutions for mixed integer programming problems.
@@ -142,6 +151,15 @@ Roland Olbricht.
   Database License (ODbL) 1.0,
   \url{https://opendatacommons.org/licenses/odbl/1-0/}.
 
+\bibitem{qi2026trek}
+Jinhu Qi, Wentao Zhang, Siu~Man Ng, Feiyang Xu, Yanyu Chen, Yaoman Li, and
+  Irwin King.
+\newblock {TREK}: A travel reasoning and evaluation kit for {LLM} agents in
+  complex trip planning.
+\newblock 2026.
+\newblock Abstract page fetched 2026-09 (v2, 2026-08-10); freeze:
+  \texttt{data/external/arxiv\_2607.26977.txt}.
+
 \bibitem{ropke2006alns}
 Stefan R{\o}pke and David Pisinger.
 \newblock An adaptive large neighborhood search heuristic for the pickup and
@@ -167,6 +185,15 @@ Paul Shaw.
 Pieter Vansteenwegen, Wouter Souffriau, and Dirk {Van Oudheusden}.
 \newblock The orienteering problem: A survey.
 \newblock {\em European Journal of Operational Research}, 209(1):1--10, 2011.
+
+\bibitem{xie2024travelplanner}
+Jian Xie, Kai Zhang, Jiangjie Chen, Tinghui Zhu, Renze Lou, Yuandong Tian,
+  Yanghua Xiao, and Yu~Su.
+\newblock Travelplanner: A benchmark for real-world planning with language
+  agents.
+\newblock In {\em ICML 2024 (Spotlight)}, 2024.
+\newblock Abstract page fetched 2026-09 (v4, 2024-10-23); freeze:
+  \texttt{data/external/arxiv\_2402.01622.txt}.
 
 \bibitem{zhong2023multiday}
 Jieting Zhong, Xiaokun Wang, and Lingxin Li.
