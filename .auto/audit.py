@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Paper-vs-application alignment audit for paper/ (autoresearch metric).
+
+Counts concrete, reviewable findings. Lower is better.
+Each check prints one line; summary lines use `METRIC key=value`.
+DO NOT game: closing an anchor requires honest paper content, not keyword stuffing.
+"""
+import re, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MAIN = ROOT / "paper" / "main.tex"
+BIB = ROOT / "paper" / "references.bib"
+REPORT = ROOT / "report" / "Sections" / "thiet-ke-bo-sung.tex"
+
+main = MAIN.read_text()
+bib = BIB.read_text()
+report = REPORT.read_text()
+issues = 0
+fails = []
+
+def check(name, bad, why=""):
+    global issues
+    if bad:
+        issues += 1
+        fails.append(name)
+        print(f"ISSUE {name}: {why}")
+
+# ---- build surface ----
+log = (ROOT / "paper" / "main.log")
+if log.exists():
+    L = log.read_text(errors="ignore")
+    check("latex_errors", re.search(r"^! ", L, re.M) is not None, "main.log contains '!' errors")
+    check("undefined_refs", len(re.findall(r"Reference .* undefined", L)), "undefined \\ref")
+    check("undefined_cites", len(re.findall(r"Citation .* undefined", L)), "undefined \\cite")
+else:
+    check("no_build_log", True, "paper/main.log missing — run latexmk")
+
+# ---- staleness / honesty markers ----
+for tok in ("UNVERIFIED", "TODO", "FIXME"):
+    check(f"marker_{tok}", tok in main, f"{tok} token in main.tex")
+for pat in ("24/240", "24 of the 240", "−0.690"):
+    check(f"stale_{pat.strip('/').replace(' ', '_')[:12]}", pat in main, f"pre-migration string {pat!r}")
+
+
+def anchor(name, pattern, where=main, file_label="main.tex"):
+    check(f"anchor_{name}", not re.search(pattern, where), f"{file_label} lacks /{pattern}/")
+
+# ---- mechanism anchors: the application report describes SPIP; paper must cover each mechanism ----
+anchor("fifo", r"FIFO")
+anchor("haversine_fallback", r"haversine")
+anchor("speed_factor_vu", r"v\(u\)|speed.factor")
+anchor("fee_share_semantics", r"per[_-]person|shared")
+anchor("lodging_in_f5", r"lodging")
+anchor("transfer_day", r"transfer day|empty day")
+anchor("energy_ledger", r"running.peak")
+anchor("energy_kcal", r"kcal")
+anchor("meal_recovery", r"recovers|meal credit")
+anchor("per_minute_fee", r"per.minute")
+anchor("per_leg_mode_bookings", r"booking")
+anchor("relocation", r"relocat")
+anchor("gauge_remark", r"gauge")
+anchor("mandatory_plus_incompatible", r"mandatory")
+anchor("diverse_MMR", r"MMR")
+anchor("exact_mixed_guard", r"mode-fixed")
+anchor("independent_checker", r"checker")
+anchor("data_provenance", r"OSM[\s\S]{0,400}OSRM")  # both named near each other
+anchor("slack_pins_current", r"42/240|42 of the 240")
+anchor("flat_arm_honesty", r"Wilson")
+
+# ---- citation anchors: each R3 baseline must be cited AND bibbed ----
+for key in ("fao2004energy", "ainsworth2011compendium", "ichoua2003vehicle"):
+    cited = re.search(r"\\cite\{[^}]*" + key + r"[^}]*\}", main) is not None
+    check(f"cite_{key}", not cited, "missing \\cite in main.tex")
+    anchor(f"bib_{key}", r"@" + r"\w+\{" + key, bib, "references.bib")
+anchor("grab_freeze", r"[Gg]rab.*25.?000|grab_vn_car_fares")
+anchor("tngo_freeze", r"TNGo")
+
+# ---- report consistency: objective form agreement ----
+rep_has_lambda = re.search(r"1 *- *\\lambda", report) is not None
+pap_has_lambda = re.search(r"1 *- *\\lambda", main) is not None
+check("objective_lambda_sync", rep_has_lambda != pap_has_lambda,
+      f"objective λ-form mismatch: report={rep_has_lambda} paper={pap_has_lambda} (gauge remark must reconcile wording)")
+if rep_has_lambda != pap_has_lambda and re.search(r"rem:gauge|gauge", main):
+    # gauge remark present -> paper explains the discrepancy; downgrade to no issue
+    issues -= 1
+    fails.remove("objective_lambda_sync")
+
+# ---- deployment grounding: paper must map F1-F8 (+ extensions) to application requirements ----
+check("deployment_mapping", "sec:deployment" not in main,
+      "paper lacks a deployment mapping section tying F1–F8 and R3 extensions to the application's functional requirements (cf. report phan1/thiet-ke-bo-sung)")
+
+print(f"METRIC issues={issues}")
+print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
+print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
+print(f"METRIC staleness={sum(1 for f in fails if f.startswith(('marker_', 'stale_')))}")
+print(f"METRIC other={issues - sum(1 for f in fails if f.startswith(('anchor_','marker_','stale_'))) - sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
+sys.exit(0 if issues == 0 else 1)
