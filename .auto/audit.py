@@ -139,6 +139,9 @@ check("a7_prepass_artifact", not (ROOT / "experiments" / "out" / "mode_observabi
 check("a7_prepass_fragment", not (ROOT / "paper" / "generated" / "q_modes_observability.tex").is_file(),
       "aggregate did not emit generated/q_modes_observability.tex")
 
+anchor("arm_table", r"tab:modes-arm")
+check("arm_csv", not (ROOT / "experiments" / "out" / "q_modes_arm.csv").is_file(),
+      "mixed-mode arm output missing (run experiments/mixed_arm.py)")
 anchor("a5_companion_table", r"tab:modes-companion-gap")
 check("a5_companion_csv",
       not (ROOT / "experiments" / "out" / "q_modes_companion.csv").is_file(),
