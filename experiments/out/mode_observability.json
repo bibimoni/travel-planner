@@ -1,0 +1,158 @@
+{
+  "cells": [
+    {
+      "G_cell_kVND": 299.35,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 598.7,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 898.05,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 1197.4,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 1796.1,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p2",
+      "min_arc_km": 0.0304,
+      "min_car_leg_cost_kVND": 25.036,
+      "min_other_spend_kVND": 0,
+      "multiplier": 3.0
+    },
+    {
+      "G_cell_kVND": 607.3,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 1214.6,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 1821.9,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 2429.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 3643.8,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n20_d1_p4",
+      "min_arc_km": 0.039,
+      "min_car_leg_cost_kVND": 25.047,
+      "min_other_spend_kVND": 0,
+      "multiplier": 3.0
+    },
+    {
+      "G_cell_kVND": 454.1,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 0.5
+    },
+    {
+      "G_cell_kVND": 908.2,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.0
+    },
+    {
+      "G_cell_kVND": 1362.3,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 1.5
+    },
+    {
+      "G_cell_kVND": 1816.4,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 2.0
+    },
+    {
+      "G_cell_kVND": 2724.6,
+      "car_leg_budget_feasible": true,
+      "instance": "pilot_hoankiem_n40_d1_p2",
+      "min_arc_km": 0.007,
+      "min_car_leg_cost_kVND": 25.008,
+      "min_other_spend_kVND": 0,
+      "multiplier": 3.0
+    }
+  ],
+  "fares_kVND": {
+    "base_25k_2km": 25.0,
+    "per_km_after_2km": 8.5,
+    "per_min": 0.4
+  },
+  "multiplier_grid": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    3.0
+  ],
+  "prereg": "reviews/PREREGISTRATION_r3_mixed-mode.md",
+  "spec": "R3 item-4 A7 observability pre-pass",
+  "summary": {
+    "car_feasible": 15,
+    "car_infeasible": 0,
+    "cells": 15
+  }
+}

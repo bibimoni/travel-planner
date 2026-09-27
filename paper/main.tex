@@ -596,7 +596,14 @@ certified-grid predicate is swept by assertion in the test suite); the certified
 non-singleton (an explicit \texttt{InstanceError} guard, pinned by a negative test), so
 mixed-mode instances are heuristic-lane material only and their claims are restricted to
 feasibility audits (independent-checker accepts), time-to-solution, and quality against the
-unchanged heuristic baselines --- never certified optimality gaps;
+unchanged heuristic baselines --- never certified optimality gaps. The pre-registered A7
+observability pre-pass (\texttt{tools/mode\_observability.py};
+\texttt{reviews/PREREGISTRATION\_r3\_mixed-mode.md}) establishes the budget reach of any
+mixed-mode conclusion before the arm runs: on all frozen calibration cells a single GrabCar
+leg is budget-feasible (Table~\ref{tab:mode-observability}), so a walk-everywhere outcome
+under the arm --- should one occur --- reads as a priced-out choice, not as missing
+opportunity;
+\input{generated/q_modes_observability.tex}
 --- the general corner, minutes-for-money rerouting when travel has a per-km price, is
 out of scope; the enumeration's early-exit prunes are sound only under sign hypotheses now pinned
 in the schema and enforced by the loader (nonnegative fees, lodging, per-km

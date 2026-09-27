@@ -133,6 +133,12 @@ check("w_small_sync", not wm or (wm.group(1) not in main
       and str(int(float(wm.group(1)))) not in main),
       f"small-grid W={wm and wm.group(1)} not stated in main.tex")
 
+anchor("a7_prepass_table", r"mode-observability")
+check("a7_prepass_artifact", not (ROOT / "experiments" / "out" / "mode_observability.json").is_file(),
+      "A7 pre-pass output missing (run tools/mode_observability.py)")
+check("a7_prepass_fragment", not (ROOT / "paper" / "generated" / "q_modes_observability.tex").is_file(),
+      "aggregate did not emit generated/q_modes_observability.tex")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
