@@ -217,8 +217,10 @@ the per-minute component metered on bucket-free base durations so that money is 
 (sequences, mode vector, bases) alone --- keeping F5 schedule-independent
 (Section~\ref{sec:canonical}, Remark~\ref{rem:bookings}). Grab fares used in multi-mode
 instances are point-in-time observations retrieved 2026-09-26 from the operator's official
-page, baked into instance files as data; no claim of currentness is made (freeze and licensing
-stance in \texttt{data/PROVENANCE.md}). Each member
+page --- GrabCar 4-seat Hanoi: 25{,}000 VND minimum covering the first 2\,km,
+8{,}500 VND per additional km, 400 VND per (bucket-free) minute ---
+baked into instance files as data; no claim of currentness is made (freeze and licensing
+stance in \texttt{data/PROVENANCE.md} and \texttt{data/external/grab\_vn\_car\_fares\_2026-09-26.txt}). Each member
 $h$ has weight $\omega_h \ge 0$ ($\sum_h \omega_h = 1$), normalizer $R_h > 0$, and per-day energy budget $W_h$ in kcal
 (F7 below; provenance and conventions in Remark~\ref{rem:energy}).
 
@@ -740,6 +742,11 @@ endpoint, HTTP status, byte/element counts, and UTC retrieval timestamp are reco
 \texttt{data/PROVENANCE.md}; the raw response is preserved verbatim under \texttt{data/raw/}.
 OSM data is \copyright~OpenStreetMap contributors under ODbL 1.0 (attribution + share-alike);
 derived files carry the attribution. \input{generated/data_overview.tex}
+Travel times in the experimental instances are haversine great-circle distances paired
+with the instance's synthetic rush-hour bucket profile (a disclosed synthetic layer, above);
+real OSRM road-time matrices are supported by the application's visualisation layer
+(\texttt{tools/viz\_server.py}) but are deliberately not used in the benchmark grid, so
+that runaway network flakiness cannot contaminate measurements.
 
 \paragraph{Synthetic augmentation policy.} OSM has no per-POI preference, reliable opening-hours,
 fee, or capacity layer (opening hours and wheelchair tags are known to be sparse

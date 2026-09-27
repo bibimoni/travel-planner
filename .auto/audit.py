@@ -61,10 +61,10 @@ anchor("per_leg_mode_bookings", r"booking")
 anchor("relocation", r"relocat")
 anchor("gauge_remark", r"gauge")
 anchor("mandatory_plus_incompatible", r"mandatory")
-anchor("diverse_MMR", r"MMR")
+anchor("diversity_floor_vs_mmr", r"Danna[\s\S]{0,2000}Jaccard")  # hard-floor diversity positioned against retrieval-style objectives
 anchor("exact_mixed_guard", r"mode-fixed")
 anchor("independent_checker", r"checker")
-anchor("data_provenance", r"OSM[\s\S]{0,400}OSRM")  # both named near each other
+anchor("data_provenance", r"haversine[\s\S]{0,500}OSRM")  # haversine grid + OSRM (tooling) both named
 anchor("slack_pins_current", r"42/240|42 of the 240")
 anchor("flat_arm_honesty", r"Wilson")
 
@@ -73,7 +73,7 @@ for key in ("fao2004energy", "ainsworth2011compendium", "ichoua2003vehicle"):
     cited = re.search(r"\\cite\{[^}]*" + key + r"[^}]*\}", main) is not None
     check(f"cite_{key}", not cited, "missing \\cite in main.tex")
     anchor(f"bib_{key}", r"@" + r"\w+\{" + key, bib, "references.bib")
-anchor("grab_freeze", r"[Gg]rab.*25.?000|grab_vn_car_fares")
+anchor("grab_freeze", r"[Gg]rab[\s\S]*25\{?,?\}?000|grab\\_vn\\_car\\_fares")
 anchor("tngo_freeze", r"TNGo")
 
 # ---- report consistency: objective form agreement ----
