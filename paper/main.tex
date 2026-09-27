@@ -967,18 +967,12 @@ the day-2-binding family (Table~\ref{tab:day2}) supplies a genuinely multi-day e
 slack certificate passes on all 30 instances, worst margin $+4.13$ h).
 
 \paragraph{Q2: pilot grid.} Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}. With the
-lexicographically corrected local-search baseline (see below), the ordering is clean: local search
-never falls below its greedy seed (regression-enforced) and improves on it on 4 of 12 cells (up to
-$+48\%$ in $L_1$). ALNS improves over both baselines significantly
-(mean-minus-greedy $\ge 2$ across-seed standard deviations) on \emph{8 of 12} pilot cells ---
-vs.\ greedy by $+14.0\%$ to $+133.5\%$ in $L_1$ (mean over 30 seeds, over those 8 cells; the
-named weak/noise cells span $+3.8\%$ to $+11.7\%$ and the tie cell is $+0.0\%$) --- and never
-loses: the
-worst per-seed ALNS-vs-greedy outcome across all 360 runs is an exact tie ($0.000000$). The
-remaining four cells are disclosed individually: $\texttt{n40\_d1\_p4}$ (advantage 0.76 SD) and
-$\texttt{n60\_d1\_p4}$ (0.96 SD) are within seed noise (party-4 single-day cells: budgets
-saturated), $\texttt{n20\_d1\_p4}$ is weak (1.57 SD; all 30 seeds still win, worst cushion
-$+0.0115$), and $\texttt{n20\_d2\_p2}$ is an exact tie, where greedy is already budget-saturated
+lexicographically corrected local-search baseline (see below), the ordering is clean and the
+following machine-emitted block (regenerated from \texttt{e2\_pilot.csv} and
+\texttt{e5\_multicell.csv} --- every previous hand-typed version of these numbers had
+drifted) carries the per-cell claims:
+\input{generated/q2_stats.tex}
+On the named tie cell, greedy is already budget-saturated
 and all three methods reach the identical primary objective value $L_1$ (ALNS on each of its
 30 seeds; $L_2$ tie-break levels differ by $0.15$ travel minutes, so schedule identity is not
 claimed).
@@ -987,18 +981,10 @@ shows error bars). The mechanism behind the multi-day gaps is \emph{generic dest
 restructuring} crossing the $\mu$-valley that myopic insertion cannot cross (a lone low-value
 stop on the second day \emph{lowers} the objective through $\mu$): neither the worst-day
 \emph{term} (Q3: the $\lambda_D$ removal directions vary across cells --- the machine-emitted
-block above) nor the worst-day \emph{operator} (cell-dependent, two-sided; the E5 statistics
-block) is the driver
---- the double-removal (combined) behavior is reported as-is in Table~\ref{tab:fairness}'s
-lower panel (it out-scores the full stack on the 4-member cell and falls short on the
-2-member one), and the legacy single-cell ``retains the full gap'' reading is withdrawn. A multi-cell control (committed at camera ready;
-Table~\ref{tab:fairness} bottom panel) shows this is an \emph{interaction, not a mechanism
-uniformly}: on \texttt{n60\_d2\_p2} removing the day operator alone at $\lambda_D{=}1$ \emph{raises}
-the mean ($0.5021 \to 0.6506$, all five paired seeds), while on \texttt{n40\_d2\_p4} the same
-removal at $\lambda_D{=}1$ drops the arm below greedy ($0.4768$, $-15.7\%$) unless $\lambda_D$ is
-also removed ($0.6706$, $+18.6\%$) --- the term and its operator compensate each other on
-budget-tight cells, and neither is a standalone driver anywhere. ALNS costs $1.2$--$20.7$s per run on cell means (worst single seed $36.5$s) vs.\ $\le 0.15$s
-for the constructive baselines. (Revision note: the local-search baseline's first version accepted moves on the
+block above) nor the worst-day \emph{operator} (cell-dependent, two-sided; the multicell
+control line above) is everywhere the same driver, and double-removal behavior is reported
+as-is in Table~\ref{tab:fairness}'s panels. Per-run wall costs are in the
+machine-emitted block above. (Revision note: the local-search baseline's first version accepted moves on the
 scalarized score, which could silently trade $L_1$ for money/time; acceptance is now lexicographic
 in $(L_1, -L_2)$ and the affected E1/E2 rows were recomputed, see
 \texttt{experiments/out/REV1\_LOCAL.md}.)

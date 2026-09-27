@@ -179,7 +179,18 @@ for tok, why in (("0.0282", "max-regression digit belongs to q_modes_arm fragmen
                  ("0.8347", "pre-migration e5 pooled mean"),
                  ("0.8434", "pre-migration e5 pooled mean"),
                  ("-0.0087", "pre-migration e5 paired mean"),
-                 ("0.1729", "pre-migration e5 paired SD")):
+                 ("0.1729", "pre-migration e5 paired SD"),
+                 ("133.5", "pre-migration Q2 cell advantage ceiling"),
+                 ("+14.0", "pre-migration Q2 advantage floor"),
+                 ("+48\\%", "pre-migration local-improvement ceiling"),
+                 ("0.0115", "pre-migration cushion value"),
+                 ("0.5021", "pre-migration multicell value"),
+                 ("0.6506", "pre-migration multicell value"),
+                 ("0.4768", "pre-migration multicell value"),
+                 ("0.6706", "pre-migration multicell value"),
+                 ("0.8755", "pre-migration combined-ablation value"),
+                 ("14 of 30", "pre-migration ablation win count"),
+                 ("65/65", "pre-migration checker tally")):
     check(f"handtyped_{tok.replace('{,}','_').replace(chr(92),'_').replace('%','')[:14]}", tok in main,
           f"{tok} appears in main.tex; {why}")
 
