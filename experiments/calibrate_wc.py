@@ -114,7 +114,7 @@ def main():
                         "feasible", "status", "L1", "L2", "money", "minutes",
                         "wall_s", "car_legs"])
         fh.flush()
-        with ProcessPoolExecutor(max_workers=min(14, os.cpu_count())) as ex:
+        with ProcessPoolExecutor(max_workers=int(os.environ.get('PI_MAX_WORKERS', '2'))) as ex:
             for i, r in enumerate(ex.map(run_point, jobs, chunksize=1)):
                 w.writerow(r)
                 if i % 50 == 0:

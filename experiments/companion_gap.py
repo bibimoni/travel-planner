@@ -69,7 +69,7 @@ def main():
             w.writerow(["instance", "multiplier", "method", "seed", "feasible", "status",
                         "L1", "L2", "money", "minutes", "wall_s"])
         fh.flush()
-        with ProcessPoolExecutor(max_workers=min(14, os.cpu_count())) as ex:
+        with ProcessPoolExecutor(max_workers=int(os.environ.get('PI_MAX_WORKERS', '2'))) as ex:
             for r in ex.map(run_comp, jobs, chunksize=1):
                 w.writerow(r)
     print(f"companion done -> {CSV}", flush=True)
