@@ -214,6 +214,22 @@ check("old_capability_claim", "split/rejoin routing, multi-modal arc choice" in 
 check("conclusion_planned_list", "split/rejoin synchronization, and multi-modal routing" in main,
       "stale: conclusion still lists multi-modal routing as planned")
 
+# ---- slack-certificate enumeration sync: prose seed lists must equal pins JSON ----
+pins_p = ROOT / "experiments" / "out" / "slack_certificate_pins.json"
+check("slack_pins_missing", not pins_p.is_file(), "slack_certificate_pins.json missing")
+if pins_p.is_file():
+    pins = json.loads(pins_p.read_text())
+    small = pins["grids"]["small"]["undecided_instances"]
+    cnt = lambda cell: len({i for i in small if f"_{cell}_" in i})
+    n10_1, n10_2 = cnt("n10_d1"), cnt("n10_d2")
+    n8seeds = {int(i.split("_s")[1]) for i in small if "_n8_" in i}
+    ok = (len(small) == 42 and "42 of the 240" in main
+          and f"({n10_1} seeds)" in main and f"({n10_2} seeds)" in main
+          and n8seeds == {7, 21, 22, 23, 28}
+          and "s{7, 21" in main.replace("\\!", ""))
+    check("slack_pins_sync", not ok,
+          f"pins: {len(small)} undecided, n10 d1/d2 = {n10_1}/{n10_2}, n8 seeds {sorted(n8seeds)}")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
