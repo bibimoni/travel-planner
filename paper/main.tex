@@ -934,8 +934,10 @@ agree with the exact optimum on small instances, and how large is the gap at the
 cost? \textbf{Q4} (diversity) how much utility does a Jaccard floor of $D_{\min}$ cost in
 sequential $K$ alternatives? Every emitted plan --- all cells, all seeds --- passes the
 independent checker before inclusion; the one audit incident (a transient subprocess-level flake
-in 3 of 384 first-pass checker invocations during Q2, repaired after bit-identical reruns) is
-documented in \texttt{experiments/out/TRANSIENT\_REPAIR.md}.
+in 3 of 384 first-pass checker invocations during Q2 on the pre-migration grid, repaired
+after bit-identical reruns; the post-migration CSV needed no such repair --- its run was
+flake-free) is
+documented with the exact scope in \texttt{experiments/out/TRANSIENT\_REPAIR.md}.
 
 \paragraph{Q1: exact verification.} Tables~\ref{tab:exact} and \ref{tab:wlt} and
 Figure~\ref{fig:gap}. Inside the
