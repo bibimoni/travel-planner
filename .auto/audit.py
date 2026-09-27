@@ -139,6 +139,11 @@ check("a7_prepass_artifact", not (ROOT / "experiments" / "out" / "mode_observabi
 check("a7_prepass_fragment", not (ROOT / "paper" / "generated" / "q_modes_observability.tex").is_file(),
       "aggregate did not emit generated/q_modes_observability.tex")
 
+anchor("a6_sensitivity_table", r"tab:modes-wc-sensitivity")
+check("a6_calibration_csv",
+      not (ROOT / "experiments" / "out" / "q_modes_wc_calibration.csv").is_file(),
+      "A6 calibration output missing (run experiments/calibrate_wc.py)")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
