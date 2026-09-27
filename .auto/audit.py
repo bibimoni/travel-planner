@@ -139,6 +139,10 @@ check("a7_prepass_artifact", not (ROOT / "experiments" / "out" / "mode_observabi
 check("a7_prepass_fragment", not (ROOT / "paper" / "generated" / "q_modes_observability.tex").is_file(),
       "aggregate did not emit generated/q_modes_observability.tex")
 
+anchor("a5_companion_table", r"tab:modes-companion-gap")
+check("a5_companion_csv",
+      not (ROOT / "experiments" / "out" / "q_modes_companion.csv").is_file(),
+      "A5 companion output missing (run experiments/companion_gap.py)")
 anchor("a6_sensitivity_table", r"tab:modes-wc-sensitivity")
 check("a6_calibration_csv",
       not (ROOT / "experiments" / "out" / "q_modes_wc_calibration.csv").is_file(),
