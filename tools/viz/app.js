@@ -76,8 +76,16 @@ function updateMap(res, planIdx = 0) {
   plan.days.forEach((d, di) => {
     const c = DAYCOLORS[di % DAYCOLORS.length];
     const seq = [d.start_base, ...d.visits.map(v => v.place), d.end_base];
-    if (seq.length > 1)
-      LAYER.addLayer(L.polyline(seq.map(p => [places[p].lat, places[p].lon]), { color: c, weight: 3, opacity: 0.7 }));
+    // per-leg polylines: car legs drawn dashed+thick (spip-plan/2 mode fields)
+    const legModes = [...d.visits.map(v => v.mode || null), d.return_mode || null];
+    for (let i = 0; i + 1 < seq.length; i++) {
+      const m = legModes[i];
+      LAYER.addLayer(L.polyline([[places[seq[i]].lat, places[seq[i]].lon],
+                                 [places[seq[i + 1]].lat, places[seq[i + 1]].lon]],
+        { color: c, weight: 3, opacity: 0.7,
+          ...(m && m !== 'walk' ? { dashArray: '2 6', weight: 5 } : {}),
+        }).bindTooltip(m ? `mode: ${m}` : ''));
+    }
     d.visits.forEach((v, vi) => {
       const p = places[v.place];
       LAYER.addLayer(L.marker([p.lat, p.lon], { icon: L.divIcon({
