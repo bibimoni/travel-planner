@@ -393,7 +393,8 @@ $U_d = \sum_{i \text{ on day } d} v_i^G$, and $V_h = \sum_{i,d} v_{hi} z_{id} / 
 normalized satisfaction of member $h$ (well-defined on $[0,1]$-scaled data; $N{=}1$ recovers a
 single-traveler model exactly). The worst-day term $\mu$ ranges over \emph{used} days only
 (days holding at least one value-bearing visit), with $\mu = 0$ for the all-empty trip; the
-worst-member term is $\nu = \min_h V_h$. The primary objective and secondary tie-break are
+  worst-member term is $\nu = \min_h V_h$ (least-misery, i.e.\ Rawlsian max-min aggregation
+\cite{masthoff2004group}). The primary objective and secondary tie-break are
 \begin{equation}\label{eq:l1}
   L_1(\pi) = \sum_h \omega_h V_h + \lambda_D\, \mu + \lambda_H\, \nu \ (\max),
   \qquad
