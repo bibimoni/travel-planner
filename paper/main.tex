@@ -85,9 +85,11 @@ exact-verification methodology.
         audit plus exact assignment-layer pruning --- and exercised on a dedicated synthetic
         family (Section~\ref{sec:experiments}); none of the small-grid or pilot instances carry
         it, so it is verified machinery, not an empirically stressed regime of the pilot.)
-        We delineate precisely which fragment is implemented and verified (core) and which parts
+        We delineate precisely which fragment is implemented and verified (core, plus per-leg
+        multi-modal arc choice with booking fares in the heuristic lane, Section~\ref{sec:model})
+        and which parts
         are formal extensions (visa-processing chains, robust deadline buffers) or future work
-        (split/rejoin routing, multi-modal arc choice) --- no capability is silently claimed.
+        (split/rejoin routing) --- no capability is silently claimed.
   \item \textbf{A fairness-aware ALNS} (Section~\ref{sec:alns}) specialized to the model's
         objective, with worst-day destroy and efficiency-ranked regret repair, proven
         correct-by-construction on feasibility (destroy never breaks L0; repair only inserts at
@@ -202,7 +204,8 @@ $O$ with attributes $(q_i \text{ duration}, f_i \text{ fee}, \rho_i \in \{\text{
 \phi_{hi} \text{ energy cost [kcal]}, v_{hi} \ge 0 \text{ value})$, and bases $B$ with lodging cost $h_b$.
 The trip starts at $b_0 \in B$; each day is a path from the previous night's base to a chosen
 end base. Mandatory set $\mathit{Mand} \subseteq O$ and incompatibility pairs
-$\mathit{Exc} \subseteq O \times O$ are hard. Travel uses one mode $m$ with distance
+$\mathit{Exc} \subseteq O \times O$ are hard. Travel uses one default mode $m$ (extended below
+to an optional per-leg choice over $\mathcal{M}$) with distance
 $\mathrm{dist}_{ij}$ (WGS84 haversine or an explicit matrix) and \emph{departure-dependent} time
 \begin{equation}\label{eq:tij}
   t_{ij}^m(\tau) \;=\; \min\Big\{ s \ge 0 : \textstyle\int_{\tau}^{\tau+s} v(u)\,du = \mathrm{dist}_{ij} \Big\},
@@ -1087,8 +1090,12 @@ numbers are asserted beyond the generator-constant arithmetic of Remark~\ref{rem
 \section{Limitations and threats to validity}\label{sec:limits}
 
 \begin{itemize}
-  \item \emph{Implemented scope.} The core implements F1--F9 over one mode, no overnight legs, no
-        visa chains, no robustness layer, no split/rejoin. Claims about those extensions are
+  \item \emph{Implemented scope.} The certified core implements F1--F9 over one mode (the
+        exact/certified lane stays mode-fixed by an explicit guard), no overnight legs, no
+        visa chains, no robustness layer, no split/rejoin. The heuristic lane additionally
+        implements per-leg multi-modal arc choice with booking fares and multi-base
+        relocation; certified gaps are never claimed for those (Section~\ref{sec:model},
+        experiments' mixed-mode and multi-base arms). Claims about the remaining extensions are
         formal only; nothing experimental is asserted for them.
   \item \emph{Data.} POI identities, names, positions, and categories are real OSM records under
         ODbL; preferences, windows, fees, capacities, and energy (fatigue) values are synthetic by
@@ -1129,8 +1136,9 @@ fairness-aware ALNS with a worst-day destroy operator and efficiency-ranked regr
 an exact complete enumerator inside its verification envelope, scales to the pilot grid, and
 produces certified diverse alternatives under an explicit Jaccard floor. The accompanying checker,
 oracle, tests, fetch and build scripts, and raw results make every number reproducible. Planned extensions ---
-visa-processing chains, robust buffers, split/rejoin synchronization, and multi-modal routing ---
-are delimited in Section~\ref{sec:extensions}.
+visa-processing chains, robust buffers, and split/rejoin synchronization ---
+are delimited in Section~\ref{sec:extensions}; per-leg multi-modal routing is implemented
+(heuristic lane, claim ceiling in Section~\ref{sec:limits}), not planned.
 
 \bibliographystyle{plain}
 \bibliography{references}

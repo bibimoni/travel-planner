@@ -208,6 +208,12 @@ for mm in re.finditer(r"\\texttt\{([^}]+)\}", main):
             check(f"missing_path_{pth.replace('/', '_').replace('.', '_')[:60]}", True,
                   f"paper cites {pth} but it does not exist")
 
+# ---- capability-claim sync: planned-vs-implemented lists must match reality ----
+check("old_capability_claim", "split/rejoin routing, multi-modal arc choice" in main,
+      "stale: multi-modal arc choice is implemented (item 4), not future work")
+check("conclusion_planned_list", "split/rejoin synchronization, and multi-modal routing" in main,
+      "stale: conclusion still lists multi-modal routing as planned")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
