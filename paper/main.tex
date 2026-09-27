@@ -300,7 +300,16 @@ exist at the band's upper endpoint under an unchanged day shape, with the band-e
 sensitivity sweep of Section~\ref{sec:experiments} measuring the effect. A floor-at-zero
 ledger variant (banking cannot go negative) was considered and rejected: it would waste an
 early meal whenever the ledger is empty, inverting the intended effect; no banking floor is
-imposed, trip length and visit-once bounding the ledger by construction.
+imposed, trip length and visit-once bounding the ledger by construction. The resulting archetype
+budgets used by the instance builder are: sightseer $710.4$, all-rounder $1031.8$,
+foodie-stroller $1276.5$, and culture-lover $1571.6$ kcal/day (computed from the Schofield
+BMRs times the picked PALs; the flat pilot budget overrides per instance). Walking charges
+$\psi = 2.8$ kcal/min at 60 kg ($3.8$ MET amble, from the compendium convention above).
+A naming note for artifact readers: the committed instance schema keeps the pre-recast field
+names \texttt{fatigue\_limit} (the budget $W_h$), \texttt{fatigue\_per\_min} (the rate
+$\psi$), and \texttt{fatigue} (the stop increment $\phi$, signed for recovery stops) so that
+stored instances and pinned experiment outputs remain byte-identical; their semantics since
+the recast are kcal end to end, as in this remark.
 \end{remark}
 
 \begin{lemma}[Prefix-prune soundness under running-peak F7]\label{lem:prefix}

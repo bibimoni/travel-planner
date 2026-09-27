@@ -119,6 +119,20 @@ untracked = subprocess.run(["git", "status", "--porcelain", "paper/generated"],
 check("stale_fragments", diff.returncode != 0 or bool(untracked),
       f"paper/generated drifts after re-aggregate: {untracked[:200]}")
 
+# ---- code<->paper contract: prose constants must match tools/build_instances.py exactly ----
+code = (ROOT / "tools" / "build_instances.py").read_text()
+fm = re.search(r"FATIGUE_LIMIT\s*=\s*\{([^}]*)\}", code)
+fatig = dict(re.findall(r'"([^"]+)":\s*([\d.]+)', fm.group(1))) if fm else {}
+for arch, val in fatig.items():
+    anchor(f"budget_{arch}", re.escape(val), main)
+anchor("schema_field_names", r"fatigue\\_limit"), anchor("schema_field_rate", r"fatigue\\_per\\_min")
+anchor("walk_rate_2p8", r"\\psi\s*=\s*2\.8")
+small = (ROOT / "experiments" / "gen_small.py").read_text()
+wm = re.search(r'"fatigue_limit":\s*\{h:\s*([\d.]+)', small)
+check("w_small_sync", not wm or (wm.group(1) not in main
+      and str(int(float(wm.group(1)))) not in main),
+      f"small-grid W={wm and wm.group(1)} not stated in main.tex")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
