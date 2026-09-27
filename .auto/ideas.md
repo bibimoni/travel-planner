@@ -1,0 +1,1 @@
+- A6 w_c/w_t calibration arm (frozen grid: 18 points x 12 cells x seeds 0-4, ~1080 ALNS solves est. 12h) -> then A5 companion-gap table + the mixed-mode arm itself; all pre-registered in reviews/PREREGISTRATION_r3_mixed-mode.md. A7 pre-pass done (15/15 car-feasible). Emit q_modes_wc_sensitivity.tex + q_modes_companion_gap.tex via aggregate when run.
