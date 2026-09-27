@@ -102,6 +102,22 @@ if rep_has_lambda != pap_has_lambda and re.search(r"rem:gauge|gauge", main):
 check("deployment_mapping", "sec:deployment" not in main,
       "paper lacks a deployment mapping section tying F1–F8 and R3 extensions to the application's functional requirements (cf. report phan1/thiet-ke-bo-sung)")
 
+# ---- bib hygiene: every bib entry must be cited in main.tex (no dead references) ----
+for m in re.finditer(r"@\w+\{([^,\s]+)", bib):
+    key = m.group(1)
+    cited = re.search(r"\\cite\{[^}]*" + re.escape(key) + r"[^}]*\}", main)
+    check(f"uncited_bib_{key}", not cited, "references.bib entry never \\cited")
+
+# ---- fragment freshness: re-aggregated fragments must match bytes on disk ----
+agg = subprocess.run([sys.executable, "experiments/run_all.py", "--phase", "aggregate"],
+                     cwd=ROOT, capture_output=True, text=True, timeout=600)
+check("aggregate_crash", agg.returncode != 0, (agg.stderr or '')[-200:])
+diff = subprocess.run(["git", "diff", "--quiet", "--", "paper/generated"], cwd=ROOT)
+untracked = subprocess.run(["git", "status", "--porcelain", "paper/generated"],
+                           cwd=ROOT, capture_output=True, text=True).stdout.strip()
+check("stale_fragments", diff.returncode != 0 or bool(untracked),
+      f"paper/generated drifts after re-aggregate: {untracked[:200]}")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
