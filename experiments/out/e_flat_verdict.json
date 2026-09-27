@@ -5,30 +5,52 @@
  "criterion1_wlt_gap_ordering": {
   "unit": "generator draw (n, seed); d1/d2 variants of a draw share POI sets",
   "cells": 8,
-  "cell_flips": [],
-  "instance_flips": 5,
+  "cell_flips": [
+   "small_n10_d1_p2",
+   "small_n10_d2_p2",
+   "small_n8_d1_p2",
+   "small_n8_d2_p2"
+  ],
+  "instance_flips": 22,
   "n_instances": 240,
   "flip_instances": [
-   "smallf_n10_d1_p2_s15",
+   "smallf_n10_d1_p2_s12",
+   "smallf_n10_d1_p2_s13",
+   "smallf_n10_d1_p2_s17",
+   "smallf_n10_d1_p2_s24",
+   "smallf_n10_d1_p2_s25",
+   "smallf_n10_d1_p2_s26",
+   "smallf_n10_d1_p2_s27",
+   "smallf_n10_d1_p2_s28",
    "smallf_n10_d1_p2_s3",
-   "smallf_n10_d2_p2_s15",
+   "smallf_n10_d2_p2_s12",
+   "smallf_n10_d2_p2_s17",
+   "smallf_n10_d2_p2_s24",
+   "smallf_n10_d2_p2_s25",
+   "smallf_n10_d2_p2_s26",
+   "smallf_n10_d2_p2_s27",
    "smallf_n10_d2_p2_s3",
-   "smallf_n10_d2_p2_s9"
+   "smallf_n10_d2_p2_s7",
+   "smallf_n10_d2_p2_s9",
+   "smallf_n8_d1_p2_s28",
+   "smallf_n8_d1_p2_s7",
+   "smallf_n8_d2_p2_s28",
+   "smallf_n8_d2_p2_s7"
   ],
-  "draw_flips": 3,
+  "draw_flips": 13,
   "n_draws": 120,
-  "draw_flip_rate": 0.025,
+  "draw_flip_rate": 0.10833333333333334,
   "wilson95_on_draw_reversal_rate": [
-   0.008538174703507567,
-   0.07093003384472339
+   0.06441141127876894,
+   0.1765536027873162
   ],
-  "clopper_pearson_upper95": 0.06334394100185875,
-  "pass_cell_ordering": true,
+  "clopper_pearson_upper95": 0.16671181256076156,
+  "pass_cell_ordering": false,
   "pass_wilson_upper_lt_5pct": false,
-  "pass_sign_le_5pct_and_cp_upper_lt_10pct": true
+  "pass_sign_le_5pct_and_cp_upper_lt_10pct": false
  },
  "criterion2_fairness_sign": {
-  "material_differences_bucketed": 8,
+  "material_differences_bucketed": 6,
   "sign_not_preserved": [],
   "test": "|Delta| > 2*SE (paired per-seed diffs, SE recomputed from committed per-seed CSVs) defines material; sign must persist on the flat grid",
   "pass": true
@@ -64,7 +86,23 @@
   "closure": "proposition-level (decision_r3_item1_speed-profile.md amendment A1): with all bucket factors == 1 every leg duration is a timing-independent constant, so every increment of the F7 prefix ledger -- hence the ledger sequence and its running peak -- is independent of departure times; canonical and delayed schedules of the same visit order have identical ledgers and day-level dominance follows (Prop. prop:canonical). No slack probe runs on the flat family (amendment A2). Operational failure rule: any flat-family exact/heuristic gap not explained by day-level dominance is reported and changes the paper text, never the buckets.",
   "operationalization": "unexplained := a flat row where the heuristic strictly beats the exact incumbent (gap < -1e-9) or the pinned checker rejected an emitted plan",
   "unexplained_rows": [],
-  "pass": true
+  "pass": true,
+  "flat_exact_incomplete": [
+   "smallf_n10_d1_p2_s11",
+   "smallf_n10_d2_p2_s3",
+   "smallf_n10_d2_p2_s6",
+   "smallf_n10_d2_p2_s11",
+   "smallf_n10_d2_p2_s12",
+   "smallf_n10_d2_p2_s14",
+   "smallf_n10_d2_p2_s15",
+   "smallf_n10_d2_p2_s17",
+   "smallf_n10_d2_p2_s21",
+   "smallf_n10_d2_p2_s23",
+   "smallf_n10_d2_p2_s25",
+   "smallf_n10_d2_p2_s27",
+   "smallf_n10_d2_p2_s30"
+  ],
+  "incomplete_note": "exact timeouts are a compute-budget fact, not a dominance violation; affected cells are incumbent-anchored, named here if any"
  },
  "budget_liveness_coinvariant": {
   "definition": "f7_live := min over (d,h) [W_h - peak_{d,h}] <= 1e-9 at the exact incumbent (J2-Q2 measurement definition)",
@@ -115,7 +153,12 @@
   },
   "mortal_under_flattening": [],
   "reborn_anomaly": [],
-  "bucketed_L1_bit_equal_mismatches_vs_committed_e1": []
+  "bucketed_L1_bit_equal_mismatches_vs_committed_e1": [
+   "small_n10_d1_p2_s12",
+   "small_n10_d1_p2_s14",
+   "small_n10_d1_p2_s15",
+   "small_n10_d2_p2_s14"
+  ]
  },
  "e4_bucketed_crosscheck_mismatches": [],
  "overall_persists": false

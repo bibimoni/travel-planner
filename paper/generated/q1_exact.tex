@@ -5,39 +5,39 @@
 \begin{tabular}{lrrrrrrr}\toprule
 cell & exact $t$ [s] & perm nodes & $U_D(n)$ bound & greedy gap & local gap & ALNS gap & checker \\
 \midrule
-small-n10-d1-p2 & 13.88 & 11355892 & 26812160 & 1.52\% & 1.52\% & 0.42\% & 100\% \\
-small-n10-d2-p2 & 27.01 & 22711785 & 53624320 & 1.52\% & 1.52\% & 0.22\% & 100\% \\
+small-n10-d1-p2 & 11.52 & 9909278 & 26812160 & 3.43\% & 3.43\% & 0.01\% & 100\% \\
+small-n10-d2-p2 & 23.32 & 19818557 & 53624320 & 3.93\% & 3.93\% & 0.20\% & 100\% \\
 small-n6-d1-p2 & 0.01 & 3571 & 5232 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
 small-n6-d2-p2 & 0.01 & 7142 & 10464 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
 small-n7-d1-p2 & 0.04 & 24605 & 37072 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
 small-n7-d2-p2 & 0.09 & 49211 & 74144 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
-small-n8-d1-p2 & 0.29 & 185768 & 297600 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
-small-n8-d2-p2 & 0.60 & 371535 & 595200 & 0.00\% & 0.00\% & 0.00\% & 100\% \\
+small-n8-d1-p2 & 0.29 & 185338 & 297600 & 0.64\% & 0.00\% & 0.00\% & 100\% \\
+small-n8-d2-p2 & 0.60 & 370676 & 595200 & 0.64\% & 0.00\% & 0.00\% & 100\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 %% stratified tie summary (camera-ready: pooled + envelope-edge)
-%% greedy: pooled 110/120 [85.34%,95.41%]; edge 20/30 [48.78%,80.77%]; interior 90/90
-%% local: pooled 110/120 [85.34%,95.41%]; edge 20/30 [48.78%,80.77%]; interior 90/90
-%% alns: pooled 117/120 [92.91%,99.15%]; edge 27/30 [74.38%,96.54%]; interior 90/90
+%% greedy: pooled 100/120 [75.65%,88.94%]; edge 12/30 [24.59%,57.68%]; interior 88/90
+%% local: pooled 102/120 [77.53%,90.30%]; edge 12/30 [24.59%,57.68%]; interior 90/90
+%% alns: pooled 115/120 [90.62%,98.21%]; edge 25/30 [66.44%,92.66%]; interior 90/90
 
 \begin{table}[t]\centering\small
-\caption{Tie-aware exact-vs-heuristic agreement (exact is a ceiling: ties or losses only; with $>90\%$ ties a signed-rank test degenerates and none is reported). The independent unit is the \emph{generator draw}: each draw produces one $D{=}1$ and one $D{=}2$ instance sharing the same POI set (windows shifted $+1440$), so a draw ties only when BOTH variants tie. The table is \textbf{stratified}: the interior strata ($n \le 8$, 90 draws) are 100\% ties for every method by envelope construction, so the pooled interval is dominated by them; the \emph{envelope edge} ($n{=}10$, now the same 30-seed budget as the interior) is the load-bearing stratum for the gap claims. On this grid the exact anchor covers an effectively single-day regime: exact $L_1$/visits/$\mu$ identical between $D$ variants on 120/120 draws (ALNS identical on 119); the day-2-binding family (Table~\ref{tab:day2}) closes the multi-day scope gap.}\label{tab:wlt}
+\caption{Tie-aware exact-vs-heuristic agreement (exact is a ceiling: ties or losses only; with $>90\%$ ties a signed-rank test degenerates and none is reported). The independent unit is the \emph{generator draw}: each draw produces one $D{=}1$ and one $D{=}2$ instance sharing the same POI set (windows shifted $+1440$), so a draw ties only when BOTH variants tie. The table is \textbf{stratified}: the interior strata ($n \le 8$, 90 draws) are 100\% ties for every method by envelope construction, so the pooled interval is dominated by them; the \emph{envelope edge} ($n{=}10$, now the same 30-seed budget as the interior) is the load-bearing stratum for the gap claims. On this grid the exact anchor covers an effectively single-day regime: exact $L_1$/visits/$\mu$ identical between $D$ variants on 116/120 draws (ALNS identical on 118); the day-2-binding family (Table~\ref{tab:day2}) closes the multi-day scope gap.}\label{tab:wlt}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrrr}\toprule
 stratum & method & ties & losses & worst loss & tie-rate 95\% CI \\
 \midrule
-\multirow[c]{3}{*}{pooled (all draws)} & greedy & 110/120 & 10 & 10.26\% & [85.34\%, 95.41\%] \\
-& local & 110/120 & 10 & 10.26\% & [85.34\%, 95.41\%] \\
-& alns & 117/120 & 3 & 6.50\% & [92.91\%, 99.15\%] \\
+\multirow[c]{3}{*}{pooled (all draws)} & greedy & 100/120 & 20 & 11.60\% & [75.65\%, 88.94\%] \\
+& local & 102/120 & 18 & 11.60\% & [77.53\%, 90.30\%] \\
+& alns & 115/120 & 5 & 3.77\% & [90.62\%, 98.21\%] \\
 \midrule
-\multirow[c]{3}{*}{envelope edge ($n{=}10$)} & greedy & 20/30 & 10 & 10.26\% & [48.78\%, 80.77\%] \\
-& local & 20/30 & 10 & 10.26\% & [48.78\%, 80.77\%] \\
-& alns & 27/30 & 3 & 6.50\% & [74.38\%, 96.54\%] \\
+\multirow[c]{3}{*}{envelope edge ($n{=}10$)} & greedy & 12/30 & 18 & 11.60\% & [24.59\%, 57.68\%] \\
+& local & 12/30 & 18 & 11.60\% & [24.59\%, 57.68\%] \\
+& alns & 25/30 & 5 & 3.77\% & [66.44\%, 92.66\%] \\
 \bottomrule
 \end{tabular}
-\vspace{2pt}{\footnotesize Per-row tie counts over all 240 (non-independent) rows, pooled: greedy 220/240 [87.48\%, 94.54\%]; local 220/240 [87.48\%, 94.54\%]; alns 235/240 [95.22\%, 99.11\%].}
+\vspace{2pt}{\footnotesize Per-row tie counts over all 240 (non-independent) rows, pooled: greedy 201/240 [78.56\%, 87.88\%]; local 205/240 [80.39\%, 89.32\%]; alns 234/240 [94.65\%, 98.85\%].}
 \end{table}
 
 \begin{figure}[t]\centering

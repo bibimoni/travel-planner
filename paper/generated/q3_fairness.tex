@@ -10,36 +10,36 @@ part.}
 cell / $\lambda_H$ & $\nu$ & $\sum_h\omega_h V_h$ & $L_1$ & wall [s] \\
 \midrule
 \multicolumn{5}{l}{\emph{cell n40-d1-p2}}\\
-$\lambda_H=0$ & 0.2380 & 0.2514 & 0.3771 & 5.22 \\
-$\lambda_H=0.5$ & 0.2429 & 0.2522 & 0.4998 & 5.13 \\
-$\lambda_H=1$ & 0.2469 & 0.2553 & 0.6298 & 5.57 \\
-$\lambda_H=2$ & 0.2472 & 0.2544 & 0.8760 & 5.35 \\
-$\lambda_H=4$ & 0.2364 & 0.2425 & 1.3095 & 4.40 \\
+$\lambda_H=0$ & 0.3548 & 0.3902 & 0.5854 & 22.26 \\
+$\lambda_H=0.5$ & 0.3560 & 0.3835 & 0.7532 & 21.12 \\
+$\lambda_H=1$ & 0.3601 & 0.3781 & 0.9273 & 19.75 \\
+$\lambda_H=2$ & 0.3632 & 0.3775 & 1.2926 & 19.58 \\
+$\lambda_H=4$ & 0.3673 & 0.3721 & 2.0272 & 17.72 \\
 \midrule
 \multicolumn{5}{l}{\emph{cell n40-d2-p2}}\\
-$\lambda_H=0$ & 0.2788 & 0.3108 & 0.3762 & 7.25 \\
-$\lambda_H=0.5$ & 0.3800 & 0.4048 & 0.6928 & 7.16 \\
-$\lambda_H=1$ & 0.4151 & 0.4238 & 0.9410 & 17.07 \\
-$\lambda_H=2$ & 0.4361 & 0.4379 & 1.4172 & 20.18 \\
-$\lambda_H=4$ & 0.4386 & 0.4406 & 2.3040 & 18.46 \\
+$\lambda_H=0$ & 0.3596 & 0.3721 & 0.5372 & 76.08 \\
+$\lambda_H=0.5$ & 0.3981 & 0.4120 & 0.7290 & 130.67 \\
+$\lambda_H=1$ & 0.4092 & 0.4201 & 0.9045 & 102.66 \\
+$\lambda_H=2$ & 0.4465 & 0.4658 & 1.4657 & 66.72 \\
+$\lambda_H=4$ & 0.4524 & 0.4670 & 2.3915 & 55.64 \\
 \midrule
-\multicolumn{5}{p{0.9\linewidth}}{\emph{objective-term ablation} on pilot-hoankiem-n40-d2-p2: $\lambda_D$: $0.5 \to 0$ at $\lambda_H=1$ gives $\nu$ 0.4151 $\to$ 0.4359, $\sum_h\omega_h V_h$ 0.4238 $\to$ 0.4385, $\mu$ 0.2043 $\to$ 0.2074: no positive measured effect on these budget-bound cells (Section~7, Q3).}\\
+\multicolumn{5}{p{0.9\linewidth}}{\emph{objective-term ablation} on pilot-hoankiem-n40-d2-p2: $\lambda_D$: $0.5 \to 0$ at $\lambda_H=1$ gives $\nu$ 0.4092 $\to$ 0.4523, $\sum_h\omega_h V_h$ 0.4201 $\to$ 0.4670, $\mu$ 0.1504 $\to$ 0.1786: no positive measured effect on these budget-bound cells (Section~7, Q3).}\\
 \midrule
 \multicolumn{5}{p{0.9\linewidth}}{\emph{operator ablation} (30 seeds, pinned checker audits, $\lambda_H{=}1,\ \lambda_D{=}1$): ALNS full vs.\ without the worst-day destroy operator}\\
 variant & $L_1$ & $\mu$ & $\nu$ & checker \\
-full operator set & 0.8347 & 0.1509 & 0.3361 & 100\% pass \\
-without day-destroy & 0.8434 & 0.1547 & 0.3403 & 100\% pass \\
-\multicolumn{5}{p{0.9\linewidth}}{\footnotesize paired per-seed analysis ($n=30$): mean $\Delta L_1$ (full $-$ ablated) $-0.0087$, SD $0.1729$, min $-0.359$, max $+0.354$; the ablated variant wins on 14/30 seeds with 4 ties --- a per-seed coin flip with zero mean on this cell. Worst-day destroy firing share 13\%--19\% of iterations per run (persisted \texttt{used\_destroy}).}\\
-\multicolumn{5}{p{0.9\linewidth}}{\footnotesize combined mechanism arm (E6, $\lambda_D{=}0$ AND no day-destroy, $\lambda_H{=}1$, 5 seeds): mean $L_1$ 0.8755 --- the full gap over greedy survives with zero worst-day machinery (Section~7, Q2).}\\
+full operator set & 1.0508 & 0.3536 & 0.3436 & 100\% pass \\
+without day-destroy & 1.0529 & 0.3534 & 0.3461 & 100\% pass \\
+\multicolumn{5}{p{0.9\linewidth}}{\footnotesize paired per-seed analysis ($n=30$): mean $\Delta L_1$ (full $-$ ablated) $-0.0022$, SD $0.0196$, min $-0.040$, max $+0.050$; the ablated variant wins on 16/30 seeds with 0 ties --- a per-seed coin flip with zero mean on this cell. Worst-day destroy firing share 4\%--21\% of iterations per run (persisted \texttt{used\_destroy}).}\\
+\multicolumn{5}{p{0.9\linewidth}}{\footnotesize combined mechanism arm (E6, $\lambda_D{=}0$ AND no day-destroy, $\lambda_H{=}1$, 5 seeds): mean $L_1$ 0.9181 --- the full gap over greedy survives with zero worst-day machinery (Section~7, Q2).}\\
 \midrule
 \multicolumn{5}{p{0.9\linewidth}}{\emph{multi-cell arm check} (5 seeds per arm, pinned audits; cell-generality control committed at camera-ready)}\\
 cell / arm & $L_1$ & SD & & checker \\
-n40-d2-p4 full & 0.6649 & 0.1452 & & 100\% pass \\
-n40-d2-p4 no day-destroy & 0.4768 & 0.0151 & & 100\% pass \\
-n40-d2-p4 combined ($\lambda_D{=}0$, no day-destroy) & 0.6706 & 0.0056 & & 100\% pass \\
-n60-d2-p2 full & 0.5021 & 0.1289 & & 100\% pass \\
-n60-d2-p2 no day-destroy & 0.6506 & 0.1626 & & 100\% pass \\
-n60-d2-p2 combined ($\lambda_D{=}0$, no day-destroy) & 0.6175 & 0.0117 & & 100\% pass \\
+n40-d2-p4 full & 0.6118 & 0.0443 & & 100\% pass \\
+n40-d2-p4 no day-destroy & 0.6019 & 0.0171 & & 100\% pass \\
+n40-d2-p4 combined ($\lambda_D{=}0$, no day-destroy) & 0.7828 & 0.0063 & & 100\% pass \\
+n60-d2-p2 full & 0.9912 & 0.1571 & & 100\% pass \\
+n60-d2-p2 no day-destroy & 0.8772 & 0.2244 & & 100\% pass \\
+n60-d2-p2 combined ($\lambda_D{=}0$, no day-destroy) & 0.9138 & 0.0081 & & 100\% pass \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -1,33 +1,63 @@
 \begin{thebibliography}{10}
 
+\bibitem{ainsworth2011compendium}
+Barbara~E. Ainsworth, William~L. Haskell, Stephen~D. Herrmann, Nathanael
+  Meckes, David R.~Jr. Bassett, Catrine Tudor-Locke, Jennifer~L. Greer, Jesse
+  Vezina, Melicia~C. Whitt-Glover, and Arthur~S. Leon.
+\newblock 2011 {Compendium} of {Physical} {Activities}: A second update of
+  codes and {MET} values.
+\newblock {\em Medicine \& Science in Sports \& Exercise}, 43(8):1575--1581,
+  2011.
+\newblock PMID 21681120.
+
 \bibitem{ameryahia2019grouptravel}
-Sihem Amer-Yahia, Shady Elbassuoni, Behrooz Omidvar-Tehrani, Ria~Mae Borromeo, and Mohsen Farokhnejad.
+Sihem Amer-Yahia, Shady Elbassuoni, Behrooz Omidvar-Tehrani, Ria~Mae Borromeo,
+  and Mohsen Farokhnejad.
 \newblock {GroupTravel}: Customizing travel packages for groups.
 \newblock In {\em Proceedings of EDBT 2019}, pages 133--144, 2019.
 
 \bibitem{anagnostopoulos2017tour}
-Aris Anagnostopoulos, Reem Atassi, Luca Becchetti, Adriano Fazzone, and Fabrizio Silvestri.
+Aris Anagnostopoulos, Reem Atassi, Luca Becchetti, Adriano Fazzone, and
+  Fabrizio Silvestri.
 \newblock Tour recommendation for groups.
 \newblock {\em Data Mining and Knowledge Discovery}, 31(5):1157--1188, 2017.
 
 \bibitem{danna2007multiple}
 Emilie Danna, Mary Fenelon, Zonghao Gu, and Roland Wunderling.
 \newblock Generating multiple solutions for mixed integer programming problems.
-\newblock In {\em Proceedings of IPCO 2007}, volume 4513 of {\em LNCS}, pages 280--294, 2007.
+\newblock In {\em Proceedings of IPCO 2007}, volume 4513 of {\em LNCS}, pages
+  280--294, 2007.
 
 \bibitem{evers2012stochastic}
-Lanah Evers, Kristiaan Glorie, Suzanne {van der Ster}, Ana~Isabel Barros, and Herman Monsuur.
-\newblock The orienteering problem under uncertainty: Stochastic programming and robust optimization compared.
-\newblock Technical Report EI 2012-21, Econometric Institute, Erasmus University Rotterdam, 2012.
+Lanah Evers, Kristiaan Glorie, Suzanne {van der Ster}, Ana~Isabel Barros, and
+  Herman Monsuur.
+\newblock The orienteering problem under uncertainty: Stochastic programming
+  and robust optimization compared.
+\newblock Technical Report EI 2012-21, Econometric Institute, Erasmus
+  University Rotterdam, 2012.
+
+\bibitem{fao2004energy}
+{Food and Agriculture Organization of the United Nations}, {World Health
+  Organization}, and {United Nations University}.
+\newblock Human energy requirements: Report of a joint {FAO/WHO/UNU} expert
+  consultation, rome, 17--24 october 2001.
+\newblock Technical report, Rome, 2004.
+\newblock ISBN 92-5-105212-3, ISSN 1813-3932. Quoted rows frozen in-repo at
+  \texttt{data/external/fao2004\_human\_energy\_requirements\_excerpt.md};
+  official site \texttt{fao.org/4/Y5686E/} read via Wayback capture (access
+  route only). Retrieved 2026-09-26.
 
 \bibitem{friggstad2018orienteering}
-Zachary Friggstad, Sreenivas Gollapudi, Kostas Kollias, Tamas Sarlos, Chaitanya Swamy, and Andrew Tomkins.
+Zachary Friggstad, Sreenivas Gollapudi, Kostas Kollias, Tamas Sarlos, Chaitanya
+  Swamy, and Andrew Tomkins.
 \newblock Orienteering algorithms for generating travel itineraries.
 \newblock In {\em Proceedings of WSDM 2018}, pages 180--188, 2018.
 
 \bibitem{gavalas2014ttdp}
-Damianos Gavalas, Charalampos Konstantopoulos, Konstantinos Mastakas, and Grammati Pantziou.
-\newblock A survey on algorithmic approaches for solving tourist trip design problems.
+Damianos Gavalas, Charalampos Konstantopoulos, Konstantinos Mastakas, and
+  Grammati Pantziou.
+\newblock A survey on algorithmic approaches for solving tourist trip design
+  problems.
 \newblock {\em Journal of Heuristics}, 20(3):291--328, 2014.
 \newblock Open-access preprint: ECOMPASS TR-010.
 
@@ -38,14 +68,17 @@ Michel Gendreau, Gianpaolo Ghiani, and Emanuela Guerriero.
 
 \bibitem{guastalla2025topstmin}
 Alberto Guastalla, Roberto Aringhieri, and Pierre Hosteins.
-\newblock The team orienteering problem with service times and mandatory \& incompatible nodes ({TOP-ST-MIN}).
+\newblock The team orienteering problem with service times and mandatory \&
+  incompatible nodes ({TOP-ST-MIN}).
 \newblock {\em Computers \& Operations Research}, 183:107170, 2025.
 \newblock Preprint: arXiv:2410.12368 [math.OC], 2024-10-16.
 
 \bibitem{gunawan2017sails}
 Aldy Gunawan, Hoong~Chuin Lau, Pieter Vansteenwegen, and Kun Lu.
-\newblock Well-tuned algorithms for the team orienteering problem with time windows.
-\newblock {\em Journal of the Operational Research Society}, 68(8):861--876, 2017.
+\newblock Well-tuned algorithms for the team orienteering problem with time
+  windows.
+\newblock {\em Journal of the Operational Research Society}, 68(8):861--876,
+  2017.
 
 \bibitem{harris2020numpy}
 Charles~R. Harris et~al.
@@ -57,31 +90,44 @@ John~D. Hunter.
 \newblock {Matplotlib}: A 2d graphics environment.
 \newblock {\em Computing in Science \& Engineering}, 9(3):90--95, 2007.
 
+\bibitem{ichoua2003vehicle}
+Soumia Ichoua, Michel Gendreau, and Jean-Yves Potvin.
+\newblock Vehicle dispatching with time-dependent travel times.
+\newblock {\em European Journal of Operational Research}, 144(2):379--396,
+  2003.
+
 \bibitem{jaccard1901}
 Paul Jaccard.
-\newblock {\'E}tude comparative de la distribution florale dans une portion des {A}lpes et du {J}ura.
-\newblock {\em Bulletin de la Soci{\'e}t{\'e} Vaudoise des Sciences Naturelles}, 37(142):547--579, 1901.
+\newblock {\'E}tude comparative de la distribution florale dans une portion des
+  {A}lpes et du {J}ura.
+\newblock {\em Bulletin de la Soci{\'e}t{\'e} Vaudoise des Sciences
+  Naturelles}, 37(142):547--579, 1901.
 
 \bibitem{lim2015perstour}
 Kwan~Hui Lim, Jeffrey Chan, Christopher Leckie, and Shanika Karunasekera.
-\newblock Personalized tour recommendation based on user interests and points of interest visit durations.
+\newblock Personalized tour recommendation based on user interests and points
+  of interest visit durations.
 \newblock In {\em Proceedings of IJCAI 2015}, pages 1778--1784, 2015.
 
 \bibitem{marzal2024variable}
 Estefania Marzal and Laura Sebastia.
-\newblock Solving the tourist trip design problem with time windows and variable profit using incremental local search.
+\newblock Solving the tourist trip design problem with time windows and
+  variable profit using incremental local search.
 \newblock {\em Applied Soft Computing}, 155:111399, 2024.
 \newblock Open access.
 
 \bibitem{masthoff2004group}
 Judith Masthoff.
-\newblock Group modeling: Selecting a sequence of television items to suit a group of viewers.
+\newblock Group modeling: Selecting a sequence of television items to suit a
+  group of viewers.
 \newblock {\em User Modeling and User-Adapted Interaction}, 14:37--85, 2004.
 
 \bibitem{nagata2006grouptours}
-Mitsuhiro Nagata, Yohei Murata, Naoki Shibata, Keiichi Yasumoto, and Minoru Ito.
+Mitsuhiro Nagata, Yohei Murata, Naoki Shibata, Keiichi Yasumoto, and Minoru
+  Ito.
 \newblock A method to plan group tours with joining and forking.
-\newblock In {\em Proceedings of SEAL 2006}, volume 4247 of {\em LNCS}, pages 881--888, 2006.
+\newblock In {\em Proceedings of SEAL 2006}, volume 4247 of {\em LNCS}, pages
+  881--888, 2006.
 
 \bibitem{overpass}
 Roland Olbricht.
@@ -92,17 +138,30 @@ Roland Olbricht.
 {OpenStreetMap contributors}.
 \newblock {OpenStreetMap}.
 \newblock \url{https://www.openstreetmap.org}.
-\newblock Data \copyright\ OpenStreetMap contributors, open data under the Open Database License (ODbL) 1.0, \url{https://opendatacommons.org/licenses/odbl/1-0/}.
+\newblock Data \copyright\ OpenStreetMap contributors, open data under the Open
+  Database License (ODbL) 1.0,
+  \url{https://opendatacommons.org/licenses/odbl/1-0/}.
 
 \bibitem{ropke2006alns}
 Stefan R{\o}pke and David Pisinger.
-\newblock An adaptive large neighborhood search heuristic for the pickup and delivery problem with time windows.
+\newblock An adaptive large neighborhood search heuristic for the pickup and
+  delivery problem with time windows.
 \newblock {\em Transportation Science}, 40:455--472, 2006.
 
 \bibitem{shaw1998cplns}
 Paul Shaw.
-\newblock Using constraint programming and local search methods to solve vehicle routing problems.
+\newblock Using constraint programming and local search methods to solve
+  vehicle routing problems.
 \newblock In {\em Proceedings of CP-98}, 1998.
+
+\bibitem{tngo2026tariff}
+{TNGo Public Bike Share (vantaiso.com.vn)}.
+\newblock Official tariff listing.
+\newblock \url{https://tngo.vn/}, 2026.
+\newblock Retrieved 2026-09-26; verbatim tariff lines (classic-bike \emph{diem
+  TNGo} block and VND-denominated e-bike blocks) frozen in-repo at
+  \texttt{data/external/tngo\_vn\_tariff\_2026-09-26.txt}, which is the
+  reproduction terminus.
 
 \bibitem{vansteenwegen2011op}
 Pieter Vansteenwegen, Wouter Souffriau, and Dirk {Van Oudheusden}.
@@ -111,7 +170,8 @@ Pieter Vansteenwegen, Wouter Souffriau, and Dirk {Van Oudheusden}.
 
 \bibitem{zhong2023multiday}
 Jieting Zhong, Xiaokun Wang, and Lingxin Li.
-\newblock Optimization for the multiday urban personalized trip design problem with time windows and transportation mode recommendations.
+\newblock Optimization for the multiday urban personalized trip design problem
+  with time windows and transportation mode recommendations.
 \newblock {\em Transportation Research Record}, 2677(5):1349--1366, 2023.
 
 \end{thebibliography}

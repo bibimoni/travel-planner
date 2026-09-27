@@ -1,0 +1,147 @@
+{
+ "pre_registration": "experiments/PREREGISTRATION_r3_energy.md section 5 (reviews/decision_r3_item2_rev2_energy-budget.md amendment B5)",
+ "arms": {
+  "corner": 750.0,
+  "lower": 638.2,
+  "upper": 1101.0
+ },
+ "scope_decision": "run: the small-grid flat M=60 male row (the F7-live corner family, small_n10 d1/d2 x 30 seeds); carried as data only: the archetype endpoint rows (they bind per member on pilot mixed-capacity parties, so their sweep belongs to the pilot e2 family, not this arm) -- dispatch-authorized resolution of the prereg section-5 scope ambiguity",
+ "archetype_endpoints_data": {
+  "sightseer": [
+   516.6,
+   891.2
+  ],
+  "all_rounder": [
+   963.0,
+   1361.9
+  ],
+  "foodie_stroller": [
+   1116.9,
+   1579.7
+  ],
+  "culture_lover": [
+   1222.3,
+   1728.7
+  ]
+ },
+ "grid": {
+  "cells": [
+   "small_n10_d1_p2",
+   "small_n10_d2_p2"
+  ],
+  "seeds_per_cell": 30,
+  "instances": 180,
+  "mechanism": "committed small_ bytes; per-member fatigue_limit overridden to the endpoint W only"
+ },
+ "corner_l1_crosscheck_mismatches_vs_committed_e1": [],
+ "clause_i_live_set_nonempty_at_corner": {
+  "definition": "F7-live := min over (d,h) [W_h - peak_{d,h}] <= 1e-9 at the exact incumbent (J2-Q2 machine definition, evaluator peak fields)",
+  "corner_live_instances": 0,
+  "pass": false
+ },
+ "clause_ii_wlt_ordering": {
+  "reference": "mean gap_L1 ordering of {greedy, local, alns} per cell at the corner arm (same tie rule as the flat arm: _order_sig, tol 1e-9)",
+  "pass": false,
+  "flips": [
+   {
+    "cell": "small_n10_d1_p2",
+    "endpoint": "upper",
+    "ordering_corner": "alns < greedy/local",
+    "ordering_endpoint": "alns < local < greedy",
+    "same": false
+   },
+   {
+    "cell": "small_n10_d2_p2",
+    "endpoint": "lower",
+    "ordering_corner": "alns < greedy/local",
+    "ordering_endpoint": "alns < local < greedy",
+    "same": false
+   },
+   {
+    "cell": "small_n10_d2_p2",
+    "endpoint": "upper",
+    "ordering_corner": "alns < greedy/local",
+    "ordering_endpoint": "alns < local < greedy",
+    "same": false
+   }
+  ],
+  "detail": [
+   {
+    "cell": "small_n10_d1_p2",
+    "endpoint": "lower",
+    "ordering_corner": "alns < greedy/local",
+    "ordering_endpoint": "alns < greedy/local",
+    "same": true
+   },
+   {
+    "cell": "small_n10_d1_p2",
+    "endpoint": "upper",
+    "ordering_corner": "alns < greedy/local",
+    "ordering_endpoint": "alns < local < greedy",
+    "same": false
+   },
+   {
+    "cell": "small_n10_d2_p2",
+    "endpoint": "lower",
+    "ordering_corner": "alns < greedy/local",
+    "ordering_endpoint": "alns < local < greedy",
+    "same": false
+   },
+   {
+    "cell": "small_n10_d2_p2",
+    "endpoint": "upper",
+    "ordering_corner": "alns < greedy/local",
+    "ordering_endpoint": "alns < local < greedy",
+    "same": false
+   }
+  ]
+ },
+ "clause_iii_fairness_sign": {
+  "test": "|delta| > 2*SE (paired per-seed mu/nu diffs on the corner arm) defines material; sign must persist at each endpoint",
+  "material_differences_corner": 6,
+  "not_preserved": [],
+  "pass": true
+ },
+ "damaging_disclosure": {
+  "mandate": "decision_r3_item2_rev2_energy-budget.md amendment B5: the paper prints, next to the budget table, that the 1.33 F7-live corner ceases to exist at the band's upper endpoint under unchanged day-shape -- REPORTED from measurement here, never assumed",
+  "prereg_predicted_corner_ratio_at_upper": 0.8996,
+  "measured_max_implied_load_ratio_at_upper": 0.835237420028413,
+  "measured_at_instance": "small_n10_d1_p2_s22",
+  "measured_max_incumbent_peak_at_corner_kcal": 749.3943569394459,
+  "measured_max_peak_instance_at_corner": "small_n10_d1_p2_s14",
+  "upper_arm_f7_live_instances": 0,
+  "upper_arm_instances": 60,
+  "corner_status_at_upper_endpoint": "slack -- no upper-arm incumbent is F7-binding",
+  "per_cell_upper_ratios_top3": {
+   "small_n10_d1_p2": [
+    [
+     "small_n10_d1_p2_s22",
+     0.835237420028413
+    ],
+    [
+     "small_n10_d1_p2_s13",
+     0.8075718843238573
+    ],
+    [
+     "small_n10_d1_p2_s21",
+     0.7808923096633319
+    ]
+   ],
+   "small_n10_d2_p2": [
+    [
+     "small_n10_d2_p2_s22",
+     0.835237420028413
+    ],
+    [
+     "small_n10_d2_p2_s7",
+     0.8284767249681231
+    ],
+    [
+     "small_n10_d2_p2_s13",
+     0.8075718843238573
+    ]
+   ]
+  }
+ },
+ "overall_pre_registered_invariance": false
+}

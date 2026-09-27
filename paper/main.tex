@@ -558,8 +558,7 @@ current running-peak ledger a delayed schedule can shed only the travel minutes 
 peak-attaining prefix (item 2 rev2 defense amendment, J1-Q2 bound), so the hole is
 \emph{narrower} but identical in mechanism --- travel fatigue that depends on departure times.
 In both readings the hole closes exactly when travel durations are departure-independent
-(Proposition~\ref{prop:canonical}); the certified grid's 24/240 count is reported under the
-shipped peak semantics. We do
+(Proposition~\ref{prop:canonical}); the certified grid's undecided count (42/240 under the energy recast; shipped peak semantics) is reported as regenerated. We do
 not assert a tolerance bound on that residual; instead we note that (i) every solver in this paper
 emits canonical schedules, so all reported comparisons are apples-to-apples within one schedule
 semantics, and (ii) the effect direction is known and conservative (never certifying anything
@@ -581,10 +580,11 @@ $\phi_{hi} \ge 0$ at every stop not flagged \texttt{recovers}; the signed recove
 flag admits are sound by prefix causality rather than a sign pin, Lemma~\ref{lem:prefix};
 SPEC\_CORE \S 1/\S 6; a pruning-tense family with the money
 prunes demonstrably firing is asserted equal to a prune-free oracle in the test suite); and the
-canonical-class certificate is \emph{non-vacuously unproven on 24 of the 240
-small verification instances} --- \texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6\!-\!9, 11\!-\!13, 21, 22, 26, 27, 30\}}, exactly the
-$F7$-live corner, with worst slack-minus-upper-bound margin $-0.690$ of the post-hoc certificate
-(\texttt{tools/slack\_certificate\_probe.py} pins this list by assertion) --- so the $n{=}10$ cells'
+canonical-class certificate is \emph{non-vacuously unproven on 42 of the 240
+small verification instances} --- the $n{=}10$ extended seed set
+\texttt{small\_n10\_\{d1,d2\}\_p2\_s\{3,4,6\!-\!9, 12\!-\!15, 17, 21, 22, 26, 27, 29, 30\}} (d2 minus seed 7) together with
+\texttt{small\_n8\_\{d1,d2\}\_p2\_s\{7, 21\!-\!23, 28\}}, with worst slack-minus-upper-bound margin $-35.6$\,kcal of the post-hoc certificate
+(\texttt{tools/slack\_certificate\_probe.py} pins this list by assertion) --- so those cells'
 ``optimality gaps'' are canonical-class gaps, not certified true optimality gaps.
 
 \begin{proposition}[Enumeration counts; two distinct units]\label{prop:count}
@@ -801,10 +801,9 @@ optimality guarantee; \emph{optimality retention} rests on the hand-computed $N{
 fixture, the pruning-tense family asserted equal to a prune-free oracle in the suite (money prunes
 provably firing there), the slack-probe qualification below, and the code-independent checker. The $n{=}10$
 cells' gaps are \emph{canonical-class gaps}: the post-hoc slack certificate of
-Section~\ref{sec:exact} is non-vacuously unproven on 24 of the 240 small instances ---
-every one of the extended 60-instance edge seed set
-\texttt{small\_n10\_\{d1,d2\}\_p2\_s\{6..9,11..13,21..22,26..27,30\}}, worst slack minus recoverable upper bound
-$-0.690$; the named list is enumerated by \texttt{tools/slack\_certificate\_probe.py} with a
+Section~\ref{sec:exact} is non-vacuously unproven on 42 of the 240 small instances ---
+the $n{=}10$ extended seed set and the $n{=}8$ seeds \texttt{s\{7, 21..23, 28\}}, worst slack minus recoverable upper bound
+$-35.6$\,kcal; the named list is enumerated by \texttt{tools/slack\_certificate\_probe.py} with a
 pinned assertion, and the day-2 family below passes it everywhere).
 Because the
 exact bound towers over every heuristic, a significance test is degenerate ($>$95\% ties
