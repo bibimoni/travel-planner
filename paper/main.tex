@@ -1046,16 +1046,12 @@ On the ALNS rows the utility costs are \emph{upper bounds} on the true slot-cond
 costs (per-slot heuristic non-convergence; Section~\ref{sec:kdiv}), and no global gap to the
 best joint $K$-tuple is claimed anywhere.
 
-\paragraph{F8 instrumentation check.} A dedicated synthetic family
-(\texttt{experiments/gen\_f8.py}; disjoint seed stream; \texttt{e\_f8.csv}) exercises the
-mandatory/incompatible tier empirically: 20 feasible instances ($n \in \{6, 10\}$, $D \in
-\{1, 2\}$, each carrying a mandatory cohort of $\lceil n/4 \rceil$ and 1--2 incompatible pairs)
-solved exactly and by ALNS --- all 40 rows pass the pinned checker, every exact optimum visits
-all mandatory places, and ALNS agrees with the exact optimum to a mean $0.4\%$ (worst $2.9\%$)
-relative $L_1$ gap; the $n{=}10, D{=}2$ rows are the envelope edge and each completes in at most $0.6$s with
-mandatory-aware assignment-layer pruning engaged. Four sibling \emph{contradiction}
-instances (a pairwise-incompatible mandatory pair) are certified infeasible by the enumerator
-and accepted as such by the checker under the completeness pin \emph{only} because the output
+\paragraph{F8 instrumentation check.} The machine-emitted block below summarizes the
+dedicated synthetic family (mandatory cohort $\lceil n/4 \rceil$, 1--2 incompatible pairs
+per instance; regenerated from \texttt{e\_f8.csv} --- the pre-migration `$0.6\,\mathrm{s}$
+edge figure printed here before was wrong by a factor of ten):
+\input{generated/q_f8_stats.tex}
+Infeasibility acceptance holds \emph{only} because the output
 carries \texttt{complete: true} --- the exit-2 gate of SPEC\_CORE \S 7 at work.
 
 \input{generated/q1_exact.tex}
