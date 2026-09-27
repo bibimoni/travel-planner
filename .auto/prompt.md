@@ -53,3 +53,6 @@ auditable), runs the audit, prints `METRIC` lines. Exit 0 always (findings are d
 - #5: LLM-agents related-work paragraph with verified+frozen citations (xie2024travelplanner,
   qi2026trek, cheng2026grouptravelbench).
 - #6: stability rerun at 0. Audit frozen at 37 checks. LOOP CONVERGED.
+- #7: audit v2 drift invariants (re-aggregate+git-diff freshness guard, reverse bib hygiene) — both clean.
+- #8: related-works overlap verified complete (no gap); vocabulary sync: ν named least-misery/Rawlsian
+  to match the app's journey metrics. All report sections mined and exhausted. LOOP CONVERGED (again).
