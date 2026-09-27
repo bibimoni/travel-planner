@@ -92,10 +92,11 @@ exact-verification methodology.
         objective, with worst-day destroy and efficiency-ranked regret repair, proven
         correct-by-construction on feasibility (destroy never breaks L0; repair only inserts at
         certified-feasible positions) --- and \emph{measured, not asserted}: the worst-day
-        specialization is evaluated per cell and found cell-dependent (per-seed neutral on the
-        tested ablation cell; negative as a standalone change on the larger and party-4 probe
-        cells; the persistent driver is generic destroy-repair plus the fairness objective's
-        search-signal effect), with all ablation arms committed (Section~\ref{sec:experiments}).
+        specialization is cell-dependent across the committed ablation cells at the revision-2
+        seeds (negative effect on the party-4 probe, mildly positive on the n60 cell, per the
+        machine-emitted statistics in Section~\ref{sec:experiments}); the persistent driver is
+        generic destroy-repair plus the fairness objective's search-signal effect, with all
+        ablation arms committed (Section~\ref{sec:experiments}).
   \item \textbf{Exact small-instance verification} (Section~\ref{sec:exact}): a
         complete-enumeration solver with live pruning; its agreement with a per-day-independent
         brute force is machine-tested, and it anchors optimality gaps of all heuristics.

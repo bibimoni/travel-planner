@@ -190,7 +190,9 @@ for tok, why in (("0.0282", "max-regression digit belongs to q_modes_arm fragmen
                  ("0.6706", "pre-migration multicell value"),
                  ("0.8755", "pre-migration combined-ablation value"),
                  ("14 of 30", "pre-migration ablation win count"),
-                 ("65/65", "pre-migration checker tally")):
+                 ("65/65", "pre-migration checker tally"),
+                 ("per-seed neutral on the tested ablation",
+                  "old single-cell neutrality claim; multicell is two-sided")):
     check(f"handtyped_{tok.replace('{,}','_').replace(chr(92),'_').replace('%','')[:14]}", tok in main,
           f"{tok} appears in main.tex; {why}")
 
