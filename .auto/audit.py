@@ -251,6 +251,12 @@ for key in ("fao2004energy", "ainsworth2011compendium"):
     check(f"report_bib_{key}", re.search(r"bibitem\{" + key + r"\}", rb) is None,
           f"report bibliography lacks {key}")
 
+# ---- report citation-placeholder guard ----
+for f in (ROOT / "report" / "Sections").glob("*.tex"):
+    c = f.read_text().count("[cite")
+    check(f"report_cite_placeholder_{f.stem[:30]}", c > 0,
+          f"{f.name} has {c} unfilled [cite:] placeholders")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
