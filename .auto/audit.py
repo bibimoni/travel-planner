@@ -272,6 +272,14 @@ check("deploy_fr_all_defined", bool(paper_frs - report_frs),
 check("report_fr_unmapped", bool(report_frs - paper_frs),
       f"report defines FR codes the deployment mapping never covers: {sorted(report_frs - paper_frs)}")
 
+# ---- stray-content hold: phan3-6 EquipCare anomaly is either resolved content-wise or
+# recorded in the hold file; a deleted hold without deleted anomaly = issue ----
+EQUIP = any("EquipCare" in (ROOT / "report" / "Sections" / f"phan{i}.tex").read_text()
+            for i in (3, 4, 5, 6))
+HOLD = (ROOT / "reviews" / "human_editorial_hold_equipcare.md").is_file()
+check("report_stray_hold_recorded", EQUIP and not HOLD,
+      "phan3-6 contain EquipCare content but reviews/human_editorial_hold_equipcare.md is gone")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
