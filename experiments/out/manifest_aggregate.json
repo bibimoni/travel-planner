@@ -1,7 +1,7 @@
 {
  "phase": "aggregate",
  "quick": false,
- "ran_at_utc": "2026-09-28T08:36:57+00:00",
+ "ran_at_utc": "2026-09-28T08:41:53+00:00",
  "python": "3.14.7",
  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
  "cwd": "/Users/distiled/Dev/travel-planner",
