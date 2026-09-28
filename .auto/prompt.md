@@ -56,3 +56,8 @@ auditable), runs the audit, prints `METRIC` lines. Exit 0 always (findings are d
 - #7: audit v2 drift invariants (re-aggregate+git-diff freshness guard, reverse bib hygiene) — both clean.
 - #8: related-works overlap verified complete (no gap); vocabulary sync: ν named least-misery/Rawlsian
   to match the app's journey metrics. All report sections mined and exhausted. LOOP CONVERGED (again).
+
+## Scope extension (iteration 30+)
+The loop's scope was extended to report/ side-sync (Vietnamese application report must not
+contradict the shipped post-R3 model). Report is edited under the thesis-report skill
+contract; the audit guards report-side staleness tokens now.
