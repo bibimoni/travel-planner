@@ -5,7 +5,7 @@ Counts concrete, reviewable findings. Lower is better.
 Each check prints one line; summary lines use `METRIC key=value`.
 DO NOT game: closing an anchor requires honest paper content, not keyword stuffing.
 """
-import re, subprocess, sys
+import re, subprocess, sys, json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -226,7 +226,7 @@ if pins_p.is_file():
     ok = (len(small) == 42 and "42 of the 240" in main
           and f"({n10_1} seeds)" in main and f"({n10_2} seeds)" in main
           and n8seeds == {7, 21, 22, 23, 28}
-          and "s{7, 21" in main.replace("\\!", ""))
+          and "s\\{7, 21" in main.replace(r"\!", ""))
     check("slack_pins_sync", not ok,
           f"pins: {len(small)} undecided, n10 d1/d2 = {n10_1}/{n10_2}, n8 seeds {sorted(n8seeds)}")
 
