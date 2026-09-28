@@ -280,9 +280,20 @@ HOLD = (ROOT / "reviews" / "human_editorial_hold_equipcare.md").is_file()
 check("report_stray_hold_recorded", EQUIP and not HOLD,
       "phan3-6 contain EquipCare content but reviews/human_editorial_hold_equipcare.md is gone")
 
+# ---- report build integrity (report/main.log was rebuilt by measure.sh just before) ----
+rlog = ROOT / "report" / "main.log"
+if not rlog.exists():
+    check("report_no_build_log", True, "report/main.log missing")
+else:
+    rlog_txt = rlog.read_text(errors="ignore")
+    check("report_errors", len(re.findall(r"^! ", rlog_txt, re.M)), "report build '!' errors")
+    check("report_undef", len(re.findall(r"Reference .* undefined", rlog_txt))
+          + len(re.findall(r"Citation .* undefined", rlog_txt)),
+          "report undefined refs/citations")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
-print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
+print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log','report_rebuild_fails','report_errors','report_undef','report_no_build_log'))}")
 print(f"METRIC staleness={sum(1 for f in fails if f.startswith(('marker_', 'stale_')))}")
 print(f"METRIC other={issues - sum(1 for f in fails if f.startswith(('anchor_','marker_','stale_'))) - sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
 sys.exit(0 if issues == 0 else 1)
