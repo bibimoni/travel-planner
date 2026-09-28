@@ -238,6 +238,19 @@ if pins_p.is_file():
     check("slack_pins_sync", not ok,
           f"pins: {len(small)} undecided, n10 d1/d2 = {n10_1}/{n10_2}, n8 seeds {sorted(n8seeds)}")
 
+# ---- report-side sync (kept-subset): scheduler chapter must not contradict shipped semantics ----
+rep = REPORT.read_text()
+for pat, why in (("0{,}04", "pre-migration psi unit"),
+                 (r"24 instance không", "pre-migration slack count (now 42)")):
+    check(f"report_stale_{pat[:18]}", re.search("24 instance không" if pat.startswith("24") else pat.replace("{","{"), rep),
+          f"report/Sections/thiet-ke-bo-sung.tex still contains {pat!r}")
+check("report_f7_energy", "kcal" not in rep or "running-peak" not in rep,
+      "report F7 paragraph lacks energy-ledger semantics")
+for key in ("fao2004energy", "ainsworth2011compendium"):
+    rb = (ROOT / "report" / "Sections" / "tailieuthamkhao.tex").read_text()
+    check(f"report_bib_{key}", re.search(r"bibitem\{" + key + r"\}", rb) is None,
+          f"report bibliography lacks {key}")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
