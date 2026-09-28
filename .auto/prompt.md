@@ -41,23 +41,27 @@ auditable), runs the audit, prints `METRIC` lines. Exit 0 always (findings are d
 ## What's Been Tried
 (baseline pending)
 
-## What's Been Tried (final)
-- baseline: 4 issues (MMR naming, OSM/OSRM co-mention, Grab digits, deployment mapping).
-- #2: haversine-bucket disclosure + OSRM-tooling note (data paragraph); Grab fare digits inline
-  (25{,}000/2km + 8{,}500/km + 400/min) with freeze filename; audit anchors re-specified where they
-  contradicted repo reality (pilots DO NOT use OSRM; diversity is a hard Jaccard floor, not MMR).
-- #3: sec:deployment — FR-01..FR-09 traceability table ↔ model/solver surface ↔ code modules,
-  with out-of-scope rows (FR-02 NL elicitation, FR-07 live replanning, FR-08/09 workspace).
-- #4: deepened audit (relaxation scope, per-member caps, rest blocks) → deployment boundary
-  paragraph covering all three honestly.
-- #5: LLM-agents related-work paragraph with verified+frozen citations (xie2024travelplanner,
-  qi2026trek, cheng2026grouptravelbench).
-- #6: stability rerun at 0. Audit frozen at 37 checks. LOOP CONVERGED.
-- #7: audit v2 drift invariants (re-aggregate+git-diff freshness guard, reverse bib hygiene) — both clean.
-- #8: related-works overlap verified complete (no gap); vocabulary sync: ν named least-misery/Rawlsian
-  to match the app's journey metrics. All report sections mined and exhausted. LOOP CONVERGED (again).
-
-## Scope extension (iteration 30+)
-The loop's scope was extended to report/ side-sync (Vietnamese application report must not
-contradict the shipped post-R3 model). Report is edited under the thesis-report skill
-contract; the audit guards report-side staleness tokens now.
+## What's Been Tried (final — converged)
+- baseline (#1): 4 issues (MMR naming, OSM/OSRM co-mention, Grab digits, deployment mapping).
+- text anchors (#2-3): provenance disclosure sentence; Grab digits inline; audit respecs
+  where anchors contradicted reality (pilots are haversine-bucketed, no "MMR" mechanism —
+  only Jaccard floor vs Danna-style contrast).
+- deployment mapping (#3): sec:deployment — FR-01..FR-09 ↔ model/solver surface ↔ code,
+  out-of-scope rows honest (NL capture, live replanning, workspace).
+- boundary paragraph (#4): RQ1 relaxation scoped as app-layer/future work; per-member
+  budget caps as F5 extension; reserved rest blocks realized as mandatory recovery stops.
+- citation stack (#5): 3 LLM-agent benchmarks verified against arXiv + frozen, cited.
+- drift-guards (#7): re-aggregate-and-git-diff freshness; reverse bib hygiene.
+- Rawlsian naming (#8); code↔paper constant sync (#9-10, budgets + walk rate mechanically
+  read from build_sources); A7 pre-pass (#10) + A6 calibration arm (#11) + A5 companion gap
+  (#12) + full mixed-mode arm (#13); multi-base family landing (#14-15, item-5 §3.C);
+  prose overclaim purges (#16, #17 broad, #18, #19, #20, #21); capability-claim sync (#23);
+  incident-disclosure scope fix (#24); slack pin enumeration sync (#25);
+  AUDIT LIVENESS verified by planted defects (#28); merge-to-line + origin push (#29, #35);
+  report-side sync (#30-#33: scheduler chapter, bib placeholders x9, claim-source verifications
+  e.g. WTO barometer with per-claim freeze, bottleneck table); audit-the-auditor (#40);
+  EquipCare anomaly -> tracked human-editorial hold, audit-guarded (#39); report build now
+  inside the metric loop (#43).
+- Metric floor 0 since #3; every innovation is a clawed-back real defect, not churn.
+  STOP CONDITION: converge — new runs stay at 0 only if the tree is not touched; the next
+  real iteration is the owner-level phan3-phan6 EquipCare decision.
