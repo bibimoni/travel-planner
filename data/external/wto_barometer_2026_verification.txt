@@ -1,0 +1,21 @@
+VERIFICATION RECORD — UN Tourism World Tourism Barometer (Jan 2026), claims quoted in
+report/Sections/phan2.tex ("Bối cảnh quốc tế" paragraph), re-checked 2026-09-28 by the
+autoresearch loop.
+
+Source documents reached: official January-2026 Barometer excerpt PDF (DOI 10.18111/
+wtobarometereng.2026.24.1.1, S3 mirror, content-hash wp) + UN Tourism official press release
+"International tourist arrivals up 4% in 2025" (untourism.int + unwto.org), fetched 2026-09-28.
+
+Claim-by-claim outcome:
+  - "2025 global arrivals ≈ 1.52 billion, +4% over 2024" — VERIFIED verbatim (press release:
+    "1.52 billion international tourists ... almost 60 million more than in 2024"; barometer
+    excerpt "grew 4% ... to reach 1.52 billion").
+  - Reccounts ≈ USD 1.9 trillion — VERIFIED ("preliminary estimates ... USD 1.9 trillion ... a
+    5% increase from 2024", in both press release and barometer excerpt).
+  - "Asia-Pacific 331 million, +6%, −9% vs 2019" — VERIFIED against Barometer excerpt PDF
+    passage: "Arrivals in Asia and the Pacific (331 million) grew 6% last year, reaching 91% of
+    the pre-pandemic figure (-9% from 2019)".
+  - "2026 forecast +3–4%" — VERIFIED ("expected to grow 3% to 4% in 2026").
+  - "4% above pre-pandemic 2019" — derivable (1.52B vs the 1.46B 2019 baseline reported in the
+    same issue family) but not quoted verbatim from the fetched pages; retained as the report's
+    original wording with that provenance noted here, not silently promoted.
