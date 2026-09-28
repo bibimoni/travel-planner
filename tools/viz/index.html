@@ -137,6 +137,12 @@
     <label title="λ_D: weight of μ = minimum day-utility in L1. Higher = spread value across days.">λ day (fairness across days)
       <input type="number" step="0.1" min="0" placeholder="cfg" v-model="s.lambdaDay"></label>
     <div class="range">{{ ranges.ld }}</div>
+    <label title="used_only (default): a rest/transfer day is invisible to μ — the optimum may pack all visits into day 1. rest_penalized (opt-in): an empty day whose leftovers still had an open window counts as U=0 in μ, so the certified optimum spreads (experiments/out/mu_day_sweep.json). Only applies when you override it here.">μ day mode (day usage)
+      <select v-model="s.muDayMode">
+        <option value="">file: {{ inst?.config?.mu_day_mode || 'used_only' }}</option>
+        <option value="used_only">used_only — rest day invisible to μ</option>
+        <option value="rest_penalized">rest_penalized — wasted day pulled into μ as 0</option>
+      </select></label>
   </fieldset>
 
   <div class="solvebox">

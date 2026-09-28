@@ -127,7 +127,7 @@ createApp({
       inst: null,          // loaded instance (file conditions)
       res: null,           // solve response (embedded overridden instance)
       s: {
-        instancePath: '', method: 'alns', seed: 1, iters: '', lambdaMember: '', lambdaDay: '',
+        instancePath: '', method: 'alns', seed: 1, iters: '', lambdaMember: '', lambdaDay: '', muDayMode: '',
         moneyBudget: '', dayBudget: '', fatigue: {}, acc: 'enforce', modeSel: '', speed: '',
         days: 1, party: 2, baseOsmId: '', baseFileId: '', valMode: '', valAll: '', valCustom: {},
         k: '', dmin: '',
@@ -227,7 +227,7 @@ createApp({
           ? `n=${n}: greedy ≈ seconds; ALNS set iters explicitly (100 ≈ 1 min) — without it, auto-capped at 90 s wall`
           : `default here: ${Math.min(2000, Math.max(1500, 40 * n * D))} (= min(2000, max(1500, 40·${n}·${D})))`,
         lm: `file: ${cfg.lambda_member} · 0 = off · 1 = moderate · 2+ strong`,
-        ld: `file: ${cfg.lambda_day} · 0 = off · balances USED days (μ = min day-utility over days with visits) — starting an unused day pays one λ_D·μ hit, so big λ_D + heuristic search = fewer days used`,
+        ld: `file: ${cfg.lambda_day} · 0 = off · counts days with visits only (min over used days) — an unused day is invisible to μ so packing can dominate; switch μ day mode to rest_penalized to penalize a day left empty with open-window leftovers`,
         vals: this.s.valMode === 'flat'
           ? 'flat: every v_hi equal → utility ranks by stop count/cost; fairness ν trivially equal'
           : this.s.valMode === 'custom' ? "each member's default rating on every POI (replaces archetype values)" : '',
@@ -456,7 +456,7 @@ createApp({
         seed: this.s.seed, days: this.s.days, party: this.s.party,
       });
       const num = { iters: this.s.iters, lambda_member: this.s.lambdaMember,
-        lambda_day: this.s.lambdaDay, money_budget: this.s.moneyBudget,
+        lambda_day: this.s.lambdaDay, mu_day_mode: this.s.muDayMode, money_budget: this.s.moneyBudget,
         day_budget: this.s.dayBudget, speed: this.s.speed, k: this.s.k, dmin: this.s.dmin };
       for (const [k, v] of Object.entries(num)) if (v !== '' && v != null) q.set(k, v);
       for (const [h, v] of Object.entries(this.s.fatigue)) if (v !== '' && v != null) q.set('fatigue_' + h, v);

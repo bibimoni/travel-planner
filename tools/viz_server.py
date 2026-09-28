@@ -350,6 +350,8 @@ def build_solve_job(q):
             cmd += ["--dmin", q["dmin"][0]]
     if q.get("lambda_day"):
         cmd += ["--lambda-day", q["lambda_day"][0]]
+    if q.get("mu_day_mode") in (["used_only"], ["rest_penalized"]):
+        cmd += ["--mu-day-mode", q["mu_day_mode"][0]]
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tf:
         out_path = tf.name
     return cmd, inst_path, out_path, data
