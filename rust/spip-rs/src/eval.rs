@@ -292,7 +292,7 @@ impl Evaluator {
         }
 
         // objective (defined even when infeasible; scoring uses feasible only)
-        let mut sv: Vec<&String> = visited.into_iter().collect();
+        let mut sv: Vec<&String> = visited.iter().copied().collect();
         sv.sort();
         let v: Vec<f64> = (0..inst.members.len())
             .map(|j| {
@@ -303,11 +303,31 @@ impl Evaluator {
             })
             .collect();
         let per_day_utility: Vec<f64> = days.iter().map(|d| d.utility).collect();
-        let mu = days
-            .iter()
-            .filter(|d| d.has_value_visit)
-            .map(|d| d.utility)
-            .fold(f64::INFINITY, f64::min);
+        let mu = if inst.config.mu_day_mode == "rest_penalized" {
+            // Parity with python spip.evaluate.Evaluator._mu_days: a visitless
+            // day enters mu at 0.0 when some unvisited POI still has an open
+            // window on it; genuinely exhausted days stay excused.
+            days.iter().enumerate().filter_map(|(di, d)| {
+                if d.has_value_visit {
+                    Some(d.utility)
+                } else {
+                    let wasted = inst.places.iter().any(|p| {
+                        !visited.contains(&p.id)
+                            && p.windows
+                                .as_ref()
+                                .and_then(|w| w.get((di + 1).to_string().as_str()))
+                                .map_or(false, |w| !w.is_empty())
+                    });
+                    if wasted { Some(0.0) } else { None }
+                }
+            }).fold(f64::INFINITY, f64::min)
+        } else {
+            days
+                .iter()
+                .filter(|d| d.has_value_visit)
+                .map(|d| d.utility)
+                .fold(f64::INFINITY, f64::min)
+        };
         let mu = if mu.is_finite() { mu } else { 0.0 };
         let nu = v.iter().cloned().fold(f64::INFINITY, f64::min);
         let nu = if nu.is_finite() { nu } else { 0.0 };

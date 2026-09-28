@@ -2128,6 +2128,26 @@ class TestMuDayMode(CLIMixin, unittest.TestCase):
             self.assertEqual(con.returncode, 0, con.stderr[-300:])
             self.assertTrue(json.loads(con.stdout)["feasible"])
 
+    def test_rest_penalized_rust_parity(self):
+        """The Rust companion honors the same option (greedy path), and its
+        output passes the Python checker with zero violations."""
+        rust = os.path.join(REPO, "rust", "spip-rs", "target", "release", "spip-rs")
+        if not os.path.isfile(rust):
+            self.skipTest("spip-rs not built")
+        r = subprocess.run([rust, "--instance", self.FIX_R, "--method", "greedy",
+                            "--seed", "1"], check=True, capture_output=True, text=True)
+        data = json.loads(r.stdout)
+        self.assertTrue(all(len(d["visits"]) > 0 for d in data["plans"][0]["days"]),
+                        "rust rest_penalized must spread days")
+        self.assertEqual(data["metadata"].get("mu_day_mode"), "rest_penalized")
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "out.json")
+            with open(out, "w") as fh:
+                json.dump(data, fh)
+            con = run_cli("spip.check", self.FIX_R, out)
+            self.assertEqual(con.returncode, 0, con.stderr[-300:])
+            self.assertTrue(json.loads(con.stdout)["feasible"])
+
     def test_rest_penalized_trust_pin(self):
         """Output whose metadata mode disagrees with the instance config must
         be refused by the checker's TRUST pin."""

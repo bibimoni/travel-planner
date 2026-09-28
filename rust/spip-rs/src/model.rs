@@ -33,6 +33,14 @@ pub struct RawConfig {
     pub cost_weight_money: f64,
     pub cost_weight_time: f64,
     pub travel_mode: String,
+    /// "used_only" (default, R1 semantics) or "rest_penalized": an empty day
+    /// whose unvisited POIs still have an open window contributes 0 to mu.
+    #[serde(default = "default_mu_day_mode")]
+    pub mu_day_mode: String,
+}
+
+fn default_mu_day_mode() -> String {
+    "used_only".to_string()
 }
 
 #[derive(Deserialize, Clone)]

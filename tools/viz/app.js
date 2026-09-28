@@ -183,9 +183,9 @@ createApp({
     pickerRows() {
       const rows = this.pois.map(p => ({ ...p, shortName: p.name.replace(' (synthetic)', '') }));
       const ranked = this.s.poiPickerQ.trim() ? searchPois(this.P25, this.s.poiPickerQ) : null;
-      if (!ranked) return rows;
+      if (!ranked) return rows.slice(0, 300);  // cap DOM nodes on huge pilots; filter narrows further
       const order = new Map(ranked.map(([sc, p], i) => [p.id, i]));
-      return rows.filter(p => order.has(p.id)).sort((a, b) => order.get(a.id) - order.get(b.id));
+      return rows.filter(p => order.has(p.id)).sort((a, b) => order.get(a.id) - order.get(b.id)).slice(0, 300);
     },
     prov() { return this.inst?.provenance || {}; },
     realFields() {

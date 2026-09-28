@@ -33,6 +33,8 @@ fn main() {
     let progress = args.iter().any(|a| a == "--progress");
     let lam_member: Option<f64> = arg(&args, "--lambda-member").and_then(|s| s.parse().ok());
     let lam_day: Option<f64> = arg(&args, "--lambda-day").and_then(|s| s.parse().ok());
+    let mu_day_mode: Option<String> = arg(&args, "--mu-day-mode")
+        .filter(|m| m == "used_only" || m == "rest_penalized");
 
     let mut inst = match Instance::load(&inst_path) {
         Ok(i) => i,
@@ -46,6 +48,9 @@ fn main() {
     }
     if let Some(v) = lam_day {
         inst.config.lambda_day = v;
+    }
+    if let Some(m) = mu_day_mode {
+        inst.config.mu_day_mode = m;
     }
 
     let t0 = Instant::now();
@@ -110,6 +115,7 @@ fn main() {
             "seed": seed,
             "lambda_day": inst.config.lambda_day,
             "lambda_member": inst.config.lambda_member,
+            "mu_day_mode": inst.config.mu_day_mode,
             "k": 1,
             "solver_impl": "spip-rs (Rust companion)",
             "status": status,
