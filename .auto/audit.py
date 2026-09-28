@@ -311,6 +311,13 @@ for f in sorted(_gl.glob(str(ROOT / "reviews" / "*.md"))):
               f"{os.path.basename(f)} uses a rectified reference but carries no addendum")
 
 # ---- regression floor on the solver suite: do not shrink the verified surface silently ----
+# ---- report-side texttt tool names that claim to exist must exist ----
+for mm in re.finditer(r"\\texttt\{([A-Za-z_][\w\-]*(?:\.py|\.sh))\}", rep):
+    tool = mm.group(1).replace("\\_", "_")
+    found = any((ROOT / d / tool).is_file() for d in ("tools", "experiments")) or (ROOT / tool).is_file()
+    check(f"report_tool_{tool.replace('.','_')[:30]}", not found,
+          f"report references nonexistent tool {tool}")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log','report_rebuild_fails','report_errors','report_undef','report_no_build_log'))}")
