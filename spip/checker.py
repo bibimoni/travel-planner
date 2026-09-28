@@ -135,6 +135,7 @@ class RawInstance:
         self.G = float(c["money_budget"])
         self.lambda_day = float(c.get("lambda_day", 0.0))
         self.lambda_member = float(c.get("lambda_member", 0.0))
+        self.mu_day_mode = str(c.get("mu_day_mode", "used_only"))
         self.mode_id = c["travel_mode"]
         m = raw["travel"]["modes"][self.mode_id]
         self.speed = float(m["speed_kmh"])
@@ -432,6 +433,11 @@ def check_output(inst: RawInstance, output: dict, expect: dict | None = None) ->
     lam_d = _pin("lambda_day", expect, meta, inst.lambda_day, pin_violations)
     lam_h = _pin("lambda_member", expect, meta, inst.lambda_member, pin_violations)
     dmin = _pin("min_diversity", expect, meta, inst.dmin, pin_violations)
+    mu_mode_declared = meta.get("mu_day_mode")
+    if mu_mode_declared is not None and mu_mode_declared != inst.mu_day_mode:
+        pin_violations.append(("TRUST", f"output metadata declares mu_day_mode="
+                                        f"{mu_mode_declared!r} but instance config is "
+                                        f"{inst.mu_day_mode!r}"))
     if expect.get("complete") and meta.get("complete") is not True:
         pin_violations.append(("TRUST", "request requires complete certification but "
                                         "metadata.complete is not true"))
@@ -541,6 +547,17 @@ def check_output(inst: RawInstance, output: dict, expect: dict | None = None) ->
         # metadata/advisory) fairness weights
         V = {h: Vsum[h] for h in inst.members}
         used = [u for u, hv in zip(per_day_u, has_value_days) if hv]
+        if inst.mu_day_mode == "rest_penalized":
+            # parity with Evaluator._mu_days ('rest_penalized'): a visitless
+            # day enters mu at 0.0 when an unvisited POI still has an open
+            # window on it; genuinely exhausted days are excused.
+            used = []
+            for di, (u, hv) in enumerate(zip(per_day_u, has_value_days), start=1):
+                if hv:
+                    used.append(u)
+                elif any(pid not in seen and p.get("windows", {}).get(str(di))
+                         for pid, p in inst.places.items()):
+                    used.append(0.0)
         mu = min(used) if used else 0.0
         nu = min(V.values()) if V else 0.0
         wnorm = {h: w / inst.raw_weight_sum for h, w in inst.weights.items()}

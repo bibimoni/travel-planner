@@ -105,6 +105,13 @@ class Config:
     cost_weight_money: float
     cost_weight_time: float
     travel_mode: str
+    # day-fairness (mu) semantics: 'used_only' (R1 default: rest days are
+    # invisible to mu) or 'rest_penalized' (a visitless day still counts
+    # toward mu with U=0 whenever an unvisited POI has an open window that
+    # day -- prevents the 'pack everything into day 1' optimum while keeping
+    # genuinely exhausted days excused from fairness). Opt-in; committed
+    # instances keep default behavior.
+    mu_day_mode: str = "used_only"
 
 
 @dataclass
@@ -307,6 +314,7 @@ def instance_from_dict(raw: dict) -> Instance:
         cost_weight_money=float(c.get("cost_weight_money", 0.0)),
         cost_weight_time=float(c.get("cost_weight_time", 0.0)),
         travel_mode=str(_require(c, "travel_mode", "config")),
+        mu_day_mode=str(c.get("mu_day_mode", "used_only")),
     )
 
     party = _require(raw, "party", "root")

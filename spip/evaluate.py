@@ -135,6 +135,29 @@ class Evaluator:
         mult = 1.0 if mobj.cost_kind == "flat" else float(inst.n_members)
         return mobj.cost_per_km * inst.dist_km(i, j) * mult
 
+    def _mu_days(self, days: list, viewed: set) -> list:
+        """Day population for worst-day fairness mu (used-day utilities).
+
+        'used_only' (default): only days containing a value visit -- rest/transfer
+        days are invisible to mu (R1 semantics).
+        'rest_penalized': a day with no value visit still enters mu at 0.0 when
+        the trip left value on the table that could have been placed on that day --
+        i.e. some unvisited POI has an open window on it. Days that are empty
+        because nothing feasible-was-left remain excused. This removes the
+        sign-inversion where lambda_day>0 made day-packing MORE attractive than
+        a sparse second day (defense finding, opt-in via config mu_day_mode)."""
+        if self.inst.config.mu_day_mode != "rest_penalized":
+            return [x.utility for x in days if x.has_value_visit]
+        out = []
+        for di, x in enumerate(days, start=1):
+            if x.has_value_visit:
+                out.append(x.utility)
+                continue
+            wasted = any(p.pid not in viewed and p.windows.get(di)
+                         for p in self.inst.places)
+            out.append(0.0 if wasted else None)
+        return [u for u in out if u is not None]
+
     # ------------------------------------------------------------------ #
     def eval_day(self, day: int, seq: tuple, start_base: int, end_base: int,
                  leg_modes: tuple | None = None) -> DayEval:
@@ -393,7 +416,7 @@ class Evaluator:
                 tot += self._vals[pid][j]
             V[h] = tot / inst.normalizers[h]
         per_day_utility = [x.utility for x in days]
-        mu_days = [x.utility for x in days if x.has_value_visit]
+        mu_days = self._mu_days(days, visited)
         mu = min(mu_days) if mu_days else 0.0
         nu = min(V.values()) if V else 0.0
         L1 = (sum(inst.weights[h] * V[h] for h in inst.members)

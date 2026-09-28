@@ -1,0 +1,261 @@
+\section{Đặc tả mô hình và thuật toán lập lịch}
+\label{app:mo-hinh-thuat-toan}
+
+\subsection{Mô hình ràng buộc và kiểm chứng lịch trình}
+\label{app:rang-buoc-lich-trinh}
+
+\subsubsection{Thiết lập bài toán và nguyên tắc khả thi trước tiện ích}
+Gọi $H=\{1,\dots,N\}$ là nhóm đi chung một lộ trình trong $D$ ngày; ngày $d$ có khung cho phép $[A_d, A_d + B_d]$ tính bằng phút kể từ mốc khởi hành, với $B_d$ là độ dài của ngày $d$ (thời gian chờ tính vào khung này). Tập địa điểm $P=O\cup B$ gồm các điểm tham quan $O$ và các điểm lưu trú (base) $B$. Bảng~\ref{tab:cac-ky-hieu} liệt kê các ký hiệu và tham số của bài toán, gom theo ba nhóm: thuộc tính của địa điểm, tham số của từng thành viên, và tham số mức chuyến đi.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.7cm}|P{2.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhóm} & \textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+        \hline
+        Địa điểm $i$ & $q_i$ & Thời lượng tham quan (phút) \\
+        \cline{2-3}
+         & $f_i$, $\rho_i$ & Chi phí tham quan và cờ cách tính: theo đầu người (per-person) hay một lần cho cả nhóm (shared) \\
+        \cline{2-3}
+         & $W_i^d$ & Tập các khung mở cửa của $i$ trong ngày $d$ (time windows) \\
+        \cline{2-3}
+         & $\mathrm{cap}_i$ & Sức chứa tối đa (capacity) \\
+        \cline{2-3}
+         & $\mathrm{acc}_{hi}$ & Thành viên $h$ có tham gia được $i$ hay không (điều kiện tiếp cận, accessibility) \\
+        \cline{2-3}
+         & $\phi_{hi}$, \texttt{recovery\_cap} & Mức năng lượng thay đổi khi thành viên $h$ ghé $i$ (kcal); nếu $i$ được đánh dấu có nạp năng lượng thì $\phi_{hi}$ có thể âm, nhưng độ giảm không vượt \texttt{recovery\_cap} của $i$ \\
+        \cline{2-3}
+         & $v_{hi}\geq 0$ & Giá trị tiện ích (utility value) mà thành viên $h$ gán cho $i$ \\
+        \hline
+        Thành viên $h$ & $\omega_h$ & Trọng số của thành viên trong hàm mục tiêu, $\omega_h\geq 0$, $\sum_h\omega_h=1$ \\
+        \cline{2-3}
+         & $R_h$ & Hệ số chuẩn hoá tiện ích, đưa $V_h$ về cùng thang $[0,1]$ để tiện so sánh công bằng giữa các thành viên \\
+        \cline{2-3}
+         & $W_h$ & Ngân sách năng lượng theo ngày của thành viên (kcal), nếu được khai báo \\
+        \cline{2-3}
+         & $\psi_h^m$ & Mức tiêu hao thêm khi đi bằng phương thức $m$ (kcal/phút) \\
+        \cline{2-3}
+         & $\Delta_{h,d,r}$, $E_{h,d,r}$ & Mức thay đổi năng lượng ở bước $r$ và mức tiêu hao cộng dồn đến bước đó của ngày $d$ (kcal); xem \eqref{eq:f7-increments}--\eqref{eq:f7-energy} \\
+        \hline
+        Chặng $j$ & $m_j$, $t_j$ & Phương thức và số phút di chuyển thực tế của chặng thứ $j$ trong ngày \\
+        \hline
+        Ngày $d$ & $k_d$ & Số điểm được ghé trong ngày; có $k_d+1$ chặng di chuyển \\
+        \hline
+        Chuyến đi & $D$, $A_d$, $B_d$ & Số ngày, mốc bắt đầu và độ dài (phút) của từng ngày $d$; khung ngày là $[A_d, A_d+B_d]$ \\
+        \cline{2-3}
+         & $b_0$, $b_d$ & Điểm lưu trú (base): $b_0$ là nơi khởi hành, $b_d$ là base kết thúc ngày $d$ \\
+        \cline{2-3}
+         & $h_b$ & Chi phí một đêm lưu trú tại base $b$; tổng $\sum_d h_{b_d}$ vào ràng buộc ngân sách~(F5) \\
+        \cline{2-3}
+         & $\mathit{Mand}\subseteq O$, $\mathit{Exc}\subseteq O\times O$ & Tập điểm bắt buộc tham quan và các cặp điểm không tương thích -- hai cấu hình cứng còn lại \\
+        \hline
+    \end{tabularx}
+    \caption{Ký hiệu và tham số của bài toán lập lịch cho nhóm}
+    \label{tab:cac-ky-hieu}
+\end{table}
+\FloatBarrier
+
+Nói riêng về base: đây là nơi nhóm ngủ lại vào cuối mỗi ngày (khách sạn, nhà nghỉ) -- không phải điểm tham quan, nên không cộng tiện ích mà chỉ đóng vai trò khớp nối của lịch trình. Chuyến đi bắt đầu từ base $b_0$ (chẳng hạn khách sạn đã nhận phòng), và lịch các ngày phải nối tiếp nhau qua base: ngày $d$ đi từ nơi ngủ đêm trước $b_{d-1}$ đến nơi sẽ ngủ đêm đó $b_d$, nghĩa là ngày sau không thể bắt đầu ở một nơi khác với nơi ngày trước kết thúc (đây chính là ràng buộc F2 trong danh sách bên dưới). Biến quyết định của bài toán là, với mỗi ngày, một lộ trình có thứ tự từ điểm lưu trú đêm trước tới điểm lưu trú đêm đó; ngày được phép rỗng: không xếp điểm tham quan nào và cả ngày chỉ gồm một chặng $b_{d-1}\to b_d$ -- hoặc ở yên ($b_{d-1}=b_d$), hoặc dời base trực tiếp, cả hai đều tính vào khung ngày \eqref{eq:horizon}; đây là cách mô hình biểu diễn một ngày chuyển di không tham quan (transfer day).
+
+\paragraph{Mô hình di chuyển phụ thuộc thời điểm xuất phát (departure-dependent).} Một lịch trình chỉ thực hiện được nếu mọi chặng di chuyển đúng với giao thông tại giờ khởi hành: cùng một quãng đường, 8h sáng giờ cao điểm có thể mất gấp đôi 14h. Nếu dùng một thời gian di chuyển cố định cho cả ngày, bộ giải có thể xếp một lịch ``đúng'' về mặt hình thức nhưng không thể đi được khi chạm giờ cao điểm. Khoảng cách $\mathrm{dist}_{ij}$ giữa hai điểm lấy từ ma trận định tuyến, hoặc xấp xỉ haversine trên tọa độ WGS84 khi ma trận chưa sẵn. Để phản ánh hiện tượng trên, tốc độ di chuyển được cho suy biến theo buổi: $v(u)=\mathrm{speed}_m/\mathrm{factor}(u\bmod 1440)$, trong đó $u\bmod 1440$ là phút trong ngày của thời điểm $u$ và $\mathrm{factor}(\cdot)>0$ là hệ số chậm do tắc đường của buổi tương ứng (buổi thông thoáng $\mathrm{factor}=1$, tức chạy đúng $\mathrm{speed}_m$; buổi cao điểm $\mathrm{factor}>1$). Thời gian đi từ $i$ đến $j$ khi xuất phát lúc $\tau$ khi đó là mức thời gian để tích luỹ đủ quãng đường theo tốc độ biến thiên này:
+\begin{equation}
+    t_{ij}^{m}(\tau)=\min\Big\{ s\geq 0 : \int_{\tau}^{\tau+s} v(u)\,du = \mathrm{dist}_{ij} \Big\},
+    \label{eq:tij}
+\end{equation}
+được tính bằng tích phân từng đoạn trên các khoảng giờ trong ngày. Phát biểu này kéo theo một tính chất dùng ở mọi nơi sau: vì $v(u)>0$, thời điểm đến nơi $\tau+t_{ij}^{m}(\tau)$ là hàm tăng nghiêm ngặt theo $\tau$ (thuộc tính FIFO), nghĩa là không tồn tại nghịch lý ``xuất phát muộn hơn lại đến nơi sớm hơn''. Nhờ vậy bộ giải và bộ kiểm tra có thể duyệt chuỗi hoạt động trong ngày theo một chiều thời gian duy nhất mà không phải xét các trường hợp vượt kịp nhau. Chi phí tiền của chặng $(i,j)$ là $c_{ij}^{m}=\mathrm{cost\_per\_km}(m)\cdot\mathrm{dist}_{ij}$ (đơn giá theo km của phương thức $m$); nếu phương thức bán theo ghế (vé xe, vé tàu), mỗi thành viên trả một vé nên tổng chi phí phải nhân $N$; nếu thuê nguyên phương tiện cho cả nhóm thì giữ nguyên -- nhằm bảo đảm tổng tiền di chuyển phản ánh đúng hoá đơn thực tế của nhóm. Với phương thức thuê xe gọi (ride-hailing), giá theo 3 thành phần được hỗ trợ ở dạng hoá đơn \emph{theo booking}: một lần chạy các chặng cùng mode liên tiếp trong ngày tính là một booking, có phí mở cuốc $b_m$ (\texttt{base\_fare}) đã gồm đoạn đầu $r_m$ km (\texttt{base\_km}), vượt quá đoạn đó tính theo đơn giá km, và thành phần đồng hồ theo phút tính trên thời gian chạy \emph{cơ bản} (không-phụ-thuộc buổi), nên tổng tiền của một booking chỉ phụ thuộc vào chuỗi chặng và mode chứ không phải giờ bắt đầu.
+
+Một phương án chỉ được xem xét khi đồng thời thoả toàn bộ ràng buộc cứng sau:
+
+\begin{itemize}
+    \item[F1] Mỗi điểm tham quan xuất hiện tối đa một lần trong toàn chuyến (ràng buộc visit-once); điểm lưu trú chỉ đóng vai trò đầu/cuối ngày.
+    \item[F2] Chuỗi ngày liên tục (day chaining): ngày $d{+}1$ bắt đầu tại đúng nơi ngày $d$ kết thúc.
+    \item[F3] Thời gian (timing và khung mở cửa -- time windows): mọi mốc đến--rời tuân theo ma trận di chuyển và một khung mở cửa hợp lệ của từng điểm (tiểu mục kế tiếp).
+    \item[F4] Khung ngày (day horizon): kết thúc ngày không muộn hơn $A_d+B_d$; thời gian chờ trước giờ mở cửa tính vào khung ngày.
+    \item[F5] Ngân sách (budget): tổng chi phí của nhóm không vượt trần $G$; phần trần và phân bổ theo từng thành viên là mở rộng phía sản phẩm, nêu rõ ở tiểu mục kế tiếp.
+    \item[F6] Sức chứa và điều kiện tham gia (capacity và accessibility): $N\leq\mathrm{cap}_i$ và $\mathrm{acc}_{hi}=1$ với mọi thành viên tại mọi điểm được xếp.
+    \item[F7] Giới hạn năng lượng theo người và theo ngày (energy budget): với mỗi thành viên, mức tiêu hao được tính theo thứ tự đi lại rồi ghé điểm, kể cả chặng cuối về nơi lưu trú; mức cao nhất tại bất kỳ bước nào không được vượt $W_h$ nếu giới hạn này được khai báo. Cách tính được nêu trong \eqref{eq:f7-increments}--\eqref{eq:f7-energy}. Chỉ điểm có đánh dấu \texttt{recovers: true}, chẳng hạn bữa ăn có nạp năng lượng, mới được mang $\phi_{hi}<0$, với $-\texttt{recovery\_cap}\leq\phi_{hi}\leq 0$. Bữa ăn chỉ giảm mức tiêu hao từ lúc ghé trở đi, không xoá lần vượt giới hạn trước đó.
+    \item[F8] Bao phủ đủ tập điểm bắt buộc và loại trừ mọi cặp không tương thích (mandatory coverage và incompatibility).
+\end{itemize}
+
+Để kiểm tra F7 theo đúng thứ tự di chuyển và ghé điểm, gọi $i_1,\ldots,i_{k_d}$ là các điểm được ghé trong ngày $d$. Ngày này có $k_d+1$ chặng đi, kể cả chặng về nơi lưu trú; $m_j$ và $t_j$ lần lượt là phương thức và số phút thực tế của chặng thứ $j$. Mỗi chặng cộng năng lượng di chuyển, mỗi điểm ghé cộng $\phi_{hi_j}$:
+\begin{align}
+    \Delta_{h,d,2j-1} &= \psi_h^{m_j}t_j &&(1\leq j\leq k_d+1), \notag\\
+    \Delta_{h,d,2j} &= \phi_{h i_j} &&(1\leq j\leq k_d). \label{eq:f7-increments}
+\end{align}
+Sau mỗi bước $r$, cộng các mức thay đổi từ đầu ngày rồi kiểm tra giá trị cao nhất đã đạt được; trường hợp không ghé điểm nào vẫn có một chặng từ nơi lưu trú đầu ngày đến nơi lưu trú cuối ngày:
+\begin{equation}
+    E_{h,d,0}=0,\qquad E_{h,d,r}=\sum_{s=1}^{r}\Delta_{h,d,s},\qquad
+    \max_{0\leq r\leq 2k_d+1}E_{h,d,r}\leq W_h\quad(\text{nếu có }W_h).
+    \label{eq:f7-energy}
+\end{equation}
+Nếu mọi $\phi_{hi}$ đều không âm thì mức cao nhất là tổng tiêu hao cuối ngày. Khi có điểm nạp năng lượng, tổng cuối ngày có thể thấp hơn mức đã đạt trước bữa ăn, nên không thể chỉ kiểm tra tổng này.
+
+Các giá trị năng lượng trong F7 dựa trên hai nguồn nhưng vẫn có phần do nhóm nghiên cứu chọn. FAO/WHO/UNU 2004~\cite{fao2004energy} định nghĩa BMR là năng lượng cơ thể tiêu hao ở trạng thái nghỉ, PAL là tỉ số giữa tổng năng lượng tiêu hao trong ngày và BMR; từ đó có thể suy ra mức năng lượng hoạt động trong ngày $W_h=(\mathrm{PAL}_h-1)\,\mathrm{BMR}_h$. Đây là cách \emph{suy ra} ngân sách tham chiếu, không phải một giới hạn được nguồn công bố cho từng người; dữ liệu thí điểm có thể khai báo $W_h$ riêng. Compendium of Physical Activities 2011~\cite{ainsworth2011compendium} dùng MET để biểu thị cường độ hoạt động so với lúc nghỉ. Theo quy ước tính của mô hình, năng lượng di chuyển tính thêm so với nghỉ là $\psi_h^m=(\mathrm{MET}^m-1)M_h/60$ kcal/phút, với $M_h$ là khối lượng cơ thể tính bằng kg; đi bộ thong thả ở mức $3{,}8$ MET cho $2{,}8$ kcal/phút khi $M_h=60$ kg. Mức bù năng lượng tại bữa ăn và giới hạn $\texttt{recovery\_cap}$ là giả định của mô hình, không phải số đo từ hai tài liệu trên.
+
+Tính khả thi được xếp trước tiện ích theo thứ tự từ điển (lexicographic feasibility): vi phạm bất kỳ mục nào trong F1--F8 thì phương án bị loại hoàn toàn; khác với các phương pháp dùng hàm phạt (penalty function), không tồn tại hệ số phạt nào có thể chuyển một phương án vi phạm ràng buộc cứng thành khả thi. Điều này đúng theo cấu tạo của chồng bộ giải: toán tử phá huỷ chỉ gỡ lượt tham quan; toán tử khôi phục chỉ chèn một điểm vào vị trí mà phép đánh giá đầy đủ là khả thi; bộ giải chính xác chỉ liệt kê trong không gian khả thi; và bộ kiểm tra độc lập không bao giờ chấp nhận một vi phạm. Chỉ sau khi qua tầng này, bộ giải (solver) mới so sánh các phương án bằng hàm mục tiêu ở tiểu mục~\ref{sec:muc-tieu-cong-bang}.
+
+\subsubsection{Cửa sổ thời gian và ma trận di chuyển}
+Một ngày tham quan thực tế diễn ra theo chuỗi: \emph{đến nơi $\rightarrow$ chờ tới giờ mở cửa nếu còn sớm $\rightarrow$ tham quan $\rightarrow$ rời đi và di chuyển tiếp $\rightarrow$ về nơi lưu trú trước khi hết ngày}. Năm ràng buộc dưới đây ghi lại đúng chuỗi đó cho từng điểm dừng $i_j$ trong ngày $d$. Ký hiệu: $a_j$ là thời điểm \emph{đến}, $s_j$ là thời điểm \emph{bắt đầu tham quan}, $\mathrm{dep}_j$ là thời điểm \emph{rời đi}; nhóm xuất phát từ base $b_{d-1}$ tại mốc đầu khung ngày, tức $\mathrm{dep}_0 = A_d$. Với hai điểm dừng liên tiếp $i_{j-1}, i_j$, chuỗi thời gian phải thoả (ràng buộc F3--F4):
+\begin{align}
+    a_j &\geq \mathrm{dep}_{j-1} + t_{i_{j-1}i_j}^{m}(\mathrm{dep}_{j-1}) &&\text{(thời gian di chuyển theo \eqref{eq:tij})} \label{eq:move}\\
+    s_j &\geq a_j, \qquad s_j \geq A_d &&\text{(không tham quan trước khi đến hay trước đầu ngày)} \label{eq:start}\\
+    e \leq s_j, \qquad s_j + q_{i_j} &\leq l &&\text{với một khung } [e,l]\in W_{i_j}^{d} \label{eq:window}\\
+    \mathrm{dep}_j &= s_j + q_{i_j} \label{eq:dep}\\
+    A_d \leq a_j, \qquad a_{b_d} &\leq A_d + B_d &&\text{(trong khung ngày; về base trước } A_d+B_d\text{)} \label{eq:horizon}
+\end{align}
+Nếu đến trước giờ mở cửa ($a_j < e$), phương án phải \emph{chờ}: hoạt động chỉ bắt đầu trong khung \eqref{eq:window} và thời gian chờ tính vào khung ngày \eqref{eq:horizon}, không được xoá khỏi tổng thời gian. Điểm xuất phát và điểm kết thúc mỗi ngày cũng nằm trong chuỗi di chuyển, kể cả khi không phải POI tham quan; chặng đầu ngày từ base tính $a_{i_1}\geq A_d + t_{b_{d-1}i_1}^{m}(A_d)$. Với POI Nhóm 1, $W_{i_j}^d\neq\varnothing$ và ràng buộc \eqref{eq:window} bắt buộc. Với POI Nhóm 2 -- địa điểm tự do không có giờ đóng/mở hẳn hoi (công viên, phố đi bộ, bãi biển) -- mô hình không cho phép bỏ qua cửa sổ: lớp dữ liệu phải khai báo một khung hoạt động phủ trọn khung ngày, $W_i^d=\{[A_d,A_d+B_d]\}$, khiến \eqref{eq:window} tự động trùng với giới hạn ngày \eqref{eq:horizon}. Ngữ nghĩa ngược lại được cố định rõ: một địa điểm không khai báo khung nào trong ngày $d$ được coi là \emph{đóng} trong ngày đó -- không được mặc định là mở -- nhờ vậy F3 không bao giờ bị vô hiệu một cách lặng lẽ. Điểm tham quan mà không còn khung hợp lệ nào trên mọi ngày tức là không thể xếp được trong phiên bản dữ liệu đó.
+
+Ma trận thời gian được tạo từ dịch vụ định tuyến hoặc bộ định tuyến sử dụng mạng đường thực tế, gắn với phương tiện, thời điểm truy vấn và phiên bản dữ liệu. Nếu nguồn chỉ hỗ trợ thời gian tĩnh, hệ thống phải ghi rõ giả định này thay cho hàm \eqref{eq:tij} và cấu hình thời gian đệm; không mô tả đó là dữ liệu giao thông trực tiếp. Cặp điểm thiếu tuyến hoặc thiếu thời gian hợp lệ không được thay bằng 0: bộ giải phải loại chuyển tiếp đó hoặc yêu cầu bổ sung dữ liệu. Chứng nhận khả thi là kết quả kiểm tra trên dữ liệu và giả định đã ghi nhận, không phải bảo đảm tuyệt đối về giao thông ngoài thực tế.
+
+\subsubsection{Ngân sách nhóm và ngân sách cá nhân}
+Điều kiện ngân sách của tầng core gom đúng ba nguồn chi phí của bài toán -- phí tham quan đã quy đổi, chi phí di chuyển và lưu trú; với $y_i=1$ khi điểm $i$ được chọn trong chuyến:
+\begin{align}
+    \sum_{i} f_i^{\mathrm{eff}}\, y_i + \sum_{\text{các chặng}} c_{ij}^{m} + \sum_{d=1}^{D} h_{b_d} \\
+    &\quad \leq G, \label{eq:budget}\\
+    f_i^{\mathrm{eff}} &= f_i\cdot N\cdot\mathbb{1}[\rho_i=\text{theo đầu người}] + f_i\cdot\mathbb{1}[\rho_i=\text{theo nhóm}] \\
+    &\quad {}+ f_i\cdot q_i\cdot\mathbb{1}[\rho_i=\text{theo phút}]. \label{eq:ceff}
+\end{align}
+Cờ theo phút ($\texttt{fee\_kind:per\_minute}$) tính \emph{đúng thời lượng dịch vụ cố định} $q_i$ một lần cho cả nhóm -- thời gian ở thực tế hay thời gian chờ không bao giờ bị tính tiền -- phản ánh hình thức thuê theo giờ thực tế (vd. xe đạp công cộng TNGo Hà Nội); các vé theo buổi dài có thể kê khai bằng cách ghim $q_i$ đúng khung bán.
+Các chi phí $f_i^{\mathrm{eff}},c_{ij}^{m}$ được tính cho toàn nhóm tham gia hoạt động tương ứng: \eqref{eq:ceff} quy đổi vé theo cờ $\rho_i$ (nhân $N$ nếu tính theo đầu người, tính một lần nếu là chi phí chung), $h_{b_d}$ là khoản lưu trú phát sinh cho đêm cuối ngày $d$ tại base được chọn. Hệ thống phải ghi rõ ngân sách bao gồm hay loại trừ lưu trú, ăn uống, vé và di chuyển đến điểm xuất phát. Khoản chưa biết không được mặc định bằng 0; nếu chưa xác định được mức chi phí hoặc cận trên được chấp nhận thì chưa đủ căn cứ kết luận Pass về ngân sách.
+
+Phạm vi mô hình cần nói thẳng để khỏi lệch với phần hiện thực chính (core): bộ giải và bộ kiểm tra chỉ ép ngân sách \emph{nhóm} \eqref{eq:budget}; các phần sau là mở rộng phía sản phẩm (phục vụ phân chia tiền sau khi chốt lịch), chưa nằm trong tầng kiểm chứng F5 của phần core: các khoản chi khác đã thống nhất $C_{\mathrm{khac}}$ nếu có, và trần chi theo thành viên $C_h\leq B_h$ với $C_h$ là phần phân bổ cho thành viên $h$ theo quy tắc đã thống nhất sao cho $\sum_{h\in H} C_h$ bằng tổng chi phí nhóm. Khi báo cáo kết quả kiểm chứng ngân sách, phải nêu rõ đang nói tới tầng core hay tầng sản phẩm.
+
+\subsubsection{Hàm mục tiêu: tiện ích nhóm và công bằng hai trục}
+\label{sec:muc-tieu-cong-bang}
+Sau khi thoả ràng buộc cứng F1--F8, bộ giải mới tối ưu mức đáp ứng sở thích. Gọi $z_{id}=1$ khi điểm $i$ được tham quan trong ngày $d$, $R_h>0$ là hệ số chuẩn hoá của thành viên $h$. Mức hài lòng chuẩn hoá của thành viên $h$ và giá trị nhóm của một địa điểm lần lượt là:
+\begin{equation}
+    V_h=\frac{1}{R_h}\sum_{i,d} v_{hi}\,z_{id},
+    \qquad
+    v_i^G=\sum_{h\in H} \omega_h\,\frac{v_{hi}}{R_h},
+    \label{eq:utility}
+\end{equation}
+Trên dữ liệu đã chuẩn hoá, $V_h\in[0,1]$. Hệ $R_h$ bảo đảm việc so tiện ích giữa các thành viên là cùng thang đo -- điều kiện cần để thành phần công bằng bên dưới có nghĩa. Ngoài điểm tiện ích theo từng thành viên, bộ giải cần một điểm số nhóm cho mỗi địa điểm để cộng dồn thành giá trị của cả ngày -- đó là vai trò của $v_i^G$; giá trị nhóm của ngày $d$ là $U_d=\sum_{i\text{ trong ngày }d} v_i^{G}$ và chính $U_d$ là đầu vào của thành phần công bằng theo ngày $\mu$ ở hàm mục tiêu bên dưới; ngày rỗng (transfer day) mang $U_d=0$, chi phí lưu trú và không mang giá trị tham quan. Khi $N=1$, mô hình thu về đúng bài toán lập lịch cho một người đi (single traveler); mọi cơ chế nhóm chỉ kích hoạt khi $N>1$. Mục tiêu chính và mục tiêu phá hoà được so sánh theo thứ tự từ điển:
+\begin{align}
+    L_1(\pi)&=\sum_{h\in H}\omega_h\,V_h+\lambda_D\,\mu+\lambda_H\,\nu &&(\text{cực đại}),\label{eq:l1}\\
+    L_2(\pi)&=\text{tổng chi phí}+\text{tổng phút di chuyển} &&(\text{cực tiểu}),\label{eq:l2}
+\end{align}
+trong đó $\omega_h\geq 0$, $\sum_h\omega_h=1$; $\nu=\min_{h\in H}V_h$ là tiện ích của thành viên ít hài lòng nhất -- thành phần công bằng theo thành viên (worst-member fairness); $\mu=\min_{d\,\text{được dùng}} U_d$ chỉ xét trên các ngày được dùng (ngày có ít nhất một điểm tham quan mang giá trị) -- thành phần công bằng theo ngày (worst-day fairness), hạn chế trường hợp một ngày giá trị thấp làm giảm chất lượng chung của toàn chuyến (nghiệm toàn ngày rỗng có $\mu=0$). Một vấn đề mô hình đã được phát hiện bằng chính chứng nhận chính xác: vì ngày rỗng bị loại khỏi phép lấy min, \emph{tối ưu} có thể dồn mọi điểm vào một ngày và bỏ trống ngày còn lại (trên lưới nhỏ, $10/20$ nghiệm được chứng nhận chỉ dùng một ngày; \texttt{experiments/out/mu\_day\_sweep.json}). Đây là đặc tính của hàm mục tiêu, không phải lỗi bộ giải, và thường là hợp lý; ứng dụng cần tránh lãng phí ngày có thể bật \texttt{mu\_day\_mode} $=$ \texttt{rest\_penalized} trong cấu hình instance (tùy chọn, mặc định giữ nguyên): ngày rỗng khi đó tính vào $\mu$ với $U_d=0$ nếu còn một điểm nào đó chưa thăm và còn khung mở cửa trong ngày; ngày rỗng vì không còn gì khả thi vẫn được miễn. Trên cùng lưới đó, phương án tối ưu gom-về-một-ngày giảm từ $10/20$ xuống $1/20$ khi bật chế độ này. $L_1$ được tối đa hoá trước, $L_2$ chỉ dùng làm tiêu chí phá hoà (tie-break) giữa các phương án có cùng $L_1$. Hai tham số $\lambda_D,\lambda_H$ đóng vai trò thành phần bảo vệ giới hạn thay vì tối ưu thuần theo mức tối thiểu: nếu chỉ cực đại hoá tiện ích thành viên yếu nhất, bộ giải có thể hy sinh phần lớn tiện ích chung của cả nhóm chỉ để nâng một người; trong khi thành phần $\lambda_H\nu$ cho phép nâng mức sàn của thành viên đó mà vẫn giữ trọng tâm ở tiện ích chung. Giá trị $\lambda_D,\lambda_H$ và trọng số $\omega_h$ là tham số công khai, phải được ấn định trước khi đánh giá, không phải lựa chọn ẩn do hệ thống tự quyết. Hai trường hợp biên neo phép tham số hoá vào các sơ đồ đã biết: khi $\lambda_H=0$, mục tiêu thu về đúng phép cộng tính ích chuẩn hoá (normalized utilitarian aggregation)~\cite{anagnostopoulos2017tour,masthoff2004group}; khi $\lambda_D=0$, thành phần công bằng theo ngày được tắt.
+
+Với mục đích báo cáo, hai chỉ số nội bộ được ghi nhận trên mọi phương án: tiện ích trung bình của nhóm $\frac{1}{N}\sum_{h\in H}V_h$ và tiện ích của thành viên thấp nhất $\nu$ như đã định nghĩa.
+Hệ thống trình bày đánh đổi giữa mức trung bình và thành viên có mức thấp nhất; điểm nội bộ không được tự quy đổi thành điểm Likert của chuyên gia. Trưởng nhóm không có trọng số ưu tiên riêng ngoài $\omega_h$ đã công bố. Về mặt hiện thực, bên trong vòng lặp tìm kiếm hai mục tiêu được tạm thời vô hướng hoá thành $\mathrm{score}(\pi)=L_1-w_c\cdot(\text{tổng chi phí})-w_t\cdot(\text{tổng phút di chuyển})$ với $w_c,w_t$ là các hệ số cần được ấn định trước khi đánh giá, vì thuật toán cần một đại lượng vô hướng duy nhất để so sánh các láng giềng. Tuy nhiên việc xếp hạng trả về cho người dùng luôn theo thứ tự từ điển trên $(L_1,-L_2)$, không theo điểm vô hướng hoá, để thứ tự ưu tiên mà người dùng thấy khớp đúng với thiết kế: khả thi trước, tiện ích -- công bằng sau, chi phí cuối cùng chỉ để phá hoà.
+
+\subsubsection{K phương án đa dạng và bộ kiểm tra độc lập}
+Một yêu cầu có thể trả về $K\geq 1$ phương án thay thế (K-diverse alternatives), ký hiệu $\Pi=\{\pi^1,\dots,\pi^K\}$. Giữa mọi cặp phương án $\pi^a,\pi^b$, khoảng cách Jaccard~\cite{jaccard1901} trên tập cặp (địa điểm, ngày) phải đạt ngưỡng tối thiểu $D_{\min}$:
+\[
+    \Delta(\pi^a,\pi^b)=1-\frac{|A_a\cap A_b|}{|A_a\cup A_b|}\geq D_{\min},\qquad A_a=\{(i,d):i\text{ được tham quan ngày }d\text{ trong }\pi^a\}.
+\]
+Đây là ràng buộc cứng thứ chín (F9), bắt buộc các phương án thay thế khác nhau về bản chất -- đổi thứ tự tham quan trong cùng một ngày không được tính là một phương án mới. Quy ước trường hợp biên $\Delta(\varnothing,\varnothing)=0$ khi cả hai phương án đều rỗng. Các phương án được sinh tuần tự (sequential generation): phương án mới chỉ được chấp nhận khi thoả ngưỡng $D_{\min}$ với mọi phương án đã chọn trước đó; nếu không sinh thêm được phương án nào đạt ngưỡng, hệ thống phải báo rõ chỉ trả về được $K'<K$ phương án thay vì lặng lẽ đưa vào phương án vi phạm đa dạng.
+
+Mỗi phương án do bộ giải tạo ra phải qua bộ kiểm tra độc lập (independent checker) về giờ hoạt động, di chuyển, ngân sách, điểm bắt buộc/phải tránh, thời gian tham gia, giới hạn thể lực và ràng buộc đa dạng F9; bộ kiểm tra tự đọc lại dữ liệu đầu vào và lịch trình, tự tính lại thời gian di chuyển, chạy lại toàn bộ dòng thời gian từng ngày và đối chiếu lại mọi thành phần của hàm mục tiêu, thay vì tin vào kết quả tự khai của bộ giải. Mô hình ngôn ngữ chỉ hỗ trợ thu thập yêu cầu, tóm tắt và giải thích, không được sửa kết quả kiểm tra thành Pass. Nếu không tìm được phương án, hệ thống nêu các xung đột đã phát hiện và đề xuất điều chỉnh để người dùng xác nhận. Phải phân biệt ``đã chứng minh vô nghiệm'', ``chưa tìm được nghiệm trong thời gian cho phép'' và ``thiếu dữ liệu để kiểm chứng''.
+
+\paragraph{Mở rộng hình thức nằm ngoài phạm vi hiện thực.} Ba lớp mở rộng của mô hình tổng quát được định nghĩa hình thức nhưng nằm ngoài phạm vi hiện thực và kế hoạch đánh giá của báo cáo: (i) chuỗi ràng buộc kiểu thị thực (visa-processing chains) -- các nút thủ tục với khoảng trễ tối thiểu giữa nộp hồ sơ và cấp thị thực, cùng điều kiện trạng thái nhập cảnh theo từng thành viên; (ii) đệm thời gian bền cho chuỗi hẹn hạn (robust deadline buffers)~\cite{evers2012stochastic}; và (iii) định tuyến tách--tái hợp nhóm (split/rejoin) với cung di chuyển theo từng người và ràng buộc gặp lại~\cite{nagata2006grouptours}. Mỗi lớp đòi máy kiểm chứng vượt ngoài phạm vi thí điểm; giới hạn tương ứng được nêu ở phần kết luận.
+
+\subsection{Phương pháp giải bài toán lập lịch trình}
+\label{app:phuong-phap-giai}
+
+Mô hình ở mục~\ref{app:rang-buoc-lich-trinh} mới chỉ trả lời câu hỏi ``phương án nào là khả thi và tốt''; tiểu mục này trình bày bộ giải (solver) dự kiến dùng để tìm phương án đó. Trước hết cần xác lập vì sao không thể trông chờ vào một phương pháp giải chính xác duy nhất.
+
+\subsubsection{Độ khó của bài toán và hệ quả thiết kế}
+Ngay cả phiên bản rút gọn tối thiểu của mô hình -- một ngày ($D=1$), một thành viên, mọi cửa sổ mở tự do, không sức chứa, không thể lực, không điểm bắt buộc hay cấm kỵ -- đã tương đương đúng bài toán orienteering dạng đường đi (path-form orienteering problem): chọn và sắp thứ tự các điểm thu tiện ích trên một đường đi từ base đầu tới base cuối trong ngân sách thời gian cho trước.
+\begin{proposition}[Độ khó của phiên bản rút gọn tối thiểu]
+\label{md:nphard}
+Bài toán tối ưu hoá trên phiên bản rút gọn này là NP-hard mạnh (strongly NP-hard).
+\end{proposition}
+\textbf{Ý chứng minh:} quy dẫn từ bài toán đường đi Hamilton $s$--$t$ với đầu mút cho trước, bằng cách dùng metric bù 1--2 (khoảng cách bằng 1 trên cạnh gốc, bằng 2 ngoài cạnh) và đặt ngân sách ngày $B=2n-3$, sao cho tồn tại lịch đi qua mọi điểm trong ngân sách khi và chỉ khi đồ thị gốc có đường Hamilton $s$--$t$. Hệ quả trực tiếp cho thiết kế: các phương pháp chính xác chỉ khả thi ở kích thước nhỏ, còn kích thước thực tế bắt buộc dùng heuristic. Thiết kế do đó dùng một chồng phương pháp (method stack): hai baseline tham lam và tìm kiếm cục bộ, một bộ giải heuristic chính có nhận thức công bằng, và một bộ giải chính xác phục vụ bài toán nhỏ và đối chứng.
+
+\subsubsection{Lịch trình chính tắc và chi phí đánh giá}
+Bộ giải cần quyết định không chỉ \emph{đi đâu, theo thứ tự nào} mà còn \emph{mấy giờ bắt đầu mỗi hoạt động}. Nếu phải tìm kiếm trên cả không gian thời điểm liên tục thì vô vọng; may là với một chuỗi điểm trong ngày $S=(i_1,\dots,i_k)$ và hai base đầu/cuối đã cố định, cách chọn thời điểm tốt nhất là duy nhất và tính được trực tiếp. \emph{Lịch trình chính tắc} (canonical schedule) của $(S,b_{d-1},b_d)$ là lịch xuất phát từ $b_{d-1}$ đúng tại mốc đầu khung ngày $A_d$ và tại mỗi điểm bắt đầu tham quan sớm nhất có thể:
+\begin{equation}
+    s_j=\max\big(a_j,\,e\big),
+    \label{eq:chinh-tac}
+\end{equation}
+trong đó $e$ là đầu khung mở cửa sớm nhất trong $W_{i_j}^{d}$ còn xếp vừa lượt tham quan ($s_j+q_{i_j}\leq l$), và $a_j$ tính lùi từ chặng trước theo \eqref{eq:move}. Nói cách khác: không chờ chờ, điểm nào cũng vào ngay khi đến và mở cửa.
+
+\begin{proposition}[Tính trội của lịch trình chính tắc]
+\label{md:chinh-tac}
+Dưới tính chất FIFO của hàm di chuyển \eqref{eq:tij}, với mỗi chuỗi ngày và hai base đầu/cuối cố định, lịch trình chính tắc thoả các ràng buộc F1--F6 và F8 khi và chỉ khi tồn tại một lịch trình nào đó cho cùng chuỗi và base đó thoả chúng.
+\end{proposition}
+\textbf{Ý chứng minh:} phép xây dựng \eqref{eq:chinh-tac} đẩy mọi thời điểm bắt đầu tham quan xuống cực tiểu từng thành phần: hàm thời điểm đến nơi $\tau\mapsto \tau+t_{ij}^{m}(\tau)$ không giảm nhờ FIFO, và phép $\max(\cdot,e)$ cũng không giảm, nên mọi bất đẳng thức về cửa sổ \eqref{eq:window} và khung ngày \eqref{eq:horizon} đúng cho một lịch bất kỳ thì đúng cho lịch chính tắc; các ràng buộc F5, F6, F8 chỉ phụ thuộc tập điểm được tham quan chứ không phụ thuộc thời điểm. Cần nói rõ một giới hạn thiết kế: phát biểu \emph{không} mở rộng hoàn toàn sang F7. Với $\psi^{m}_h>0$ và tốc độ biến thiên theo buổi, một lịch xuất phát muộn hơn đôi khi né được buổi tắc nên \emph{ít} tốn năng lượng di chuyển hơn; do đó kiểm tra mức tiêu hao cao nhất trong ngày trên lịch chính tắc là một đánh giá \emph{an toàn một chiều} (conservative): có thể loại một ngày vốn đi được nếu trì hoãn, nhưng không công nhận nhầm một lịch vi phạm F7 là khả thi. Đây là giới hạn của phép chứng nhận, chưa có kết quả đo về độ lớn của sai lệch do trì hoãn.
+
+Vì mọi thủ tục xây dựng bên dưới đều xuất ra lịch chính tắc, việc kiểm tra khả thi của một phương án ứng viên quy về \emph{một} lượt chạy lại dòng thời gian \eqref{eq:move}--\eqref{eq:horizon}, thay vì tìm kiếm thời điểm. Chi phí đánh giá một phương án đầy đủ là $O\big(\sum_{d} k_d\cdot|\bar{W}| + N\cdot\sum_{d} k_d\big)$, trong đó $k_d$ là số điểm của ngày $d$ và $|\bar{W}|$ là số cửa sổ trung bình mỗi (địa điểm, ngày); số hạng thứ hai từ việc cộng dồn tiện ích và thể lực theo từng thành viên.
+
+\subsubsection{Baseline: chèn tham lam regret-2 và tìm kiếm cục bộ}
+Hai baseline có vai trò mốc so sánh: chúng phải rẻ, dễ kiểm chứng, và mọi bộ giải phức tạp hơn phải thắng được chúng thì mới đáng chi phí. Bộ giải \emph{chèn tham lam} (greedy insertion) kiểu regret-2 xuất phát từ phương án rỗng và lặp lại bước chèn một điểm chưa thăm vào vị trí tốt nhất. Tiêu chí chọn không phải điểm ``tốt nhất tuyệt đối'' mà là điểm \emph{đáng tiếc nhất nếu bị bỏ sót}: một điểm chỉ có một vị trí chèn khả thi sẽ mất hẳn nếu không chèn sớm, nên nó phải được ưu tiên. Với mỗi điểm $p$, gọi $\mathrm{eff}_1,\dots,\mathrm{eff}_{\kappa}$ là hiệu suất của $\kappa$ vị trí chèn khả thi tốt nhất, độ hối tiếc và hiệu suất được định nghĩa:
+\begin{equation}
+    \mathrm{regret}(p)=\sum_{j=2}^{\kappa}\big(\mathrm{eff}_1-\mathrm{eff}_j\big),\qquad
+    \mathrm{eff}=\frac{\Delta L_1}{1+\Delta \mathrm{cost}},\qquad
+    \Delta \mathrm{cost}=w_c\cdot\Delta(\text{tiền})+w_t\cdot\Delta(\text{phút}),
+    \label{eq:regret}
+\end{equation}
+tức tiện ích tăng thêm trên mỗi đơn vị chi phí vòng đường (đây là khuôn mẫu chèn tiện ích-trên-đường-vòng quen thuộc của các lớp bài toán orienteering có cửa sổ thời gian). Ở mỗi vòng lặp, điểm có $\mathrm{regret}(p)$ lớn nhất được chèn vào vị trí $\mathrm{eff}_1$ của nó. Phép chèn có $\Delta L_1\leq 0$ không bao giờ được thực hiện: xếp một điểm giá trị thấp vào một ngày chỉ làm hạ thành phần công bằng theo ngày $\mu$, tức tự làm mình xấu đi theo hàm mục tiêu.
+
+Trên phương án tham lam đó, \emph{tìm kiếm cục bộ} (local search) leo đồi chọn-cải-thiện-tốt-nhất (best-improvement hill climbing) trên sáu toán tử láng giềng: dời điểm trong cùng ngày, dời điểm sang ngày khác, hoán đổi hai điểm giữa hai ngày, đảo đoạn (2-opt), gỡ điểm, chèn điểm. Mọi ứng viên được đánh giá lại toàn bộ (không xấp xỉ gia tăng), và việc chấp nhận so theo thứ tự từ điển trên $(L_1,-L_2)$ -- không dùng điểm vô hướng hoá -- nên baseline không bao giờ kết thúc thấp hơn chính hạt giống tham lam của nó; một kiểm thử hồi quy (regression test) trong bộ mã nguồn ép tính chất này.
+
+\subsubsection{Bộ giải chính: tìm kiếm lân cận lớn thích nghi có nhận thức công bằng}
+Tìm kiếm cục bộ dễ kẹt ở cực trị địa phương vì không bao giờ tự phá nghiệm hiện tại. Thiết kế chính dùng khung \emph{tìm kiếm lân cận lớn thích nghi} (ALNS -- adaptive large neighborhood search): mỗi vòng lặp \emph{phá huỷ} (destroy) một phần nghiệm rồi \emph{khôi phục} (repair) lại, đủ lớn để thoát cực trị nhưng vẫn quanh nghiệm tốt. Khung này được thích nghi cho mô hình bởi ba điểm: các toán tử phá huỷ/khôi phục ăn trực tiếp vào thành phần công bằng $\mu$, việc chấp nhận theo thứ tự từ điển $(L_1,L_2)$ thay vì vô hướng, và mọi ngẫu nhiên gom về một bộ sinh gieo hạt duy nhất. Vòng lặp tổng quát được trình bày trong Thuật toán~\ref{alg:alns}, với nghiệm hiện tại $x$, nghiệm tốt nhất $x^{*}$ và số vòng lặp $T$.
+
+\begin{algorithm}[t]
+\caption{Fairness-aware ALNS (deterministic under seed $\sigma$)}\label{alg:alns}
+\DontPrintSemicolon
+\SetKwInOut{Input}{input}\SetKwInOut{Output}{output}
+\Input{instance $\inst$; seed $\sigma$; iterations $T$; destroy/repair weights $w^-, w^+$}
+\Output{best feasible plan $\pi^*$ (by augmented score under any active diversity floor)}
+$x \leftarrow$ \textsc{GreedyRegret2}($\inst$, $\sigma$)\;
+$x^* \leftarrow x$; initialize SA temperature $\vartheta = \delta_0 / \ln 2$ with
+$\delta_0 = 0.05 \cdot |\mathrm{score}(x)|$\;
+\For{$i = 1,\dots,T$}{
+  select destroy $d^-$ and repair $d^+$ by roulette on $w^-, w^+$ (ADAPTIVE)\;
+  $q \sim$ uniform$\{1 .. \lfloor 0.35 \cdot |x| \rfloor\}$; $x' \leftarrow d^+(d^-(x, q), \sigma_i)$\;
+  \If{$x'$ feasible and better than $x^*$ (augmented score; lexicographic otherwise)}{
+     $x^* \leftarrow x'$; reward $\sigma_1 = 33$}
+  \If{$\mathrm{score'}(x') > \mathrm{score'}(x)$}{$x \leftarrow x'$; reward $\ge \sigma_2 = 9$}
+  \ElseIf{$u < \exp((\mathrm{score'}(x') - \mathrm{score'}(x))/\vartheta)$, $u \sim U(0,1)$}{
+     $x \leftarrow x'$; reward $\sigma_3 = 13$}
+  at segment ends (every 100 iters): $w[\cdot] \leftarrow (1-r) w[\cdot] + r \cdot
+  \mathrm{score}[\cdot]/\mathrm{uses}[\cdot]$, $r = 0.1$; all segment counters reset\;
+  cooling: $\vartheta \leftarrow \vartheta \cdot (10^{-3})^{1/T}$\;
+}
+\Return $x^*$
+\end{algorithm}
+
+Trong Thuật toán~\ref{alg:alns}, phép chọn toán tử theo roulette trên trọng số thích nghi nghĩa là toán tử hay thắng trong quá khứ được chọn thường xuyên hơn; `điểm mở rộng'' là điểm vô hướng dùng nội bộ khi tìm kiếm (mục~\ref{sec:muc-tieu-cong-bang}); và bước cập nhật trọng số theo thành tích ở cuối mỗi đoạn chính là phần ``thích nghi'' của ALNS. Nhiệt độ nguội dần mỗi vòng nên đầu tìm kiếm chấp nhận mạo hiểm, cuối tìm kiếm gần như chỉ leo đồi.
+Bốn toán tử phá huỷ: (i) gỡ ngẫu nhiên $q$ lượt tham quan; (ii) gỡ các điểm đóng góp ròng tệ nhất $v_i^G-w_t\cdot\text{vòng đường}_i-w_c\cdot f_i^{\mathrm{eff}}$, nhằm giải phóng ngân sách chỗ bị khóa; (iii) gỡ cụm điểm \emph{liên quan} nhau theo khoảng cách không gian, độ lệch giờ mở cửa, loại hình và ngày (kiểu Shaw), vì gỡ rải rác thường chỉ tái tạo lại nghiệm cũ; (iv) toán tử công bằng theo ngày: xoá toàn bộ điểm không bắt buộc của ngày có $U_d$ nhỏ nhất (ngày đạt $\mu$), để bước khôi phục cân lại giá trị giữa các ngày -- toán tử này nhắm trực tiếp vào thành phần $\mu$ của $L_1$. Các toán tử khôi phục gồm chèn tham lam và regret-2/3 trên cùng thang hiệu suất \eqref{eq:regret}, cộng một lượt \emph{lấp đầy cơ hội} có giới hạn trên các điểm chưa từng được thăm trong phiên, và một bước nhiễu phá hoà có gieo hạt giữa các phép chèn đứng đầu khi danh sách cấm đa dạng (tiểu mục kế) đang bật. Về tính xác định: toàn bộ ngẫu nhiên đi từ một bộ sinh số đã gieo hạt, nên hai lần chạy cùng hạt cho kết quả giống hệt nhau từng bit -- điều kiện cần để thực nghiệm tái lập được.
+
+\subsubsection{Bộ giải chính xác cho bài toán nhỏ}
+\label{sec:giai-chinh-xac}
+Trong phạm vi dự kiến $|O|\leq 10$ địa điểm và $D\leq 2$ ngày, thiết kế giải chính xác bằng \emph{liệt kê toàn bộ kèm cắt tỉa} (complete enumeration with pruning): liệt kê chuỗi base cuối ngày ($|B|^{D}$ khả năng), liệt kê phân công điểm vào ngày ($D{+}1$ lựa chọn mỗi điểm, gồm lựa chọn không thăm, kèm điều kiện sơ bộ về sức chứa/tiếp cận/cửa sổ/bắt buộc và cắt tỉa tiền theo phí một phần), rồi với mỗi bộ (tập ngày, base đầu, base cuối) tìm thứ tự tham quan rẻ nhất bằng liệt kê hoán vị có cắt tỉa, được \emph{tái sử dụng kết quả} (caching) giữa các phân công dùng chung tập ngày. Phạm vi chính xác phải được phát biểu trung thực: bộ liệt kê chứng nhận nghiệm tối ưu theo thứ tự từ điển \emph{trên không gian lịch trình chính tắc} -- không mất gì đối với F1--F6, F8 (theo phát biểu trội ở trên), và không mất gì tuyệt đối khi $\psi^{m}=0$ hoặc thời gian di chuyển không phụ thuộc giờ xuất phát; khi $\psi^{m}>0$ và thời gian di chuyển phụ thuộc giờ xuất phát, một lịch trì hoãn có thể tiêu hao ít năng lượng di chuyển hơn, nên việc kiểm tra mức cao nhất trong ngày có thể siết F7 chặt hơn thực tế -- hướng sai lệch vẫn an toàn (không bao giờ công nhận nhầm phương án vô nghiệm), và thiết kế ghi nhận đây là giới hạn, không tuyên bố chặn sai số. Phạm vi chứng nhận còn phụ thuộc cách tính chi phí và điều kiện cắt tỉa: không được cắt tỉa dựa trên tính không âm nếu dữ liệu không bảo đảm điều kiện đó.
+
+Để lý giải vì sao phong bì chính xác dừng ở cỡ $n\leq 10$, ta cần con số đếm chứ không phải thời gian chạy: thời gian chạy phụ thuộc máy và hiện thực, còn kích thước không gian liệt kê là thuộc tính của chính bài toán và giải thích trực tiếp ranh giới $n\leq 10$.
+\begin{proposition}[Kích thước không gian liệt kê]
+Với $|O|=n$ địa điểm và $D$ ngày, dưới một chuỗi base cuối ngày cố định, tầng phân công điểm vào ngày có $(D{+}1)^n$ lá trước cắt tỉa, và với $D=1$, một base cố định, tổng số lần đánh giá một chuỗi đầy đủ trên mọi tập con và mọi thứ tự là
+\begin{equation}
+    L_1(n)=n!\sum_{k\leq n}\frac{1}{k!}=\lfloor e\cdot n!\rfloor,
+    \label{eq:dem-let-ke}
+\end{equation}
+tức tăng siêu giai thừa. Trên đơn vị đếm sát hiện thực hơn -- số lần mở rộng nút tiền tố khi cache trống (cache-cold prefix expansions) -- trường hợp xấu nhất không cắt tỉa của đơn vị này suy ra được các giá trị $U_1(6)=5232$, $U_1(7)=37072$, $U_1(8)=297600$ và $U_1(10)=26812160$; đây là các con số suy ra từ dạng đóng, không phải phép đo thời gian chạy. 
+\end{proposition}
+Cắt tỉa và caching cắt giảm mạnh trên thực tế nhưng không đổi được cấp tăng này, nên ngoài cỡ mười điểm việc liệt kê trở nên phi thực tế và phải chuyển sang heuristic.
+
+\subsubsection{Sinh tuần tự $K$ phương án đa dạng}
+Ràng buộc F9 ($\Delta\geq D_{\min}$ theo khoảng cách Jaccard trên cặp (địa điểm, ngày), mục trước) ràng buộc \emph{cả bộ} phương án, trong khi mỗi bộ giải chỉ tối ưu một phương án; cầu nối là sinh tuần tự: ô 1 tối ưu tự do; ô $j$ tối ưu dưới lệnh cấm mọi phân công vi phạm ngưỡng $D_{\min}$ với tiền tố đã xuất. Bộ giải chính xác ép ngưỡng ngay tại tầng phân công bằng cách bỏ qua các lá cấm; các heuristic lái tìm kiếm bằng điểm có phạt cộng nhiễu phá hoà có gieo hạt, tối đa 8 lần thử gieo lại hạt cho mỗi ô; nếu ngưỡng vẫn không đạt, đầu ra phải mang cờ \texttt{diversity\_satisfied: false} -- không được âm thầm trả phương án thiếu đa dạng. Cơ chế này bảo đảm đúng ba tính chất, và quan trọng không kém là phải nêu điều \emph{không} được bảo đảm: (i) mọi cặp phương án xuất ra thoả ngưỡng F9 theo cấu tạo, hoặc bị gắn cờ rõ ràng; (ii) dưới bộ giải chính xác, ô $j$ là tối ưu có điều kiện trên không gian còn lại sau khi cấm theo tiền tố \emph{đã thực sự xuất}; (iii) ô 1 là nghiệm tối ưu không ràng buộc. Ngược lại, \emph{không} có tuyên bố nào về độ tối ưu toàn cục của cả bộ $K$ phương án: việc khoá tiền tố là thật (một nghiệm ô 1 tối ưu duy nhất có thể chặn mọi cặp đa dạng tốt sau đó), và đây được ghi nhận là giới hạn thiết kế của phương án sinh tuần tự.
+
+\subsubsection{Tóm tắt độ phức tạp}
+\label{sec:tom-tat-do-phuc-tap}
+Bốn điểm dưới đây gom lại chi phí tính toán của thiết kế; mỗi điểm đáng nêu vì nó trực tiếp quyết định độ trễ tương tác hoặc chi phí kiểm chứng của hệ thống.
+\begin{itemize}
+    \item \textbf{Tối ưu hoá:} NP-hard mạnh (Mệnh đề~\ref{md:nphard}), nên không thể trông chờ thuật toán thời gian đa thức cho kích thước tổng quát -- đây chính là lý do phạm vi chính xác chỉ mở tới $|O|\leq 10$, $D\leq 2$, và ngoài phạm vi đó mọi câu trả lời đều đến từ heuristic nên phải đi kèm kiểm chứng độc lập.
+    \item \textbf{Chi phí đánh giá một phương án đầy đủ:} $C_e=O\big(\sum_{d} k_d\cdot|\bar{W}| + N\cdot\sum_{d} k_d\big)$ như đã phân tích ở tiểu mục lịch trình chính tắc phía trên ($k_d$ là số điểm của ngày $d$, $|\bar{W}|$ là số cửa sổ trung bình mỗi (địa điểm, ngày)) -- đây là đơn giá nền mà mọi bộ giải, heuristic lẫn chính xác, đều phải trả cho mỗi ứng viên, nên $C_e$ quyết định xem một phép lặp heuristic rẻ tới mức nào.
+    \item \textbf{ALNS mỗi vòng lặp:} bước phá huỷ $O(q)$ với $q$ lượt tham quan bị gỡ; một bước khôi phục $O\big(u\cdot D\cdot\bar{k}\cdot C_e\big)$ với $u$ địa điểm ứng viên cần thử và độ dài ngày trung bình $\bar{k}$ (mỗi ứng viên có thể chèn vào $D$ ngày, mỗi ngày khoảng $\bar{k}$ vị trí, mỗi vị trí trả một lần đánh giá $C_e$); cập nhật trọng số toán tử $O\big(|\mathcal{O}^{-}|+|\mathcal{O}^{+}|\big)$ mỗi đoạn 100 vòng lặp, với $\mathcal{O}^{-},\mathcal{O}^{+}$ là tập toán tử phá huỷ và khôi phục -- chi phí theo tuyến tính quy mô nghiệm là điều kiện để độ trễ mỗi vòng lặp đủ thấp cho tương tác.
+    \item \textbf{Bộ kiểm tra độc lập:} tuyến tính theo kích thước đầu ra (một lượt chạy lại dòng thời gian mỗi ngày), nên việc kiểm chứng sau cùng không bao giờ trở thành nút thắt so với chính quá trình tìm kiếm phía trước nó.
+\end{itemize}
+
+\subsubsection{Kiểm chứng độc lập và phạm vi chứng nhận}
+\label{sec:kiem-chung-doc-lap}
+Toàn bộ bộ giải ở trên -- tham lam, tìm kiếm cục bộ, ALNS, chính xác -- chỉ có nhiệm vụ \emph{đề xuất} lịch trình; mọi phương án trước khi trả về đều đi qua bộ kiểm tra độc lập (independent checker) cho các ràng buộc F1--F9 đã giới thiệu ở mục~\ref{app:rang-buoc-lich-trinh}. Bộ kiểm tra là một mô-đun đứng riêng: tự đọc lại từ đầu dữ liệu instance và tệp lịch trình định dạng JSON, tự suy lại thời gian di chuyển theo \eqref{eq:tij}, rồi chạy lại toàn bộ dòng thời gian từng ngày dựa trên chính các mốc giờ ghi trong lịch -- một lịch bị trễ so với lịch chính tắc \eqref{eq:chinh-tac} vẫn được chấp nhận miễn mọi bất đẳng thức F3 \eqref{eq:move}--\eqref{eq:window} còn đúng. Trên lịch đã chạy lại đó, bộ kiểm tra rà soát cả chín ràng buộc F1--F9 và \emph{tính lại từng thành phần của hàm mục tiêu} \eqref{eq:l1}--\eqref{eq:l2} mà bộ giải tự báo cáo: lệch bất kỳ thành phần nào được ghi nhận là một vi phạm toàn vẹn (integrity violation), không phải sai số chấp nhận được. Bộ kiểm tra không chia sẻ đường mã nào với bộ đánh giá bên trong vòng lặp tìm kiếm, và bộ kiểm thử đơn vị còn giữ một bộ phán đoán thứ ba viết tay (hand-written oracle) cho các instance nhỏ nhất -- ba đường tính độc lập cho cùng một kết luận đạt/không đạt.
+
+Phía yêu cầu cũng được kiểm toán: với mỗi lần gọi, các khoá $\lambda_D$, $\lambda_H$, $D_{\min}$, số phương án $K$ và cờ đầy đủ (completeness flag) của các lượt chạy chính xác được ghim sẵn từ phía điều phối; mọi chênh lệch giữa khoá đã ghim và siêu dữ liệu tự khai của đầu ra tự thân nó là một vi phạm (kiểm tra TRUST), nên bộ giải không thể lặng lẽ trả lời một bài toán khác với bài toán người dùng đã đặt. Trường hợp chỉ sinh được $K'<K$ phương án đạt ngưỡng F9, đầu ra chỉ qua được cửa ở dạng \emph{thiếu hụt có gắn cờ} (flagged shortfall), tuyệt đối không âm thầm.
+
+Hai phạm vi chứng nhận được giữ tách bạch. Với mọi phương án \emph{khả thi}, bộ kiểm tra suy lại hoàn toàn từ tài liệu đầu vào, không dùng lại bất kỳ kết luận nào của bộ giải. Với một \emph{tuyên bố vô nghiệm}, chứng nhận dựa trên dấu đầy đủ (completeness marker) do chính bộ giải xuất và được gắn nhãn đúng như vậy -- bằng chứng về nguồn gốc tính toán, không phải một chứng minh -- \emph{trừ} những trường hợp bộ kiểm tra tự chứng minh được vô nghiệm, tức họ mâu thuẫn giữa tập điểm bắt buộc và các cặp không tương thích trong F8. Cuối cùng, số phút di chuyển được ghim theo một quy ước duyệt lộ trình duy nhất (traversal convention), để bộ đánh giá của bộ giải và bộ kiểm tra tính ra đúng cùng một đại lượng trên cả lịch chính tắc lẫn lịch bị trì hoãn; nếu thiếu quy ước này, hai bên có thể đếm ra hai con số khác nhau mà không bên nào tính sai.
+

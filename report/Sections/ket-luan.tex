@@ -10,7 +10,6 @@
     \item \textbf{Chồng bộ giải (solver stack)} (Mục~\ref{sec:phuong-phap-giai}): hai baseline chèn tham lam regret-2 và tìm kiếm cục bộ; bộ giải chính là tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS) có nhận thức công bằng, trình bày trong Thuật toán~\ref{alg:alns}; và bộ liệt kê chính xác có cắt tỉa cho bài toán cỡ nhỏ, phục vụ đối chứng heuristic.
     \item \textbf{Bộ kiểm tra độc lập (independent checker)} với hai phạm vi chứng nhận được giữ tách bạch: với phương án khả thi, mọi ràng buộc và mọi thành phần hàm mục tiêu được suy lại hoàn toàn từ dữ liệu đầu vào; với tuyên bố vô nghiệm, chứng nhận dựa trên dấu đầy đủ do bộ giải xuất và được gắn nhãn đúng như vậy, trừ những mâu thuẫn trong ràng buộc F8 mà bộ kiểm tra tự chứng minh được.
     \item \textbf{Kế hoạch đánh giá bốn câu hỏi nghiên cứu RQ1--RQ4} trên ba nhánh thực nghiệm E0/E1/E2 (Chương~\ref{sec:danh-gia-chuyen-gia}), phân tầng rõ phần máy chấm tự động và phần chuyên gia chấm theo thang Likert.
-    \item \textbf{Kiểm chứng mức solver (machine-level), chưa phải đánh giá chuyên gia}, đã thực hiện gồm ba kết quả thí điểm: các heuristic khớp nghiệm của bộ giải chính xác trên mọi instance cỡ nhỏ; ALNS không thua baseline tham lam trên mọi lần chạy thí điểm; và 100\% lịch trình hệ thống xuất ra đều đi qua bộ kiểm tra độc lập.
 \end{itemize}
 
 \subsection{Hạn chế}
@@ -20,7 +19,7 @@
     \item Dữ liệu thí điểm còn quy mô nhỏ và một phần hồ sơ sở thích thành viên là dữ liệu tổng hợp, chưa phản ánh phân bố thực tế của người dùng.
     \item Bộ giải chính xác chỉ khả thi tới cỡ $n\leq 10$ địa điểm do không gian liệt kê tăng siêu giai thừa; ngoài phạm vi đó, mọi câu trả lời đến từ heuristic và bắt buộc đi kèm kiểm chứng độc lập.
     \item Tính chính xác của bộ liệt kê phát biểu trong lớp lịch trình chính tắc (canonical schedules): khi xét giới hạn thể lực cùng tốc độ di chuyển biến thiên theo buổi, việc đánh giá trên lịch chính tắc chỉ đảm bảo an toàn một chiều -- có thể loại oan một ngày vốn đi được nếu trì hoãn, nhưng không bao giờ công nhận nhầm một phương án vô nghiệm.
-    \item Hàm công bằng hai trục worst-member/worst-day là một lựa chọn thiết kế hợp lý đã được kiểm chứng ở mức máy, không phải lựa chọn duy nhất đúng; các hệ số và trọng số của hàm mục tiêu là tham số thiết kế cần hiệu chỉnh thêm khi có đánh giá chuyên gia.
+    \item Hàm công bằng hai trục worst-member/worst-day là một lựa chọn thiết kế, không phải lựa chọn duy nhất đúng; các hệ số và trọng số của hàm mục tiêu là tham số thiết kế cần hiệu chỉnh thêm khi có đánh giá chuyên gia.
     \item Mô hình theo lớp ngày với điểm neo qua đêm tại base nên không biểu đạt được di chuyển xuyên đêm (xe đêm, tàu nằm, chạy tiếp sau nửa đêm); cách gần nhất trong khung hiện tại là transfer day với khung giờ mở rộng -- xem đây là quy ước mô hình, không phải tính năng được hỗ trợ.
     \item Đánh giá với chuyên gia du lịch và với người dùng thực tế chưa được chạy; mọi kết luận về chất lượng cảm nhận (mức hài lòng, công bằng cảm nhận, chất lượng giải thích AI) hiện mới ở dạng kế hoạch.
 \end{itemize}

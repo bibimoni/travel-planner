@@ -2091,6 +2091,58 @@ class TestModeFlipOperators(CLIMixin, unittest.TestCase):
                     self.assertNotIn("mode", v)
 
 
+class TestMuDayMode(CLIMixin, unittest.TestCase):
+    """Day-usage fix for the day-packing pathology (model-level finding: exact
+    enumeration certifies the packed plan because mu only sees used days, so
+    starting a weak extra day actively lowers the score). Config-only opt-in
+    mu_day_mode=rest_penalized: a visitless day whose unvisited POIs still
+    have open windows on it enters worst-day fairness with U=0; genuinely
+    exhausted days stay excused. Default semantics stay bit-identical."""
+
+    FIX_D = os.path.join(REPO, "tests", "fixtures", "muday_default.json")
+    FIX_R = os.path.join(REPO, "tests", "fixtures", "muday_rest_penalized.json")
+
+    def _split(self, out):
+        return [len(d["visits"]) for d in out["plans"][0]["days"]]
+
+    def test_default_packs(self):
+        """used_only default: exact certifies using only one of the two days."""
+        out = self.solve(self.FIX_D, method="exact", seed=1)
+        self.assertTrue(out["metadata"]["complete"])
+        self.assertEqual(self._split(out), [0, 6])
+
+    def test_rest_penalized_spreads(self):
+        """The variant splits the same instance across both days, and the
+        independent checker accepts it under the variant's own config."""
+        out = self.solve(self.FIX_R, method="exact", seed=1)
+        self.assertTrue(out["metadata"]["complete"])
+        split = self._split(out)
+        self.assertEqual(split, [3, 3])
+        self.assertTrue(all(x > 0 for x in split))
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "out.json")
+            r = run_cli("spip.solve", "--instance", self.FIX_R, "--method",
+                        "exact", "--seed", "1", "--out", path)
+            self.assertEqual(r.returncode, 0, r.stderr[-300:])
+            con = self.check(self.FIX_R, path)
+            self.assertEqual(con.returncode, 0, con.stderr[-300:])
+            self.assertTrue(json.loads(con.stdout)["feasible"])
+
+    def test_rest_penalized_trust_pin(self):
+        """Output whose metadata mode disagrees with the instance config must
+        be refused by the checker's TRUST pin."""
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "out.json")
+            # solve the DEFAULT (used_only) instance but claim rest_penalized
+            r = run_cli("spip.solve", "--instance", self.FIX_D, "--method",
+                        "exact", "--seed", "1", "--out", out,
+                        "--mu-day-mode", "rest_penalized")
+            self.assertEqual(r.returncode, 0, r.stderr[-300:])
+            con = self.check(self.FIX_D, out)
+            self.assertEqual(con.returncode, 1)
+            self.assertIn("mu_day_mode", con.stdout)
+
+
 class TestE2FamilyManifest(unittest.TestCase):
     """J2-Q15 new-defect fix (reviews/defense_r3decisions_answers_judge2.md
     Q15): data/instances_index.csv (4 hcmc rows) desynced from the committed

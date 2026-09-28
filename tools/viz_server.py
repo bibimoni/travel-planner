@@ -239,33 +239,39 @@ def apply_overrides(inst, q):
                 f"OSRM time matrix (you cannot out-drive real roads)")
         else:
             inst["travel"]["modes"][mode]["speed_kmh"] = float(q["speed"][0])
-    if q.get("base"):  # swap the home base to another real hotel from the source snapshot
-        oid = q["base"][0]
-        snap_rel = (inst.get("provenance") or {}).get("source_snapshot")
-        snap = (ROOT / snap_rel).resolve() if snap_rel else None
-        if not (snap and snap.is_file() and ROOT in snap.parents):
-            raise ValueError("no source snapshot — base swap needs a pilot instance")
-        hotels = json.loads(snap.read_text()).get("hotels", [])
-        hotel = next((h for h in hotels if str(h["osm_id"]) == oid), None)
-        if hotel is None:
-            raise ValueError(f"hotel {oid} not in snapshot")
-        old_base = inst["start_base"]
-        old_lodging = inst.get("lodging_cost", {}).get(old_base)
-        newp = {
-            "id": f"base_{hotel['osm_id']}", "name": hotel["name"] + " (base)",
-            "kind": "base", "lat": hotel["lat"], "lon": hotel["lon"],
-            "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
-            "values": {m["id"]: 0.0 for m in inst["party"]["members"]},
-            "category": "base",
-            "meta": {"osm_type": hotel["osm_type"], "osm_id": hotel["osm_id"]},
-        }
-        inst["places"] = [newp] + [p for p in inst["places"] if p["id"] != old_base]
-        inst["start_base"] = newp["id"]
-        if inst.get("end_base_fixed") == old_base or inst.get("end_base_fixed"):
-            inst["end_base_fixed"] = newp["id"] if inst.get("end_base_fixed") else None
-        inst["lodging_cost"] = {newp["id"]: old_lodging if old_lodging is not None else 300.0}
-        aug.append(f"home base swapped to {hotel['name']} (real OSM {hotel['osm_type']}/"
-                   f"{hotel['osm_id']}; lodging price reused from previous base)")
+    if q.get("base"):  # swap the home base: either an existing base place in
+        oid = q["base"][0]   # this file (multibase), or a hotel from the snapshot
+        existing = next((p for p in inst["places"]
+                         if p["kind"] == "base" and p["id"] == oid), None)
+        if existing is not None:
+            inst["start_base"] = oid
+            aug.append(f"start base moved to {existing.get('name', oid)} (in-file base)")
+        else:
+            snap_rel = (inst.get("provenance") or {}).get("source_snapshot")
+            snap = (ROOT / snap_rel).resolve() if snap_rel else None
+            if not (snap and snap.is_file() and ROOT in snap.parents):
+                raise ValueError("no source snapshot — base swap needs a pilot instance")
+            hotels = json.loads(snap.read_text()).get("hotels", [])
+            hotel = next((h for h in hotels if str(h["osm_id"]) == oid), None)
+            if hotel is None:
+                raise ValueError(f"hotel {oid} not in snapshot")
+            old_base = inst["start_base"]
+            old_lodging = inst.get("lodging_cost", {}).get(old_base)
+            newp = {
+                "id": f"base_{hotel['osm_id']}", "name": hotel["name"] + " (base)",
+                "kind": "base", "lat": hotel["lat"], "lon": hotel["lon"],
+                "duration": 0, "fee": 0.0, "fee_kind": "shared", "windows": {},
+                "values": {m["id"]: 0.0 for m in inst["party"]["members"]},
+                "category": "base",
+                "meta": {"osm_type": hotel["osm_type"], "osm_id": hotel["osm_id"]},
+            }
+            inst["places"] = [newp] + [p for p in inst["places"] if p["id"] != old_base]
+            inst["start_base"] = newp["id"]
+            if inst.get("end_base_fixed") == old_base or inst.get("end_base_fixed"):
+                inst["end_base_fixed"] = newp["id"] if inst.get("end_base_fixed") else None
+            inst["lodging_cost"] = {newp["id"]: old_lodging if old_lodging is not None else 300.0}
+            aug.append(f"home base swapped to {hotel['name']} (real OSM {hotel['osm_type']}/"
+                       f"{hotel['osm_id']}; lodging price reused from previous base)")
     if q.get("values"):  # preference values: "flat:5" (unknown) or "custom:7,4,..." (per-member)
         spec = q["values"][0]
         kind, _, arg = spec.partition(":")

@@ -129,7 +129,7 @@ createApp({
       s: {
         instancePath: '', method: 'alns', seed: 1, iters: '', lambdaMember: '', lambdaDay: '',
         moneyBudget: '', dayBudget: '', fatigue: {}, acc: 'enforce', modeSel: '', speed: '',
-        days: 1, party: 2, baseOsmId: '', valMode: '', valAll: '', valCustom: {},
+        days: 1, party: 2, baseOsmId: '', baseFileId: '', valMode: '', valAll: '', valCustom: {},
         k: '', dmin: '',
         dayStarts: [], poiPickerQ: '', tableQ: '',
       },
@@ -137,6 +137,7 @@ createApp({
       poiChecked: [],
       mustSet: reactive(new Set()),
       hotels: [],
+      inFileBases: [],
       P25: null,
       statusText: 'loading…', statusErr: false, solving: false, pct: 0,
       activePlan: 0,
@@ -430,7 +431,9 @@ createApp({
       this.poiChecked = this.pois.map(p => p.id);
       this.hotels = (this.inst._hotels || [])
         .slice().sort((a, b) => fold(a.name) < fold(b.name) ? -1 : fold(a.name) > fold(b.name) ? 1 : 0);
+      this.inFileBases = this.inst.places.filter(p => p.kind === 'base');
       this.s.baseOsmId = (this.inst.start_base.match(/base_(\d+)$/) || [])[1] || '';
+      this.s.baseFileId = this.inst.start_base;
       this.s.days = this.inst.config.days;
       this.s.party = this.inst.party.members.length;
       this.s.dayStarts = Array.from({ length: this.s.days }, () => '');
@@ -463,6 +466,8 @@ createApp({
       if (this.s.modeSel) q.set('mode', this.s.modeSel);
       if (this.s.baseOsmId && this.s.baseOsmId !== ((this.inst.start_base.match(/base_(\d+)$/) || [])[1] || ''))
         q.set('base', this.s.baseOsmId);
+      else if (!this.hotels.length && this.s.baseFileId && this.s.baseFileId !== this.inst.start_base)
+        q.set('base', this.s.baseFileId);
       if (this.s.valMode === 'flat') q.set('values', 'flat:' + (this.s.valAll || '5'));
       if (this.s.valMode === 'custom')
         q.set('values', 'custom:' + this.members.map(h => this.s.valCustom[h] || '5').join(','));

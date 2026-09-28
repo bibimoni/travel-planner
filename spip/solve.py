@@ -115,6 +115,7 @@ def solve_instance(inst, method: str, seed: int, k: int, dmin: float, args) -> d
             "min_diversity": dmin,
             "lambda_day": inst.config.lambda_day,
             "lambda_member": inst.config.lambda_member,
+            "mu_day_mode": inst.config.mu_day_mode,
             "diversity_satisfied": satisfied,
             "status": ("ok" if plans else
                        "infeasible" if infeasible_certified
@@ -147,6 +148,9 @@ def main(argv=None) -> int:
                     help="override config lambda_member (fairness ablation)")
     ap.add_argument("--lambda-day", type=float, default=None,
                     help="override config lambda_day")
+    ap.add_argument("--mu-day-mode", choices=("used_only", "rest_penalized"),
+                    default=None, help="mu day semantics: penalize rest days that "
+                    "still have feasible unvisited POIs (opt-in day-usage fix)")
     ap.add_argument("--iters", type=int, default=None, help="ALNS iterations")
     ap.add_argument("--progress", action="store_true", help="print PROGRESS it/total lines to stderr (for streaming dashboards)")
     ap.add_argument("--no-adaptive", action="store_true", help="ALNS: fix operator weights")
@@ -157,13 +161,15 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     inst = load_instance(args.instance)
-    if args.lambda_member is not None or args.lambda_day is not None:
+    if args.lambda_member is not None or args.lambda_day is not None or args.mu_day_mode is not None:
         import dataclasses
         repl = {}
         if args.lambda_member is not None:
             repl["lambda_member"] = args.lambda_member
         if args.lambda_day is not None:
             repl["lambda_day"] = args.lambda_day
+        if args.mu_day_mode is not None:
+            repl["mu_day_mode"] = args.mu_day_mode
         inst.config = dataclasses.replace(inst.config, **repl)
     k = args.k if args.k is not None else inst.config.k_alternatives
     dmin = args.dmin if args.dmin is not None else inst.config.min_diversity

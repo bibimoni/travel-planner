@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MAIN = ROOT / "paper" / "main.tex"
 BIB = ROOT / "paper" / "references.bib"
-REPORT = ROOT / "report" / "Sections" / "thiet-ke-bo-sung.tex"
+REPORT = ROOT / "report" / "Sections" / "phu-luc-mo-hinh-thuat-toan.tex"
 
 main = MAIN.read_text()
 bib = BIB.read_text()
@@ -55,6 +55,8 @@ anchor("lodging_in_f5", r"lodging")
 anchor("transfer_day", r"transfer day|empty day")
 anchor("energy_ledger", r"running.peak")
 anchor("energy_kcal", r"kcal")
+anchor("mu_day_mode_variant", r"rest\\_penalized")  # day-usage fix remark (rem:dayusage)
+anchor("mu_day_mode_sweep_artifact", r"mu\\_day\\_sweep\.json")
 anchor("meal_recovery", r"recovers|meal credit")
 anchor("per_minute_fee", r"per.minute")
 anchor("per_leg_mode_bookings", r"booking")
@@ -238,14 +240,28 @@ if pins_p.is_file():
     check("slack_pins_sync", not ok,
           f"pins: {len(small)} undecided, n10 d1/d2 = {n10_1}/{n10_2}, n8 seeds {sorted(n8seeds)}")
 
-# ---- report-side sync (kept-subset): scheduler chapter must not contradict shipped semantics ----
+# ---- report-side sync: appendix holds the detailed model, chapter holds the summary ----
 rep = REPORT.read_text()
+chapter = (ROOT / "report" / "Sections" / "thiet-ke-bo-sung.tex").read_text()
+check("report_model_appendix", r"\input{Sections/phu-luc-mo-hinh-thuat-toan}" not in
+      (ROOT / "report" / "main.tex").read_text() or r"\label{app:mo-hinh-thuat-toan}" not in rep,
+      "model appendix must be included and labelled")
+check("report_paper_results_leak", "GrabCar" in rep or "Kiểm chứng sơ bộ của chồng bộ giải" in rep
+      or "360/360" in chapter, "paper-only fare/solver results leaked into the report")
 for pat, why in (("0{,}04", "pre-migration psi unit"),
                  ("24 instance không", "pre-migration slack count (now 42)")):
-    check(f"report_stale_{pat[:18]}", re.search(re.escape(pat), rep) is not None,
-          f"report/Sections/thiet-ke-bo-sung.tex still contains {pat!r}")
-check("report_f7_energy", "kcal" not in rep or "running-peak" not in rep,
-      "report F7 paragraph lacks energy-ledger semantics")
+    check(f"report_stale_{pat[:18]}", re.search(re.escape(pat), rep + chapter) is not None,
+          f"report scheduler model still contains {pat!r}")
+f7 = rep.split(r"\item[F7]", 1)[-1].split(r"\item[F8]", 1)[0]
+f7_eqs = rep.split(r"\label{eq:f7-increments}", 1)[-1].split(
+    "Các giá trị năng lượng trong F7", 1)[0]
+check("report_f7_energy", not (
+    all(s in f7 for s in (r"$W_h$", "chặng cuối về nơi lưu trú",
+                           r"\texttt{recovers: true}", r"\texttt{recovery\_cap}",
+                           "không xoá lần vượt giới hạn trước đó"))
+    and r"\Delta_{h,d,2j-1}" in rep and r"\Delta_{h,d,2j}" in rep
+    and r"\max_{0\leq r\leq 2k_d+1}E_{h,d,r}\leq W_h" in f7_eqs),
+    "report F7 must explain per-increment peak, closing leg, and bounded recovery")
 for key in ("fao2004energy", "ainsworth2011compendium"):
     rb = (ROOT / "report" / "Sections" / "tailieuthamkhao.tex").read_text()
     check(f"report_bib_{key}", re.search(r"bibitem\{" + key + r"\}", rb) is None,

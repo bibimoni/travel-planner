@@ -297,7 +297,20 @@ class ExactSolver:
         # objective
         gval = self.ev.gval
         per_day_u = [sum(gval[i] for i in day_routes[d]) for d in range(D)]
-        used = [u for u in per_day_u if u > 0]
+        if inst.config.mu_day_mode == "rest_penalized":
+            # parity with Evaluator._mu_days: a visitless day enters mu at 0.0
+            # when some unvisited POI still has an open window on it; days that
+            # are empty because the trip is exhausted stay excused.
+            visited_idx = {i for r in day_routes for i in r}
+            remain = [p for p in inst.places if p.idx not in visited_idx]
+            used = []
+            for d in range(D):
+                if per_day_u[d] > 0:
+                    used.append(per_day_u[d])
+                elif any(p.windows.get(d + 1) for p in remain):
+                    used.append(0.0)
+        else:
+            used = [u for u in per_day_u if u > 0]
         mu = min(used) if used else 0.0
         V = {}
         for h in inst.members:

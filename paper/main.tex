@@ -422,7 +422,28 @@ single-traveler model exactly). The worst-day term $\mu$ ranges over \emph{used}
 compared lexicographically ($L_1$ first, $L_2$ second).
 Search uses the scalarization $\mathrm{score}(\pi) = L_1 - w_c \cdot \mathrm{money} - w_t \cdot
 \mathrm{minutes}$ with small calibrated $w_c, w_t$; final rankings are lexicographic in
-$(L_1, -L_2)$. With $\lambda_H = 0$ this reduces to normalized utilitarian aggregation
+$(L_1, -L_2)$.
+
+\begin{remark}[Day usage: used-days-only $\mu$ is a documented optimum property, with an opt-in repair]\label{rem:dayusage}
+Because $\mu$ ranges over used days only (a day holding no value-bearing visit is invisible
+to it), the exact optimum may pack all visits into a subset of the days and leave the rest
+empty: with $\lambda_D>0$, extending a trip onto an otherwise-idle day can only lower $\mu$
+(and raises $L_2$ via lodging), so concentrating visits dominates weak split plans. This is a
+property of the objective, not of the solvers -- the independent-certified enumerator
+reproduces it (on the small multibase grid, $10/20$ certified optima use only one of two
+days; \texttt{experiments/out/mu\_day\_sweep.json}). That behavior is often desirable (an
+unused day is not inherently unfair), but some applications want the model to discourage
+wasting a day in which unvisited content still fits. The implementation therefore ships an
+opt-in alternative day-fairness semantics, \texttt{mu\_day\_mode} $=$
+\texttt{rest\_penalized} in the instance config (default \texttt{used\_only} reproduces the
+R1 semantics bit-identically): an empty day enters $\mu$ with $U_d=0$ \emph{when} some
+unvisited POI still has an open window on that day, and is excused when the day is empty
+because nothing feasible remained. Under the variant the same certified grid spreads $9/10$
+of the previously single-day optima across both days (e.g.\ $[8,0]\to[4,5]$), the sole
+exception being a case where every place fit into day one (so day two is empty by the
+definition's own excuse clause); feasibility semantics are unchanged, the solver, the exact enumerator, and the independent checker all
+replay the declared mode, and the checker pins it in output metadata (TRUST).
+\end{remark} With $\lambda_H = 0$ this reduces to normalized utilitarian aggregation
 \cite{anagnostopoulos2017tour,masthoff2004group}; with $\lambda_D = 0$ the worst-day term is off.
 
 \begin{remark}[Gauge freedom of the objective coefficients]\label{rem:gauge}

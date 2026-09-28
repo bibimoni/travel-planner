@@ -30,6 +30,10 @@ latitude/longitude).
     "cost_weight_money": 0.002,   // w_c in scalarized score
     "cost_weight_time": 0.001,    // w_t in scalarized score
     "travel_mode": "walk"         // default mode; see leg_modes below for per-leg choice
+    // "mu_day_mode": "used_only" (default, R1 semantics) | "rest_penalized" (opt-in;
+    //   an empty day still enters mu = 0 when an unvisited POI has an open window on it;
+    //   exhausted days are excused). Solver, exact, and checker replay the declared mode;
+    //   output metadata pins it (TRUST on mismatch).
   },
   "party": {
     "members": [ { "id": "h1", "weight": 0.5 }, { "id": "h2", "weight": 0.5 } ],
