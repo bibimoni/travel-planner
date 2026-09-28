@@ -41,3 +41,11 @@
 **Not duplicated here (other judges own them):** canonical-vs-delayed exactness scoping and Prop.-vs-table accounting (Judge 1 Q1–Q3, Q5); D=2-degenerate verification grid, dispersion-free Q2 claims, mechanism attribution, F8 unexercised, stale RUN_NOTES anomaly 1, and the uncommitted 9.8M-eval brute force (Judge 3 C1–C6). I independently note these are consistent with my inspection; my D1/D2 also weaken the *evidence value* of the "byte-identical" repair and determinism claims that both earlier reviews accepted.
 
 STATUS: QUESTIONS_ISSUED
+
+
+---
+
+**Path-rectification note (autoresearch pass, 2026-09-28):** the per-row audit artifacts named
+`experiments/out/_tmp_solution.json` refer to a transient scratch file (by design, overwritten
+per row; see Q-finding D2). The `rr_e1/e2/e3/e4/e5.json` grid-evidence files live at
+`experiments/out/rev2_logs/` (e.g. `experiments/out/rev2_logs/rr_e1.json`).; historical text unaltered.

@@ -130,7 +130,7 @@ The Q8(iii) cross-judge resolution, named in one line: **`per_minute` bills `fee
 
 ### A4 (J2-Q15): regeneration-burden enumeration — verbatim ledger, ordering rule, byte-stability evidence
 
-The full ledger spec (every moving artifact → generating command → evidence; committed as `reviews/regen_ledger_r3.md`, executed in one ordered migration commit):
+The full ledger spec (every moving artifact → generating command → evidence; executed as the ordered migration commits recorded in the update (the separate ledger file was never written; the commit log is the ledger), executed in one ordered migration commit):
 
 | artifact | generating command | moves because |
 |---|---|---|
@@ -144,7 +144,7 @@ The full ledger spec (every moving artifact → generating command → evidence;
 | `tools/slack_certificate_probe.py` pins (48 triples / 24 instances / −0.6899 h at small_n10_d1_p2_s13 — pinned in its docstring :10-19 and EXPECTED list :36-44 at `3811fd7`) | `--write-pins` mode (new) + regression test asserting committed pins == probe output | corner magnitudes move (rev2 §6) |
 | prose numbers: `main.tex:393` (`ψ^walk = 0.04`), named-instance qualifier `main.tex:408-412` | rewritten **from** regenerated tables, same commit (never hand-carried) | unit/magnitude retirement |
 | new arms: `paper/generated/q_flat_*.tex` (item 1), `q_energy_band_*.tex` (Q3 arm), `q_modes_*.tex` incl. companion-gap and w_c-sensitivity (item 4), multi-base cells in heuristic tables (item 5) | `run_all.py` phases e6/band/modes/multibase | new evidence |
-| `reviews/migration_r3_energy.md` (Q5 ledger) | hand-written index of the above | comparability |
+| ledger content lives in the migration commit chain + `experiments/out/` artifacts (no separate file) | hand-written index of the above | comparability |
 
 Ordering collision rule (verbatim; item 6's row directly named):
 

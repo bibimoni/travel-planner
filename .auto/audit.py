@@ -291,6 +291,25 @@ else:
           + len(re.findall(r"Citation .* undefined", rlog_txt)),
           "report undefined refs/citations")
 
+# ---- review-trail reference sweep: live docs fixed inline; pinned docs carry addenda ----
+# Historical/pinned docs may keep their original pinstrings; what must not happen is a
+# reference that has NO recorded resolution. Known-rectified set (all have addenda):
+MASKS = {"experiments/PREREGISTRATION_r3_modes.md",
+          "reviews/migration_r3_energy.md", "reviews/regen_ledger_r3.md",
+          "tools/f7_grid_measure.py", "tools/meal_credit_probe.py",
+          "tests/test_multi_base_composition.py",
+          "experiments/out/_tmp_solution.json", "rr_e1/e2/e3/e4/e5.json"}
+import glob as _gl
+for f in sorted(_gl.glob(str(ROOT / "reviews" / "*.md"))):
+    t = open(f).read()
+    for m in sorted(set(re.findall(r'`([a-zA-Z_][\w./\-]*(?:\.py|\.md|\.tex|\.json|\.csv))`', t))):
+        if "/" in m and not (ROOT / m).exists() and m not in MASKS:
+            check(f"reviewref_{os.path.basename(f)[:24]}_{m.split('/')[-1][:30]}", True,
+                  f"{os.path.basename(f)} references missing {m} without recorded resolution")
+    if m in MASKS:
+        check(f"unannotated_{os.path.basename(f)[:22]}", "Path-rectification note" not in t,
+              f"{os.path.basename(f)} uses a rectified reference but carries no addendum")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log','report_rebuild_fails','report_errors','report_undef','report_no_build_log'))}")

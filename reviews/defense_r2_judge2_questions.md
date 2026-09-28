@@ -181,3 +181,11 @@ one sentence that no table's significance classification (M16's z/cushions) is i
 ULP-fragile on the moved cells.
 
 STATUS: QUESTIONS_ISSUED
+
+
+---
+
+**Path-rectification note (autoresearch pass, 2026-09-28):** the per-row audit artifacts named
+`experiments/out/_tmp_solution.json` refer to a transient scratch file (by design, overwritten
+per row; see Q-finding D2). The `rr_e1/e2/e3/e4/e5.json` grid-evidence files live at
+`experiments/out/rev2_logs/` (e.g. `experiments/out/rev2_logs/rr_e1.json`).; historical text unaltered.

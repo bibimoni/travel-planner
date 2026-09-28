@@ -248,3 +248,16 @@ Everything the arm then measures inherits this protocol's selected `(w_c, w_t)` 
 2. **F5 money check shares the Q6 desync shape.** `evaluate.py:237` (`money > budget + EPS`, 1e-9) vs `checker.py:379` (`money > G + TOL`, 1e-6): same opposite-verdict band exists for money at k₫ scale. Folded into the Q6 unification amendment (one constant pair, one band test).
 
 **Count by label:** REBUTTAL 0 — QUALIFICATION 0 pure (one QUALIFICATION sub-part inside Q7's mixed label) — **CONCESSION / REVISION REQUIRED 16 (Q1–Q16)**.
+
+
+---
+
+**Path-rectification note (autoresearch pass, 2026-09-28):** references in this document to
+`experiments/PREREGISTRATION_r3_modes.md` mean `reviews/PREREGISTRATION_r3_mixed-mode.md`
+(the pre-registration was filed under that name from the start). References to
+`tools/f7_grid_measure.py` and `tools/meal_credit_probe.py` are verbatim amendment specs —
+those helper scripts were *pinned by name* in this document but their final measurements were
+committed via `experiments/run_all.py` phases + CSVs instead; no standalone probe files exist
+under those names. References to a separate `reviews/migration_r3_energy.md` /
+`reviews/regen_ledger_r3.md` resolve to the ordered migration commit chain (git log) plus
+`experiments/out/` artifacts. This note annotates the original text; it does not alter it.

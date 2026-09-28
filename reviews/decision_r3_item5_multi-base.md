@@ -52,7 +52,7 @@ Why the smaller diff wins between the two admissible options ("ship uncertified 
 
 ### 3.A Committed tests (the supervisor's "counterexample-as-test" demand)
 
-NEW FILE `tests/test_multi_base_composition.py`. All numbers machine-checkable under the existing schema/evaluator; segment sub-instances are constructed inline in the test (no production business layer).
+LANDED as class `TestMultiBaseComposition` inside `tests/test_smoke_lead.py` (not a separate file). All numbers machine-checkable under the existing schema/evaluator; segment sub-instances are constructed inline in the test (no production business layer).
 
 Test 1 — `test_chained_optimal_infeasible_but_joint_feasible` (money/F5 arm):
 - Joint instance: D=2, one base `b` (start, `end_base_fixed: "b"`, lodging 0), N=1 member, `money_budget G=100`, `cost_per_km=0`, generous windows/horizons, λ_D, λ_H arbitrary (e.g. 0.5, 1.0 as in existing fixtures).

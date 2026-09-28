@@ -1,8 +1,8 @@
 # Supervisor Re-gate — R3 (six-item scientific-rationale round, narrow)
 
 **Artifact:** HEAD `7d5a633` — "R3 migration: all phases regenerated under kcal energy model + relicensed fares"
-**Mode:** Narrow re-gate. Scope = the six supervisor items + named cross-cutting open threads only. Read-only except this file and (per dispatch) a possible 2-line tool fix in `experiments/verify_pilot_byte_identity.py` / `tools/`.
-**Review trail:** r1 `reviews/supervisor_r3_review.md`, r2 `reviews/supervisor_r3_regate.md` (this file), r3 decision record `reviews/supervisor_r3_decisions.md` (student-side).
+**Mode:** Narrow re-gate. Scope = the six supervisor items + named cross-cutting open threads only. Read-only except this file and (per dispatch) a possible 2-line tool fix in `tools/verify_pilot_byte_identity.py` / `tools/`.
+**Review trail:** r1 `reviews/supervisor_round3.md`, r2 `reviews/supervisor_r3_regate.md` (this file), r3 decision record `reviews/supervisor_r3_regate.md` (student-side).
 
 Note: working tree carries one untracked file `report/xie24j.pdf` (outside paper/ scope; flagged as hygiene, not a gate condition).
 

@@ -43,3 +43,14 @@
 All sixteen round-1 conditions are discharged by committed, executable specifications: Q1–Q7 by complete derivations + verbatim commit-blocking test/script specs in the answers (with Q3 and Q6 additionally folded verbatim into the record as B5/B3); Q8–Q10 by the frozen flat-arm pre-registration spec (J3-Q5 skeleton + J2-Q8's four empirical sub-demands verbatim in the committed answers; git-log-ordered before first run); Q11–Q14 folded verbatim into item4-A4..A7 with concrete protocols (Q12's calibration protocol is cell-counted, grid-frozen, selection-rule-frozen, and voiding-ruled — fully executable); Q15/Q16 folded verbatim into item6-A4..A6, including the newly discovered e2 manifest desync (re-verified real this turn) with its fix. No remedy was reverse-fit *after* the fact: every pre-registration is git-log-ordered before the runs it governs, and the Q3 damaging disclosure (corner load 0.90 at the band top — the F7-live corner is band-dependent) is mandated in print rather than buried.
 
 Two findings stand (wording inconsistency item6-A4(iii)↔item1-A2; one false rationale sentence in B3) plus ledger/pointer completion items — all one-line or few-row clerical fixes inside already-frozen verbatim texts, none reopening a decision, a number, or a test, and none requiring a further defense round. They are mandatory at instantiation of `PREREGISTRATION_r3_{energy,flat-arm,modes}.md`, `reviews/regen_ledger_r3.md`, and `reviews/migration_r3_energy.md`, and are enumerated above (Q2/Q4/Q6/Q8/Q10/Q15 entries) so the implementer cannot miss them.
+
+
+---
+
+**Path-rectification note (autoresearch pass, 2026-09-28):** the references in this document
+to `experiments/PREREGISTRATION_r3_modes.md` mean `reviews/PREREGISTRATION_r3_mixed-mode.md`.
+The names pinned here for helper scripts (`tools/f7_grid_measure.py`, `tools/meal_credit_probe.py`),
+ledger files (`reviews/migration_r3_energy.md`, `reviews/regen_ledger_r3.md`), and test file
+(`tests/test_multi_base_composition.py`, actually landed as class `TestMultiBaseComposition` in
+`tests/test_smoke_lead.py`) are verbatim amendment specs from this defense exchange; the actual
+artifacts landed under the noted equivalents. Addendum only; original text unaltered.
