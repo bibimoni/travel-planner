@@ -167,6 +167,8 @@ createApp({
       }));
       const small = this.instances.filter(x => x.group === 'small').sort(cmp);
       if (small.length) groups.push({ label: 'Small synthetic', items: small });
+      const mb = this.instances.filter(x => x.group === 'multibase').sort(cmp);
+      if (mb.length) groups.push({ label: 'Multi-base synthetic (free end-base)', items: mb });
       return groups;
     },
     members() { return this.inst ? this.inst.party.members.map(m => m.id) : []; },

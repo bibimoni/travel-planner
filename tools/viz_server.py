@@ -19,7 +19,8 @@ from urllib.parse import urlparse, parse_qs
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # server runs from tools/; spip needs the repo root
 STATIC = Path(__file__).resolve().parent / "viz"
-INSTANCE_DIRS = [ROOT / "data" / "instances", ROOT / "experiments" / "small_instances"]
+INSTANCE_DIRS = [ROOT / "data" / "instances", ROOT / "experiments" / "small_instances",
+                 ROOT / "experiments" / "multibase_instances"]
 METHODS = {"greedy", "local", "alns", "exact", "alns-rust", "greedy-rust"}
 RUST_BIN = ROOT / "rust" / "spip-rs" / "target" / "release" / "spip-rs"
 
@@ -129,7 +130,8 @@ def list_instances():
     out = []
     for d in INSTANCE_DIRS:
         if d.is_dir():
-            group = "pilot" if "instances" == d.name and "data" in str(d) else "small"
+            group = ("pilot" if "instances" == d.name and "data" in str(d)
+                     else "multibase" if d.name == "multibase_instances" else "small")
             for f in sorted(d.glob("*.json")):
                 out.append({"path": str(f.relative_to(ROOT)), "id": f.stem, "group": group})
     return out
