@@ -261,6 +261,17 @@ check("report_bib_placeholders", "Cần bổ sung" in nsrc or "[Tác giả" in n
       or "\\textbf{?}" in nsrc,
       "report bibliography still contains placeholder entries")
 
+# ---- reverse cross-document reference check: deployment-mapping FR codes must exist
+# in the report, and the report's requirement-code inventory must not grow new codes that
+# the paper's "complete mapping" claim would then silently miss ----
+phan1 = (ROOT / "report" / "Sections" / "phan1.tex").read_text()
+paper_frs = set(re.findall(r"FR-\d{2}(?:\.\d)?", main))
+report_frs = set(re.findall(r"FR-\d{2}(?:\.\d)?", phan1))
+check("deploy_fr_all_defined", bool(paper_frs - report_frs),
+      f"paper references FR codes the report never defines: {sorted(paper_frs - report_frs)}")
+check("report_fr_unmapped", bool(report_frs - paper_frs),
+      f"report defines FR codes the deployment mapping never covers: {sorted(report_frs - paper_frs)}")
+
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log'))}")
