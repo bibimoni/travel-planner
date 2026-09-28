@@ -192,7 +192,15 @@ for tok, why in (("0.0282", "max-regression digit belongs to q_modes_arm fragmen
                  ("14 of 30", "pre-migration ablation win count"),
                  ("65/65", "pre-migration checker tally"),
                  ("per-seed neutral on the tested ablation",
-                  "old single-cell neutrality claim; multicell is two-sided")):
+                  "old single-cell neutrality claim; multicell is two-sided"),
+                 ("0.3113", "e3 control-arm baseline (stale)"),
+                 ("0.3108", "e3 30-seed mean (stale)"),
+                 ("0.3829", "e3 control-arm value (stale)"),
+                 ("0.4406", "e3 lambda_H=4 mean (stale)"),
+                 ("+57\\%", "stale d2 nu rise"),
+                 ("+41.8", "stale d2 utilitarian rise"),
+                 ("0.2514", "stale d1 utilitarian value"),
+                 ("0.0301", "stale SD claim")):
     check(f"handtyped_{tok.replace('{,}','_').replace(chr(92),'_').replace('%','')[:14]}", tok in main,
           f"{tok} appears in main.tex; {why}")
 
