@@ -1,10 +1,10 @@
 {
  "phase": "aggregate",
  "quick": false,
- "ran_at_utc": "2026-09-28T06:57:53+00:00",
+ "ran_at_utc": "2026-09-28T07:01:33+00:00",
  "python": "3.14.7",
  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
  "cwd": "/Users/distiled/Dev/travel-planner",
- "wall_s": 0.6,
+ "wall_s": 0.7,
  "checker_pins": []
 }
