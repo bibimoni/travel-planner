@@ -257,7 +257,8 @@ for f in (ROOT / "report" / "Sections").glob("*.tex"):
     check(f"report_cite_placeholder_{f.stem[:30]}", c > 0,
           f"{f.name} has {c} unfilled [cite:] placeholders")
 nsrc = (ROOT / "report" / "Sections" / "nguon-tham-khao.tex").read_text()
-check("report_bib_placeholders", "Cần bổ sung" in nsrc or "[Tác giả" in nsrc,
+check("report_bib_placeholders", "Cần bổ sung" in nsrc or "[Tác giả" in nsrc
+      or "\\textbf{?}" in nsrc,
       "report bibliography still contains placeholder entries")
 
 print(f"METRIC issues={issues}")
