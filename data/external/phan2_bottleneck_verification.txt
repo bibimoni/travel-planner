@@ -1,0 +1,13 @@
+VERIFICATION RECORD — bottleneck-table citations in report/Sections/phan2.tex, checked
+2026-09-28 by the autoresearch loop (claim "based on the application" households).
+
+- GroupTravelBench [arXiv:2605.25200v2 HTML, table 1]: "điểm công bằng nhóm cao nhất
+  54,2%" — VERIFIED: DeepSeek-V4-Pro group-fairness (GF) = 54.2% is the table's column-max;
+  plan validity stays ≤ 8% for the strongest model — abstract's "below 12%" headline holds
+  with margin. (report/ claims consistent with both.)
+- TREK [arXiv:2607.26977]: 267/800 provably-infeasible tasks; 6.6% median fully-feasible
+  across 15 agents — VERIFIED against the abstract (frozen in data/external/arxiv_2607.26977.txt).
+- Priceline travel survey [travel-planning-survey]: "16 giờ trung bình, >20 giờ với Gen Z" —
+  VERIFIED against the official press release (Feb 13, 2024): "average of two full work days —
+  16 hours"; Gen Z "more than 20 hours" (winter release blog, same press room).
+- TravelPlanner [arXiv:2402.01622]: 0.6% best-agent pass rate — VERIFIED (abstract, frozen).
