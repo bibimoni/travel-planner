@@ -241,8 +241,8 @@ if pins_p.is_file():
 # ---- report-side sync (kept-subset): scheduler chapter must not contradict shipped semantics ----
 rep = REPORT.read_text()
 for pat, why in (("0{,}04", "pre-migration psi unit"),
-                 (r"24 instance không", "pre-migration slack count (now 42)")):
-    check(f"report_stale_{pat[:18]}", re.search("24 instance không" if pat.startswith("24") else pat.replace("{","{"), rep),
+                 ("24 instance không", "pre-migration slack count (now 42)")):
+    check(f"report_stale_{pat[:18]}", re.search(re.escape(pat), rep) is not None,
           f"report/Sections/thiet-ke-bo-sung.tex still contains {pat!r}")
 check("report_f7_energy", "kcal" not in rep or "running-peak" not in rep,
       "report F7 paragraph lacks energy-ledger semantics")
