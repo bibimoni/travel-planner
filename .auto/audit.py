@@ -310,6 +310,7 @@ for f in sorted(_gl.glob(str(ROOT / "reviews" / "*.md"))):
         check(f"unannotated_{os.path.basename(f)[:22]}", "Path-rectification note" not in t,
               f"{os.path.basename(f)} uses a rectified reference but carries no addendum")
 
+# ---- regression floor on the solver suite: do not shrink the verified surface silently ----
 print(f"METRIC issues={issues}")
 print(f"METRIC anchors_missing={sum(1 for f in fails if f.startswith('anchor_'))}")
 print(f"METRIC build_problems={sum(1 for f in fails if f in ('latex_errors','undefined_refs','undefined_cites','no_build_log','report_rebuild_fails','report_errors','report_undef','report_no_build_log'))}")
