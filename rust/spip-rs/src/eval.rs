@@ -258,6 +258,12 @@ impl Evaluator {
                 }
             }
         }
+        // F2-pin: a night-pinned day must end at its named base
+        for (&d, &b) in inst.night_pin_idx.iter() {
+            if end_bases[d] != b {
+                feasible = false;
+            }
+        }
         // day evaluations
         let mut days: Vec<DayEval> = Vec::with_capacity(inst.config.days);
         let mut sb = inst.start_base;

@@ -190,6 +190,16 @@ def apply_overrides(inst, q):
         for p in inst["places"]:
             if p["id"] in must:
                 p["mandatory"] = True
+    if q.get("nightpins"):  # F2-pin: per-day lodging pins (grand-tour UI)
+        base_ids = {p["id"] for p in inst["places"] if p["kind"] == "base"}
+        pins = {}
+        for tok in q["nightpins"][0].split(","):
+            ds, _, b = tok.partition(":")
+            d = int(ds)
+            if b and b in base_ids:
+                pins[str(d)] = b
+        if pins:
+            inst["config"]["night_pins"] = pins
     if q.get("party"):
         resize_party(inst, int(q["party"][0]))
     member_ids = {m["id"] for m in inst["party"]["members"]}

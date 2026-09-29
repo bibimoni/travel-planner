@@ -52,6 +52,10 @@ class Searcher:
             end_bases = [eb] * self.inst.config.days
         else:
             end_bases = [start_idx] * self.inst.config.days
+        # Night pins (Config.night_pins): a pinned day always ends at its named
+        # base even in the empty plan, so every downstream move starts pinned.
+        for d, b in self.inst.night_pin_idx.items():
+            end_bases[d] = b
         return [tuple() for _ in range(self.inst.config.days)], end_bases
 
     def evaluate(self, routes, end_bases, modes=None) -> Eval:

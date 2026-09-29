@@ -150,6 +150,7 @@ createApp({
       POIB: reactive({ pageSize: 25, page: 0 }),
       poiChecked: [],
       mustSet: reactive(new Set()),
+      nightPins: {},  // day (1-based) -> base id
       hotels: [],
       inFileBases: [],
       P25: null,
@@ -493,6 +494,9 @@ createApp({
       if (kept.length < this.pois.length) q.set('pois', kept.join(','));
       const must = [...this.mustSet].filter(id => kept.includes(id));
       if (must.length) q.set('must', must.join(','));
+      const pins = Object.entries(this.nightPins)
+        .filter(([, b]) => b).map(([d, b]) => `${d}:${b}`);
+      if (pins.length) q.set('nightpins', pins.join(','));
       return q;
     },
 

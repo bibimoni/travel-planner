@@ -37,6 +37,11 @@ pub struct RawConfig {
     /// whose unvisited POIs still have an open window contributes 0 to mu.
     #[serde(default = "default_mu_day_mode")]
     pub mu_day_mode: String,
+    /// Per-day night pins: map from 1-based day to base id. Parity with
+    /// python spip/schema.py config.night_pins; omitted on every committed
+    /// instance so old parse paths stay byte-identical.
+    #[serde(default)]
+    pub night_pins: std::collections::HashMap<String, String>,
 }
 
 fn default_mu_day_mode() -> String {
@@ -146,6 +151,8 @@ pub struct Instance {
     pub matrix_km: HashMap<String, f64>,
     pub start_base: usize,
     pub end_base_fixed: Option<usize>,
+    /// 0-based day idx -> base idx, derived from config.night_pins at load.
+    pub night_pin_idx: HashMap<usize, usize>,
     pub lodging: Vec<f64>,          // base idx -> cost/night
     pub base_cache: std::cell::RefCell<HashMap<(usize, usize), f64>>,
 }
@@ -300,6 +307,20 @@ impl RawInstance {
             .iter()
             .map(|m| fats.get(&m.id).copied())
             .collect();
+        let mut night_pin_idx: HashMap<usize, usize> = HashMap::new();
+        for (d, b) in self.config.night_pins.iter() {
+            let di: usize = d.parse()
+                .map_err(|_| format!("night_pins key {d:?} is not a day number"))?;
+            if di < 1 || di > self.config.days {
+                return Err(format!("night_pins day {di} out of range 1..={}", self.config.days));
+            }
+            let bi = *place_index.get(b)
+                .ok_or_else(|| format!("night_pins day {di}: {b} is not a place"))?;
+            if self.places[bi].kind != "base" {
+                return Err(format!("night_pins day {di}: {b} is not a base"));
+            }
+            night_pin_idx.insert(di - 1, bi);
+        }
         Ok(Instance {
             iid: self.id,
             places: self.places,
@@ -316,6 +337,7 @@ impl RawInstance {
             end_base_fixed,
             lodging,
             base_cache: std::cell::RefCell::new(HashMap::new()),
+            night_pin_idx,
         })
     }
 }

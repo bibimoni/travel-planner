@@ -134,8 +134,14 @@ def destroy_relocate(s: Searcher, routes, end_bases, rng, modes=None):
     """Multi-base relocation (decision record r3 item 5): resite one day
     boundary's end base. Routes are untouched --- empty days are already F1
     relocation legs, used days simply close at the new base; candidates go
-    through full evaluate_partial before acceptance like every other op."""
-    d = rng.randrange(len(end_bases))
+    through full evaluate_partial before acceptance like every other op.
+    Night-pinned days (Config.night_pins) are excluded from the choice set."""
+    free = [d for d in range(len(end_bases)) if d not in s.inst.night_pin_idx]
+    if s.inst.end_base_fixed is not None:
+        free = [d for d in free if d != len(end_bases) - 1]
+    if not free:
+        return [tuple(r) for r in routes], set(), end_bases, modes
+    d = free[rng.randrange(len(free))]
     others = [b.idx for b in s.inst.bases if b.idx != end_bases[d]]
     nb = list(end_bases)
     nb[d] = others[rng.randrange(len(others))]
@@ -286,6 +292,9 @@ def alns_solve(inst, seed: int = 0, max_iter: int | None = None, segment: int = 
         # TestRelocationOperators). Callers passing an explicit op list are
         # untouched.
         if len(inst.bases) > 1 and inst.end_base_fixed is None:
+            destroy_ops.append("relocate")
+        elif len(inst.bases) > 1 and inst.night_pin_idx:
+            # pins shrink the shift space but don't disable it
             destroy_ops.append("relocate")
         # Mode-flip enters the default inventory ONLY on multi-mode instances
         # (decision r3 item 4, slice C): single-mode runs consume the

@@ -47,6 +47,16 @@
       </select>
       <select v-else disabled><option>(file base only)</option></select>
     </label>
+    <div v-if="inFileBases.length > 1" class="frow" title="Force day d to end its night at a specific base (grand-tour plans). Solver may still relocate on unpinned days.">
+      Nights pinned per day:
+      <label v-for="d in Number(s.days)" :key="d" class="frow" style="margin:0 8px 0 0">
+        d{{ d }}
+        <select :value="nightPins[d] || ''" @change="nightPins = {...nightPins, [d]: $event.target.value || undefined}">
+          <option value="">— solver picks —</option>
+          <option v-for="b in inFileBases" :value="b.id" :key="b.id">{{ b.name }}</option>
+        </select>
+      </label>
+    </div>
     <label title="Per-member POI preference scores. file = synthetic archetype recipe. flat = 'we don't know'. custom = per-member default.">H values
       <select v-model="s.valMode" @change="syncValRows">
         <option value="">file (archetype recipe)</option>

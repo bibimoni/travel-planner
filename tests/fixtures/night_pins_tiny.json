@@ -1,0 +1,132 @@
+{
+ "schema": "spip-instance/1",
+ "id": "night_pins_tiny",
+ "provenance": {},
+ "config": {
+  "days": 2,
+  "day_start_abs": [
+   480,
+   1920
+  ],
+  "day_budget": [
+   780,
+   780
+  ],
+  "money_budget": 3000.0,
+  "k_alternatives": 1,
+  "min_diversity": 0.0,
+  "lambda_day": 0.0,
+  "lambda_member": 0.0,
+  "cost_weight_money": 0.0,
+  "cost_weight_time": 0.0,
+  "travel_mode": "car",
+  "night_pins": {
+   "1": "base_b",
+   "2": "base_b"
+  }
+ },
+ "party": {
+  "members": [
+   {
+    "id": "h1",
+    "weight": 1.0
+   }
+  ],
+  "archetypes": {
+   "h1": "all-rounder"
+  },
+  "normalizers": {
+   "h1": 10.0
+  },
+  "fatigue_limit": {}
+ },
+ "travel": {
+  "modes": {
+   "car": {
+    "speed_kmh": 25.0,
+    "cost_per_km": 1.0,
+    "fixed_cost": 0.0,
+    "cost_kind": "flat",
+    "fatigue_per_min": 1.0
+   }
+  },
+  "buckets": [
+   [
+    0,
+    1440,
+    1.0
+   ]
+  ],
+  "matrix": {}
+ },
+ "places": [
+  {
+   "id": "base_a",
+   "name": "Base A",
+   "kind": "base",
+   "lat": 10.0,
+   "lon": 100.0,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0
+   },
+   "category": "base",
+   "meta": {}
+  },
+  {
+   "id": "base_b",
+   "name": "Base B",
+   "kind": "base",
+   "lat": 12.07,
+   "lon": 100.0,
+   "duration": 0,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {},
+   "values": {
+    "h1": 0.0
+   },
+   "category": "base",
+   "meta": {}
+  },
+  {
+   "id": "poi_far",
+   "name": "Far lies C",
+   "kind": "poi",
+   "lat": 12.071,
+   "lon": 100.0,
+   "duration": 60,
+   "fee": 0.0,
+   "fee_kind": "shared",
+   "windows": {
+    "1": [
+     [
+      480,
+      960
+     ]
+    ],
+    "2": [
+     [
+      1920,
+      2400
+     ]
+    ]
+   },
+   "values": {
+    "h1": 10.0
+   },
+   "category": "view",
+   "mandatory": true,
+   "meta": {}
+  }
+ ],
+ "start_base": "base_a",
+ "lodging_cost": {
+  "base_a": 100.0,
+  "base_b": 100.0
+ },
+ "end_base_fixed": null
+}

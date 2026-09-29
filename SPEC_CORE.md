@@ -34,6 +34,12 @@ latitude/longitude).
     //   an empty day still enters mu = 0 when an unvisited POI has an open window on it;
     //   exhausted days are excused). Solver, exact, and checker replay the declared mode;
     //   output metadata pins it (TRUST on mismatch).
+    // "night_pins": { "1": "base_b", ... }  // optional per-day night pin map:
+    //   1-based day -> base id. Day d 's chain MUST end at that base. The exact solver
+    //   filters its |B|^D combo enumeration by it, heuristics' empty plan starts pinned,
+    //   heuristics' day-shift operators never touch pinned days; evaluator and
+    //   independent checker reject violating plans (F2-pin). end_base_fixed + a day-D
+    //   pin to a different base is a loader error.
   },
   "party": {
     "members": [ { "id": "h1", "weight": 0.5 }, { "id": "h2", "weight": 0.5 } ],

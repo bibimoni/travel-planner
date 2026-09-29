@@ -209,6 +209,15 @@ class ExactSolver:
         else:
             bases = [b.idx for b in inst.bases]
             base_combos = list(itertools.product(bases, repeat=D))
+        # Per-day night pins (Config.night_pins): restrict combo enumeration to
+        # chains whose day-d end base equals the pin. Sitting next to the pin
+        # filter, not inside _assign_rec, so honestly-certified 'complete' still
+        # means every feasible chain was actually scored.
+        if inst.night_pin_idx:
+            base_combos = [tuple(b if d not in inst.night_pin_idx else inst.night_pin_idx[d]
+                                 for d, b in enumerate(combo))
+                           for combo in base_combos]
+            base_combos = sorted(set(base_combos))
 
         best = {"key": None, "routes": None, "end_bases": None}
         for end_bases in base_combos:

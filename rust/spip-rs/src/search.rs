@@ -66,7 +66,12 @@ impl Searcher {
 
     pub fn empty_plan(&self, inst: &Instance) -> (Vec<Vec<usize>>, Vec<usize>) {
         let eb = inst.end_base_fixed.unwrap_or(inst.start_base);
-        (vec![Vec::new(); self.n_days], vec![eb; self.n_days])
+        let mut end_bases = vec![eb; self.n_days];
+        // Night pins (Config.night_pins): pinned days always end at the base.
+        for (&d, &b) in inst.night_pin_idx.iter() {
+            end_bases[d] = b;
+        }
+        (vec![Vec::new(); self.n_days], end_bases)
     }
 
     pub fn evaluate(&self, inst: &Instance, routes: &[Vec<usize>], eb: &[usize]) -> Eval {
@@ -129,6 +134,11 @@ impl Searcher {
             for d in 0..self.n_days {
                 // build an end-base prefix chain day-by-day towards tb
                 let mut neb: Vec<usize> = eb.to_vec();
+                // night pins hold regardless of relocation: a pinned day
+                // always ends at its named base and the shift must keep it.
+                for (&pd, &pb) in inst.night_pin_idx.iter() {
+                    neb[pd] = pb;
+                }
                 let mut cur = if d > 0 { neb[d - 1] } else { inst.start_base };
                 if cur == tb { /* day already lands at target */ }
                 let mut ok = true;
@@ -153,8 +163,13 @@ impl Searcher {
                     }
                     match best {
                         Some(b) => {
-                            neb[k] = b;
-                            cur = b;
+                            if let Some(&pb) = inst.night_pin_idx.get(&k) {
+                                neb[k] = pb;
+                                cur = pb;
+                            } else {
+                                neb[k] = b;
+                                cur = b;
+                            }
                         }
                         None => {
                             ok = false;
@@ -164,6 +179,13 @@ impl Searcher {
                 }
                 if !ok {
                     continue;
+                }
+                if inst.night_pin_idx.contains_key(&d) {
+                    // a pinned target day can only land at its pinned base;
+                    // relocation only pays when pin == tb.
+                    if inst.night_pin_idx[&d] != tb {
+                        continue;
+                    }
                 }
                 neb[d] = tb;
                 // try inserting p into day d under this chain
@@ -332,7 +354,34 @@ const SIGMA_BEST: f64 = 33.0;
 const SIGMA_BETTER: f64 = 9.0;
 const SIGMA_ACCEPTED: f64 = 13.0;
 
-const DESTROY_OPS: [&str; 4] = ["random", "worst", "related", "day"];
+const DESTROY_OPS: [&str; 5] = ["random", "worst", "related", "day", "relocate"];
+
+/// Multi-base relocation (parity with spip/alns.py destroy_relocate): resite
+/// one day boundary's end base. Routes untouched; candidates go through the
+/// full evaluator. Night-pinned days are excluded from the choice set; the
+/// pinned end base never shifts.
+fn destroy_relocate(
+    inst: &Instance,
+    end_bases: &[usize],
+    rng: &mut Rng,
+) -> Vec<usize> {
+    let mut free: Vec<usize> = (0..end_bases.len())
+        .filter(|d| !inst.night_pin_idx.contains_key(d))
+        .collect();
+    if inst.end_base_fixed.is_some() {
+        free.retain(|&d| d != end_bases.len() - 1);
+    }
+    if free.is_empty() {
+        return end_bases.to_vec();
+    }
+    let d = free[rng.randrange(free.len())];
+    let others: Vec<usize> = (0..inst.places.len())
+        .filter(|&i| inst.places[i].kind == "base" && end_bases[d] != i)
+        .collect();
+    let mut nb = end_bases.to_vec();
+    nb[d] = others[rng.randrange(others.len())];
+    nb
+}
 const REPAIR_OPS: [&str; 3] = ["greedy", "regret2", "regret3"];
 
 fn remove_entries(routes: &[Vec<usize>], entries: &[(usize, usize, usize)]) -> Vec<Vec<usize>> {
@@ -588,9 +637,9 @@ fn repair_regret(
 
 // ------------------------------------------------------------------ main loop
 
-fn roulette(weights: &[(f64); 4], rng: &mut Rng) -> usize {
+fn roulette(weights: &[f64; 5], rng: &mut Rng) -> usize {
     let total: f64 = weights.iter().sum();
-    let (ws, total) = if total <= 0.0 { ([1.0; 4], 4.0) } else { (*weights, total) };
+    let (ws, total) = if total <= 0.0 { ([1.0; 5], 5.0) } else { (*weights, total) };
     let r = rng.random() * total;
     let mut acc = 0.0;
     for (i, w) in ws.iter().enumerate() {
@@ -629,18 +678,27 @@ pub fn alns_solve(
     let max_iter =
         max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
 
-    let (routes0, end_bases, _) = greedy_solve(inst, seed);
+    let (routes0, mut end_bases, _) = greedy_solve(inst, seed);
     let mut cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
     let mut cur_routes = routes0.clone();
     let mut best_routes = routes0;
     let mut best_ev = cur_ev.clone();
+    let mut cur_bases = end_bases.clone();
+    let mut best_bases = end_bases.clone();
 
-    let mut w_d = [1.0f64; 4];
+    let n_bases = inst.places.iter().filter(|p| p.kind == "base").count();
+    // relocate is the 5th destroy op and joins the default inventory ONLY when
+    // the instance has >1 base and no pinned end (parity with spip/alns.py);
+    // single/pinned-base runs keep the identical RNG stream so every committed
+    // experiment number is preserved.
+    let relocate_on = n_bases > 1 && inst.end_base_fixed.is_none();
+
+    let mut w_d = [1.0f64; 5];
     let mut w_r = [1.0f64; 3];
-    let mut seg_score_d = [0.0f64; 4];
+    let mut seg_score_d = [0.0f64; 5];
     let mut seg_score_r = [0.0f64; 3];
-    let mut seg_used_d = [0usize; 4];
+    let mut seg_used_d = [0usize; 5];
     let mut seg_used_r = [0usize; 3];
 
     let delta0 = (cur_ev.score.abs() * 0.05).max(1e-6);
@@ -672,16 +730,22 @@ pub fn alns_solve(
         let qmax = (0.35 * total_visits.max(1) as f64) as usize;
         let q = rng.randint(1, qmax.max(1));
 
-        let (cand_routes, removed) = match DESTROY_OPS[dop] {
+        let dop_name = DESTROY_OPS[dop];
+        let mut cand_bases = cur_bases.clone();
+        let (cand_routes, removed) = match dop_name {
             "random" => destroy_random(&s, inst, &cur_routes, &mut rng, q),
             "worst" => destroy_worst(&s, inst, &cur_routes, &mut rng, q),
             "related" => destroy_related(&s, inst, &cur_routes, &mut rng, q),
+            "relocate" if relocate_on => {
+                cand_bases = destroy_relocate(inst, &cur_bases, &mut rng);
+                (cur_routes.clone(), Vec::new())
+            }
             _ => destroy_day(&s, inst, &cur_routes),
         };
         let (cand_routes, cand_ev) = match REPAIR_OPS[rop] {
-            "greedy" => repair_greedy(&s, inst, &cand_routes, &end_bases, removed),
-            "regret2" => repair_regret(&s, inst, &cand_routes, &end_bases, removed, 2),
-            _ => repair_regret(&s, inst, &cand_routes, &end_bases, removed, 3),
+            "greedy" => repair_greedy(&s, inst, &cand_routes, &cand_bases, removed),
+            "regret2" => repair_regret(&s, inst, &cand_routes, &cand_bases, removed, 2),
+            _ => repair_regret(&s, inst, &cand_routes, &cand_bases, removed, 3),
         };
 
         let cand_aug = cand_ev.score;
@@ -689,11 +753,13 @@ pub fn alns_solve(
         if cand_ev.feasible {
             if cand_ev.better_than(&best_ev) {
                 best_routes = cand_routes.clone();
+                best_bases = cand_bases.clone();
                 best_ev = cand_ev.clone();
                 reward = SIGMA_BEST;
             }
             if cand_aug > cur_aug + 1e-9 {
                 cur_routes = cand_routes;
+                cur_bases = cand_bases.clone();
                 cur_ev = cand_ev;
                 cur_aug = cand_aug;
                 if reward == 0.0 {
@@ -701,6 +767,7 @@ pub fn alns_solve(
                 }
             } else if rng.random() < ((cand_aug - cur_aug) / t).exp() {
                 cur_routes = cand_routes;
+                cur_bases = cand_bases.clone();
                 cur_ev = cand_ev;
                 cur_aug = cand_aug;
                 reward = SIGMA_ACCEPTED;
@@ -714,7 +781,7 @@ pub fn alns_solve(
         seg_score_d[dop] += reward;
         seg_score_r[rop] += reward;
         if (it + 1) % 100 == 0 {
-            for op in 0..4 {
+            for op in 0..5 {
                 if seg_used_d[op] > 0 {
                     w_d[op] = w_d[op] * 0.9 + 0.1 * seg_score_d[op] / seg_used_d[op] as f64;
                 }
@@ -733,7 +800,7 @@ pub fn alns_solve(
     }
 
     bar.finish_and_clear();
-    // strict final evaluation (mandatory coverage enforced)
-    let final_ev = s.evaluate(inst, &best_routes, &end_bases);
-    (best_routes, end_bases, final_ev)
+    // strict final evaluation (mandatory coverage + night pins enforced)
+    let final_ev = s.evaluate(inst, &best_routes, &best_bases);
+    (best_routes, best_bases, final_ev)
 }

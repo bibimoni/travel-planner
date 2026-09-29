@@ -136,6 +136,10 @@ class RawInstance:
         self.lambda_day = float(c.get("lambda_day", 0.0))
         self.lambda_member = float(c.get("lambda_member", 0.0))
         self.mu_day_mode = str(c.get("mu_day_mode", "used_only"))
+        # Per-day night pins: independent view of config.night_pins (F2-pin.
+        # days are 1-based in the config and on the wire).
+        self.night_pins = {int(d): str(b)
+                           for d, b in (c.get("night_pins") or {}).items()}
         self.mode_id = c["travel_mode"]
         m = raw["travel"]["modes"][self.mode_id]
         self.speed = float(m["speed_kmh"])
@@ -374,6 +378,10 @@ def _check_day(inst: RawInstance, plan: dict, drec: dict, seen: dict, out: list,
     if end_pid not in inst.places or inst.places[end_pid].get("kind") != "base":
         out.append(("F2", f"day {d}: end base {end_pid} is not a base"))
         end_pid = inst.start_base
+    # F2-pin (night_pins): a pinned day must end at its named base
+    pin = inst.night_pins.get(d)
+    if pin is not None and end_pid != pin:
+        out.append(("F2", f"day {d}: night pin requires {pin}, got {end_pid}"))
     rmode = _resolve_mode(drec.get("return_mode", inst.mode_id), "return_mode")
     rmrec = inst.modes[rmode]
     back = inst.t_min(prev_pid, end_pid, prev_dep, rmrec)

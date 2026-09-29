@@ -378,6 +378,11 @@ class Evaluator:
         sb = inst.place_index[inst.start_base]
         for d in range(inst.config.days):
             eb = end_bases[d]
+            # F2-pin: a night-pinned day must end at its named base
+            pin = inst.night_pin_idx.get(d)
+            if pin is not None and eb != pin:
+                violations.append(
+                    ("F2", f"day {d + 1}: night pin requires {inst.places[pin].pid}, got {inst.places[eb].pid}"))
             if inst.end_base_fixed is not None:
                 if inst.places[eb].pid != inst.end_base_fixed:
                     violations.append(("F2", f"day {d+1}: end base must be {inst.end_base_fixed}"))

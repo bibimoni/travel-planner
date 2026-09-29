@@ -2187,6 +2187,77 @@ class TestMuDayMode(CLIMixin, unittest.TestCase):
             self.assertIn("mu_day_mode", con.stdout)
 
 
+class TestNightPins(CLIMixin, unittest.TestCase):
+    """Config.night_pins pins the day-d end base: heuristics' empty plan starts
+    pinned, the exact solver filters its chain enumeration, the pin shows up in
+    instance -> evaluator and in checker TRUST as an F2 violation on mismatch."""
+
+    FIX = os.path.join(REPO, "tests", "fixtures", "night_pins_tiny.json")
+
+    def test_exact_respects_pins(self):
+        """exact: day-1 night lands at base_b per the pin (chain filtered)."""
+        out = self.solve(self.FIX, method="exact", seed=1)
+        self.assertTrue(out["metadata"].get("complete"))
+        days = out["plans"][0]["days"]
+        self.assertEqual(days[0]["end_base"], "base_b")
+        self.assertEqual(days[1]["end_base"], "base_b")
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "out.json")
+            r = run_cli("spip.solve", "--instance", self.FIX, "--method",
+                        "exact", "--seed", "1", "--out", path)
+            self.assertEqual(r.returncode, 0, r.stderr[-300:])
+            con = self.check(self.FIX, path)
+            self.assertEqual(con.returncode, 0, con.stderr[-300:])
+            self.assertTrue(json.loads(con.stdout)["feasible"])
+
+    def test_greedy_seed_is_pinned(self):
+        """heuristic: greedy/empty plan already ends day 1 at base_b (no repair needed)."""
+        out = self.solve(self.FIX, method="greedy", seed=1)
+        days = out["plans"][0]["days"]
+        self.assertEqual(days[0]["end_base"], "base_b")
+
+    def test_rust_parity(self):
+        """rust companion honors night_pins identically (greedy mandatory path)."""
+        rust = os.path.join(REPO, "rust", "spip-rs", "target", "release", "spip-rs")
+        if not os.path.isfile(rust):
+            self.skipTest("spip-rs not built")
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "out.json")
+            r = subprocess.run([rust, "--instance", self.FIX, "--method", "greedy",
+                                "--seed", "1", "--out", out],
+                               check=True, capture_output=True, text=True)
+            data = json.load(open(out))
+            days = data["plans"][0]["days"]
+            self.assertEqual(days[0]["end_base"], "base_b")
+            self.assertEqual(days[1]["end_base"], "base_b")
+            con = self.check(self.FIX, out)
+            self.assertEqual(con.returncode, 0, con.stderr[-300:])
+            self.assertTrue(json.loads(con.stdout)["feasible"])
+
+    def test_trust_pin_bits(self):
+        """an output whose day-1 end base disagrees with the pin is rejected by
+        the checker TRUST mechanism (F2-pin violation)."""
+        inst = json.load(open(self.FIX))
+        # build a WRONG plan: claim day 1 ends at base_a instead of pinned base_b
+        out = {"schema": "spip-output/1", "instance_id": inst["id"],
+               "plans": [{"days": [
+                   {"day": 1, "start_base": "base_a", "end_base": "base_a", "visits": []},
+                   {"day": 2, "start_base": "base_a", "end_base": "base_a", "visits": []}]}],
+               "metadata": {"method": "exact", "seed": 1, "k": 1, "min_diversity": 0.0,
+                            "lambda_day": 0.0, "lambda_member": 0.0,
+                            "mu_day_mode": "used_only", "diversity_satisfied": True,
+                            "status": "ok", "spip_version": "test", "format_version": 1}}
+        with tempfile.TemporaryDirectory() as td:
+            ipath = os.path.join(td, "inst.json")
+            opath = os.path.join(td, "out.json")
+            with open(ipath, "w") as fh: json.dump(inst, fh)
+            with open(opath, "w") as fh: json.dump(out, fh)
+            con = self.check(ipath, opath)
+            body = json.loads(con.stdout)
+            self.assertFalse(body["feasible"])
+            self.assertTrue(any("night pin" in v.get("detail", "") for v in body["violations"]))
+
+
 class TestE2FamilyManifest(unittest.TestCase):
     """J2-Q15 new-defect fix (reviews/defense_r3decisions_answers_judge2.md
     Q15): data/instances_index.csv (4 hcmc rows) desynced from the committed

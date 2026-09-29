@@ -112,6 +112,13 @@ class Config:
     # genuinely exhausted days excused from fairness). Opt-in; committed
     # instances keep default behavior.
     mu_day_mode: str = "used_only"
+    # Per-day night pins (travel-day pinning): {day (1-based): base pid}. For each
+    # entry the instance REQUIRES that day d ends at that base; otherwise free.
+    # The exact solver filters its end-base combos by it; the heuristics learn it
+    # as a day-shift constraint and verify it at the TRUST boundary. A day-d pin
+    # is equivalent to night-d lodging choice; it must be consistent with
+    # `end_base_fixed` (pinning day=D to a base other than end is an error).
+    night_pins: tuple = ()  # tuple of (day:int, base:str) pairs, sorted
 
 
 @dataclass
@@ -132,6 +139,9 @@ class Instance:
     end_base_fixed: str | None
     provenance: dict
     matrix_km: dict = field(default_factory=dict)  # "i|j" -> real road km (same keyspace)
+    # Derived from Config.night_pins: {0-based day idx -> base place idx}; used by
+    # heuristics' day-shift operator and by the exact solver's combo filter.
+    night_pin_idx: dict = field(default_factory=dict)
     member_mass: dict = field(default_factory=dict)  # member id -> mass_kg (optional, F7 energy recast)
     # Per-leg multi-modal arc choice (decision_r3_item4, rev §1c): every parsed
     # mode keyed by id (`mode` stays the default config.travel_mode entry), and
@@ -315,6 +325,8 @@ def instance_from_dict(raw: dict) -> Instance:
         cost_weight_time=float(c.get("cost_weight_time", 0.0)),
         travel_mode=str(_require(c, "travel_mode", "config")),
         mu_day_mode=str(c.get("mu_day_mode", "used_only")),
+        night_pins=tuple(sorted(
+            (int(d), str(b)) for d, b in (c.get("night_pins") or {}).items())),
     )
 
     party = _require(raw, "party", "root")
@@ -513,6 +525,15 @@ def instance_from_dict(raw: dict) -> Instance:
         end_fixed = str(end_fixed)
         if end_fixed not in place_index or places[place_index[end_fixed]].kind != "base":
             raise InstanceError("end_base_fixed must reference a base")
+    for d, b in config.night_pins:
+        if not 1 <= d <= config.days:
+            raise InstanceError(f"night_pins day {d} out of range 1..{config.days}")
+        if b not in place_index or places[place_index[b]].kind != "base":
+            raise InstanceError(f"night_pins day {d}: {b} must reference a base")
+    pin_last = dict(config.night_pins).get(config.days)
+    if end_fixed is not None and pin_last is not None and pin_last != end_fixed:
+        raise InstanceError(
+            f"night_pins day {config.days}={pin_last} contradicts end_base_fixed={end_fixed}")
 
     inst = Instance(
         iid=iid, config=config, members=members, weights=weights,
@@ -524,6 +545,7 @@ def instance_from_dict(raw: dict) -> Instance:
         member_mass=member_mass,
         modes=all_modes,
         leg_modes=leg_modes,
+        night_pin_idx={d - 1: place_index[b] for d, b in config.night_pins},
     )
     inst.check_fifo()
 
