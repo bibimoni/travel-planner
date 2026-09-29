@@ -114,3 +114,16 @@ A harsher arm would be a one-flag extension of the flat-arm harness
 only worth running if a pedestrian-scale justification for a ≥1.5 walking
 envelope is found — which does not exist at this round (the record is explicit
 that even the mild envelope is ungrounded in magnitude).
+
+
+## Car-mode divergence: solver embedded evaluator vs independent checker (KNOWN BUG, needs its own investigation cycle)
+
+Observed 2026-09-29 during viz perf work on `pilot_vietnam_n502_d10_p4.json`
+(`/tmp/vn_car.json` = HEAD bytes + `config.travel_mode = "car"`): the solvers
+(greedy AND alns, python) exit `[ok]` with plans their own embedded evaluator
+accepts, but the independent checker rejects the FIRST leg of day 1 with
+`arrive 480.125 < earliest 480.49477812725326` — a ~0.37-minute drift at
+exactly the 08:00 leg. Present at HEAD before the multibase migration; bug
+scope is the car (non-default mode) matrix branch of `base_time_min_m` (per-leg
+mode speed scaling). No test pins a car-mode solve against the independent
+checker; `tests.test_smoke_lead` only covers walk/cart paths on small fixtures.
