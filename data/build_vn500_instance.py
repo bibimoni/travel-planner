@@ -5,10 +5,12 @@ Input : data/datasets/vn500/places.json  (real OSM selection, ODbL)
         data/datasets/vn500/hotels.json  (raw accommodation candidates)
 Output: data/instances/pilot_vietnam_n<len(places)>_d10_p4.json (n=502 today)
 
-Deliberately one base (single pinned Hanoi hotel) — the model's current
-limitation; multi-base / grand-tour support is a known TODO (paper/TODO.md).
-The instance is honest about it in provenance and ships with `car` as the
-default mode so inter-province distances are survivable for demos.
+Bases: one hotel per destination cluster (30 destinations, real OSM
+`hotels.json` candidates, nearest named hotel to the cluster centroid).
+The Hanoi base stays the pinned start; the end base is free, so the solver
+must schedule travel days between regions. National distances are real; the
+default mode ships as `car` so inter-province hauls are survivable for
+demos.
 
 Synthetic fields (values/windows/fees/fatigue) follow the repo's archetype
 recipe exactly and are labeled in provenance.fields.
@@ -54,22 +56,38 @@ def main() -> int:
     named = [h for h in hotels if h.get("name")]
     base = min(named, key=lambda h: hav_km(h["lat"], h["lon"], 21.028, 105.852))
 
+    # one lodging base per destination cluster: nearest named hotel to the
+    # cluster centroid (clusters keyed by curated `destination` label)
+    import collections
+    cent = collections.defaultdict(lambda: [0.0, 0.0, 0])
+    for rec in curated:
+        c = cent[rec["destination"]]
+        c[0] += rec["lat"]; c[1] += rec["lon"]; c[2] += 1
+    dest_bases = []
+    for dest, (la, lo, n) in sorted(cent.items()):
+        best = min(named, key=lambda h: hav_km(h["lat"], h["lon"], la / n, lo / n))
+        dest_bases.append((dest, best))
+    # dedupe (same hotel picked for two clusters) and keep Hanoi base first
+    seen, bases = set(), [base]
+    for dest, h in dest_bases:
+        if h["osm_id"] not in seen and h["osm_id"] != base["osm_id"]:
+            bases.append(h); seen.add(h["osm_id"])
+
     arch = list(ARCHETYPES)
     members = [{"id": f"h{j+1}", "weight": round(1.0 / PARTY, 6),
                 "archetype": arch[j % len(arch)]} for j in range(PARTY)]
     mids = [m["id"] for m in members]
     m_arch = {m["id"]: m["archetype"] for m in members}
 
-    places = [{
-        "id": "base_" + base["osm_id"].split("/")[-1],
-        "name": base["name"] + " (base)", "kind": "base", "lat": base["lat"],
-        "lon": base["lon"], "duration": 0, "fee": 0.0, "fee_kind": "shared",
-        "windows": {}, "values": {h: 0.0 for h in mids}, "category": "base",
-        "meta": {"osm_type": base["osm_id"].split("/")[0],
-                 "osm_id": int(base["osm_id"].split("/")[-1]),
-                 "synthetic": {"identity": False},
-                 "note": "single-base placeholder — multi-base is a known TODO"},
-    }]
+    def base_entry(h):
+        return {"id": "base_" + h["osm_id"].split("/")[-1],
+                "name": h["name"] + " (base)", "kind": "base", "lat": h["lat"],
+                "lon": h["lon"], "duration": 0, "fee": 0.0, "fee_kind": "shared",
+                "windows": {}, "values": {m: 0.0 for m in mids}, "category": "base",
+                "meta": {"osm_type": h["osm_id"].split("/")[0],
+                         "osm_id": int(h["osm_id"].split("/")[-1]),
+                         "synthetic": {"identity": False}}}
+    places = [base_entry(b) for b in bases]
 
     total = {h: 0.0 for h in mids}
     rows = []
@@ -118,9 +136,13 @@ def main() -> int:
         places.append(entry)
 
     fees = sorted(p["fee"] * (PARTY if p["fee_kind"] == "per_person" else 1.0)
-                  for p in places[1:])
+                  for p in places if p["kind"] == "poi")
     take = fees[: max(1, math.ceil(0.6 * len(fees)))]
-    budget = round(0.7 * (sum(take) + 300.0 * DAYS), 1)
+    # 0.7 x (typical fees + lodging) recipe, PLUS one explicit car haul
+    # allowance so multi-region tours are feasible: 150 km x 36.14/km x 2
+    # (out + back) x DAYS budgeted legs is far over; ~540 km once (Hanoi
+    # round-trip to Ninh Binh) is the sized grand-tour hop.
+    budget = round(0.7 * (sum(take) + 300.0 * DAYS), 1) + 19500.0
     fatigue = {m["id"]: FATIGUE_LIMIT[m_arch[m["id"]]] for m in members}
 
     inst = {
@@ -131,9 +153,10 @@ def main() -> int:
                               "data/raw/overpass_vnnational_20260923T175255Z.json)",
             "master_seed": SEED,
             "builder": "data/build_vn500_instance.py v1",
-            "stepping_stone": "single fixed base (Hanoi) — multi-base TODO; "
-                              "national distances are real, so this instance "
-                              "demonstrates the single-base limit honestly",
+            "stepping_stone": "multi-base national tour: one real hotel per "
+                              f"destination cluster ({len(bases)} bases), pinned "
+                              "Hanoi start, free end base — travel days between "
+                              "regions are the solver's job (F2 chaining)",
             "fields": {"poi identity/name/coords/category/destination": "real OSM (ODbL)",
                        "prefs": "synthetic (archetype x hash jitter)",
                        "windows": "synthetic recipe; real OSM non-standard hours "
@@ -166,8 +189,8 @@ def main() -> int:
                    "buckets": BUCKETS, "matrix": None},
         "places": places,
         "start_base": places[0]["id"],
-        "lodging_cost": {places[0]["id"]: 300.0},
-        "end_base_fixed": places[0]["id"],
+        "lodging_cost": {p["id"]: 300.0 for p in places if p["kind"] == "base"},
+        "end_base_fixed": None,
     }
     out = f"{OUT_DIR}/{inst['id']}.json"
     with open(out, "w", encoding="utf-8") as fh:
