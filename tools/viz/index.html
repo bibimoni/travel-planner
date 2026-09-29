@@ -231,9 +231,12 @@
         One or more limits contradict each other. Usual causes here:
         <ul style="margin:6px 0 0 18px;color:var(--muted)">
           <li v-if="mustSet.size">must-go ★ ({{ [...mustSet].map(placeName).join(', ') }})
-            must stay reachable from the single base inside a day's budget —
-            cross-region must-go (e.g. Hanoi base + Đà Nẵng stop) is infeasible
-            until multi-base lands (see paper TODO #2)</li>
+            must stay reachable inside a day's budget. On a single-base instance
+            (like this Vietnam pilot: one lodging) a cross-region stop would need
+            intercity travel the walk/Grab modes don't model — genuinely infeasible
+            here. Multi-base instances with end-base relocation exist in the dropdown
+            group “Multi-base synthetic”; linkage across cities at human speed needs
+            a flight/rail leg the core doesn't carry.</li>
           <li>money budget below fees/lodging floor</li>
           <li>unrealistic day budget or speed for the distances involved</li>
           <li>days override smaller than what the must-go set needs</li>
