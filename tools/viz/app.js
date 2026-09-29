@@ -96,17 +96,31 @@ function updateMap(res, planIdx = 0) {
         LAYER.addLayer(L.circle([p.lat, p.lon], { radius: 25, color: '#b3261e', dashArray: '3 4', fill: false, weight: 1.5 }));
     });
   });
+  // 1000-POI pilot: one synchronous Leaflet pass blocked the tab for ~seconds.
+  // Chunk the marker work across animation frames instead.
+  if (window._mapChunkTimer) cancelAnimationFrame(window._mapChunkTimer);
+  const bgJobs = [];
   inst.places.forEach(p => {
     if (p.kind === 'base')
-      LAYER.addLayer(L.marker([p.lat, p.lon], { icon: L.divIcon({
+      bgJobs.push(() => LAYER.addLayer(L.marker([p.lat, p.lon], { icon: L.divIcon({
         className: 'basedot', html: '⌂', iconSize: [20, 20], iconAnchor: [10, 14]
-      })}).bindTooltip(p.name.replace(' (base)', '') + ' (base)'));
+      })}).bindTooltip(p.name.replace(' (base)', '') + ' (base)')));
     else if (!visited.has(p.id))
-      LAYER.addLayer(L.circleMarker([p.lat, p.lon], { radius: 5, color: '#8896a5', weight: 1.5, fillColor: '#fff', fillOpacity: 0.9 })
-        .bindTooltip(p.name + ' (not visited)'));
+      bgJobs.push(() => LAYER.addLayer(L.circleMarker([p.lat, p.lon], { radius: 5, color: '#8896a5', weight: 1.5, fillColor: '#fff', fillOpacity: 0.9,
+        interactive: true })
+        .on('mouseover', function () {  // lazy tooltip: don't allocate ~1000 tooltips upfront
+          if (!this._tt) { this._tt = true; this.bindTooltip(p.name + ' (not visited)').openTooltip(); }
+        })));
   });
-  MAP.fitBounds(L.latLngBounds(inst.places.map(p => [p.lat, p.lon])).pad(0.15));
-  MAP.invalidateSize();
+  const step = () => {
+    for (let n = 0; n < 150 && bgJobs.length; n++) bgJobs.shift()();
+    if (bgJobs.length) window._mapChunkTimer = requestAnimationFrame(step);
+    else { MAP.fitBounds(L.latLngBounds(inst.places.map(p => [p.lat, p.lon])).pad(0.15));
+           MAP.invalidateSize(); }
+  };
+  if (bgJobs.length) window._mapChunkTimer = requestAnimationFrame(step);
+  else { MAP.fitBounds(L.latLngBounds(inst.places.map(p => [p.lat, p.lon])).pad(0.15));
+         MAP.invalidateSize(); }
 }
 
 // ---- the app -----------------------------------------------------------------
@@ -263,6 +277,10 @@ createApp({
     },
     // ---- result ----
     plan() { return this.res.plans[Math.min(this.activePlan, this.res.plans.length - 1)]; },
+    allEmpty() {
+      const ps = this.res && this.res.plans;
+      return !!(ps && ps.length && ps.every(p => p.days.every(d => !d.visits.length)));
+    },
     pairwise() {
       const ps = this.res.plans.map(p =>
         new Set(p.days.flatMap(d => d.visits.map(v => `${v.place}|${d.day}`))));
@@ -425,7 +443,7 @@ createApp({
     },
 
     async loadInstance() {
-      this.inst = await jget('/api/instance?path=' + encodeURIComponent(this.s.instancePath));
+      this.inst = Vue.markRaw(await jget('/api/instance?path=' + encodeURIComponent(this.s.instancePath)));
       this.P25 = buildPoiSearch(this.inst);
       this.mustSet.clear();
       this.poiChecked = this.pois.map(p => p.id);
@@ -511,12 +529,18 @@ createApp({
       });
       es.addEventListener('result', async e => {
         es.close(); this.solving = false;
-        this.res = JSON.parse(e.data);
+        this.res = Vue.markRaw(JSON.parse(e.data));
         this.activePlan = 0;
         const wall = ((performance.now() - t0) / 1000).toFixed(2);
-        this.statusText = this.res.plans.length
-          ? `ok · ${this.res.plans.length} plan(s) · ${wall}s wall`
-          : `infeasible — 0 plans · ${wall}s wall`;
+        if (!this.res.plans.length) {
+          this.statusText = `infeasible — 0 plans · ${wall}s wall`;
+        } else if (this.allEmpty) {
+          const mb = this.res.plans[0].money_breakdown;
+          const money = mb ? ` (money: lodging ${fmt(mb.lodging, 1)} + fees ${fmt(mb.fees, 1)} + travel ${fmt(mb.travel, 1)})` : '';
+          this.statusText = `⚠ plan contains no visits — budget/window constraints left nothing placeable${money} · ${wall}s wall`;
+        } else {
+          this.statusText = `ok · ${this.res.plans.length} plan(s) · ${wall}s wall`;
+        }
         this.pct = this.res.plans.length ? 100 : 0;
       });
     },
@@ -566,15 +590,20 @@ createApp({
         this.s.dayStarts = Array.from({ length: this.s.days },
                                       (_, i) => this.s.dayStarts[i] || '');
       }
-      // persist on any change (single JSON stringify, debounced)
+      // persist on any change (light signature: contents-change-detected via
+      // joined id array — plain strings, no per-keystroke 1000-entry stringify)
       let saveT = null;
-      this.$watch(() => JSON.stringify([this.s, [...this.mustSet], this.poiChecked]),
-        v => {
-          clearTimeout(saveT);
-          saveT = setTimeout(() => {
-            try { localStorage.setItem('spipviz-state', v); } catch (_) {}
-          }, 400);
-        });
+      const sig = () => JSON.stringify(this.s) + '|' + this.poiChecked.join(',') +
+        '|' + [...this.mustSet].join(',');
+      this.$watch(sig, () => {
+        clearTimeout(saveT);
+        saveT = setTimeout(() => {
+          try {
+            localStorage.setItem('spipviz-state',
+              JSON.stringify([this.s, [...this.mustSet], this.poiChecked]));
+          } catch (_) {}
+        }, 400);
+      });
     } catch (e) {
       this.statusErr = true;
       this.statusText = 'failed to load: ' + e.message;

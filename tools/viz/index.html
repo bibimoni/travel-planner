@@ -90,8 +90,8 @@
     <div class="flabel" title="F7 running-peak energy ledger (R3 recast): each member's daily energy budget in kcal — walking charges the mode's kcal/min rate, stops charge their kcal cost, meal/recovery stops refund. The RUNNING PEAK binds, not the day total. Empty = file value for that member.">Energy budget (kcal/day)</div>
     <div id="fatiguelist">
       <label v-for="m in members" :key="m" class="frow">{{ m }}
-        <input type="number" step="0.5" min="0" v-model="s.fatigue[m]"
-               :placeholder="fileFatigue[m] ?? 'no limit'"></label>
+        <input type="number" step="0.5" min="0" :value="s.fatigue[m] ?? fileFatigue[m] ?? ''"
+               @input="s.fatigue[m] = $event.target.value === '' ? '' : +$event.target.value"></label>
     </div>
     <div class="range">{{ ranges.fatigue }}</div>
     <label title="F6: enforced = members skip POIs flagged inaccessible to them; ignore = all open to all.">Accessibility
@@ -254,6 +254,9 @@
           — requested K={{ res.metadata.k }}, only {{ res.plans.length }} plan(s) met the floor{{ res.metadata.attempts ? ` (stopped after ${res.metadata.attempts} attempts)` : '' }}
         </template>
         <template v-if="res.metadata.note"><br>{{ res.metadata.note }}</template>
+      </div>
+      <div v-if="allEmpty" class="warnline">
+        ⚠ plan returned 0 visits — constraints (money/lodging/windows) admitted nothing; try raising budget or widening days
       </div>
       <div class="plantabs" v-if="res.plans.length > 1">
         <button v-for="(p, i) in res.plans" :key="i" :class="{active: i === activePlan}" @click="activePlan = i">

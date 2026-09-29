@@ -55,7 +55,10 @@ fn main() {
 
     let t0 = Instant::now();
     let (routes, end_bases, ev) = match method.as_str() {
-        "greedy" => search::greedy_solve(&inst, seed),
+        "greedy" => {
+            if progress { eprintln!("PROGRESS 1/1"); }
+            search::greedy_solve(&inst, seed)
+        }
         "alns" => search::alns_solve(&inst, seed, iters, time_limit, progress),
         _ => {
             eprintln!("unknown method {method} (greedy|alns)");

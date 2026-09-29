@@ -335,12 +335,20 @@ def build_solve_job(q):
     else:
         cmd = [sys.executable, "-m", "spip.solve", "--instance", inst_path,
                "--method", method, "--seed", q.get("seed", ["1"])[0]]
-    if n_pois > 200 and not q.get("iters"):
-        cmd += ["--time-limit", "90"]  # big instance without explicit iters: cap wall time
+    D = max(1, int(data["config"]["days"]))
     if "alns" in method:
         cmd += ["--progress"]  # both implementations emit PROGRESS i/total on stderr
     if q.get("iters"):
         cmd += ["--iters", q["iters"][0]]
+    elif "alns" in method:
+        # default iterations mirror the UI tooltip: min(2000, max(1500, 40·n·D));
+        # n>200 also gets a 90 s wall cap, so whichever binds first wins.
+        auto_iters = min(2000, max(1500, 40 * n_pois * D))
+        cmd += ["--iters", str(auto_iters)]
+        if n_pois > 200:
+            cmd += ["--time-limit", "90"]  # big instance without explicit iters: cap wall time
+    elif n_pois > 200:
+        cmd += ["--time-limit", "90"]  # big instance without explicit iters: cap wall time
     if q.get("lambda_member"):
         cmd += ["--lambda-member", q["lambda_member"][0]]
     k = int(q.get("k", ["1"])[0] or "1")
@@ -418,6 +426,11 @@ def rust_k_sweep(cmd, k, dmin, emit=None):
         if not r.get("plans"):
             continue
         plan = r["plans"][0]
+        if not any(d["visits"] for d in plan["days"]):
+            # ok-but-empty plan: reseeds can't fix a budget/feasibility wall
+            if emit:
+                emit("stage", {"msg": "n/a plan attempts: empty plan — stopping sweep"})
+            break
         pairs = {(v["place"], d["day"]) for d in plan["days"] for v in d["visits"]}
         if all(jaccard_distance(pairs, b) >= dmin - 1e-9 for b in banned_pairs):
             accepted.append(plan)
