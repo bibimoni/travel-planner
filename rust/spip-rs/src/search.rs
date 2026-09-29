@@ -100,6 +100,86 @@ impl Searcher {
         })
     }
 
+    /// All base place indices of the instance (lodging nodes, kind="base").
+    fn base_indices(&self, inst: &Instance) -> Vec<usize> {
+        inst.places.iter().enumerate().filter(|(_, p)| p.kind == "base").map(|(i, _)| i).collect()
+    }
+
+    /// Relocation-chain move (decision: grand-tour transfer days). When a
+    /// mandatory POI has no feasible same-day insertion from the pinned base
+    /// chain, try instead to move the chain: on each transfer day shift the
+    /// end base one hop closer to the target (haversine towards the POI's
+    /// nearest base), then insert the POI on the arrival day. The full
+    /// evaluator still has the final word on F3/F4/F5/F7.
+    pub fn relocate_chain_insert(
+        &self,
+        inst: &Instance,
+        routes: &[Vec<usize>],
+        eb: &[usize],
+        p: usize,
+    ) -> Option<(Vec<Vec<usize>>, Vec<usize>)> {
+        let bases = self.base_indices(inst);
+        if bases.len() < 2 {
+            return None;
+        }
+        // candidate targets: bases nearest the POI, nearest first
+        let mut targets = bases.clone();
+        targets.sort_by(|&a, &b| inst.dist_km(a, p).partial_cmp(&inst.dist_km(b, p)).unwrap());
+        for &tb in targets.iter().take(8) {
+            for d in 0..self.n_days {
+                // build an end-base prefix chain day-by-day towards tb
+                let mut neb: Vec<usize> = eb.to_vec();
+                let mut cur = if d > 0 { neb[d - 1] } else { inst.start_base };
+                if cur == tb { /* day already lands at target */ }
+                let mut ok = true;
+                for k in 0..d {
+                    // hop to the base closest to tb, strictly closer than cur
+                    let mut best: Option<usize> = None;
+                    let mut best_gap = inst.dist_km(cur, tb);
+                    for &b in &bases {
+                        if b == cur { continue; }
+                        let gap = inst.dist_km(b, tb);
+                        if gap < best_gap - 1e-12 {
+                            // transfer-day test: pure leg cur -> b inside day k's horizon
+                            let start = inst.config.day_start_abs[k];
+                            let dur = inst.config.day_budget[k];
+                            if inst.travel_min(cur, b, start) <= dur
+                                && inst.base_time_min(cur, b) <= dur
+                            {
+                                best = Some(b);
+                                best_gap = gap;
+                            }
+                        }
+                    }
+                    match best {
+                        Some(b) => {
+                            neb[k] = b;
+                            cur = b;
+                        }
+                        None => {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if !ok {
+                    continue;
+                }
+                neb[d] = tb;
+                // try inserting p into day d under this chain
+                for pos in 0..=routes[d].len() {
+                    let mut nr: Vec<Vec<usize>> = routes.to_vec();
+                    nr[d] = [&routes[d][..pos], &[p], &routes[d][pos..]].concat();
+                    let ev = self.ev.evaluate(inst, &nr, &neb, false);
+                    if ev.feasible {
+                        return Some((nr, neb));
+                    }
+                }
+            }
+        }
+        None
+    }
+
     pub fn unvisited(&self, routes: &[Vec<usize>]) -> Vec<usize> {
         let seen: std::collections::HashSet<usize> =
             routes.iter().flat_map(|s| s.iter().copied()).collect();
@@ -203,14 +283,25 @@ pub fn greedy_solve(inst: &Instance, seed: u64) -> (Vec<Vec<usize>>, Vec<usize>,
     let mut mandatory: Vec<usize> =
         s.poi_idx.iter().copied().filter(|&i| inst.places[i].mandatory).collect();
     mandatory.sort_unstable();
+    let mut end_bases = end_bases;
     for i in mandatory {
         match s.best_insertion(inst, &routes, &end_bases, i, None, 0) {
             Some((_d, _r, nr, _ev, _p, _pos)) => routes = nr,
-            None => return s.empty_plan(inst).0.pipe(|r| {
-                let eb2 = s.empty_plan(inst).1;
-                let ev = s.evaluate(inst, &r, &eb2);
-                (r, eb2, ev)
-            }),
+            None => {
+                // same-day insert impossible — try relocating the base chain
+                // toward the POI (transfer days) before declaring infeasible
+                match s.relocate_chain_insert(inst, &routes, &end_bases, i) {
+                    Some((nr, neb)) => {
+                        routes = nr;
+                        end_bases = neb;
+                    }
+                    None => {
+                        let (r2, eb2) = s.empty_plan(inst);
+                        let ev = s.evaluate(inst, &r2, &eb2);
+                        return (r2, eb2, ev);
+                    }
+                }
+            }
         }
     }
 
@@ -234,13 +325,6 @@ pub fn greedy_solve(inst: &Instance, seed: u64) -> (Vec<Vec<usize>>, Vec<usize>,
     (routes, end_bases, ev)
 }
 
-// small pipe helper to keep the mandatory-infeasible branch readable
-trait Pipe: Sized {
-    fn pipe<R>(self, f: impl FnOnce(Self) -> R) -> R {
-        f(self)
-    }
-}
-impl<T> Pipe for T {}
 
 // --------------------------------------------------------------------- ALNS
 

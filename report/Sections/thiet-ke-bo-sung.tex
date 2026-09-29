@@ -49,7 +49,7 @@ Mỗi POI cần có mã nội bộ, các mã nguồn liên kết, tọa độ, l
 
 Các điều kiện cấp phép, ghi công, hiển thị, lưu trữ và thời hạn giữ dữ liệu của từng nguồn phải được rà soát trước khi tích hợp. Thiết kế không mặc định cho phép thu thập tự động hàng loạt, sao chép toàn bộ review hoặc lưu ảnh lâu dài. Nếu nguồn chưa được cấp quyền hoặc không cung cấp trường cần thiết, hệ thống đánh dấu thiếu dữ liệu và chỉ sử dụng nguồn thay thế đã được phép; không tạo rating hay review giả để lấp chỗ trống.
 
-\textbf{Phạm vi dữ liệu hiện có.} Nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội) từ OpenStreetMap~\cite{openstreetmap} qua Overpass API~\cite{overpass}; nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này -- như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng -- chỉ là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, chưa được thực hiện.
+\textbf{Phạm vi dữ liệu hiện có.} Nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội) từ OpenStreetMap~\cite{openstreetmap} qua Overpass API~\cite{overpass}; nguồn và thời điểm thu thập được ghi kèm trong hồ sơ xuất xứ của bộ dữ liệu. Những trường không có trong nguồn này -- như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng -- chỉ là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, chưa được thực hiện.
 
 \subsection{Mô hình ràng buộc và kiểm chứng lịch trình}
 \label{sec:rang-buoc-lich-trinh}

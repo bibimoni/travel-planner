@@ -149,7 +149,19 @@ class RawInstance:
         self.car_modes = frozenset(mid for mid, mm in self.modes.items()
                                    if mm.base_fare > 0 or mm.cost_per_min > 0)
         self.buckets = [(int(a), int(b), float(f)) for a, b, f in raw["travel"]["buckets"]]
-        self.matrix = raw["travel"].get("matrix") or {}
+        # matrix rows are stored nested per mode by the bake pipeline
+        # (fetch_matrix_osrm.py): {"car": {"i|j": min}}. The independent
+        # checker must flatten them exactly like schema.load_instance,
+        # otherwise every key lookup misses and the checker silently
+        # recomputes a DIFFERENT (haversine) travel time than the solver.
+        matrix = raw["travel"].get("matrix") or {}
+        if matrix and isinstance(next(iter(matrix.values())), dict):
+            matrix = matrix.get(raw["config"]["travel_mode"]) or {}
+        self.matrix = matrix
+        matrix_km = raw["travel"].get("matrix_km") or {}
+        if matrix_km and isinstance(next(iter(matrix_km.values())), dict):
+            matrix_km = matrix_km.get(raw["config"]["travel_mode"]) or {}
+        self.matrix_km = matrix_km
         self.members = [x["id"] for x in raw["party"]["members"]]
         self.N = len(self.members)
         self.weights = {x["id"]: float(x.get("weight", 1.0)) for x in raw["party"]["members"]}
@@ -221,6 +233,11 @@ class RawInstance:
         distance is minutes x speed/60 (cost must use it too, MAJOR-7 fix)."""
         key = f"{i_pid}|{j_pid}"
         if key in self.matrix:
+            # matrix_km keeps the REAL road kilometres (immune to speed
+            # overrides); without it the implied = minutes x speed/60
+            real_km = self.matrix_km.get(key)
+            if real_km is not None:
+                return float(real_km)
             return float(self.matrix[key]) * self.speed / 60.0
         a, b = self.places[i_pid], self.places[j_pid]
         return _hav(a["lat"], a["lon"], b["lat"], b["lon"])

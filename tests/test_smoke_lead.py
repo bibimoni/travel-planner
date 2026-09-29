@@ -2148,6 +2148,30 @@ class TestMuDayMode(CLIMixin, unittest.TestCase):
             self.assertEqual(con.returncode, 0, con.stderr[-300:])
             self.assertTrue(json.loads(con.stdout)["feasible"])
 
+    def test_relocsolve_chain_required(self):
+        """Two bases 230 km apart by car: the mandatory POI at the far base
+        cannot fit a same-day return (2 x 552 min > 780 budget). The Rust
+        greedy must shift the base chain with a pure transfer day and land
+        the visit on day 2; the independent checker certifies the plan."""
+        rust = os.path.join(REPO, "rust", "spip-rs", "target", "release", "spip-rs")
+        if not os.path.isfile(rust):
+            self.skipTest("spip-rs not built")
+        fix = os.path.join(REPO, "tests", "fixtures", "relocate_chain_tiny.json")
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "out.json")
+            r = subprocess.run([rust, "--instance", fix, "--method", "greedy",
+                                "--seed", "1", "--out", out],
+                               check=True, capture_output=True, text=True)
+            data = json.load(open(out))
+            days = data["plans"][0]["days"]
+            self.assertEqual(data["metadata"].get("status"), "ok")
+            self.assertEqual(len(days[0]["visits"]), 0, "day 1 is the transfer day")
+            self.assertEqual(days[0]["end_base"], "base_b", "party relocates on day 1")
+            self.assertEqual([v["place"] for v in days[1]["visits"]], ["poi_far"])
+            con = self.check(fix, out)
+            self.assertEqual(con.returncode, 0, con.stderr[-300:])
+            self.assertTrue(json.loads(con.stdout)["feasible"])
+
     def test_rest_penalized_trust_pin(self):
         """Output whose metadata mode disagrees with the instance config must
         be refused by the checker's TRUST pin."""
