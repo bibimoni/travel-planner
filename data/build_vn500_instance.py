@@ -3,7 +3,7 @@
 
 Input : data/datasets/vn500/places.json  (real OSM selection, ODbL)
         data/datasets/vn500/hotels.json  (raw accommodation candidates)
-Output: data/instances/pilot_vietnam_n500_d10_p4.json
+Output: data/instances/pilot_vietnam_n<len(places)>_d10_p4.json (n=502 today)
 
 Deliberately one base (single pinned Hanoi hotel) — the model's current
 limitation; multi-base / grand-tour support is a known TODO (paper/TODO.md).
@@ -26,14 +26,18 @@ from tools.build_instances import (ARCHETYPES, BUCKETS, DAY1, DAY_BUDGET,
 
 PLACES = "data/datasets/vn500/places.json"
 HOTELS = "data/datasets/vn500/hotels.json"
-OUT = "data/instances/pilot_vietnam_n500_d10_p4.json"
+# Output path is derived from inst["id"] in main() (n == len(rows); the curated
+# set has 502 POIs). The historical hardcoded n500 name was renamed by hand.
+OUT_DIR = "data/instances"
 SEED = 20260923
 DAYS = 10
 PARTY = 4
 
 GRABCAR_HN = {"speed_kmh": 25.0, "cost_per_km": 25.14 + 11.0,
               "fixed_cost": 15.66, "cost_kind": "flat",
-              "fatigue_per_min": 0.01}
+              # Prereg R3 energy (ψ^riding = 1.0 kcal/min, 2.0 MET code passthrough
+              # of sedentary ride); superseded abstract value was 0.01.
+              "fatigue_per_min": 1.0}
 
 
 def hav_km(a, b, c, d):
@@ -95,7 +99,10 @@ def main() -> int:
             "windows": {str(d): windows_for(cat, d, SEED, oid)
                         for d in range(1, DAYS + 1)},
             "values": vals,
-            "fatigue": round(dur / 45.0 * (1.0 + 0.25 * (u01(oid, "fat", SEED) - 0.5)), 2),
+            # Prereg S2: stop phi = duration x 1.3 kcal/min (amble 2.3 MET code
+            # 17151). Multiplicative +/-jitter structure preserved from the
+            # superseded (dur/45 abstract units) line; scale changes only.
+            "fatigue": round(dur * 1.3 * (1.0 + 0.25 * (u01(oid, "fat", SEED) - 0.5)), 2),
             "category": cat,
             "meta": {"osm_type": otype, "osm_id": int(oid), "geom": "point",
                      "category_raw": rec["kind"],
@@ -152,7 +159,9 @@ def main() -> int:
                   "fatigue_limit": fatigue},
         "travel": {"modes": {
                        "walk": {"speed_kmh": 4.5, "cost_per_km": 0.0,
-                                "cost_kind": "flat", "fatigue_per_min": 0.04},
+                                # Prereg S2: psi^walk = 2.8 kcal/min (3.8 MET walk,
+                                # net-above-rest, M = 60). Superseded 0.04.
+                                "cost_kind": "flat", "fatigue_per_min": 2.8},
                        "car": GRABCAR_HN},
                    "buckets": BUCKETS, "matrix": None},
         "places": places,
@@ -160,10 +169,13 @@ def main() -> int:
         "lodging_cost": {places[0]["id"]: 300.0},
         "end_base_fixed": places[0]["id"],
     }
-    with open(OUT, "w", encoding="utf-8") as fh:
+    out = f"{OUT_DIR}/{inst['id']}.json"
+    with open(out, "w", encoding="utf-8") as fh:
         json.dump(inst, fh, ensure_ascii=False, indent=1)
-    print(f"wrote {OUT}: n={len(rows)} d={DAYS} p={PARTY} base={base['name']}"
+    print(f"wrote {out}: n={len(rows)} d={DAYS} p={PARTY} base={base['name']}"
           f" budget={budget} kVND")
+    print("NOTE: travel.matrix/matrix_km are baked separately by "
+          "data/fetch_matrix_osrm.py (--annot duration, then --annot distance)")
     return 0
 
 

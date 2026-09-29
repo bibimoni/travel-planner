@@ -69,10 +69,10 @@
    "h4": 599.5
   },
   "fatigue_limit": {
-   "h1": 14.0,
-   "h2": 12.0,
-   "h3": 10.0,
-   "h4": 11.0
+   "h1": 1571.6,
+   "h2": 1276.5,
+   "h3": 710.4,
+   "h4": 1031.8
   }
  },
  "travel": {
@@ -81,7 +81,7 @@
     "speed_kmh": 4.5,
     "cost_per_km": 0.0,
     "cost_kind": "flat",
-    "fatigue_per_min": 0.04
+    "fatigue_per_min": 2.8
    }
   },
   "buckets": [
@@ -162,7 +162,7 @@
     "h3": 5.13,
     "h4": 4.82
    },
-   "fatigue": 1.08,
+   "fatigue": 63.4,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -204,7 +204,7 @@
     "h3": 3.86,
     "h4": 6.91
    },
-   "fatigue": 1.07,
+   "fatigue": 62.67,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -246,7 +246,7 @@
     "h3": 5.5,
     "h4": 6.09
    },
-   "fatigue": 0.94,
+   "fatigue": 54.74,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -288,7 +288,7 @@
     "h3": 4.81,
     "h4": 7.27
    },
-   "fatigue": 1.02,
+   "fatigue": 59.5,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -331,7 +331,7 @@
     "h3": 5.61,
     "h4": 5.19
    },
-   "fatigue": 1.16,
+   "fatigue": 67.84,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -373,7 +373,7 @@
     "h3": 5.98,
     "h4": 6.92
    },
-   "fatigue": 1.15,
+   "fatigue": 66.98,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -415,7 +415,7 @@
     "h3": 4.06,
     "h4": 5.21
    },
-   "fatigue": 0.96,
+   "fatigue": 56.02,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -458,7 +458,7 @@
     "h3": 4.82,
     "h4": 5.09
    },
-   "fatigue": 0.95,
+   "fatigue": 55.79,
    "category": "leisure",
    "meta": {
     "osm_type": "way",
@@ -500,7 +500,7 @@
     "h3": 3.75,
     "h4": 7.35
    },
-   "fatigue": 0.98,
+   "fatigue": 57.23,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -542,7 +542,7 @@
     "h3": 5.56,
     "h4": 7.05
    },
-   "fatigue": 1.25,
+   "fatigue": 73.31,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -584,7 +584,7 @@
     "h3": 4.47,
     "h4": 5.81
    },
-   "fatigue": 1.01,
+   "fatigue": 58.87,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -627,7 +627,7 @@
     "h3": 4.34,
     "h4": 6.77
    },
-   "fatigue": 0.94,
+   "fatigue": 54.92,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -669,7 +669,7 @@
     "h3": 4.86,
     "h4": 6.08
    },
-   "fatigue": 1.16,
+   "fatigue": 67.57,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -712,7 +712,7 @@
     "h3": 4.18,
     "h4": 5.05
    },
-   "fatigue": 0.89,
+   "fatigue": 51.81,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -755,7 +755,7 @@
     "h3": 4.93,
     "h4": 6.03
    },
-   "fatigue": 1.08,
+   "fatigue": 63.17,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -797,7 +797,7 @@
     "h3": 6.21,
     "h4": 5.57
    },
-   "fatigue": 0.94,
+   "fatigue": 55.04,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -839,7 +839,7 @@
     "h3": 4.51,
     "h4": 7.19
    },
-   "fatigue": 0.82,
+   "fatigue": 47.88,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -881,7 +881,7 @@
     "h3": 5.18,
     "h4": 5.96
    },
-   "fatigue": 1.01,
+   "fatigue": 59.0,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -923,7 +923,7 @@
     "h3": 5.3,
     "h4": 5.03
    },
-   "fatigue": 0.95,
+   "fatigue": 55.68,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -965,7 +965,7 @@
     "h3": 3.94,
     "h4": 6.86
    },
-   "fatigue": 0.95,
+   "fatigue": 55.8,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1007,7 +1007,7 @@
     "h3": 6.11,
     "h4": 5.7
    },
-   "fatigue": 0.86,
+   "fatigue": 50.45,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1049,7 +1049,7 @@
     "h3": 5.59,
     "h4": 7.05
    },
-   "fatigue": 0.93,
+   "fatigue": 54.59,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1092,7 +1092,7 @@
     "h3": 3.75,
     "h4": 5.13
    },
-   "fatigue": 1.02,
+   "fatigue": 59.78,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1134,7 +1134,7 @@
     "h3": 6.2,
     "h4": 4.63
    },
-   "fatigue": 0.91,
+   "fatigue": 53.02,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1176,7 +1176,7 @@
     "h3": 5.77,
     "h4": 7.01
    },
-   "fatigue": 0.94,
+   "fatigue": 55.13,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1218,7 +1218,7 @@
     "h3": 4.5,
     "h4": 5.46
    },
-   "fatigue": 0.91,
+   "fatigue": 53.22,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1260,7 +1260,7 @@
     "h3": 4.07,
     "h4": 4.68
    },
-   "fatigue": 1.13,
+   "fatigue": 66.35,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1302,7 +1302,7 @@
     "h3": 4.46,
     "h4": 6.63
    },
-   "fatigue": 0.87,
+   "fatigue": 51.17,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1345,7 +1345,7 @@
     "h3": 4.22,
     "h4": 6.32
    },
-   "fatigue": 1.08,
+   "fatigue": 62.93,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1387,7 +1387,7 @@
     "h3": 4.39,
     "h4": 7.31
    },
-   "fatigue": 0.86,
+   "fatigue": 50.6,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1429,7 +1429,7 @@
     "h3": 5.09,
     "h4": 5.94
    },
-   "fatigue": 0.74,
+   "fatigue": 43.22,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1471,7 +1471,7 @@
     "h3": 8.64,
     "h4": 6.78
    },
-   "fatigue": 0.85,
+   "fatigue": 49.57,
    "category": "history",
    "meta": {
     "osm_type": "node",
@@ -1514,7 +1514,7 @@
     "h3": 4.76,
     "h4": 5.4
    },
-   "fatigue": 0.76,
+   "fatigue": 44.6,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1556,7 +1556,7 @@
     "h3": 4.04,
     "h4": 5.75
    },
-   "fatigue": 0.95,
+   "fatigue": 55.76,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1599,7 +1599,7 @@
     "h3": 5.87,
     "h4": 6.65
    },
-   "fatigue": 0.9,
+   "fatigue": 52.52,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1642,7 +1642,7 @@
     "h3": 5.63,
     "h4": 4.66
    },
-   "fatigue": 1.08,
+   "fatigue": 63.08,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1684,7 +1684,7 @@
     "h3": 4.15,
     "h4": 5.87
    },
-   "fatigue": 0.85,
+   "fatigue": 49.65,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1726,7 +1726,7 @@
     "h3": 5.76,
     "h4": 6.16
    },
-   "fatigue": 0.87,
+   "fatigue": 50.64,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1768,7 +1768,7 @@
     "h3": 5.64,
     "h4": 6.64
    },
-   "fatigue": 0.88,
+   "fatigue": 51.67,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1810,7 +1810,7 @@
     "h3": 6.13,
     "h4": 6.96
    },
-   "fatigue": 0.98,
+   "fatigue": 57.45,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1852,7 +1852,7 @@
     "h3": 4.61,
     "h4": 5.65
    },
-   "fatigue": 0.73,
+   "fatigue": 42.58,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1894,7 +1894,7 @@
     "h3": 3.83,
     "h4": 5.5
    },
-   "fatigue": 0.8,
+   "fatigue": 46.51,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1936,7 +1936,7 @@
     "h3": 5.7,
     "h4": 6.72
    },
-   "fatigue": 1.08,
+   "fatigue": 63.41,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -1978,7 +1978,7 @@
     "h3": 5.95,
     "h4": 5.92
    },
-   "fatigue": 0.92,
+   "fatigue": 53.71,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2020,7 +2020,7 @@
     "h3": 4.66,
     "h4": 5.43
    },
-   "fatigue": 0.98,
+   "fatigue": 57.6,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2062,7 +2062,7 @@
     "h3": 3.85,
     "h4": 6.97
    },
-   "fatigue": 0.98,
+   "fatigue": 57.15,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2105,7 +2105,7 @@
     "h3": 4.78,
     "h4": 7.03
    },
-   "fatigue": 0.77,
+   "fatigue": 44.83,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2147,7 +2147,7 @@
     "h3": 5.13,
     "h4": 6.37
    },
-   "fatigue": 0.88,
+   "fatigue": 51.3,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2189,7 +2189,7 @@
     "h3": 4.41,
     "h4": 7.49
    },
-   "fatigue": 0.99,
+   "fatigue": 57.72,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2231,7 +2231,7 @@
     "h3": 4.13,
     "h4": 5.63
    },
-   "fatigue": 0.95,
+   "fatigue": 55.31,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2273,7 +2273,7 @@
     "h3": 6.15,
     "h4": 6.76
    },
-   "fatigue": 1.13,
+   "fatigue": 66.24,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2315,7 +2315,7 @@
     "h3": 4.53,
     "h4": 7.5
    },
-   "fatigue": 0.9,
+   "fatigue": 52.7,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2357,7 +2357,7 @@
     "h3": 5.89,
     "h4": 4.87
    },
-   "fatigue": 0.98,
+   "fatigue": 57.62,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2399,7 +2399,7 @@
     "h3": 4.06,
     "h4": 5.45
    },
-   "fatigue": 0.91,
+   "fatigue": 53.24,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2441,7 +2441,7 @@
     "h3": 4.72,
     "h4": 6.83
    },
-   "fatigue": 1.05,
+   "fatigue": 61.25,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2484,7 +2484,7 @@
     "h3": 6.11,
     "h4": 6.52
    },
-   "fatigue": 1.12,
+   "fatigue": 65.72,
    "category": "leisure",
    "meta": {
     "osm_type": "way",
@@ -2526,7 +2526,7 @@
     "h3": 5.8,
     "h4": 5.85
    },
-   "fatigue": 1.09,
+   "fatigue": 63.72,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2569,7 +2569,7 @@
     "h3": 4.28,
     "h4": 7.4
    },
-   "fatigue": 0.95,
+   "fatigue": 55.73,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2611,7 +2611,7 @@
     "h3": 5.31,
     "h4": 4.8
    },
-   "fatigue": 0.93,
+   "fatigue": 54.66,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2654,7 +2654,7 @@
     "h3": 5.74,
     "h4": 6.14
    },
-   "fatigue": 0.92,
+   "fatigue": 53.55,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2696,7 +2696,7 @@
     "h3": 5.41,
     "h4": 4.59
    },
-   "fatigue": 0.94,
+   "fatigue": 54.77,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2738,7 +2738,7 @@
     "h3": 5.49,
     "h4": 7.08
    },
-   "fatigue": 0.93,
+   "fatigue": 54.25,
    "category": "leisure",
    "meta": {
     "osm_type": "way",
@@ -2781,7 +2781,7 @@
     "h3": 5.5,
     "h4": 7.45
    },
-   "fatigue": 1.11,
+   "fatigue": 65.06,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2824,7 +2824,7 @@
     "h3": 4.83,
     "h4": 5.23
    },
-   "fatigue": 1.06,
+   "fatigue": 61.97,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2866,7 +2866,7 @@
     "h3": 4.64,
     "h4": 4.6
    },
-   "fatigue": 0.99,
+   "fatigue": 57.87,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2908,7 +2908,7 @@
     "h3": 5.12,
     "h4": 5.25
    },
-   "fatigue": 1.01,
+   "fatigue": 58.82,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2950,7 +2950,7 @@
     "h3": 5.35,
     "h4": 4.74
    },
-   "fatigue": 1.15,
+   "fatigue": 67.16,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -2993,7 +2993,7 @@
     "h3": 4.86,
     "h4": 5.73
    },
-   "fatigue": 0.96,
+   "fatigue": 56.43,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3035,7 +3035,7 @@
     "h3": 4.2,
     "h4": 6.64
    },
-   "fatigue": 0.9,
+   "fatigue": 52.5,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3078,7 +3078,7 @@
     "h3": 5.47,
     "h4": 5.11
    },
-   "fatigue": 0.97,
+   "fatigue": 56.55,
    "category": "leisure",
    "meta": {
     "osm_type": "way",
@@ -3121,7 +3121,7 @@
     "h3": 5.72,
     "h4": 5.3
    },
-   "fatigue": 0.82,
+   "fatigue": 48.02,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3164,7 +3164,7 @@
     "h3": 5.96,
     "h4": 6.79
    },
-   "fatigue": 1.0,
+   "fatigue": 58.32,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3206,7 +3206,7 @@
     "h3": 3.94,
     "h4": 5.15
    },
-   "fatigue": 1.0,
+   "fatigue": 58.76,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3248,7 +3248,7 @@
     "h3": 5.83,
     "h4": 7.1
    },
-   "fatigue": 0.91,
+   "fatigue": 53.14,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3290,7 +3290,7 @@
     "h3": 5.07,
     "h4": 4.79
    },
-   "fatigue": 0.96,
+   "fatigue": 56.2,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3332,7 +3332,7 @@
     "h3": 4.3,
     "h4": 6.2
    },
-   "fatigue": 1.01,
+   "fatigue": 59.05,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3374,7 +3374,7 @@
     "h3": 6.22,
     "h4": 5.9
    },
-   "fatigue": 1.02,
+   "fatigue": 59.55,
    "category": "leisure",
    "meta": {
     "osm_type": "way",
@@ -3416,7 +3416,7 @@
     "h3": 4.06,
     "h4": 5.11
    },
-   "fatigue": 1.02,
+   "fatigue": 59.73,
    "category": "leisure",
    "meta": {
     "osm_type": "way",
@@ -3458,7 +3458,7 @@
     "h3": 5.93,
     "h4": 4.69
    },
-   "fatigue": 0.95,
+   "fatigue": 55.83,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3500,7 +3500,7 @@
     "h3": 3.91,
     "h4": 7.42
    },
-   "fatigue": 1.02,
+   "fatigue": 59.58,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3542,7 +3542,7 @@
     "h3": 3.78,
     "h4": 4.69
    },
-   "fatigue": 0.89,
+   "fatigue": 52.06,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3584,7 +3584,7 @@
     "h3": 4.56,
     "h4": 5.27
    },
-   "fatigue": 0.87,
+   "fatigue": 50.72,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3627,7 +3627,7 @@
     "h3": 4.67,
     "h4": 6.97
    },
-   "fatigue": 0.89,
+   "fatigue": 51.99,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3669,7 +3669,7 @@
     "h3": 4.42,
     "h4": 7.07
    },
-   "fatigue": 1.04,
+   "fatigue": 60.73,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3712,7 +3712,7 @@
     "h3": 5.73,
     "h4": 5.96
    },
-   "fatigue": 1.03,
+   "fatigue": 60.11,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3754,7 +3754,7 @@
     "h3": 4.93,
     "h4": 5.11
    },
-   "fatigue": 1.11,
+   "fatigue": 64.65,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3796,7 +3796,7 @@
     "h3": 5.5,
     "h4": 7.07
    },
-   "fatigue": 0.97,
+   "fatigue": 56.52,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3838,7 +3838,7 @@
     "h3": 6.21,
     "h4": 5.55
    },
-   "fatigue": 1.09,
+   "fatigue": 63.88,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3881,7 +3881,7 @@
     "h3": 4.63,
     "h4": 7.11
    },
-   "fatigue": 0.89,
+   "fatigue": 52.34,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3924,7 +3924,7 @@
     "h3": 6.17,
     "h4": 7.47
    },
-   "fatigue": 0.91,
+   "fatigue": 53.09,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -3966,7 +3966,7 @@
     "h3": 4.8,
     "h4": 6.73
    },
-   "fatigue": 0.79,
+   "fatigue": 46.4,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4008,7 +4008,7 @@
     "h3": 6.07,
     "h4": 6.29
    },
-   "fatigue": 0.9,
+   "fatigue": 52.45,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4051,7 +4051,7 @@
     "h3": 6.15,
     "h4": 4.75
    },
-   "fatigue": 1.07,
+   "fatigue": 62.67,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4094,7 +4094,7 @@
     "h3": 5.3,
     "h4": 4.68
    },
-   "fatigue": 1.08,
+   "fatigue": 62.97,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4137,7 +4137,7 @@
     "h3": 6.08,
     "h4": 4.85
    },
-   "fatigue": 0.93,
+   "fatigue": 54.69,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4179,7 +4179,7 @@
     "h3": 5.47,
     "h4": 5.09
    },
-   "fatigue": 1.05,
+   "fatigue": 61.39,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4221,7 +4221,7 @@
     "h3": 5.38,
     "h4": 5.02
    },
-   "fatigue": 0.92,
+   "fatigue": 53.89,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4263,7 +4263,7 @@
     "h3": 5.11,
     "h4": 6.12
    },
-   "fatigue": 1.12,
+   "fatigue": 65.48,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4305,7 +4305,7 @@
     "h3": 5.69,
     "h4": 4.72
    },
-   "fatigue": 0.94,
+   "fatigue": 55.15,
    "category": "leisure",
    "meta": {
     "osm_type": "node",
@@ -4347,7 +4347,7 @@
     "h3": 5.25,
     "h4": 6.3
    },
-   "fatigue": 0.83,
+   "fatigue": 48.33,
    "category": "leisure",
    "meta": {
     "osm_type": "node",

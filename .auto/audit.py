@@ -257,7 +257,7 @@ f7_eqs = rep.split(r"\label{eq:f7-increments}", 1)[-1].split(
     "Các giá trị năng lượng trong F7", 1)[0]
 check("report_f7_energy", not (
     all(s in f7 for s in (r"$W_h$", "chặng cuối về nơi lưu trú",
-                           r"\texttt{recovers: true}", r"\texttt{recovery\_cap}",
+                           "điểm nạp năng lượng", "giới hạn bù năng lượng",
                            "không xoá lần vượt giới hạn trước đó"))
     and r"\Delta_{h,d,2j-1}" in rep and r"\Delta_{h,d,2j}" in rep
     and r"\max_{0\leq r\leq 2k_d+1}E_{h,d,r}\leq W_h" in f7_eqs),
