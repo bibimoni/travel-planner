@@ -116,14 +116,14 @@ envelope is found — which does not exist at this round (the record is explicit
 that even the mild envelope is ungrounded in magnitude).
 
 
-## Car-mode divergence: solver embedded evaluator vs independent checker (KNOWN BUG, needs its own investigation cycle)
+## Car-mode divergence: solver embedded evaluator vs independent checker (FIXED 2026-09-29)
 
-Observed 2026-09-29 during viz perf work on `pilot_vietnam_n502_d10_p4.json`
-(`/tmp/vn_car.json` = HEAD bytes + `config.travel_mode = "car"`): the solvers
-(greedy AND alns, python) exit `[ok]` with plans their own embedded evaluator
-accepts, but the independent checker rejects the FIRST leg of day 1 with
-`arrive 480.125 < earliest 480.49477812725326` — a ~0.37-minute drift at
-exactly the 08:00 leg. Present at HEAD before the multibase migration; bug
-scope is the car (non-default mode) matrix branch of `base_time_min_m` (per-leg
-mode speed scaling). No test pins a car-mode solve against the independent
-checker; `tests.test_smoke_lead` only covers walk/cart paths on small fixtures.
+Observed 2026-09-29 during viz perf work on `pilot_vietnam_n502_d10_p4.json`. Root
+cause: `travel.matrix` is stored nested per mode and the independent checker read
+`raw["travel"]["matrix"]` flat, so every lookup missed and checker silently fell
+back to haversine while the solver used the baked OSRM minutes; money drifted
+too because the checker never consulted `matrix_km` (real road km). Fixed in
+`spip/checker.py` by flattening per mode + reading `matrix_km`; verified car-mode
+alns plan now passes the checker with zero violations. Test coverage widened with
+`tests/fixtures/relocate_chain_tiny.json` exercising a non-default (car) mode
+checker run against a rust output.
