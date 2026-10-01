@@ -18,27 +18,27 @@ chuỗi ấy biết về sự tồn tại của các công cụ còn lại, nên
 hợp tăng gần như tuyến tính theo số lần chỉnh sửa thay vì giảm dần như trực
 giác thường nghĩ.
 
-Chi phí này đã được đo bằng một khảo sát quy mô lớn. Nghiên cứu do The Harris
-Poll thực hiện cho Priceline vào tháng 01/2024, trên nhóm người trưởng
-thành tại Hoa Kỳ, ghi nhận một du khách trung bình bỏ ra khoảng mười sáu giờ
--- tương đương hai ngày làm việc -- để lập kế hoạch và đặt một chuyến đi, và
+Chi phí này đã được đo bằng một khảo sát quy mô lớn. The Harris
+Poll thực hiện một nghiên cứu cho Priceline vào tháng 01/2024 trên nhóm người
+trưởng thành tại Hoa Kỳ và ghi nhận một du khách trung bình bỏ ra khoảng mười
+sáu giờ
+-- tương đương hai ngày làm việc -- để lập kế hoạch và đặt một chuyến đi;
 con số này vượt hai mươi giờ ở nhóm Gen Z và Millennials~\cite{travel-planning-survey}.
 Do khảo sát này chưa trải qua quy trình bình duyệt khoa học, số liệu trên chỉ
 được sử dụng để tham khảo và minh họa mức độ tốn thời gian của quá trình lập kế
 hoạch chuyến đi. Các nhận định mang tính kỹ thuật trong báo cáo được xây dựng
-trên cơ sở những công trình khoa học và nguồn dữ liệu phù hợp được trình bày ở
-Chương 2.
+trên cơ sở những công trình khoa học và nguồn dữ liệu phù hợp được trình bày ở Chương~\ref{sec:co-so-ly-thuyet}.
 
 Điều đáng chú ý đối với đề tài không nằm ở con số tuyệt đối mà ở cách chi phí
 đó phân bố bên trong một nhóm. Mười sáu giờ không được chia đều cho bốn hay sáu
-người mà dồn gần hết lên một người duy nhất, người mà mục 2.2.6 gọi là
+người mà dồn gần hết lên một người duy nhất, người mà Mục~\ref{subsec:persona-va-jtbd} gọi là
 \emph{người lập kế hoạch}. Những thành viên còn lại chỉ tham gia ở mức phát
 biểu vài ý kiến rời rạc trong nhóm chat, và chính sự bất đối xứng đó vừa làm
 người lập kế hoạch kiệt sức, vừa làm các thành viên khác không cảm thấy mình sở
 hữu kết quả. Khi một người đã bỏ ra hai ngày làm việc để dựng lịch trình, việc
 phản đối một chi tiết trong đó trở nên tốn kém về mặt xã hội, và nhóm rơi vào
 trạng thái đồng thuận bề mặt mà tâm lý học nhóm gọi là tư duy bầy
-đàn~\cite{groupthink}.
+đàn (groupthink)~\cite{groupthink}.
 
 Kết cục thường thấy của quá trình ấy không phải một kế hoạch tốt mà là sự bỏ
 cuộc: nhiều nhóm dừng ở một danh sách địa điểm chưa được sắp thứ tự, chưa gắn
@@ -49,32 +49,33 @@ những quyết định được cân nhắc từ trước, và cũng khó cân 
 viên hơn.
 
 \subsubsection{Những vấn đề đặt ra}
+\label{subsec:van-de-dat-ra}
 
 Vấn đề thứ nhất là sản phẩm của toàn bộ công sức nói trên thường không bảo đảm
 đi được trên thực tế. Một lịch trình chỉ thực hiện được khi nó đồng thời thỏa
-mãn nhiều điều kiện độc lập nhau: \textcolor{red}{mọi địa điểm phải được thăm trong khung giờ
-nó thực sự mở cửa}, khoảng thời gian giữa hai điểm liên tiếp phải đủ để di
+mãn nhiều điều kiện độc lập nhau: mọi địa điểm phải được thăm trong khung giờ
+nó thực sự mở cửa, khoảng thời gian giữa hai điểm liên tiếp phải đủ để di
 chuyển trong điều kiện giao thông thực tế, tổng thời lượng của một ngày phải
 nằm trong quỹ thời gian mà nhóm có, tổng chi phí phải nằm dưới trần ngân sách
 của người eo hẹp nhất, và những điểm bắt buộc phải đến thì phải có mặt. Các
 điều kiện này được xem là ràng buộc cứng (hard constraint), bởi chỉ cần một
-điều kiện không được đáp ứng thì lịch trình sẽ không còn khả thi. Tại mục 2.3
-và Chương 4, các điều kiện trên sẽ được mô hình hóa thành chín nhóm ràng buộc,
-ký hiệu từ F1 đến F9. Trên cơ sở đó, hệ thống ưu tiên tìm kiếm phương án
+điều kiện không được đáp ứng thì lịch trình sẽ không còn khả thi. Tại
+Mục~\ref{sec:rang-buoc-lich-trinh} và Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu},
+các điều kiện trên sẽ được mô hình hóa thành tám ràng buộc cứng F1--F8
+trên từng lịch. Khi xuất nhiều phương án, hệ thống còn áp dụng ràng buộc cứng
+F9 về độ đa dạng của tập phương án. Trên cơ sở đó, hệ thống ưu tiên tìm kiếm phương án
 khả thi trước khi xem xét các tiêu chí về chất lượng lịch trình.
 
-Không một công cụ phổ thông nào kiểm tra tự động những điều kiện này. Người
-dùng tự kiểm bằng mắt, trên nhiều tab trình duyệt mở song song, và sai sót là
-chuyện bình thường chứ không phải ngoại lệ. Ba nguồn sai phổ biến nhất đều đã
-được quan sát thấy trong các bản kế hoạch mà nhóm thực hiện thu thập ở giai
-đoạn khảo sát: giờ mở cửa bị bỏ qua vì người dùng không để ý ngày nghỉ trong
+Trong các bản kế hoạch nhóm đã thu thập, nhóm chưa thấy những điều kiện này
+được kiểm tra tự động. Người dùng tự đối chiếu trên nhiều tab trình duyệt và
+có thể bỏ sót ràng buộc. Ba kiểu sai sót được ghi nhận gồm: giờ mở cửa bị bỏ qua vì người dùng không để ý ngày nghỉ trong
 tuần, giờ nghỉ trưa hoặc lịch nghỉ lễ; thời gian di chuyển được ước tính chưa
 chính xác do chỉ dựa trên khoảng cách đường thẳng giữa các địa điểm, trong khi
 thời gian thực tế còn phụ thuộc vào tuyến đường và thời điểm khởi hành; tổng
 thời lượng của lịch trình trong ngày vượt quá quỹ thời gian cho phép do chưa
 tính đầy đủ thời gian di chuyển giữa các điểm.
 
-Vấn đề thứ hai đặt ra là sự lệch pha giữa mức độ người dùng tin tưởng mô hình
+Vấn đề thứ hai đặt ra là khoảng cách giữa mức độ tin tưởng của người dùng vào mô hình
 ngôn ngữ và năng lực thực tế của mô hình trong tác vụ lập lịch trình. Theo
 khảo sát do Adobe công bố ngày 17/03/2025, trong nhóm người đã sử dụng trí
 tuệ nhân tạo sinh nội dung cho các tác vụ du lịch, 54\% dùng công nghệ này để
@@ -107,15 +108,16 @@ không gian, chi phí và nhiều ràng buộc phụ thuộc lẫn nhau.
       \node[anchor=west] at (\value+1,\y) {\value\%};
     }
   \end{tikzpicture}
-  \caption{Mục đích sử dụng AI sinh nội dung trong các tác vụ du lịch}
+  \caption{Mục đích sử dụng AI sinh nội dung trong các tác vụ du lịch (tỷ lệ trong nhóm người đã dùng AI cho du lịch)}
   \label{fig:muc-dich-su-dung-ai-du-lich}
 \end{figure}
+\FloatBarrier
 
-Mức độ chấp nhận nói trên tương phản với kết quả của ba bộ đánh giá độc lập,
+Mức độ chấp nhận nói trên tương phản với kết quả của các bộ đánh giá độc lập (benchmark),
 được công bố ở các thời điểm khác nhau và sử dụng những thiết kế thực nghiệm
 khác nhau. Mặc dù các tỷ lệ giữa các nghiên cứu không thể được đối chiếu trực
 tiếp như các đại lượng đồng nhất, kết quả của chúng cùng cho thấy việc để mô
-hình ngôn ngữ tự sinh và tự chịu trách nhiệm cho lịch trình hoàn chỉnh vẫn có
+hình ngôn ngữ tự sinh lịch trình hoàn chỉnh và tự chịu trách nhiệm về kết quả đó vẫn có
 độ tin cậy thấp.
 
 \begin{table}[H]
@@ -131,22 +133,18 @@ hình ngôn ngữ tự sinh và tự chịu trách nhiệm cho lịch trình ho�
     1.225 tình huống, gần 4 triệu bản ghi dữ liệu &
      Tỷ lệ hợp lệ tuyệt đối $< 1\%$ ở chế độ ReAct tự do (GPT-4-Turbo đạt 0,6\%); đạt 4,4\% khi cung cấp sẵn dữ liệu hoàn chỉnh. \\
     \hline
-    GroupTravelBench (2026)~\cite{grouptravelbench} &
-    650 tác vụ, 143 thành phố, nhóm trung bình 4,2 người, 9 mô hình &
-    Mọi mô hình không vượt quá 12\% kế hoạch hợp lệ; điểm công bằng nhóm cao
-    nhất 54,2\% \\
-    \hline
-    TREK (2026)~\cite{trek} &
-    800 tác vụ, trong đó 533 khả thi và 267 cố ý vô khả thi, trên 375 thành phố &
-    Mô hình mạnh nhất đạt 46,2\%; trung vị của 15 tác nhân chỉ 6,6\% \\
+    Personal Travel Solver (Shao et al., ACL 2025)~\cite{personal-travel-solver} &
+    1.000 yêu cầu kiểm thử trên dữ liệu du lịch thực (RealTravel) &
+    GPT-4o tự sinh lịch trình chỉ đạt 0,4\% kế hoạch hợp lệ; khi LLM được ghép với bộ giải, tỷ lệ hợp lệ đạt 96,6\%. \\
     \hline
   \end{tabularx}%
   }
   \caption{Kết quả của các bộ đánh giá tác vụ lập lịch trình bằng mô hình ngôn ngữ}
   \label{tab:benchmark-lap-lich-llm}
 \end{table}
+\FloatBarrier
 
-Ba nhóm kết quả trên không nhằm chứng minh sự yếu kém của một mô hình cụ thể,
+Các nhóm kết quả trên không nhằm chứng minh sự yếu kém của một mô hình cụ thể,
 bởi chúng bao quát nhiều họ mô hình, nhiều thế hệ và nhiều cấu hình tác nhân.
 Thay vào đó, chúng chỉ ra hạn chế có tính hệ thống của một lớp phương pháp:
 để mô hình ngôn ngữ sinh trực tiếp lịch trình hoàn chỉnh rồi chuyển nguyên kết
@@ -154,21 +152,17 @@ quả cho người dùng. Tài liệu học thuật lý giải rằng mô hình 
 suy luận trên chuỗi ký hiệu nhưng không mặc nhiên duy trì được một trạng thái
 nhất quán về thời gian và tài nguyên; đồng thời, năng lực tự phát hiện lỗi suy
 luận của mô hình còn hạn chế.
-% ~\cite{llm-planning-reasoning}. => can add them
 Vì vậy, mô hình
 ngôn ngữ phù hợp hơn với vai trò hỗ trợ thu thập yêu cầu, đề xuất và giải thích,
 thay vì giữ vai trò ra quyết định cuối cùng.
-% ~\cite{ai-decision-support}. => can add them
 
 Dù được thu thập từ hai nghiên cứu khác nhau và không thể so sánh trực tiếp,
-hai số liệu vẫn phản ánh một sự chênh lệch đáng lưu ý: 37\% người dùng đã sử
-dụng AI để tạo lịch trình, trong khi tỷ lệ kế hoạch hợp lệ trên bộ đánh giá
-dành cho du lịch nhóm không vượt quá 12\%. Sự chênh lệch này cho thấy mức độ
+hai số liệu vẫn phản ánh một sự chênh lệch đáng lưu ý: 29\% người tiêu dùng được khảo sát đã dùng AI sinh nội dung cho các tác vụ du lịch, và 37\% trong số đó dùng để tạo lịch trình~\cite{ai-itinerary-survey}, trong khi tỷ lệ kế hoạch hợp lệ của tác tử tốt nhất trên bộ đánh giá TravelPlanner chỉ đạt 0,6\%~\cite{travelplanner}. Sự chênh lệch này cho thấy mức độ
 chấp nhận công nghệ của người dùng đang đi trước độ tin cậy đã được kiểm chứng
 của công nghệ. Thu hẹp khoảng cách đó là
 một trong những động cơ cốt lõi của đề tài: LLM chỉ đảm nhiệm giao tiếp ngôn
 ngữ tự nhiên, còn tính khả thi của lịch trình phải được bảo đảm bằng mô hình
-ràng buộc, bộ giải chuyên dụng và một bộ kiểm tra độc lập.
+ràng buộc, bộ giải chuyên dụng (solver) và một bộ kiểm tra độc lập (independent checker).
 
 Vấn đề thứ ba là bài toán của nhóm khác bài toán của cá nhân về bản chất chứ
 không chỉ về quy mô. Với một người, tập ràng buộc thường đủ lỏng để dễ dàng
@@ -205,7 +199,7 @@ tình huống sử dụng đơn lẻ mà còn có khả năng phục vụ một 
 kể trong thực tế.
 
 Bên cạnh quy mô nhu cầu, quy trình hiện tại còn tiêu tốn nhiều thời gian nhưng
-không bảo đảm chất lượng của kết quả. Khảo sát đã nêu cho thấy người dùng có
+không bảo đảm chất lượng của kết quả. Khảo sát nêu trên cho thấy người dùng có
 thể dành hàng chục giờ để chuẩn bị một chuyến đi, trong khi phần lớn công việc
 thường tập trung vào một thành viên trong nhóm~\cite{travel-planning-survey}.
 Ngay cả sau quá trình đó, lịch trình vẫn có thể vi phạm giờ mở cửa, thời gian
@@ -213,11 +207,8 @@ di chuyển hoặc giới hạn ngân sách. Điều này cho thấy nhu cầu v
 khả năng kiểm tra các ràng buộc một cách có hệ thống, thay vì tiếp tục phụ
 thuộc hoàn toàn vào việc tổng hợp và đối chiếu thủ công.
 
-Sự gia tăng của các công cụ AI sinh nội dung càng làm cho vấn đề trở nên đáng
-quan tâm. Tỷ lệ 37\% người dùng sử dụng AI để tạo lịch trình cho thấy công nghệ
-này đã được áp dụng tương đối rộng rãi. Tuy nhiên, kết quả không quá 11\% kế
-hoạch hợp lệ trên bộ đánh giá du lịch nhóm cho thấy việc sử dụng đầu ra của mô
-hình ngôn ngữ mà không có bước kiểm chứng tiềm ẩn rủi ro đáng kể. Vì vậy, vấn
+Sự gia tăng của các công cụ AI sinh nội dung càng khiến vấn đề trở nên đáng
+quan tâm. Với 29\% người tiêu dùng đã dùng AI cho các tác vụ du lịch và 37\% trong số đó dùng để tạo lịch trình~\cite{ai-itinerary-survey}, công nghệ này đã được áp dụng tương đối rộng rãi. Tuy nhiên, kết quả 0,6\% kế hoạch hợp lệ của tác tử LLM tốt nhất trên TravelPlanner~\cite{travelplanner} cho thấy việc sử dụng đầu ra của mô hình ngôn ngữ mà không có bước kiểm chứng tiềm ẩn rủi ro đáng kể. Vì vậy, vấn
 đề cần giải quyết không phải là thay thế hoàn toàn mô hình ngôn ngữ, mà là xác
 định đúng vai trò của mô hình và bổ sung cơ chế bảo đảm tính khả thi cho kết
 quả cuối cùng.
@@ -236,7 +227,7 @@ yêu cầu trên.
 \label{sec:muc-tieu}
 
 \subsubsection{Mục tiêu tổng quát}
-Mục tiêu tổng quát của đề tài là xây dựng một nền tảng lập kế hoạch du lịch theo nhóm, có khả năng tạo ra các lịch trình khả thi trên cơ sở yêu cầu và ràng buộc của từng thành viên. Bài toán lập lịch trình được biểu diễn dưới dạng một mô hình tối ưu tổ hợp có ràng buộc, bao gồm chín nhóm ràng buộc cứng F1--F9, hàm mục tiêu hai tầng được tối ưu theo thứ tự từ điển và thời gian di chuyển phụ thuộc vào thời điểm khởi hành. Trên cơ sở mô hình này, bộ giải tối ưu đảm nhiệm việc xây dựng lịch trình, còn mô hình ngôn ngữ được sử dụng để hỗ trợ tiếp nhận yêu cầu từ ngôn ngữ tự nhiên và diễn giải kết quả cho người dùng.
+Mục tiêu tổng quát của đề tài là xây dựng một nền tảng lập kế hoạch du lịch theo nhóm, có khả năng tạo ra các lịch trình khả thi trên cơ sở yêu cầu và ràng buộc của từng thành viên. Bài toán lập lịch trình được biểu diễn dưới dạng mô hình tối ưu tổ hợp với tám ràng buộc cứng F1--F8 trên từng lịch và ràng buộc cứng F9 về độ đa dạng giữa các phương án. Mô hình sử dụng hàm mục tiêu hai tầng theo thứ tự từ điển và thời gian di chuyển phụ thuộc thời điểm khởi hành. Trên cơ sở mô hình này, bộ giải tối ưu đảm nhiệm việc xây dựng lịch trình, còn mô hình ngôn ngữ hỗ trợ tiếp nhận yêu cầu từ ngôn ngữ tự nhiên và diễn giải kết quả cho người dùng.
 
 Đề tài đồng thời hướng tới việc bảo đảm độ tin cậy của lịch trình thông qua một bộ kiểm tra độc lập với bộ giải. Bộ kiểm tra đọc dữ liệu đầu vào, tái dựng dòng thời gian của lịch trình, tính toán lại các thành phần của hàm mục tiêu và đối chiếu lần lượt với các ràng buộc đã xác lập. Chỉ những phương án vượt qua quá trình kiểm tra mới được cung cấp cho người dùng kèm theo kết quả xác nhận tính khả thi.
 
@@ -280,26 +271,26 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
   viên có hàm tiện ích và tập ràng buộc riêng; thời gian di chuyển phụ thuộc
   thời điểm khởi hành; hàm mục tiêu xem xét đồng thời công bằng theo thành
   viên và công bằng theo ngày. &
-  Mô hình toán với chín nhóm ràng buộc F1--F9 và hàm mục tiêu hai tầng được
+  Mô hình toán với chín ràng buộc cứng F1--F9 (F9 kiểm tra độ đa dạng của tập phương án) và hàm mục tiêu hai tầng được
   trình bày tại Mục~\ref{sec:rang-buoc-lich-trinh}. &
-  Kiểm thử biến hình; đối chiếu trên dữ liệu chuẩn TOPTW; phân tích độ phức
+  Kiểm thử biến hình (metamorphic testing); đối chiếu trên dữ liệu chuẩn TOPTW; phân tích độ phức
   tạp, tính trội của lịch trình chính tắc và kích thước không gian liệt kê. \\
   \hline
 
   \textbf{M2} &
   \textbf{Xây dựng phương pháp giải.} Hiện thực các phương pháp giải có cơ chế
   hoạt động khác nhau để đối chứng trên cùng một bài toán, gồm bộ giải chính
-  xác có cắt tỉa cho thực thể nhỏ, siêu heuristic ALNS có xét yếu tố công bằng
-  cho thực thể lớn và mô hình ngôn ngữ sinh lịch trình trực tiếp làm đường cơ
-  sở. &
+  xác có cắt tỉa cho thực thể nhỏ, metaheuristic ALNS có xét yếu tố công bằng
+  cho thực thể lớn và mô hình ngôn ngữ sinh lịch trình trực tiếp làm
+  baseline. &
   Các phương pháp giải có thể chạy trên cùng bộ dữ liệu thử nghiệm và sử dụng
   định dạng đầu vào, đầu ra thống nhất. &
-  Khe hở giữa nghiệm của heuristic và nghiệm chính xác trong phạm vi có thể
+  Khoảng cách sai số giữa nghiệm heuristic và nghiệm chính xác trong phạm vi có thể
   đối chứng; thời gian giải theo các phân vị p50 và p95. \\
   \hline
 
   \textbf{M3} &
-  \textbf{Kiểm chứng kết quả.} Xây dựng tầng kiểm tra độc lập (Independent Checker) để thẩm định và xác nhận việc tuân thủ tuyệt đối các ràng buộc cứng F1--F9, bảo đảm tính khả thi hậu cần cho lịch trình do bộ giải sinh ra. &
+  \textbf{Kiểm chứng kết quả.} Xây dựng tầng kiểm tra độc lập (Independent Checker) để thẩm định việc tuân thủ F1--F8 trên từng lịch và F9 trên tập phương án, bảo đảm tính hợp lệ của đầu ra do bộ giải sinh ra. &
   Bộ kiểm tra độc lập, bộ giải chính xác (Exact Solver) làm mốc đối chứng cho các bài toán quy mô nhỏ và quy trình thẩm định tính hợp lệ của phương án. &
   Tỷ lệ lịch trình được xác nhận hợp lệ (Feasibility Rate); độ chính xác và khoảng cách sai số (Optimality Gap) của bộ giải ALNS so với mốc đối chứng. \\
   \hline
@@ -308,7 +299,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
   \textbf{Thiết kế đánh giá.} Xây dựng quy trình đánh giá có khả năng phân
   biệt lỗi phát sinh từ khâu hiểu yêu cầu với lỗi của khâu tối ưu, đồng thời
   kết hợp chỉ số tự động và đánh giá độc lập của nhiều người chấm. &
-  Bốn câu hỏi nghiên cứu RQ1--RQ4; ba nhánh thực nghiệm E0, E1 và E2; bộ ca
+  Sáu câu hỏi nghiên cứu RQ1--RQ6; ba nhánh thực nghiệm E0, E1 và E2; bộ ca
   kiểm thử có đầu ra kỳ vọng; rubric chấm điểm với mô tả cụ thể cho từng mức. &
   Chênh lệch kết quả giữa các nhánh trên cùng thực thể gốc; độ chính xác khôi
   phục các trường tham chiếu; mức độ nhất quán giữa những người chấm. \\
@@ -351,8 +342,7 @@ tế thay đổi. Việc xác định phạm vi theo chuỗi chức năng giúp 
 tạo ra một lịch trình ban đầu mà còn hỗ trợ nhóm duy trì và sử dụng kế hoạch
 trong suốt chuyến đi.
 
-Mỗi nhóm chức năng được liên kết với các yêu cầu chức năng tương ứng trong
-Chương 4. Quan hệ truy vết này được sử dụng để đối chiếu giữa phạm vi nghiên
+Mỗi nhóm chức năng được liên kết với các yêu cầu chức năng tương ứng trong Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu}. Quan hệ truy vết này được sử dụng để đối chiếu giữa phạm vi nghiên
 cứu, đặc tả hệ thống và kết quả hiện thực: một chức năng thuộc phạm vi phải có
 yêu cầu mô tả cụ thể, đồng thời mỗi yêu cầu chức năng phải phục vụ ít nhất một
 chức năng đã xác định. Bảng~\ref{tab:pham-vi-chuc-nang} trình bày sáu nhóm chức
@@ -368,7 +358,7 @@ năng và các mã yêu cầu liên quan.
     \textbf{STT} & \textbf{Chức năng} & \textbf{Yêu cầu tương ứng} \\
     \hline
     1 & Tạo nhóm theo vai trò; thu thập sở thích và ràng buộc của từng thành
-    viên thông qua hội thoại tiếng Việt & FR-01, FR-02 \\
+    viên thông qua ngôn ngữ tự nhiên & FR-01, FR-02, FR-03 \\
     \hline
     2 & Sinh lịch trình tối ưu trên cơ sở các ràng buộc và bảo đảm tính khả
     thi của phương án & FR-04 \\
@@ -376,26 +366,27 @@ năng và các mã yêu cầu liên quan.
     3 & Kiểm chứng độc lập tính khả thi và giải thích nội dung lịch trình &
     FR-04.3, FR-06.3 \\
     \hline
-    4 & Hiển thị các chỉ số công bằng của nhóm và hỗ trợ so sánh $K$ phương án
-    đa dạng & FR-06 \\
+    4 & Hiển thị công bằng nhóm, so sánh các phương án đa dạng và chốt lịch
+    chung & FR-05, FR-05.1, FR-06 \\
     \hline
     5 & Tái hoạch định khi diễn biến thực tế trong chuyến đi khác với kế hoạch
-    đã xác lập & FR-07 \\
+    đã xác lập & FR-07, FR-07.1 \\
     \hline
-    6 & Cung cấp không gian chuyến đi để chia sẻ, xuất lịch và tóm tắt đánh giá
-    địa điểm & FR-08, FR-09 \\
+    6 & Cung cấp không gian chuyến đi để chia sẻ, xuất lịch, xem thông tin địa
+    điểm và ghi chi phí thực tế & FR-08, FR-09, FR-09.1, FR-10 \\
     \hline
   \end{tabularx}%
   }
   \caption{Phạm vi chức năng của đề tài}
   \label{tab:pham-vi-chuc-nang}
 \end{table}
+\FloatBarrier
 
 Nhóm chức năng thứ nhất thiết lập đầu vào cho toàn bộ hệ thống. Người dùng tạo
 không gian chuyến đi, phân công vai trò và cung cấp các thông tin liên quan đến
 sở thích, ngân sách, thời gian tham gia, giới hạn thể lực, khả năng tiếp cận,
-địa điểm bắt buộc và địa điểm cần tránh. Các yêu cầu có thể được trình bày qua
-hội thoại tiếng Việt, sau đó được chuyển thành dữ liệu có cấu trúc để thành
+địa điểm bắt buộc và địa điểm cần tránh. Các yêu cầu có thể được trình bày qua 
+ngôn ngữ tự nhiên, sau đó được chuyển thành dữ liệu có cấu trúc để thành
 viên kiểm tra và xác nhận. Cách tổ chức này cho phép lưu riêng yêu cầu của từng
 người thay vì gộp toàn bộ nhóm thành một hồ sơ sở thích chung.
 
@@ -415,8 +406,8 @@ hiển thị mức độ đáp ứng đối với từng thành viên, qua đó 
 phương án có kết quả chung cao nhưng phân bổ lợi ích không đồng đều. Đồng thời,
 hệ thống sinh $K$ phương án có mức độ khác biệt được kiểm soát để nhóm có thể
 so sánh về địa điểm, thứ tự tham quan, chi phí, thời gian di chuyển và mức độ
-đáp ứng sở thích. Các phương án này tạo cơ sở cụ thể cho việc trao đổi và lựa
-chọn, thay vì yêu cầu người dùng chấp nhận một kết quả duy nhất.
+đáp ứng sở thích. Các phương án này tạo cơ sở cụ thể cho việc trao đổi, lựa
+chọn và chốt lịch chung, thay vì yêu cầu người dùng chấp nhận một kết quả duy nhất.
 
 Phạm vi chức năng còn bao gồm việc hỗ trợ nhóm trong thời gian chuyến đi diễn
 ra. Khi thời gian thực tế, khả năng tham gia hoặc trạng thái của địa điểm khác
@@ -425,7 +416,9 @@ xây dựng phương án thay thế phù hợp. Việc điều chỉnh cần duy
 khả thi và hạn chế thay đổi không cần thiết đối với phần kế hoạch đã được nhóm
 thống nhất. Toàn bộ thông tin của chuyến đi được quản lý trong một không gian
 chung, nơi các thành viên có thể theo dõi lịch trình, chia sẻ phương án, xuất
-lịch và tham khảo phần tóm tắt đánh giá của các địa điểm.
+lịch và tham khảo phần tóm tắt đánh giá của các địa điểm. Thành viên
+cũng có thể ghi chi phí đã trả để đối chiếu với dự toán; nền tảng không xử lý
+thanh toán.
 
 Ranh giới chức năng của đề tài được xác định theo đối tượng nghiên cứu là công
 cụ hỗ trợ nhóm tự tổ chức chuyến đi. Các nghiệp vụ đặt chỗ, thanh toán và kinh
@@ -447,13 +440,12 @@ thành viên không còn giữ vai trò trung tâm.
 \subsubsection{Phạm vi kỹ thuật}
 \label{sec:pham-vi-ky-thuat}
 
-Phạm vi kỹ thuật xác định các điều kiện mà trong đó hệ thống được thiết kế,
-vận hành và đánh giá. Các giới hạn này liên quan đến quy mô nhóm, thời lượng
-chuyến đi, địa bàn, phương tiện, nền tảng triển khai, ngôn ngữ giao diện và
-nguồn dữ liệu điểm đến. Việc công bố rõ các giới hạn giúp xác định đúng phạm vi
-áp dụng của kết quả, đồng thời tránh suy rộng kết luận sang những điều kiện
-chưa được khảo sát. Bảng~\ref{tab:pham-vi-ky-thuat} tóm tắt các giới hạn kỹ
-thuật được sử dụng trong luận văn.
+Mục này chỉ xác định phạm vi thí điểm và điều kiện kiểm chứng, không phải
+giới hạn của ứng dụng được đặc tả. Những điều kiện về số ngày, địa bàn, phương
+tiện và nền tảng trong Bảng~\ref{tab:pham-vi-ky-thuat} giúp xác định phạm vi
+áp dụng của kết quả, tránh suy rộng sang trường hợp chưa được khảo sát. Ứng
+dụng hướng tới cả chuyến ngắn và dài ngày trên nhiều nền tảng; yêu cầu đó
+không đồng nghĩa với việc các trường hợp này đã được hiện thực hoặc kiểm chứng.
 
 \begin{table}[htbp]
   \centering
@@ -466,32 +458,32 @@ thuật được sử dụng trong luận văn.
     \hline
     Quy mô nhóm & Không đặt giới hạn cứng về số thành viên; hệ thống công bố
     đường bao hiệu năng đã đo và cảnh báo khi thực thể bài toán nằm ngoài vùng
-    này & Mô hình vai trò và kết quả đo hiệu năng; Mục 4.3.3 \\
+    này & Mô hình vai trò và kết quả đo hiệu năng; Mục~\ref{subsec:yeu-cau-phi-chuc-nang} \\
     \hline
-    Số ngày & Từ một đến ba ngày & Độ phức tạp của không gian tìm kiếm và giới
-    hạn thời gian giải; Mục 2.3.5 \\
+    Số ngày & Thí điểm từ một đến ba ngày; yêu cầu sản phẩm gồm chuyến ngắn
+    và dài ngày & Độ phức tạp của không gian tìm kiếm và giới hạn thời gian
+    giải; Mục~\ref{sec:tom-tat-do-phuc-tap} \\
     \hline
     Địa bàn & Khu vực thí điểm thuộc quận Hoàn Kiếm, Hà Nội & Độ phủ và chất
-    lượng của dữ liệu mở; Mục 2.6.4 \\
+    lượng của dữ liệu mở; Mục~\ref{sec:du-lieu-poi} \\
     \hline
     Phương tiện & Xe máy, ô tô và đi bộ; không xét phương tiện công cộng & Chưa
     có dữ liệu GTFS phù hợp cho địa bàn thí điểm \\
     \hline
-    Nền tảng & Ứng dụng Web đáp ứng, hỗ trợ đóng gói dưới dạng PWA; không phát
-    triển ứng dụng di động riêng biệt & Quyết định QĐ-27; Mục 5.2.1 \\
-    \hline
-    Ngôn ngữ giao diện & Tiếng Việt & Đối tượng sử dụng chính là khách du lịch
-    nội địa \\
+    Nền tảng & Nguyên mẫu dự kiến dùng Web đáp ứng/PWA; yêu cầu sản phẩm không
+    giới hạn ở Web & Lựa chọn triển khai thí điểm; các nền tảng khác chưa được
+    đánh giá \\
     \hline
     Dữ liệu điểm đến & Ba lớp nguồn L1, L2 và L3; nguồn gốc và mức độ tin cậy
     được ghi nhận ở từng trường dữ liệu & Yêu cầu về truy xuất nguồn gốc dữ
-    liệu; Mục 2.6.4 \\
+    liệu; Mục~\ref{sec:du-lieu-poi} \\
     \hline
   \end{tabularx}%
   }
-  \caption{Phạm vi kỹ thuật của đề tài}
+  \caption{Phạm vi kỹ thuật của thí điểm}
   \label{tab:pham-vi-ky-thuat}
 \end{table}
+\FloatBarrier
 
 Đối với quy mô nhóm, số lượng thành viên không bị giới hạn bởi một ngưỡng cố
 định. Hệ thống sử dụng hai vai trò vận hành là Leader và Member; việc tăng số
@@ -503,10 +495,16 @@ khi dữ liệu đầu vào nằm ngoài vùng này. Cách tiếp cận trên ph
 năng tiếp nhận dữ liệu của hệ thống với phạm vi mà hiệu năng đã được kiểm
 chứng bằng thực nghiệm.
 
-Giới hạn từ một đến ba ngày được xác lập trên cơ sở độ phức tạp tính toán. Khi
-số ngày hoặc số điểm đến tăng, số cách phân công điểm đến theo ngày và sắp xếp
-thứ tự tham quan tăng nhanh, làm mở rộng đáng kể không gian tìm kiếm.Ở mức thiết kế, điều cần khẳng định là chi phí liệt kê tăng theo cấp số khi số ngày tăng, ngay cả khi số điểm đến giữ nguyên; số liệu định lượng cụ thể thuộc về chương đánh giá. Do đó, giới hạn ba ngày không chỉ là một tham số giao diện mà là
-ranh giới gắn với chiến lược giải và phạm vi hiệu năng được khảo sát.
+Khoảng một đến ba ngày của thí điểm được chọn trên cơ sở độ phức tạp tính
+toán. Khi số ngày hoặc số điểm đến tăng, số cách phân công điểm đến theo ngày
+và số cách sắp xếp thứ tự tham quan tăng nhanh, làm mở rộng đáng kể không gian tìm kiếm. 
+Các số liệu này không được dùng để suy ra tốc độ tăng trưởng tổng quát, nhưng cho thấy việc mở rộng
+thời lượng chuyến đi làm tăng chi phí tính toán ngay cả khi số điểm đến được
+giữ nguyên. Do đó, ba ngày là ranh giới đánh giá của cấu hình hiện tại, không
+phải trần thời lượng của ứng dụng. Các chuyến dài ngày, liên vùng hoặc có chặng
+qua đêm trong US-11 và FR-04 vẫn cần được giải và kiểm tra cả mốc nối giữa
+các chặng trước khi có thể chốt một lịch toàn chuyến; phần mở rộng này chưa
+được kiểm chứng bằng thí điểm hiện tại.
 
 Về không gian và phương tiện, dữ liệu thí điểm được xây dựng cho khu vực quận
 Hoàn Kiếm, Hà Nội. Đây là địa bàn có mật độ điểm tham quan cao, khoảng cách
@@ -516,12 +514,11 @@ công cộng chưa được đưa vào mô hình vì thiếu nguồn dữ liệu
 tả tuyến, điểm dừng và lịch chạy cho địa bàn khảo sát. Kết quả đánh giá vì vậy
 chỉ có ý nghĩa đối với cấu hình dữ liệu và các phương thức di chuyển đã nêu.
 
-Hệ thống được triển khai dưới dạng ứng dụng Web đáp ứng để có thể sử dụng trên
-cả máy tính và thiết bị di động thông qua trình duyệt. Khả năng đóng gói dưới
-dạng Progressive Web App (PWA) hỗ trợ cài đặt lối tắt và sử dụng giao diện gần
-với ứng dụng di động mà không cần duy trì các phiên bản đóng gói riêng cho
-từng hệ điều hành. Giao diện và luồng hội thoại sử dụng tiếng Việt, phù hợp với
-đối tượng sử dụng chính là các nhóm khách du lịch nội địa.
+Web đáp ứng và khả năng đóng gói thành Progressive Web App (PWA) là lựa chọn
+cho nguyên mẫu thí điểm, để người dùng có thể truy cập qua trình duyệt trên
+máy tính hoặc điện thoại. Lựa chọn này không giới hạn sản phẩm ở Web; cách
+triển khai và kiểm thử trên nền tảng khác chưa được xác định trong
+phạm vi thí điểm.
 
 Dữ liệu quan sát về các điểm đến được thu thập từ
 OpenStreetMap~\cite{openstreetmap} thông qua Overpass API~\cite{overpass}.
@@ -539,8 +536,8 @@ Dữ liệu quan sát và dữ liệu tổng hợp được phân biệt ở m�
 chỉ gắn một nhãn chung cho toàn bộ bản ghi. Mọi giá trị tổng hợp đều mang thông
 tin nhận diện riêng và không được trình bày như dữ liệu đã được xác minh ngoài
 thực tế. Việc ghi nhận nguồn gốc và mức độ tin cậy theo ba lớp L1, L2 và L3 cho
-phép bộ giải, bộ kiểm tra và giao diện người dùng cùng sử dụng một cách diễn
-giải nhất quán về chất lượng dữ liệu. Nguyên tắc này đồng thời là cơ sở để xem
+phép bộ giải, bộ kiểm tra và giao diện người dùng cùng diễn giải chất lượng
+dữ liệu theo một cách nhất quán. Nguyên tắc này đồng thời là cơ sở để xem
 xét tính hợp lệ và khả năng tái lập của các kết quả thực nghiệm.
 
 \subsection{Ý nghĩa}
@@ -579,8 +576,8 @@ phần: AI hội thoại thu thập và chuẩn hóa yêu cầu; bộ giải xâ
         hoạt động của địa điểm, thời gian di chuyển, quỹ thời gian, ngân sách và
         giới hạn thể lực được mô hình hóa thành các ràng buộc cứng. Chỉ những
         phương án vượt qua bộ kiểm tra độc lập mới được gắn nhãn khả thi. Nhờ
-        đó, hệ thống hướng tới loại bỏ lớp sai sót trong đó lịch trình có vẻ hợp
-        lý nhưng vi phạm các điều kiện để thực hiện. Tuy nhiên, kết quả chứng nhận
+        đó, hệ thống hướng tới loại bỏ lớp sai sót mà lịch trình trông có vẻ hợp
+        lý nhưng vi phạm các điều kiện thực hiện. Tuy nhiên, kết quả chứng nhận
         chỉ có giá trị đối với dữ liệu và giả định đã công bố, không phải cam
         kết tuyệt đối trước các biến động ngoài thực tế.
   \item \textbf{Tạo cơ sở định lượng cho thảo luận và công bằng nhóm.} Mức
@@ -603,7 +600,7 @@ phần: AI hội thoại thu thập và chuẩn hóa yêu cầu; bộ giải xâ
 \end{itemize}
 
 \paragraph{Giới hạn và khả năng mở rộng}
-Ngoài bốn giá trị trên, hệ thống được định hướng hỗ trợ tái hoạch định khi
+Ngoài bốn giá trị trên, hệ thống hướng tới hỗ trợ tái hoạch định khi
 các điều kiện thực tế thay đổi trong chuyến đi, chẳng hạn khi nhóm bị trễ hoặc
 một địa điểm không còn khả dụng. Cơ chế tái hoạch định cần tìm phương án
 mới nhưng đồng thời hạn chế mức xáo trộn so với lịch trình đã được thống
@@ -659,8 +656,8 @@ Bảng~\ref{tab:dong-gop-khoa-hoc}.
   được một bộ kiểm tra độc lập tái dựng dòng thời gian và tính lại các
   ràng buộc từ dữ liệu gốc; kết quả không dựa trên tuyên bố tự kiểm tra của
   bộ giải. &
-  Các hệ lai LLM--solver có thể sinh và thẩm định lời giải trong cùng một đường
-  ống, nhưng chưa giải quyết đầy đủ nhu cầu cấp một kết quả chứng nhận có thể
+  Các hệ lai LLM--solver có thể sinh và thẩm định lời giải trong cùng một pipeline,
+  nhưng chưa giải quyết đầy đủ nhu cầu cấp một kết quả chứng nhận có thể
   được kiểm tra lại từ bên ngoài bộ sinh. \\
   \hline
   \textbf{N2} &
@@ -674,10 +671,10 @@ Bảng~\ref{tab:dong-gop-khoa-hoc}.
   phí. Đóng góp này đưa công bằng vào ngay quá trình tìm kiếm nghiệm. \\
   \hline
   \textbf{N3} &
-  \textbf{Đường ống LLM--solver kèm thiết kế thực nghiệm tách nguồn lỗi.}
+  \textbf{Pipeline LLM--solver kèm thiết kế thực nghiệm tách nguồn lỗi.}
   Ba nhánh $E_0$, $E_1$ và $E_2$ được xây dựng từ cùng một thực thể gốc:
   $E_0$ đo năng lực tối ưu trên đầu vào có cấu trúc, $E_1$ là đối chứng LLM
-  tự sinh lịch trình, và $E_2$ là đường ống LLM--solver được đề xuất. Thiết
+  tự sinh lịch trình, và $E_2$ là pipeline LLM--solver được đề xuất. Thiết
   kế này cho phép đo riêng sai lệch do hiểu yêu cầu và sai lệch do tầng tối ưu. &
   Các bộ đánh giá lập lịch thường chấm kết quả cuối cùng, do đó khó phân
   biệt lịch trình kém vì mô hình hiểu sai ý người dùng hay vì thuật toán tối ưu
@@ -702,7 +699,7 @@ Bảng~\ref{tab:dong-gop-khoa-hoc}.
 Việc kết hợp mô hình ngôn ngữ với bộ giải tối ưu không phải là ý tưởng mới
 của đề tài. OptiMUS đã sử dụng LLM để hình thức hóa bài toán tối ưu và
 làm việc với bộ giải (MI)LP~\cite{optimus}, trong khi Personal Travel Solver đã
-kết hợp LLM với bộ giải số cho bài toán lập lịch trình cá nhân ~\cite{personal-travel-solver}. Vì vậy, tính mới mà đề tài xem xét không nằm ở việc
+kết hợp LLM với bộ giải số cho bài toán lập lịch trình cá nhân~\cite{personal-travel-solver}. Vì vậy, tính mới mà đề tài tuyên bố không nằm ở việc
 ghép hai thành phần này, mà nằm ở bốn cơ chế N1--N4: chứng nhận khả thi
 độc lập, công bằng hai trục trong hàm mục tiêu, thiết kế thực nghiệm tách
 nguồn lỗi và kiểm soát độ đa dạng của tập phương án.
@@ -715,7 +712,7 @@ Mục~\ref{sec:ba-nhanh}. Do đó, các kết quả kiểm chứng mức máy kh
 giải thành bằng chứng về chất lượng trải nghiệm người dùng khi phần đánh giá
 chuyên gia chưa hoàn tất.
 
-Hai năng lực khác được cố ý không tách thành đóng góp độc lập. Thứ nhất,
+Hai năng lực khác được cố ý để nguyên, không tách thành đóng góp độc lập. Thứ nhất,
 tái hoạch định nhằm giữ ổn định kế hoạch mới ở mức \emph{Should have} và
 chưa có kết quả đánh giá, nên chỉ được xem là hướng mở rộng. Thứ hai, chẩn
 đoán vô khả thi trong phạm vi hiện tại chỉ phân biệt ba trạng thái ``đã chứng
@@ -761,8 +758,8 @@ Cấu trúc cụ thể như sau:
         và độ tin cậy của phần hiện thực.
   \item \textbf{Chương 7 -- Đánh giá hệ thống} trình bày kết quả đánh giá theo
         ba hướng: giao diện và trải nghiệm người dùng, chất lượng vận hành của hệ
-        thống, và chất lượng của các thành phần AI. Bốn câu hỏi nghiên cứu
-        RQ1--RQ4 và ba nhánh thực nghiệm $E_0/E_1/E_2$ được sử dụng để phân tách
+        thống, và chất lượng của các thành phần AI. Sáu câu hỏi nghiên cứu
+        RQ1--RQ6 và ba nhánh thực nghiệm $E_0/E_1/E_2$ được sử dụng để phân tách
         và lượng hóa kết quả.
   \item \textbf{Chương 8 -- Kết luận và hướng phát triển} tổng hợp những kết quả
         đạt được, đối chiếu kết quả với mục tiêu và các câu hỏi nghiên cứu,
