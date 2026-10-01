@@ -193,7 +193,7 @@ createApp({
       return Object.fromEntries(this.members.map(m => [m, f[m]]));
     },
     fileSpeed() { return this.inst ? this.inst.travel.modes[this.inst.config.travel_mode].speed_kmh : 0; },
-    maxDays() { return this.inst?.provenance?.master_seed != null ? 4 : (this.inst?.config.days ?? 1); },
+    maxDays() { return this.inst?.provenance?.master_seed != null ? (this.inst?.config.days ?? 4) : (this.inst?.config.days ?? 1); },
     pois() { return this.inst ? this.inst.places.filter(p => p.kind !== 'base') : []; },
     pickerRows() {
       const rows = this.pois.map(p => ({ ...p, shortName: p.name.replace(' (synthetic)', '') }));

@@ -171,10 +171,10 @@ impl Searcher {
                                 cur = b;
                             }
                         }
-                        None => {
-                            ok = false;
-                            break;
-                        }
+                        // already at the closest reachable base to tb: stay
+                        // put (transfer done, sightseeing days follow) instead
+                        // of rejecting the whole chain.
+                        None => neb[k] = cur,
                     }
                 }
                 if !ok {
@@ -188,6 +188,15 @@ impl Searcher {
                     }
                 }
                 neb[d] = tb;
+                // keep the chain at tb after arrival: unpinned later days
+                // inherit tb, otherwise the pinned far day still forces one
+                // impossible single-day leg from the old default base.
+                for j in (d + 1)..neb.len() {
+                    if inst.night_pin_idx.contains_key(&j) {
+                        break;
+                    }
+                    neb[j] = tb;
+                }
                 // try inserting p into day d under this chain
                 for pos in 0..=routes[d].len() {
                     let mut nr: Vec<Vec<usize>> = routes.to_vec();

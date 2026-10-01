@@ -42,7 +42,7 @@ def _u01(*parts):
 
 
 # day-extension recipe, copied 1:1 from tools/build_instances.py windows_for()
-B_DAY1, B_DAYBUD, MAX_DAYS = 480, 780, 4
+B_DAY1, B_DAYBUD, MAX_DAYS = 480, 780, 10
 
 
 def windows_for_day(cat, day, seed, osm_id):
