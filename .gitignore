@@ -15,3 +15,7 @@ __pycache__/
 .DS_Store
 target/
 experiments/out/_tmp_*
+.pi/
+.git/
+.agents/
+.auto/
