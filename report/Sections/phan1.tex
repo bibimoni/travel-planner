@@ -23,7 +23,7 @@ Poll thực hiện một nghiên cứu cho Priceline vào tháng 01/2024 trên n
 trưởng thành tại Hoa Kỳ và ghi nhận một du khách trung bình bỏ ra khoảng mười
 sáu giờ
 -- tương đương hai ngày làm việc -- để lập kế hoạch và đặt một chuyến đi;
-con số này vượt hai mươi giờ ở nhóm Gen Z và Millennials~\cite{travel-planning-survey}.
+con số này vượt hai mươi giờ ở nhóm Gen Z và Millennials~\ReportSourceCite{travel-planning-survey}.
 Do khảo sát này chưa trải qua quy trình bình duyệt khoa học, số liệu trên chỉ
 được sử dụng để tham khảo và minh họa mức độ tốn thời gian của quá trình lập kế
 hoạch chuyến đi. Các nhận định mang tính kỹ thuật trong báo cáo được xây dựng
@@ -38,7 +38,7 @@ người lập kế hoạch kiệt sức, vừa làm các thành viên khác kh�
 hữu kết quả. Khi một người đã bỏ ra hai ngày làm việc để dựng lịch trình, việc
 phản đối một chi tiết trong đó trở nên tốn kém về mặt xã hội, và nhóm rơi vào
 trạng thái đồng thuận bề mặt mà tâm lý học nhóm gọi là tư duy bầy
-đàn (groupthink)~\cite{groupthink}.
+đàn (groupthink)~\ReportSourceCite{groupthink}.
 
 Kết cục thường thấy của quá trình ấy không phải một kế hoạch tốt mà là sự bỏ
 cuộc: nhiều nhóm dừng ở một danh sách địa điểm chưa được sắp thứ tự, chưa gắn
@@ -80,8 +80,9 @@ ngôn ngữ và năng lực thực tế của mô hình trong tác vụ lập l�
 khảo sát do Adobe công bố ngày 17/03/2025, trong nhóm người đã sử dụng trí
 tuệ nhân tạo sinh nội dung cho các tác vụ du lịch, 54\% dùng công nghệ này để
 tra cứu thông tin chung; 43\% để tìm cảm hứng; 43\% để tìm gợi ý ẩm thực; 41\%
-để xây dựng phương án di chuyển; 37\% để tạo lịch trình; và 31\% để lập ngân
-sách~\cite{ai-itinerary-survey}. Hình~\ref{fig:muc-dich-su-dung-ai-du-lich}
+để xây dựng phương án di chuyển; 37\% để tạo lịch trình; 31\% để lập ngân
+sách; và 20\% sử dụng AI để hỗ trợ chuẩn bị hành
+lý~\ReportSourceCite{ai-itinerary-survey}. Hình~\ref{fig:muc-dich-su-dung-ai-du-lich}
 trực quan hóa sự phân bố này. Đáng chú ý, tạo lịch trình không còn là một mục
 đích sử dụng cá biệt: hơn một phần ba số người được khảo sát đã giao cho mô
 hình một tác vụ đòi hỏi phải đồng thời duy trì tính nhất quán về thời gian,
@@ -97,12 +98,13 @@ không gian, chi phí và nhiều ràng buộc phụ thuộc lẫn nhau.
       \node[below,black] at (\x,-0.82) {\x};
     }
     \foreach \label/\value/\y in {
-      {Tra cứu thông tin chung}/54/5,
-      {Tìm cảm hứng}/43/4,
-      {Gợi ý ẩm thực}/43/3,
-      {Lên phương án di chuyển}/41/2,
-      {Tạo lịch trình}/37/1,
-      {Lập ngân sách}/31/0} {
+      {Tra cứu thông tin chung}/54/6,
+      {Tìm cảm hứng}/43/5,
+      {Gợi ý ẩm thực}/43/4,
+      {Lên phương án di chuyển}/41/3,
+      {Tạo lịch trình}/37/2,
+      {Lập ngân sách}/31/1,
+      {Hỗ trợ chuẩn bị hành lý}/20/0} {
       \node[anchor=east,align=right] at (-1,\y) {\label};
       \fill[blue!60] (0,\y-0.25) rectangle (\value,\y+0.25);
       \node[anchor=west] at (\value+1,\y) {\value\%};
@@ -120,6 +122,10 @@ tiếp như các đại lượng đồng nhất, kết quả của chúng cùng 
 hình ngôn ngữ tự sinh lịch trình hoàn chỉnh và tự chịu trách nhiệm về kết quả đó vẫn có
 độ tin cậy thấp.
 
+\refstepcounter{footnote}
+\edef\TravelPlannerFootnoteNumber{\thefootnote}
+\refstepcounter{footnote}
+\edef\PersonalTravelSolverFootnoteNumber{\thefootnote}
 \begin{table}[H]
   \centering
   \small
@@ -129,11 +135,13 @@ hình ngôn ngữ tự sinh lịch trình hoàn chỉnh và tự chịu trách n
     \hline
     \textbf{Bộ đánh giá} & \textbf{Quy mô} & \textbf{Kết quả ghi nhận} \\
     \hline
-    TravelPlanner (Xie et al., ICML 2024)~\cite{travelplanner} &
+    TravelPlanner (Xie et al., ICML 2024)~\ReportSourceCiteNoFootnote{travelplanner}%
+    \footnotemark[\TravelPlannerFootnoteNumber] &
     1.225 tình huống, gần 4 triệu bản ghi dữ liệu &
      Tỷ lệ hợp lệ tuyệt đối $< 1\%$ ở chế độ ReAct tự do (GPT-4-Turbo đạt 0,6\%); đạt 4,4\% khi cung cấp sẵn dữ liệu hoàn chỉnh. \\
     \hline
-    Personal Travel Solver (Shao et al., ACL 2025)~\cite{personal-travel-solver} &
+    Personal Travel Solver (Shao et al., ACL 2025)~\ReportSourceCiteNoFootnote{personal-travel-solver}%
+    \footnotemark[\PersonalTravelSolverFootnoteNumber] &
     1.000 yêu cầu kiểm thử trên dữ liệu du lịch thực (RealTravel) &
     GPT-4o tự sinh lịch trình chỉ đạt 0,4\% kế hoạch hợp lệ; khi LLM được ghép với bộ giải, tỷ lệ hợp lệ đạt 96,6\%. \\
     \hline
@@ -142,6 +150,8 @@ hình ngôn ngữ tự sinh lịch trình hoàn chỉnh và tự chịu trách n
   \caption{Kết quả của các bộ đánh giá tác vụ lập lịch trình bằng mô hình ngôn ngữ}
   \label{tab:benchmark-lap-lich-llm}
 \end{table}
+\footnotetext[\TravelPlannerFootnoteNumber]{Đường dẫn kiểm tra: \url{https://proceedings.mlr.press/v235/xie24j.html}}
+\footnotetext[\PersonalTravelSolverFootnoteNumber]{Đường dẫn kiểm tra: \url{https://doi.org/10.18653/v1/2025.acl-long.1339}}
 \FloatBarrier
 
 Các nhóm kết quả trên không nhằm chứng minh sự yếu kém của một mô hình cụ thể,
@@ -157,7 +167,7 @@ ngôn ngữ phù hợp hơn với vai trò hỗ trợ thu thập yêu cầu, đ�
 thay vì giữ vai trò ra quyết định cuối cùng.
 
 Dù được thu thập từ hai nghiên cứu khác nhau và không thể so sánh trực tiếp,
-hai số liệu vẫn phản ánh một sự chênh lệch đáng lưu ý: 29\% người tiêu dùng được khảo sát đã dùng AI sinh nội dung cho các tác vụ du lịch, và 37\% trong số đó dùng để tạo lịch trình~\cite{ai-itinerary-survey}, trong khi tỷ lệ kế hoạch hợp lệ của tác tử tốt nhất trên bộ đánh giá TravelPlanner chỉ đạt 0,6\%~\cite{travelplanner}. Sự chênh lệch này cho thấy mức độ
+hai số liệu vẫn phản ánh một sự chênh lệch đáng lưu ý: 29\% người tiêu dùng được khảo sát đã dùng AI sinh nội dung cho các tác vụ du lịch, và 37\% trong số đó dùng để tạo lịch trình~\ReportSourceCite{ai-itinerary-survey}, trong khi tỷ lệ kế hoạch hợp lệ của tác tử tốt nhất trên bộ đánh giá TravelPlanner chỉ đạt 0,6\%~\ReportSourceCite{travelplanner}. Sự chênh lệch này cho thấy mức độ
 chấp nhận công nghệ của người dùng đang đi trước độ tin cậy đã được kiểm chứng
 của công nghệ. Thu hẹp khoảng cách đó là
 một trong những động cơ cốt lõi của đề tài: LLM chỉ đảm nhiệm giao tiếp ngôn
@@ -180,7 +190,7 @@ này không có một lời giải kỹ thuật thuần túy áp dụng được
 hợp: định lý bất khả thi Arrow cho thấy không tồn tại quy tắc gộp sở thích
 cá nhân nào đồng thời thỏa mãn toàn bộ các điều kiện về miền không hạn chế,
 trật tự xã hội, Pareto yếu, phi độc tài và độc lập với các phương án không
-liên quan~\cite{arrow-theorem}. Hệ
+liên quan~\ReportSourceCite{arrow-theorem}. Hệ
 quả thực tế của việc không trả lời được câu hỏi ấy lại rất cụ thể và dễ quan
 sát: người có ngân sách eo hẹp hoặc chỉ tham gia được một phần chuyến đi thường
 im lặng chấp nhận phương án của số đông, bởi phản đối một đề xuất do người khác
@@ -192,7 +202,7 @@ và khi đó thì không còn sửa được nữa.
 Tính cấp thiết của đề tài trước hết xuất phát từ quy mô của hoạt động du lịch.
 Trong năm 2025, Việt Nam phục vụ khoảng 135,5 triệu lượt khách nội địa và đón
 21,2 triệu lượt khách quốc tế; mục tiêu đặt ra cho năm 2026 là 150 triệu lượt
-khách nội địa~\cite{vietnam-tourism-2025}. Số lượng chuyến đi lớn kéo theo nhu
+khách nội địa~\ReportSourceCite{vietnam-tourism-2025}. Số lượng chuyến đi lớn kéo theo nhu
 cầu thường xuyên về lựa chọn địa điểm, sắp xếp lịch trình và phối hợp giữa các
 thành viên. Do đó, việc hỗ trợ quá trình lập kế hoạch không chỉ giải quyết một
 tình huống sử dụng đơn lẻ mà còn có khả năng phục vụ một nhóm người dùng đáng
@@ -201,17 +211,19 @@ kể trong thực tế.
 Bên cạnh quy mô nhu cầu, quy trình hiện tại còn tiêu tốn nhiều thời gian nhưng
 không bảo đảm chất lượng của kết quả. Khảo sát nêu trên cho thấy người dùng có
 thể dành hàng chục giờ để chuẩn bị một chuyến đi, trong khi phần lớn công việc
-thường tập trung vào một thành viên trong nhóm~\cite{travel-planning-survey}.
+thường tập trung vào một thành viên trong nhóm~\ReportSourceCite{travel-planning-survey}.
 Ngay cả sau quá trình đó, lịch trình vẫn có thể vi phạm giờ mở cửa, thời gian
 di chuyển hoặc giới hạn ngân sách. Điều này cho thấy nhu cầu về một công cụ có
 khả năng kiểm tra các ràng buộc một cách có hệ thống, thay vì tiếp tục phụ
 thuộc hoàn toàn vào việc tổng hợp và đối chiếu thủ công.
 
-Sự gia tăng của các công cụ AI sinh nội dung càng khiến vấn đề trở nên đáng
-quan tâm. Với 29\% người tiêu dùng đã dùng AI cho các tác vụ du lịch và 37\% trong số đó dùng để tạo lịch trình~\cite{ai-itinerary-survey}, công nghệ này đã được áp dụng tương đối rộng rãi. Tuy nhiên, kết quả 0,6\% kế hoạch hợp lệ của tác tử LLM tốt nhất trên TravelPlanner~\cite{travelplanner} cho thấy việc sử dụng đầu ra của mô hình ngôn ngữ mà không có bước kiểm chứng tiềm ẩn rủi ro đáng kể. Vì vậy, vấn
-đề cần giải quyết không phải là thay thế hoàn toàn mô hình ngôn ngữ, mà là xác
-định đúng vai trò của mô hình và bổ sung cơ chế bảo đảm tính khả thi cho kết
-quả cuối cùng.
+Việc AI sinh nội dung ngày càng được sử dụng trong khâu chuẩn bị chuyến đi còn
+làm tăng nguy cơ người dùng xem một lịch trình được diễn đạt thuyết phục như
+một phương án có thể thực hiện. Khoảng cách giữa khả năng trình bày và khả
+năng tuân thủ ràng buộc đã được phân tích tại
+Mục~\ref{subsec:van-de-dat-ra}. Vì vậy, yêu cầu cấp thiết không phải là loại bỏ
+mô hình ngôn ngữ, mà là giới hạn mô hình ở vai trò phù hợp và đặt kết quả của
+nó dưới một cơ chế kiểm chứng tất định trước khi cung cấp cho người dùng.
 
 Về phương diện nghiên cứu, các công trình được khảo sát mới giải quyết riêng
 lẻ từng khía cạnh của bài toán. Một số nghiên cứu tập trung vào tính khả thi
@@ -424,7 +436,7 @@ Ranh giới chức năng của đề tài được xác định theo đối tư�
 cụ hỗ trợ nhóm tự tổ chức chuyến đi. Các nghiệp vụ đặt chỗ, thanh toán và kinh
 doanh dịch vụ lữ hành thuộc quy trình giao dịch thương mại, phụ thuộc vào quan
 hệ với đơn vị cung cấp dịch vụ và chịu các điều kiện kinh doanh theo Luật Du
-lịch~\cite{tourism-law-2017}; vì vậy, chúng không được xem là chức năng của nền
+lịch~\ReportSourceCite{tourism-law-2017}; vì vậy, chúng không được xem là chức năng của nền
 tảng lập kế hoạch. Mô hình toán cũng giả định các thành viên cùng di chuyển
 trên một lộ trình, nên không xét trường hợp nhóm tách thành nhiều nhánh độc lập
 rồi tái hợp trong ngày. Cuối cùng, các đoàn du lịch có tổ chức với quy mô trên
@@ -521,7 +533,7 @@ triển khai và kiểm thử trên nền tảng khác chưa được xác đị
 phạm vi thí điểm.
 
 Dữ liệu quan sát về các điểm đến được thu thập từ
-OpenStreetMap~\cite{openstreetmap} thông qua Overpass API~\cite{overpass}.
+OpenStreetMap~\ReportSourceCite{openstreetmap} thông qua Overpass API~\ReportSourceCite{overpass}.
 Mỗi bản ghi đều kèm theo thông tin nguồn gốc, qua đó bảo đảm khả năng
 truy vết và tuân thủ các điều khoản của giấy phép ODbL. Đối với những thuộc
 tính không được OpenStreetMap cung cấp, chẳng hạn như sở thích của từng
@@ -594,7 +606,7 @@ phần: AI hội thoại thu thập và chuẩn hóa yêu cầu; bộ giải xâ
         được giới hạn ở mức nhỏ nhằm duy trì khả năng so sánh; các nghiên cứu về
         quá tải lựa chọn cho thấy, trong một số bối cảnh, tập lựa chọn quá lớn có
         thể làm giảm động lực ra quyết định và mức độ hài lòng sau lựa
-        chọn~\cite{choice-overload}.
+        chọn~\ReportSourceCite{choice-overload}.
         Nếu không tìm đủ $K$ phương án đáp ứng ngưỡng khác biệt, hệ thống công
         bố rõ số lượng thực tế thay vì che giấu sự thiếu hụt.
 \end{itemize}
@@ -695,11 +707,11 @@ Bảng~\ref{tab:dong-gop-khoa-hoc}.
 \label{tab:dong-gop-khoa-hoc}
 \endgroup
 
-\paragraph{Ranh giới của tuyên bố đóng góp}
+\paragraph{Phạm vi và giới hạn của các đóng góp khoa học}
 Việc kết hợp mô hình ngôn ngữ với bộ giải tối ưu không phải là ý tưởng mới
 của đề tài. OptiMUS đã sử dụng LLM để hình thức hóa bài toán tối ưu và
-làm việc với bộ giải (MI)LP~\cite{optimus}, trong khi Personal Travel Solver đã
-kết hợp LLM với bộ giải số cho bài toán lập lịch trình cá nhân~\cite{personal-travel-solver}. Vì vậy, tính mới mà đề tài tuyên bố không nằm ở việc
+làm việc với bộ giải (MI)LP~\ReportSourceCite{optimus}, trong khi Personal Travel Solver đã
+kết hợp LLM với bộ giải số cho bài toán lập lịch trình cá nhân~\ReportSourceCite{personal-travel-solver}. Vì vậy, tính mới mà đề tài tuyên bố không nằm ở việc
 ghép hai thành phần này, mà nằm ở bốn cơ chế N1--N4: chứng nhận khả thi
 độc lập, công bằng hai trục trong hàm mục tiêu, thiết kế thực nghiệm tách
 nguồn lỗi và kiểm soát độ đa dạng của tập phương án.

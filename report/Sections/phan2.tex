@@ -11,22 +11,23 @@ Theo hệ thống khái niệm được sử dụng trong thống kê du lịch 
 lịch gắn với hoạt động của một người rời khỏi môi trường sống thường xuyên
 để đến một địa điểm khác trong thời gian dưới một năm, với mục đích nghỉ
 ngơi, công vụ hoặc một mục đích cá nhân khác, trừ trường hợp được một tổ chức
-tại nơi đến tuyển dụng~\cite{tourism-glossary}. Đối với bài toán kỹ thuật,
-khái niệm này cho phép xác định \emph{chuyến đi} là đơn vị quan sát trung tâm.
-Mỗi chuyến đi có thời điểm bắt đầu, thời điểm kết thúc và một quỹ thời gian
-hữu hạn. Do đó, bài toán lập lịch trình trong đề tài được mô hình hóa trên một
-chân trời thời gian đóng, trong đó các hoạt động phải được lựa chọn, sắp xếp và
-phân bổ trong giới hạn đã xác định.
+tại nơi đến tuyển dụng~\ReportSourceCite{tourism-glossary}. Đối với bài toán kỹ thuật,
+định nghĩa trên cung cấp cơ sở để xác định \emph{chuyến đi} là đơn vị phân
+tích của đề tài. Mỗi chuyến đi được giới hạn bởi thời điểm bắt đầu, thời điểm
+kết thúc và tổng quỹ thời gian khả dụng. Trên cơ sở đó, bài toán lập lịch trình
+được biểu diễn trên một chân trời thời gian hữu hạn; các hoạt động phải được
+lựa chọn, phân bổ theo ngày và sắp xếp theo trình tự sao cho không vượt quá
+những giới hạn thời gian đã xác định.
 
-Luật Du lịch số 09/2017/QH14~\cite{tourism-law-2017} quy định các khái niệm
+Luật Du lịch số 09/2017/QH14~\ReportSourceCite{tourism-law-2017} quy định các khái niệm
 pháp lý cơ bản, bao gồm khách du lịch, sản phẩm du lịch, chương trình du lịch và
-kinh doanh dịch vụ lữ hành. Việc phân biệt các khái niệm này có ý nghĩa trực
-tiếp đối với phạm vi của hệ thống. Hoạt động kinh doanh dịch vụ lữ hành phải tuân thủ
-các điều kiện kinh doanh và nghĩa vụ pháp lý chuyên ngành. Trong
-khi đó, đề tài được giới hạn ở vai trò một công cụ hỗ trợ người dùng tự tổ
-chức và kiểm tra kế hoạch; nền tảng không trực tiếp bán, đặt chỗ hoặc tổ chức
-thực hiện chương trình du lịch. Ranh giới này cần được xem xét lại nếu hệ thống
-tiếp tục được mở rộng sang các chức năng giao dịch hoặc điều hành chuyến đi.
+kinh doanh dịch vụ lữ hành. Việc phân biệt các khái niệm này là cơ sở để xác
+định phạm vi nghiệp vụ và trách nhiệm của hệ thống. Trong đề tài, nền tảng
+được xây dựng nhằm hỗ trợ nhóm du khách tự tổ chức chuyến đi thông qua các
+chức năng thu thập yêu cầu, tổng hợp thông tin, xây dựng phương án lịch trình
+và kiểm tra tính khả thi của từng phương án. Cách định vị này chi phối việc
+xác định chức năng, dữ liệu đầu vào và các yêu cầu pháp lý có liên quan đến
+hệ thống.
 
 \paragraph{Phân biệt gợi ý điểm đến, lập lịch trình và quản lý chuyến đi}
 Trong tài liệu chuyên ngành cũng như trong cách sử dụng thông thường, ba khái
@@ -53,8 +54,9 @@ Một lịch trình theo nghĩa chặt phải xác định các địa điểm �
 tham quan, thứ tự trong ngày và các mốc thời gian đến--rời, đồng thời thỏa mãn các
 ràng buộc hậu cần. Về mặt hình thức, đây là bài toán tối ưu tổ hợp có ràng
 buộc, gắn với họ bài toán định hướng và các biến thể có cửa sổ thời
-gian~\cite{vansteenwegen2011op,gunawan2017sails}; trong bối cảnh du lịch, lớp bài toán này
-thường được gọi là \emph{Tourist Trip Design Problem}~\cite{gavalas2014ttdp}.
+gian~\ReportSourceCite{vansteenwegen2011op}\ReportSourceCite{gunawan2017sails};
+trong bối cảnh du lịch, lớp bài toán này thường được gọi là
+\emph{Tourist Trip Design Problem}~\ReportSourceCite{gavalas2014ttdp}.
 
 \textbf{Quản lý chuyến đi} (\emph{trip management}) thuộc tầng ứng dụng nghiệp vụ. Các
 chức năng tiêu biểu gồm lưu trữ vé và tài liệu, theo dõi chi tiêu, nhắc lịch, chia sẻ
@@ -74,10 +76,12 @@ quyết định cho khách du lịch, gắn với hành trình khách hàng, cá
 cá nhân hóa trải nghiệm. Từ phía nghiên cứu vận trù, bài toán là một biến thể
 của họ bài toán định hướng có cửa sổ thời gian và kế thừa các công cụ hình
 thức hóa, đánh giá tính khả thi và tìm kiếm nghiệm của tối ưu tổ
-hợp~\cite{vansteenwegen2011op,gunawan2017sails}. Từ phía trí tuệ nhân tạo, đề tài
-liên quan đến hệ gợi ý cho nhóm người dùng~\cite{anagnostopoulos2017tour,masthoff2004group}
+hợp~\ReportSourceCite{vansteenwegen2011op}\ReportSourceCite{gunawan2017sails}.
+Từ phía trí tuệ nhân tạo, đề tài liên quan đến hệ gợi ý cho nhóm người
+dùng~\ReportSourceCite{anagnostopoulos2017tour}\ReportSourceCite{masthoff2004group}
 và việc sử dụng mô hình ngôn ngữ lớn trong các quy trình lập kế
-hoạch~\cite{travelplanner,optimus,personal-travel-solver}.
+hoạch~\ReportSourceCite{travelplanner}\ReportSourceCite{optimus}%
+\ReportSourceCite{personal-travel-solver}.
 
 Ba hướng nghiên cứu tiếp cận cùng một đối tượng với các trọng tâm khác nhau.
 Nghiên cứu vận trù tập trung vào các ràng buộc thời gian, tài nguyên và tính khả
@@ -303,7 +307,7 @@ Quyết định của một nhóm không phải trung bình cộng của các c�
         \hline
         Người khởi xướng (initiator) & Nêu ý tưởng đi chơi, tạo nhóm & Không có gì xảy ra nếu người này bỏ cuộc \\
         \hline
-        Người lập kế hoạch (planner) & Tìm địa điểm, dựng lịch, tổng hợp ý kiến & Kiệt sức; đây là người chịu phần lớn 16 giờ lập kế hoạch~\cite{travel-planning-survey} \\
+        Người lập kế hoạch (planner) & Tìm địa điểm, dựng lịch, tổng hợp ý kiến & Kiệt sức; đây là người chịu phần lớn 16 giờ lập kế hoạch~\ReportSourceTableCite{travel-planning-survey} \\
         \hline
         Người ảnh hưởng (influencer) & Nói nhiều nhất trong nhóm chat & Sở thích của người này lấn át phần còn lại \\
         \hline
@@ -353,7 +357,7 @@ Công nghệ du lịch đã phát triển qua bốn thế hệ, mỗi thế hệ
 Đề tài nằm ở thế hệ thứ tư. Một số công cụ lập lịch đã dùng mô hình thuê bao hoặc \emph{freemium} (Mục~\ref{sec:mo-hinh-kinh-doanh-du-lich}); tuy nhiên, mô hình doanh thu này không tự bảo đảm khả năng kiểm chứng các ràng buộc của lịch trình.
 
 \subsubsection{Du lịch thông minh và hai mức cá nhân hoá}
-Khái niệm du lịch thông minh (smart tourism) mô tả việc ứng dụng dữ liệu lớn, thiết bị kết nối, dịch vụ dựa trên vị trí và trí tuệ nhân tạo để nâng cao trải nghiệm của khách và hiệu quả quản lý điểm đến~\cite{smart-tourism}. Ba thành phần thường được nhắc tới: điểm đến thông minh (hạ tầng dữ liệu mở của địa phương), trải nghiệm thông minh (cá nhân hoá theo ngữ cảnh) và hệ sinh thái kinh doanh thông minh.
+Khái niệm du lịch thông minh (smart tourism) mô tả việc ứng dụng dữ liệu lớn, thiết bị kết nối, dịch vụ dựa trên vị trí và trí tuệ nhân tạo để nâng cao trải nghiệm của khách và hiệu quả quản lý điểm đến~\ReportSourceCite{smart-tourism}. Ba thành phần thường được nhắc tới: điểm đến thông minh (hạ tầng dữ liệu mở của địa phương), trải nghiệm thông minh (cá nhân hoá theo ngữ cảnh) và hệ sinh thái kinh doanh thông minh.
 
 Đề tài thuộc thành phần thứ hai và đóng góp một cách hiểu chặt chẽ hơn về cá nhân hoá -- phân biệt hai mức:
 
@@ -381,10 +385,10 @@ Mục~\ref{sec:muc-tieu-cong-bang} sẽ hình thức hoá sự phân biệt này
 Toàn bộ số liệu trong mục này là thống kê nhà nước và khảo sát ngành, dùng để mô tả bối cảnh, không dùng làm căn cứ cho phát biểu kỹ thuật.
 
 \paragraph{Bối cảnh quốc tế}
-Theo World Tourism Barometer số tháng 01/2026 của UN Tourism~\cite{tourism-barometer-2026}, năm 2025 thế giới ghi nhận khoảng 1,52 tỷ lượt khách quốc tế, tăng 4\% so với 2024 và cao hơn 4\% so với mức trước đại dịch năm 2019. Tổng thu từ du lịch quốc tế đạt khoảng 1,9 nghìn tỷ USD. Khu vực châu Á -- Thái Bình Dương đón 331 triệu lượt (tăng 6\%) nhưng vẫn thấp hơn khoảng 9\% so với 2019, nghĩa là khu vực này còn dư địa phục hồi lớn nhất. Dự báo 2026: tăng 3--4\%.
+Theo World Tourism Barometer số tháng 01/2026 của UN Tourism~\ReportSourceCite{tourism-barometer-2026}, năm 2025 thế giới ghi nhận khoảng 1,52 tỷ lượt khách quốc tế, tăng 4\% so với 2024 và cao hơn 4\% so với mức trước đại dịch năm 2019. Tổng thu từ du lịch quốc tế đạt khoảng 1,9 nghìn tỷ USD. Khu vực châu Á -- Thái Bình Dương đón 331 triệu lượt (tăng 6\%) nhưng vẫn thấp hơn khoảng 9\% so với 2019, nghĩa là khu vực này còn dư địa phục hồi lớn nhất. Dự báo 2026: tăng 3--4\%.
 
 \paragraph{Bối cảnh Việt Nam}
-Năm 2025, Việt Nam đón khoảng 21,2 triệu lượt khách quốc tế, phục vụ khoảng 135,5 triệu lượt khách nội địa và tổng thu từ du lịch lần đầu vượt mốc 1 triệu tỷ đồng~\cite{vietnam-tourism-2025}. Mục tiêu 2026: 25 triệu lượt quốc tế và 150 triệu lượt nội địa.
+Năm 2025, Việt Nam đón khoảng 21,2 triệu lượt khách quốc tế, phục vụ khoảng 135,5 triệu lượt khách nội địa và tổng thu từ du lịch lần đầu vượt mốc 1 triệu tỷ đồng~\ReportSourceCite{vietnam-tourism-2025}. Mục tiêu 2026: 25 triệu lượt quốc tế và 150 triệu lượt nội địa.
 
 Hai đặc điểm của thị trường Việt Nam có ý nghĩa trực tiếp với đề tài:
 
@@ -407,7 +411,7 @@ Thứ hai, chuyến đi nội địa thiên về tự tổ chức. Chuyến cu�
         \hline
         3. Từ sản phẩm đại trà sang cá nhân hoá & Cá nhân hoá trở thành kỳ vọng mặc định & Cá nhân hoá đang được triển khai chủ yếu ở mức cá nhân, trong khi chuyến đi thực tế diễn ra theo nhóm \\
         \hline
-        4. Từ công cụ tra cứu sang trợ lý sinh nội dung & Mô hình ngôn ngữ đã bước vào quy trình lập kế hoạch: 37\% trong số người dùng AI cho tác vụ du lịch đã dùng nó để tạo lịch trình~\cite{ai-itinerary-survey} & Người dùng đang được dẫn tới đúng chỗ công nghệ chưa đủ tin cậy (tác tử LLM tốt nhất chỉ đạt 0,6\% kế hoạch hợp lệ~\cite{travelplanner}) \\
+        4. Từ công cụ tra cứu sang trợ lý sinh nội dung & Mô hình ngôn ngữ đã bước vào quy trình lập kế hoạch: 37\% trong số người dùng AI cho tác vụ du lịch đã dùng nó để tạo lịch trình~\ReportSourceTableCite{ai-itinerary-survey} & Người dùng đang được dẫn tới đúng chỗ công nghệ chưa đủ tin cậy (tác tử LLM tốt nhất chỉ đạt 0,6\% kế hoạch hợp lệ~\ReportSourceTableCite{travelplanner}) \\
         \hline
     \end{tabular}
     \caption{Bốn chuyển dịch của thị trường và hệ quả đối với đề tài}
@@ -460,17 +464,17 @@ Mỗi điểm nghẽn dưới đây gắn với thành phần hệ thống xử 
         \hline
         \textbf{\#} & \textbf{Điểm nghẽn} & \textbf{Bằng chứng} & \textbf{Mức} & \textbf{Thành phần xử lý} \\
         \hline
-        1 & Chi phí thời gian lập kế hoạch, dồn lên một người & 16 giờ trung bình, $>20$ giờ với Gen Z -- Millennials~\cite{travel-planning-survey} & Cao & Thu thập yêu cầu qua hội thoại (QT-02); bộ giải sinh lịch tự động (QT-04) \\
+        1 & Chi phí thời gian lập kế hoạch, dồn lên một người & 16 giờ trung bình, $>20$ giờ với Gen Z -- Millennials~\ReportSourceTableCite{travel-planning-survey} & Cao & Thu thập yêu cầu qua hội thoại (QT-02); bộ giải sinh lịch tự động (QT-04) \\
         \hline
         2 & Công cụ rời rạc -- không nơi nào giữ toàn bộ bài toán & Nhóm điển hình dùng đồng thời: nhắn tin, bản đồ, trang đánh giá, bảng tính, ứng dụng chia tiền. Không công cụ nào biết về các công cụ còn lại & Trung bình & Mô hình dữ liệu chuyến đi thống nhất (Mục~\ref{sec:du-lieu-poi}) \\
         \hline
-        3 & Lịch trình trông hợp lý nhưng không đi được & TravelPlanner: tác tử tốt nhất đạt 0,6\%~\cite{travelplanner}; GPT-4o tự sinh trên RealTravel: 0,4\%~\cite{personal-travel-solver}. Lỗi phổ biến: bịa đặt thông tin; tỷ lệ vi phạm ràng buộc tăng theo số lượng ràng buộc~\cite{travelplanner} & Rất cao & Tầng kiểm chứng độc lập và chứng chỉ khả thi (QT-04) \\
+        3 & Lịch trình trông hợp lý nhưng không đi được & TravelPlanner: tác tử tốt nhất đạt 0,6\%~\ReportSourceTableCite{travelplanner}; GPT-4o tự sinh trên RealTravel: 0,4\%~\ReportSourceTableCite{personal-travel-solver}. Lỗi phổ biến: bịa đặt thông tin; tỷ lệ vi phạm ràng buộc tăng theo số lượng ràng buộc~\ReportSourceTableCite{travelplanner} & Rất cao & Tầng kiểm chứng độc lập và chứng chỉ khả thi (QT-04) \\
         \hline
-        4 & Bất mãn ngầm và thiếu công cụ nói về đánh đổi & GroupTravel của Amer-Yahia và cộng sự: cách gộp sở thích ảnh hưởng rõ đến mức cá nhân hoá và độ đại diện của phương án chung; gộp theo thành viên ít hài lòng nhất (least misery) cho mức cá nhân hoá thấp nhất, đo trên 2.400 hồ sơ nhóm~\cite{ameryahia2019grouptravel} & Cao & Bảng công bằng hai trục (Mục~\ref{sec:muc-tieu-cong-bang}); so sánh $K$ phương án (QT-06) \\
+        4 & Bất mãn ngầm và thiếu công cụ nói về đánh đổi & GroupTravel của Amer-Yahia và cộng sự: cách gộp sở thích ảnh hưởng rõ đến mức cá nhân hoá và độ đại diện của phương án chung; gộp theo thành viên ít hài lòng nhất (least misery) cho mức cá nhân hoá thấp nhất, đo trên 2.400 hồ sơ nhóm~\ReportSourceTableCite{ameryahia2019grouptravel} & Cao & Bảng công bằng hai trục (Mục~\ref{sec:muc-tieu-cong-bang}); so sánh $K$ phương án (QT-06) \\
         \hline
-        5 & Vô nghiệm được báo như một lỗi, không như một cuộc thương lượng & Các bộ đánh giá đã khảo sát đều chỉ gồm tác vụ khả thi~\cite{travelplanner,personal-travel-solver}; các công cụ hiện có hoặc im lặng bỏ bớt ràng buộc, hoặc báo lỗi chung chung & Cao & Chẩn đoán vô khả thi và thương lượng nới ràng buộc (QT-05) \\
+        5 & Vô nghiệm được báo như một lỗi, không như một cuộc thương lượng & Các bộ đánh giá đã khảo sát đều chỉ gồm tác vụ khả thi~\ReportSourceTableCite{travelplanner}\ReportSourceTableCite{personal-travel-solver}; các công cụ hiện có hoặc im lặng bỏ bớt ràng buộc, hoặc báo lỗi chung chung & Cao & Chẩn đoán vô khả thi và thương lượng nới ràng buộc (QT-05) \\
         \hline
-        6 & Kế hoạch vỡ khi đang đi, phải làm lại từ đầu & Các bộ đánh giá đã khảo sát đều không có tác vụ nào về tái hoạch định (PTS thừa nhận đây là hạn chế của họ~\cite{personal-travel-solver}) & Rất cao & Tái hoạch định có ràng buộc ổn định (QT-07) -- chức năng mở rộng ở mức \emph{Should have} \\
+        6 & Kế hoạch vỡ khi đang đi, phải làm lại từ đầu & Các bộ đánh giá đã khảo sát đều không có tác vụ nào về tái hoạch định (PTS thừa nhận đây là hạn chế của họ~\ReportSourceTableCite{personal-travel-solver}) & Rất cao & Tái hoạch định có ràng buộc ổn định (QT-07) -- chức năng mở rộng ở mức \emph{Should have} \\
         \hline
         7 & Dữ liệu điểm đến ở Việt Nam thưa và không đồng nhất & Trường giờ mở cửa trên nguồn mở thường thiếu, sai định dạng, hoặc lỗi thời & Cao & Quy trình hợp nhất dữ liệu ba lớp và gán nhãn tin cậy (QT-03, Mục~\ref{sec:du-lieu-poi}) \\
         \hline
@@ -675,23 +679,23 @@ Phát biểu theo khung Jobs-to-be-Done:
 Bốn lý thuyết sau được dùng trực tiếp để biện minh cho các quyết định giao diện và thuật toán. Đây là phần làm cho các quyết định thiết kế ở Chương~\ref{sec:thiet-ke-bo-sung} không phải lựa chọn tuỳ tiện.
 
 \paragraph{Quá tải lựa chọn (choice overload)}
-Khi số lựa chọn tăng quá một ngưỡng, chất lượng quyết định và sự hài lòng với quyết định giảm chứ không tăng~\cite{choice-overload}.
+Khi số lựa chọn tăng quá một ngưỡng, chất lượng quyết định và sự hài lòng với quyết định giảm chứ không tăng~\ReportSourceCite{choice-overload}.
 
 \textbf{Hệ quả thiết kế:} hệ thống trả về $K$ nhỏ (3--5) phương án, mỗi phương án khác nhau theo một trục có thể đặt tên được ("tiết kiệm nhất", "ít di chuyển nhất", "cân bằng nhất giữa các thành viên"), thay vì trả về hàng chục biến thể gần giống nhau. Đây cũng là ràng buộc thiết kế cho cơ chế sinh phương án đa dạng ở Mục~\ref{sec:sinh-phuong-an-da-dang}.
 
 \paragraph{Lý thuyết kỳ vọng -- xác nhận (expectation confirmation theory)}
-Sự hài lòng không phụ thuộc vào chất lượng tuyệt đối mà vào khoảng cách giữa kỳ vọng và trải nghiệm thực tế~\cite{expectation-confirmation}.
+Sự hài lòng không phụ thuộc vào chất lượng tuyệt đối mà vào khoảng cách giữa kỳ vọng và trải nghiệm thực tế~\ReportSourceCite{expectation-confirmation}.
 
 \textbf{Hệ quả thiết kế:} hệ thống không được hứa hẹn quá mức. Một chứng chỉ khả thi ghi rõ "dựa trên dữ liệu giờ mở cửa mức \textit{parsed}, chưa xác minh trực tiếp" tạo ra kỳ vọng đúng, và vì vậy an toàn hơn một lời khẳng định dứt khoát. Đây là căn cứ tâm lý học cho quy tắc nhãn tin cậy ở Mục~\ref{sec:du-lieu-poi}.
 
 \paragraph{Quy tắc đỉnh -- kết (peak--end rule)}
 \label{sec:quy-tac-dinh-ket}
-Ký ức về một trải nghiệm bị chi phối bởi khoảnh khắc mạnh nhất và khoảnh khắc cuối cùng, chứ không phải giá trị trung bình của cả trải nghiệm~\cite{peak-end-rule}.
+Ký ức về một trải nghiệm bị chi phối bởi khoảnh khắc mạnh nhất và khoảnh khắc cuối cùng, chứ không phải giá trị trung bình của cả trải nghiệm~\ReportSourceCite{peak-end-rule}.
 
 \textbf{Hệ quả thiết kế:} khoảnh khắc "kế hoạch vỡ giữa chuyến đi" (hàng I trong bản đồ hành trình) là đỉnh tiêu cực tiềm tàng của toàn bộ trải nghiệm. Nhận định này cung cấp căn cứ về mặt trải nghiệm để ưu tiên nghiên cứu tái hoạch định trong giai đoạn tiếp theo, nhưng không thay thế yêu cầu kiểm chứng thực nghiệm và không làm cho chức năng này trở thành đóng góp khoa học trong phạm vi hiện tại. Quy tắc này đồng thời cho thấy cùng một góc nhìn từ phía trải nghiệm đối với trục công bằng theo ngày tệ nhất.
 
 \paragraph{Công bằng thủ tục (procedural justice)}
-Con người chấp nhận một kết quả bất lợi dễ dàng hơn nhiều nếu họ thấy quy trình dẫn tới kết quả đó là công bằng và minh bạch~\cite{procedural-justice}.
+Con người chấp nhận một kết quả bất lợi dễ dàng hơn nhiều nếu họ thấy quy trình dẫn tới kết quả đó là công bằng và minh bạch~\ReportSourceCite{procedural-justice}.
 
 \textbf{Hệ quả thiết kế:} đây là cơ sở lý thuyết cho việc hệ thống phải giải thích lịch trình, chứ không chỉ đưa ra lịch trình. Một thành viên biết rằng "địa điểm mình muốn bị loại vì nó đóng cửa vào ngày duy nhất cả nhóm rảnh" sẽ dễ chấp nhận hơn nhiều so với khi chỉ thấy nó biến mất. Nói cách khác: chức năng giải thích không phải tính năng phụ, nó là điều kiện để nhóm đạt đồng thuận.
 
@@ -730,7 +734,11 @@ Ba đường ngang tương ứng với ba tầng kiến trúc: những gì ngư�
 \subsubsection{Bộ chỉ số đo hành trình}
 Từ bản đồ hành trình, đề tài rút ra bộ chỉ số trải nghiệm dùng trong kế hoạch đánh giá tại mục~\ref{sec:danh-gia-chuyen-gia}.
 
-\begin{table}[htbp]
+\refstepcounter{footnote}
+\edef\NasaTlxFootnoteNumber{\thefootnote}
+\refstepcounter{footnote}
+\edef\SusFootnoteNumber{\thefootnote}
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -750,14 +758,18 @@ Từ bản đồ hành trình, đề tài rút ra bộ chỉ số trải nghiệ
         \hline
         Phục hồi & Mức hài lòng sau khi hệ thống xử lý một sự cố & Bảng hỏi tình huống \\
         \hline
-        Tải nhận thức & Điểm NASA-TLX của người lập kế hoạch~\cite{nasa-tlx} & Thang đo chuẩn \\
+        Tải nhận thức & Điểm NASA-TLX của người lập kế hoạch~\ReportSourceCiteNoFootnote{nasa-tlx}%
+        \footnotemark[\NasaTlxFootnoteNumber] & Thang đo chuẩn \\
         \hline
-        Khả dụng tổng thể & Điểm SUS~\cite{system-usability-scale} & Thang đo chuẩn \\
+        Khả dụng tổng thể & Điểm SUS~\ReportSourceCiteNoFootnote{system-usability-scale}%
+        \footnotemark[\SusFootnoteNumber] & Thang đo chuẩn \\
         \hline
     \end{tabularx}
     \caption{Bộ chỉ số đánh giá trải nghiệm theo hành trình khách hàng}
     \label{tab:chi-so-hanh-trinh}
 \end{table}
+\footnotetext[\NasaTlxFootnoteNumber]{Đường dẫn kiểm tra: \url{https://doi.org/10.1016/S0166-4115(08)62386-9}}
+\footnotetext[\SusFootnoteNumber]{Đường dẫn kiểm tra: \url{https://hci-studies.org/methods/1045-Brooke1996.pdf}}
 \FloatBarrier
 
 \paragraph{Rubric đánh giá chất lượng lịch trình}
