@@ -1,0 +1,170 @@
+\newcommand{\DeclareReportSource}[2]{%
+    \expandafter\newcommand\csname reportsource@#1\endcsname{#2}%
+}
+\newcommand{\ReportSourceText}[1]{\csname reportsource@#1\endcsname}
+\newcommand{\DeclareReportSourceTitle}[2]{%
+    \expandafter\newcommand\csname reportsourcetitle@#1\endcsname{#2}%
+}
+\newcommand{\DeclareReportSourceURL}[2]{%
+    \expandafter\newcommand\csname reportsourceurl@#1\endcsname{#2}%
+}
+\newcommand{\ReportSourceCite}[1]{%
+    \nocite{#1}\hyperlink{cite.#1}{[\textit{\csname reportsourcetitle@#1\endcsname}]}%
+    \footnote{Đường dẫn kiểm tra: \url{\csname reportsourceurl@#1\endcsname}}%
+}
+\newcommand{\ReportSourceCiteNoFootnote}[1]{%
+    \nocite{#1}\hyperlink{cite.#1}{[\textit{\csname reportsourcetitle@#1\endcsname}]}%
+}
+\newcommand{\ReportSourceTableCite}[1]{%
+    \nocite{#1}\hyperlink{cite.#1}{[\textit{\csname reportsourcetitle@#1\endcsname}]}%
+    \tablefootnote{Đường dẫn kiểm tra: \url{\csname reportsourceurl@#1\endcsname}}%
+}
+
+\DeclareReportSourceTitle{travel-planning-survey}{New Priceline research finds average traveler spends two full work days to plan and book trips}
+\DeclareReportSourceTitle{groupthink}{Groupthink (Irving Janis)}
+\DeclareReportSourceTitle{ai-itinerary-survey}{Adobe Analytics: Traffic to U.S. retail websites from generative AI sources jumps 1,200 percent}
+\DeclareReportSourceTitle{travelplanner}{TravelPlanner: A benchmark for real-world planning with language agents}
+\DeclareReportSourceTitle{personal-travel-solver}{Personal Travel Solver: A preference-driven LLM-solver system for travel planning}
+\DeclareReportSourceTitle{arrow-theorem}{Arrow's theorem}
+\DeclareReportSourceTitle{vietnam-tourism-2025}{Du lịch Việt Nam năm 2025: Dấu mốc bứt phá, khẳng định vị thế mới}
+\DeclareReportSourceTitle{tourism-law-2017}{Luật Du lịch số 09/2017/QH14}
+\DeclareReportSourceTitle{openstreetmap}{OpenStreetMap}
+\DeclareReportSourceTitle{overpass}{Overpass API}
+\DeclareReportSourceTitle{choice-overload}{When choice is demotivating: Can one desire too much of a good thing?}
+\DeclareReportSourceTitle{optimus}{OptiMUS: Scalable optimization modeling with (MI)LP solvers and large language models}
+\DeclareReportSourceTitle{tourism-glossary}{Glossary of tourism terms}
+\DeclareReportSourceTitle{vansteenwegen2011op}{The orienteering problem: A survey}
+\DeclareReportSourceTitle{gunawan2017sails}{Well-tuned algorithms for the team orienteering problem with time windows}
+\DeclareReportSourceTitle{gavalas2014ttdp}{A survey on algorithmic approaches for solving tourist trip design problems}
+\DeclareReportSourceTitle{anagnostopoulos2017tour}{Tour recommendation for groups}
+\DeclareReportSourceTitle{masthoff2004group}{Group modeling: Selecting a sequence of television items to suit a group of viewers}
+\DeclareReportSourceTitle{smart-tourism}{Smart tourism: Foundations and developments}
+\DeclareReportSourceTitle{tourism-barometer-2026}{World Tourism Barometer, Volume 24, Issue 1}
+\DeclareReportSourceTitle{ameryahia2019grouptravel}{GroupTravel: Customizing travel packages for groups}
+\DeclareReportSourceTitle{expectation-confirmation}{A cognitive model of the antecedents and consequences of satisfaction decisions}
+\DeclareReportSourceTitle{peak-end-rule}{When more pain is preferred to less: Adding a better end}
+\DeclareReportSourceTitle{procedural-justice}{Procedural justice: A psychological analysis}
+\DeclareReportSourceTitle{nasa-tlx}{Development of NASA-TLX (Task Load Index): Results of empirical and theoretical research}
+\DeclareReportSourceTitle{system-usability-scale}{SUS: A quick and dirty usability scale}
+
+\DeclareReportSourceURL{travel-planning-survey}{https://press.priceline.com/new-priceline-research-finds-average-traveler-spends-two-full-work-days-to-plan-and-book-trips/}
+\DeclareReportSourceURL{groupthink}{https://med.stanford.edu/content/dam/sm/pedsendo-1/documents/Groupthink_by_Iriving_L_Janis_Summary_pd.pdf}
+\DeclareReportSourceURL{ai-itinerary-survey}{https://blog.adobe.com/en/publish/2025/03/17/adobe-analytics-traffic-to-us-retail-websites-from-generative-ai-sources-jumps-1200-percent}
+\DeclareReportSourceURL{travelplanner}{https://proceedings.mlr.press/v235/xie24j.html}
+\DeclareReportSourceURL{personal-travel-solver}{https://doi.org/10.18653/v1/2025.acl-long.1339}
+\DeclareReportSourceURL{arrow-theorem}{https://plato.stanford.edu/archives/win2025/entries/arrows-theorem/}
+\DeclareReportSourceURL{vietnam-tourism-2025}{https://bvhttdl.gov.vn/du-lich-viet-nam-nam-2025-dau-moc-but-pha-khang-dinh-vi-the-moi-20260108102401774.htm}
+\DeclareReportSourceURL{tourism-law-2017}{https://vanban.chinhphu.vn/default.aspx?pageid=27160\&docid=190290}
+\DeclareReportSourceURL{openstreetmap}{https://www.openstreetmap.org}
+\DeclareReportSourceURL{overpass}{https://overpass-api.de/}
+\DeclareReportSourceURL{choice-overload}{https://doi.org/10.1037/0022-3514.79.6.995}
+\DeclareReportSourceURL{optimus}{https://proceedings.mlr.press/v235/ahmaditeshnizi24a.html}
+\DeclareReportSourceURL{tourism-glossary}{https://www.unwto.org/glossary-tourism-terms}
+\DeclareReportSourceURL{vansteenwegen2011op}{https://doi.org/10.1016/j.ejor.2010.03.045}
+\DeclareReportSourceURL{gunawan2017sails}{https://doi.org/10.1057/s41274-017-0244-1}
+\DeclareReportSourceURL{gavalas2014ttdp}{https://doi.org/10.1007/s10732-014-9242-5}
+\DeclareReportSourceURL{anagnostopoulos2017tour}{https://doi.org/10.1007/s10618-016-0477-7}
+\DeclareReportSourceURL{masthoff2004group}{https://doi.org/10.1023/B:USER.0000010138.79319.fd}
+\DeclareReportSourceURL{smart-tourism}{https://doi.org/10.1007/s12525-015-0196-8}
+\DeclareReportSourceURL{tourism-barometer-2026}{https://doi.org/10.18111/wtobarometereng.2026.24.1.1}
+\DeclareReportSourceURL{ameryahia2019grouptravel}{https://doi.org/10.5441/002/edbt.2019.13}
+\DeclareReportSourceURL{expectation-confirmation}{https://www.jstor.org/stable/3150499}
+\DeclareReportSourceURL{peak-end-rule}{https://doi.org/10.1111/j.1467-9280.1993.tb00589.x}
+\DeclareReportSourceURL{procedural-justice}{https://books.google.com/books/about/Procedural_Justice.html?id=2l5_QgAACAAJ}
+\DeclareReportSourceURL{nasa-tlx}{https://doi.org/10.1016/S0166-4115(08)62386-9}
+\DeclareReportSourceURL{system-usability-scale}{https://hci-studies.org/methods/1045-Brooke1996.pdf}
+
+\DeclareReportSource{tourism-law-2017}{Quốc hội. (2017, ngày 19 tháng 6). \textit{Luật Du lịch số 09/2017/QH14}. Cổng Thông tin điện tử Chính phủ. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=190290}}
+
+\DeclareReportSource{travel-planning-survey}{Priceline. (2024, February 13). \textit{New Priceline research finds average traveler spends two full work days to plan and book trips}. Priceline Press Center. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://press.priceline.com/new-priceline-research-finds-average-traveler-spends-two-full-work-days-to-plan-and-book-trips/}}
+
+\DeclareReportSource{groupthink}{Stanford Medicine. (n.d.). \textit{Groupthink (Irving Janis)} [Tài liệu tóm tắt]. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://med.stanford.edu/content/dam/sm/pedsendo-1/documents/Groupthink_by_Iriving_L_Janis_Summary_pd.pdf}}
+
+\DeclareReportSource{smart-tourism}{Gretzel, U., Sigala, M., Xiang, Z., \& Koo, C. (2015). Smart tourism: Foundations and developments. \textit{Electronic Markets}, \textit{25}(3), 179--188. \url{https://doi.org/10.1007/s12525-015-0196-8}}
+
+\DeclareReportSource{tourism-barometer-2026}{World Tourism Organization. (2026). \textit{World Tourism Barometer}, tập 24, phát hành 1 (tháng 1 năm 2026). UN Tourism, Madrid. \url{https://doi.org/10.18111/wtobarometereng.2026.24.1.1}}
+
+\DeclareReportSource{vietnam-tourism-2025}{Thông tấn xã Việt Nam. (2026, ngày 8 tháng 1). \textit{Du lịch Việt Nam năm 2025: Dấu mốc bứt phá, khẳng định vị thế mới}. Bộ Văn hóa, Thể thao và Du lịch. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://bvhttdl.gov.vn/du-lich-viet-nam-nam-2025-dau-moc-but-pha-khang-dinh-vi-the-moi-20260108102401774.htm}}
+
+\DeclareReportSource{ai-itinerary-survey}{Pandya, V. (2025, March 17). \textit{Adobe Analytics: Traffic to U.S. retail websites from generative AI sources jumps 1,200 percent}. Adobe Blog. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://blog.adobe.com/en/publish/2025/03/17/adobe-analytics-traffic-to-us-retail-websites-from-generative-ai-sources-jumps-1200-percent}}
+
+\DeclareReportSource{grouptravelbench}{Cheng, X., Hu, Y., Zheng, L., Zhang, X., Pan, Z., Li, X., \& Liu, Y. (2026). \textit{GroupTravelBench: Benchmarking LLM agents on multi-person travel planning}. arXiv. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://doi.org/10.48550/arXiv.2605.25200}}
+
+\DeclareReportSource{trek}{Qi, J., Zhang, W., Ng, S. M., Xu, F., Chen, Y., Li, Y., \& King, I. (2026). \textit{TREK: A travel reasoning and evaluation kit for LLM agents in complex trip planning}. arXiv. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://doi.org/10.48550/arXiv.2607.26977}}
+
+\DeclareReportSource{arrow-theorem}{Morreau, M. (2025). Arrow's theorem. Trong E. N. Zalta \& U. Nodelman (Chủ biên), \textit{The Stanford Encyclopedia of Philosophy} (Winter 2025 ed.). Metaphysics Research Lab, Stanford University. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://plato.stanford.edu/archives/win2025/entries/arrows-theorem/}}
+
+\DeclareReportSource{choice-overload}{Iyengar, S. S., \& Lepper, M. R. (2000). When choice is demotivating: Can one desire too much of a good thing? \textit{Journal of Personality and Social Psychology}, \textit{79}(6), 995--1006. \url{https://doi.org/10.1037/0022-3514.79.6.995}}
+
+\DeclareReportSource{optimus}{Ahmaditeshnizi, A., Gao, W., \& Udell, M. (2024). OptiMUS: Scalable optimization modeling with (MI)LP solvers and large language models. Trong \textit{Proceedings of the 41st International Conference on Machine Learning} (PMLR, tập 235, tr. 577--596). Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://proceedings.mlr.press/v235/ahmaditeshnizi24a.html}}
+
+\DeclareReportSource{expectation-confirmation}{Oliver, R. L. (1980). A cognitive model of the antecedents and consequences of satisfaction decisions. \textit{Journal of Marketing Research}, \textit{17}(4), 460--469. \url{https://www.jstor.org/stable/3150499}}
+
+\DeclareReportSource{peak-end-rule}{Kahneman, D., Fredrickson, B. L., Schreiber, C. A., \& Redelmeier, D. A. (1993). When more pain is preferred to less: Adding a better end. \textit{Psychological Science}, \textit{4}(6), 401--405. \url{https://doi.org/10.1111/j.1467-9280.1993.tb00589.x}}
+
+\DeclareReportSource{procedural-justice}{Thibaut, J. W., \& Walker, L. (1975). \textit{Procedural justice: A psychological analysis}. Hillsdale, NJ: L. Erlbaum Associates.}
+
+\DeclareReportSource{nasa-tlx}{Hart, S. G., \& Staveland, L. E. (1988). Development of NASA-TLX (Task Load Index): Results of empirical and theoretical research. Trong P. A. Hancock \& N. Meshkati (Chủ biên), \textit{Human mental workload} (Advances in Psychology, tập 52, tr. 139--183). North-Holland. \url{https://doi.org/10.1016/S0166-4115(08)62386-9}}
+
+\DeclareReportSource{system-usability-scale}{Brooke, J. (1996). SUS: A quick and dirty usability scale. Trong P. W. Jordan, B. {\OE}nger, \& I. L. McClelland (Chủ biên), \textit{Usability evaluation in industry}. London: Taylor \& Francis.}
+
+% --- Các nguồn được trích dẫn, chuẩn APA, đặt theo thứ tự \cite xuất hiện ---
+
+\DeclareReportSource{travelplanner}{Xie, J., Zhang, K., Chen, J., Zhu, T., Lou, R., Tian, Y., Xiao, Y., \& Su, Y. (2024). TravelPlanner: A benchmark for real-world planning with language agents. Trong \textit{Proceedings of the 41st International Conference on Machine Learning} (PMLR, tập 235, tr. 54590--54613). Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://proceedings.mlr.press/v235/xie24j.html}}
+
+\DeclareReportSource{vansteenwegen2011op}{Vansteenwegen, P., Souffriau, W., \& Van Oudheusden, D. (2011). The orienteering problem: A survey. \textit{European Journal of Operational Research}, \textit{209}(1), 1--10. \url{https://doi.org/10.1016/j.ejor.2010.03.045}}
+
+\DeclareReportSource{gunawan2017sails}{Gunawan, A., Lau, H. C., Vansteenwegen, P., \& Lu, K. (2017). Well-tuned algorithms for the team orienteering problem with time windows. \textit{Journal of the Operational Research Society}, \textit{68}(8), 861--876. \url{https://doi.org/10.1057/s41274-017-0244-1}}
+
+\DeclareReportSource{gavalas2014ttdp}{Gavalas, D., Konstantopoulos, C., Mastakas, K., \& Pantziou, G. (2014). A survey on algorithmic approaches for solving tourist trip design problems. \textit{Journal of Heuristics}, \textit{20}(3), 291--328. \url{https://doi.org/10.1007/s10732-014-9242-5}}
+
+\DeclareReportSource{marzal2024variable}{Marzal, E., \& Sebastia, L. (2024). Solving the tourist trip design problem with time windows and variable profit using incremental local search. \textit{Applied Soft Computing}, \textit{155}, Bài 111399. \url{https://doi.org/10.1016/j.asoc.2024.111399}}
+
+\DeclareReportSource{zhong2023multiday}{Zhong, J., Wang, X., \& Li, L. (2023). Optimization for the multiday urban personalized trip design problem with time windows and transportation mode recommendations. \textit{Transportation Research Record}, \textit{2677}(5), 1349--1366. \url{https://doi.org/10.1177/03611981221143116}}
+
+\DeclareReportSource{lim2015perstour}{Lim, K. H., Chan, J., Leckie, C., \& Karunasekera, S. (2015). Personalized tour recommendation based on user interests and points of interest visit durations. Trong \textit{Proc. IJCAI 2015} (tr. 1778--1784). \url{https://www.ijcai.org/Abstract/15/253} (Truy xuất ngày 23/9/2026).}
+
+\DeclareReportSource{anagnostopoulos2017tour}{Anagnostopoulos, A., Atassi, R., Becchetti, L., Fazzone, A., \& Silvestri, F. (2017). Tour recommendation for groups. \textit{Data Mining and Knowledge Discovery}, \textit{31}(5), 1157--1188. \url{https://doi.org/10.1007/s10618-016-0477-7}}
+
+\DeclareReportSource{masthoff2004group}{Masthoff, J. (2004). Group modeling: Selecting a sequence of television items to suit a group of viewers. \textit{User Modeling and User-Adapted Interaction}, \textit{14}, 37--85. \url{https://doi.org/10.1023/B:USER.0000010138.79319.fd}}
+
+\DeclareReportSource{nagata2006grouptours}{Nagata, M., Murata, Y., Shibata, N., Yasumoto, K., \& Ito, M. (2006). A method to plan group tours with joining and forking. Trong \textit{Proc. SEAL 2006} (LNCS 4247, tr. 881--888). \url{https://doi.org/10.1007/11903697_111}}
+
+\DeclareReportSource{ameryahia2019grouptravel}{Amer-Yahia, S., Elbassuoni, S., Omidvar-Tehrani, B., Borromeo, R. M., \& Farokhnejad, M. (2019). GroupTravel: Customizing travel packages for groups. Trong \textit{Proc. EDBT 2019} (tr. 133--144). \url{https://doi.org/10.5441/002/edbt.2019.13}}
+
+\DeclareReportSource{friggstad2018orienteering}{Friggstad, Z., Gollapudi, S., Kollias, K., Sarlos, T., Swamy, C., \& Tomkins, A. (2018). Orienteering algorithms for generating travel itineraries. Trong \textit{Proc. WSDM 2018} (tr. 180--188). \url{https://doi.org/10.1145/3159652.3159697}}
+
+\DeclareReportSource{ropke2006alns}{R{\o}pke, S., \& Pisinger, D. (2006). An adaptive large neighborhood search heuristic for the pickup and delivery problem with time windows. \textit{Transportation Science}, \textit{40}(4), 455--472. \url{https://doi.org/10.1287/trsc.1050.0135}}
+
+\DeclareReportSource{shaw1998cplns}{Shaw, P. (1998). Using constraint programming and local search methods to solve vehicle routing problems. Trong M. J. Maher \& J.-F. Puget (Chủ biên), \textit{Principles and Practice of Constraint Programming --- CP-98 (Proceedings, Pisa, tháng 10 năm 1998)}, Lecture Notes in Computer Science \textit{1520} (ISBN 3-540-65224-8). Springer.}
+
+\DeclareReportSource{danna2007multiple}{Danna, E., Fenelon, M., Gu, Z., \& Wunderling, R. (2007). Generating multiple solutions for mixed integer programming problems. Trong \textit{Proc. IPCO 2007} (LNCS 4513, tr. 280--294). \url{https://doi.org/10.1007/978-3-540-72792-7_22}}
+
+\DeclareReportSource{gendreau2015tdr}{Gendreau, M., Ghiani, G., \& Guerriero, E. (2015). Time-dependent routing problems: A review. \textit{Computers \& Operations Research}, \textit{64}, 189--197. \url{https://doi.org/10.1016/j.cor.2015.06.001}}
+
+\DeclareReportSource{guastalla2025topstmin}{Guastalla, A., Aringhieri, R., \& Hosteins, P. (2025). The team orienteering problem with service times and mandatory \& incompatible nodes (TOP-ST-MIN). \textit{Computers \& Operations Research}, \textit{183}, Bài 107170. \url{https://doi.org/10.1016/j.cor.2025.107170}}
+
+\DeclareReportSource{personal-travel-solver}{Shao, Z., Wu, J., Chen, W., \& Wang, X. (2025). Personal Travel Solver: A preference-driven LLM-solver system for travel planning. Trong \textit{Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)} (tr. 27622--27642). Association for Computational Linguistics. \url{https://doi.org/10.18653/v1/2025.acl-long.1339}}
+
+\DeclareReportSource{tourism-glossary}{World Tourism Organization. (2019). \textit{Glossary of tourism terms}. UN Tourism. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://www.unwto.org/glossary-tourism-terms}}
+
+\DeclareReportSource{openstreetmap}{OpenStreetMap contributors. (n.d.). \textit{OpenStreetMap}. Truy xuất ngày 23 tháng 9 năm 2026, từ \url{https://www.openstreetmap.org} (Dữ liệu \copyright\ OpenStreetMap contributors, mở theo giấy phép Open Database License (ODbL) 1.0, \url{https://opendatacommons.org/licenses/odbl/1-0/}).}
+
+\DeclareReportSource{overpass}{Olbricht, R. (n.d.). \textit{Overpass API}. Truy xuất ngày 23 tháng 9 năm 2026, từ \url{https://overpass-api.de/}}
+
+\DeclareReportSource{jaccard1901}{Jaccard, P. (1901). \'Etude comparative de la distribution florale dans une portion des Alpes et du Jura. \textit{Bulletin de la Soci\'et\'e Vaudoise des Sciences Naturelles}, \textit{37}(142), 547--579. \url{https://doi.org/10.5169/seals-266450}}
+
+\DeclareReportSource{evers2012stochastic}{Evers, L., Glorie, K. M., van der Ster, S., Barros, A. I., \& Monsuur, H. (2012). \textit{The orienteering problem under uncertainty: Stochastic programming and robust optimization compared} (Báo cáo EI 2012-21, tr. 1--25). Econometric Institute, Erasmus University Rotterdam. \url{https://repub.eur.nl/pub/37193}}
+
+\DeclareReportSource{tau-bench}{Yao, S., Shinn, N., Razavi, P., \& Narasimhan, K. (2024). \textit{$\tau$-bench: A benchmark for tool-agent-user interaction in real-world domains}. arXiv. \url{https://doi.org/10.48550/arXiv.2406.12045}}
+
+\DeclareReportSource{llm-as-judge}{Zheng, L., Chiang, W.-L., Sheng, Y., et al. (2023). Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. Trong \textit{Proc. NeurIPS 2023, Datasets and Benchmarks Track}. \url{https://arxiv.org/abs/2306.05685} (Truy xuất ngày 23/9/2026).}
+
+% Energy-model sources introduced by the R3 recast (verified via in-repo freezes):
+\DeclareReportSource{fao2004energy}{Food and Agriculture
+ Organization, World Health Organization \& United Nations
+ University. (2004). \textit{Human energy requirements: Report
+ of a Joint FAO/WHO/UNU Expert Consultation} (FAO Food and
+ Nutrition Technical Report Series No.~1, ISBN 92-5-105212-3).
+ FAO, Rome. \url{https://www.fao.org/4/y5686e/y5686e.pdf}}
+\DeclareReportSource{ainsworth2011compendium}{Ainsworth, B. E., Haskell, W. L., Herrmann, S. D., Meckes, N., Bassett, D. R., Tudor-Locke, C., Greer, J. L., Vezina, J., Whitt-Glover, M. C., \& Leon, A. S. (2011). 2011 Compendium of Physical Activities: A second update of codes and MET values. \textit{Medicine \& Science in Sports \& Exercise}, \textit{43}(8), 1575--1581. \url{https://doi.org/10.1249/MSS.0b013e31821ece12}}

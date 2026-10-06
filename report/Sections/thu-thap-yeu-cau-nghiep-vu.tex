@@ -1,0 +1,573 @@
+\section{Thu thập yêu cầu nghiệp vụ}
+\label{sec:thu-thap-yeu-cau-nghiep-vu}
+\subsection{Các bên liên quan (stakeholder) và lợi ích của các bên liên quan}
+\label{subsec:cac-ben-lien-quan}
+
+\subsubsection{Khách du lịch (cá nhân hoặc thành viên nhóm)}
+\label{subsubsec:stakeholder-thanh-vien}
+
+Khách du lịch là nhóm stakeholder chính và là đối tượng trực tiếp sử dụng hệ
+thống. Người dùng cung cấp các thông tin liên quan đến chuyến đi như thời gian,
+ngân sách, sở thích, địa điểm mong muốn, địa điểm cần tránh và các giới hạn cá
+nhân. Trong chuyến đi theo nhóm, mỗi thành viên có thể có sở thích và điều kiện
+tham gia khác nhau.
+
+Hệ thống hỗ trợ khách du lịch quản lý thông tin cá nhân, tham gia nhóm chuyến
+đi, khai báo yêu cầu và sở thích, xem và so sánh các phương án lịch trình được
+đề xuất, sau đó lựa chọn phương án phù hợp. Người dùng cũng có thể theo dõi và
+điều chỉnh lịch trình khi điều kiện thực tế thay đổi.
+
+Đây là stakeholder có mức độ ảnh hưởng rất cao vì các yêu cầu và ràng buộc do
+người dùng cung cấp là đầu vào trực tiếp của bài toán lập lịch trình. Khách du
+lịch đồng thời là chủ thể nắm giữ thông tin về sở thích, ngân sách, khả năng
+tham gia và các giới hạn cá nhân mà những nguồn dữ liệu khác không thể cung cấp
+thay thế.
+
+\subsubsection{Người tổ chức chuyến đi (Trưởng nhóm)}
+\label{subsubsec:stakeholder-truong-nhom}
+
+Người tổ chức chuyến đi là thành viên chịu trách nhiệm khởi tạo và điều phối
+nhóm du lịch. Người này tạo nhóm, thiết lập các thông tin chung của chuyến đi,
+mời thành viên và theo dõi quá trình cung cấp yêu cầu của từng người.
+
+Hệ thống cung cấp cho Trưởng nhóm khả năng quản lý thành viên, theo dõi trạng
+thái hoàn thành thông tin, thiết lập các ràng buộc chung như thời gian và ngân
+sách, đồng thời xem, lựa chọn và chia sẻ các phương án lịch trình. Stakeholder
+này giữ vai trò kết hợp yêu cầu cá nhân của nhiều thành viên thành một bài toán
+lập lịch chung và điều phối quá trình đi đến quyết định cuối cùng.
+
+\subsubsection{Nhà cung cấp dữ liệu địa điểm và bản đồ}
+\label{subsubsec:stakeholder-nha-cung-cap-ban-do}
+
+Nhóm stakeholder này bao gồm các nguồn cung cấp dữ liệu địa điểm, bản đồ và
+định tuyến mà hệ thống sử dụng để lập lịch trình, chẳng hạn OpenStreetMap và
+các dịch vụ bản đồ hoặc định tuyến bên ngoài. Các nguồn này cung cấp vị trí địa
+lý, khoảng cách, tuyến đường và các thuộc tính liên quan đến địa điểm. Chất
+lượng của dữ liệu ảnh hưởng trực tiếp đến việc ước lượng thời gian di chuyển và
+kiểm tra tính khả thi của lịch trình.
+
+Trong phạm vi hiện tại, OpenStreetMap được sử dụng làm nguồn dữ liệu có thể tải
+và lưu trữ nội bộ, trong khi các dịch vụ bên ngoài có thể bổ sung những trường
+thông tin cần thiết. Dữ liệu điểm đến và dữ liệu về sở thích, ràng buộc của
+người dùng là hai nhóm dữ liệu cốt lõi mà hệ thống phải kết hợp.
+
+\subsubsection{Cơ sở cung cấp thông tin địa điểm}
+\label{subsubsec:stakeholder-co-so-dia-diem}
+
+Đây là các đơn vị quản lý hoặc vận hành điểm tham quan, bảo tàng, khu vui chơi,
+khu du lịch và những địa điểm khác có thông tin được sử dụng trong hệ thống.
+Các đơn vị này cung cấp hoặc là nguồn tham chiếu cho các thuộc tính quan trọng,
+bao gồm:
+
+\begin{itemize}
+    \item vị trí của địa điểm;
+    \item giờ mở cửa và đóng cửa;
+    \item thời lượng tham quan dự kiến;
+    \item giá vé và các chi phí liên quan;
+    \item sức chứa;
+    \item quy định hoặc điều kiện tham gia.
+\end{itemize}
+
+Những thông tin trên tác động trực tiếp đến quá trình kiểm tra tính khả thi của
+lịch trình. Vì vậy, hệ thống cần ghi nhận nguồn, thời điểm cập nhật và mức độ
+tin cậy của từng trường dữ liệu thay vì mặc định mọi thông tin đều chính xác và
+còn hiệu lực.
+
+% Chuyên gia du lịch chỉ tham gia kế hoạch đánh giá tại
+% Mục~\ref{sec:danh-gia-chuyen-gia}, không phải vai trò sử dụng sản phẩm.
+% \subsubsection{Chuyên gia du lịch (Người đánh giá)}
+% \label{subsubsec:stakeholder-chuyen-gia}
+%
+% Chuyên gia du lịch tham gia đánh giá chất lượng và tính thực tế của các phương
+% án lịch trình. Dựa trên kinh nghiệm thực tiễn, chuyên gia có thể xem xét:
+%
+% \begin{itemize}
+%     \item tính hợp lý của thứ tự các địa điểm;
+%     \item tính khả thi về thời gian;
+%     \item mức độ tuân thủ các ràng buộc;
+%     \item mức độ đa dạng giữa các phương án;
+%     \item mức độ phù hợp của kết quả với nhu cầu thực tế.
+% \end{itemize}
+%
+% Vai trò này đặc biệt quan trọng trong giai đoạn đánh giá hệ thống, khi kết quả
+% của bộ giải cần được xem xét không chỉ bằng các chỉ số kỹ thuật mà còn bằng
+% nhận định của chuyên gia và người dùng thực tế.
+
+\subsubsection{Quản trị viên hệ thống}
+\label{subsubsec:stakeholder-quan-tri-vien}
+
+Quản trị viên chịu trách nhiệm quản lý và vận hành nền tảng ở cấp hệ thống.
+Các nhu cầu chính của stakeholder này gồm quản lý tài khoản và quyền truy cập,
+quản lý dữ liệu địa điểm, theo dõi trạng thái dịch vụ bên ngoài, quản lý tham
+số cấu hình, theo dõi lỗi và giám sát hoạt động của hệ thống. Quản trị viên
+không trực tiếp tham gia lập lịch trình cho từng chuyến đi nhưng giữ vai trò
+thiết yếu trong việc bảo đảm nền tảng vận hành ổn định và dữ liệu được quản lý
+nhất quán.
+
+
+
+\subsection{User story}
+\label{subsec:user-story}
+
+Khách du lịch là người sử dụng chính; Trưởng nhóm là thành viên được giao
+quyền chốt lịch cho cả nhóm. Quản trị viên cập nhật dữ liệu địa điểm.
+Bảng~\ref{tab:user-stories} ghi nhu cầu theo mẫu vai trò -- mong muốn --
+lợi ích; các luồng tương tác chính được mô tả ở Mục~\ref{subsec:use-case}.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.4cm}|P{13.6cm}|}
+  \caption{User story cho ứng dụng lập lịch trình du lịch}
+  \label{tab:user-stories} \\
+  \hline
+  \textbf{ID} & \textbf{User story} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{ID} & \textbf{User story} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  US-01 & Là khách du lịch mới đăng ký, tôi muốn trả lời một số câu hỏi về loại địa điểm và hoạt động mình thích, để ứng dụng có điểm khởi đầu khi gợi ý lịch trình. \\
+  \hline
+  US-02 & Là khách du lịch tham gia chuyến đi, tôi muốn sử dụng hồ sơ có sẵn nhưng thay đổi lựa chọn và giới hạn cho một chuyến cụ thể, để kế hoạch phù hợp hoàn cảnh lần đi này. \\
+  \hline
+  US-03 & Là khách du lịch đang tạo chuyến, tôi muốn nhập mong muốn đi đâu, khi nào và cùng ai vào ô hội thoại, để bắt đầu lập kế hoạch mà chưa phải điền một biểu mẫu dài. \\
+  \hline
+  US-04 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn mời người đã có tài khoản hoặc gửi liên kết cho người chưa có tài khoản, để cùng họ lập một lịch trình chung. \\
+  \hline
+  US-05 & Là khách du lịch được mời vào nhóm, tôi muốn khai hoặc xác nhận thời gian tham gia, ngân sách, khả năng di chuyển và các giới hạn quan trọng của mình, để lịch chung không dựa vào giả định của người khác. \\
+  \hline
+  US-06 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem một phương án tạm trên dữ liệu của những người đã xác nhận, để cả nhóm có thứ cụ thể để bàn trong khi chờ thành viên còn lại. \\
+  \hline
+  US-07 & Là khách du lịch đang lập chuyến, tôi muốn ứng dụng hỏi lại khi câu nói của mình có nhiều cách hiểu, để bộ giải không tự chọn sai một ràng buộc quan trọng. \\
+  \hline
+  US-08 & Là khách du lịch, tôi muốn lịch được tính từ yêu cầu của chuyến và đi qua bộ kiểm tra độc lập, để biết nó có thỏa các điều kiện đã khai hay không. \\
+  \hline
+  US-09 & Là khách du lịch, tôi muốn sửa một yêu cầu được đề xuất ngay trong thành phần giao diện đi kèm hội thoại hoặc bằng lời nhắn, để thấy kết quả thay đổi mà không phải khai lại từ đầu. \\
+  \hline
+  US-10 & Là khách du lịch trong nhóm, tôi muốn biết vì sao không tạo được lịch theo yêu cầu hiện tại, để nhóm quyết định điều chỉnh điều kiện nào. \\
+  \hline
+  US-11 & Là khách du lịch lập chuyến dài ngày, tôi muốn đưa các chặng giữa những vùng khác nhau, kể cả chặng qua đêm, vào cùng một kế hoạch, để xem được hành trình liên tục thay vì nhiều lịch rời rạc. \\
+  \hline
+  US-12 & Là khách du lịch trong nhóm, tôi muốn lưu các lịch mình quan tâm và đặt chúng cạnh nhau, để so sánh địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng người. \\
+  \hline
+  US-13 & Là khách du lịch, tôi muốn nói “giữ phần này của A, tham khảo phần kia của B”, để tạo phương án mới từ những điểm mình thích ở các lịch đã lưu. \\
+  \hline
+  US-14 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn chốt một phiên bản lịch cho chuyến đi, để mọi người biết đâu là kế hoạch chung đang có hiệu lực. \\
+  \hline
+  US-15 & Là khách du lịch đang tham gia chuyến đi, tôi muốn khi chuyến đi bắt đầu được xem bản đồ, điểm kế tiếp và mức sớm/trễ so với lịch, để biết nhóm đang ở đâu trong kế hoạch. \\
+  \hline
+  US-16 & Là khách du lịch đang tham gia chuyến đi, tôi muốn tiến độ chuyến đi tự cập nhật theo thời gian và vị trí của thiết bị, để không phải báo cáo thủ công mình đã đến hay rời một điểm. \\
+  \hline
+  US-17 & Là khách du lịch trong nhóm, tôi muốn báo “đang trễ”, “địa điểm đã đóng cửa” hoặc yêu cầu đổi điểm trong chat, để nhận phương án tiếp tục chuyến đi khi thực tế khác kế hoạch. \\
+  \hline
+  US-18 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem log thay đổi và chọn lại một lịch cũ khi phù hợp, để không mất kế hoạch đã thống nhất nếu phương án mới không còn cần thiết. \\
+  \hline
+  US-19 & Là khách du lịch đang di chuyển, tôi muốn mở hướng đi bộ hoặc đường dẫn đến dịch vụ di chuyển phù hợp với chặng tiếp theo, để thực hiện kế hoạch trên điện thoại mà không phải tra lại điểm đi và điểm đến. \\
+  \hline
+  US-20 & Là khách du lịch trong nhóm, tôi muốn thấy số điện thoại, trang chính thức hoặc liên kết đặt bàn của địa điểm nếu có, để liên hệ nhà cung cấp khi cần. \\
+  \hline
+  US-21 & Là khách du lịch trong nhóm, tôi muốn ghi khoản đã thanh toán và xem phần chi phí của mình, để cả nhóm đối chiếu dự toán với thực tế và quyết toán sau chuyến đi. \\
+  \hline
+  US-22 & Là Quản trị viên hệ thống phụ trách dữ liệu địa điểm, tôi muốn rà soát và cập nhật giờ hoạt động, phí và thông tin địa điểm từ nguồn được phép hoặc chỉnh sửa thủ công có ghi lý do, để lịch mới dùng dữ liệu có nguồn gốc rõ ràng. \\
+  \hline
+  US-23 & Là khách du lịch đang chuẩn bị chuyến đi, tôi muốn xem các địa điểm được gợi ý và xếp theo mức phù hợp với sở thích của nhóm, kèm lý do và nguồn dữ liệu, để chọn thêm điểm tham quan trước khi lập lịch. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsection{Use case}
+\label{subsec:use-case}
+
+Tám use case dưới đây cụ thể hóa các thao tác chính của sản phẩm. Trước hết,
+hai khái niệm xuyên suốt đặc tả cần được định nghĩa tường minh. \emph{Chuyến
+đi} là đối tượng chứa có trạng thái: tên, khung thời gian, địa bàn, danh sách
+thành viên, bộ yêu cầu đã khai, nhật ký quyết định và phiên bản lịch đang có
+hiệu lực; một chuyến đi có thể tồn tại trước cả khi có lịch trình nào. Một
+\emph{phương án} là một lịch trình cụ thể được sinh từ yêu cầu của một chuyến
+đi; một chuyến đi có thể chứa nhiều phương án (các phương án nháp, các phiên
+bản cũ) nhưng chỉ một phiên bản được chốt.
+
+Tám use case được sắp theo hai giai đoạn. Giai đoạn hội thoại (UC-01 đến
+UC-05) gồm thiết lập hồ sơ, bắt đầu chuyến đi, gợi ý địa điểm, lập và chốt
+phương án. Giai đoạn lịch trình đã chốt (UC-06, UC-07) theo sau: lịch đã chốt
+vẫn chỉnh sửa được, nhưng mọi thay đổi đều xuất phát từ yêu cầu của người
+dùng; hệ thống không tự động đổi lịch. UC-08 phục vụ vận hành dữ liệu, nằm
+ngoài vòng đời một chuyến. Nguyên tắc xuyên suốt là giảm tối đa
+thao tác thủ công của người dùng: hệ thống chủ động theo sát và gợi ý, người
+dùng chỉ cần quyết định ở những điểm thật sự cần quyết định. Mỗi use case
+được mô tả theo kịch bản chuẩn gồm mã, tên, tổng quan,
+tác nhân, tiền điều kiện, sự kiện kích hoạt, luồng chính, luồng thay thế,
+hậu điều kiện, luồng ngoại lệ và yêu cầu đặc biệt.
+
+\subsubsection{Thiết lập tài khoản và hồ sơ sở thích}
+\label{subsubsec:uc-ho-so-so-thich}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-01 \\
+    \hline
+    \textbf{Use-case Name} & Thiết lập tài khoản và hồ sơ sở thích \\
+    \hline
+    \textbf{Use-case Overview} & Người dùng mới tạo tài khoản và trả lời một số câu hỏi về loại địa điểm và hoạt động mình thích, để hệ thống có hồ sơ nền dùng lại giữa các chuyến; hồ sơ chung vẫn chỉnh được cho từng chuyến cụ thể mà không làm đổi bản gốc. \\
+    \hline
+    \textbf{Actors} & Khách du lịch. \\
+    \hline
+    \textbf{Preconditions} & Người dùng có tài khoản hợp lệ hoặc vừa đăng ký xong. \\
+    \hline
+    \textbf{Trigger} & Đăng ký tài khoản lần đầu, hoặc người dùng chủ động chọn cập nhật hồ sơ. \\
+    \hline
+    \textbf{Basic flow} & 1. Hệ thống hỏi về loại địa điểm và hoạt động ưa thích, nhịp di chuyển, mức chi tham chiếu và giới hạn sức khỏe. \newline 2. Người dùng trả lời, có thể bỏ qua câu không muốn trả lời. \newline 3. Hệ thống lưu hồ sơ sở thích dùng chung cho các chuyến sau. \\
+    \hline
+    \textbf{Alternative flow} & 2.1. Người dùng bỏ qua toàn bộ câu hỏi: hồ sơ khởi tạo rỗng; hệ thống sẽ hỏi lại khi người đó tham gia chuyến (nối UC-02, UC-04). \\
+    \hline
+    \textbf{Post conditions} & Hồ sơ sở thích sẵn sàng để nạp vào từng chuyến (UC-02), dùng trong gợi ý địa điểm (UC-03) và lập phương án (UC-04). \\
+    \hline
+    \textbf{Exception flow} & Tại bước 3: lỗi khi lưu hồ sơ, hệ thống giữ bản nháp đã nhập và cho thử lại, không xóa phần đã trả lời. \\
+    \hline
+    \textbf{Special requirements} & Hồ sơ từng thành viên được khai riêng tư; khi tổng hợp cho nhóm, hệ thống chỉ hiển thị hệ quả đối với phương án, không hiển thị con số riêng của người khác (NFR-01). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Bắt đầu chuyến đi và mời thành viên}
+\label{subsubsec:uc-tao-chuyen-moi-thanh-vien}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-02 \\
+    \hline
+    \textbf{Use-case Name} & Bắt đầu chuyến đi và mời thành viên \\
+    \hline
+    \textbf{Use-case Overview} & Người dùng có thể trao đổi về một chuyến mới ngay khi mở ứng dụng, mời người khác và đặt tên chuyến trong cùng ngữ cảnh hội thoại; không cần thao tác tạo chuyến riêng -- lời nhắn đầu tiên tự tạo ra một chuyến đi mới có trạng thái. Các chuyến đi trước đều có thể mở lại để tiếp tục. \\
+    \hline
+    \textbf{Actors} & Khách du lịch bắt đầu chuyến (trở thành Trưởng nhóm); Thành viên được mời. \\
+    \hline
+    \textbf{Preconditions} & Người dùng đã đăng nhập. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở ứng dụng hoặc vào màn hình chuyến đi. \\
+    \hline
+    \textbf{Basic flow} & 1. Người dùng mở ứng dụng; hệ thống sẵn sàng tiếp nhận ý định chuyến đi mới bằng hội thoại, không cần thao tác tạo trước. \newline 2. Người dùng gửi lời nhắn đầu tiên mô tả ý định chuyến đi. \newline 3. Hệ thống tự tạo đối tượng chuyến đi có trạng thái, đặt tên tạm và gán vai trò Trưởng nhóm cho người gửi. \newline 4. Trưởng nhóm đặt lại tên chuyến nếu muốn. \newline 5. Trưởng nhóm mời thành viên ngay trong chuyến đi: chọn người đã có tài khoản hoặc phát liên kết mời. \newline 6. Người được mời mở liên kết và xác nhận tham gia. \newline 7. Hệ thống nạp sẵn hồ sơ sở thích chung (từ UC-01) cho từng thành viên để chỉnh lại cho riêng chuyến này: thời gian tham gia, ngân sách, khả năng di chuyển và giới hạn quan trọng. \newline 8. Hệ thống cập nhật trạng thái khai báo của từng thành viên. \\
+    \hline
+    \textbf{Alternative flow} & 1.1. Người dùng chọn mở lại một chuyến đi trước thay vì bắt đầu chuyến mới: vào thẳng chuyến đó, bỏ qua bước 2--3, có thể tiếp tục hội thoại lập lịch (UC-04). \newline 2.1. Người dùng không nhắn mà mời thành viên trước: hệ thống tạo chuyến đi rỗng và chuyển sang bước 5. \newline 4.1. Trưởng nhóm không đặt tên: hệ thống giữ tên tạm và cho đổi bất cứ lúc nào; use case tiếp tục bước 5. \newline 6.1. Người được mời chưa có tài khoản: đăng ký từ liên kết, rồi quay lại bước 6. \\
+    \hline
+    \textbf{Post conditions} & Chuyến đi được tạo với trạng thái đầy đủ và danh sách thành viên có trạng thái khai báo rõ ràng, sẵn sàng cho UC-03 và UC-04; chuyến có thể chỉ có một thành viên (nhóm một người). \\
+    \hline
+    \textbf{Exception flow} & Tại bước 6: liên kết hết hạn hoặc bị thu hồi, hệ thống báo không hợp lệ và Trưởng nhóm mời lại. \newline Tại bước 6: thành viên từ chối tham gia, người đó không được tính vào yêu cầu nhóm. \\
+    \hline
+    \textbf{Special requirements} & Phân quyền theo vai trò (NFR-01); thông tin riêng chỉ hiển thị với chủ sở hữu. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Gợi ý địa điểm theo sở thích nhóm}
+\label{subsubsec:uc-goi-y-dia-diem}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-03 \\
+    \hline
+    \textbf{Use-case Name} & Gợi ý địa điểm theo sở thích nhóm \\
+    \hline
+    \textbf{Use-case Overview} & Hệ thống đề xuất danh sách địa điểm xếp theo mức phù hợp với hồ sơ của một nhóm hoặc một cá nhân (cá nhân được xem như nhóm có một thành viên), từ dữ liệu có nguồn gốc; người dùng chọn điểm để đưa vào yêu cầu chuyến đi. Danh sách gợi ý chỉ là đầu vào tham khảo, chưa phải lịch trình. \\
+    \hline
+    \textbf{Actors} & Trưởng nhóm; Thành viên. \\
+    \hline
+    \textbf{Preconditions} & Người dùng đã đăng nhập; ít nhất một người dùng có hồ sơ sở thích; dữ liệu địa điểm của khu vực quan tâm đã được nạp theo ba lớp nguồn L1--L3. \\
+    \hline
+    \textbf{Trigger} & Thành viên chọn tính năng gợi ý địa điểm hoặc nêu nhu cầu đó trong hội thoại. \\
+    \hline
+    \textbf{Basic flow} & 1. Hệ thống đọc hồ sơ sở thích và ràng buộc cứng của nhóm, truy vấn danh mục địa điểm theo ba lớp nguồn, loại các điểm vi phạm ràng buộc cứng của bất kỳ thành viên nào, xếp hạng mức phù hợp và trình bày gợi ý kèm lý do, nguồn dữ liệu, mức tin cậy của từng trường thông tin. \newline 2. Người dùng chọn điểm. \newline 3. Hệ thống thêm điểm được chọn vào yêu cầu chuyến đi ở dạng điểm bắt buộc hoặc điểm ưu tiên. \\
+    \hline
+    \textbf{Alternative flow} & 1.1. Người dùng lọc theo loại hình, khoảng cách hoặc khu vực: hệ thống truy vấn lại theo bộ lọc ở bước 1. \newline 1.2. Người dùng yêu cầu một danh sách khác: hệ thống truy vấn lại ở bước 1. \newline 2.1. Người dùng bỏ qua gợi ý: chuyển sang UC-04 để lập lịch trực tiếp. \newline 2.2. Người dùng chọn điểm khi chưa có chuyến đi: hệ thống tự tạo chuyến đi mới như UC-02, chưa thêm điểm; tiếp tục bước 3 để thêm điểm đã chọn một lần. \\
+    \hline
+    \textbf{Post conditions} & Các điểm được chọn nằm trong yêu cầu chuyến đi; chưa có cam kết khả thi nào cho tới khi yêu cầu qua UC-04. \\
+    \hline
+    \textbf{Exception flow} & Tại bước 1: địa bàn không có đủ dữ liệu tin cậy, hệ thống nói rõ tình trạng dữ liệu và đề nghị mở rộng vùng tìm hoặc tự chọn điểm thủ công. \newline Tại bước 1: dữ liệu thiếu hoặc chưa xác minh không được hiển thị như đã xác minh (NFR-05). \\
+    \hline
+    \textbf{Special requirements} & Kết quả gợi ý không được trình bày như một lịch hợp lệ; mọi lịch cuối cùng vẫn phải do bộ giải sinh và qua bộ kiểm tra độc lập (FR-11). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Tạo phương án từ hội thoại}
+\label{subsubsec:uc-tao-phuong-an}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-04 \\
+    \hline
+    \textbf{Use-case Name} & Tạo phương án từ hội thoại \\
+    \hline
+    \textbf{Use-case Overview} & Hệ thống chuyển yêu cầu bằng ngôn ngữ tự nhiên thành đầu vào có cấu trúc, xin xác nhận, gọi bộ giải sinh các phương án khác biệt và cho từng phương án qua bộ kiểm tra độc lập trước khi trình bày. \\
+    \hline
+    \textbf{Actors} & Khách du lịch (Trưởng nhóm hoặc Thành viên). \\
+    \hline
+    \textbf{Preconditions} & Đã có chuyến đi; các thành viên bắt buộc đã khai đủ thông tin, hoặc nhóm chấp nhận làm việc trên bản nháp. \\
+    \hline
+    \textbf{Trigger} & Người dùng mô tả yêu cầu chuyến đi trong hội thoại của một chuyến đi (được tạo sẵn ở UC-02). \\
+    \hline
+    \textbf{Basic flow} & 1. Hệ thống trích xuất yêu cầu từ hội thoại thành bản khai có cấu trúc. \newline 2. Hệ thống hiển thị lại bản khai bằng cách diễn đạt dễ hiểu để xác nhận. \newline 3. Tại chỗ có nhiều cách hiểu, hệ thống hỏi lại thay vì tự chọn; người dùng sửa trong bản khai hoặc gửi lời nhắn. \newline 4. Sau xác nhận, hệ thống đóng gói đầu vào cho bộ giải. \newline 5. Bộ giải sinh một tập nhỏ phương án khác biệt, gắn tên theo trục đánh đổi. \newline 6. Hệ thống cho từng phương án qua bộ kiểm tra độc lập trên đúng đầu vào đã dùng. \newline 7. Hệ thống trình bày các phương án đạt kiểm tra kèm bảng mức đáp ứng của từng thành viên. \\
+    \hline
+    \textbf{Alternative flow} & 1.1. Nhóm chưa khai đủ thông tin: hệ thống lập phương án nháp tính trên các thành viên đã xác nhận và chỉ rõ ai chưa được tính (US-06). \newline 5.1. Chuyến nhiều vùng hoặc có chặng qua đêm: các chặng được gom vào cùng một bài toán có kiểm tra mốc nối (US-11). \\
+    \hline
+    \textbf{Post conditions} & Nhóm có một tập phương án đã kiểm tra để so sánh và chốt (UC-05). \\
+    \hline
+    \textbf{Exception flow} & Tại bước 3: còn thông tin chưa đủ, hệ thống hỏi bổ sung thay vì giả định. \newline Tại bước 5--6: không có phương án khả thi hoặc kiểm tra thất bại, hệ thống không coi kết quả là lịch hợp lệ; chẩn đoán vị trí mâu thuẫn và đề xuất hai đến ba cách nới ràng buộc kèm hệ quả (US-10), rồi quay lại bước 1 với yêu cầu đã điều chỉnh. \\
+    \hline
+    \textbf{Special requirements} & Hiển thị tiến trình và cho phép hủy khi xử lý kéo dài (NFR-03); lỗi trong lúc giải không được ghi đè lịch đang có hiệu lực (NFR-02). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{So sánh và chốt lịch trình của nhóm}
+\label{subsubsec:uc-chot-lich-trinh}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-05 \\
+    \hline
+    \textbf{Use-case Name} & So sánh và chốt lịch trình của nhóm \\
+    \hline
+    \textbf{Use-case Overview} & Nhóm lưu các lịch quan tâm, đặt cạnh nhau để so sánh trên địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng người; Trưởng nhóm chốt một phương án và ngay khi chốt, lịch trình được đưa về thiết bị của mọi thành viên. \\
+    \hline
+    \textbf{Actors} & Thành viên; Trưởng nhóm (người chốt). \\
+    \hline
+    \textbf{Preconditions} & Có ít nhất một phương án đã qua kiểm tra; các thành viên đã xác nhận thông tin cần thiết. \\
+    \hline
+    \textbf{Trigger} & Thành viên lưu một phương án để so sánh; Trưởng nhóm chọn chốt lịch. \\
+    \hline
+    \textbf{Basic flow} & 1. Thành viên lưu các lịch quan tâm. \newline 2. Hệ thống đặt cạnh nhau các phương án được chọn: địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên. \newline 3. Khi nhóm muốn kết hợp, người dùng nêu phần cần giữ của từng lịch, hệ thống chuyển yêu cầu kết hợp thành đầu vào mới và quay lại UC-04 để lập và kiểm tra. \newline 4. Trưởng nhóm chọn một phương án và ra lệnh chốt. \newline 5. Hệ thống kiểm tra lại quyền, trạng thái phương án và dữ liệu hiện hành. \newline 6. Hệ thống đóng băng phiên bản được chọn và ghi nhật ký quyết định; lịch trình đã chốt lập tức có mặt trên thiết bị của mọi thành viên. \\
+    \hline
+    \textbf{Alternative flow} & 2.1. Nhóm chưa đồng thuận: tiếp tục so sánh, hoặc quay lại UC-04 với yêu cầu đã điều chỉnh. \\
+    \hline
+    \textbf{Post conditions} & Một phiên bản lịch có hiệu lực cho cả nhóm; nhật ký quyết định được lưu để truy vết (dùng ở UC-07). \\
+    \hline
+    \textbf{Exception flow} & Tại bước 5: còn thông tin chưa xác nhận, đầu vào đã đổi sau khi lập, hoặc phương án không vượt qua kiểm tra lại, hệ thống từ chối chốt và giữ nguyên lịch nháp. \\
+    \hline
+    \textbf{Special requirements} & Chỉ Trưởng nhóm có quyền chốt, theo mô hình quản trị theo vai trò (NFR-01). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Theo dõi và thực hiện chuyến đi}
+\label{subsubsec:uc-thuc-hien-chuyen-di}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-06 \\
+    \hline
+    \textbf{Use-case Name} & Theo dõi và thực hiện chuyến đi \\
+    \hline
+    \textbf{Use-case Overview} & Trong ngày đi, hệ thống tự theo sát kế hoạch: vị trí của nhóm trong lịch, điểm kế tiếp và cách di chuyển đều được gợi ý sẵn theo lịch trình đã chốt; thành viên chỉ xem, liên hệ nhà cung cấp hoặc ghi chi phí khi cần. \\
+    \hline
+    \textbf{Actors} & Thành viên. \\
+    \hline
+    \textbf{Preconditions} & Đã có lịch đã chốt; chuyến đi đang diễn ra. \\
+    \hline
+    \textbf{Trigger} & Thành viên mở chuyến đi trong ngày đang đi. \\
+    \hline
+    \textbf{Basic flow} & 1. Hệ thống hiển thị bản đồ, điểm kế tiếp và mức sớm/trễ so với lịch đã chốt. \newline 2. Hệ thống tự cập nhật tiến độ (đã đến, đã rời một điểm) theo thời gian và vị trí của thiết bị, không yêu cầu ai xác nhận thủ công. \newline 3. Khi tới chặng di chuyển, hệ thống mở sẵn cách đi đúng theo phương thức đã ghi trong lịch trình. \newline 4. Khi cần, thành viên xem số điện thoại, trang chính thức hoặc liên kết đặt bàn của địa điểm. \newline 5. Thành viên ghi khoản đã thanh toán; hệ thống phân bổ theo quy tắc đã thống nhất để đối chiếu dự toán với thực tế. \\
+    \hline
+    \textbf{Alternative flow} & 1.1. Trước giờ đi: nhóm xuất lịch sang định dạng lịch chuẩn (iCalendar) hoặc xem chế độ ngoại tuyến. \\
+    \hline
+    \textbf{Post conditions} & Tiến độ và chi phí thực tế được ghi lại trong chuyến đi. \\
+    \hline
+    \textbf{Exception flow} & Tại bước 2: thiếu tín hiệu vị trí hoặc kết nối, hệ thống suy tiến độ theo thời gian; khi hai nguồn dữ liệu mâu thuẫn hoặc tín hiệu quá yếu, hệ thống hỏi xác nhận một lần rồi tự đồng bộ. \newline Tại bước 4: thiếu thông tin liên hệ của địa điểm, hệ thống hiển thị trạng thái chưa có, không suy diễn (NFR-05). \newline Mất kết nối: hệ thống dùng bản ngoại tuyến đã lưu. \\
+    \hline
+    \textbf{Special requirements} & Các thao tác chính dùng được trên màn hình điện thoại, tiến độ tự cập nhật (FR-07, NFR-04); ứng dụng không thực hiện thanh toán thay người dùng (FR-10). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Điều chỉnh lịch trong chuyến đi}
+\label{subsubsec:uc-ap-dung-thay-doi}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-07 \\
+    \hline
+    \textbf{Use-case Name} & Điều chỉnh lịch trong chuyến đi \\
+    \hline
+    \textbf{Use-case Overview} & Khi thực tế lệch kế hoạch, thành viên nêu yêu cầu thay đổi; hệ thống không tự ý đổi lịch. Yêu cầu giữ nguyên tập điểm và thứ tự được bộ kiểm tra rà lại ngầm mà không cần gọi lại bộ giải; yêu cầu đụng tới điểm tham quan quay lại bộ giải cho phần chuyến còn lại. Trưởng nhóm xem xét rồi mới áp dụng. \\
+    \hline
+    \textbf{Actors} & Thành viên (đề xuất); Trưởng nhóm (áp dụng). \\
+    \hline
+    \textbf{Preconditions} & Lịch đang có hiệu lực; chuyến đi đang diễn ra. \\
+    \hline
+    \textbf{Trigger} & Thành viên nêu một yêu cầu thay đổi trong cuộc trò chuyện của nhóm (dời giờ, bỏ bớt thời lượng dừng, thay một điểm). \\
+    \hline
+    \textbf{Basic flow} & 1. Thành viên nêu yêu cầu thay đổi trong cuộc trò chuyện của nhóm. \newline 2. Hệ thống xác định phạm vi ảnh hưởng của yêu cầu trên lịch đã chốt. \newline 3. Hệ thống lập phương án điều chỉnh tối thiểu và cho qua bộ kiểm tra độc lập. \newline 4. Hệ thống trình bày cho Trưởng nhóm các điểm đã đổi một cách cụ thể. \newline 5. Trưởng nhóm chọn áp dụng. \newline 6. Hệ thống ghi phiên bản mới cùng người thực hiện và thời điểm thay đổi, thông báo cho cả nhóm. \\
+    \hline
+    \textbf{Alternative flow} & 3.1. Thay đổi giữ nguyên tập điểm và thứ tự (dời giờ, rút ngắn thời lượng dừng): không gọi bộ giải; bộ kiểm tra chạy nền rà lại các ràng buộc bị động chạm và phương án sẵn sàng gần như ngay lập tức. Nhánh này dự kiến được dùng nhiều nhất, vì đổi điểm có thể kéo theo cả các dịch vụ đã đặt trước như khách sạn hay nhà hàng. \newline 3.2. Thay đổi có thêm, bớt hoặc thay điểm: hệ thống quay lại bộ giải cho phần chuyến còn lại và kiểm tra đầy đủ. \newline 5.1. Phương án mới không còn cần thiết: Trưởng nhóm chọn lại một lịch cũ từ nhật ký; hệ thống kiểm tra lại lịch đó theo tiến độ hiện tại trước khi áp dụng lại. \\
+    \hline
+    \textbf{Post conditions} & Lịch có hiệu lực phản ánh quyết định mới nhất; toàn bộ phiên bản cũ còn trong nhật ký và có thể chọn lại. \\
+    \hline
+    \textbf{Exception flow} & Tại bước 3: kiểm tra phát hiện vi phạm (ví dụ dời giờ khiến lỡ giờ mở cửa), hệ thống không áp dụng và đề xuất phương án gần nhất hợp lệ. \newline Tại bước 3.2: không tìm được phương án hợp lệ cho phần chuyến còn lại, hệ thống giữ nguyên lịch hiện hành và nêu rõ lý do; không phiên bản nào bị ghi đè (NFR-02). \\
+    \hline
+    \textbf{Special requirements} & Hệ thống không tự động thay đổi lịch đã chốt: mọi thay đổi bắt đầu từ yêu cầu của người dùng và chỉ Trưởng nhóm được áp dụng (NFR-01). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Quản trị dữ liệu địa điểm}
+\label{subsubsec:uc-quan-tri-du-lieu}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use-case ID} & UC-08 \\
+    \hline
+    \textbf{Use-case Name} & Quản trị dữ liệu địa điểm \\
+    \hline
+    \textbf{Use-case Overview} & Quản trị viên rà soát và cập nhật giờ hoạt động, phí và các thông tin địa điểm; mọi chỉnh sửa đều kèm nguồn, thời điểm và lý do để dữ liệu dùng cho lập lịch luôn truy vết được. \\
+    \hline
+    \textbf{Actors} & Quản trị viên. \\
+    \hline
+    \textbf{Preconditions} & Người thực hiện có quyền Quản trị viên; tồn tại dữ liệu địa điểm ban đầu thu thập từ các nguồn được phép. \\
+    \hline
+    \textbf{Trigger} & Rà soát định kỳ; báo cáo dữ liệu sai hoặc lỗi thời; tích hợp nguồn dữ liệu mới. \\
+    \hline
+    \textbf{Basic flow} & 1. Quản trị viên xem danh sách địa điểm theo mức tin cậy và thời điểm cập nhật. \newline 2. Quản trị viên chọn một địa điểm để rà soát. \newline 3. Quản trị viên cập nhật từ nguồn được phép hoặc chỉnh sửa thủ công kèm lý do. \newline 4. Hệ thống ghi nhật ký gồm nguồn, thời điểm, người sửa và lý do. \newline 5. Hệ thống đưa dữ liệu mới vào các lần lập lịch tiếp theo. \\
+    \hline
+    \textbf{Alternative flow} & 3.1. Bản cập nhật thiếu nguồn hợp lệ: hệ thống từ chối ghi và giữ nguyên bản cũ. \\
+    \hline
+    \textbf{Post conditions} & Dữ liệu địa điểm luôn kèm nguồn gốc và thời điểm cập nhật. \\
+    \hline
+    \textbf{Exception flow} & Tại bước 3: các nguồn mâu thuẫn nhau, bản ghi được đánh dấu chưa xác minh và không được hiển thị như đã xác minh (NFR-05). \\
+    \hline
+    \textbf{Special requirements} & Tuân thủ điều khoản giấy phép của nguồn dữ liệu mở; thao tác bị giới hạn bởi quyền Quản trị viên (NFR-01). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsection{Yêu cầu chức năng}
+\label{subsec:yeu-cau-chuc-nang}
+
+Bảng~\ref{tab:yeu-cau-chuc-nang} cụ thể hóa các user story. Mã FR chỉ
+đánh dấu yêu cầu của ứng dụng, không phải mã ràng buộc F1--F9 hoặc bằng
+chứng một chức năng đã được hiện thực.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.7cm}|P{9.1cm}|P{4.2cm}|}
+  \caption{Yêu cầu chức năng và user story liên quan}
+  \label{tab:yeu-cau-chuc-nang} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} & \textbf{User story} \\
+  \hline
+  \endfirsthead
+  \multicolumn{3}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} & \textbf{User story} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  FR-01 & Cho phép tạo chuyến, mời thành viên và lưu yêu cầu riêng của từng người; hồ sơ có sẵn được chỉnh cho từng chuyến. & US-01--US-02, US-04--US-05 \\
+  \hline
+  FR-02 & Tiếp nhận yêu cầu qua hội thoại, hỏi lại chỗ chưa rõ, cho người dùng xác nhận đầu vào và xem giai đoạn đang xử lý: làm rõ, lập lịch, kiểm tra hoặc hoàn tất/lỗi. & US-03, US-07, US-09 \\
+  \hline
+  FR-03 & Cho phép xem lịch nháp khi nhóm chưa khai đủ thông tin và chỉ rõ thành viên nào chưa được tính. & US-06 \\
+  \hline
+  FR-04 & Tạo phương án từ yêu cầu đã xác nhận, thông báo khi không tìm được phương án khả thi; tiếp nhận chuyến có nhiều vùng, nhiều ngày và chặng qua đêm. & US-08, US-10--US-11 \\
+  \hline
+  FR-04.3 & Kiểm tra độc lập phương án trên đúng đầu vào đã dùng, gồm cả điểm nối giữa các chặng, trước khi hiển thị như một lịch hợp lệ. & US-08, US-11, US-14 \\
+  \hline
+  FR-05 & Lưu và so sánh phương án; chuyển lựa chọn kết hợp các lịch đã lưu thành yêu cầu để lập và kiểm tra một phương án mới. & US-12--US-13 \\
+  \hline
+  FR-05.1 & Chỉ cho Trưởng nhóm chốt phiên bản lịch khi các thành viên đã xác nhận thông tin cần thiết và lịch vượt qua kiểm tra trên đầu vào hiện hành. & US-06, US-14 \\
+  \hline
+  FR-06 & Tạo các phương án khác biệt và hiển thị mức đáp ứng của từng thành viên để nhóm so sánh. & US-12 \\
+  \hline
+  FR-06.3 & Giải thích khác biệt chính giữa các phương án hoặc lý do không tìm được lịch khả thi trong phạm vi xác định được. & US-10, US-12 \\
+  \hline
+  FR-07 & Hiển thị và tự cập nhật tiến độ chuyến đi theo thời gian và vị trí của thiết bị; khi tín hiệu không đáng tin, hỏi người dùng xác nhận một lần thay vì báo cáo thủ công liên tục. & US-15--US-16 \\
+  \hline
+  FR-07.1 & Cho thành viên đề xuất thay đổi, nhưng chỉ Trưởng nhóm được áp dụng phương án mới đã kiểm tra cho phần chuyến còn lại; lưu lịch sử phiên bản. & US-17--US-18 \\
+  \hline
+  FR-08 & Cung cấp lịch chung để nhóm xem, chia sẻ hoặc xuất lịch; mở đường dẫn bản đồ và dịch vụ di chuyển cho chặng tiếp theo khi có. & US-14, US-19 \\
+  \hline
+  FR-09 & Hiển thị thông tin liên hệ, liên kết và tóm tắt đánh giá địa điểm khi có dữ liệu. & US-20 \\
+  \hline
+  FR-09.1 & Cho Quản trị viên cập nhật dữ liệu địa điểm, ghi nguồn, thời điểm và lý do chỉnh sửa. & US-22 \\
+  \hline
+  FR-10 & Cho thành viên ghi khoản đã thanh toán và xem chi phí được phân bổ để đối chiếu với dự toán; không thực hiện thanh toán thay người dùng. & US-21 \\
+  \hline
+  FR-11 & Gợi ý địa điểm từ dữ liệu có nguồn gốc, xếp theo hồ sơ sở thích và ràng buộc đã khai của nhóm hoặc cá nhân (xem cá nhân như nhóm một thành viên); gợi ý chỉ là đầu vào tham khảo để thêm vào yêu cầu, không được trình bày như một lịch hợp lệ. & US-23 \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsection{Yêu cầu phi chức năng}
+\label{subsec:yeu-cau-phi-chuc-nang}
+
+Bảng~\ref{tab:yeu-cau-phi-chuc-nang} ghi những thuộc tính cần kiểm tra khi
+đánh giá ứng dụng. Mốc một và mười giây ở NFR-03 là mục tiêu thiết kế tham
+khảo từ hướng dẫn về độ phản hồi giao diện\footnote{\url{https://www.nngroup.com/articles/response-times-3-important-limits/}},
+không phải thời gian đã đo của hệ thống.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{1.6cm}|>{\raggedright\arraybackslash}X|P{5cm}|}
+    \hline
+    \textbf{Mã} & \textbf{Yêu cầu phi chức năng} & \textbf{Cách kiểm tra} \\
+    \hline
+    NFR-01 & Bảo vệ thông tin chuyến đi và giới hạn thao tác theo quyền của thành viên, Trưởng nhóm và Quản trị viên. & Thử xem hoặc sửa chuyến đi bằng từng vai trò và tài khoản không thuộc nhóm. \\
+    \hline
+    NFR-02 & Lỗi trong lúc giải hoặc kiểm tra không được ghi đè phiên bản lịch đang có hiệu lực. & Gây lỗi hoặc hết thời gian xử lý rồi đối chiếu lịch trước và sau. \\
+    \hline
+    NFR-03 & Giao diện báo đã nhận thao tác trong một giây; nếu xử lý quá mười giây thì tiếp tục báo giai đoạn đang thực hiện và cho phép hủy. & Đo thao tác đến phản hồi; đo riêng từ đầu vào đủ đến lịch đầu tiên qua bộ kiểm tra. Chia theo cỡ bài toán và ghi riêng lỗi, hết thời gian xử lý. \\
+    \hline
+    NFR-04 & Lịch trình và các thao tác đề xuất, chốt lịch phải sử dụng được trên màn hình điện thoại. & Thử các luồng tương ứng trên màn hình nhỏ. \\
+    \hline
+    NFR-05 & Thông tin địa điểm phải truy được nguồn và thời điểm cập nhật; dữ liệu thiếu hoặc chưa xác minh không được hiển thị như đã xác minh. & Kiểm tra lịch dùng dữ liệu đủ, thiếu và đã cập nhật. \\
+    \hline
+    NFR-06 & Thông tin quan trọng không chỉ được phân biệt bằng màu sắc; các thao tác chính dùng được bằng bàn phím. & Kiểm tra hiển thị và điều hướng bàn phím. \\
+    \hline
+  \end{tabularx}
+  \caption{Yêu cầu phi chức năng và cách kiểm tra}
+  \label{tab:yeu-cau-phi-chuc-nang}
+\end{table}
+\FloatBarrier

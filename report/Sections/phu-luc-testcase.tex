@@ -1,0 +1,37 @@
+% \section{Mẫu testcase và phiếu đánh giá chuyên gia}
+% \label{app:testcase}
+
+% \subsection{Quy ước chuẩn bị dữ liệu}
+% Hai mẫu dưới đây là \textbf{kịch bản đầu vào do nhóm tự thiết kế}, không phải dữ liệu khảo sát, báo giá thực tế hay lịch trình chuyên gia đã xác nhận. Số tiền là ngân sách giả định để xây dựng testcase. Trước khi dùng trong thực nghiệm, nhóm phải chọn ngày cụ thể, địa bàn, điểm xuất phát/kết thúc, danh sách POI có thật, giờ hoạt động đã kiểm tra, chi phí theo nguồn và ma trận thời gian tương ứng. Chuyên gia chỉ lập ground truth sau khi bộ dữ liệu này đã được chốt.
+
+% \subsection{TC-FAM-01: Gia đình có trẻ nhỏ}
+% \begin{description}
+%     \item[Hồ sơ nhóm:] bốn thành viên gồm hai người lớn và hai trẻ nhỏ. Trưởng nhóm thích văn hoá, người lớn còn lại thích chụp ảnh; một trẻ thích hoạt động tương tác, trẻ còn lại thích không gian ngoài trời.
+%     \item[Thời gian và phương tiện:] chuyến một ngày từ 08:00 đến 18:00, đi bằng ô tô; xuất phát và trở về cùng điểm lưu trú được xác định trong bộ dữ liệu. Khung 12:00--13:00 dành cho ăn trưa và nghỉ, không xếp tham quan hoặc di chuyển.
+%     \item[Ngân sách:] trần nhóm 2.400.000 đồng, gồm di chuyển trong ngày, vé và ăn uống, không gồm lưu trú và hành trình đến địa bàn. Ngân sách phân bổ lần lượt là 800.000, 800.000, 400.000 và 400.000 đồng; người lớn thanh toán thay trẻ không làm thay đổi cách hạch toán chi phí theo người.
+%     \item[Ràng buộc cá nhân:] thời gian đi bộ liên tục không quá 20 phút; từng hoạt động tham quan không quá 90 phút. Chọn trước một POI có hoạt động tương tác phù hợp trẻ làm điểm bắt buộc. Tập ứng viên phải có cả POI giờ cố định và không gian mở đã xác minh.
+%     \item[Đầu ra cần chuyên gia cung cấp:] lịch có giờ đến/rời, nghỉ trưa, chặng đi và về, chi phí từng người và lý do cân bằng nhu cầu người lớn với trẻ nhỏ.
+%     \item[Điều kiện kiểm thử:] không tham quan ngoài giờ POI Nhóm 1, không lấn khung nghỉ, không bỏ thời gian di chuyển và không vượt trần. Thử biến thể giảm ngân sách hoặc rút ngắn giờ hoạt động; trạng thái khả thi của mỗi biến thể phải được xác nhận lại.
+% \end{description}
+
+% \subsection{TC-FRD-01: Nhóm bạn có sở thích và ngân sách khác nhau}
+% \begin{description}
+%     \item[Hồ sơ nhóm:] năm thành viên. Trưởng nhóm thích văn hoá; hai người thích khám phá và chụp ảnh; một người ưu tiên ẩm thực; người còn lại thích hoạt động nhẹ và có ngân sách thấp nhất. Quyền trưởng nhóm không tạo ưu tiên về điểm sở thích.
+%     \item[Thời gian và phương tiện:] chuyến một ngày từ 08:00 đến 20:00, sử dụng phương tiện ô tô đủ chỗ được xác định khi chuẩn bị dữ liệu. Thành viên ngân sách thấp chỉ tham gia đến 17:00; lịch phải ghi điểm rời nhóm, thời gian và chi phí di chuyển liên quan.
+%     \item[Ngân sách:] trần nhóm 3.500.000 đồng, gồm ăn uống, vé và di chuyển trong ngày, không gồm lưu trú. Trần cá nhân lần lượt là 900.000, 800.000, 800.000, 650.000 và 350.000 đồng. Các trần cá nhân không thay thế trần nhóm; cách chia chi phí chung phải được nêu trước khi lập lịch.
+%     \item[Ràng buộc và ưu tiên:] một điểm văn hoá được chọn trước là bắt buộc trong khoảng cả năm người cùng tham gia. Thành viên thứ năm không đi bộ liên tục quá 30 phút. Mỗi người xếp hạng sở thích độc lập; không được xem ý kiến của trưởng nhóm là sở thích chung mặc định.
+%     \item[Đầu ra cần chuyên gia cung cấp:] lịch chung trong thời gian cùng tham gia, cách xử lý người rời sớm, bảng chi phí và lý do bảo vệ trải nghiệm thành viên thứ năm. Hoạt động ngoài sở thích của người này không tự động là vi phạm cứng, nhưng phải phản ánh trong điểm hài lòng và công bằng.
+%     \item[Điều kiện kiểm thử:] không phân bổ chi phí vượt 350.000 đồng cho thành viên thứ năm; không dùng điểm trung bình cao để che nhu cầu bị bỏ qua. Tạo thêm biến thể chín người với hồ sơ độc lập để kiểm tra hệ thống không từ chối chỉ vì vượt tám người; đo riêng thời gian giải và khả năng tìm nghiệm.
+% \end{description}
+
+% \subsection{Biểu mẫu bàn giao và phiếu chấm}
+% \begin{enumerate}
+%     \item \textbf{Định danh:} mã testcase, loại nhóm, phiên bản hồ sơ, ngày lập, người chuẩn bị, trạng thái dữ liệu và mã lần chạy.
+%     \item \textbf{Dữ liệu đính kèm:} danh sách POI, nhóm thời gian, giờ hoạt động theo ngày, thời lượng, chi phí, nguồn và thời điểm kiểm tra; ma trận di chuyển theo phương tiện; review được phép sử dụng và các trường thiếu.
+%     \item \textbf{Lịch tham chiếu:} do chuyên gia điền, gồm thứ tự điểm đến, giờ đến/rời, di chuyển, nghỉ, chi phí nhóm/cá nhân và lý do lựa chọn. Nếu xác nhận vô nghiệm, ghi ràng buộc xung đột và căn cứ kiểm tra.
+%     \item \textbf{Phiếu khả thi:} kết quả từng ràng buộc, Pass/Fail tổng thể hoặc chưa đủ dữ liệu; vị trí lỗi, dữ kiện đối chiếu và nhận xét của người kiểm tra.
+%     \item \textbf{Phiếu chất lượng:} điểm 1--5 cho hài lòng nhóm, công bằng và giải thích AI theo Bảng~\ref{tab:rubric-chuyen-gia}; mỗi điểm kèm lý do, thành viên bị ảnh hưởng và nguồn dẫn chứng. Mục không áp dụng phải có lý do.
+%     \item \textbf{Theo dõi đánh giá:} mã chuyên gia, kinh nghiệm liên quan, vai trò lập lịch/chấm, điểm độc lập ban đầu, ý kiến bất đồng, kết quả trao đổi nếu có và ngày xác nhận.
+% \end{enumerate}
+
+% Các trường lịch tham chiếu, điểm chấm và xác nhận của chuyên gia được để chưa có dữ liệu cho đến khi thực sự thu thập. Hai mẫu này không thay thế bộ tình huống đầy đủ, đặc biệt là nhóm cặp đôi, ca vô nghiệm và các trường hợp dữ liệu thiếu được nêu tại mục~\ref{sec:thiet-ke-testcase}.

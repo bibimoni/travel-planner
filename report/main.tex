@@ -1,0 +1,102 @@
+\documentclass[10pt,a4paper]{article}
+\input{Sections/preamp}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+ \begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
+     \draw[blue!70!black,line width=4pt] ([xshift=-1.5cm,yshift=-2cm]current page.north east) coordinate (A)--([xshift=2.4cm,yshift=-2cm]current page.north west) coordinate(B)--([xshift=2.4cm,yshift=2cm]current page.south west) coordinate (C)--([xshift=-1.5cm,yshift=2cm]current page.south east) coordinate(D)--cycle;
+
+     \draw ([yshift=0.5cm,xshift=-0.5cm]A)-- ([yshift=0.5cm,xshift=0.5cm]B)--
+     ([yshift=-0.5cm,xshift=0.5cm]B) --([yshift=-0.5cm,xshift=-0.5cm]B)--([yshift=0.5cm,xshift=-0.5cm]C)--([yshift=0.5cm,xshift=0.5cm]C)--([yshift=-0.5cm,xshift=0.5cm]C)-- ([yshift=-0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=0.5cm]D)--([yshift=-0.5cm,xshift=0.5cm]A)--([yshift=-0.5cm,xshift=-0.5cm]A)--([yshift=0.5cm,xshift=-0.5cm]A);
+
+
+     \draw ([yshift=-0.3cm,xshift=0.3cm]A)-- ([yshift=-0.3cm,xshift=-0.3cm]B)--
+     ([yshift=0.3cm,xshift=-0.3cm]B) --([yshift=0.3cm,xshift=0.3cm]B)--
+     ([yshift=-0.3cm,xshift=0.3cm]C)--([yshift=-0.3cm,xshift=-0.3cm]C)--([yshift=0.3cm,xshift=-0.3cm]C)-- ([yshift=0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=-0.3cm]D)--([yshift=0.3cm,xshift=-0.3cm]A)--([yshift=0.3cm,xshift=0.3cm]A)--([yshift=-0.3cm,xshift=0.3cm]A);
+   \end{tikzpicture}
+\begin{center}
+
+{\Large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH} \\
+{\Large TRƯỜNG ĐẠI HỌC BÁCH KHOA} \\
+\textbf{\Large KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}\par
+
+\vspace{0.9cm}
+\includegraphics[scale=0.7]{Pictures/hcmut.png}\par
+\vspace{0.6cm}
+
+{\setstretch{1.15}
+\LARGE\bfseries
+BÁO CÁO\par
+\vspace{0.25cm}
+ĐỒ ÁN CHUYÊN NGÀNH\par}
+\vspace{0.6cm}
+\color{blue}
+\hrule
+
+\vspace{0.65cm}
+{\setstretch{1.3}
+\Large\bfseries
+Xây dựng Nền tảng Lập Kế hoạch Du lịch Nhóm\\
+Cá nhân hóa được hỗ trợ bởi AI\par}
+\vspace{0.45cm}
+{\setstretch{1.3}
+\large\bfseries\itshape
+Building an AI-assisted Personalized Group Travel Planning Platform\par}
+\vspace{0.65cm}
+
+\hrule
+\vspace{0.75cm}
+
+{\large
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{@{}l@{\hspace{4mm}}l@{\hspace{5mm}}r@{}}
+        Giảng viên hướng dẫn: & \multicolumn{2}{@{}l@{}}{PGS.TS. Võ Thị Ngọc Châu} \\[0.35cm]
+        Hội đồng đánh giá: & \multicolumn{2}{@{}l@{}}{Hội đồng ... (điền sau)} \\[0.45cm]
+        Sinh viên thực hiện: & Ôn Hà Ngọc Như & 2312538 \\[0.25cm]
+                            & Nguyễn Duy Thịnh & 2313280 \\[0.25cm]
+                            & Đặng Nguyên Bảo & 2310211
+    \end{tabular}\par
+}
+
+\end{center}
+
+\vfill
+\centerline{\large THÀNH PHỐ HỒ CHÍ MINH -- 09/2026}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\newpage
+\setstretch{1.3}
+\input{Sections/loi-cam-doan}
+\clearpage
+\input{Sections/loi-cam-on}
+\clearpage
+%\include{Sections/foreword}
+%\pagebreak
+\tableofcontents
+\clearpage
+\input{Sections/bang-tu-viet-tat}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\listfigurename}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\listtablename}
+\listoftables
+\clearpage
+\input{Sections/modau}
+\clearpage
+\include{Sections/phan1}
+\include{Sections/phan2}
+\include{Sections/cong-trinh-lien-quan}
+\include{Sections/thu-thap-yeu-cau-nghiep-vu}
+\include{Sections/thiet-ke-bo-sung}
+\include{Sections/ke-hoach-danh-gia}
+\input{Sections/ket-luan}
+\input{Sections/tailieuthamkhao}
+\clearpage
+\appendix
+\input{Sections/phu-luc-mo-hinh-thuat-toan}
+\input{Sections/phu-luc-testcase}
+\end{document}
