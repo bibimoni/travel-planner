@@ -32,12 +32,12 @@
       "png": "report/Pictures/UC-Group-A.png",
       "report_label": "app:uc-01",
       "drafts": [
-        "docs/UML/draft/UC-01.tex",
-        "docs/UML/draft/UC-02.tex",
-        "docs/UML/draft/UC-03.tex",
-        "docs/UML/draft/UC-04.tex",
-        "docs/UML/draft/UC-05.tex",
-        "docs/UML/draft/UC-06.tex"
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
         1806,
@@ -48,32 +48,32 @@
         {
           "id": "UC-01-0001",
           "former_id": "UC-01",
-          "draft": "docs/UML/draft/UC-01.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-01-0002",
           "former_id": "UC-02",
-          "draft": "docs/UML/draft/UC-02.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-01-0003",
           "former_id": "UC-03",
-          "draft": "docs/UML/draft/UC-03.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-01-0004",
           "former_id": "UC-04",
-          "draft": "docs/UML/draft/UC-04.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-01-0005",
           "former_id": "UC-05",
-          "draft": "docs/UML/draft/UC-05.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-01-0006",
           "former_id": "UC-06",
-          "draft": "docs/UML/draft/UC-06.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
     },
@@ -94,8 +94,8 @@
       "png": "report/Pictures/UC-Group-B.png",
       "report_label": "app:uc-02",
       "drafts": [
-        "docs/UML/draft/UC-07.tex",
-        "docs/UML/draft/UC-08.tex"
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
         1296,
@@ -106,12 +106,12 @@
         {
           "id": "UC-02-0001",
           "former_id": "UC-07",
-          "draft": "docs/UML/draft/UC-07.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-02-0002",
           "former_id": "UC-08",
-          "draft": "docs/UML/draft/UC-08.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
     },
@@ -135,11 +135,11 @@
       "png": "report/Pictures/UC-Group-C.png",
       "report_label": "app:uc-03",
       "drafts": [
-        "docs/UML/draft/UC-09.tex",
-        "docs/UML/draft/UC-10.tex",
-        "docs/UML/draft/UC-11.tex",
-        "docs/UML/draft/UC-12.tex",
-        "docs/UML/draft/UC-13.tex"
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
         1364,
@@ -150,27 +150,27 @@
         {
           "id": "UC-03-0001",
           "former_id": "UC-09",
-          "draft": "docs/UML/draft/UC-09.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0002",
           "former_id": "UC-10",
-          "draft": "docs/UML/draft/UC-10.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0003",
           "former_id": "UC-11",
-          "draft": "docs/UML/draft/UC-11.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0004",
           "former_id": "UC-12",
-          "draft": "docs/UML/draft/UC-12.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0005",
           "former_id": "UC-13",
-          "draft": "docs/UML/draft/UC-13.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
     },
@@ -195,12 +195,12 @@
       "png": "report/Pictures/UC-Group-D.png",
       "report_label": "app:uc-04",
       "drafts": [
-        "docs/UML/draft/UC-14.tex",
-        "docs/UML/draft/UC-15.tex",
-        "docs/UML/draft/UC-16.tex",
-        "docs/UML/draft/UC-17.tex",
-        "docs/UML/draft/UC-18.tex",
-        "docs/UML/draft/UC-19.tex"
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
         1398,
@@ -211,32 +211,32 @@
         {
           "id": "UC-04-0001",
           "former_id": "UC-14",
-          "draft": "docs/UML/draft/UC-14.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0002",
           "former_id": "UC-15",
-          "draft": "docs/UML/draft/UC-15.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0003",
           "former_id": "UC-16",
-          "draft": "docs/UML/draft/UC-16.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0004",
           "former_id": "UC-17",
-          "draft": "docs/UML/draft/UC-17.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0005",
           "former_id": "UC-18",
-          "draft": "docs/UML/draft/UC-18.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0006",
           "former_id": "UC-19",
-          "draft": "docs/UML/draft/UC-19.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
     },
@@ -261,12 +261,12 @@
       "png": "report/Pictures/UC-Group-E.png",
       "report_label": "app:uc-05",
       "drafts": [
-        "docs/UML/draft/UC-20.tex",
-        "docs/UML/draft/UC-21.tex",
-        "docs/UML/draft/UC-22.tex",
-        "docs/UML/draft/UC-23.tex",
-        "docs/UML/draft/UC-24.tex",
-        "docs/UML/draft/UC-25.tex"
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
         1448,
@@ -277,32 +277,32 @@
         {
           "id": "UC-05-0001",
           "former_id": "UC-20",
-          "draft": "docs/UML/draft/UC-20.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0002",
           "former_id": "UC-21",
-          "draft": "docs/UML/draft/UC-21.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0003",
           "former_id": "UC-22",
-          "draft": "docs/UML/draft/UC-22.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0004",
           "former_id": "UC-23",
-          "draft": "docs/UML/draft/UC-23.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0005",
           "former_id": "UC-24",
-          "draft": "docs/UML/draft/UC-24.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0006",
           "former_id": "UC-25",
-          "draft": "docs/UML/draft/UC-25.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
     },
@@ -327,12 +327,12 @@
       "png": "report/Pictures/UC-Group-F.png",
       "report_label": "app:uc-06",
       "drafts": [
-        "docs/UML/draft/UC-26.tex",
-        "docs/UML/draft/UC-27.tex",
-        "docs/UML/draft/UC-28.tex",
-        "docs/UML/draft/UC-29.tex",
-        "docs/UML/draft/UC-30.tex",
-        "docs/UML/draft/UC-31.tex"
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
         1432,
@@ -343,32 +343,32 @@
         {
           "id": "UC-06-0001",
           "former_id": "UC-26",
-          "draft": "docs/UML/draft/UC-26.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-06-0002",
           "former_id": "UC-27",
-          "draft": "docs/UML/draft/UC-27.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-06-0003",
           "former_id": "UC-28",
-          "draft": "docs/UML/draft/UC-28.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-06-0004",
           "former_id": "UC-29",
-          "draft": "docs/UML/draft/UC-29.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-06-0005",
           "former_id": "UC-30",
-          "draft": "docs/UML/draft/UC-30.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-06-0006",
           "former_id": "UC-31",
-          "draft": "docs/UML/draft/UC-31.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
     },
@@ -392,11 +392,11 @@
       "png": "report/Pictures/UC-Group-G.png",
       "report_label": "app:uc-07",
       "drafts": [
-        "docs/UML/draft/UC-32.tex",
-        "docs/UML/draft/UC-33.tex",
-        "docs/UML/draft/UC-34.tex",
-        "docs/UML/draft/UC-35.tex",
-        "docs/UML/draft/UC-36.tex"
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex",
+        "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
         1212,
@@ -407,27 +407,27 @@
         {
           "id": "UC-07-0001",
           "former_id": "UC-32",
-          "draft": "docs/UML/draft/UC-32.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-07-0002",
           "former_id": "UC-33",
-          "draft": "docs/UML/draft/UC-33.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-07-0003",
           "former_id": "UC-34",
-          "draft": "docs/UML/draft/UC-34.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-07-0004",
           "former_id": "UC-35",
-          "draft": "docs/UML/draft/UC-35.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-07-0005",
           "former_id": "UC-36",
-          "draft": "docs/UML/draft/UC-36.tex"
+          "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
     }

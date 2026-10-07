@@ -287,7 +287,7 @@ Earlier the same day: rename = Trưởng nhóm and Phó nhóm (UC-11); archive =
 
 ## Use-case numbering (2026-10-07)
 
-The report now uses 12 top-level use cases UC-01–UC-12 (former families A–L) and sub use cases `UC-xx-yyyy` (xx = top-level use case, yyyy = sequence). The detailed specification lives in Appendix A (`report/Sections/phu-luc-use-case.tex`); draft file names `docs/UML/draft/UC-NN.tex` keep their old numbers. Old IDs elsewhere in this folder map as follows:
+The report now uses 12 top-level use cases UC-01–UC-12 (former families A–L) and sub use cases `UC-xx-yyyy` (xx = top-level use case, yyyy = sequence). The detailed specification lives in Appendix A (`report/Sections/phu-luc-use-case.tex`). Old IDs elsewhere in this folder map as follows:
 
 | New | Name | Old IDs |
 |---|---|---|
