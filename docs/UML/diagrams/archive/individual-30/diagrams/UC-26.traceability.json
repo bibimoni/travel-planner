@@ -1,0 +1,17 @@
+{
+  "uc_id": "UC-26",
+  "story_ids": ["US-43"],
+  "requirement_ids": ["FR-31"],
+  "proposed_story": {
+    "id": "US-43",
+    "text": "Là khách du lịch tham gia chuyến đi, tôi muốn gửi tin nhắn cho các thành viên khác trong cuộc hội thoại chung của chuyến đi, để trao đổi và thống nhất ý kiến trong cùng một chuyến đi mà không cần công cụ bên ngoài."
+  },
+  "proposed_requirement": {
+    "id": "FR-31",
+    "text": "Cho phép thành viên của một chuyến đi đăng tin nhắn lên cuộc hội thoại chung và đọc lại trong phạm vi quyền của mình; tin nhắn nhóm không tự động thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải, và chế độ gửi nhóm được phân biệt rõ với chế độ gửi yêu cầu hệ thống.",
+    "story_ids": ["US-43"]
+  },
+  "policy_notes": [
+    "Chỉnh sửa/xóa tin nhắn đã gửi, trả lời theo luồng và đính kèm tệp chưa được phê duyệt (usecases_contract.md mục 9); không suy diễn thành quyền mặc định."
+  ]
+}

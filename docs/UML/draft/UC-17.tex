@@ -1,0 +1,36 @@
+\subsubsection{Chấp nhận lời mời tham gia chuyến đi}
+\label{subsubsec:uc-17}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-04-0004 \\
+    \hline
+    \textbf{Tên use case} & Chấp nhận lời mời tham gia chuyến đi \\
+    \hline
+    \textbf{User story liên quan} & US-04 \\
+    \hline
+    \textbf{Tổng quan} & Là người được mời, tôi muốn chấp nhận lời mời sau khi xem đúng chuyến đi, để trở thành thành viên và tự khai yêu cầu cá nhân của mình. \\
+    \hline
+    \textbf{Tác nhân} & Người được mời. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người được mời mở được một lời mời còn hiệu lực (chưa hết hạn, chưa bị thu hồi, chưa được dùng). Nếu chưa đăng nhập, người đó có thể đăng ký hoặc đăng nhập rồi quay lại đúng ngữ cảnh lời mời (UC-01-0001, UC-01-0002 hoặc UC-01-0003). \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Người được mời mở liên kết hoặc quét mã QR của lời mời. \\
+    \hline
+    \textbf{Luồng chính} & 1. Người được mời mở lời mời của chuyến đi. \newline 2. Hệ thống kiểm tra lời mời còn hiệu lực và hiển thị ngữ cảnh chuyến đi. \newline 3. Nếu cần, người được mời hoàn tất đăng nhập hoặc đăng ký; hệ thống trả về đúng lời mời đang mở. \newline 4. Người được mời chọn chấp nhận lời mời. \newline 5. Hệ thống ghi nhận việc chấp nhận và thêm người đó vào danh sách thành viên. \newline 6. Hệ thống báo tham gia thành công; người mới tự khai báo yêu cầu cá nhân của mình ở UC-05-0005. \\
+    \hline
+    \textbf{Luồng thay thế} & 3.1. Người được mời đã đăng nhập: hệ thống tiếp tục kiểm tra lời mời tại bước 2 mà không yêu cầu đăng nhập lại. \\
+    \hline
+    \textbf{Hậu điều kiện} & Người được mời trở thành thành viên của chuyến đi và có thể tự khai báo yêu cầu cá nhân; họ không được người khác khai thay. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 2: lời mời hết hạn, đã bị thu hồi, đã được dùng (liên kết hoặc mã QR chỉ chấp nhận một lần) hoặc không hợp lệ, kể cả lời mời trực tiếp được mở bằng tài khoản không phải người nhận; hệ thống từ chối tham gia và không thêm người vào chuyến đi. \newline Tại bước 5: hệ thống không ghi nhận được việc chấp nhận; người được mời chưa trở thành thành viên. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Đăng ký hoặc đăng nhập từ lời mời phải quay lại đúng ngữ cảnh ban đầu; nhận liên kết hay quét QR không tự cấp tư cách thành viên (FR-01, NFR-01). Tài khoản là duy nhất theo email và tên đăng nhập; lời mời trực tiếp (UC-04-0001) chỉ tài khoản được mời mới chấp nhận được, còn liên kết hoặc mã QR chỉ chấp nhận được một lần bởi một người. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

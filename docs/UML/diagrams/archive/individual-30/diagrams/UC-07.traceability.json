@@ -1,0 +1,10 @@
+{
+  "uc_id": "UC-07",
+  "story_ids": ["US-01"],
+  "requirement_ids": ["FR-01", "NFR-01"],
+  "proposed_story": null,
+  "proposed_requirement": null,
+  "policy_notes": [
+    "Hình thức câu hỏi onboarding (hội thoại hay biểu mẫu) và tập câu hỏi cụ thể còn là đề xuất giao diện, chưa phải quyết định cuối cùng; hành vi bỏ qua câu hỏi đã được xác nhận trong contract §3/§1."
+  ]
+}

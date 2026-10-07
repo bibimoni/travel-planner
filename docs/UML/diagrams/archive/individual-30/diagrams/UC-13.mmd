@@ -1,0 +1,8 @@
+flowchart LR
+  leader["Trưởng nhóm"]
+  subgraph app["Ứng dụng lập kế hoạch du lịch nhóm"]
+    uc13["Xóa chuyến đi (UC-13)"]
+  end
+  note["Chính sách lưu giữ vật lý và liên kết trực tiếp sau khi xóa: chưa quyết định"]
+  leader --- uc13
+  uc13 -.- note

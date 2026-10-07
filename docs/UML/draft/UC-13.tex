@@ -1,0 +1,38 @@
+\subsubsection{Xóa chuyến đi}
+\label{subsubsec:uc-13}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống ghi nhận yêu cầu và gỡ chuyến khỏi danh sách chuyến đi của mọi người tham gia. Hệ thống báo cho Trưởng nhóm rằng chuyến đã được xóa khỏi danh sách chung.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-03-0005 \\
+    \hline
+    \textbf{Tên use case} & Xóa chuyến đi \\
+    \hline
+    \textbf{User story liên quan} & US-36 \\
+    \hline
+    \textbf{Tổng quan} & Là Trưởng nhóm, tôi muốn xóa một chuyến đi không còn cần dùng, để chuyến đó không còn xuất hiện trong danh sách chuyến đi của tôi và mọi thành viên. \\
+    \hline
+    \textbf{Tác nhân} & Trưởng nhóm. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người thực hiện đã đăng nhập và đang giữ vai trò Trưởng nhóm của chuyến cần xóa; chuyến đi đó tồn tại trong danh sách chuyến của người đó. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Trưởng nhóm chọn thao tác xóa chuyến đi trong không gian làm việc của chuyến. \\
+    \hline
+    \textbf{Luồng chính} & 1. Trưởng nhóm chọn xóa chuyến đi. \newline 2. Hệ thống hiển thị cảnh báo sau khi kiểm tra quyền Trưởng nhóm. \newline 3. Trưởng nhóm xác nhận xóa. \newline 4. Hệ thống gỡ chuyến đi khỏi danh sách của mọi người tham gia. \\
+    \hline
+    \textbf{Luồng thay thế} & 1.1. Chuyến đang ở trạng thái lưu trữ: Trưởng nhóm vẫn chọn được lệnh xóa từ danh sách lưu trữ, use case tiếp tục tại bước 2. \\
+    \hline
+    \textbf{Hậu điều kiện} & Chuyến đi không còn xuất hiện trong danh sách chuyến đi của bất kỳ thành viên nào. Các liên kết trực tiếp tới chuyến đi không còn dùng được: mở liên kết cũ bị từ chối và hệ thống báo chuyến đi không còn tồn tại. Việc dữ liệu có được giữ lại về mặt vật lý hay không thuộc về hiện thực hệ thống, nằm ngoài phạm vi của use case này. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 2: người thực hiện không còn giữ vai trò Trưởng nhóm của chuyến, hệ thống từ chối thao tác và cập nhật trạng thái vai trò mới; use case dừng lại, chuyến được giữ nguyên. \newline Tại bước 4: lỗi khi gỡ chuyến, hệ thống giữ nguyên chuyến trong danh sách của mọi thành viên, báo lỗi để Trưởng nhóm thử lại; không để lại trạng thái xóa một phần. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Chỉ Trưởng nhóm được xóa chuyến dùng chung, theo mô hình phân quyền theo vai trò (NFR-01); hệ thống gỡ chuyến khỏi danh sách của mọi thành viên thay vì ẩn chuyến riêng cho một người (FR-24); thao tác được báo đã nhận kịp thời và có phản hồi tiến độ khi xử lý kéo dài (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

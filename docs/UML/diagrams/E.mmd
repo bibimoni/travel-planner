@@ -1,0 +1,37 @@
+flowchart LR
+  ACT_MEMBER["Thành viên"]
+  ACT_LEADER["Trưởng nhóm"]
+  ACT_DEPUTY["Phó nhóm"]
+
+  subgraph SYSTEM["Ứng dụng lập lịch trình du lịch"]
+    UC20(["UC-20<br/>Xem thành viên và trạng thái khai báo"])
+    UC21(["UC-21<br/>Rời chuyến đi"])
+    UC22(["UC-22<br/>Loại thành viên khỏi chuyến đi"])
+    UC23(["UC-23<br/>Chuyển quyền Trưởng nhóm"])
+    UC24(["UC-24<br/>Khai báo và xác nhận yêu cầu cá nhân cho chuyến đi"])
+    UC25(["UC-25<br/>Cập nhật yêu cầu cá nhân cho chuyến đi"])
+  end
+
+  NOTE_E1["TBD: quyền Phó nhóm và thẩm quyền loại thành viên chưa được phê duyệt; chính sách chấp nhận khi chuyển Trưởng nhóm chưa chốt"]
+  NOTE_E2["TBD: cách xử lý khi Trưởng nhóm rời chuyến đi chưa được chốt"]
+
+  ACT_LEADER --|> ACT_MEMBER
+  ACT_DEPUTY --|> ACT_MEMBER
+  ACT_MEMBER --- UC20
+  ACT_MEMBER --- UC21
+  ACT_MEMBER --- UC24
+  ACT_MEMBER --- UC25
+  ACT_LEADER --- UC22
+  ACT_LEADER --- UC23
+  NOTE_E1 -.-> UC20
+  NOTE_E1 -.-> UC22
+  NOTE_E1 -.-> UC23
+  NOTE_E2 -.-> UC21
+
+  classDef usecase fill:#D9EAF7,stroke:#1F4E79,color:#1F4E79,font-family:Arial,font-size:12px;
+  classDef actor fill:#FFFFFF,stroke:#344054,color:#344054,font-family:Arial,font-size:12px;
+  classDef note fill:#FFF4CC,stroke:#A66A00,color:#5f4500,font-family:Arial,font-size:11px;
+  class UC20,UC21,UC22,UC23,UC24,UC25 usecase;
+  class ACT_MEMBER,ACT_LEADER,ACT_DEPUTY actor;
+  class NOTE_E1,NOTE_E2 note;
+  style SYSTEM fill:#FFFFFF,stroke:#333333,color:#333333,font-family:Arial,font-size:13px,font-weight:bold;

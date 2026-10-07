@@ -1,0 +1,17 @@
+{
+  "uc_id": "UC-35",
+  "story_ids": ["US-23"],
+  "requirement_ids": ["FR-11", "NFR-01"],
+  "proposed_story": {
+    "id": "US-52",
+    "text": "Là thành viên chuyến đi, tôi muốn bỏ một địa điểm đã chọn khỏi danh sách yêu cầu của chuyến đi, để các lần lập lịch sau không còn tính đến điểm không còn phù hợp."
+  },
+  "proposed_requirement": {
+    "id": "FR-40",
+    "text": "Cho phép thành viên bỏ một địa điểm đã chọn khỏi yêu cầu của chuyến đi; thay đổi chỉ được chốt theo chính sách phân quyền đầu vào chung và không tự động chỉnh sửa lịch đang có hiệu lực.",
+    "story_ids": ["US-52", "US-23"]
+  },
+  "policy_notes": [
+    "Thẩm quyền chốt thay đổi đầu vào chung của chuyến đi chưa được xác định (usecases_contract.md mục 5 và 9): UC-35 không giả định thành viên tự chốt được thay đổi chia sẻ, luồng ngoại lệ tại bước 6 phản ánh trường hợp này."
+  ]
+}

@@ -1,0 +1,36 @@
+\subsubsection{Hiển thị và chia sẻ mã QR mời tham gia}
+\label{subsubsec:uc-16}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-04-0003 \\
+    \hline
+    \textbf{Tên use case} & Hiển thị và chia sẻ mã QR mời tham gia \\
+    \hline
+    \textbf{User story liên quan} & US-04 \\
+    \hline
+    \textbf{Tổng quan} & Là Trưởng nhóm hoặc Phó nhóm, tôi muốn hiển thị mã QR cho lời mời của chuyến đi, để người được mời có thể quét mã và đi tới cùng luồng phản hồi như khi mở liên kết. \\
+    \hline
+    \textbf{Tác nhân} & Trưởng nhóm hoặc Phó nhóm (gọi chung là Người mời). \\
+    \hline
+    \textbf{Tiền điều kiện} & Chuyến đi đã được tạo và người thực hiện là Trưởng nhóm hoặc Phó nhóm của chuyến đi. Mã QR đại diện cho một lời mời của chuyến đi, cùng lời mời với liên kết ở UC-04-0002. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Trưởng nhóm hoặc Phó nhóm chọn hiển thị mã QR để chia sẻ lời mời. \\
+    \hline
+    \textbf{Luồng chính} & 1. Người mời yêu cầu hiển thị mã QR cho lời mời của chuyến đi. \newline 2. Hệ thống tạo mã QR trỏ tới cùng ngữ cảnh lời mời và hiển thị cho Người mời. \newline 3. Người mời chia sẻ mã QR với người được mời. \newline 4. Hệ thống báo mã đã sẵn sàng; việc quét mã chưa tự thêm người vào chuyến đi. \\
+    \hline
+    \textbf{Luồng thay thế} & Người được mời có thể dùng liên kết thay cho mã QR để đi tới cùng luồng lời mời (UC-04-0002, UC-04-0004); đây là hai cách chuyển cùng một lời mời, không phải hai cơ chế tham gia khác nhau. \\
+    \hline
+    \textbf{Hậu điều kiện} & Người mời có mã QR để chia sẻ; tư cách thành viên chỉ thay đổi sau khi người được mời phản hồi lời mời. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 2: hệ thống không tạo hoặc hiển thị được mã QR, báo thao tác chưa hoàn tất; lời mời không được xác nhận và danh sách thành viên không đổi. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Mã QR và liên kết phải đưa tới cùng một luồng lời mời; quét mã không tự cấp tư cách thành viên (FR-01, NFR-01). Vì mã QR mang cùng lời mời với liên kết, mã dành cho một người duy nhất và chỉ chấp nhận được một lần (hiện áp dụng dùng một lần). Lời mời hết hạn sau một thời hạn đặt bằng cấu hình chung của toàn ứng dụng, không chọn riêng theo lời mời hay theo chuyến đi. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

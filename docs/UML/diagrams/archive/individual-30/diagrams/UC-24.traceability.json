@@ -1,0 +1,31 @@
+{
+  "uc_id": "UC-24",
+  "story_ids": [
+    "US-02",
+    "US-05"
+  ],
+  "requirement_ids": [
+    "FR-01",
+    "FR-29",
+    "NFR-01",
+    "NFR-02"
+  ],
+  "proposed_story": {
+    "id": "US-41",
+    "text": "Là thành viên chuyến đi, tôi muốn chọn từng trường yêu cầu cá nhân được chia sẻ với những người tham gia chuyến đi, để giữ riêng tư các giới hạn nhạy cảm trong khi nhóm vẫn biết tôi đã xác nhận đủ thông tin cho chuyến."
+  },
+  "proposed_requirement": {
+    "id": "FR-29",
+    "text": "Cung cấp luồng khai báo riêng tư (/setup): nạp sẵn hồ sơ dùng chung và yêu cầu của chuyến, cho xem lại và chỉnh các giá trị đã diễn giải cùng lựa chọn chia sẻ từng trường (mặc định riêng tư); ứng dụng kiểm tra và lưu sau khi chính chủ xác nhận, LLM không trực tiếp ghi dữ liệu hay quyết định mức chia sẻ. Hình thức giao diện xem lại vẫn là đề xuất.",
+    "story_ids": [
+      "US-41",
+      "US-05",
+      "US-02"
+    ]
+  },
+  "policy_notes": [
+    "Giao diện xem lại chi tiết của /setup và cách chỉnh lại lựa chọn chia sẻ về sau là đề xuất chờ duyệt (usecases_contract.md §5, §9).",
+    "Chia sẻ ở đây chỉ có nghĩa là hiển thị cho người tham gia chuyến đi, không công khai trên internet và không trao cho người khác quyền sửa giá trị.",
+    "Quyền xác nhận yêu cầu chung và bộ quyền đề xuất của Phó nhóm chưa được chốt; UC-24 không trao các quyền đó và không liên quan tới bỏ phiếu phương án."
+  ]
+}

@@ -1,0 +1,30 @@
+flowchart LR
+  ACT_TRAVELER["Khách du lịch"]
+  ACT_MEMBER["Thành viên"]
+  ACT_LEADER["Trưởng nhóm"]
+
+  subgraph SYSTEM["Ứng dụng lập lịch trình du lịch"]
+    UC09(["UC-09<br/>Tạo chuyến đi"])
+    UC10(["UC-10<br/>Xem và mở lại chuyến đi"])
+    UC11(["UC-11<br/>Đổi tên chuyến đi"])
+    UC12(["UC-12<br/>Lưu trữ chuyến đi"])
+    UC13(["UC-13<br/>Xóa chuyến đi"])
+  end
+
+  NOTE_C1["TBD: thẩm quyền đổi tên chuyến đi chưa được chốt"]
+  NOTE_C2["TBD: thẩm quyền lưu trữ chưa được chốt; chuyến đã lưu trữ vẫn mở ở chế độ chỉ đọc; mở lại chỉnh sửa chưa được duyệt"]
+
+  ACT_TRAVELER --- UC09
+  ACT_TRAVELER --- UC10
+  ACT_MEMBER --- UC10
+  ACT_LEADER --- UC13
+  NOTE_C1 -.-> UC11
+  NOTE_C2 -.-> UC12
+
+  classDef usecase fill:#D9EAF7,stroke:#1F4E79,color:#1F4E79,font-family:Arial,font-size:12px;
+  classDef actor fill:#FFFFFF,stroke:#344054,color:#344054,font-family:Arial,font-size:12px;
+  classDef note fill:#FFF4CC,stroke:#A66A00,color:#5f4500,font-family:Arial,font-size:11px;
+  class UC09,UC10,UC11,UC12,UC13 usecase;
+  class ACT_TRAVELER,ACT_MEMBER,ACT_LEADER actor;
+  class NOTE_C1,NOTE_C2 note;
+  style SYSTEM fill:#FFFFFF,stroke:#333333,color:#333333,font-family:Arial,font-size:13px,font-weight:bold;

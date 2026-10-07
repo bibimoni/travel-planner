@@ -1,0 +1,18 @@
+{
+  "uc_id": "UC-12",
+  "story_ids": ["US-35"],
+  "requirement_ids": ["FR-23", "NFR-01"],
+  "proposed_story": {
+    "id": "US-35",
+    "text": "Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn lưu trữ một chuyến đi không còn hoạt động, để danh sách chuyến đi gọn gàng trong khi mọi người tham gia vẫn xem lại được nội dung cũ ở chế độ chỉ đọc."
+  },
+  "proposed_requirement": {
+    "id": "FR-23",
+    "text": "Cho phép người có thẩm quyền lưu trữ một chuyến đi: chuyến đi rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu chuyến đi.",
+    "story_ids": ["US-35"]
+  },
+  "policy_notes": [
+    "Thẩm quyền chính xác cho thao tác lưu trữ (chỉ Trưởng nhóm hay thêm Phó nhóm) còn đang chốt; sơ đồ và mô tả ghi rõ đây là quyền đề xuất của vai trò Trưởng nhóm.",
+    "Bỏ lưu trữ (unarchive) chưa được phê duyệt; mở lại chuyến đã lưu trữ không tự kích hoạt lại chế độ chỉnh sửa."
+  ]
+}

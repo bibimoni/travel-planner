@@ -2,15 +2,18 @@
 
 This is a proposed decomposition, not the approved final inventory or proof of implementation. It follows [the contract](usecases_contract.md) and [requirements → UML mapping](requirements_to_uml.md).
 
-**65 detailed tasks** are listed below. The count emerges from covering confirmed scope and the eight existing report cases; it is not a quota. Sequential IDs are provisional until the order and inventory are reviewed. Family headings organize tasks, not additional use cases.
+**67 detailed tasks** are listed below: **64 main-app tasks and 3 inherited administration tasks**. The current UI discussion focuses on the main app; the administration cases are retained for report coverage, not a request to design admin screens now. The count is not a quota. Sequential IDs are provisional until the order and inventory are reviewed. Family headings organize tasks, not additional use cases.
+
+Deputy-management candidates are appended as UC-66/67 to keep this draft increasing without silently renumbering existing review references. Their placement can be revised when the inventory order is approved.
 
 ## Reading the tables
 
 - **G:** user not signed in / guest.
 - **K:** Khách du lịch (traveler).
 - **I:** Người được mời (invitee).
-- **M:** Thành viên (participant); this includes the leader acting as a participant.
+- **M:** Thành viên (participant); this includes the leader/deputy acting as a participant.
 - **L:** Trưởng nhóm (leader).
+- **D:** Phó nhóm (deputy); exact delegated powers remain proposed.
 - **A:** Quản trị viên (admin).
 - **\*:** actor authority is proposed or not fully specified; do not translate this into unconditional diagram permissions yet.
 - **TBD:** an unresolved policy, not a new actor.
@@ -45,9 +48,9 @@ Reading existing profile values is part of updating them; this draft does not cr
 | --- | --- | --- | --- | --- |
 | UC-09 | Tạo chuyến đi | K | New workspace exists before any chat message or itinerary; creator becomes its leader. | R-03 |
 | UC-10 | Xem và mở lại chuyến đi | K/M | User finds a trip they may access and resumes its workspace. | R-03 |
-| UC-11 | Đổi tên chuyến đi | L* | Authorized name change is persisted. Rename authority TBD. | R-04 |
-| UC-12 | Lưu trữ chuyến đi | L* | Trip is archived under an agreed visibility/editability policy. Effects TBD. | R-04 |
-| UC-13 | Xóa chuyến đi | L* | Authorized deletion completes under an agreed shared-data/retention policy. Effects TBD. | R-04 |
+| UC-11 | Đổi tên chuyến đi | L, D | Name change by the leader or deputy is persisted. Rename authority settled 2026-10-07: leader and deputy. | R-04 |
+| UC-12 | Lưu trữ chuyến đi | L | Trip leaves the active view but remains accessible read-only to its authorized participants. Archive authority settled 2026-10-07: leader only; un-archive still TBD. | R-04 |
+| UC-13 | Xóa chuyến đi | L | Leader-controlled deletion removes the trip from everyone's trip list; physical retention/direct-link behavior remain TBD, not assumed permanent erasure. | R-04 |
 
 No automatic first-message creation in this model. Leaving a trip is separate from deleting it for every participant. Unarchiving is not silently assumed to be approved by archive support.
 
@@ -55,27 +58,27 @@ No automatic first-message creation in this model. Leaving a trip is separate fr
 
 | ID | Detailed UC | Actor | Observable completion | Mapping |
 | --- | --- | --- | --- | --- |
-| UC-14 | Mời người dùng đã có tài khoản | L* | Invitation is issued to the selected account, not immediate membership. | R-05 |
-| UC-15 | Tạo và chia sẻ liên kết mời | L* | A valid invitation link is available for sharing. | R-05 |
-| UC-16 | Hiển thị và chia sẻ mã QR mời tham gia | L* | A scannable QR conveying an invitation is available; validity matches the invitation. | R-05 |
+| UC-14 | Mời người dùng đã có tài khoản | L/D* | Invitation is issued to the selected account, not immediate membership. | R-05 |
+| UC-15 | Tạo và chia sẻ liên kết mời | L/D* | A valid invitation link is available for sharing. | R-05 |
+| UC-16 | Hiển thị và chia sẻ mã QR mời tham gia | L/D* | A scannable QR conveying an invitation is available; validity matches the invitation. | R-05 |
 | UC-17 | Chấp nhận lời mời tham gia chuyến đi | I | After authentication and invitation checks, the person becomes a participant. | R-05, R-01 |
 | UC-18 | Từ chối lời mời tham gia chuyến đi | I | Decline is recorded; the person is not included as a participant. | R-05 |
-| UC-19 | Thu hồi lời mời | L* | A revoked invitation can no longer grant membership. | R-05 |
+| UC-19 | Thu hồi lời mời | L/D* | A revoked invitation can no longer grant membership. | R-05 |
 
 Link opening and QR scanning lead to the invitation-response flow. Registration/sign-in is conditional, not required again for every authenticated invitee. Expired/revoked invitations are exceptions. Invitation operator permissions and expiry details remain open.
 
-## E. Participation and private trip inputs — old UC-02, expanded
+## E. Participation and private-by-default trip inputs — old UC-02, expanded
 
 | ID | Detailed UC | Actor | Observable completion | Mapping |
 | --- | --- | --- | --- | --- |
-| UC-20 | Xem thành viên và trạng thái khai báo | M/L* | User sees permitted membership/declaration status, not another person's private values. Status visibility details TBD. | R-06, R-07 |
+| UC-20 | Xem thành viên và trạng thái khai báo | M/L/D* | User sees permitted membership/declaration status and owner-shared fields, not fields kept private. Deputy readiness-coordination powers remain proposed. | R-06, R-07 |
 | UC-21 | Rời chuyến đi | M | Participation ends under the agreed policy; leader departure handling TBD. | R-06 |
 | UC-22 | Loại thành viên khỏi chuyến đi | L* | Authorized removal completes; affected planning inputs are reviewed. | R-06 |
 | UC-23 | Chuyển quyền Trưởng nhóm | L* | Leadership changes without transferring or exposing personal inputs. Acceptance policy TBD. | R-06, R-07 |
-| UC-24 | Khai báo và xác nhận yêu cầu cá nhân cho chuyến đi | M | Owner confirms trip-specific availability, budget, preferences and limits, optionally preloaded from the reusable profile. | R-07 |
-| UC-25 | Cập nhật yêu cầu cá nhân cho chuyến đi | M | Owner's trip inputs are revised/confirmed without altering the reusable profile or silently replacing an itinerary. | R-07 |
+| UC-24 | Khai báo và xác nhận yêu cầu cá nhân cho chuyến đi | M | Through private `/setup` or its equivalent, owner reviews trip inputs and field-sharing choices; application code validates/saves after explicit confirmation. Exact review UI is proposed. | R-07 |
+| UC-25 | Cập nhật yêu cầu cá nhân cho chuyến đi | M | Owner revises/confirms trip inputs and sharing choices without altering the reusable profile or silently replacing an itinerary; preload existing values to avoid repeated onboarding. Exact sharing-revision UI is proposed. | R-07 |
 
-Personal-input confirmation stays with its owner. A group vote is not a mechanism to increase someone else's budget or disregard their availability. Membership-related input updates follow the qualified interpretation in the contract.
+Personal-input confirmation stays with its owner. Sharing means visible to trip participants, not publicly accessible on the internet or editable by another participant. A group vote cannot increase someone else's budget or disregard their availability. `/setup` is an entry point, not another duplicate UC; deputy appointment/revocation candidates appear in M below. Membership-related input updates follow the qualified interpretation in the contract.
 
 ## F. Shared discussion and private system requests — previously under-specified
 
@@ -123,9 +126,9 @@ Generating multiple regions/days or overnight legs is input variation within gen
 | UC-44 | Lưu phương án để xem xét | M | An alternative is saved for later comparison without becoming the effective itinerary. | R-15 |
 | UC-45 | So sánh các phương án lịch trình | M | Selected alternatives are compared on route/timing/cost and safe member-suitability information. | R-15 |
 | UC-46 | Yêu cầu kết hợp các phương án | M | Selected portions become a new planning request, producing a newly checked alternative rather than an unchecked pasted plan. | R-15, R-14 |
-| UC-47 | Thiết lập quy tắc xác nhận của chuyến đi | L* | Approval threshold is configured under the agreed rule-editing policy. Threshold/eligibility details TBD. | R-16 |
-| UC-48 | Bình chọn xác nhận một phiên bản lịch trình | M | Eligible participant's decision is recorded against the exact version; ballot-change/decline details TBD. | R-16 |
-| UC-49 | Xem trạng thái xác nhận lịch trình | M | User sees approvals and whether the configured threshold is met; threshold satisfaction is not finalization. | R-16 |
+| UC-47 | Thiết lập quy tắc xác nhận của chuyến đi | L | Leader configures the required approval count. Changing rules during voting and eligibility details remain TBD. | R-16 |
+| UC-48 | Bình chọn xác nhận một phiên bản lịch trình | M | Eligible participant clicks OK on a proposed version; each participant counts at most once per version. Vote-change/decline details TBD. | R-16 |
+| UC-49 | Xem trạng thái xác nhận lịch trình | M | Version's approval bar shows current/required count and approvals remaining, e.g. 2/3 and 1 more required; reaching the count does not finalize it. | R-16 |
 | UC-50 | Chốt phiên bản lịch trình | L | With required inputs confirmed, votes sufficient and validation current, the selected version becomes the effective itinerary. | R-16, R-17 |
 
 Inline viewing and dedicated exploration are separate user tasks. Gestures are detailed interaction steps inside UC-43. Finalization is explicit even after the vote threshold is met. Voting on a version must not be confused with confirming someone's private inputs.
@@ -166,11 +169,22 @@ No automatic schedule replacement. Restoring a version is not a bypass around va
 
 Source refresh and manual corrections are flow variations unless a distinct import workflow is later approved. Admin account management is mentioned broadly elsewhere in the report but is not specified by old UC-08 or the current detailed contract; it needs separate scope review rather than invented operations here.
 
+## M. Deputy-role management — newly requested role
+
+The deputy role is confirmed, but the following appointment/revocation tasks and detailed authority are draft proposals. Recommended powers are invitation management and member-readiness coordination, not leader finalization, voting-rule changes or access to unshared inputs.
+
+| ID | Detailed UC | Actor | Observable completion | Mapping |
+| --- | --- | --- | --- | --- |
+| UC-66 | Bổ nhiệm Phó nhóm | L* | Selected participant receives the agreed deputy powers without ownership/access changes to anyone's private requirements. Assignment/acceptance details TBD. | R-22 |
+| UC-67 | Thu hồi quyền Phó nhóm | L* | Deputy powers are removed while ordinary membership and personal-input ownership remain unchanged. Authority details TBD. | R-22 |
+
+The deputy specializes the participant role, not the leader role. A deputy's supported invitation operations are marked D* above because the proposed permission set still needs approval.
+
 ## Coverage and review boundary
 
 - Original old UC-01 → B; old UC-02 → C/D/E; old UC-03 → G; old UC-04 → H and reusable request interactions in F; old UC-05 → I; old UC-06 → J and itinerary viewing in I; old UC-07 → K; old UC-08 → L.
 - Newly explicit account access → A; ordinary shared discussion and private request lifecycle → F; management, QR and configured voting expand existing families.
-- Every local mapping requirement R-01 … R-21 has at least one task above. This is source/task coverage, not verification that all detailed scenarios are complete.
+- Every local mapping requirement R-01 … R-22 has at least one task above. This is source/task coverage, not verification that all detailed scenarios are complete.
 - NFR-01 (privacy/authorization), NFR-02 (preserve effective versions), NFR-03 (feedback/cancel), NFR-04 (mobile), NFR-05 (provenance/uncertainty) and NFR-06 (keyboard/non-color-only accessibility) apply across relevant specifications. They are acceptance requirements, not six extra UCs.
 - Final diagram association/include/extend choices require reviewed flows; the inventory does not assign relationships merely from task ordering.
 - Review task boundaries and starred permissions before changing the live diagram. Review the diagram presentation separately before exporting it into the report.

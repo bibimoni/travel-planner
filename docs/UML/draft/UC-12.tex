@@ -1,0 +1,38 @@
+\subsubsection{Lưu trữ chuyến đi}
+\label{subsubsec:uc-12}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra người thực hiện là Trưởng nhóm của chuyến đi. Hệ thống hiển thị lời xác nhận nêu rõ hệ quả: chuyến đi rời khỏi danh sách đang hoạt động; nội dung vẫn mở lại được ở chế độ chỉ đọc; thao tác này không xóa dữ liệu chuyến đi. Hệ thống chuyển chuyến đi sang trạng thái đã lưu trữ và gỡ chuyến khỏi danh sách đang hoạt động của mọi thành viên. Hệ thống khóa các thao tác chỉnh sửa nội dung chuyến đi (hội thoại, yêu cầu, lịch trình) và ghi nhật ký thao tác kèm người thực hiện và thời điểm.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-03-0004 \\
+    \hline
+    \textbf{Tên use case} & Lưu trữ chuyến đi \\
+    \hline
+    \textbf{User story liên quan} & US-35 \\
+    \hline
+    \textbf{Tổng quan} & Là người giữ vai trò Trưởng nhóm, tôi muốn đưa một chuyến đi không còn hoạt động ra khỏi danh sách đang mở, để danh sách chuyến đi gọn gàng trong khi những người tham gia vẫn xem lại được nội dung cũ. \\
+    \hline
+    \textbf{Tác nhân} & Trưởng nhóm. Chỉ Trưởng nhóm được lưu trữ chuyến đi; Phó nhóm và các thành viên khác không có quyền này. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người thực hiện đã đăng nhập và là Trưởng nhóm của chuyến đi; chuyến đi đang ở trạng thái hoạt động trong danh sách của các thành viên. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Trưởng nhóm chọn thao tác lưu trữ một chuyến đi. \\
+    \hline
+    \textbf{Luồng chính} & 1. Trưởng nhóm yêu cầu lưu trữ chuyến đi. \newline 2. Hệ thống yêu cầu xác nhận sau khi kiểm tra quyền lưu trữ. \newline 3. Trưởng nhóm xác nhận lưu trữ. \newline 4. Hệ thống chuyển chuyến đi sang trạng thái đã lưu trữ. \\
+    \hline
+    \textbf{Luồng thay thế} & 1.1. Trưởng nhóm chọn lưu trữ ngay trong màn hình của chuyến đi đang mở thay vì từ danh sách chuyến đi; use case tiếp tục bước 2. \newline 4.1. Chuyến đi chỉ có một thành viên (chuyến cá nhân): hệ thống chỉ cập nhật danh sách của chính người đó; use case tiếp tục bước 4. \\
+    \hline
+    \textbf{Hậu điều kiện} & Chuyến đi ở trạng thái đã lưu trữ: không còn trong danh sách đang hoạt động; những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; thao tác lưu trữ được lưu trong nhật ký chuyến đi. Chuyến đi đã lưu trữ có thể được mở lại để chỉnh sửa (bỏ lưu trữ); chỉ Trưởng nhóm đã lưu trữ chuyến đi đó mới thực hiện được thao tác này. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 2: người thực hiện không phải Trưởng nhóm, hệ thống từ chối thao tác và chuyến đi giữ nguyên trạng thái hiện hành (NFR-01). \newline Tại bước 3: Trưởng nhóm hủy xác nhận, use case dừng lại và chuyến đi giữ nguyên trạng thái đang hoạt động. \newline Tại bước 4: lỗi khi cập nhật trạng thái, hệ thống báo lỗi, giữ nguyên trạng thái hiện hành của chuyến đi và cho phép thực hiện lại; không ghi nhận trạng thái dở dang. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Chỉ Trưởng nhóm được lưu trữ chuyến đi (NFR-01). Lưu trữ chỉ đổi khả năng hiển thị và chỉnh sửa, không phải thao tác xóa: các thành viên giữ quyền xem chỉ đọc nội dung chuyến đi (FR-23). Việc bỏ lưu trữ chỉ dành cho Trưởng nhóm đã lưu trữ chuyến đi và không phải một use case riêng. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

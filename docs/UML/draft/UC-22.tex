@@ -1,0 +1,38 @@
+\subsubsection{Loại thành viên khỏi chuyến đi}
+\label{subsubsec:uc-22}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra quyền của người thực hiện đối với chuyến đi. Hệ thống loại thành viên đó khỏi chuyến và cập nhật danh sách thành viên cho toàn bộ nhóm. Hệ thống loại yêu cầu cá nhân của thành viên bị loại khỏi đầu vào lập kế hoạch mới và đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát. Hệ thống thông báo kết quả loại thành viên cho các thành viên còn lại.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-05-0003 \\
+    \hline
+    \textbf{Tên use case} & Loại thành viên khỏi chuyến đi \\
+    \hline
+    \textbf{User story liên quan} & US-39 \\
+    \hline
+    \textbf{Tổng quan} & Là Trưởng nhóm hoặc Phó nhóm của một chuyến đi theo nhóm, tôi muốn loại một thành viên không còn tham gia khỏi chuyến, để danh sách thành viên và đầu vào lập kế hoạch của chuyến chỉ còn những người thực sự đi cùng. \\
+    \hline
+    \textbf{Tác nhân} & Trưởng nhóm của chuyến đi hoặc Phó nhóm. Trưởng nhóm được loại mọi thành viên khác; Phó nhóm được loại thành viên thường, nhưng không được loại Phó nhóm khác hay Trưởng nhóm. \\
+    \hline
+    \textbf{Tiền điều kiện} & Chuyến đi đã được tạo sẵn; thành viên cần loại đang thuộc danh sách thành viên của chuyến; người thực hiện đã đăng nhập và giữ quyền phù hợp trong chuyến đó. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Trưởng nhóm hoặc Phó nhóm chọn thao tác loại một thành viên khỏi chuyến đi. \\
+    \hline
+    \textbf{Luồng chính} & 1. Trưởng nhóm hoặc Phó nhóm mở phần quản lý thành viên. \newline 2. Hệ thống hiển thị danh sách thành viên và trạng thái khai báo. \newline 3. Người thực hiện xác nhận thành viên cần loại. \newline 4. Hệ thống loại thành viên được chọn sau khi kiểm tra quyền phù hợp. \\
+    \hline
+    \textbf{Luồng thay thế} & 2.1. Thành viên cần loại chưa xác nhận yêu cầu cá nhân nào cho chuyến: use case tiếp tục bình thường, ở bước 4 hệ thống chỉ cập nhật trạng thái khai báo vì không có đầu vào đã xác nhận nào phải loại. \newline 4.1. Chưa có yêu cầu chung hay phiên bản lịch trình nào phụ thuộc thành viên bị loại: hệ thống bỏ qua việc đánh dấu rà soát, use case tiếp tục ở bước 4. \\
+    \hline
+    \textbf{Hậu điều kiện} & Thành viên bị loại không còn thuộc danh sách thành viên và không được tính vào đầu vào lập kế hoạch mới; các đầu vào chung bị ảnh hưởng được đánh dấu để nhóm rà soát; lịch trình đang có hiệu lực (nếu có) giữ nguyên cho tới khi có điều chỉnh hợp lệ. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 3: thành viên được chọn đang giữ vai trò Trưởng nhóm duy nhất của chuyến, hệ thống từ chối thao tác và yêu cầu chuyển quyền Trưởng nhóm trước (liên quan UC-05-0004); use case dừng lại, danh sách thành viên giữ nguyên. \newline Tại bước 3: người thực hiện hủy xác nhận, use case dừng lại và không có thay đổi nào. \newline Tại bước 4: người thực hiện không có quyền loại thành viên, hệ thống báo không đủ quyền (NFR-01), use case dừng lại và trạng thái chuyến đi giữ nguyên. \newline Tại bước 4: người thực hiện là Phó nhóm và thành viên được chọn là Phó nhóm khác hoặc Trưởng nhóm, hệ thống từ chối vì không đủ quyền (NFR-01); use case dừng lại, danh sách thành viên giữ nguyên. \newline Tại bước 4: lỗi trong khi cập nhật danh sách thành viên, hệ thống giữ nguyên trạng thái hiện hành và cho phép thử lại; phiên bản lịch đang có hiệu lực không bị ảnh hưởng (NFR-02). \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Chỉ Trưởng nhóm và Phó nhóm mới được loại thành viên, với giới hạn quyền của Phó nhóm nêu ở mục Tác nhân (NFR-01); thao tác không được lộ các trường thông tin mà chủ sở hữu giữ riêng tư và không được ghi đè lịch trình đang có hiệu lực (NFR-01, NFR-02); sau khi loại, hệ thống phải đánh dấu các đầu vào lập kế hoạch bị ảnh hưởng thay vì tự ý xóa hay ghi đè dữ liệu cá nhân của người khác (FR-27). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

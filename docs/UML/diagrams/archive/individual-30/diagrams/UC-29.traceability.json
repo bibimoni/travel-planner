@@ -1,0 +1,10 @@
+{
+  "uc_id": "UC-29",
+  "story_ids": ["US-07", "US-09"],
+  "requirement_ids": ["FR-02", "NFR-01"],
+  "proposed_story": null,
+  "proposed_requirement": null,
+  "policy_notes": [
+    "Thẩm quyền xác nhận yêu cầu chung (shared input) khi hệ thống làm rõ vẫn chờ quyết định; UC-29 chỉ khẳng định hệ thống hỏi riêng đúng chủ thể thông tin và không đưa chi tiết riêng tư vào hội thoại chung."
+  ]
+}

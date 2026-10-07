@@ -1,0 +1,38 @@
+\subsubsection{Cập nhật hồ sơ sở thích dùng chung}
+\label{subsubsec:uc-08}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra hợp lệ, ghi phiên bản hồ sơ mới cùng thời điểm cập nhật. Hệ thống báo lưu thành công và nêu rõ các chuyến đi hiện có không bị ảnh hưởng: yêu cầu cá nhân đã xác nhận cho từng chuyến giữ nguyên.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-02-0002 \\
+    \hline
+    \textbf{Tên use case} & Cập nhật hồ sơ sở thích dùng chung \\
+    \hline
+    \textbf{User story liên quan} & US-01, US-31 \\
+    \hline
+    \textbf{Tổng quan} & Là khách du lịch, tôi muốn chỉnh hồ sơ sở thích dùng chung của mình, để các chuyến sau được gợi ý sát với sở thích hiện tại mà không làm đổi những yêu cầu tôi đã xác nhận cho từng chuyến đang có. \\
+    \hline
+    \textbf{Tác nhân} & Khách du lịch (chủ sở hữu hồ sơ). \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã đăng nhập với tài khoản hợp lệ; hồ sơ sở thích đã được thiết lập (UC-02-0001) hoặc còn rỗng do từng bỏ qua toàn bộ câu hỏi thiết lập. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Người dùng chủ động mở mục hồ sơ sở thích dùng chung và chọn cập nhật. \\
+    \hline
+    \textbf{Luồng chính} & 1. Người dùng mở hồ sơ sở thích dùng chung. \newline 2. Hệ thống hiển thị các giá trị hiện có. \newline 3. Người dùng xác nhận các mục hồ sơ đã chỉnh sửa. \newline 4. Hệ thống ghi nhận phiên bản hồ sơ mới cho các chuyến đi sau. \\
+    \hline
+    \textbf{Luồng thay thế} & 2.1. Hồ sơ còn rỗng do người dùng từng bỏ qua câu hỏi thiết lập: hệ thống hiển thị hồ sơ rỗng, việc khai báo diễn ra như thiết lập ban đầu (UC-02-0001) và use case tiếp tục bước 3. \newline 3.1. Người dùng chỉ xóa một mục cũ thay vì sửa nội dung: hệ thống ghi nhận thay đổi trong bản chờ lưu; use case tiếp tục bước 3. \\
+    \hline
+    \textbf{Hậu điều kiện} & Hồ sơ sở thích dùng chung được cập nhật, sẵn sàng nạp vào khai báo yêu cầu cá nhân của các chuyến đi sau (UC-05-0005); yêu cầu cá nhân đã xác nhận của các chuyến hiện có không thay đổi. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 3-4: người dùng hủy thay vì lưu, hoặc dữ liệu không hợp lệ, hoặc lỗi khi ghi hồ sơ: hệ thống giữ nguyên hồ sơ hiện hành, bảo toàn bản chỉnh sửa đã nhập và cho phép thử lại; use case kết thúc không thay đổi nào được ghi. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Cập nhật hồ sơ dùng chung không được âm thầm thay đổi yêu cầu cá nhân đã xác nhận của các chuyến đi hiện có (FR-19); hồ sơ là dữ liệu riêng của từng người dùng, chỉ chủ sở hữu được xem và chỉnh sửa (NFR-01, FR-01). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

@@ -1,0 +1,8 @@
+flowchart LR
+    actor["Người dùng chưa đăng nhập"]
+    google["Nhà cung cấp danh tính Google"]
+    subgraph boundary["Hệ thống lập lịch trình du lịch"]
+        uc["UC-03: Đăng nhập bằng Google"]
+    end
+    actor --- uc
+    uc --- google

@@ -1,0 +1,19 @@
+{
+  "uc_id": "UC-03",
+  "story_ids": ["US-26"],
+  "requirement_ids": ["FR-14", "NFR-01", "NFR-03"],
+  "proposed_story": {
+    "id": "US-26",
+    "text": "Là người dùng có tài khoản Google, tôi muốn đăng nhập bằng tài khoản Google, để vào ứng dụng ngay -- kể cả khi đi từ liên kết mời tham gia -- mà không phải tạo và nhớ thêm một mật khẩu mới."
+  },
+  "proposed_requirement": {
+    "id": "FR-14",
+    "text": "Cho phép xác thực bằng tài khoản Google qua nhà cung cấp danh tính Google; khi danh tính Google chưa gắn với tài khoản ứng dụng nào thì tạo tài khoản mới; sau đăng nhập trả người dùng về đúng ngữ cảnh ban đầu (lời mời tham gia hoặc màn hình chuyến đi đang mở).",
+    "story_ids": ["US-26"]
+  },
+  "policy_notes": [
+    "Không user story nào trong US-01..US-23 của report bao phủ đăng nhập bằng Google; UC-03 dùng suất phân bổ riêng US-26 và FR-14 theo phân quyền của lane này.",
+    "Chính sách liên kết tài khoản và phạm vi nội dung cho khách chưa đăng nhập còn mở (usecases_contract.md mục 9); UC-03 giữ hai nội dung này ở trạng thái chưa chốt, không tự bịa quyền.",
+    "LLM, solver và bộ kiểm tra độc lập là thành phần bên trong hệ thống, không xuất hiện như tác nhân ngoài trong sơ đồ UC-03; chỉ nhà cung cấp danh tính Google là tác nhân phụ bên ngoài."
+  ]
+}

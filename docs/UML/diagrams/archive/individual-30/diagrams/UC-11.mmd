@@ -1,0 +1,8 @@
+flowchart LR
+    TN["Trưởng nhóm"]
+    GH["Quyền đổi tên chuyến đi cụ thể còn chờ xác nhận<br/>(giả định thiết kế: Trưởng nhóm giữ quyền này)"]
+    subgraph SB["Hệ thống lập lịch trình du lịch"]
+        DTN(["Đổi tên chuyến đi (UC-11)"])
+    end
+    TN --- DTN
+    GH -.- DTN

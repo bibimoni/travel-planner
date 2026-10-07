@@ -1,0 +1,27 @@
+{
+  "uc_id": "UC-36",
+  "story_ids": [
+    "US-23",
+    "US-53"
+  ],
+  "requirement_ids": [
+    "FR-11",
+    "NFR-01",
+    "FR-41"
+  ],
+  "proposed_story": {
+    "id": "US-53",
+    "text": "Là thành viên chuyến đi, tôi muốn đổi một điểm đã chọn giữa mức ưu tiên và bắt buộc, để đầu vào lập lịch phản ánh đúng mong muốn hiện tại mà không tự thay đổi lịch đang có hiệu lực."
+  },
+  "proposed_requirement": {
+    "id": "FR-41",
+    "text": "Cho phép người có quyền phù hợp đổi mức ưu tiên hoặc bắt buộc của địa điểm đã chọn; thay đổi áp dụng cho đầu vào lập lịch tiếp theo, không tự thay thế lịch đang có hiệu lực; thẩm quyền chốt đầu vào chung vẫn cần xác định.",
+    "story_ids": [
+      "US-53"
+    ]
+  },
+  "policy_notes": [
+    "Quyền cam kết thay đổi yêu cầu chung của chuyến đi chưa được xác định (R-12, quyền M*); thành viên đề xuất thao tác, việc ghi nhận tuân theo chính sách phân quyền khi được xác định.",
+    "Thay đổi trạng thái điểm không tự động áp vào lịch trình đang có hiệu lực (NFR-02 về không ghi đè phiên bản đang dùng)."
+  ]
+}

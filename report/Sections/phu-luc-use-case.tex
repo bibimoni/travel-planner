@@ -1,0 +1,254 @@
+\section{Đặc tả use case}
+\label{app:use-case}
+\label{subsec:use-case}
+
+\emph{Chuyến đi} là đối tượng có trạng thái, chứa tên, khung thời gian,
+địa bàn, danh sách thành viên, các yêu cầu đã khai, nhật ký quyết định
+và phiên bản lịch đang có hiệu lực. Chuyến đi được tạo trước khi gửi
+lời nhắn và có thể tồn tại khi chưa có lịch trình nào. \emph{Phương án}
+là một lịch trình cụ thể được sinh từ yêu cầu của chuyến đi. Một chuyến
+có thể có nhiều phương án nháp hoặc phiên bản cũ, nhưng chỉ một phiên
+bản lịch được chốt có hiệu lực. Không có đối tượng nhóm độc lập với
+chuyến đi; người tạo là Trưởng nhóm và thành viên đầu tiên, nên không
+bắt buộc phải mời thêm người để sử dụng các luồng này.
+
+Phụ lục này đặc tả 12 use case, từ UC-01 đến UC-12. Bảy use case UC-01
+đến UC-07 được tách thành 36 use case con, đánh mã theo dạng UC-xx-yyyy
+(xx là mã use case, yyyy là số thứ tự use case con). Mỗi use case có một
+sơ đồ chung, theo sau là bảng đặc tả 12 trường cho từng use case con, gồm
+truy vết user story. Use case UC-08 đến UC-12 được mô tả ở mức tổng quan.
+
+Các đặc tả mô tả hành vi dự kiến, không phải kết quả đo hay bằng chứng
+ứng dụng đã hiện thực. Phân quyền trong chuyến đi như sau: Trưởng nhóm và
+Phó nhóm cùng được đổi tên chuyến đi, mời, chia sẻ liên kết hoặc mã QR và
+thu hồi lời mời; Phó nhóm được loại thành viên, trừ Phó nhóm khác và
+Trưởng nhóm. Chỉ Trưởng nhóm được lưu trữ, xóa chuyến đi và chuyển quyền
+Trưởng nhóm; chỉ Trưởng nhóm đã lưu trữ mới bỏ lưu trữ được. Theo cấu hình
+mặc định của ứng dụng, Trưởng nhóm và Phó nhóm chốt thay đổi yêu cầu chung
+của chuyến; thay đổi của thành viên khác là đề xuất chờ hai vai trò này
+duyệt. Trưởng nhóm không thể rời chuyến đi khi chưa chuyển quyền.
+
+Tin nhắn nhóm chỉ phục vụ trao đổi. Yêu cầu tới hệ thống, câu hỏi làm rõ,
+tiến độ và lỗi hiển thị riêng cho người gửi; chỉ kết quả lập kế hoạch
+hoàn thành đủ điều kiện chia sẻ mới được công bố cho nhóm dưới tên
+``Hệ thống \textperiodcentered{} Theo yêu cầu của \ldots''. LLM, bộ giải
+và bộ kiểm tra độc lập là các thành phần bên trong hệ thống, không phải
+tác nhân UML bên ngoài. Giới hạn cá nhân giữ riêng tư không được đưa
+vào thông điệp chung hay bị bỏ qua bằng biểu quyết.
+
+\Needspace{0.65\textheight}
+\subsection{UC-01 -- Tài khoản và xác thực}
+\label{app:uc-01}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.877\linewidth]{Pictures/UC-Group-A.png}
+  \caption{Sơ đồ use case UC-01 -- Tài khoản và xác thực}
+  \label{fig:usecase-group-a}
+\end{figure}
+\FloatBarrier
+
+\input{../docs/UML/draft/UC-01}
+\input{../docs/UML/draft/UC-02}
+\input{../docs/UML/draft/UC-03}
+\input{../docs/UML/draft/UC-04}
+\input{../docs/UML/draft/UC-05}
+\input{../docs/UML/draft/UC-06}
+
+\Needspace{0.31\textheight}
+\subsection{UC-02 -- Hồ sơ sở thích dùng chung}
+\label{app:uc-02}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.629\linewidth]{Pictures/UC-Group-B.png}
+  \caption{Sơ đồ use case UC-02 -- Hồ sơ sở thích dùng chung}
+  \label{fig:usecase-group-b}
+\end{figure}
+\FloatBarrier
+
+\input{../docs/UML/draft/UC-07}
+\input{../docs/UML/draft/UC-08}
+
+\Needspace{0.58\textheight}
+\subsection{UC-03 -- Quản lý chuyến đi}
+\label{app:uc-03}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.662\linewidth]{Pictures/UC-Group-C.png}
+  \caption{Sơ đồ use case UC-03 -- Quản lý chuyến đi}
+  \label{fig:usecase-group-c}
+\end{figure}
+\FloatBarrier
+
+\input{../docs/UML/draft/UC-09}
+\input{../docs/UML/draft/UC-10}
+\input{../docs/UML/draft/UC-11}
+\input{../docs/UML/draft/UC-12}
+\input{../docs/UML/draft/UC-13}
+
+\Needspace{0.65\textheight}
+\subsection{UC-04 -- Lời mời tham gia}
+\label{app:uc-04}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.679\linewidth]{Pictures/UC-Group-D.png}
+  \caption{Sơ đồ use case UC-04 -- Lời mời tham gia}
+  \label{fig:usecase-group-d}
+\end{figure}
+\FloatBarrier
+
+\input{../docs/UML/draft/UC-14}
+\input{../docs/UML/draft/UC-15}
+\input{../docs/UML/draft/UC-16}
+\input{../docs/UML/draft/UC-17}
+\input{../docs/UML/draft/UC-18}
+\input{../docs/UML/draft/UC-19}
+
+Trưởng nhóm và Phó nhóm cùng được mời, chia sẻ liên kết hoặc mã QR và thu
+hồi lời mời. Mỗi lời mời hết hạn theo thời hạn cấu hình chung của ứng dụng;
+liên kết hoặc mã QR chỉ dùng được cho một người, và lời mời đã thu hồi vẫn
+được lưu lại. Sau khi tham gia, mỗi người tự khai hoặc xác nhận thông tin của mình ở
+UC-05-0005, không nhận yêu cầu do người khác khai thay.
+
+\Needspace{0.74\textheight}
+\subsection{UC-05 -- Thành viên và yêu cầu cá nhân}
+\label{app:uc-05}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.703\linewidth]{Pictures/UC-Group-E.png}
+  \caption{Sơ đồ use case UC-05 -- Thành viên và yêu cầu cá nhân}
+  \label{fig:usecase-group-e}
+\end{figure}
+\FloatBarrier
+
+\input{../docs/UML/draft/UC-20}
+\input{../docs/UML/draft/UC-21}
+\input{../docs/UML/draft/UC-22}
+\input{../docs/UML/draft/UC-23}
+\input{../docs/UML/draft/UC-24}
+\input{../docs/UML/draft/UC-25}
+
+\Needspace{0.65\textheight}
+\subsection{UC-06 -- Hội thoại và yêu cầu hệ thống riêng}
+\label{app:uc-06}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.695\linewidth]{Pictures/UC-Group-F.png}
+  \caption{Sơ đồ use case UC-06 -- Hội thoại và yêu cầu hệ thống riêng}
+  \label{fig:usecase-group-f}
+\end{figure}
+\FloatBarrier
+
+\input{../docs/UML/draft/UC-26}
+\input{../docs/UML/draft/UC-27}
+\input{../docs/UML/draft/UC-28}
+\input{../docs/UML/draft/UC-29}
+\input{../docs/UML/draft/UC-30}
+\input{../docs/UML/draft/UC-31}
+
+\Needspace{0.56\textheight}
+\subsection{UC-07 -- Khám phá và lựa chọn địa điểm}
+\label{app:uc-07}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.589\linewidth]{Pictures/UC-Group-G.png}
+  \caption{Sơ đồ use case UC-07 -- Khám phá và lựa chọn địa điểm}
+  \label{fig:usecase-group-g}
+\end{figure}
+\FloatBarrier
+
+\input{../docs/UML/draft/UC-32}
+\input{../docs/UML/draft/UC-33}
+\input{../docs/UML/draft/UC-34}
+\input{../docs/UML/draft/UC-35}
+\input{../docs/UML/draft/UC-36}
+
+\subsection{UC-08 -- Tạo phương án từ hội thoại}
+\label{subsubsec:uc-tao-phuong-an}
+
+Hệ thống chuyển yêu cầu riêng bằng ngôn ngữ tự nhiên
+thành đầu vào có cấu trúc và hỏi lại chỗ chưa rõ trước khi xin xác nhận.
+Bộ giải sinh một tập nhỏ phương án khác biệt, gắn tên theo trục đánh đổi;
+bộ kiểm tra độc lập kiểm tra từng phương án trên đúng đầu vào đã dùng.
+Chỉ phương án đạt kiểm tra được trình bày như lịch hợp lệ, kèm mức đáp ứng
+của từng thành viên theo phạm vi được phép chia sẻ (FR-04, FR-04.3).
+
+Khi chưa đủ thông tin, phương án nháp chỉ tính trên những người đã xác
+nhận và chỉ rõ ai chưa được tính (US-06). Chuyến nhiều vùng hoặc có chặng
+qua đêm được gom trong một bài toán có kiểm tra mốc nối (US-11). Nếu không
+có phương án khả thi hoặc kiểm tra thất bại, hệ thống không coi kết quả là
+lịch hợp lệ; trong phạm vi xác định được, hệ thống nêu vị trí mâu thuẫn và
+đề xuất hai đến ba cách nới điều kiện kèm hệ quả (US-10). Mọi cách nới giới
+hạn riêng đều cần chính chủ xác nhận. Tiến trình, hủy và lỗi theo NFR-03;
+lỗi không ghi đè lịch đang có hiệu lực (NFR-02).
+
+\subsection{UC-09 -- So sánh và chốt lịch trình của nhóm}
+\label{subsubsec:uc-chot-lich-trinh}
+
+Nhóm lưu các lịch quan tâm và so sánh địa điểm, thời gian, chi phí dự kiến
+cùng mức đáp ứng của từng người. Yêu cầu giữ một phần của lịch này và tham
+khảo phần khác của lịch kia trở thành đầu vào mới để bộ giải lập lại và
+kiểm tra, không ghép trực tiếp những phần lịch chưa kiểm tra (US-12, US-13).
+
+Trưởng nhóm cấu hình số phiếu OK tuyệt đối cho từng phiên bản. Mỗi thành
+viên đủ điều kiện chỉ có một phiếu cho phiên bản đó. Đủ phiếu không thay
+thế xác nhận của chủ sở hữu dữ liệu hay kết quả kiểm tra trên đầu vào hiện
+hành. Chỉ sau khi các điều kiện này đạt, Trưởng nhóm mới chủ động chốt một
+phiên bản; lịch đã chốt được cung cấp cho các thiết bị thành viên và quyết
+định được ghi vào nhật ký. Đầu vào thay đổi đáng kể phải được xác nhận lại;
+không có biểu quyết để bỏ qua giới hạn cứng cá nhân (FR-05.1, NFR-01).
+
+\subsection{UC-10 -- Theo dõi và thực hiện chuyến đi}
+\label{subsubsec:uc-thuc-hien-chuyen-di}
+
+Khi chuyến đi diễn ra, hệ thống dự kiến hiển thị bản đồ, điểm kế tiếp và
+mức sớm/trễ so với lịch đã chốt; tiến độ đến/rời điểm được cập nhật theo
+thời gian và vị trí thiết bị, không đòi hỏi báo cáo thủ công liên tục.
+Hướng đi theo phương thức đã ghi trong lịch, thông tin liên hệ, trang
+chính thức hoặc liên kết đặt bàn được cung cấp khi có dữ liệu. Thành viên
+có thể ghi khoản đã thanh toán để đối chiếu dự toán với thực tế; ứng dụng
+không thanh toán thay người dùng (FR-07, FR-09, FR-10).
+
+Trước giờ đi, nhóm có thể xuất lịch theo iCalendar hoặc xem bản ngoại
+tuyến. Khi thiếu kết nối/vị trí, hệ thống dùng dữ liệu ngoại tuyến đã lưu
+và suy tiến độ theo thời gian; khi nguồn mâu thuẫn hoặc quá yếu, hệ thống
+hỏi xác nhận một lần rồi đồng bộ. Thiếu thông tin liên hệ được báo là chưa
+có, không suy diễn (NFR-05). Đây là phạm vi sản phẩm dự kiến, chưa phải
+kết quả đánh giá ứng dụng trên thiết bị thực tế.
+
+\subsection{UC-11 -- Điều chỉnh lịch trong chuyến đi}
+\label{subsubsec:uc-ap-dung-thay-doi}
+
+Hệ thống không tự đổi lịch đã chốt. Thành viên gửi yêu cầu thay đổi ở chế
+độ riêng; hệ thống xác định phạm vi ảnh hưởng, lập phương án điều chỉnh
+và trình bày rõ khác biệt trước khi Trưởng nhóm quyết định áp dụng.
+Yêu cầu giữ nguyên tập điểm và thứ tự, như dời giờ hoặc rút ngắn thời
+lượng dừng, có thể chỉ cần bộ kiểm tra rà các điều kiện bị ảnh hưởng mà
+không gọi lại bộ giải. Nhánh này dự kiến được dùng nhiều, vì đổi điểm có
+thể ảnh hưởng các dịch vụ đã đặt trước; mức nhanh ``gần như ngay lập tức''
+chỉ là kỳ vọng thiết kế, chưa phải thời gian đã đo. Yêu cầu thêm, bớt hoặc
+thay điểm quay lại bộ giải cho phần chuyến còn lại và kiểm tra đầy đủ.
+
+Phương án vi phạm không được áp dụng; khi không tìm được phương án hợp
+lệ, lịch hiện hành giữ nguyên (NFR-02). Khi có phương án mới đủ điều kiện,
+quy tắc xác nhận/phiếu/chốt vẫn áp dụng cho đúng phiên bản. Mỗi lần áp dụng
+được ghi cùng người thực hiện và thời điểm; phiên bản cũ được giữ trong
+nhật ký. Muốn chọn lại một lịch cũ phải kiểm tra theo tiến độ và dữ liệu
+hiện tại, không khôi phục ngầm một lịch đã lỗi thời (US-17, US-18).
+
+\subsection{UC-12 -- Quản trị dữ liệu địa điểm}
+\label{subsubsec:uc-quan-tri-du-lieu}
+
+Quản trị viên rà soát giờ hoạt động, phí và thuộc tính địa điểm từ nguồn
+được phép hoặc chỉnh sửa thủ công kèm lý do. Mỗi bản cập nhật ghi nguồn,
+thời điểm, người sửa và lý do, rồi phục vụ những lần lập lịch tiếp theo.
+Bản thiếu nguồn hợp lệ bị từ chối, giữ bản cũ; nguồn mâu thuẫn được đánh
+dấu chưa xác minh và không trình bày như đã xác minh (NFR-05). Phạm vi
+này tuân thủ giấy phép nguồn và quyền Quản trị viên (FR-09.1, NFR-01),
+không biến Quản trị viên thành người lập lịch cho một chuyến đi.

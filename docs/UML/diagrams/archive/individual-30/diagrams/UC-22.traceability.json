@@ -1,0 +1,18 @@
+{
+  "uc_id": "UC-22",
+  "story_ids": ["US-39"],
+  "requirement_ids": ["FR-27", "NFR-01", "NFR-02"],
+  "proposed_story": {
+    "id": "US-39",
+    "text": "Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn loại một thành viên khỏi chuyến đi khi họ không còn tham gia, để danh sách thành viên và đầu vào lập kế hoạch của chuyến chỉ gồm những người thực sự đi cùng."
+  },
+  "proposed_requirement": {
+    "id": "FR-27",
+    "text": "Cho phép người giữ vai trò được ủy quyền trong chuyến đi loại một thành viên khỏi chuyến; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ.",
+    "story_ids": ["US-39"]
+  },
+  "policy_notes": [
+    "Phạm vi ủy quyền loại thành viên cho Phó nhóm chưa được xét duyệt; mặc định chỉ Trưởng nhóm thực hiện.",
+    "Hiệu lực của việc loại thành viên đối với lịch trình đã chốt (mức độ rà soát phiên bản bị ảnh hưởng) vẫn chờ chốt trong chính sách phê duyệt chung."
+  ]
+}

@@ -1,0 +1,38 @@
+\subsubsection{Thử lại yêu cầu}
+\label{subsubsec:uc-31}
+\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra yêu cầu thuộc về người gửi, nạp lại nguyên nội dung gốc của lần gửi lỗi hoặc đã hủy mà không sửa đổi. Hệ thống tạo một lần xử lý mới, báo đã nhận thao tác và hiển thị trạng thái đang xử lý trong khu vực yêu cầu riêng của người gửi (NFR-03). Hệ thống xử lý lại yêu cầu như một yêu cầu mới, đi qua các giai đoạn làm rõ, lập lịch và kiểm tra khi có nhu cầu lịch trình (FR-02); bộ giải và bộ kiểm tra độc lập đều nằm trong hệ thống. Khi hoàn tất, hệ thống hiển thị kết quả cho riêng người gửi; nếu yêu cầu sinh ra kết quả lập kế hoạch hoàn chỉnh, kết quả được đăng lên dòng hội thoại chung dưới dạng bài do hệ thống xuất bản, ghi rõ người gửi theo dạng ``Hệ thống \textperiodcentered{} Theo yêu cầu của \ldots'', theo quy tắc của UC-06-0003.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-06-0006 \\
+    \hline
+    \textbf{Tên use case} & Thử lại yêu cầu \\
+    \hline
+    \textbf{User story liên quan} & US-48 \\
+    \hline
+    \textbf{Tổng quan} & Là thành viên đang tham gia một chuyến đi, tôi muốn thử lại một yêu cầu hệ thống của chính mình khi yêu cầu đó bị lỗi hoặc đã bị mình hủy, để nhận được kết quả mà không phải soạn lại nội dung từ đầu. \\
+    \hline
+    \textbf{Tác nhân} & Thành viên (người gửi yêu cầu). \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã đăng nhập và tham gia chuyến đi đang mở; người dùng có ít nhất một yêu cầu hệ thống của chính mình ở trạng thái lỗi hoặc đã hủy (xem UC-06-0003, UC-06-0005); nội dung yêu cầu gốc còn được lưu trong chuyến đi. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Trong khu vực yêu cầu riêng chỉ người gửi nhìn thấy, thành viên chọn thử lại một yêu cầu của mình vừa lỗi hoặc vừa bị hủy. \\
+    \hline
+    \textbf{Luồng chính} & 1. Thành viên chọn thử lại yêu cầu của mình đang lỗi hoặc đã hủy. \newline 2. Hệ thống xử lý lại nội dung gốc như một lần gửi mới. \\
+    \hline
+    \textbf{Luồng thay thế} & 2.1. Yêu cầu còn thiếu hoặc có nhiều cách hiểu: hệ thống hỏi riêng người gửi theo UC-06-0004; sau khi chính chủ trả lời và xác nhận, use case quay lại bước 2. \newline 2.2. Yêu cầu hỏi--đáp hoặc khám phá không tạo lịch trình: kết quả chỉ hiển thị trong khu vực yêu cầu riêng, không đăng lên dòng hội thoại chung; use case kết thúc thành công. \\
+    \hline
+    \textbf{Hậu điều kiện} & Lần xử lý mới kết thúc ở trạng thái rõ ràng và hiển thị riêng cho người gửi; kết quả lập kế hoạch hoàn chỉnh (nếu có) được chuyển tiếp theo UC-06-0003 mà không làm lộ đầu vào riêng; lịch trình đang có hiệu lực không thay đổi (NFR-02); yêu cầu vẫn có thể được thử lại tiếp nếu còn lỗi. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 1: thành viên muốn sửa nội dung thay vì thử lại nguyên yêu cầu, chuyển sang UC-06-0003 để gửi yêu cầu mới; use case thử lại dừng. \newline Tại bước 2: yêu cầu không thuộc về người gửi, hệ thống từ chối và nêu lý do (NFR-01); không lần xử lý nào được tạo, use case dừng lại. \newline Tại bước 2: nội dung yêu cầu gốc không còn khả dụng, hệ thống báo rõ tình trạng; use case dừng lại, người gửi gửi yêu cầu mới theo UC-06-0003. \newline Tại bước 2: lần xử lý mới thất bại do lỗi hệ thống hoặc hết thời gian xử lý, hệ thống báo riêng trạng thái lỗi và giữ nguyên nội dung gốc để thử lại tiếp; lịch trình đang có hiệu lực không bị ghi đè (NFR-02); use case kết thúc không đạt mục tiêu. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Mọi phản hồi trạng thái và kết quả riêng chỉ hiển thị với đúng người gửi (NFR-01); giao diện báo đã nhận thao tác trong một giây và tiếp tục báo giai đoạn đang xử lý khi kéo dài (FR-02, NFR-03); kết quả lỗi không được ghi đè lịch đang có hiệu lực (NFR-02); hệ thống xử lý các sự kiện theo thứ tự nhận được: thử lại tạo một lần xử lý mới từ nội dung gốc, và lần xử lý nào (yêu cầu gốc hoặc yêu cầu thử lại) hoàn tất thì kết quả của lần đó vẫn được gửi hoặc đăng (FR-36). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+

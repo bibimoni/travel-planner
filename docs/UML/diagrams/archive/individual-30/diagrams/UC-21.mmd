@@ -1,0 +1,8 @@
+flowchart LR
+  actor21["Thành viên"]
+  subgraph boundary21["Hệ thống lập kế hoạch du lịch"]
+    UC21(("UC-21<br/>Rời chuyến đi"))
+  end
+  note21["Trưởng nhóm rời chuyến: chính sách chưa chốt (TBD)"]
+  actor21 --- UC21
+  UC21 -.- note21

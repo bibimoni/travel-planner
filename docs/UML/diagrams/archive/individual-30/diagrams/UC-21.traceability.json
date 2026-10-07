@@ -1,0 +1,17 @@
+{
+  "uc_id": "UC-21",
+  "story_ids": ["US-38"],
+  "requirement_ids": ["FR-26", "NFR-01"],
+  "proposed_story": {
+    "id": "US-38",
+    "text": "Là thành viên của một chuyến đi, tôi muốn rời chuyến đi khi không còn tham gia nữa, để kết thúc quyền truy cập và để kế hoạch của nhóm không còn dựa vào yêu cầu cá nhân đã khai của tôi."
+  },
+  "proposed_requirement": {
+    "id": "FR-26",
+    "text": "Cho phép thành viên rời chuyến đi sau khi xác nhận; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ.",
+    "story_ids": ["US-38"]
+  },
+  "policy_notes": [
+    "Chính sách Trưởng nhóm rời chuyến đi chưa được chốt (TBD); liên quan chuyển quyền Trưởng nhóm (UC-23), việc chuyển quyền không chuyển theo yêu cầu cá nhân."
+  ]
+}

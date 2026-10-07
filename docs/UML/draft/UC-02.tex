@@ -1,0 +1,38 @@
+\subsubsection{Đăng nhập bằng email và mật khẩu}
+\label{subsubsec:uc-02}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống đối chiếu thông tin vừa nhập với tài khoản đã đăng ký. Hệ thống ghi nhận xác thực thành công và thiết lập phiên đăng nhập cho tài khoản đó. Hệ thống trả người dùng về đúng điểm xuất phát: màn hình đang xem dở hoặc lời mời chuyến đi đã mở trước đó.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-01-0002 \\
+    \hline
+    \textbf{Tên use case} & Đăng nhập bằng email và mật khẩu \\
+    \hline
+    \textbf{User story liên quan} & US-25 \\
+    \hline
+    \textbf{Tổng quan} & Là người chưa đăng nhập, tôi muốn vào lại ứng dụng bằng tài khoản email và mật khẩu đã đăng ký, để tiếp tục đúng chuyến đi hoặc lời mời đang làm dở. \\
+    \hline
+    \textbf{Tác nhân} & Người dùng chưa đăng nhập. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã có tài khoản đăng ký bằng email và mật khẩu (UC-01-0001) và hiện chưa có phiên đăng nhập. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Người dùng chọn chức năng đăng nhập, hoặc bị chuyển đến khi mở nội dung cần đăng nhập (ví dụ lời mời tham gia chuyến đi). \\
+    \hline
+    \textbf{Luồng chính} & 1. Người dùng chọn đăng nhập bằng email và mật khẩu. \newline 2. Hệ thống hiển thị biểu mẫu đăng nhập. \newline 3. Người dùng nhập email và mật khẩu rồi xác nhận. \newline 4. Hệ thống mở phiên đã xác thực trong ngữ cảnh ban đầu của người dùng. \\
+    \hline
+    \textbf{Luồng thay thế} & 1.1. Người dùng chọn đăng nhập bằng Google: chuyển sang UC-01-0003, kết quả vẫn là phiên đăng nhập hợp lệ về đúng điểm xuất phát. \newline 3.1. Email để trống hoặc sai định dạng: hệ thống báo ngay tại chỗ và use case tiếp tục bước 3. \newline 4.1. Không có ngữ cảnh chờ sẵn (người dùng chủ động mở đăng nhập): hệ thống đưa về danh sách chuyến đi của tài khoản. \\
+    \hline
+    \textbf{Hậu điều kiện} & Người dùng có phiên đăng nhập hợp lệ và ngữ cảnh chuyến đi hay lời mời ban đầu được giữ nguyên. Phiên đăng nhập không tự cấp thêm quyền: việc xem hay sửa từng chuyến đi vẫn do vai trò thành viên quyết định; sẵn sàng cho các use case của Khách du lịch đã đăng nhập. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 4: email chưa đăng ký hoặc mật khẩu không khớp, hệ thống không tạo phiên, báo lỗi chung mà không cho biết email có tồn tại hay không, giữ nguyên trạng thái chưa đăng nhập; người dùng có thể nhập lại ở bước 3, đăng ký tài khoản mới (UC-01-0001) hoặc khôi phục mật khẩu (UC-01-0005). \newline Tại bước 4: lỗi kết nối hoặc xử lý thất bại, hệ thống không tạo phiên và thông báo thử lại sau; use case dừng lại, trạng thái trước đó không đổi. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Chức năng đăng nhập bằng email và mật khẩu (FR-13) tuân theo phân quyền theo vai trò (NFR-01); giao diện xác nhận đã nhận thao tác trong một giây và báo giai đoạn đang xử lý khi kéo dài, cho phép hủy (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

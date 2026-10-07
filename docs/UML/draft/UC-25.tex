@@ -1,0 +1,41 @@
+\subsubsection{Cập nhật yêu cầu cá nhân cho chuyến đi}
+\label{subsubsec:uc-25}
+
+Đặc tả chi tiết gồm luồng chính và các luồng rẽ nhánh được trình bày trong
+bảng bên dưới.
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống nạp sẵn các giá trị đã xác nhận cho chuyến và lựa chọn chia sẻ hiện tại, tham chiếu thêm hồ sơ sở thích dùng chung. Hệ thống hiển thị một thẻ xem lại gồm các giá trị đã diễn giải và lựa chọn chia sẻ từng trường với các thành viên chuyến đi; giữ lựa chọn hiện có, trường mới mặc định riêng tư. Mã ứng dụng kiểm tra hợp lệ rồi ghi nhận giá trị mới cùng cờ chia sẻ; hồ sơ dùng chung và lịch trình đang có hiệu lực giữ nguyên.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-05-0006 \\
+    \hline
+    \textbf{Tên use case} & Cập nhật yêu cầu cá nhân cho chuyến đi \\
+    \hline
+    \textbf{User story liên quan} & US-02, US-05 \\
+    \hline
+    \textbf{Tổng quan} & Là thành viên của chuyến đi, tôi muốn chỉnh lại các yêu cầu cá nhân đã khai cho chuyến này, để kế hoạch khớp với hoàn cảnh mới mà không phải khai lại từ đầu. \\
+    \hline
+    \textbf{Tác nhân} & Thành viên của chuyến đi (chủ sở hữu yêu cầu cá nhân). \\
+    \hline
+    \textbf{Tiền điều kiện} & Thành viên đã đăng nhập và thuộc chuyến đi; chuyến đã có ít nhất một lần khai báo hoặc xác nhận yêu cầu cá nhân của người này. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Thành viên mở lại luồng khai báo riêng qua \texttt{/setup} hoặc thao tác tương đương để chỉnh yêu cầu của mình. \\
+    \hline
+    \textbf{Luồng chính} & 1. Thành viên mở phần khai báo riêng của chuyến đi. \newline 2. Hệ thống nạp các giá trị và lựa chọn chia sẻ hiện có. \newline 3. Thành viên chỉnh các trường cần đổi. \newline 4. Hệ thống trình bày bản xem lại các giá trị và phạm vi chia sẻ. \newline 5. Thành viên xác nhận lưu những thay đổi đã rà soát. \newline 6. Ứng dụng ghi nhận yêu cầu cá nhân mới sau khi kiểm tra hợp lệ. \\
+    \hline
+    \textbf{Luồng thay thế} & 3.1. Thành viên không đổi giá trị mà chỉ xác nhận lại: use case tiếp tục bước 4. \newline 3.2. Thay đổi chưa rõ: hệ thống hỏi riêng phần cần làm rõ theo UC-06-0004; sau khi chủ sở hữu trả lời, use case tiếp tục bước 4. \newline 4.1. Thành viên giữ các lựa chọn chia sẻ hiện có; trường mới mặc định riêng tư; use case tiếp tục bước 5. \\
+    \hline
+    \textbf{Hậu điều kiện} & Giá trị mới được ghi nhận cho chuyến đi này, bản xác nhận trước vẫn truy vết được; hồ sơ sở thích dùng chung không đổi; lịch trình hiện hành không bị thay thế ngầm -- nếu thay đổi ảnh hưởng tới tính khả thi, phương án liên quan được xem xét lại ở bước lập lịch tiếp theo. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 6: dữ liệu không hợp lệ, hệ thống báo lỗi theo từng trường và giữ bản nháp để thành viên sửa; giá trị đã xác nhận trước đó vẫn được dùng. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ bản nháp đã nhập và cho thử lại; trạng thái hiện hành không đổi. \newline Tại bất kỳ bước nào: thành viên thoát mà không lưu, use case dừng lại và giữ nguyên yêu cầu hiện hành. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Chỉ chủ sở hữu được xác nhận và thay đổi yêu cầu cá nhân của mình; trường không được chia sẻ chỉ hiển thị với chính chủ sở hữu, không lộ vào kết quả hoặc diễn giải dùng chung (NFR-01). Cập nhật yêu cầu không được tự động ghi đè lịch trình đang có hiệu lực (NFR-02). Hệ thống cho chỉnh hồ sơ có sẵn theo từng chuyến và lưu yêu cầu riêng của từng người (FR-01). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

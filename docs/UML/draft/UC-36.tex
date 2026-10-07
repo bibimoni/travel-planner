@@ -1,0 +1,36 @@
+\subsubsection{Đổi mức ưu tiên hoặc bắt buộc của địa điểm}
+\label{subsubsec:uc-36}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-07-0005 \\
+    \hline
+    \textbf{Tên use case} & Đổi mức ưu tiên hoặc bắt buộc của địa điểm \\
+    \hline
+    \textbf{User story liên quan} & US-23, US-53 \\
+    \hline
+    \textbf{Tổng quan} & Là thành viên chuyến đi, tôi muốn đổi trạng thái của một địa điểm đã chọn giữa điểm ưu tiên và điểm bắt buộc, để yêu cầu chuyến đi phản ánh đúng mức mong muốn của nhóm trước khi lập lịch. \\
+    \hline
+    \textbf{Tác nhân} & Thành viên chuyến đi. Mặc định Trưởng nhóm và Phó nhóm được chốt thay đổi mức ưu tiên hoặc bắt buộc trực tiếp vào yêu cầu chung; quyền này là cấu hình áp dụng chung cho toàn ứng dụng. Thành viên thường chỉ gửi đề xuất đổi mức để Trưởng nhóm hoặc Phó nhóm xem xét. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã đăng nhập và là thành viên của chuyến đi; địa điểm đã được thêm vào yêu cầu chuyến đi (UC-07-0003). Chuyến đi đang hoạt động, chưa được lưu trữ; người thực hiện có thể là Trưởng nhóm, Phó nhóm hoặc thành viên thường (thành viên thường chỉ gửi đề xuất). \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Thành viên chọn thao tác đổi trạng thái ưu tiên hoặc bắt buộc của một điểm đã chọn. \\
+    \hline
+    \textbf{Luồng chính} & 1. Thành viên mở danh sách địa điểm đã chọn trong yêu cầu chuyến đi. \newline 2. Hệ thống hiển thị từng điểm kèm trạng thái hiện tại: điểm ưu tiên hoặc điểm bắt buộc. \newline 3. Thành viên chọn một điểm và đặt trạng thái mới cho điểm đó. \newline 4. Hệ thống kiểm tra quyền của người thực hiện: nếu là Trưởng nhóm hoặc Phó nhóm, hệ thống ghi nhận thay đổi vào yêu cầu chuyến đi và hiển thị lại trạng thái mới của điểm; nếu là thành viên thường, hệ thống ghi nhận một đề xuất đổi mức chờ Trưởng nhóm hoặc Phó nhóm xem xét. \\
+    \hline
+    \textbf{Luồng thay thế} & 1.1. Thành viên đi từ trang chi tiết địa điểm (UC-07-0002) thay vì danh sách đã chọn: hệ thống hiển thị trạng thái hiện tại của điểm đó; quay lại bước 3. \newline 3.1. Thành viên đổi qua lại giữa hai trạng thái nhiều lần trước khi rời thao tác: hệ thống ghi nhận trạng thái cuối cùng; use case tiếp tục bước 4. \newline 4.1. Người thực hiện là thành viên thường: hệ thống ghi đề xuất, thông báo trạng thái trong yêu cầu chung chưa đổi cho đến khi được chốt; use case kết thúc thành công. \\
+    \hline
+    \textbf{Hậu điều kiện} & Nếu Trưởng nhóm hoặc Phó nhóm thực hiện, điểm đã chọn mang trạng thái mới trong yêu cầu chuyến đi và được dùng trong các lần lập lịch tiếp theo (UC-08); nếu thành viên thường thực hiện, đề xuất được ghi nhận và trạng thái cũ giữ nguyên cho đến khi được chốt; lịch trình đang có hiệu lực, nếu có, không tự thay đổi theo. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 4: lỗi khi ghi thay đổi, hệ thống báo lỗi, giữ nguyên trạng thái cũ và cho phép thử lại. \newline Tại bước 4: người dùng không còn là thành viên của chuyến đi hoặc chuyến đã được lưu trữ, hệ thống từ chối ghi cả thay đổi lẫn đề xuất và giữ nguyên trạng thái cũ (NFR-01); use case dừng lại. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Trạng thái của điểm đã chọn chỉ là đầu vào lập lịch, không được trình bày như một lịch hợp lệ; mọi lịch vẫn do bộ giải sinh và qua bộ kiểm tra độc lập (FR-11). Quyền chốt thay đổi yêu cầu chung mặc định thuộc Trưởng nhóm và Phó nhóm và là cấu hình chung của ứng dụng; thao tác tuân theo phân quyền theo vai trò (NFR-01) và yêu cầu đổi mức lựa chọn tại FR-41. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

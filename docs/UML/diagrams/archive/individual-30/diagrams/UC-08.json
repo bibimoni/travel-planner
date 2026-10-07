@@ -1,0 +1,45 @@
+{
+  "uc_id": "UC-08",
+  "page_id": "_4A5yE0QRE-7YUHtdVy7",
+  "native_mermaid_provenance": true,
+  "mermaid": "docs/UML/diagrams/UC-08.mmd",
+  "model": "docs/UML/diagrams/UC-08.drawio",
+  "svg": "docs/UML/diagrams/UC-08.svg",
+  "png": "report/Pictures/UC-08.png",
+  "draft": "docs/UML/draft/UC-08.tex",
+  "traceability": "docs/UML/diagrams/UC-08.traceability.json",
+  "raw_png_dimensions": [
+    1987,
+    996
+  ],
+  "published_png_dimensions": [
+    1613,
+    622
+  ],
+  "svg_viewbox": [
+    0.0,
+    0.0,
+    946.0,
+    474.0
+  ],
+  "drawio_png_scale": 1.0,
+  "normalization": "actual MCP PNG; cropped existing white canvas; resampled to 3px per 1 Draw.io unit; no diagram content reconstructed",
+  "story_ids": [
+    "US-01",
+    "US-31"
+  ],
+  "requirement_ids": [
+    "FR-01",
+    "FR-19",
+    "NFR-01"
+  ],
+  "parent_visual_review": "passed",
+  "sha256": {
+    "mermaid": "aa21e02143db5d6665caf1382766c230f71661888d657c154595e4a64a80933b",
+    "model": "1649ad5e05786a51ed6409dfa24a771a66052efc8ee3f310b74f25b1b22dc9ea",
+    "svg": "4a1bf9d90f2c58e23e0e4364598ec65fccbe20cbc0f4447db6a97660cea08a4a",
+    "png": "60dd7558bb29f3f2ca4af35952d0bb6436476ae6a9ba0bd9588076426060ff22",
+    "draft": "bad0ddd4f05f8f9712804be4eedb7116bf5f58ded8655cab59e2874d532b6875",
+    "traceability": "771f4800246bf90b7da113a3becbc1e0f5450c4eeced3d558838eb0f718c5505"
+  }
+}

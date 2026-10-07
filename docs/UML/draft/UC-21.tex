@@ -1,0 +1,38 @@
+\subsubsection{Rời chuyến đi}
+\label{subsubsec:uc-21}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống kết thúc tư cách thành viên: gỡ quyền truy cập, loại yêu cầu cá nhân của người rời khỏi tập đầu vào hợp lệ và thông báo cập nhật thành phần cho các thành viên còn lại. Hệ thống đưa chuyến đi ra khỏi danh sách chuyến đi hiển thị của người rời.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-05-0002 \\
+    \hline
+    \textbf{Tên use case} & Rời chuyến đi \\
+    \hline
+    \textbf{User story liên quan} & US-38 \\
+    \hline
+    \textbf{Tổng quan} & Là thành viên của một chuyến đi, tôi muốn rời chuyến đi khi không còn tham gia, để kết thúc việc nhận thông tin của chuyến và để kế hoạch của nhóm không còn dựa vào yêu cầu cá nhân đã khai của tôi. \\
+    \hline
+    \textbf{Tác nhân} & Thành viên. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã đăng nhập và đang là thành viên của chuyến đi. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Thành viên chọn thao tác rời chuyến đi trong không gian chuyến đi. \\
+    \hline
+    \textbf{Luồng chính} & 1. Thành viên yêu cầu rời chuyến đi đang tham gia. \newline 2. Hệ thống hiển thị xác nhận kèm hệ quả của việc rời chuyến. \newline 3. Thành viên xác nhận rời chuyến đi. \newline 4. Hệ thống kết thúc tư cách thành viên của người xác nhận. \\
+    \hline
+    \textbf{Luồng thay thế} & 4.1. Chuyến đi đã có lịch đang có hiệu lực: hệ thống giữ nguyên phiên bản đó và đánh dấu cần rà soát lại tính khả thi theo thành phần thành viên mới; use case tiếp tục bước 4. \\
+    \hline
+    \textbf{Hậu điều kiện} & Người rời không còn là thành viên và không còn truy cập được chuyến đi; yêu cầu cá nhân của họ không còn nằm trong đầu vào lập kế hoạch; các phiên bản lịch đã lưu không bị ghi đè; nhóm thấy thành phần thành viên đã được cập nhật. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 3: thành viên hủy xác nhận, use case kết thúc và tư cách thành viên giữ nguyên. \newline Tại bước 4: lỗi khi ghi nhận việc rời nhóm, hệ thống báo lỗi, giữ nguyên tư cách thành viên và cho thử lại, không để lại thay đổi nào nửa chừng. \newline Tại bước 1: người yêu cầu rời đang giữ vai trò Trưởng nhóm, hệ thống từ chối và yêu cầu chuyển quyền Trưởng nhóm cho thành viên khác trước (UC-05-0004); use case dừng lại, tư cách thành viên và vai trò hiện hành giữ nguyên. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Rời chuyến đi là thao tác của bản thân thành viên, khác với xóa chuyến đi khỏi danh sách của mọi thành viên (thao tác của Trưởng nhóm); việc rời không làm đổi hay để lộ yêu cầu cá nhân của người khác. Bảo vệ truy cập theo vai trò (NFR-01); chức năng rời chuyến đi (FR-26). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

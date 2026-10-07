@@ -1,0 +1,38 @@
+\subsubsection{Gửi yêu cầu riêng tới hệ thống}
+\label{subsubsec:uc-28}
+\noindent\textit{Chi tiết xử lý.} Hệ thống ghi nhận yêu cầu ở chế độ riêng tư và báo trạng thái đang xử lý cho riêng người gửi. Hệ thống phân tích và xử lý yêu cầu trong nội bộ: LLM diễn giải nội dung; khi yêu cầu đòi hỏi lập lịch, hệ thống gọi bộ giải và bộ kiểm tra độc lập tương ứng. Hệ thống trả kết quả trong phần hiển thị riêng của người gửi. Nếu yêu cầu sinh ra kết quả lập kế hoạch hoàn thành, hệ thống đăng kết quả lên hội thoại chung dưới dạng thông điệp do hệ thống đứng tên và nêu người yêu cầu (dạng “Hệ thống \textperiodcentered{} Theo yêu cầu của \ldots”), không sao chép nội dung yêu cầu riêng và không tiết lộ trường dữ liệu chưa được chủ sở hữu chia sẻ.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-06-0003 \\
+    \hline
+    \textbf{Tên use case} & Gửi yêu cầu riêng tới hệ thống \\
+    \hline
+    \textbf{User story liên quan} & US-03 \\
+    \hline
+    \textbf{Tổng quan} & Là thành viên chuyến đi, tôi muốn gửi yêu cầu riêng tới hệ thống, để nhận hỗ trợ lập kế hoạch mà không công khai nội dung riêng; chỉ kết quả hoàn thành đủ điều kiện chia sẻ mới được công bố cho nhóm. \\
+    \hline
+    \textbf{Tác nhân} & Thành viên chuyến đi (gồm cả Trưởng nhóm và Phó nhóm khi đóng vai trò thành viên). \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã đăng nhập và là thành viên của một chuyến đi đã được tạo trước khi gửi lời nhắn (UC-03-0001). Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Thành viên xác nhận gửi nội dung ở chế độ gửi riêng tới hệ thống, được phân biệt rõ với chế độ gửi tin nhắn nhóm. \\
+    \hline
+    \textbf{Luồng chính} & 1. Thành viên gửi yêu cầu ở chế độ gửi riêng tới hệ thống. \newline 2. Hệ thống trả kết quả xử lý theo phạm vi hiển thị được phép. \\
+    \hline
+    \textbf{Luồng thay thế} & 1.1. Ở chuyến đi một người, ô soạn thảo mặc định là chế độ gửi yêu cầu tới hệ thống; người dùng gửi ngay mà không cần chuyển chế độ, use case tiếp tục bước 2. \newline 2.1. Yêu cầu còn mơ hồ hoặc thiếu thông tin: hệ thống hỏi làm rõ riêng với người gửi (chuyển sang UC-06-0004); khi được trả lời, use case quay lại bước 2. \newline 2.2. Kết quả hoàn thành chỉ phục vụ riêng người gửi, không tạo ra phương án lịch trình: hệ thống không đăng lên hội thoại chung; use case kết thúc với kết quả chỉ hiển thị riêng. \\
+    \hline
+    \textbf{Hậu điều kiện} & Yêu cầu được lưu trong ngữ cảnh riêng của người gửi, có thể theo dõi, hủy hoặc thử lại (UC-06-0005, UC-06-0006). Nếu có kết quả lập kế hoạch hoàn thành, kết quả xuất hiện trong hội thoại chung với tác giả là hệ thống kèm tên người yêu cầu; lịch trình đang có hiệu lực không thay đổi; nội dung yêu cầu riêng không hiển thị cho thành viên khác. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 2: xử lý lỗi hoặc hết thời gian chờ, hệ thống báo lỗi riêng cho người gửi, giữ nguyên trạng thái hiện hành và cho phép thử lại (UC-06-0006); không kết quả nào được công bố lên hội thoại chung, use case dừng lại. \newline Tại bước 2: người gửi hủy yêu cầu đang xử lý (UC-06-0005), yêu cầu dừng lại, phần kết quả dở dang không được công bố, dữ liệu của chuyến đi giữ nguyên. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Yêu cầu riêng và tiến độ xử lý chỉ hiển thị với người gửi; kết quả công bố không lộ đầu vào chưa được chia sẻ (NFR-01, FR-33). Lỗi trong lúc xử lý không được ghi đè lịch trình đang có hiệu lực (NFR-02). Giao diện báo đã nhận yêu cầu, hiển thị giai đoạn đang xử lý và cho phép hủy khi xử lý kéo dài (FR-02, NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+

@@ -1,0 +1,17 @@
+{
+  "uc_id": "UC-11",
+  "story_ids": ["US-34"],
+  "requirement_ids": ["FR-22", "NFR-01"],
+  "proposed_story": {
+    "id": "US-34",
+    "text": "Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn đổi tên một chuyến đi đã tạo, để tên gọi phản ánh đúng nội dung chuyến và cả nhóm dễ nhận ra chuyến đi trong danh sách."
+  },
+  "proposed_requirement": {
+    "id": "FR-22",
+    "text": "Cho phép đổi tên chuyến đi đã tạo theo phân quyền của chuyến đi; tên mới được lưu và hiển thị cho mọi thành viên mà không làm thay đổi thành viên, yêu cầu đã khai hay lịch trình của chuyến đi.",
+    "story_ids": ["US-34"]
+  },
+  "policy_notes": [
+    "Quyền đổi tên chuyến đi thuộc vai trò nào (Trưởng nhóm, Phó nhóm hay thành viên) vẫn chờ phê duyệt (rename authority TBD, mapping R-04); đặc tả và sơ đồ UC-11 ghi giả định thiết kế là Trưởng nhóm, không trình bày như quyền đã xác nhận."
+  ]
+}

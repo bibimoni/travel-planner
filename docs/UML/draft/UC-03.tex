@@ -1,0 +1,38 @@
+\subsubsection{Đăng nhập bằng Google}
+\label{subsubsec:uc-03}
+\noindent\textit{Chi tiết xử lý.} Nhà cung cấp danh tính Google xác thực và trả về kết quả danh tính cho hệ thống. Hệ thống kiểm tra kết quả, xác lập tài khoản ứng dụng tương ứng (liên kết tự động theo email khi đã có tài khoản) và tạo phiên đăng nhập. Hệ thống đưa người dùng về đúng ngữ cảnh ban đầu: lời mời tham gia hoặc màn hình chuyến đi đang mở.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-01-0003 \\
+    \hline
+    \textbf{Tên use case} & Đăng nhập bằng Google \\
+    \hline
+    \textbf{User story liên quan} & US-26 \\
+    \hline
+    \textbf{Tổng quan} & Là người dùng chưa đăng nhập, tôi muốn dùng tài khoản Google hiện có để xác thực với ứng dụng, để bắt đầu sử dụng ngay từ màn hình tài khoản hoặc từ liên kết mời tham gia mà không qua thủ tục đăng ký thủ công. \\
+    \hline
+    \textbf{Tác nhân} & Người dùng chưa đăng nhập; Nhà cung cấp danh tính Google (tác nhân phụ bên ngoài hệ thống). \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng chưa có phiên đăng nhập trong ứng dụng và đã có tài khoản Google hợp lệ; thiết bị còn kết nối tới nhà cung cấp danh tính Google. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Người dùng chọn đăng nhập bằng Google trên màn hình tài khoản; hoặc hệ thống yêu cầu đăng nhập khi người dùng mở liên kết mời hoặc quét mã QR tham gia chuyến đi. \\
+    \hline
+    \textbf{Luồng chính} & 1. Người dùng chọn đăng nhập bằng Google. \newline 2. Hệ thống chuyển hướng tới nhà cung cấp danh tính Google. \newline 3. Người dùng chọn tài khoản Google và đồng ý chia sẻ thông tin danh tính. \newline 4. Hệ thống hoàn tất đăng nhập dựa trên kết quả xác thực của Google. \\
+    \hline
+    \textbf{Luồng thay thế} & 3.1. Thiết bị đang có sẵn phiên Google: nhà cung cấp đề xuất tài khoản để chọn lại, người dùng không phải nhập thông tin; use case tiếp tục bước 4. \newline 4.1. Email của danh tính Google trùng với một tài khoản ứng dụng đã có (ví dụ tài khoản đăng ký bằng email và mật khẩu): hệ thống liên kết tự động danh tính Google vào tài khoản đó và đăng nhập vào chính tài khoản đó; use case tiếp tục bước 4. \newline 4.2. Email của danh tính Google chưa thuộc tài khoản nào: hệ thống tạo tài khoản mới cho danh tính này, rồi use case tiếp tục bước 4; hồ sơ sở thích ban đầu được thiết lập sau (UC-02-0001). \\
+    \hline
+    \textbf{Hậu điều kiện} & Người dùng đã được xác thực và giữ phiên đăng nhập hợp lệ; ngữ cảnh ban đầu được khôi phục, sẵn sàng để chấp nhận lời mời (UC-04-0004) hoặc tạo, mở chuyến đi (UC-03-0001, UC-03-0002) mà không phải đăng nhập lại. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 3: người dùng từ chối chia sẻ hoặc đóng màn hình xác thực, use case dừng lại, không tạo phiên đăng nhập; người dùng có thể chọn cách khác, ví dụ đăng nhập bằng email và mật khẩu (UC-01-0002). \newline Tại bước 4: nhà cung cấp báo lỗi hoặc lượt xác thực hết hạn, hệ thống thông báo không đăng nhập được và cho thử lại từ bước 1; trạng thái chưa đăng nhập được giữ nguyên. \newline Tại bước 4: hệ thống không xác minh được kết quả xác thực, use case dừng lại và trả về màn hình đăng nhập; không tài khoản hay phiên nào được tạo. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Xác thực ủy quyền qua nhà cung cấp danh tính Google và trả người dùng về đúng ngữ cảnh ban đầu (FR-14, đề xuất); thông tin riêng và chuyến đi chỉ truy cập được sau xác thực (NFR-01); giao diện báo đã nhận thao tác trong một giây và báo trạng thái khi việc chuyển hướng xác thực kéo dài (NFR-03). Tài khoản là duy nhất theo email; không tạo tài khoản trùng email với tài khoản đã có. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+

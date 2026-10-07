@@ -12,10 +12,11 @@ Source report: `report/Sections/thu-thap-yeu-cau-nghiep-vu.tex`. References to *
 | Khách du lịch | Reusable profile, create a trip, open their trips | Creating a trip establishes participation and leadership for its creator. |
 | Người được mời | Respond to a valid invitation after account access | Receiving a link or QR does not itself grant membership. |
 | Thành viên | Own requirements, group discussion, system requests, exploring alternatives and voting | May request/cancel/retry their own requests; may not change another person's private constraints. |
-| Trưởng nhóm | Coordinate participation and finalize/apply approved, validated plans | Leadership transfer changes authority, not ownership of personal inputs. Exact management permissions need specification. |
+| Trưởng nhóm | Coordinate participation, configure the approval count, delete from everyone's trip list and finalize/apply approved, validated plans | Leadership transfer changes authority, not ownership of personal inputs. Remaining management permissions need specification. |
+| Phó nhóm | Delegated coordination below the leader's authority; ordinary participant capabilities | Role confirmed. Invitation management/readiness coordination are proposed permissions, not yet approved. No additional access to unshared inputs. |
 | Quản trị viên | Review and maintain sourced place data | Administration does not imply permission to expose private participant information. |
 
-The leader also participates as a member, and a member is a traveler. If actor generalization is used, the arrows point from specialized role to general role. Do not use actor inheritance as a substitute for per-trip authorization or model a pre-membership invitee as an already-authorized member.
+The leader and deputy also participate as members, and a member is a traveler. The deputy is not a subtype of the leader; use separate specialized member roles rather than inheritance that grants the deputy all leader powers. If actor generalization is used, the arrows point from specialized role to general role. Do not use actor inheritance as a substitute for per-trip authorization or model a pre-membership invitee as an already-authorized member.
 
 The LLM, solver and independent checker are inside the application boundary. A UI label “Hệ thống” does not create an external actor. Authentication-provider integration is not a reason to place an internal planning component outside the boundary.
 
@@ -28,10 +29,10 @@ A source reference supports the stated capability, not necessarily all new detai
 | R-01 | Google and email/password account access, password recovery, guest exploration, return from authentication to invitation context | Not signed in, traveler, invitee | Contract §3; new account-flow specifications; old UC-02 mentions registration from an invitation only |
 | R-02 | Establish/update reusable likes, dislikes and personal limits | Traveler | Old UC-01; US-01; FR-01; contract §1/3/5, expanded dislikes coverage |
 | R-03 | Explicitly create a workspace; open/resume existing trips | Traveler | Old UC-02; US-03; FR-02; contract §3 overrides first-message automatic creation |
-| R-04 | Rename, archive or delete a trip | Authorized trip user, authority TBD | Contract §3; old UC-02 covers naming, archive/delete are new |
+| R-04 | Rename; archive with retained read-only access; leader-controlled deletion from everyone's trip list | Leader deletes; leader and deputy rename; only the leader archives (settled 2026-10-07); un-archive TBD | Contract §3; old UC-02 covers naming, archive/delete are new; physical-erasure/retention policy not assumed |
 | R-05 | Existing-user invitations, links, QR, acceptance/decline, expiry and revocation | Leader/invitation operator, invitee | Old UC-02; US-04; FR-01; contract §3 expands QR and revocation |
 | R-06 | View member declaration status, leave/remove participants, transfer leadership | Member, leader; exact permissions TBD | Old UC-02 status flow; US-05; FR-01; contract §3/5 expands membership operations |
-| R-07 | Declare/update/confirm private trip inputs separately from reusable profile | Input owner | Old UC-01/02; US-02/05; FR-01; NFR-01; contract §5 |
+| R-07 | Declare/update/confirm owner-controlled trip inputs separately from reusable profile; private `/setup`, reviewed application persistence and selected field sharing with trip participants | Input owner | Old UC-01/02; US-02/05; FR-01; NFR-01; contract §5 expands selective sharing and proposes the setup UI |
 | R-08 | Post group messages and read the trip conversation | Member | Contract §4; new ordinary-message specifications; old UC-07 contains change requests in group conversation, not a complete messaging specification |
 | R-09 | Send private system requests and answer private clarification; publish safe, named system results to the shared timeline | Requesting member, relevant input owner | Old UC-04; US-03/07/09; FR-02; contract §4 changes request visibility |
 | R-10 | Track/cancel/retry own system requests without replacing the effective plan on failure | Requesting member | NFR-02/03; old UC-04; contract §4 expands retry and privacy details |
@@ -40,12 +41,13 @@ A source reference supports the stated capability, not necessarily all new detai
 | R-13 | Review interpreted inputs, confirm authorized inputs and propose/edit shared requirements | Relevant input owner or authorized shared-input confirmer | Old UC-04; US-07/09; FR-02; contract §5 separates input confirmation from voting |
 | R-14 | Request solver-generated and independently checked alternatives, including explicitly labeled drafts and infeasibility explanations | Member; old report explicitly gives leader draft viewing | Old UC-04; US-06/08/10/11; FR-03/04/04.3/06.3; contract §4 |
 | R-15 | View inline or dedicated itinerary detail, save/compare alternatives and request a combined alternative | Member | Old UC-05/06; US-12/13; FR-05/06/08; contract §6 expands dedicated exploration |
-| R-16 | Configure approval rules, vote on versions, inspect approvals, then explicitly finalize a valid version | Member votes, leader finalizes; rule-editor authority TBD | Old UC-05; US-14; FR-05.1; contract §5 adds configured voting. Voting also appears in report `Sections/thiet-ke-bo-sung.tex` |
+| R-16 | Configure required approval count; click OK on a proposed version; view count/remaining-votes bar; leader explicitly finalizes a valid sufficiently approved version | Member votes; leader configures count and finalizes | Old UC-05; US-14; FR-05.1; contract §5 adds configured voting. Voting also appears in report `Sections/thiet-ke-bo-sung.tex` |
 | R-17 | View/export/share the finalized itinerary and access its offline representation | Member | Old UC-05/06; US-14; FR-08; offline/iCalendar are explicit old UC-06 alternatives |
 | R-18 | Follow progress, next stop and routes; access provider contact information | Member | Old UC-06; US-15/16/19/20; FR-07/08/09; NFR-04/05 |
 | R-19 | Record paid expenses and inspect own allocation against estimated costs | Member | Old UC-06; US-21; FR-10; no in-app payment execution |
 | R-20 | Propose adjustments, inspect differences/history, apply or restore validated approved versions | Member proposes, leader applies/restores | Old UC-07; US-17/18; FR-07.1; NFR-02; contract §4/5 approval-policy compatibility |
-| R-21 | Review place-data quality, update records with provenance and inspect change audit | Admin | Old UC-08; US-22; FR-09.1; NFR-05 |
+| R-21 | Review place-data quality, update records with provenance and inspect change audit | Admin | Old UC-08; US-22; FR-09.1; NFR-05; inherited scope, admin UI not under design in the current main-app discussion |
+| R-22 | Support a deputy role and explicit deputy appointment/revocation below leader authority | Leader/deputy; assignment permissions and deputy powers TBD | Contract §2/3; new scope; detailed role-management tasks are draft proposals |
 
 ## UML relationship rules
 
@@ -59,7 +61,10 @@ A source reference supports the stated capability, not necessarily all new detai
 - System-request submission is a reusable interaction entry point for several goals, not a prerequisite that forces users to send two separate requests.
 - Generation and independent validation are mandatory system behavior for presenting a valid generated plan. A generated plan is not automatically finalized.
 - Votes refer to the selected version. Leader finalization requires the threshold, necessary owner confirmations and current validation, not merely a successful vote count.
-- A vote cannot override a private hard constraint. Shared-input authority must be specified before drawing unconditional actor associations that grant it to every member.
+- A vote cannot override a personal hard constraint, whether the owner shares it or keeps it private. Shared-input authority must be specified before drawing unconditional actor associations that grant it to every member.
+- `/setup` is an entry point to owner-confirmed personal inputs. The LLM asks/interprets; the application validates and saves after review. Per-field sharing is an access decision, not permission for another participant to change the value.
+- Archive leaves the conversation/itineraries accessible read-only; its view does not imply authority to mutate an archived trip. Leader-controlled delete removes it from everyone's list, not proven permanent erasure.
+- The OK bar counts approvals toward the leader-configured requirement for that version. It does not imply automatic finalization or another actor.
 - QR and links deliver invitations; their encoding/decoding is internal behavior. Invalid or expired invitations belong to exception flows.
 
 ## Policies requiring specification before final diagrams
@@ -67,10 +72,11 @@ A source reference supports the stated capability, not necessarily all new detai
 The inventory can contain these tasks without pretending their detailed policies are already settled:
 
 - Guest-exploration content and account-linking behavior.
-- Authority to rename/archive/delete, invite/revoke/remove, transfer leadership and configure trip rules; effects on other participants.
-- Transfer acceptance, invitation expiry and archive/delete retention behavior.
+- Deputy powers/appointment/revocation and remaining invite/revoke/remove/transfer/un-archive permissions. Leader authority over approval-count configuration and shared-list deletion, leader-and-deputy rename, and leader-only archive are settled.
+- Transfer acceptance, invitation expiry, deletion retention and direct-link behavior. Archive read-only access and deletion from everyone's list are settled.
+- Review the proposed `/setup` input form and per-field participant-sharing behavior.
 - Authority for committing shared-input changes. Members can propose a request, but submission alone is not authorization to commit it.
-- Vote electorate, threshold calculation and effects of abstention/membership changes.
+- Vote electorate and effects of abstention/membership changes or changing votes/thresholds during voting. The absolute approval-count UI is settled.
 - Public-result publication under concurrent changes, cancellation or retries; no stale request should silently replace current plans.
 - User wording “update the input” is provisionally interpreted as membership-related planning-input updates; this qualification remains in the contract.
 

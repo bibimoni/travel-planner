@@ -1,0 +1,38 @@
+\subsubsection{Trả lời câu hỏi làm rõ yêu cầu}
+\label{subsubsec:uc-29}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống phát hiện nội dung yêu cầu có nhiều cách hiểu hoặc còn thiếu dữ kiện. Hệ thống hỏi lại riêng với thành viên có thẩm quyền xác nhận thông tin đó, nêu rõ các cách hiểu hoặc dữ kiện còn thiếu.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-06-0004 \\
+    \hline
+    \textbf{Tên use case} & Trả lời câu hỏi làm rõ yêu cầu \\
+    \hline
+    \textbf{User story liên quan} & US-07, US-09 \\
+    \hline
+    \textbf{Tổng quan} & Là thành viên đang được hệ thống hỏi lại, tôi muốn trả lời câu hỏi làm rõ trong phạm vi riêng tư, để yêu cầu được diễn giải đúng thay vì hệ thống tự chọn một cách hiểu. \\
+    \hline
+    \textbf{Tác nhân} & Thành viên là chủ thể của thông tin cần làm rõ (người được hệ thống hỏi). \\
+    \hline
+    \textbf{Tiền điều kiện} & Người được hỏi là thành viên của chuyến đi; một yêu cầu riêng tới hệ thống đang được xử lý và bản diễn giải của nó còn mơ hồ hoặc thiếu dữ kiện. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Hệ thống đặt câu hỏi làm rõ riêng tư tới thành viên trong khi xử lý yêu cầu của chuyến đi. \\
+    \hline
+    \textbf{Luồng chính} & 1. Hệ thống hỏi riêng dữ kiện hoặc cách hiểu cần xác nhận. \newline 2. Thành viên trả lời câu hỏi hoặc chỉnh giá trị được diễn giải. \newline 3. Hệ thống hiển thị bản diễn giải đã cập nhật để xác nhận. \newline 4. Thành viên xác nhận bản diễn giải đã làm rõ. \newline 5. Hệ thống tiếp tục xử lý yêu cầu trên đầu vào đã xác nhận. \\
+    \hline
+    \textbf{Luồng thay thế} & 2.1. Thành viên sửa trực tiếp giá trị được diễn giải ngay trong thành phần giao diện kèm hội thoại thay vì trả lời bằng lời nhắn (US-09); use case tiếp tục bước 3. \newline 2.2. Thành viên xác nhận giữ nguyên cách hiểu mà hệ thống đang hiển thị: hệ thống ghi nhận xác nhận đó; use case tiếp tục bước 3. \newline 1.1. Thông tin cần làm rõ thuộc về một thành viên khác: hệ thống hỏi riêng đúng chủ thể đó, người gửi yêu cầu ban đầu không thấy nội dung riêng; khi chủ thể trả lời, use case tiếp tục bước 3. \\
+    \hline
+    \textbf{Hậu điều kiện} & Nội dung mơ hồ được làm rõ bởi đúng chủ thể; bản diễn giải đã xác nhận đi vào bước xử lý tiếp theo của yêu cầu; không chi tiết riêng tư nào bị đưa vào hội thoại chung. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 2: thành viên không trả lời hoặc chủ động bỏ qua câu hỏi, hệ thống không tự chọn một cách hiểu, giữ nguyên bản diễn giải chưa xác nhận và tạm dừng yêu cầu gốc cho tới khi được trả lời; use case dừng lại. \newline Tại bước 3: câu trả lời vẫn mơ hồ hoặc mâu thuẫn với giới hạn đã khai, hệ thống không cập nhật đầu vào, nêu rõ chỗ mâu thuẫn và giữ nguyên trạng thái hiện hành; use case dừng lại. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Hệ thống phải hỏi lại chỗ chưa rõ và cho xác nhận đầu vào thay vì tự diễn giải (FR-02); câu hỏi và câu trả lời làm rõ chỉ hiển thị riêng với chủ thể, không lộ thông tin riêng của thành viên khác (NFR-01). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

@@ -1,0 +1,17 @@
+{
+  "uc_id": "UC-04",
+  "story_ids": ["US-27"],
+  "requirement_ids": ["FR-15", "NFR-01", "NFR-04"],
+  "proposed_story": {
+    "id": "US-27",
+    "text": "Là khách du lịch đã đăng nhập, tôi muốn đăng xuất khỏi ứng dụng, để phiên làm việc hiện tại kết thúc và người khác không truy cập được tài khoản cùng các chuyến đi riêng của tôi trên thiết bị đó."
+  },
+  "proposed_requirement": {
+    "id": "FR-15",
+    "text": "Cho phép người dùng đã đăng nhập đăng xuất: kết thúc phiên làm việc hiện tại và chặn mọi truy cập vào nội dung riêng tư của chuyến đi thông qua phiên đó.",
+    "story_ids": ["US-27"]
+  },
+  "policy_notes": [
+    "Phạm vi đăng xuất (chỉ thiết bị hiện tại hay mọi thiết bị cùng tài khoản) và thời hạn phiên chưa được chốt; UC-04 chỉ mô tả việc kết thúc phiên trên thiết bị hiện tại."
+  ]
+}

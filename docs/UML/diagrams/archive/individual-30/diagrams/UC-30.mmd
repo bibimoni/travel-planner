@@ -1,0 +1,8 @@
+flowchart LR
+    TM["Thành viên chuyến đi<br/>(người đã gửi yêu cầu)"]
+    subgraph SYS["Hệ thống ứng dụng lập lịch du lịch nhóm"]
+        UC("Hủy yêu cầu đang xử lý<br/>UC-30")
+        NOTE["Ghi chú: quy tắc xử lý khi thao tác hủy đua với thời điểm đăng kết quả hoàn tất chưa được quyết định (TBD)"]
+    end
+    TM --- UC
+    UC -.- NOTE

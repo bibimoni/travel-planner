@@ -1,0 +1,38 @@
+\subsubsection{Chuyển quyền Trưởng nhóm}
+\label{subsubsec:uc-23}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống gán vai trò Trưởng nhóm cho thành viên được chọn và chuyển người chuyển quyền thành thành viên thường. Hệ thống thông báo thay đổi vai trò trong hội thoại của chuyến đi.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-05-0004 \\
+    \hline
+    \textbf{Tên use case} & Chuyển quyền Trưởng nhóm \\
+    \hline
+    \textbf{User story liên quan} & US-05 \\
+    \hline
+    \textbf{Tổng quan} & Là Trưởng nhóm của một chuyến đi, tôi muốn chuyển vai trò Trưởng nhóm cho một thành viên khác, để người đó tiếp quản việc điều phối chuyến đi khi tôi không còn đảm nhận nữa. \\
+    \hline
+    \textbf{Tác nhân} & Trưởng nhóm hiện tại của chuyến đi. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã đăng nhập và đang giữ vai trò Trưởng nhóm của chuyến đi; chuyến đi còn ít nhất một thành viên khác. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Trưởng nhóm mở danh sách thành viên của chuyến đi và chọn chuyển quyền cho một thành viên. \\
+    \hline
+    \textbf{Luồng chính} & 1. Trưởng nhóm mở danh sách thành viên. \newline 2. Hệ thống hiển thị danh sách cùng vai trò hiện tại. \newline 3. Trưởng nhóm chọn thành viên nhận quyền. \newline 4. Hệ thống hiển thị xác nhận kèm phạm vi thay đổi vai trò. \newline 5. Trưởng nhóm xác nhận chuyển quyền. \newline 6. Hệ thống chuyển vai trò Trưởng nhóm sang thành viên được chọn; việc chuyển có hiệu lực ngay, không cần người nhận chấp nhận. \\
+    \hline
+    \textbf{Luồng thay thế} & 3.1. Thành viên được chọn đang giữ vai trò Phó nhóm: use case tiếp tục bước 4; vai trò Phó nhóm chỉ được thay thế bằng vai trò Trưởng nhóm tại bước 6, sau khi người chuyển xác nhận. \\
+    \hline
+    \textbf{Hậu điều kiện} & Chuyến đi có đúng một Trưởng nhóm mới; quyền Trưởng nhóm của người chuyển được thu hồi; yêu cầu cá nhân và phạm vi chia sẻ của mọi thành viên giữ nguyên. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 5: Trưởng nhóm hủy thao tác xác nhận, use case dừng lại, vai trò trong chuyến đi giữ nguyên. \newline Tại bước 6: thành viên được chọn không còn trong chuyến đi (đã rời hoặc bị loại), hệ thống báo danh sách thành viên đã thay đổi, hủy thao tác và giữ nguyên Trưởng nhóm hiện hành. \newline Tại bước 6: lỗi khi lưu thay đổi vai trò, hệ thống báo lỗi, cho thử lại và giữ nguyên vai trò hiện hành. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Phân quyền theo vai trò (NFR-01); việc chuyển quyền không làm thay đổi hay làm lộ yêu cầu cá nhân của các thành viên (FR-28, đề xuất); yêu cầu cá nhân vẫn thuộc quyền xác nhận của chính chủ sở hữu (NFR-01). Việc chuyển quyền không cần người nhận chấp nhận: vai trò Trưởng nhóm có hiệu lực ngay khi Trưởng nhóm hiện tại xác nhận ở bước 5. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier

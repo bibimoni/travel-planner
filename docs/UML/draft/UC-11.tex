@@ -1,0 +1,39 @@
+\subsubsection{Đổi tên chuyến đi}
+\label{subsubsec:uc-11}
+
+\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra người thực hiện là Trưởng nhóm hoặc Phó nhóm của chuyến đi và kiểm tra tính hợp lệ của tên mới. Hệ thống lưu tên mới, cập nhật hiển thị chuyến đi trong danh sách của mọi thành viên và báo thành công cho người thực hiện.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã use case} & UC-03-0003 \\
+    \hline
+    \textbf{Tên use case} & Đổi tên chuyến đi \\
+    \hline
+    \textbf{User story liên quan} & US-34 \\
+    \hline
+    \textbf{Tổng quan} & Là Trưởng nhóm hoặc Phó nhóm, tôi muốn đổi tên chuyến đi, để tên gọi phản ánh đúng nội dung chuyến và giúp các thành viên nhận ra chuyến đi trong danh sách của mình. \\
+    \hline
+    \textbf{Tác nhân} & Trưởng nhóm; Phó nhóm. Chỉ hai vai trò này được đổi tên chuyến đi; các thành viên khác không có quyền này. \\
+    \hline
+    \textbf{Tiền điều kiện} & Người dùng đã đăng nhập; chuyến đi đã tồn tại (tạo ở UC-03-0001) và người thực hiện là Trưởng nhóm hoặc Phó nhóm của chuyến đi đó. Chuyến đi đang hoạt động, chưa được lưu trữ. \\
+    \hline
+    \textbf{Sự kiện kích hoạt} & Trưởng nhóm hoặc Phó nhóm chọn thao tác đổi tên trong chuyến đi đang mở. \\
+    \hline
+    \textbf{Luồng chính} & 1. Người thực hiện chọn đổi tên chuyến đi đang mở. \newline 2. Hệ thống hiển thị tên hiện tại và phần nhập tên mới. \newline 3. Người thực hiện gửi tên mới để xác nhận. \newline 4. Hệ thống ghi nhận tên mới sau khi kiểm tra quyền và tính hợp lệ. \\
+    \hline
+    \textbf{Luồng thay thế} & 3.1. Tên mới trùng tên hiện tại: hệ thống báo không có thay đổi, giữ nguyên tên cũ và use case kết thúc thành công. \newline 4.1. Chuyến đi một người: người dùng đồng thời giữ vai trò Trưởng nhóm của chuyến do mình tạo, bước kiểm tra quyền vẫn áp dụng bình thường; use case tiếp tục bước 4. \\
+    \hline
+    \textbf{Hậu điều kiện} & Tên mới được lưu và hiển thị trong danh sách chuyến đi của mọi thành viên; thành viên, yêu cầu đã khai và lịch trình của chuyến đi không thay đổi. \\
+    \hline
+    \textbf{Luồng ngoại lệ} & Tại bước 4: người thực hiện không phải Trưởng nhóm hoặc Phó nhóm, hệ thống từ chối thao tác và giữ nguyên tên hiện tại; use case dừng lại (NFR-01). \newline Tại bước 4: tên mới để trống hoặc vượt giới hạn ký tự, hệ thống báo lỗi, giữ nguyên tên hiện tại và cho nhập lại từ bước 3; nếu người dùng hủy, use case dừng lại không thay đổi. \newline Tại bước 4: lỗi khi lưu, hệ thống giữ nguyên tên cũ, báo cho người dùng biết và cho thử lại; không ghi tên mới ở bất kỳ thiết bị nào. \\
+    \hline
+    \textbf{Yêu cầu đặc biệt} & Chức năng đổi tên theo FR-22 (đề xuất); chỉ Trưởng nhóm và Phó nhóm được thực hiện (NFR-01). Đổi tên chỉ thay đổi tên hiển thị của chuyến đi, không tạo hay xóa dữ liệu chuyến đi. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
