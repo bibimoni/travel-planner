@@ -17,5 +17,8 @@ target/
 experiments/out/_tmp_*
 .pi/
 .git/
-.agents/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/thesis-report-contract/
 .auto/
