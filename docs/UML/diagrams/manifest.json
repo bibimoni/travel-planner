@@ -470,16 +470,6 @@
     "triggered": true,
     "independent_drive_revision_confirmation": false
   },
-  "superseded": {
-    "description": "30 per-use-case diagram plan, replaced by the family diagrams",
-    "manifest": "docs/UML/diagrams/archive/individual-30/manifest.json",
-    "full_model": "docs/UML/diagrams/archive/individual-30/usecasedacn.drawio",
-    "per_uc_artifacts": {
-      "diagrams": "docs/UML/diagrams/archive/individual-30/diagrams/UC-*.{drawio,json,mmd,svg,traceability.json}",
-      "report_pictures": "docs/UML/diagrams/archive/individual-30/report-pictures/UC-NN.png",
-      "referenced_by_report": false
-    }
-  },
   "typography": {
     "use_case_px": 18,
     "actor_px": 18,

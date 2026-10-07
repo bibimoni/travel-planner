@@ -1,8 +1,0 @@
-flowchart LR
-    actor["Thành viên"]
-    subgraph boundary["Hệ thống lập lịch trình du lịch"]
-        UC36(["UC-36: Đổi mức ưu tiên hoặc bắt buộc của địa điểm"])
-        notePolicy["Quyền cam kết thay đổi yêu cầu chung của chuyến đi chưa được xác định"]
-    end
-    actor --- UC36
-    UC36 -.-> notePolicy
