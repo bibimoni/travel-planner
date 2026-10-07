@@ -3,7 +3,7 @@
   "document_title": "usecasedacn.drawio",
   "drive_id": "1Lf0l0xGqDRpX8evwB_GObS4v0TqEWyCA",
   "full_model": "docs/UML/diagrams/usecasedacn.drawio",
-  "layout": "seven family diagrams (A–G); each report figure precedes the detailed tables of its use cases",
+  "layout": "thirteen family diagrams (A–M); each report figure precedes the detailed tables of its use cases",
   "protected_page": {
     "id": "o7jNAmvDB30eludOcR0i",
     "name": "UC-Global ",
@@ -40,7 +40,7 @@
         "report/Sections/phu-luc-use-case.tex"
       ],
       "png_pixels": [
-        1806,
+        1804,
         1730
       ],
       "use_case": "UC-01",
@@ -119,258 +119,183 @@
       "family": "C",
       "title": "Quản lý chuyến đi",
       "page_id": "gUQiKfCbN8zfV8kinOAY",
-      "page_name": "UC-03 — Quản lý chuyến đi (UC-03-0001–UC-03-0005)",
+      "page_name": "UC-03 — Quản lý chuyến đi (UC-03-0001–UC-03-0006)",
       "uc_ids": [
-        "UC-09",
-        "UC-10",
-        "UC-11",
-        "UC-12",
-        "UC-13"
+        "UC-03-0001",
+        "UC-03-0002",
+        "UC-03-0003",
+        "UC-03-0004",
+        "UC-03-0005",
+        "UC-03-0006"
       ],
-      "cells": 20,
-      "edges": 8,
-      "dangling_edges": 0,
       "model": "docs/UML/diagrams/C.drawio",
-      "mermaid": "docs/UML/diagrams/C.mmd",
       "png": "report/Pictures/UC-Group-C.png",
       "report_label": "app:uc-03",
-      "drafts": [
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex"
-      ],
       "png_pixels": [
-        1364,
-        1524
+        1508,
+        1988
       ],
       "use_case": "UC-03",
       "sub_use_cases": [
         {
           "id": "UC-03-0001",
-          "former_id": "UC-09",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0002",
-          "former_id": "UC-10",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0003",
-          "former_id": "UC-11",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0004",
-          "former_id": "UC-12",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-03-0005",
-          "former_id": "UC-13",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-03-0006",
           "draft": "report/Sections/phu-luc-use-case.tex"
         }
+      ],
+      "generator_spec": "docs/UML/diagrams/specs.json",
+      "cross_family_refs": [
+        "UC-08-0001"
       ]
     },
     {
       "family": "D",
       "title": "Lời mời tham gia",
       "page_id": "NwTlHZ0AvKdVcEnltzEG",
-      "page_name": "UC-04 — Lời mời tham gia (UC-04-0001–UC-04-0006)",
+      "page_name": "UC-04 — Lời mời tham gia (UC-04-0001–UC-04-0004)",
       "uc_ids": [
-        "UC-14",
-        "UC-15",
-        "UC-16",
-        "UC-17",
-        "UC-18",
-        "UC-19"
+        "UC-04-0001",
+        "UC-04-0002",
+        "UC-04-0003",
+        "UC-04-0004"
       ],
-      "cells": 22,
-      "edges": 10,
-      "dangling_edges": 0,
       "model": "docs/UML/diagrams/D.drawio",
-      "mermaid": "docs/UML/diagrams/D.mmd",
       "png": "report/Pictures/UC-Group-D.png",
       "report_label": "app:uc-04",
-      "drafts": [
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex"
-      ],
       "png_pixels": [
         1398,
-        1716
+        1208
       ],
       "use_case": "UC-04",
       "sub_use_cases": [
         {
           "id": "UC-04-0001",
-          "former_id": "UC-14",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0002",
-          "former_id": "UC-15",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0003",
-          "former_id": "UC-16",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-04-0004",
-          "former_id": "UC-17",
-          "draft": "report/Sections/phu-luc-use-case.tex"
-        },
-        {
-          "id": "UC-04-0005",
-          "former_id": "UC-18",
-          "draft": "report/Sections/phu-luc-use-case.tex"
-        },
-        {
-          "id": "UC-04-0006",
-          "former_id": "UC-19",
           "draft": "report/Sections/phu-luc-use-case.tex"
         }
-      ]
+      ],
+      "generator_spec": "docs/UML/diagrams/specs.json",
+      "cross_family_refs": []
     },
     {
       "family": "E",
       "title": "Thành viên và yêu cầu cá nhân",
       "page_id": "nrRe4XtAi91GUIuu0y4H",
-      "page_name": "UC-05 — Thành viên và yêu cầu cá nhân (UC-05-0001–UC-05-0006)",
+      "page_name": "UC-05 — Thành viên và yêu cầu cá nhân (UC-05-0001–UC-05-0007)",
       "uc_ids": [
-        "UC-20",
-        "UC-21",
-        "UC-22",
-        "UC-23",
-        "UC-24",
-        "UC-25"
+        "UC-05-0001",
+        "UC-05-0002",
+        "UC-05-0003",
+        "UC-05-0004",
+        "UC-05-0005",
+        "UC-05-0006",
+        "UC-05-0007"
       ],
-      "cells": 21,
-      "edges": 9,
-      "dangling_edges": 0,
       "model": "docs/UML/diagrams/E.drawio",
-      "mermaid": "docs/UML/diagrams/E.mmd",
       "png": "report/Pictures/UC-Group-E.png",
       "report_label": "app:uc-05",
-      "drafts": [
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex"
-      ],
       "png_pixels": [
-        1448,
-        2016
+        1588,
+        1988
       ],
       "use_case": "UC-05",
       "sub_use_cases": [
         {
           "id": "UC-05-0001",
-          "former_id": "UC-20",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0002",
-          "former_id": "UC-21",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0003",
-          "former_id": "UC-22",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0004",
-          "former_id": "UC-23",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0005",
-          "former_id": "UC-24",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-05-0006",
-          "former_id": "UC-25",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-05-0007",
           "draft": "report/Sections/phu-luc-use-case.tex"
         }
-      ]
+      ],
+      "generator_spec": "docs/UML/diagrams/specs.json",
+      "cross_family_refs": []
     },
     {
       "family": "F",
       "title": "Hội thoại và yêu cầu hệ thống riêng",
       "page_id": "1-aHP-rb0N4lam6z0-xI",
-      "page_name": "UC-06 — Hội thoại và yêu cầu hệ thống riêng (UC-06-0001–UC-06-0006)",
+      "page_name": "UC-06 — Hội thoại và yêu cầu hệ thống riêng (UC-06-0001–UC-06-0003)",
       "uc_ids": [
-        "UC-26",
-        "UC-27",
-        "UC-28",
-        "UC-29",
-        "UC-30",
-        "UC-31"
+        "UC-06-0001",
+        "UC-06-0002",
+        "UC-06-0003"
       ],
-      "cells": 18,
-      "edges": 8,
-      "dangling_edges": 0,
       "model": "docs/UML/diagrams/F.drawio",
-      "mermaid": "docs/UML/diagrams/F.mmd",
       "png": "report/Pictures/UC-Group-F.png",
       "report_label": "app:uc-06",
-      "drafts": [
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex",
-        "report/Sections/phu-luc-use-case.tex"
-      ],
       "png_pixels": [
-        1432,
-        1716
+        1212,
+        948
       ],
       "use_case": "UC-06",
       "sub_use_cases": [
         {
           "id": "UC-06-0001",
-          "former_id": "UC-26",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-06-0002",
-          "former_id": "UC-27",
           "draft": "report/Sections/phu-luc-use-case.tex"
         },
         {
           "id": "UC-06-0003",
-          "former_id": "UC-28",
-          "draft": "report/Sections/phu-luc-use-case.tex"
-        },
-        {
-          "id": "UC-06-0004",
-          "former_id": "UC-29",
-          "draft": "report/Sections/phu-luc-use-case.tex"
-        },
-        {
-          "id": "UC-06-0005",
-          "former_id": "UC-30",
-          "draft": "report/Sections/phu-luc-use-case.tex"
-        },
-        {
-          "id": "UC-06-0006",
-          "former_id": "UC-31",
           "draft": "report/Sections/phu-luc-use-case.tex"
         }
-      ]
+      ],
+      "generator_spec": "docs/UML/diagrams/specs.json",
+      "cross_family_refs": []
     },
     {
       "family": "G",
@@ -430,9 +355,211 @@
           "draft": "report/Sections/phu-luc-use-case.tex"
         }
       ]
+    },
+    {
+      "family": "H",
+      "title": "Quản lý nhóm",
+      "model": "docs/UML/diagrams/H.drawio",
+      "png": "report/Pictures/UC-Group-H.png",
+      "report_label": "app:uc-08",
+      "use_case": "UC-08",
+      "png_pixels": [
+        1412,
+        1728
+      ],
+      "page_id": "uc08NhomPage0000001",
+      "page_name": "UC-08 — Quản lý nhóm (UC-08-0001–UC-08-0005)",
+      "sub_use_cases": [
+        {
+          "id": "UC-08-0001",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-08-0002",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-08-0003",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-08-0004",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-08-0005",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        }
+      ],
+      "uc_ids": [
+        "UC-08-0001",
+        "UC-08-0002",
+        "UC-08-0003",
+        "UC-08-0004",
+        "UC-08-0005"
+      ],
+      "generator_spec": "docs/UML/diagrams/specs.json",
+      "cross_family_refs": [
+        "UC-03-0001"
+      ]
+    },
+    {
+      "family": "I",
+      "title": "Tạo phương án từ hội thoại",
+      "page_id": "W9SCDdZDTmLKUrJh7AqO",
+      "page_name": "UC-09 — Tạo phương án từ hội thoại (UC-09-0001–UC-09-0002)",
+      "uc_ids": [
+        "UC-09-0001",
+        "UC-09-0002"
+      ],
+      "model": "docs/UML/diagrams/I.drawio",
+      "png": "report/Pictures/UC-Group-I.png",
+      "report_label": "app:uc-09",
+      "png_pixels": [
+        1608,
+        804
+      ],
+      "use_case": "UC-09",
+      "sub_use_cases": [
+        {
+          "id": "UC-09-0001",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-09-0002",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        }
+      ]
+    },
+    {
+      "family": "J",
+      "title": "So sánh và chốt lịch trình của nhóm",
+      "page_id": "Lmw5A5hqOBo3xa0JRfWI",
+      "page_name": "UC-10 — So sánh và chốt lịch trình của nhóm (UC-10-0001–UC-10-0004)",
+      "uc_ids": [
+        "UC-10-0001",
+        "UC-10-0002",
+        "UC-10-0003",
+        "UC-10-0004"
+      ],
+      "model": "docs/UML/diagrams/J.drawio",
+      "png": "report/Pictures/UC-Group-J.png",
+      "report_label": "app:uc-10",
+      "png_pixels": [
+        1296,
+        1082
+      ],
+      "use_case": "UC-10",
+      "sub_use_cases": [
+        {
+          "id": "UC-10-0001",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-10-0002",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-10-0003",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-10-0004",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        }
+      ]
+    },
+    {
+      "family": "K",
+      "title": "Theo dõi và thực hiện chuyến đi",
+      "page_id": "qiG4CpEldawnUCYvaVvS",
+      "page_name": "UC-11 — Theo dõi và thực hiện chuyến đi (UC-11-0001–UC-11-0003)",
+      "uc_ids": [
+        "UC-11-0001",
+        "UC-11-0002",
+        "UC-11-0003"
+      ],
+      "model": "docs/UML/diagrams/K.drawio",
+      "png": "report/Pictures/UC-Group-K.png",
+      "report_label": "app:uc-11",
+      "png_pixels": [
+        1452,
+        948
+      ],
+      "use_case": "UC-11",
+      "sub_use_cases": [
+        {
+          "id": "UC-11-0001",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-11-0002",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-11-0003",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        }
+      ]
+    },
+    {
+      "family": "L",
+      "title": "Điều chỉnh lịch trong chuyến đi",
+      "page_id": "YQT3xKNdLCyw3shwEzsM",
+      "page_name": "UC-12 — Điều chỉnh lịch trong chuyến đi (UC-12-0001–UC-12-0003)",
+      "uc_ids": [
+        "UC-12-0001",
+        "UC-12-0002",
+        "UC-12-0003"
+      ],
+      "model": "docs/UML/diagrams/L.drawio",
+      "png": "report/Pictures/UC-Group-L.png",
+      "report_label": "app:uc-12",
+      "png_pixels": [
+        1608,
+        948
+      ],
+      "use_case": "UC-12",
+      "sub_use_cases": [
+        {
+          "id": "UC-12-0001",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-12-0002",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        },
+        {
+          "id": "UC-12-0003",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        }
+      ]
+    },
+    {
+      "family": "M",
+      "title": "Quản trị dữ liệu địa điểm",
+      "page_id": "TvXJGe8sRtzt9wMIpGwE",
+      "page_name": "UC-13 — Quản trị dữ liệu địa điểm (UC-13-0001–UC-13-0001)",
+      "uc_ids": [
+        "UC-13-0001"
+      ],
+      "model": "docs/UML/diagrams/M.drawio",
+      "png": "report/Pictures/UC-Group-M.png",
+      "report_label": "app:uc-13",
+      "png_pixels": [
+        1376,
+        430
+      ],
+      "use_case": "UC-13",
+      "sub_use_cases": [
+        {
+          "id": "UC-13-0001",
+          "draft": "report/Sections/phu-luc-use-case.tex"
+        }
+      ]
     }
   ],
-  "detailed_tables": 36,
+  "detailed_tables": 51,
   "repairs": [
     {
       "page": "E",
@@ -463,12 +590,21 @@
       "page": "A–G",
       "change": "ellipse IDs renumbered to UC-xx-yyyy and pages renamed UC-01…UC-07",
       "date": "2026-10-07"
+    },
+    {
+      "page": "A, C, D, E, F, H",
+      "date": "2026-10-07",
+      "change": "review feedback: Guest actor (A); UC-03-0003 Chỉnh sửa chuyến đi, UC-03-0006 Kết thúc chuyến đi, UC-08-0001 «extend» UC-03-0001 (C); UC-04-0001..0003 merged into Mời thành viên tham gia chuyến đi, renumbered to 4 UCs (D); UC-05-0002 Xem trạng thái khai báo «extend» UC-05-0001, Chuyển quyền vai trò, renumbered to 7 UCs (E); UC-06-0004..0006 folded into UC-06-0003 flows (F); new UC-08 Quản lý nhóm page (H); dashed ellipse = use case from another family"
+    },
+    {
+      "page": "I–M",
+      "date": "2026-10-08",
+      "change": "new family diagrams for UC-09–UC-13 (13 sub use cases) generated from specs.json; pages appended to usecasedacn.drawio; PNGs exported via drawio-mcp-server, scale 2, border 10"
     }
   ],
   "save": {
-    "mode": "google",
-    "triggered": true,
-    "independent_drive_revision_confirmation": false
+    "mode": "local repo files; Drive copy not updated",
+    "triggered": false
   },
   "typography": {
     "use_case_px": 18,
@@ -486,6 +622,7 @@
     "«include»/«extend» use open arrowheads routed through a gutter right of the use cases"
   ],
   "tbd_notes": 0,
-  "numbering": "12 top-level use cases UC-01–UC-12 (former families A–L); sub use cases UC-xx-yyyy; families A–G = UC-01–UC-07 drawn here; UC-08–UC-12 are overview-only in the report appendix",
-  "report_location": "report/Sections/phu-luc-use-case.tex (Appendix A); main body section 4.5 points to it"
+  "numbering": "13 top-level use cases UC-01–UC-13; sub use cases UC-xx-yyyy; families A–M = UC-01–UC-13, all drawn",
+  "report_location": "report/Sections/phu-luc-use-case.tex (Appendix A); main body section 4.5 points to it",
+  "generator": "scripts/drawio-mcp/gen_usecase_diagrams.py docs/UML/diagrams/specs.json <outdir> (C, D, E, F, H, I–M); PNGs exported through drawio-mcp-server export-diagram, scale 2, border 10"
 }

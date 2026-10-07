@@ -185,7 +185,7 @@ The deputy specializes the participant role, not the leader role. A deputy's sup
 - Original old UC-01 → B; old UC-02 → C/D/E; old UC-03 → G; old UC-04 → H and reusable request interactions in F; old UC-05 → I; old UC-06 → J and itinerary viewing in I; old UC-07 → K; old UC-08 → L.
 - Newly explicit account access → A; ordinary shared discussion and private request lifecycle → F; management, QR and configured voting expand existing families.
 - Every local mapping requirement R-01 … R-22 has at least one task above. This is source/task coverage, not verification that all detailed scenarios are complete.
-- NFR-01 (privacy/authorization), NFR-02 (preserve effective versions), NFR-03 (feedback/cancel), NFR-04 (mobile), NFR-05 (provenance/uncertainty) and NFR-06 (keyboard/non-color-only accessibility) apply across relevant specifications. They are acceptance requirements, not six extra UCs.
+- NFR-03–NFR-08 (privacy/authorization), NFR-10 (preserve effective versions), NFR-11–NFR-13 (feedback/cancel), NFR-14 (mobile), NFR-15–NFR-16 (provenance/uncertainty) and NFR-17 (keyboard/non-color-only accessibility) apply across relevant specifications. They are acceptance requirements, not six extra UCs.
 - Final diagram association/include/extend choices require reviewed flows; the inventory does not assign relationships merely from task ordering.
 - Review task boundaries and starred permissions before changing the live diagram. Review the diagram presentation separately before exporting it into the report.
 
