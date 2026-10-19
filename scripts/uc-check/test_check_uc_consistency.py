@@ -290,6 +290,14 @@ class ReportChecksTest(unittest.TestCase):
         problems = chk.check_report(self.inv, tex, "UC-01", {"US-24"})
         self.assertTrue(any("US-99" in p.message for p in problems))
 
+    def test_tabularx_table_is_parsed(self):
+        tex = chk.parse_appendix(tabularx_table(standard_rows()))
+        self.assertEqual(len(tex), 1)
+        self.assertEqual(tex[0]["title"], "Đăng ký tài khoản")
+        self.assertEqual(tex[0]["cells"].get("Use Case ID"), "UC-01-0001")
+        problems = chk.check_report(self.inv, tex, "UC-01", {"US-24"})
+        self.assertEqual([p.message for p in problems], [])
+
     def test_name_must_equal_subsubsection_title(self):
         bad = TWELVE_ROW_TABLE.replace("\\subsubsection{Đăng ký tài khoản}",
                                        "\\subsubsection{Đăng ký}")
@@ -334,6 +342,27 @@ def standard_rows():
 
 
 TWELVE_ROW_TABLE = table(standard_rows())
+
+
+def tabularx_table(rows):
+    """The real appendix writes each table as a tabularx inside a float."""
+    body = "\n".join(f"    \\textbf{{{k}}} & {v} \\\\\n    \\hline" for k, v in rows)
+    return textwrap.dedent(f"""\
+        \\subsubsection{{Đăng ký tài khoản}}
+        \\label{{subsubsec:uc-01-0001}}
+
+        Một đoạn mô tả.
+
+        \\begin{{table}}[H]
+          \\centering
+          \\small
+          \\begin{{tabularx}}{{\\linewidth}}{{|P{{3.2cm}}|>{{\\raggedright\\arraybackslash}}X|}}
+            \\hline
+        {body}
+          \\end{{tabularx}}
+        \\end{{table}}
+        \\FloatBarrier
+        """)
 
 
 def shuffled_rows():

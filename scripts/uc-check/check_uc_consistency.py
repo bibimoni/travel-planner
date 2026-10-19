@@ -332,13 +332,21 @@ def check_family(inv, diagram, family):
 # ------------------------------------------------------------------ report
 
 def parse_appendix(text):
+    """Parse one specification table per subsubsection.
+
+    The appendix writes each table as a tabularx inside a table float, but the
+    six-row test fixtures and older pages use longtable; accept either.
+    """
     tables = []
     for block in re.finditer(
-            r"\\subsubsection\{(?P<title>[^}]*)\}(?P<body>.*?)\\end\{longtable\}",
+            r"\\subsubsection\{(?P<title>[^}]*)\}(?P<body>.*?)"
+            r"\\end\{(?:longtable|tabularx)\}",
             text, re.S):
         cells = {}
         order = []
-        for m in re.finditer(r"\\textbf\{(?P<key>[^}]*)\}\s*&\s*(?P<val>.*?)\\\\", block.group("body"), re.S):
+        for m in re.finditer(
+                r"\\textbf\{(?P<key>[^}]*)\}\s*&\s*(?P<val>.*?)\\\\",
+                block.group("body"), re.S):
             key = HEADER_ALIASES.get(_norm(m.group("key")), _norm(m.group("key")))
             cells[key] = _norm(m.group("val"))
             order.append(key)
