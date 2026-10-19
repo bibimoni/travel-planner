@@ -1,5 +1,11 @@
 # Requirements → UML mapping (draft)
 
+> **SUPERSEDED — do not use.** This document describes the earlier 67-task
+> inventory and the old "chuyến đi" model. It was replaced on 2026-10-20 by
+> [usecases_inventory.md](usecases_inventory.md) (66 use cases in 10 families),
+> which follows [the use-case contract](usecases_contract.md) and
+> [`CONTEXT.md`](../../CONTEXT.md). It is kept only for history.
+
 Status: for review before changing draw.io or the report. Product decisions come from [the use-case contract](usecases_contract.md). Policy questions remain visible rather than being filled with invented permissions.
 
 Source report: `report/Sections/thu-thap-yeu-cau-nghiep-vu.tex`. References to **old UC-01 … old UC-08** mean the report's original broad cases, not IDs in the new inventory. `US-*`, `FR-*` and `NFR-*` refer to existing report requirements. `R-*` below are local mapping identifiers, not newly approved report FR identifiers.

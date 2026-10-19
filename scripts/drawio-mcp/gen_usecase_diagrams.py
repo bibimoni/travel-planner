@@ -7,21 +7,20 @@ point, «extend»/«include» are dashed with an open arrowhead.
 import json, sys
 from xml.sax.saxutils import quoteattr
 
-UC_STYLE = ("ellipse;html=1;align=center;verticalAlign=middle;fillColor=#D9EAF7;strokeColor=#1F4E79;"
-            "strokeWidth=1.5;fontFamily=Arial;fontSize=18;whiteSpace=wrap;")
+UC_STYLE = ("ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;"
+            "fontFamily=Arial;fontSize=18;")
 REF_STYLE = ("ellipse;html=1;align=center;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=#1F4E79;"
              "strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Arial;fontSize=18;whiteSpace=wrap;")
-ACTOR_STYLE = ("shape=umlActor;html=1;verticalAlign=top;outlineConnect=0;fontFamily=Arial;strokeColor=#344054;"
-               "strokeWidth=1.5;fillColor=none;fontSize=18;labelWidth=170;whiteSpace=wrap;labelPosition=center;"
-               "align=center;verticalLabelPosition=bottom;")
-BOUNDARY_STYLE = ("html=1;whiteSpace=wrap;rounded=0;container=1;verticalAlign=top;align=center;spacingTop=6;"
-                  "fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;fontFamily=Arial;fontStyle=1;fontSize=20;")
+ACTOR_STYLE = ("shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;"
+               "fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;")
+BOUNDARY_STYLE = ("rounded=0;fillColor=#FFFFFF;strokeColor=#333333;verticalAlign=top;"
+                  "fontFamily=Arial;fontSize=20;container=1;whiteSpace=wrap;html=1;")
 ASSOC_STYLE = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
                "entryX=0;entryY=0.5;exitX=1;exitY=0.5;")
-GEN_STYLE = ("html=1;endArrow=block;endFill=0;endSize=16;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
+GEN_STYLE = ("endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;"
              "exitX=0;exitY=0.5;entryX=0;entryY={ey};")
-DEP_STYLE = ("html=1;dashed=1;dashPattern=5 5;startArrow=none;strokeColor=#344054;strokeWidth=1.2;fontFamily=Arial;"
-             "fontColor=#333333;labelBackgroundColor=#FFFFFF;endArrow=open;endSize=12;fontSize=15;"
+DEP_STYLE = ("dashed=1;dashPattern=5 5;endArrow=open;endFill=0;html=1;strokeColor=#344054;"
+             "fontFamily=Arial;fontSize=15;fontColor=#333333;labelBackgroundColor=#FFFFFF;"
              "exitX=1;exitY=0.5;entryX=1;entryY=0.5;")
 
 BX, BY = 250, 20          # boundary origin
@@ -43,7 +42,7 @@ def build(spec):
     abs_cy = lambda r: BY + row_y(0) + r * (UCH + GAP) + UCH / 2  # r may be fractional
 
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
-             f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="Ứng dụng lập lịch trình du lịch" vertex="1">'
+             f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
              f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
     for i, uc in enumerate(rows):
         style = REF_STYLE if uc.get("ref") else UC_STYLE

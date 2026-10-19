@@ -51,6 +51,13 @@ Sources: uml-diagrams.org pages on use cases, include, extend and the notation r
 
 Every page uses only these styles. No per-family colours, no author notes, no shapes outside a boundary except actors.
 
+**Documented deviations in the generator (`scripts/drawio-mcp/gen_usecase_diagrams.py`).** Two values were kept from the earlier generator rather than changed, because they are equivalent notation and changing them would rewrite every page for no gain. They are listed here so they cannot drift silently:
+
+- Generalization uses `endSize=16` where the table says 12. Both draw the same hollow triangle; only its size differs.
+- «include» and «extend» use `dashPattern=5 5`, an explicit dash pattern instead of the default. The line is still dashed, so the notation reads the same.
+
+Anything else in the generator must match the table exactly. Changing either value above means changing this paragraph in the same commit.
+
 ## 5. Diagram organisation
 
 - **The overview page (UC tổng)** shows every actor, the actor generalizations, and one use case per family named as the family, with associations.
