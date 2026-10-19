@@ -26,7 +26,7 @@ Rebuild the use cases from one agreed model, then propagate it in order:
 4. **Draw.io.** One UC tổng overview page plus one clean page per family, every boundary titled **HarmoTrek**, all in one UML-correct style.
 5. **Report.** Updated FR/US tables, rewritten family summaries, and one Vietnamese 12-row specification table per use case, each preceded by its family diagram.
 
-Steps 1–3 are done in commit `d52f413` on branch `worktree-uc-revamp-harmotrek`, awaiting the user's approval of the inventory.
+Steps 1–3 are done on branch `worktree-uc-revamp-harmotrek` (commits `d52f413`, `35c08f3`). The user approved the inventory on 2026-10-20; steps 4–5 remain.
 
 ## User Stories
 
@@ -165,7 +165,7 @@ Community and administration (UC-09, UC-10):
 - **Merges:** membership and lifecycle use cases act on a nhóm, standalone or a hội thoại's. Invitations cover both targets. Link and QR are one use case.
 - **Splits:** an action is split when its paths are unlike, e.g. "Rà soát" vs "Cập nhật dữ liệu địa điểm", and "Bắt đầu hội thoại nhanh" vs "Tạo hội thoại".
 
-**Inventory:** 66 use cases in 10 families: UC-01 Tài khoản và xác thực, 02 Hồ sơ và thanh toán, 03 Nhóm, 04 Lời mời, 05 Hội thoại, 06 Địa điểm, 07 Phương án lịch trình, 08 Chuyến đi, 09 Khám phá cộng đồng, 10 Quản trị. IDs are `UC-xx-yyyy`. Numbering stays provisional until the user approves the inventory.
+**Inventory:** 66 use cases in 10 families: UC-01 Tài khoản và xác thực, 02 Hồ sơ và thanh toán, 03 Nhóm, 04 Lời mời, 05 Hội thoại, 06 Địa điểm, 07 Phương án lịch trình, 08 Chuyến đi, 09 Khám phá cộng đồng, 10 Quản trị. IDs are `UC-xx-yyyy`. The inventory and its numbering were approved on 2026-10-20 and are now frozen; any change needs the user's agreement. UC-09 stays a separate family.
 
 **Notation (UML 2.x, checked against uml-diagrams.org; draw.io styles in the contract):**
 
@@ -202,7 +202,7 @@ Community and administration (UC-09, UC-10):
 
 ## Testing Decisions
 
-- **Seam: one consistency check** at the highest level, which is the artifacts themselves. A script takes the inventory, the draw.io XML export and the use-case appendix. It reports every mismatch and exits non-zero if there is any. This is the only seam; no tests are added at lower levels.
+- **Seam (approved by the user): one consistency check** at the highest level, which is the artifacts themselves. A script takes the inventory, the draw.io XML export and the use-case appendix. It reports every mismatch and exits non-zero if there is any. This is the only seam; no tests are added at lower levels.
 - **Good tests check what a reader sees, not how the files are built.** The checks are:
   - Every inventory ID appears exactly once in the diagram and once in the report, with the same name.
   - No ID appears in the diagram or report that is not in the inventory.
@@ -228,7 +228,12 @@ Community and administration (UC-09, UC-10):
 
 - **Order matters:** inventory approval → draw.io → requirement tables → appendix. The inventory and IDs are frozen once approved.
 - **Teammate review:** UC-05 (requests, polls, notifications), UC-07, UC-08 and UC-10 come from families teammates originally owned. Request their review before the report is written.
-- **Settled:** the report's requirement tables are updated in this PR (Q32).
-- **Assumed, to confirm with the user:** account-linking rules (UC-01-0006/0007), and the edit/delete/reply/attachment rules (UC-05-0015…0018) as written in the inventory.
-- **Open with the user:** whether UC-09 Khám phá cộng đồng stays a separate family.
+- **Approved by the user (2026-10-20):**
+  - the 66-use-case inventory and its IDs;
+  - the account-linking rules (UC-01-0006/0007) and the message edit/delete/reply/attachment rules (UC-05-0015…0018), as written in the inventory;
+  - UC-09 Khám phá cộng đồng as a separate family;
+  - the single consistency-check seam;
+  - updating the report's requirement tables in this PR (Q32).
+- **Relationships for message use cases:** edit and delete have no relationship to Gửi tin nhắn (they act on an existing message); reply and attach «extend» it. «include» would wrongly mean every edit sends a message.
+- **Pending housekeeping, not yet done:** the inventory tables still use actor abbreviations (Kh, KDL, PN, TN, QTV); replace them with full role names before the inventory is used for the diagrams.
 - **Source of decisions:** the grilling session of 2026-10-20 and commit `d52f413` (`CONTEXT.md`, contract, inventory).
