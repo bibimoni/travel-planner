@@ -212,11 +212,15 @@ Khách là người dùng chưa đăng nhập. Các yêu cầu dưới đây b�
   \hline
   FR-02 & Cho phép đăng nhập bằng tài khoản email và mật khẩu, duy trì phiên đăng nhập và trả người dùng về đúng ngữ cảnh xuất phát (lời mời hoặc màn hình chuyến đi) sau khi xác thực; người chưa đăng nhập không truy cập được chuyến đi riêng tư của người khác. & US-25 \\
   \hline
-  FR-03 & Cho phép xác thực bằng tài khoản Google qua nhà cung cấp danh tính Google; khi danh tính Google chưa gắn với tài khoản ứng dụng nào thì tạo tài khoản mới; sau đăng nhập trả người dùng về đúng ngữ cảnh ban đầu (lời mời tham gia hoặc màn hình chuyến đi đang mở). & US-26 \\
+  FR-03 & Cho phép đăng nhập bằng tài khoản Google qua nhà cung cấp danh tính Google; khi danh tính Google chưa gắn với tài khoản ứng dụng nào thì tạo tài khoản mới, còn khi email của danh tính Google đã thuộc một tài khoản thì hệ thống liên kết danh tính đó vào tài khoản ấy thay vì tạo tài khoản thứ hai; sau đăng nhập trả người dùng về đúng ngữ cảnh ban đầu (lời mời tham gia hoặc màn hình hội thoại đang mở). & US-26 \\
   \hline
   FR-04 & Cho phép chủ sở hữu tài khoản email/mật khẩu khôi phục mật khẩu qua liên kết gửi tới email đã đăng ký; liên kết có thời hạn, chỉ dùng một lần, và phản hồi của hệ thống không tiết lộ email đã đăng ký hay chưa. & US-28 \\
   \hline
-  FR-05 & Cho phép người dùng chưa đăng nhập khám phá các nội dung công khai được phép của ứng dụng, đồng thời không cấp quyền truy cập chuyến đi riêng tư hay dữ liệu của người dùng khác; khi chọn tính năng đòi hỏi tài khoản, hệ thống nêu rõ cần đăng nhập và mời đăng ký hoặc đăng nhập. & US-29 \\
+  FR-05 & Cho phép người dùng chưa đăng nhập đăng ký hoặc đăng nhập từ màn hình bắt đầu của ứng dụng; khi chọn tính năng đòi hỏi tài khoản, hệ thống nêu rõ cần đăng nhập và mời đăng ký hoặc đăng nhập. & US-29 \\
+  \hline
+  FR-51 & Cho phép khách du lịch đang có tài khoản mật khẩu liên kết một tài khoản Google vào chính tài khoản đó sau khi xác thực với Google; hệ thống từ chối khi email của tài khoản Google thuộc một tài khoản khác, và sau khi liên kết người dùng có thể đăng nhập bằng một trong hai cách. & US-58 \\
+  \hline
+  FR-52 & Cho phép khách du lịch hủy liên kết tài khoản Google khỏi tài khoản của mình; hệ thống từ chối khi hủy liên kết sẽ khiến tài khoản không còn cách nào đăng nhập, và sau khi hủy người dùng vẫn đăng nhập được bằng email và mật khẩu. & US-59 \\
   \hline
 \end{longtable}
 \endgroup
@@ -622,6 +626,10 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-56 & Là thành viên chuyến đi, tôi muốn thêm một địa điểm vào yêu cầu của chuyến với mức ưu tiên hoặc bắt buộc, để các lần lập lịch sau tính đến điểm mình muốn đến. \\
   \hline
   US-57 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn thu hồi lời mời chưa được chấp nhận, để người không còn được mời không thể tham gia chuyến đi bằng lời mời cũ. \\
+  \hline
+  US-58 & Là khách du lịch đang có tài khoản email và mật khẩu, tôi muốn liên kết tài khoản Google của mình, để có thể đăng nhập bằng một trong hai cách. \\
+  \hline
+  US-59 & Là khách du lịch đã liên kết Google, tôi muốn hủy liên kết đó khi tôi vẫn còn cách khác để đăng nhập, để không tự khóa mình khỏi tài khoản. \\
   \hline
 \end{longtable}
 \endgroup
