@@ -22,7 +22,7 @@ Rebuild the use cases from one agreed model, then propagate it in order:
 
 1. **Glossary.** `CONTEXT.md` holds the terms: nhóm, hội thoại, chuyến đi, phương án lịch trình, the roles, yêu cầu hệ thống, bình chọn, tham chiếu, thông báo, chuyến đi tham khảo.
 2. **Rules.** The use-case contract is rules only: granularity, actors, relationships, UML notation, numbering and the report template.
-3. **Inventory.** It is the single source of truth: 60 use cases in 10 families, each with actor, relationships, source requirement and original owner.
+3. **Inventory.** It is the single source of truth: 66 use cases in 10 families, each with actor, relationships, source requirement and original owner.
 4. **Draw.io.** One UC tổng overview page plus one clean page per family, every boundary titled **HarmoTrek**, all in one UML-correct style.
 5. **Report.** Updated FR/US tables, rewritten family summaries, and one Vietnamese 12-row specification table per use case, each preceded by its family diagram.
 
@@ -139,6 +139,17 @@ Community and administration (UC-09, UC-10):
 79. As a Quản trị viên, I want to approve or reject proposed places, so that only verified data enters the system.
 80. As a Quản trị viên, I want to remove a reference trip that violates the rules, so that community content stays appropriate.
 
+### Added 2026-10-20 (scope extension)
+
+81. As a Khách du lịch with a password account, I want to link my Google account, so that I can sign in either way.
+82. As a Khách du lịch, I want to unlink Google, but only if I still have another way to sign in, so that I can't lock myself out.
+83. As a member, I want to edit a message I sent, with the message marked as edited, so that I can fix mistakes.
+84. As a member, I want to delete my own message, so that I can retract what I wrote.
+85. As a Phó nhóm or Trưởng nhóm, I want to delete any member's message, so that I can moderate the hội thoại.
+86. As a member, I want to reply to a specific message, so that the discussion stays in context.
+87. As a member, I want to attach images and files to a message, so that I can share tickets, photos and documents.
+88. As an operator, I want attachment size and type limits to come from system configuration, so that they can change without changing the use cases.
+
 ## Implementation Decisions
 
 **Model (settled with the user, recorded in `CONTEXT.md`):**
@@ -154,7 +165,7 @@ Community and administration (UC-09, UC-10):
 - **Merges:** membership and lifecycle use cases act on a nhóm, standalone or a hội thoại's. Invitations cover both targets. Link and QR are one use case.
 - **Splits:** an action is split when its paths are unlike, e.g. "Rà soát" vs "Cập nhật dữ liệu địa điểm", and "Bắt đầu hội thoại nhanh" vs "Tạo hội thoại".
 
-**Inventory:** 60 use cases in 10 families: UC-01 Tài khoản và xác thực, 02 Hồ sơ và thanh toán, 03 Nhóm, 04 Lời mời, 05 Hội thoại, 06 Địa điểm, 07 Phương án lịch trình, 08 Chuyến đi, 09 Khám phá cộng đồng, 10 Quản trị. IDs are `UC-xx-yyyy`. Numbering stays provisional until the user approves the inventory.
+**Inventory:** 66 use cases in 10 families: UC-01 Tài khoản và xác thực, 02 Hồ sơ và thanh toán, 03 Nhóm, 04 Lời mời, 05 Hội thoại, 06 Địa điểm, 07 Phương án lịch trình, 08 Chuyến đi, 09 Khám phá cộng đồng, 10 Quản trị. IDs are `UC-xx-yyyy`. Numbering stays provisional until the user approves the inventory.
 
 **Notation (UML 2.x, checked against uml-diagrams.org; draw.io styles in the contract):**
 
@@ -181,7 +192,7 @@ Community and administration (UC-09, UC-10):
 **Report:**
 
 - **Requirement tables:** update them in the requirements section first. Add new US and FR entries, numbered from US-58 and FR-51, for every use case marked "mới". Reword the contradicted entries in place, keeping their IDs; these are the ones marked "sửa", plus FR-05, FR-28, FR-29, FR-46, FR-47 and FR-49. Rename "chuyến đi" to "hội thoại" wherever the workspace is meant. Mark FR-32 and US-21 as out of scope for this phase.
-- **Use-case summary:** rewrite the summary and the actor subsection to match. This is still pending the user's answer to Q32.
+- **Use-case summary:** rewrite the summary and the actor subsection to match. 
 - **Appendix A:** one subsection per family, its diagram figure (PNG exported from draw.io), then one 12-row table per use case following the thesis-report-contract skill. The tables are in Vietnamese, the Name row equals the subsubsection title, and they cite only existing US/FR/NFR codes.
 - **Pictures:** replace the old `UC-Group-A…M` pictures.
 - **Prose:** all Vietnamese writing follows the thesis-report-contract skill and its base Vietnamese style skills.
@@ -211,13 +222,13 @@ Community and administration (UC-09, UC-10):
 - **Group location sharing beyond an explicit per-user opt-in.**
 - **Notification channel preferences**, and any user-sent notification.
 - **Pre-moderation of reference trips.**
-- **Account linking policy beyond the existing automatic e-mail/Google link.**
-- **Message edit/delete, replies and attachments.**
 - **Any application code.** This work changes only documentation, diagrams and the report.
 
 ## Further Notes
 
 - **Order matters:** inventory approval → draw.io → requirement tables → appendix. The inventory and IDs are frozen once approved.
 - **Teammate review:** UC-05 (requests, polls, notifications), UC-07, UC-08 and UC-10 come from families teammates originally owned. Request their review before the report is written.
-- **Open with the user:** Q32 (updating requirement tables in this PR; recommended yes), and whether UC-09 Khám phá cộng đồng stays a separate family.
+- **Settled:** the report's requirement tables are updated in this PR (Q32).
+- **Assumed, to confirm with the user:** account-linking rules (UC-01-0006/0007), and the edit/delete/reply/attachment rules (UC-05-0015…0018) as written in the inventory.
+- **Open with the user:** whether UC-09 Khám phá cộng đồng stays a separate family.
 - **Source of decisions:** the grilling session of 2026-10-20 and commit `d52f413` (`CONTEXT.md`, contract, inventory).

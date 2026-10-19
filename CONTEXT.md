@@ -53,6 +53,12 @@ A question put to the members of a hội thoại on any topic. It is advisory: t
 **Tham chiếu** (reference)
 A mention inside a message of a person (`@`), a phương án (`!`) or a place (`#`).
 
+**Liên kết tài khoản** (account linking)
+Connecting a Google identity to a password account so either signs in to the same account. Accounts are unique by e-mail.
+
+**Tin nhắn** (message)
+Text a member posts to a hội thoại, optionally replying to an earlier message or carrying attached files. Its author can edit or delete it; a Phó nhóm or Trưởng nhóm can delete any member's message. System-authored messages cannot be edited by members.
+
 **Thông báo** (notification)
 Sent by the system by e-mail or inside the app. Users read them; users never send them.
 

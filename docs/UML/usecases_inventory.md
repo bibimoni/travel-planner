@@ -2,7 +2,7 @@
 
 This replaces the earlier 67-task inventory. It follows [the contract](usecases_contract.md) and uses the terms in [`CONTEXT.md`](../../CONTEXT.md). It is a proposal until you approve it; IDs are provisional until then.
 
-**60 use cases in 10 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) is **out of scope for this PR** and has no use case.
+**66 use cases in 10 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) is **out of scope for this PR** and has no use case.
 
 ## Reading the tables
 
@@ -21,8 +21,12 @@ This replaces the earlier 67-task inventory. It follows [the contract](usecases_
 | UC-01-0003 | Đăng nhập bằng Google | Kh; Google | gen → UC-01-0002 | FR-03, US-26 |
 | UC-01-0004 | Quên mật khẩu | Kh | ext → UC-01-0002 | FR-04, US-28 |
 | UC-01-0005 | Đăng xuất | KDL | | FR-06, US-27 |
+| UC-01-0006 | Liên kết tài khoản Google | KDL; Google | | mới |
+| UC-01-0007 | Hủy liên kết tài khoản Google | KDL; Google | | mới |
 
 Dropped: exploring the app before signing in (FR-05, US-29). Registering or signing in from an invitation is a flow inside UC-04-0003, not a use case. Password-recovery e-mail is a system step.
+
+**Account linking policy (assumed, to confirm):** registering or signing in with Google using an e-mail that already has an account links to it automatically (kept from the earlier decision). UC-01-0006 links Google to a signed-in password account; UC-01-0007 unlinks it. Unlinking is refused if it would leave no way to sign in (no password set). Linking a Google account whose e-mail belongs to a different account is refused.
 
 ## UC-02 Hồ sơ và thanh toán (U)
 
@@ -86,11 +90,21 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
 | UC-05-0012 | Bỏ phiếu | KDL | | mới |
 | UC-05-0013 | Đóng bình chọn | PN | | mới |
 | UC-05-0014 | Xem thông báo trong ứng dụng | KDL | | mới |
+| UC-05-0015 | Chỉnh sửa tin nhắn | KDL | | mới |
+| UC-05-0016 | Xóa tin nhắn | KDL; PN | | mới |
+| UC-05-0017 | Trả lời tin nhắn | KDL | ext → UC-05-0004 | mới |
+| UC-05-0018 | Đính kèm tệp vào tin nhắn | KDL | ext → UC-05-0004 | mới |
 
 - **UC-05-0001:** typing in the search bar starts a hội thoại straight away; metadata and invitations come later. **UC-05-0002:** a form with metadata and an optional invitation step.
 - **UC-05-0007** is private ("chỉ mình bạn thấy"). Cancel and retry are flows inside it. The system may reply only to the sender or post a message to everyone.
 - **Polls** are advisory and on any topic; a poll may reference a person, phương án or place (UC-05-0005). The creator or a Phó nhóm closes it, and the result is posted to everyone. The Trưởng nhóm still decides.
 - **Declaration status** values belong to the application layer; the use cases do not define them.
+- **Message extras (assumed, to confirm):**
+  - **UC-05-0015:** only the author edits their own group message; the message is marked "đã chỉnh sửa". There is no time limit unless configured.
+  - **UC-05-0016:** an author deletes their own message; a Phó nhóm or Trưởng nhóm deletes any message (same flow, different permission check). A placeholder "tin nhắn đã bị xóa" stays in the history.
+  - **UC-05-0017:** a reply quotes the original message and notifies its author. Replying to a deleted message is refused.
+  - **UC-05-0018:** images and files up to a size and type limit set by system configuration, visible to all members. Exceptions: file too large; type not allowed.
+  - Messages written by the system and private yêu cầu hệ thống cannot be edited or deleted by members.
 - Archiving, deleting, leaving and role changes of a hội thoại are UC-03-0004 … UC-03-0008.
 
 ## UC-06 Địa điểm (U)
@@ -163,10 +177,11 @@ Every change in UC-10-0002 records source, time, editor and reason; the change l
 
 - **Tính tiền** (record and split expenses, FR-32, US-21). It keeps its requirement entries, marked as out of scope, and has no diagram or use case.
 - **Group location sharing.** Location is private unless a user explicitly allows sharing; no sharing use case yet.
+- **Notification channel preferences** and pre-moderation of reference trips.
 
 ## Open items
 
-1. **Requirement tables** (Q32): the 57 US and 50 FR in `thu-thap-yeu-cau-nghiep-vu.tex` still describe the old model. The ~25 "mới" and "sửa" entries above need new or reworded stories before the report cites them.
+1. **Requirement tables** (Q32, settled: the report will change): the 57 US and 50 FR in `thu-thap-yeu-cau-nghiep-vu.tex` still describe the old model. Every "mới" and "sửa" entry above gets a new or reworded story before the report cites it.
 2. **Stale documents:** `usecases_inventory.vi.md`, `requirements_to_uml.md` and `requirements_to_uml.vi.md` describe the old inventory and are left unchanged until this one is approved.
 3. **Ownership:** UC-05 (requests, polls, notifications), UC-07, UC-08 and UC-10 come from families your teammates owned; ask them to review.
 4. **Numbering** may change before approval, for example if UC-09 should merge into another family.
@@ -175,4 +190,4 @@ Every change in UC-10-0002 records source, time, editor and reason; the change l
 
 1. You review this inventory.
 2. Then draw.io: one HarmoTrek page per family plus the UC tổng overview, in the unified UML style from the contract.
-3. Then the report: Vietnamese specifications for the 60 use cases, with the requirement tables updated first.
+3. Then the report: Vietnamese specifications for the 66 use cases, with the requirement tables updated first.
