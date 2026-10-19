@@ -187,6 +187,16 @@ class DiagramChecksTest(unittest.TestCase):
         self.assertTrue(any("boundar" in p.message.lower() and "one" in p.message.lower()
                             for p in problems))
 
+    def test_actors_are_not_counted_as_boundaries(self):
+        # The contract's actor style puts the label at the top, as a boundary does.
+        d = self.page([
+            boundary("b1"),
+            uc_cell("u1", "UC-01-0001\nĐăng ký tài khoản", "b1"),
+            uc_cell("u2", "UC-01-0002\nĐăng nhập", "b1"),
+            actor_cell("a1"), edge("e1", "a1", "u1"), edge("e2", "a1", "u2"),
+        ])
+        self.assertEqual([p.message for p in chk.check_family(self.inv, d, "UC-01")], [])
+
     def test_include_direction_is_checked(self):
         inv = chk.parse_inventory(inventory(
             "| UC-01-0001 | Gửi | Khách | | FR-01 |\n"

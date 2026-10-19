@@ -191,8 +191,10 @@ def parse_diagram(xml_text):
 def page_problems(page):
     """Problems that depend only on the page's own shape."""
     problems = []
+    # An actor also puts its label at the top, so it is never a boundary.
     boundaries = [c for c in page.cells.values()
-                  if c.get("vertex") == "1" and "verticalAlign=top" in (c.get("style") or "")]
+                  if c.get("vertex") == "1" and "verticalAlign=top" in (c.get("style") or "")
+                  and "umlActor" not in (c.get("style") or "")]
     if len(boundaries) != 1:
         problems.append(Problem(page.family,
                                 f"page '{page.name}' has {len(boundaries)} boundaries; expected exactly one"))
