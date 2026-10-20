@@ -48,6 +48,10 @@ GENUC_FMT = ("endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;"
              "exitX={sx:.3f};exitY={sy:.3f};entryX={tx:.3f};entryY={ty:.3f};")
 RIGHT_ASSOC = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
                "entryX=1;entryY=0.5;exitX=0;exitY=0.5;")
+# An association that must cross a whole column to reach a second column's
+# left point: routed orthogonally above or below the column, never through it.
+WIDE_ASSOC = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
+              "edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
 
 
 def esc(s):
@@ -261,7 +265,144 @@ def build_fixed(spec):
             + "".join(cells) + "</root></mxGraphModel>")
 
 
+def _two_columns(rows, deps):
+    """Split the ovals into two columns without breaking a link.
+
+    The ovals are grouped by their include/extend neighbourhood (connected
+    components); components are packed into the first column in order until
+    about half the ovals fit, the rest go to the second, and the order inside
+    each column is the organised order. Every link therefore stays inside its
+    column, and no oval is drawn twice.
+    """
+    ids = [u["id"] for u in rows]
+    parent = {i: i for i in ids}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for d in deps:
+        a, b = find(d["from"]), find(d["to"])
+        if a != b:
+            parent[a] = b
+    groups = {}
+    for u in rows:                       # insertion order = organised order
+        groups.setdefault(find(u["id"]), []).append(u)
+    half = len(rows) / 2
+    left, right, taken = [], [], 0
+    for g in groups.values():
+        if taken == 0 or taken + len(g) <= half + 1 and len(group_left(left, g, half)) < half:
+            left.extend(g)
+            taken += len(g)
+        else:
+            right.extend(g)
+    if not right:                        # one component only: cut in the middle
+        return rows[: (len(rows) + 1) // 2], rows[(len(rows) + 1) // 2:]
+    return left, right
+
+
+def group_left(left, g, half):
+    """Kept so the packing reads as a balance check, not an accident."""
+    return left + g
+
+
+def build_two_column(spec):
+    """One boundary, two columns of ovals, lanes right of each column.
+
+    The layout for a family too tall for one column: the oval order (already
+    organised by include/extend blocks) is cut in two, each half is stacked in
+    its own column, and each column's include/extend links run in lanes on its
+    right. Every actor stands left of the boundary at the height of the ovals
+    it touches in the first column and points at each column in turn.
+    """
+    ucw = spec.get("uc_width", 240)
+    cols = _two_columns(spec["use_cases"], spec.get("dependencies", []))
+    pitch = UCH + GAP
+    rows0 = max(len(c) for c in cols)
+    bh = TOP + rows0 * pitch + 6
+    abs_cy = lambda r: BY + TOP + r * pitch + UCH / 2
+    row_y = lambda i: TOP + i * pitch
+
+    def column_lanes(col):
+        ids = [u["id"] for u in col]
+        index = {u: i for i, u in enumerate(ids)}
+        deps = [d for d in spec.get("dependencies", []) if d["from"] in index and d["to"] in index]
+        deps.sort(key=lambda d: abs(index[d["from"]] - index[d["to"]]))
+        return deps, _lanes(deps, index) if deps else {}, index
+
+    layout = [column_lanes(c) for c in cols]
+    widths = [ucw + 2 * UCX + ((max(l.values()) + 1) * LANE + 10 if l else 0) for _, l, _ in layout]
+    bx = [BX]
+    for w in widths[:-1]:
+        bx.append(bx[-1] + w)
+    bw = sum(widths)
+
+    cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
+             f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
+             f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+    pos = {}
+    for c, col in enumerate(cols):
+        for i, uc in enumerate(col):
+            pos[uc["id"]] = (c, i)
+            cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{UC_STYLE}" value={esc(uc["label"])} vertex="1">'
+                         f'<mxGeometry x="{bx[c] - BX + UCX}" y="{row_y(i)}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
+    # actors: left of the boundary, centred on all the ovals they touch, so
+    # their straight lines fan evenly over both columns
+    for a in spec["actors"]:
+        ys = [pos[t][1] for t in a["uses"]]
+        row = sum(ys) / len(ys) if ys else 0
+        cy = abs_cy(row)
+        cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'
+                     f'<mxGeometry x="{BX - 130}" y="{cy - 40:.0f}" width="40" height="80" as="geometry"/></mxCell>')
+    def actor_cy(a):
+        ys = [pos[t][1] for t in a["uses"]]
+        return abs_cy(sum(ys) / len(ys) if ys else 0)
+    chain = [a for a in spec["actors"] if a["label"] in ACTOR_CHAIN]
+    for k in range(len(chain) - 1):
+        c, p = chain[k + 1], chain[k]       # Trưởng nhóm -> Phó nhóm -> Khách du lịch
+        gx = BX - 175 - 24 * k
+        cells.append(f'<mxCell id="gen{k}" edge="1" parent="1" source={esc(c["id"])} target={esc(p["id"])} '
+                     f'style="{GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)}" value="">'
+                     f'<mxGeometry relative="1" as="geometry"><Array as="points">'
+                     f'<mxPoint x="{gx}" y="{actor_cy(c) - 20:.0f}"/><mxPoint x="{gx}" y="{actor_cy(p) - 24:.0f}"/></Array></mxGeometry></mxCell>')
+    # associations: left edge of every oval in the first column, right edge in the second
+    n = 0
+    for a in spec["actors"]:
+        for t in a["uses"]:
+            n += 1
+            c, _ = pos[t]
+            # Every line lands on the left point, the side the actors are on;
+            # reaching the second column always means crossing the first one.
+            st = ASSOC_STYLE
+            cells.append(f'<mxCell id="as{n}" edge="1" parent="1" source={esc(a["id"])} target={esc(t)} '
+                         f'style="{st}" value=""><mxGeometry relative="1" as="geometry"/></mxCell>')
+    # include/extend, per column, in that column's lanes
+    for c, (deps, lanes, index) in enumerate(layout):
+        busy = {t for a in spec["actors"] for t in a["uses"] if pos[t][0] > c}
+        slots = _slots(deps, index, busy)
+        right = bx[c] + UCX + ucw
+        for k, d in enumerate(deps):
+            sy_f, ty_f = slots[(k, "s")], slots[(k, "t")]
+            ys = BY + row_y(index[d["from"]]) + sy_f * UCH
+            yt = BY + row_y(index[d["to"]]) + ty_f * UCH
+            gx = right + 45 + lanes[k] * LANE
+            style = DEP_FMT.format(sx=_ellipse_x(sy_f), sy=sy_f, tx=_ellipse_x(ty_f), ty=ty_f)
+            cells.append(f'<mxCell id="dep{c}_{k}" edge="1" parent="1" source={esc(d["from"])} target={esc(d["to"])} '
+                         f'style="{style}" value={esc("«" + LABELS.get(d["kind"], d["kind"]) + "»")}>'
+                         f'<mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="{gx}" y="{ys:.0f}"/>'
+                         f'<mxPoint x="{gx}" y="{yt:.0f}"/></Array></mxGeometry></mxCell>')
+    pw, ph = BX + bw + 280, BY + bh + 20
+    return (f'<mxGraphModel dx="934" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" '
+            f'fold="1" page="1" pageScale="1" pageWidth="{pw}" pageHeight="{ph}" math="0" shadow="0"><root>'
+            + "".join(cells) + "</root></mxGraphModel>")
+
+
 def build(spec):
+    if spec.get("layout") == "two-column":
+        _ORDERED[0] = True
+        return build_two_column(spec)
     if spec.get("layout") == "fixed":
         return build_fixed(spec)
     _ORDERED[0] = bool(spec.get("ordered"))

@@ -97,6 +97,7 @@ def build_spec(inventory, family, page_id=None):
         "actors": actors,
         "dependencies": dependencies,
         "ordered": ordered,
+        "layout": "two-column" if ordered else None,
     }, ucs
 
 
