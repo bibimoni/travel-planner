@@ -331,7 +331,7 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-31 & Cung cấp lịch đã chốt để thành viên xem, chia sẻ hoặc xuất theo định dạng iCalendar. & US-14 \\
   \hline
-  FR-32 & Cho thành viên ghi khoản đã thanh toán và xem chi phí được phân bổ để đối chiếu với dự toán; không thực hiện thanh toán thay người dùng. & US-21 \\
+  FR-32 & \emph{Ngoài phạm vi phiên bản này.} Cho thành viên ghi khoản đã thanh toán và xem chi phí được phân bổ để đối chiếu với dự toán; không thực hiện thanh toán thay người dùng. & US-21 \\
   \hline
   FR-65 & Cho thành viên hội thoại xóa phương án đã giữ do chính mình giữ, và cho Phó nhóm hoặc Trưởng nhóm của hội thoại xóa bất kỳ phương án đã giữ nào trong cùng một luồng thao tác sau khi xác nhận; không xóa được phương án đang là lịch trình có hiệu lực của chuyến đi đang diễn ra, và việc xóa không thay đổi các phương án khác. & US-77, US-78 \\
   \hline
@@ -431,7 +431,11 @@ Quản trị viên không tham gia lập lịch cho từng chuyến đi mà ch�
   \endfoot
   FR-50 & Cho Quản trị viên rà soát và cập nhật dữ liệu địa điểm từ nguồn được phép hoặc chỉnh sửa thủ công, ghi nguồn, thời điểm, người sửa và lý do; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh. & US-22 \\
   \hline
+  FR-73 & Cho Quản trị viên cập nhật dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công; mỗi bản cập nhật ghi nguồn, thời điểm, người sửa và lý do và được giữ trong lịch sử thay đổi của địa điểm; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và lịch trình đang có hiệu lực không bị sửa. & US-22, US-87 \\
+  \hline
   FR-72 & Cho Quản trị viên chấp nhận một đề xuất địa điểm, tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất, hoặc từ chối đề xuất kèm lý do và cập nhật trạng thái hiển thị cho người đề xuất. & US-81 \\
+  \hline
+  FR-74 & Cho Quản trị viên gỡ một chuyến đi tham khảo đang công khai khi nội dung vi phạm quy tắc: Quản trị viên phải nêu lý do và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, tác giả nhận thông báo, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. & US-90 \\
   \hline
 \end{longtable}
 \endgroup
@@ -498,6 +502,8 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   NFR-16 & Chất lượng dữ liệu & Dữ liệu thiếu hoặc chưa xác minh không được hiển thị như đã xác minh. & Dùng bộ dữ liệu có trường thiếu hoặc chưa xác minh. Đạt khi 100\% trường đó được gắn nhãn ``chưa xác minh hoặc ``không có dữ liệu. & Cao \\
   \hline
   NFR-17 & Khả năng tiếp cận & Thông tin quan trọng không chỉ được phân biệt bằng màu sắc. & Xem các màn hình chính ở chế độ thang xám và mô phỏng mù màu. Đạt khi mọi trạng thái quan trọng có nhãn chữ hoặc biểu tượng đi kèm. & Thấp \\
+  \hline
+  NFR-18 & Phân quyền & Chỉ tài khoản Quản trị viên rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm và Trưởng nhóm không thực hiện được các thao tác này. & Gọi từng chức năng quản trị bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
   \hline
 \end{longtable}
 \endgroup
@@ -593,7 +599,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-20 & Là khách du lịch trong nhóm, tôi muốn thấy số điện thoại, trang chính thức hoặc liên kết đặt bàn của địa điểm nếu có, để liên hệ nhà cung cấp khi cần. \\
   \hline
-  US-21 & Là khách du lịch trong nhóm, tôi muốn ghi khoản đã thanh toán và xem phần chi phí của mình, để cả nhóm đối chiếu dự toán với thực tế và quyết toán sau chuyến đi. \\
+  US-21 & \emph{Ngoài phạm vi phiên bản này.} Là khách du lịch trong nhóm, tôi muốn ghi khoản đã thanh toán và xem phần chi phí của mình, để cả nhóm đối chiếu dự toán với thực tế và quyết toán sau chuyến đi. \\
   \hline
   US-22 & Là Quản trị viên hệ thống phụ trách dữ liệu địa điểm, tôi muốn rà soát và cập nhật giờ hoạt động, phí và thông tin địa điểm từ nguồn được phép hoặc chỉnh sửa thủ công có ghi lý do, để lịch mới dùng dữ liệu có nguồn gốc rõ ràng. \\
   \hline
@@ -722,6 +728,16 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-84 & Là khách du lịch, tôi muốn xem các chuyến đi tham khảo và lịch trình của từng chuyến, để tìm ý tưởng cho chuyến đi của mình. \\
   \hline
   US-85 & Là khách du lịch, tôi muốn bắt đầu một hội thoại từ một chuyến đi tham khảo, để lập kế hoạch dựa trên một lịch trình đã được đi thực tế. \\
+  \hline
+  US-86 & Là Quản trị viên phụ trách dữ liệu địa điểm, tôi muốn rà soát các địa điểm theo mức tin cậy của dữ liệu và đánh dấu một bản ghi là đã xác minh sau khi đối chiếu nguồn, để ưu tiên sửa những bản ghi chưa xác minh và cho mọi người thấy đúng trạng thái của dữ liệu. \\
+  \hline
+  US-87 & Là Quản trị viên phụ trách dữ liệu địa điểm, tôi muốn mỗi lần sửa dữ liệu một địa điểm đều ghi nguồn, thời điểm, người sửa và lý do và tra lại được lịch sử thay đổi, để biết vì sao dữ liệu đã đổi và chịu trách nhiệm cho từng thay đổi. \\
+  \hline
+  US-88 & Là Quản trị viên phụ trách dữ liệu địa điểm, tôi muốn lọc danh sách địa điểm theo mức tin cậy hoặc theo trường còn thiếu, để tìm được những bản ghi cần sửa thay vì duyệt toàn bộ dữ liệu. \\
+  \hline
+  US-89 & Là Quản trị viên hệ thống, tôi muốn chấp nhận đề xuất địa điểm của khách du lịch hoặc từ chối kèm lý do, để chỉ những địa điểm đã được xác minh mới đi vào dữ liệu chung và người đề xuất biết kết quả. \\
+  \hline
+  US-90 & Là Quản trị viên hệ thống, tôi muốn gỡ một chuyến đi tham khảo đang công khai vi phạm quy tắc, để nội dung công khai của ứng dụng phù hợp. \\
   \hline
 \end{longtable}
 \endgroup

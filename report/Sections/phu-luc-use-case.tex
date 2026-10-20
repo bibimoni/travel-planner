@@ -2664,22 +2664,29 @@ các thành viên.
 \end{table}
 \FloatBarrier
 
-\subsection{UC-10 -- So sánh và chốt lịch trình của nhóm}
+\Needspace{0.65\textheight}
+\subsection{UC-10 -- Quản trị}
 \label{app:uc-10}
-\label{subsubsec:uc-chot-lich-trinh}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.630\linewidth]{Pictures/UC-Group-J.png}
-  \caption{Sơ đồ use case UC-10 -- So sánh và chốt lịch trình của nhóm}
-  \label{fig:usecase-group-j}
+  \includegraphics[width=0.877\linewidth]{Pictures/UC-10-quan-tri.png}
+  \caption{Sơ đồ use case UC-10 -- Quản trị}
+  \label{fig:usecase-uc-10}
 \end{figure}
 \FloatBarrier
 
-\subsubsection{Lưu và so sánh các phương án}
+Họ này gồm các công việc của Quản trị viên trên dữ liệu dùng chung của nền
+tảng: rà soát dữ liệu địa điểm, cập nhật dữ liệu địa điểm có ghi vết, duyệt
+đề xuất địa điểm mới và gỡ chuyến đi tham khảo vi phạm. Quản trị viên không
+tham gia lập lịch cho từng hội thoại; mỗi thay đổi dữ liệu địa điểm đều được
+ghi lại để tra cứu về sau.
+
+\subsubsection{Rà soát dữ liệu địa điểm}
 \label{subsubsec:uc-10-0001}
 
-\noindent\textit{Chi tiết xử lý.} Thành viên lưu những phương án mình quan tâm rồi đặt chúng cạnh nhau. Bảng so sánh gồm địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên trong phạm vi được chia sẻ. Lưu một phương án không biến nó thành lịch đang có hiệu lực.
+Rà soát xếp các địa điểm cần xem theo mức tin cậy của dữ liệu, để Quản trị
+viên ưu tiên những bản ghi thiếu nguồn hoặc có nguồn mâu thuẫn.
 
 \begin{table}[H]
   \centering
@@ -2689,36 +2696,37 @@ các thành viên.
     \hline
     \textbf{Use Case ID} & UC-10-0001 \\
     \hline
-    \textbf{Use Case Name} & Lưu và so sánh các phương án \\
+    \textbf{Use Case Name} & Rà soát dữ liệu địa điểm \\
     \hline
-    \textbf{Related User Stories} & US-12 \\
+    \textbf{Related User Stories} & US-22, US-86, US-88 \\
     \hline
-    \textbf{Description} & Là thành viên chuyến đi, tôi muốn lưu các lịch mình quan tâm và đặt chúng cạnh nhau, để so sánh địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng người. \\
+    \textbf{Description} & Quản trị viên muốn rà soát dữ liệu địa điểm theo mức tin cậy để tìm những bản ghi cần sửa, và cập nhật trạng thái xác minh của bản ghi sau khi đã xem. \\
     \hline
-    \textbf{Actor} & Thành viên chuyến đi. \\
+    \textbf{Actor} & Quản trị viên. \\
     \hline
-    \textbf{Pre-Condition} & Người dùng là thành viên của chuyến đi; chuyến đã có ít nhất một phương án đạt kiểm tra (UC-09-0001). \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập với quyền Quản trị viên và dữ liệu địa điểm đã có ít nhất một bản ghi. \\
     \hline
-    \textbf{Trigger} & Thành viên chọn lưu một phương án hoặc mở phần so sánh các phương án đã lưu. \\
+    \textbf{Trigger} & Quản trị viên chọn rà soát dữ liệu địa điểm. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên chọn lưu một hoặc nhiều phương án. \newline 2. Hệ thống ghi nhận các phương án vào danh sách đã lưu của chuyến đi. \newline 3. Thành viên chọn các phương án cần so sánh. \newline 4. Hệ thống hiển thị bảng so sánh theo địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên. \\
+    \textbf{Basic Flow} & 1. Quản trị viên chọn rà soát dữ liệu địa điểm. \newline 2. Hệ thống hiển thị danh sách địa điểm kèm mức tin cậy của dữ liệu, nguồn và thời điểm cập nhật của từng bản ghi, xếp bản ghi chưa xác minh lên trước. \newline 3. Quản trị viên lọc danh sách theo mức tin cậy, ví dụ chọn mức chưa xác minh. \newline 4. Hệ thống chỉ hiển thị các địa điểm thuộc mức tin cậy được chọn và nêu số bản ghi mỗi mức. \newline 5. Quản trị viên mở một địa điểm để xem chi tiết và xác định trường cần sửa. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Chỉ có một phương án đã lưu: hệ thống hiển thị chi tiết phương án đó và gợi ý lưu thêm phương án để so sánh; use case tiếp tục bước 3. \\
+    \textbf{Alternative Flow} & 3.1. Quản trị viên chọn một trường dữ liệu cần rà soát, ví dụ giờ hoạt động: hệ thống chỉ hiển thị các địa điểm thiếu trường đó hoặc trường đó đã cũ, rồi quay lại bước 4. \newline 5.1. Quản trị viên đã đối chiếu nguồn và xác nhận dữ liệu đúng: hệ thống đánh dấu bản ghi là đã xác minh, ghi nhận người xác minh và thời điểm, rồi quay lại bước 2. \newline 5.2. Quản trị viên thấy dữ liệu sai hoặc thiếu: use case tiếp tục bằng cập nhật dữ liệu địa điểm (UC-10-0002). \\
     \hline
-    \textbf{Post-Condition} & Các phương án đã lưu sẵn sàng cho việc kết hợp (UC-10-0002) hoặc bình chọn (UC-10-0003); lịch trình đang có hiệu lực không thay đổi. \\
+    \textbf{Post-Condition} & Quản trị viên đã xem các địa điểm cần sửa hoặc đánh dấu đã xác minh; dữ liệu địa điểm chỉ thay đổi nếu Quản trị viên đánh dấu bản ghi là đã xác minh, và giao diện hiển thị đúng trạng thái xác minh mới. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: lỗi khi lưu, hệ thống báo lỗi và giữ nguyên danh sách đã lưu; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: người dùng không có quyền Quản trị viên, hệ thống từ chối mở danh sách; use case dừng lại. \newline Tại bước 5: địa điểm vừa bị gỡ khỏi dữ liệu, hệ thống báo địa điểm không còn, đóng chi tiết và làm mới danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Bảng so sánh chỉ hiển thị mức đáp ứng và trường cá nhân trong phạm vi chủ sở hữu đã chia sẻ (NFR-03--NFR-08); lưu phương án không biến nó thành lịch có hiệu lực (FR-27). \\
+    \textbf{Special Requirement} & Danh sách rà soát hiển thị mức tin cậy của dữ liệu, nguồn và thời điểm cập nhật của từng địa điểm (FR-21, FR-50, NFR-15). Trường thiếu hoặc chưa xác minh được ghi rõ, không hiển thị như đã xác minh (NFR-16). Chỉ Quản trị viên rà soát và cập nhật dữ liệu địa điểm (NFR-18). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
 
-\subsubsection{Yêu cầu kết hợp các phương án}
+\subsubsection{Cập nhật dữ liệu địa điểm}
 \label{subsubsec:uc-10-0002}
 
-\noindent\textit{Chi tiết xử lý.} Thành viên chỉ ra phần muốn giữ của phương án này và phần muốn tham khảo của phương án kia. Hệ thống chuyển lựa chọn đó thành đầu vào mới để bộ giải lập lại và kiểm tra, không ghép trực tiếp những phần lịch chưa qua kiểm tra.
+Mỗi lần lưu đều ghi nguồn, thời điểm, người sửa và lý do, nên lịch sử thay
+đổi của địa điểm là một phần của luồng này chứ không phải một use case riêng.
 
 \begin{table}[H]
   \centering
@@ -2728,36 +2736,38 @@ các thành viên.
     \hline
     \textbf{Use Case ID} & UC-10-0002 \\
     \hline
-    \textbf{Use Case Name} & Yêu cầu kết hợp các phương án \\
+    \textbf{Use Case Name} & Cập nhật dữ liệu địa điểm \\
     \hline
-    \textbf{Related User Stories} & US-13 \\
+    \textbf{Related User Stories} & US-22, US-87 \\
     \hline
-    \textbf{Description} & Là thành viên chuyến đi, tôi muốn nói “giữ phần này của A, tham khảo phần kia của B”, để tạo phương án mới từ những điểm mình thích ở các lịch đã lưu. \\
+    \textbf{Description} & Quản trị viên muốn sửa dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công có ghi lý do, để lịch dùng dữ liệu có nguồn gốc rõ ràng và tra được ai đã sửa. \\
     \hline
-    \textbf{Actor} & Thành viên chuyến đi. \\
+    \textbf{Actor} & Quản trị viên. \\
     \hline
-    \textbf{Pre-Condition} & Chuyến đi có ít nhất hai phương án đã lưu (UC-10-0001). \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập với quyền Quản trị viên và đang mở chi tiết một địa điểm trong dữ liệu chung. \\
     \hline
-    \textbf{Trigger} & Thành viên gửi yêu cầu kết hợp các phần của những phương án đã lưu. \\
+    \textbf{Trigger} & Quản trị viên chọn sửa dữ liệu của địa điểm đang xem. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên chọn các phần cần giữ và cần tham khảo từ các phương án đã lưu. \newline 2. Hệ thống chuyển lựa chọn thành yêu cầu lập kế hoạch và hiển thị bản diễn giải để thành viên xác nhận. \newline 3. Thành viên xác nhận bản diễn giải. \newline 4. Hệ thống lập và kiểm tra phương án mới theo luồng UC-09-0001. \\
+    \textbf{Basic Flow} & 1. Quản trị viên chọn sửa dữ liệu của địa điểm. \newline 2. Hệ thống hiển thị các trường của địa điểm cùng giá trị hiện tại, nguồn và thời điểm cập nhật gần nhất của từng trường. \newline 3. Quản trị viên nhập nguồn và lý do sửa, rồi sửa các trường cần đổi. \newline 4. Hệ thống kiểm tra nguồn hợp lệ và giá trị từng trường, hiển thị bản xem trước gồm giá trị cũ và giá trị mới. \newline 5. Quản trị viên xác nhận. \newline 6. Hệ thống lưu thay đổi, ghi nguồn, thời điểm, người sửa và lý do, đánh dấu địa điểm là đã xác minh và thêm một mục vào lịch sử thay đổi của địa điểm. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Lựa chọn có nhiều cách hiểu: hệ thống hỏi lại riêng người gửi; thành viên làm rõ và use case quay lại bước 2. \\
+    \textbf{Alternative Flow} & 3.1. Quản trị viên lấy giá trị từ nguồn được phép: hệ thống điền giá trị nguồn vào form kèm liên kết nguồn, Quản trị viên rà lại rồi quay lại bước 4. \newline 5.1. Quản trị viên hủy ở bước xác nhận: hệ thống không lưu gì; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Phương án mới đạt kiểm tra được công bố như một phương án độc lập; các phương án gốc giữ nguyên. \\
+    \textbf{Post-Condition} & Dữ liệu địa điểm mang giá trị mới, đã xác minh và ghi nguồn; lịch sử thay đổi có một mục gồm giá trị cũ, giá trị mới, nguồn, thời điểm, người sửa và lý do; các lịch trình đã có hiệu lực không bị sửa. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 4: không tìm được phương án khả thi từ lựa chọn kết hợp, hệ thống nêu nguyên nhân trong phạm vi xác định được và không công bố lịch; use case dừng lại. \newline Tại bước 3: thành viên hủy, không có yêu cầu nào được tạo; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 4: nguồn để trống hoặc không hợp lệ, hệ thống từ chối lưu, nêu trường lỗi và giữ nguyên dữ liệu; use case dừng lại. \newline Tại bước 4: nguồn mới mâu thuẫn với nguồn đang ghi, hệ thống đánh dấu các trường liên quan là chưa xác minh và yêu cầu Quản trị viên chọn nguồn tin cậy trước khi lưu; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên dữ liệu và lịch sử cũ, báo lỗi để Quản trị viên thực hiện lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Kết quả kết hợp phải được lập lại và kiểm tra như mọi phương án khác (FR-28, FR-26); không ghép trực tiếp phần lịch chưa qua kiểm tra; lỗi không ghi đè lịch đang có hiệu lực (NFR-10). \\
+    \textbf{Special Requirement} & Bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và mọi thay đổi ghi nguồn, thời điểm, người sửa và lý do (FR-50, FR-73). Dữ liệu địa điểm truy được nguồn và thời điểm cập nhật (NFR-15). Dữ liệu chưa xác minh không hiển thị như đã xác minh (NFR-16). Lịch trình đang có hiệu lực không tự thay đổi (NFR-10), và chỉ Quản trị viên cập nhật dữ liệu địa điểm (NFR-18). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
 
-\subsubsection{Bình chọn xác nhận phiên bản lịch trình}
+\subsubsection{Duyệt đề xuất địa điểm}
 \label{subsubsec:uc-10-0003}
 
-\noindent\textit{Chi tiết xử lý.} Mỗi thành viên đủ điều kiện có một phiếu OK cho mỗi phiên bản lịch. Hệ thống hiển thị số phiếu hiện có so với số phiếu yêu cầu; đủ phiếu không tự chốt phiên bản.
+Đề xuất địa điểm của khách du lịch (UC-09-0001) nằm ở trạng thái chờ duyệt
+cho tới khi Quản trị viên chấp nhận hoặc từ chối. Chỉ đề xuất được chấp nhận
+mới trở thành dữ liệu dùng để lập lịch.
 
 \begin{table}[H]
   \centering
@@ -2767,36 +2777,38 @@ các thành viên.
     \hline
     \textbf{Use Case ID} & UC-10-0003 \\
     \hline
-    \textbf{Use Case Name} & Bình chọn xác nhận phiên bản lịch trình \\
+    \textbf{Use Case Name} & Duyệt đề xuất địa điểm \\
     \hline
-    \textbf{Related User Stories} & US-14 \\
+    \textbf{Related User Stories} & US-89 \\
     \hline
-    \textbf{Description} & Là thành viên chuyến đi, tôi muốn bình chọn OK cho một phiên bản lịch trình, để Trưởng nhóm biết nhóm đã đồng thuận đến đâu trước khi chốt. \\
+    \textbf{Description} & Quản trị viên muốn duyệt các địa điểm do khách du lịch đề xuất, để chỉ dữ liệu đã được xác minh mới đi vào dữ liệu chung của ứng dụng. \\
     \hline
-    \textbf{Actor} & Thành viên chuyến đi đủ điều kiện bình chọn. \\
+    \textbf{Actor} & Quản trị viên. \\
     \hline
-    \textbf{Pre-Condition} & Phiên bản lịch đã đạt kiểm tra và đang được đề xuất; Trưởng nhóm đã cấu hình số phiếu yêu cầu (UC-10-0004). \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập với quyền Quản trị viên và có ít nhất một đề xuất địa điểm đang chờ duyệt. \\
     \hline
-    \textbf{Trigger} & Thành viên chọn bình chọn OK cho phiên bản lịch đang được đề xuất. \\
+    \textbf{Trigger} & Quản trị viên mở hàng chờ đề xuất địa điểm. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên mở phiên bản lịch đang được đề xuất. \newline 2. Hệ thống hiển thị phiên bản cùng số phiếu hiện có và số phiếu yêu cầu. \newline 3. Thành viên bình chọn OK. \newline 4. Hệ thống ghi nhận phiếu và cập nhật số phiếu cho mọi thành viên. \\
+    \textbf{Basic Flow} & 1. Quản trị viên mở hàng chờ đề xuất địa điểm. \newline 2. Hệ thống hiển thị các đề xuất đang chờ duyệt kèm người đề xuất, thời điểm gửi và các trường của địa điểm. \newline 3. Quản trị viên mở một đề xuất và đối chiếu thông tin với nguồn được phép. \newline 4. Quản trị viên chọn chấp nhận hoặc từ chối, nếu từ chối thì nêu lý do. \newline 5. Hệ thống ghi nhận quyết định; khi chấp nhận, hệ thống tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất. \newline 6. Hệ thống cập nhật trạng thái hiển thị cho người đề xuất theo quyết định. \\
     \hline
-    \textbf{Alternative Flow} & 4.1. Số phiếu đạt mức yêu cầu: hệ thống thông báo cho Trưởng nhóm rằng phiên bản đủ phiếu để xem xét chốt (UC-10-0004); phiên bản chưa được chốt. \\
+    \textbf{Alternative Flow} & 4.1. Quản trị viên chọn từ chối: hệ thống yêu cầu lý do rồi chuyển sang bước 6, đề xuất không tạo địa điểm mới và người đề xuất thấy lý do. \newline 3.1. Quản trị viên thấy đề xuất đúng nhưng còn thiếu thông tin: use case tiếp tục bằng cập nhật dữ liệu địa điểm (UC-10-0002) sau khi đã chấp nhận, rồi quay lại bước 1. \\
     \hline
-    \textbf{Post-Condition} & Phiếu của thành viên được ghi nhận cho đúng phiên bản; mỗi thành viên được tính tối đa một lần cho phiên bản đó. \\
+    \textbf{Post-Condition} & Đề xuất đã có quyết định; nếu được chấp nhận, địa điểm đã có trong dữ liệu chung và dùng được khi lập lịch; người đề xuất thấy trạng thái nào của đề xuất mình. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: thành viên đã bình chọn cho phiên bản này, hệ thống không tính thêm phiếu; use case dừng lại. \newline Tại bước 3: phiên bản đã bị thay thế hoặc đã được chốt, hệ thống từ chối phiếu và hiển thị phiên bản hiện hành; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 3: đề xuất đã bị một Quản trị viên khác xử lý trước đó, hệ thống báo đề xuất đã có quyết định và làm mới hàng chờ; use case dừng lại. \newline Tại bước 4: Quản trị viên chọn từ chối mà không nêu lý do, hệ thống không ghi nhận quyết định và yêu cầu nhập lý do; use case dừng lại. \newline Tại bước 5: lỗi khi tạo địa điểm, hệ thống báo lỗi, giữ đề xuất ở trạng thái chờ duyệt và không cập nhật trạng thái của người đề xuất; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mỗi thành viên đủ điều kiện có một phiếu cho mỗi phiên bản; đủ phiếu không tự chốt và không thay xác nhận của chủ sở hữu dữ liệu (FR-29); không có biểu quyết để bỏ qua giới hạn cứng cá nhân (NFR-03--NFR-08). \\
+    \textbf{Special Requirement} & Chỉ Quản trị viên chấp nhận hoặc từ chối đề xuất, từ chối phải kèm lý do, và đề xuất chưa được chấp nhận không dùng để lập lịch (FR-71, NFR-18). Đề xuất còn chờ duyệt không hiển thị như dữ liệu đã xác minh (NFR-16), và địa điểm được tạo mang nguồn là người đề xuất, có thời điểm cập nhật (NFR-15). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
 
-\subsubsection{Chốt phiên bản lịch trình}
+\subsubsection{Gỡ chuyến đi tham khảo vi phạm}
 \label{subsubsec:uc-10-0004}
 
-\noindent\textit{Chi tiết xử lý.} Trưởng nhóm cấu hình số phiếu OK tuyệt đối cần cho một phiên bản. Chỉ khi đủ phiếu, các chủ sở hữu dữ liệu đã xác nhận thông tin cần thiết và lịch đạt kiểm tra trên đầu vào hiện hành, Trưởng nhóm mới chủ động chốt phiên bản; lịch đã chốt được cung cấp cho các thiết bị thành viên và quyết định được ghi vào nhật ký.
+Chuyến đi tham khảo được đăng công khai ngay, không qua kiểm duyệt trước.
+Quản trị viên chỉ can thiệp khi nội dung đã công khai vi phạm quy tắc; việc
+này không thu hồi quyền gỡ của tác giả (UC-09-0003).
 
 \begin{table}[H]
   \centering
@@ -2806,27 +2818,27 @@ các thành viên.
     \hline
     \textbf{Use Case ID} & UC-10-0004 \\
     \hline
-    \textbf{Use Case Name} & Chốt phiên bản lịch trình \\
+    \textbf{Use Case Name} & Gỡ chuyến đi tham khảo vi phạm \\
     \hline
-    \textbf{Related User Stories} & US-14 \\
+    \textbf{Related User Stories} & US-90 \\
     \hline
-    \textbf{Description} & Là Trưởng nhóm, tôi muốn chốt một phiên bản lịch cho chuyến đi, để mọi người biết đâu là kế hoạch chung đang có hiệu lực. \\
+    \textbf{Description} & Quản trị viên muốn gỡ một chuyến đi tham khảo đã công khai mà vi phạm quy tắc, để nội dung công khai của ứng dụng phù hợp và không bắt đầu được hội thoại mới từ nó. \\
     \hline
-    \textbf{Actor} & Trưởng nhóm của chuyến đi. \\
+    \textbf{Actor} & Quản trị viên. \\
     \hline
-    \textbf{Pre-Condition} & Chuyến đi có phiên bản lịch đạt kiểm tra; Trưởng nhóm đã đăng nhập. \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập với quyền Quản trị viên và chuyến đi tham khảo đang công khai. \\
     \hline
-    \textbf{Trigger} & Trưởng nhóm chọn chốt một phiên bản lịch trình. \\
+    \textbf{Trigger} & Quản trị viên chọn gỡ một chuyến đi tham khảo đang công khai. \\
     \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm cấu hình số phiếu OK cần cho phiên bản. \newline 2. Hệ thống ghi nhận cấu hình và mở bình chọn cho thành viên (UC-10-0003). \newline 3. Trưởng nhóm chọn chốt phiên bản khi đủ phiếu. \newline 4. Hệ thống kiểm tra số phiếu, xác nhận của chủ sở hữu dữ liệu và kết quả kiểm tra trên đầu vào hiện hành. \newline 5. Hệ thống đặt phiên bản làm lịch đang có hiệu lực, cung cấp cho thiết bị thành viên và ghi quyết định vào nhật ký. \\
+    \textbf{Basic Flow} & 1. Quản trị viên mở một chuyến đi tham khảo đang công khai. \newline 2. Hệ thống hiển thị nội dung công khai của chuyến đi gồm tên, mô tả, địa điểm, thứ tự và thời gian. \newline 3. Quản trị viên chọn gỡ và nêu lý do vi phạm. \newline 4. Hệ thống yêu cầu xác nhận việc gỡ. \newline 5. Quản trị viên xác nhận. \newline 6. Hệ thống bỏ chuyến đi tham khảo khỏi danh sách công khai, chặn bắt đầu hội thoại mới từ nó và thông báo cho tác giả kèm lý do. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Số phiếu đã được cấu hình từ trước cho phiên bản: Trưởng nhóm giữ cấu hình hiện có; use case tiếp tục bước 3. \\
+    \textbf{Alternative Flow} & 3.1. Quản trị viên thấy nội dung không vi phạm: Quản trị viên đóng chi tiết, không có thay đổi nào; use case kết thúc. \newline 5.1. Quản trị viên hủy ở bước xác nhận: hệ thống giữ nguyên trạng thái công khai; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Phiên bản được chọn trở thành lịch đang có hiệu lực, sẵn sàng cho UC-11-0001; phiên bản trước được giữ trong lịch sử. \\
+    \textbf{Post-Condition} & Chuyến đi tham khảo không còn công khai và mọi hội thoại đã bắt đầu từ nó giữ nguyên; tác giả nhận thông báo về việc gỡ và lý do. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 4: chưa đủ phiếu, còn chủ sở hữu chưa xác nhận thông tin cần thiết hoặc lịch không còn đạt kiểm tra trên đầu vào hiện hành, hệ thống từ chối chốt và nêu điều kiện còn thiếu; use case dừng lại, lịch hiện hành giữ nguyên. \newline Tại bước 4: phiên bản là phương án nháp (UC-09-0002), hệ thống từ chối chốt; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo đã bị tác giả gỡ trước đó (UC-09-0003), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái công khai, không gửi thông báo và báo lỗi để Quản trị viên thực hiện lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm được cấu hình số phiếu và chốt phiên bản (FR-47, NFR-06); đầu vào thay đổi đáng kể phải được xác nhận lại; phiên bản đã lưu không bị sửa hay ghi đè (NFR-09). \\
+    \textbf{Special Requirement} & Chỉ Quản trị viên gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-18). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
