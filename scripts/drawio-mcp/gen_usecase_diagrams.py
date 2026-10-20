@@ -9,6 +9,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "uc-check"))
 from check_uc_consistency import ACTOR_CHAIN  # noqa: E402
+
+# The overview draws the hierarchy on its right-hand actors; a page that shows
+# this whole chain right of the boundary uses these pairs, in this order.
+RIGHT_CHAIN = [("Khách du lịch", "Phó nhóm"), ("Phó nhóm", "Trưởng nhóm")]
 from xml.sax.saxutils import quoteattr
 
 UC_STYLE = ("ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;"
@@ -86,10 +90,19 @@ def _slots(deps, index, busy=()):
     return out
 
 
+def _ax(a):
+    """An actor's x: a fixed column (bx, x) or a bare offset from the page."""
+    x = a.get("x", 110)
+    return x[1] if isinstance(x, tuple) else x
+
+
 def _place_actors(actors, abs_cy, targets, bx):
-    """Pick each actor's x so no association line crosses another actor."""
+    """Pick each actor's x so no association line crosses another actor.
+
+    Fixed-column actors (the overview) keep their column; only the free ones
+    are searched."""
     import itertools
-    prim = [a for a in actors if a.get("x", 110) < bx]
+    prim = [a for a in actors if _ax(a) < bx and not a.get("fx")]
     rows = {a["id"]: abs_cy(a["row"]) for a in actors}
     best, best_cost = {}, None
     for combo in itertools.product([110, 190, 270], repeat=len(prim)):
@@ -119,7 +132,71 @@ def _place_actors(actors, abs_cy, targets, bx):
     return best
 
 
+def _right_chain(cells, spec, by_label, pairs, bw, abs_cy):
+    """Draw the hierarchy between the right-hand actors, two gutters."""
+    nlines = max((len(a["uses"]) for a in by_label.values()), default=0) + 1
+    gx1 = BX + bw + 24 * (nlines + 1) + 26
+    gx2 = gx1 + 26
+    for k, (child, parent) in enumerate(pairs):
+        c, p = by_label[child], by_label[parent]
+        gx = gx1 if k == 0 else gx2
+        sy = abs_cy(c["row"]) - 40 + 0.75 * 80
+        ty = abs_cy(p["row"]) - 40 + 0.2 * 80
+        cells.append(f'<mxCell id="gen{k}" edge="1" parent="1" source={esc(c["id"])} target={esc(p["id"])} '
+                     f'style="{GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)}" value="">'
+                     f'<mxGeometry relative="1" as="geometry"><Array as="points">'
+                     f'<mxPoint x="{gx}" y="{sy:.0f}"/><mxPoint x="{gx}" y="{ty:.0f}"/></Array></mxGeometry></mxCell>')
+
+
+def build_fixed(spec):
+    """Actors whose x and row the caller sets; no solving.
+
+    The overview hands in exact columns: left actors at bx+x, right actors at
+    bx+x, each with the row its rule chose. Used only by build_overview_page.
+    """
+    ucw = spec.get("uc_width", 320)
+    rows, deps = spec["use_cases"], spec.get("dependencies", [])
+    pitch = UCH + GAP
+    bw = ucw + 2 * UCX + 10
+    bh = TOP + len(rows) * pitch + 6
+    abs_cy = lambda r: BY + TOP + r * pitch + UCH / 2
+    cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
+             f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
+             f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+    for i, uc in enumerate(rows):
+        cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{UC_STYLE}" value={esc(uc["label"])} vertex="1">'
+                     f'<mxGeometry x="{UCX}" y="{TOP + i * pitch}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
+    for a in spec["actors"]:
+        x = BX + a["x"]
+        cy = abs_cy(a["row"])
+        cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'
+                     f'<mxGeometry x="{x}" y="{cy - 40:.0f}" width="40" height="80" as="geometry"/></mxCell>')
+    for k, g in enumerate(spec.get("gens", [])):
+        c, p = g["child"], g["parent"]
+        # gx is relative to the right edge of the boundary; the actor columns
+        # are gx wide, so the gutter between them sits just inside that.
+        gx = BX + bw + g["gx"] - 160
+        sy, ty = abs_cy(c["row"]) - 20, abs_cy(p["row"]) - 24
+        cells.append(f'<mxCell id="gen{k}" edge="1" parent="1" source={esc(c["id"])} target={esc(p["id"])} '
+                     f'style="{GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)}" value="">'
+                     f'<mxGeometry relative="1" as="geometry"><Array as="points">'
+                     f'<mxPoint x="{gx}" y="{sy:.0f}"/><mxPoint x="{gx}" y="{ty:.0f}"/></Array></mxGeometry></mxCell>')
+    n = 0
+    for a in spec["actors"]:
+        for t in a["uses"]:
+            n += 1
+            st = RIGHT_ASSOC if a.get("right") else ASSOC_STYLE
+            cells.append(f'<mxCell id="as{n}" edge="1" parent="1" source={esc(a["id"])} target={esc(t)} '
+                         f'style="{st}" value=""><mxGeometry relative="1" as="geometry"/></mxCell>')
+    pw, ph = BX + bw + 260, BY + bh + 20
+    return (f'<mxGraphModel dx="934" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" '
+            f'fold="1" page="1" pageScale="1" pageWidth="{pw}" pageHeight="{ph}" math="0" shadow="0"><root>'
+            + "".join(cells) + "</root></mxGraphModel>")
+
+
 def build(spec):
+    if spec.get("layout") == "fixed":
+        return build_fixed(spec)
     ucw = spec.get("uc_width", 320)
     rows = spec["use_cases"]
     deps = spec.get("dependencies", [])
@@ -142,15 +219,28 @@ def build(spec):
                      f'<mxGeometry x="{UCX}" y="{row_y(i)}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
     # Actors on the left stand at least 1.3 rows apart so figures and labels
     # never touch; the hierarchy order keeps the chain readable top to bottom.
-    left_actors = sorted((a for a in spec["actors"] if a.get("x", 110) < BX),
+    left_actors = sorted((a for a in spec["actors"] if not a.get("fx") and _ax(a) < BX),
                          key=lambda a: (a["row"], ACTOR_CHAIN.index(a["label"]) if a["label"] in ACTOR_CHAIN else 9))
     for prev, cur in zip(left_actors, left_actors[1:]):
         cur["row"] = max(cur["row"], prev["row"] + 1.3)
     targets = {u: abs_cy(i) for i, u in enumerate(ids)}
     xs = _place_actors(spec["actors"], abs_cy, targets, BX)
+    # An "x" may be a fixed column (bx, x) or a bare offset; actors counted
+    # from bx stand right of the boundary.
+    right_of, right_n = {}, 0
     for a in spec["actors"]:
-        right_side = a.get("x", 110) >= BX
-        x = (BX + bw + 90) if right_side else xs.get(a["id"], a.get("x", 110))
+        # Actors listed as fixed (secondary, or the overview's right-hand
+        # chain) stand right; every other fixed actor keeps its column.
+        right_side = bool(a.get("fx") and a["id"] in spec.get("secondary_actors", ()))
+        right_side = right_side or (not a.get("fx") and _ax(a) >= BX) or "right" in a
+        if right_side:
+            right_of[a["id"]] = a["right"][1] if isinstance(a.get("right"), tuple) else right_n
+            right_n += 1
+    for a in spec["actors"]:
+        right_side = a["id"] in right_of
+        gutter = 90 + 24 * (max(right_of.values(), default=0) - right_of.get(a["id"], 0))
+        x = _ax(a) if a.get("fx") else (BX + bw + gutter) if right_side else (
+            _ax(a) if isinstance(a.get("x"), tuple) else xs.get(a["id"], _ax(a)))
         a["_right"] = right_side
         cy = abs_cy(a["row"])
         cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'
@@ -162,9 +252,18 @@ def build(spec):
             st = RIGHT_ASSOC if a["_right"] else ASSOC_STYLE
             cells.append(f'<mxCell id="as{n}" edge="1" parent="1" source={esc(a["id"])} target={esc(t)} '
                          f'style="{st}" value=""><mxGeometry relative="1" as="geometry"/></mxCell>')
-    # Actor generalization (child to parent) runs down a gutter left of the actors.
-    by_label = {a["label"]: a for a in spec["actors"] if not a["_right"]}
-    chain = [r for r in ACTOR_CHAIN if r in by_label]
+    # Actor generalization runs down a gutter. On a page with a right-hand
+    # chain (the overview) it runs right of the boundary, between the actors;
+    # otherwise left of the actors in hierarchy order.
+    if right_n >= len(RIGHT_CHAIN):
+        by_label = {a["label"]: a for a in spec["actors"] if a["_right"]}
+        pairs = [(c, p) for c, p in RIGHT_CHAIN if c in by_label and p in by_label]
+        _right_chain(cells, spec, by_label, pairs, bw, abs_cy)
+        by_label = {a["label"]: a for a in spec["actors"] if not a["_right"]}
+        chain = []
+    else:
+        by_label = {a["label"]: a for a in spec["actors"] if not a["_right"]}
+        chain = [r for r in ACTOR_CHAIN if r in by_label]
     left = min((xs[by_label[r]["id"]] for r in chain), default=BX)
     # A child leaves from its legs and its parent is entered at the head, so a
     # middle actor's incoming and outgoing lines never share a horizontal.
