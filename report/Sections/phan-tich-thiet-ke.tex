@@ -1,15 +1,34 @@
-\section{Giải pháp công nghệ}
+\section{Phân tích và Thiết kế}
+\label{sec:phan-tich-thiet-ke}
+
+\subsection{Phân tích}
+\label{subsec:phan-tich}
+
+\subsubsection{Use case}
+\label{subsec:use-case-tom-tat}
+
+Các yêu cầu chức năng và phi chức năng ở trên được cụ thể hóa thành 13
+use case: UC-01 tài khoản và xác thực; UC-02 hồ sơ sở thích dùng chung;
+UC-03 quản lý chuyến đi; UC-04 lời mời tham gia; UC-05 thành viên và yêu
+cầu cá nhân; UC-06 hội thoại và yêu cầu hệ thống riêng; UC-07 khám phá và
+lựa chọn địa điểm; UC-08 quản lý nhóm; UC-09 tạo phương án từ hội thoại;
+UC-10 so sánh và chốt lịch trình của nhóm; UC-11 theo dõi và thực hiện
+chuyến đi; UC-12 điều chỉnh lịch trong chuyến đi; UC-13 quản trị dữ liệu
+địa điểm. Mười ba use case này gồm 51 use case con mã UC-xx-yyyy; mỗi use
+case có sơ đồ và mỗi use case con có bảng đặc tả 12 trường. Toàn bộ đặc tả trình bày ở Phụ lục~\ref{app:use-case}.
+
+\subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
-\subsection{Frontend}
+\subsubsection{Frontend}
 \label{sec:gpcn-frontend}
-\subsubsection{Next.js}
+\paragraph{Next.js}
 \label{sec:gpcn-nextjs}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Theo tài liệu chính thức, Next.js là framework React để xây dựng ứng dụng web full-stack: giao diện được viết bằng các thành phần React, còn Next.js bổ sung các tính năng và tối ưu hóa, đồng thời tự cấu hình các công cụ cấp thấp như bundler và compiler~\cite{nextjs-docs}. Next.js có hai bộ định tuyến là App Router và Pages Router; App Router là bộ định tuyến mới hơn, hỗ trợ các tính năng mới của React như Server Components~\cite{nextjs-docs}, và là bộ định tuyến được dùng trong HarmoTrek. Next.js đảm nhận giao diện người dùng trên nền tảng web (nền tảng ứng dụng sẽ dùng React Native ở mục~\ref{sec:gpcn-react-native}). Mã giao diện được viết bằng TypeScript để kiểu dữ liệu của thực thể như phương án được khai báo một lần và dùng chung giữa các thành phần.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Hiệu suất tải trang:} Trong App Router, layout và page mặc định là Server Components: dữ liệu được lấy và giao diện được dựng ngay trên máy chủ rồi truyền về trình duyệt. Server Components giúp giảm lượng JavaScript gửi tới trình duyệt và cải thiện First Contentful Paint~\cite{nextjs-server-client}.
     \item \textbf{Định tuyến theo cấu trúc thư mục (file-system based routing):} Next.js dùng thư mục và tệp để khai báo routing. Cách này phù hợp với các trang của một nhóm hay của một phương án xác định bằng mã định danh và cho phép thêm màn hình mới bằng cách thêm thư mục.~\cite{nextjs-layouts-pages}
@@ -19,7 +38,7 @@ Theo tài liệu chính thức, Next.js là framework React để xây dựng �
     \item \textbf{Hệ sinh thái React:} Giao diện được xây từ các thành phần React nên các thư viện bản đồ, bảng biểu và biểu mẫu viết cho React dùng lại được.~\cite{nextjs-docs} React-Leaflet (Mục~\ref{sec:gpcn-ban-do}) thuộc trường hợp này vì phụ thuộc vào trình duyệt.
 \end{itemize}
 
-\paragraph{So sánh Next.js và các công nghệ khác}
+\subparagraph{So sánh Next.js và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-frontend} đối chiếu Next.js với bốn lựa chọn phổ biến khác theo các tiêu chí gắn với nhu cầu của HarmoTrek. Các mức đánh giá (Cao, Khá, Trung bình) là nhận định của nhóm từ những mô tả đó.
 
 \begin{table}[htbp]
@@ -44,13 +63,13 @@ Bảng~\ref{tab:so-sanh-frontend} đối chiếu Next.js với bốn lựa chọ
 \end{table}
 \FloatBarrier
 
-\subsubsection{Tailwind CSS và shadcn/ui}
+\paragraph{Tailwind CSS và shadcn/ui}
 \label{sec:gpcn-shadcn}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Tailwind CSS là framework CSS theo hướng utility-first: kiểu dáng được ghép trực tiếp từ nhiều lớp tiện ích, mỗi lớp làm một việc, thay vì viết tệp CSS riêng cho từng thành phần~\cite{tailwind-utility}. shadcn/ui là bộ thành phần giao diện xây trên Tailwind CSS và Radix UI; thay vì cài như một thư viện đóng gói sẵn, mã nguồn của từng thành phần được sao chép vào dự án và thuộc quyền sở hữu của nhóm~\cite{shadcn-docs}. HarmoTrek dùng bộ này cho các thành phần lặp lại nhiều như bảng so sánh phương án, hộp thoại xác nhận, danh sách chọn và biểu mẫu khai báo hồ sơ.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Quyền kiểm soát mã nguồn:} shadcn/ui tự mô tả không phải một thư viện thành phần theo nghĩa thông thường mà là cách để nhóm tự xây thư viện của mình: nhóm nhận mã của thành phần và sửa trực tiếp, thay vì bọc hay ghi đè thành phần cài từ NPM~\cite{shadcn-docs}. Nhờ vậy nhóm có thể chỉnh từng thành phần cho khớp với các màn hình đặc thù như bảng công bằng.
     \item \textbf{Khả năng tiếp cận (accessibility):} Radix Primitives làm theo các hướng dẫn WAI-ARIA, tự xử lý các thuộc tính \texttt{aria}, \texttt{role}, hỗ trợ điều hướng bằng bàn phím và chuyển tiêu điểm sau mỗi thao tác~\cite{radix-a11y}; shadcn/ui cũng mô tả các thành phần của mình là thành phần có hỗ trợ tiếp cận~\cite{shadcn-docs}. Điều này phù hợp với bảng biểu và biểu mẫu mà mọi thành viên trong nhóm đều phải dùng.
@@ -58,7 +77,7 @@ Tailwind CSS là framework CSS theo hướng utility-first: kiểu dáng đượ
     \item \textbf{Chỉ mang vào phần cần dùng:} Tailwind CSS không phải một tệp CSS tĩnh lớn: khi biên dịch, nó quét mã nguồn và chỉ sinh CSS cho những lớp thực sự được dùng~\cite{tailwind-utility}. Với thành phần, shadcn/ui phân phối mã bằng công cụ dòng lệnh~\cite{shadcn-docs}, nên dự án chỉ chứa mã của những thành phần đã thêm; đây là cách dùng nhóm dự kiến.
 \end{itemize}
 
-\paragraph{So sánh shadcn/ui và các thư viện giao diện khác}
+\subparagraph{So sánh shadcn/ui và các thư viện giao diện khác}
 Bảng~\ref{tab:so-sanh-ui} so sánh shadcn/ui với các thư viện giao diện truyền thống. Nội dung mỗi ô dựa trên tài liệu chính thức của từng thư viện; các mức đánh giá là nhận định của nhóm từ những mô tả đó.
 
 \begin{table}[htbp]
@@ -83,13 +102,13 @@ Bảng~\ref{tab:so-sanh-ui} so sánh shadcn/ui với các thư viện giao diệ
 \end{table}
 \FloatBarrier
 
-\subsubsection{React Native}
+\paragraph{React Native}
 \label{sec:gpcn-react-native}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 React Native là framework mã nguồn mở để xây ứng dụng di động cho iOS và Android bằng React và TypeScript; giao diện được dựng từ các thành phần native của hệ điều hành thay vì hiển thị trong trình duyệt~\cite{rn-home,rn-components}. HarmoTrek dùng React Native cho ứng dụng di động, nơi thành viên trong nhóm trao đổi trong hội thoại, bình chọn, xem phương án và theo dõi lịch trình trong chuyến đi. Ứng dụng gọi cùng API REST và kênh WebSocket với ứng dụng web (Mục~\ref{sec:gpcn-backend}), nên không cần thêm dịch vụ backend riêng cho di động.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Một mã nguồn cho hai hệ điều hành.} React Native cho phép tạo ứng dụng native cho Android và iOS bằng React; các thành phần lõi như \texttt{View}, \texttt{Text}, \texttt{Image} không phụ thuộc nền tảng và được ánh xạ sang thành phần giao diện native của từng hệ~\cite{rn-home}. Nhờ vậy phần lớn mã giao diện dùng chung giữa iOS và Android, phù hợp với đội ngũ nhỏ.
     \item \textbf{Dùng lại kỹ năng và mã với ứng dụng web.} React Native dùng cùng cách khai báo thành phần như React~\cite{rn-components}, nên kỹ năng React của ứng dụng web dùng lại được; lược đồ dữ liệu, kiểu của các thực thể và logic gọi API cũng có thể dùng chung. Các thành phần giao diện thì phải viết riêng cho di động vì Tailwind CSS, shadcn/ui và Leaflet nhắm tới trình duyệt; đây là nhận định của nhóm từ thiết kế của các thư viện đó.
@@ -98,7 +117,7 @@ React Native là framework mã nguồn mở để xây ứng dụng di động c
 \end{itemize}
 Thư viện bản đồ và cách đăng nhập Google trên di động chưa được chốt; Auth.js ở Mục~\ref{sec:gpcn-xac-thuc} nhắm tới ứng dụng web nên di động cần một luồng OAuth riêng cấp cùng loại JWT.
 
-\paragraph{So sánh React Native và các hướng làm ứng dụng di động khác}
+\subparagraph{So sánh React Native và các hướng làm ứng dụng di động khác}
 Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng phổ biến khác. Nội dung mỗi ô dựa trên tài liệu chính thức; ô nào không có trích dẫn là nhận định của nhóm.
 
 \begin{table}[htbp]
@@ -125,16 +144,16 @@ Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng phổ b
 \end{table}
 \FloatBarrier
 
-\subsection{Backend}
+\subsubsection{Backend}
 \label{sec:gpcn-backend}
 
-\subsubsection{Go và Gin}
+\paragraph{Go và Gin}
 \label{sec:gpcn-gin}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Go là ngôn ngữ lập trình biên dịch, kiểu tĩnh, có bộ gom rác~\cite{go-docs} và mô hình đồng thời dựa trên goroutine~\cite{effective-go}. Gin là framework HTTP viết bằng Go, cung cấp định tuyến, middleware, nhóm route và liên kết dữ liệu JSON vào struct kèm kiểm tra bằng thẻ khai báo (binding tag)~\cite{gin-docs,gin-binding}. HarmoTrek dùng Gin cho dịch vụ ứng dụng: quản lý nhóm, hội thoại, tin nhắn và bình chọn, nhận yêu cầu hệ thống, xác thực và phân quyền, điều phối các lời gọi tới mô hình ngôn ngữ, và chuyển các tác vụ tính toán nặng sang dịch vụ Rust (Mục~\ref{sec:gpcn-rust}). Truy cập PostgreSQL dùng thư viện pgx.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Đơn giản và dễ học.} Tài liệu của Go mô tả ngôn ngữ là súc tích, gọn gàng và hiệu quả~\cite{go-docs}. Nhóm đánh giá điều này phù hợp với đội ngũ nhỏ và việc bảo trì lâu dài.
     \item \textbf{Xử lý nhiều kết nối đồng thời nhẹ.} Goroutine là hàm chạy đồng thời trong cùng không gian địa chỉ, chi phí chỉ hơn việc cấp phát ngăn xếp một chút và được ghép lên nhiều luồng của hệ điều hành, nên khi một goroutine bị chặn vì chờ vào ra thì các goroutine khác vẫn chạy~\cite{effective-go}. Vì vậy mỗi kết nối WebSocket của một thành viên đang mở hội thoại tốn ít tài nguyên. Đây là đặc tính chung của Go; nhóm chưa đo trên HarmoTrek.
@@ -144,7 +163,7 @@ Go là ngôn ngữ lập trình biên dịch, kiểu tĩnh, có bộ gom rác~\c
 \end{itemize}
 Đổi lại, các tính năng bổ sung như JWT, CORS, giới hạn tốc độ của Gin đến từ bộ gin-contrib và các gói cộng đồng~\cite{gin-docs}; WebSocket không nằm trong các tính năng cốt lõi mà tài liệu Gin liệt kê nên cần thư viện bổ sung, và kiểm tra lược đồ diễn ra lúc chạy, không phải lúc biên dịch~\cite{gin-binding}. Hệ sinh thái AI nhỏ hơn Python và TypeScript, nên dịch vụ thường gọi mô hình ngôn ngữ qua HTTP API. Gin cũng không có sẵn trang quản trị, nên các chức năng của Quản trị viên (xem lại nội dung, khóa tài khoản) phải được xây riêng. Hai nhận định cuối là của nhóm, chưa có trích dẫn.
 
-\paragraph{So sánh Go (Gin) và các công nghệ khác}
+\subparagraph{So sánh Go (Gin) và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-backend} so sánh Gin với ba lựa chọn backend phổ biến khác. Nội dung mỗi ô dựa trên tài liệu chính thức; ô nào không có trích dẫn là nhận định của nhóm.
 
 \begin{table}[htbp]
@@ -173,13 +192,13 @@ Bảng~\ref{tab:so-sanh-backend} so sánh Gin với ba lựa chọn backend ph�
 \end{table}
 \FloatBarrier
 
-\subsubsection{Rust}
+\paragraph{Rust}
 \label{sec:gpcn-rust}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Rust là ngôn ngữ lập trình hệ thống có kiểm tra kiểu tĩnh và quản lý bộ nhớ qua cơ chế sở hữu (ownership) ngay lúc biên dịch, không dùng bộ gom rác~\cite{rust-lang,rust-ownership}. HarmoTrek dùng Rust cho một dịch vụ tính toán đặt cạnh dịch vụ Gin, nơi chạy các tác vụ nặng về CPU và cần kết quả tất định. Dịch vụ Gin gọi dịch vụ này qua gRPC~\cite{grpc-intro} hoặc hàng đợi Redis (Mục~\ref{sec:gpcn-redis}); cách giao tiếp cụ thể chưa được chốt. Phạm vi chính xác của dịch vụ, gồm cả việc nó có chứa bộ giải hay không, được để lại cho mục bộ giải (Mục~\ref{sec:gpcn-bo-giai}).
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Hiệu năng cho tính toán nặng.} Rust không có runtime hay bộ gom rác, nên phù hợp với các dịch vụ đòi hỏi hiệu năng~\cite{rust-lang}; các tính năng của cơ chế sở hữu không làm chương trình chậm đi khi chạy~\cite{rust-ownership}. Nhóm kỳ vọng nhờ đó thời gian chạy ít biến động hơn; đây là đặc tính chung của ngôn ngữ và nhóm chưa đo trên HarmoTrek.
     \item \textbf{An toàn bộ nhớ lúc biên dịch.} Bộ nhớ được quản lý qua một tập quy tắc sở hữu do trình biên dịch kiểm tra; vi phạm thì chương trình không biên dịch được~\cite{rust-ownership}. Hệ thống kiểu và cơ chế sở hữu được trình bày là bảo đảm an toàn trước lỗi bộ nhớ và lỗi luồng, giúp bắt nhiều lớp lỗi ngay khi biên dịch~\cite{rust-lang}.
@@ -188,7 +207,7 @@ Rust là ngôn ngữ lập trình hệ thống có kiểm tra kiểu tĩnh và q
 \end{itemize}
 Đổi lại, nhóm đánh giá Rust khó học và biên dịch lâu hơn Go vì phải làm quen với quy tắc sở hữu~\cite{rust-ownership}; việc dùng thêm một ngôn ngữ làm tăng chi phí vận hành và buộc hai dịch vụ phải thống nhất định dạng dữ liệu. Đây là nhận định của nhóm, chưa được đo.
 
-\paragraph{So sánh Rust và các công nghệ khác}
+\subparagraph{So sánh Rust và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho dịch vụ tính toán. Nội dung mỗi ô dựa trên tài liệu chính thức; ô nào không có trích dẫn là nhận định của nhóm.
 
 \begin{table}[htbp]
@@ -215,13 +234,13 @@ Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho dịch v�
 \end{table}
 \FloatBarrier
 
-\subsubsection{Xác thực và phân quyền}
+\paragraph{Xác thực và phân quyền}
 \label{sec:gpcn-xac-thuc}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Người dùng đăng nhập bằng Google theo giao thức OAuth 2.0, thông qua thư viện Auth.js đặt trong dự án Next.js; mật khẩu và việc liên kết hai danh tính vào cùng một tài khoản theo e-mail được xử lý ở dịch vụ ứng dụng. Sau khi đăng nhập, giao diện gửi mã thông báo JWT cho dịch vụ Gin, nơi chữ ký và thời hạn được kiểm tra ở mọi yêu cầu.
 
-\paragraph{Ưu điểm và lưu ý}
+\subparagraph{Ưu điểm và lưu ý}
 \begin{itemize}
     \item \textbf{Kiểm tra quyền ở máy chủ.} Đúng với thiết kế ở Mục~\ref{sec:thiet-ke-vai-tro}, quyền được kiểm tra ở dịch vụ ứng dụng, không chỉ ẩn nút thao tác trên giao diện.
     \item \textbf{Vai trò gắn với nhóm, không gắn với tài khoản.} Một người có thể là Trưởng nhóm ở nhóm này và Khách du lịch ở nhóm khác, nên JWT chỉ mang danh tính; vai trò trong nhóm được tra từ cơ sở dữ liệu ở mỗi yêu cầu.
@@ -229,20 +248,20 @@ Người dùng đăng nhập bằng Google theo giao thức OAuth 2.0, thông qu
     \item \textbf{Giới hạn.} JWT đã cấp khó thu hồi trước hạn; thiết kế dùng thời hạn ngắn và danh sách thu hồi lưu trong Redis (Mục~\ref{sec:gpcn-redis}) khi cần khóa tài khoản ngay.
 \end{itemize}
 
-\subsubsection{Kênh thời gian thực}
+\paragraph{Kênh thời gian thực}
 \label{sec:gpcn-thoi-gian-thuc}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Chat nhóm, bình chọn, thông báo và trạng thái của tác vụ bộ giải cần được đẩy tới mọi thành viên đang mở hội thoại ngay khi có thay đổi. HarmoTrek dùng WebSocket, hiện thực bằng thư viện bổ sung trên Gin; khi dịch vụ ứng dụng chạy nhiều tiến trình, các sự kiện được chuyển giữa các tiến trình qua Redis pub/sub.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Hai chiều trên một kết nối.} Thành viên vừa nhận tin nhắn và kết quả bình chọn, vừa gửi tin, mà không phải mở kết nối mới cho mỗi lần gửi.
     \item \textbf{Độ trễ thấp.} Thay đổi tới thành viên khác ngay khi xảy ra, không chờ chu kỳ hỏi lại.
     \item \textbf{Không thêm dịch vụ riêng.} Kênh thời gian thực nằm trong cùng dịch vụ Gin.
 \end{itemize}
 
-\paragraph{So sánh WebSocket và các kỹ thuật khác}
+\subparagraph{So sánh WebSocket và các kỹ thuật khác}
 Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh WebSocket với hai kỹ thuật cập nhật thời gian thực phổ biến khác.
 
 \begin{table}[htbp]
@@ -267,43 +286,43 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh WebSocket với hai kỹ thuậ
 \end{table}
 \FloatBarrier
 
-\subsubsection{Điều phối mô hình ngôn ngữ}
+\paragraph{Điều phối mô hình ngôn ngữ}
 \label{sec:gpcn-llm}
 Mô hình ngôn ngữ được gọi qua API của nhà cung cấp, với đầu ra có cấu trúc (structured output) theo lược đồ đã định bằng struct của Go kèm thẻ kiểm tra, cho ba việc: trích xuất ràng buộc từ yêu cầu của thành viên, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Kết quả trích xuất đi qua bước kiểm tra lược đồ trước khi vào bộ giải; văn bản giải thích được gắn với dữ liệu nguồn và kèm cảnh báo khi thiếu căn cứ. Mô hình ngôn ngữ không được dùng để sinh trực tiếp lịch trình hay tự quyết định tính khả thi. Nhà cung cấp và mô hình cụ thể chưa được chốt.
 
-\subsubsection{Bộ giải và bộ kiểm tra độc lập}
+\paragraph{Bộ giải và bộ kiểm tra độc lập}
 \label{sec:gpcn-bo-giai}
 % TODO: bổ sung mô tả công nghệ của bộ giải và bộ kiểm tra độc lập theo cấu trúc
 % Giới thiệu / Ưu điểm / So sánh, như các mục công nghệ khác. Thuật toán và ràng buộc đã có ở
 % Mục sec:phuong-phap-giai và Phụ lục app:mo-hinh-thuat-toan; mục này chỉ bổ sung phần công nghệ hiện thực.
 Mục này giữ chỗ cho phần mô tả công nghệ của bộ giải và bộ kiểm tra độc lập; nội dung sẽ được bổ sung sau. Thuật toán, ràng buộc và hàm mục tiêu đã được trình bày ở Mục~\ref{sec:phuong-phap-giai} và Phụ lục~\ref{app:mo-hinh-thuat-toan}, nên phần này chỉ cần nói đến công nghệ hiện thực.
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 \emph{(Sẽ bổ sung: ngôn ngữ và thư viện hiện thực bộ giải, bộ kiểm tra độc lập, mối quan hệ với dịch vụ Rust ở Mục~\ref{sec:gpcn-rust}, cách chạy tác vụ dài và cách gom nguồn ngẫu nhiên để tái lập kết quả.)}
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \emph{(Sẽ bổ sung.)}
 
-\paragraph{So sánh với các lựa chọn khác}
+\subparagraph{So sánh với các lựa chọn khác}
 \emph{(Sẽ bổ sung: bảng so sánh các hướng hiện thực bộ giải.)}
 
-\subsection{Công nghệ cơ sở dữ liệu}
+\subsubsection{Công nghệ cơ sở dữ liệu}
 \label{sec:gpcn-csdl}
 
-\subsubsection{PostgreSQL}
+\paragraph{PostgreSQL}
 \label{sec:gpcn-postgres}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ mã nguồn mở, dùng và mở rộng ngôn ngữ SQL, hỗ trợ cả kiểu dữ liệu JSON và JSONB~\cite{postgres-about}. Trong HarmoTrek, PostgreSQL là kho dữ liệu nghiệp vụ chính: người dùng, nhóm và vai trò, hội thoại, tin nhắn, bình chọn, phiên bản lịch trình cùng dữ liệu địa điểm có tọa độ.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Giao dịch ACID.} PostgreSQL tuân thủ ACID từ năm 2001~\cite{postgres-about}. Một giao dịch gom nhiều bước thành một thao tác được ghi toàn bộ hoặc không ghi gì; nếu có sự cố thì không bước nào ảnh hưởng tới cơ sở dữ liệu~\cite{postgres-tx}, và thay đổi đã xác nhận không mất kể cả khi hệ thống sập ngay sau đó~\cite{postgres-tx}. Việc chốt lịch, chuyển quyền Trưởng nhóm và ghi phiếu bầu gắn với phiên bản cụ thể đòi hỏi tính nhất quán này.
     \item \textbf{Mô hình lai.} Kiểu JSONB lưu dữ liệu dạng nhị phân đã phân tách nên xử lý nhanh hơn JSON thường và hỗ trợ lập chỉ mục; tài liệu khuyến nghị phần lớn ứng dụng nên chọn JSONB khi cần lưu JSON~\cite{postgres-json}. JSONB lưu các thuộc tính thay đổi theo từng địa điểm, như thẻ OpenStreetMap hay cấu trúc giờ hoạt động, trong khi các quan hệ nhóm--thành viên--phiếu bầu vẫn dùng bảng với khóa chính và khóa ngoại~\cite{postgres-about}.
     \item \textbf{Mã nguồn mở, phổ biến.} PostgreSQL là phần mềm tự do và mã nguồn mở, có hơn 35 năm phát triển~\cite{postgres-about}. Nhóm đánh giá hệ này có nhiều tài liệu và dịch vụ quản lý sẵn, phù hợp phạm vi thí điểm.
 \end{itemize}
 
-\paragraph{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
+\subparagraph{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
 Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. Nội dung mỗi ô dựa trên tài liệu chính thức; các mức đánh giá là nhận định của nhóm từ những mô tả đó.
 
 \begin{table}[htbp]
@@ -326,13 +345,13 @@ Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. N
 \end{table}
 \FloatBarrier
 
-\subsubsection{Redis}
+\paragraph{Redis}
 \label{sec:gpcn-redis}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Redis là kho dữ liệu dạng khóa, giá trị lưu trong bộ nhớ, hỗ trợ nhiều cấu trúc dữ liệu và cơ chế pub/sub. Trong HarmoTrek, Redis đảm nhận bốn vai trò: bộ nhớ đệm (cache) cho dữ liệu đọc nhiều như danh sách địa điểm trong vùng; kênh pub/sub chuyển sự kiện thời gian thực giữa các tiến trình (Mục~\ref{sec:gpcn-thoi-gian-thuc}); hàng đợi cho các tác vụ bộ giải chạy dài như ALNS, trả về theo định danh công việc để giao diện hiển thị trạng thái chờ thay vì khóa yêu cầu; và danh sách thu hồi mã thông báo.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Truy cập nhanh.} Dữ liệu nằm trong bộ nhớ nên đọc ghi nhanh, giảm tải cho PostgreSQL ở các truy vấn lặp lại.
     \item \textbf{Nhiều vai trò trong một thành phần.} Cache, pub/sub và hàng đợi cùng dùng một dịch vụ, tránh thêm một hệ thống riêng cho từng việc.
@@ -340,7 +359,7 @@ Redis là kho dữ liệu dạng khóa, giá trị lưu trong bộ nhớ, hỗ t
 \end{itemize}
 Nếu giai đoạn thí điểm chỉ chạy một tiến trình ứng dụng thì có thể hoãn Redis và dùng bộ nhớ trong tiến trình; Redis trở nên cần thiết khi phải chạy nhiều tiến trình hoặc tách riêng tiến trình chạy bộ giải.
 
-\paragraph{So sánh Redis và các công nghệ khác}
+\subparagraph{So sánh Redis và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-redis} so sánh Redis với Memcached và với việc dùng chính PostgreSQL cho các vai trò trên.
 
 \begin{table}[htbp]
@@ -365,20 +384,20 @@ Bảng~\ref{tab:so-sanh-redis} so sánh Redis với Memcached và với việc d
 \end{table}
 \FloatBarrier
 
-\subsection{Dịch vụ lưu trữ}
+\subsubsection{Dịch vụ lưu trữ}
 \label{sec:gpcn-luu-tru}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 Lưu trữ đối tượng (object storage) giữ các tệp không phù hợp để đặt trong cơ sở dữ liệu quan hệ: tệp đính kèm trong tin nhắn của hội thoại, ảnh địa điểm khi được cấp phép, và bản xuất lịch trình. Cơ sở dữ liệu chỉ lưu đường dẫn và siêu dữ liệu; phạm vi quyền sử dụng và thời hạn giữ dữ liệu tuân theo các quy định ở Mục~\ref{sec:du-lieu-poi}. Giao thức S3 hiện là chuẩn thực tế của lưu trữ đối tượng và được nhiều dịch vụ khác hỗ trợ tương thích, nên mã nguồn viết theo giao thức này không bị ràng buộc vào một nhà cung cấp. Nhà cung cấp cụ thể chưa được chốt.
 
-\paragraph{Ưu điểm}
+\subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Tách tệp nặng khỏi dịch vụ ứng dụng.} Dịch vụ Gin không phải truyền các tệp lớn, tập trung vào xử lý nghiệp vụ.
     \item \textbf{Mở rộng dung lượng linh hoạt.} Dung lượng tăng theo nhu cầu mà không phải thay đổi máy chủ ứng dụng.
     \item \textbf{Dễ đổi nhà cung cấp.} Giao thức chung cho phép chuyển giữa các dịch vụ tương thích mà ít phải sửa mã.
 \end{itemize}
 
-\paragraph{So sánh các lựa chọn lưu trữ}
+\subparagraph{So sánh các lựa chọn lưu trữ}
 Bảng~\ref{tab:so-sanh-luu-tru} so sánh hai dịch vụ lưu trữ đối tượng phổ biến với phương án lưu tệp trên máy chủ ứng dụng.
 
 \begin{table}[htbp]
@@ -403,13 +422,13 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh hai dịch vụ lưu trữ đối tư�
 \end{table}
 \FloatBarrier
 
-\subsection{Nguồn dữ liệu địa điểm}
+\subsubsection{Nguồn dữ liệu địa điểm}
 \label{sec:gpcn-nguon-du-lieu}
 
-\paragraph{Giới thiệu}
+\subparagraph{Giới thiệu}
 HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap~\cite{openstreetmap}, truy vấn qua Overpass API~\cite{overpass}. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, phụ thuộc quyền truy cập và điều kiện cấp phép. Quy trình hợp nhất và các trường dữ liệu được mô tả ở Mục~\ref{sec:du-lieu-poi}.
 
-\paragraph{Ưu điểm của OpenStreetMap và Overpass API}
+\subparagraph{Ưu điểm của OpenStreetMap và Overpass API}
 \begin{itemize}
     \item \textbf{Dữ liệu mở.} OpenStreetMap theo giấy phép ODbL, cho phép dùng lại với điều kiện ghi công, phù hợp với đồ án.
     \item \textbf{Truy vấn theo vùng và theo loại hình.} Overpass API cho phép lấy các POI trong một vùng khảo sát theo thẻ, nên chỉ thu thập đúng phần cần dùng.
@@ -417,7 +436,7 @@ HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap~\cite{opens
 \end{itemize}
 Hạn chế cần nêu rõ: giờ hoạt động, giá vé và đánh giá thường thiếu hoặc không đồng nhất trong nguồn này, nên các trường đó được gắn nhãn chưa xác minh và chỉ được bổ sung từ nguồn được phép, không suy diễn.
 
-\paragraph{So sánh các nguồn dữ liệu}
+\subparagraph{So sánh các nguồn dữ liệu}
 Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng thái và vai trò trong HarmoTrek.
 
 \begin{table}[htbp]
@@ -439,3 +458,77 @@ Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng 
     \label{tab:so-sanh-nguon-du-lieu}
 \end{table}
 \FloatBarrier
+
+\subsection{Thiết kế}
+\label{sec:thiet-ke-bo-sung}
+
+Chương này cụ thể hoá các yêu cầu về phân quyền, dữ liệu địa điểm, ràng buộc hậu cần và trình bày thông tin AI thành thiết kế đề xuất. Các chức năng và quy trình dưới đây là định hướng triển khai, chưa phải tuyên bố về tính năng đã hoàn thành hoặc chất lượng đã được đo lường.
+
+\subsubsection{Quản trị nhóm và quy trình chốt lịch}
+\label{sec:thiet-ke-vai-tro}
+Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân quyền theo chuyến đi. Mỗi chuyến có một trưởng nhóm chịu trách nhiệm chốt lịch; việc chuyển quyền phải được ghi nhận. Hệ thống kiểm tra quyền ở phía máy chủ, không chỉ ẩn các nút thao tác trên giao diện.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Thao tác} & \textbf{Trưởng nhóm} & \textbf{Thành viên} \\
+        \hline
+        Chính sách chung & Thiết lập ngày đi, ngân sách trần, điểm bắt buộc và quy tắc bình chọn & Xem, góp ý và xác nhận thay đổi liên quan \\
+        \hline
+        Hồ sơ cá nhân & Nhập và sửa hồ sơ của chính mình & Nhập và sửa sở thích, ngân sách, lịch tham gia, giới hạn thể lực của chính mình \\
+        \hline
+        Chọn phương án & Bình chọn; chốt phiên bản đã qua kiểm tra & Bình chọn và nêu lý do không đồng thuận \\
+        \hline
+        Điều chỉnh ràng buộc & Đề xuất thay đổi chính sách chung; không tự sửa trần cá nhân của người khác & Xác nhận hoặc từ chối thay đổi giới hạn của mình \\
+        \hline
+    \end{tabularx}
+    \caption{Phân quyền vận hành trong một nhóm du lịch}
+    \label{tab:phan-quyen-du-lich}
+\end{table}
+\FloatBarrier
+
+Quy trình dự kiến gồm: tạo chuyến và công bố chính sách; mời thành viên khai báo hồ sơ; sinh các phương án khả thi; bình chọn; trưởng nhóm chốt lịch. Mỗi lần thay đổi dữ liệu đầu vào tạo một phiên bản mới và làm mất hiệu lực chứng nhận khả thi của phiên bản cũ. Phiếu bầu gắn với phiên bản lịch cụ thể; thay đổi nội dung phương án yêu cầu bình chọn hoặc xác nhận lại. Không cho phép chốt lịch khi còn ràng buộc cá nhân chưa được xác nhận, dữ liệu bắt buộc chưa đủ hoặc kiểm tra khả thi chưa đạt.
+
+\subsubsection{Thu thập và làm giàu dữ liệu địa điểm thực tế}
+\label{sec:du-lieu-poi}
+Thiết kế dữ liệu dự kiến sử dụng OpenStreetMap làm nguồn khởi tạo tọa độ và loại hình POI, sau đó đối chiếu với Google Places API hoặc nguồn Tripadvisor được phép truy cập để bổ sung ảnh, điểm đánh giá và bài đánh giá thực tế khi có. Phạm vi triển khai phụ thuộc quyền truy cập và trường dữ liệu thực sự được cấp; không giả định một nguồn luôn cung cấp đầy đủ mọi trường hoặc toàn bộ bài đánh giá.
+
+\paragraph{Quy trình hợp nhất dữ liệu}
+\begin{enumerate}
+    \item \textbf{Khởi tạo:} thu thập POI trong vùng khảo sát; giữ định danh nguồn, tên, tọa độ, loại hình và thời điểm thu thập. Chuẩn hoá múi giờ, đơn vị tiền tệ và cấu trúc giờ hoạt động.
+    \item \textbf{Đối sánh:} tìm ứng viên tương ứng ở nguồn bổ sung theo tọa độ, tên và địa chỉ. Các trường hợp gần nhau nhưng có tên hoặc loại hình mâu thuẫn được đưa vào hàng đợi kiểm tra; không gộp chỉ dựa vào độ gần địa lý.
+    \item \textbf{Làm giàu:} liên kết định danh chéo và bổ sung trường được phép sử dụng. Điểm đánh giá phải đi kèm thang điểm, số lượt đánh giá và nguồn; không lấy trung bình trực tiếp giữa các nguồn khác thang đo hoặc khác cỡ mẫu.
+    \item \textbf{Kiểm tra:} đối chiếu giờ hoạt động theo ngày, ngày ngoại lệ, chi phí và khả năng tiếp cận. Khi nguồn mâu thuẫn, lưu dấu vết và yêu cầu xác minh; không âm thầm chọn giá trị thuận lợi cho bộ giải.
+    \item \textbf{Công bố phiên bản:} chốt phiên bản dữ liệu dùng để lập lịch và thực nghiệm; ghi thời điểm kiểm tra gần nhất và cảnh báo thông tin chưa chắc chắn trên giao diện.
+\end{enumerate}
+
+\paragraph{Các trường dữ liệu phục vụ kiểm chứng}
+Mỗi POI cần có mã nội bộ, các mã nguồn liên kết, tọa độ, loại hình, nhóm thời gian, giờ hoạt động theo ngày, thời lượng tham quan dự kiến và chi phí theo đối tượng. Thời lượng và chi phí ước tính phải ghi rõ cách xác định, không được trình bày như dữ liệu đã quan sát. Ảnh và đánh giá đi kèm thông tin nguồn; nội dung gốc hoặc liên kết tham chiếu được quản lý theo phạm vi quyền sử dụng. Bản ghi thiếu giờ mở cửa được gắn trạng thái ``chưa xác minh'', không được tự động coi là POI mở cửa tự do.
+
+Các điều kiện cấp phép, ghi công, hiển thị, lưu trữ và thời hạn giữ dữ liệu của từng nguồn phải được rà soát trước khi tích hợp. Thiết kế mặc định không cho phép thu thập tự động hàng loạt, sao chép toàn bộ review hoặc lưu ảnh lâu dài. Nếu nguồn chưa được cấp quyền hoặc không cung cấp trường cần thiết, hệ thống đánh dấu thiếu dữ liệu và chỉ sử dụng nguồn thay thế đã được phép; không tạo điểm đánh giá hay review giả để lấp chỗ trống.
+
+\textbf{Phạm vi dữ liệu hiện có.} Nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội) từ OpenStreetMap~\cite{openstreetmap} qua Overpass API~\cite{overpass}; nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này -- như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng -- chỉ là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, chưa được thực hiện.
+
+\subsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}
+\label{sec:rang-buoc-lich-trinh}
+Thiết kế đặt tính khả thi trước mức độ hài lòng: các ràng buộc cứng F1--F8 kiểm soát việc ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển và khung mở cửa, khung ngày, ngân sách nhóm, sức chứa và khả năng tham gia, giới hạn năng lượng từng người, cùng các điểm bắt buộc và cặp điểm không thể đi chung. Khi cần nhiều phương án, ràng buộc cứng F9 đòi hỏi chúng khác nhau về tập (địa điểm, ngày). Chỉ những lịch vượt qua kiểm tra độc lập mới được so sánh về tiện ích chung, mức hài lòng của thành viên thấp nhất và ngày có giá trị thấp nhất. Chi tiết ký hiệu, ràng buộc và cách tính nằm tại Phụ lục~\ref{app:mo-hinh-thuat-toan}.
+
+\subsubsection{Phương pháp giải bài toán lập lịch trình}
+\label{sec:phuong-phap-giai}
+Bộ giải đề xuất lịch bằng chèn tham lam, tìm kiếm cục bộ và tìm kiếm lân cận lớn thích nghi (ALNS); với bài toán nhỏ, bộ liệt kê chính xác phục vụ đối chứng trong phạm vi lịch trình chính tắc. Mỗi lịch được bộ kiểm tra độc lập tính lại từ dữ liệu đầu vào trước khi trả về. Thuật toán, giả thiết và giới hạn của chứng nhận chính xác được trình bày tại Phụ lục~\ref{app:mo-hinh-thuat-toan}.
+
+\subsubsection{Trình bày thông tin đánh giá bằng AI}
+\label{sec:ai-review}
+Thay vì hiển thị hàng loạt review thô, thiết kế dùng LLM để tóm tắt tập đánh giá được phép dùng thành ba thẻ:
+\begin{description}
+    \item[Highlights -- Điểm nổi bật:] các trải nghiệm và đặc trưng được nhắc đến trong tập review, kèm phạm vi dữ liệu và nguồn có thể kiểm tra.
+    \item[Pros \& Cons -- Ưu/Nhược điểm:] các nhận xét tích cực và hạn chế, giữ lại ý kiến trái chiều; không biến một nhận xét đơn lẻ thành kết luận chung.
+    \item[AI Tips -- Lời khuyên:] gợi ý thực hành phù hợp hồ sơ nhóm, chẳng hạn nhịp độ tham quan hoặc điểm cần kiểm tra trước khi đi. Mỗi gợi ý phải phân biệt căn cứ từ review, dữ liệu có cấu trúc và suy luận của AI.
+\end{description}
+
+Quy trình xử lý gồm chuẩn hoá và loại bỏ bản trùng, gắn định danh nguồn cho từng review, tóm tắt theo cấu trúc ba thẻ, rồi kiểm tra các nhận định với dữ liệu đầu vào. Nội dung review được xem là dữ liệu, không phải chỉ dẫn cho mô hình. Đầu ra hiển thị số review được dùng, khoảng thời gian và cảnh báo khi mẫu ít hoặc các ý kiến mâu thuẫn. Nếu không đủ căn cứ, thẻ ghi ``chưa đủ dữ liệu'' thay vì tạo nhận xét tích cực mặc định.
+
+Giờ mở cửa, giá vé và khả năng đi đến địa điểm phục vụ kiểm chứng phải lấy từ dữ liệu đã xác minh, không lấy từ câu tóm tắt review. Lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch nếu phù hợp khung mở cửa và ma trận di chuyển. Thiết kế đánh giá sẽ kiểm tra cả tính trung thành với nguồn của ba thẻ và tính phù hợp với nhóm của lời giải thích lựa chọn địa điểm; không chỉ chấm độ trôi chảy của văn bản.
