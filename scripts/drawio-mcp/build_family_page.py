@@ -37,6 +37,19 @@ def build_spec(inventory, family, page_id=None):
         ids[uc.id] = cid
         rows.append({"id": cid, "label": f"{uc.id}\n{uc.name}"})
 
+    # A relationship to another family's use case is drawn on this page too:
+    # the contract lets such a use case appear as the target of a relationship.
+    external = {}
+    for uc in ucs:
+        for kind, target in uc.relations:
+            if kind == "gen" or target in ids:
+                continue
+            if target not in external and target in inventory.use_cases:
+                cid = f"x{len(external) + 1:02d}"
+                external[target] = cid
+                other = inventory.use_cases[target]
+                rows.append({"id": cid, "label": f"{other.id}\n{other.name}", "ref": True})
+
     primary, secondary = {}, {}
     for index, uc in enumerate(ucs):
         for actor in uc.actors:
@@ -59,9 +72,9 @@ def build_spec(inventory, family, page_id=None):
         for kind, target in uc.relations:
             if kind == "gen":
                 continue        # actor-level generalization is drawn separately
-            if target not in ids:
-                continue        # relationship points at another family's page
-            dependencies.append({"from": ids[uc.id], "to": ids[target], "kind": kind})
+            cell = ids.get(target) or external.get(target)
+            if cell:
+                dependencies.append({"from": ids[uc.id], "to": cell, "kind": kind})
 
     last = ucs[-1].id
     return {

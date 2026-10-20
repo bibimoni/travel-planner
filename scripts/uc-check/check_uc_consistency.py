@@ -264,10 +264,24 @@ def check_family(inv, diagram, family):
             problems.append(Problem(
                 family, f"{uc.id} name mismatch: diagram '{found[uc.id]}' "
                         f"vs inventory '{uc.name}'"))
+    # Another family's use case may sit on this page, but only as the target of
+    # a relationship (contract §5); it still has to exist in the inventory.
+    targets = set()
+    edges_by_cell = {c.get("id"): c for c in page.cells.values()}
+    for cell in page.cells.values():
+        if cell.get("edge") == "1":
+            tgt = edges_by_cell.get(cell.get("target"))
+            if tgt is not None:
+                targets.add(_cell_text(tgt.get("value")))
     for cid in found:
-        if cid not in expected:
-            problems.append(Problem(family, f"{cid} is on the page but not in {family} "
-                                            f"of the inventory"))
+        if cid in expected:
+            continue
+        if cid not in inv.use_cases:
+            problems.append(Problem(family, f"{cid} is on the page but not in the inventory"))
+        elif cid not in targets:
+            problems.append(Problem(
+                family, f"{cid} belongs to another family and is drawn without "
+                        f"a relationship pointing at it"))
 
     # relationships between use cases, addressed by use-case ID not cell ID
     actual = {}

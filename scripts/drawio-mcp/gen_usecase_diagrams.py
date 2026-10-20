@@ -25,6 +25,9 @@ DEP_STYLE = ("dashed=1;dashPattern=5 5;endArrow=open;endFill=0;html=1;strokeColo
 
 BX, BY = 250, 20          # boundary origin
 UCX, UCH, GAP = 50, 96, 34  # use-case x (relative), height, vertical gap
+
+# Inventory shorthand to the guillemet label the contract requires.
+LABELS = {"inc": "include", "ext": "extend"}
 TOP = 56                  # first row offset inside the boundary
 
 
@@ -73,7 +76,7 @@ def build(spec):
     for k, d in enumerate(spec.get("dependencies", [])):
         ys, yt = abs_cy(ids.index(d["from"])), abs_cy(ids.index(d["to"]))
         cells.append(f'<mxCell id="dep{k}" edge="1" parent="1" source={esc(d["from"])} target={esc(d["to"])} '
-                     f'style="{DEP_STYLE}" value={esc("«" + d["kind"] + "»")}>'
+                     f'style="{DEP_STYLE}" value={esc("«" + LABELS.get(d["kind"], d["kind"]) + "»")}>'
                      f'<mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="{gx}" y="{ys:.0f}"/>'
                      f'<mxPoint x="{gx}" y="{yt:.0f}"/></Array></mxGeometry></mxCell>')
     pw, ph = BX + bw + 40, BY + bh + 20
