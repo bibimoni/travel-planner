@@ -387,9 +387,14 @@ def build_two_column(spec):
     ucw = spec.get("uc_width", 240)
     cols = _two_columns(spec["use_cases"], spec.get("dependencies", []))
     pitch = UCH + GAP
+    col2_ids = {u["id"] for u in cols[1]} if len(cols) > 1 else set()
+    n_col2 = sum(1 for a in spec["actors"] for t in a["uses"] if t in col2_ids)
+    top_room = 24 + 10 * n_col2
+    bottom_room = 24 + 10 * n_col2
+    by0 = BY + top_room
     rows0 = max(len(c) for c in cols)
     bh = TOP + rows0 * pitch + 6
-    abs_cy = lambda r: BY + TOP + r * pitch + UCH / 2
+    abs_cy = lambda r: by0 + TOP + r * pitch + UCH / 2
     row_y = lambda i: TOP + i * pitch
 
     def column_lanes(col):
@@ -415,7 +420,7 @@ def build_two_column(spec):
 
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
              f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
-             f'<mxGeometry x="{bx0}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+             f'<mxGeometry x="{bx0}" y="{by0}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
     pos = {}
     for c, col in enumerate(cols):
         for i, uc in enumerate(col):
@@ -434,13 +439,25 @@ def build_two_column(spec):
         cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'
                      f'<mxGeometry x="{x}" y="{actor_cy(a) - 40:.0f}" width="40" height="80" as="geometry"/></mxCell>')
     chain = [a for a in spec["actors"] if a["label"] in ACTOR_CHAIN]
+    # The lanes under the page belong to the lines reaching column 2; the
+    # generalization of a right-hand actor runs below all of them.
+    n_low = sum(1 for a in spec["actors"] for t in a["uses"]
+                if pos[t][0] == 1 and sides[a["id"]] == "L" and abs_cy(pos[t][1]) >= by0 + bh / 2)
+    gen_floor = by0 + bh + 14 + 10 * n_low + 24
     for k in range(len(chain) - 1):
         c, p = chain[k + 1], chain[k]       # Trưởng nhóm -> Phó nhóm -> Khách du lịch
         gx = BX - 175 - 24 * k
+        if sides[c["id"]] == "R" and sides[p["id"]] == "L":
+            rx = bx0 + bw + 50 + 40 + 30 + 14 * k
+            style_g = GENUC_FMT.format(sx=1, sy=0.75, tx=0, ty=0.2)
+            pts = [(rx, actor_cy(c) + 20), (rx, gen_floor + 10 * k), (gx, gen_floor + 10 * k), (gx, actor_cy(p) - 24)]
+        else:
+            style_g = GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)
+            pts = [(gx, actor_cy(c) - 20), (gx, actor_cy(p) - 24)]
+        path = "".join(f'<mxPoint x="{x:.0f}" y="{y:.0f}"/>' for x, y in pts)
         cells.append(f'<mxCell id="gen{k}" edge="1" parent="1" source={esc(c["id"])} target={esc(p["id"])} '
-                     f'style="{GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)}" value="">'
-                     f'<mxGeometry relative="1" as="geometry"><Array as="points">'
-                     f'<mxPoint x="{gx}" y="{actor_cy(c) - 20:.0f}"/><mxPoint x="{gx}" y="{actor_cy(p) - 24:.0f}"/></Array></mxGeometry></mxCell>')
+                     f'style="{style_g}" value="">'
+                     f'<mxGeometry relative="1" as="geometry"><Array as="points">{path}</Array></mxGeometry></mxCell>')
     # associations: an actor on the left meets each oval's left point, one on
     # the right meets its right point. Curved, because a straight line across
     # the page cuts through the ovals of column 1 on its way to column 2.
@@ -490,13 +507,28 @@ def build_two_column(spec):
     # search over the two channel orders instead of a fixed rule.
     below = sorted([x for x in left_lines if x[2][1]], key=lambda x: x[2][2])
     above = [x for x in left_lines if not x[2][1]]
-    orders = [[x for x in cross_lines] + sorted(below, key=lambda x: x[2][2]) + sorted(above, key=lambda x: x[2][2])]
+    orders = [[x for x in cross_lines] + sorted(below, key=lambda x: x[2][2]) + sorted(above, key=lambda x: -x[2][2])]
     order_in_side = {(aid, t): i for i, (aid, t, _) in enumerate(orders[0])}
     # From the actor outwards every line's channel sits inside the boundary;
     # the outer ones need room before the first column begins.
     CHANNEL = 12
     left_channels = 1 + max([order_in_side[(a["id"], t)] for a in spec["actors"]
                             for t in a["uses"] if sides[a["id"]] == "L"], default=0)
+    street_left = bx[0] + widths[0] + 14
+    street_right = bx[1] + UCX - 34 if len(bx) > 1 else 0
+    ex_frac = lambda fy: 0.5 - 0.5 * (1 - (2 * fy - 1) ** 2) ** 0.5
+    street = {}
+    if len(bx) > 1:
+        lines2 = [(a["id"], t, abs_cy(pos[t][1])) for a in spec["actors"] for t in a["uses"]
+                  if pos[t][0] == 1 and sides[a["id"]] == "L"]
+        mid = by0 + bh / 2
+        upper = sorted([x for x in lines2 if x[2] < mid], key=lambda x: x[2])
+        lower = sorted([x for x in lines2 if x[2] >= mid], key=lambda x: -x[2])
+        lane_w = (street_right - street_left) / max(1, max(len(upper), len(lower)))
+        for r, (aid, t, _) in enumerate(upper):
+            street[(aid, t)] = (street_right - lane_w * r, by0 - 14 - 10 * (len(upper) - 1 - r))
+        for r, (aid, t, _) in enumerate(lower):
+            street[(aid, t)] = (street_right - lane_w * r, by0 + bh + 14 + 10 * (len(lower) - 1 - r))
     n = 0
     for a in spec["actors"]:
         right = sides[a["id"]] == "R"
@@ -521,16 +553,24 @@ def build_two_column(spec):
                     lane = ax_of[t] + ucw + 26 + CHANNEL * order_in_side[(a["id"], t)]
                     pts = [(out, ay), (lane, ay), (lane, ty)]
             elif len(bx) > 1 and col == 1:
-                # Crossing from the left to column 2: go under the page and
-                # up column 1's gutter, between its ovals and their lanes.
-                pts = [(out, ay), (out, BY + bh + 12),
-                       (gutters[0], BY + bh + 12), (gutters[0], ty),
-                       (bx[1] - 26, ty)]
+                # Crossing from the left to column 2: the upper half of the
+                # ovals is reached over the top of the page, the lower half
+                # under the bottom, each line coming down (or up) its own lane
+                # of the street between the columns and meeting the oval on
+                # its upper (or lower) left arc.
+                top = ty < by0 + bh / 2
+                group = street[(a["id"], t)]
+                fy = 0.2 if top else 0.8
+                ex = bx[1] + UCX + ucw * (0.5 - 0.5 * (1 - (2 * fy - 1) ** 2) ** 0.5)
+                ey = by0 + row_y(pos[t][1]) + fy * UCH
+                pts = [(out, ay), (out, group[1]), (group[0], group[1]), (group[0], ey), (ex - 16, ey)]
+                style = style.replace("entryX=0;entryY=0.5;",
+                                      f"entryX={ex_frac(fy):.3f};entryY={fy};")
             elif len(bx) > 1:
                 # Crossing from the right to column 1: over the page and down
                 # column 1's gutter.
-                pts = [(out, ay), (out, BY - 16),
-                       (gutters[0], BY - 16), (gutters[0], ty),
+                pts = [(out, ay), (out, by0 - 16),
+                       (gutters[0], by0 - 16), (gutters[0], ty),
                        (bx[0] - 26, ty)]
             else:
                 pts = [(near_edge, ay), (near_edge, ty)]
@@ -545,15 +585,15 @@ def build_two_column(spec):
         right = bx[c] + UCX + ucw
         for k, d in enumerate(deps):
             sy_f, ty_f = slots[(k, "s")], slots[(k, "t")]
-            ys = BY + row_y(index[d["from"]]) + sy_f * UCH
-            yt = BY + row_y(index[d["to"]]) + ty_f * UCH
+            ys = by0 + row_y(index[d["from"]]) + sy_f * UCH
+            yt = by0 + row_y(index[d["to"]]) + ty_f * UCH
             gx = right + 45 + lanes[k] * LANE
             style = DEP_FMT.format(sx=_ellipse_x(sy_f), sy=sy_f, tx=_ellipse_x(ty_f), ty=ty_f)
             cells.append(f'<mxCell id="dep{c}_{k}" edge="1" parent="1" source={esc(d["from"])} target={esc(d["to"])} '
                          f'style="{style}" value={esc("«" + LABELS.get(d["kind"], d["kind"]) + "»")}>'
                          f'<mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="{gx}" y="{ys:.0f}"/>'
                          f'<mxPoint x="{gx}" y="{yt:.0f}"/></Array></mxGeometry></mxCell>')
-    pw, ph = BX + bw + 280, BY + bh + 20
+    pw, ph = BX + bw + 280, by0 + bh + 20 + bottom_room
     return (f'<mxGraphModel dx="934" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" '
             f'fold="1" page="1" pageScale="1" pageWidth="{pw}" pageHeight="{ph}" math="0" shadow="0"><root>'
             + "".join(cells) + "</root></mxGraphModel>")
