@@ -34,7 +34,7 @@ DEP_STYLE = ("dashed=1;dashPattern=5 5;endArrow=open;endFill=0;html=1;strokeColo
 
 BX, BY = 360, 20          # boundary origin
 UCX, UCH, GAP = 50, 84, 30  # use-case x (relative), height, vertical gap
-LANE = 90                 # horizontal room per include/extend lane
+LANE = 70                 # horizontal room per include/extend lane
 
 # Inventory shorthand to the guillemet label the contract requires.
 LABELS = {"inc": "include", "ext": "extend"}
@@ -59,10 +59,16 @@ def _ellipse_x(fy):
     return 0.5 + 0.5 * (1 - (2 * fy - 1) ** 2) ** 0.5
 
 
+_ORDERED = [False]
+
+
 def _lanes(deps, index):
-    """Give each dependency a lane so spans that overlap never share one."""
-    order = sorted(range(len(deps)),
-                   key=lambda k: abs(index[deps[k]["from"]] - index[deps[k]["to"]]))
+    """Give each dependency a lane so spans that overlap never share one.
+
+    With spec["ordered"] the lane goes by the dependency list's own order, which
+    a family can set so the tightest spans are assigned first."""
+    order = (list(range(len(deps))) if _ORDERED[0] else
+             sorted(range(len(deps)), key=lambda k: abs(index[deps[k]["from"]] - index[deps[k]["to"]])))
     taken, lanes = [], {}
     for k in order:
         lo, hi = sorted((index[deps[k]["from"]], index[deps[k]["to"]]))
@@ -82,12 +88,73 @@ def _slots(deps, index, busy=()):
         ends.setdefault(d["to"], []).append((index[d["from"]], k, "t"))
     out = {}
     for uc, items in ends.items():
-        items.sort()
+        # Ordered pages spread the ends the way their other ends stack down
+        # the page, so a far target never has to cut back across a near one.
+        items.sort(key=(lambda t: (t[0], t[1])) if _ORDERED[0] else None)
         n = len(items)
         for i, (_, k, role) in enumerate(items):
             lo, hi = (0.12, 0.36) if uc in busy else (0.25, 0.75)
             out[(k, role)] = (lo + hi) / 2 if n == 1 else lo + (hi - lo) * i / (n - 1)
     return out
+
+
+def order_use_cases(ucs):
+    """Rows for one family, every include/extend source next to its base.
+
+    The ovals are walked as blocks: starting from the family's first oval, the
+    chain of bases it extends is pulled in, then each base is followed by the
+    ovals extending it (directly above it in family order) and by the ovals
+    including it (below it). A block therefore spans only the rules it needs,
+    and the actor fans shrink with it. Ovals outside any relationship keep
+    their family order. Only used for ordered pages.
+    """
+    by_id = {u.id: u for u in ucs}
+    refs = {u.id: [] for u in ucs}
+    for u in ucs:
+        for kind, t in u.relations:
+            if t in by_id and t != u.id:
+                refs[t].append((u.id, kind))
+    placed, blocks = set(), []
+    for u in ucs:
+        if u.id in placed:
+            continue
+        # the base chain this oval belongs to: follow its relationship targets
+        root = u.id
+        chain = {u.id}
+        while True:
+            nxt = [t for k, t in by_id[root].relations if t in by_id and t not in chain]
+            if not nxt:
+                break
+            root = nxt[0]
+            chain.add(root)
+        members, queue = {root}, [root]
+        while queue:
+            cur = queue.pop()
+            for src, _ in refs[cur]:
+                if src not in members and src not in placed:
+                    members.add(src)
+                    queue.append(src)
+        if not (members & {u.id}):
+            members.add(u.id)
+        placed |= members
+        out, queue = [by_id[root]], [root]
+        while queue:
+            cur = queue.pop(0)
+            for src, kind in refs[cur]:
+                if src not in members or src in {x.id for x in out}:
+                    continue
+                if kind == "ext":
+                    out.insert([x.id for x in out].index(cur), by_id[src])
+                else:
+                    out.append(by_id[src])
+                queue.append(src)
+        for m in sorted(members, key=lambda s: s):
+            if m not in {x.id for x in out}:
+                out.append(by_id[m])
+        blocks.append(out)
+    order = [u for b in blocks for u in b]
+    got = {u.id for u in order}
+    return order + [u for u in ucs if u.id not in got]
 
 
 def _ax(a):
@@ -197,6 +264,7 @@ def build_fixed(spec):
 def build(spec):
     if spec.get("layout") == "fixed":
         return build_fixed(spec)
+    _ORDERED[0] = bool(spec.get("ordered"))
     ucw = spec.get("uc_width", 320)
     rows = spec["use_cases"]
     deps = spec.get("dependencies", [])
@@ -264,7 +332,7 @@ def build(spec):
     else:
         by_label = {a["label"]: a for a in spec["actors"] if not a["_right"]}
         chain = [r for r in ACTOR_CHAIN if r in by_label]
-    left = min((xs[by_label[r]["id"]] for r in chain), default=BX)
+    left = min((xs.get(by_label[r]["id"], _ax(by_label[r])) for r in chain), default=BX)
     # A child leaves from its legs and its parent is entered at the head, so a
     # middle actor's incoming and outgoing lines never share a horizontal.
     arm = lambda a, f: abs_cy(a["row"]) - 40 + f * 80
