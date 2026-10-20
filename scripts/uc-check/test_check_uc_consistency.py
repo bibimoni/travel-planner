@@ -236,6 +236,19 @@ class DiagramChecksTest(unittest.TestCase):
         problems = chk.check_family(inv, d, "UC-01")
         self.assertTrue(any("include" in p.message.lower() for p in problems))
 
+    def test_dashed_use_case_oval_is_reported(self):
+        """Every use-case oval uses the one contract style, borrowed ones too."""
+        d = self.page([
+            boundary("b1"),
+            uc_cell("u1", "UC-01-0001\nĐăng ký tài khoản", "b1"),
+            uc_cell("u2", "UC-01-0002\nĐăng nhập", "b1").replace(
+                "fillColor=#D9EAF7", "fillColor=#FFFFFF;dashed=1"),
+            actor_cell("a1"), edge("e1", "a1", "u1"), edge("e2", "a1", "u2"),
+        ])
+        problems = chk.check_family(self.inv, d, "UC-01")
+        self.assertTrue(any("dashed" in p.message.lower() or "style" in p.message.lower()
+                            for p in problems))
+
     def test_generalization_arrow_must_be_hollow_triangle(self):
         inv = chk.parse_inventory(inventory(
             "| UC-01-0001 | Đăng nhập | Khách | | FR-02 |\n"

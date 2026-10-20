@@ -254,6 +254,13 @@ def check_family(inv, diagram, family):
         if not m:
             continue
         cid, rest = _norm(m.group(1)), m.group(2)
+
+        # Contract §4: every use case uses the one oval style, including a use
+        # case borrowed from another family. No per-use-case colours or dashes.
+        if "dashed=1" in style or "fillColor=#D9EAF7" not in style:
+            problems.append(Problem(
+                family, f"{cid} oval does not use the contract style "
+                        f"(needs fillColor=#D9EAF7 and no dashed outline)"))
         if cid in found:
             problems.append(Problem(family, f"{cid} appears more than once on the page"))
         found[cid] = _norm(rest)

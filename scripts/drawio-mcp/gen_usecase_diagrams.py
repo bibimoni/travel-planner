@@ -9,8 +9,9 @@ from xml.sax.saxutils import quoteattr
 
 UC_STYLE = ("ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;"
             "fontFamily=Arial;fontSize=18;")
-REF_STYLE = ("ellipse;html=1;align=center;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=#1F4E79;"
-             "strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Arial;fontSize=18;whiteSpace=wrap;")
+# A use case borrowed from another family keeps the ordinary use-case style:
+# the contract gives referenced use cases no special notation.
+REF_STYLE = UC_STYLE
 ACTOR_STYLE = ("shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;"
                "fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;")
 BOUNDARY_STYLE = ("rounded=0;fillColor=#FFFFFF;strokeColor=#333333;verticalAlign=top;"
