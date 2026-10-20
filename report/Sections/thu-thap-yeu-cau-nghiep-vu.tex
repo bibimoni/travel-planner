@@ -321,7 +321,7 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-29 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho mỗi thành viên bình chọn OK một lần cho một phiên bản lịch trình và hiển thị số phiếu hiện có so với số phiếu yêu cầu. Mô hình tính số phiếu phê duyệt đã bị bỏ; bình chọn thay thế được đặc tả ở FR-59 và FR-60. & -- \\
   \hline
-  FR-30 & Hiển thị và tự cập nhật tiến độ chuyến đi, điểm kế tiếp và mức sớm/trễ theo thời gian và vị trí của thiết bị; khi tín hiệu không đáng tin, hỏi người dùng xác nhận một lần thay vì báo cáo thủ công liên tục; mở đường dẫn bản đồ và dịch vụ di chuyển cho chặng tiếp theo khi có. & US-15, US-16, US-19 \\
+  FR-30 & Hiển thị và tự cập nhật tiến độ chuyến đi, điểm kế tiếp và mức sớm/trễ theo thời gian và vị trí của thiết bị; khi tín hiệu không đáng tin, hỏi người dùng xác nhận một lần thay vì báo cáo thủ công liên tục; mở đường dẫn bản đồ và dịch vụ di chuyển cho chặng tiếp theo khi có; khi thành viên không ở đúng sự kiện theo lịch, đề nghị gợi ý phương án khác qua gửi yêu cầu đến hệ thống (UC-05-0007). & US-15, US-16, US-19 \\
   \hline
   FR-31 & Cung cấp lịch đã chốt để thành viên xem, chia sẻ hoặc xuất theo định dạng iCalendar. & US-14 \\
   \hline
@@ -329,7 +329,7 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-65 & Cho thành viên hội thoại xóa phương án đã giữ do chính mình giữ, và cho Phó nhóm hoặc Trưởng nhóm của hội thoại xóa bất kỳ phương án đã giữ nào trong cùng một luồng thao tác sau khi xác nhận; không xóa được phương án đang là lịch trình có hiệu lực của chuyến đi đang diễn ra, và việc xóa không thay đổi các phương án khác. & US-77, US-78 \\
   \hline
-  FR-33 & Cho thành viên gửi yêu cầu điều chỉnh lịch đang có hiệu lực ở chế độ riêng; hệ thống xác định phạm vi ảnh hưởng, lập và kiểm tra phương án điều chỉnh cho phần chuyến còn lại và trình bày khác biệt so với lịch hiện hành; không tự thay đổi lịch đã chốt. & US-17 \\
+  FR-33 & Cho thành viên gửi đề xuất điều chỉnh lịch đang có hiệu lực qua gửi yêu cầu đến hệ thống (UC-05-0007); hệ thống xác định phạm vi ảnh hưởng, lập và kiểm tra phương án điều chỉnh cho phần chuyến còn lại, trình bày khác biệt so với lịch hiện hành và đăng đề xuất cho cả nhóm dưới dạng thông điệp hệ thống kèm nút để Trưởng nhóm mở trong hội thoại và áp dụng; đề xuất không tự thay đổi lịch đang có hiệu lực. & US-17 \\
   \hline
 \end{longtable}
 \endgroup
@@ -364,7 +364,7 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-36 & Cho phép Trưởng nhóm xóa một nhóm hoặc hội thoại sau khi xác nhận, gỡ nó khỏi danh sách của mọi thành viên; công việc đang thực hiện hoặc đã kết thúc không xóa được; thao tác này không được mặc định là xóa vĩnh viễn toàn bộ dữ liệu đã lưu trữ. & US-35 \\
   \hline
-  FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa có lịch đã chốt hoặc chưa tới ngày bắt đầu của lịch đó), đang diễn ra và đã kết thúc; cho Trưởng nhóm yêu cầu kết thúc chuyến đi đang diễn ra, kể cả giữa chừng, và chỉ chuyển chuyến đi sang đã kết thúc khi mọi thành viên đã xác nhận. & US-48 \\
+  FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa có lịch đã chốt hoặc chưa tới ngày bắt đầu của lịch đó), đang diễn ra và đã kết thúc; cho Trưởng nhóm kết thúc trực tiếp chuyến đi đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. & US-48 \\
   \hline
   FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào chuyến đi bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc chuyến đi đã đạt số thành viên tối đa theo cấu hình ứng dụng. & US-04 \\
   \hline
@@ -391,6 +391,8 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   FR-49 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho thành viên xem lịch sử phiên bản lịch trình và cho Trưởng nhóm chọn lại một phiên bản cũ. Lịch sử và khôi phục phiên bản đã bị bỏ; các phương án đã giữ vẫn nằm trong hội thoại cho tới khi bị xóa (FR-65). & -- \\
   \hline
   FR-66 & Chỉ cho Trưởng nhóm của hội thoại bắt đầu một chuyến đi từ một phương án đã giữ, sau khi xác nhận; hệ thống kiểm tra lại phương án theo dữ liệu hiện tại trước khi nó trở thành lịch trình đang có hiệu lực, từ chối khi hội thoại đã có một chuyến đi đang diễn ra, rồi đăng tin nhắn hệ thống và thông báo cho mọi thành viên. & US-79 \\
+  \hline
+  FR-67 & Cho mỗi người dùng cấu hình theo dõi chuyến đi cho riêng mình: bật hoặc tắt GPS, hiển thị hoặc ẩn gợi ý, thời gian nhắc trước sự kiện và bán kính chấp nhận được quanh địa điểm; hệ thống xin quyền vị trí của thiết bị khi cần, và vị trí của người dùng không được chia sẻ cho người khác trừ khi người dùng cho phép rõ ràng. & US-80 \\
   \hline
 \end{longtable}
 \endgroup
@@ -567,7 +569,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-13 & Là khách du lịch, tôi muốn nói “giữ phần này của A, tham khảo phần kia của B”, để tạo phương án mới từ những điểm mình thích ở các lịch đã lưu. \\
   \hline
-  US-14 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn chốt một phiên bản lịch cho chuyến đi, để mọi người biết đâu là kế hoạch chung đang có hiệu lực. \\
+  US-14 & Là khách du lịch tham gia chuyến đi, tôi muốn xuất hoặc chia sẻ lịch trình có hiệu lực dưới dạng iCalendar, để dùng kế hoạch chung của nhóm trong lịch hay ứng dụng khác trên điện thoại. \\
   \hline
   US-15 & Là khách du lịch đang tham gia chuyến đi, tôi muốn khi chuyến đi bắt đầu được xem bản đồ, điểm kế tiếp và mức sớm/trễ so với lịch, để biết nhóm đang ở đâu trong kế hoạch. \\
   \hline
@@ -635,7 +637,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-47 & Là thành viên của hội thoại, tôi muốn đổi một địa điểm mình đã chọn giữa mức ưu tiên và bắt buộc ngay trong yêu cầu cá nhân của mình, không phải chờ ai duyệt, để đầu vào lập lịch phản ánh đúng mong muốn hiện tại mà không tự thay đổi phương án lịch trình đang có hiệu lực. \\
   \hline
-  US-48 & Là Trưởng nhóm của một chuyến đi đang diễn ra, tôi muốn yêu cầu kết thúc chuyến đi khi nhóm đã đi xong hoặc muốn dừng giữa chừng, và là thành viên, tôi muốn xác nhận yêu cầu đó, để chuyến đi chỉ chuyển sang trạng thái đã kết thúc khi mọi thành viên đã đồng ý. \\
+  US-48 & Là Trưởng nhóm của một chuyến đi đang diễn ra, tôi muốn kết thúc chuyến đi khi nhóm đã đi xong hoặc muốn dừng giữa chừng, để chuyến đi chuyển sang trạng thái đã kết thúc và mọi thành viên được thông báo. \\
   \hline
   US-49 & Là khách du lịch thường đi cùng một nhóm bạn, tôi muốn tạo sẵn một nhóm gồm những người đó, để mỗi lần mở hội thoại mới tôi chỉ cần chọn người thay vì mời lại từ đầu. \\
   \hline
@@ -698,6 +700,8 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-78 & Là Phó nhóm hoặc Trưởng nhóm của hội thoại, tôi muốn xóa bất kỳ phương án đã giữ nào, để danh sách phương án của hội thoại không quá dài. \\
   \hline
   US-79 & Là Trưởng nhóm của hội thoại, tôi muốn bắt đầu một chuyến đi từ một phương án đã giữ, để phương án đó trở thành lịch trình đang có hiệu lực mà cả nhóm cùng theo. \\
+  \hline
+  US-80 & Là khách du lịch tham gia chuyến đi, tôi muốn tự cấu hình GPS, gợi ý, thời gian nhắc trước và bán kính chấp nhận được, để việc theo dõi phù hợp với mình mà vị trí của tôi không bị chia sẻ khi tôi chưa cho phép. \\
   \hline
 \end{longtable}
 \endgroup
