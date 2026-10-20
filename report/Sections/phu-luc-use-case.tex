@@ -1237,6 +1237,338 @@ nhắn (UC-05-0004) và không chạy độc lập.
 \end{table}
 \FloatBarrier
 
+\subsubsection{Gửi yêu cầu đến hệ thống}
+\label{subsubsec:uc-05-0007}
+
+Yêu cầu hệ thống là tin nhắn chỉ người gửi thấy; hủy và thử lại là luồng bên
+trong use case này chứ không phải use case riêng. Hệ thống có thể trả lời riêng
+người gửi, hoặc đăng kết quả cho cả hội thoại mà không sao chép nội dung yêu
+cầu. Khai báo và cập nhật yêu cầu cá nhân (UC-05-0008, UC-05-0009) và tạo bình
+chọn (UC-05-0011) luôn chạy qua use case này; xem trạng thái khai báo
+(UC-05-0010) là luồng mở rộng của nó.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0007 \\
+    \hline
+    \textbf{Use Case Name} & Gửi yêu cầu đến hệ thống \\
+    \hline
+    \textbf{Related User Stories} & US-03, US-43, US-44, US-45 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn gửi một yêu cầu riêng cho hệ thống, để được hệ thống hỗ trợ mà nội dung yêu cầu không hiện ra với nhóm. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (thành viên của hội thoại). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại và hội thoại không ở chế độ chỉ đọc. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn chế độ gửi yêu cầu hệ thống trong ô nhập của hội thoại và gửi nội dung. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chuyển ô nhập sang chế độ gửi yêu cầu hệ thống và nhập nội dung yêu cầu. \newline 2. Hệ thống nhận yêu cầu, gắn nhãn chỉ mình người gửi thấy và hiển thị nó chỉ trong phần hiển thị riêng của người gửi. \newline 3. Hệ thống xử lý yêu cầu và báo giai đoạn đang xử lý cho riêng người gửi. \newline 4. Hệ thống trả kết quả cho riêng người gửi; nếu kết quả là việc cả nhóm cần biết, hệ thống đăng một tin nhắn do hệ thống đứng tên kèm tên người yêu cầu lên phần hội thoại chung. \newline 5. Hệ thống lưu yêu cầu với trạng thái hoàn tất và đánh dấu đã xem cho người gửi. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Yêu cầu còn chỗ chưa rõ: hệ thống hỏi lại riêng người gửi hoặc người sở hữu dữ kiện cần làm rõ, và quay lại bước 3 khi người gửi xác nhận đầu vào. \newline 4.1. Kết quả chỉ dành cho người gửi, không có gì để nhóm cùng biết: hệ thống không đăng gì lên phần hội thoại chung và tiếp tục bước 5. \newline 4.2. Người gửi hủy yêu cầu trước khi có kết quả: hệ thống dừng xử lý, đánh dấu yêu cầu đã hủy cho riêng người gửi; nếu yêu cầu đã hoàn tất trước khi lệnh hủy được tiếp nhận thì kết quả vẫn được giao. \newline 4.3. Yêu cầu trước đó bị lỗi hoặc đã bị hủy: người gửi thử lại trên nguyên nội dung gốc, hệ thống tạo một lần xử lý mới và quay lại bước 3. \\
+    \hline
+    \textbf{Post-Condition} & Yêu cầu được lưu trong ngữ cảnh riêng của người gửi với trạng thái cuối rõ ràng: hoàn tất, đã hủy hoặc lỗi. Nếu có kết quả cho cả nhóm, tin nhắn của hệ thống xuất hiện trong phần hội thoại chung; nội dung yêu cầu riêng không hiện ra với thành viên khác và phương án lịch trình đang có hiệu lực không thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng không còn là thành viên hoặc hội thoại đã chuyển sang chỉ đọc, hệ thống từ chối tiếp nhận yêu cầu và giữ nguyên nội dung đã nhập; use case dừng lại. \newline Tại bước 3: xử lý lỗi hoặc hết thời gian chờ, hệ thống báo lỗi riêng cho người gửi, không đăng gì lên phần hội thoại chung và giữ yêu cầu ở trạng thái lỗi; use case dừng lại. \newline Tại bước 4: kết quả của yêu cầu không được đăng vì sẽ làm lộ nội dung yêu cầu riêng hoặc trường chưa được chia sẻ, hệ thống chỉ giao kết quả cho người gửi và không đăng tin nhắn chung; use case kết thúc với kết quả riêng. \\
+    \hline
+    \textbf{Special Requirement} & Yêu cầu hệ thống và giai đoạn xử lý chỉ hiển thị với người gửi; kết quả đăng cho cả nhóm không sao chép nội dung yêu cầu riêng hay tiết lộ trường chưa được chia sẻ (FR-19, NFR-04). Người gửi hủy và thử lại được yêu cầu của chính mình (FR-19, NFR-13). Hệ thống báo đã nhận yêu cầu và hiển thị giai đoạn đang xử lý khi xử lý kéo dài (NFR-11, NFR-12). Người ngoài hội thoại không thấy yêu cầu của thành viên (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Khai báo yêu cầu cá nhân}
+\label{subsubsec:uc-05-0008}
+
+Khai báo yêu cầu cá nhân là một dạng yêu cầu hệ thống, nên use case này luôn
+chạy qua UC-05-0007. Giá trị nạp sẵn đến từ hồ sơ sở thích dùng chung
+(UC-02-0001) và lần khai trước của chính người dùng; trạng thái khai báo mà
+thành viên khác thấy được xem ở UC-05-0010.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0008 \\
+    \hline
+    \textbf{Use Case Name} & Khai báo yêu cầu cá nhân \\
+    \hline
+    \textbf{Related User Stories} & US-02, US-05, US-40 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn khai báo yêu cầu cá nhân của mình cho hội thoại đó bằng một yêu cầu riêng, để kế hoạch chung phản ánh đúng hoàn cảnh của mình. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (thành viên của hội thoại). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại và hội thoại không ở chế độ chỉ đọc. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn khai báo yêu cầu cá nhân cho hội thoại. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn khai báo yêu cầu cá nhân. \newline 2. Hệ thống nạp sẵn các giá trị từ hồ sơ sở thích dùng chung và cho người dùng nhập các yêu cầu còn thiếu, gồm thời gian, ngân sách, khả năng di chuyển và các giới hạn khác. \newline 3. Hệ thống gửi nội dung vừa nhập qua yêu cầu riêng tới hệ thống (UC-05-0007), diễn giải thành các giá trị có cấu trúc và hiển thị cho người dùng xem lại. \newline 4. Người dùng chọn mức chia sẻ cho từng trường, mặc định là chỉ mình mình thấy, rồi xác nhận bản khai báo. \newline 5. Hệ thống kiểm tra bản khai báo, lưu yêu cầu cá nhân cho hội thoại và cập nhật trạng thái khai báo của người dùng. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Người dùng chưa có hồ sơ sở thích dùng chung: hệ thống mở biểu mẫu khai báo rỗng và tiếp tục bước 2. \newline 3.1. Hệ thống thấy nội dung có nhiều cách hiểu: hệ thống hỏi lại riêng người dùng và quay lại bước 3 khi người dùng trả lời. \newline 4.1. Người dùng muốn hỏi trạng thái khai báo của cả nhóm: use case tiếp tục bằng UC-05-0010 rồi quay lại bước 4. \\
+    \hline
+    \textbf{Post-Condition} & Yêu cầu cá nhân của người dùng được lưu cho hội thoại với mức chia sẻ từng trường đã chọn; trạng thái khai báo của người dùng đổi sang đã khai; hồ sơ sở thích dùng chung không bị thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 5: bản khai báo thiếu trường bắt buộc hoặc giá trị vô lý, hệ thống chỉ rõ trường lỗi, không lưu và giữ nguyên bản khai báo để người dùng sửa; use case quay lại bước 4. \newline Tại bước 3: yêu cầu riêng bị lỗi, hệ thống báo cho người dùng và giữ nội dung đã nhập để thử lại; không yêu cầu cá nhân nào được lưu; use case dừng lại. \newline Tại bước 4: người dùng hủy trước khi xác nhận, hệ thống không lưu gì và giữ nguyên yêu cầu cá nhân trước đó nếu có; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Khai báo đi qua yêu cầu riêng tới hệ thống và chỉ được lưu khi chính chủ xác nhận; hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ (FR-15, FR-19). Trường mặc định chỉ mình chủ sở hữu thấy và chỉ trường đã chọn chia sẻ mới hiện với thành viên khác (FR-13, NFR-04). Khai báo không làm đổi hồ sơ sở thích dùng chung (FR-08). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Cập nhật yêu cầu cá nhân}
+\label{subsubsec:uc-05-0009}
+
+Cập nhật dùng lại đúng luồng gửi yêu cầu riêng của khai báo (UC-05-0007); chỉ
+khác ở việc hệ thống nạp sẵn bản khai đã có thay vì bắt đầu từ hồ sơ.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0009 \\
+    \hline
+    \textbf{Use Case Name} & Cập nhật yêu cầu cá nhân \\
+    \hline
+    \textbf{Related User Stories} & US-02, US-05, US-40 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn sửa yêu cầu cá nhân đã khai cho hội thoại, để kế hoạch chung phản ánh đúng hoàn cảnh thay đổi của mình. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (thành viên của hội thoại). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại, đã khai báo yêu cầu cá nhân cho hội thoại và hội thoại không ở chế độ chỉ đọc. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn sửa yêu cầu cá nhân của mình trong hội thoại. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn sửa yêu cầu cá nhân của mình. \newline 2. Hệ thống nạp sẵn bản khai hiện có và chỉ cho người dùng sửa bản của chính mình. \newline 3. Người dùng thay đổi giá trị hoặc mức chia sẻ của các trường. \newline 4. Hệ thống gửi phần thay đổi qua yêu cầu riêng tới hệ thống (UC-05-0007) và hiển thị bản mới cho người dùng xem lại. \newline 5. Người dùng xác nhận; hệ thống kiểm tra và lưu bản mới, thay cho bản khai trước đó của hội thoại này. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Người dùng muốn xoá một giá trị đã khai: hệ thống đánh dấu trường đó là trống và tiếp tục bước 4. \newline 3.2. Người dùng chỉ đổi mức chia sẻ mà không đổi giá trị: hệ thống lưu mức chia sẻ mới mà không cần diễn giải lại nội dung, rồi tiếp tục bước 5. \newline 5.1. Người dùng hủy trước khi xác nhận: hệ thống giữ nguyên bản khai cũ; use case kết thúc mà không thay đổi dữ liệu. \\
+    \hline
+    \textbf{Post-Condition} & Yêu cầu cá nhân cho hội thoại mang giá trị và mức chia sẻ mới; lần lập phương án kế tiếp dùng bản mới; hồ sơ sở thích dùng chung và phương án lịch trình đang có hiệu lực không bị thay thế. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: hội thoại không còn mở để sửa, hệ thống không mở chế độ sửa và giữ nguyên bản khai cũ; use case dừng lại. \newline Tại bước 5: bản mới thiếu trường bắt buộc hoặc giá trị vô lý, hệ thống chỉ rõ trường lỗi và giữ nguyên bản cũ đã lưu; use case quay lại bước 3. \newline Tại bước 4: yêu cầu riêng bị lỗi, hệ thống báo cho người dùng, giữ bản đang sửa và cho thử lại; bản khai đã lưu không đổi. \\
+    \hline
+    \textbf{Special Requirement} & Thay đổi chỉ được lưu khi chính chủ xác nhận, qua yêu cầu riêng tới hệ thống (FR-16, FR-19). Cập nhật không làm đổi hồ sơ sở thích dùng chung và không tự thay thế phương án lịch trình đang có hiệu lực (FR-08, NFR-10). Chi tiết không chia sẻ chỉ hiện với chủ sở hữu (FR-13, NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Xem trạng thái khai báo của thành viên}
+\label{subsubsec:uc-05-0010}
+
+Xem trạng thái khai báo là luồng mở rộng của gửi yêu cầu đến hệ thống
+(UC-05-0007): thành viên xem trực tiếp trên giao diện, hoặc hỏi hệ thống bằng
+yêu cầu riêng. Các giá trị trạng thái do tầng ứng dụng quy định; use case này
+không định nghĩa chúng.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0010 \\
+    \hline
+    \textbf{Use Case Name} & Xem trạng thái khai báo của thành viên \\
+    \hline
+    \textbf{Related User Stories} & US-36 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn biết ai đã khai báo yêu cầu cá nhân và ai chưa, để nhóm biết đã đủ dữ kiện để lập phương án chung hay chưa. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (thành viên của hội thoại). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập và là thành viên của hội thoại. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở danh sách thành viên và chọn xem trạng thái khai báo, hoặc gửi yêu cầu hỏi hệ thống về trạng thái khai báo. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn xem trạng thái khai báo. \newline 2. Hệ thống kiểm tra người dùng là thành viên của hội thoại. \newline 3. Hệ thống hiển thị từng thành viên kèm trạng thái khai báo của người đó. \newline 4. Hệ thống chỉ hiển thị các trường mà từng người đã chọn chia sẻ. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Người dùng hỏi bằng yêu cầu riêng tới hệ thống thay vì mở danh sách: use case tiếp tục qua UC-05-0007, và hệ thống trả câu trả lời chỉ cho người hỏi; use case kết thúc. \newline 3.1. Thành viên chưa khai báo: hệ thống hiển thị trạng thái chưa khai và không hiện trường nào ngoài thông tin cơ bản. \\
+    \hline
+    \textbf{Post-Condition} & Người dùng đã thấy trạng thái khai báo của các thành viên và các trường được chia sẻ; không dữ liệu nào bị thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng không còn là thành viên của hội thoại, hệ thống từ chối hiển thị trạng thái khai báo và đưa người dùng về danh sách hội thoại; use case dừng lại. \newline Tại bước 1: yêu cầu hỏi hệ thống bị lỗi, hệ thống báo lỗi cho riêng người hỏi và gợi ý mở danh sách thành viên; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ thành viên của hội thoại xem được trạng thái khai báo (FR-64, NFR-03). Chỉ hiện các trường chủ sở hữu đã chọn chia sẻ; trường giữ riêng tư không xuất hiện, kể cả trong câu trả lời của hệ thống (FR-13, NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Tạo bình chọn}
+\label{subsubsec:uc-05-0011}
+
+Tạo bình chọn chạy qua yêu cầu riêng tới hệ thống (UC-05-0007): lời nhắn biến
+thành một bình chọn có câu hỏi và các phương án chọn, và bình chọn hiện ra cho
+cả hội thoại. Bình chọn thay cho mô hình bình chọn phiên bản lịch trình trước
+đây (FR-29, FR-47, nay ngoài phạm vi); nó chỉ mang tính tham khảo.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0011 \\
+    \hline
+    \textbf{Use Case Name} & Tạo bình chọn \\
+    \hline
+    \textbf{Related User Stories} & US-71, US-74 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn mở một bình chọn về chủ đề nhóm đang bàn, để các ý kiến khác nhau được ghi nhận ở cùng một chỗ. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (thành viên của hội thoại). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại và hội thoại không ở chế độ chỉ đọc. \\
+    \hline
+    \textbf{Trigger} & Người dùng gửi một yêu cầu tạo bình chọn tới hệ thống. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng nhập yêu cầu tạo bình chọn qua chế độ gửi yêu cầu hệ thống (UC-05-0007), nêu câu hỏi và các phương án chọn. \newline 2. Hệ thống diễn giải yêu cầu thành câu hỏi và danh sách phương án chọn, rồi hiển thị cho người dùng xem lại. \newline 3. Người dùng tuỳ chọn đính kèm tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm. \newline 4. Người dùng xác nhận; hệ thống kiểm tra và tạo bình chọn ở trạng thái đang mở. \newline 5. Hệ thống hiển thị bình chọn cho mọi thành viên kèm người tạo, câu hỏi và các phương án chọn. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Người dùng không muốn bình chọn bắt đầu ngay: hệ thống tạo bình chọn ở trạng thái nháp và người dùng chọn mở lại khi sẵn sàng; use case kết thúc. \newline 3.1. Tham chiếu trỏ tới đối tượng người dùng không còn xem được: hệ thống bỏ tham chiếu đó và tiếp tục bước 4. \newline 4.1. Người dùng muốn giới hạn thời gian: hệ thống ghi thời điểm đóng và tới thời điểm đó bình chọn tự đóng như khi người có quyền đóng (UC-05-0013). \\
+    \hline
+    \textbf{Post-Condition} & Một bình chọn đang mở tồn tại trong hội thoại với người tạo, câu hỏi và các phương án chọn, sẵn sàng cho UC-05-0012; phương án lịch trình đang có hiệu lực không thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: yêu cầu không xác định được câu hỏi hoặc có ít hơn hai phương án chọn, hệ thống nêu rõ chỗ thiếu và hỏi lại riêng người gửi; use case quay lại bước 1. \newline Tại bước 4: người dùng không còn là thành viên hoặc hội thoại đã chuyển sang chỉ đọc, hệ thống không tạo bình chọn và giữ nội dung đã nhập; use case dừng lại. \newline Tại bước 4: yêu cầu bị lỗi, hệ thống báo lỗi cho riêng người gửi và cho thử lại trên nội dung gốc; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Bình chọn được tạo qua yêu cầu riêng tới hệ thống (FR-59, FR-19). Bình chọn là tham khảo: nó không tự thay đổi hay chốt phương án lịch trình, và Trưởng nhóm giữ quyết định cuối (FR-62). Tham chiếu trong bình chọn không cấp thêm quyền cho người được tham chiếu (FR-17). Nội dung yêu cầu riêng của người tạo không hiện với thành viên khác (NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Bỏ phiếu}
+\label{subsubsec:uc-05-0012}
+
+Mỗi thành viên có một phiếu trong một bình chọn và đổi được phiếu cho tới khi
+bình chọn đóng; đóng bình chọn là use case riêng (UC-05-0013).
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0012 \\
+    \hline
+    \textbf{Use Case Name} & Bỏ phiếu \\
+    \hline
+    \textbf{Related User Stories} & US-72 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn bỏ phiếu cho một phương án trong bình chọn và đổi phiếu khi đổi ý, để ý kiến của mình được tính công bằng. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (thành viên của hội thoại). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại, bình chọn đang mở và người dùng chưa gửi phiếu trong bình chọn đó hoặc đã gửi và muốn đổi. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn một phương án để bỏ phiếu trong một bình chọn đang mở. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn một phương án trong bình chọn đang mở. \newline 2. Hệ thống kiểm tra người dùng là thành viên và bình chọn còn mở. \newline 3. Hệ thống ghi nhận phiếu của người dùng cho phương án đó; nếu người dùng đã có phiếu thì phiếu cũ được thay thế chứ không cộng thêm. \newline 4. Hệ thống hiển thị cho người dùng phiếu hiện tại của mình và số phiếu của từng phương án. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Người dùng đổi sang phương án khác: hệ thống thay phiếu cũ bằng phiếu mới và tiếp tục bước 4. \newline 1.2. Người dùng rút lại phiếu: hệ thống gỡ phiếu của người dùng và tiếp tục bước 4. \\
+    \hline
+    \textbf{Post-Condition} & Bình chọn có đúng một phiếu của người dùng ở phương án đã chọn, hoặc không có phiếu nếu người dùng đã rút lại; số phiếu của các phương án phản ánh thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: bình chọn đã đóng trong lúc người dùng đang chọn, hệ thống từ chối ghi phiếu, hiển thị kết quả đã chốt của bình chọn và không thay đổi phiếu nào; use case dừng lại. \newline Tại bước 2: người dùng không còn là thành viên của hội thoại, hệ thống từ chối ghi phiếu; use case dừng lại. \newline Tại bước 3: mất kết nối khi ghi phiếu, hệ thống báo lỗi và giữ nguyên phiếu trước đó của người dùng; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Mỗi thành viên chỉ có một phiếu trong một bình chọn và đổi được phiếu cho tới khi bình chọn đóng (FR-60). Chỉ thành viên của hội thoại mới bỏ phiếu được (NFR-03). Bỏ phiếu không làm thay đổi phương án lịch trình đang có hiệu lực (FR-62, NFR-10). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Đóng bình chọn}
+\label{subsubsec:uc-05-0013}
+
+Người tạo bình chọn hoặc Phó nhóm của hội thoại đóng bình chọn; kết quả được
+đăng cho mọi thành viên. Đóng bình chọn không quyết định gì thay Trưởng nhóm:
+bình chọn chỉ là tham khảo.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0013 \\
+    \hline
+    \textbf{Use Case Name} & Đóng bình chọn \\
+    \hline
+    \textbf{Related User Stories} & US-73, US-74 \\
+    \hline
+    \textbf{Description} & Người tạo bình chọn hoặc Phó nhóm muốn đóng bình chọn và công bố kết quả, để cuộc thảo luận kết thúc ở một kết quả chung mà cả nhóm cùng thấy. \\
+    \hline
+    \textbf{Actor} & Phó nhóm (áp dụng trong hội thoại đang xảy ra thao tác); Khách du lịch (người tạo bình chọn). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại, bình chọn đang mở và người dùng là người tạo bình chọn hoặc Phó nhóm của hội thoại. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn đóng một bình chọn đang mở. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn đóng bình chọn. \newline 2. Hệ thống kiểm tra người dùng là người tạo bình chọn hoặc Phó nhóm của hội thoại. \newline 3. Hệ thống yêu cầu xác nhận và người dùng xác nhận. \newline 4. Hệ thống chuyển bình chọn sang trạng thái đã đóng và không nhận thêm phiếu. \newline 5. Hệ thống đăng một tin nhắn của hệ thống lên phần hội thoại chung tóm tắt kết quả bình chọn. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Người dùng hủy ở bước xác nhận: hệ thống giữ bình chọn đang mở và tiếp tục nhận phiếu; use case kết thúc. \newline 5.1. Chưa có thành viên nào bỏ phiếu: hệ thống vẫn đóng bình chọn và đăng kết quả cho biết không có phiếu nào. \newline 5.2. Bình chọn tới thời điểm đóng đã đặt lúc tạo (UC-05-0011): hệ thống tự đóng và đăng kết quả như khi người có quyền đóng. \\
+    \hline
+    \textbf{Post-Condition} & Bình chọn ở trạng thái đã đóng, kết quả và số phiếu được giữ trong lịch sử hội thoại; tin nhắn kết quả hiển thị cho mọi thành viên; phương án lịch trình đang có hiệu lực không thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: bình chọn đã đóng trước đó, hệ thống không hiện tuỳ chọn đóng; use case không bắt đầu. \newline Tại bước 2: người dùng không phải người tạo bình chọn và không giữ vai trò Phó nhóm hay Trưởng nhóm, hệ thống từ chối đóng và giữ bình chọn đang mở; use case dừng lại. \newline Tại bước 5: không đăng được tin nhắn kết quả, hệ thống báo cho người đóng, giữ bình chọn đã đóng và cho đăng lại kết quả; không có phiếu nào bị mở lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ người tạo bình chọn hoặc Phó nhóm đóng được; Trưởng nhóm đóng được với tư cách Phó nhóm (FR-61, NFR-05). Kết quả được đăng cho mọi thành viên và bình chọn không nhận thêm phiếu sau khi đóng (FR-61). Bình chọn chỉ là tham khảo: đóng bình chọn không chốt hay đổi phương án lịch trình (FR-62, NFR-10). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Xem thông báo trong ứng dụng}
+\label{subsubsec:uc-05-0014}
+
+Thông báo do hệ thống gửi trong các luồng khác, như lời mời, kết quả bình chọn
+hay câu trả lời tin nhắn; gửi thông báo là bước của hệ thống, không phải use
+case. Người dùng chỉ đọc và đánh dấu thông báo của mình.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0014 \\
+    \hline
+    \textbf{Use Case Name} & Xem thông báo trong ứng dụng \\
+    \hline
+    \textbf{Related User Stories} & US-75, US-76 \\
+    \hline
+    \textbf{Description} & Khách du lịch muốn xem các thông báo dành cho mình ngay trong ứng dụng, để biết lời mời, kết quả và nhắc nhở nào đang chờ mình xử lý. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở danh sách thông báo trong ứng dụng. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng mở danh sách thông báo. \newline 2. Hệ thống tải các thông báo thuộc đúng tài khoản người dùng, mới nhất trước. \newline 3. Hệ thống hiển thị từng thông báo kèm thời điểm và trạng thái đã đọc hay chưa. \newline 4. Người dùng mở một thông báo; hệ thống hiển thị nội dung và đánh dấu thông báo đó là đã đọc, đồng thời dẫn tới đối tượng được báo khi người dùng chọn. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Người dùng lọc theo trạng thái chưa đọc: hệ thống chỉ hiển thị các thông báo còn chưa đọc và tiếp tục bước 3. \newline 1.2. Người dùng chọn đánh dấu tất cả đã đọc: hệ thống đổi trạng thái mọi thông báo của người dùng và tiếp tục bước 3. \newline 4.1. Đối tượng được báo đã bị xoá hoặc người dùng không còn quyền xem nó: hệ thống hiển thị nội dung thông báo và báo đối tượng không còn khả dụng. \\
+    \hline
+    \textbf{Post-Condition} & Các thông báo của người dùng được hiển thị với trạng thái đã đọc cập nhật; không có thông báo của người khác bị đọc hay thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: lỗi khi tải danh sách, hệ thống báo lỗi và giữ phần đã tải, cho người dùng tải lại; use case dừng lại. \newline Tại bước 4: thông báo đã bị hệ thống thu hồi trước khi người dùng mở, hệ thống báo thông báo không còn tồn tại và quay về danh sách; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Người dùng chỉ thấy thông báo của đúng tài khoản mình; thông báo không tiết lộ trường giữ riêng tư hay nội dung yêu cầu riêng của người khác (FR-63, NFR-04). Người dùng chỉ đọc và đánh dấu thông báo, không gửi thông báo (FR-63). Trạng thái đã đọc không chỉ được phân biệt bằng màu sắc (NFR-17). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
 \subsubsection{Chỉnh sửa tin nhắn}
 \label{subsubsec:uc-05-0015}
 
