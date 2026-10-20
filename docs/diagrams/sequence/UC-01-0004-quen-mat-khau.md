@@ -1,12 +1,20 @@
 # UC-01-0004: Quên mật khẩu
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
     actor Khach as Khách
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu
-    participant Notif as "Dịch vụ thông báo"
+    participant Notif as Dịch vụ thông báo
 
     Khach->>UI: Nhập email đã đăng ký
     UI->>API: Gửi yêu cầu đặt lại mật khẩu

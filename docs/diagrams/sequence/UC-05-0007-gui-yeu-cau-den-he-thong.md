@@ -1,13 +1,21 @@
 # UC-05-0007: Gửi yêu cầu đến hệ thống
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor KDL as "Khách du lịch"
+    actor KDL as Khách du lịch
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant AI as "Dịch vụ AI"
     participant DB as Cơ sở dữ liệu
-    participant Notif as "Dịch vụ thông báo"
+    participant Notif as Dịch vụ thông báo
 
     KDL->>UI: Gửi yêu cầu hệ thống bằng lệnh gạch chéo, chỉ mình thấy
     UI->>API: Gửi yêu cầu riêng tư

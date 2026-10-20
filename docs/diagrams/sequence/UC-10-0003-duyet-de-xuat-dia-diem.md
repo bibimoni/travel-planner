@@ -1,12 +1,20 @@
 # UC-10-0003: Duyệt đề xuất địa điểm
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor QTV as "Quản trị viên"
+    actor QTV as Quản trị viên
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu
-    participant Notif as "Dịch vụ thông báo"
+    participant Notif as Dịch vụ thông báo
 
     QTV->>UI: Chọn đề xuất địa điểm cần xử lý
     UI->>API: Yêu cầu chi tiết đề xuất

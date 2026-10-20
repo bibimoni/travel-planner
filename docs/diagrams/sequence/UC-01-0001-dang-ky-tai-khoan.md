@@ -1,6 +1,14 @@
 # UC-01-0001: Đăng ký tài khoản
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
     actor Khach as Khách
     participant UI as Ứng dụng HarmoTrek
@@ -24,7 +32,7 @@ sequenceDiagram
     DB-->>API: Xác nhận tạo tài khoản
     API-->>UI: Trả về phiên đăng nhập
     opt Bắt đầu từ lời mời
-    UI-->>Khach: Quay lại ngữ cảnh lời mời
+    UI-->>Khach: Quay lại context lời mời
     end
     UI-->>Khach: Mở màn hình chính
     end

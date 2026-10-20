@@ -1,8 +1,16 @@
 # UC-07-0006: Bắt đầu chuyến đi từ phương án
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor TN as "Trưởng nhóm"
+    actor TN as Trưởng nhóm
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu

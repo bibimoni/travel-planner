@@ -1,8 +1,16 @@
 # UC-02-0004: Thiết lập thanh toán
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor KDL as "Khách du lịch"
+    actor KDL as Khách du lịch
     participant Link as "Link"
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend

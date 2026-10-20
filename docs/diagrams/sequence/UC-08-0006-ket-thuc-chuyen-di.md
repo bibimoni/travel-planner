@@ -1,12 +1,20 @@
 # UC-08-0006: Kết thúc chuyến đi
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor TN as "Trưởng nhóm"
+    actor TN as Trưởng nhóm
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu
-    participant Notif as "Dịch vụ thông báo"
+    participant Notif as Dịch vụ thông báo
 
     TN->>UI: Chọn kết thúc chuyến đi đang diễn ra và xác nhận
     UI->>API: Gửi yêu cầu kết thúc
