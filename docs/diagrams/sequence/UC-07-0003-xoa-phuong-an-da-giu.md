@@ -1,6 +1,14 @@
 # UC-07-0003: Xóa phương án đã giữ
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
     actor ACTOR as "Khách du lịch / Phó nhóm"
     participant UI as Ứng dụng HarmoTrek

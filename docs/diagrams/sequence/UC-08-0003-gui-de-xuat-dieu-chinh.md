@@ -1,15 +1,23 @@
 # UC-08-0003: Gửi đề xuất điều chỉnh
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor KDL as "Khách du lịch"
+    actor KDL as Khách du lịch
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant AI as "Dịch vụ AI"
     participant Solver as "Bộ giải"
     participant Checker as "Bộ kiểm độc lập"
     participant DB as Cơ sở dữ liệu
-    participant Notif as "Dịch vụ thông báo"
+    participant Notif as Dịch vụ thông báo
 
     KDL->>UI: Gửi đề xuất điều chỉnh qua yêu cầu hệ thống
     UI->>API: Gửi đề xuất điều chỉnh

@@ -1,8 +1,16 @@
 # UC-08-0001: Theo dõi tiến độ chuyến đi
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor KDL as "Khách du lịch"
+    actor KDL as Khách du lịch
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant GPS as "GPS thiết bị"

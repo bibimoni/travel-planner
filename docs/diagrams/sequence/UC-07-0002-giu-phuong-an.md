@@ -1,12 +1,20 @@
 # UC-07-0002: Giữ phương án
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor KDL as "Khách du lịch"
+    actor KDL as Khách du lịch
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu
-    participant Notif as "Dịch vụ thông báo"
+    participant Notif as Dịch vụ thông báo
 
     KDL->>UI: Chọn phương án muốn giữ và xác nhận
     UI->>API: Gửi yêu cầu giữ phương án

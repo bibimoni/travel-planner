@@ -1,8 +1,16 @@
 # UC-04-0003: Xác nhận lời mời
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor KDL as "Khách du lịch"
+    actor KDL as Khách du lịch
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu
@@ -18,7 +26,7 @@ sequenceDiagram
     alt Chưa đăng nhập
     API-->>UI: Yêu cầu đăng ký hoặc đăng nhập
     KDL->>UI: Đăng ký hoặc đăng nhập
-    UI->>API: Quay lại ngữ cảnh lời mời
+    UI->>API: Quay lại context lời mời
     end
     API->>DB: Kiểm tra người dùng đã là thành viên
     alt Đã là thành viên

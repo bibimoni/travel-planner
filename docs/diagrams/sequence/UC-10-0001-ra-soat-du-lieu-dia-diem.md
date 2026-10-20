@@ -1,8 +1,16 @@
 # UC-10-0001: Rà soát dữ liệu địa điểm
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor QTV as "Quản trị viên"
+    actor QTV as Quản trị viên
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu

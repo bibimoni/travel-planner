@@ -1,9 +1,17 @@
 # UC-01-0006: Liên kết tài khoản Google
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor KDL as "Khách du lịch"
-    participant Google as "Google"
+    actor KDL as Khách du lịch
+    participant Google as Google
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu

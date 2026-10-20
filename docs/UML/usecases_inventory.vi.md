@@ -30,7 +30,7 @@ Các ứng viên quản lý phó nhóm được thêm vào cuối dưới dạng
 
 | ID | UC chi tiết | Actor | Kết quả quan sát được | Ánh xạ |
 | --- | --- | --- | --- | --- |
-| UC-01 | Đăng ký tài khoản bằng email | G | Tài khoản được thiết lập; ngữ cảnh lời mời được giữ lại khi áp dụng. | R-01 |
+| UC-01 | Đăng ký tài khoản bằng email | G | Tài khoản được thiết lập; context lời mời được giữ lại khi áp dụng. | R-01 |
 | UC-02 | Đăng nhập bằng email và mật khẩu | G | Người dùng được xác thực và quay lại điểm vào dự định. | R-01 |
 | UC-03 | Đăng nhập bằng Google | G | Truy cập tài khoản Google hoàn tất và quay lại điểm vào dự định. | R-01 |
 | UC-04 | Đăng xuất | K | Phiên ứng dụng hiện tại kết thúc; không còn truy cập chuyến đi riêng tư qua phiên đó. | R-01 |

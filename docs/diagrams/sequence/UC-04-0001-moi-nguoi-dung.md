@@ -1,12 +1,20 @@
 # UC-04-0001: Mời người dùng
 
 ```mermaid
+---
+config:
+  theme: redux
+  look: classic
+  fontFamily: '''Open Sans Variable'', sans-serif'
+  themeVariables:
+    fontFamily: '''Open Sans Variable'', sans-serif'
+---
 sequenceDiagram
-    actor PN as "Phó nhóm"
+    actor PN as Phó nhóm
     participant UI as Ứng dụng HarmoTrek
     participant API as Backend
     participant DB as Cơ sở dữ liệu
-    participant Notif as "Dịch vụ thông báo"
+    participant Notif as Dịch vụ thông báo
 
     PN->>UI: Chọn nhóm/hội thoại cần mời
     alt Chọn từ nhóm

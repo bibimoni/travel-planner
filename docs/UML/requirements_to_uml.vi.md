@@ -32,7 +32,7 @@ Một tham chiếu nguồn chứng minh cho khả năng được nêu, không nh
 
 | Ánh xạ | Khả năng yêu cầu / kết quả quan sát được | Vai trò con người | Nguồn / mức phủ |
 | --- | --- | --- | --- |
-| R-01 | Truy cập tài khoản bằng Google và email/mật khẩu, khôi phục mật khẩu, khám phá với tư cách khách, quay lại ngữ cảnh lời mời sau khi xác thực | Chưa đăng nhập, khách du lịch, người được mời | Hợp đồng §3; đặc tả luồng tài khoản mới; old UC-02 chỉ nhắc đến đăng ký từ lời mời |
+| R-01 | Truy cập tài khoản bằng Google và email/mật khẩu, khôi phục mật khẩu, khám phá với tư cách khách, quay lại context lời mời sau khi xác thực | Chưa đăng nhập, khách du lịch, người được mời | Hợp đồng §3; đặc tả luồng tài khoản mới; old UC-02 chỉ nhắc đến đăng ký từ lời mời |
 | R-02 | Thiết lập/cập nhật sở thích, điều không thích và giới hạn cá nhân dùng lại được | Khách du lịch | Old UC-01; US-01; FR-06; hợp đồng §1/3/5, mở rộng phạm vi điều không thích |
 | R-03 | Tạo không gian làm việc một cách tường minh; mở/tiếp tục các chuyến đi hiện có | Khách du lịch | Old UC-02; US-03; FR-07; hợp đồng §3 thay thế việc tự động tạo từ tin nhắn đầu tiên |
 | R-04 | Đổi tên; lưu trữ nhưng vẫn giữ quyền truy cập chỉ đọc; trưởng nhóm kiểm soát việc xóa khỏi danh sách chuyến đi của mọi người | Trưởng nhóm xóa; trưởng nhóm và phó nhóm đổi tên; chỉ trưởng nhóm lưu trữ (đã chốt 2026-10-07); bỏ lưu trữ: chưa quyết | Hợp đồng §3; old UC-02 có đặt tên, lưu trữ/xóa là mới; chính sách xóa vật lý/lưu giữ không được giả định |
