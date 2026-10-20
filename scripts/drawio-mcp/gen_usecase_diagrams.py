@@ -4,7 +4,7 @@ Layout rules (docs/UML/diagrams/manifest.json): actors left of the boundary,
 associations leave the actor's right midpoint and meet the use case's left
 point, «extend»/«include» are dashed with an open arrowhead.
 """
-import json, sys
+import itertools, json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "uc-check"))
@@ -48,6 +48,14 @@ GENUC_FMT = ("endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;"
              "exitX={sx:.3f};exitY={sy:.3f};entryX={tx:.3f};entryY={ty:.3f};")
 RIGHT_ASSOC = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
                "entryX=1;entryY=0.5;exitX=0;exitY=0.5;")
+# A two-column page draws actor lines as rounded right angles: a diagonal
+# across the page cuts through column 1's ovals, a rounded elbow goes round.
+# curved=1 keeps the waypoints but rounds the corners (rounded=1 alone is
+# ignored for edges without an orthogonal router).
+CURVE_ASSOC_L = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
+                 "curved=1;rounded=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
+CURVE_ASSOC_R = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
+                 "curved=1;rounded=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;")
 # An association that must cross a whole column to reach a second column's
 # left point: routed orthogonally above or below the column, never through it.
 WIDE_ASSOC = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
@@ -233,7 +241,7 @@ def build_fixed(spec):
     abs_cy = lambda r: BY + TOP + r * pitch + UCH / 2
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
              f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
-             f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+             f'<mxGeometry x="{bx0}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
     for i, uc in enumerate(rows):
         cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{UC_STYLE}" value={esc(uc["label"])} vertex="1">'
                      f'<mxGeometry x="{UCX}" y="{TOP + i * pitch}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
@@ -293,7 +301,7 @@ def _two_columns(rows, deps):
     half = len(rows) / 2
     left, right, taken = [], [], 0
     for g in groups.values():
-        if taken == 0 or taken + len(g) <= half + 1 and len(group_left(left, g, half)) < half:
+        if taken == 0 or taken + len(g) <= half + 1 and len(left) + len(g) < half:
             left.extend(g)
             taken += len(g)
         else:
@@ -303,9 +311,68 @@ def _two_columns(rows, deps):
     return left, right
 
 
-def group_left(left, g, half):
-    """Kept so the packing reads as a balance check, not an accident."""
-    return left + g
+def _actor_sides(spec, pos, abs_cy, x_of, ucw):
+    """Which side of the boundary each free actor stands on: "L" or "R".
+
+    The boundary is the one place an actor may not cross, but the actors
+    themselves need not all stand on its left. A page whose only two roles
+    touch disjoint ovals draws one role's fan straight through the other
+    figure when both stand left; standing the second one on the right lets
+    both fans stay clear of everything. Two free actors sharing ovals (a
+    Khách du lịch who also closes polls) still split: the busier one takes the
+    left, the other the right, so no oval loses a line.
+    """
+    # Ordered pages fix their actor rows, not their sides: every actor there
+    # is still free to move across the boundary.
+    free = [a for a in spec["actors"] if not a.get("side_fixed")]
+    if len(free) < 2:
+        return {a["id"]: "L" for a in spec["actors"]}
+    if any(set(a["uses"]) & set(b["uses"]) for a, b in itertools.combinations(free, 2)):
+        busy = max(free, key=lambda a: len(a["uses"]))["id"]
+        return {a["id"]: ("L" if a["id"] == busy else "R") for a in spec["actors"]}
+
+    free = [dict(a, targets=[(t, pos[t][1]) for t in a["uses"]]) for a in free]
+    xs = _place_actors(free, abs_cy, {t: abs_cy(r) for a in free for t, r in a["targets"]}, BX)
+
+    def segment(a, t, side):
+        y = abs_cy(pos[t][1])
+        ax = xs[a["id"]] + (0 if side == "R" else 40)
+        return (ax, abs_cy(a["row"]), x_of[t] + (ucw if side == "R" else 0), y)
+
+    def hits(p, q):
+        (x1, y1, x2, y2), (x3, y3, x4, y4) = p, q
+        d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
+        if not d:
+            return False
+        ua = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d
+        ub = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / d
+        return 0 < ua < 1 and 0 < ub < 1
+
+    best, best_cost = None, None
+    for combo in itertools.product("LR", repeat=len(free)):
+        side = {a["id"]: s for a, s in zip(free, combo)}
+        segs = {a["id"]: [segment(a, t, side[a["id"]]) for t in a["uses"]] for a in free}
+        cost = 0
+        for a in free:
+            for sg in segs[a["id"]]:
+                for o in free:
+                    if o is a:
+                        continue
+                    ox, oy = xs[o["id"]], abs_cy(o["row"])
+                    if any(ox - 20 <= sg[0] + (sg[2] - sg[0]) * k / 20 <= ox + 60
+                           and oy - 12 <= sg[1] + (sg[3] - sg[1]) * k / 20 <= oy + 12
+                           for k in range(1, 21)):
+                        cost += 100
+        for a, b in itertools.combinations(free, 2):
+            cost += 10 * sum(hits(p, q) for p in segs[a["id"]] for q in segs[b["id"]])
+        if best_cost is None or cost < best_cost:
+            best, best_cost = side, cost
+    return {a["id"]: best.get(a["id"], "L") for a in spec["actors"]}
+
+
+def _target_rows(actor):
+    """The (use case, placed row) pairs an actor touches, for the side search."""
+    return actor.get("targets") or [(t, None) for t in actor["uses"]]
 
 
 def build_two_column(spec):
@@ -334,31 +401,38 @@ def build_two_column(spec):
 
     layout = [column_lanes(c) for c in cols]
     widths = [ucw + 2 * UCX + ((max(l.values()) + 1) * LANE + 10 if l else 0) for _, l, _ in layout]
-    bx = [BX]
+    CHANNEL = 12
+    bx0 = BX + CHANNEL * (1 + sum(len(a["uses"]) for a in spec["actors"])) + 30
+    bx = [bx0]
     for w in widths[:-1]:
         bx.append(bx[-1] + w)
-    bw = sum(widths)
+    # Room between the columns for the buses that carry an actor on the far
+    # side to the near column's ovals.
+    COLUMN_GAP = 180
+    for k in range(1, len(bx)):
+        bx[k] += COLUMN_GAP * k
+    bw = sum(widths) + COLUMN_GAP * (len(bx) - 1)
 
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
              f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
-             f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+             f'<mxGeometry x="{bx0}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
     pos = {}
     for c, col in enumerate(cols):
         for i, uc in enumerate(col):
             pos[uc["id"]] = (c, i)
             cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{UC_STYLE}" value={esc(uc["label"])} vertex="1">'
-                         f'<mxGeometry x="{bx[c] - BX + UCX}" y="{row_y(i)}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
-    # actors: left of the boundary, centred on all the ovals they touch, so
-    # their straight lines fan evenly over both columns
-    for a in spec["actors"]:
-        ys = [pos[t][1] for t in a["uses"]]
-        row = sum(ys) / len(ys) if ys else 0
-        cy = abs_cy(row)
-        cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'
-                     f'<mxGeometry x="{BX - 130}" y="{cy - 40:.0f}" width="40" height="80" as="geometry"/></mxCell>')
+                         f'<mxGeometry x="{bx[c] - bx0 + UCX}" y="{row_y(i)}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
+    # actors: each centred on the ovals it touches, on the side of the
+    # boundary its lines cross least
     def actor_cy(a):
         ys = [pos[t][1] for t in a["uses"]]
         return abs_cy(sum(ys) / len(ys) if ys else 0)
+    ax_of = {u["id"]: bx[c] + UCX for c, col in enumerate(cols) for u in col}
+    sides = _actor_sides(spec, pos, actor_cy, ax_of, ucw)
+    for a in spec["actors"]:
+        x = bx0 + bw + 50 if sides[a["id"]] == "R" else BX - 130
+        cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'
+                     f'<mxGeometry x="{x}" y="{actor_cy(a) - 40:.0f}" width="40" height="80" as="geometry"/></mxCell>')
     chain = [a for a in spec["actors"] if a["label"] in ACTOR_CHAIN]
     for k in range(len(chain) - 1):
         c, p = chain[k + 1], chain[k]       # Trưởng nhóm -> Phó nhóm -> Khách du lịch
@@ -367,17 +441,103 @@ def build_two_column(spec):
                      f'style="{GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)}" value="">'
                      f'<mxGeometry relative="1" as="geometry"><Array as="points">'
                      f'<mxPoint x="{gx}" y="{actor_cy(c) - 20:.0f}"/><mxPoint x="{gx}" y="{actor_cy(p) - 24:.0f}"/></Array></mxGeometry></mxCell>')
-    # associations: left edge of every oval in the first column, right edge in the second
+    # associations: an actor on the left meets each oval's left point, one on
+    # the right meets its right point. Curved, because a straight line across
+    # the page cuts through the ovals of column 1 on its way to column 2.
+    actor_box = {}
+    for a in spec["actors"]:
+        x = bx0 + bw + 50 if sides[a["id"]] == "R" else BX - 130
+        actor_box[a["id"]] = (x, actor_cy(a))
+    # Each actor has a short bus beside it; every line leaves the bus at its
+    # target's height. A line to a column on the far side of the bus travels
+    # the street between the columns, which keeps it clear of every oval.
+    # Lines on the actor's own side of the boundary stay in one channel beside
+    # the boundary; lines that must cross to the other side leave from a bus
+    # one channel further out, pass clear of the rectangle, come back along a
+    # street between the columns, and meet their oval from the column's gutter.
+    # The street is shared, so each crossing line gets its own lane in it,
+    # numbered from the side its actor stands on.
+    crossings = [a["id"] for a in spec["actors"]
+                 for t in a["uses"] if (pos[t][0] == 0 and sides[a["id"]] == "R")
+                 or (pos[t][0] == 1 and sides[a["id"]] == "L")]
+    lane_no = {}
+    for key in dict.fromkeys(crossings):
+        lane_no[key] = sum(1 for k in lane_no if sides[k] == sides[key])
+    gutters = []
+    for col in range(len(bx)):
+        right_edge = bx[col] + UCX + ucw
+        width = widths[col] - UCX - ucw
+        gutters.append(right_edge + width / 2)
+    # Channels rank by how far the actor has to travel, measured from the
+    # side it stands on, so a line never has to climb over a shorter one.
+    # Left of the boundary channels run from the farthest column outwards, so
+    # the lines to column 2 (which turn in the street) stay innermost; right
+    # of it every line turns off at its own oval, so closeness decides.
+    # A left actor's fan is only crossable-free from about two rows above its
+    # own figure downwards: lines to higher ovals would pass through it. So a
+    # left actor's nearest column-1 lines rank first, above the crossing ones.
+    left_actor_y = {a["id"]: actor_cy(a) for a in spec["actors"] if sides[a["id"]] == "L"}
+    left_lines = [(a["id"], t, (pos[t][0] != 0, abs_cy(pos[t][1]) > left_actor_y[a["id"]] if a["id"] in left_actor_y else False,
+                                pos[t][1]))
+                  for a in spec["actors"] for t in a["uses"]
+                  if (pos[t][0] == 0 and sides[a["id"]] == "L")
+                  or (pos[t][0] == len(bx) - 1 and sides[a["id"]] == "R")]
+    cross_lines = [(a["id"], t, pos[t][1]) for a in spec["actors"] for t in a["uses"]
+                   if (pos[t][0] == 1 and sides[a["id"]] == "L")
+                   or (pos[t][0] == 0 and sides[a["id"]] == "R")]
+    # Not every fan can be crossing-free (an actor sitting mid-column cannot
+    # reach both ends without one), so rank ties are settled by a short
+    # search over the two channel orders instead of a fixed rule.
+    below = sorted([x for x in left_lines if x[2][1]], key=lambda x: x[2][2])
+    above = [x for x in left_lines if not x[2][1]]
+    orders = [[x for x in cross_lines] + sorted(below, key=lambda x: x[2][2]) + sorted(above, key=lambda x: x[2][2])]
+    order_in_side = {(aid, t): i for i, (aid, t, _) in enumerate(orders[0])}
+    # From the actor outwards every line's channel sits inside the boundary;
+    # the outer ones need room before the first column begins.
+    CHANNEL = 12
+    left_channels = 1 + max([order_in_side[(a["id"], t)] for a in spec["actors"]
+                            for t in a["uses"] if sides[a["id"]] == "L"], default=0)
     n = 0
     for a in spec["actors"]:
+        right = sides[a["id"]] == "R"
+        ay = actor_box[a["id"]][1]
+        out = actor_box[a["id"]][0] + (-46 if right else 46)
+        near_edge = bx[-1] + UCX + ucw + 22 if right else bx[0] - 22
         for t in a["uses"]:
             n += 1
-            c, _ = pos[t]
-            # Every line lands on the left point, the side the actors are on;
-            # reaching the second column always means crossing the first one.
-            st = ASSOC_STYLE
+            col = pos[t][0]
+            ty = abs_cy(pos[t][1])
+            style = CURVE_ASSOC_R if right else CURVE_ASSOC_L
+            near = (col == 0 and not right) or (col == len(bx) - 1 and right)
+            if near:
+                # Own side. Left actors ready their lines in channels just
+                # outside the boundary, fanned so the line to the farthest
+                # oval runs innermost; right actors turn off each line at the
+                # oval's right point, so their channel only spans its rows.
+                if not right:
+                    lane = bx[0] - 26 - CHANNEL * order_in_side[(a["id"], t)]
+                    pts = [(lane, ay), (lane, ty)]
+                else:
+                    lane = ax_of[t] + ucw + 26 + CHANNEL * order_in_side[(a["id"], t)]
+                    pts = [(out, ay), (lane, ay), (lane, ty)]
+            elif len(bx) > 1 and col == 1:
+                # Crossing from the left to column 2: go under the page and
+                # up column 1's gutter, between its ovals and their lanes.
+                pts = [(out, ay), (out, BY + bh + 12),
+                       (gutters[0], BY + bh + 12), (gutters[0], ty),
+                       (bx[1] - 26, ty)]
+            elif len(bx) > 1:
+                # Crossing from the right to column 1: over the page and down
+                # column 1's gutter.
+                pts = [(out, ay), (out, BY - 16),
+                       (gutters[0], BY - 16), (gutters[0], ty),
+                       (bx[0] - 26, ty)]
+            else:
+                pts = [(near_edge, ay), (near_edge, ty)]
+            path = "".join(f'<mxPoint x="{x:.0f}" y="{y:.0f}"/>' for x, y in pts)
             cells.append(f'<mxCell id="as{n}" edge="1" parent="1" source={esc(a["id"])} target={esc(t)} '
-                         f'style="{st}" value=""><mxGeometry relative="1" as="geometry"/></mxCell>')
+                         f'style="{style}" value=""><mxGeometry relative="1" as="geometry">'
+                         f'<Array as="points">{path}</Array></mxGeometry></mxCell>')
     # include/extend, per column, in that column's lanes
     for c, (deps, lanes, index) in enumerate(layout):
         busy = {t for a in spec["actors"] for t in a["uses"] if pos[t][0] > c}
@@ -421,7 +581,7 @@ def build(spec):
 
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
              f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
-             f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+             f'<mxGeometry x="{bx0}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
     for i, uc in enumerate(rows):
         style = REF_STYLE if uc.get("ref") else UC_STYLE
         cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{style}" value={esc(uc["label"])} vertex="1">'
