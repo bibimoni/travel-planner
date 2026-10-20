@@ -5,6 +5,10 @@ associations leave the actor's right midpoint and meet the use case's left
 point, «extend»/«include» are dashed with an open arrowhead.
 """
 import json, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "uc-check"))
+from check_uc_consistency import ACTOR_CHAIN  # noqa: E402
 from xml.sax.saxutils import quoteattr
 
 UC_STYLE = ("ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;"
@@ -24,26 +28,110 @@ DEP_STYLE = ("dashed=1;dashPattern=5 5;endArrow=open;endFill=0;html=1;strokeColo
              "fontFamily=Arial;fontSize=15;fontColor=#333333;labelBackgroundColor=#FFFFFF;"
              "exitX=1;exitY=0.5;entryX=1;entryY=0.5;")
 
-BX, BY = 250, 20          # boundary origin
-UCX, UCH, GAP = 50, 96, 34  # use-case x (relative), height, vertical gap
+BX, BY = 360, 20          # boundary origin
+UCX, UCH, GAP = 50, 84, 30  # use-case x (relative), height, vertical gap
+LANE = 90                 # horizontal room per include/extend lane
 
 # Inventory shorthand to the guillemet label the contract requires.
 LABELS = {"inc": "include", "ext": "extend"}
 TOP = 56                  # first row offset inside the boundary
+
+DEP_FMT = ("dashed=1;dashPattern=5 5;endArrow=open;endFill=0;html=1;strokeColor=#344054;"
+           "fontFamily=Arial;fontSize=15;fontColor=#333333;labelBackgroundColor=#FFFFFF;"
+           "exitX={sx:.3f};exitY={sy:.3f};entryX={tx:.3f};entryY={ty:.3f};")
+# A use-case generalization: solid, hollow triangle at the parent, no label.
+GENUC_FMT = ("endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;"
+             "exitX={sx:.3f};exitY={sy:.3f};entryX={tx:.3f};entryY={ty:.3f};")
+RIGHT_ASSOC = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
+               "entryX=1;entryY=0.5;exitX=0;exitY=0.5;")
 
 
 def esc(s):
     return quoteattr(s.replace("\n", "&#10;")).replace("&amp;#10;", "&#10;")
 
 
+def _ellipse_x(fy):
+    """Right-hand perimeter x fraction of an ellipse at height fraction fy."""
+    return 0.5 + 0.5 * (1 - (2 * fy - 1) ** 2) ** 0.5
+
+
+def _lanes(deps, index):
+    """Give each dependency a lane so spans that overlap never share one."""
+    order = sorted(range(len(deps)),
+                   key=lambda k: abs(index[deps[k]["from"]] - index[deps[k]["to"]]))
+    taken, lanes = [], {}
+    for k in order:
+        lo, hi = sorted((index[deps[k]["from"]], index[deps[k]["to"]]))
+        lane = 0
+        while any(ln == lane and not (hi < l or lo > h) for (l, h, ln) in taken):
+            lane += 1
+        taken.append((lo, hi, lane))
+        lanes[k] = lane
+    return lanes
+
+
+def _slots(deps, index, busy=()):
+    """Spread the ends meeting at one oval over its right-hand side."""
+    ends = {}
+    for k, d in enumerate(deps):
+        ends.setdefault(d["from"], []).append((index[d["to"]], k, "s"))
+        ends.setdefault(d["to"], []).append((index[d["from"]], k, "t"))
+    out = {}
+    for uc, items in ends.items():
+        items.sort()
+        n = len(items)
+        for i, (_, k, role) in enumerate(items):
+            lo, hi = (0.12, 0.36) if uc in busy else (0.25, 0.75)
+            out[(k, role)] = (lo + hi) / 2 if n == 1 else lo + (hi - lo) * i / (n - 1)
+    return out
+
+
+def _place_actors(actors, abs_cy, targets, bx):
+    """Pick each actor's x so no association line crosses another actor."""
+    import itertools
+    prim = [a for a in actors if a.get("x", 110) < bx]
+    rows = {a["id"]: abs_cy(a["row"]) for a in actors}
+    best, best_cost = {}, None
+    for combo in itertools.product([110, 190, 270], repeat=len(prim)):
+        xs = {a["id"]: x for a, x in zip(prim, combo)}
+        cost = 0
+        for a in prim:
+            x0, y0 = xs[a["id"]] + 40, rows[a["id"]]
+            for t in a["uses"]:
+                x1, y1 = bx + UCX, targets[t]
+                for o in prim:
+                    ox, oy = xs[o["id"]], rows[o["id"]]
+                    # another actor: figure and label; this actor: its label only
+                    top = oy + 42 if o is a else oy - 45
+                    for i in range(1, 41):
+                        px = x0 + (x1 - x0) * i / 40
+                        py = y0 + (y1 - y0) * i / 40
+                        if ox - 60 <= px <= ox + 100 and top <= py <= oy + 75:
+                            cost += 10
+                            break
+        # actors of the same row band must not overlap each other
+        for a, b in itertools.combinations(prim, 2):
+            if abs(rows[a["id"]] - rows[b["id"]]) < 120 and abs(xs[a["id"]] - xs[b["id"]]) < 110:
+                cost += 100
+        cost += sum(abs(xs[a["id"]] - 120) for a in prim) / 400
+        if best_cost is None or cost < best_cost:
+            best, best_cost = xs, cost
+    return best
+
+
 def build(spec):
     ucw = spec.get("uc_width", 320)
-    has_dep = bool(spec.get("dependencies"))
-    bw = ucw + 2 * UCX + (70 if has_dep else 0)
     rows = spec["use_cases"]
-    bh = TOP + len(rows) * (UCH + GAP) + 6
-    row_y = lambda i: TOP + i * (UCH + GAP)          # relative to boundary
-    abs_cy = lambda r: BY + row_y(0) + r * (UCH + GAP) + UCH / 2  # r may be fractional
+    deps = spec.get("dependencies", [])
+    ids = [u["id"] for u in rows]
+    index = {u: i for i, u in enumerate(ids)}
+    lanes = _lanes(deps, index) if deps else {}
+    nlanes = (max(lanes.values()) + 1) if lanes else 0
+    bw = ucw + 2 * UCX + (nlanes * LANE + 10 if nlanes else 0)
+    pitch = UCH + GAP
+    bh = TOP + len(rows) * pitch + 6
+    row_y = lambda i: TOP + i * pitch
+    abs_cy = lambda r: BY + row_y(0) + r * pitch + UCH / 2
 
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
              f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
@@ -52,8 +140,18 @@ def build(spec):
         style = REF_STYLE if uc.get("ref") else UC_STYLE
         cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{style}" value={esc(uc["label"])} vertex="1">'
                      f'<mxGeometry x="{UCX}" y="{row_y(i)}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
+    # Actors on the left stand at least 1.3 rows apart so figures and labels
+    # never touch; the hierarchy order keeps the chain readable top to bottom.
+    left_actors = sorted((a for a in spec["actors"] if a.get("x", 110) < BX),
+                         key=lambda a: (a["row"], ACTOR_CHAIN.index(a["label"]) if a["label"] in ACTOR_CHAIN else 9))
+    for prev, cur in zip(left_actors, left_actors[1:]):
+        cur["row"] = max(cur["row"], prev["row"] + 1.3)
+    targets = {u: abs_cy(i) for i, u in enumerate(ids)}
+    xs = _place_actors(spec["actors"], abs_cy, targets, BX)
     for a in spec["actors"]:
-        x = a.get("x", 110)
+        right_side = a.get("x", 110) >= BX
+        x = (BX + bw + 90) if right_side else xs.get(a["id"], a.get("x", 110))
+        a["_right"] = right_side
         cy = abs_cy(a["row"])
         cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'
                      f'<mxGeometry x="{x}" y="{cy - 40:.0f}" width="40" height="80" as="geometry"/></mxCell>')
@@ -61,26 +159,44 @@ def build(spec):
     for a in spec["actors"]:
         for t in a["uses"]:
             n += 1
+            st = RIGHT_ASSOC if a["_right"] else ASSOC_STYLE
             cells.append(f'<mxCell id="as{n}" edge="1" parent="1" source={esc(a["id"])} target={esc(t)} '
-                         f'style="{ASSOC_STYLE}" value=""><mxGeometry relative="1" as="geometry"/></mxCell>')
-    for k, g in enumerate(spec.get("generalizations", [])):
-        src = next(a for a in spec["actors"] if a["id"] == g["from"])
-        dst = next(a for a in spec["actors"] if a["id"] == g["to"])
-        gx = g.get("gutter", 25 + 20 * k)
-        sy, ty = abs_cy(src["row"]), abs_cy(dst["row"]) + (g.get("ey", 0.5) - 0.5) * 80
-        cells.append(f'<mxCell id="gen{k}" edge="1" parent="1" source={esc(g["from"])} target={esc(g["to"])} '
-                     f'style="{GEN_STYLE.format(ey=g.get("ey", 0.5))}" value=""><mxGeometry relative="1" as="geometry">'
-                     f'<Array as="points"><mxPoint x="{gx}" y="{sy:.0f}"/><mxPoint x="{gx}" y="{ty:.0f}"/></Array>'
+                         f'style="{st}" value=""><mxGeometry relative="1" as="geometry"/></mxCell>')
+    # Actor generalization (child to parent) runs down a gutter left of the actors.
+    by_label = {a["label"]: a for a in spec["actors"] if not a["_right"]}
+    chain = [r for r in ACTOR_CHAIN if r in by_label]
+    left = min((xs[by_label[r]["id"]] for r in chain), default=BX)
+    # A child leaves from its legs and its parent is entered at the head, so a
+    # middle actor's incoming and outgoing lines never share a horizontal.
+    arm = lambda a, f: abs_cy(a["row"]) - 40 + f * 80
+    pairs = list(zip(chain, chain[1:]))
+    span = lambda pr: abs(by_label[pr[0]]["row"] - by_label[pr[1]]["row"])
+    # Nested spans must not cross: the longer one takes the outer gutter.
+    rank = {pr: i for i, pr in enumerate(sorted(pairs, key=span))}
+    for k, (child, parent) in enumerate(pairs):
+        c, p = by_label[child], by_label[parent]
+        gx = left - 50 - 24 * rank[(child, parent)]
+        cells.append(f'<mxCell id="gen{k}" edge="1" parent="1" source={esc(c["id"])} target={esc(p["id"])} '
+                     f'style="{GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)}" value=""><mxGeometry relative="1" as="geometry">'
+                     f'<Array as="points"><mxPoint x="{gx}" y="{arm(c, 0.75):.0f}"/><mxPoint x="{gx}" y="{arm(p, 0.2):.0f}"/></Array>'
                      f'</mxGeometry></mxCell>')
-    ids = [u["id"] for u in rows]
-    gx = BX + UCX + ucw + 40
-    for k, d in enumerate(spec.get("dependencies", [])):
-        ys, yt = abs_cy(ids.index(d["from"])), abs_cy(ids.index(d["to"]))
+    busy = {t for a in spec["actors"] if a["_right"] for t in a["uses"]}
+    slots = _slots(deps, index, busy)
+    right = BX + UCX + ucw
+    for k, d in enumerate(deps):
+        sy_f, ty_f = slots[(k, "s")], slots[(k, "t")]
+        ys = BY + row_y(index[d["from"]]) + sy_f * UCH
+        yt = BY + row_y(index[d["to"]]) + ty_f * UCH
+        gx = right + 45 + lanes[k] * LANE
+        fmt = GENUC_FMT if d["kind"] == "gen" else DEP_FMT
+        style = fmt.format(sx=_ellipse_x(sy_f), sy=sy_f, tx=_ellipse_x(ty_f), ty=ty_f)
+        label = "" if d["kind"] == "gen" else "«" + LABELS.get(d["kind"], d["kind"]) + "»"
         cells.append(f'<mxCell id="dep{k}" edge="1" parent="1" source={esc(d["from"])} target={esc(d["to"])} '
-                     f'style="{DEP_STYLE}" value={esc("«" + LABELS.get(d["kind"], d["kind"]) + "»")}>'
+                     f'style="{style}" value={esc(label)}>'
                      f'<mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="{gx}" y="{ys:.0f}"/>'
                      f'<mxPoint x="{gx}" y="{yt:.0f}"/></Array></mxGeometry></mxCell>')
-    pw, ph = BX + bw + 40, BY + bh + 20
+    has_right = any(a["_right"] for a in spec["actors"])
+    pw, ph = BX + bw + (200 if has_right else 40), BY + bh + 20
     model = (f'<mxGraphModel dx="934" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" '
              f'fold="1" page="1" pageScale="1" pageWidth="{pw}" pageHeight="{ph}" math="0" shadow="0"><root>'
              + "".join(cells) + "</root></mxGraphModel>")

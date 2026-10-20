@@ -20,6 +20,16 @@ from pathlib import Path
 ROLES = ["Khách du lịch", "Phó nhóm", "Trưởng nhóm", "Quản trị viên", "Khách"]
 SECONDARY_ACTORS = ["Google", "Link"]
 KNOWN_ACTORS = set(ROLES + SECONDARY_ACTORS)
+# The inventory's actor generalization, child first. A page draws it between
+# consecutive roles it shows; with Phó nhóm absent, Trưởng nhóm generalizes
+# straight to Khách du lịch (generalization is transitive).
+ACTOR_CHAIN = ["Trưởng nhóm", "Phó nhóm", "Khách du lịch"]
+
+
+def actor_generalizations(shown):
+    """(child, parent) pairs a page showing these actors must draw."""
+    present = [role for role in ACTOR_CHAIN if role in shown]
+    return list(zip(present, present[1:]))
 ROLE_ABBREVIATIONS = {"Kh": "Khách", "KDL": "Khách du lịch", "PN": "Phó nhóm",
                       "TN": "Trưởng nhóm", "QTV": "Quản trị viên"}
 
@@ -315,6 +325,11 @@ def check_family(inv, diagram, family):
               for uc in expected.values()
               for k, target in uc.relations
               for base in [uc.id]}
+    # Actor generalization is part of every page that shows both roles of a pair.
+    shown = {_norm(c.get("value")) for c in page.cells.values()
+             if c.get("vertex") == "1" and "umlActor" in (c.get("style") or "")}
+    for child, parent in actor_generalizations(shown):
+        wanted.add(("gen", child, parent))
     for rel in sorted(wanted):
         if rel not in actual:
             k, a, b = rel

@@ -249,6 +249,53 @@ class DiagramChecksTest(unittest.TestCase):
         self.assertTrue(any("dashed" in p.message.lower() or "style" in p.message.lower()
                             for p in problems))
 
+    def _two_role_page(self, extra):
+        return self.page([
+            boundary("b1"),
+            uc_cell("u1", "UC-01-0001\nTạo nhóm", "b1"),
+            uc_cell("u2", "UC-01-0002\nLoại thành viên", "b1"),
+            actor_cell("a1", "Khách du lịch"), actor_cell("a2", "Phó nhóm"),
+            edge("e1", "a1", "u1"), edge("e2", "a2", "u2"),
+        ] + extra)
+
+    def _two_role_inventory(self):
+        return chk.parse_inventory(inventory(
+            "| UC-01-0001 | Tạo nhóm | Khách du lịch | | FR-01 |\n"
+            "| UC-01-0002 | Loại thành viên | Phó nhóm | | FR-02 |"
+        ))
+
+    def test_actor_generalization_must_be_drawn(self):
+        problems = chk.check_family(self._two_role_inventory(), self._two_role_page([]), "UC-01")
+        self.assertTrue(any("Phó nhóm" in p.message and "Khách du lịch" in p.message
+                            and "generalization" in p.message for p in problems), problems)
+
+    def test_actor_generalization_child_to_parent_passes(self):
+        page = self._two_role_page(
+            [edge("g1", "a2", "a1", "", "endArrow=block;endFill=0;endSize=16;")])
+        self.assertEqual(chk.check_family(self._two_role_inventory(), page, "UC-01"), [])
+
+    def test_actor_generalization_in_wrong_direction_is_reported(self):
+        page = self._two_role_page(
+            [edge("g1", "a1", "a2", "", "endArrow=block;endFill=0;endSize=16;")])
+        problems = chk.check_family(self._two_role_inventory(), page, "UC-01")
+        self.assertTrue(any("generalization" in p.message for p in problems), problems)
+
+    def test_actor_generalization_skips_absent_roles(self):
+        # Trưởng nhóm generalizes straight to Khách du lịch when Phó nhóm is not shown.
+        inv = chk.parse_inventory(inventory(
+            "| UC-01-0001 | Theo dõi | Khách du lịch | | FR-01 |\n"
+            "| UC-01-0002 | Kết thúc | Trưởng nhóm | | FR-02 |"
+        ))
+        page = self.page([
+            boundary("b1"),
+            uc_cell("u1", "UC-01-0001\nTheo dõi", "b1"),
+            uc_cell("u2", "UC-01-0002\nKết thúc", "b1"),
+            actor_cell("a1", "Khách du lịch"), actor_cell("a2", "Trưởng nhóm"),
+            edge("e1", "a1", "u1"), edge("e2", "a2", "u2"),
+            edge("g1", "a2", "a1", "", "endArrow=block;endFill=0;endSize=16;"),
+        ])
+        self.assertEqual(chk.check_family(inv, page, "UC-01"), [])
+
     def test_generalization_arrow_must_be_hollow_triangle(self):
         inv = chk.parse_inventory(inventory(
             "| UC-01-0001 | Đăng nhập | Khách | | FR-02 |\n"

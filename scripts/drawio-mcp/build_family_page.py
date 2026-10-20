@@ -42,7 +42,7 @@ def build_spec(inventory, family, page_id=None):
     external = {}
     for uc in ucs:
         for kind, target in uc.relations:
-            if kind == "gen" or target in ids:
+            if target in ids:
                 continue
             if target not in external and target in inventory.use_cases:
                 cid = f"x{len(external) + 1:02d}"
@@ -54,10 +54,14 @@ def build_spec(inventory, family, page_id=None):
     for index, uc in enumerate(ucs):
         for actor in uc.actors:
             bucket = secondary if actor in SECONDARY else primary
-            bucket.setdefault(actor, {"row": None, "uses": []})
+            bucket.setdefault(actor, {"rows": [], "uses": []})
             entry = bucket[actor]
             entry["uses"].append(ids[uc.id])
-            entry["row"] = index if entry["row"] is None else (entry["row"] + index) / 2
+            entry["rows"].append(index)
+    # Stand each actor level with the middle of the use cases it touches.
+    for bucket in (primary, secondary):
+        for entry in bucket.values():
+            entry["row"] = sum(entry["rows"]) / len(entry["rows"])
 
     actors = []
     for name, data in primary.items():
@@ -65,13 +69,11 @@ def build_spec(inventory, family, page_id=None):
                        "row": data["row"], "uses": data["uses"], "x": 70})
     for name, data in secondary.items():
         actors.append({"id": f"a-{len(actors)}", "label": name,
-                       "row": data["row"], "uses": data["uses"], "x": 1050})
+                       "row": data["row"], "uses": data["uses"], "x": 2000})
 
     dependencies = []
     for uc in ucs:
         for kind, target in uc.relations:
-            if kind == "gen":
-                continue        # actor-level generalization is drawn separately
             cell = ids.get(target) or external.get(target)
             if cell:
                 dependencies.append({"from": ids[uc.id], "to": cell, "kind": kind})
