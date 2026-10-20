@@ -30,11 +30,13 @@ UCH, GAP, UCW = 84, 30, 300
 PITCH = UCH + GAP
 BW = UCW + 2 * gen.UCX + 10                 # 460, the boundary width, as in build_fixed
 
-# label: (left/right of the boundary, x offset from it, row of the oval it sits with)
-PLACE = {"Quản trị viên": ("L", 110, 0), "Khách": ("L", 150, 1),
-         "Khách du lịch": ("L", 190, 4),
-         "Phó nhóm": ("R", 170, 5), "Trưởng nhóm": ("R", 170, 7)}
-GENS = [("Khách du lịch", "Phó nhóm", 150), ("Phó nhóm", "Trưởng nhóm", 196)]
+# label: (x relative to the boundary's left edge, row of the oval it stands level with).
+# Found by a search over positions: each straight line clears every oval and
+# every other actor, and the right-hand actors sit low so the chain stays short.
+PLACE = {"Quản trị viên": (-110, 9), "Khách": (-150, 1), "Khách du lịch": (-110, 3),
+         "Phó nhóm": (BW + 40, 5), "Trưởng nhóm": (BW + 160, 6)}
+# (child, parent): Trưởng nhóm -> Phó nhóm -> Khách du lịch
+GENS = [("Phó nhóm", "Khách du lịch"), ("Trưởng nhóm", "Phó nhóm")]
 
 
 def family_title(text, family):
@@ -52,23 +54,20 @@ def build(inventory, text):
     rows = [{"id": f"f{i:02d}", "label": f"{fam} — {family_title(text, fam)}", "row": i}
             for i, fam in enumerate(order)]
     actors = []
-    for label, (side, off, row) in PLACE.items():
+    for label, (x, row) in PLACE.items():
         if not any(label in families[f] for f in order):
             continue
         uses = [f"f{i:02d}" for i, f in enumerate(order) if label in families[f]]
-        left = side == "L"
-        x = gen.BX + (off if left else BW + off)
         actors.append({"id": f"a-{label}", "label": label, "x": x, "row": row,
-                       "uses": uses, "right": not left})
+                       "uses": uses, "right": x > BW / 2})
     for label, fams in (("Google", "UC-01"), ("Link", "UC-02")):
         if fams not in families:
             continue
-        actors.append({"id": f"a-{label}", "label": label, "x": gen.BX + BW + 250,
+        actors.append({"id": f"a-{label}", "label": label, "x": BW + 100,
                        "row": order.index(fams), "uses": [f"f{order.index(fams):02d}"],
                        "right": True})
     by = {a["label"]: a for a in actors}
-    gens = [{"child": by[c], "parent": by[p], "gx": gx}
-            for c, p, gx in GENS if c in by and p in by]
+    gens = [{"child": by[c], "parent": by[p]} for c, p in GENS if c in by and p in by]
     return {"page_id": PAGE_ID, "page_name": PAGE_NAME, "layout": "fixed",
             "uc_width": UCW, "use_cases": rows, "actors": actors, "gens": gens,
             "dependencies": []}

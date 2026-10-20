@@ -241,7 +241,7 @@ def build_fixed(spec):
     abs_cy = lambda r: BY + TOP + r * pitch + UCH / 2
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
              f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
-             f'<mxGeometry x="{bx0}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+             f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
     for i, uc in enumerate(rows):
         cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{UC_STYLE}" value={esc(uc["label"])} vertex="1">'
                      f'<mxGeometry x="{UCX}" y="{TOP + i * pitch}" width="{ucw}" height="{UCH}" as="geometry"/></mxCell>')
@@ -252,14 +252,23 @@ def build_fixed(spec):
                      f'<mxGeometry x="{x}" y="{cy - 40:.0f}" width="40" height="80" as="geometry"/></mxCell>')
     for k, g in enumerate(spec.get("gens", [])):
         c, p = g["child"], g["parent"]
-        # gx is relative to the right edge of the boundary; the actor columns
-        # are gx wide, so the gutter between them sits just inside that.
-        gx = BX + bw + g["gx"] - 160
-        sy, ty = abs_cy(c["row"]) - 20, abs_cy(p["row"]) - 24
+        cy_c, cy_p = abs_cy(c["row"]), abs_cy(p["row"])
+        if bool(c.get("right")) == bool(p.get("right")):
+            # same side of the boundary: a short direct line
+            pts, fmt = [], GENUC_FMT.format(sx=0, sy=0.5, tx=1, ty=0.5) if c["x"] > p["x"] \
+                else GENUC_FMT.format(sx=1, sy=0.5, tx=0, ty=0.5)
+        else:
+            # across the boundary: out to the far side, under the page, back
+            # up on the far side of the parent, never through an oval
+            far = BX + bw + 300
+            under = BY + bh + 24 + 14 * k
+            left = BX + min(a["x"] for a in spec["actors"]) - 50 - 14 * k
+            pts = [(far, cy_c), (far, under), (left, under), (left, cy_p)]
+            fmt = GENUC_FMT.format(sx=1, sy=0.5, tx=0, ty=0.5)
+        path = "".join(f'<mxPoint x="{x:.0f}" y="{y:.0f}"/>' for x, y in pts)
         cells.append(f'<mxCell id="gen{k}" edge="1" parent="1" source={esc(c["id"])} target={esc(p["id"])} '
-                     f'style="{GENUC_FMT.format(sx=0, sy=0.75, tx=0, ty=0.2)}" value="">'
-                     f'<mxGeometry relative="1" as="geometry"><Array as="points">'
-                     f'<mxPoint x="{gx}" y="{sy:.0f}"/><mxPoint x="{gx}" y="{ty:.0f}"/></Array></mxGeometry></mxCell>')
+                     f'style="{fmt}" value="">'
+                     f'<mxGeometry relative="1" as="geometry"><Array as="points">{path}</Array></mxGeometry></mxCell>')
     n = 0
     for a in spec["actors"]:
         for t in a["uses"]:
@@ -621,7 +630,7 @@ def build(spec):
 
     cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>',
              f'<mxCell id="sys" parent="1" style="{BOUNDARY_STYLE}" value="HarmoTrek" vertex="1">'
-             f'<mxGeometry x="{bx0}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
+             f'<mxGeometry x="{BX}" y="{BY}" width="{bw}" height="{bh}" as="geometry"/></mxCell>']
     for i, uc in enumerate(rows):
         style = REF_STYLE if uc.get("ref") else UC_STYLE
         cells.append(f'<mxCell id={esc(uc["id"])} parent="sys" style="{style}" value={esc(uc["label"])} vertex="1">'

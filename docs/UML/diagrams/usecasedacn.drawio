@@ -39,40 +39,39 @@
           <mxGeometry x="50" y="1082" width="300" height="84" as="geometry" />
         </mxCell>
         <mxCell id="a-Quản trị viên" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" value="Quản trị viên" vertex="1">
-          <mxGeometry x="830" y="78" width="40" height="80" as="geometry" />
+          <mxGeometry x="250" y="1104" width="40" height="80" as="geometry" />
         </mxCell>
         <mxCell id="a-Khách" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" value="Khách" vertex="1">
-          <mxGeometry x="870" y="192" width="40" height="80" as="geometry" />
+          <mxGeometry x="210" y="192" width="40" height="80" as="geometry" />
         </mxCell>
         <mxCell id="a-Khách du lịch" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" value="Khách du lịch" vertex="1">
-          <mxGeometry x="910" y="534" width="40" height="80" as="geometry" />
+          <mxGeometry x="250" y="420" width="40" height="80" as="geometry" />
         </mxCell>
         <mxCell id="a-Phó nhóm" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" value="Phó nhóm" vertex="1">
-          <mxGeometry x="1300" y="648" width="40" height="80" as="geometry" />
+          <mxGeometry x="810" y="648" width="40" height="80" as="geometry" />
         </mxCell>
         <mxCell id="a-Trưởng nhóm" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" value="Trưởng nhóm" vertex="1">
-          <mxGeometry x="1300" y="876" width="40" height="80" as="geometry" />
+          <mxGeometry x="930" y="762" width="40" height="80" as="geometry" />
         </mxCell>
         <mxCell id="a-Google" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" value="Google" vertex="1">
-          <mxGeometry x="1380" y="78" width="40" height="80" as="geometry" />
+          <mxGeometry x="870" y="78" width="40" height="80" as="geometry" />
         </mxCell>
         <mxCell id="a-Link" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" value="Link" vertex="1">
-          <mxGeometry x="1380" y="192" width="40" height="80" as="geometry" />
+          <mxGeometry x="870" y="192" width="40" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="gen0" edge="1" parent="1" source="a-Khách du lịch" target="a-Phó nhóm" style="endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;exitX=0.000;exitY=0.750;entryX=0.000;entryY=0.200;" value="">
+        <mxCell id="gen0" edge="1" parent="1" source="a-Phó nhóm" target="a-Khách du lịch" style="endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;exitX=1.000;exitY=0.500;entryX=0.000;entryY=0.500;" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="760" y="554" />
-              <mxPoint x="760" y="664" />
+              <mxPoint x="1070" y="688" />
+              <mxPoint x="1070" y="1246" />
+              <mxPoint x="160" y="1246" />
+              <mxPoint x="160" y="460" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="gen1" edge="1" parent="1" source="a-Phó nhóm" target="a-Trưởng nhóm" style="endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;exitX=0.000;exitY=0.750;entryX=0.000;entryY=0.200;" value="">
+        <mxCell id="gen1" edge="1" parent="1" source="a-Trưởng nhóm" target="a-Phó nhóm" style="endArrow=block;endFill=0;endSize=16;html=1;strokeColor=#344054;exitX=0.000;exitY=0.500;entryX=1.000;entryY=0.500;" value="">
           <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="806" y="668" />
-              <mxPoint x="806" y="892" />
-            </Array>
+            <Array as="points" />
           </mxGeometry>
         </mxCell>
         <mxCell id="as1" edge="1" parent="1" source="a-Quản trị viên" target="f09" style="html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;entryX=0;entryY=0.5;exitX=1;exitY=0.5;" value="">
