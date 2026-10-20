@@ -295,6 +295,12 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-63 & Hiển thị cho người dùng danh sách thông báo trong ứng dụng, gồm thông báo thuộc đúng tài khoản người dùng và trạng thái đã đọc của từng thông báo; thông báo do hệ thống tạo trong các luồng khác, người dùng không gửi thông báo, và nội dung thông báo không tiết lộ trường mà chủ sở hữu giữ riêng tư hay nội dung yêu cầu riêng của người khác. & US-75, US-76 \\
   \hline
+  FR-68 & Cho Trưởng nhóm của một hội thoại có chuyến đi đã kết thúc đăng lịch trình của chuyến đi đó thành một chuyến đi tham khảo, hiển thị công khai cho khách du lịch đã đăng nhập xem theo từng ngày; bản công bố chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, và chuyến đi tham khảo được đăng ngay mà không qua kiểm duyệt trước. & US-82, US-84 \\
+  \hline
+  FR-69 & Cho Trưởng nhóm tác giả gỡ chuyến đi tham khảo của mình sau khi xác nhận: chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. & US-83 \\
+  \hline
+  FR-70 & Cho khách du lịch đã đăng nhập bắt đầu một hội thoại mới từ một chuyến đi tham khảo đang công khai, với người tạo là Trưởng nhóm của hội thoại mới; hội thoại nhận địa điểm, thứ tự và thời gian của chuyến đi tham khảo làm lịch trình khởi đầu nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. & US-85 \\
+  \hline
   FR-64 & Cho thành viên hội thoại xem trạng thái khai báo yêu cầu cá nhân của từng thành viên trực tiếp trên giao diện hoặc bằng yêu cầu riêng tới hệ thống (UC-05-0007); chỉ thành viên của hội thoại xem được, và chỉ những trường chủ sở hữu đã chọn chia sẻ mới hiển thị bên cạnh trạng thái. & US-36 \\
   \hline
   FR-18 & Lưu giữ và hiển thị lịch sử của từng hội thoại theo phạm vi của từng người đọc: tin nhắn chung và kết quả lập kế hoạch đã công bố kèm dòng nhận diện người yêu cầu; phần nội dung riêng, gồm cả yêu cầu hệ thống riêng, chỉ hiển thị với chính chủ nhân của nó. & US-42 \\
@@ -394,6 +400,8 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-67 & Cho mỗi người dùng cấu hình theo dõi chuyến đi cho riêng mình: bật hoặc tắt GPS, hiển thị hoặc ẩn gợi ý, thời gian nhắc trước sự kiện và bán kính chấp nhận được quanh địa điểm; hệ thống xin quyền vị trí của thiết bị khi cần, và vị trí của người dùng không được chia sẻ cho người khác trừ khi người dùng cho phép rõ ràng. & US-80 \\
   \hline
+  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí, loại, giờ hoạt động, chi phí và nguồn thông tin, thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Quản trị viên chấp nhận hoặc từ chối với lý do, đề xuất chưa được chấp nhận không dùng để lập lịch và người đề xuất theo dõi được trạng thái của mình. & US-81 \\
+  \hline
 \end{longtable}
 \endgroup
 \FloatBarrier
@@ -422,6 +430,8 @@ Quản trị viên không tham gia lập lịch cho từng chuyến đi mà ch�
   \hline
   \endfoot
   FR-50 & Cho Quản trị viên rà soát và cập nhật dữ liệu địa điểm từ nguồn được phép hoặc chỉnh sửa thủ công, ghi nguồn, thời điểm, người sửa và lý do; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh. & US-22 \\
+  \hline
+  FR-72 & Cho Quản trị viên chấp nhận một đề xuất địa điểm, tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất, hoặc từ chối đề xuất kèm lý do và cập nhật trạng thái hiển thị cho người đề xuất. & US-81 \\
   \hline
 \end{longtable}
 \endgroup
@@ -702,6 +712,16 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-79 & Là Trưởng nhóm của hội thoại, tôi muốn bắt đầu một chuyến đi từ một phương án đã giữ, để phương án đó trở thành lịch trình đang có hiệu lực mà cả nhóm cùng theo. \\
   \hline
   US-80 & Là khách du lịch tham gia chuyến đi, tôi muốn tự cấu hình GPS, gợi ý, thời gian nhắc trước và bán kính chấp nhận được, để việc theo dõi phù hợp với mình mà vị trí của tôi không bị chia sẻ khi tôi chưa cho phép. \\
+  \hline
+  US-81 & Là khách du lịch, tôi muốn đề xuất một địa điểm mới mà hệ thống chưa có, để dữ liệu địa điểm của ứng dụng ngày càng đầy đủ hơn. \\
+  \hline
+  US-82 & Là Trưởng nhóm của một hội thoại đã kết thúc chuyến đi, tôi muốn đăng lịch trình đã đi thành chuyến đi tham khảo, chia sẻ chỉ địa điểm, thứ tự và thời gian, để người khác dùng lại mà nhóm tôi không phải công bố thành viên, tin nhắn hay yêu cầu riêng. \\
+  \hline
+  US-83 & Là Trưởng nhóm đã đăng một chuyến đi tham khảo, tôi muốn gỡ nó khỏi danh sách công khai, để tự quyết định nội dung mình đã chia sẻ. \\
+  \hline
+  US-84 & Là khách du lịch, tôi muốn xem các chuyến đi tham khảo và lịch trình của từng chuyến, để tìm ý tưởng cho chuyến đi của mình. \\
+  \hline
+  US-85 & Là khách du lịch, tôi muốn bắt đầu một hội thoại từ một chuyến đi tham khảo, để lập kế hoạch dựa trên một lịch trình đã được đi thực tế. \\
   \hline
 \end{longtable}
 \endgroup
