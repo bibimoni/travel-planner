@@ -259,9 +259,9 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-54 & Cho phép khách du lịch kết nối một phương thức thanh toán qua nhà cung cấp bên ngoài Link để các tính năng trả phí có thể thu tiền; ứng dụng không lưu số thẻ, chỉ lưu mã tham chiếu do Link trả về, và việc kết nối không ghi nhận hay phân chia chi phí chuyến đi. & US-61 \\
   \hline
-  FR-09 & Cho phép người dùng đã đăng nhập tạo chuyến đi trước khi gửi lời nhắn; người tạo là thành viên đầu tiên và Trưởng nhóm, không bắt buộc phải mời thêm người hay có lịch trình ngay. & US-31 \\
+  FR-09 & Cho phép khách du lịch tạo một hội thoại, tức không gian làm việc gồm thành viên, tin nhắn và các phương án lịch trình, trước khi gửi lời nhắn; người tạo là thành viên đầu tiên và Trưởng nhóm của nhóm thuộc hội thoại, không bắt buộc phải mời thêm người hay có phương án ngay; ngoài biểu mẫu tạo hội thoại, người dùng gõ vào thanh tìm kiếm và gửi cũng mở ngay một hội thoại mới, còn tên, mô tả và lời mời bổ sung sau khi đã có hội thoại. & US-31, US-62 \\
   \hline
-  FR-10 & Hiển thị danh sách các chuyến đi mà người dùng có quyền truy cập và cho phép mở lại một chuyến đi để tiếp tục làm việc; chuyến đi đã lưu trữ vẫn mở được ở chế độ chỉ đọc. & US-32 \\
+  FR-10 & Hiển thị danh sách các hội thoại mà người dùng là thành viên và cho phép mở lại một hội thoại để tiếp tục trao đổi và lập kế hoạch; hội thoại đã lưu trữ vẫn mở được ở chế độ chỉ đọc. & US-32 \\
   \hline
   FR-11 & Cho phép người được mời chấp nhận lời mời tham gia chuyến đi từ thông báo, liên kết hoặc mã QR; nếu chưa đăng nhập thì đăng ký hoặc đăng nhập trước rồi quay lại lời mời; hệ thống kiểm tra lời mời còn hiệu lực, chưa bị thu hồi và chuyến chưa đủ số thành viên tối đa trước khi thêm người đó làm thành viên. & US-54 \\
   \hline
@@ -275,11 +275,19 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-16 & Cho phép chủ sở hữu cập nhật yêu cầu cá nhân và lựa chọn chia sẻ từng trường cho một chuyến đi, nạp sẵn giá trị đã khai để không phải khai lại từ đầu; thay đổi chỉ được lưu khi chính chủ xác nhận, không làm đổi hồ sơ sở thích dùng chung và không tự thay thế lịch trình đang có hiệu lực. & US-02, US-05, US-40 \\
   \hline
-  FR-17 & Cho phép thành viên của một chuyến đi đăng tin nhắn lên cuộc hội thoại chung và đọc lại trong phạm vi quyền của mình; tin nhắn nhóm không tự động thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải, và chế độ gửi nhóm được phân biệt rõ với chế độ gửi yêu cầu hệ thống. & US-41 \\
+  FR-17 & Cho phép thành viên của một hội thoại gửi tin nhắn vào phần hội thoại chung của hội thoại đó và đọc lại trong phạm vi quyền của mình; tin nhắn chung không tự động thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải, và chế độ gửi chung được phân biệt rõ với chế độ gửi yêu cầu hệ thống; trong một tin nhắn, người gửi tham chiếu được tới một người bằng @, tới một phương án lịch trình bằng ! và tới một địa điểm bằng \#, và người được tham chiếu chỉ được thông báo mà không nhận thêm quyền. & US-41, US-63 \\
   \hline
-  FR-18 & Lưu giữ và hiển thị lịch sử hội thoại của chuyến đi theo phạm vi của từng người đọc: tin nhắn nhóm và kết quả lập kế hoạch đã công bố kèm dòng nhận diện người yêu cầu; phần nội dung riêng chỉ hiển thị với chính chủ nhân của nó. & US-42 \\
+  FR-55 & Cho phép tác giả của một tin nhắn chung trong hội thoại sửa nội dung tin nhắn đó; hệ thống đánh dấu tin nhắn là đã chỉnh sửa, giữ lại nội dung sau khi sửa và không đặt thời hạn trừ khi cấu hình hệ thống quy định; thao tác sửa độc lập với thao tác gửi, không tạo tin nhắn mới và không thông báo tới cả hội thoại. & US-65, US-66 \\
   \hline
-  FR-19 & Cho phép thành viên gửi yêu cầu riêng tới hệ thống, phân biệt rõ với chế độ gửi tin nhắn nhóm; hệ thống hỏi lại riêng chỗ chưa rõ và cho chính chủ xác nhận đầu vào, báo giai đoạn xử lý riêng cho người gửi, cho người gửi hủy yêu cầu đang xử lý hoặc thử lại yêu cầu lỗi hay đã hủy trên nguyên nội dung gốc; chỉ kết quả lập kế hoạch hoàn thành mới được đăng lên hội thoại chung dưới tên hệ thống kèm tên người gửi, không sao chép nội dung yêu cầu riêng hay tiết lộ trường chưa được chia sẻ; hủy, lỗi hay thử lại đều không thay đổi lịch trình đang có hiệu lực. & US-03, US-07, US-09, US-43, US-44, US-45 \\
+  FR-56 & Cho phép tác giả xóa tin nhắn chung của mình, và cho Phó nhóm hoặc Trưởng nhóm của hội thoại xóa tin nhắn của bất kỳ thành viên nào trong cùng một luồng thao tác; sau khi xóa, lịch sử vẫn giữ một dòng thay thế cho biết tin nhắn đã bị xóa; thao tác xóa độc lập với thao tác gửi. & US-67, US-68 \\
+  \hline
+  FR-57 & Cho phép thành viên trả lời một tin nhắn chung: câu trả lời trích lại tin nhắn gốc và hệ thống thông báo cho tác giả của tin nhắn gốc; hệ thống từ chối trả lời khi tin nhắn gốc đã bị xóa. & US-69 \\
+  \hline
+  FR-58 & Cho phép thành viên đính kèm tệp, gồm ảnh và tệp thông dụng, vào một tin nhắn chung; hệ thống chấp nhận tệp có kích thước và kiểu tệp nằm trong giới hạn do cấu hình hệ thống quy định, từ chối tệp quá lớn hoặc sai kiểu và chỉ rõ lý do, và mọi thành viên của hội thoại xem được tệp đã đăng. & US-70 \\
+  \hline
+  FR-18 & Lưu giữ và hiển thị lịch sử của từng hội thoại theo phạm vi của từng người đọc: tin nhắn chung và kết quả lập kế hoạch đã công bố kèm dòng nhận diện người yêu cầu; phần nội dung riêng, gồm cả yêu cầu hệ thống riêng, chỉ hiển thị với chính chủ nhân của nó. & US-42 \\
+  \hline
+  FR-19 & Cho phép thành viên gửi yêu cầu riêng tới hệ thống, phân biệt rõ với chế độ gửi tin nhắn chung; hệ thống hỏi lại riêng chỗ chưa rõ và cho chính chủ xác nhận đầu vào, báo giai đoạn xử lý riêng cho người gửi, cho người gửi hủy yêu cầu đang xử lý hoặc thử lại yêu cầu lỗi hay đã hủy trên nguyên nội dung gốc; chỉ kết quả lập kế hoạch hoàn thành mới được đăng lên hội thoại chung dưới tên hệ thống kèm tên người gửi, không sao chép nội dung yêu cầu riêng hay tiết lộ trường chưa được chia sẻ; hủy, lỗi hay thử lại đều không thay đổi lịch trình đang có hiệu lực. & US-03, US-07, US-09, US-43, US-44, US-45 \\
   \hline
   FR-20 & Gợi ý địa điểm từ dữ liệu có nguồn gốc, xếp theo hồ sơ sở thích và ràng buộc đã khai của nhóm hoặc cá nhân (xem cá nhân như nhóm một thành viên); gợi ý chỉ là đầu vào tham khảo để thêm vào yêu cầu, không được trình bày như một lịch hợp lệ. & US-23 \\
   \hline
@@ -577,9 +585,9 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-30 & Là khách du lịch, tôi muốn chỉnh sửa hồ sơ sở thích dùng chung của mình bất cứ lúc nào, để các gợi ý cho những chuyến sau phản ánh sở thích hiện tại mà không làm thay đổi yêu cầu tôi đã xác nhận cho từng chuyến đi. \\
   \hline
-  US-31 & Là khách du lịch, tôi muốn chủ động tạo chuyến đi trước khi gửi lời nhắn, để có không gian riêng cho hội thoại, thành viên và các phương án lịch trình. \\
+  US-31 & Là khách du lịch, tôi muốn chủ động tạo một hội thoại trước khi gửi lời nhắn, để có không gian làm việc riêng gồm thành viên, tin nhắn và các phương án lịch trình. \\
   \hline
-  US-32 & Là khách du lịch đã tham gia ít nhất một chuyến đi, tôi muốn xem lại danh sách chuyến đi của mình và mở lại một chuyến bất kỳ, để tiếp tục trao đổi và lập kế hoạch trong không gian làm việc đã có. \\
+  US-32 & Là khách du lịch đã tham gia ít nhất một hội thoại, tôi muốn xem lại danh sách hội thoại của mình và mở lại một hội thoại bất kỳ, để tiếp tục trao đổi và lập kế hoạch trong không gian làm việc đã có. \\
   \hline
   US-33 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn chỉnh sửa tên và mô tả của nhóm hoặc hội thoại đã tạo, để thông tin phản ánh đúng nội dung và cả nhóm dễ nhận ra trong danh sách. \\
   \hline
@@ -597,9 +605,9 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-40 & Là thành viên chuyến đi, tôi muốn chọn từng trường yêu cầu cá nhân được chia sẻ với những người tham gia chuyến đi, để giữ riêng tư các giới hạn nhạy cảm trong khi nhóm vẫn biết tôi đã xác nhận đủ thông tin cho chuyến. \\
   \hline
-  US-41 & Là khách du lịch tham gia chuyến đi, tôi muốn gửi tin nhắn cho các thành viên khác trong cuộc hội thoại chung của chuyến đi, để trao đổi và thống nhất ý kiến trong cùng một chuyến đi mà không cần công cụ bên ngoài. \\
+  US-41 & Là thành viên của một hội thoại, tôi muốn gửi tin nhắn cho các thành viên khác trong phần hội thoại chung, để trao đổi và thống nhất ý kiến ngay trong không gian làm việc chung mà không cần công cụ bên ngoài. \\
   \hline
-  US-42 & Là thành viên chuyến đi, tôi muốn đọc lại lịch sử hội thoại của chuyến, để nắm được nội dung đã bàn bạc và các kết quả lập kế hoạch đã được công bố. \\
+  US-42 & Là thành viên hội thoại, tôi muốn đọc lại lịch sử của hội thoại, để nắm được nội dung đã bàn bạc và các kết quả lập kế hoạch đã được công bố. \\
   \hline
   US-43 & Là thành viên chuyến đi, tôi muốn gửi yêu cầu riêng tới hệ thống và khi có kết quả lập kế hoạch hoàn thành thì kết quả được đăng lên hội thoại chung do hệ thống đứng tên kèm tên người yêu cầu, để được trợ giúp mà không công khai nội dung yêu cầu riêng hay dữ liệu cá nhân chưa chia sẻ. \\
   \hline
@@ -638,6 +646,24 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-60 & Là khách du lịch, tôi muốn chỉnh sửa tên hiển thị và số điện thoại của mình, để các thành viên cùng nhóm hoặc hội thoại nhận ra tôi. \\
   \hline
   US-61 & Là khách du lịch, tôi muốn kết nối phương thức thanh toán qua Link, để dùng được các tính năng trả phí mà không phải nhập lại thẻ mỗi lần. \\
+  \hline
+  US-62 & Là khách du lịch, tôi muốn gõ ý định vào thanh tìm kiếm và gửi ngay để mở một hội thoại mới, rồi bổ sung tên, mô tả và mời người sau, để bắt đầu trao đổi mà không phải điền biểu mẫu tạo hội thoại trước. \\
+  \hline
+  US-63 & Là thành viên hội thoại, tôi muốn tham chiếu một người bằng @, một phương án lịch trình bằng ! hoặc một địa điểm bằng \# ngay trong tin nhắn, để mọi người mở đúng đối tượng đang được bàn mà không phải mô tả lại. \\
+  \hline
+  US-64 & Là thành viên hội thoại, tôi muốn đọc lại các tin nhắn trước đó khi mở hội thoại hoặc cuộn lên trong hội thoại, để theo kịp mạch trao đổi của nhóm. \\
+  \hline
+  US-65 & Là tác giả của một tin nhắn trong hội thoại, tôi muốn sửa nội dung tin nhắn mình đã gửi khi gõ nhầm hoặc cần bổ sung, để mọi người đọc đúng nội dung mong muốn ngay tại chỗ cũ. \\
+  \hline
+  US-66 & Là thành viên hội thoại, tôi muốn nhìn thấy dấu hiệu một tin nhắn đã được tác giả chỉnh sửa, để biết nội dung đã thay đổi so với lúc gửi. \\
+  \hline
+  US-67 & Là tác giả của một tin nhắn trong hội thoại, tôi muốn xóa tin nhắn mình đã gửi khi nó sai hoặc không còn phù hợp, để nội dung của mình không còn hiển thị cho cả nhóm. \\
+  \hline
+  US-68 & Là Phó nhóm hoặc Trưởng nhóm của hội thoại, tôi muốn xóa một tin nhắn của thành viên vi phạm hoặc lạc đề, để giữ phần hội thoại chung phù hợp với nhóm. \\
+  \hline
+  US-69 & Là thành viên hội thoại, tôi muốn trả lời một tin nhắn cụ thể với phần trích lại tin nhắn gốc, để câu trả lời của tôi gắn với đúng nội dung đang bàn và tác giả của tin nhắn gốc nhận được thông báo. \\
+  \hline
+  US-70 & Là thành viên hội thoại, tôi muốn đính kèm ảnh hoặc tệp vào tin nhắn, để chia sẻ tài liệu, ảnh chụp và bản đồ với nhóm ngay trong hội thoại. \\
   \hline
 \end{longtable}
 \endgroup

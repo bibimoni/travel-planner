@@ -983,21 +983,29 @@ quay lại đúng lời mời.
 \end{table}
 \FloatBarrier
 
-\subsection{UC-05 -- Thành viên và yêu cầu cá nhân}
+\Needspace{0.65\textheight}
+\subsection{UC-05 -- Hội thoại}
 \label{app:uc-05}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.770\linewidth]{Pictures/UC-Group-E.png}
-  \caption{Sơ đồ use case UC-05 -- Thành viên và yêu cầu cá nhân}
-  \label{fig:usecase-group-e}
+  \includegraphics[width=0.877\linewidth]{Pictures/UC-05-hoi-thoai.png}
+  \caption{Sơ đồ use case UC-05 -- Hội thoại}
+  \label{fig:usecase-uc-05}
 \end{figure}
 \FloatBarrier
 
-\subsubsection{Xem thành viên trong chuyến đi}
-\label{subsubsec:uc-20}
+Hội thoại là không gian làm việc chung của một nhóm người: nhóm của hội thoại,
+tin nhắn trao đổi, yêu cầu của các thành viên và các phương án lịch trình đã
+giữ. Mỗi use case dưới đây xác định rõ tác nhân đóng vai trò gì trong hội thoại
+đó và việc tác động lên tin nhắn khác gửi tin nhắn như thế nào.
 
-\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra quyền truy cập và tải danh sách thành viên của chuyến đi, gồm tên hiển thị và vai trò (Trưởng nhóm, Phó nhóm, Thành viên) của từng người.
+\subsubsection{Bắt đầu hội thoại nhanh}
+\label{subsubsec:uc-05-0001}
+
+Người dùng gõ vào thanh tìm kiếm và gửi là đã có hội thoại; tên, mô tả và lời
+mời thêm người được bổ sung sau. Đây là cùng một kết quả với tạo hội thoại
+bằng biểu mẫu (UC-05-0002), chỉ khác điểm vào và thứ tự các bước.
 
 \begin{table}[H]
   \centering
@@ -1007,35 +1015,37 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case ID} & UC-05-0001 \\
     \hline
-    \textbf{Use Case Name} & Xem thành viên trong chuyến đi \\
+    \textbf{Use Case Name} & Bắt đầu hội thoại nhanh \\
     \hline
-    \textbf{Related User Stories} & US-36 \\
+    \textbf{Related User Stories} & US-62 \\
     \hline
-    \textbf{Description} & Là thành viên của chuyến đi, tôi muốn xem danh sách những người đang tham gia cùng vai trò của họ, để biết chuyến đi gồm những ai và ai đang điều phối. \\
+    \textbf{Description} & Khách du lịch muốn bắt đầu một hội thoại ngay khi nảy ra ý định, để trao đổi với nhóm trước rồi mới hoàn thiện thông tin và mời người. \\
     \hline
-    \textbf{Actor} & Thành viên (Trưởng nhóm và Phó nhóm khi tham gia cũng đóng vai trò thành viên). \\
+    \textbf{Actor} & Khách du lịch (trở thành Trưởng nhóm của hội thoại vừa tạo). \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập và đang là thành viên của chuyến đi; chuyến đi đã được tạo (UC-03-0001). \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập. \\
     \hline
-    \textbf{Trigger} & Thành viên mở mục danh sách thành viên trong không gian chuyến đi. \\
+    \textbf{Trigger} & Người dùng gõ vào thanh tìm kiếm của ứng dụng. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên chọn xem danh sách thành viên. \newline 2. Hệ thống hiển thị tên hiển thị và vai trò của từng thành viên. \newline 3. Thành viên xem danh sách rồi rời màn hình danh sách. \\
+    \textbf{Basic Flow} & 1. Người dùng gõ nội dung mình muốn bắt đầu vào thanh tìm kiếm. \newline 2. Hệ thống mở ngay một hội thoại mới và gán người dùng làm Trưởng nhóm của nhóm thuộc hội thoại. \newline 3. Người dùng gửi dòng đầu tiên; hệ thống ghi nhận thành tin nhắn đầu tiên của hội thoại chung. \newline 4. Hệ thống hiển thị hội thoại đã mở để người dùng tiếp tục trao đổi. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Chuyến đi chỉ có một người: danh sách gồm chính người xem với vai trò Trưởng nhóm; use case tiếp tục bước 3. \newline 2.2. Điểm mở rộng \emph{Xem trạng thái khai báo}: thành viên chọn xem trạng thái khai báo của các thành viên, use case chuyển sang UC-05-0002; khi xem xong, use case quay lại bước 2. \\
+    \textbf{Alternative Flow} & 2.1. Người dùng cũng đặt tên hội thoại trong ô nhập trước khi gửi: hệ thống dùng tên đó thay cho tên mặc định, rồi tiếp tục bước 3. \newline 4.1. Người dùng muốn đặt tên, mô tả và mời người ngay: use case tiếp tục bằng chỉnh sửa thông tin của hội thoại (UC-03-0002) hoặc mời người dùng (UC-04-0001), rồi quay lại bước 4. \newline 4.2. Thanh tìm kiếm khớp với một hội thoại người dùng đang là thành viên: hệ thống đề nghị mở hội thoại đó; nếu người dùng chọn mở, use case kết thúc thành công qua UC-05-0003. \\
     \hline
-    \textbf{Post-Condition} & Người xem nắm được danh sách thành viên và vai trò hiện hành; đây là thao tác chỉ đọc, không thay đổi dữ liệu chuyến đi. \\
+    \textbf{Post-Condition} & Một hội thoại mới tồn tại với người tạo là Trưởng nhóm duy nhất và tin nhắn đầu tiên đã được ghi; hội thoại sẵn sàng cho UC-05-0004. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: người dùng không còn là thành viên (đã rời hoặc bị loại), hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 2: chuyến đi không còn khả dụng trong ngữ cảnh đang mở, hệ thống báo không thể tải danh sách; use case dừng lại. \newline Tại bước 2: lỗi khi tải dữ liệu, hệ thống báo lỗi và cho phép tải lại, không hiển thị dữ liệu cũ như dữ liệu hiện hành; nếu không tải được, use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: nội dung nhập chỉ toàn khoảng trắng, hệ thống không mở hội thoại nào và giữ nguyên thanh tìm kiếm; use case kết thúc. \newline Tại bước 2: lỗi khi tạo hội thoại, hệ thống báo chưa bắt đầu được hội thoại và giữ nội dung đã nhập để người dùng thử lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Khả năng đọc danh sách thành viên và vai trò theo FR-13; phân quyền và bảo vệ thông tin theo vai trò (NFR-03--NFR-08). \\
+    \textbf{Special Requirement} & Hội thoại được tạo với người tạo là Trưởng nhóm và mở được ngay từ thanh tìm kiếm (FR-09). Người ngoài hội thoại không xem được nội dung của nó (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
-\subsubsection{Xem trạng thái khai báo của thành viên}
+
+\subsubsection{Tạo hội thoại}
 \label{subsubsec:uc-05-0002}
 
-\noindent\textit{Chi tiết xử lý.} Hệ thống tải trạng thái khai báo (đã khai báo hoặc chưa khai báo) của từng thành viên. Hệ thống hiển thị thêm các trường mà chủ sở hữu đã chủ động chọn chia sẻ; các trường giữ riêng tư chỉ thể hiện qua trạng thái, không lộ nội dung.
+Người dùng tạo hội thoại bằng biểu mẫu; bước mời người là tuỳ chọn và mở rộng
+sang luồng mời người dùng (UC-04-0001).
 
 \begin{table}[H]
   \centering
@@ -1045,35 +1055,34 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case ID} & UC-05-0002 \\
     \hline
-    \textbf{Use Case Name} & Xem trạng thái khai báo của thành viên \\
+    \textbf{Use Case Name} & Tạo hội thoại \\
     \hline
-    \textbf{Related User Stories} & US-36 \\
+    \textbf{Related User Stories} & US-31 \\
     \hline
-    \textbf{Description} & Là thành viên của chuyến đi, tôi muốn xem trạng thái khai báo của từng thành viên cùng các trường họ chủ động chia sẻ, để biết nhóm đã sẵn sàng lập lịch chung hay chưa. \\
+    \textbf{Description} & Khách du lịch muốn tạo một hội thoại có tên, mô tả và thành viên ngay từ đầu, để cả nhóm có không gian chung để trao đổi và lập kế hoạch. \\
     \hline
-    \textbf{Actor} & Thành viên (Trưởng nhóm và Phó nhóm khi tham gia cũng đóng vai trò thành viên). \\
+    \textbf{Actor} & Khách du lịch (trở thành Trưởng nhóm của hội thoại vừa tạo). \\
     \hline
-    \textbf{Pre-Condition} & Thành viên đang xem danh sách thành viên của chuyến đi (UC-05-0001). \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập. \\
     \hline
-    \textbf{Trigger} & Thành viên chọn xem trạng thái khai báo từ danh sách thành viên. \\
+    \textbf{Trigger} & Người dùng chọn tạo hội thoại mới bằng biểu mẫu. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên chọn xem trạng thái khai báo. \newline 2. Hệ thống hiển thị trạng thái đã khai báo hoặc chưa khai báo của từng thành viên. \newline 3. Thành viên chọn một thành viên để xem các trường đã chia sẻ. \newline 4. Hệ thống hiển thị các trường người đó chọn chia sẻ, không hiển thị nội dung các trường giữ riêng tư. \\
+    \textbf{Basic Flow} & 1. Người dùng mở biểu mẫu tạo hội thoại và nhập tên, mô tả. \newline 2. Người dùng gửi biểu mẫu. \newline 3. Hệ thống kiểm tra dữ liệu, tạo hội thoại và gán người dùng làm Trưởng nhóm của nhóm thuộc hội thoại. \newline 4. Hệ thống mở hội thoại mới để người dùng bắt đầu trao đổi. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Chưa thành viên nào khai báo: hệ thống hiển thị mọi người ở trạng thái chưa khai báo; use case kết thúc thành công. \newline 4.1. Thành viên được chọn chưa chia sẻ trường nào: hệ thống chỉ hiển thị trạng thái khai báo của người đó; use case kết thúc thành công. \\
+    \textbf{Alternative Flow} & 2.1. Người dùng bỏ trống mô tả: hệ thống vẫn tạo hội thoại và tiếp tục bước 3. \newline 3.1. Người dùng chọn mời thành viên ngay trong biểu mẫu: use case tiếp tục bằng luồng mời người dùng (UC-04-0001), rồi quay lại bước 4 với những người đã được mời. \newline 3.2. Người dùng đang ở trong một nhóm: hệ thống cho chọn sẵn các thành viên của nhóm đó để mời, rồi tiếp tục bằng UC-04-0001. \\
     \hline
-    \textbf{Post-Condition} & Người xem biết ai đã khai báo, ai chưa và các trường được chủ sở hữu chia sẻ; thao tác chỉ đọc, không thay đổi dữ liệu chuyến đi; người xem quay lại danh sách thành viên (UC-05-0001). \\
+    \textbf{Post-Condition} & Hội thoại tồn tại với đúng một Trưởng nhóm là người tạo; chưa có tin nhắn hay phương án lịch trình nào, và hội thoại sẵn sàng cho UC-05-0004. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: người dùng không còn là thành viên, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 2 hoặc 4: lỗi khi tải dữ liệu, hệ thống báo lỗi và cho tải lại, không hiển thị trạng thái cũ như trạng thái hiện hành; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 3: tên hội thoại để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa tạo được hội thoại và không để lại hội thoại dở dang; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Hiển thị trạng thái khai báo theo FR-13; chỉ hiển thị các trường được chủ sở hữu chia sẻ, không lộ giới hạn cá nhân được giữ riêng tư (NFR-03--NFR-08). Use case này mở rộng (extend) UC-05-0001 và không được thực hiện độc lập. \\
+    \textbf{Special Requirement} & Người tạo hội thoại là Trưởng nhóm của nó; hội thoại có không gian riêng cho tin nhắn, thành viên và phương án lịch trình (FR-09). Chỉ thành viên xem được nội dung của hội thoại (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
-\subsubsection{Rời chuyến đi}
-\label{subsubsec:uc-21}
 
-\noindent\textit{Chi tiết xử lý.} Hệ thống kết thúc tư cách thành viên: gỡ quyền truy cập, loại yêu cầu cá nhân của người rời khỏi tập đầu vào hợp lệ và thông báo cập nhật thành phần cho các thành viên còn lại. Hệ thống đưa chuyến đi ra khỏi danh sách chuyến đi hiển thị của người rời.
+\subsubsection{Xem và mở lại hội thoại}
+\label{subsubsec:uc-05-0003}
 
 \begin{table}[H]
   \centering
@@ -1083,35 +1092,38 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case ID} & UC-05-0003 \\
     \hline
-    \textbf{Use Case Name} & Rời chuyến đi \\
+    \textbf{Use Case Name} & Xem và mở lại hội thoại \\
     \hline
-    \textbf{Related User Stories} & US-37 \\
+    \textbf{Related User Stories} & US-32 \\
     \hline
-    \textbf{Description} & Là thành viên của một chuyến đi, tôi muốn rời chuyến đi khi không còn tham gia, để kết thúc việc nhận thông tin của chuyến và để kế hoạch của nhóm không còn dựa vào yêu cầu cá nhân đã khai của tôi. \\
+    \textbf{Description} & Khách du lịch muốn thấy danh sách hội thoại mình tham gia và mở lại một hội thoại bất kỳ, để tiếp tục trao đổi và lập kế hoạch ở chỗ đã bắt đầu. \\
     \hline
-    \textbf{Actor} & Thành viên. \\
+    \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập và đang là thành viên của chuyến đi. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập và là thành viên của ít nhất một hội thoại. \\
     \hline
-    \textbf{Trigger} & Thành viên chọn thao tác rời chuyến đi trong không gian chuyến đi. \\
+    \textbf{Trigger} & Người dùng mở danh sách hội thoại của mình. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên yêu cầu rời chuyến đi đang tham gia. \newline 2. Hệ thống hiển thị xác nhận kèm hệ quả của việc rời chuyến. \newline 3. Thành viên xác nhận rời chuyến đi. \newline 4. Hệ thống kết thúc tư cách thành viên của người xác nhận. \\
+    \textbf{Basic Flow} & 1. Người dùng mở danh sách hội thoại. \newline 2. Hệ thống hiển thị các hội thoại mà người dùng là thành viên cùng thông tin nhận diện. \newline 3. Người dùng chọn một hội thoại. \newline 4. Hệ thống mở hội thoại đó với quyền tương ứng của người dùng. \\
     \hline
-    \textbf{Alternative Flow} & 4.1. Chuyến đi đã có lịch đang có hiệu lực: hệ thống giữ nguyên phiên bản đó và đánh dấu cần rà soát lại tính khả thi theo thành phần thành viên mới; use case tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & 2.1. Người dùng nhập từ khoá trong danh sách: hệ thống lọc các hội thoại khớp, rồi tiếp tục bước 3. \newline 3.1. Người dùng muốn bắt đầu hội thoại mới: use case tiếp tục bằng UC-05-0001 hoặc UC-05-0002. \newline 4.1. Hội thoại đã được lưu trữ: hệ thống mở hội thoại ở chế độ chỉ đọc và tiếp tục bước 4. \\
     \hline
-    \textbf{Post-Condition} & Người rời không còn là thành viên và không còn truy cập được chuyến đi; yêu cầu cá nhân của họ không còn nằm trong đầu vào lập kế hoạch; các phiên bản lịch đã lưu không bị ghi đè; nhóm thấy thành phần thành viên đã được cập nhật. \\
+    \textbf{Post-Condition} & Hội thoại được chọn đang mở cho người dùng với quyền hiện hành; hội thoại đã lưu trữ mở ở chế độ chỉ đọc. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: thành viên hủy xác nhận, use case kết thúc và tư cách thành viên giữ nguyên. \newline Tại bước 4: lỗi khi ghi nhận việc rời nhóm, hệ thống báo lỗi, giữ nguyên tư cách thành viên và cho thử lại, không để lại thay đổi nào nửa chừng. \newline Tại bước 1: người yêu cầu rời đang giữ vai trò Trưởng nhóm, hệ thống từ chối và yêu cầu chuyển vai trò Trưởng nhóm cho thành viên khác trước (UC-05-0005); use case dừng lại, tư cách thành viên và vai trò hiện hành giữ nguyên. \\
+    \textbf{Exception Flow} & Tại bước 4: người dùng không còn là thành viên của hội thoại, hệ thống từ chối mở và đưa người dùng về danh sách; use case dừng lại. \newline Tại bước 4: lỗi khi tải nội dung, hệ thống báo lỗi và cho mở lại, không hiển thị dữ liệu cũ như dữ liệu hiện hành; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Rời chuyến đi là thao tác của bản thân thành viên, khác với xóa chuyến đi khỏi danh sách của mọi thành viên (thao tác của Trưởng nhóm); việc rời không làm đổi hay để lộ yêu cầu cá nhân của người khác. Bảo vệ truy cập theo vai trò (NFR-03--NFR-08); chức năng rời chuyến đi (FR-14). \\
+    \textbf{Special Requirement} & Danh sách chỉ gồm các hội thoại người dùng có quyền truy cập; hội thoại đã lưu trữ vẫn mở được ở chế độ chỉ đọc (FR-10). Người ngoài hội thoại không mở được nội dung (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
-\subsubsection{Loại thành viên khỏi chuyến đi}
-\label{subsubsec:uc-22}
 
-\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra quyền của người thực hiện đối với chuyến đi. Hệ thống loại thành viên đó khỏi chuyến và cập nhật danh sách thành viên cho toàn bộ nhóm. Hệ thống loại yêu cầu cá nhân của thành viên bị loại khỏi đầu vào lập kế hoạch mới và đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát. Hệ thống thông báo kết quả loại thành viên cho các thành viên còn lại.
+\subsubsection{Gửi tin nhắn cho hội thoại}
+\label{subsubsec:uc-05-0004}
+
+Đây là use case cơ sở cho ba luồng mở rộng: tham chiếu đối tượng (UC-05-0005),
+trả lời tin nhắn (UC-05-0017) và đính kèm tệp (UC-05-0018). Tin nhắn gửi theo
+chế độ này chỉ đi tới các thành viên của hội thoại và không kích hoạt bộ giải.
 
 \begin{table}[H]
   \centering
@@ -1121,35 +1133,38 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case ID} & UC-05-0004 \\
     \hline
-    \textbf{Use Case Name} & Loại thành viên khỏi chuyến đi \\
+    \textbf{Use Case Name} & Gửi tin nhắn cho hội thoại \\
     \hline
-    \textbf{Related User Stories} & US-38 \\
+    \textbf{Related User Stories} & US-41 \\
     \hline
-    \textbf{Description} & Là Trưởng nhóm hoặc Phó nhóm của một chuyến đi theo nhóm, tôi muốn loại một thành viên không còn tham gia khỏi chuyến, để danh sách thành viên và đầu vào lập kế hoạch của chuyến chỉ còn những người thực sự đi cùng. \\
+    \textbf{Description} & Thành viên hội thoại muốn gửi một tin nhắn cho các thành viên khác trong phần hội thoại chung, để trao đổi và thống nhất ý kiến ngay trong hội thoại. \\
     \hline
-    \textbf{Actor} & Trưởng nhóm của chuyến đi hoặc Phó nhóm. Trưởng nhóm được loại mọi thành viên khác; Phó nhóm được loại thành viên thường, nhưng không được loại Phó nhóm khác hay Trưởng nhóm. \\
+    \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Chuyến đi đã được tạo sẵn; thành viên cần loại đang thuộc danh sách thành viên của chuyến; người thực hiện đã đăng nhập và giữ quyền phù hợp trong chuyến đó. Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại và hội thoại không ở chế độ chỉ đọc. \\
     \hline
-    \textbf{Trigger} & Trưởng nhóm hoặc Phó nhóm chọn thao tác loại một thành viên khỏi chuyến đi. \\
+    \textbf{Trigger} & Người dùng chọn chế độ gửi tin nhắn chung và bắt đầu soạn tin. \\
     \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm hoặc Phó nhóm mở phần quản lý thành viên. \newline 2. Hệ thống hiển thị danh sách thành viên và trạng thái khai báo. \newline 3. Người thực hiện xác nhận thành viên cần loại. \newline 4. Hệ thống loại thành viên được chọn sau khi kiểm tra quyền phù hợp. \\
+    \textbf{Basic Flow} & 1. Người dùng chọn chế độ gửi tin nhắn chung trong ô nhập của hội thoại. \newline 2. Hệ thống hiển thị chế độ gửi hiện hành, phân biệt rõ với chế độ gửi yêu cầu hệ thống. \newline 3. Người dùng nhập nội dung tin nhắn và gửi. \newline 4. Hệ thống kiểm tra nội dung, ghi tin nhắn kèm tác giả và thời điểm, rồi hiển thị cho mọi thành viên. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Thành viên cần loại chưa xác nhận yêu cầu cá nhân nào cho chuyến: use case tiếp tục bình thường, ở bước 4 hệ thống chỉ cập nhật trạng thái khai báo vì không có đầu vào đã xác nhận nào phải loại. \newline 4.1. Chưa có yêu cầu chung hay phiên bản lịch trình nào phụ thuộc thành viên bị loại: hệ thống bỏ qua việc đánh dấu rà soát, use case tiếp tục ở bước 4. \\
+    \textbf{Alternative Flow} & 3.1. Người dùng tham chiếu một người, một phương án lịch trình hoặc một địa điểm: use case tiếp tục bằng UC-05-0005 rồi quay lại bước 3. \newline 3.2. Người dùng trả lời một tin nhắn: use case tiếp tục bằng UC-05-0017 rồi quay lại bước 3. \newline 3.3. Người dùng đính kèm tệp: use case tiếp tục bằng UC-05-0018 rồi quay lại bước 3. \\
     \hline
-    \textbf{Post-Condition} & Thành viên bị loại không còn thuộc danh sách thành viên và không được tính vào đầu vào lập kế hoạch mới; các đầu vào chung bị ảnh hưởng được đánh dấu để nhóm rà soát; lịch trình đang có hiệu lực (nếu có) giữ nguyên cho tới khi có điều chỉnh hợp lệ. \\
+    \textbf{Post-Condition} & Tin nhắn được ghi vào lịch sử của hội thoại và hiển thị cho mọi thành viên; yêu cầu chuyến đi và lịch trình đang có hiệu lực không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: thành viên được chọn đang giữ vai trò Trưởng nhóm duy nhất của chuyến, hệ thống từ chối thao tác và yêu cầu chuyển vai trò Trưởng nhóm trước (liên quan UC-05-0005); use case dừng lại, danh sách thành viên giữ nguyên. \newline Tại bước 3: người thực hiện hủy xác nhận, use case dừng lại và không có thay đổi nào. \newline Tại bước 4: người thực hiện không có quyền loại thành viên, hệ thống báo không đủ quyền (NFR-03--NFR-08), use case dừng lại và trạng thái chuyến đi giữ nguyên. \newline Tại bước 4: người thực hiện là Phó nhóm và thành viên được chọn là Phó nhóm khác hoặc Trưởng nhóm, hệ thống từ chối vì không đủ quyền (NFR-03--NFR-08); use case dừng lại, danh sách thành viên giữ nguyên. \newline Tại bước 4: lỗi trong khi cập nhật danh sách thành viên, hệ thống giữ nguyên trạng thái hiện hành và cho phép thử lại; phiên bản lịch đang có hiệu lực không bị ảnh hưởng (NFR-10). \\
+    \textbf{Exception Flow} & Tại bước 4: nội dung tin nhắn rỗng, hệ thống không gửi và giữ nguyên ô nhập; use case quay lại bước 3. \newline Tại bước 4: người dùng đã bị loại khỏi hội thoại hoặc hội thoại đã lưu trữ, hệ thống từ chối gửi; use case dừng lại. \newline Tại bước 4: mất kết nối khi gửi, hệ thống giữ bản nháp và cho người dùng thử lại, không đăng tin nhắn hai lần. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm và Phó nhóm mới được loại thành viên, với giới hạn quyền của Phó nhóm nêu ở mục Tác nhân (NFR-03--NFR-08); thao tác không được lộ các trường thông tin mà chủ sở hữu giữ riêng tư và không được ghi đè lịch trình đang có hiệu lực (NFR-03--NFR-08, NFR-10); sau khi loại, hệ thống phải đánh dấu các đầu vào lập kế hoạch bị ảnh hưởng thay vì tự ý xóa hay ghi đè dữ liệu cá nhân của người khác (FR-40). \\
+    \textbf{Special Requirement} & Tin nhắn chung không tự thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải; chế độ gửi chung phân biệt rõ với chế độ gửi yêu cầu hệ thống (FR-17). Giới hạn nội dung của ô nhập lấy từ cấu hình hệ thống. \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
-\subsubsection{Chuyển quyền vai trò}
-\label{subsubsec:uc-23}
 
-\noindent\textit{Chi tiết xử lý.} Hệ thống kiểm tra người thực hiện là Trưởng nhóm và gán vai trò mới cho thành viên được chọn; nếu vai trò mới là Trưởng nhóm, người chuyển trở thành thành viên thường. Hệ thống thông báo thay đổi vai trò trong hội thoại của chuyến đi.
+\subsubsection{Tham chiếu đối tượng trong tin nhắn}
+\label{subsubsec:uc-05-0005}
+
+Người gửi chèn tham chiếu vào tin nhắn bằng ký hiệu: @ cho một người, ! cho một
+phương án lịch trình và \# cho một địa điểm. Use case này mở rộng việc gửi tin
+nhắn (UC-05-0004) và không chạy độc lập.
 
 \begin{table}[H]
   \centering
@@ -1159,35 +1174,34 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case ID} & UC-05-0005 \\
     \hline
-    \textbf{Use Case Name} & Chuyển quyền vai trò \\
+    \textbf{Use Case Name} & Tham chiếu đối tượng trong tin nhắn \\
     \hline
-    \textbf{Related User Stories} & US-39 \\
+    \textbf{Related User Stories} & US-63 \\
     \hline
-    \textbf{Description} & Là Trưởng nhóm của một chuyến đi, tôi muốn chuyển hoặc thay đổi vai trò của một thành viên (Trưởng nhóm, Phó nhóm hoặc Thành viên), để việc điều phối chuyến đi do đúng người đảm nhận. \\
+    \textbf{Description} & Thành viên hội thoại muốn tham chiếu một người, một phương án lịch trình hoặc một địa điểm ngay trong tin nhắn, để cả nhóm mở đúng đối tượng đang được bàn. \\
     \hline
-    \textbf{Actor} & Trưởng nhóm hiện tại của chuyến đi. \\
+    \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập và đang giữ vai trò Trưởng nhóm của chuyến đi; chuyến đi còn ít nhất một thành viên khác. Chuyến đi chưa được lưu trữ. \\
+    \textbf{Pre-Condition} & Người dùng đang soạn một tin nhắn chung trong hội thoại (UC-05-0004) và là thành viên của hội thoại đó. \\
     \hline
-    \textbf{Trigger} & Trưởng nhóm mở danh sách thành viên của chuyến đi và chọn thay đổi vai trò của một thành viên. \\
+    \textbf{Trigger} & Người dùng gõ ký hiệu tham chiếu @, ! hoặc \# trong ô nhập tin nhắn. \\
     \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm mở danh sách thành viên. \newline 2. Hệ thống hiển thị danh sách cùng vai trò hiện tại của từng người. \newline 3. Trưởng nhóm chọn một thành viên và vai trò mới cho người đó. \newline 4. Hệ thống hiển thị xác nhận kèm phạm vi thay đổi vai trò. \newline 5. Trưởng nhóm xác nhận thay đổi. \newline 6. Hệ thống áp dụng vai trò mới; thay đổi có hiệu lực ngay, không cần người nhận chấp nhận. \\
+    \textbf{Basic Flow} & 1. Người dùng gõ ký hiệu tham chiếu trong tin nhắn. \newline 2. Hệ thống hiển thị danh sách gợi ý khớp với phần đã gõ: thành viên của hội thoại, phương án lịch trình đã giữ hoặc địa điểm. \newline 3. Người dùng chọn một đối tượng trong danh sách. \newline 4. Hệ thống chèn tham chiếu vào tin nhắn; khi gửi, tin nhắn hiển thị tham chiếu dưới dạng tên của đối tượng. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Vai trò mới là Trưởng nhóm: ở bước 6, hệ thống chuyển vai trò Trưởng nhóm sang thành viên được chọn và đưa người chuyển về vai trò Thành viên, để chuyến đi luôn có đúng một Trưởng nhóm; use case tiếp tục bước 4. \newline 3.2. Vai trò mới là Phó nhóm: hệ thống ghi nhận thành viên được chọn thành Phó nhóm; use case tiếp tục bước 4. \newline 3.3. Thành viên được chọn đang là Phó nhóm và vai trò mới là Thành viên: hệ thống thu hồi quyền Phó nhóm, giữ nguyên tư cách thành viên của người đó; use case tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & 3.1. Gợi ý chưa có đối tượng người dùng muốn: người dùng tiếp tục gõ và hệ thống lọc lại danh sách theo mỗi ký tự, rồi tiếp tục bước 3. \newline 4.1. Phương án lịch trình hoặc địa điểm được tham chiếu bị xóa trước khi tin nhắn gửi: hệ thống giữ nguyên tên đã chọn và đánh dấu tham chiếu là không còn khả dụng, rồi tiếp tục bước 4. \\
     \hline
-    \textbf{Post-Condition} & Chuyến đi có đúng một Trưởng nhóm; vai trò mới hiển thị với mọi thành viên và thay đổi được thông báo trong hội thoại chuyến đi; yêu cầu cá nhân và phạm vi chia sẻ của mọi thành viên giữ nguyên. \\
+    \textbf{Post-Condition} & Tin nhắn chứa tham chiếu đúng đối tượng và mọi thành viên mở được đối tượng đó; tham chiếu không cấp cho người được tham chiếu thêm quyền hay dữ liệu nào. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: người thực hiện không phải Trưởng nhóm, hệ thống không cho thay đổi vai trò (NFR-03--NFR-08); use case dừng lại. \newline Tại bước 3: vai trò mới trùng vai trò hiện tại, hệ thống báo không có thay đổi; use case dừng lại. \newline Tại bước 5: Trưởng nhóm hủy thao tác xác nhận; use case dừng lại, vai trò trong chuyến đi giữ nguyên. \newline Tại bước 6: thành viên được chọn không còn trong chuyến đi (đã rời hoặc bị loại), hệ thống báo danh sách thành viên đã thay đổi, hủy thao tác và giữ nguyên vai trò hiện hành. \newline Tại bước 6: lỗi khi lưu thay đổi vai trò, hệ thống báo lỗi, cho thử lại và giữ nguyên vai trò hiện hành. \\
+    \textbf{Exception Flow} & Tại bước 4: đối tượng được chọn đã bị xóa hoặc người dùng không còn quyền xem nó, hệ thống không chèn tham chiếu, báo lý do và giữ nguyên phần văn bản đã gõ; use case dừng lại. \newline Tại bước 3: người dùng không chọn đối tượng nào, hệ thống xóa ký hiệu vừa gõ và trả về ô nhập; use case dừng lại, tin nhắn vẫn gửi được theo UC-05-0004. \\
     \hline
-    \textbf{Special Requirement} & Phân quyền theo vai trò (NFR-03--NFR-08); việc chuyển hoặc thay đổi vai trò không làm thay đổi hay làm lộ yêu cầu cá nhân của các thành viên (FR-41, đề xuất). Thay đổi vai trò không cần người nhận chấp nhận và có hiệu lực ngay khi Trưởng nhóm xác nhận ở bước 5. \\
+    \textbf{Special Requirement} & Tham chiếu một người không cho người đó xem thêm trường chưa chia sẻ (FR-17, NFR-04). Danh sách gợi ý chỉ gồm đối tượng người dùng có quyền xem trong hội thoại (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
-\subsubsection{Khai báo yêu cầu cá nhân cho chuyến đi}
-\label{subsubsec:uc-24}
 
-\noindent\textit{Chi tiết xử lý.} Hệ thống nạp sẵn hồ sơ sở thích dùng chung và các yêu cầu cá nhân đã lưu của chuyến đi này (nếu có); toàn bộ câu hỏi và diễn giải của LLM chỉ hiển thị cho chính thành viên đó. LLM chỉ hỏi các thông tin còn thiếu hoặc có thay đổi: thời gian tham gia, ngân sách, khả năng di chuyển và các giới hạn quan trọng cho chuyến này, không yêu cầu khai lại toàn bộ hồ sơ. Khi thành viên bấm gửi, ứng dụng kiểm tra tính hợp lệ rồi lưu các giá trị đã xem lại cùng cờ chia sẻ của từng trường; LLM không trực tiếp ghi yêu cầu cũng không tự quyết mức chia sẻ. Hệ thống cập nhật trạng thái đã khai báo của thành viên cho cả nhóm, không lộ các trường được giữ riêng tư.
+\subsubsection{Đọc lịch sử hội thoại}
+\label{subsubsec:uc-05-0006}
 
 \begin{table}[H]
   \centering
@@ -1197,38 +1211,38 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case ID} & UC-05-0006 \\
     \hline
-    \textbf{Use Case Name} & Khai báo yêu cầu cá nhân cho chuyến đi \\
+    \textbf{Use Case Name} & Đọc lịch sử hội thoại \\
     \hline
-    \textbf{Related User Stories} & US-02, US-05, US-40 \\
+    \textbf{Related User Stories} & US-42, US-64 \\
     \hline
-    \textbf{Description} & Là thành viên chuyến đi, tôi muốn khai báo yêu cầu cá nhân cho chuyến đi này trong một luồng riêng tư, để hệ thống lập kế hoạch trên thông tin đúng của tôi mà các trường tôi không chọn chia sẻ vẫn được giữ kín. \\
+    \textbf{Description} & Thành viên hội thoại muốn đọc lại các tin nhắn và kết quả lập kế hoạch đã công bố, để nắm mạch trao đổi và những quyết định đã đưa ra. \\
     \hline
-    \textbf{Actor} & Thành viên chuyến đi, với tư cách chủ sở hữu yêu cầu cá nhân của chính mình; Trưởng nhóm hay Phó nhóm cũng thực hiện use case này với tư cách thành viên. \\
+    \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập và là thành viên của một chuyến đi; chuyến đi đã được tạo trước khi trao đổi trong đó. Chuyến đi chưa được lưu trữ. \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập và là thành viên của hội thoại. \\
     \hline
-    \textbf{Trigger} & Thành viên nhập lệnh \texttt{/setup} (hoặc chọn thao tác tương đương) trong ô soạn tin của chuyến đi. \\
+    \textbf{Trigger} & Người dùng mở hội thoại (UC-05-0003) hoặc cuộn lên trong lịch sử đang mở. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên gửi lệnh \texttt{/setup} trong phạm vi riêng tư. \newline 2. Hệ thống hỏi riêng các thông tin còn thiếu hoặc có thay đổi. \newline 3. Thành viên trả lời những câu hỏi mình muốn cung cấp thông tin. \newline 4. Hệ thống trình bày bản xem lại các giá trị và lựa chọn chia sẻ từng trường. \newline 5. Thành viên bấm gửi (submit) bản khai báo đã rà soát. \newline 6. Hệ thống ghi nhận khai báo thành công và cập nhật trạng thái đã khai báo của thành viên. \\
+    \textbf{Basic Flow} & 1. Người dùng mở hội thoại hoặc cuộn lên trong lịch sử. \newline 2. Hệ thống tải các mục của lịch sử theo phạm vi người dùng được xem. \newline 3. Hệ thống hiển thị tin nhắn chung cùng tác giả, thời điểm, dấu đã chỉnh sửa và dòng thay thế của tin nhắn đã xóa. \newline 4. Hệ thống hiển thị kết quả lập kế hoạch đã công bố kèm dòng nhận diện người yêu cầu. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Hồ sơ và dữ liệu chuyến đi đã đầy đủ, không còn thông tin nào thiếu: hệ thống chuyển thẳng tới bước 4 với các giá trị nạp sẵn. \newline 3.1. Thành viên bỏ qua toàn bộ câu hỏi: hệ thống giữ nguyên các giá trị nạp sẵn và chuyển tới bước 4. \newline 4.1. Thành viên giữ mọi trường ở trạng thái riêng tư: use case tiếp tục bước 5 và vẫn hoàn tất. \newline 5.1. Thành viên chọn quay lại chỉnh câu trả lời thay vì gửi: hệ thống quay lại bước 2 với nội dung đã nhập. \\
+    \textbf{Alternative Flow} & 1.1. Người dùng muốn tìm một nội dung cụ thể: hệ thống lọc lịch sử theo từ khoá trong phạm vi người dùng được xem, rồi tiếp tục bước 3. \newline 3.1. Người xem là chủ của một yêu cầu hệ thống riêng: hệ thống hiển thị thêm phần nội dung riêng của yêu cầu đó cho chính người xem; use case tiếp tục bước 4. \\
     \hline
-    \textbf{Post-Condition} & Yêu cầu cá nhân của thành viên được lưu kèm cờ chia sẻ từng trường và thành viên được đánh dấu đã khai báo cho đúng chuyến đi này; hồ sơ sở thích dùng chung và lịch trình đang có hiệu lực không bị thay đổi; yêu cầu của người này sẵn sàng làm đầu vào cho việc tạo phương án (UC-09); trạng thái của các thành viên khác vẫn cần được kiểm tra riêng (UC-05-0002). \\
+    \textbf{Post-Condition} & Người xem nắm được nội dung đã trao đổi và kết quả đã công bố; thao tác chỉ đọc, không thay đổi dữ liệu hội thoại. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 6: giá trị không hợp lệ (ví dụ khung thời gian mâu thuẫn hoặc ngân sách âm), ứng dụng báo lỗi ngay trên thẻ xem lại, không lưu, và quay lại bước 5 để thành viên sửa. \newline Tại bước 6: lỗi khi ghi dữ liệu, hệ thống giữ bản nháp đã nhập để thành viên gửi lại; trạng thái khai báo trước đó của chuyến giữ nguyên (NFR-10). \newline Tại bước 1--5: thành viên đóng luồng \texttt{/setup} trước khi bấm gửi, không giá trị mới nào được lưu; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: người dùng không còn là thành viên của hội thoại, hệ thống từ chối tải lịch sử; use case dừng lại. \newline Tại bước 2: lỗi khi tải dữ liệu, hệ thống báo lỗi và cho tải lại, không hiển thị dữ liệu cũ như dữ liệu hiện hành; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Toàn bộ luồng \texttt{/setup} chỉ hiển thị với chủ sở hữu; các trường không được chọn chia sẻ không xuất hiện trong kết quả chung của nhóm (NFR-03--NFR-08). Lưu yêu cầu riêng của từng người và ứng dụng hồ sơ có sẵn cho từng chuyến (FR-15); ứng dụng kiểm tra và lưu sau khi chủ sở hữu bấm gửi bản khai báo, kèm cờ chia sẻ từng trường (FR-15). \\
+    \textbf{Special Requirement} & Tin nhắn chung và kết quả đã công bố hiển thị cho mọi thành viên; phần nội dung riêng chỉ hiển thị với chính chủ nhân (FR-18). Người ngoài hội thoại không đọc được lịch sử (NFR-03, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
-\subsubsection{Cập nhật yêu cầu cá nhân cho chuyến đi}
-\label{subsubsec:uc-25}
 
-Đặc tả chi tiết gồm luồng chính và các luồng rẽ nhánh được trình bày trong
-bảng bên dưới.
+\subsubsection{Chỉnh sửa tin nhắn}
+\label{subsubsec:uc-05-0015}
 
-\noindent\textit{Chi tiết xử lý.} Hệ thống nạp sẵn các giá trị đã xác nhận cho chuyến và lựa chọn chia sẻ hiện tại, tham chiếu thêm hồ sơ sở thích dùng chung. Hệ thống hiển thị một thẻ xem lại gồm các giá trị đã diễn giải và lựa chọn chia sẻ từng trường với các thành viên chuyến đi; giữ lựa chọn hiện có, trường mới mặc định riêng tư. Mã ứng dụng kiểm tra hợp lệ rồi ghi nhận giá trị mới cùng cờ chia sẻ; hồ sơ dùng chung và lịch trình đang có hiệu lực giữ nguyên.
+Chỉ tác giả sửa được tin nhắn của mình. Sửa không có quan hệ với gửi tin nhắn:
+nó tác động lên một tin nhắn đã có, không tạo tin nhắn mới. Tin nhắn do hệ thống
+viết và yêu cầu riêng không sửa được.
 
 \begin{table}[H]
   \centering
@@ -1236,35 +1250,158 @@ bảng bên dưới.
   \renewcommand{\arraystretch}{1.2}
   \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
-    \textbf{Use Case ID} & UC-05-0007 \\
+    \textbf{Use Case ID} & UC-05-0015 \\
     \hline
-    \textbf{Use Case Name} & Cập nhật yêu cầu cá nhân cho chuyến đi \\
+    \textbf{Use Case Name} & Chỉnh sửa tin nhắn \\
     \hline
-    \textbf{Related User Stories} & US-02, US-05, US-40 \\
+    \textbf{Related User Stories} & US-65, US-66 \\
     \hline
-    \textbf{Description} & Là thành viên của chuyến đi, tôi muốn chỉnh lại các yêu cầu cá nhân đã khai cho chuyến này, để kế hoạch khớp với hoàn cảnh mới mà không phải khai lại từ đầu. \\
+    \textbf{Description} & Tác giả của một tin nhắn chung muốn sửa nội dung đã gửi, để mọi người đọc đúng nội dung mong muốn ngay tại chỗ cũ và thấy tin nhắn đã được chỉnh sửa. \\
     \hline
-    \textbf{Actor} & Thành viên của chuyến đi (chủ sở hữu yêu cầu cá nhân). \\
+    \textbf{Actor} & Khách du lịch (tác giả của tin nhắn). \\
     \hline
-    \textbf{Pre-Condition} & Thành viên đã đăng nhập và thuộc chuyến đi; người này đã khai báo yêu cầu cá nhân cho chuyến ít nhất một lần (UC-05-0006). Chuyến đi đang hoạt động, chưa được lưu trữ; thao tác phải nằm trong quyền được phép của người thực hiện. \\
+    \textbf{Pre-Condition} & Người dùng đang đọc một tin nhắn chung do chính mình viết, tin nhắn đó chưa bị xóa và hội thoại không ở chế độ chỉ đọc. \\
     \hline
-    \textbf{Trigger} & Thành viên mở lại luồng khai báo riêng qua \texttt{/setup} hoặc thao tác tương đương để chỉnh yêu cầu của mình. \\
+    \textbf{Trigger} & Người dùng chọn sửa trên tin nhắn của mình. \\
     \hline
-    \textbf{Basic Flow} & 1. Thành viên mở phần khai báo riêng của chuyến đi. \newline 2. Hệ thống nạp các giá trị và lựa chọn chia sẻ hiện có. \newline 3. Thành viên chỉnh các trường cần đổi. \newline 4. Hệ thống trình bày bản xem lại các giá trị và phạm vi chia sẻ. \newline 5. Thành viên xác nhận lưu những thay đổi đã rà soát. \newline 6. Ứng dụng ghi nhận yêu cầu cá nhân mới sau khi kiểm tra hợp lệ. \\
+    \textbf{Basic Flow} & 1. Người dùng chọn sửa trên tin nhắn của mình. \newline 2. Hệ thống kiểm tra người dùng là tác giả của tin nhắn và mở tin nhắn ở chế độ sửa kèm nội dung hiện có. \newline 3. Người dùng sửa nội dung và xác nhận. \newline 4. Hệ thống lưu nội dung mới và gắn dấu đã chỉnh sửa cho tin nhắn. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Thành viên không đổi giá trị mà chỉ xác nhận lại: use case tiếp tục bước 4. \newline 3.2. Thay đổi chưa rõ: hệ thống hỏi riêng phần cần làm rõ (như luồng thay thế 2.1 của UC-06-0003); sau khi chủ sở hữu trả lời, use case tiếp tục bước 4. \newline 4.1. Thành viên giữ các lựa chọn chia sẻ hiện có; trường mới mặc định riêng tư; use case tiếp tục bước 5. \\
+    \textbf{Alternative Flow} & 3.1. Người dùng không thay đổi nội dung so với bản gốc: hệ thống giữ nguyên tin nhắn và tiếp tục bước 4 mà không thêm dấu chỉnh sửa. \newline 3.2. Người dùng hủy thao tác sửa: hệ thống đóng chế độ sửa và giữ nguyên nội dung cũ; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Giá trị mới được ghi nhận cho chuyến đi này, bản xác nhận trước vẫn truy vết được; hồ sơ sở thích dùng chung không đổi; lịch trình hiện hành không bị thay thế ngầm -- nếu thay đổi ảnh hưởng tới tính khả thi, phương án liên quan được xem xét lại ở bước lập lịch tiếp theo. \\
+    \textbf{Post-Condition} & Tin nhắn hiển thị nội dung mới cùng vị trí, tác giả và tin nhắn được trả lời như trước; tin nhắn mang dấu đã chỉnh sửa. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 6: dữ liệu không hợp lệ, hệ thống báo lỗi theo từng trường và giữ bản nháp để thành viên sửa; giá trị đã xác nhận trước đó vẫn được dùng. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ bản nháp đã nhập và cho thử lại; trạng thái hiện hành không đổi. \newline Tại bất kỳ bước nào: thành viên thoát mà không lưu, use case dừng lại và giữ nguyên yêu cầu hiện hành. \\
+    \textbf{Exception Flow} & Tại bước 1: tin nhắn do hệ thống viết hoặc là một yêu cầu riêng, hệ thống không hiện tuỳ chọn sửa; use case không bắt đầu. \newline Tại bước 2: người dùng không phải tác giả của tin nhắn, hệ thống từ chối và không mở chế độ sửa; use case dừng lại. \newline Tại bước 3: nội dung rỗng, hệ thống không lưu và giữ chế độ sửa; use case quay lại bước 3. \newline Tại bước 4: tin nhắn đã bị xóa trong lúc người dùng đang sửa, hệ thống không lưu nội dung mới và giữ dòng thay thế; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ chủ sở hữu được xác nhận và thay đổi yêu cầu cá nhân của mình; trường không được chia sẻ chỉ hiển thị với chính chủ sở hữu, không lộ vào kết quả hoặc diễn giải dùng chung (NFR-03--NFR-08). Cập nhật yêu cầu không được tự động ghi đè lịch trình đang có hiệu lực (NFR-10). Hệ thống cho chỉnh hồ sơ có sẵn theo từng chuyến và lưu yêu cầu riêng của từng người (FR-16). \\
+    \textbf{Special Requirement} & Chỉ tác giả sửa tin nhắn của mình; tin nhắn được đánh dấu đã chỉnh sửa và không có thời hạn trừ khi cấu hình hệ thống quy định (FR-55). Quyền được kiểm tra theo vai trò của người dùng trong hội thoại (NFR-05). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
 
-\Needspace{0.65\textheight}
+\subsubsection{Xóa tin nhắn}
+\label{subsubsec:uc-05-0016}
+
+Xóa không có quan hệ với gửi tin nhắn: nó tác động lên một tin nhắn đã có. Tác
+giả xóa tin nhắn của mình; Phó nhóm và Trưởng nhóm xóa được tin nhắn của mọi
+thành viên theo cùng một luồng, chỉ khác bước kiểm tra quyền. Tin nhắn do hệ
+thống viết và yêu cầu riêng không bị xóa theo cách này.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0016 \\
+    \hline
+    \textbf{Use Case Name} & Xóa tin nhắn \\
+    \hline
+    \textbf{Related User Stories} & US-67, US-68 \\
+    \hline
+    \textbf{Description} & Tác giả hoặc người điều phối hội thoại muốn xóa một tin nhắn chung sai hoặc không phù hợp, để nội dung đó không còn hiển thị cho nhóm. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (tác giả); Phó nhóm (áp dụng trong hội thoại đang xảy ra thao tác). \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đang đọc một tin nhắn chung, tin nhắn đó chưa bị xóa và hội thoại không ở chế độ chỉ đọc. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn xóa trên một tin nhắn chung. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn xóa trên một tin nhắn chung. \newline 2. Hệ thống kiểm tra người dùng là tác giả của tin nhắn, hoặc là Phó nhóm hay Trưởng nhóm của hội thoại. \newline 3. Hệ thống yêu cầu xác nhận và người dùng xác nhận. \newline 4. Hệ thống xóa nội dung tin nhắn và để lại dòng thay thế cho biết tin nhắn đã bị xóa ở đúng vị trí cũ. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Người dùng hủy ở bước xác nhận: hệ thống giữ nguyên tin nhắn; use case kết thúc. \newline 4.1. Tin nhắn đã bị xóa có người trả lời: hệ thống giữ dòng thay thế và các câu trả lời để nhóm thấy mạch trao đổi, nhưng ẩn nội dung gốc; use case vẫn tiếp tục bước 4. \\
+    \hline
+    \textbf{Post-Condition} & Tin nhắn không còn hiển thị nội dung cho bất kỳ thành viên nào; lịch sử vẫn có dòng thay thế tại vị trí cũ; yêu cầu chuyến đi và lịch trình không thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: tin nhắn do hệ thống viết hoặc là một yêu cầu riêng, hệ thống không hiện tuỳ chọn xóa; use case không bắt đầu. \newline Tại bước 2: người dùng không phải tác giả và không giữ vai trò Phó nhóm hay Trưởng nhóm, hệ thống từ chối xóa và giữ nguyên tin nhắn; use case dừng lại. \newline Tại bước 4: tin nhắn đã bị một thành viên khác xóa trước đó, hệ thống báo tin nhắn đã bị xóa và giữ dòng thay thế đang có; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Tác giả xóa tin nhắn của mình; Phó nhóm và Trưởng nhóm xóa tin nhắn của thành viên khác; dòng thay thế của tin nhắn đã xóa luôn có trong lịch sử (FR-56). Tin nhắn do hệ thống viết và yêu cầu riêng không bị xóa theo cách này (FR-17, FR-18). Quyền xóa được kiểm tra theo vai trò của người dùng trong hội thoại (NFR-03, NFR-05). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Trả lời tin nhắn}
+\label{subsubsec:uc-05-0017}
+
+Trả lời là luồng mở rộng của gửi tin nhắn (UC-05-0004): câu trả lời vẫn là một
+tin nhắn chung nhưng trích lại tin nhắn gốc và báo cho tác giả của tin nhắn
+gốc. Không trả lời được một tin nhắn đã bị xóa.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0017 \\
+    \hline
+    \textbf{Use Case Name} & Trả lời tin nhắn \\
+    \hline
+    \textbf{Related User Stories} & US-69 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn trả lời đúng một tin nhắn cụ thể, để câu trả lời gắn với nội dung đang bàn và tác giả của tin nhắn gốc nhận được thông báo. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đang soạn một tin nhắn chung trong hội thoại (UC-05-0004) và là thành viên của hội thoại đó. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn trả lời trên một tin nhắn gốc. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn trả lời trên một tin nhắn chung. \newline 2. Hệ thống kiểm tra tin nhắn gốc còn hiển thị và người dùng được xem nó. \newline 3. Hệ thống đặt tin nhắn gốc làm đích trả lời và cho người dùng soạn câu trả lời. \newline 4. Hệ thống gửi câu trả lời kèm phần trích lại tin nhắn gốc và thông báo cho tác giả của tin nhắn gốc. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Người dùng trả lời tin nhắn của chính mình: hệ thống ghi nhận câu trả lời nhưng không gửi thông báo cho người gửi; use case tiếp tục bước 3. \newline 3.1. Người dùng bỏ chọn trả lời trước khi gửi: hệ thống gửi tin nhắn như một tin nhắn chung thường theo UC-05-0004, không kèm trích dẫn; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Câu trả lời nằm trong lịch sử của hội thoại, hiển thị kèm phần trích lại tin nhắn gốc, và tác giả tin nhắn gốc nhận được thông báo. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: tin nhắn gốc đã bị xóa, hệ thống từ chối trả lời, hiển thị dòng thay thế và đưa người dùng về chế độ gửi tin nhắn thường; use case dừng lại. \newline Tại bước 2: người dùng không còn là thành viên của hội thoại, hệ thống từ chối trả lời; use case dừng lại. \newline Tại bước 4: câu trả lời rỗng, hệ thống không gửi và giữ nguyên ô nhập; use case quay lại bước 3. \\
+    \hline
+    \textbf{Special Requirement} & Câu trả lời trích lại tin nhắn gốc và hệ thống chỉ thông báo cho tác giả của tin nhắn gốc; tin nhắn gốc đã xóa thì không trả lời được (FR-57). Thông báo không tiết lộ nội dung mà người nhận chưa được xem (NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Đính kèm tệp vào tin nhắn}
+\label{subsubsec:uc-05-0018}
+
+Đính kèm tệp là luồng mở rộng của gửi tin nhắn (UC-05-0004). Giới hạn kích
+thước và kiểu tệp lấy từ cấu hình của hệ thống, nên đổi giới hạn không làm
+thay đổi use case.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-05-0018 \\
+    \hline
+    \textbf{Use Case Name} & Đính kèm tệp vào tin nhắn \\
+    \hline
+    \textbf{Related User Stories} & US-70 \\
+    \hline
+    \textbf{Description} & Thành viên hội thoại muốn đính kèm ảnh hoặc tệp vào tin nhắn, để chia sẻ tài liệu, ảnh chụp và bản đồ với nhóm ngay trong hội thoại. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đang soạn một tin nhắn chung trong hội thoại (UC-05-0004) và là thành viên của hội thoại đó. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn đính kèm tệp khi soạn tin nhắn. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn đính kèm tệp và chọn tệp từ thiết bị. \newline 2. Hệ thống kiểm tra tệp theo kích thước và kiểu tệp trong giới hạn cấu hình. \newline 3. Hệ thống tải tệp lên và hiển thị tệp trong ô soạn tin nhắn. \newline 4. Người dùng gửi tin nhắn; hệ thống đính tệp vào tin nhắn để mọi thành viên của hội thoại mở được. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Người dùng chọn thêm tệp nữa: hệ thống kiểm tra từng tệp theo cùng giới hạn và tiếp tục bước 2. \newline 3.1. Người dùng bỏ tệp đã chọn trước khi gửi: hệ thống gỡ tệp khỏi ô soạn tin và người dùng gửi tin nhắn thường theo UC-05-0004. \newline 4.1. Người dùng gửi tệp không kèm nội dung văn bản: hệ thống vẫn gửi tin nhắn chỉ gồm tệp. \\
+    \hline
+    \textbf{Post-Condition} & Tệp được đính kèm và hiển thị trong tin nhắn của hội thoại, mọi thành viên mở được tệp; yêu cầu chuyến đi và lịch trình không thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: tệp vượt quá kích thước tối đa cho phép, hệ thống từ chối tệp, chỉ rõ giới hạn hiện hành và giữ nguyên ô soạn tin; use case dừng lại, người dùng có thể chọn tệp khác. \newline Tại bước 2: kiểu tệp không nằm trong danh sách cho phép, hệ thống từ chối tệp, chỉ rõ các kiểu được phép và giữ nguyên ô soạn tin; use case dừng lại. \newline Tại bước 4: tải tệp lên thất bại, hệ thống báo lỗi, giữ phần văn bản và cho gửi lại; không có tin nhắn nào được đăng. \\
+    \hline
+    \textbf{Special Requirement} & Kích thước và kiểu tệp được chấp nhận lấy từ cấu hình hệ thống; tệp quá lớn hoặc sai kiểu bị từ chối kèm lý do; mọi thành viên của hội thoại xem được tệp đã đăng (FR-58). Tệp chỉ mở được với thành viên hội thoại (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
 \subsection{UC-06 -- Hội thoại và yêu cầu hệ thống riêng}
 \label{app:uc-06}
 
