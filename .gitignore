@@ -22,4 +22,3 @@ experiments/out/_tmp_*
 .agents/skills/*
 !.agents/skills/thesis-report-contract/
 .auto/
-*.aux
