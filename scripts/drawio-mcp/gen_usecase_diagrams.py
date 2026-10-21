@@ -341,11 +341,13 @@ def _actor_sides(spec, pos, abs_cy, x_of, ucw):
         return {a["id"]: ("L" if a["id"] == busy else "R") for a in spec["actors"]}
 
     free = [dict(a, targets=[(t, pos[t][1]) for t in a["uses"]]) for a in free]
-    xs = _place_actors(free, abs_cy, {t: abs_cy(r) for a in free for t, r in a["targets"]}, BX)
+    # Left actors stand at BX - 130; a right-hand actor's figure is checked at
+    # the far end of the page, so a stand-in x on each side is enough here.
+    xs = {a["id"]: BX - 130 for a in free}
 
     def segment(a, t, side):
         y = abs_cy(pos[t][1])
-        ax = xs[a["id"]] + (0 if side == "R" else 40)
+        ax = (4000 if side == "R" else BX - 130 + 40)
         return (ax, abs_cy(a["row"]), x_of[t] + (ucw if side == "R" else 0), y)
 
     def hits(p, q):
@@ -442,7 +444,9 @@ def build_two_column(spec):
         ys = [pos[t][1] for t in a["uses"]]
         return abs_cy(sum(ys) / len(ys) if ys else 0)
     ax_of = {u["id"]: bx[c] + UCX for c, col in enumerate(cols) for u in col}
-    sides = _actor_sides(spec, pos, actor_cy, ax_of, ucw)
+    placed = dict(spec, actors=[dict(a, row=sum(pos[t][1] for t in a["uses"]) / len(a["uses"]))
+                                for a in spec["actors"]])
+    sides = _actor_sides(placed, pos, abs_cy, ax_of, ucw)
     for a in spec["actors"]:
         x = bx0 + bw + 50 if sides[a["id"]] == "R" else BX - 130
         cells.append(f'<mxCell id={esc(a["id"])} parent="1" style="{ACTOR_STYLE}" value={esc(a["label"])} vertex="1">'

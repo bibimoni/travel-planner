@@ -91,7 +91,7 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
 | UC-05-0013 | Đóng bình chọn | Phó nhóm | | mới |
 | UC-05-0014 | Xem thông báo trong ứng dụng | Khách du lịch | | mới |
 | UC-05-0015 | Chỉnh sửa tin nhắn | Khách du lịch | | mới |
-| UC-05-0016 | Xóa tin nhắn | Khách du lịch; Phó nhóm | | mới |
+| UC-05-0016 | Xóa tin nhắn | Khách du lịch | | mới |
 | UC-05-0017 | Trả lời tin nhắn | Khách du lịch | ext → UC-05-0004 | mới |
 | UC-05-0018 | Đính kèm tệp vào tin nhắn | Khách du lịch | ext → UC-05-0004 | mới |
 
@@ -101,7 +101,7 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
 - **Declaration status** values belong to the application layer; the use cases do not define them.
 - **Message extras (assumed, to confirm):**
   - **UC-05-0015:** only the author edits their own group message; the message is marked "đã chỉnh sửa". There is no time limit unless configured.
-  - **UC-05-0016:** an author deletes their own message; a Phó nhóm or Trưởng nhóm deletes any message (same flow, different permission check). A placeholder "tin nhắn đã bị xóa" stays in the history.
+  - **UC-05-0016:** only the author deletes their own message; nobody else, including a Phó nhóm or Trưởng nhóm, can delete it. A placeholder "tin nhắn đã bị xóa" stays in the history.
   - **UC-05-0017:** a reply quotes the original message and notifies its author. Replying to a deleted message is refused.
   - **UC-05-0018:** images and files up to a size and type limit set by system configuration, visible to all members. Exceptions: file too large; type not allowed.
   - Messages written by the system and private yêu cầu hệ thống cannot be edited or deleted by members.
