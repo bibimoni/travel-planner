@@ -6,7 +6,7 @@
 
 Ứng dụng hỗ trợ một cá nhân hoặc một nhóm lập, thống nhất và theo dõi lịch
 trình du lịch. Người tương tác trực tiếp với ứng dụng gồm khách chưa đăng nhập,
-khách du lịch tham gia chuyến đi, Trưởng nhóm, Phó nhóm và Quản trị viên hệ
+khách du lịch tham gia hội thoại, Trưởng nhóm, Phó nhóm và Quản trị viên hệ
 thống; dữ liệu địa điểm, bản đồ và định tuyến đến từ các nguồn bên ngoài. Các
 mục dưới đây mô tả từng bên liên quan (stakeholder), nhu cầu và lợi ích của họ
 đối với hệ thống.
@@ -14,16 +14,15 @@ mục dưới đây mô tả từng bên liên quan (stakeholder), nhu cầu và
 \subsubsection{Khách (Guest)}
 \label{subsubsec:stakeholder-guest}
 
-Khách là người truy cập ứng dụng nhưng chưa đăng nhập, chẳng hạn người lần đầu
-tìm hiểu ứng dụng hoặc người mở liên kết mời tham gia chuyến đi do bạn bè gửi.
-Hệ thống cho phép khách xem các nội dung công khai, đăng ký tài khoản, đăng
-nhập bằng email và mật khẩu hoặc tài khoản Google, và khôi phục mật khẩu khi
-cần. Sau khi xác thực, người dùng được đưa về đúng ngữ cảnh ban
-đầu, ví dụ lời mời tham gia chuyến đi.
+Khách là người truy cập ứng dụng nhưng chưa đăng nhập, chẳng hạn người mở
+liên kết mời tham gia hội thoại hoặc nhóm do bạn bè gửi. Hệ thống cho phép
+khách đăng ký tài khoản, đăng nhập bằng email và mật khẩu hoặc tài khoản
+Google, và khôi phục mật khẩu khi cần. Sau khi xác thực, người dùng được đưa về
+đúng ngữ cảnh ban đầu, ví dụ lời mời tham gia hội thoại.
 
-Lợi ích của khách là tìm hiểu ứng dụng trước khi quyết định tạo tài khoản và
-tham gia chuyến đi được mời mà không phải tìm lại lời mời. Đổi lại, khách không
-được truy cập chuyến đi riêng tư hay dữ liệu của người dùng khác. Đây
+Lợi ích của khách là tạo tài khoản hoặc đăng nhập nhanh và tham gia hội thoại
+được mời mà không phải tìm lại lời mời. Đổi lại, khách không được truy cập hội
+thoại riêng tư hay dữ liệu của người dùng khác. Đây
 là stakeholder có mức ảnh hưởng thấp đến bài toán lập lịch nhưng quyết định
 khả năng thu hút và đưa thành viên mới vào nhóm.
 
@@ -33,11 +32,11 @@ khả năng thu hút và đưa thành viên mới vào nhóm.
 Khách du lịch là nhóm stakeholder chính và là đối tượng trực tiếp sử dụng hệ
 thống. Người dùng cung cấp các thông tin liên quan đến chuyến đi như thời gian,
 ngân sách, sở thích, địa điểm mong muốn, địa điểm cần tránh và các giới hạn cá
-nhân. Trong chuyến đi theo nhóm, mỗi thành viên có thể có sở thích và điều kiện
+nhân. Trong hội thoại của một nhóm, mỗi thành viên có thể có sở thích và điều kiện
 tham gia khác nhau.
 
-Hệ thống hỗ trợ khách du lịch quản lý thông tin cá nhân, tham gia nhóm chuyến
-đi, khai báo yêu cầu và sở thích, xem và so sánh các phương án lịch trình được
+Hệ thống hỗ trợ khách du lịch quản lý thông tin cá nhân, tham gia nhóm và
+hội thoại, khai báo yêu cầu và sở thích, xem và so sánh các phương án lịch trình được
 đề xuất, sau đó lựa chọn phương án phù hợp. Người dùng cũng có thể theo dõi và
 điều chỉnh lịch trình khi điều kiện thực tế thay đổi.
 
@@ -47,11 +46,11 @@ lịch đồng thời là chủ thể nắm giữ thông tin về sở thích, n
 tham gia và các giới hạn cá nhân mà những nguồn dữ liệu khác không thể cung cấp
 thay thế.
 
-\subsubsection{Người tổ chức chuyến đi (Trưởng nhóm)}
+\subsubsection{Người tổ chức nhóm (Trưởng nhóm)}
 \label{subsubsec:stakeholder-truong-nhom}
 
-Người tổ chức chuyến đi là thành viên chịu trách nhiệm khởi tạo và điều phối
-nhóm du lịch. Người này tạo chuyến đi, thiết lập các thông tin chung của chuyến đi,
+Người tổ chức nhóm là thành viên chịu trách nhiệm khởi tạo và điều phối
+nhóm du lịch. Người này tạo hội thoại, thiết lập các thông tin chung của hội thoại,
 mời thành viên và theo dõi quá trình cung cấp yêu cầu của từng người.
 
 Hệ thống cung cấp cho Trưởng nhóm khả năng quản lý thành viên, theo dõi trạng
@@ -74,7 +73,7 @@ NFR-07).
 Lợi ích của Phó nhóm, và của cả nhóm, là chia sẻ khối lượng điều phối với
 Trưởng nhóm: việc mời thành viên và cập nhật thông tin chung không bị dồn vào
 một người. Các quyết định có ảnh hưởng lớn như chốt lịch, lưu trữ, xóa hoặc kết
-thúc chuyến đi, chuyển vai trò và lưu trữ nhóm vẫn chỉ thuộc Trưởng nhóm, nên chuyến đi luôn có một người chịu trách nhiệm cuối cùng.
+thúc chuyến đi, chuyển vai trò và lưu trữ nhóm vẫn chỉ thuộc Trưởng nhóm, nên hội thoại luôn có một người chịu trách nhiệm cuối cùng.
 
 \subsubsection{Nhà cung cấp dữ liệu địa điểm và bản đồ}
 \label{subsubsec:stakeholder-nha-cung-cap-ban-do}
@@ -140,7 +139,7 @@ Quản trị viên chịu trách nhiệm quản lý và vận hành nền tảng
 Các nhu cầu chính của stakeholder này gồm quản lý tài khoản và quyền truy cập,
 quản lý dữ liệu địa điểm, theo dõi trạng thái dịch vụ bên ngoài, quản lý tham
 số cấu hình, theo dõi lỗi và giám sát hoạt động của hệ thống. Quản trị viên
-không trực tiếp tham gia lập lịch trình cho từng chuyến đi nhưng giữ vai trò
+không trực tiếp tham gia lập lịch trình cho từng hội thoại nhưng giữ vai trò
 thiết yếu trong việc bảo đảm nền tảng vận hành ổn định và dữ liệu được quản lý
 nhất quán.
 
@@ -155,14 +154,14 @@ những tác nhân dưới đây; yêu cầu chức năng ở Mục~\ref{subsec:
 \textbf{Tác nhân chính} là những người tương tác trực tiếp với ứng dụng:
 \begin{itemize}
     \item \textbf{Khách (Guest):} người chưa đăng nhập, có thể đăng ký, đăng
-    nhập, khôi phục mật khẩu và xem nội dung công khai
+    nhập và khôi phục mật khẩu
     (Mục~\ref{subsubsec:stakeholder-guest} và~\ref{subsubsec:fr-guest}).
-    \item \textbf{Khách du lịch (Thành viên chuyến đi):} người dùng đã đăng
+    \item \textbf{Khách du lịch (thành viên hội thoại):} người dùng đã đăng
     nhập, khai báo yêu cầu cá nhân, trao đổi trong hội thoại, gửi yêu cầu lập
     lịch, so sánh phương án và theo dõi chuyến đi
     (Mục~\ref{subsubsec:fr-thanh-vien}).
     \item \textbf{Trưởng nhóm và Phó nhóm:} thành viên được giao quyền điều
-    phối chuyến đi hoặc nhóm, như mời thành viên, chốt lịch và quản lý chuyến
+    phối hội thoại hoặc nhóm, như mời thành viên, bắt đầu và quản lý chuyến
     đi (Mục~\ref{subsubsec:stakeholder-truong-nhom},
     \ref{subsubsec:stakeholder-pho-nhom} và~\ref{subsubsec:fr-truong-nhom}).
     \item \textbf{Quản trị viên hệ thống:} người quản lý dữ liệu địa điểm và
@@ -189,7 +188,7 @@ liệu cho hệ thống:
 \paragraph{Khách (Guest)}
 \label{subsubsec:fr-guest}
 
-Khách là người dùng chưa đăng nhập. Các yêu cầu dưới đây bảo đảm người dùng có thể tạo tài khoản, xác thực và tìm hiểu ứng dụng trước khi tham gia chuyến đi.
+Khách là người dùng chưa đăng nhập. Các yêu cầu dưới đây bảo đảm người dùng có thể tạo tài khoản và xác thực để tham gia hội thoại.
 
 \begingroup
 \small
@@ -209,15 +208,15 @@ Khách là người dùng chưa đăng nhập. Các yêu cầu dưới đây b�
   \endhead
   \hline
   \endfoot
-  FR-01 & Cho phép đăng ký tài khoản mới bằng email và mật khẩu; khi đăng ký khởi đầu từ lời mời tham gia chuyến đi, đưa người dùng quay lại đúng ngữ cảnh lời mời sau khi hoàn tất. & US-24 \\
+  FR-01 & Cho phép đăng ký tài khoản mới bằng email và mật khẩu; khi đăng ký khởi đầu từ lời mời tham gia hội thoại hoặc nhóm, đưa người dùng quay lại đúng ngữ cảnh lời mời sau khi hoàn tất. & US-24 \\
   \hline
-  FR-02 & Cho phép đăng nhập bằng tài khoản email và mật khẩu, duy trì phiên đăng nhập và trả người dùng về đúng ngữ cảnh xuất phát (lời mời hoặc màn hình chuyến đi) sau khi xác thực; người chưa đăng nhập không truy cập được chuyến đi riêng tư của người khác. & US-25 \\
+  FR-02 & Cho phép đăng nhập bằng tài khoản email và mật khẩu, duy trì phiên đăng nhập và trả người dùng về đúng ngữ cảnh xuất phát (lời mời hoặc màn hình hội thoại) sau khi xác thực; người chưa đăng nhập không truy cập được hội thoại riêng tư của người khác. & US-25 \\
   \hline
   FR-03 & Cho phép đăng nhập bằng tài khoản Google qua nhà cung cấp danh tính Google; khi danh tính Google chưa gắn với tài khoản ứng dụng nào thì tạo tài khoản mới, còn khi email của danh tính Google đã thuộc một tài khoản thì hệ thống liên kết danh tính đó vào tài khoản ấy thay vì tạo tài khoản thứ hai; sau đăng nhập trả người dùng về đúng ngữ cảnh ban đầu (lời mời tham gia hoặc màn hình hội thoại đang mở). & US-26 \\
   \hline
   FR-04 & Cho phép chủ sở hữu tài khoản email/mật khẩu khôi phục mật khẩu qua liên kết gửi tới email đã đăng ký; liên kết có thời hạn, chỉ dùng một lần, và phản hồi của hệ thống không tiết lộ email đã đăng ký hay chưa. & US-28 \\
   \hline
-  FR-05 & Cho phép người dùng chưa đăng nhập đăng ký hoặc đăng nhập từ màn hình bắt đầu của ứng dụng; khi chọn tính năng đòi hỏi tài khoản, hệ thống nêu rõ cần đăng nhập và mời đăng ký hoặc đăng nhập. & US-29 \\
+  FR-05 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho người chưa đăng nhập khám phá nội dung công khai của ứng dụng trước khi đăng ký. Việc khám phá trước khi đăng nhập đã bị bỏ; người chưa đăng nhập chỉ đăng ký hoặc đăng nhập (FR-01, FR-02, FR-03). & US-29 \\
   \hline
   FR-51 & Cho phép khách du lịch đang có tài khoản mật khẩu liên kết một tài khoản Google vào chính tài khoản đó sau khi xác thực với Google; hệ thống từ chối khi email của tài khoản Google thuộc một tài khoản khác, và sau khi liên kết người dùng có thể đăng nhập bằng một trong hai cách. & US-58 \\
   \hline
@@ -227,17 +226,17 @@ Khách là người dùng chưa đăng nhập. Các yêu cầu dưới đây b�
 \endgroup
 \FloatBarrier
 
-\paragraph{Khách du lịch (Thành viên chuyến đi)}
+\paragraph{Khách du lịch (thành viên hội thoại)}
 \label{subsubsec:fr-thanh-vien}
 
-Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử dụng chính của ứng dụng: khai báo yêu cầu cá nhân, trao đổi trong hội thoại, gửi yêu cầu tới hệ thống, so sánh phương án và theo dõi chuyến đi.
+Khách du lịch đã đăng nhập và tham gia hội thoại là người sử dụng chính của ứng dụng: khai báo yêu cầu cá nhân, trao đổi trong hội thoại, gửi yêu cầu tới hệ thống, so sánh phương án và theo dõi chuyến đi.
 
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{|P{1.7cm}|P{9.1cm}|P{4.2cm}|}
-  \caption{Yêu cầu chức năng dành cho Khách du lịch (Thành viên chuyến đi)}
+  \caption{Yêu cầu chức năng dành cho Khách du lịch (thành viên hội thoại)}
   \label{tab:fr-thanh-vien} \\
   \hline
   \textbf{Mã} & \textbf{Yêu cầu chức năng} & \textbf{User story} \\
@@ -250,7 +249,7 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \endhead
   \hline
   \endfoot
-  FR-06 & Cho phép người dùng đã đăng nhập đăng xuất: kết thúc phiên làm việc hiện tại và chặn mọi truy cập vào nội dung riêng tư của chuyến đi thông qua phiên đó. & US-27 \\
+  FR-06 & Cho phép người dùng đã đăng nhập đăng xuất: kết thúc phiên làm việc hiện tại và chặn mọi truy cập vào nội dung riêng tư của hội thoại thông qua phiên đó. & US-27 \\
   \hline
   FR-07 & Cho phép khách du lịch thiết lập hồ sơ sở thích dùng chung ban đầu bằng các câu hỏi về loại địa điểm, hoạt động yêu thích, điều muốn tránh và giới hạn cá nhân; được bỏ qua câu hỏi chưa muốn trả lời; hồ sơ là dữ liệu riêng của chủ sở hữu và được nạp sẵn khi khai báo cho từng hội thoại. & US-01 \\
   \hline
@@ -264,13 +263,13 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-10 & Hiển thị danh sách các hội thoại mà người dùng là thành viên và cho phép mở lại một hội thoại để tiếp tục trao đổi và lập kế hoạch; hội thoại đã lưu trữ vẫn mở được ở chế độ chỉ đọc. & US-32 \\
   \hline
-  FR-11 & Cho phép người được mời chấp nhận lời mời tham gia chuyến đi từ thông báo, liên kết hoặc mã QR; nếu chưa đăng nhập thì đăng ký hoặc đăng nhập trước rồi quay lại lời mời; hệ thống kiểm tra lời mời còn hiệu lực, chưa bị thu hồi và chuyến chưa đủ số thành viên tối đa trước khi thêm người đó làm thành viên. & US-54 \\
+  FR-11 & Cho phép người được mời chấp nhận lời mời tham gia hội thoại hoặc nhóm từ thông báo, liên kết hoặc mã QR; nếu chưa đăng nhập thì đăng ký hoặc đăng nhập trước rồi quay lại lời mời; hệ thống kiểm tra lời mời còn hiệu lực, chưa bị thu hồi và hội thoại hoặc nhóm chưa đủ số thành viên tối đa trước khi thêm người đó làm thành viên. & US-54 \\
   \hline
-  FR-12 & Cho phép người được mời từ chối lời mời tham gia chuyến đi; việc từ chối được ghi nhận, người đó không trở thành thành viên và không truy cập được nội dung riêng tư của chuyến đi. & US-55 \\
+  FR-12 & Cho phép người được mời từ chối lời mời tham gia hội thoại hoặc nhóm; việc từ chối được ghi nhận, người đó không trở thành thành viên và không truy cập được nội dung riêng tư của hội thoại hoặc nhóm. & US-55 \\
   \hline
-  FR-13 & Hiển thị cho thành viên của chuyến đi danh sách người tham gia và vai trò; trạng thái khai báo của từng người được xem như phần mở rộng của danh sách; chỉ hiển thị thêm các trường mà chủ sở hữu đã chọn chia sẻ, không lộ các trường giữ riêng tư. & US-36 \\
+  FR-13 & Hiển thị cho thành viên của hội thoại danh sách người tham gia và vai trò; trạng thái khai báo của từng người được xem như phần mở rộng của danh sách; chỉ hiển thị thêm các trường mà chủ sở hữu đã chọn chia sẻ, không lộ các trường giữ riêng tư. & US-36 \\
   \hline
-  FR-14 & Cho phép thành viên rời chuyến đi sau khi xác nhận; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ. & US-37 \\
+  FR-14 & Cho phép thành viên rời hội thoại sau khi xác nhận; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ. & US-37 \\
   \hline
   FR-15 & Cho phép thành viên hội thoại khai báo yêu cầu cá nhân cho hội thoại đó bằng một yêu cầu riêng gửi tới hệ thống (UC-05-0007): nạp sẵn hồ sơ dùng chung và các yêu cầu đã khai, cho xem lại và chỉnh các giá trị đã diễn giải cùng lựa chọn chia sẻ từng trường (mặc định riêng tư); ứng dụng kiểm tra và lưu khi chính chủ xác nhận bản khai báo, hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ. & US-40, US-05, US-02 \\
   \hline
@@ -294,17 +293,11 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-62 & Đánh dấu bình chọn là tham khảo: kết quả bình chọn không tự thay đổi phương án lịch trình đang có hiệu lực, không tự chốt hay chuyển một phương án thành lịch trình; quyết định áp dụng hay không thuộc Trưởng nhóm. & US-74 \\
   \hline
-  FR-63 & Hiển thị cho người dùng danh sách thông báo trong ứng dụng, gồm thông báo thuộc đúng tài khoản người dùng và trạng thái đã đọc của từng thông báo; thông báo do hệ thống tạo trong các luồng khác, người dùng không gửi thông báo, và nội dung thông báo không tiết lộ trường mà chủ sở hữu giữ riêng tư hay nội dung yêu cầu riêng của người khác. & US-75, US-76 \\
-  \hline
-  FR-68 & Cho Trưởng nhóm của một hội thoại có chuyến đi đã kết thúc đăng lịch trình của chuyến đi đó thành một chuyến đi tham khảo, hiển thị công khai cho khách du lịch đã đăng nhập xem theo từng ngày; bản công bố chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, và chuyến đi tham khảo được đăng ngay mà không qua kiểm duyệt trước. & US-82, US-84 \\
-  \hline
-  FR-69 & Cho Trưởng nhóm tác giả gỡ chuyến đi tham khảo của mình sau khi xác nhận: chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. & US-83 \\
-  \hline
-  FR-70 & Cho khách du lịch đã đăng nhập bắt đầu một hội thoại mới từ một chuyến đi tham khảo đang công khai, với người tạo là Trưởng nhóm của hội thoại mới; hội thoại nhận địa điểm, thứ tự và thời gian của chuyến đi tham khảo làm lịch trình khởi đầu nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. & US-85 \\
+  FR-63 & Hiển thị cho người dùng danh sách thông báo trong ứng dụng, gồm thông báo thuộc đúng tài khoản người dùng và trạng thái đã đọc của từng thông báo; hệ thống tự đánh dấu đã đọc khi người dùng mở thông báo hoặc mở hội thoại liên quan, người dùng không phải đánh dấu thủ công; thông báo do hệ thống tạo trong các luồng khác, người dùng không gửi thông báo, và nội dung thông báo không tiết lộ trường mà chủ sở hữu giữ riêng tư hay nội dung yêu cầu riêng của người khác. & US-75 \\
   \hline
   FR-64 & Cho thành viên hội thoại xem trạng thái khai báo yêu cầu cá nhân của từng thành viên trực tiếp trên giao diện hoặc bằng yêu cầu riêng tới hệ thống (UC-05-0007); chỉ thành viên của hội thoại xem được, và chỉ những trường chủ sở hữu đã chọn chia sẻ mới hiển thị bên cạnh trạng thái. & US-36 \\
   \hline
-  FR-18 & Lưu giữ và hiển thị lịch sử của từng hội thoại theo phạm vi của từng người đọc: tin nhắn chung và kết quả lập kế hoạch đã công bố kèm dòng nhận diện người yêu cầu; phần nội dung riêng, gồm cả yêu cầu hệ thống riêng, chỉ hiển thị với chính chủ nhân của nó. & US-42 \\
+  FR-18 & Lưu giữ và hiển thị lịch sử của từng hội thoại theo phạm vi của từng người đọc: tin nhắn chung và kết quả lập kế hoạch đã công bố kèm dòng nhận diện người yêu cầu, đọc lại được khi mở hội thoại hoặc cuộn lên; phần nội dung riêng, gồm cả yêu cầu hệ thống riêng, chỉ hiển thị với chính chủ nhân của nó. & US-42, US-64 \\
   \hline
   FR-19 & Cho phép thành viên hội thoại gửi tới hệ thống một yêu cầu chỉ người gửi thấy, phân biệt rõ với chế độ gửi tin nhắn chung; hệ thống hỏi lại riêng chỗ chưa rõ và cho chính chủ xác nhận đầu vào, báo giai đoạn xử lý riêng cho người gửi, cho người gửi hủy yêu cầu đang xử lý hoặc thử lại yêu cầu lỗi hay đã hủy trên nguyên nội dung gốc; hệ thống trả kết quả cho riêng người gửi, và khi kết quả là việc cả nhóm cần biết thì đăng lên hội thoại chung dưới tên hệ thống kèm tên người yêu cầu, không sao chép nội dung yêu cầu riêng hay tiết lộ trường chưa được chia sẻ; hủy, lỗi hay thử lại đều không thay đổi lịch trình đang có hiệu lực. & US-03, US-07, US-09, US-43, US-44, US-45 \\
   \hline
@@ -324,7 +317,9 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-27 & Cho thành viên hội thoại giữ một phương án được gợi ý vào hội thoại; phương án đã giữ thuộc về người giữ, mọi thành viên xem được, và hệ thống đăng cho cả hội thoại một tin nhắn hệ thống cho biết phương án từ người đó đã được lưu. Cho thành viên xem một phương án theo từng ngày trên bản đồ, và so sánh hai phương án đã giữ cạnh nhau theo từng ngày với khác biệt được thể hiện trực quan về địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên trong phạm vi được chia sẻ; giữ, xem hay so sánh phương án không biến nó thành lịch trình đang có hiệu lực. & US-12 \\
   \hline
-  FR-28 & \emph{Ngoài phạm vi phiên bản này.} Trước đây chuyển lựa chọn kết hợp các phần của những lịch đã lưu thành yêu cầu để lập một phương án mới. Việc kết hợp phương án đã bị bỏ; thành viên yêu cầu phương án mới theo FR-26. & -- \\
+  FR-65 & Cho thành viên hội thoại xóa phương án đã giữ do chính mình giữ, và cho Phó nhóm hoặc Trưởng nhóm của hội thoại xóa bất kỳ phương án đã giữ nào trong cùng một luồng thao tác sau khi xác nhận; không xóa được phương án đang là lịch trình có hiệu lực của chuyến đi đang diễn ra, và việc xóa không thay đổi các phương án khác. & US-77, US-78 \\
+  \hline
+  FR-28 & \emph{Ngoài phạm vi phiên bản này.} Trước đây chuyển lựa chọn kết hợp các phần của những lịch đã lưu thành yêu cầu để lập một phương án mới. Việc kết hợp phương án đã bị bỏ; thành viên yêu cầu phương án mới theo FR-26. & US-13 \\
   \hline
   FR-29 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho mỗi thành viên bình chọn OK một lần cho một phiên bản lịch trình và hiển thị số phiếu hiện có so với số phiếu yêu cầu. Mô hình tính số phiếu phê duyệt đã bị bỏ; bình chọn thay thế được đặc tả ở FR-59 và FR-60. & -- \\
   \hline
@@ -334,9 +329,11 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-32 & \emph{Ngoài phạm vi phiên bản này.} Cho thành viên ghi khoản đã thanh toán và xem chi phí được phân bổ để đối chiếu với dự toán; không thực hiện thanh toán thay người dùng. & US-21 \\
   \hline
-  FR-65 & Cho thành viên hội thoại xóa phương án đã giữ do chính mình giữ, và cho Phó nhóm hoặc Trưởng nhóm của hội thoại xóa bất kỳ phương án đã giữ nào trong cùng một luồng thao tác sau khi xác nhận; không xóa được phương án đang là lịch trình có hiệu lực của chuyến đi đang diễn ra, và việc xóa không thay đổi các phương án khác. & US-77, US-78 \\
-  \hline
   FR-33 & Cho thành viên gửi đề xuất điều chỉnh lịch đang có hiệu lực qua gửi yêu cầu đến hệ thống (UC-05-0007); hệ thống xác định phạm vi ảnh hưởng, lập và kiểm tra phương án điều chỉnh cho phần chuyến còn lại, trình bày khác biệt so với lịch hiện hành và đăng đề xuất cho cả nhóm dưới dạng thông điệp hệ thống kèm nút để Trưởng nhóm mở trong hội thoại và áp dụng; đề xuất không tự thay đổi lịch đang có hiệu lực. & US-17 \\
+  \hline
+  FR-70 & Cho khách du lịch đã đăng nhập bắt đầu một hội thoại mới từ một chuyến đi tham khảo đang công khai, với người tạo là Trưởng nhóm của hội thoại mới; hội thoại nhận địa điểm, thứ tự và thời gian của chuyến đi tham khảo làm lịch trình khởi đầu nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. & US-85 \\
+  \hline
+  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí, loại, giờ hoạt động, chi phí và nguồn thông tin, thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Quản trị viên chấp nhận hoặc từ chối với lý do, đề xuất chưa được chấp nhận không dùng để lập lịch và người đề xuất theo dõi được trạng thái của mình. & US-81 \\
   \hline
 \end{longtable}
 \endgroup
@@ -345,7 +342,7 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
 \paragraph{Trưởng nhóm và Phó nhóm}
 \label{subsubsec:fr-truong-nhom}
 
-Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều phối chuyến đi hoặc nhóm. Ngoài các chức năng của thành viên, họ có thêm các quyền dưới đây theo phân quyền ở NFR-03--NFR-08.
+Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều phối hội thoại hoặc nhóm. Ngoài các chức năng của thành viên, họ có thêm các quyền dưới đây theo phân quyền ở NFR-03--NFR-08.
 
 \begingroup
 \small
@@ -367,19 +364,19 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \endfoot
   FR-34 & Cho phép Trưởng nhóm chỉnh sửa tên và mô tả của nhóm hoặc của hội thoại đã tạo; thông tin mới được lưu và hiển thị cho mọi thành viên mà không làm thay đổi thành viên, yêu cầu đã khai hay phương án lịch trình của hội thoại. & US-33 \\
   \hline
-  FR-35 & Chỉ cho Trưởng nhóm lưu trữ một chuyến đi: chuyến đi rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu chuyến đi. & US-34 \\
+  FR-35 & Chỉ cho Trưởng nhóm lưu trữ một hội thoại: hội thoại rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của hội thoại. & US-34 \\
   \hline
   FR-36 & Cho phép Trưởng nhóm xóa một nhóm hoặc hội thoại sau khi xác nhận, gỡ nó khỏi danh sách của mọi thành viên; công việc đang thực hiện hoặc đã kết thúc không xóa được; thao tác này không được mặc định là xóa vĩnh viễn toàn bộ dữ liệu đã lưu trữ. & US-35 \\
   \hline
   FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa có lịch đã chốt hoặc chưa tới ngày bắt đầu của lịch đó), đang diễn ra và đã kết thúc; cho Trưởng nhóm kết thúc trực tiếp chuyến đi đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. & US-48 \\
   \hline
-  FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào chuyến đi bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc chuyến đi đã đạt số thành viên tối đa theo cấu hình ứng dụng. & US-04 \\
+  FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào hội thoại hoặc nhóm bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc hội thoại hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. & US-04 \\
   \hline
   FR-39 & Cho Trưởng nhóm và Phó nhóm thu hồi lời mời chưa được chấp nhận; lời mời đã thu hồi không còn cấp được tư cách thành viên, kể cả qua liên kết hoặc mã QR, và vẫn được lưu với trạng thái đã thu hồi. & US-57 \\
   \hline
-  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi chuyến đi; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. & US-38 \\
+  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi hội thoại; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. & US-38 \\
   \hline
-  FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên); chuyến đi luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. & US-39 \\
+  FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên); hội thoại hoặc nhóm luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. & US-39 \\
   \hline
   FR-42 & Cho phép khách du lịch tạo một nhóm gồm những người mình thường đi cùng, người tạo trở thành Trưởng nhóm của nhóm đó; hội thoại tạo từ một nhóm mời sẵn các thành viên được chọn của nhóm. & US-49 \\
   \hline
@@ -389,19 +386,21 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-45 & Cho Trưởng nhóm lưu trữ nhóm; nhóm không được xóa vì gắn với các chuyến đi đã kết thúc. & US-53 \\
   \hline
-  FR-46 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho Trưởng nhóm yêu cầu phương án nháp khi nhóm chưa khai đủ thông tin. Phương án nháp đã bị bỏ; mọi thành viên yêu cầu phương án theo FR-26 sau khi xem tham số hiện hành, gồm cả trạng thái khai báo của các thành viên. & -- \\
+  FR-46 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho Trưởng nhóm yêu cầu phương án nháp khi nhóm chưa khai đủ thông tin. Phương án nháp đã bị bỏ; mọi thành viên yêu cầu phương án theo FR-26 sau khi xem tham số hiện hành, gồm cả trạng thái khai báo của các thành viên. & US-06 \\
   \hline
   FR-47 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho Trưởng nhóm cấu hình số phiếu OK tuyệt đối cần cho một phiên bản lịch và chốt phiên bản khi đủ phiếu. Cơ chế số phiếu phê duyệt đã bị bỏ; bình chọn chỉ mang tính tham khảo và Trưởng nhóm giữ quyết định cuối (FR-61, FR-62), thể hiện bằng việc bắt đầu chuyến đi từ một phương án đã giữ (FR-66). & -- \\
   \hline
   FR-48 & Chỉ cho Trưởng nhóm áp dụng phương án điều chỉnh đã kiểm tra cho phần chuyến còn lại; mỗi lần áp dụng ghi người thực hiện và thời điểm, phiên bản cũ được giữ trong lịch sử. & US-17 \\
   \hline
-  FR-49 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho thành viên xem lịch sử phiên bản lịch trình và cho Trưởng nhóm chọn lại một phiên bản cũ. Lịch sử và khôi phục phiên bản đã bị bỏ; các phương án đã giữ vẫn nằm trong hội thoại cho tới khi bị xóa (FR-65). & -- \\
+  FR-49 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho thành viên xem lịch sử phiên bản lịch trình và cho Trưởng nhóm chọn lại một phiên bản cũ. Lịch sử và khôi phục phiên bản đã bị bỏ; các phương án đã giữ vẫn nằm trong hội thoại cho tới khi bị xóa (FR-65). & US-18 \\
   \hline
   FR-66 & Chỉ cho Trưởng nhóm của hội thoại bắt đầu một chuyến đi từ một phương án đã giữ, sau khi xác nhận; hệ thống kiểm tra lại phương án theo dữ liệu hiện tại trước khi nó trở thành lịch trình đang có hiệu lực, từ chối khi hội thoại đã có một chuyến đi đang diễn ra, rồi đăng tin nhắn hệ thống và thông báo cho mọi thành viên. & US-79 \\
   \hline
   FR-67 & Cho mỗi người dùng cấu hình theo dõi chuyến đi cho riêng mình: bật hoặc tắt GPS, hiển thị hoặc ẩn gợi ý, thời gian nhắc trước sự kiện và bán kính chấp nhận được quanh địa điểm; hệ thống xin quyền vị trí của thiết bị khi cần, và vị trí của người dùng không được chia sẻ cho người khác trừ khi người dùng cho phép rõ ràng. & US-80 \\
   \hline
-  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí, loại, giờ hoạt động, chi phí và nguồn thông tin, thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Quản trị viên chấp nhận hoặc từ chối với lý do, đề xuất chưa được chấp nhận không dùng để lập lịch và người đề xuất theo dõi được trạng thái của mình. & US-81 \\
+  FR-68 & Cho Trưởng nhóm của một hội thoại có chuyến đi đã kết thúc đăng lịch trình của chuyến đi đó thành một chuyến đi tham khảo, hiển thị công khai cho khách du lịch đã đăng nhập xem theo từng ngày; bản công bố chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, và chuyến đi tham khảo được đăng ngay mà không qua kiểm duyệt trước. & US-82, US-84 \\
+  \hline
+  FR-69 & Cho Trưởng nhóm tác giả gỡ chuyến đi tham khảo của mình sau khi xác nhận: chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. & US-83 \\
   \hline
 \end{longtable}
 \endgroup
@@ -430,11 +429,11 @@ Quản trị viên không tham gia lập lịch cho từng chuyến đi mà ch�
   \endhead
   \hline
   \endfoot
-  FR-50 & Cho Quản trị viên rà soát và cập nhật dữ liệu địa điểm từ nguồn được phép hoặc chỉnh sửa thủ công, ghi nguồn, thời điểm, người sửa và lý do; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh. & US-22 \\
+  FR-50 & Cho Quản trị viên rà soát dữ liệu địa điểm theo mức tin cậy của dữ liệu, lọc danh sách theo trường còn thiếu và đánh dấu một bản ghi là đã xác minh sau khi đối chiếu nguồn; danh sách hiển thị mức tin cậy, nguồn và thời điểm cập nhật, và bản ghi chưa xác minh luôn mang nhãn chưa xác minh. & US-22, US-86, US-88 \\
+  \hline
+  FR-72 & Cho Quản trị viên chấp nhận một đề xuất địa điểm, tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất, hoặc từ chối đề xuất kèm lý do và cập nhật trạng thái hiển thị cho người đề xuất. & US-81, US-89 \\
   \hline
   FR-73 & Cho Quản trị viên cập nhật dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công; mỗi bản cập nhật ghi nguồn, thời điểm, người sửa và lý do và được giữ trong lịch sử thay đổi của địa điểm; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và lịch trình đang có hiệu lực không bị sửa. & US-22, US-87 \\
-  \hline
-  FR-72 & Cho Quản trị viên chấp nhận một đề xuất địa điểm, tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất, hoặc từ chối đề xuất kèm lý do và cập nhật trạng thái hiển thị cho người đề xuất. & US-81 \\
   \hline
   FR-74 & Cho Quản trị viên gỡ một chuyến đi tham khảo đang công khai khi nội dung vi phạm quy tắc: Quản trị viên phải nêu lý do và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, tác giả nhận thông báo, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. & US-90 \\
   \hline
@@ -474,19 +473,19 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-02 & Bảo mật thông tin & Mật khẩu và các trường cá nhân nhạy cảm được bảo vệ khi lưu trữ: mật khẩu chỉ lưu dạng băm, trường nhạy cảm được mã hóa. & Kiểm tra trực tiếp cơ sở dữ liệu. Đạt khi không có mật khẩu dạng rõ và không đọc được giá trị trường nhạy cảm nếu không có khóa. & Cao \\
   \hline
-  NFR-03 & Phân quyền & Người không thuộc chuyến đi hoặc nhóm không xem và không thao tác được trên chuyến đi hoặc nhóm đó. & Gọi mọi chức năng đọc/ghi bằng tài khoản ngoài chuyến đi/nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và không trả về dữ liệu. & Cao \\
+  NFR-03 & Phân quyền & Người không thuộc hội thoại hoặc nhóm không xem và không thao tác được trên hội thoại hoặc nhóm đó. & Gọi mọi chức năng đọc/ghi bằng tài khoản ngoài hội thoại/nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và không trả về dữ liệu. & Cao \\
   \hline
   NFR-04 & Quyền riêng tư & Trường cá nhân mà chủ sở hữu chọn giữ riêng tư chỉ hiển thị cho chính chủ. & Đọc danh sách thành viên, hội thoại và kết quả lập lịch bằng thành viên khác. Đạt khi không có giá trị riêng tư nào xuất hiện (so khớp tự động). & Cao \\
   \hline
-  NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa chuyến đi, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
+  NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa hội thoại, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
   \hline
-  NFR-06 & Phân quyền & Lưu trữ, xóa, yêu cầu kết thúc chuyến đi và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và trạng thái chuyến đi không đổi. & Cao \\
+  NFR-06 & Phân quyền & Lưu trữ, xóa hội thoại và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và trạng thái của hội thoại không đổi. & Cao \\
   \hline
   NFR-07 & Phân quyền & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
   \hline
   NFR-08 & Phân quyền & Chỉ Trưởng nhóm được lưu trữ nhóm. & Thử lưu trữ nhóm bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và nhóm vẫn hoạt động. & Cao \\
   \hline
-  NFR-09 & Toàn vẹn dữ liệu & Nhóm xem lại được mọi phiên bản lịch trình của chuyến đi theo thời gian; phiên bản đã lưu không bị sửa hay ghi đè. & Tạo $N$ phiên bản qua các lần lập lịch và điều chỉnh. Đạt khi xem lại đủ $N$ phiên bản và nội dung mỗi phiên bản trùng với lúc tạo (so sánh mã băm). & Cao \\
+  NFR-09 & Toàn vẹn dữ liệu & Phương án lịch trình đã giữ trong hội thoại không bị sửa hay ghi đè; chỉ xóa được theo quyền ở FR-65. & Giữ $N$ phương án, rồi thực hiện thêm các lần lập lịch, điều chỉnh và thử sửa hoặc ghi đè phương án đã giữ. Đạt khi nội dung mỗi phương án đã giữ trùng với lúc giữ (so sánh mã băm) và mọi thao tác sửa hoặc ghi đè bị từ chối. & Cao \\
   \hline
   NFR-10 & Toàn vẹn dữ liệu & Lịch trình nhóm đang dùng và lịch của các chuyến đi đã kết thúc được giữ nguyên, không tự thay đổi khi có yêu cầu lập lịch mới, kể cả khi yêu cầu đó gặp sự cố. & Gây sự cố (lỗi, hết thời gian xử lý) cho ít nhất 20 yêu cầu lập lịch; thử sửa lịch của chuyến đi đã kết thúc. Đạt khi 100\% lịch trước và sau giống hệt và mọi thao tác sửa chuyến đi đã kết thúc bị từ chối. & Cao \\
   \hline
@@ -526,7 +525,7 @@ nhạy cảm khi lưu trữ (NFR-02) khả thi ở mức trung bình do cần c�
 khóa. Các yêu cầu phân quyền và quyền riêng tư (NFR-03--NFR-08) khả thi cao
 khi việc kiểm tra quyền được tập trung tại tầng API và kiểm thử bằng ma trận
 vai trò $\times$ thao tác. Toàn vẹn dữ liệu (NFR-09--NFR-10) khả thi cao nếu
-mỗi lần lập lịch chỉ tạo phiên bản mới thay vì sửa phiên bản cũ. Báo giai
+mỗi lần lập lịch chỉ tạo phương án mới thay vì sửa phương án đã giữ. Báo giai
 đoạn xử lý và cho phép hủy (NFR-12--NFR-13) khả thi ở mức trung bình vì phụ
 thuộc thời gian giải và cơ chế hàng đợi xử lý. NFR-15 phụ thuộc vào siêu dữ
 liệu của nguồn: OpenStreetMap không phải lúc nào cũng có thời điểm cập nhật
@@ -570,7 +569,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-05 & Là khách du lịch vừa tham gia một hội thoại, tôi muốn khai hoặc xác nhận thời gian tham gia, ngân sách, khả năng di chuyển và các giới hạn quan trọng của mình, để kế hoạch chung không dựa vào giả định của người khác. \\
   \hline
-  US-06 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem một phương án tạm trên dữ liệu của những người đã xác nhận, để cả nhóm có thứ cụ thể để bàn trong khi chờ thành viên còn lại. \\
+  US-06 & \emph{Ngoài phạm vi phiên bản này.} Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem một phương án tạm trên dữ liệu của những người đã xác nhận, để cả nhóm có thứ cụ thể để bàn trong khi chờ thành viên còn lại. \\
   \hline
   US-07 & Là khách du lịch đang lập chuyến, tôi muốn ứng dụng hỏi lại khi câu nói của mình có nhiều cách hiểu, để bộ giải không tự chọn sai một ràng buộc quan trọng. \\
   \hline
@@ -584,7 +583,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-12 & Là thành viên hội thoại, tôi muốn giữ các phương án mình quan tâm vào hội thoại, xem từng phương án theo ngày trên bản đồ và đặt hai phương án cạnh nhau, để cả nhóm so sánh địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng người. \\
   \hline
-  US-13 & Là khách du lịch, tôi muốn nói “giữ phần này của A, tham khảo phần kia của B”, để tạo phương án mới từ những điểm mình thích ở các lịch đã lưu. \\
+  US-13 & \emph{Ngoài phạm vi phiên bản này.} Là khách du lịch, tôi muốn nói “giữ phần này của A, tham khảo phần kia của B”, để tạo phương án mới từ những điểm mình thích ở các lịch đã lưu. \\
   \hline
   US-14 & Là khách du lịch tham gia chuyến đi, tôi muốn xuất hoặc chia sẻ lịch trình có hiệu lực dưới dạng iCalendar, để dùng kế hoạch chung của nhóm trong lịch hay ứng dụng khác trên điện thoại. \\
   \hline
@@ -594,7 +593,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-17 & Là khách du lịch trong nhóm, tôi muốn báo “đang trễ”, “địa điểm đã đóng cửa” hoặc yêu cầu đổi điểm trong chat, để nhận phương án tiếp tục chuyến đi khi thực tế khác kế hoạch. \\
   \hline
-  US-18 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem log thay đổi và chọn lại một lịch cũ khi phù hợp, để không mất kế hoạch đã thống nhất nếu phương án mới không còn cần thiết. \\
+  US-18 & \emph{Ngoài phạm vi phiên bản này.} Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem log thay đổi và chọn lại một lịch cũ khi phù hợp, để không mất kế hoạch đã thống nhất nếu phương án mới không còn cần thiết. \\
   \hline
   US-19 & Là khách du lịch đang di chuyển, tôi muốn mở hướng đi bộ hoặc đường dẫn đến dịch vụ di chuyển phù hợp với chặng tiếp theo, để thực hiện kế hoạch trên điện thoại mà không phải tra lại điểm đi và điểm đến. \\
   \hline
@@ -608,15 +607,15 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-24 & Là người dùng chưa có tài khoản, tôi muốn đăng ký bằng email và mật khẩu, để có tài khoản sử dụng ứng dụng và quay lại đúng ngữ cảnh lời mời khi được mời. \\
   \hline
-  US-25 & Là người dùng chưa đăng nhập (Guest), tôi muốn đăng nhập bằng tài khoản email và mật khẩu đã đăng ký, để quay lại đúng chuyến đi hoặc lời mời mà tôi đang làm dở. \\
+  US-25 & Là người dùng chưa đăng nhập (Guest), tôi muốn đăng nhập bằng tài khoản email và mật khẩu đã đăng ký, để quay lại đúng hội thoại hoặc lời mời mà tôi đang làm dở. \\
   \hline
   US-26 & Là người dùng có tài khoản Google, tôi muốn đăng nhập bằng tài khoản Google, để vào ứng dụng ngay -- kể cả khi đi từ liên kết mời tham gia -- mà không phải tạo và nhớ thêm một mật khẩu mới. \\
   \hline
-  US-27 & Là khách du lịch đã đăng nhập, tôi muốn đăng xuất khỏi ứng dụng, để phiên làm việc hiện tại kết thúc và người khác không truy cập được tài khoản cùng các chuyến đi riêng của tôi trên thiết bị đó. \\
+  US-27 & Là khách du lịch đã đăng nhập, tôi muốn đăng xuất khỏi ứng dụng, để phiên làm việc hiện tại kết thúc và người khác không truy cập được tài khoản cùng các hội thoại riêng của tôi trên thiết bị đó. \\
   \hline
   US-28 & Là khách du lịch có tài khoản đăng nhập bằng email và mật khẩu, tôi muốn đặt lại mật khẩu đã quên qua email đã đăng ký, để lấy lại quyền truy cập mà không phải tạo tài khoản mới. \\
   \hline
-  US-29 & Là người dùng chưa đăng nhập (Guest), tôi muốn khám phá các nội dung công khai mà ứng dụng cho phép, để hiểu ứng dụng làm được gì trước khi quyết định đăng ký tài khoản. \\
+  US-29 & \emph{Ngoài phạm vi phiên bản này.} Là người dùng chưa đăng nhập (Guest), tôi muốn khám phá các nội dung công khai mà ứng dụng cho phép, để hiểu ứng dụng làm được gì trước khi quyết định đăng ký tài khoản. \\
   \hline
   US-30 & Là khách du lịch, tôi muốn chỉnh sửa hồ sơ sở thích dùng chung của mình bất cứ lúc nào, để các gợi ý cho những chuyến sau phản ánh sở thích hiện tại mà không làm thay đổi yêu cầu tôi đã xác nhận cho từng chuyến đi. \\
   \hline
@@ -626,17 +625,17 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-33 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn chỉnh sửa tên và mô tả của nhóm hoặc hội thoại đã tạo, để thông tin phản ánh đúng nội dung và cả nhóm dễ nhận ra trong danh sách. \\
   \hline
-  US-34 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn lưu trữ một chuyến đi không còn hoạt động, để danh sách chuyến đi gọn gàng trong khi mọi người tham gia vẫn xem lại được nội dung cũ ở chế độ chỉ đọc. \\
+  US-34 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn lưu trữ một hội thoại không còn hoạt động, để danh sách hội thoại gọn gàng trong khi mọi người tham gia vẫn xem lại được nội dung cũ ở chế độ chỉ đọc. \\
   \hline
   US-35 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xóa một nhóm hoặc hội thoại không còn cần dùng, để nó không còn xuất hiện trong danh sách của tôi và mọi thành viên. \\
   \hline
   US-36 & Là thành viên của một hội thoại, tôi muốn xem ai đang tham gia và trạng thái khai báo của từng người (kèm các trường họ chủ động chia sẻ), để biết nhóm đã sẵn sàng lập lịch chung hay chưa. \\
   \hline
-  US-37 & Là thành viên của một chuyến đi, tôi muốn rời chuyến đi khi không còn tham gia nữa, để kết thúc quyền truy cập và để kế hoạch của nhóm không còn dựa vào yêu cầu cá nhân đã khai của tôi. \\
+  US-37 & Là thành viên của một hội thoại, tôi muốn rời hội thoại khi không còn tham gia nữa, để kết thúc quyền truy cập và để kế hoạch của nhóm không còn dựa vào yêu cầu cá nhân đã khai của tôi. \\
   \hline
-  US-38 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn loại một thành viên khỏi chuyến đi khi họ không còn tham gia (Phó nhóm không loại Trưởng nhóm hay Phó nhóm khác), để danh sách thành viên và đầu vào lập kế hoạch của chuyến chỉ gồm những người thực sự đi cùng. \\
+  US-38 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn loại một thành viên khỏi hội thoại khi họ không còn tham gia (Phó nhóm không loại Trưởng nhóm hay Phó nhóm khác), để danh sách thành viên và đầu vào lập kế hoạch của hội thoại chỉ gồm những người thực sự đi cùng. \\
   \hline
-  US-39 & Là Trưởng nhóm của một chuyến đi, tôi muốn chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên), để việc điều phối chuyến đi do đúng người đảm nhận. \\
+  US-39 & Là Trưởng nhóm của một hội thoại, tôi muốn chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên), để việc điều phối hội thoại do đúng người đảm nhận. \\
   \hline
   US-40 & Là thành viên hội thoại, tôi muốn chọn từng trường yêu cầu cá nhân được chia sẻ với những người tham gia hội thoại, để giữ riêng tư các giới hạn nhạy cảm trong khi nhóm vẫn biết tôi đã khai đủ thông tin cho hội thoại. \\
   \hline
@@ -644,11 +643,11 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-42 & Là thành viên hội thoại, tôi muốn đọc lại lịch sử của hội thoại, để nắm được nội dung đã bàn bạc và các kết quả lập kế hoạch đã được công bố. \\
   \hline
-  US-43 & Là thành viên chuyến đi, tôi muốn gửi yêu cầu riêng tới hệ thống và khi có kết quả lập kế hoạch hoàn thành thì kết quả được đăng lên hội thoại chung do hệ thống đứng tên kèm tên người yêu cầu, để được trợ giúp mà không công khai nội dung yêu cầu riêng hay dữ liệu cá nhân chưa chia sẻ. \\
+  US-43 & Là thành viên hội thoại, tôi muốn gửi yêu cầu riêng tới hệ thống và khi có kết quả lập kế hoạch hoàn thành thì kết quả được đăng lên hội thoại chung do hệ thống đứng tên kèm tên người yêu cầu, để được trợ giúp mà không công khai nội dung yêu cầu riêng hay dữ liệu cá nhân chưa chia sẻ. \\
   \hline
-  US-44 & Là thành viên chuyến đi, tôi muốn hủy yêu cầu hệ thống của chính mình khi yêu cầu đang được xử lý, để dừng một việc không còn cần thiết mà không làm thay đổi lịch trình đang có hiệu lực. \\
+  US-44 & Là thành viên hội thoại, tôi muốn hủy yêu cầu hệ thống của chính mình khi yêu cầu đang được xử lý, để dừng một việc không còn cần thiết mà không làm thay đổi lịch trình đang có hiệu lực. \\
   \hline
-  US-45 & Là thành viên đang tham gia một chuyến đi, tôi muốn thử lại một yêu cầu hệ thống của chính mình khi yêu cầu đó bị lỗi hoặc đã bị mình hủy, để nhận được kết quả mà không phải soạn lại nội dung từ đầu. \\
+  US-45 & Là thành viên đang tham gia một hội thoại, tôi muốn thử lại một yêu cầu hệ thống của chính mình khi yêu cầu đó bị lỗi hoặc đã bị mình hủy, để nhận được kết quả mà không phải soạn lại nội dung từ đầu. \\
   \hline
   US-46 & Là thành viên của hội thoại, tôi muốn bỏ một địa điểm đã chọn khỏi yêu cầu cá nhân của mình cho hội thoại đó, để các lần lập lịch sau không còn tính đến điểm không còn phù hợp. \\
   \hline
@@ -666,13 +665,13 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-53 & Là Trưởng nhóm của một nhóm, tôi muốn lưu trữ nhóm thay vì xóa, để nhóm rời khỏi danh sách đang hoạt động mà các chuyến đi đã kết thúc gắn với nhóm vẫn còn nguyên. \\
   \hline
-  US-54 & Là người được mời tham gia chuyến đi, tôi muốn chấp nhận lời mời từ thông báo, liên kết hoặc mã QR, kể cả khi phải đăng ký hoặc đăng nhập trước, để trở thành thành viên và cùng nhóm lập kế hoạch. \\
+  US-54 & Là người được mời tham gia hội thoại hoặc nhóm, tôi muốn chấp nhận lời mời từ thông báo, liên kết hoặc mã QR, kể cả khi phải đăng ký hoặc đăng nhập trước, để trở thành thành viên và cùng nhóm lập kế hoạch. \\
   \hline
-  US-55 & Là người được mời tham gia chuyến đi, tôi muốn từ chối lời mời khi không tham gia được, để không bị tính vào nhóm và người mời biết tôi sẽ không đi. \\
+  US-55 & Là người được mời tham gia hội thoại hoặc nhóm, tôi muốn từ chối lời mời khi không tham gia được, để không bị tính vào nhóm và người mời biết tôi sẽ không đi. \\
   \hline
   US-56 & Là thành viên của hội thoại, tôi muốn thêm một địa điểm vào yêu cầu cá nhân của mình cho hội thoại đó với mức ưu tiên hoặc bắt buộc, để các lần lập lịch sau tính đến điểm mình muốn đến. \\
   \hline
-  US-57 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn thu hồi lời mời chưa được chấp nhận, để người không còn được mời không thể tham gia chuyến đi bằng lời mời cũ. \\
+  US-57 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn thu hồi lời mời chưa được chấp nhận, để người không còn được mời không thể tham gia hội thoại hoặc nhóm bằng lời mời cũ. \\
   \hline
   US-58 & Là khách du lịch đang có tài khoản email và mật khẩu, tôi muốn liên kết tài khoản Google của mình, để có thể đăng nhập bằng một trong hai cách. \\
   \hline
@@ -709,8 +708,6 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-74 & Là Trưởng nhóm của hội thoại, tôi muốn các bình chọn chỉ mang tính tham khảo, để quyết định cuối cùng vẫn do tôi chịu trách nhiệm. \\
   \hline
   US-75 & Là khách du lịch, tôi muốn xem danh sách thông báo trong ứng dụng cùng trạng thái đã đọc của từng thông báo, để biết lời mời, kết quả và nhắc nhở nào đang chờ mình xử lý. \\
-  \hline
-  US-76 & Là khách du lịch, tôi muốn đánh dấu một thông báo đã đọc hoặc đã đọc hết, để danh sách chỉ còn những thông báo mình chưa xem. \\
   \hline
   US-77 & Là thành viên hội thoại, tôi muốn xóa một phương án do chính mình đã giữ, để danh sách phương án của hội thoại chỉ còn những phương án đáng bàn. \\
   \hline
