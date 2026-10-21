@@ -156,7 +156,7 @@ Go là ngôn ngữ lập trình biên dịch, kiểu tĩnh, có bộ gom rác~\c
 \subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Đơn giản và dễ học.} Tài liệu của Go mô tả ngôn ngữ là súc tích, gọn gàng và hiệu quả~\cite{go-docs}. Nhóm đánh giá điều này phù hợp với đội ngũ nhỏ và việc bảo trì lâu dài.
-    \item \textbf{Xử lý nhiều kết nối đồng thời nhẹ.} Goroutine là hàm chạy đồng thời trong cùng không gian địa chỉ, chi phí chỉ hơn việc cấp phát ngăn xếp một chút và được ghép lên nhiều luồng của hệ điều hành, nên khi một goroutine bị chặn vì chờ vào ra thì các goroutine khác vẫn chạy~\cite{effective-go}. Vì vậy mỗi kết nối WebSocket của một thành viên đang mở hội thoại tốn ít tài nguyên. Đây là đặc tính chung của Go; nhóm chưa đo trên HarmoTrek.
+    \item \textbf{Xử lý nhiều kết nối đồng thời nhẹ.} Goroutine là hàm chạy đồng thời trong cùng không gian địa chỉ, chi phí chỉ hơn việc cấp phát ngăn xếp một chút và được ghép lên nhiều luồng của hệ điều hành, nên khi một goroutine bị chặn vì chờ vào ra thì các goroutine khác vẫn chạy~\cite{effective-go}. Vì vậy mỗi kết nối SSE của một thành viên đang mở hội thoại tốn ít tài nguyên. Đây là đặc tính chung của Go; nhóm chưa đo trên HarmoTrek.
     \item \textbf{Biên dịch nhanh, triển khai gọn.} Go biên dịch nhanh ra mã máy~\cite{go-docs}, thuận lợi cho việc đóng gói và vận hành dịch vụ.
     \item \textbf{Kiểm tra đầu vào ở biên.} Gin liên kết dữ liệu yêu cầu vào struct và kiểm tra bằng thẻ \texttt{binding}; trường đánh dấu \texttt{required} phải có mặt, nếu không việc liên kết trả về lỗi~\cite{gin-binding}. Cách này cũng dùng cho đầu ra có cấu trúc của mô hình ngôn ngữ (Mục~\ref{sec:gpcn-llm}), nên kết quả trích xuất sai lược đồ bị chặn trước khi chuyển đi tiếp.
     \item \textbf{Tách phần nghiệp vụ khỏi phần tính toán.} Phần tính toán nặng về CPU chạy ở dịch vụ Rust riêng, nên một tác vụ chạy dài không chặn việc phục vụ yêu cầu của các thành viên khác.
@@ -252,36 +252,45 @@ Người dùng đăng nhập bằng Google theo giao thức OAuth 2.0, thông qu
 \label{sec:gpcn-thoi-gian-thuc}
 
 \subparagraph{Giới thiệu}
-Chat nhóm, bình chọn, thông báo và trạng thái của tác vụ bộ giải cần được đẩy tới mọi thành viên đang mở hội thoại ngay khi có thay đổi. HarmoTrek dùng WebSocket, hiện thực bằng thư viện bổ sung trên Gin; khi dịch vụ ứng dụng chạy nhiều tiến trình, các sự kiện được chuyển giữa các tiến trình qua Redis pub/sub.
+Chat nhóm cần đẩy tin nhắn tới mọi thành viên đang mở hội thoại ngay khi có thay đổi, kèm các thao tác sửa, xóa, trả lời và đính kèm tệp. Phần phản hồi của trợ lý AI trong hội thoại lại có tính chất khác: máy chủ sinh nội dung dần và đẩy về từng đoạn. Vì hai nhu cầu này khác nhau, HarmoTrek đề xuất dùng hai kênh thay vì một:
+\begin{itemize}
+    \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Máy khách nói chuyện với homeserver qua Client-Server API, là các API HTTP trao đổi đối tượng JSON; máy khách nhận sự kiện mới bằng cách long-polling endpoint ~\cite{matrix-client-server-api}. Gin không tự hiện thực lớp chat mà dựa vào một homeserver có sẵn~\cite{matrix-servers}.
+    \item \textbf{Phản hồi của AI trong chat dùng Server-Sent Events (SSE).} SSE là kênh một chiều từ máy chủ tới trình duyệt qua HTTP~\cite{mdn-sse}; định dạng \texttt{text/event-stream} được đặc tả trong chuẩn HTML~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này, ví dụ API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Gin nhận từng đoạn từ nhà cung cấp rồi chuyển tiếp cho trình duyệt. Trạng thái của tác vụ solver chạy một chiều từ máy chủ sẽ đi chung kênh này.
+\end{itemize}
+Khi dịch vụ ứng dụng chạy nhiều tiến trình, các sự kiện của kênh SSE được chuyển giữa các tiến trình qua Redis pub/sub (Mục~\ref{sec:gpcn-redis}). Kênh Matrix không cần bước này vì homeserver tự phân phối sự kiện trong phòng.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Hai chiều trên một kết nối.} Thành viên vừa nhận tin nhắn và kết quả bình chọn, vừa gửi tin, mà không phải mở kết nối mới cho mỗi lần gửi.
-    \item \textbf{Độ trễ thấp.} Thay đổi tới thành viên khác ngay khi xảy ra, không chờ chu kỳ hỏi lại.
-    \item \textbf{Không thêm dịch vụ riêng.} Kênh thời gian thực nằm trong cùng dịch vụ Gin.
+    \item \textbf{Có sẵn mô hình phòng và sự kiện cho chat.} Trong Matrix, nội dung phòng được tạo từ các sự kiện; mỗi máy chủ kiểm tra chữ ký và quyền của người gửi trước khi nhận sự kiện~\cite{matrix-elements}. Đặc tả cũng có sẵn các cơ chế quan hệ giữa sự kiện như thay thế sự kiện (event replacement), trả lời (rich reply) và luồng (thread)~\cite{matrix-client-server-api}. Đây là nền cho các thao tác sửa, trả lời tin nhắn mà nhóm sẽ phải tự xây nếu chat đi trên kênh tự hiện thực.
+    \item \textbf{Có sẵn quyền và thông báo trạng thái.} Sự kiện \texttt{m.room.power\_levels} quy định mức quyền tối thiểu để thực hiện một hành động trong phòng; thông báo đang gõ và biên nhận đã đọc đi cùng kết quả \texttt{/sync}~\cite{matrix-client-server-api}.
+    \item \textbf{Gửi lại an toàn.} Mã giao dịch (transaction ID) giúp homeserver phân biệt yêu cầu mới với yêu cầu gửi lại; gửi lại cùng mã thì nhận cùng kết quả, nên mạng chập chờn không sinh tin trùng~\cite{matrix-client-server-api}.
+    \item \textbf{Dễ tích hợp thêm.} Appservice và bridge cho phép nối Matrix với nền tảng khác như Slack hay Discord~\cite{matrix-elements}.
+    \item \textbf{SSE đơn giản cho luồng AI.} SSE chạy trên HTTP thường, có tự kết nối lại khi đứt~\cite{mdn-sse}. Khi đứt, trình duyệt gửi kèm mã sự kiện cuối cùng đã nhận để máy chủ có thể gửi tiếp phần còn lại~\cite{whatwg-sse}. Việc này phù hợp với luồng một chiều và ngắn như một câu trả lời.
 \end{itemize}
 
-\subparagraph{So sánh WebSocket và các kỹ thuật khác}
-Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh WebSocket với hai kỹ thuật cập nhật thời gian thực phổ biến khác.
+\subparagraph{So sánh các hướng làm kênh thời gian thực}
+Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với WebSocket và Polling.
 
 \begin{table}[htbp]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{WebSocket} & \textbf{Server-Sent Events} & \textbf{Polling (hỏi định kỳ)} \\
+        \textbf{Tiêu chí} & \textbf{Matrix (chat)} & \textbf{SSE (luồng AI)} & \textbf{WebSocket} & \textbf{Polling} \\
         \hline
-        Chiều giao tiếp & \textbf{Hai chiều} trên một kết nối & \textbf{Một chiều}: máy chủ đẩy về trình duyệt; gửi lên vẫn dùng yêu cầu HTTP riêng & \textbf{Trình duyệt hỏi}: máy chủ chỉ trả lời khi được hỏi \\
+        Chiều giao tiếp & \textbf{Hai chiều ở mức ứng dụng}: gửi bằng yêu cầu HTTP, nhận bằng long-polling \texttt{/sync}~\cite{matrix-client-server-api} & \textbf{Một chiều}: máy chủ đẩy về trình duyệt~\cite{mdn-sse} & \textbf{Hai chiều} trên một kết nối, không cần polling~\cite{mdn-websocket} & \textbf{Trình duyệt hỏi}: máy chủ chỉ trả lời khi được hỏi \\
         \hline
-        Độ trễ cập nhật & \textbf{Thấp}: đẩy ngay khi có sự kiện & \textbf{Thấp}: đẩy ngay khi có sự kiện & \textbf{Phụ thuộc chu kỳ hỏi}: chu kỳ ngắn thì tốn yêu cầu \\
+        Tính năng chat có sẵn & \textbf{Nhiều}: phòng, quyền, sửa, trả lời, luồng, đang gõ, đã đọc~\cite{matrix-client-server-api} & \textbf{Không có}: chỉ là kênh truyền & \textbf{Không có}: phải tự xây & \textbf{Không có}: phải tự xây \\
         \hline
-        Độ phức tạp triển khai & \textbf{Trung bình}: phải quản lý kết nối và kết nối lại & \textbf{Thấp}: giao thức đơn giản trên HTTP & \textbf{Thấp}: dễ cài đặt nhất \\
+        Tái kết nối và tránh trùng & \textbf{Có}: mã giao dịch cho phép gửi lại~\cite{matrix-client-server-api} & \textbf{Có}: tự kết nối lại và \texttt{Last-Event-ID}~\cite{mdn-sse,whatwg-sse} & \textbf{Phải tự xử lý}: tài liệu MDN không nêu cơ chế tự kết nối lại~\cite{mdn-websocket} & \textbf{Đơn giản}: mỗi lần hỏi là một yêu cầu độc lập \\
         \hline
-        Phù hợp với HarmoTrek & \textbf{Cao}: chat và bình chọn cần hai chiều & \textbf{Trung bình}: đủ cho thông báo, kém tiện cho chat & \textbf{Thấp}: chỉ phù hợp tác vụ cập nhật thưa \\
+        Chi phí vận hành & \textbf{Cao hơn}: thêm một homeserver~\cite{matrix-servers} & \textbf{Thấp}: cùng dịch vụ Gin, HTTP thường & \textbf{Thấp}: cùng dịch vụ Gin, nhưng cần thư viện bổ sung & \textbf{Thấp}: dễ cài đặt nhất \\
+        \hline
+        Phù hợp với HarmoTrek & \textbf{Cao} cho chat nhóm có sửa, trả lời, tệp đính kèm & \textbf{Cao} cho phản hồi AI từng đoạn~\cite{anthropic-streaming} & \textbf{Trung bình}: dùng được cho cả hai việc nhưng phải tự xây phần chat & \textbf{Thấp}: chỉ phù hợp tác vụ cập nhật thưa \\
         \hline
     \end{tabularx}
-    \caption{So sánh WebSocket và các kỹ thuật thời gian thực khác}
+    \caption{So sánh các hướng làm kênh thời gian thực}
     \label{tab:so-sanh-thoi-gian-thuc}
 \end{table}
 \FloatBarrier
