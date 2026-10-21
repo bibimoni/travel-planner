@@ -1,192 +1,193 @@
-# Detailed use-case inventory — draft for review
+# Use-case inventory — HarmoTrek revamp, draft for review
 
-This is a proposed decomposition, not the approved final inventory or proof of implementation. It follows [the contract](usecases_contract.md) and [requirements → UML mapping](requirements_to_uml.md).
+This replaces the earlier 67-task inventory. It follows [the contract](usecases_contract.md) and uses the terms in [`CONTEXT.md`](../../CONTEXT.md). It is a proposal until you approve it; IDs are provisional until then.
 
-**67 detailed tasks** are listed below: **64 main-app tasks and 3 inherited administration tasks**. The current UI discussion focuses on the main app; the administration cases are retained for report coverage, not a request to design admin screens now. The count is not a quota. Sequential IDs are provisional until the order and inventory are reviewed. Family headings organize tasks, not additional use cases.
-
-Deputy-management candidates are appended as UC-66/67 to keep this draft increasing without silently renumbering existing review references. Their placement can be revised when the inventory order is approved.
+**66 use cases in 10 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) is **out of scope for this PR** and has no use case.
 
 ## Reading the tables
 
-- **G:** user not signed in / guest.
-- **K:** Khách du lịch (traveler).
-- **I:** Người được mời (invitee).
-- **M:** Thành viên (participant); this includes the leader/deputy acting as a participant.
-- **L:** Trưởng nhóm (leader).
-- **D:** Phó nhóm (deputy); exact delegated powers remain proposed.
-- **A:** Quản trị viên (admin).
-- **\*:** actor authority is proposed or not fully specified; do not translate this into unconditional diagram permissions yet.
-- **TBD:** an unresolved policy, not a new actor.
+- **Actors:** Kh = Khách (not signed in); KDL = Khách du lịch; PN = Phó nhóm (Trưởng nhóm also, by generalization); TN = Trưởng nhóm; QTV = Quản trị viên. Secondary actors are named in the Actor column.
+- **Actor generalization:** Trưởng nhóm → Phó nhóm → Khách du lịch (child → parent). A role applies within the nhóm or hội thoại concerned.
+- **Relationships:** `inc` = «include», `ext` = «extend», `gen` = generalization. **GYC** = *Gửi yêu cầu đến hệ thống* (UC-05-0007).
+- **Source:** existing US/FR in the report's requirement tables. **mới** = no source story yet. **sửa** = a source exists but its text contradicts the new model and must be reworded.
+- **Owner:** the family's original owner. **U** = you; **T** = a teammate, who should review it.
 
-`R-*` refers to the mapping document, which identifies the original US/FR/NFR sources and contract additions. For a solo trip, the creator occupies both participant and leader roles. Each task needs a detailed specification later; the completion column gives its boundary, not a complete scenario.
+## UC-01 Tài khoản và xác thực (U)
 
-## A. Account access — missing from the original eight families
-
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-01 | Đăng ký tài khoản bằng email | G | Account is established; invitation context is preserved when applicable. | R-01 |
-| UC-02 | Đăng nhập bằng email và mật khẩu | G | User is authenticated and returns to the intended entry point. | R-01 |
-| UC-03 | Đăng nhập bằng Google | G | Google account access completes and returns to the intended entry point. | R-01 |
-| UC-04 | Đăng xuất | K | Current application session ends; private trip access is no longer available through it. | R-01 |
-| UC-05 | Khôi phục mật khẩu | G | Password-account owner can establish a new credential through a verified recovery flow. | R-01 |
-| UC-06 | Khám phá ứng dụng trước khi đăng nhập | G | User explores permitted public content without receiving private trip access. Exact guest content TBD. | R-01 |
+| UC-01-0001 | Đăng ký tài khoản | Kh | | FR-01, US-24 |
+| UC-01-0002 | Đăng nhập | Kh | | FR-02, US-25 |
+| UC-01-0003 | Đăng nhập bằng Google | Kh; Google | gen → UC-01-0002 | FR-03, US-26 |
+| UC-01-0004 | Quên mật khẩu | Kh | ext → UC-01-0002 | FR-04, US-28 |
+| UC-01-0005 | Đăng xuất | KDL | | FR-06, US-27 |
+| UC-01-0006 | Liên kết tài khoản Google | KDL; Google | | mới |
+| UC-01-0007 | Hủy liên kết tài khoản Google | KDL; Google | | mới |
 
-Google provider errors, invalid credentials and registration from an invitation are flow branches, not separate UCs. Linking accounts is not added here because its policy is unresolved.
+Dropped: exploring the app before signing in (FR-05, US-29). Registering or signing in from an invitation is a flow inside UC-04-0003, not a use case. Password-recovery e-mail is a system step.
 
-## B. Reusable profile — old UC-01
+**Account linking policy (assumed, to confirm):** registering or signing in with Google using an e-mail that already has an account links to it automatically (kept from the earlier decision). UC-01-0006 links Google to a signed-in password account; UC-01-0007 unlinks it. Unlinking is refused if it would leave no way to sign in (no password set). Linking a Google account whose e-mail belongs to a different account is refused.
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+## UC-02 Hồ sơ và thanh toán (U)
+
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-07 | Thiết lập hồ sơ sở thích ban đầu | K | Reusable likes, dislikes and personal limits are saved, including allowed skipped questions. | R-02 |
-| UC-08 | Cập nhật hồ sơ sở thích dùng chung | K | Owner's reusable profile is updated without silently changing already-confirmed trip inputs. | R-02, R-07 |
+| UC-02-0001 | Thiết lập hồ sơ sở thích ban đầu | KDL | | FR-07, US-01 |
+| UC-02-0002 | Chỉnh sửa thông tin profile | KDL | | mới |
+| UC-02-0003 | Cập nhật hồ sơ sở thích dùng chung | KDL | | FR-08, US-30 |
+| UC-02-0004 | Thiết lập thanh toán | KDL; Link | | mới |
 
-Reading existing profile values is part of updating them; this draft does not create a separate profile-view UC solely to increase the count.
+UC-02-0002 changes basic information (name, phone number). UC-02-0004 only connects a payment method through the external provider; it does not split or track any expense.
 
-## C. Trip workspace — old UC-02 plus newly confirmed operations
+## UC-03 Nhóm (U)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+Every use case here acts on a nhóm, whether it is a standalone nhóm or the nhóm of a hội thoại. Each specification names the target and what differs.
+
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-09 | Tạo chuyến đi | K | New workspace exists before any chat message or itinerary; creator becomes its leader. | R-03 |
-| UC-10 | Xem và mở lại chuyến đi | K/M | User finds a trip they may access and resumes its workspace. | R-03 |
-| UC-11 | Đổi tên chuyến đi | L, D | Name change by the leader or deputy is persisted. Rename authority settled 2026-10-07: leader and deputy. | R-04 |
-| UC-12 | Lưu trữ chuyến đi | L | Trip leaves the active view but remains accessible read-only to its authorized participants. Archive authority settled 2026-10-07: leader only; un-archive still TBD. | R-04 |
-| UC-13 | Xóa chuyến đi | L | Leader-controlled deletion removes the trip from everyone's trip list; physical retention/direct-link behavior remain TBD, not assumed permanent erasure. | R-04 |
+| UC-03-0001 | Tạo nhóm | KDL (becomes TN) | | FR-42, US-49 (sửa) |
+| UC-03-0002 | Chỉnh sửa thông tin nhóm | TN | | FR-43, US-50; FR-34, US-33 (sửa) |
+| UC-03-0003 | Xem thành viên | KDL | ext → UC-05-0007 | FR-13, US-36 |
+| UC-03-0004 | Rời nhóm | KDL | | FR-14, US-37 |
+| UC-03-0005 | Loại thành viên khỏi nhóm | PN | | FR-40, US-38 |
+| UC-03-0006 | Chuyển vai trò | TN | | FR-41, US-39 |
+| UC-03-0007 | Lưu trữ nhóm | TN | | FR-45, US-53; FR-35, US-34 |
+| UC-03-0008 | Xóa nhóm | TN | | FR-36, US-35 (sửa) |
 
-No automatic first-message creation in this model. Leaving a trip is separate from deleting it for every participant. Unarchiving is not silently assumed to be approved by archive support.
+UC-03-0002 is also how the Trưởng nhóm changes a hội thoại's metadata. Rules: a Trưởng nhóm must transfer leadership before leaving; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm.
 
-## D. Invitations — old UC-02, expanded with QR
+## UC-04 Lời mời (U)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+Each use case works for both targets (nhóm and hội thoại). The invitation lifetime comes from system configuration.
+
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-14 | Mời người dùng đã có tài khoản | L/D* | Invitation is issued to the selected account, not immediate membership. | R-05 |
-| UC-15 | Tạo và chia sẻ liên kết mời | L/D* | A valid invitation link is available for sharing. | R-05 |
-| UC-16 | Hiển thị và chia sẻ mã QR mời tham gia | L/D* | A scannable QR conveying an invitation is available; validity matches the invitation. | R-05 |
-| UC-17 | Chấp nhận lời mời tham gia chuyến đi | I | After authentication and invitation checks, the person becomes a participant. | R-05, R-01 |
-| UC-18 | Từ chối lời mời tham gia chuyến đi | I | Decline is recorded; the person is not included as a participant. | R-05 |
-| UC-19 | Thu hồi lời mời | L/D* | A revoked invitation can no longer grant membership. | R-05 |
+| UC-04-0001 | Mời người dùng | PN | | FR-38, US-04; FR-44, US-51 |
+| UC-04-0002 | Chia sẻ liên kết mời | PN | | FR-38, US-04 |
+| UC-04-0003 | Xác nhận lời mời | KDL | | FR-11, FR-12, FR-25, US-52, US-54, US-55 |
+| UC-04-0004 | Thu hồi lời mời | PN | | FR-39, US-57 |
 
-Link opening and QR scanning lead to the invitation-response flow. Registration/sign-in is conditional, not required again for every authenticated invitee. Expired/revoked invitations are exceptions. Invitation operator permissions and expiry details remain open.
+- **UC-04-0001** picks people from a nhóm (untick anyone not wanted) or by search. Exceptions: invitation invalid or expired; an invitation to the same person and target already pending.
+- **UC-04-0002** covers the link and the QR code, which differ only in presentation. Exception: invitation invalid or expired.
+- **UC-04-0003** lets the invitee accept or decline. A guest registers or signs in first and then returns. Exceptions: expired or revoked; already a member. On acceptance the person is added as a member of the hội thoại or nhóm.
+- **UC-04-0004** exception: the invitation was already accepted or has expired.
 
-## E. Participation and private-by-default trip inputs — old UC-02, expanded
+## UC-05 Hội thoại (T: requests, polls, notifications; U: the rest)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-20 | Xem thành viên và trạng thái khai báo | M/L/D* | User sees permitted membership/declaration status and owner-shared fields, not fields kept private. Deputy readiness-coordination powers remain proposed. | R-06, R-07 |
-| UC-21 | Rời chuyến đi | M | Participation ends under the agreed policy; leader departure handling TBD. | R-06 |
-| UC-22 | Loại thành viên khỏi chuyến đi | L* | Authorized removal completes; affected planning inputs are reviewed. | R-06 |
-| UC-23 | Chuyển quyền Trưởng nhóm | L* | Leadership changes without transferring or exposing personal inputs. Acceptance policy TBD. | R-06, R-07 |
-| UC-24 | Khai báo và xác nhận yêu cầu cá nhân cho chuyến đi | M | Through private `/setup` or its equivalent, owner reviews trip inputs and field-sharing choices; application code validates/saves after explicit confirmation. Exact review UI is proposed. | R-07 |
-| UC-25 | Cập nhật yêu cầu cá nhân cho chuyến đi | M | Owner revises/confirms trip inputs and sharing choices without altering the reusable profile or silently replacing an itinerary; preload existing values to avoid repeated onboarding. Exact sharing-revision UI is proposed. | R-07 |
+| UC-05-0001 | Bắt đầu hội thoại nhanh | KDL (becomes TN) | | mới |
+| UC-05-0002 | Tạo hội thoại | KDL (becomes TN) | ext → UC-04-0001 | FR-09, US-31 (sửa) |
+| UC-05-0003 | Xem và mở lại hội thoại | KDL | | FR-10, US-32 (sửa) |
+| UC-05-0004 | Gửi tin nhắn cho hội thoại | KDL | | FR-17, US-41 |
+| UC-05-0005 | Tham chiếu đối tượng trong tin nhắn | KDL | ext → UC-05-0004 | mới |
+| UC-05-0006 | Đọc lịch sử hội thoại | KDL | | FR-18, US-42 |
+| UC-05-0007 | Gửi yêu cầu đến hệ thống | KDL | | FR-19, US-03, US-43–45 |
+| UC-05-0008 | Khai báo yêu cầu cá nhân | KDL | inc → UC-05-0007 | FR-15, US-02, US-05, US-40 |
+| UC-05-0009 | Cập nhật yêu cầu cá nhân | KDL | inc → UC-05-0007 | FR-16, US-02, US-05, US-40 |
+| UC-05-0010 | Xem trạng thái khai báo của thành viên | KDL | ext → UC-05-0007 | FR-13, US-36 |
+| UC-05-0011 | Tạo bình chọn | KDL | inc → UC-05-0007 | mới (replaces FR-29, FR-47) |
+| UC-05-0012 | Bỏ phiếu | KDL | | mới |
+| UC-05-0013 | Đóng bình chọn | PN | | mới |
+| UC-05-0014 | Xem thông báo trong ứng dụng | KDL | | mới |
+| UC-05-0015 | Chỉnh sửa tin nhắn | KDL | | mới |
+| UC-05-0016 | Xóa tin nhắn | KDL; PN | | mới |
+| UC-05-0017 | Trả lời tin nhắn | KDL | ext → UC-05-0004 | mới |
+| UC-05-0018 | Đính kèm tệp vào tin nhắn | KDL | ext → UC-05-0004 | mới |
 
-Personal-input confirmation stays with its owner. Sharing means visible to trip participants, not publicly accessible on the internet or editable by another participant. A group vote cannot increase someone else's budget or disregard their availability. `/setup` is an entry point, not another duplicate UC; deputy appointment/revocation candidates appear in M below. Membership-related input updates follow the qualified interpretation in the contract.
+- **UC-05-0001:** typing in the search bar starts a hội thoại straight away; metadata and invitations come later. **UC-05-0002:** a form with metadata and an optional invitation step.
+- **UC-05-0007** is private ("chỉ mình bạn thấy"). Cancel and retry are flows inside it. The system may reply only to the sender or post a message to everyone.
+- **Polls** are advisory and on any topic; a poll may reference a person, phương án or place (UC-05-0005). The creator or a Phó nhóm closes it, and the result is posted to everyone. The Trưởng nhóm still decides.
+- **Declaration status** values belong to the application layer; the use cases do not define them.
+- **Message extras (assumed, to confirm):**
+  - **UC-05-0015:** only the author edits their own group message; the message is marked "đã chỉnh sửa". There is no time limit unless configured.
+  - **UC-05-0016:** an author deletes their own message; a Phó nhóm or Trưởng nhóm deletes any message (same flow, different permission check). A placeholder "tin nhắn đã bị xóa" stays in the history.
+  - **UC-05-0017:** a reply quotes the original message and notifies its author. Replying to a deleted message is refused.
+  - **UC-05-0018:** images and files up to a size and type limit set by system configuration, visible to all members. Exceptions: file too large; type not allowed.
+  - Messages written by the system and private yêu cầu hệ thống cannot be edited or deleted by members.
+- Archiving, deleting, leaving and role changes of a hội thoại are UC-03-0004 … UC-03-0008.
 
-## F. Shared discussion and private system requests — previously under-specified
+## UC-06 Địa điểm (U)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-26 | Gửi tin nhắn cho nhóm chuyến đi | M | Message appears in the shared timeline without automatically changing requirements or running the solver. | R-08 |
-| UC-27 | Đọc lịch sử hội thoại chuyến đi | M | Authorized user reads shared discussion/results and their own private request context, not other members' private prompts. | R-08, R-09 |
-| UC-28 | Gửi yêu cầu riêng tới hệ thống | M | Own request is submitted; any completed public result is system-authored and names the requester without leaking private inputs. | R-09 |
-| UC-29 | Trả lời câu hỏi làm rõ yêu cầu | M/input owner | Ambiguous or missing input is resolved by the person authorized to supply/confirm it. Private details remain private. | R-09, R-13 |
-| UC-30 | Hủy yêu cầu đang xử lý | Requesting M | Cancellation outcome is reported privately; current itinerary is not silently changed. Publication-race policy TBD. | R-10 |
-| UC-31 | Thử lại yêu cầu | Requesting M | Own failed/canceled request is resubmitted with visible private status; duplicate/stale-publication policy TBD. | R-10 |
+| UC-06-0001 | Xem gợi ý địa điểm | KDL | inc → UC-05-0007 | FR-20, US-23 |
+| UC-06-0002 | Xem chi tiết địa điểm | KDL | | FR-21, US-20 |
+| UC-06-0003 | Chọn địa điểm cho hội thoại | KDL | | FR-22, FR-24, US-56, US-47 (sửa) |
+| UC-06-0004 | Bỏ địa điểm đã chọn | KDL | | FR-23, US-46 |
 
-Progress display is part of the request lifecycle, not another UC. Slash commands/buttons are entry points; they do not require separate duplicate UCs for each input mechanism. Editing/deleting messages, attachments and threaded replies remain unapproved extras.
+UC-06-0003 includes setting ưu tiên or bắt buộc and changing it. A chosen place is part of the member's own yêu cầu cá nhân, so there is no propose-versus-commit split.
 
-## G. Place discovery and selection — old UC-03
+## UC-07 Phương án lịch trình (T)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-32 | Duyệt và lọc địa điểm gợi ý | M | User sees ranked suggestions, reasons and sources; filtering/requesting another list are repeatable flow variations. Guest scope TBD. | R-11 |
-| UC-33 | Xem chi tiết địa điểm | M | User inspects known location, hours, costs, suitability and data uncertainty. | R-11 |
-| UC-34 | Thêm địa điểm vào yêu cầu chuyến đi | M* | Place is selected as preferred/mandatory under the shared-input policy; selection does not certify scheduling feasibility. | R-12 |
-| UC-35 | Bỏ địa điểm khỏi danh sách đã chọn | M* | Selection is removed under the shared-input policy without silently editing the effective itinerary. | R-12 |
-| UC-36 | Đổi mức ưu tiên hoặc bắt buộc của địa điểm | M* | Selection status changes under the shared-input policy and is reflected in subsequent planning inputs. | R-12 |
+| UC-07-0001 | Yêu cầu gợi ý phương án | KDL | inc → UC-05-0007 | FR-26, US-08, US-10, US-11 |
+| UC-07-0002 | Giữ phương án | KDL | | FR-27, US-12 (sửa) |
+| UC-07-0003 | Xóa phương án đã giữ | KDL; PN | | mới |
+| UC-07-0004 | Xem chi tiết phương án | KDL | | FR-27, US-12 |
+| UC-07-0005 | So sánh hai phương án | KDL | | FR-27, US-12 |
+| UC-07-0006 | Bắt đầu chuyến đi từ phương án | TN | | mới (replaces FR-47, US-14) |
 
-Selecting from suggestions or finding a place manually are entry variations. Adding a place before any trip exists must use the explicit trip-creation flow before committing it; do not retain the old UC-03's implicit-creation behavior without approval.
+- **UC-07-0001** shows the current parameters first. After a phương án is kept, the system posts a message such as "một phương án từ @… đã được lưu".
+- **UC-07-0003:** a member removes only their own; a Phó nhóm or Trưởng nhóm removes any.
+- **UC-07-0004 / 0005:** a day-by-day view with a map; the comparison is side by side and needs a clear visualization.
+- Dropped: draft phương án (FR-46), combining phương án (FR-28), version voting and approval count (FR-29, FR-47), version history and restore (FR-49).
 
-## H. Planning inputs, generation and diagnosis — old UC-04
+## UC-08 Chuyến đi (T)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-37 | Xem và xác nhận yêu cầu chung đã diễn giải | Authorized confirmer TBD | Interpreted shared dates/destinations/requirements receive authorized confirmation, not assumed consent. | R-13 |
-| UC-38 | Đề xuất và cập nhật yêu cầu chung của chuyến đi | M proposes; commit authority TBD | Proposed shared-input revision is recorded and committed only under the agreed authority policy. | R-13 |
-| UC-39 | Yêu cầu tạo các phương án lịch trình | M | Confirmed inputs yield independently validated alternatives or an explicit failure/infeasibility result; no automatic finalization. | R-14, R-09 |
-| UC-40 | Yêu cầu phương án nháp khi chưa đủ khai báo | L; wider authority TBD | Draft based on confirmed participants is clearly labeled with omitted participants and cannot bypass finalization prerequisites. | R-14 |
-| UC-41 | Xem nguyên nhân không lập được lịch và cách điều chỉnh | M | User understands supported conflicts and proposed relaxations without exposing private inputs; owners must confirm private-limit changes. | R-14, R-13 |
+| UC-08-0001 | Theo dõi tiến độ chuyến đi | KDL | | FR-30, US-15, US-16, US-19 |
+| UC-08-0002 | Cấu hình theo dõi chuyến đi | KDL | | mới |
+| UC-08-0003 | Gửi đề xuất điều chỉnh | KDL | inc → UC-05-0007 | FR-33, US-17 |
+| UC-08-0004 | Áp dụng đề xuất điều chỉnh | TN | | FR-48, US-17 |
+| UC-08-0005 | Xuất và chia sẻ lịch trình | KDL | | FR-31, US-14 |
+| UC-08-0006 | Kết thúc chuyến đi | TN | | FR-37, US-48 (sửa) |
 
-Generating multiple regions/days or overnight legs is input variation within generation. LLM extraction, solver work and independent checking remain mandatory/internal steps where applicable, not external-actor UCs. Generic request/clarification UCs specify shared interaction behavior, not an extra message that must precede every generation request.
+- **UC-08-0001** uses time and the device's GPS. When the member is not at the event, the system offers to suggest something else, which leads into UC-05-0007. Event-time reminders are sent by the system and are not a use case.
+- **UC-08-0002** is personal: GPS on or off, whether suggestions are shown, reminder lead time, acceptable radius, and the permission prompt. Location is never shared with others unless the user explicitly allows it.
+- **UC-08-0003:** the proposal is posted to the whole nhóm as a system message with a button the Trưởng nhóm uses to open it in the chat and apply it (UC-08-0004).
+- **UC-08-0006:** the Trưởng nhóm ends the chuyến đi directly and members are notified. The old two-step member confirmation is dropped.
 
-## I. Viewing, choosing and approving itineraries — old UC-05/06, expanded
+## UC-09 Khám phá cộng đồng (new family, U)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-42 | Xem phương án lịch trình trong hội thoại | M | User reads the inline plan summary/card in the shared conversation. | R-15 |
-| UC-43 | Khám phá chi tiết lịch trình và bản đồ | M | User opens the dedicated page and inspects days, stops, timings and routes; includes pan/zoom/marker interactions. | R-15 |
-| UC-44 | Lưu phương án để xem xét | M | An alternative is saved for later comparison without becoming the effective itinerary. | R-15 |
-| UC-45 | So sánh các phương án lịch trình | M | Selected alternatives are compared on route/timing/cost and safe member-suitability information. | R-15 |
-| UC-46 | Yêu cầu kết hợp các phương án | M | Selected portions become a new planning request, producing a newly checked alternative rather than an unchecked pasted plan. | R-15, R-14 |
-| UC-47 | Thiết lập quy tắc xác nhận của chuyến đi | L | Leader configures the required approval count. Changing rules during voting and eligibility details remain TBD. | R-16 |
-| UC-48 | Bình chọn xác nhận một phiên bản lịch trình | M | Eligible participant clicks OK on a proposed version; each participant counts at most once per version. Vote-change/decline details TBD. | R-16 |
-| UC-49 | Xem trạng thái xác nhận lịch trình | M | Version's approval bar shows current/required count and approvals remaining, e.g. 2/3 and 1 more required; reaching the count does not finalize it. | R-16 |
-| UC-50 | Chốt phiên bản lịch trình | L | With required inputs confirmed, votes sufficient and validation current, the selected version becomes the effective itinerary. | R-16, R-17 |
+| UC-09-0001 | Đề xuất địa điểm mới | KDL | | mới |
+| UC-09-0002 | Đăng chuyến đi tham khảo | TN | | mới |
+| UC-09-0003 | Gỡ chuyến đi tham khảo của mình | TN | | mới |
+| UC-09-0004 | Xem chuyến đi tham khảo | KDL | | mới |
+| UC-09-0005 | Bắt đầu hội thoại từ chuyến đi tham khảo | KDL | | mới |
 
-Inline viewing and dedicated exploration are separate user tasks. Gestures are detailed interaction steps inside UC-43. Finalization is explicit even after the vote threshold is met. Voting on a version must not be confused with confirming someone's private inputs.
+Only the itinerary (places, order, timings) is published. There is no pre-moderation; administrators can remove violations (UC-10-0004).
 
-## J. Following and executing the trip — old UC-06
+## UC-10 Quản trị (T)
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
+| ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-51 | Theo dõi tiến độ và điểm tiếp theo | M | User sees current progress/early-late state and next stop; time/location updates and uncertain-signal confirmation are flow behavior. | R-18 |
-| UC-52 | Mở hướng dẫn hoặc dịch vụ di chuyển cho chặng tiếp theo | M | Correct endpoints/mode are passed to available navigation or transport-service links. | R-18 |
-| UC-53 | Xem thông tin liên hệ hoặc đặt dịch vụ của địa điểm | M | Available phone/official/booking links are accessible; missing data is stated. Booking execution is not added to scope. | R-18 |
-| UC-54 | Xuất và chia sẻ lịch trình | M | Authorized user exports/shares the intended itinerary, including iCalendar where supported. External-link visibility policy TBD. | R-17 |
-| UC-55 | Xem lịch trình ngoại tuyến | M | Previously available offline itinerary is readable with its saved version/status. | R-17 |
-| UC-56 | Ghi khoản chi đã thanh toán | M | Expense is recorded against the trip for allocation under its agreed rules; no app-executed payment. | R-19 |
-| UC-57 | Xem phần chi phí và đối chiếu dự toán | M | User sees permitted expense totals and their own allocation versus estimates. Private-input boundaries still apply. | R-19 |
+| UC-10-0001 | Rà soát dữ liệu địa điểm | QTV | | FR-50, US-22 |
+| UC-10-0002 | Cập nhật dữ liệu địa điểm | QTV | | FR-50, US-22 |
+| UC-10-0003 | Duyệt đề xuất địa điểm | QTV | | mới |
+| UC-10-0004 | Gỡ chuyến đi tham khảo vi phạm | QTV | | mới |
 
-Opening the detailed itinerary supports both preparation and execution; do not create a duplicate detail-view UC solely because the trip has started.
+Every change in UC-10-0002 records source, time, editor and reason; the change log is part of this flow.
 
-## K. Adjustments and history — old UC-07
+## Out of scope for this PR
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
-| --- | --- | --- | --- | --- |
-| UC-58 | Đề xuất điều chỉnh lịch trình đang có hiệu lực | M | A requested adjustment is evaluated for the remaining trip; unchanged-stop versus changed-stop paths invoke checking/solving as appropriate. | R-20 |
-| UC-59 | Xem khác biệt của phương án điều chỉnh | M/L | User can inspect exactly what changed relative to the effective version. | R-20 |
-| UC-60 | Áp dụng phiên bản lịch trình điều chỉnh | L | Approved and validated replacement becomes effective; prior versions remain traceable. | R-20, R-16 |
-| UC-61 | Xem lịch sử phiên bản và quyết định | M/L | User reads permitted prior versions, decisions and change attribution. | R-20 |
-| UC-62 | Khôi phục một phiên bản lịch trình cũ | L | A selected old version is validated against current progress/inputs and follows approval policy before becoming effective again. | R-20, R-16 |
+- **Tính tiền** (record and split expenses, FR-32, US-21). It keeps its requirement entries, marked as out of scope, and has no diagram or use case.
+- **Group location sharing.** Location is private unless a user explicitly allows sharing; no sharing use case yet.
+- **Notification channel preferences** and pre-moderation of reference trips.
 
-No automatic schedule replacement. Restoring a version is not a bypass around validation or current approval rules. Reusing historical votes after progress/input changes is not assumed.
+## Open items
 
-## L. Place-data administration — old UC-08
+1. **Requirement tables** (Q32, settled: the report will change): the 57 US and 50 FR in `thu-thap-yeu-cau-nghiep-vu.tex` still describe the old model. Every "mới" and "sửa" entry above gets a new or reworded story before the report cites it.
+2. **Stale documents:** `usecases_inventory.vi.md`, `requirements_to_uml.md` and `requirements_to_uml.vi.md` describe the old inventory and are left unchanged until this one is approved.
+3. **Ownership:** UC-05 (requests, polls, notifications), UC-07, UC-08 and UC-10 come from families your teammates owned; ask them to review.
+4. **Numbering** may change before approval, for example if UC-09 should merge into another family.
 
-| ID | Detailed UC | Actor | Observable completion | Mapping |
-| --- | --- | --- | --- | --- |
-| UC-63 | Rà soát dữ liệu địa điểm | A | Admin locates records by confidence/update status and inspects conflicting or missing fields. | R-21 |
-| UC-64 | Cập nhật và xác minh dữ liệu địa điểm | A | Authorized sourced changes are recorded with reason, provenance and appropriate uncertainty; missing/invalid sources cannot masquerade as verified data. | R-21 |
-| UC-65 | Xem nhật ký cập nhật dữ liệu địa điểm | A | Admin can inspect the source, editor, time and reason associated with place-data changes. | R-21 |
+## Next steps
 
-Source refresh and manual corrections are flow variations unless a distinct import workflow is later approved. Admin account management is mentioned broadly elsewhere in the report but is not specified by old UC-08 or the current detailed contract; it needs separate scope review rather than invented operations here.
-
-## M. Deputy-role management — newly requested role
-
-The deputy role is confirmed, but the following appointment/revocation tasks and detailed authority are draft proposals. Recommended powers are invitation management and member-readiness coordination, not leader finalization, voting-rule changes or access to unshared inputs.
-
-| ID | Detailed UC | Actor | Observable completion | Mapping |
-| --- | --- | --- | --- | --- |
-| UC-66 | Bổ nhiệm Phó nhóm | L* | Selected participant receives the agreed deputy powers without ownership/access changes to anyone's private requirements. Assignment/acceptance details TBD. | R-22 |
-| UC-67 | Thu hồi quyền Phó nhóm | L* | Deputy powers are removed while ordinary membership and personal-input ownership remain unchanged. Authority details TBD. | R-22 |
-
-The deputy specializes the participant role, not the leader role. A deputy's supported invitation operations are marked D* above because the proposed permission set still needs approval.
-
-## Coverage and review boundary
-
-- Original old UC-01 → B; old UC-02 → C/D/E; old UC-03 → G; old UC-04 → H and reusable request interactions in F; old UC-05 → I; old UC-06 → J and itinerary viewing in I; old UC-07 → K; old UC-08 → L.
-- Newly explicit account access → A; ordinary shared discussion and private request lifecycle → F; management, QR and configured voting expand existing families.
-- Every local mapping requirement R-01 … R-22 has at least one task above. This is source/task coverage, not verification that all detailed scenarios are complete.
-- NFR-03–NFR-08 (privacy/authorization), NFR-10 (preserve effective versions), NFR-11–NFR-13 (feedback/cancel), NFR-14 (mobile), NFR-15–NFR-16 (provenance/uncertainty) and NFR-17 (keyboard/non-color-only accessibility) apply across relevant specifications. They are acceptance requirements, not six extra UCs.
-- Final diagram association/include/extend choices require reviewed flows; the inventory does not assign relationships merely from task ordering.
-- Review task boundaries and starred permissions before changing the live diagram. Review the diagram presentation separately before exporting it into the report.
-
-Next: user review of this inventory; then draw.io through MCP; then report specifications and diagram integration. The report and diagram have not been changed by this draft.
+1. You review this inventory.
+2. Then draw.io: one HarmoTrek page per family plus the UC tổng overview, in the unified UML style from the contract.
+3. Then the report: Vietnamese specifications for the 66 use cases, with the requirement tables updated first.

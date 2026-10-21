@@ -1,0 +1,74 @@
+# HarmoTrek — domain glossary
+
+Terms settled in the 2026-10-20 use-case revamp. Vietnamese terms are canonical; English is a gloss. Rules for writing use cases are in [`docs/UML/usecases_contract.md`](docs/UML/usecases_contract.md).
+
+## Spaces and groupings
+
+**Nhóm** (group)
+A set of people with roles, shared between its members. Each person in it is a Khách du lịch, Phó nhóm or Trưởng nhóm *within that nhóm*. People join by accepting a lời mời.
+_Avoid_: "team", "party".
+
+**Hội thoại** (conversation)
+The shared planning workspace: a nhóm plus a shared conversation, the members' yêu cầu, and the phương án the members have kept. It replaces what earlier drafts called "chuyến đi".
+_Avoid_: "chuyến đi" for the workspace; "chat" or "room".
+
+**Hội thoại đã tạo từ nhóm** (a hội thoại started from a nhóm)
+Starting a hội thoại from a nhóm invites the people picked from it. The hội thoại has its own nhóm, so leaving a hội thoại never changes the original nhóm.
+
+**Chuyến đi** (trip)
+A travel plan being carried out. It begins when the Trưởng nhóm starts a saved phương án, and it ends when the Trưởng nhóm ends it. A hội thoại has at most one active chuyến đi.
+_Avoid_: using it for the planning workspace.
+
+## Plans
+
+**Phương án lịch trình** (itinerary option)
+A concrete plan of places, order and timings that the system proposed for a hội thoại.
+
+**Giữ phương án** (keep)
+Saving a phương án into the hội thoại so the members can see, compare and start it. Kept phương án are owned by whoever kept them.
+
+**Lịch trình đang có hiệu lực** (effective itinerary)
+The phương án a chuyến đi is following. An adjustment changes it only when the Trưởng nhóm applies it.
+
+**Đề xuất điều chỉnh** (adjustment proposal)
+A member's suggestion to change the effective itinerary. It reaches the whole nhóm as a system message and does nothing until the Trưởng nhóm applies it.
+
+## People and roles
+
+**Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
+
+**Khách** — someone not signed in. **Quản trị viên** — platform administrator. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
+
+## Interacting with the system
+
+**Yêu cầu hệ thống** (system request)
+A message sent to the system, typically as a slash command. Only the sender sees it ("chỉ mình bạn thấy"). The system may reply to the sender only, or post a message to the whole hội thoại. A result posted to everyone does not copy the private request.
+
+**Yêu cầu cá nhân** (personal requirements)
+What one member needs from a hội thoại: dates, budget, limits, chosen places. Private unless the member shares a field.
+
+**Bình chọn** (poll)
+A question put to the members of a hội thoại on any topic. It is advisory: the Trưởng nhóm decides.
+
+**Tham chiếu** (reference)
+A mention inside a message of a person (`@`), a phương án (`!`) or a place (`#`).
+
+**Liên kết tài khoản** (account linking)
+Connecting a Google identity to a password account so either signs in to the same account. Accounts are unique by e-mail.
+
+**Tin nhắn** (message)
+Text a member posts to a hội thoại, optionally replying to an earlier message or carrying attached files. Its author can edit or delete it; a Phó nhóm or Trưởng nhóm can delete any member's message. System-authored messages cannot be edited by members.
+
+**Thông báo** (notification)
+Sent by the system by e-mail or inside the app. Users read them; users never send them.
+
+## Places and community
+
+**Địa điểm** (place, POI) — a location the system knows. **Đề xuất địa điểm** — a user's proposal of a new one, reviewed by a Quản trị viên.
+
+**Chuyến đi tham khảo** (reference trip)
+The itinerary of an ended chuyến đi that a Trưởng nhóm has published. Only places, order and timings are published; never members, messages or private requirements.
+
+## Out of scope for this revision
+
+**Tính tiền** (expense tracking and splitting) is deferred. Only **thiết lập thanh toán** (billing setup with an external provider such as Link) is in scope.
