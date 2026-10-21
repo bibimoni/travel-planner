@@ -366,8 +366,6 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-35 & Chỉ cho Trưởng nhóm lưu trữ một hội thoại: hội thoại rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của hội thoại. & US-34 \\
   \hline
-  FR-36 & Cho phép Trưởng nhóm xóa một nhóm hoặc hội thoại sau khi xác nhận, gỡ nó khỏi danh sách của mọi thành viên; công việc đang thực hiện hoặc đã kết thúc không xóa được; thao tác này không được mặc định là xóa vĩnh viễn toàn bộ dữ liệu đã lưu trữ. & US-35 \\
-  \hline
   FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa có lịch đang có hiệu lực hoặc chưa tới ngày bắt đầu của lịch đó), đang diễn ra và đã kết thúc; cho Trưởng nhóm kết thúc trực tiếp chuyến đi đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. & US-48 \\
   \hline
   FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào hội thoại hoặc nhóm bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc hội thoại hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. & US-04 \\
@@ -479,7 +477,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa hội thoại, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
   \hline
-  NFR-06 & Phân quyền & Lưu trữ, xóa hội thoại và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và trạng thái của hội thoại không đổi. & Cao \\
+  NFR-06 & Phân quyền & Lưu trữ hội thoại và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và trạng thái của hội thoại không đổi. & Cao \\
   \hline
   NFR-07 & Phân quyền & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
   \hline
@@ -627,8 +625,6 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-34 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn lưu trữ một hội thoại không còn hoạt động, để danh sách hội thoại gọn gàng trong khi mọi người tham gia vẫn xem lại được nội dung cũ ở chế độ chỉ đọc. \\
   \hline
-  US-35 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xóa một nhóm hoặc hội thoại không còn cần dùng, để nó không còn xuất hiện trong danh sách của tôi và mọi thành viên. \\
-  \hline
   US-36 & Là thành viên của một hội thoại, tôi muốn xem ai đang tham gia và trạng thái khai báo của từng người (kèm các trường họ chủ động chia sẻ), để biết nhóm đã sẵn sàng lập lịch chung hay chưa. \\
   \hline
   US-37 & Là thành viên của một hội thoại, tôi muốn rời hội thoại khi không còn tham gia nữa, để kết thúc quyền truy cập và để kế hoạch của nhóm không còn dựa vào yêu cầu cá nhân đã khai của tôi. \\
@@ -745,10 +741,9 @@ không phải kết quả xác nhận chức năng đã hiện thực.
 \label{subsec:use-case-tom-tat}
 
 Các yêu cầu chức năng và phi chức năng ở trên được cụ thể hóa thành 10 họ
-use case gồm 66 use case con mã UC-xx-yyyy: UC-01 tài khoản và xác thực;
+use case gồm 65 use case con mã UC-xx-yyyy: UC-01 tài khoản và xác thực;
 UC-02 hồ sơ và thanh toán; UC-03 nhóm; UC-04 lời mời; UC-05 hội thoại;
 UC-06 địa điểm; UC-07 phương án lịch trình; UC-08 chuyến đi; UC-09 khám phá
 cộng đồng; UC-10 quản trị. Mỗi họ có một sơ đồ use case và mỗi use case con
-có bảng đặc tả 12 trường kèm truy vết user story. Tính tiền nằm ngoài phạm vi
-phiên bản này, nên không có use case cho chức năng đó. Toàn bộ đặc tả trình
-bày ở Phụ lục~\ref{app:use-case}.
+có bảng đặc tả 12 trường kèm truy vết user story. Toàn bộ đặc tả trình bày ở
+Phụ lục~\ref{app:use-case}.

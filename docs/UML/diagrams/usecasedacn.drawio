@@ -271,7 +271,7 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="page-UC-03" name="UC-03 — Nhóm (UC-03-0001–UC-03-0008)">
+  <diagram id="page-UC-03" name="UC-03 — Nhóm (UC-03-0001–UC-03-0007)">
     <mxGraphModel dx="934" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="860" pageHeight="1128" math="0" shadow="0">
       <root>
         <mxCell id="0" />
@@ -299,9 +299,6 @@
         </mxCell>
         <mxCell id="c07" parent="sys" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;fontFamily=Arial;fontSize=18;" value="UC-03-0007&#10;Lưu trữ nhóm" vertex="1">
           <mxGeometry x="50" y="740" width="260" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="c08" parent="sys" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;fontFamily=Arial;fontSize=18;" value="UC-03-0008&#10;Xóa nhóm" vertex="1">
-          <mxGeometry x="50" y="854" width="260" height="84" as="geometry" />
         </mxCell>
         <mxCell id="x01" parent="sys" style="ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;fontFamily=Arial;fontSize=18;" value="UC-05-0007&#10;Gửi yêu cầu đến hệ thống" vertex="1">
           <mxGeometry x="50" y="968" width="260" height="84" as="geometry" />
@@ -331,9 +328,6 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="as6" edge="1" parent="1" source="a-1" target="c07" style="html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;entryX=0;entryY=0.5;exitX=1;exitY=0.5;" value="">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="as7" edge="1" parent="1" source="a-1" target="c08" style="html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;entryX=0;entryY=0.5;exitX=1;exitY=0.5;" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="as8" edge="1" parent="1" source="a-2" target="c05" style="html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;entryX=0;entryY=0.5;exitX=1;exitY=0.5;" value="">

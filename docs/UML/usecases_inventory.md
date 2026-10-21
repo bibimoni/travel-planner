@@ -52,7 +52,6 @@ Every use case here acts on a nhóm, whether it is a standalone nhóm or the nh�
 | UC-03-0005 | Loại thành viên khỏi nhóm | Phó nhóm | | FR-40, US-38 |
 | UC-03-0006 | Chuyển vai trò | Trưởng nhóm | | FR-41, US-39 |
 | UC-03-0007 | Lưu trữ nhóm | Trưởng nhóm | | FR-45, US-53; FR-35, US-34 |
-| UC-03-0008 | Xóa nhóm | Trưởng nhóm | | FR-36, US-35 (sửa) |
 
 UC-03-0002 is also how the Trưởng nhóm changes a hội thoại's metadata. Rules: a Trưởng nhóm must transfer leadership before leaving; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm.
 
@@ -105,7 +104,7 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
   - **UC-05-0017:** a reply quotes the original message and notifies its author. Replying to a deleted message is refused.
   - **UC-05-0018:** images and files up to a size and type limit set by system configuration, visible to all members. Exceptions: file too large; type not allowed.
   - Messages written by the system and private yêu cầu hệ thống cannot be edited or deleted by members.
-- Archiving, deleting, leaving and role changes of a hội thoại are UC-03-0004 … UC-03-0008.
+- Archiving, leaving and role changes of a hội thoại are UC-03-0004 … UC-03-0007.
 
 ## UC-06 Địa điểm (U)
 

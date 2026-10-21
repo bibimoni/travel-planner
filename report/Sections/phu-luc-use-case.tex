@@ -5,9 +5,9 @@
 Phụ lục này đặc tả các use case của HarmoTrek, chia thành các họ (family)
 theo một nhóm công việc của người dùng. Mỗi họ gồm nhiều use case, và mỗi use
 case được đánh mã theo dạng UC-xx-yyyy, trong đó xx là mã họ và yyyy là
-số thứ tự trong họ. Mỗi họ trình bày theo cùng một cấu trúc: một sơ đồ use
-case của họ, sau đó là bảng đặc tả 12 trường cho từng use case con thuộc họ,
-kèm truy vết tới user story và yêu cầu chức năng tương ứng.
+số thứ tự trong họ. Mỗi họ trình bày theo cùng một cấu trúc: sơ đồ use case
+của họ, sau đó là bảng đặc tả 12 trường cho từng use case con thuộc họ, kèm
+truy vết tới user story và yêu cầu chức năng tương ứng.
 
 Các tác nhân của hệ thống gồm Khách (người dùng chưa đăng nhập), Khách du
 lịch, Phó nhóm, Trưởng nhóm và Quản trị viên. Phó nhóm kế thừa từ Khách du
@@ -25,12 +25,11 @@ Hình~\ref{fig:usecase-uc-tong-hinh} trình bày mười họ use case của Har
 các tác nhân sử dụng chúng. Mỗi họ là một use case lớn mang tên họ; quan hệ
 giữa các tác nhân Phó nhóm và Trưởng nhóm với Khách du lịch là quan hệ tổng
 quát hóa, nghĩa là Phó nhóm và Trưởng nhóm có thể làm mọi việc của Khách du
-lịch. Tổng cộng có 66 use case con mã UC-xx-yyyy; tính tiền nằm ngoài phạm vi
-phiên bản này và không có use case.
+lịch. Tổng cộng có 65 use case con mã UC-xx-yyyy.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.877\linewidth]{Pictures/UC-tong.png}
+  \includegraphics[width=0.55\linewidth]{Pictures/UC-tong.png}
   \caption{Sơ đồ use case tổng quan của HarmoTrek}
   \label{fig:usecase-uc-tong-hinh}
 \end{figure}
@@ -471,8 +470,7 @@ các hội thoại đang có không bị thay đổi theo.
 \subsubsection{Thiết lập thanh toán}
 \label{subsubsec:uc-02-0004}
 
-Use case này chỉ kết nối một phương thức thanh toán qua Link. Nó không ghi
-nhận hay phân chia chi phí chuyến đi; tính tiền nằm ngoài phạm vi của báo cáo.
+Use case này chỉ kết nối một phương thức thanh toán qua Link.
 
 \begin{table}[H]
   \centering
@@ -502,7 +500,7 @@ nhận hay phân chia chi phí chuyến đi; tính tiền nằm ngoài phạm vi
     \hline
     \textbf{Exception Flow} & Tại bước 2: người dùng hủy ở giao diện của Link, không thay đổi nào được áp dụng; use case kết thúc. \newline Tại bước 3: Link từ chối phương thức thanh toán, hệ thống báo lý do và cho phép thử lại; use case kết thúc. \newline Tại bước 4: lỗi khi lưu mã tham chiếu, hệ thống báo chưa kết nối được và không đánh dấu tài khoản là đã có phương thức thanh toán. \\
     \hline
-    \textbf{Special Requirement} & Ứng dụng không lưu số thẻ hay thông tin thanh toán đầy đủ, chỉ lưu mã tham chiếu (FR-54, NFR-04). Thiết lập thanh toán không ghi nhận hay phân chia chi phí chuyến đi. \\
+    \textbf{Special Requirement} & Ứng dụng không lưu số thẻ hay thông tin thanh toán đầy đủ, chỉ lưu mã tham chiếu (FR-54, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -787,43 +785,6 @@ khỏi nhóm mà hội thoại được tạo ra từ đó.
     \textbf{Exception Flow} & Tại bước 3: lỗi khi cập nhật trạng thái, hệ thống báo chưa lưu trữ được và nhóm vẫn ở trạng thái cũ. \\
     \hline
     \textbf{Special Requirement} & Chỉ Trưởng nhóm lưu trữ được (FR-45, NFR-08). Lưu trữ không xóa dữ liệu và thành viên hiện hữu vẫn xem lại được (FR-35). \\
-    \hline
-  \end{tabularx}
-\end{table}
-\FloatBarrier
-
-\subsubsection{Xóa nhóm}
-\label{subsubsec:uc-03-0008}
-
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
-    \hline
-    \textbf{Use Case ID} & UC-03-0008 \\
-    \hline
-    \textbf{Use Case Name} & Xóa nhóm \\
-    \hline
-    \textbf{Related User Stories} & US-35 \\
-    \hline
-    \textbf{Description} & Trưởng nhóm xóa một nhóm hoặc hội thoại không còn dùng, để nó biến mất khỏi danh sách của mọi thành viên. \\
-    \hline
-    \textbf{Actor} & Trưởng nhóm. \\
-    \hline
-    \textbf{Pre-Condition} & Người dùng là Trưởng nhóm, và đối tượng không ở trạng thái đang thực hiện hay đã kết thúc. \\
-    \hline
-    \textbf{Trigger} & Trưởng nhóm chọn xóa nhóm hoặc hội thoại. \\
-    \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm chọn xóa. \newline 2. Hệ thống hiển thị cảnh báo và yêu cầu xác nhận. \newline 3. Hệ thống xóa đối tượng và gỡ nó khỏi danh sách của mọi thành viên. \\
-    \hline
-    \textbf{Alternative Flow} & 1.1. Trưởng nhóm chọn lưu trữ thay vì xóa: use case tiếp tục bằng UC-03-0007. \\
-    \hline
-    \textbf{Post-Condition} & Nhóm hoặc hội thoại không còn trong danh sách của bất kỳ thành viên nào. \\
-    \hline
-    \textbf{Exception Flow} & Tại bước 2: đối tượng đang thực hiện hoặc đã kết thúc, hệ thống từ chối xóa và đề nghị lưu trữ; use case kết thúc. \newline Tại bước 3: lỗi khi xóa, hệ thống báo chưa xóa được và đối tượng vẫn còn trong danh sách. \\
-    \hline
-    \textbf{Special Requirement} & Thao tác không được mặc định là xóa vĩnh viễn toàn bộ dữ liệu đã lưu trữ (FR-36). Chỉ Trưởng nhóm có quyền này (NFR-08). \\
     \hline
   \end{tabularx}
 \end{table}
