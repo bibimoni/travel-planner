@@ -18,7 +18,7 @@ Phụ lục~\ref{app:use-case}.
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
-Hệ thống gồm năm thành phần: giao diện Next.js, Gin API, Rust worker, Harness và các kho dữ liệu. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Giao diện Next.js chạy trên trình duyệt và gọi Gin API. Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API.
+Hệ thống gồm năm thành phần: giao diện Next.js, Gin API, Rust worker, Harness và các kho dữ liệu. Docker Compose đóng gói và chạy các thành phần phía máy chủ. Sentry theo dõi lỗi của Next.js, Gin API và Rust worker. Hai dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}) và nhà cung cấp LLM. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Giao diện Next.js chạy trên trình duyệt và gọi Gin API. Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API.
 
 \begin{figure}[H]
     \centering
@@ -314,7 +314,7 @@ Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao t
     \item \textbf{Quản lý ngữ cảnh.} Hiệu năng của mô hình giảm khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Pi lưu phiên thành cây JSONL và nén ngữ cảnh (compaction) khi dựng lại ngữ cảnh gửi cho mô hình~\cite{pi-sdk}.
     \item \textbf{Phát hiện lỗi và thử lại.} Pi phát sự kiện thử lại (retry) và phục hồi khi vượt giới hạn ngữ cảnh~\cite{pi-rpc}.
     \item \textbf{Một API cho nhiều nhà cung cấp.} Pi cung cấp một API chung cho nhiều nhà cung cấp LLM~\cite{pi-readme,pi-providers}.
-    \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. OpenShell là runtime sandbox của NVIDIA cho agent AI. OpenShell giới hạn tệp và lời gọi hệ thống mà agent dùng được. OpenShell kiểm tra mọi kết nối mạng theo chính sách. Agent không thấy khóa thật~\cite{openshell}. HarmoTrek chạy Harness trong OpenShell phiên bản 0.1.5, phát hành ngày 20 tháng 10 năm 2026. Đây là bản mới nhất không phải bản thử nghiệm (prerelease)~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. Chính sách chỉ cho Harness kết nối tới nhà cung cấp LLM và tới Gin API.
+    \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. HarmoTrek chạy Harness trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
 \end{itemize}
 
 \subparagraph{So sánh Harness (Pi) và gọi API thuần}
@@ -369,6 +369,21 @@ Nhóm cài đặt cùng một việc theo hai cách: trích xuất ràng buộc 
 \end{table}
 \FloatBarrier
 
+
+\paragraph{Sandbox (OpenShell)}
+\label{sec:gpcn-openshell}
+
+\subparagraph{Giới thiệu}
+Sandbox là môi trường cô lập: chương trình chạy trong đó chỉ truy cập được tài nguyên mà chính sách cho phép. OpenShell là runtime của NVIDIA cho agent AI, giấy phép Apache 2.0~\cite{openshell}. Người dùng khai báo trong một chính sách những gì mỗi agent được truy cập, và OpenShell thực thi chính sách đó. OpenShell dùng cơ chế của hạt nhân hệ điều hành để giới hạn tệp và lời gọi hệ thống mà agent dùng được. Mọi kết nối mạng đi qua bước kiểm tra chính sách trước khi rời sandbox. Agent không thấy khóa thật: OpenShell chỉ thêm khóa vào yêu cầu tới địa chỉ đã được cho phép~\cite{openshell}.
+
+HarmoTrek chạy Harness trong OpenShell phiên bản 0.1.5, phát hành ngày 20 tháng 10 năm 2026. Đây là bản mới nhất không phải bản thử nghiệm (prerelease)~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. Chính sách chỉ cho Harness kết nối tới nhà cung cấp LLM và tới Gin API.
+
+\subparagraph{Ưu điểm}
+\begin{itemize}
+    \item \textbf{Giới hạn thiệt hại khi agent bị chiếm quyền.} Nếu chỉ dẫn độc hại chiếm quyền Harness, Harness vẫn chỉ kết nối được tới hai địa chỉ trong chính sách~\cite{greshake2023injection,openshell}.
+    \item \textbf{Khóa nằm ngoài Harness.} Harness không đọc được khóa API của nhà cung cấp LLM~\cite{openshell}.
+    \item \textbf{Chính sách khai báo rõ ràng.} Quyền của Harness nằm trong một tệp chính sách. Nhóm xem lại tệp này như mã nguồn~\cite{openshell}.
+\end{itemize}
 
 \subsubsection{Công nghệ cơ sở dữ liệu}
 \label{sec:gpcn-csdl}
@@ -497,6 +512,74 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với Amazon S3 và với vi
     \label{tab:so-sanh-luu-tru}
 \end{table}
 \FloatBarrier
+
+\subsubsection{Triển khai và giám sát}
+\label{sec:gpcn-trien-khai}
+
+\paragraph{Docker}
+\label{sec:gpcn-docker}
+
+\subparagraph{Giới thiệu}
+Docker là nền tảng mở để phát triển, vận chuyển và chạy ứng dụng. Docker đóng gói ứng dụng và các thư viện của nó vào một container, tức một môi trường chạy cô lập~\cite{docker-overview}. Docker Compose là công cụ định nghĩa và chạy ứng dụng gồm nhiều container. Một tệp YAML khai báo các dịch vụ, mạng và volume. Một lệnh tạo và khởi động toàn bộ dịch vụ~\cite{docker-compose}.
+
+HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Gin API, Rust worker, Harness, PostgreSQL, Redis và SeaweedFS. Docker Compose chạy toàn bộ trên một máy. Harness chạy trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
+
+\subparagraph{Ưu điểm}
+\begin{itemize}
+    \item \textbf{Cùng môi trường ở mọi nơi.} Compose chạy ở môi trường phát triển, kiểm thử và triển khai~\cite{docker-compose}.
+    \item \textbf{Một lệnh khởi động cả hệ thống.} Thành viên mới chạy một lệnh để có đủ dịch vụ~\cite{docker-compose}.
+    \item \textbf{Mỗi thành phần một container.} Gin API, Rust worker và Harness dùng ba ngôn ngữ khác nhau. Mỗi container chứa phần cài đặt riêng của thành phần đó~\cite{docker-overview}.
+\end{itemize}
+
+\paragraph{Sentry}
+\label{sec:gpcn-sentry}
+
+\subparagraph{Giới thiệu}
+Sentry là nền tảng giám sát ứng dụng. Sentry thu thập lỗi, log, trace, bản ghi phiên, hồ sơ hiệu năng và số đo từ ứng dụng, và nối chúng bằng distributed tracing~\cite{sentry-basics}. Sentry có SDK cho Go~\cite{sentry-go}, Next.js~\cite{sentry-nextjs} và Rust~\cite{sentry-rust}. Ba SDK này khớp với ba thành phần chính của HarmoTrek.
+
+Một ứng dụng gửi rất nhiều sự kiện tới Sentry. Sentry nhóm các sự kiện giống nhau thành một \emph{issue}, dựa trên \emph{fingerprint} của sự kiện. Một issue là một lỗi hoặc một vấn đề của ứng dụng. Nhờ đó nhà phát triển thấy lỗi xảy ra bao nhiêu lần và ảnh hưởng bao nhiêu người dùng~\cite{sentry-issues,sentry-grouping}.
+
+HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Nhóm xem lỗi của cả ba thành phần ở một nơi.
+
+\subparagraph{Ưu điểm}
+\begin{itemize}
+    \item \textbf{Một công cụ cho nhiều ngôn ngữ.} Go, TypeScript và Rust đều có SDK chính thức~\cite{sentry-go,sentry-nextjs,sentry-rust}.
+    \item \textbf{Gom lỗi trùng lặp.} Các sự kiện có cùng fingerprint thuộc cùng một issue. Nhà phát triển đọc một issue thay vì đọc từng dòng log~\cite{sentry-grouping}.
+    \item \textbf{Đủ thông tin để tìm nguyên nhân.} Trang chi tiết của issue có stack trace, thẻ (tag) và breadcrumb. Breadcrumb là chuỗi sự kiện xảy ra ngay trước lỗi~\cite{sentry-issues,sentry-breadcrumbs}.
+    \item \textbf{Báo lỗi cho nhóm ngay.} Sentry Alerts gửi thông báo khi issue khớp một quy tắc đã định, ví dụ khi có issue mới. Thông báo gửi qua Slack, tạo ticket hoặc gọi webhook~\cite{sentry-alerts}.
+    \item \textbf{Theo dõi một yêu cầu qua nhiều thành phần.} Distributed tracing nối một yêu cầu từ trình duyệt qua Gin API tới Rust worker~\cite{sentry-basics}.
+\end{itemize}
+
+\subparagraph{So sánh Sentry và bộ Grafana (Alloy, Loki, Grafana)}
+Bộ Grafana là lựa chọn mã nguồn mở thường dùng cho log. Bộ này gồm ba thành phần. Alloy thu thập log và gửi tới Loki. Loki lưu log và xử lý truy vấn. Grafana truy vấn và hiển thị log~\cite{loki-readme}. Loki không đánh chỉ mục nội dung log. Loki chỉ đánh chỉ mục tập nhãn của mỗi luồng log~\cite{loki-readme}. Grafana là nền tảng chung cho giám sát: trực quan hóa, khám phá số đo và log, cảnh báo~\cite{grafana-readme}. Alloy là bản phân phối OpenTelemetry Collector, hỗ trợ số đo, log, trace và hồ sơ hiệu năng~\cite{alloy-readme}. Bảng~\ref{tab:so-sanh-giam-sat} so sánh hai lựa chọn.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Tiêu chí} & \textbf{Sentry (được chọn)} & \textbf{Bộ Grafana (Alloy, Loki, Grafana)} \\
+        \hline
+        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh~\cite{sentry-basics} & \textbf{Giám sát chung}: số đo, log, trực quan hóa~\cite{grafana-readme,loki-readme} \\
+        \hline
+        Đơn vị làm việc của nhà phát triển & \textbf{Issue}: nhóm các sự kiện giống nhau~\cite{sentry-grouping} & \textbf{Dòng log}: tìm theo nhãn và truy vấn~\cite{loki-readme} \\
+        \hline
+        Ngữ cảnh của lỗi & \textbf{Có sẵn}: stack trace, thẻ, breadcrumb~\cite{sentry-issues,sentry-breadcrumbs} & \textbf{Tự bổ sung}: nhóm ghi nội dung vào log \\
+        \hline
+        Cảnh báo & \textbf{Theo issue}: ví dụ khi có issue mới~\cite{sentry-alerts} & \textbf{Theo quy tắc}: Grafana đánh giá quy tắc cảnh báo liên tục~\cite{grafana-readme} \\
+        \hline
+        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust~\cite{sentry-go,sentry-nextjs,sentry-rust} & \textbf{Ba thành phần} do nhóm chạy và cấu hình: Alloy, Loki, Grafana~\cite{loki-readme} \\
+        \hline
+        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy: Apache-2.0~\cite{loki-license,grafana-license,alloy-license} \\
+        \hline
+    \end{tabularx}
+    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Grafana) cho việc giám sát lỗi}
+    \label{tab:so-sanh-giam-sat}
+\end{table}
+\FloatBarrier
+
+HarmoTrek chọn Sentry vì mục tiêu hiện tại là giúp nhà phát triển phát hiện và sửa lỗi nhanh. Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo cho nhóm khi có issue mới. Với bộ Grafana, nhóm phải chạy ba thành phần và tự viết truy vấn lẫn quy tắc để có kết quả tương tự. Bộ Grafana vẫn phù hợp hơn khi nhóm cần theo dõi số đo hạ tầng và xem log trên một bảng điều khiển chung. Nhu cầu này chưa có trong phạm vi hiện tại.
 
 \subsubsection{Nguồn dữ liệu địa điểm}
 \label{sec:gpcn-nguon-du-lieu}

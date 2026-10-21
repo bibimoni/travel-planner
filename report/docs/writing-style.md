@@ -38,3 +38,8 @@ Không dùng "dịch vụ Gin", "dịch vụ Rust", "dịch vụ tính toán".
 - Mỗi khẳng định về công nghệ có trích dẫn tài liệu chính thức hoặc bài báo đã kiểm chứng.
 - Bài báo arXiv ghi dạng preprint khi chưa kiểm tra nơi đăng.
 - Không dùng từ "ổn định" cho một công nghệ khi chưa có nguồn chứng minh.
+
+## Thuật ngữ: nhật ký và log
+
+- Dùng "nhật ký" khi nói về thứ người dùng thấy hoặc UC ghi lại, ví dụ nhật ký quyết định.
+- Dùng "log" khi nói về kiến trúc và vận hành, ví dụ log của hệ thống, Sentry, Loki.
