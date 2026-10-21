@@ -72,7 +72,7 @@ NFR-07).
 
 Lợi ích của Phó nhóm, và của cả nhóm, là chia sẻ khối lượng điều phối với
 Trưởng nhóm: việc mời thành viên và cập nhật thông tin chung không bị dồn vào
-một người. Các quyết định có ảnh hưởng lớn như chốt lịch, lưu trữ, xóa hoặc kết
+một người. Các quyết định có ảnh hưởng lớn như bắt đầu chuyến đi, lưu trữ, xóa hoặc kết
 thúc chuyến đi, chuyển vai trò và lưu trữ nhóm vẫn chỉ thuộc Trưởng nhóm, nên hội thoại luôn có một người chịu trách nhiệm cuối cùng.
 
 \subsubsection{Nhà cung cấp dữ liệu địa điểm và bản đồ}
@@ -325,7 +325,7 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-30 & Hiển thị và tự cập nhật tiến độ chuyến đi, điểm kế tiếp và mức sớm/trễ theo thời gian và vị trí của thiết bị; khi tín hiệu không đáng tin, hỏi người dùng xác nhận một lần thay vì báo cáo thủ công liên tục; mở đường dẫn bản đồ và dịch vụ di chuyển cho chặng tiếp theo khi có; khi thành viên không ở đúng sự kiện theo lịch, đề nghị gợi ý phương án khác qua gửi yêu cầu đến hệ thống (UC-05-0007). & US-15, US-16, US-19 \\
   \hline
-  FR-31 & Cung cấp lịch đã chốt để thành viên xem, chia sẻ hoặc xuất theo định dạng iCalendar. & US-14 \\
+  FR-31 & Cung cấp lịch đang có hiệu lực để thành viên xem, chia sẻ hoặc xuất theo định dạng iCalendar. & US-14 \\
   \hline
   FR-32 & \emph{Ngoài phạm vi phiên bản này.} Cho thành viên ghi khoản đã thanh toán và xem chi phí được phân bổ để đối chiếu với dự toán; không thực hiện thanh toán thay người dùng. & US-21 \\
   \hline
@@ -368,7 +368,7 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-36 & Cho phép Trưởng nhóm xóa một nhóm hoặc hội thoại sau khi xác nhận, gỡ nó khỏi danh sách của mọi thành viên; công việc đang thực hiện hoặc đã kết thúc không xóa được; thao tác này không được mặc định là xóa vĩnh viễn toàn bộ dữ liệu đã lưu trữ. & US-35 \\
   \hline
-  FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa có lịch đã chốt hoặc chưa tới ngày bắt đầu của lịch đó), đang diễn ra và đã kết thúc; cho Trưởng nhóm kết thúc trực tiếp chuyến đi đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. & US-48 \\
+  FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa có lịch đang có hiệu lực hoặc chưa tới ngày bắt đầu của lịch đó), đang diễn ra và đã kết thúc; cho Trưởng nhóm kết thúc trực tiếp chuyến đi đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. & US-48 \\
   \hline
   FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào hội thoại hoặc nhóm bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc hội thoại hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. & US-04 \\
   \hline
@@ -495,7 +495,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-13 & Hiệu suất và khả năng phản hồi & Người dùng hủy được yêu cầu đang xử lý. & Hủy yêu cầu ở từng giai đoạn xử lý. Đạt khi 100\% lần hủy dừng xử lý và không có kết quả nào được đăng sau đó. & Trung bình \\
   \hline
-  NFR-14 & Tính khả dụng & Giao diện hiển thị và thao tác được đầy đủ khi người dùng mở ứng dụng web trên điện thoại. & Thực hiện các luồng xem lịch, đề xuất và chốt lịch trên trình duyệt điện thoại. Đạt khi hoàn thành mọi luồng và nội dung không bị tràn hay che khuất. & Cao \\
+  NFR-14 & Tính khả dụng & Giao diện hiển thị và thao tác được đầy đủ khi người dùng mở ứng dụng web trên điện thoại. & Thực hiện các luồng xem lịch, đề xuất và bắt đầu chuyến đi trên trình duyệt điện thoại. Đạt khi hoàn thành mọi luồng và nội dung không bị tràn hay che khuất. & Cao \\
   \hline
   NFR-15 & Chất lượng dữ liệu & Thông tin địa điểm truy được nguồn và thời điểm cập nhật. & Truy vấn dữ liệu địa điểm dùng trong lịch. Đạt khi 100\% bản ghi có nguồn và thời điểm cập nhật, và giao diện hiển thị được hai trường này. & Cao \\
   \hline
@@ -536,7 +536,7 @@ nguồn không cung cấp.
 \label{subsec:user-story}
 
 Khách du lịch là người sử dụng chính; Trưởng nhóm là thành viên được giao
-quyền chốt lịch cho cả nhóm. Quản trị viên cập nhật dữ liệu địa điểm.
+quyền quyết định lịch cho cả nhóm. Quản trị viên cập nhật dữ liệu địa điểm.
 Bảng~\ref{tab:user-stories} ghi nhu cầu theo mẫu vai trò -- mong muốn --
 lợi ích; các luồng tương tác chính được đặc tả ở Phụ lục~\ref{app:use-case}.
 Một số story là yêu cầu sản phẩm dự kiến phục vụ việc tách use case,

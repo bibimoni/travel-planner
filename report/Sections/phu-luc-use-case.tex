@@ -2395,7 +2395,7 @@ kết quả là một tệp iCalendar mà thành viên dùng được ở lịch
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập và là thành viên của hội thoại; hội thoại có lịch trình đã chốt. \\
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập và là thành viên của hội thoại; hội thoại có lịch trình đang có hiệu lực. \\
     \hline
     \textbf{Trigger} & Người dùng chọn xuất hoặc chia sẻ lịch trình. \\
     \hline
@@ -2405,9 +2405,9 @@ kết quả là một tệp iCalendar mà thành viên dùng được ở lịch
     \hline
     \textbf{Post-Condition} & Người dùng đã có tệp iCalendar của lịch trình; lịch trình trong hội thoại không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: hội thoại chưa có lịch trình đã chốt, hệ thống báo chưa có lịch trình để xuất; use case dừng lại. \newline Tại bước 2: tạo tệp bị lỗi, hệ thống báo người dùng và không để lại tệp dở; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: hội thoại chưa có lịch trình đang có hiệu lực, hệ thống báo chưa có lịch trình để xuất; use case dừng lại. \newline Tại bước 2: tạo tệp bị lỗi, hệ thống báo người dùng và không để lại tệp dở; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Lịch đã chốt xuất được theo định dạng iCalendar để thành viên xem, chia sẻ hoặc dùng ở ứng dụng khác (FR-31). Người ngoài hội thoại không xuất được lịch trình (NFR-03). \\
+    \textbf{Special Requirement} & Lịch đang có hiệu lực xuất được theo định dạng iCalendar để thành viên xem, chia sẻ hoặc dùng ở ứng dụng khác (FR-31). Người ngoài hội thoại không xuất được lịch trình (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
