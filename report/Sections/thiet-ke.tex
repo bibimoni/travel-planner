@@ -1,0 +1,119 @@
+\subsection{Thiết kế}
+\label{sec:thiet-ke}
+
+\subsubsection{Thiết kế kiến trúc hệ thống}
+\label{sec:tk-kien-truc}
+
+% Mục 5.3.1.1 (So sánh các kiến trúc hiện có) được lược bỏ, nên đánh số tiếp từ 5.3.1.2.
+\setcounter{paragraph}{1}
+\paragraph{Kiến trúc chi tiết của hệ thống}
+\label{sec:kien-truc-chi-tiet}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/architecture.png}
+    \caption{Kiến trúc chi tiết của hệ thống}
+    \label{fig:kien-truc-he-thong}
+\end{figure}
+
+\subparagraph{Kiến trúc kết hợp: Layered và Microservice Architecture}
+Theo chiều phân tầng, yêu cầu đi từ tầng Client, qua tầng xác thực, tới Application server, rồi tới tầng Data storage. Mỗi tầng chỉ gọi tầng liền kề. Client không truy cập trực tiếp vào Data storage.
+
+Theo chiều microservice, bốn thành phần chạy thành tiến trình riêng: Gin API, Rust worker, Harness và Matrix homeserver. Mỗi tiến trình dùng ngôn ngữ và thư viện riêng. Các tiến trình giao tiếp qua mạng bằng HTTP, SSE hoặc hàng đợi Redis. Gin API và Rust worker không gọi trực tiếp nhau.
+
+\subparagraph{Mô tả từng khối}
+\begin{itemize}
+    \item \textbf{Client (app).} Ứng dụng di động viết bằng React Native, dành cho người dùng trên điện thoại. Ứng dụng gọi Gin API qua lớp xác thực và nhúng Chat UI Component.
+    \item \textbf{Client (browser).} Ứng dụng web chạy trên trình duyệt, gồm ba thành phần. Next.js (App Router) là framework giao diện. shadcn/ui là thư viện thành phần giao diện. Tailwind CSS là framework CSS theo hướng tiện ích (utility-first). Client (browser) gọi Gin API qua lớp xác thực và nhúng Chat UI Component.
+    \item \textbf{Chat UI Component.} Thành phần giao diện chat dùng chung cho Client (app) và Client (browser). Thành phần này hiển thị hội thoại và nối với Matrix Client SDK để gửi và nhận tin nhắn.
+    \item \textbf{Lớp xác thực (JWT).} Lớp này nằm giữa Client và Gin API. Client gửi yêu cầu kèm mã thông báo JWT~\cite{rfc7519}. Gin API kiểm tra chữ ký và thời hạn của JWT ở mọi yêu cầu. Yêu cầu và phản hồi đi qua HTTP hoặc SSE.
+    \item \textbf{Google OAuth 2.0.} Dịch vụ bên ngoài, cung cấp đăng nhập bằng Google theo giao thức OAuth 2.0~\cite{rfc6749}. Lớp xác thực trao đổi với dịch vụ này theo cả hai chiều.
+    \item \textbf{Real-time Chat.} Nhóm các thành phần của chat giữa các thành viên theo giao thức Matrix~\cite{matrix-client-server-api}. Nhóm gồm hai Matrix Client SDK, hai Matrix Homeserver và Homeserver DB.
+    \begin{itemize}
+        \item \textbf{Matrix Client SDK.} Thư viện phía máy khách. Thư viện gửi và nhận sự kiện của phòng chat qua homeserver.
+        \item \textbf{Matrix Homeserver.} Máy chủ lưu và phân phối sự kiện của phòng chat. Hai homeserver trao đổi sự kiện với nhau qua HTTP. Gin API gọi homeserver qua HTTP bằng Matrix Service.
+        \item \textbf{Homeserver DB (PostgreSQL).} Cơ sở dữ liệu của các homeserver. Cơ sở dữ liệu này tách khỏi PostgreSQL của Gin API.
+    \end{itemize}
+    \item \textbf{Application server.} Khối chứa Gin API, tiến trình duy nhất mà Client gọi tới.
+    \begin{itemize}
+        \item \textbf{Gin API (Go, Gin).} Máy chủ ứng dụng viết bằng Go và Gin. Gin API nhận yêu cầu từ Client, xử lý nghiệp vụ và phân quyền. Gin API đọc và ghi PostgreSQL bằng SQL, đẩy tác vụ nặng vào hàng đợi Redis, lưu tệp vào SeaweedFS qua giao thức S3. Gin API gọi Harness bằng HTTP và nhận kết quả theo luồng SSE.
+        \item \textbf{Matrix Service.} Thành phần trong Gin API. Thành phần này gọi Matrix Homeserver qua HTTP.
+    \end{itemize}
+    \item \textbf{OpenShell sandbox (NVIDIA OpenShell v0.1.5).} Môi trường cô lập chạy Harness~\cite{openshell}. Chính sách của sandbox chỉ cho Harness kết nối tới nhà cung cấp LLM và Gin API.
+    \begin{itemize}
+        \item \textbf{Harness (Pi, TypeScript).} Tiến trình Pi điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react}. Harness nhận yêu cầu từ Gin API qua HTTP. Harness gửi sự kiện AG-UI~\cite{agui-repo} về Gin API qua SSE. Khi cần thao tác lên hệ thống, Harness gọi tool, và tool gọi Gin API bằng token có phạm vi hẹp (scoped token).
+    \end{itemize}
+    \item \textbf{LLM provider.} Dịch vụ bên ngoài, nằm ngoài hệ thống. Harness gọi LLM provider API qua Provider API của nhà cung cấp.
+    \item \textbf{Data storage.} Ba kho dữ liệu của Gin API và Rust worker.
+    \begin{itemize}
+        \item \textbf{PostgreSQL.} Cơ sở dữ liệu quan hệ. Gin API truy cập bằng SQL.
+        \item \textbf{Redis queue.} Hàng đợi Redis~\cite{redis-readme}. Gin API đưa tác vụ vào hàng đợi (enqueue job). Rust worker lấy tác vụ ra (dequeue job).
+        \item \textbf{SeaweedFS.} Kho lưu tệp. Gin API truy cập qua giao thức S3.
+    \end{itemize}
+    \item \textbf{Compute: Rust worker.} Tiến trình Rust chạy bộ giải và bộ kiểm tra. Rust worker lấy tác vụ từ hàng đợi Redis và ghi kết quả (write result).
+\end{itemize}
+
+\subparagraph{Các luồng giao tiếp}
+Bảng~\ref{tab:luong-giao-tiep} liệt kê các luồng giao tiếp trong Hình~\ref{fig:kien-truc-he-thong}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3.4cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
+        \hline
+        \textbf{Luồng} & \textbf{Mô tả} & \textbf{Giao thức} \\
+        \hline
+        Client $\leftrightarrow$ Gin API & Yêu cầu và phản hồi đi qua lớp xác thực JWT & HTTP, SSE \\
+        \hline
+        Lớp xác thực $\leftrightarrow$ Google OAuth & Đăng nhập bằng Google & OAuth 2.0 \\
+        \hline
+        Matrix Client SDK $\leftrightarrow$ Matrix Homeserver & Trao đổi sự kiện của phòng chat & Events \\
+        \hline
+        Matrix Homeserver $\leftrightarrow$ Matrix Homeserver & Trao đổi giữa hai homeserver & HTTP \\
+        \hline
+        Matrix Service $\leftrightarrow$ Matrix Homeserver & Gin API gọi homeserver & HTTP \\
+        \hline
+        Gin API $\to$ Harness & Gửi yêu cầu tới Harness & HTTP (request) \\
+        \hline
+        Harness $\to$ Gin API & Trả sự kiện AG-UI & SSE \\
+        \hline
+        Harness $\to$ Gin API (tool) & Tool gọi Gin API bằng token có phạm vi hẹp & Tool call (scoped token) \\
+        \hline
+        Harness $\leftrightarrow$ LLM provider & Gọi mô hình ngôn ngữ & Provider API \\
+        \hline
+        Gin API $\to$ PostgreSQL & Đọc và ghi dữ liệu & SQL \\
+        \hline
+        Gin API $\to$ hàng đợi Redis & Đưa tác vụ vào hàng đợi & Enqueue job \\
+        \hline
+        Gin API $\to$ SeaweedFS & Lưu tệp & S3 \\
+        \hline
+        Rust worker $\leftrightarrow$ hàng đợi Redis & Lấy tác vụ và ghi kết quả & Dequeue job, write result \\
+        \hline
+    \end{tabularx}
+    \caption{Các luồng giao tiếp trong kiến trúc hệ thống}
+    \label{tab:luong-giao-tiep}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Thiết kế cơ sở dữ liệu}
+\label{sec:tk-csdl}
+
+\subsubsection{Thiết kế sơ đồ lớp}
+\label{sec:tk-so-do-lop}
+
+\subsubsection{Thiết kế mô hình AI}
+\label{sec:tk-mo-hinh-ai}
+
+\subsubsection{Thiết kế sitemap}
+\label{sec:tk-sitemap}
+
+\subsubsection{Thiết kế giao diện}
+\label{sec:tk-giao-dien}
+
+\subsubsection{Thiết kế API}
+\label{sec:tk-api}
+
+\subsubsection{Thiết kế testcase}
+\label{sec:tk-testcase}
+
