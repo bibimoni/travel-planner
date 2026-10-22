@@ -69,6 +69,28 @@ Sent by the system by e-mail or inside the app. Users read them; users never sen
 **Chuyến đi tham khảo** (reference trip)
 The itinerary of an ended chuyến đi that a Trưởng nhóm has published. Only places, order and timings are published; never members, messages or private requirements.
 
+## Group expenses
+
+**Sổ chi tiêu** (expense ledger)
+The shared record of a hội thoại's money: every khoản chi, the quỹ nhóm, and after quyết toán the khoản nợ. Members can add to it from planning until the Trưởng nhóm closes it.
+
+**Khoản chi** (expense)
+An amount in VND spent for the group: who paid (one or more members, or the quỹ nhóm), who shares it, and how it is split: equally, by exact amount, by share count or by item. It may carry receipt photos and a place. Its shares always add up to its amount.
+_Avoid_: "hóa đơn" for the expense itself; a hóa đơn is the receipt attached to it.
+
+**Quỹ nhóm** (group fund)
+Money members pay in advance into the real bank account of one member, the **người giữ quỹ**. HarmoTrek only keeps the ledger; it never holds or moves money.
+_Avoid_: "ví" (wallet), which implies the app holds the money.
+
+**Tài khoản nhận tiền** (payout account)
+A member's bank, account number and account holder name, used only to build VietQR codes for people who owe that member.
+
+**Quyết toán** (settlement)
+The Trưởng nhóm closing the sổ chi tiêu after the chuyến đi ends. It turns every member's net balance into **khoản nợ** (debts: who pays whom, how much) and locks every khoản chi.
+
+**Xác nhận đã nhận tiền** (receipt confirmation)
+The receiver saying a transfer has arrived. A contribution or a debt payment counts only after this, because the app cannot see bank transactions.
+
 ## Out of scope for this revision
 
-**Tính tiền** (expense tracking and splitting) is deferred. Only **thiết lập thanh toán** (billing setup with an external provider such as Link) is in scope.
+**Billing** is limited to **thiết lập thanh toán** (connecting a payment method with an external provider such as Link). It is separate from the sổ chi tiêu. Automatic matching of bank transactions and foreign currencies are not supported.

@@ -2,7 +2,7 @@
 
 This replaces the earlier 67-task inventory. It follows [the contract](usecases_contract.md) and uses the terms in [`CONTEXT.md`](../../CONTEXT.md). It is a proposal until you approve it; IDs are provisional until then.
 
-**66 use cases in 10 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) is **out of scope for this PR** and has no use case.
+**78 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
 
 ## Reading the tables
 
@@ -172,9 +172,33 @@ Only the itinerary (places, order, timings) is published. There is no pre-modera
 
 Every change in UC-10-0002 records source, time, editor and reason; the change log is part of this flow.
 
+## UC-11 Chi tiêu nhóm (new family, U)
+
+| ID | Use case | Actor | Relations | Source |
+| --- | --- | --- | --- | --- |
+| UC-11-0001 | Khai báo tài khoản nhận tiền | Khách du lịch | | FR-81 |
+| UC-11-0002 | Thiết lập quỹ nhóm | Trưởng nhóm | | FR-82 |
+| UC-11-0003 | Góp tiền vào quỹ nhóm | Khách du lịch | | FR-82, FR-84 |
+| UC-11-0004 | Ghi khoản chi | Khách du lịch | | FR-32, FR-75, US-21 (sửa) |
+| UC-11-0005 | Chia khoản chi theo món | Khách du lịch | ext → UC-11-0004 | FR-76 |
+| UC-11-0006 | Đính kèm ảnh hóa đơn | Khách du lịch | ext → UC-11-0004 | FR-77 |
+| UC-11-0007 | Gắn địa điểm cho khoản chi | Khách du lịch | ext → UC-11-0004 | FR-78 |
+| UC-11-0008 | Chỉnh sửa khoản chi | Khách du lịch | | FR-79 |
+| UC-11-0009 | Xóa khoản chi | Khách du lịch | | FR-79 |
+| UC-11-0010 | Xem sổ chi tiêu | Khách du lịch | | FR-80, US-21 (sửa) |
+| UC-11-0011 | Quyết toán chi tiêu | Trưởng nhóm | | FR-83 |
+| UC-11-0012 | Thanh toán khoản nợ bằng VietQR | Khách du lịch | | FR-84 |
+| UC-11-0013 | Xác nhận đã nhận tiền | Khách du lịch | | FR-85 |
+
+- **HarmoTrek never holds or moves money.** Every transfer goes between members' own bank accounts; the app records it, builds the VietQR code and keeps the ledger. Holding members' money would make the app a payment intermediary, which needs a licence.
+- **Quỹ nhóm** is a ledger over the real account of one member, the người giữ quỹ. Contributions (UC-11-0003) and payments of debts (UC-11-0012) count only after the receiver confirms them (UC-11-0013), because the app cannot see bank transactions.
+- **UC-11-0004** covers equal, exact-amount and share-based splits and a payer that is one or several members or the quỹ nhóm. Itemised splitting (UC-11-0005), receipt photos (UC-11-0006) and places (UC-11-0007) extend it. Reading amounts and items from a receipt photo is a system step inside UC-11-0006, confirmed by the user.
+- **UC-11-0011** runs after the chuyến đi has ended. Each member's net balance is what they paid and contributed minus their shares; the người giữ quỹ also subtracts the fund balance they still hold. The system turns the balances into at most n − 1 transfers and the Trưởng nhóm closes the books, which locks every expense.
+- **Roles:** the person who recorded an expense, or the Trưởng nhóm, can edit or delete it. The người giữ quỹ and the receiving member are Khách du lịch in prose, not actors.
+
 ## Out of scope for this PR
 
-- **Tính tiền** (record and split expenses, FR-32, US-21). It keeps its requirement entries, marked as out of scope, and has no diagram or use case.
+- **Automatic payment matching** (reading bank transactions through a provider) and **foreign currencies**. UC-11 works in VND and relies on the receiver's confirmation.
 - **Group location sharing.** Location is private unless a user explicitly allows sharing; no sharing use case yet.
 - **Notification channel preferences** and pre-moderation of reference trips.
 
@@ -189,4 +213,4 @@ Every change in UC-10-0002 records source, time, editor and reason; the change l
 
 1. You review this inventory.
 2. Then draw.io: one HarmoTrek page per family plus the UC tổng overview, in the unified UML style from the contract.
-3. Then the report: Vietnamese specifications for the 66 use cases, with the requirement tables updated first.
+3. Then the report: Vietnamese specifications for the 78 use cases, with the requirement tables updated first.
