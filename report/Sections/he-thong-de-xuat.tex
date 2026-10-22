@@ -45,7 +45,9 @@ tham gia khác nhau.
 Hệ thống hỗ trợ khách du lịch quản lý thông tin cá nhân, tham gia nhóm và
 hội thoại, khai báo yêu cầu và sở thích, xem và so sánh các phương án lịch trình được
 đề xuất, sau đó lựa chọn phương án phù hợp. Người dùng cũng có thể theo dõi và
-điều chỉnh lịch trình khi điều kiện thực tế thay đổi.
+điều chỉnh lịch trình khi điều kiện thực tế thay đổi, ghi và chia các khoản
+chi chung trong chuyến đi, rồi chuyển khoản trả nợ bằng mã VietQR sau khi nhóm
+quyết toán.
 
 Đây là stakeholder có mức độ ảnh hưởng rất cao vì các yêu cầu và ràng buộc do
 người dùng cung cấp là đầu vào trực tiếp của bài toán lập lịch trình. Khách du
@@ -289,7 +291,7 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-31 & Cung cấp lịch đang có hiệu lực để thành viên xem, chia sẻ hoặc xuất theo định dạng iCalendar. \\
   \hline
-  FR-32 & \emph{Ngoài phạm vi phiên bản này.} Cho thành viên ghi khoản đã thanh toán và xem chi phí được phân bổ để đối chiếu với dự toán; không thực hiện thanh toán thay người dùng. \\
+  FR-32 & Cho thành viên của hội thoại ghi một khoản chi của nhóm gồm số tiền bằng VND, nội dung, danh mục, thời điểm, một hoặc nhiều người trả (hoặc quỹ nhóm) và những người được chia; hệ thống không thực hiện thanh toán thay người dùng. Các yêu cầu chi tiết về chi tiêu nhóm nằm ở Bảng~\ref{tab:fr-chi-tieu}. \\
   \hline
   FR-33 & Cho thành viên gửi đề xuất điều chỉnh lịch đang có hiệu lực qua gửi yêu cầu đến hệ thống (UC-05-0007); hệ thống xác định phạm vi ảnh hưởng, lập và kiểm tra phương án điều chỉnh cho phần chuyến còn lại, trình bày khác biệt so với lịch hiện hành và đăng đề xuất cho cả nhóm dưới dạng thông điệp hệ thống kèm nút để Trưởng nhóm mở trong hội thoại và áp dụng; đề xuất không tự thay đổi lịch đang có hiệu lực. \\
   \hline
@@ -361,6 +363,59 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   FR-68 & Cho Trưởng nhóm của một hội thoại có chuyến đi đã kết thúc đăng lịch trình của chuyến đi đó thành một chuyến đi tham khảo, hiển thị công khai cho khách du lịch đã đăng nhập xem theo từng ngày; bản công bố chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, và chuyến đi tham khảo được đăng ngay mà không qua kiểm duyệt trước. \\
   \hline
   FR-69 & Cho Trưởng nhóm tác giả gỡ chuyến đi tham khảo của mình sau khi xác nhận: chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsubsection{Chi tiêu nhóm}
+\label{subsubsec:fr-chi-tieu}
+
+Chi tiêu nhóm gồm việc ghi và chia các khoản chi chung, góp quỹ trước chuyến
+đi, quyết toán sau chuyến đi và chuyển khoản trả nợ bằng mã VietQR. HarmoTrek
+chỉ ghi sổ và tạo mã chuyển khoản; tiền luôn đi giữa tài khoản ngân hàng của
+các thành viên. Bảng dưới đây gồm cả yêu cầu cho thành viên và cho Trưởng
+nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.7cm}|P{13.3cm}|}
+  \caption{Yêu cầu chức năng về chi tiêu nhóm}
+  \label{tab:fr-chi-tieu} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  FR-75 & Cho chia một khoản chi đều, theo số tiền của từng người hoặc theo số phần; hệ thống tính phần của từng người, làm tròn đến đồng và phân phần lẻ theo thứ tự người được chia để tổng các phần bằng số tiền khoản chi; khi nhiều người cùng trả, tổng số tiền của những người trả phải bằng số tiền khoản chi. \\
+  \hline
+  FR-76 & Cho chia một khoản chi theo món: nhập tên, đơn giá và số lượng của từng món, gán mỗi món cho một hoặc nhiều thành viên, có thể theo số phần; món dùng chung chia theo số phần của người được gán; thuế, phí phục vụ và giảm giá phân bổ theo tỷ lệ giá trị món của từng người; mọi món phải được gán trước khi lưu. \\
+  \hline
+  FR-77 & Cho đính kèm một hoặc nhiều ảnh hóa đơn vào khoản chi; hệ thống có thể đọc ảnh để gợi ý tổng tiền, tên cửa hàng, thời điểm và các món, nhưng chỉ lưu giá trị người dùng đã xác nhận; ảnh chỉ thành viên của hội thoại xem được. \\
+  \hline
+  FR-78 & Cho gắn khoản chi với một địa điểm: gợi ý trước các địa điểm của lịch trình đang có hiệu lực trong ngày của khoản chi, cho tìm trong địa điểm hệ thống biết hoặc ghi tên tự do; việc gắn không thay đổi dữ liệu địa điểm dùng chung. \\
+  \hline
+  FR-79 & Chỉ cho người ghi khoản chi và Trưởng nhóm sửa hoặc xóa khoản chi khi sổ chi tiêu chưa quyết toán; mỗi lần sửa hay xóa giữ bản trước trong lịch sử thay đổi kèm người thực hiện và thời điểm, khoản chi bị xóa vẫn truy vết được, và thành viên có phần thay đổi được thông báo. \\
+  \hline
+  FR-80 & Cho thành viên xem sổ chi tiêu của hội thoại: tổng chi của nhóm, phần của mình, số dư quỹ, số dư tạm tính của từng thành viên và danh sách khoản chi lọc được theo ngày, danh mục, người trả, người được chia và địa điểm; mỗi khoản chi xem được phần của từng người, danh sách món, ảnh hóa đơn và lịch sử thay đổi. \\
+  \hline
+  FR-81 & Cho khách du lịch khai báo một tài khoản nhận tiền gồm ngân hàng trong danh sách hỗ trợ VietQR, số tài khoản và tên chủ tài khoản, kèm mã VietQR mẫu để quét thử; tài khoản nhận tiền chỉ dùng để tạo mã VietQR cho người cần chuyển tiền cho chủ tài khoản. \\
+  \hline
+  FR-82 & Cho Trưởng nhóm thiết lập quỹ nhóm cho hội thoại: chọn người giữ quỹ đã có tài khoản nhận tiền, mức góp đề xuất và hạn góp; thành viên góp qua mã VietQR tới tài khoản của người giữ quỹ; chỉ người giữ quỹ ghi được khoản chi trả từ quỹ; HarmoTrek không giữ tiền mà chỉ ghi sổ các khoản góp, khoản chi từ quỹ và số dư. \\
+  \hline
+  FR-83 & Chỉ cho Trưởng nhóm quyết toán sổ chi tiêu sau khi chuyến đi đã kết thúc: hệ thống tính số dư ròng của từng thành viên bằng tổng đã trả và đã góp quỹ trừ tổng phần phải chịu, riêng người giữ quỹ trừ thêm số dư quỹ đang giữ; hệ thống lần lượt ghép người nợ nhiều nhất với người được nhận nhiều nhất cho tới khi mọi số dư bằng không, tạo tối đa $n-1$ khoản nợ với $n$ là số thành viên có số dư khác không; sau khi Trưởng nhóm xác nhận, sổ bị khóa và mỗi thành viên được thông báo khoản phải trả hoặc sẽ nhận. \\
+  \hline
+  FR-84 & Với mỗi khoản góp quỹ hoặc khoản nợ, tạo mã VietQR theo chuẩn của NAPAS chứa ngân hàng, số tài khoản, tên chủ tài khoản của người nhận, số tiền và nội dung chuyển khoản có mã tham chiếu; cho lưu ảnh mã hoặc sao chép thông tin; người chuyển đánh dấu đã chuyển khoản hoặc đã trả tiền mặt, kể cả trả một phần; HarmoTrek không thực hiện chuyển khoản. \\
+  \hline
+  FR-85 & Chỉ cho người nhận (người giữ quỹ với khoản góp, người được nhận với khoản nợ) xác nhận đã nhận hoặc báo chưa nhận một khoản chuyển; khoản góp chỉ cộng vào quỹ và khoản nợ chỉ tất toán sau khi xác nhận; người nhận ghi nhận được khoản đã nhận mà người chuyển chưa đánh dấu; khi mọi khoản nợ đã tất toán, cả nhóm được thông báo. \\
   \hline
 \end{longtable}
 \endgroup
@@ -465,13 +520,20 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-18 & Phân quyền & Chỉ tài khoản Quản trị viên rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm và Trưởng nhóm không thực hiện được các thao tác này. & Gọi từng chức năng quản trị bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
   \hline
+  NFR-19 & Toàn vẹn dữ liệu & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; khi quyết toán, tổng số dư ròng của nhóm bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi đã quyết toán không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi quyết toán và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau quyết toán bị từ chối. & Cao \\
+  \hline
+  NFR-20 & Quyền riêng tư & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của hội thoại xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài hội thoại và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
+  \hline
 \end{longtable}
 \endgroup
 \FloatBarrier
 
 \textbf{Phân tích độ ưu tiên và thứ tự thực hiện.} Các yêu cầu về bảo mật thông tin, phân quyền, quyền riêng tư và toàn vẹn
 dữ liệu (NFR-01--NFR-10) được xếp ưu tiên Cao vì vi phạm chúng làm lộ dữ
-liệu cá nhân hoặc làm nhóm mất lịch trình đã thống nhất. Tính khả dụng trên
+liệu cá nhân hoặc làm nhóm mất lịch trình đã thống nhất. Toàn vẹn sổ chi
+tiêu (NFR-19) và quyền riêng tư của số tài khoản ngân hàng (NFR-20) cũng ở
+mức Cao vì sai một đồng hay lộ số tài khoản đều làm mất lòng tin của nhóm
+vào việc chia tiền. Tính khả dụng trên
 điện thoại (NFR-14) cũng ở mức Cao vì người dùng chủ yếu xem và thực hiện
 lịch trình trên điện thoại trong chuyến đi. Chất lượng dữ liệu địa điểm
 (NFR-15--NFR-16) ảnh hưởng trực tiếp đến tính khả thi của lịch nên cũng
@@ -490,4 +552,11 @@ mỗi lần lập lịch chỉ tạo phương án mới thay vì sửa phương 
 thuộc thời gian giải và cơ chế hàng đợi xử lý. NFR-15 phụ thuộc vào siêu dữ
 liệu của nguồn: OpenStreetMap không phải lúc nào cũng có thời điểm cập nhật
 cho từng thuộc tính, nên hệ thống cần ghi nhận thời điểm nhập dữ liệu khi
-nguồn không cung cấp.
+nguồn không cung cấp. NFR-19 khả thi cao nếu số tiền lưu bằng số nguyên đồng
+và phần lẻ được phân theo một quy tắc cố định. Mã VietQR (FR-84) khả thi cao
+vì đó là chuẩn mở của NAPAS mà ứng dụng ngân hàng phổ biến đều quét được, và
+hệ thống tự dựng được nội dung mã mà không cần đăng ký với ngân hàng. Phần kém
+khả thi hơn là tự đối soát giao dịch: ứng dụng không đọc được tài khoản ngân
+hàng của thành viên, nên việc tất toán dựa vào xác nhận của người nhận
+(FR-85). Giữ tiền của nhóm trong một ví do HarmoTrek quản lý không được chọn,
+vì khi đó ứng dụng trở thành bên trung gian thanh toán và cần giấy phép riêng.
