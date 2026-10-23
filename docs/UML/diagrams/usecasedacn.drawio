@@ -137,7 +137,7 @@
         <mxCell id="as21" edge="1" parent="1" source="a-Link" target="f01" style="html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;entryX=1;entryY=0.5;exitX=0;exitY=0.5;" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-      </root>
+      <mxCell id="a-Siêu quản trị viên" value="Siêu quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="893" y="965" width="40" height="80" as="geometry"/></mxCell><mxCell id="a-Quản trị hệ thống" value="Quản trị hệ thống" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;" vertex="1" parent="1"><mxGeometry x="893" y="1104" width="40" height="80" as="geometry"/></mxCell><mxCell id="as-sqtv" value="" style="html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;entryX=1;entryY=0.5;exitX=0;exitY=0.5;" edge="1" parent="1" source="a-Siêu quản trị viên" target="f09"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="as-qtht" value="" style="html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;entryX=1;entryY=0.5;exitX=0;exitY=0.5;" edge="1" parent="1" source="a-Quản trị hệ thống" target="f09"><mxGeometry relative="1" as="geometry"/></mxCell></root>
     </mxGraphModel>
   </diagram>
   <diagram id="ZUrbwPXCttiZQFepqnwE" name="UC-01 — Tài khoản và xác thực (UC-01-0001–UC-01-0007)">
