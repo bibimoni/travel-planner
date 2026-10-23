@@ -18,7 +18,7 @@ Phụ lục~\ref{app:use-case}.
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
-Hệ thống gồm tám thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse, và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) thu và hiển thị log, trace và số đo. Alloy nhận dữ liệu từ Gin API, Rust worker và Synapse. Sentry nhận lỗi của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Docker Compose đóng gói và chạy mọi thành phần phía máy chủ trên một máy. Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), nhà cung cấp LLM và Sentry.
+Hệ thống gồm tám thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse, và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) thu và hiển thị log, trace và số đo. Alloy đọc log của mọi container, nhận trace và số đo từ Gin API, Rust worker và Synapse, và thu số đo của PostgreSQL, Redis và SeaweedFS. Sentry nhận lỗi của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Docker Compose đóng gói và chạy mọi thành phần phía máy chủ trên một máy. Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), nhà cung cấp LLM và Sentry.
 
 \begin{sidewaysfigure}
     \centering
@@ -716,6 +716,41 @@ Bộ Grafana là lựa chọn mã nguồn mở thường dùng cho log. HarmoTre
 \FloatBarrier
 
 HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log, trace và số đo rồi gửi tới Loki, Tempo và Prometheus. Grafana hiển thị ba loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. Quản trị hệ thống mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phải chạy và cấu hình thêm năm thành phần.
+
+\subparagraph{Nguồn dữ liệu giám sát}
+Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ từ các thành phần có mã của nhóm. Bảng~\ref{tab:nguon-giam-sat} liệt kê từng nguồn. Thành phần \texttt{loki.source.docker} đọc log từ các container Docker~\cite{alloy-docker}. Vì vậy log của Nginx, PostgreSQL, Redis và SeaweedFS cũng tới Loki mà không cần cấu hình riêng cho từng dịch vụ. Alloy có sẵn exporter cho PostgreSQL và Redis: \texttt{prometheus.exporter.postgres} nhúng postgres\_exporter, \texttt{prometheus.exporter.redis} nhúng redis\_exporter~\cite{alloy-postgres,alloy-redis}. Thành phần \texttt{prometheus.exporter.cadvisor} thu số đo của container bằng cAdvisor~\cite{alloy-cadvisor}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nguồn} & \textbf{Dữ liệu} & \textbf{Cách thu bằng Alloy} \\
+        \hline
+        Mọi container & Log (stdout, stderr) & \texttt{loki.source.docker}~\cite{alloy-docker} \\
+        \hline
+        Mọi container & CPU, bộ nhớ của container & \texttt{prometheus.exporter.cadvisor}~\cite{alloy-cadvisor} \\
+        \hline
+        Gin API, Rust worker & Trace của từng yêu cầu & Nhận trace theo OpenTelemetry~\cite{alloy-readme}, gửi tới Tempo~\cite{tempo-readme} \\
+        \hline
+        Synapse & Số đo của homeserver & \texttt{prometheus.scrape} đọc \texttt{/\_synapse/metrics}~\cite{synapse-metrics} \\
+        \hline
+        PostgreSQL (dữ liệu chính và Homeserver DB) & Kết nối, khóa, thống kê truy vấn & \texttt{prometheus.exporter.postgres}~\cite{alloy-postgres} \\
+        \hline
+        Redis & Bộ nhớ, số máy khách, độ dài hàng đợi & \texttt{prometheus.exporter.redis}~\cite{alloy-redis} \\
+        \hline
+        SeaweedFS & Số đo của máy chủ lưu trữ & \texttt{prometheus.scrape} đọc cổng số đo bật bằng cờ \texttt{-metricsPort}~\cite{seaweedfs-metrics} \\
+        \hline
+        Nginx & Access log: đường dẫn, mã trạng thái, thời gian phản hồi & Qua log của container, như mọi container khác~\cite{alloy-docker} \\
+        \hline
+    \end{tabularx}
+    \caption{Nguồn dữ liệu giám sát và cách Alloy thu thập}
+    \label{tab:nguon-giam-sat}
+\end{table}
+\FloatBarrier
+
+Tùy chọn \texttt{check\_single\_keys} của \texttt{prometheus.exporter.redis} xuất độ dài của từng khóa được liệt kê~\cite{alloy-redis}. HarmoTrek liệt kê khóa của hàng đợi tác vụ, nên Grafana hiển thị được độ dài hàng đợi. Khi hàng đợi dài lên, Rust worker đang xử lý chậm hơn tốc độ Gin API đẩy tác vụ vào. Quản trị hệ thống xem các số đo này trên Grafana (UC-10-0006).
 
 \subsubsection{Nguồn dữ liệu địa điểm}
 \label{sec:gpcn-nguon-du-lieu}
