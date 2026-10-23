@@ -18,11 +18,11 @@ Phụ lục~\ref{app:use-case}.
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
-Hệ thống gồm năm thành phần: giao diện Next.js, Gin API, Rust worker, Harness và các kho dữ liệu. Docker Compose đóng gói và chạy các thành phần phía máy chủ. Sentry theo dõi lỗi của Next.js, Gin API và Rust worker. Hai dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}) và nhà cung cấp LLM. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Giao diện Next.js chạy trên trình duyệt và gọi Gin API. Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API.
+Hệ thống gồm sáu thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Gin API, Rust worker, Harness, Matrix homeserver và các kho dữ liệu. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Ứng dụng khách gọi Gin API. Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Docker Compose đóng gói và chạy các thành phần phía máy chủ. Sentry theo dõi lỗi của Next.js, Gin API và Rust worker. Hai dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}) và nhà cung cấp LLM.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth]{Pictures/kien-truc-backend.png}
+    \includegraphics[width=\linewidth]{Pictures/kien-truc-tong-quan.png}
     \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
     \label{fig:kien-truc-backend}
 \end{figure}
@@ -259,6 +259,10 @@ Chat nhóm cần đẩy tin nhắn tới mọi thành viên đang mở hội tho
     \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}.
     \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Harness nhận từng đoạn từ nhà cung cấp LLM. Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
 \end{itemize}
+\textbf{Mã hóa đầu cuối (E2EE) cho phòng chat nhóm.} Matrix không dùng trực tiếp giao thức Signal. Matrix dùng hai cơ chế. Olm mã hóa giữa hai thiết bị, và là một bản triển khai của Double Ratchet, thuật toán do Signal đặc tả~\cite{matrix-olm,signal-docs}. Megolm mã hóa tin nhắn trong phòng. Mỗi người gửi giữ một phiên Megolm, và chia sẻ khóa của phiên cho từng thành viên qua Olm~\cite{matrix-megolm}. Megolm có hai điểm yếu so với Signal. Một, không có post-compromise security: khi khóa phiên lộ, kẻ tấn công đọc được mọi tin nhắn từ điểm đó trở đi. Hai, forward secrecy chỉ một phần, vì người nhận giữ giá trị ratchet đầu tiên để đọc lại lịch sử~\cite{matrix-megolm}. Nếu dùng Signal trực tiếp, nhóm phải mã hóa riêng cho từng thành viên hoặc tự viết lớp nhóm, và mất phòng, lịch sử và đồng bộ của Matrix. Vì vậy HarmoTrek bật E2EE bằng Olm và Megolm. Thư viện vodozemac, viết bằng Rust, hiện thực Olm và Megolm~\cite{vodozemac}. Khi người dùng mất thiết bị, họ khôi phục khóa bằng cơ chế sao lưu khóa của Matrix~\cite{matrix-client-server-api}.
+
+\textbf{AI đọc chat qua máy khách.} Với phòng E2EE, máy chủ không đọc được tin nhắn. Vì vậy ứng dụng khách giải mã tin nhắn, và chỉ gửi cho Gin API các đoạn chat mà người dùng chọn khi gọi AI.
+
 Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE giữa các tiến trình (Mục~\ref{sec:gpcn-redis}). Kênh Matrix không cần bước này, vì homeserver tự phân phối sự kiện trong phòng.
 
 \subparagraph{Ưu điểm}
@@ -305,7 +309,7 @@ Harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và 
 
 HarmoTrek dùng mô hình ngôn ngữ cho ba việc: trích xuất ràng buộc từ yêu cầu của thành viên, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Mô hình không sinh lịch trình và không quyết định tính khả thi. Harness chạy thành một tiến trình riêng. Gin API gọi Harness qua HTTP và nhận kết quả theo luồng SSE. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
 
-Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua SDK, trong cùng tiến trình, hoặc qua chế độ RPC, từng dòng JSON~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm tự viết lớp chuyển này. Gói \texttt{@ag-ui/encoder} của AG-UI mã hóa sự kiện thành SSE~\cite{agui-encoder}. Gin API chuyển luồng sự kiện tới trình duyệt qua kênh SSE ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. Nhà cung cấp và mô hình cụ thể chưa được chốt. Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
+Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua SDK, trong cùng tiến trình, hoặc qua chế độ RPC, từng dòng JSON~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm tự viết lớp chuyển này. Gói \texttt{@ag-ui/encoder} của AG-UI mã hóa sự kiện thành SSE~\cite{agui-encoder}. Gin API chuyển luồng sự kiện tới trình duyệt qua kênh SSE ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -369,6 +373,53 @@ Nhóm cài đặt cùng một việc theo hai cách: trích xuất ràng buộc 
 \end{table}
 \FloatBarrier
 
+
+\paragraph{Nhà cung cấp LLM (OpenRouter)}
+\label{sec:gpcn-llm}
+
+\subparagraph{Giới thiệu}
+OpenRouter là một API chung, tương thích OpenAI, cho nhiều mô hình của nhiều nhà cung cấp. OpenRouter tính phí theo giá niêm yết của nhà cung cấp. Khi mua credit, người dùng trả thêm một khoản phí. OpenRouter tự chuyển sang nhà cung cấp khác khi một nhà cung cấp lỗi, và không tính phí các lần thử thất bại~\cite{openrouter-faq}. Pi hỗ trợ OpenRouter~\cite{pi-providers}. HarmoTrek chọn OpenRouter, và Harness dùng một khóa API duy nhất.
+
+\subparagraph{Ưu điểm}
+\begin{itemize}
+    \item \textbf{Đổi mô hình bằng cấu hình.} Một khóa API dùng được cho nhiều mô hình~\cite{openrouter-faq}. Nhóm so sánh mô hình rẻ và mô hình mạnh mà không đổi mã.
+    \item \textbf{Tự chuyển nhà cung cấp.} Khi một nhà cung cấp lỗi, OpenRouter thử nhà cung cấp khác~\cite{openrouter-faq}.
+    \item \textbf{Kiểm soát lưu dữ liệu.} OpenRouter cho bật chế độ không lưu dữ liệu (ZDR) ở mức tài khoản, mức guardrail hoặc từng yêu cầu~\cite{openrouter-zdr}.
+    \item \textbf{Có đường lui khi lưu lượng lớn.} Với khóa của chính nhóm (BYOK), OpenRouter miễn phí đến 25.000 đô la mỗi tháng theo giá niêm yết~\cite{openrouter-faq}. Một trang khác của OpenRouter nêu mức phí 5\%, nên nhóm cần kiểm tra lại mức phí trước khi dùng BYOK.
+\end{itemize}
+
+\subparagraph{Hạn chế}
+\begin{itemize}
+    \item \textbf{Phí credit.} Phí mua credit làm chi phí cao hơn gọi nhà cung cấp trực tiếp~\cite{openrouter-faq}.
+    \item \textbf{Thêm một bên trung gian.} Dữ liệu đi qua OpenRouter rồi tới nhà cung cấp mô hình. Mỗi nhà cung cấp có chính sách lưu dữ liệu riêng. OpenRouter không chọn nhà cung cấp theo chính sách này, trừ khi người dùng cấu hình~\cite{openrouter-zdr}. Trước khi triển khai thật, nhóm phải bật ZDR hoặc chọn nhà cung cấp theo chính sách lưu dữ liệu.
+\end{itemize}
+
+\subparagraph{So sánh các hướng truy cập LLM}
+Bảng~\ref{tab:so-sanh-llm} so sánh OpenRouter với ba hướng khác: đăng ký trực tiếp với nhà cung cấp mô hình tiên tiến, dùng trực tiếp nhà cung cấp mô hình giá rẻ, và gói OpenCode Go.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp tiên tiến, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} & \textbf{OpenCode Go} \\
+        \hline
+        Cách tính phí & \textbf{Theo mức dùng}: giá niêm yết, cộng phí khi mua credit~\cite{openrouter-faq} & \textbf{Theo mức dùng}: ví dụ Anthropic tính theo triệu token, từ 0,10 đến 10 đô la cho đầu vào~\cite{anthropic-pricing} & \textbf{Theo mức dùng}: ví dụ DeepSeek tính theo triệu token~\cite{deepseek-pricing} & \textbf{Thuê bao}: 10 đô la mỗi tháng, giới hạn theo đô la~\cite{opencode-go} \\
+        \hline
+        Số mô hình & \textbf{Nhiều}: một khóa cho nhiều nhà cung cấp~\cite{openrouter-faq} & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Vừa}: danh sách có thể thay đổi~\cite{opencode-go} \\
+        \hline
+        Lưu dữ liệu & \textbf{Tùy nhà cung cấp}; có ZDR~\cite{openrouter-zdr} & \textbf{Rõ ràng}: Anthropic xóa dữ liệu API sau tối đa 30 ngày; OpenAI không dùng dữ liệu API để huấn luyện~\cite{openai-your-data} & \textbf{Cần xem kỹ}: DeepSeek lưu dữ liệu tại Trung Quốc và dùng để cải thiện dịch vụ~\cite{deepseek-privacy} & \textbf{Chưa kiểm chứng} \\
+        \hline
+        Dùng cho backend nhiều người & \textbf{Được}: dùng API và khóa API & \textbf{Được} bằng khóa API; thuê bao cá nhân không được dùng để chạy tự động~\cite{anthropic-consumer-terms} & \textbf{Được} bằng khóa API & \textbf{Không phù hợp}: dành cho coding agent và workspace một thành viên~\cite{opencode-go} \\
+        \hline
+        Đổi nhà cung cấp & \textbf{Đổi cấu hình}~\cite{pi-providers} & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Hạn chế} trong danh sách của gói \\
+        \hline
+    \end{tabularx}
+    \caption{So sánh các hướng truy cập LLM}
+    \label{tab:so-sanh-llm}
+\end{table}
+\FloatBarrier
 
 \paragraph{Sandbox (OpenShell)}
 \label{sec:gpcn-openshell}
@@ -487,7 +538,7 @@ HarmoTrek chọn SeaweedFS, triển khai cục bộ trên máy của nhóm. Gin 
 \end{itemize}
 
 \subparagraph{So sánh các lựa chọn lưu trữ}
-Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với Amazon S3 và với việc lưu tệp trên đĩa của máy chủ ứng dụng.
+Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. MinIO cũng có cổng S3, nhưng kho mã nguồn công khai đã được lưu trữ (archive)~\cite{minio-repo}. README ghi rằng kho không còn được bảo trì. Bản cộng đồng chỉ còn mã nguồn, không có tệp thực thi dựng sẵn. Các bản vá bảo mật mới nằm ở sản phẩm thương mại AIStor hoặc phải tự dựng từ mã nguồn~\cite{minio-repo}. Danh sách lỗ hổng gồm 27 khuyến cáo bảo mật từ năm 2020, trong đó có 5 khuyến cáo mức nghiêm trọng (critical)~\cite{minio-advisories}.
 
 \begin{table}[htbp]
     \centering
@@ -495,17 +546,19 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với Amazon S3 và với vi
     \renewcommand{\arraystretch}{1.25}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{SeaweedFS (được chọn)} & \textbf{Amazon S3} & \textbf{Đĩa của máy chủ ứng dụng} \\
+        \textbf{Tiêu chí} & \textbf{SeaweedFS (được chọn)} & \textbf{MinIO} & \textbf{Amazon S3} \\
         \hline
-        Nơi chạy & Máy của nhóm~\cite{seaweedfs} & Đám mây của Amazon Web Services~\cite{aws-s3-intro} & Máy chủ ứng dụng \\
+        Nơi chạy & Máy của nhóm~\cite{seaweedfs} & Máy của nhóm & Đám mây của Amazon Web Services~\cite{aws-s3-intro} \\
         \hline
-        Giao thức & \textbf{S3}: cổng S3 tương thích~\cite{seaweedfs} & \textbf{S3}~\cite{aws-s3-intro} & Hệ thống tệp, không có S3 \\
+        Giao thức & \textbf{S3}: cổng S3 tương thích~\cite{seaweedfs} & \textbf{S3} & \textbf{S3}~\cite{aws-s3-intro} \\
         \hline
-        Khả năng mở rộng & \textbf{Trung bình}: tăng theo máy của nhóm & \textbf{Cao}: dung lượng tăng theo nhu cầu & \textbf{Hạn chế}: theo dung lượng ổ đĩa \\
+        Bảo trì và bản vá & \textbf{Đang phát triển}: kho mã nguồn hoạt động~\cite{seaweedfs} & \textbf{Không còn bảo trì}: kho đã archive, không có tệp thực thi dựng sẵn~\cite{minio-repo} & \textbf{Do nhà cung cấp quản lý} \\
         \hline
-        Chi phí & \textbf{Phần cứng của nhóm}: không phí dịch vụ & \textbf{Theo mức dùng}: tính theo dung lượng và lưu lượng & \textbf{Thấp lúc đầu}: tự bảo trì và sao lưu \\
+        Khả năng mở rộng & \textbf{Trung bình}: tăng theo máy của nhóm & \textbf{Trung bình}: tăng theo máy của nhóm & \textbf{Cao}: dung lượng tăng theo nhu cầu \\
         \hline
-        Chuyển sang Amazon S3 & \textbf{Đổi cấu hình}: cùng giao thức S3 & Không áp dụng & \textbf{Phải viết lại}: đổi cách truy cập tệp \\
+        Chi phí & \textbf{Phần cứng của nhóm}: không phí dịch vụ & \textbf{Phần cứng của nhóm}: bản vá mới cần AIStor trả phí hoặc tự dựng~\cite{minio-repo} & \textbf{Theo mức dùng}: tính theo dung lượng và lưu lượng \\
+        \hline
+        Chuyển sang Amazon S3 & \textbf{Đổi cấu hình}: cùng giao thức S3 & \textbf{Đổi cấu hình}: cùng giao thức S3 & Không áp dụng \\
         \hline
     \end{tabularx}
     \caption{So sánh các lựa chọn lưu trữ tệp}
