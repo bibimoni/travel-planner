@@ -21,11 +21,12 @@ Người được mời là vai trò mô tả trong lời văn, không phải t�
 \subsection{Sơ đồ tổng quan}
 \label{app:uc-tong}
 
-Hình~\ref{fig:usecase-uc-tong-hinh} trình bày mười họ use case của HarmoTrek theo
-các tác nhân sử dụng chúng. Mỗi họ là một use case lớn mang tên họ; quan hệ
+Hình~\ref{fig:usecase-uc-tong-hinh} trình bày mười họ use case đầu tiên của
+HarmoTrek theo các tác nhân sử dụng chúng. Mỗi họ là một use case lớn mang tên họ; quan hệ
 giữa các tác nhân Phó nhóm và Trưởng nhóm với Khách du lịch là quan hệ tổng
 quát hóa, nghĩa là Phó nhóm và Trưởng nhóm có thể làm mọi việc của Khách du
-lịch. Tổng cộng có 65 use case con mã UC-xx-yyyy.
+lịch. Họ thứ mười một, UC-11 chi tiêu nhóm, được bổ sung sau và có sơ đồ riêng
+ở Mục~\ref{app:uc-11}. Tổng cộng có 78 use case con mã UC-xx-yyyy.
 
 \begin{figure}[H]
   \centering
@@ -2689,6 +2690,543 @@ này không thu hồi quyền gỡ của tác giả (UC-09-0003).
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo đã bị tác giả gỡ trước đó (UC-09-0003), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái công khai, không gửi thông báo và báo lỗi để Quản trị viên thực hiện lại; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Chỉ Quản trị viên gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-18). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\Needspace{0.65\textheight}
+\subsection{UC-11 -- Chi tiêu nhóm}
+\label{app:uc-11}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.78\textheight,keepaspectratio]{Pictures/UC-11-chi-tieu-nhom.png}
+  \caption{Sơ đồ use case UC-11 -- Chi tiêu nhóm}
+  \label{fig:usecase-uc-11}
+\end{figure}
+\FloatBarrier
+
+Họ này gồm các việc nhóm làm với tiền chung của một hội thoại: ghi khoản chi
+cùng người trả và cách chia, xem lại sổ chi tiêu, góp trước vào quỹ nhóm, quyết
+toán sau chuyến đi và chuyển khoản trả nợ bằng mã VietQR. Sổ chi tiêu thuộc về
+hội thoại và nhận khoản chi từ lúc lập kế hoạch, ví dụ tiền đặt cọc chỗ ở, cho
+tới khi Trưởng nhóm quyết toán.
+
+HarmoTrek không giữ tiền và không thực hiện chuyển khoản. Mọi khoản chuyển diễn
+ra giữa tài khoản ngân hàng của các thành viên; hệ thống chỉ ghi sổ và tạo sẵn
+mã VietQR chứa tài khoản, số tiền và nội dung chuyển khoản. Quỹ nhóm vì vậy là
+một sổ theo dõi trên tài khoản thực tế của người giữ quỹ. Hệ thống không đọc
+được giao dịch ngân hàng, nên một khoản góp quỹ hay một khoản trả nợ chỉ được
+tính khi người nhận xác nhận (UC-11-0013).
+
+Khi quyết toán, số dư ròng của một thành viên bằng tổng tiền người đó đã trả và
+đã góp quỹ, trừ tổng phần người đó phải chịu; riêng người giữ quỹ trừ thêm số
+dư quỹ còn lại mà mình đang giữ. Thành viên có số dư dương được nhận tiền, số dư
+âm phải trả. Phiên bản này chỉ dùng VND; ngoại tệ và tự đối soát giao dịch ngân
+hàng nằm ngoài phạm vi.
+
+\subsubsection{Khai báo tài khoản nhận tiền}
+\label{subsubsec:uc-11-0001}
+
+Tài khoản nhận tiền là thông tin để hệ thống tạo mã VietQR khi có người cần
+chuyển tiền cho mình. Đây là dữ liệu riêng: số tài khoản chỉ lộ ra trong mã
+VietQR cho người đang có khoản phải chuyển cho chủ tài khoản.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0001 \\
+    \hline
+    \textbf{Use Case Name} & Khai báo tài khoản nhận tiền \\
+    \hline
+    \textbf{Description} & Khách du lịch khai báo ngân hàng, số tài khoản và tên chủ tài khoản của mình, để người đang nợ mình hoặc góp vào quỹ do mình giữ chuyển khoản đúng tài khoản mà không phải hỏi lại. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở phần tài khoản nhận tiền trong hồ sơ, hoặc mở đề nghị khai báo mà hệ thống gửi khi có người cần chuyển tiền cho mình. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng mở phần tài khoản nhận tiền. \newline 2. Hệ thống hiển thị danh sách ngân hàng hỗ trợ VietQR cùng tài khoản đã khai, nếu có. \newline 3. Người dùng chọn ngân hàng, nhập số tài khoản và tên chủ tài khoản. \newline 4. Hệ thống kiểm tra định dạng số tài khoản và chuẩn hóa tên chủ tài khoản thành chữ in hoa không dấu. \newline 5. Hệ thống tạo một mã VietQR mẫu không kèm số tiền để người dùng quét thử bằng ứng dụng ngân hàng. \newline 6. Người dùng xác nhận thông tin đúng. \newline 7. Hệ thống lưu tài khoản nhận tiền cho tài khoản của người dùng. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Người dùng mở từ đề nghị khai báo: sau bước 7, hệ thống đưa người dùng về quỹ nhóm hoặc khoản nợ đang chờ tài khoản này. \newline 3.1. Người dùng đã có tài khoản nhận tiền và muốn đổi: sau bước 7, tài khoản mới thay tài khoản cũ; các khoản chưa thanh toán dùng tài khoản mới từ lần tạo mã VietQR kế tiếp. \newline 6.1. Khi quét thử, tên chủ tài khoản do ngân hàng hiển thị khác tên đã nhập: người dùng sửa thông tin; use case quay lại bước 3. \\
+    \hline
+    \textbf{Post-Condition} & Tài khoản người dùng có đúng một tài khoản nhận tiền đang dùng, sẵn sàng để tạo mã VietQR ở UC-11-0003 và UC-11-0012. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 4: số tài khoản sai định dạng hoặc thiếu tên chủ tài khoản, hệ thống chỉ rõ trường lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 7: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên tài khoản nhận tiền cũ; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Tài khoản nhận tiền gồm ngân hàng trong danh sách hỗ trợ VietQR, số tài khoản và tên chủ tài khoản, kèm mã mẫu để quét thử (FR-81). Số tài khoản được mã hóa khi lưu (NFR-02) và chỉ hiển thị cho người đang cần chuyển tiền cho chủ tài khoản (NFR-20). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Thiết lập quỹ nhóm}
+\label{subsubsec:uc-11-0002}
+
+Quỹ nhóm là khoản tiền các thành viên góp trước để chi chung, thay vì một người
+ứng tiền cho cả nhóm ở mỗi lần chi. Tiền nằm trong tài khoản của người giữ quỹ;
+HarmoTrek chỉ ghi các khoản góp, các khoản chi từ quỹ và số dư còn lại.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0002 \\
+    \hline
+    \textbf{Use Case Name} & Thiết lập quỹ nhóm \\
+    \hline
+    \textbf{Description} & Trưởng nhóm bật quỹ nhóm cho hội thoại, chọn người giữ quỹ và mức góp đề xuất, để cả nhóm góp tiền trước và chi chung mà không phải ứng tiền riêng từng lần. \\
+    \hline
+    \textbf{Actor} & Trưởng nhóm. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là Trưởng nhóm của hội thoại; sổ chi tiêu của hội thoại chưa quyết toán. \\
+    \hline
+    \textbf{Trigger} & Trưởng nhóm chọn thiết lập quỹ nhóm trong sổ chi tiêu của hội thoại. \\
+    \hline
+    \textbf{Basic Flow} & 1. Trưởng nhóm chọn thiết lập quỹ nhóm. \newline 2. Hệ thống kiểm tra vai trò và hiển thị danh sách thành viên kèm trạng thái đã khai tài khoản nhận tiền hay chưa. \newline 3. Trưởng nhóm chọn người giữ quỹ, nhập mức góp đề xuất cho mỗi người và hạn góp. \newline 4. Hệ thống kiểm tra người giữ quỹ đã có tài khoản nhận tiền. \newline 5. Trưởng nhóm xác nhận. \newline 6. Hệ thống tạo quỹ nhóm với số dư bằng không, đăng tin nhắn hệ thống cho cả hội thoại kèm nút góp quỹ và thông báo cho từng thành viên mức góp đề xuất. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Hội thoại đã có quỹ nhóm: Trưởng nhóm sửa mức góp, hạn góp hoặc đổi người giữ quỹ; khi đổi người giữ quỹ, hệ thống ghi một khoản chuyển số dư hiện có từ người giữ cũ sang người giữ mới, khoản này được tính khi người giữ mới xác nhận đã nhận (UC-11-0013). \newline 3.1. Trưởng nhóm không chọn người giữ quỹ: hệ thống đặt chính Trưởng nhóm làm người giữ quỹ rồi tiếp tục bước 4. \newline 3.2. Trưởng nhóm muốn mỗi người góp một mức khác nhau: hệ thống cho nhập mức góp riêng của từng thành viên rồi tiếp tục bước 4. \newline 5.1. Trưởng nhóm hủy ở bước xác nhận: không quỹ nào được tạo; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Hội thoại có một quỹ nhóm với người giữ quỹ đã có tài khoản nhận tiền; thành viên góp được theo UC-11-0003 và người giữ quỹ ghi được khoản chi trả từ quỹ theo UC-11-0004. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng không phải Trưởng nhóm của hội thoại, hệ thống từ chối; use case dừng lại. \newline Tại bước 4: người giữ quỹ được chọn chưa khai tài khoản nhận tiền, hệ thống gửi cho người đó đề nghị khai báo (UC-11-0001) và chưa tạo quỹ; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống không tạo quỹ và không đăng tin nhắn nào; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Quỹ nhóm có một người giữ quỹ đã khai tài khoản nhận tiền, mức góp đề xuất và hạn góp; HarmoTrek chỉ ghi sổ, không giữ tiền (FR-82). Quyền thiết lập được kiểm tra theo vai trò trong hội thoại (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Góp tiền vào quỹ nhóm}
+\label{subsubsec:uc-11-0003}
+
+Thành viên chuyển phần góp tới tài khoản của người giữ quỹ bằng mã VietQR mà hệ
+thống tạo sẵn. Khoản góp chỉ cộng vào quỹ sau khi người giữ quỹ xác nhận đã
+nhận được tiền.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0003 \\
+    \hline
+    \textbf{Use Case Name} & Góp tiền vào quỹ nhóm \\
+    \hline
+    \textbf{Description} & Thành viên chuyển khoản phần góp của mình tới người giữ quỹ bằng mã VietQR do hệ thống tạo, để khoản góp được ghi vào quỹ nhóm mà không phải nhập tay số tài khoản. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là thành viên của hội thoại; hội thoại có quỹ nhóm (UC-11-0002) và sổ chi tiêu chưa quyết toán. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn góp quỹ từ tin nhắn hệ thống của quỹ nhóm hoặc từ sổ chi tiêu. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn góp quỹ. \newline 2. Hệ thống hiển thị mức góp đề xuất, số đã góp và số còn thiếu của người dùng. \newline 3. Người dùng giữ hoặc sửa số tiền muốn góp. \newline 4. Hệ thống tạo mã VietQR chứa ngân hàng, số tài khoản và tên của người giữ quỹ, số tiền và nội dung chuyển khoản có mã tham chiếu của khoản góp. \newline 5. Người dùng quét mã bằng ứng dụng ngân hàng và chuyển khoản bên ngoài HarmoTrek. \newline 6. Người dùng đánh dấu đã chuyển. \newline 7. Hệ thống ghi khoản góp ở trạng thái chờ xác nhận và thông báo cho người giữ quỹ. \\
+    \hline
+    \textbf{Alternative Flow} & 4.1. Người dùng mở ứng dụng ngân hàng trên chính thiết bị đang dùng: hệ thống cho lưu ảnh mã hoặc sao chép số tài khoản, số tiền và nội dung chuyển khoản. \newline 5.1. Người dùng đưa tiền mặt cho người giữ quỹ: người dùng chọn đã trả tiền mặt ở bước 6; use case tiếp tục bước 7. \newline 7.1. Người dùng chính là người giữ quỹ: hệ thống ghi khoản góp là đã nhận ngay, không cần xác nhận riêng. \\
+    \hline
+    \textbf{Post-Condition} & Khoản góp ở trạng thái chờ xác nhận; số dư quỹ và phần góp của người dùng chỉ tăng khi người giữ quỹ xác nhận theo UC-11-0013. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND, hệ thống báo lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 4: sổ chi tiêu vừa được quyết toán, hệ thống báo quỹ đã đóng và không tạo mã; use case dừng lại. \newline Tại bước 6: người dùng rời màn hình mà không đánh dấu đã chuyển, hệ thống không ghi khoản góp nào; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Thành viên góp qua mã VietQR tới tài khoản người giữ quỹ (FR-82); mã chứa tài khoản, số tiền và nội dung có mã tham chiếu, và HarmoTrek không thực hiện chuyển khoản (FR-84). Số tài khoản của người giữ quỹ chỉ hiện với thành viên đang góp (NFR-20). Giao diện dùng được trên điện thoại (NFR-14). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Ghi khoản chi}
+\label{subsubsec:uc-11-0004}
+
+Đây là use case trung tâm của họ. Ba use case mở rộng chèn vào luồng này khi
+người dùng cần: chia theo món (UC-11-0005), đính kèm ảnh hóa đơn (UC-11-0006)
+và gắn địa điểm (UC-11-0007). Không dùng chúng, khoản chi vẫn được ghi đầy đủ.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0004 \\
+    \hline
+    \textbf{Use Case Name} & Ghi khoản chi \\
+    \hline
+    \textbf{Description} & Thành viên ghi một khoản đã chi cho nhóm, gồm số tiền, người trả và cách chia, để sổ chi tiêu phản ánh đúng ai đã trả và mỗi người phải chịu bao nhiêu. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là thành viên của hội thoại; sổ chi tiêu của hội thoại chưa quyết toán. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn thêm khoản chi trong sổ chi tiêu hoặc trong hội thoại. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn thêm khoản chi. \newline 2. Hệ thống mở biểu mẫu, điền sẵn thời điểm hiện tại, người trả là người dùng và người được chia là mọi thành viên. \newline 3. Người dùng nhập số tiền, nội dung, danh mục và sửa người trả hoặc người được chia nếu cần. \newline 4. Người dùng chọn cách chia: chia đều, theo số tiền của từng người hoặc theo số phần. \newline 5. Hệ thống tính phần của từng người, làm tròn đến đồng và phân phần lẻ theo thứ tự người được chia để tổng các phần bằng số tiền khoản chi. \newline 6. Hệ thống hiển thị bản xem trước phần của từng người. \newline 7. Người dùng xác nhận. \newline 8. Hệ thống lưu khoản chi, cập nhật số dư tạm tính và thông báo cho những người được chia. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Chuyến đi đang diễn ra: hệ thống điền sẵn địa điểm của sự kiện đang diễn ra trong lịch trình đang có hiệu lực; người dùng giữ hoặc bỏ. \newline 3.1. Nhiều người cùng trả: người dùng nhập số tiền của từng người trả; hệ thống kiểm tra tổng bằng số tiền khoản chi rồi tiếp tục bước 4. \newline 3.2. Người giữ quỹ chi từ quỹ nhóm: người giữ quỹ chọn người trả là quỹ nhóm; nếu số tiền vượt số dư quỹ, hệ thống ghi phần vượt là người giữ quỹ tự trả và nêu rõ trong bản xem trước. \newline 3.3. Người dùng muốn đính kèm ảnh hóa đơn: use case tiếp tục bằng UC-11-0006 rồi quay lại bước 3 với các trường đã điền từ ảnh. \newline 3.4. Người dùng muốn gắn địa điểm: use case tiếp tục bằng UC-11-0007 rồi quay lại bước 3. \newline 4.1. Người dùng chọn chia theo món: use case tiếp tục bằng UC-11-0005 rồi quay lại bước 6. \\
+    \hline
+    \textbf{Post-Condition} & Khoản chi được lưu với người ghi, thời điểm, người trả và phần của từng người; tổng các phần bằng số tiền khoản chi, và số dư tạm tính trong sổ chi tiêu (UC-11-0010) đã tính khoản chi này. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND hoặc không có ai được chia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 3: người dùng không phải người giữ quỹ mà chọn quỹ nhóm làm người trả, hệ thống từ chối lựa chọn này; use case quay lại bước 3. \newline Tại bước 5: tổng số tiền theo từng người, hoặc tổng của những người cùng trả, khác số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 4. \newline Tại bước 8: sổ chi tiêu vừa được quyết toán, hệ thống không lưu và báo sổ đã khóa; use case dừng lại. \newline Tại bước 8: mất kết nối, hệ thống giữ bản nháp trên thiết bị và cho gửi lại mà không tạo khoản chi trùng; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Khoản chi gồm số tiền bằng VND, nội dung, danh mục, thời điểm, người trả và người được chia, và hệ thống không thanh toán thay người dùng (FR-32). Ba cách chia đều, theo số tiền và theo số phần đều cho tổng các phần bằng số tiền khoản chi (FR-75, NFR-19). Người ngoài hội thoại không ghi được khoản chi (NFR-03); giao diện dùng được trên điện thoại (NFR-14). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Chia khoản chi theo món}
+\label{subsubsec:uc-11-0005}
+
+Use case này mở rộng ghi khoản chi (UC-11-0004) cho những hóa đơn mà mỗi người
+gọi một thứ: ai gọi món nào chịu tiền món đó, món dùng chung chia cho những
+người cùng dùng, còn thuế, phí phục vụ và giảm giá phân theo tỷ lệ.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0005 \\
+    \hline
+    \textbf{Use Case Name} & Chia khoản chi theo món \\
+    \hline
+    \textbf{Description} & Thành viên nhập từng món trên hóa đơn và gán người dùng món đó, để mỗi người trả theo đúng phần mình gọi thay vì chia đều cả hóa đơn. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đang ghi khoản chi (UC-11-0004) hoặc chỉnh sửa khoản chi (UC-11-0008). \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn cách chia theo món ở bước 4 của UC-11-0004. \\
+    \hline
+    \textbf{Basic Flow} & 1. Hệ thống mở danh sách món, điền sẵn các món đọc được từ ảnh hóa đơn nếu có (UC-11-0006). \newline 2. Người dùng nhập tên, đơn giá và số lượng của từng món. \newline 3. Người dùng gán mỗi món cho một hoặc nhiều thành viên. \newline 4. Người dùng nhập thuế, phí phục vụ và giảm giá của hóa đơn, nếu có. \newline 5. Hệ thống tính phần của từng người: cộng các món của người đó, chia món dùng chung cho những người được gán, rồi cộng thuế, phí và trừ giảm giá theo tỷ lệ giá trị món của từng người. \newline 6. Hệ thống so sánh tổng tính được với số tiền khoản chi và trả phần của từng người về bước 6 của UC-11-0004. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Số tiền khoản chi chưa được nhập: hệ thống lấy tổng tính được ở bước 5 làm số tiền khoản chi. \newline 3.1. Một món được nhiều người dùng không đều nhau: người dùng nhập số phần của từng người cho món đó; hệ thống chia món theo số phần rồi tiếp tục bước 4. \\
+    \hline
+    \textbf{Post-Condition} & Mỗi món được gán cho ít nhất một người; phần của từng người tính theo món và tổng các phần bằng số tiền khoản chi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng bỏ cách chia theo món, hệ thống bỏ danh sách món và đưa người dùng về bước 4 của UC-11-0004; use case kết thúc. \newline Tại bước 3: còn món chưa gán cho ai, hệ thống đánh dấu món đó và không cho tiếp tục; use case quay lại bước 3. \newline Tại bước 6: tổng tính được khác số tiền khoản chi, hệ thống hiện số chênh lệch để người dùng sửa món hoặc sửa số tiền; use case quay lại bước 2. \\
+    \hline
+    \textbf{Special Requirement} & Chia theo món gồm gán món cho một hoặc nhiều người, chia món dùng chung theo số phần, và phân bổ thuế, phí, giảm giá theo tỷ lệ giá trị món; mọi món phải được gán trước khi lưu (FR-76). Tổng các phần bằng đúng số tiền khoản chi (NFR-19). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Đính kèm ảnh hóa đơn}
+\label{subsubsec:uc-11-0006}
+
+Ảnh hóa đơn là bằng chứng để cả nhóm kiểm tra lại một khoản chi. Hệ thống có
+thể đọc ảnh để gợi ý số tiền và các món, nhưng đó chỉ là gợi ý: khoản chi chỉ
+lưu những giá trị người dùng đã xem lại và chấp nhận.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0006 \\
+    \hline
+    \textbf{Use Case Name} & Đính kèm ảnh hóa đơn \\
+    \hline
+    \textbf{Description} & Thành viên chụp hoặc chọn ảnh hóa đơn để gắn vào khoản chi, để cả nhóm xem lại được bằng chứng và đỡ phải nhập tay từng món. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đang ghi khoản chi (UC-11-0004) hoặc chỉnh sửa khoản chi (UC-11-0008). \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn đính kèm ảnh hóa đơn trong biểu mẫu khoản chi. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn đính kèm ảnh hóa đơn. \newline 2. Người dùng chụp ảnh mới hoặc chọn ảnh có sẵn trên thiết bị. \newline 3. Hệ thống kiểm tra định dạng, dung lượng và tải ảnh lên. \newline 4. Hệ thống đọc ảnh và gợi ý tổng tiền, tên cửa hàng, thời điểm và các món đọc được. \newline 5. Người dùng xem lại, sửa hoặc bỏ từng gợi ý. \newline 6. Hệ thống điền các gợi ý đã chấp nhận vào biểu mẫu khoản chi và gắn ảnh vào khoản chi khi khoản chi được lưu. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Hóa đơn dài cần nhiều ảnh: người dùng thêm ảnh tiếp theo; use case quay lại bước 2. \newline 4.1. Hệ thống không đọc được nội dung ảnh: hệ thống chỉ gắn ảnh, không gợi ý gì; use case tiếp tục bước 6. \newline 4.2. Tên cửa hàng khớp với một địa điểm hệ thống biết: hệ thống gợi ý gắn địa điểm đó theo UC-11-0007. \\
+    \hline
+    \textbf{Post-Condition} & Ảnh hóa đơn gắn với khoản chi và chỉ thành viên của hội thoại xem được; giá trị của khoản chi là giá trị người dùng đã xác nhận. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng từ chối quyền dùng máy ảnh hoặc thư viện ảnh, hệ thống chỉ cách cấp lại quyền và không gắn ảnh; use case dừng lại. \newline Tại bước 3: ảnh sai định dạng hoặc quá dung lượng cho phép, hệ thống báo lỗi; use case quay lại bước 2. \newline Tại bước 3: tải ảnh lên bị lỗi, hệ thống giữ nguyên khoản chi đang nhập và cho thử lại; ảnh chưa được gắn và use case dừng lại. \newline Tại bước 4: người dùng hủy việc đọc ảnh, hệ thống giữ ảnh đã tải và bỏ qua gợi ý; use case tiếp tục bước 6. \\
+    \hline
+    \textbf{Special Requirement} & Khoản chi có thể kèm một hoặc nhiều ảnh hóa đơn; gợi ý đọc từ ảnh chỉ được lưu sau khi người dùng xác nhận, và ảnh chỉ thành viên của hội thoại xem được (FR-77, NFR-20). Việc đọc ảnh kéo dài hiển thị giai đoạn đang xử lý và hủy được (NFR-12, NFR-13). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Gắn địa điểm cho khoản chi}
+\label{subsubsec:uc-11-0007}
+
+Gắn địa điểm cho biết khoản chi phát sinh ở đâu, để sau chuyến đi nhóm xem lại
+được đã chi bao nhiêu ở từng nơi. Việc gắn không thay đổi dữ liệu địa điểm dùng
+chung của nền tảng.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0007 \\
+    \hline
+    \textbf{Use Case Name} & Gắn địa điểm cho khoản chi \\
+    \hline
+    \textbf{Description} & Thành viên gắn khoản chi với địa điểm đã chi tiền, như quán ăn hay điểm tham quan, để nhóm xem lại được chi tiêu theo từng nơi. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đang ghi khoản chi (UC-11-0004) hoặc chỉnh sửa khoản chi (UC-11-0008). \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn gắn địa điểm trong biểu mẫu khoản chi. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn gắn địa điểm. \newline 2. Hệ thống gợi ý các địa điểm của lịch trình đang có hiệu lực trong ngày của khoản chi, xếp địa điểm có giờ gần thời điểm khoản chi nhất lên đầu. \newline 3. Người dùng chọn một địa điểm trong danh sách gợi ý hoặc tìm trong các địa điểm hệ thống biết. \newline 4. Hệ thống gắn địa điểm vào khoản chi và hiển thị tên, địa chỉ của địa điểm trên biểu mẫu. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Khoản chi đã có địa điểm và người dùng muốn bỏ: hệ thống gỡ địa điểm khỏi khoản chi; use case kết thúc. \newline 2.1. Hội thoại chưa có lịch trình đang có hiệu lực: hệ thống bỏ phần gợi ý theo lịch trình và chuyển thẳng sang tìm kiếm ở bước 3. \newline 3.1. Người dùng cho phép dùng vị trí của thiết bị: hệ thống gợi ý thêm các địa điểm gần vị trí hiện tại. \newline 3.2. Địa điểm không có trong hệ thống: người dùng nhập tên địa điểm tự do; hệ thống lưu tên này cùng khoản chi mà không tạo địa điểm mới, và người dùng có thể đề xuất địa điểm mới theo UC-09-0001. \\
+    \hline
+    \textbf{Post-Condition} & Khoản chi gắn với tối đa một địa điểm hoặc một tên địa điểm tự do; dữ liệu địa điểm dùng chung không thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 3: người dùng đóng phần chọn địa điểm mà không chọn gì, khoản chi giữ nguyên trạng thái chưa có địa điểm; use case dừng lại. \newline Tại bước 3: tìm kiếm địa điểm bị lỗi hoặc hết thời gian chờ, hệ thống báo lỗi, giữ nguyên biểu mẫu và cho nhập tên tự do; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Gợi ý ưu tiên địa điểm của lịch trình đang có hiệu lực, cho tìm địa điểm hệ thống biết hoặc ghi tên tự do, và không thay đổi dữ liệu địa điểm dùng chung (FR-78). Vị trí của thiết bị chỉ dùng cho chính người dùng (FR-67, NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Chỉnh sửa khoản chi}
+\label{subsubsec:uc-11-0008}
+
+Chỉ người đã ghi khoản chi và Trưởng nhóm sửa được nó, và chỉ khi sổ chi tiêu
+chưa quyết toán. Mỗi lần sửa giữ lại bản trước để cả nhóm truy vết được ai đã
+đổi gì.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0008 \\
+    \hline
+    \textbf{Use Case Name} & Chỉnh sửa khoản chi \\
+    \hline
+    \textbf{Description} & Người đã ghi khoản chi hoặc Trưởng nhóm sửa một khoản chi bị ghi sai, để sổ chi tiêu khớp với thực tế trước khi quyết toán. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là người đã ghi khoản chi hoặc là Trưởng nhóm của hội thoại; sổ chi tiêu chưa quyết toán. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở một khoản chi và chọn chỉnh sửa. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng mở khoản chi và chọn chỉnh sửa. \newline 2. Hệ thống kiểm tra quyền và hiển thị biểu mẫu với giá trị hiện tại. \newline 3. Người dùng sửa số tiền, nội dung, người trả, người được chia hoặc cách chia. \newline 4. Hệ thống tính lại phần của từng người và hiển thị khác biệt so với bản đang lưu. \newline 5. Người dùng xác nhận. \newline 6. Hệ thống lưu bản mới, đưa bản cũ vào lịch sử thay đổi kèm người sửa và thời điểm, cập nhật số dư tạm tính và thông báo cho những thành viên có phần thay đổi. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Người dùng đổi sang chia theo món, thêm ảnh hóa đơn hoặc gắn địa điểm: use case dùng luồng của UC-11-0005, UC-11-0006 hoặc UC-11-0007 rồi quay lại bước 4. \newline 5.1. Không có giá trị nào thay đổi: hệ thống không ghi bản mới; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Khoản chi mang giá trị mới và tổng các phần vẫn bằng số tiền khoản chi; bản cũ vẫn xem được trong lịch sử thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng không phải người đã ghi khoản chi hay Trưởng nhóm, hệ thống chỉ cho xem và không mở chỉnh sửa; use case dừng lại. \newline Tại bước 2: sổ chi tiêu đã quyết toán, hệ thống báo khoản chi đã khóa; use case dừng lại. \newline Tại bước 4: phần chia không khớp số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 3. \newline Tại bước 6: người khác vừa sửa cùng khoản chi, hệ thống không ghi đè mà hiển thị bản mới nhất; use case quay lại bước 3 trên bản đó. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ người ghi khoản chi và Trưởng nhóm sửa được khoản chi khi sổ chưa quyết toán; mỗi lần sửa lưu bản trước, người thực hiện và thời điểm, và thông báo cho thành viên có phần thay đổi (FR-79). Tổng các phần bằng số tiền khoản chi và khoản chi đã quyết toán không sửa được (NFR-19). Quyền được kiểm tra theo vai trò trong hội thoại (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Xóa khoản chi}
+\label{subsubsec:uc-11-0009}
+
+Xóa dùng cho khoản chi ghi nhầm hoặc ghi trùng. Khoản chi bị xóa không còn
+tính vào số dư của ai nhưng vẫn nằm trong lịch sử thay đổi với nhãn đã xóa.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0009 \\
+    \hline
+    \textbf{Use Case Name} & Xóa khoản chi \\
+    \hline
+    \textbf{Description} & Người đã ghi khoản chi hoặc Trưởng nhóm xóa một khoản chi ghi nhầm hoặc ghi trùng, để khoản đó không còn tính vào số dư của thành viên nào. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là người đã ghi khoản chi hoặc là Trưởng nhóm của hội thoại; sổ chi tiêu chưa quyết toán. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở một khoản chi và chọn xóa. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng mở khoản chi và chọn xóa. \newline 2. Hệ thống kiểm tra quyền và hiển thị số dư của từng người sẽ thay đổi thế nào. \newline 3. Người dùng xác nhận xóa. \newline 4. Hệ thống đánh dấu khoản chi đã xóa, bỏ nó khỏi số dư tạm tính, ghi người xóa và thời điểm vào lịch sử thay đổi, và thông báo cho người trả cùng những người được chia. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Người dùng hủy ở bước xác nhận: khoản chi giữ nguyên; use case kết thúc. \newline 4.1. Người dùng chọn hoàn tác khi thông báo đã xóa còn hiển thị: hệ thống khôi phục khoản chi như trước và ghi việc khôi phục vào lịch sử thay đổi; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Khoản chi không còn tính vào sổ chi tiêu; nó vẫn xem được trong lịch sử thay đổi với nhãn đã xóa, cùng ảnh hóa đơn nếu có. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng không phải người đã ghi khoản chi hay Trưởng nhóm, hệ thống từ chối; use case dừng lại. \newline Tại bước 2: sổ chi tiêu đã quyết toán, hệ thống báo khoản chi đã khóa; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống giữ nguyên khoản chi và báo chưa xóa được; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ người ghi khoản chi và Trưởng nhóm xóa được khoản chi khi sổ chưa quyết toán; khoản chi bị xóa vẫn truy vết được trong lịch sử thay đổi (FR-79). Khoản chi đã quyết toán không xóa được (NFR-19); quyền được kiểm tra theo vai trò (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Xem sổ chi tiêu}
+\label{subsubsec:uc-11-0010}
+
+Sổ chi tiêu là lịch sử chi tiêu chung của hội thoại. Trước khi quyết toán, sổ
+cho thấy số dư tạm tính của từng người; sau khi quyết toán, sổ cho thấy thêm
+danh sách khoản nợ và trạng thái thanh toán của từng khoản.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0010 \\
+    \hline
+    \textbf{Use Case Name} & Xem sổ chi tiêu \\
+    \hline
+    \textbf{Description} & Thành viên xem lại các khoản đã chi, ai đã trả, phần của mình và số dư tạm tính, để biết nhóm đã tiêu bao nhiêu và mình đang nợ hay được nợ. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là thành viên của hội thoại. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở sổ chi tiêu của hội thoại. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng mở sổ chi tiêu. \newline 2. Hệ thống hiển thị tổng chi của nhóm, tổng phần của người dùng, số dư quỹ nhóm nếu có và số dư tạm tính của từng thành viên. \newline 3. Hệ thống hiển thị danh sách khoản chi theo thời gian; mỗi khoản gồm nội dung, số tiền, người trả, phần của người dùng, địa điểm và dấu hiệu có ảnh hóa đơn. \newline 4. Người dùng lọc theo ngày, danh mục, người trả, người được chia hoặc địa điểm. \newline 5. Người dùng mở một khoản chi. \newline 6. Hệ thống hiển thị chi tiết gồm phần của từng người, danh sách món, ảnh hóa đơn và lịch sử thay đổi. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Sổ đã quyết toán: hệ thống hiển thị thêm danh sách khoản nợ, trạng thái từng khoản và nút thanh toán cho khoản người dùng phải trả (UC-11-0012). \newline 4.1. Người dùng xem theo danh mục: hệ thống hiển thị tổng chi theo từng danh mục. \newline 4.2. Người dùng xem theo địa điểm: hệ thống nhóm khoản chi theo địa điểm và hiển thị trên bản đồ của chuyến đi. \\
+    \hline
+    \textbf{Post-Condition} & Người dùng đã xem sổ chi tiêu; không dữ liệu nào thay đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: người dùng không còn là thành viên của hội thoại, hệ thống từ chối; use case dừng lại. \newline Tại bước 2: sổ chưa có khoản chi nào, hệ thống báo sổ trống và gợi ý thêm khoản chi (UC-11-0004); use case dừng lại. \newline Tại bước 6: ảnh hóa đơn không tải được, hệ thống hiển thị phần còn lại và cho tải lại ảnh; use case tiếp tục. \\
+    \hline
+    \textbf{Special Requirement} & Sổ chi tiêu hiển thị tổng chi, phần của người dùng, số dư quỹ, số dư tạm tính và danh sách khoản chi lọc được theo ngày, danh mục, người trả, người được chia và địa điểm (FR-80). Người ngoài hội thoại không xem được sổ (NFR-03). Trạng thái nợ hay được nợ có nhãn chữ, không chỉ phân biệt bằng màu (NFR-17); giao diện dùng được trên điện thoại (NFR-14). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Quyết toán chi tiêu}
+\label{subsubsec:uc-11-0011}
+
+Quyết toán chốt sổ chi tiêu sau chuyến đi. Hệ thống tính số dư ròng của từng
+người theo cách nêu ở đầu mục này, rồi lần lượt ghép người nợ nhiều nhất với
+người được nhận nhiều nhất, nên nhóm chỉ cần ít lần chuyển khoản.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0011 \\
+    \hline
+    \textbf{Use Case Name} & Quyết toán chi tiêu \\
+    \hline
+    \textbf{Description} & Trưởng nhóm chốt sổ chi tiêu khi chuyến đi đã kết thúc, để mỗi thành viên biết mình phải chuyển cho ai bao nhiêu hoặc sẽ nhận từ ai bao nhiêu. \\
+    \hline
+    \textbf{Actor} & Trưởng nhóm. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là Trưởng nhóm của hội thoại; chuyến đi của hội thoại đã kết thúc (UC-08-0006) và sổ chi tiêu chưa quyết toán. \\
+    \hline
+    \textbf{Trigger} & Trưởng nhóm chọn quyết toán, hoặc mở đề nghị quyết toán mà hệ thống gửi khi chuyến đi kết thúc. \\
+    \hline
+    \textbf{Basic Flow} & 1. Trưởng nhóm chọn quyết toán. \newline 2. Hệ thống kiểm tra vai trò, trạng thái chuyến đi và liệt kê các khoản góp quỹ còn chờ xác nhận. \newline 3. Hệ thống tính số dư ròng của từng thành viên. \newline 4. Hệ thống lần lượt ghép người nợ nhiều nhất với người được nhận nhiều nhất cho tới khi mọi số dư bằng không, mỗi lần ghép tạo một khoản nợ. \newline 5. Hệ thống hiển thị bản xem trước gồm số dư ròng, cách tính của từng người và danh sách khoản nợ. \newline 6. Trưởng nhóm xác nhận. \newline 7. Hệ thống chốt sổ, khóa mọi khoản chi và khoản góp, đăng tin nhắn hệ thống tóm tắt quyết toán và thông báo cho từng thành viên khoản phải trả hoặc sẽ nhận. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Còn khoản góp chờ xác nhận: hệ thống nêu rõ các khoản này chưa được tính và nhắc người giữ quỹ xác nhận (UC-11-0013); Trưởng nhóm chọn chờ, hoặc tiếp tục bước 3 mà không tính các khoản đó. \newline 4.1. Mọi số dư đều bằng không: hệ thống không tạo khoản nợ nào và tiếp tục bước 5. \newline 5.1. Trưởng nhóm thấy một khoản chi sai: Trưởng nhóm sửa hoặc xóa khoản chi đó (UC-11-0008, UC-11-0009); use case quay lại bước 3. \newline 5.2. Có người được nhận chưa khai tài khoản nhận tiền: hệ thống vẫn cho chốt và gửi cho người đó đề nghị khai báo (UC-11-0001); khoản nợ tới người này chỉ tạo được mã VietQR sau khi khai báo. \newline 6.1. Trưởng nhóm hủy ở bước xác nhận: sổ giữ nguyên trạng thái chưa quyết toán; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Sổ chi tiêu ở trạng thái đã quyết toán; mỗi khoản nợ có người trả, người nhận, số tiền và trạng thái chưa thanh toán; tổng số dư ròng của nhóm bằng không và các khoản chi không sửa được nữa. Các khoản nợ sẵn sàng cho UC-11-0012. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người dùng không phải Trưởng nhóm của hội thoại, hệ thống từ chối; use case dừng lại. \newline Tại bước 2: chuyến đi chưa kết thúc, hệ thống báo chỉ quyết toán được sau khi kết thúc chuyến đi; use case dừng lại. \newline Tại bước 7: một thành viên vừa thêm hoặc sửa khoản chi sau bước 3, hệ thống không chốt và báo dữ liệu đã thay đổi; use case quay lại bước 3. \newline Tại bước 7: lỗi khi lưu, sổ giữ nguyên trạng thái chưa quyết toán và không thông báo nào được gửi; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ Trưởng nhóm quyết toán, sau khi chuyến đi kết thúc; số dư ròng tính từ phần đã trả, đã góp, phần phải chịu và số dư quỹ đang giữ, và cách ghép tạo tối đa $n-1$ khoản nợ với $n$ là số thành viên có số dư khác không (FR-83). Tổng số dư ròng bằng không và sổ đã quyết toán bị khóa (NFR-19). Quyền quyết toán được kiểm tra theo vai trò (NFR-03). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Thanh toán khoản nợ bằng VietQR}
+\label{subsubsec:uc-11-0012}
+
+Người nợ chuyển khoản bằng ứng dụng ngân hàng của mình; HarmoTrek chỉ tạo sẵn mã
+VietQR đúng người nhận, đúng số tiền và có nội dung để người nhận đối chiếu.
+Khoản nợ được tất toán khi người nhận xác nhận (UC-11-0013).
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0012 \\
+    \hline
+    \textbf{Use Case Name} & Thanh toán khoản nợ bằng VietQR \\
+    \hline
+    \textbf{Description} & Thành viên đang nợ mở khoản nợ của mình và quét mã VietQR do hệ thống tạo, để chuyển đúng người, đúng số tiền mà không phải nhập tay số tài khoản. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Sổ chi tiêu đã quyết toán (UC-11-0011); người dùng có ít nhất một khoản nợ chưa thanh toán. \\
+    \hline
+    \textbf{Trigger} & Người dùng chọn thanh toán từ thông báo quyết toán hoặc từ danh sách khoản nợ trong sổ chi tiêu. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng chọn thanh toán một khoản nợ. \newline 2. Hệ thống hiển thị người nhận, số tiền và cách tính khoản nợ. \newline 3. Hệ thống tạo mã VietQR chứa ngân hàng, số tài khoản và tên chủ tài khoản của người nhận, số tiền và nội dung chuyển khoản có mã tham chiếu của khoản nợ. \newline 4. Người dùng quét mã bằng ứng dụng ngân hàng, kiểm tra tên người nhận và chuyển khoản bên ngoài HarmoTrek. \newline 5. Người dùng đánh dấu đã chuyển. \newline 6. Hệ thống chuyển khoản nợ sang trạng thái chờ xác nhận và thông báo cho người nhận. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Người dùng mở ứng dụng ngân hàng trên chính thiết bị đang dùng: hệ thống cho lưu ảnh mã hoặc sao chép số tài khoản, số tiền và nội dung chuyển khoản. \newline 3.2. Người dùng muốn trả trước một phần: người dùng nhập số tiền nhỏ hơn khoản nợ; hệ thống tạo mã với số tiền đó và phần còn lại vẫn là khoản nợ chưa thanh toán. \newline 4.1. Người dùng trả bằng tiền mặt: người dùng chọn đã trả tiền mặt ở bước 5; use case tiếp tục bước 6. \\
+    \hline
+    \textbf{Post-Condition} & Khoản nợ, hoặc phần đã trả, ở trạng thái chờ xác nhận và chờ người nhận xác nhận theo UC-11-0013. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 3: người nhận chưa khai tài khoản nhận tiền, hệ thống không tạo mã, nhắc người nhận khai báo (UC-11-0001) và cho người dùng chọn trả tiền mặt; use case dừng lại. \newline Tại bước 5: người dùng rời màn hình mà không đánh dấu đã chuyển, khoản nợ giữ trạng thái chưa thanh toán; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ trạng thái cũ và cho đánh dấu lại; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Mã VietQR theo chuẩn của NAPAS, chứa tài khoản người nhận, số tiền và nội dung có mã tham chiếu; người trả đánh dấu đã chuyển khoản hoặc đã trả tiền mặt, kể cả trả một phần, và HarmoTrek không thực hiện chuyển khoản (FR-84). Số tài khoản người nhận chỉ hiển thị cho người đang nợ người đó (NFR-20). Giao diện dùng được trên điện thoại (NFR-14). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Xác nhận đã nhận tiền}
+\label{subsubsec:uc-11-0013}
+
+HarmoTrek không đọc được giao dịch ngân hàng, nên chỉ người nhận mới biết tiền
+đã về hay chưa. Người nhận là người giữ quỹ với một khoản góp, hoặc người được
+nhận với một khoản nợ; cả hai trường hợp đi qua cùng một luồng.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-11-0013 \\
+    \hline
+    \textbf{Use Case Name} & Xác nhận đã nhận tiền \\
+    \hline
+    \textbf{Description} & Người nhận tiền xác nhận một khoản chuyển đã về tài khoản hoặc báo chưa nhận được, để sổ chi tiêu chỉ ghi những khoản đã chuyển trên thực tế. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng là người nhận của ít nhất một khoản góp quỹ hoặc khoản nợ đang chờ xác nhận. \\
+    \hline
+    \textbf{Trigger} & Người dùng mở thông báo có khoản chuyển chờ xác nhận, hoặc mở danh sách chờ xác nhận trong sổ chi tiêu. \\
+    \hline
+    \textbf{Basic Flow} & 1. Người dùng mở khoản chuyển chờ xác nhận. \newline 2. Hệ thống hiển thị người chuyển, số tiền, thời điểm đánh dấu và nội dung chuyển khoản có mã tham chiếu để đối chiếu với lịch sử giao dịch ngân hàng. \newline 3. Người dùng đối chiếu trong ứng dụng ngân hàng và xác nhận đã nhận. \newline 4. Hệ thống ghi khoản chuyển là đã nhận: khoản góp được cộng vào số dư quỹ và phần góp của người chuyển, còn khoản nợ được đánh dấu đã tất toán. \newline 5. Hệ thống thông báo cho người chuyển; khi mọi khoản nợ của sổ đã tất toán, hệ thống đăng tin nhắn hệ thống báo cả nhóm đã thanh toán xong. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Người dùng đã nhận tiền nhưng người chuyển chưa đánh dấu: người dùng chọn ghi nhận đã nhận ngay trên khoản nợ hoặc trên thành viên chưa góp quỹ, nhập số tiền rồi tiếp tục bước 4. \newline 3.1. Số tiền thực nhận khác số đã đánh dấu: người dùng nhập số tiền thực nhận; hệ thống ghi số đó, và phần còn thiếu của khoản nợ vẫn chưa thanh toán. \\
+    \hline
+    \textbf{Post-Condition} & Khoản chuyển được ghi đã nhận đúng một lần; số dư quỹ hoặc trạng thái khoản nợ đã được cập nhật và người chuyển đã được thông báo. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: người dùng không phải người nhận của khoản chuyển, hệ thống từ chối; use case dừng lại. \newline Tại bước 3: người dùng chưa thấy tiền về và chọn chưa nhận được, hệ thống đưa khoản chuyển về trạng thái chưa thanh toán và báo người chuyển kiểm tra lại; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, khoản chuyển giữ trạng thái chờ xác nhận và hệ thống cho thử lại; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ người nhận xác nhận hoặc báo chưa nhận một khoản chuyển; khoản góp chỉ cộng vào quỹ và khoản nợ chỉ tất toán sau khi xác nhận (FR-85). Mỗi khoản chuyển chỉ được tính một lần (NFR-19); quyền xác nhận được kiểm tra theo người nhận (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
