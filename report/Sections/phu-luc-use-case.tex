@@ -26,7 +26,7 @@ HarmoTrek theo các tác nhân sử dụng chúng. Mỗi họ là một use case
 giữa các tác nhân Phó nhóm và Trưởng nhóm với Khách du lịch là quan hệ tổng
 quát hóa, nghĩa là Phó nhóm và Trưởng nhóm có thể làm mọi việc của Khách du
 lịch. Họ thứ mười một, UC-11 chi tiêu nhóm, được bổ sung sau và có sơ đồ riêng
-ở Mục~\ref{app:uc-11}. Tổng cộng có 78 use case con mã UC-xx-yyyy.
+ở Mục~\ref{app:uc-11}. Tổng cộng có 81 use case con mã UC-xx-yyyy.
 
 \begin{figure}[H]
   \centering
@@ -2529,17 +2529,20 @@ các thành viên.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.877\linewidth]{Pictures/UC-10-quan-tri.png}
+  \includegraphics[width=0.55\linewidth]{Pictures/UC-10-quan-tri.png}
   \caption{Sơ đồ use case UC-10 -- Quản trị}
   \label{fig:usecase-uc-10}
 \end{figure}
 \FloatBarrier
 
-Họ này gồm các công việc của Quản trị viên trên dữ liệu dùng chung của nền
-tảng: rà soát dữ liệu địa điểm, cập nhật dữ liệu địa điểm có ghi vết, duyệt
-đề xuất địa điểm mới và gỡ chuyến đi tham khảo vi phạm. Quản trị viên không
-tham gia lập lịch cho từng hội thoại; mỗi thay đổi dữ liệu địa điểm đều được
-ghi lại để tra cứu về sau.
+Họ này gồm công việc của ba vai trò quản trị. Quản trị viên làm việc trên dữ
+liệu dùng chung của nền tảng: rà soát dữ liệu địa điểm, cập nhật dữ liệu địa
+điểm có ghi vết, duyệt đề xuất địa điểm mới và gỡ chuyến đi tham khảo vi phạm
+(UC-10-0001--UC-10-0004). Quản trị hệ thống theo dõi lỗi, log, số đo và trace
+của hệ thống (UC-10-0005, UC-10-0006). Siêu quản trị viên cấp và thu hồi vai
+trò quản trị (UC-10-0007). Không vai trò nào tham gia lập lịch cho từng hội
+thoại; mỗi thay đổi dữ liệu địa điểm và mỗi lần giao vai trò đều được ghi lại
+để tra cứu về sau.
 
 \subsubsection{Rà soát dữ liệu địa điểm}
 \label{subsubsec:uc-10-0001}
@@ -2690,6 +2693,120 @@ này không thu hồi quyền gỡ của tác giả (UC-09-0003).
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo đã bị tác giả gỡ trước đó (UC-09-0003), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái công khai, không gửi thông báo và báo lỗi để Quản trị viên thực hiện lại; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Chỉ Quản trị viên gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-18). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Theo dõi lỗi của hệ thống}
+\label{subsubsec:uc-10-0005}
+
+Sentry gom các sự kiện lỗi giống nhau thành một issue. Quản trị hệ thống làm
+việc trên issue thay vì trên từng dòng log.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-10-0005 \\
+    \hline
+    \textbf{Use Case Name} & Theo dõi lỗi của hệ thống \\
+    \hline
+    \textbf{Description} & Quản trị hệ thống muốn xem các lỗi của ứng dụng đã được gom nhóm, để phát hiện sự cố sớm và theo dõi việc xử lý từng lỗi. \\
+    \hline
+    \textbf{Actor} & Quản trị hệ thống. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập với vai trò Quản trị hệ thống. Next.js, Gin API và Rust worker đã gửi sự kiện lỗi tới Sentry. \\
+    \hline
+    \textbf{Trigger} & Quản trị hệ thống chọn theo dõi lỗi, hoặc mở thông báo về một issue mới. \\
+    \hline
+    \textbf{Basic Flow} & 1. Quản trị hệ thống mở trang theo dõi lỗi. \newline 2. Hệ thống hiển thị danh sách issue của Next.js, Gin API và Rust worker, kèm số lần xảy ra và số người dùng bị ảnh hưởng. \newline 3. Quản trị hệ thống chọn một issue. \newline 4. Hệ thống hiển thị stack trace, thẻ và breadcrumb của issue. \newline 5. Quản trị hệ thống cập nhật trạng thái xử lý của issue. \newline 6. Hệ thống ghi nhận trạng thái mới của issue. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Quản trị hệ thống lọc danh sách theo thành phần hoặc khoảng thời gian: hệ thống hiển thị các issue phù hợp; quay lại bước 3. \newline 4.1. Quản trị hệ thống mở trace của yêu cầu gây lỗi: chuyển sang UC-10-0006. \newline 5.1. Quản trị hệ thống chỉ xem, không đổi trạng thái: use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Trạng thái xử lý của issue được cập nhật. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Quản trị hệ thống, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 2: Sentry không phản hồi, hệ thống báo lỗi và không hiển thị danh sách; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Danh sách issue và chi tiết lỗi theo FR-86. Chỉ Quản trị hệ thống mở được trang theo dõi lỗi (NFR-21). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Theo dõi log và số đo của hệ thống}
+\label{subsubsec:uc-10-0006}
+
+Alloy thu log, số đo và trace của các thành phần phía máy chủ. Grafana hiển thị
+ba loại dữ liệu này trên cùng một bảng điều khiển.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-10-0006 \\
+    \hline
+    \textbf{Use Case Name} & Theo dõi log và số đo của hệ thống \\
+    \hline
+    \textbf{Description} & Quản trị hệ thống muốn xem log, số đo và trace của các thành phần phía máy chủ, để biết hệ thống có hoạt động bình thường không và tìm thành phần gây sự cố. \\
+    \hline
+    \textbf{Actor} & Quản trị hệ thống. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập với vai trò Quản trị hệ thống. Alloy đang thu log, số đo và trace của các thành phần. \\
+    \hline
+    \textbf{Trigger} & Quản trị hệ thống chọn theo dõi hoạt động của hệ thống, hoặc mở một cảnh báo của Grafana. \\
+    \hline
+    \textbf{Basic Flow} & 1. Quản trị hệ thống mở bảng điều khiển giám sát. \newline 2. Hệ thống hiển thị số đo của các thành phần phía máy chủ trong khoảng thời gian gần nhất. \newline 3. Quản trị hệ thống chọn một thành phần và một khoảng thời gian. \newline 4. Hệ thống hiển thị log của thành phần đó trong khoảng thời gian đã chọn. \newline 5. Quản trị hệ thống chọn một dòng log của một yêu cầu. \newline 6. Hệ thống hiển thị trace của yêu cầu qua các thành phần. \\
+    \hline
+    \textbf{Alternative Flow} & 4.1. Quản trị hệ thống lọc log theo nhãn hoặc nội dung: hệ thống hiển thị các dòng log phù hợp; quay lại bước 5. \newline 5.1. Quản trị hệ thống không cần xem trace: use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Quản trị hệ thống xem được log, số đo và trace cần thiết. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Quản trị hệ thống, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 4: không có log trong khoảng thời gian đã chọn, hệ thống báo không có dữ liệu; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Bảng điều khiển, bộ lọc và liên kết từ log sang trace theo FR-87. Chỉ Quản trị hệ thống mở được bảng điều khiển giám sát (NFR-21). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Cấp vai trò quản trị cho người dùng}
+\label{subsubsec:uc-10-0007}
+
+Siêu quản trị viên giao hai vai trò Quản trị viên và Quản trị hệ thống. Vai
+trò Siêu quản trị viên không giao được qua giao diện.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-10-0007 \\
+    \hline
+    \textbf{Use Case Name} & Cấp vai trò quản trị cho người dùng \\
+    \hline
+    \textbf{Description} & Siêu quản trị viên muốn cấp hoặc thu hồi vai trò quản trị của một tài khoản, để mỗi người chỉ có quyền đúng với việc được giao. \\
+    \hline
+    \textbf{Actor} & Siêu quản trị viên. \\
+    \hline
+    \textbf{Pre-Condition} & Người dùng đã đăng nhập với vai trò Siêu quản trị viên. Tài khoản cần giao vai trò đã tồn tại. \\
+    \hline
+    \textbf{Trigger} & Siêu quản trị viên chọn quản lý vai trò quản trị. \\
+    \hline
+    \textbf{Basic Flow} & 1. Siêu quản trị viên mở trang quản lý vai trò. \newline 2. Hệ thống hiển thị danh sách tài khoản đang có vai trò quản trị. \newline 3. Siêu quản trị viên tìm một tài khoản theo e-mail. \newline 4. Hệ thống hiển thị tài khoản và vai trò hiện tại của tài khoản đó. \newline 5. Siêu quản trị viên chọn cấp vai trò Quản trị viên hoặc Quản trị hệ thống. \newline 6. Hệ thống yêu cầu xác nhận thay đổi. \newline 7. Siêu quản trị viên xác nhận. \newline 8. Hệ thống lưu vai trò mới, ghi nhật ký thay đổi và áp dụng vai trò từ yêu cầu kế tiếp của tài khoản. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Siêu quản trị viên chọn một tài khoản ngay trong danh sách: tiếp tục bước 4. \newline 5.1. Siêu quản trị viên chọn thu hồi một vai trò quản trị hiện có: tiếp tục bước 6, và ở bước 8 hệ thống bỏ vai trò đó khỏi tài khoản. \newline 7.1. Siêu quản trị viên hủy ở bước xác nhận: hệ thống giữ nguyên vai trò; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Tài khoản có vai trò quản trị mới, hoặc mất vai trò đã thu hồi. Nhật ký ghi người thực hiện, thời điểm, vai trò trước và sau. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Siêu quản trị viên, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 3: không tìm thấy tài khoản với e-mail đã nhập, hệ thống báo không tìm thấy; use case dừng lại. \newline Tại bước 5: Siêu quản trị viên chọn cấp hoặc thu hồi vai trò Siêu quản trị viên, hệ thống từ chối; use case dừng lại. \newline Tại bước 8: lỗi khi lưu, hệ thống giữ nguyên vai trò, không ghi nhật ký và báo lỗi; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Giao vai trò, xác nhận, nhật ký và thời điểm có hiệu lực theo FR-88. Chỉ Siêu quản trị viên giao được vai trò quản trị (NFR-21). \\
     \hline
   \end{tabularx}
 \end{table}

@@ -13,8 +13,8 @@ Các mục dưới đây trình bày người dùng và các bên liên quan (M�
 
 Ứng dụng hỗ trợ một cá nhân hoặc một nhóm lập, thống nhất và theo dõi lịch
 trình du lịch. Người tương tác trực tiếp với ứng dụng gồm khách chưa đăng nhập,
-khách du lịch tham gia hội thoại, Trưởng nhóm, Phó nhóm và Quản trị viên hệ
-thống; dữ liệu địa điểm, bản đồ và định tuyến đến từ các nguồn bên ngoài. Các
+khách du lịch tham gia hội thoại, Trưởng nhóm, Phó nhóm và ba vai trò quản
+trị (Quản trị viên, Quản trị hệ thống, Siêu quản trị viên); dữ liệu địa điểm, bản đồ và định tuyến đến từ các nguồn bên ngoài. Các
 mục dưới đây mô tả từng bên liên quan (stakeholder), nhu cầu và lợi ích của họ
 đối với hệ thống.
 
@@ -141,16 +141,27 @@ còn hiệu lực.
 % của bộ giải cần được xem xét không chỉ bằng các chỉ số kỹ thuật mà còn bằng
 % nhận định của chuyên gia và người dùng thực tế.
 
-\subsubsection{Quản trị viên hệ thống}
+\subsubsection{Quản trị nền tảng}
 \label{subsubsec:stakeholder-quan-tri-vien}
 
-Quản trị viên chịu trách nhiệm quản lý và vận hành nền tảng ở cấp hệ thống.
-Các nhu cầu chính của stakeholder này gồm quản lý tài khoản và quyền truy cập,
-quản lý dữ liệu địa điểm, theo dõi trạng thái dịch vụ bên ngoài, quản lý tham
-số cấu hình, theo dõi lỗi và giám sát hoạt động của hệ thống. Quản trị viên
-không trực tiếp tham gia lập lịch trình cho từng hội thoại nhưng giữ vai trò
-thiết yếu trong việc bảo đảm nền tảng vận hành ổn định và dữ liệu được quản lý
-nhất quán.
+Việc quản trị nền tảng chia cho ba vai trò. Mỗi vai trò chỉ có quyền trên phần
+việc của mình. Ba vai trò dùng chung ứng dụng web với người dùng; Gin API kiểm
+tra vai trò ở mỗi yêu cầu. Không vai trò nào tham gia lập lịch trình cho từng
+hội thoại.
+
+\begin{itemize}
+    \item \textbf{Quản trị viên} quản lý dữ liệu dùng chung của nền tảng. Quản
+    trị viên rà soát và cập nhật dữ liệu địa điểm, duyệt đề xuất địa điểm mới
+    và gỡ chuyến đi tham khảo vi phạm. Lợi ích của vai trò này là dữ liệu địa
+    điểm nhất quán và truy được nguồn.
+    \item \textbf{Quản trị hệ thống} vận hành nền tảng. Quản trị hệ thống theo
+    dõi lỗi của ứng dụng, log, số đo (metrics) và trace của các thành phần phía
+    máy chủ. Vai trò này không sửa dữ liệu nghiệp vụ. Lợi ích của vai trò này
+    là phát hiện sự cố sớm và tìm được thành phần gây lỗi.
+    \item \textbf{Siêu quản trị viên} cấp và thu hồi vai trò Quản trị viên và
+    Quản trị hệ thống cho tài khoản khác. Lợi ích của vai trò này là quyền
+    quản trị được giao có kiểm soát và mỗi lần thay đổi đều được ghi lại.
+\end{itemize}
 
 \subsection{Yêu cầu chức năng}
 \label{subsec:yeu-cau-chuc-nang}
@@ -421,17 +432,17 @@ nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
 \endgroup
 \FloatBarrier
 
-\subsubsection{Quản trị viên hệ thống}
+\subsubsection{Quản trị nền tảng}
 \label{subsubsec:fr-quan-tri}
 
-Quản trị viên không tham gia lập lịch cho từng chuyến đi mà chịu trách nhiệm về dữ liệu địa điểm dùng chung của nền tảng.
+Các vai trò quản trị không tham gia lập lịch cho từng chuyến đi. Quản trị viên chịu trách nhiệm về dữ liệu địa điểm dùng chung (FR-50, FR-72--FR-74). Quản trị hệ thống theo dõi lỗi và hoạt động của hệ thống (FR-86, FR-87). Siêu quản trị viên giao vai trò quản trị (FR-88).
 
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
 \begin{longtable}{|P{1.7cm}|P{13.3cm}|}
-  \caption{Yêu cầu chức năng dành cho Quản trị viên hệ thống}
+  \caption{Yêu cầu chức năng dành cho các vai trò quản trị}
   \label{tab:fr-quan-tri} \\
   \hline
   \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
@@ -451,6 +462,12 @@ Quản trị viên không tham gia lập lịch cho từng chuyến đi mà ch�
   FR-73 & Cho Quản trị viên cập nhật dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công; mỗi bản cập nhật ghi nguồn, thời điểm, người sửa và lý do và được giữ trong lịch sử thay đổi của địa điểm; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và lịch trình đang có hiệu lực không bị sửa. \\
   \hline
   FR-74 & Cho Quản trị viên gỡ một chuyến đi tham khảo đang công khai khi nội dung vi phạm quy tắc: Quản trị viên phải nêu lý do và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, tác giả nhận thông báo, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. \\
+  \hline
+  FR-86 & Cho Quản trị hệ thống xem lỗi của Next.js, Gin API và Rust worker được gom thành issue, kèm số lần xảy ra, số người dùng bị ảnh hưởng, stack trace và breadcrumb, và cập nhật trạng thái xử lý của từng issue. \\
+  \hline
+  FR-87 & Cho Quản trị hệ thống xem log, số đo và trace của các thành phần phía máy chủ trên một bảng điều khiển, lọc theo thành phần và khoảng thời gian, và mở trace của một yêu cầu từ dòng log tương ứng. \\
+  \hline
+  FR-88 & Cho Siêu quản trị viên cấp hoặc thu hồi vai trò Quản trị viên và Quản trị hệ thống cho một tài khoản đã có: mỗi thay đổi phải được xác nhận, được ghi nhật ký gồm người thực hiện, thời điểm, vai trò trước và sau, và có hiệu lực từ yêu cầu kế tiếp của tài khoản đó; vai trò Siêu quản trị viên không được cấp hay thu hồi qua giao diện. \\
   \hline
 \end{longtable}
 \endgroup
@@ -524,6 +541,8 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-20 & Quyền riêng tư & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của hội thoại xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài hội thoại và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
   \hline
+  NFR-21 & Phân quyền & Chỉ Quản trị hệ thống mở được trang theo dõi lỗi và bảng điều khiển log, số đo, trace; chỉ Siêu quản trị viên cấp hoặc thu hồi được vai trò quản trị. & Mở từng trang và gọi chức năng giao vai trò bằng tài khoản khách du lịch, Trưởng nhóm, Quản trị viên, Quản trị hệ thống và khi chưa đăng nhập. Đạt khi 100\% truy cập ngoài quyền bị từ chối và vai trò của mọi tài khoản không đổi. & Cao \\
+  \hline
 \end{longtable}
 \endgroup
 \FloatBarrier
@@ -533,7 +552,9 @@ dữ liệu (NFR-01--NFR-10) được xếp ưu tiên Cao vì vi phạm chúng l
 liệu cá nhân hoặc làm nhóm mất lịch trình đã thống nhất. Toàn vẹn sổ chi
 tiêu (NFR-19) và quyền riêng tư của số tài khoản ngân hàng (NFR-20) cũng ở
 mức Cao vì sai một đồng hay lộ số tài khoản đều làm mất lòng tin của nhóm
-vào việc chia tiền. Tính khả dụng trên
+vào việc chia tiền. Phân quyền quản trị (NFR-18, NFR-21) ở mức Cao vì
+tài khoản sai quyền có thể sửa dữ liệu dùng chung, xem log của hệ thống hoặc
+tự giao vai trò quản trị. Tính khả dụng trên
 điện thoại (NFR-14) cũng ở mức Cao vì người dùng chủ yếu xem và thực hiện
 lịch trình trên điện thoại trong chuyến đi. Chất lượng dữ liệu địa điểm
 (NFR-15--NFR-16) ảnh hưởng trực tiếp đến tính khả thi của lịch nên cũng

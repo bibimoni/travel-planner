@@ -2,7 +2,7 @@
 
 This replaces the earlier 67-task inventory. It follows [the contract](usecases_contract.md) and uses the terms in [`CONTEXT.md`](../../CONTEXT.md). It is a proposal until you approve it; IDs are provisional until then.
 
-**78 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
+**81 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
 
 ## Reading the tables
 
@@ -169,6 +169,9 @@ Only the itinerary (places, order, timings) is published. There is no pre-modera
 | UC-10-0002 | Cập nhật dữ liệu địa điểm | Quản trị viên | | FR-50, US-22 |
 | UC-10-0003 | Duyệt đề xuất địa điểm | Quản trị viên | | mới |
 | UC-10-0004 | Gỡ chuyến đi tham khảo vi phạm | Quản trị viên | | mới |
+| UC-10-0005 | Theo dõi lỗi của hệ thống | Quản trị hệ thống | | FR-86, NFR-21 |
+| UC-10-0006 | Theo dõi log và số đo của hệ thống | Quản trị hệ thống | | FR-87, NFR-21 |
+| UC-10-0007 | Cấp vai trò quản trị cho người dùng | Siêu quản trị viên | | FR-88, NFR-21 |
 
 Every change in UC-10-0002 records source, time, editor and reason; the change log is part of this flow.
 
@@ -213,4 +216,4 @@ Every change in UC-10-0002 records source, time, editor and reason; the change l
 
 1. You review this inventory.
 2. Then draw.io: one HarmoTrek page per family plus the UC tổng overview, in the unified UML style from the contract.
-3. Then the report: Vietnamese specifications for the 78 use cases, with the requirement tables updated first.
+3. Then the report: Vietnamese specifications for the 81 use cases, with the requirement tables updated first.

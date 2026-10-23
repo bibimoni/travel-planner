@@ -37,7 +37,7 @@ A member's suggestion to change the effective itinerary. It reaches the whole nh
 
 **Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
 
-**Khách** — someone not signed in. **Quản trị viên** — platform administrator. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
+**Khách** — someone not signed in. Platform administration is split into three roles, each limited to its own work: **Quản trị viên** (content admin) — manages shared place data, place proposals and published reference trips; **Quản trị hệ thống** (system admin) — monitors errors, logs, metrics and traces (Sentry, Grafana); does not edit business data; **Siêu quản trị viên** (super admin) — grants and revokes the Quản trị viên and Quản trị hệ thống roles. Admin roles belong to the account, unlike group roles. All three use the same Next.js app. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
 
 ## Interacting with the system
 

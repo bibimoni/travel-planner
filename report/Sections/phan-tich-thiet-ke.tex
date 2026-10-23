@@ -8,7 +8,7 @@
 \label{subsec:use-case-tom-tat}
 
 Các yêu cầu chức năng và phi chức năng ở trên được cụ thể hóa thành 11 họ
-use case gồm 78 use case con mã UC-xx-yyyy: UC-01 tài khoản và xác thực;
+use case gồm 81 use case con mã UC-xx-yyyy: UC-01 tài khoản và xác thực;
 UC-02 hồ sơ và thanh toán; UC-03 nhóm; UC-04 lời mời; UC-05 hội thoại;
 UC-06 địa điểm; UC-07 phương án lịch trình; UC-08 chuyến đi; UC-09 khám phá
 cộng đồng; UC-10 quản trị; UC-11 chi tiêu nhóm. Mỗi họ có một sơ đồ use case và mỗi use case con
@@ -18,14 +18,14 @@ Phụ lục~\ref{app:use-case}.
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
-Hệ thống gồm sáu thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Gin API, Rust worker, Harness, Matrix homeserver và các kho dữ liệu. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Ứng dụng khách gọi Gin API. Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Docker Compose đóng gói và chạy các thành phần phía máy chủ. Sentry theo dõi lỗi của Next.js, Gin API và Rust worker. Hai dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}) và nhà cung cấp LLM.
+Hệ thống gồm tám thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ giám sát. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse, \texttt{/grafana} tới Grafana và \texttt{/sentry} tới Sentry (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Bộ giám sát gồm Sentry cho lỗi của ứng dụng, và bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) cho log, trace và số đo (Mục~\ref{sec:gpcn-sentry}). Docker Compose đóng gói và chạy mọi thành phần phía máy chủ trên một máy. Hai dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}) và nhà cung cấp LLM.
 
-\begin{figure}[H]
+\begin{sidewaysfigure}
     \centering
-    \includegraphics[width=\linewidth]{Pictures/kien-truc-tong-quan.png}
+    \includegraphics[width=\textheight,height=0.85\textwidth,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
     \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
     \label{fig:kien-truc-backend}
-\end{figure}
+\end{sidewaysfigure}
 
 \subsubsection{Frontend}
 \label{sec:gpcn-frontend}
@@ -256,7 +256,7 @@ Người dùng đăng nhập bằng Google theo giao thức OAuth 2.0~\cite{rfc6
 \subparagraph{Giới thiệu}
 Chat nhóm cần đẩy tin nhắn tới mọi thành viên đang mở hội thoại. Chat gồm cả thao tác sửa, xóa, trả lời và đính kèm tệp. Phản hồi của trợ lý AI có tính chất khác: nội dung được sinh dần và gửi về từng đoạn. HarmoTrek dùng hai kênh cho hai nhu cầu này:
 \begin{itemize}
-    \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}.
+    \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}. HarmoTrek dùng Synapse, homeserver mã nguồn mở do Element viết và duy trì~\cite{synapse-readme}. Gin API gọi API HTTP của Synapse để tạo phòng và quản lý thành viên.
     \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Harness nhận từng đoạn từ nhà cung cấp LLM. Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
 \end{itemize}
 \textbf{Mã hóa đầu cuối (E2EE) cho phòng chat nhóm.} Matrix không dùng trực tiếp giao thức Signal. Matrix dùng hai cơ chế. Olm mã hóa giữa hai thiết bị, và là một bản triển khai của Double Ratchet, thuật toán do Signal đặc tả~\cite{matrix-olm,signal-docs}. Megolm mã hóa tin nhắn trong phòng. Mỗi người gửi giữ một phiên Megolm, và chia sẻ khóa của phiên cho từng thành viên qua Olm~\cite{matrix-megolm}. Megolm có hai điểm yếu so với Signal. Một, không có post-compromise security: khi khóa phiên lộ, kẻ tấn công đọc được mọi tin nhắn từ điểm đó trở đi. Hai, forward secrecy chỉ một phần, vì người nhận giữ giá trị ratchet đầu tiên để đọc lại lịch sử~\cite{matrix-megolm}. Nếu dùng Signal trực tiếp, nhóm phải mã hóa riêng cho từng thành viên hoặc tự viết lớp nhóm, và mất phòng, lịch sử và đồng bộ của Matrix. Vì vậy HarmoTrek bật E2EE bằng Olm và Megolm. Thư viện vodozemac, viết bằng Rust, hiện thực Olm và Megolm~\cite{vodozemac}. Khi người dùng mất thiết bị, họ khôi phục khóa bằng cơ chế sao lưu khóa của Matrix~\cite{matrix-client-server-api}.
@@ -569,13 +569,28 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. M
 \subsubsection{Triển khai và giám sát}
 \label{sec:gpcn-trien-khai}
 
+\paragraph{Nginx}
+\label{sec:gpcn-nginx}
+
+\subparagraph{Giới thiệu}
+Nginx là máy chủ HTTP, reverse proxy (máy chủ chuyển tiếp yêu cầu), bộ đệm nội dung và bộ cân bằng tải. Nginx phát hành theo giấy phép BSD hai điều khoản~\cite{nginx-home}. Module \texttt{ngx\_http\_proxy\_module} chuyển yêu cầu tới một máy chủ khác. Chỉ thị \texttt{proxy\_pass} gắn một đường dẫn với địa chỉ của máy chủ đích~\cite{nginx-proxy}.
+
+HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx kết thúc TLS và chuyển yêu cầu theo đường dẫn tới Gin API, Synapse, Grafana và Sentry.
+
+\subparagraph{Ưu điểm}
+\begin{itemize}
+    \item \textbf{Một lối vào cho nhiều dịch vụ.} Mỗi đường dẫn được gắn với một máy chủ đích bằng \texttt{proxy\_pass}~\cite{nginx-proxy}. Các container còn lại không mở cổng ra Internet.
+    \item \textbf{Một nơi cấu hình TLS.} Chứng chỉ chỉ cài ở Nginx. Các dịch vụ phía sau nhận HTTP trong mạng nội bộ của Docker Compose.
+    \item \textbf{Giấy phép mở.} Nginx dùng giấy phép BSD hai điều khoản~\cite{nginx-home}.
+\end{itemize}
+
 \paragraph{Docker}
 \label{sec:gpcn-docker}
 
 \subparagraph{Giới thiệu}
 Docker là nền tảng mở để phát triển, vận chuyển và chạy ứng dụng. Docker đóng gói ứng dụng và các thư viện của nó vào một container, tức một môi trường chạy cô lập~\cite{docker-overview}. Docker Compose là công cụ định nghĩa và chạy ứng dụng gồm nhiều container. Một tệp YAML khai báo các dịch vụ, mạng và volume. Một lệnh tạo và khởi động toàn bộ dịch vụ~\cite{docker-compose}.
 
-HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Gin API, Rust worker, Harness, PostgreSQL, Redis và SeaweedFS. Docker Compose chạy toàn bộ trên một máy. Harness chạy trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
+HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Nginx, Gin API, Rust worker, Harness, Synapse, PostgreSQL, Redis, SeaweedFS, Sentry và bộ Grafana. Docker Compose chạy toàn bộ trên một máy. Harness chạy trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -592,7 +607,7 @@ Sentry là nền tảng giám sát ứng dụng. Sentry thu thập lỗi, log, t
 
 Một ứng dụng gửi rất nhiều sự kiện tới Sentry. Sentry nhóm các sự kiện giống nhau thành một \emph{issue}, dựa trên \emph{fingerprint} của sự kiện. Một issue là một lỗi hoặc một vấn đề của ứng dụng. Nhờ đó nhà phát triển thấy lỗi xảy ra bao nhiêu lần và ảnh hưởng bao nhiêu người dùng~\cite{sentry-issues,sentry-grouping}.
 
-HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Nhóm xem lỗi của cả ba thành phần ở một nơi.
+HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Quản trị hệ thống xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek tự vận hành Sentry (self-hosted). Bản self-hosted chạy bằng Docker và Docker Compose. Cấu hình tối thiểu là 4 nhân CPU, 16~GB RAM cộng 16~GB swap và 20~GB đĩa trống~\cite{sentry-self-hosted}. Đây là thành phần cần nhiều tài nguyên nhất trên máy chủ.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -603,8 +618,8 @@ HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thà
     \item \textbf{Theo dõi một yêu cầu qua nhiều thành phần.} Distributed tracing nối một yêu cầu từ trình duyệt qua Gin API tới Rust worker~\cite{sentry-basics}.
 \end{itemize}
 
-\subparagraph{So sánh Sentry và bộ Grafana (Alloy, Loki, Grafana)}
-Bộ Grafana là lựa chọn mã nguồn mở thường dùng cho log. Bộ này gồm ba thành phần. Alloy thu thập log và gửi tới Loki. Loki lưu log và xử lý truy vấn. Grafana truy vấn và hiển thị log~\cite{loki-readme}. Loki không đánh chỉ mục nội dung log. Loki chỉ đánh chỉ mục tập nhãn của mỗi luồng log~\cite{loki-readme}. Grafana là nền tảng chung cho giám sát: trực quan hóa, khám phá số đo và log, cảnh báo~\cite{grafana-readme}. Alloy là bản phân phối OpenTelemetry Collector, hỗ trợ số đo, log, trace và hồ sơ hiệu năng~\cite{alloy-readme}. Bảng~\ref{tab:so-sanh-giam-sat} so sánh hai lựa chọn.
+\subparagraph{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)}
+Bộ Grafana là lựa chọn mã nguồn mở thường dùng cho log. HarmoTrek dùng năm thành phần. Alloy thu thập log và gửi tới Loki. Loki lưu log và xử lý truy vấn. Grafana truy vấn và hiển thị log~\cite{loki-readme}. Tempo là backend lưu trace phân tán (distributed tracing). Tempo nhận trace theo giao thức Jaeger, Zipkin và OpenTelemetry~\cite{tempo-readme}. Prometheus thu và lưu số đo dưới dạng chuỗi thời gian (time series). Prometheus lấy số đo bằng cách gọi HTTP tới từng thành phần (mô hình pull) và có ngôn ngữ truy vấn PromQL~\cite{prometheus-overview}. Synapse mở sẵn đường dẫn \texttt{/\_synapse/metrics} cho Prometheus~\cite{synapse-metrics}. Loki không đánh chỉ mục nội dung log. Loki chỉ đánh chỉ mục tập nhãn của mỗi luồng log~\cite{loki-readme}. Grafana là nền tảng chung cho giám sát: trực quan hóa, khám phá số đo và log, cảnh báo~\cite{grafana-readme}. Alloy là bản phân phối OpenTelemetry Collector, hỗ trợ số đo, log, trace và hồ sơ hiệu năng~\cite{alloy-readme}. Bảng~\ref{tab:so-sanh-giam-sat} so sánh Sentry và bộ Grafana.
 
 \begin{table}[htbp]
     \centering
@@ -612,9 +627,9 @@ Bộ Grafana là lựa chọn mã nguồn mở thường dùng cho log. Bộ nà
     \renewcommand{\arraystretch}{1.25}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Sentry (được chọn)} & \textbf{Bộ Grafana (Alloy, Loki, Grafana)} \\
+        \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)} \\
         \hline
-        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh~\cite{sentry-basics} & \textbf{Giám sát chung}: số đo, log, trực quan hóa~\cite{grafana-readme,loki-readme} \\
+        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh~\cite{sentry-basics} & \textbf{Giám sát chung}: số đo, log, trace, trực quan hóa~\cite{grafana-readme,loki-readme,tempo-readme,prometheus-overview} \\
         \hline
         Đơn vị làm việc của nhà phát triển & \textbf{Issue}: nhóm các sự kiện giống nhau~\cite{sentry-grouping} & \textbf{Dòng log}: tìm theo nhãn và truy vấn~\cite{loki-readme} \\
         \hline
@@ -622,17 +637,17 @@ Bộ Grafana là lựa chọn mã nguồn mở thường dùng cho log. Bộ nà
         \hline
         Cảnh báo & \textbf{Theo issue}: ví dụ khi có issue mới~\cite{sentry-alerts} & \textbf{Theo quy tắc}: Grafana đánh giá quy tắc cảnh báo liên tục~\cite{grafana-readme} \\
         \hline
-        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust~\cite{sentry-go,sentry-nextjs,sentry-rust} & \textbf{Ba thành phần} do nhóm chạy và cấu hình: Alloy, Loki, Grafana~\cite{loki-readme} \\
+        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust~\cite{sentry-go,sentry-nextjs,sentry-rust} & \textbf{Năm thành phần} do nhóm chạy và cấu hình: Alloy, Loki, Tempo, Prometheus, Grafana~\cite{loki-readme} \\
         \hline
-        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy: Apache-2.0~\cite{loki-license,grafana-license,alloy-license} \\
+        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki, Tempo và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license,alloy-license,tempo-readme,prometheus-license} \\
         \hline
     \end{tabularx}
-    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Grafana) cho việc giám sát lỗi}
+    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)}
     \label{tab:so-sanh-giam-sat}
 \end{table}
 \FloatBarrier
 
-HarmoTrek chọn Sentry vì mục tiêu hiện tại là giúp nhà phát triển phát hiện và sửa lỗi nhanh. Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo cho nhóm khi có issue mới. Với bộ Grafana, nhóm phải chạy ba thành phần và tự viết truy vấn lẫn quy tắc để có kết quả tương tự. Bộ Grafana vẫn phù hợp hơn khi nhóm cần theo dõi số đo hạ tầng và xem log trên một bảng điều khiển chung. Nhu cầu này chưa có trong phạm vi hiện tại.
+HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log, trace và số đo rồi gửi tới Loki, Tempo và Prometheus. Grafana hiển thị ba loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. Quản trị hệ thống mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phải chạy và cấu hình thêm năm thành phần.
 
 \subsubsection{Nguồn dữ liệu địa điểm}
 \label{sec:gpcn-nguon-du-lieu}
