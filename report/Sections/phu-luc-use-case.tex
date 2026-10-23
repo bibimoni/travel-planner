@@ -2718,7 +2718,7 @@ việc trên issue thay vì trên từng dòng log.
     \hline
     \textbf{Actor} & Quản trị hệ thống. \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập với vai trò Quản trị hệ thống. Next.js, Gin API và Rust worker đã gửi sự kiện lỗi tới Sentry. \\
+    \textbf{Pre-Condition} & Người dùng có vai trò Quản trị hệ thống và là thành viên của tổ chức HarmoTrek trên Sentry (sentry.io). Next.js, Gin API và Rust worker đã gửi sự kiện lỗi tới Sentry. \\
     \hline
     \textbf{Trigger} & Quản trị hệ thống chọn theo dõi lỗi, hoặc mở thông báo về một issue mới. \\
     \hline
@@ -2728,7 +2728,7 @@ việc trên issue thay vì trên từng dòng log.
     \hline
     \textbf{Post-Condition} & Trạng thái xử lý của issue được cập nhật. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Quản trị hệ thống, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 2: Sentry không phản hồi, hệ thống báo lỗi và không hiển thị danh sách; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Quản trị hệ thống, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 2: dịch vụ Sentry không phản hồi, hệ thống báo lỗi và không hiển thị danh sách; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Danh sách issue và chi tiết lỗi theo FR-86. Chỉ Quản trị hệ thống mở được trang theo dõi lỗi (NFR-21). \\
     \hline

@@ -18,7 +18,7 @@ Phụ lục~\ref{app:use-case}.
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
-Hệ thống gồm tám thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ giám sát. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse, \texttt{/grafana} tới Grafana và \texttt{/sentry} tới Sentry (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Bộ giám sát gồm Sentry cho lỗi của ứng dụng, và bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) cho log, trace và số đo (Mục~\ref{sec:gpcn-sentry}). Docker Compose đóng gói và chạy mọi thành phần phía máy chủ trên một máy. Hai dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}) và nhà cung cấp LLM.
+Hệ thống gồm tám thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse, và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) thu và hiển thị log, trace và số đo. Alloy nhận dữ liệu từ Gin API, Rust worker và Synapse. Sentry nhận lỗi của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Docker Compose đóng gói và chạy mọi thành phần phía máy chủ trên một máy. Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), nhà cung cấp LLM và Sentry.
 
 \begin{sidewaysfigure}
     \centering
@@ -301,6 +301,37 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với We
 \end{table}
 \FloatBarrier
 
+\subparagraph{So sánh Matrix với Signal và XMPP}
+Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh các kênh truyền. Bảng~\ref{tab:so-sanh-giao-thuc-chat} so sánh Matrix với hai giao thức nhắn tin mức cao hơn: Signal và XMPP. Signal là bộ đặc tả mật mã gồm X3DH, PQXDH, Double Ratchet và Sesame~\cite{signal-docs}, dùng trong dịch vụ nhắn tin Signal. XMPP là chuẩn IETF để trao đổi dữ liệu XML gần thời gian thực giữa hai hay nhiều thực thể mạng~\cite{rfc6120}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Tiêu chí} & \textbf{Matrix (được chọn)} & \textbf{Signal} & \textbf{XMPP} \\
+        \hline
+        Phạm vi & \textbf{Giao thức nhắn tin đầy đủ}: phòng, sự kiện, đồng bộ giữa máy khách và homeserver~\cite{matrix-elements,matrix-client-server-api} & \textbf{Giao thức mật mã}: thỏa thuận khóa và mã hóa tin nhắn~\cite{signal-docs} & \textbf{Giao thức nhắn tin đầy đủ}: luồng XML, xác thực, tin nhắn, trạng thái hiện diện~\cite{rfc6120} \\
+        \hline
+        Mã hóa đầu cuối & \textbf{Olm} giữa hai thiết bị, hiện thực Double Ratchet; \textbf{Megolm} cho phòng~\cite{matrix-olm,matrix-megolm} & \textbf{Double Ratchet} với X3DH hoặc PQXDH~\cite{signal-docs} & \textbf{OMEMO} (XEP-0384): Double Ratchet với X3DH; trạng thái Experimental~\cite{xep-0384} \\
+        \hline
+        Chat nhóm & \textbf{Có sẵn}: phòng, quyền, sửa, trả lời, luồng~\cite{matrix-client-server-api} & \textbf{Phải tự xây}: đặc tả không gồm máy chủ và mô hình nhóm cho bên thứ ba~\cite{signal-docs} & \textbf{Có}: Multi-User Chat; OMEMO yêu cầu phòng không ẩn danh~\cite{xep-0384} \\
+        \hline
+        Máy chủ & \textbf{Tự vận hành được}: nhiều homeserver, liên kết với nhau (federation)~\cite{matrix-servers,matrix-elements} & \textbf{Tập trung}: Signal là dịch vụ không liên kết~\cite{signal-ecosystem} & \textbf{Tự vận hành được}: chuẩn mở của IETF~\cite{rfc6120} \\
+        \hline
+        Thư viện & vodozemac (Rust) cho Olm và Megolm~\cite{vodozemac} & libsignal (AGPLv3); dùng ngoài Signal không được hỗ trợ~\cite{libsignal} & Tùy máy khách và máy chủ XMPP \\
+        \hline
+        Phù hợp với HarmoTrek & \textbf{Cao}: có sẵn phòng, lịch sử, đồng bộ và E2EE cho nhóm & \textbf{Thấp}: phải tự xây máy chủ, nhóm và đồng bộ & \textbf{Trung bình}: có chat nhóm, nhưng E2EE cho nhóm còn ở mức Experimental \\
+        \hline
+    \end{tabularx}
+    \caption{So sánh Matrix với Signal và XMPP}
+    \label{tab:so-sanh-giao-thuc-chat}
+\end{table}
+\FloatBarrier
+
+HarmoTrek chọn Matrix vì Matrix là giao thức duy nhất trong ba lựa chọn có sẵn cả mô hình phòng và E2EE cho nhóm đã đặc tả. Signal có post-compromise security và forward secrecy đầy đủ, hai tính chất Megolm không có~\cite{matrix-megolm}. Tuy vậy Signal chỉ là lớp mật mã; nhóm phải tự xây phần còn lại. XMPP có chat nhóm, nhưng OMEMO vẫn ở trạng thái Experimental~\cite{xep-0384}.
+
 \paragraph{Harness (Pi)}
 \label{sec:gpcn-harness}
 
@@ -330,7 +361,7 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với việc Gin API gọ
     \renewcommand{\arraystretch}{1.25}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Harness (Pi)} & \textbf{Gin API gọi API nhà cung cấp trực tiếp} \\
+        \textbf{Tiêu chí} & \textbf{Harness (Pi)} & \textbf{Gin API gọi API trực tiếp} \\
         \hline
         Vòng lặp gọi tool & \textbf{Có sẵn}: Pi có vòng lặp agent~\cite{pi-readme} & \textbf{Tự viết}: Gin API chạy vòng lặp bằng Go \\
         \hline
@@ -345,13 +376,13 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với việc Gin API gọ
         Ngôn ngữ và tiến trình & \textbf{TypeScript}, tiến trình riêng, gọi qua HTTP và SSE & \textbf{Go}, trong tiến trình Gin API \\
         \hline
     \end{tabularx}
-    \caption{So sánh Harness (Pi) và việc gọi API nhà cung cấp trực tiếp}
+    \caption{So sánh Harness (Pi) và việc gọi API trực tiếp}
     \label{tab:so-sanh-harness}
 \end{table}
 \FloatBarrier
 
 \subparagraph{Phương pháp đo}
-Nhóm cài đặt cùng một việc theo hai cách: trích xuất ràng buộc từ yêu cầu của thành viên. Cách A: Gin API gọi API nhà cung cấp trực tiếp bằng Go. Cách B: Harness (Pi). Nhóm đo ba đại lượng ở Bảng~\ref{tab:do-harness}.
+Nhóm cài đặt cùng một việc theo hai cách: trích xuất ràng buộc từ yêu cầu của thành viên. Cách A: Gin API gọi API trực tiếp bằng Go. Cách B: Harness (Pi). Nhóm đo ba đại lượng ở Bảng~\ref{tab:do-harness}.
 
 \begin{table}[htbp]
     \centering
@@ -575,14 +606,51 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. M
 \subparagraph{Giới thiệu}
 Nginx là máy chủ HTTP, reverse proxy (máy chủ chuyển tiếp yêu cầu), bộ đệm nội dung và bộ cân bằng tải. Nginx phát hành theo giấy phép BSD hai điều khoản~\cite{nginx-home}. Module \texttt{ngx\_http\_proxy\_module} chuyển yêu cầu tới một máy chủ khác. Chỉ thị \texttt{proxy\_pass} gắn một đường dẫn với địa chỉ của máy chủ đích~\cite{nginx-proxy}.
 
-HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx kết thúc TLS và chuyển yêu cầu theo đường dẫn tới Gin API, Synapse, Grafana và Sentry.
+HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx kết thúc TLS và chuyển yêu cầu theo đường dẫn:
+\begin{itemize}
+    \item \texttt{/api} tới Gin API, gồm cả luồng SSE của trợ lý AI;
+    \item \texttt{/\_matrix} tới Synapse, cho chat giữa các thành viên;
+    \item \texttt{/grafana} tới Grafana, cho Quản trị hệ thống (UC-10-0006).
+\end{itemize}
+Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của Docker Compose.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Một lối vào cho nhiều dịch vụ.} Mỗi đường dẫn được gắn với một máy chủ đích bằng \texttt{proxy\_pass}~\cite{nginx-proxy}. Các container còn lại không mở cổng ra Internet.
-    \item \textbf{Một nơi cấu hình TLS.} Chứng chỉ chỉ cài ở Nginx. Các dịch vụ phía sau nhận HTTP trong mạng nội bộ của Docker Compose.
+    \item \textbf{Một lối vào cho nhiều dịch vụ.} Mỗi đường dẫn được gắn với một máy chủ đích bằng \texttt{proxy\_pass}~\cite{nginx-proxy}. Chỉ Nginx mở cổng ra Internet.
+    \item \textbf{Một nơi cấu hình TLS.} Chứng chỉ chỉ cài ở Nginx. Các dịch vụ phía sau nhận HTTP trong mạng nội bộ.
+    \item \textbf{Hỗ trợ luồng SSE.} Mặc định Nginx đệm phản hồi của máy chủ đích. Khi tắt đệm bằng \texttt{proxy\_buffering off}, Nginx chuyển phản hồi tới máy khách ngay khi nhận được~\cite{nginx-proxy}. HarmoTrek tắt đệm cho luồng SSE, để từng đoạn trả lời của trợ lý AI tới trình duyệt ngay.
+    \item \textbf{Synapse có cấu hình mẫu cho Nginx.} Tài liệu Synapse khuyến nghị đặt reverse proxy trước Synapse và có cấu hình mẫu cho Nginx. Cấu hình mẫu chỉ chuyển các đường dẫn \texttt{/\_matrix} và \texttt{/\_synapse/client} tới Synapse. Cấu hình mẫu cũng nâng \texttt{client\_max\_body\_size} lên 50~MB, vì mặc định Nginx chỉ nhận 1~MB, để người dùng gửi được tệp đính kèm~\cite{synapse-reverse-proxy}.
     \item \textbf{Giấy phép mở.} Nginx dùng giấy phép BSD hai điều khoản~\cite{nginx-home}.
 \end{itemize}
+
+\subparagraph{So sánh Nginx và các reverse proxy khác}
+Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và HAProxy. Tài liệu Synapse có cấu hình mẫu cho Nginx, Caddy và HAProxy, nhưng không có cho Traefik~\cite{synapse-reverse-proxy}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Tiêu chí} & \textbf{Nginx (được chọn)} & \textbf{Traefik} & \textbf{Caddy} & \textbf{HAProxy} \\
+        \hline
+        Mô tả & Máy chủ HTTP, reverse proxy, bộ đệm, cân bằng tải~\cite{nginx-home} & Application proxy mã nguồn mở~\cite{traefik-docs} & Máy chủ web dùng HTTPS mặc định~\cite{caddy-https} & Reverse proxy cho TCP và HTTP, cân bằng tải~\cite{haproxy-home} \\
+        \hline
+        Cách khai báo tuyến & \textbf{Tệp cấu hình}: \texttt{location} và \texttt{proxy\_pass}~\cite{nginx-proxy} & \textbf{Tự phát hiện}: đọc nhãn (label) của container Docker và theo dõi sự kiện Docker~\cite{traefik-docker} & \textbf{Tệp cấu hình} (Caddyfile) & \textbf{Tệp cấu hình} \\
+        \hline
+        Chứng chỉ TLS & \textbf{Tự cấu hình} & \textbf{Tự cấu hình} & \textbf{Tự động}: tự cấp và gia hạn chứng chỉ~\cite{caddy-https} & \textbf{Tự cấu hình} \\
+        \hline
+        Cấu hình mẫu cho Synapse & \textbf{Có}~\cite{synapse-reverse-proxy} & \textbf{Không} có trong tài liệu Synapse & \textbf{Có}~\cite{synapse-reverse-proxy} & \textbf{Có}~\cite{synapse-reverse-proxy} \\
+        \hline
+        Phù hợp với HarmoTrek & \textbf{Cao}: tuyến cố định theo đường dẫn, có mẫu cho Synapse, tắt được đệm cho SSE & \textbf{Trung bình}: phù hợp khi container thay đổi thường xuyên & \textbf{Cao}: HTTPS tự động, có mẫu cho Synapse & \textbf{Trung bình}: mạnh về cân bằng tải, nhu cầu chưa có ở một máy \\
+        \hline
+    \end{tabularx}
+    \caption{So sánh Nginx và các reverse proxy khác}
+    \label{tab:so-sanh-reverse-proxy}
+\end{table}
+\FloatBarrier
+
+HarmoTrek chọn Nginx vì ba tuyến của hệ thống cố định, nên không cần tự phát hiện dịch vụ như Traefik. HarmoTrek chạy trên một máy, nên chưa cần các tính năng cân bằng tải của HAProxy. Caddy là lựa chọn thay thế gần nhất, nhờ tự cấp chứng chỉ TLS. Nếu đổi sang Caddy, nhóm chỉ viết lại tệp cấu hình của reverse proxy; các thành phần khác không đổi.
 
 \paragraph{Docker}
 \label{sec:gpcn-docker}
@@ -590,7 +658,7 @@ HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx kết thú
 \subparagraph{Giới thiệu}
 Docker là nền tảng mở để phát triển, vận chuyển và chạy ứng dụng. Docker đóng gói ứng dụng và các thư viện của nó vào một container, tức một môi trường chạy cô lập~\cite{docker-overview}. Docker Compose là công cụ định nghĩa và chạy ứng dụng gồm nhiều container. Một tệp YAML khai báo các dịch vụ, mạng và volume. Một lệnh tạo và khởi động toàn bộ dịch vụ~\cite{docker-compose}.
 
-HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Nginx, Gin API, Rust worker, Harness, Synapse, PostgreSQL, Redis, SeaweedFS, Sentry và bộ Grafana. Docker Compose chạy toàn bộ trên một máy. Harness chạy trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
+HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Nginx, Gin API, Rust worker, Harness, Synapse, PostgreSQL, Redis, SeaweedFS và bộ Grafana. Docker Compose chạy toàn bộ trên một máy. Sentry là dịch vụ bên ngoài (Mục~\ref{sec:gpcn-sentry}). Harness chạy trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -607,7 +675,7 @@ Sentry là nền tảng giám sát ứng dụng. Sentry thu thập lỗi, log, t
 
 Một ứng dụng gửi rất nhiều sự kiện tới Sentry. Sentry nhóm các sự kiện giống nhau thành một \emph{issue}, dựa trên \emph{fingerprint} của sự kiện. Một issue là một lỗi hoặc một vấn đề của ứng dụng. Nhờ đó nhà phát triển thấy lỗi xảy ra bao nhiêu lần và ảnh hưởng bao nhiêu người dùng~\cite{sentry-issues,sentry-grouping}.
 
-HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Quản trị hệ thống xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek tự vận hành Sentry (self-hosted). Bản self-hosted chạy bằng Docker và Docker Compose. Cấu hình tối thiểu là 4 nhân CPU, 16~GB RAM cộng 16~GB swap và 20~GB đĩa trống~\cite{sentry-self-hosted}. Đây là thành phần cần nhiều tài nguyên nhất trên máy chủ.
+HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Quản trị hệ thống xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io), không chạy Sentry trên máy chủ của nhóm. Lý do là cấu hình tối thiểu của bản tự vận hành (self-hosted): 4 nhân CPU, 16~GB RAM cộng 16~GB swap và 20~GB đĩa trống~\cite{sentry-self-hosted}. Mức này lớn hơn nhu cầu của các thành phần còn lại cộng lại trên một máy.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
