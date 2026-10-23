@@ -2,11 +2,11 @@
 
 This replaces the earlier 67-task inventory. It follows [the contract](usecases_contract.md) and uses the terms in [`CONTEXT.md`](../../CONTEXT.md). It is a proposal until you approve it; IDs are provisional until then.
 
-**81 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
+**80 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
 
 ## Reading the tables
 
-- **Actors:** Khách (not signed in), Khách du lịch (signed in), Phó nhóm and Trưởng nhóm (each also covered by its child by generalization), and Quản trị viên. Secondary actors (Google, Link) are named after the semicolon in the Actor column.
+- **Actors:** Khách (not signed in), Khách du lịch (signed in), Phó nhóm and Trưởng nhóm (each also covered by its child by generalization), and three admin roles: Quản trị viên, Quản trị hệ thống, Siêu quản trị viên. The secondary actor (Google) is named after the semicolon in the Actor column.
 - **Actor generalization:** Trưởng nhóm → Phó nhóm → Khách du lịch (child → parent). A role applies within the nhóm or hội thoại concerned.
 - **Relationships:** `inc` = «include», `ext` = «extend», `gen` = generalization. **GYC** = *Gửi yêu cầu đến hệ thống* (UC-05-0007).
 - **Source:** existing US/FR in the report's requirement tables. **mới** = no source story yet. **sửa** = a source exists but its text contradicts the new model and must be reworded.
@@ -28,16 +28,15 @@ Dropped: exploring the app before signing in (FR-05, US-29). Registering or sign
 
 **Account linking policy (assumed, to confirm):** registering or signing in with Google using an e-mail that already has an account links to it automatically (kept from the earlier decision). UC-01-0006 links Google to a signed-in password account; UC-01-0007 unlinks it. Unlinking is refused if it would leave no way to sign in (no password set). Linking a Google account whose e-mail belongs to a different account is refused.
 
-## UC-02 Hồ sơ và thanh toán (U)
+## UC-02 Hồ sơ (U)
 
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
 | UC-02-0001 | Thiết lập hồ sơ sở thích ban đầu | Khách du lịch | | FR-07, US-01 |
 | UC-02-0002 | Chỉnh sửa thông tin profile | Khách du lịch | | mới |
 | UC-02-0003 | Cập nhật hồ sơ sở thích dùng chung | Khách du lịch | | FR-08, US-30 |
-| UC-02-0004 | Thiết lập thanh toán | Khách du lịch; Link | | mới |
 
-UC-02-0002 changes basic information (name, phone number). UC-02-0004 only connects a payment method through the external provider; it does not split or track any expense.
+UC-02-0002 changes basic information (name, phone number). UC-02-0004 (payment setup through Link) was removed together with FR-54.
 
 ## UC-03 Nhóm (U)
 
@@ -216,4 +215,4 @@ Every change in UC-10-0002 records source, time, editor and reason; the change l
 
 1. You review this inventory.
 2. Then draw.io: one HarmoTrek page per family plus the UC tổng overview, in the unified UML style from the contract.
-3. Then the report: Vietnamese specifications for the 81 use cases, with the requirement tables updated first.
+3. Then the report: Vietnamese specifications for the 80 use cases, with the requirement tables updated first.

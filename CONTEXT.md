@@ -93,4 +93,4 @@ The receiver saying a transfer has arrived. A contribution or a debt payment cou
 
 ## Out of scope for this revision
 
-**Billing** is limited to **thiết lập thanh toán** (connecting a payment method with an external provider such as Link). It is separate from the sổ chi tiêu. Automatic matching of bank transactions and foreign currencies are not supported.
+**Billing** and connecting a payment method (former UC-02-0004, external provider Link) were removed from scope. The sổ chi tiêu only records money moved outside the app. Automatic matching of bank transactions and foreign currencies are not supported.

@@ -10,27 +10,29 @@ của họ, sau đó là bảng đặc tả 12 trường cho từng use case con
 truy vết tới yêu cầu chức năng tương ứng.
 
 Các tác nhân của hệ thống gồm Khách (người dùng chưa đăng nhập), Khách du
-lịch, Phó nhóm, Trưởng nhóm và Quản trị viên. Phó nhóm kế thừa từ Khách du
+lịch, Phó nhóm, Trưởng nhóm và ba vai trò quản trị: Quản trị viên, Quản trị hệ
+thống và Siêu quản trị viên. Phó nhóm kế thừa từ Khách du
 lịch và Trưởng nhóm kế thừa từ Phó nhóm; quan hệ này chỉ là quy ước vẽ sơ đồ,
 còn trên thực tế vai trò được xác định trong từng nhóm hoặc hội thoại. Ngoài
-ra hệ thống có hai tác nhân phụ: Google (nhà cung cấp danh tính cho đăng nhập
-bằng Google) và Link (nhà cung cấp thanh toán bên ngoài). Thành viên và
+ra hệ thống có một tác nhân phụ: Google, nhà cung cấp danh tính cho đăng nhập
+bằng Google. Thành viên và
 Người được mời là vai trò mô tả trong lời văn, không phải tác nhân của sơ đồ.
 
 \Needspace{0.65\textheight}
 \subsection{Sơ đồ tổng quan}
 \label{app:uc-tong}
 
-Hình~\ref{fig:usecase-uc-tong-hinh} trình bày mười họ use case đầu tiên của
-HarmoTrek theo các tác nhân sử dụng chúng. Mỗi họ là một use case lớn mang tên họ; quan hệ
-giữa các tác nhân Phó nhóm và Trưởng nhóm với Khách du lịch là quan hệ tổng
-quát hóa, nghĩa là Phó nhóm và Trưởng nhóm có thể làm mọi việc của Khách du
-lịch. Họ thứ mười một, UC-11 chi tiêu nhóm, được bổ sung sau và có sơ đồ riêng
-ở Mục~\ref{app:uc-11}. Tổng cộng có 81 use case con mã UC-xx-yyyy.
+Hình~\ref{fig:usecase-uc-tong-hinh} trình bày mọi use case con của mười họ đầu
+tiên (UC-01--UC-10) cùng các tác nhân sử dụng chúng. Sơ đồ thể hiện cả quan hệ
+\texttt{<<include>>} và \texttt{<<extend>>} giữa các use case con. Quan hệ giữa
+Phó nhóm và Trưởng nhóm với Khách du lịch là quan hệ tổng quát hóa: Phó nhóm và
+Trưởng nhóm làm được mọi việc của Khách du lịch. Họ thứ mười một, UC-11 chi tiêu
+nhóm, được bổ sung sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 80
+use case con mã UC-xx-yyyy.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.55\linewidth]{Pictures/UC-tong.png}
+  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Pictures/UC-tong.png}
   \caption{Sơ đồ use case tổng quan của HarmoTrek}
   \label{fig:usecase-uc-tong-hinh}
 \end{figure}
@@ -317,21 +319,20 @@ sẽ khiến tài khoản không còn cách nào đăng nhập.
 \end{table}
 \FloatBarrier
 
-\subsection{UC-02 -- Hồ sơ và thanh toán}
+\subsection{UC-02 -- Hồ sơ}
 \label{app:uc-02}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.877\linewidth]{Pictures/UC-02-ho-so-va-thanh-toan.png}
-  \caption{Sơ đồ use case UC-02 -- Hồ sơ và thanh toán}
+  \includegraphics[width=0.6\linewidth]{Pictures/UC-02-ho-so.png}
+  \caption{Sơ đồ use case UC-02 -- Hồ sơ}
   \label{fig:usecase-uc-02}
 \end{figure}
 \FloatBarrier
 
 Họ này gom các thao tác trên hồ sơ của chính người dùng: thiết lập hồ sơ sở
-thích ban đầu, chỉnh sửa thông tin cơ bản, cập nhật hồ sơ sở thích dùng chung
-và kết nối phương thức thanh toán. Link là tác nhân phụ, chỉ xuất hiện ở use
-case thanh toán.
+thích ban đầu, chỉnh sửa thông tin cơ bản và cập nhật hồ sơ sở thích dùng
+chung.
 
 \subsubsection{Thiết lập hồ sơ sở thích ban đầu}
 \label{subsubsec:uc-02-0001}
@@ -443,43 +444,6 @@ các hội thoại đang có không bị thay đổi theo.
     \textbf{Exception Flow} & Tại bước 3: dữ liệu không hợp lệ, hệ thống chỉ rõ mục lỗi và giữ phần đã sửa; use case quay lại bước 2. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên hồ sơ cũ. \\
     \hline
     \textbf{Special Requirement} & Cập nhật hồ sơ không tự động thay đổi yêu cầu cá nhân đã xác nhận của các hội thoại hiện có (FR-08). Hồ sơ là dữ liệu riêng của chủ sở hữu (NFR-04). \\
-    \hline
-  \end{tabularx}
-\end{table}
-\FloatBarrier
-
-\subsubsection{Thiết lập thanh toán}
-\label{subsubsec:uc-02-0004}
-
-Use case này chỉ kết nối một phương thức thanh toán qua Link.
-
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
-    \hline
-    \textbf{Use Case ID} & UC-02-0004 \\
-    \hline
-    \textbf{Use Case Name} & Thiết lập thanh toán \\
-    \hline
-    \textbf{Description} & Khách du lịch kết nối một phương thức thanh toán qua Link, để dùng các tính năng trả phí mà không phải nhập lại thẻ mỗi lần. \\
-    \hline
-    \textbf{Actor} & Khách du lịch; Link (tác nhân phụ). \\
-    \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập và đang có nhu cầu dùng một tính năng trả phí. \\
-    \hline
-    \textbf{Trigger} & Người dùng chọn thiết lập thanh toán. \\
-    \hline
-    \textbf{Basic Flow} & 1. Người dùng chọn thiết lập thanh toán. \newline 2. Hệ thống chuyển người dùng tới Link để nhập thông tin thanh toán. \newline 3. Link xác nhận và trả về mã tham chiếu cho hệ thống. \newline 4. Hệ thống lưu mã tham chiếu vào tài khoản và xác nhận đã kết nối. \\
-    \hline
-    \textbf{Alternative Flow} & 4.1. Người dùng đã có phương thức thanh toán: hệ thống cho chọn thay thế bằng phương thức mới, và chỉ giữ một phương thức đang hoạt động. \\
-    \hline
-    \textbf{Post-Condition} & Tài khoản có một phương thức thanh toán đang hoạt động; ứng dụng chỉ giữ mã tham chiếu do Link cung cấp. \\
-    \hline
-    \textbf{Exception Flow} & Tại bước 2: người dùng hủy ở giao diện của Link, không thay đổi nào được áp dụng; use case kết thúc. \newline Tại bước 3: Link từ chối phương thức thanh toán, hệ thống báo lý do và cho phép thử lại; use case kết thúc. \newline Tại bước 4: lỗi khi lưu mã tham chiếu, hệ thống báo chưa kết nối được và không đánh dấu tài khoản là đã có phương thức thanh toán. \\
-    \hline
-    \textbf{Special Requirement} & Ứng dụng không lưu số thẻ hay thông tin thanh toán đầy đủ, chỉ lưu mã tham chiếu (FR-54, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
