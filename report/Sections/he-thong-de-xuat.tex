@@ -166,6 +166,10 @@ hội thoại.
 \subsection{Yêu cầu chức năng}
 \label{subsec:yeu-cau-chuc-nang}
 
+Các bảng dưới đây xếp yêu cầu chức năng theo người dùng. Mã đã loại (FR-05,
+FR-36, FR-51, FR-52, FR-54) không được dùng lại; yêu cầu mới nhận mã tiếp
+theo mã lớn nhất hiện có.
+
 \subsubsection{Khách (Guest)}
 \label{subsubsec:fr-guest}
 
@@ -232,6 +236,10 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-53 & Cho phép khách du lịch chỉnh sửa thông tin hồ sơ cơ bản của mình như tên hiển thị và số điện thoại; thông tin mới hiển thị cho các thành viên cùng nhóm hoặc hội thoại và không làm thay đổi hồ sơ sở thích dùng chung hay yêu cầu cá nhân đã khai. \\
   \hline
+  FR-89 & Cho khách du lịch đang đăng nhập bằng email và mật khẩu liên kết một danh tính Google với tài khoản của mình, sau khi xác thực với Google; từ chối khi danh tính Google đó đã gắn với một tài khoản khác; sau khi liên kết, người dùng đăng nhập được bằng một trong hai cách. \\
+  \hline
+  FR-90 & Cho khách du lịch hủy liên kết danh tính Google khỏi tài khoản của mình; từ chối khi tài khoản chưa có mật khẩu, vì khi đó tài khoản không còn cách đăng nhập nào; việc hủy chỉ gỡ liên kết phía HarmoTrek. \\
+  \hline
   FR-09 & Cho phép khách du lịch tạo một hội thoại, tức không gian làm việc gồm thành viên, tin nhắn và các phương án lịch trình, trước khi gửi lời nhắn; người tạo là thành viên đầu tiên và Trưởng nhóm của nhóm thuộc hội thoại, không bắt buộc phải mời thêm người hay có phương án ngay; ngoài biểu mẫu tạo hội thoại, người dùng gõ vào thanh tìm kiếm và gửi cũng mở ngay một hội thoại mới, còn tên, mô tả và lời mời bổ sung sau khi đã có hội thoại. \\
   \hline
   FR-10 & Hiển thị danh sách các hội thoại mà người dùng là thành viên và cho phép mở lại một hội thoại để tiếp tục trao đổi và lập kế hoạch; hội thoại đã lưu trữ vẫn mở được ở chế độ chỉ đọc. \\
@@ -242,9 +250,9 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-13 & Hiển thị cho thành viên của hội thoại danh sách người tham gia và vai trò; trạng thái khai báo của từng người được xem như phần mở rộng của danh sách; chỉ hiển thị thêm các trường mà chủ sở hữu đã chọn chia sẻ, không lộ các trường giữ riêng tư. \\
   \hline
-  FR-14 & Cho phép thành viên rời hội thoại sau khi xác nhận; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ. \\
+  FR-14 & Cho phép thành viên rời nhóm hoặc hội thoại sau khi xác nhận; rời một hội thoại không làm người đó rời nhóm mà hội thoại được tạo từ đó; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ. \\
   \hline
-  FR-15 & Cho phép thành viên hội thoại khai báo yêu cầu cá nhân cho hội thoại đó bằng một yêu cầu riêng gửi tới hệ thống (UC-05-0007): nạp sẵn hồ sơ dùng chung và các yêu cầu đã khai, cho xem lại và chỉnh các giá trị đã diễn giải cùng lựa chọn chia sẻ từng trường (mặc định riêng tư); ứng dụng kiểm tra và lưu khi chính chủ xác nhận bản khai báo, hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ. \\
+  FR-15 & Cho phép thành viên hội thoại khai báo yêu cầu cá nhân cho hội thoại đó bằng một yêu cầu riêng gửi tới hệ thống (UC-05-0007): nạp sẵn hồ sơ dùng chung và các yêu cầu đã khai, cho xem lại và chỉnh các giá trị đã diễn giải cùng lựa chọn chia sẻ từng trường (mặc định riêng tư); ứng dụng kiểm tra và lưu khi chính chủ xác nhận bản khai báo, hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ; khai báo không làm đổi hồ sơ sở thích dùng chung. \\
   \hline
   FR-16 & Cho phép chủ sở hữu cập nhật yêu cầu cá nhân và lựa chọn chia sẻ từng trường cho một hội thoại, dùng lại lần gửi yêu cầu riêng tới hệ thống (UC-05-0007) và nạp sẵn giá trị đã khai để không phải khai lại từ đầu; thay đổi chỉ được lưu khi chính chủ xác nhận, không làm đổi hồ sơ sở thích dùng chung và không tự thay thế phương án lịch trình đang có hiệu lực. \\
   \hline
@@ -335,7 +343,7 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \endhead
   \hline
   \endfoot
-  FR-34 & Cho phép Trưởng nhóm chỉnh sửa tên và mô tả của nhóm hoặc của hội thoại đã tạo; thông tin mới được lưu và hiển thị cho mọi thành viên mà không làm thay đổi thành viên, yêu cầu đã khai hay phương án lịch trình của hội thoại. \\
+  FR-34 & Cho Trưởng nhóm và Phó nhóm chỉnh sửa tên và mô tả của nhóm hoặc của hội thoại; thông tin mới được lưu và hiển thị cho mọi thành viên mà không làm thay đổi thành viên, yêu cầu đã khai hay phương án lịch trình của hội thoại. \\
   \hline
   FR-35 & Chỉ cho Trưởng nhóm lưu trữ một hội thoại: hội thoại rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của hội thoại. \\
   \hline
@@ -345,7 +353,7 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-39 & Cho Trưởng nhóm và Phó nhóm thu hồi lời mời chưa được chấp nhận; lời mời đã thu hồi không còn cấp được tư cách thành viên, kể cả qua liên kết hoặc mã QR, và vẫn được lưu với trạng thái đã thu hồi. \\
   \hline
-  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi hội thoại; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
+  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi nhóm hoặc hội thoại; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
   \hline
   FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên); hội thoại hoặc nhóm luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. \\
   \hline
@@ -507,9 +515,9 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-04 & Quyền riêng tư & Trường cá nhân mà chủ sở hữu chọn giữ riêng tư chỉ hiển thị cho chính chủ. & Đọc danh sách thành viên, hội thoại và kết quả lập lịch bằng thành viên khác. Đạt khi không có giá trị riêng tư nào xuất hiện (so khớp tự động). & Cao \\
   \hline
-  NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa hội thoại, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
+  NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa hội thoại, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm, xóa bất kỳ phương án đã giữ nào và đóng bất kỳ bình chọn nào của hội thoại. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
   \hline
-  NFR-06 & Phân quyền & Lưu trữ hội thoại và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và trạng thái của hội thoại không đổi. & Cao \\
+  NFR-06 & Phân quyền & Lưu trữ hội thoại, chuyển quyền vai trò và đăng chuyến đi tham khảo chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và trạng thái của hội thoại không đổi. & Cao \\
   \hline
   NFR-07 & Phân quyền & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
   \hline
@@ -674,7 +682,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-32 & Là khách du lịch đã tham gia ít nhất một hội thoại, tôi muốn xem lại danh sách hội thoại của mình và mở lại một hội thoại bất kỳ, để tiếp tục trao đổi và lập kế hoạch trong không gian làm việc đã có. \\
   \hline
-  US-33 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn chỉnh sửa tên và mô tả của nhóm hoặc hội thoại đã tạo, để thông tin phản ánh đúng nội dung và cả nhóm dễ nhận ra trong danh sách. \\
+  US-33 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn chỉnh sửa tên và mô tả của nhóm hoặc hội thoại đã tạo, để thông tin phản ánh đúng nội dung và cả nhóm dễ nhận ra trong danh sách. \\
   \hline
   US-34 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn lưu trữ một hội thoại không còn hoạt động, để danh sách hội thoại gọn gàng trong khi mọi người tham gia vẫn xem lại được nội dung cũ ở chế độ chỉ đọc. \\
   \hline
