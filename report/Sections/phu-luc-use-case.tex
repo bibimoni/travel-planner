@@ -22,19 +22,31 @@ Người được mời là vai trò mô tả trong lời văn, không phải t�
 \subsection{Sơ đồ tổng quan}
 \label{app:uc-tong}
 
-Hình~\ref{fig:usecase-uc-tong-hinh} trình bày mọi use case con của mười họ đầu
-tiên (UC-01--UC-10) cùng các tác nhân sử dụng chúng. Sơ đồ thể hiện cả quan hệ
-\texttt{<<include>>} và \texttt{<<extend>>} giữa các use case con. Quan hệ giữa
-Phó nhóm và Trưởng nhóm với Khách du lịch là quan hệ tổng quát hóa: Phó nhóm và
-Trưởng nhóm làm được mọi việc của Khách du lịch. Họ thứ mười một, UC-11 chi tiêu
-nhóm, được bổ sung sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 80
-use case con mã UC-xx-yyyy.
+Sơ đồ tổng quan trình bày mọi use case con của mười họ đầu tiên (UC-01--UC-10)
+cùng các tác nhân sử dụng chúng. Vì số use case lớn, sơ đồ được chia làm hai
+hình: Hình~\ref{fig:usecase-uc-tong-hinh} gồm UC-01--UC-05 và
+Hình~\ref{fig:usecase-uc-tong-hinh-2} gồm UC-06--UC-10. Mỗi hình thể hiện quan
+hệ «include» và «extend» giữa các use case con, đúng như các bảng đặc tả nêu.
+Use case của họ khác chỉ xuất hiện khi là đích của một quan hệ, như UC-05-0007
+trong hình thứ hai. Trưởng nhóm tổng quát hóa thành Phó nhóm, và Phó nhóm tổng
+quát hóa thành Khách du lịch: Trưởng nhóm làm được mọi việc của Phó nhóm, Phó
+nhóm làm được mọi việc của Khách du lịch. Họ thứ mười một, UC-11 chi tiêu nhóm,
+được bổ sung sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 80 use
+case con mã UC-xx-yyyy.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{Pictures/UC-tong.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek}
+  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-1.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek (1/2): UC-01--UC-05}
   \label{fig:usecase-uc-tong-hinh}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-2.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek (2/2): UC-06--UC-10}
+  \label{fig:usecase-uc-tong-hinh-2}
 \end{figure}
 \FloatBarrier
 
@@ -474,7 +486,7 @@ các hội thoại đang có không bị thay đổi theo.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.66\linewidth]{Pictures/UC-03-nhom.png}
+  \includegraphics[width=0.8\linewidth]{Pictures/UC-03-nhom.png}
   \caption{Sơ đồ use case UC-03 -- Nhóm}
   \label{fig:usecase-uc-03}
 \end{figure}
@@ -564,9 +576,9 @@ thoại; chỉ đối tượng tác động khác nhau.
 \subsubsection{Xem thành viên}
 \label{subsubsec:uc-03-0003}
 
-Use case này mở rộng từ việc gửi yêu cầu đến hệ thống (UC-05-0007): danh sách
-thành viên xem được trực tiếp trên giao diện, hoặc hỏi hệ thống bằng yêu cầu
-riêng.
+Danh sách thành viên xem được trực tiếp trên giao diện. Người dùng cũng có thể
+hỏi hệ thống bằng yêu cầu riêng qua UC-05-0007; đó là một luồng thay thế, không
+phải quan hệ giữa hai use case.
 
 \begin{table}[H]
   \centering
@@ -1187,8 +1199,7 @@ Yêu cầu hệ thống là tin nhắn chỉ người gửi thấy; hủy và th
 trong use case này chứ không phải use case riêng. Hệ thống có thể trả lời riêng
 người gửi, hoặc đăng kết quả cho cả hội thoại mà không sao chép nội dung yêu
 cầu. Khai báo và cập nhật yêu cầu cá nhân (UC-05-0008, UC-05-0009) và tạo bình
-chọn (UC-05-0011) luôn chạy qua use case này; xem trạng thái khai báo
-(UC-05-0010) là luồng mở rộng của nó.
+chọn (UC-05-0011) luôn chạy qua use case này («include»).
 
 \begin{table}[H]
   \centering
@@ -1309,9 +1320,8 @@ khác ở việc hệ thống nạp sẵn bản khai đã có thay vì bắt đ�
 \subsubsection{Xem trạng thái khai báo của thành viên}
 \label{subsubsec:uc-05-0010}
 
-Xem trạng thái khai báo là luồng mở rộng của gửi yêu cầu đến hệ thống
-(UC-05-0007): thành viên xem trực tiếp trên giao diện, hoặc hỏi hệ thống bằng
-yêu cầu riêng. Các giá trị trạng thái do tầng ứng dụng quy định; use case này
+Thành viên xem trạng thái khai báo trực tiếp trên giao diện, hoặc hỏi hệ thống
+bằng yêu cầu riêng qua UC-05-0007 như một luồng thay thế. Các giá trị trạng thái do tầng ứng dụng quy định; use case này
 không định nghĩa chúng.
 
 \begin{table}[H]
@@ -1683,7 +1693,7 @@ thay đổi use case.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.877\linewidth]{Pictures/UC-06-dia-diem.png}
+  \includegraphics[width=0.7\linewidth]{Pictures/UC-06-dia-diem.png}
   \caption{Sơ đồ use case UC-06 -- Địa điểm}
   \label{fig:usecase-uc-06}
 \end{figure}
@@ -1693,9 +1703,9 @@ Họ này bao gồm việc xem các địa điểm hệ thống gợi ý, xem ch
 điểm và đưa hoặc bỏ địa điểm trong yêu cầu của thành viên. Địa điểm được chọn
 là một phần trong yêu cầu cá nhân của chính thành viên cho hội thoại
 (UC-05-0008, UC-05-0009): thành viên tự chọn và tự đổi mức, không có bước
-đề xuất chờ duyệt. Các use case ở đây đều là yêu cầu riêng tới hệ thống, nên
-mỗi use case luôn chạy qua UC-05-0007; chúng không tự lập hay sửa phương án
-lịch trình, phần đó thuộc UC-07.
+đề xuất chờ duyệt. Ba use case gợi ý, chọn và bỏ địa điểm luôn chạy qua
+UC-05-0007 («include»); xem chi tiết địa điểm thì không. Các use case này không
+tự lập hay sửa phương án lịch trình, phần đó thuộc UC-07.
 
 \subsubsection{Xem gợi ý địa điểm}
 \label{subsubsec:uc-06-0001}
@@ -2393,7 +2403,7 @@ xác nhận, chỉ nhận thông báo.
 Họ này gồm cách người dùng làm giàu dữ liệu địa điểm của nền tảng và chia sẻ
 kinh nghiệm đi thực tế. Khách du lịch đề xuất một địa điểm mới để Quản trị
 viên duyệt; Trưởng nhóm đăng một chuyến đi đã kết thúc thành chuyến đi tham
-khảo và có thể gỡ lại bất cứ lúc nào; Khách du lịch xem các chuyến đi tham
+khảo, và tác giả gỡ lại được bất cứ lúc nào; Khách du lịch xem các chuyến đi tham
 khảo và bắt đầu hội thoại của mình từ một trong đó. Chuyến đi tham khảo chỉ
 công bố địa điểm, thứ tự và thời gian, không công bố thành viên, tin nhắn hay
 yêu cầu cá nhân. Nội dung được đăng ngay, không qua kiểm duyệt trước; Quản
@@ -2501,11 +2511,11 @@ khác đã bắt đầu từ chuyến đi tham khảo đó.
     \hline
     \textbf{Related User Stories} & US-83 \\
     \hline
-    \textbf{Description} & Là Trưởng nhóm đã đăng một chuyến đi tham khảo, tôi muốn gỡ nó khỏi danh sách công khai, để tự quyết định nội dung mình đã chia sẻ. \\
+    \textbf{Description} & Khách du lịch là tác giả của một chuyến đi tham khảo muốn gỡ nó khỏi danh sách công khai, để tự quyết định nội dung mình đã chia sẻ. \\
     \hline
-    \textbf{Actor} & Trưởng nhóm. \\
+    \textbf{Actor} & Khách du lịch (tác giả của chuyến đi tham khảo). \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập với vai trò Trưởng nhóm tại thời điểm đăng, là tác giả của chuyến đi tham khảo; chuyến đi tham khảo đang công khai. \\
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập và là tác giả của chuyến đi tham khảo, kể cả khi không còn là Trưởng nhóm của hội thoại gốc; chuyến đi tham khảo đang công khai. \\
     \hline
     \textbf{Trigger} & Tác giả chọn gỡ một chuyến đi tham khảo mình đã đăng. \\
     \hline
@@ -2613,7 +2623,7 @@ các thành viên.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.55\linewidth]{Pictures/UC-10-quan-tri.png}
+  \includegraphics[width=0.75\linewidth]{Pictures/UC-10-quan-tri.png}
   \caption{Sơ đồ use case UC-10 -- Quản trị}
   \label{fig:usecase-uc-10}
 \end{figure}
@@ -2916,7 +2926,7 @@ trò Siêu quản trị viên không giao được qua giao diện.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[height=0.78\textheight,keepaspectratio]{Pictures/UC-11-chi-tieu-nhom.png}
+  \includegraphics[width=\linewidth]{Pictures/UC-11-chi-tieu-nhom.png}
   \caption{Sơ đồ use case UC-11 -- Chi tiêu nhóm}
   \label{fig:usecase-uc-11}
 \end{figure}

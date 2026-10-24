@@ -6,7 +6,7 @@ This replaces the earlier 67-task inventory. It follows [the contract](usecases_
 
 ## Reading the tables
 
-- **Actors:** Khách (not signed in), Khách du lịch (signed in), Phó nhóm and Trưởng nhóm (each also covered by its child by generalization), and three admin roles: Quản trị viên, Quản trị hệ thống, Siêu quản trị viên. The secondary actor (Google) is named after the semicolon in the Actor column.
+- **Actors:** Khách (not signed in), Khách du lịch (signed in), Phó nhóm and Trưởng nhóm (each also covered by its child by generalization), and three admin roles: Quản trị viên, Quản trị hệ thống, Siêu quản trị viên. Secondary actors (Google, Sentry) are named after the semicolon in the Actor column.
 - **Actor generalization:** Trưởng nhóm → Phó nhóm → Khách du lịch (child → parent). A role applies within the nhóm or hội thoại concerned.
 - **Relationships:** `inc` = «include», `ext` = «extend», `gen` = generalization. **GYC** = *Gửi yêu cầu đến hệ thống* (UC-05-0007).
 - **Source:** existing US/FR in the report's requirement tables. **mới** = no source story yet. **sửa** = a source exists but its text contradicts the new model and must be reworded.
@@ -21,8 +21,8 @@ This replaces the earlier 67-task inventory. It follows [the contract](usecases_
 | UC-01-0003 | Đăng nhập bằng Google | Khách; Google | gen → UC-01-0002 | FR-03, US-26 |
 | UC-01-0004 | Quên mật khẩu | Khách | ext → UC-01-0002 | FR-04, US-28 |
 | UC-01-0005 | Đăng xuất | Khách du lịch | | FR-06, US-27 |
-| UC-01-0006 | Liên kết tài khoản Google | Khách du lịch; Google | | mới |
-| UC-01-0007 | Hủy liên kết tài khoản Google | Khách du lịch; Google | | mới |
+| UC-01-0006 | Liên kết tài khoản Google | Khách du lịch; Google |  | FR-89, US-58 |
+| UC-01-0007 | Hủy liên kết tài khoản Google | Khách du lịch |  | FR-90, US-59 |
 
 Dropped: exploring the app before signing in (FR-05, US-29). Registering or signing in from an invitation is a flow inside UC-04-0003, not a use case. Password-recovery e-mail is a system step.
 
@@ -45,14 +45,14 @@ Every use case here acts on a nhóm, whether it is a standalone nhóm or the nh�
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
 | UC-03-0001 | Tạo nhóm | Khách du lịch (becomes Trưởng nhóm) | | FR-42, US-49 (sửa) |
-| UC-03-0002 | Chỉnh sửa thông tin nhóm | Trưởng nhóm | | FR-43, US-50; FR-34, US-33 (sửa) |
-| UC-03-0003 | Xem thành viên | Khách du lịch | ext → UC-05-0007 | FR-13, US-36 |
+| UC-03-0002 | Chỉnh sửa thông tin nhóm | Phó nhóm |  | FR-43, US-50; FR-34, US-33 (sửa) |
+| UC-03-0003 | Xem thành viên | Khách du lịch |  | FR-13, US-36 |
 | UC-03-0004 | Rời nhóm | Khách du lịch | | FR-14, US-37 |
 | UC-03-0005 | Loại thành viên khỏi nhóm | Phó nhóm | | FR-40, US-38 |
 | UC-03-0006 | Chuyển vai trò | Trưởng nhóm | | FR-41, US-39 |
 | UC-03-0007 | Lưu trữ nhóm | Trưởng nhóm | | FR-45, US-53; FR-35, US-34 |
 
-UC-03-0002 is also how the Trưởng nhóm changes a hội thoại's metadata. Rules: a Trưởng nhóm must transfer leadership before leaving; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm.
+UC-03-0002 is also how the Trưởng nhóm or a Phó nhóm changes a hội thoại's metadata (FR-34, FR-43). Rules: a Trưởng nhóm must transfer leadership before leaving; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm.
 
 ## UC-04 Lời mời (U)
 
@@ -60,7 +60,7 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
 
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-04-0001 | Mời người dùng | Phó nhóm | | FR-38, US-04; FR-44, US-51 |
+| UC-04-0001 | Mời người dùng | Phó nhóm | ext → UC-05-0002 | FR-38, US-04; FR-44, US-51 |
 | UC-04-0002 | Chia sẻ liên kết mời | Phó nhóm | | FR-38, US-04 |
 | UC-04-0003 | Xác nhận lời mời | Khách du lịch | | FR-11, FR-12, FR-25, US-52, US-54, US-55 |
 | UC-04-0004 | Thu hồi lời mời | Phó nhóm | | FR-39, US-57 |
@@ -75,7 +75,7 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
 | UC-05-0001 | Bắt đầu hội thoại nhanh | Khách du lịch (becomes Trưởng nhóm) | | mới |
-| UC-05-0002 | Tạo hội thoại | Khách du lịch (becomes Trưởng nhóm) | ext → UC-04-0001 | FR-09, US-31 (sửa) |
+| UC-05-0002 | Tạo hội thoại | Khách du lịch (becomes Trưởng nhóm) |  | FR-09, US-31 (sửa) |
 | UC-05-0003 | Xem và mở lại hội thoại | Khách du lịch | | FR-10, US-32 (sửa) |
 | UC-05-0004 | Gửi tin nhắn cho hội thoại | Khách du lịch | | FR-17, US-41 |
 | UC-05-0005 | Tham chiếu đối tượng trong tin nhắn | Khách du lịch | ext → UC-05-0004 | mới |
@@ -83,10 +83,10 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
 | UC-05-0007 | Gửi yêu cầu đến hệ thống | Khách du lịch | | FR-19, US-03, US-43–45 |
 | UC-05-0008 | Khai báo yêu cầu cá nhân | Khách du lịch | inc → UC-05-0007 | FR-15, US-02, US-05, US-40 |
 | UC-05-0009 | Cập nhật yêu cầu cá nhân | Khách du lịch | inc → UC-05-0007 | FR-16, US-02, US-05, US-40 |
-| UC-05-0010 | Xem trạng thái khai báo của thành viên | Khách du lịch | ext → UC-05-0007 | FR-13, US-36 |
+| UC-05-0010 | Xem trạng thái khai báo của thành viên | Khách du lịch |  | FR-13, US-36 |
 | UC-05-0011 | Tạo bình chọn | Khách du lịch | inc → UC-05-0007 | mới (replaces FR-29, FR-47) |
 | UC-05-0012 | Bỏ phiếu | Khách du lịch | | mới |
-| UC-05-0013 | Đóng bình chọn | Phó nhóm | | mới |
+| UC-05-0013 | Đóng bình chọn | Phó nhóm; Khách du lịch |  | mới |
 | UC-05-0014 | Xem thông báo trong ứng dụng | Khách du lịch | | mới |
 | UC-05-0015 | Chỉnh sửa tin nhắn | Khách du lịch | | mới |
 | UC-05-0016 | Xóa tin nhắn | Khách du lịch | | mới |
@@ -111,8 +111,8 @@ Each use case works for both targets (nhóm and hội thoại). The invitation l
 | --- | --- | --- | --- | --- |
 | UC-06-0001 | Xem gợi ý địa điểm | Khách du lịch | inc → UC-05-0007 | FR-20, US-23 |
 | UC-06-0002 | Xem chi tiết địa điểm | Khách du lịch | | FR-21, US-20 |
-| UC-06-0003 | Chọn địa điểm cho hội thoại | Khách du lịch | | FR-22, FR-24, US-56, US-47 (sửa) |
-| UC-06-0004 | Bỏ địa điểm đã chọn | Khách du lịch | | FR-23, US-46 |
+| UC-06-0003 | Chọn địa điểm cho hội thoại | Khách du lịch | inc → UC-05-0007 | FR-22, FR-24, US-56, US-47 (sửa) |
+| UC-06-0004 | Bỏ địa điểm đã chọn | Khách du lịch | inc → UC-05-0007 | FR-23, US-46 |
 
 UC-06-0003 includes setting ưu tiên or bắt buộc and changing it. A chosen place is part of the member's own yêu cầu cá nhân, so there is no propose-versus-commit split.
 
@@ -154,7 +154,7 @@ UC-06-0003 includes setting ưu tiên or bắt buộc and changing it. A chosen 
 | --- | --- | --- | --- | --- |
 | UC-09-0001 | Đề xuất địa điểm mới | Khách du lịch | | mới |
 | UC-09-0002 | Đăng chuyến đi tham khảo | Trưởng nhóm | | mới |
-| UC-09-0003 | Gỡ chuyến đi tham khảo của mình | Trưởng nhóm | | mới |
+| UC-09-0003 | Gỡ chuyến đi tham khảo của mình | Khách du lịch |  | mới |
 | UC-09-0004 | Xem chuyến đi tham khảo | Khách du lịch | | mới |
 | UC-09-0005 | Bắt đầu hội thoại từ chuyến đi tham khảo | Khách du lịch | | mới |
 
@@ -168,7 +168,7 @@ Only the itinerary (places, order, timings) is published. There is no pre-modera
 | UC-10-0002 | Cập nhật dữ liệu địa điểm | Quản trị viên | | FR-50, US-22 |
 | UC-10-0003 | Duyệt đề xuất địa điểm | Quản trị viên | | mới |
 | UC-10-0004 | Gỡ chuyến đi tham khảo vi phạm | Quản trị viên | | mới |
-| UC-10-0005 | Theo dõi lỗi của hệ thống | Quản trị hệ thống | | FR-86, NFR-21 |
+| UC-10-0005 | Theo dõi lỗi của hệ thống | Quản trị hệ thống; Sentry |  | FR-86, NFR-21 |
 | UC-10-0006 | Theo dõi log và số đo của hệ thống | Quản trị hệ thống | | FR-87, NFR-21 |
 | UC-10-0007 | Cấp vai trò quản trị cho người dùng | Siêu quản trị viên | | FR-88, NFR-21 |
 
@@ -182,9 +182,9 @@ Every change in UC-10-0002 records source, time, editor and reason; the change l
 | UC-11-0002 | Thiết lập quỹ nhóm | Trưởng nhóm | | FR-82 |
 | UC-11-0003 | Góp tiền vào quỹ nhóm | Khách du lịch | | FR-82, FR-84 |
 | UC-11-0004 | Ghi khoản chi | Khách du lịch | | FR-32, FR-75, US-21 (sửa) |
-| UC-11-0005 | Chia khoản chi theo món | Khách du lịch | ext → UC-11-0004 | FR-76 |
-| UC-11-0006 | Đính kèm ảnh hóa đơn | Khách du lịch | ext → UC-11-0004 | FR-77 |
-| UC-11-0007 | Gắn địa điểm cho khoản chi | Khách du lịch | ext → UC-11-0004 | FR-78 |
+| UC-11-0005 | Chia khoản chi theo món | Khách du lịch | ext → UC-11-0004, ext → UC-11-0008 | FR-76 |
+| UC-11-0006 | Đính kèm ảnh hóa đơn | Khách du lịch | ext → UC-11-0004, ext → UC-11-0008 | FR-77 |
+| UC-11-0007 | Gắn địa điểm cho khoản chi | Khách du lịch | ext → UC-11-0004, ext → UC-11-0008 | FR-78 |
 | UC-11-0008 | Chỉnh sửa khoản chi | Khách du lịch | | FR-79 |
 | UC-11-0009 | Xóa khoản chi | Khách du lịch | | FR-79 |
 | UC-11-0010 | Xem sổ chi tiêu | Khách du lịch | | FR-80, US-21 (sửa) |
