@@ -1,6 +1,6 @@
 """Generate use-case family diagrams (draw.io XML) in the repo's established style.
 
-Layout rules (docs/UML/diagrams/manifest.json): actors left of the boundary,
+Layout rules (docs/UML/usecases_contract.md): actors left of the boundary,
 associations leave the actor's right midpoint and meet the use case's left
 point, «extend»/«include» are dashed with an open arrowhead.
 """
