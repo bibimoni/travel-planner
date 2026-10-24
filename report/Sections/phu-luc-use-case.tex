@@ -22,31 +22,24 @@ Người được mời là vai trò mô tả trong lời văn, không phải t�
 \subsection{Sơ đồ tổng quan}
 \label{app:uc-tong}
 
-Sơ đồ tổng quan trình bày mọi use case con của mười họ đầu tiên (UC-01--UC-10)
-cùng các tác nhân sử dụng chúng. Vì số use case lớn, sơ đồ được chia làm hai
-hình: Hình~\ref{fig:usecase-uc-tong-hinh} gồm UC-01--UC-05 và
-Hình~\ref{fig:usecase-uc-tong-hinh-2} gồm UC-06--UC-10. Mỗi hình thể hiện quan
-hệ «include» và «extend» giữa các use case con, đúng như các bảng đặc tả nêu.
-Use case của họ khác chỉ xuất hiện khi là đích của một quan hệ, như UC-05-0007
-trong hình thứ hai. Trưởng nhóm tổng quát hóa thành Phó nhóm, và Phó nhóm tổng
-quát hóa thành Khách du lịch: Trưởng nhóm làm được mọi việc của Phó nhóm, Phó
-nhóm làm được mọi việc của Khách du lịch. Họ thứ mười một, UC-11 chi tiêu nhóm,
-được bổ sung sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 82 use
-case con mã UC-xx-yyyy.
+Sơ đồ tổng quan (Hình~\ref{fig:usecase-uc-tong-hinh}) trình bày trong một
+hình mọi use case con của mười họ đầu tiên (UC-01--UC-10) cùng các tác nhân sử
+dụng chúng. Hình thể hiện quan hệ «include» và «extend» giữa các use case con,
+đúng như các bảng đặc tả nêu. Mỗi use case và mỗi tác nhân chỉ xuất hiện một
+lần, nên các use case con được xếp theo quan hệ giữa chúng chứ không theo thứ
+tự mã. Chẳng hạn, UC-05-0007 nằm giữa các use case bao hàm nó: các use case
+của họ UC-05 ở phía trên, các use case của họ UC-06--UC-08 ở phía dưới.
+Trưởng nhóm tổng quát hóa thành Phó nhóm, và Phó nhóm tổng quát hóa thành
+Khách du lịch: Trưởng nhóm làm được mọi việc của Phó nhóm, Phó nhóm làm được
+mọi việc của Khách du lịch. Họ thứ mười một, UC-11 chi tiêu nhóm, được bổ sung
+sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 82 use case con mã
+UC-xx-yyyy.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-1.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek (1/2): UC-01--UC-05}
+  \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/UC-tong.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-10}
   \label{fig:usecase-uc-tong-hinh}
-\end{figure}
-\FloatBarrier
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-2.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek (2/2): UC-06--UC-10}
-  \label{fig:usecase-uc-tong-hinh-2}
 \end{figure}
 \FloatBarrier
 
