@@ -31,7 +31,7 @@ Use case của họ khác chỉ xuất hiện khi là đích của một quan h�
 trong hình thứ hai. Trưởng nhóm tổng quát hóa thành Phó nhóm, và Phó nhóm tổng
 quát hóa thành Khách du lịch: Trưởng nhóm làm được mọi việc của Phó nhóm, Phó
 nhóm làm được mọi việc của Khách du lịch. Họ thứ mười một, UC-11 chi tiêu nhóm,
-được bổ sung sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 81 use
+được bổ sung sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 82 use
 case con mã UC-xx-yyyy.
 
 \begin{figure}[H]
@@ -2678,8 +2678,9 @@ liệu dùng chung của nền tảng: rà soát dữ liệu địa điểm, c�
 điểm có ghi vết, duyệt đề xuất địa điểm mới và gỡ chuyến đi tham khảo vi phạm
 (UC-10-0001--UC-10-0004). Quản trị hệ thống theo dõi lỗi, log, số đo và trace
 của hệ thống (UC-10-0005, UC-10-0006). Siêu quản trị viên cấp và thu hồi vai
-trò quản trị (UC-10-0007). Không vai trò nào tham gia lập lịch cho từng hội
-thoại; mỗi thay đổi dữ liệu địa điểm và mỗi lần giao vai trò đều được ghi lại
+trò quản trị (UC-10-0007), khóa và mở khóa tài khoản (UC-10-0008). Không vai
+trò nào tham gia lập lịch cho từng hội thoại; mỗi thay đổi dữ liệu địa điểm,
+mỗi lần giao vai trò và mỗi lần khóa tài khoản đều được ghi lại
 để tra cứu về sau.
 
 \subsubsection{Rà soát dữ liệu địa điểm}
@@ -2959,6 +2960,47 @@ thống. Vai trò Siêu quản trị viên không cấp hay thu hồi được q
     \textbf{Exception Flow} & Tại bước 3: không tìm thấy tài khoản với email đã nhập, hệ thống báo không tìm thấy; use case dừng lại. \newline Tại bước 5: Siêu quản trị viên chọn cấp hoặc thu hồi vai trò Siêu quản trị viên, hệ thống từ chối; use case dừng lại. \newline Tại bước 5: tài khoản đã có vai trò được chọn để cấp, hoặc không có vai trò được chọn để thu hồi, hệ thống báo không có thay đổi; use case dừng lại. \newline Tại bước 7: Siêu quản trị viên hủy ở bước xác nhận, vai trò giữ nguyên; use case dừng lại. \newline Tại bước 8: lỗi khi lưu, hệ thống giữ nguyên vai trò, không ghi nhật ký và báo lỗi; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Giao vai trò, xác nhận, nhật ký và thời điểm có hiệu lực theo FR-88. Chỉ Siêu quản trị viên giao được vai trò quản trị (NFR-21). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Khóa và mở khóa tài khoản}
+\label{subsubsec:uc-10-0008}
+
+Khóa tài khoản chặn ngay một tài khoản bị lạm dụng hoặc bị chiếm quyền, mà không
+xóa dữ liệu của tài khoản đó. Tài khoản Siêu quản trị viên không bị khóa qua
+giao diện.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-10-0008 \\
+    \hline
+    \textbf{Use Case Name} & Khóa và mở khóa tài khoản \\
+    \hline
+    \textbf{Related User Stories} & US-108 \\
+    \hline
+    \textbf{Description} & Siêu quản trị viên muốn khóa hoặc mở khóa một tài khoản, để chặn ngay tài khoản bị lạm dụng hoặc bị chiếm quyền mà không xóa dữ liệu của tài khoản đó. \\
+    \hline
+    \textbf{Actor} & Siêu quản trị viên. \\
+    \hline
+    \textbf{Pre-Condition} & Siêu quản trị viên đã đăng nhập. Tài khoản cần khóa hoặc mở khóa đã tồn tại. \\
+    \hline
+    \textbf{Trigger} & Siêu quản trị viên chọn khóa hoặc mở khóa một tài khoản. \\
+    \hline
+    \textbf{Basic Flow} & 1. Siêu quản trị viên tìm một tài khoản theo email. \newline 2. Hệ thống hiển thị tài khoản và trạng thái khóa hiện tại. \newline 3. Siêu quản trị viên chọn khóa tài khoản và nhập lý do. \newline 4. Hệ thống yêu cầu xác nhận. \newline 5. Siêu quản trị viên xác nhận. \newline 6. Hệ thống đánh dấu tài khoản bị khóa, ghi nhật ký gồm người thực hiện, thời điểm và lý do, và từ chối mọi yêu cầu của tài khoản đó từ yêu cầu kế tiếp. \\
+    \hline
+    \textbf{Alternative Flow} & 3.1. Tài khoản đang bị khóa: Siêu quản trị viên chọn mở khóa và nhập lý do; use case tiếp tục bước 4, và ở bước 6 hệ thống bỏ trạng thái khóa và ghi nhật ký. \\
+    \hline
+    \textbf{Post-Condition} & Tài khoản bị khóa hoặc được mở khóa; nhật ký ghi người thực hiện, thời điểm và lý do. Dữ liệu của tài khoản không bị xóa. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 1: không tìm thấy tài khoản với email đã nhập, hệ thống báo không tìm thấy; use case dừng lại. \newline Tại bước 3: tài khoản được chọn là tài khoản Siêu quản trị viên, hệ thống từ chối; use case dừng lại. \newline Tại bước 5: Siêu quản trị viên hủy, trạng thái tài khoản giữ nguyên; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái và không ghi nhật ký; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ Siêu quản trị viên khóa và mở khóa tài khoản, và mỗi lần đều ghi nhật ký kèm lý do (FR-92, NFR-21). Tài khoản bị khóa không đăng nhập được và JWT còn hạn của nó bị từ chối (FR-92). Tài khoản Siêu quản trị viên không bị khóa qua giao diện (FR-88). \\
     \hline
   \end{tabularx}
 \end{table}

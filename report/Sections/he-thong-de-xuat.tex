@@ -565,7 +565,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-20 & Quyền riêng tư & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của hội thoại xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài hội thoại và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
   \hline
-  NFR-21 & Phân quyền & Chỉ tài khoản có vai trò Quản trị hệ thống mở được bảng điều khiển giám sát qua \texttt{/grafana}; chỉ Siêu quản trị viên cấp hoặc thu hồi được vai trò quản trị. & Mở \texttt{/grafana} và gọi chức năng giao vai trò bằng tài khoản khách du lịch, Trưởng nhóm, Quản trị viên và khi chưa đăng nhập; gửi yêu cầu thẳng tới Grafana kèm header danh tính giả từ một địa chỉ khác Nginx. Đạt khi 100\% truy cập ngoài quyền bị từ chối và vai trò của mọi tài khoản không đổi. & Cao \\
+  NFR-21 & Phân quyền & Chỉ tài khoản có vai trò Quản trị hệ thống mở được bảng điều khiển giám sát qua \texttt{/grafana}; chỉ Siêu quản trị viên cấp hoặc thu hồi được vai trò quản trị và khóa hoặc mở khóa được tài khoản. & Mở \texttt{/grafana}, gọi chức năng giao vai trò và chức năng khóa tài khoản bằng tài khoản khách du lịch, Trưởng nhóm, Quản trị viên và khi chưa đăng nhập; gửi yêu cầu thẳng tới Grafana kèm header danh tính giả từ một địa chỉ khác Nginx. Đạt khi 100\% truy cập ngoài quyền bị từ chối, vai trò và trạng thái khóa của mọi tài khoản không đổi. & Cao \\
   \hline
 \end{longtable}
 \endgroup
@@ -843,6 +843,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-106 & Là người nhận tiền, tôi muốn xác nhận một khoản chuyển đã về tài khoản hoặc báo chưa nhận được, để sổ chi tiêu chỉ ghi những khoản đã chuyển trên thực tế. \\
   \hline
   US-107 & Là khách du lịch, tôi muốn đổi mật khẩu, hoặc đặt mật khẩu cho tài khoản đang chỉ đăng nhập bằng Google, để giữ an toàn cho tài khoản và có thêm một cách đăng nhập. \\
+  US-108 & Là Siêu quản trị viên, tôi muốn khóa hoặc mở khóa một tài khoản kèm lý do, để chặn ngay tài khoản bị lạm dụng hoặc bị chiếm quyền mà không xóa dữ liệu của tài khoản đó. \\
   \hline
 \end{longtable}
 \endgroup
