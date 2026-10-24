@@ -16,7 +16,7 @@ _Avoid_: "chuyến đi" for the workspace; "chat" or "room".
 Starting a hội thoại from a nhóm invites the people picked from it. The hội thoại has its own nhóm, so leaving a hội thoại never changes the original nhóm.
 
 **Rời và loại thành viên** (leaving and removal)
-A Trưởng nhóm hands the role over before leaving; the last member archives instead of leaving. Nobody leaves, or is removed from, a hội thoại while holding the quỹ nhóm, having a non-zero balance in an unsettled sổ chi tiêu, or owing an unsettled khoản nợ. A hội thoại with an unfinished chuyến đi or unsettled money cannot be archived.
+A Trưởng nhóm hands the role over before leaving; the last member archives instead of leaving. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and count at quyết toán. If the person was holding the quỹ nhóm, the Trưởng nhóm picks a new holder. A hội thoại with an unfinished chuyến đi or unsettled money cannot be archived.
 
 **Chuyến đi** (trip)
 A travel plan being carried out. The Trưởng nhóm creates it from a kept phương án. It is *chưa bắt đầu* until the start date of its itinerary, when the system switches it to *đang diễn ra*; it is *đã kết thúc* when the Trưởng nhóm ends it, which is allowed before it starts. A hội thoại has at most one chuyến đi that has not ended. The phương án behind a chuyến đi cannot be deleted.
@@ -40,7 +40,7 @@ A member's suggestion to change the effective itinerary. It reaches the whole nh
 
 **Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
 
-**Khách** — someone not signed in. Platform administration is split into three roles, each limited to its own work: **Quản trị viên** (content admin) — manages shared place data, place proposals and published reference trips; **Quản trị hệ thống** (system admin) — monitors errors, logs, metrics and traces (Sentry, Grafana); does not edit business data; **Siêu quản trị viên** (super admin) — grants and revokes the Quản trị viên and Quản trị hệ thống roles. Admin roles belong to the account, unlike group roles. The Siêu quản trị viên role is assigned only by deployment configuration, never through the app. All three use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
+**Khách** — someone not signed in. Platform administration is split into three roles, each limited to its own work: **Quản trị viên** (content admin) — manages shared place data, place proposals and published reference trips; **Quản trị hệ thống** (system admin) — monitors errors, logs, metrics and traces (Sentry, Grafana); does not edit business data; **Siêu quản trị viên** (super admin) — grants and revokes the Quản trị viên and Quản trị hệ thống roles. Admin roles belong to the account, unlike group roles. The Siêu quản trị viên account is seeded when the system is set up and always exists; it cannot be granted, revoked, locked or deleted through the app. The Siêu quản trị viên also locks and unlocks accounts. All three use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
 
 ## Interacting with the system
 
@@ -70,7 +70,7 @@ Sent by the system by e-mail or inside the app. Users read them; users never sen
 **Địa điểm** (place, POI) — a location the system knows. **Đề xuất địa điểm** — a user's proposal of a new one, reviewed by a Quản trị viên.
 
 **Chuyến đi tham khảo** (reference trip)
-The itinerary of an ended chuyến đi that a Trưởng nhóm has published. Only places, order and timings are published; never members, messages or private requirements. Its author can unpublish it later, even after handing over the Trưởng nhóm role. Starting a hội thoại from it creates a kept phương án with those places, order and timings, owned by the person who started it.
+The itinerary of a chuyến đi, in any state (not started, running or ended), that a Trưởng nhóm has published. It is a snapshot taken at publication; later changes to the trip do not update it. Only places, order and timings are published; never members, messages or private requirements. Its author can unpublish it later, even after handing over the Trưởng nhóm role. Starting a hội thoại from it creates a kept phương án with those places, order and timings, owned by the person who started it.
 
 ## Group expenses
 

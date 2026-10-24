@@ -98,7 +98,7 @@ khi đăng ký xong.
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách rời biểu mẫu mà không gửi, không tài khoản nào được tạo; use case dừng lại. \newline Tại bước 4: thông tin nhập không hợp lệ, hệ thống chỉ rõ từng lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 4: email đã thuộc một tài khoản có mật khẩu, hệ thống báo email đã được đăng ký và đề nghị đăng nhập hoặc khôi phục mật khẩu; use case dừng lại. \newline Tại bước 5: liên kết xác minh đã hết hạn hoặc đã dùng, hệ thống không tạo tài khoản và cho gửi lại liên kết; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống không để lại tài khoản dở dang và cho thử lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Tài khoản chỉ được tạo, và mật khẩu chỉ được gắn vào tài khoản Google cùng email, sau khi khách mở liên kết xác minh gửi tới email đó; đăng ký khởi đầu từ lời mời trả khách về đúng ngữ cảnh lời mời (FR-01). Mật khẩu chỉ lưu dạng băm (NFR-02). \\
+    \textbf{Special Requirement} & Tài khoản chỉ được tạo, và mật khẩu chỉ được gắn vào tài khoản Google cùng email, sau khi khách mở liên kết xác minh gửi tới email đó; đăng ký khởi đầu từ lời mời trả khách về đúng ngữ cảnh lời mời (FR-01). Mật khẩu chỉ lưu dạng băm (NFR-02). Mật khẩu chỉ truyền qua HTTPS/TLS và chỉ lưu dạng băm (NFR-01, NFR-02). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -137,9 +137,9 @@ case cơ sở cho hai use case con được vẽ bằng quan hệ tổng quát h
     \hline
     \textbf{Post-Condition} & Phiên đăng nhập đang hoạt động và khách trở thành Khách du lịch trong ngữ cảnh xuất phát. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: email không tồn tại hoặc mật khẩu sai, hệ thống báo thông tin đăng nhập không đúng mà không cho biết phần nào sai; use case quay lại bước 1. \\
+    \textbf{Exception Flow} & Tại bước 2: email không tồn tại hoặc mật khẩu sai, hệ thống báo thông tin đăng nhập không đúng mà không cho biết phần nào sai; use case quay lại bước 1. \newline Tại bước 2: tài khoản bị khóa, hệ thống báo tài khoản đang bị khóa và hướng dẫn liên hệ hỗ trợ; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Sau đăng nhập, hệ thống trả Khách về đúng ngữ cảnh xuất phát (FR-02). Người chưa đăng nhập không truy cập được hội thoại riêng tư của người khác (NFR-03). \\
+    \textbf{Special Requirement} & Sau đăng nhập, hệ thống trả Khách về đúng ngữ cảnh xuất phát (FR-02). Người chưa đăng nhập không truy cập được hội thoại riêng tư của người khác (NFR-03). Tài khoản bị khóa không đăng nhập được (FR-92). Mật khẩu chỉ truyền qua HTTPS/TLS (NFR-01). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -381,7 +381,7 @@ thực hiện đã đăng nhập.
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, mật khẩu giữ nguyên; use case dừng lại. \newline Tại bước 4: mật khẩu hiện tại không đúng, hệ thống báo sai và không đổi gì; use case quay lại bước 3. \newline Tại bước 4: mật khẩu mới không đạt yêu cầu, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 5: lỗi khi lưu, hệ thống giữ mật khẩu cũ và các phiên đang mở; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Đổi mật khẩu cần mật khẩu hiện tại, trừ tài khoản chưa có mật khẩu; lưu mật khẩu mới kết thúc các phiên khác và gửi email báo thay đổi (FR-91). Mật khẩu chỉ lưu dạng băm (NFR-02). \\
+    \textbf{Special Requirement} & Đổi mật khẩu cần mật khẩu hiện tại, trừ tài khoản chưa có mật khẩu; lưu mật khẩu mới kết thúc các phiên khác và gửi email báo thay đổi (FR-91). Mật khẩu chỉ lưu dạng băm (NFR-02). Mật khẩu chỉ truyền qua HTTPS/TLS và chỉ lưu dạng băm (NFR-01, NFR-02). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -567,9 +567,9 @@ nhau giữa hai trường hợp.
     \hline
     \textbf{Post-Condition} & Nhóm tồn tại với đúng một Trưởng nhóm là người tạo; nhóm chưa có thành viên nào khác. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: tên nhóm để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 2: lỗi khi lưu, hệ thống báo chưa tạo được nhóm và không để lại nhóm dở dang; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: tên nhóm để trống hoặc trùng với tên một nhóm khác mà Khách du lịch đang tham gia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 2: lỗi khi lưu, hệ thống báo chưa tạo được nhóm và không để lại nhóm dở dang; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Người tạo nhóm là Trưởng nhóm của nhóm (FR-42). Nhóm là dữ liệu dùng chung của các thành viên; người ngoài không xem được (NFR-03). \\
+    \textbf{Special Requirement} & Người tạo nhóm là Trưởng nhóm của nhóm (FR-42). Nhóm là dữ liệu dùng chung của các thành viên; người ngoài không xem được (NFR-03). Tên nhóm không trống và không trùng với nhóm khác của người tạo (FR-93). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -688,9 +688,9 @@ khỏi nhóm mà hội thoại được tạo ra từ đó.
     \hline
     \textbf{Post-Condition} & Khách du lịch không còn là thành viên của nhóm hoặc hội thoại đã rời; yêu cầu cá nhân của người đó không còn là đầu vào cho lần lập phương án tiếp theo. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: Khách du lịch là Trưởng nhóm và nhóm hoặc hội thoại còn thành viên khác, hệ thống từ chối và hướng dẫn chuyển vai trò trước (UC-03-0006); use case dừng lại. \newline Tại bước 2: Khách du lịch là thành viên duy nhất, hệ thống đề nghị lưu trữ nhóm hoặc hội thoại (UC-03-0007) thay vì rời; use case dừng lại. \newline Tại bước 2: Khách du lịch đang giữ quỹ nhóm, còn số dư tạm tính khác không trong sổ chi tiêu chưa quyết toán, hoặc còn khoản nợ chưa tất toán của hội thoại, hệ thống từ chối và nêu khoản cần xử lý trước; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy, tư cách thành viên giữ nguyên; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: Khách du lịch là Trưởng nhóm và nhóm hoặc hội thoại còn thành viên khác, hệ thống từ chối và hướng dẫn chuyển vai trò trước (UC-03-0006); use case dừng lại. \newline Tại bước 2: Khách du lịch là thành viên duy nhất, hệ thống đề nghị lưu trữ nhóm hoặc hội thoại (UC-03-0007) thay vì rời; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy, tư cách thành viên giữ nguyên; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Rời hội thoại không làm người rời mất tư cách thành viên của nhóm gốc; Trưởng nhóm phải chuyển vai trò trước khi rời; người giữ quỹ hoặc người còn số dư hay khoản nợ chưa xử lý không rời được hội thoại (FR-14, FR-41). Yêu cầu cá nhân của người rời bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn phương án đang có hiệu lực và yêu cầu của người khác không bị ghi đè (FR-14). \\
+    \textbf{Special Requirement} & Rời hội thoại không làm người rời mất tư cách thành viên của nhóm gốc; Trưởng nhóm phải chuyển vai trò trước khi rời (FR-14, FR-41). Thành viên còn số dư hay khoản nợ vẫn rời được; các khoản của người rời vẫn nằm trong sổ chi tiêu và được tính khi quyết toán (FR-14). Yêu cầu cá nhân của người rời bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn phương án đang có hiệu lực và yêu cầu của người khác không bị ghi đè (FR-14). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -725,9 +725,9 @@ khỏi nhóm mà hội thoại được tạo ra từ đó.
     \hline
     \textbf{Post-Condition} & Người bị loại không còn quyền truy cập nội dung riêng tư và không còn được tính vào đầu vào lập phương án mới. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: người thực hiện là Phó nhóm và người được chọn là Trưởng nhóm hoặc một Phó nhóm khác, hệ thống từ chối vì vượt quá quyền của Phó nhóm; use case dừng lại. \newline Tại bước 2: người được chọn đang giữ quỹ nhóm, còn số dư tạm tính khác không trong sổ chi tiêu chưa quyết toán, hoặc còn khoản nợ chưa tất toán của hội thoại, hệ thống từ chối và nêu khoản cần xử lý trước; use case dừng lại. \newline Tại bước 3: Phó nhóm hủy, danh sách thành viên giữ nguyên; use case dừng lại. \newline Tại bước 4: lỗi khi cập nhật thành viên, hệ thống báo chưa loại được và danh sách giữ nguyên; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: người thực hiện là Phó nhóm và người được chọn là Trưởng nhóm hoặc một Phó nhóm khác, hệ thống từ chối vì vượt quá quyền của Phó nhóm; use case dừng lại. \newline Tại bước 3: Phó nhóm hủy, danh sách thành viên giữ nguyên; use case dừng lại. \newline Tại bước 4: lỗi khi cập nhật thành viên, hệ thống báo chưa loại được và danh sách giữ nguyên; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Trưởng nhóm loại được mọi thành viên khác; Phó nhóm chỉ loại được thành viên thường, không loại Trưởng nhóm hay Phó nhóm khác (FR-40, NFR-05). Không loại được người giữ quỹ hoặc người còn số dư hay khoản nợ chưa xử lý (FR-40). Người bị loại mất quyền truy cập ngay (NFR-03). \\
+    \textbf{Special Requirement} & Trưởng nhóm loại được mọi thành viên khác; Phó nhóm chỉ loại được thành viên thường, không loại Trưởng nhóm hay Phó nhóm khác (FR-40, NFR-05). Trưởng nhóm loại được thành viên bất cứ lúc nào, kể cả khi người đó còn số dư hay khoản nợ; các khoản này vẫn nằm trong sổ chi tiêu (FR-40). Người bị loại mất quyền truy cập ngay (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1148,9 +1148,9 @@ chế độ này chỉ đi tới các thành viên của hội thoại và khôn
     \hline
     \textbf{Post-Condition} & Tin nhắn được ghi vào lịch sử của hội thoại và hiển thị cho mọi thành viên; yêu cầu chuyến đi và lịch trình đang có hiệu lực không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 4: nội dung tin nhắn rỗng, hệ thống không gửi và giữ nguyên ô nhập; use case quay lại bước 3. \newline Tại bước 4: Khách du lịch vừa bị loại khỏi hội thoại hoặc hội thoại vừa được lưu trữ, hệ thống từ chối gửi; use case dừng lại. \newline Tại bước 4: mất kết nối khi gửi, hệ thống giữ bản nháp và cho Khách du lịch thử lại, không đăng tin nhắn hai lần; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 4: nội dung tin nhắn rỗng, hệ thống không gửi và giữ nguyên ô nhập; use case quay lại bước 3. \newline Tại bước 4: nội dung vượt giới hạn độ dài, hệ thống không gửi, báo giới hạn và giữ nguyên nội dung; use case quay lại bước 3. \newline Tại bước 4: Khách du lịch vừa bị loại khỏi hội thoại hoặc hội thoại vừa được lưu trữ, hệ thống từ chối gửi; use case dừng lại. \newline Tại bước 4: mất kết nối khi gửi, hệ thống giữ bản nháp và cho Khách du lịch thử lại, không đăng tin nhắn hai lần; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Tin nhắn chung không tự thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải; chế độ gửi chung phân biệt rõ với chế độ gửi yêu cầu hệ thống (FR-17). \\
+    \textbf{Special Requirement} & Tin nhắn chung không tự thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải; chế độ gửi chung phân biệt rõ với chế độ gửi yêu cầu hệ thống (FR-17). Độ dài tin nhắn không vượt giới hạn trong cấu hình hệ thống (FR-94). Tin nhắn chỉ truyền qua HTTPS/TLS (NFR-01). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1430,13 +1430,13 @@ cả hội thoại. Bình chọn thay cho mô hình bình chọn phiên bản l�
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch gửi yêu cầu tạo bình chọn bằng yêu cầu hệ thống (UC-05-0007), nêu câu hỏi và các lựa chọn. \newline 2. Hệ thống diễn giải yêu cầu thành câu hỏi và danh sách lựa chọn, rồi hiển thị cho Khách du lịch xem lại. \newline 3. Khách du lịch tùy chọn đính kèm tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm. \newline 4. Khách du lịch xác nhận. \newline 5. Hệ thống tạo bình chọn ở trạng thái đang mở. \newline 6. Hệ thống hiển thị bình chọn cho mọi thành viên kèm người tạo, câu hỏi và các lựa chọn. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Tham chiếu trỏ tới đối tượng Khách du lịch không còn xem được: hệ thống bỏ tham chiếu đó; use case tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & 3.1. Tham chiếu trỏ tới đối tượng Khách du lịch không còn xem được: hệ thống bỏ tham chiếu đó; use case tiếp tục bước 4. \newline 4.1. Khách du lịch chưa muốn mở bình chọn ngay: hệ thống lưu bình chọn ở trạng thái nháp, chỉ Khách du lịch thấy; Khách du lịch mở bình chọn khi sẵn sàng, rồi use case tiếp tục bước 6. \newline 4.2. Khách du lịch đặt thời điểm đóng cho bình chọn: hệ thống lưu thời điểm này; use case tiếp tục bước 5. \\
     \hline
     \textbf{Post-Condition} & Một bình chọn đang mở tồn tại trong hội thoại với người tạo, câu hỏi và các lựa chọn, sẵn sàng cho UC-05-0012; phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: yêu cầu không xác định được câu hỏi hoặc có ít hơn hai lựa chọn, hệ thống nêu rõ chỗ thiếu và hỏi lại riêng người gửi; use case quay lại bước 1. \newline Tại bước 5: Khách du lịch vừa bị loại hoặc hội thoại vừa chuyển sang chỉ đọc, hệ thống không tạo bình chọn và giữ nội dung đã nhập; use case dừng lại. \newline Tại bước 5: yêu cầu bị lỗi, hệ thống báo lỗi cho riêng người gửi và cho thử lại trên nội dung gốc; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Bình chọn được tạo qua yêu cầu riêng tới hệ thống (FR-59, FR-19). Bình chọn là tham khảo: nó không tự thay đổi hay chốt phương án lịch trình, và Trưởng nhóm giữ quyết định cuối (FR-62). Tham chiếu trong bình chọn không cấp thêm quyền cho người được tham chiếu (FR-17). Nội dung yêu cầu riêng của người tạo không hiện với thành viên khác (NFR-04). \\
+    \textbf{Special Requirement} & Bình chọn được tạo qua yêu cầu riêng tới hệ thống (FR-59, FR-19). Bình chọn là tham khảo: nó không tự thay đổi hay chốt phương án lịch trình, và Trưởng nhóm giữ quyết định cuối (FR-62). Tham chiếu trong bình chọn không cấp thêm quyền cho người được tham chiếu (FR-17). Nội dung yêu cầu riêng của người tạo không hiện với thành viên khác (NFR-04). Bình chọn có thể lưu nháp (FR-95) và có thể đặt thời điểm tự đóng (FR-96). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1470,13 +1470,13 @@ bình chọn đóng; đóng bình chọn là use case riêng (UC-05-0013).
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch chọn một lựa chọn trong bình chọn đang mở. \newline 2. Hệ thống kiểm tra bình chọn còn mở. \newline 3. Hệ thống ghi nhận phiếu của Khách du lịch cho lựa chọn đó; nếu Khách du lịch đã có phiếu thì phiếu cũ được thay thế chứ không cộng thêm. \newline 4. Hệ thống hiển thị cho Khách du lịch phiếu hiện tại của mình và số phiếu của từng lựa chọn. \\
     \hline
-    \textbf{Alternative Flow} & Không có. \\
+    \textbf{Alternative Flow} & 1.1. Khách du lịch rút lại phiếu: hệ thống gỡ phiếu của Khách du lịch; use case tiếp tục bước 4. \\
     \hline
-    \textbf{Post-Condition} & Bình chọn có đúng một phiếu của Khách du lịch ở lựa chọn đã chọn; số phiếu của các lựa chọn phản ánh thay đổi. \\
+    \textbf{Post-Condition} & Bình chọn có đúng một phiếu của Khách du lịch ở lựa chọn đã chọn, hoặc không có phiếu nào của Khách du lịch nếu đã rút; số phiếu của các lựa chọn phản ánh thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: bình chọn vừa được đóng, hệ thống từ chối ghi phiếu, hiển thị kết quả đã chốt và không thay đổi phiếu nào; use case dừng lại. \newline Tại bước 3: mất kết nối khi ghi phiếu, hệ thống báo lỗi và giữ nguyên phiếu trước đó của Khách du lịch; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mỗi thành viên chỉ có một phiếu trong một bình chọn và đổi được phiếu cho tới khi bình chọn đóng (FR-60). Chỉ thành viên của hội thoại mới bỏ phiếu được (NFR-03). Bỏ phiếu không làm thay đổi phương án lịch trình đang có hiệu lực (FR-62, NFR-10). \\
+    \textbf{Special Requirement} & Mỗi thành viên chỉ có một phiếu trong một bình chọn và đổi hoặc rút được phiếu cho tới khi bình chọn đóng (FR-60, FR-97). Chỉ thành viên của hội thoại mới bỏ phiếu được (NFR-03). Bỏ phiếu không làm thay đổi phương án lịch trình đang có hiệu lực (FR-62, NFR-10). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1511,13 +1511,13 @@ bình chọn chỉ là tham khảo.
     \hline
     \textbf{Basic Flow} & 1. Người đóng chọn đóng bình chọn. \newline 2. Hệ thống yêu cầu xác nhận. \newline 3. Người đóng xác nhận. \newline 4. Hệ thống chuyển bình chọn sang trạng thái đã đóng và không nhận thêm phiếu. \newline 5. Hệ thống đăng một tin nhắn của hệ thống lên phần hội thoại chung tóm tắt kết quả bình chọn. \\
     \hline
-    \textbf{Alternative Flow} & 5.1. Chưa có thành viên nào bỏ phiếu: hệ thống vẫn đóng bình chọn và đăng kết quả cho biết không có phiếu nào; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Bình chọn tới thời điểm đóng đã đặt khi tạo (UC-05-0011): hệ thống tự đóng bình chọn; use case tiếp tục bước 4. \newline 5.1. Chưa có thành viên nào bỏ phiếu: hệ thống vẫn đóng bình chọn và đăng kết quả cho biết không có phiếu nào; use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Bình chọn ở trạng thái đã đóng, kết quả và số phiếu được giữ trong lịch sử hội thoại; tin nhắn kết quả hiển thị cho mọi thành viên; phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: người đóng hủy ở bước xác nhận, bình chọn vẫn mở và tiếp tục nhận phiếu; use case dừng lại. \newline Tại bước 4: bình chọn vừa được người khác đóng, hệ thống báo và hiển thị kết quả đã đăng; use case dừng lại. \newline Tại bước 5: không đăng được tin nhắn kết quả, hệ thống báo cho người đóng, giữ bình chọn đã đóng và cho đăng lại kết quả; không có phiếu nào bị mở lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ người tạo bình chọn hoặc Phó nhóm đóng được; Trưởng nhóm đóng được vì kế thừa quyền của Phó nhóm (FR-61, NFR-05). Kết quả được đăng cho mọi thành viên và bình chọn không nhận thêm phiếu sau khi đóng (FR-61). Bình chọn chỉ là tham khảo: đóng bình chọn không chốt hay đổi phương án lịch trình (FR-62, NFR-10). \\
+    \textbf{Special Requirement} & Chỉ người tạo bình chọn hoặc Phó nhóm đóng được; Trưởng nhóm đóng được vì kế thừa quyền của Phó nhóm (FR-61, NFR-05). Kết quả được đăng cho mọi thành viên và bình chọn không nhận thêm phiếu sau khi đóng (FR-61). Bình chọn chỉ là tham khảo: đóng bình chọn không chốt hay đổi phương án lịch trình (FR-62, NFR-10). Bình chọn có thời điểm đóng được hệ thống tự đóng (FR-96). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2518,7 +2518,7 @@ trước.
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong hội thoại; chuyến đi của hội thoại đã kết thúc và chưa được đăng, hoặc đã được gỡ. \\
+    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong hội thoại; hội thoại đã có chuyến đi, ở bất kỳ trạng thái nào, và chuyến đi chưa được đăng hoặc đã được gỡ. \\
     \hline
     \textbf{Trigger} & Trưởng nhóm chọn đăng chuyến đi tham khảo trong trang của chuyến đi đã kết thúc. \\
     \hline
@@ -2530,7 +2530,7 @@ trước.
     \hline
     \textbf{Exception Flow} & Tại bước 3: Trưởng nhóm hủy ở bước xác nhận, không chuyến đi tham khảo nào được tạo; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống báo lỗi, không công bố chuyến đi tham khảo và giữ nguyên trạng thái chuyến đi gốc; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm được đăng chuyến đi tham khảo (FR-68, NFR-06); bản công bố chỉ gồm địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, kể cả trường mà chủ sở hữu giữ riêng tư (FR-68, NFR-04); lịch trình của chuyến đi gốc không bị sửa (NFR-10). \\
+    \textbf{Special Requirement} & Chỉ Trưởng nhóm được đăng chuyến đi tham khảo (FR-68, NFR-06); bản công bố chỉ gồm địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, kể cả trường mà chủ sở hữu giữ riêng tư (FR-68, NFR-04); bản công bố là ảnh chụp lịch trình tại thời điểm đăng, điều chỉnh sau đó không tự cập nhật vào bản công bố (FR-68); lịch trình của chuyến đi gốc không bị sửa (NFR-10). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3351,13 +3351,13 @@ tính vào số dư của ai nhưng vẫn nằm trong lịch sử thay đổi v�
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch mở khoản chi và chọn xóa. \newline 2. Hệ thống kiểm tra quyền và hiển thị số dư của từng người sẽ thay đổi thế nào. \newline 3. Khách du lịch xác nhận xóa. \newline 4. Hệ thống đánh dấu khoản chi đã xóa, bỏ nó khỏi số dư tạm tính, ghi người xóa và thời điểm vào lịch sử thay đổi, và thông báo cho người trả cùng những người được chia. \\
     \hline
-    \textbf{Alternative Flow} & Không có. \\
+    \textbf{Alternative Flow} & 4.1. Khách du lịch chọn hoàn tác trong lúc thông báo đã xóa còn hiển thị: hệ thống khôi phục khoản chi như trước và ghi việc khôi phục vào lịch sử thay đổi; use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Khoản chi không còn tính vào sổ chi tiêu; nó vẫn xem được trong lịch sử thay đổi với nhãn đã xóa, cùng ảnh hóa đơn nếu có. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: sổ chi tiêu vừa được quyết toán, hệ thống không xóa và báo khoản chi đã khóa; use case dừng lại. \newline Tại bước 3: người xóa hủy ở bước xác nhận, khoản chi giữ nguyên; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống giữ nguyên khoản chi và báo chưa xóa được; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ người ghi khoản chi và Trưởng nhóm xóa được khoản chi khi sổ chưa quyết toán; khoản chi bị xóa vẫn truy vết được trong lịch sử thay đổi (FR-79). Khoản chi đã quyết toán không xóa được (NFR-19); quyền được kiểm tra theo vai trò (NFR-03). \\
+    \textbf{Special Requirement} & Chỉ người ghi khoản chi và Trưởng nhóm xóa được khoản chi khi sổ chưa quyết toán; khoản chi bị xóa vẫn truy vết được trong lịch sử thay đổi (FR-79). Khoản chi đã quyết toán không xóa được (NFR-19); quyền được kiểm tra theo vai trò (NFR-03). Người vừa xóa hoàn tác được khi thông báo còn hiển thị (FR-98). \\
     \hline
   \end{tabularx}
 \end{table}

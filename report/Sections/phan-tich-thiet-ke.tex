@@ -288,7 +288,7 @@ Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE
 \end{itemize}
 
 \subparagraph{Bảo mật và quyền đọc nội dung chat}
-Tin nhắn được mã hóa khi truyền bằng TLS giữa ứng dụng khách và Nginx (NFR-01). Synapse lưu tin nhắn trên máy chủ của HarmoTrek, và chỉ thành viên của phòng đọc được phòng đó (NFR-03). HarmoTrek không bật mã hóa đầu cuối (end-to-end encryption, E2EE) cho phòng chat. Matrix có E2EE cho phòng (Olm và Megolm)~\cite{matrix-olm,matrix-megolm}. Tuy vậy, với phòng E2EE, máy chủ không đọc được nội dung tin nhắn. Khi đó Gin API không đăng được tin nhắn hệ thống vào phòng (ví dụ kết quả bình chọn, phương án đã giữ, thông báo quyết toán), máy chủ không tìm kiếm được lịch sử, và trợ lý AI không đọc được ngữ cảnh của cuộc trò chuyện. Cái giá của lựa chọn này là người quản trị máy chủ có quyền truy cập cơ sở dữ liệu đọc được tin nhắn.
+Tin nhắn được mã hóa khi truyền bằng TLS giữa ứng dụng khách và Nginx (NFR-01). TLS 1.3 bảo vệ tính bí mật và toàn vẹn của dữ liệu truyền giữa hai bên, và xác thực máy chủ~\cite{rfc8446}. Synapse lưu tin nhắn trên máy chủ của HarmoTrek, và chỉ thành viên của phòng đọc được phòng đó (NFR-03). HarmoTrek không bật mã hóa đầu cuối (end-to-end encryption, E2EE) cho phòng chat. Matrix có E2EE cho phòng (Olm và Megolm)~\cite{matrix-olm,matrix-megolm}. Tuy vậy, với phòng E2EE, máy chủ không đọc được nội dung tin nhắn. Khi đó Gin API không đăng được tin nhắn hệ thống vào phòng (ví dụ kết quả bình chọn, phương án đã giữ, thông báo quyết toán), máy chủ không tìm kiếm được lịch sử, và trợ lý AI không đọc được ngữ cảnh của cuộc trò chuyện. Cái giá của lựa chọn này là người quản trị máy chủ có quyền truy cập cơ sở dữ liệu đọc được tin nhắn.
 
 Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan của phòng qua API của Synapse và đưa chúng vào ngữ cảnh gửi cho Harness. Gin API chỉ đọc phòng mà người gọi là thành viên.
 
@@ -639,7 +639,7 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. M
 \subparagraph{Giới thiệu}
 Nginx là máy chủ HTTP, reverse proxy (máy chủ chuyển tiếp yêu cầu), bộ đệm nội dung và bộ cân bằng tải. Nginx phát hành theo giấy phép BSD hai điều khoản~\cite{nginx-home}. Module \texttt{ngx\_http\_proxy\_module} chuyển yêu cầu tới một máy chủ khác. Chỉ thị \texttt{proxy\_pass} gắn một đường dẫn với địa chỉ của máy chủ đích~\cite{nginx-proxy}.
 
-HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx giải mã TLS (TLS termination), rồi chuyển yêu cầu dạng HTTP vào mạng nội bộ theo đường dẫn:
+HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx giải mã TLS~\cite{rfc8446} (TLS termination), rồi chuyển yêu cầu dạng HTTP vào mạng nội bộ theo đường dẫn:
 \begin{itemize}
     \item \texttt{/api} tới Gin API, gồm cả luồng SSE của trợ lý AI;
     \item \texttt{/\_matrix} tới Synapse, cho chat giữa các thành viên;
