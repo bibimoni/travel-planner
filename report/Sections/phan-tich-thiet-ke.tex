@@ -259,9 +259,9 @@ Chat nhóm cần đẩy tin nhắn tới mọi thành viên đang mở hội tho
     \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}. HarmoTrek dùng Synapse, homeserver mã nguồn mở do Element viết và duy trì~\cite{synapse-readme}. Gin API gọi API HTTP của Synapse để tạo phòng và quản lý thành viên.
     \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Harness nhận từng đoạn từ nhà cung cấp LLM. Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
 \end{itemize}
-\textbf{Mã hóa đầu cuối (E2EE) cho phòng chat nhóm.} Matrix không dùng trực tiếp giao thức Signal. Matrix dùng hai cơ chế. Olm mã hóa giữa hai thiết bị, và là một bản triển khai của Double Ratchet, thuật toán do Signal đặc tả~\cite{matrix-olm,signal-docs}. Megolm mã hóa tin nhắn trong phòng. Mỗi người gửi giữ một phiên Megolm, và chia sẻ khóa của phiên cho từng thành viên qua Olm~\cite{matrix-megolm}. Megolm có hai điểm yếu so với Signal. Một, không có post-compromise security: khi khóa phiên lộ, kẻ tấn công đọc được mọi tin nhắn từ điểm đó trở đi. Hai, forward secrecy chỉ một phần, vì người nhận giữ giá trị ratchet đầu tiên để đọc lại lịch sử~\cite{matrix-megolm}. Nếu dùng Signal trực tiếp, nhóm phải mã hóa riêng cho từng thành viên hoặc tự viết lớp nhóm, và mất phòng, lịch sử và đồng bộ của Matrix. Vì vậy HarmoTrek bật E2EE bằng Olm và Megolm. Thư viện vodozemac, viết bằng Rust, hiện thực Olm và Megolm~\cite{vodozemac}. Khi người dùng mất thiết bị, họ khôi phục khóa bằng cơ chế sao lưu khóa của Matrix~\cite{matrix-client-server-api}.
+\textbf{Bảo mật kênh chat: TLS, không mã hóa đầu cuối.} Tin nhắn được mã hóa khi truyền bằng TLS giữa ứng dụng khách và Nginx (NFR-01). Synapse lưu tin nhắn trên máy chủ của HarmoTrek, và chỉ thành viên của phòng đọc được phòng đó (NFR-03). HarmoTrek không bật mã hóa đầu cuối (end-to-end encryption, E2EE) cho phòng chat. Matrix có E2EE cho phòng (Olm và Megolm)~\cite{matrix-olm,matrix-megolm}. Tuy vậy, với phòng E2EE, máy chủ không đọc được nội dung tin nhắn. Khi đó Gin API không đăng được tin nhắn hệ thống vào phòng (ví dụ kết quả bình chọn, phương án đã giữ, thông báo quyết toán), máy chủ không tìm kiếm được lịch sử, và trợ lý AI không đọc được ngữ cảnh của cuộc trò chuyện. Cái giá của lựa chọn này là người quản trị máy chủ có quyền truy cập cơ sở dữ liệu đọc được tin nhắn.
 
-\textbf{AI đọc chat qua máy khách.} Với phòng E2EE, máy chủ không đọc được tin nhắn. Vì vậy ứng dụng khách giải mã tin nhắn, và chỉ gửi cho Gin API các đoạn chat mà người dùng chọn khi gọi AI.
+\textbf{AI đọc chat qua Gin API.} Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan của phòng qua API của Synapse và đưa chúng vào ngữ cảnh gửi cho Harness. Gin API chỉ đọc phòng mà người gọi là thành viên.
 
 Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE giữa các tiến trình (Mục~\ref{sec:gpcn-redis}). Kênh Matrix không cần bước này, vì homeserver tự phân phối sự kiện trong phòng.
 
@@ -314,15 +314,13 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh các kênh truyền. Bảng~\re
         \hline
         Phạm vi & \textbf{Giao thức nhắn tin đầy đủ}: phòng, sự kiện, đồng bộ giữa máy khách và homeserver~\cite{matrix-elements,matrix-client-server-api} & \textbf{Giao thức mật mã}: thỏa thuận khóa và mã hóa tin nhắn~\cite{signal-docs} & \textbf{Giao thức nhắn tin đầy đủ}: luồng XML, xác thực, tin nhắn, trạng thái hiện diện~\cite{rfc6120} \\
         \hline
-        Mã hóa đầu cuối & \textbf{Olm} giữa hai thiết bị, hiện thực Double Ratchet; \textbf{Megolm} cho phòng~\cite{matrix-olm,matrix-megolm} & \textbf{Double Ratchet} với X3DH hoặc PQXDH~\cite{signal-docs} & \textbf{OMEMO} (XEP-0384): Double Ratchet với X3DH; trạng thái Experimental~\cite{xep-0384} \\
+        Mã hóa đầu cuối & \textbf{Có}: Olm giữa hai thiết bị, Megolm cho phòng~\cite{matrix-olm,matrix-megolm}; HarmoTrek không bật & \textbf{Double Ratchet} với X3DH hoặc PQXDH~\cite{signal-docs} & \textbf{OMEMO} (XEP-0384): Double Ratchet với X3DH; trạng thái Experimental~\cite{xep-0384} \\
         \hline
-        Chat nhóm & \textbf{Có sẵn}: phòng, quyền, sửa, trả lời, luồng~\cite{matrix-client-server-api} & \textbf{Phải tự xây}: đặc tả không gồm máy chủ và mô hình nhóm cho bên thứ ba~\cite{signal-docs} & \textbf{Có}: Multi-User Chat; OMEMO yêu cầu phòng không ẩn danh~\cite{xep-0384} \\
+        Chat nhóm & \textbf{Có sẵn}: phòng, quyền, sửa, trả lời, luồng~\cite{matrix-client-server-api} & \textbf{Phải tự xây}: đặc tả không gồm máy chủ và mô hình nhóm cho bên thứ ba~\cite{signal-docs} & \textbf{Phần mở rộng}: Multi-User Chat là XEP-0045, không nằm trong đặc tả lõi~\cite{rfc6120,xep-0384} \\
         \hline
         Máy chủ & \textbf{Tự vận hành được}: nhiều homeserver, liên kết với nhau (federation)~\cite{matrix-servers,matrix-elements} & \textbf{Tập trung}: Signal là dịch vụ không liên kết~\cite{signal-ecosystem} & \textbf{Tự vận hành được}: chuẩn mở của IETF~\cite{rfc6120} \\
         \hline
-        Thư viện & vodozemac (Rust) cho Olm và Megolm~\cite{vodozemac} & libsignal (AGPLv3); dùng ngoài Signal không được hỗ trợ~\cite{libsignal} & Tùy máy khách và máy chủ XMPP \\
-        \hline
-        Phù hợp với HarmoTrek & \textbf{Cao}: có sẵn phòng, lịch sử, đồng bộ và E2EE cho nhóm & \textbf{Thấp}: phải tự xây máy chủ, nhóm và đồng bộ & \textbf{Trung bình}: có chat nhóm, nhưng E2EE cho nhóm còn ở mức Experimental \\
+        Phù hợp với HarmoTrek & \textbf{Cao}: có sẵn phòng, lịch sử, đồng bộ, sửa và trả lời tin nhắn & \textbf{Thấp}: thế mạnh là mã hóa đầu cuối, tính chất HarmoTrek không dùng; phải tự xây máy chủ, nhóm và đồng bộ & \textbf{Trung bình}: có chat nhóm qua phần mở rộng; máy chủ và máy khách phải cùng hỗ trợ các XEP cần dùng \\
         \hline
     \end{tabularx}
     \caption{So sánh Matrix với Signal và XMPP}
@@ -330,7 +328,7 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh các kênh truyền. Bảng~\re
 \end{table}
 \FloatBarrier
 
-HarmoTrek chọn Matrix vì Matrix là giao thức duy nhất trong ba lựa chọn có sẵn cả mô hình phòng và E2EE cho nhóm đã đặc tả. Signal có post-compromise security và forward secrecy đầy đủ, hai tính chất Megolm không có~\cite{matrix-megolm}. Tuy vậy Signal chỉ là lớp mật mã; nhóm phải tự xây phần còn lại. XMPP có chat nhóm, nhưng OMEMO vẫn ở trạng thái Experimental~\cite{xep-0384}.
+HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, lịch sử, đồng bộ và các quan hệ sửa, trả lời, luồng~\cite{matrix-client-server-api}, và Synapse cho phép nhóm tự vận hành homeserver~\cite{synapse-readme}. Thế mạnh của Signal là mã hóa đầu cuối~\cite{signal-docs}, nhưng HarmoTrek không bật mã hóa đầu cuối cho chat. Ngoài lớp mật mã, nhóm phải tự xây máy chủ, mô hình nhóm và đồng bộ; thư viện libsignal cũng không hỗ trợ dùng ngoài Signal~\cite{libsignal}. XMPP đáp ứng được chat nhóm, nhưng chat nhóm là phần mở rộng XEP-0045~\cite{xep-0384}, nên máy chủ và máy khách phải cùng hỗ trợ các XEP cần dùng.
 
 \paragraph{Harness (Pi)}
 \label{sec:gpcn-harness}
