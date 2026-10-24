@@ -2830,7 +2830,7 @@ này không thu hồi quyền gỡ của tác giả (UC-09-0003).
     \hline
     \textbf{Trigger} & Quản trị viên rà soát danh sách chuyến đi tham khảo đang công khai và mở một chuyến đi cần xem xét. \\
     \hline
-    \textbf{Basic Flow} & 1. Quản trị viên mở một chuyến đi tham khảo trong danh sách công khai. \newline 2. Hệ thống hiển thị nội dung công khai của chuyến đi gồm tên, mô tả, địa điểm, thứ tự và thời gian. \newline 3. Quản trị viên chọn gỡ và nêu lý do vi phạm. \newline 4. Hệ thống yêu cầu xác nhận việc gỡ. \newline 5. Quản trị viên xác nhận. \newline 6. Hệ thống bỏ chuyến đi tham khảo khỏi danh sách công khai, chặn bắt đầu hội thoại mới từ nó và thông báo cho tác giả kèm lý do. \\
+    \textbf{Basic Flow} & 1. Quản trị viên mở một chuyến đi tham khảo trong danh sách công khai. \newline 2. Hệ thống hiển thị nội dung công khai của chuyến đi gồm tên, mô tả, địa điểm, thứ tự và thời gian. \newline 3. Quản trị viên chọn gỡ và chọn một lý do trong danh sách quy tắc đăng bài. \newline 4. Hệ thống yêu cầu xác nhận việc gỡ. \newline 5. Quản trị viên xác nhận. \newline 6. Hệ thống bỏ chuyến đi tham khảo khỏi danh sách công khai, chặn bắt đầu hội thoại mới từ nó và gửi cho tác giả một tin nhắn từ chối nêu lý do đã chọn. \\
     \hline
     \textbf{Alternative Flow} & Không có. \\
     \hline
@@ -2838,7 +2838,7 @@ này không thu hồi quyền gỡ của tác giả (UC-09-0003).
     \hline
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị tác giả gỡ (UC-09-0003), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 3: Quản trị viên thấy nội dung không vi phạm và đóng chi tiết, không có thay đổi nào; use case dừng lại. \newline Tại bước 5: Quản trị viên hủy ở bước xác nhận, chuyến đi tham khảo vẫn công khai; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái công khai, không gửi thông báo và báo lỗi để Quản trị viên thực hiện lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Quản trị viên gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-18). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). \\
+    \textbf{Special Requirement} & Chỉ Quản trị viên gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-18). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). Lý do gỡ được chọn trong danh sách cố định của quy tắc đăng bài (FR-99). \\
     \hline
   \end{tabularx}
 \end{table}
