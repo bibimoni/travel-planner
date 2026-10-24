@@ -2,7 +2,7 @@
 
 This replaces the earlier 67-task inventory. It follows [the contract](usecases_contract.md) and uses the terms in [`CONTEXT.md`](../../CONTEXT.md). It is a proposal until you approve it; IDs are provisional until then.
 
-**80 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
+**81 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
 
 ## Reading the tables
 
@@ -23,10 +23,11 @@ This replaces the earlier 67-task inventory. It follows [the contract](usecases_
 | UC-01-0005 | Đăng xuất | Khách du lịch | | FR-06, US-27 |
 | UC-01-0006 | Liên kết tài khoản Google | Khách du lịch; Google |  | FR-89, US-58 |
 | UC-01-0007 | Hủy liên kết tài khoản Google | Khách du lịch |  | FR-90, US-59 |
+| UC-01-0008 | Đổi hoặc đặt mật khẩu | Khách du lịch |  | FR-91, US-107 |
 
 Dropped: exploring the app before signing in (FR-05, US-29). Registering or signing in from an invitation is a flow inside UC-04-0003, not a use case. Password-recovery e-mail is a system step.
 
-**Account linking policy (assumed, to confirm):** registering or signing in with Google using an e-mail that already has an account links to it automatically (kept from the earlier decision). UC-01-0006 links Google to a signed-in password account; UC-01-0007 unlinks it. Unlinking is refused if it would leave no way to sign in (no password set). Linking a Google account whose e-mail belongs to a different account is refused.
+**Account linking policy (assumed, to confirm):** registering or signing in with Google using an e-mail that already has an account links to it automatically (kept from the earlier decision). UC-01-0006 links Google to a signed-in password account; UC-01-0007 unlinks it. Unlinking is refused if it would leave no way to sign in (no password set); UC-01-0008 sets or changes the password. Registering with an e-mail that already has a Google-only account adds a password only after the e-mail is verified (FR-01). Linking a Google account whose e-mail belongs to a different account is refused.
 
 ## UC-02 Hồ sơ (U)
 
@@ -215,4 +216,4 @@ Every change in UC-10-0002 records source, time, editor and reason; the change l
 
 1. You review this inventory.
 2. Then draw.io: one HarmoTrek page per family plus the UC tổng overview, in the unified UML style from the contract.
-3. Then the report: Vietnamese specifications for the 80 use cases, with the requirement tables updated first.
+3. Then the report: Vietnamese specifications for the 81 use cases, with the requirement tables updated first.

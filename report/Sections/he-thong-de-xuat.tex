@@ -193,7 +193,7 @@ Khách là người dùng chưa đăng nhập. Các yêu cầu dưới đây b�
   \endhead
   \hline
   \endfoot
-  FR-01 & Cho phép đăng ký tài khoản mới bằng email và mật khẩu; khi đăng ký khởi đầu từ lời mời tham gia hội thoại hoặc nhóm, đưa người dùng quay lại đúng ngữ cảnh lời mời sau khi hoàn tất. \\
+  FR-01 & Cho phép đăng ký tài khoản mới bằng email và mật khẩu; tài khoản chỉ được tạo sau khi người đăng ký mở liên kết xác minh có thời hạn gửi tới email đó, và khi email đã thuộc một tài khoản chỉ đăng nhập bằng Google, hệ thống chỉ gắn mật khẩu vào tài khoản ấy sau bước xác minh này; khi đăng ký khởi đầu từ lời mời tham gia hội thoại hoặc nhóm, đưa người dùng quay lại đúng ngữ cảnh lời mời sau khi hoàn tất. \\
   \hline
   FR-02 & Cho phép đăng nhập bằng tài khoản email và mật khẩu, duy trì phiên đăng nhập và trả người dùng về đúng ngữ cảnh xuất phát (lời mời hoặc màn hình hội thoại) sau khi xác thực; người chưa đăng nhập không truy cập được hội thoại riêng tư của người khác. \\
   \hline
@@ -239,6 +239,8 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   FR-89 & Cho khách du lịch đang đăng nhập bằng email và mật khẩu liên kết một danh tính Google với tài khoản của mình, sau khi xác thực với Google; từ chối khi danh tính Google đó đã gắn với một tài khoản khác; sau khi liên kết, người dùng đăng nhập được bằng một trong hai cách. \\
   \hline
   FR-90 & Cho khách du lịch hủy liên kết danh tính Google khỏi tài khoản của mình; từ chối khi tài khoản chưa có mật khẩu, vì khi đó tài khoản không còn cách đăng nhập nào; việc hủy chỉ gỡ liên kết phía HarmoTrek. \\
+  \hline
+  FR-91 & Cho khách du lịch đã đăng nhập đổi mật khẩu sau khi nhập đúng mật khẩu hiện tại, hoặc đặt mật khẩu lần đầu khi tài khoản chỉ đăng nhập bằng Google; khi lưu mật khẩu mới, hệ thống kết thúc các phiên đăng nhập khác của tài khoản và gửi email báo thay đổi tới email của tài khoản. \\
   \hline
   FR-09 & Cho phép khách du lịch tạo một hội thoại, tức không gian làm việc gồm thành viên, tin nhắn và các phương án lịch trình, trước khi gửi lời nhắn; người tạo là thành viên đầu tiên và Trưởng nhóm của nhóm thuộc hội thoại, không bắt buộc phải mời thêm người hay có phương án ngay; ngoài biểu mẫu tạo hội thoại, người dùng gõ vào thanh tìm kiếm và gửi cũng mở ngay một hội thoại mới, còn tên, mô tả và lời mời bổ sung sau khi đã có hội thoại. \\
   \hline
@@ -823,6 +825,8 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   US-105 & Là thành viên đang nợ, tôi muốn trả khoản nợ bằng mã VietQR do hệ thống tạo, để chuyển đúng người, đúng số tiền mà không phải nhập tay số tài khoản. \\
   \hline
   US-106 & Là người nhận tiền, tôi muốn xác nhận một khoản chuyển đã về tài khoản hoặc báo chưa nhận được, để sổ chi tiêu chỉ ghi những khoản đã chuyển trên thực tế. \\
+  \hline
+  US-107 & Là khách du lịch, tôi muốn đổi mật khẩu, hoặc đặt mật khẩu cho tài khoản đang chỉ đăng nhập bằng Google, để giữ an toàn cho tài khoản và có thêm một cách đăng nhập. \\
   \hline
 \end{longtable}
 \endgroup
