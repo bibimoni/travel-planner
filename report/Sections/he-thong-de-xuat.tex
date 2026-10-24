@@ -81,8 +81,8 @@ NFR-07).
 
 Lợi ích của Phó nhóm, và của cả nhóm, là chia sẻ khối lượng điều phối với
 Trưởng nhóm: việc mời thành viên và cập nhật thông tin chung không bị dồn vào
-một người. Các quyết định có ảnh hưởng lớn như bắt đầu chuyến đi, lưu trữ, xóa hoặc kết
-thúc chuyến đi, chuyển vai trò và lưu trữ nhóm vẫn chỉ thuộc Trưởng nhóm, nên hội thoại luôn có một người chịu trách nhiệm cuối cùng.
+một người. Các quyết định có ảnh hưởng lớn như bắt đầu và kết thúc chuyến đi, chuyển vai
+trò, lưu trữ hội thoại hoặc nhóm vẫn chỉ thuộc Trưởng nhóm, nên hội thoại luôn có một người chịu trách nhiệm cuối cùng.
 
 \subsubsection{Nhà cung cấp dữ liệu địa điểm và bản đồ}
 \label{subsubsec:stakeholder-nha-cung-cap-ban-do}
@@ -236,13 +236,13 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-53 & Cho phép khách du lịch chỉnh sửa thông tin hồ sơ cơ bản của mình như tên hiển thị và số điện thoại; thông tin mới hiển thị cho các thành viên cùng nhóm hoặc hội thoại và không làm thay đổi hồ sơ sở thích dùng chung hay yêu cầu cá nhân đã khai. \\
   \hline
-  FR-89 & Cho khách du lịch đang đăng nhập bằng email và mật khẩu liên kết một danh tính Google với tài khoản của mình, sau khi xác thực với Google; từ chối khi danh tính Google đó đã gắn với một tài khoản khác; sau khi liên kết, người dùng đăng nhập được bằng một trong hai cách. \\
+  FR-89 & Cho khách du lịch đang đăng nhập bằng email và mật khẩu liên kết một danh tính Google với tài khoản của mình, sau khi xác thực với Google; từ chối khi danh tính Google đó, hoặc email của nó, đã thuộc một tài khoản khác; sau khi liên kết, người dùng đăng nhập được bằng một trong hai cách. \\
   \hline
   FR-90 & Cho khách du lịch hủy liên kết danh tính Google khỏi tài khoản của mình; từ chối khi tài khoản chưa có mật khẩu, vì khi đó tài khoản không còn cách đăng nhập nào; việc hủy chỉ gỡ liên kết phía HarmoTrek. \\
   \hline
   FR-91 & Cho khách du lịch đã đăng nhập đổi mật khẩu sau khi nhập đúng mật khẩu hiện tại, hoặc đặt mật khẩu lần đầu khi tài khoản chỉ đăng nhập bằng Google; khi lưu mật khẩu mới, hệ thống kết thúc các phiên đăng nhập khác của tài khoản và gửi email báo thay đổi tới email của tài khoản. \\
   \hline
-  FR-09 & Cho phép khách du lịch tạo một hội thoại, tức không gian làm việc gồm thành viên, tin nhắn và các phương án lịch trình, trước khi gửi lời nhắn; người tạo là thành viên đầu tiên và Trưởng nhóm của nhóm thuộc hội thoại, không bắt buộc phải mời thêm người hay có phương án ngay; ngoài biểu mẫu tạo hội thoại, người dùng gõ vào thanh tìm kiếm và gửi cũng mở ngay một hội thoại mới, còn tên, mô tả và lời mời bổ sung sau khi đã có hội thoại. \\
+  FR-09 & Cho phép khách du lịch tạo một hội thoại, tức không gian làm việc gồm thành viên, tin nhắn và các phương án lịch trình, trước khi gửi lời nhắn; người tạo là thành viên đầu tiên và Trưởng nhóm của nhóm thuộc hội thoại, không bắt buộc phải mời thêm người hay có phương án ngay; ngoài biểu mẫu tạo hội thoại, người dùng nhập nội dung vào ô nhập ở trang chính và gửi cũng mở ngay một hội thoại mới, còn tên, mô tả và lời mời bổ sung sau khi đã có hội thoại. \\
   \hline
   FR-10 & Hiển thị danh sách các hội thoại mà người dùng là thành viên và cho phép mở lại một hội thoại để tiếp tục trao đổi và lập kế hoạch; hội thoại đã lưu trữ vẫn mở được ở chế độ chỉ đọc. \\
   \hline
@@ -268,7 +268,7 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-58 & Cho phép thành viên đính kèm tệp, gồm ảnh và tệp thông dụng, vào một tin nhắn chung; hệ thống chấp nhận tệp có kích thước và kiểu tệp nằm trong giới hạn do cấu hình hệ thống quy định, từ chối tệp quá lớn hoặc sai kiểu và chỉ rõ lý do, và mọi thành viên của hội thoại xem được tệp đã đăng. \\
   \hline
-  FR-59 & Cho phép thành viên hội thoại tạo một bình chọn về bất kỳ chủ đề nào trong hội thoại đó bằng yêu cầu riêng tới hệ thống (UC-05-0007); bình chọn có câu hỏi và các phương án chọn, có thể đính kèm tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm, và hiển thị cho mọi thành viên kèm người tạo và trạng thái đang mở. \\
+  FR-59 & Cho phép thành viên hội thoại tạo một bình chọn về bất kỳ chủ đề nào trong hội thoại đó bằng yêu cầu riêng tới hệ thống (UC-05-0007); bình chọn có câu hỏi và các lựa chọn, có thể đính kèm tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm, và hiển thị cho mọi thành viên kèm người tạo và trạng thái đang mở. \\
   \hline
   FR-60 & Cho mỗi thành viên hội thoại bỏ một phiếu duy nhất trong một bình chọn và đổi phiếu đó trong lúc bình chọn còn mở; hệ thống ghi nhận phiếu của từng người kèm thời điểm thay đổi gần nhất và từ chối bỏ phiếu khi bình chọn đã đóng. \\
   \hline
@@ -312,9 +312,9 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-32 & Cho thành viên của hội thoại ghi một khoản chi của nhóm gồm số tiền bằng VND, nội dung, danh mục, thời điểm, một hoặc nhiều người trả (hoặc quỹ nhóm) và những người được chia; hệ thống không thực hiện thanh toán thay người dùng. Các yêu cầu chi tiết về chi tiêu nhóm nằm ở Bảng~\ref{tab:fr-chi-tieu}. \\
   \hline
-  FR-33 & Cho thành viên gửi đề xuất điều chỉnh lịch đang có hiệu lực qua gửi yêu cầu đến hệ thống (UC-05-0007); hệ thống xác định phạm vi ảnh hưởng, lập và kiểm tra phương án điều chỉnh cho phần chuyến còn lại, trình bày khác biệt so với lịch hiện hành và đăng đề xuất cho cả nhóm dưới dạng thông điệp hệ thống kèm nút để Trưởng nhóm mở trong hội thoại và áp dụng; đề xuất không tự thay đổi lịch đang có hiệu lực. \\
+  FR-33 & Cho thành viên gửi đề xuất điều chỉnh lịch đang có hiệu lực qua gửi yêu cầu đến hệ thống (UC-05-0007); hệ thống xác định phạm vi ảnh hưởng, lập và kiểm tra phương án điều chỉnh cho phần chuyến còn lại, trình bày khác biệt so với lịch hiện hành và đăng đề xuất cho cả nhóm dưới dạng thông điệp hệ thống kèm lối mở để Trưởng nhóm xem đề xuất trong hội thoại và áp dụng; đề xuất không tự thay đổi lịch đang có hiệu lực. \\
   \hline
-  FR-70 & Cho khách du lịch đã đăng nhập bắt đầu một hội thoại mới từ một chuyến đi tham khảo đang công khai, với người tạo là Trưởng nhóm của hội thoại mới; hội thoại nhận địa điểm, thứ tự và thời gian của chuyến đi tham khảo làm lịch trình khởi đầu nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. \\
+  FR-70 & Cho khách du lịch đã đăng nhập bắt đầu một hội thoại mới từ một chuyến đi tham khảo đang công khai, với người tạo là Trưởng nhóm của hội thoại mới; hội thoại nhận một phương án đã giữ gồm địa điểm, thứ tự và thời gian của chuyến đi tham khảo, với người tạo là chủ sở hữu, nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. \\
   \hline
   FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí, loại, giờ hoạt động, chi phí và nguồn thông tin, thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Quản trị viên chấp nhận hoặc từ chối với lý do, đề xuất chưa được chấp nhận không dùng để lập lịch và người đề xuất theo dõi được trạng thái của mình; hệ thống không lưu đề xuất trùng với một đề xuất đang chờ duyệt mà chỉ tới đề xuất đó. \\
   \hline
@@ -357,7 +357,7 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi nhóm hoặc hội thoại; hệ thống từ chối loại người đang giữ quỹ nhóm, còn số dư tạm tính khác không trong sổ chi tiêu chưa quyết toán, hoặc còn khoản nợ chưa tất toán; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
   \hline
-  FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên); hội thoại hoặc nhóm luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. \\
+  FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, thành viên thường); hội thoại hoặc nhóm luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. \\
   \hline
   FR-42 & Cho phép khách du lịch tạo một nhóm gồm những người mình thường đi cùng, người tạo trở thành Trưởng nhóm của nhóm đó; hội thoại tạo từ một nhóm mời sẵn các thành viên được chọn của nhóm. \\
   \hline
@@ -428,7 +428,7 @@ nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
   \hline
   FR-81 & Cho khách du lịch khai báo một tài khoản nhận tiền gồm ngân hàng trong danh sách hỗ trợ VietQR, số tài khoản và tên chủ tài khoản, kèm mã VietQR mẫu để quét thử; tài khoản nhận tiền chỉ dùng để tạo mã VietQR cho người cần chuyển tiền cho chủ tài khoản. \\
   \hline
-  FR-82 & Cho Trưởng nhóm thiết lập quỹ nhóm cho hội thoại: chọn người giữ quỹ đã có tài khoản nhận tiền, mức góp đề xuất và hạn góp; thành viên góp qua mã VietQR tới tài khoản của người giữ quỹ; chỉ người giữ quỹ ghi được khoản chi trả từ quỹ, và khi khoản chi vượt số dư quỹ thì phần vượt được ghi là người giữ quỹ tự trả; HarmoTrek không giữ tiền mà chỉ ghi sổ các khoản góp, khoản chi từ quỹ và số dư. \\
+  FR-82 & Cho Trưởng nhóm thiết lập quỹ nhóm cho hội thoại: chọn người giữ quỹ đã có tài khoản nhận tiền, mức góp đề xuất và hạn góp; thành viên góp qua mã VietQR tới tài khoản của người giữ quỹ; chỉ người giữ quỹ ghi được khoản chi trả từ quỹ, và khi khoản chi vượt số dư quỹ thì phần vượt được ghi là người giữ quỹ tự trả; khi Trưởng nhóm đổi người giữ quỹ, số dư quỹ được ghi thành một khoản chuyển từ người giữ cũ sang người giữ mới, chỉ tính khi người giữ mới xác nhận đã nhận; HarmoTrek không giữ tiền mà chỉ ghi sổ các khoản góp, khoản chi từ quỹ và số dư. \\
   \hline
   FR-83 & Chỉ cho Trưởng nhóm quyết toán sổ chi tiêu sau khi chuyến đi đã kết thúc: hệ thống tính số dư ròng của từng thành viên bằng tổng đã trả và đã góp quỹ trừ tổng phần phải chịu, riêng người giữ quỹ trừ thêm số dư quỹ đang giữ; hệ thống lần lượt ghép người nợ nhiều nhất với người được nhận nhiều nhất cho tới khi mọi số dư bằng không, tạo tối đa $n-1$ khoản nợ với $n$ là số thành viên có số dư khác không; sau khi Trưởng nhóm xác nhận, sổ bị khóa và mỗi thành viên được thông báo khoản phải trả hoặc sẽ nhận. \\
   \hline
@@ -443,7 +443,7 @@ nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
 \subsubsection{Quản trị nền tảng}
 \label{subsubsec:fr-quan-tri}
 
-Các vai trò quản trị không tham gia lập lịch cho từng chuyến đi. Quản trị viên chịu trách nhiệm về dữ liệu địa điểm dùng chung (FR-50, FR-72--FR-74). Quản trị hệ thống theo dõi lỗi và hoạt động của hệ thống (FR-86, FR-87). Siêu quản trị viên giao vai trò quản trị (FR-88).
+Các vai trò quản trị không tham gia lập lịch cho từng hội thoại. Quản trị viên chịu trách nhiệm về dữ liệu địa điểm dùng chung (FR-50, FR-72--FR-74). Quản trị hệ thống theo dõi lỗi và hoạt động của hệ thống (FR-86, FR-87). Siêu quản trị viên giao vai trò quản trị (FR-88).
 
 \begingroup
 \small
@@ -465,17 +465,17 @@ Các vai trò quản trị không tham gia lập lịch cho từng chuyến đi.
   \endfoot
   FR-50 & Cho Quản trị viên rà soát dữ liệu địa điểm theo mức tin cậy của dữ liệu, lọc danh sách theo trường còn thiếu và đánh dấu một bản ghi là đã xác minh sau khi đối chiếu nguồn; danh sách hiển thị mức tin cậy, nguồn và thời điểm cập nhật, và bản ghi chưa xác minh luôn mang nhãn chưa xác minh. \\
   \hline
-  FR-72 & Cho Quản trị viên chấp nhận một đề xuất địa điểm, tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất, hoặc từ chối đề xuất kèm lý do và cập nhật trạng thái hiển thị cho người đề xuất. \\
+  FR-72 & Cho Quản trị viên chấp nhận một đề xuất địa điểm, tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất, hoặc từ chối đề xuất kèm lý do và cập nhật trạng thái hiển thị cho người đề xuất; hệ thống không tạo địa điểm trùng với một địa điểm đã có. \\
   \hline
   FR-73 & Cho Quản trị viên cập nhật dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công; mỗi bản cập nhật ghi nguồn, thời điểm, người sửa và lý do và được giữ trong lịch sử thay đổi của địa điểm; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và lịch trình đang có hiệu lực không bị sửa; Quản trị viên đánh dấu được một địa điểm là ngừng hoạt động, kèm nguồn và lý do, và địa điểm ngừng hoạt động không được gợi ý hay dùng cho phương án mới. \\
   \hline
-  FR-74 & Cho Quản trị viên gỡ một chuyến đi tham khảo đang công khai khi nội dung vi phạm quy tắc: Quản trị viên phải nêu lý do và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, tác giả nhận thông báo, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. \\
+  FR-74 & Cho Quản trị viên rà soát danh sách chuyến đi tham khảo đang công khai và gỡ một chuyến đi khi nội dung vi phạm quy tắc: Quản trị viên phải nêu lý do và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, tác giả nhận thông báo, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. \\
   \hline
   FR-86 & Cho Quản trị hệ thống xem lỗi của Next.js, Gin API và Rust worker được gom thành issue, kèm số lần xảy ra, số người dùng bị ảnh hưởng, stack trace và breadcrumb, và cập nhật trạng thái xử lý của từng issue. Sentry là dịch vụ bên ngoài; quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. \\
   \hline
   FR-87 & Cho Quản trị hệ thống xem log, số đo và trace của các thành phần phía máy chủ trên một bảng điều khiển, lọc theo thành phần và khoảng thời gian, và mở trace của một yêu cầu từ dòng log tương ứng. Bảng điều khiển mở qua đường dẫn \texttt{/grafana}; Nginx chỉ cho qua khi Gin API xác nhận vai trò Quản trị hệ thống. \\
   \hline
-  FR-88 & Cho Siêu quản trị viên cấp hoặc thu hồi vai trò Quản trị viên và Quản trị hệ thống cho một tài khoản đã có: mỗi thay đổi phải được xác nhận, được ghi nhật ký gồm người thực hiện, thời điểm, vai trò trước và sau, và có hiệu lực từ yêu cầu kế tiếp của tài khoản đó; vai trò Siêu quản trị viên không được cấp hay thu hồi qua giao diện. Khi cấp hoặc thu hồi vai trò Quản trị hệ thống, Siêu quản trị viên còn phải mời hoặc gỡ tài khoản đó khỏi tổ chức HarmoTrek trên Sentry; bước này làm thủ công trên Sentry, ngoài HarmoTrek. \\
+  FR-88 & Cho Siêu quản trị viên cấp hoặc thu hồi vai trò Quản trị viên và Quản trị hệ thống cho một tài khoản đã có: mỗi thay đổi phải được xác nhận, được ghi nhật ký gồm người thực hiện, thời điểm, vai trò trước và sau, và có hiệu lực từ yêu cầu kế tiếp của tài khoản đó; vai trò Siêu quản trị viên không được cấp hay thu hồi qua giao diện mà chỉ được gán bằng cấu hình khi triển khai hệ thống. Khi cấp hoặc thu hồi vai trò Quản trị hệ thống, Siêu quản trị viên còn phải mời hoặc gỡ tài khoản đó khỏi tổ chức HarmoTrek trên Sentry; bước này làm thủ công trên Sentry, ngoài HarmoTrek. \\
   \hline
 \end{longtable}
 \endgroup
@@ -519,11 +519,11 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa hội thoại, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm, xóa bất kỳ phương án đã giữ nào và đóng bất kỳ bình chọn nào của hội thoại. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
   \hline
-  NFR-06 & Phân quyền & Lưu trữ hội thoại, chuyển quyền vai trò và đăng chuyến đi tham khảo chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và trạng thái của hội thoại không đổi. & Cao \\
+  NFR-06 & Phân quyền & Lưu trữ hội thoại, chuyển quyền vai trò và đăng chuyến đi tham khảo chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và trạng thái của hội thoại không đổi. & Cao \\
   \hline
   NFR-07 & Phân quyền & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
   \hline
-  NFR-08 & Phân quyền & Chỉ Trưởng nhóm được lưu trữ nhóm. & Thử lưu trữ nhóm bằng Phó nhóm và Thành viên. Đạt khi 100\% bị từ chối và nhóm vẫn hoạt động. & Cao \\
+  NFR-08 & Phân quyền & Chỉ Trưởng nhóm được lưu trữ nhóm. & Thử lưu trữ nhóm bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và nhóm vẫn hoạt động. & Cao \\
   \hline
   NFR-09 & Toàn vẹn dữ liệu & Phương án lịch trình đã giữ trong hội thoại không bị sửa hay ghi đè; chỉ xóa được theo quyền ở FR-65. & Giữ $N$ phương án, rồi thực hiện thêm các lần lập lịch, điều chỉnh và thử sửa hoặc ghi đè phương án đã giữ. Đạt khi nội dung mỗi phương án đã giữ trùng với lúc giữ (so sánh mã băm) và mọi thao tác sửa hoặc ghi đè bị từ chối. & Cao \\
   \hline
@@ -543,7 +543,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-17 & Khả năng tiếp cận & Thông tin quan trọng không chỉ được phân biệt bằng màu sắc. & Xem các màn hình chính ở chế độ thang xám và mô phỏng mù màu. Đạt khi mọi trạng thái quan trọng có nhãn chữ hoặc biểu tượng đi kèm. & Thấp \\
   \hline
-  NFR-18 & Phân quyền & Chỉ tài khoản Quản trị viên rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm và Trưởng nhóm không thực hiện được các thao tác này. & Gọi từng chức năng quản trị bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
+  NFR-18 & Phân quyền & Chỉ tài khoản Quản trị viên rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm, Trưởng nhóm, Quản trị hệ thống và Siêu quản trị viên không thực hiện được các thao tác này. & Gọi từng chức năng quản trị dữ liệu bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm, Quản trị hệ thống, Siêu quản trị viên và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
   \hline
   NFR-19 & Toàn vẹn dữ liệu & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; khi quyết toán, tổng số dư ròng của nhóm bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi đã quyết toán không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi quyết toán và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau quyết toán bị từ chối. & Cao \\
   \hline
@@ -694,7 +694,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-38 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn loại một thành viên khỏi hội thoại khi họ không còn tham gia (Phó nhóm không loại Trưởng nhóm hay Phó nhóm khác), để danh sách thành viên và đầu vào lập kế hoạch của hội thoại chỉ gồm những người thực sự đi cùng. \\
   \hline
-  US-39 & Là Trưởng nhóm của một hội thoại, tôi muốn chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên), để việc điều phối hội thoại do đúng người đảm nhận. \\
+  US-39 & Là Trưởng nhóm của một hội thoại, tôi muốn chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, thành viên thường), để việc điều phối hội thoại do đúng người đảm nhận. \\
   \hline
   US-40 & Là thành viên hội thoại, tôi muốn chọn từng trường yêu cầu cá nhân được chia sẻ với những người tham gia hội thoại, để giữ riêng tư các giới hạn nhạy cảm trong khi nhóm vẫn biết tôi đã khai đủ thông tin cho hội thoại. \\
   \hline
@@ -738,7 +738,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-60 & Là khách du lịch, tôi muốn chỉnh sửa tên hiển thị và số điện thoại của mình, để các thành viên cùng nhóm hoặc hội thoại nhận ra tôi. \\
   \hline
-  US-62 & Là khách du lịch, tôi muốn gõ ý định vào thanh tìm kiếm và gửi ngay để mở một hội thoại mới, rồi bổ sung tên, mô tả và mời người sau, để bắt đầu trao đổi mà không phải điền biểu mẫu tạo hội thoại trước. \\
+  US-62 & Là khách du lịch, tôi muốn nhập ý định vào ô nhập ở trang chính và gửi ngay để mở một hội thoại mới, rồi bổ sung tên, mô tả và mời người sau, để bắt đầu trao đổi mà không phải điền biểu mẫu tạo hội thoại trước. \\
   \hline
   US-63 & Là thành viên hội thoại, tôi muốn tham chiếu một người bằng @, một phương án lịch trình bằng ! hoặc một địa điểm bằng \# ngay trong tin nhắn, để mọi người mở đúng đối tượng đang được bàn mà không phải mô tả lại. \\
   \hline

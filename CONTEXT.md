@@ -40,7 +40,7 @@ A member's suggestion to change the effective itinerary. It reaches the whole nh
 
 **Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
 
-**Khách** — someone not signed in. Platform administration is split into three roles, each limited to its own work: **Quản trị viên** (content admin) — manages shared place data, place proposals and published reference trips; **Quản trị hệ thống** (system admin) — monitors errors, logs, metrics and traces (Sentry, Grafana); does not edit business data; **Siêu quản trị viên** (super admin) — grants and revokes the Quản trị viên and Quản trị hệ thống roles. Admin roles belong to the account, unlike group roles. All three use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
+**Khách** — someone not signed in. Platform administration is split into three roles, each limited to its own work: **Quản trị viên** (content admin) — manages shared place data, place proposals and published reference trips; **Quản trị hệ thống** (system admin) — monitors errors, logs, metrics and traces (Sentry, Grafana); does not edit business data; **Siêu quản trị viên** (super admin) — grants and revokes the Quản trị viên and Quản trị hệ thống roles. Admin roles belong to the account, unlike group roles. The Siêu quản trị viên role is assigned only by deployment configuration, never through the app. All three use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
 
 ## Interacting with the system
 
@@ -57,7 +57,7 @@ A question put to the members of a hội thoại on any topic. It is advisory: t
 A mention inside a message of a person (`@`), a phương án (`!`) or a place (`#`).
 
 **Liên kết tài khoản** (account linking)
-Connecting a Google identity to a password account so either signs in to the same account. Accounts are unique by e-mail.
+Connecting a Google identity to a password account so either signs in to the same account. Accounts are unique by e-mail. Registering with a password creates the account only after the e-mail is verified; for an e-mail that already has a Google-only account, the password is attached only after that verification.
 
 **Tin nhắn** (message)
 Text a member posts to a hội thoại, optionally replying to an earlier message or carrying attached files. Only its author can edit or delete it; nobody else can delete it, including a Phó nhóm or Trưởng nhóm. System-authored messages cannot be edited by members.
@@ -70,7 +70,7 @@ Sent by the system by e-mail or inside the app. Users read them; users never sen
 **Địa điểm** (place, POI) — a location the system knows. **Đề xuất địa điểm** — a user's proposal of a new one, reviewed by a Quản trị viên.
 
 **Chuyến đi tham khảo** (reference trip)
-The itinerary of an ended chuyến đi that a Trưởng nhóm has published. Only places, order and timings are published; never members, messages or private requirements.
+The itinerary of an ended chuyến đi that a Trưởng nhóm has published. Only places, order and timings are published; never members, messages or private requirements. Its author can unpublish it later, even after handing over the Trưởng nhóm role. Starting a hội thoại from it creates a kept phương án with those places, order and timings, owned by the person who started it.
 
 ## Group expenses
 
