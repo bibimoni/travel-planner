@@ -15,8 +15,11 @@ _Avoid_: "chuyến đi" for the workspace; "chat" or "room".
 **Hội thoại đã tạo từ nhóm** (a hội thoại started from a nhóm)
 Starting a hội thoại from a nhóm invites the people picked from it. The hội thoại has its own nhóm, so leaving a hội thoại never changes the original nhóm.
 
+**Rời và loại thành viên** (leaving and removal)
+A Trưởng nhóm hands the role over before leaving; the last member archives instead of leaving. Nobody leaves, or is removed from, a hội thoại while holding the quỹ nhóm, having a non-zero balance in an unsettled sổ chi tiêu, or owing an unsettled khoản nợ. A hội thoại with an unfinished chuyến đi or unsettled money cannot be archived.
+
 **Chuyến đi** (trip)
-A travel plan being carried out. It begins when the Trưởng nhóm starts a saved phương án, and it ends when the Trưởng nhóm ends it. A hội thoại has at most one active chuyến đi.
+A travel plan being carried out. The Trưởng nhóm creates it from a kept phương án. It is *chưa bắt đầu* until the start date of its itinerary, when the system switches it to *đang diễn ra*; it is *đã kết thúc* when the Trưởng nhóm ends it, which is allowed before it starts. A hội thoại has at most one chuyến đi that has not ended. The phương án behind a chuyến đi cannot be deleted.
 _Avoid_: using it for the planning workspace.
 
 ## Plans

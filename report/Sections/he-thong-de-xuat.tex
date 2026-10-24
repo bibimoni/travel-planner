@@ -252,7 +252,7 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-13 & Hiển thị cho thành viên của hội thoại danh sách người tham gia và vai trò; trạng thái khai báo của từng người được xem như phần mở rộng của danh sách; chỉ hiển thị thêm các trường mà chủ sở hữu đã chọn chia sẻ, không lộ các trường giữ riêng tư. \\
   \hline
-  FR-14 & Cho phép thành viên rời nhóm hoặc hội thoại sau khi xác nhận; rời một hội thoại không làm người đó rời nhóm mà hội thoại được tạo từ đó; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ. \\
+  FR-14 & Cho phép thành viên rời nhóm hoặc hội thoại sau khi xác nhận; rời một hội thoại không làm người đó rời nhóm mà hội thoại được tạo từ đó; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ; Trưởng nhóm chỉ rời được sau khi chuyển vai trò Trưởng nhóm cho người khác, còn thành viên duy nhất lưu trữ nhóm hoặc hội thoại thay vì rời; hệ thống từ chối cho rời hội thoại khi người đó đang giữ quỹ nhóm, còn số dư tạm tính khác không trong sổ chi tiêu chưa quyết toán, hoặc còn khoản nợ chưa tất toán. \\
   \hline
   FR-15 & Cho phép thành viên hội thoại khai báo yêu cầu cá nhân cho hội thoại đó bằng một yêu cầu riêng gửi tới hệ thống (UC-05-0007): nạp sẵn hồ sơ dùng chung và các yêu cầu đã khai, cho xem lại và chỉnh các giá trị đã diễn giải cùng lựa chọn chia sẻ từng trường (mặc định riêng tư); ứng dụng kiểm tra và lưu khi chính chủ xác nhận bản khai báo, hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ; khai báo không làm đổi hồ sơ sở thích dùng chung. \\
   \hline
@@ -300,7 +300,7 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-27 & Cho thành viên hội thoại giữ một phương án được gợi ý vào hội thoại; phương án đã giữ thuộc về người giữ, mọi thành viên xem được, và hệ thống đăng cho cả hội thoại một tin nhắn hệ thống cho biết phương án từ người đó đã được lưu. Cho thành viên xem một phương án theo từng ngày trên bản đồ, và so sánh hai phương án đã giữ cạnh nhau theo từng ngày với khác biệt được thể hiện trực quan về địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên trong phạm vi được chia sẻ; giữ, xem hay so sánh phương án không biến nó thành lịch trình đang có hiệu lực. \\
   \hline
-  FR-65 & Cho thành viên hội thoại xóa phương án đã giữ do chính mình giữ, và cho Phó nhóm hoặc Trưởng nhóm của hội thoại xóa bất kỳ phương án đã giữ nào trong cùng một luồng thao tác sau khi xác nhận; không xóa được phương án đang là lịch trình có hiệu lực của chuyến đi đang diễn ra, và việc xóa không thay đổi các phương án khác. \\
+  FR-65 & Cho thành viên hội thoại xóa phương án đã giữ do chính mình giữ, và cho Phó nhóm hoặc Trưởng nhóm của hội thoại xóa bất kỳ phương án đã giữ nào trong cùng một luồng thao tác sau khi xác nhận; không xóa được phương án là lịch trình của một chuyến đi, dù chuyến đi chưa bắt đầu, đang diễn ra hay đã kết thúc, và việc xóa không thay đổi các phương án khác. \\
   \hline
   FR-28 & \emph{Ngoài phạm vi phiên bản này.} Trước đây chuyển lựa chọn kết hợp các phần của những lịch đã lưu thành yêu cầu để lập một phương án mới. Việc kết hợp phương án đã bị bỏ; thành viên yêu cầu phương án mới theo FR-26. \\
   \hline
@@ -347,15 +347,15 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \endfoot
   FR-34 & Cho Trưởng nhóm và Phó nhóm chỉnh sửa tên và mô tả của nhóm hoặc của hội thoại; thông tin mới được lưu và hiển thị cho mọi thành viên mà không làm thay đổi thành viên, yêu cầu đã khai hay phương án lịch trình của hội thoại. \\
   \hline
-  FR-35 & Chỉ cho Trưởng nhóm lưu trữ một hội thoại: hội thoại rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của hội thoại. \\
+  FR-35 & Chỉ cho Trưởng nhóm lưu trữ một hội thoại: hội thoại rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại và lịch trình ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của hội thoại; hệ thống từ chối lưu trữ khi hội thoại có chuyến đi chưa kết thúc, có sổ chi tiêu đã có khoản chi mà chưa quyết toán, hoặc còn khoản nợ chưa tất toán. \\
   \hline
-  FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa có lịch đang có hiệu lực hoặc chưa tới ngày bắt đầu của lịch đó), đang diễn ra và đã kết thúc; cho Trưởng nhóm kết thúc trực tiếp chuyến đi đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. \\
+  FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa tới ngày bắt đầu của lịch trình đang có hiệu lực), đang diễn ra và đã kết thúc; hệ thống tự chuyển chuyến đi chưa bắt đầu sang đang diễn ra vào ngày bắt đầu của lịch trình; cho Trưởng nhóm kết thúc trực tiếp chuyến đi chưa bắt đầu hoặc đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. \\
   \hline
   FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào hội thoại hoặc nhóm bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc hội thoại hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. \\
   \hline
   FR-39 & Cho Trưởng nhóm và Phó nhóm thu hồi lời mời chưa được chấp nhận; lời mời đã thu hồi không còn cấp được tư cách thành viên, kể cả qua liên kết hoặc mã QR, và vẫn được lưu với trạng thái đã thu hồi. \\
   \hline
-  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi nhóm hoặc hội thoại; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
+  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi nhóm hoặc hội thoại; hệ thống từ chối loại người đang giữ quỹ nhóm, còn số dư tạm tính khác không trong sổ chi tiêu chưa quyết toán, hoặc còn khoản nợ chưa tất toán; thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
   \hline
   FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, Thành viên); hội thoại hoặc nhóm luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. \\
   \hline
@@ -375,7 +375,7 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-49 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho thành viên xem lịch sử phiên bản lịch trình và cho Trưởng nhóm chọn lại một phiên bản cũ. Lịch sử và khôi phục phiên bản đã bị bỏ; các phương án đã giữ vẫn nằm trong hội thoại cho tới khi bị xóa (FR-65). \\
   \hline
-  FR-66 & Chỉ cho Trưởng nhóm của hội thoại bắt đầu một chuyến đi từ một phương án đã giữ, sau khi xác nhận; hệ thống kiểm tra lại phương án theo dữ liệu hiện tại trước khi nó trở thành lịch trình đang có hiệu lực, từ chối khi hội thoại đã có một chuyến đi đang diễn ra, rồi đăng tin nhắn hệ thống và thông báo cho mọi thành viên. \\
+  FR-66 & Chỉ cho Trưởng nhóm của hội thoại bắt đầu một chuyến đi từ một phương án đã giữ, sau khi xác nhận; hệ thống kiểm tra lại phương án theo dữ liệu hiện tại trước khi nó trở thành lịch trình đang có hiệu lực, từ chối khi hội thoại đã có một chuyến đi chưa kết thúc, tạo chuyến đi ở trạng thái chưa bắt đầu, hoặc đang diễn ra nếu đã tới ngày bắt đầu của lịch trình, rồi đăng tin nhắn hệ thống và thông báo cho mọi thành viên. \\
   \hline
   FR-67 & Cho mỗi người dùng cấu hình theo dõi chuyến đi cho riêng mình: bật hoặc tắt GPS, hiển thị hoặc ẩn gợi ý, thời gian nhắc trước sự kiện và bán kính chấp nhận được quanh địa điểm; hệ thống xin quyền vị trí của thiết bị khi cần, và vị trí của người dùng không được chia sẻ cho người khác trừ khi người dùng cho phép rõ ràng. \\
   \hline
@@ -712,7 +712,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-47 & Là thành viên của hội thoại, tôi muốn đổi một địa điểm mình đã chọn giữa mức ưu tiên và bắt buộc ngay trong yêu cầu cá nhân của mình, không phải chờ ai duyệt, để đầu vào lập lịch phản ánh đúng mong muốn hiện tại mà không tự thay đổi phương án lịch trình đang có hiệu lực. \\
   \hline
-  US-48 & Là Trưởng nhóm của một chuyến đi đang diễn ra, tôi muốn kết thúc chuyến đi khi nhóm đã đi xong hoặc muốn dừng giữa chừng, để chuyến đi chuyển sang trạng thái đã kết thúc và mọi thành viên được thông báo. \\
+  US-48 & Là Trưởng nhóm của một chuyến đi chưa kết thúc, tôi muốn kết thúc chuyến đi khi nhóm đã đi xong, muốn dừng giữa chừng hoặc không đi nữa, để chuyến đi chuyển sang trạng thái đã kết thúc và mọi thành viên được thông báo. \\
   \hline
   US-49 & Là khách du lịch thường đi cùng một nhóm bạn, tôi muốn tạo sẵn một nhóm gồm những người đó, để mỗi lần mở hội thoại mới tôi chỉ cần chọn người thay vì mời lại từ đầu. \\
   \hline
