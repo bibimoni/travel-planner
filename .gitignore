@@ -10,6 +10,7 @@
 *.toc
 *.lof
 *.lot
+*.xdv
 __pycache__/
 *.pyc
 .DS_Store
