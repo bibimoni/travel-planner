@@ -42,8 +42,8 @@ Sources: uml-diagrams.org pages on use cases, include, extend and the notation r
 
 | Element | Notation | draw.io style |
 | --- | --- | --- |
-| System boundary | Rectangle; name **HarmoTrek** in its top corner; use cases inside, actors outside | `rounded=0;fillColor=#FFFFFF;strokeColor=#333333;verticalAlign=top;fontFamily=Arial;fontSize=20;` |
-| Use case | Ellipse; ID on the first line, name below | `ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;fontFamily=Arial;fontSize=18;` |
+| System boundary | Rectangle; name **HarmoTrek** in its top corner; use cases inside, actors outside | `rounded=0;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;fontFamily=Arial;fontSize=20;` |
+| Use case | Ellipse; ID on the first line, name below | `ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=18;` |
 | Abstract use case | Same as use case, name in italics | add `fontStyle=2;` |
 | Actor | Stick figure, label below | `shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;` |
 | Association | Solid line, no arrowhead | `endArrow=none;html=1;strokeColor=#344054;` |

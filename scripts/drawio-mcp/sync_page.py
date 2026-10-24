@@ -2,13 +2,13 @@
 import sys
 import xml.etree.ElementTree as ET
 
-UC_STYLE = ('ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;'
+UC_STYLE = ('ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;'
             'fontFamily=Arial;fontSize=18;')
 ACT_STYLE = ('shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;'
              'fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;')
 ASSOC = ('html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;'
          'entryX=0;entryY=0.5;exitX=1;exitY=0.5;')
-BOUNDARY = ('rounded=0;fillColor=#FFFFFF;strokeColor=#333333;verticalAlign=top;'
+BOUNDARY = ('rounded=0;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;'
             'fontFamily=Arial;fontSize=20;container=1;whiteSpace=wrap;html=1;')
 
 
