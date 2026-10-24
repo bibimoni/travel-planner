@@ -146,7 +146,7 @@ còn hiệu lực.
 
 Việc quản trị nền tảng chia cho ba vai trò. Mỗi vai trò chỉ có quyền trên phần
 việc của mình. Ba vai trò dùng chung ứng dụng web với người dùng; Gin API kiểm
-tra vai trò ở mỗi yêu cầu. Không vai trò nào tham gia lập lịch trình cho từng
+tra vai trò ở mỗi yêu cầu. Grafana cũng nằm sau bước kiểm tra này. Riêng Sentry là dịch vụ bên ngoài, nên quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. Không vai trò nào tham gia lập lịch trình cho từng
 hội thoại.
 
 \begin{itemize}
@@ -461,11 +461,11 @@ Các vai trò quản trị không tham gia lập lịch cho từng chuyến đi.
   \hline
   FR-74 & Cho Quản trị viên gỡ một chuyến đi tham khảo đang công khai khi nội dung vi phạm quy tắc: Quản trị viên phải nêu lý do và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, tác giả nhận thông báo, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. \\
   \hline
-  FR-86 & Cho Quản trị hệ thống xem lỗi của Next.js, Gin API và Rust worker được gom thành issue, kèm số lần xảy ra, số người dùng bị ảnh hưởng, stack trace và breadcrumb, và cập nhật trạng thái xử lý của từng issue. \\
+  FR-86 & Cho Quản trị hệ thống xem lỗi của Next.js, Gin API và Rust worker được gom thành issue, kèm số lần xảy ra, số người dùng bị ảnh hưởng, stack trace và breadcrumb, và cập nhật trạng thái xử lý của từng issue. Sentry là dịch vụ bên ngoài; quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. \\
   \hline
-  FR-87 & Cho Quản trị hệ thống xem log, số đo và trace của các thành phần phía máy chủ trên một bảng điều khiển, lọc theo thành phần và khoảng thời gian, và mở trace của một yêu cầu từ dòng log tương ứng. \\
+  FR-87 & Cho Quản trị hệ thống xem log, số đo và trace của các thành phần phía máy chủ trên một bảng điều khiển, lọc theo thành phần và khoảng thời gian, và mở trace của một yêu cầu từ dòng log tương ứng. Bảng điều khiển mở qua đường dẫn \texttt{/grafana}; Nginx chỉ cho qua khi Gin API xác nhận vai trò Quản trị hệ thống. \\
   \hline
-  FR-88 & Cho Siêu quản trị viên cấp hoặc thu hồi vai trò Quản trị viên và Quản trị hệ thống cho một tài khoản đã có: mỗi thay đổi phải được xác nhận, được ghi nhật ký gồm người thực hiện, thời điểm, vai trò trước và sau, và có hiệu lực từ yêu cầu kế tiếp của tài khoản đó; vai trò Siêu quản trị viên không được cấp hay thu hồi qua giao diện. \\
+  FR-88 & Cho Siêu quản trị viên cấp hoặc thu hồi vai trò Quản trị viên và Quản trị hệ thống cho một tài khoản đã có: mỗi thay đổi phải được xác nhận, được ghi nhật ký gồm người thực hiện, thời điểm, vai trò trước và sau, và có hiệu lực từ yêu cầu kế tiếp của tài khoản đó; vai trò Siêu quản trị viên không được cấp hay thu hồi qua giao diện. Khi cấp hoặc thu hồi vai trò Quản trị hệ thống, Siêu quản trị viên còn phải mời hoặc gỡ tài khoản đó khỏi tổ chức HarmoTrek trên Sentry; bước này làm thủ công trên Sentry, ngoài HarmoTrek. \\
   \hline
 \end{longtable}
 \endgroup
@@ -539,7 +539,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-20 & Quyền riêng tư & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của hội thoại xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài hội thoại và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
   \hline
-  NFR-21 & Phân quyền & Chỉ Quản trị hệ thống mở được trang theo dõi lỗi và bảng điều khiển log, số đo, trace; chỉ Siêu quản trị viên cấp hoặc thu hồi được vai trò quản trị. & Mở từng trang và gọi chức năng giao vai trò bằng tài khoản khách du lịch, Trưởng nhóm, Quản trị viên, Quản trị hệ thống và khi chưa đăng nhập. Đạt khi 100\% truy cập ngoài quyền bị từ chối và vai trò của mọi tài khoản không đổi. & Cao \\
+  NFR-21 & Phân quyền & Chỉ tài khoản có vai trò Quản trị hệ thống mở được bảng điều khiển giám sát qua \texttt{/grafana}; chỉ Siêu quản trị viên cấp hoặc thu hồi được vai trò quản trị. & Mở \texttt{/grafana} và gọi chức năng giao vai trò bằng tài khoản khách du lịch, Trưởng nhóm, Quản trị viên và khi chưa đăng nhập; gửi yêu cầu thẳng tới Grafana kèm header danh tính giả từ một địa chỉ khác Nginx. Đạt khi 100\% truy cập ngoài quyền bị từ chối và vai trò của mọi tài khoản không đổi. & Cao \\
   \hline
 \end{longtable}
 \endgroup

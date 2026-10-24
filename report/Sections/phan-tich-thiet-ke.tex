@@ -18,7 +18,7 @@ Phụ lục~\ref{app:use-case}.
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
-Hệ thống gồm tám thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse, và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox, tức môi trường cô lập. Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) thu và hiển thị log, trace và số đo. Alloy đọc log của mọi container, nhận trace và số đo từ Gin API, Rust worker và Synapse, và thu số đo của PostgreSQL, Redis và SeaweedFS. Sentry nhận lỗi của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Docker Compose đóng gói và chạy mọi thành phần phía máy chủ trên một máy. Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), nhà cung cấp LLM và Sentry.
+Hệ thống gồm chín thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-backend} cho thấy các thành phần và công nghệ của từng thành phần. Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/} tới máy chủ Next.js, \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API là bên duy nhất cấp JWT, và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào Hàng đợi Redis cho Rust worker. Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}). Harness chỉ kết nối được tới nhà cung cấp LLM và Gin API. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) thu và hiển thị log, trace và số đo. Alloy đọc log của mọi container, nhận trace từ Gin API và Rust worker, và đọc số đo của Synapse, PostgreSQL, Redis và SeaweedFS. Sentry nhận lỗi của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Docker Compose đóng gói và chạy mọi thành phần phía máy chủ trên một máy. Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), nhà cung cấp LLM và Sentry.
 
 \begin{sidewaysfigure}
     \centering
@@ -40,7 +40,7 @@ Next.js là framework React để xây dựng ứng dụng web. Next.js cấu h�
     \item \textbf{Giảm lượng JavaScript gửi tới trình duyệt.} Trong App Router, layout và page mặc định là Server Components. Máy chủ lấy dữ liệu, dựng giao diện và gửi kết quả tới trình duyệt. Cách này giảm lượng JavaScript mà trình duyệt phải tải. Cách này cũng cải thiện First Contentful Paint (thời điểm trình duyệt hiển thị nội dung đầu tiên)~\cite{nextjs-server-client}.
     \item \textbf{Định tuyến theo thư mục (file-system based routing).} Mỗi thư mục tương ứng một đường dẫn. Trang của một nhóm hoặc một phương án dùng mã định danh trong đường dẫn. Thêm màn hình mới là thêm một thư mục~\cite{nextjs-layouts-pages}.
     \item \textbf{Layout dùng chung.} Khi người dùng chuyển trang, layout giữ nguyên trạng thái và không render lại. Layout lồng nhau theo cấp thư mục. HarmoTrek dùng cách này để giữ khung điều hướng của nhóm khi thành viên chuyển giữa hội thoại và các phương án~\cite{nextjs-layouts-pages}.
-    \item \textbf{Route Handler.} Route Handler là hàm xử lý yêu cầu cho một đường dẫn. Hàm này dùng API Request và Response chuẩn của web. HarmoTrek dùng Route Handler để xử lý phiên đăng nhập và chuyển tiếp yêu cầu tới Gin API~\cite{nextjs-route-handlers}.
+    \item \textbf{Tự vận hành được sau reverse proxy.} Lệnh \texttt{next start} chạy máy chủ Node.js của Next.js, đóng gói được thành một container Docker. Tài liệu Next.js khuyên đặt một reverse proxy như Nginx trước máy chủ này~\cite{nextjs-self-hosting}. HarmoTrek chạy máy chủ Next.js trong Docker Compose, sau Nginx (Mục~\ref{sec:gpcn-nginx}).
     \item \textbf{TypeScript có sẵn.} Next.js tự cài và cấu hình TypeScript khi tạo dự án. Lệnh build cho môi trường sản xuất thất bại nếu còn lỗi kiểu~\cite{nextjs-typescript}.
     \item \textbf{Hệ sinh thái React.} Giao diện gồm các thành phần React. Thư viện bản đồ, bảng biểu và biểu mẫu viết cho React dùng được~\cite{nextjs-docs}.
 \end{itemize}
@@ -122,7 +122,7 @@ React Native là framework mã nguồn mở để xây ứng dụng di động c
     \item \textbf{Truy cập tính năng thiết bị.} React Native không quy định cách truy cập API của nền tảng. React Native khuyên dùng một framework như Expo~\cite{rn-home}. HarmoTrek dùng ba thư viện của Expo: \texttt{expo-notifications} cho thông báo đẩy~\cite{expo-notifications}, \texttt{expo-location} cho vị trí~\cite{expo-location} và \texttt{expo-document-picker} để chọn tệp đính kèm~\cite{expo-document-picker}. Thông báo đẩy trên Android cần bản build phát triển riêng, không chạy trong Expo Go~\cite{expo-notifications}.
     \item \textbf{Giao diện native.} React Native tạo các view tương ứng của Android và iOS. Ứng dụng có giao diện và cách vận hành giống các ứng dụng khác của hệ điều hành~\cite{rn-components}.
 \end{itemize}
-Thư viện bản đồ và cách đăng nhập Google trên di động chưa được chốt. Auth.js nhắm tới ứng dụng web, nên di động cần một luồng OAuth riêng cấp cùng loại JWT (Mục~\ref{sec:gpcn-xac-thuc}).
+Thư viện bản đồ trên di động chưa được chốt. Gin API xử lý đăng nhập Google cho cả web và di động, nên hai ứng dụng nhận cùng loại JWT (Mục~\ref{sec:gpcn-xac-thuc}).
 
 \subparagraph{So sánh React Native và các hướng làm ứng dụng di động khác}
 Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng khác. Ô không có trích dẫn nêu đặc điểm chung của hướng đó.
@@ -240,10 +240,11 @@ Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho Rust worke
 \label{sec:gpcn-xac-thuc}
 
 \subparagraph{Giới thiệu}
-Người dùng đăng nhập bằng Google theo giao thức OAuth 2.0~\cite{rfc6749}, qua thư viện Auth.js trong dự án Next.js. Sau khi đăng nhập, giao diện gửi mã thông báo JWT~\cite{rfc7519} cho Gin API. Gin API kiểm tra chữ ký và thời hạn của JWT ở mọi yêu cầu. Gin API xử lý mật khẩu và liên kết hai danh tính vào cùng một tài khoản theo e-mail.
+Người dùng đăng nhập bằng mật khẩu hoặc bằng Google. Đăng nhập Google dùng OpenID Connect, lớp xác thực xây trên OAuth 2.0~\cite{rfc6749,google-oidc}. Google trả về ID token, là một JWT do Google ký. Máy chủ phải kiểm tra ID token này trước khi tin~\cite{google-oidc}. Gin API kiểm tra ID token, rồi liên kết danh tính Google với tài khoản theo e-mail. Với cả hai cách đăng nhập, Gin API cấp một JWT~\cite{rfc7519} ký bằng khóa riêng. Ứng dụng khách gửi JWT này kèm mỗi yêu cầu. Gin API kiểm tra chữ ký và thời hạn của JWT ở mọi yêu cầu.
 
 \subparagraph{Ưu điểm và lưu ý}
 \begin{itemize}
+    \item \textbf{Một bên cấp token.} Gin API là bên duy nhất cấp và kiểm tra JWT. Web và di động dùng cùng một loại token.
     \item \textbf{Kiểm tra quyền ở Gin API.} Theo thiết kế ở Mục~\ref{sec:thiet-ke-vai-tro}, Gin API kiểm tra quyền. Giao diện không chỉ ẩn nút thao tác.
     \item \textbf{Vai trò gắn với nhóm.} Một người có thể là Trưởng nhóm ở nhóm này và Khách du lịch ở nhóm khác. Vì vậy JWT chỉ mang danh tính. Gin API tra vai trò trong nhóm từ cơ sở dữ liệu ở mỗi yêu cầu.
     \item \textbf{Không cần mật khẩu riêng.} Người dùng đăng nhập bằng Google không phải tạo mật khẩu riêng cho HarmoTrek.
@@ -256,7 +257,7 @@ Người dùng đăng nhập bằng Google theo giao thức OAuth 2.0~\cite{rfc6
 \subparagraph{Giới thiệu}
 Chat nhóm cần đẩy tin nhắn tới mọi thành viên đang mở hội thoại. Chat gồm cả thao tác sửa, xóa, trả lời và đính kèm tệp. Phản hồi của trợ lý AI có tính chất khác: nội dung được sinh dần và gửi về từng đoạn. HarmoTrek dùng hai kênh cho hai nhu cầu này:
 \begin{itemize}
-    \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}. HarmoTrek dùng Synapse, homeserver mã nguồn mở do Element viết và duy trì~\cite{synapse-readme}. Gin API gọi API HTTP của Synapse để tạo phòng và quản lý thành viên.
+    \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}. HarmoTrek dùng Synapse, homeserver mã nguồn mở do Element viết và duy trì~\cite{synapse-readme}. Gin API gọi API HTTP của Synapse để tạo phòng và quản lý thành viên. Khi người dùng đăng nhập lần đầu, Gin API tạo tài khoản Matrix tương ứng bằng Admin API của Synapse (\texttt{PUT /\_synapse/admin/v2/users/<user\_id>}). Sau đó Gin API lấy access token cho người dùng (\texttt{POST /\_synapse/admin/v1/users/<user\_id>/login}) và đặt thời hạn cho token bằng \texttt{valid\_until\_ms}~\cite{synapse-admin-users}. Admin API cần access token của quản trị viên máy chủ~\cite{synapse-admin-users}, nên chỉ Gin API giữ token này. HarmoTrek tắt federation bằng \texttt{federation\_domain\_whitelist} rỗng, cách mà tài liệu Synapse khuyến nghị~\cite{synapse-config}.
     \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Harness nhận từng đoạn từ nhà cung cấp LLM. Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
 \end{itemize}
 \textbf{Bảo mật kênh chat: TLS, không mã hóa đầu cuối.} Tin nhắn được mã hóa khi truyền bằng TLS giữa ứng dụng khách và Nginx (NFR-01). Synapse lưu tin nhắn trên máy chủ của HarmoTrek, và chỉ thành viên của phòng đọc được phòng đó (NFR-03). HarmoTrek không bật mã hóa đầu cuối (end-to-end encryption, E2EE) cho phòng chat. Matrix có E2EE cho phòng (Olm và Megolm)~\cite{matrix-olm,matrix-megolm}. Tuy vậy, với phòng E2EE, máy chủ không đọc được nội dung tin nhắn. Khi đó Gin API không đăng được tin nhắn hệ thống vào phòng (ví dụ kết quả bình chọn, phương án đã giữ, thông báo quyết toán), máy chủ không tìm kiếm được lịch sử, và trợ lý AI không đọc được ngữ cảnh của cuộc trò chuyện. Cái giá của lựa chọn này là người quản trị máy chủ có quyền truy cập cơ sở dữ liệu đọc được tin nhắn.
@@ -454,15 +455,26 @@ Bảng~\ref{tab:so-sanh-llm} so sánh OpenRouter với ba hướng khác: đăng
 \label{sec:gpcn-openshell}
 
 \subparagraph{Giới thiệu}
-Sandbox là môi trường cô lập: chương trình chạy trong đó chỉ truy cập được tài nguyên mà chính sách cho phép. OpenShell là runtime của NVIDIA cho agent AI, giấy phép Apache 2.0~\cite{openshell}. Người dùng khai báo trong một chính sách những gì mỗi agent được truy cập, và OpenShell thực thi chính sách đó. OpenShell dùng cơ chế của hạt nhân hệ điều hành để giới hạn tệp và lời gọi hệ thống mà agent dùng được. Mọi kết nối mạng đi qua bước kiểm tra chính sách trước khi rời sandbox. Agent không thấy khóa thật: OpenShell chỉ thêm khóa vào yêu cầu tới địa chỉ đã được cho phép~\cite{openshell}.
+Sandbox là môi trường cô lập: chương trình chạy trong đó chỉ truy cập được tài nguyên mà chính sách cho phép. OpenShell là runtime của NVIDIA cho agent AI, giấy phép Apache 2.0~\cite{openshell}. Người dùng khai báo trong một chính sách những gì mỗi agent được truy cập, và OpenShell thực thi chính sách đó. OpenShell dùng cơ chế của hạt nhân hệ điều hành để giới hạn tệp và lời gọi hệ thống mà agent dùng được. Mọi kết nối mạng đi qua bước kiểm tra chính sách trước khi rời sandbox. Agent không thấy khóa API: OpenShell chỉ gắn khóa vào yêu cầu gửi tới địa chỉ được phép~\cite{openshell}.
 
-HarmoTrek chạy Harness trong OpenShell phiên bản 0.1.5, phát hành ngày 20 tháng 10 năm 2026. Đây là bản mới nhất không phải bản thử nghiệm (prerelease)~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. Chính sách chỉ cho Harness kết nối tới nhà cung cấp LLM và tới Gin API.
+HarmoTrek dùng OpenShell phiên bản 0.1.5, phát hành ngày 20 tháng 10 năm 2026. Đây là bản mới nhất không phải bản thử nghiệm (prerelease)~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. HarmoTrek theo cách triển khai bằng Docker Compose trong mã nguồn OpenShell~\cite{openshell-compose}:
+\begin{itemize}
+    \item \textbf{OpenShell gateway là một dịch vụ của Docker Compose.} Một dịch vụ khởi tạo chạy một lần để tạo khóa cho gateway~\cite{openshell-compose}.
+    \item \textbf{Gateway tạo sandbox cho Harness.} Gateway dùng Docker socket của máy chủ để tạo container sandbox cạnh các container khác, không lồng bên trong, nên không cần chế độ \texttt{--privileged}. Container của Harness do gateway quản lý, không khai báo trong tệp Compose~\cite{openshell-compose}.
+    \item \textbf{Chính sách mạng.} Chính sách chỉ cho Harness kết nối tới nhà cung cấp LLM và tới Gin API.
+\end{itemize}
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Giới hạn thiệt hại khi agent bị chiếm quyền.} Nếu chỉ dẫn độc hại chiếm quyền Harness, Harness vẫn chỉ kết nối được tới hai địa chỉ trong chính sách~\cite{greshake2023injection,openshell}.
     \item \textbf{Khóa nằm ngoài Harness.} Harness không đọc được khóa API của nhà cung cấp LLM~\cite{openshell}.
     \item \textbf{Chính sách khai báo rõ ràng.} Quyền của Harness nằm trong một tệp chính sách. Nhóm xem lại tệp này như mã nguồn~\cite{openshell}.
+\end{itemize}
+
+\subparagraph{Rủi ro còn lại}
+\begin{itemize}
+    \item \textbf{Harness bị chiếm quyền vẫn gọi được tool.} Gin API là một trong hai địa chỉ được phép. Kẻ tấn công vẫn gọi được các tool trong phạm vi token của Harness. Token có phạm vi hẹp (Mục~\ref{sec:gpcn-harness}) giới hạn thiệt hại này.
+    \item \textbf{Gateway giữ Docker socket.} Docker daemon chạy với quyền \texttt{root}, và chỉ người dùng tin cậy mới được điều khiển daemon~\cite{docker-security}. Gateway điều khiển được Docker daemon qua socket này. Vì vậy gateway là thành phần cần bảo vệ nhất: gateway chỉ nhận yêu cầu trong mạng nội bộ, không mở cổng qua Nginx.
 \end{itemize}
 
 \subsubsection{Công nghệ cơ sở dữ liệu}
@@ -608,9 +620,10 @@ HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx kết thú
 \begin{itemize}
     \item \texttt{/api} tới Gin API, gồm cả luồng SSE của trợ lý AI;
     \item \texttt{/\_matrix} tới Synapse, cho chat giữa các thành viên;
-    \item \texttt{/grafana} tới Grafana, cho Quản trị hệ thống (UC-10-0006).
+    \item \texttt{/} tới máy chủ Next.js, cho giao diện web;
+    \item \texttt{/grafana} tới Grafana, cho Quản trị hệ thống (UC-10-0006), sau khi Gin API xác nhận vai trò.
 \end{itemize}
-Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của Docker Compose.
+Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của Docker Compose. Sentry là dịch vụ bên ngoài, nên Nginx không có tuyến cho Sentry.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -618,6 +631,7 @@ Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của 
     \item \textbf{Một nơi cấu hình TLS.} Chứng chỉ chỉ cài ở Nginx. Các dịch vụ phía sau nhận HTTP trong mạng nội bộ.
     \item \textbf{Hỗ trợ luồng SSE.} Mặc định Nginx đệm phản hồi của máy chủ đích. Khi tắt đệm bằng \texttt{proxy\_buffering off}, Nginx chuyển phản hồi tới máy khách ngay khi nhận được~\cite{nginx-proxy}. HarmoTrek tắt đệm cho luồng SSE, để từng đoạn trả lời của trợ lý AI tới trình duyệt ngay.
     \item \textbf{Synapse có cấu hình mẫu cho Nginx.} Tài liệu Synapse khuyến nghị đặt reverse proxy trước Synapse và có cấu hình mẫu cho Nginx. Cấu hình mẫu chỉ chuyển các đường dẫn \texttt{/\_matrix} và \texttt{/\_synapse/client} tới Synapse. Cấu hình mẫu cũng nâng \texttt{client\_max\_body\_size} lên 50~MB, vì mặc định Nginx chỉ nhận 1~MB, để người dùng gửi được tệp đính kèm~\cite{synapse-reverse-proxy}.
+    \item \textbf{Kiểm tra quyền trước khi vào Grafana.} Module \texttt{ngx\_http\_auth\_request\_module} cho phép hoặc từ chối một yêu cầu theo kết quả của một yêu cầu con: mã 2xx thì cho qua, mã 401 hoặc 403 thì từ chối~\cite{nginx-auth-request}. Với \texttt{/grafana}, Nginx gửi yêu cầu con tới Gin API. Gin API kiểm tra JWT và vai trò Quản trị hệ thống. Module này không được build mặc định, nên bản Nginx của HarmoTrek phải có module này~\cite{nginx-auth-request}. Grafana dùng chế độ auth proxy: Grafana tin danh tính trong header do Nginx gắn vào, và chỉ nhận header này từ địa chỉ của Nginx (\texttt{whitelist})~\cite{grafana-auth-proxy}.
     \item \textbf{Giấy phép mở.} Nginx dùng giấy phép BSD hai điều khoản~\cite{nginx-home}.
 \end{itemize}
 
@@ -656,7 +670,7 @@ HarmoTrek chọn Nginx vì ba tuyến của hệ thống cố định, nên khô
 \subparagraph{Giới thiệu}
 Docker là nền tảng mở để phát triển, vận chuyển và chạy ứng dụng. Docker đóng gói ứng dụng và các thư viện của nó vào một container, tức một môi trường chạy cô lập~\cite{docker-overview}. Docker Compose là công cụ định nghĩa và chạy ứng dụng gồm nhiều container. Một tệp YAML khai báo các dịch vụ, mạng và volume. Một lệnh tạo và khởi động toàn bộ dịch vụ~\cite{docker-compose}.
 
-HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Nginx, Gin API, Rust worker, Harness, Synapse, PostgreSQL, Redis, SeaweedFS và bộ Grafana. Docker Compose chạy toàn bộ trên một máy. Sentry là dịch vụ bên ngoài (Mục~\ref{sec:gpcn-sentry}). Harness chạy trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
+HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Nginx, máy chủ Next.js, Gin API, Rust worker, OpenShell gateway, Synapse, PostgreSQL, Redis, SeaweedFS và bộ Grafana. Container sandbox của Harness do OpenShell gateway tạo, không khai báo trong tệp Compose (Mục~\ref{sec:gpcn-openshell}). Docker Compose chạy toàn bộ trên một máy. Sentry là dịch vụ bên ngoài (Mục~\ref{sec:gpcn-sentry}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}

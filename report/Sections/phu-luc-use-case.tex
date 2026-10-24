@@ -2810,21 +2810,21 @@ việc trên issue thay vì trên từng dòng log.
     \hline
     \textbf{Description} & Quản trị hệ thống muốn xem các lỗi của ứng dụng đã được gom nhóm, để phát hiện sự cố sớm và theo dõi việc xử lý từng lỗi. \\
     \hline
-    \textbf{Actor} & Quản trị hệ thống. \\
+    \textbf{Actor} & Quản trị hệ thống; Sentry (tác nhân phụ). \\
     \hline
     \textbf{Pre-Condition} & Người dùng có vai trò Quản trị hệ thống và là thành viên của tổ chức HarmoTrek trên Sentry (sentry.io). Next.js, Gin API và Rust worker đã gửi sự kiện lỗi tới Sentry. \\
     \hline
     \textbf{Trigger} & Quản trị hệ thống chọn theo dõi lỗi, hoặc mở thông báo về một issue mới. \\
     \hline
-    \textbf{Basic Flow} & 1. Quản trị hệ thống mở trang theo dõi lỗi. \newline 2. Hệ thống hiển thị danh sách issue của Next.js, Gin API và Rust worker, kèm số lần xảy ra và số người dùng bị ảnh hưởng. \newline 3. Quản trị hệ thống chọn một issue. \newline 4. Hệ thống hiển thị stack trace, thẻ và breadcrumb của issue. \newline 5. Quản trị hệ thống cập nhật trạng thái xử lý của issue. \newline 6. Hệ thống ghi nhận trạng thái mới của issue. \\
+    \textbf{Basic Flow} & 1. Quản trị hệ thống mở trang theo dõi lỗi. \newline 2. Sentry hiển thị danh sách issue của Next.js, Gin API và Rust worker, kèm số lần xảy ra và số người dùng bị ảnh hưởng. \newline 3. Quản trị hệ thống chọn một issue. \newline 4. Sentry hiển thị stack trace, thẻ và breadcrumb của issue. \newline 5. Quản trị hệ thống cập nhật trạng thái xử lý của issue. \newline 6. Sentry ghi nhận trạng thái mới của issue. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Quản trị hệ thống lọc danh sách theo thành phần hoặc khoảng thời gian: hệ thống hiển thị các issue phù hợp; quay lại bước 3. \newline 4.1. Quản trị hệ thống mở trace của yêu cầu gây lỗi: chuyển sang UC-10-0006. \newline 5.1. Quản trị hệ thống chỉ xem, không đổi trạng thái: use case kết thúc. \\
+    \textbf{Alternative Flow} & 2.1. Quản trị hệ thống lọc danh sách theo thành phần hoặc khoảng thời gian: Sentry hiển thị các issue phù hợp; quay lại bước 3. \newline 4.1. Quản trị hệ thống mở trace của yêu cầu gây lỗi: chuyển sang UC-10-0006. \newline 5.1. Quản trị hệ thống chỉ xem, không đổi trạng thái: use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Trạng thái xử lý của issue được cập nhật. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Quản trị hệ thống, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 2: dịch vụ Sentry không phản hồi, hệ thống báo lỗi và không hiển thị danh sách; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: người dùng không phải thành viên của tổ chức HarmoTrek trên Sentry, Sentry từ chối truy cập; use case dừng lại. \newline Tại bước 2: dịch vụ Sentry không phản hồi, trang theo dõi lỗi không hiển thị danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Danh sách issue và chi tiết lỗi theo FR-86. Chỉ Quản trị hệ thống mở được trang theo dõi lỗi (NFR-21). \\
+    \textbf{Special Requirement} & Danh sách issue và chi tiết lỗi theo FR-86. Quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý; Siêu quản trị viên mời hoặc gỡ thành viên theo FR-88. \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2862,7 +2862,7 @@ ba loại dữ liệu này trên cùng một bảng điều khiển.
     \hline
     \textbf{Post-Condition} & Quản trị hệ thống xem được log, số đo và trace cần thiết. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Quản trị hệ thống, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 4: không có log trong khoảng thời gian đã chọn, hệ thống báo không có dữ liệu; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Quản trị hệ thống, Gin API trả mã 403 và Nginx không mở bảng điều khiển; use case dừng lại. \newline Tại bước 4: không có log trong khoảng thời gian đã chọn, hệ thống báo không có dữ liệu; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Bảng điều khiển, bộ lọc và liên kết từ log sang trace theo FR-87. Chỉ Quản trị hệ thống mở được bảng điều khiển giám sát (NFR-21). \\
     \hline
@@ -2898,9 +2898,9 @@ trò Siêu quản trị viên không giao được qua giao diện.
     \hline
     \textbf{Basic Flow} & 1. Siêu quản trị viên mở trang quản lý vai trò. \newline 2. Hệ thống hiển thị danh sách tài khoản đang có vai trò quản trị. \newline 3. Siêu quản trị viên tìm một tài khoản theo e-mail. \newline 4. Hệ thống hiển thị tài khoản và vai trò hiện tại của tài khoản đó. \newline 5. Siêu quản trị viên chọn cấp vai trò Quản trị viên hoặc Quản trị hệ thống. \newline 6. Hệ thống yêu cầu xác nhận thay đổi. \newline 7. Siêu quản trị viên xác nhận. \newline 8. Hệ thống lưu vai trò mới, ghi nhật ký thay đổi và áp dụng vai trò từ yêu cầu kế tiếp của tài khoản. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Siêu quản trị viên chọn một tài khoản ngay trong danh sách: tiếp tục bước 4. \newline 5.1. Siêu quản trị viên chọn thu hồi một vai trò quản trị hiện có: tiếp tục bước 6, và ở bước 8 hệ thống bỏ vai trò đó khỏi tài khoản. \newline 7.1. Siêu quản trị viên hủy ở bước xác nhận: hệ thống giữ nguyên vai trò; use case kết thúc. \\
+    \textbf{Alternative Flow} & 3.1. Siêu quản trị viên chọn một tài khoản ngay trong danh sách: tiếp tục bước 4. \newline 5.1. Siêu quản trị viên chọn thu hồi một vai trò quản trị hiện có: tiếp tục bước 6, và ở bước 8 hệ thống bỏ vai trò đó khỏi tài khoản. \newline 7.1. Siêu quản trị viên hủy ở bước xác nhận: hệ thống giữ nguyên vai trò; use case kết thúc. \newline 8.1. Vai trò vừa cấp hoặc thu hồi là Quản trị hệ thống: hệ thống nhắc Siêu quản trị viên mời hoặc gỡ tài khoản đó trên Sentry; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Tài khoản có vai trò quản trị mới, hoặc mất vai trò đã thu hồi. Nhật ký ghi người thực hiện, thời điểm, vai trò trước và sau. \\
+    \textbf{Post-Condition} & Tài khoản có vai trò quản trị mới, hoặc mất vai trò đã thu hồi. Nhật ký ghi người thực hiện, thời điểm, vai trò trước và sau. Quyền mở Grafana đổi theo vai trò mới từ yêu cầu kế tiếp; quyền xem Sentry chỉ đổi khi Siêu quản trị viên cập nhật tổ chức trên Sentry. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: tài khoản không có vai trò Siêu quản trị viên, hệ thống từ chối truy cập; use case dừng lại. \newline Tại bước 3: không tìm thấy tài khoản với e-mail đã nhập, hệ thống báo không tìm thấy; use case dừng lại. \newline Tại bước 5: Siêu quản trị viên chọn cấp hoặc thu hồi vai trò Siêu quản trị viên, hệ thống từ chối; use case dừng lại. \newline Tại bước 8: lỗi khi lưu, hệ thống giữ nguyên vai trò, không ghi nhật ký và báo lỗi; use case dừng lại. \\
     \hline
