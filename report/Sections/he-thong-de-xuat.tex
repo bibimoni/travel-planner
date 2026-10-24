@@ -316,7 +316,7 @@ Khách du lịch đã đăng nhập và tham gia hội thoại là người sử
   \hline
   FR-70 & Cho khách du lịch đã đăng nhập bắt đầu một hội thoại mới từ một chuyến đi tham khảo đang công khai, với người tạo là Trưởng nhóm của hội thoại mới; hội thoại nhận địa điểm, thứ tự và thời gian của chuyến đi tham khảo làm lịch trình khởi đầu nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. \\
   \hline
-  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí, loại, giờ hoạt động, chi phí và nguồn thông tin, thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Quản trị viên chấp nhận hoặc từ chối với lý do, đề xuất chưa được chấp nhận không dùng để lập lịch và người đề xuất theo dõi được trạng thái của mình. \\
+  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí, loại, giờ hoạt động, chi phí và nguồn thông tin, thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Quản trị viên chấp nhận hoặc từ chối với lý do, đề xuất chưa được chấp nhận không dùng để lập lịch và người đề xuất theo dõi được trạng thái của mình; hệ thống không lưu đề xuất trùng với một đề xuất đang chờ duyệt mà chỉ tới đề xuất đó. \\
   \hline
 \end{longtable}
 \endgroup
@@ -351,7 +351,7 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-37 & Phân biệt ba trạng thái của chuyến đi: chưa bắt đầu (chưa tới ngày bắt đầu của lịch trình đang có hiệu lực), đang diễn ra và đã kết thúc; hệ thống tự chuyển chuyến đi chưa bắt đầu sang đang diễn ra vào ngày bắt đầu của lịch trình; cho Trưởng nhóm kết thúc trực tiếp chuyến đi chưa bắt đầu hoặc đang diễn ra, kể cả giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và thông báo cho mọi thành viên, không cần thành viên xác nhận. \\
   \hline
-  FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào hội thoại hoặc nhóm bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc hội thoại hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. \\
+  FR-38 & Cho Trưởng nhóm và Phó nhóm mời thành viên vào hội thoại hoặc nhóm bằng email hoặc tên tài khoản (gửi thông báo trong ứng dụng hoặc email), hoặc bằng liên kết mời và mã QR của chính liên kết đó; không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người cho cùng nhóm hoặc hội thoại, hoặc hội thoại hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. \\
   \hline
   FR-39 & Cho Trưởng nhóm và Phó nhóm thu hồi lời mời chưa được chấp nhận; lời mời đã thu hồi không còn cấp được tư cách thành viên, kể cả qua liên kết hoặc mã QR, và vẫn được lưu với trạng thái đã thu hồi. \\
   \hline
@@ -428,7 +428,7 @@ nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
   \hline
   FR-81 & Cho khách du lịch khai báo một tài khoản nhận tiền gồm ngân hàng trong danh sách hỗ trợ VietQR, số tài khoản và tên chủ tài khoản, kèm mã VietQR mẫu để quét thử; tài khoản nhận tiền chỉ dùng để tạo mã VietQR cho người cần chuyển tiền cho chủ tài khoản. \\
   \hline
-  FR-82 & Cho Trưởng nhóm thiết lập quỹ nhóm cho hội thoại: chọn người giữ quỹ đã có tài khoản nhận tiền, mức góp đề xuất và hạn góp; thành viên góp qua mã VietQR tới tài khoản của người giữ quỹ; chỉ người giữ quỹ ghi được khoản chi trả từ quỹ; HarmoTrek không giữ tiền mà chỉ ghi sổ các khoản góp, khoản chi từ quỹ và số dư. \\
+  FR-82 & Cho Trưởng nhóm thiết lập quỹ nhóm cho hội thoại: chọn người giữ quỹ đã có tài khoản nhận tiền, mức góp đề xuất và hạn góp; thành viên góp qua mã VietQR tới tài khoản của người giữ quỹ; chỉ người giữ quỹ ghi được khoản chi trả từ quỹ, và khi khoản chi vượt số dư quỹ thì phần vượt được ghi là người giữ quỹ tự trả; HarmoTrek không giữ tiền mà chỉ ghi sổ các khoản góp, khoản chi từ quỹ và số dư. \\
   \hline
   FR-83 & Chỉ cho Trưởng nhóm quyết toán sổ chi tiêu sau khi chuyến đi đã kết thúc: hệ thống tính số dư ròng của từng thành viên bằng tổng đã trả và đã góp quỹ trừ tổng phần phải chịu, riêng người giữ quỹ trừ thêm số dư quỹ đang giữ; hệ thống lần lượt ghép người nợ nhiều nhất với người được nhận nhiều nhất cho tới khi mọi số dư bằng không, tạo tối đa $n-1$ khoản nợ với $n$ là số thành viên có số dư khác không; sau khi Trưởng nhóm xác nhận, sổ bị khóa và mỗi thành viên được thông báo khoản phải trả hoặc sẽ nhận. \\
   \hline
@@ -467,7 +467,7 @@ Các vai trò quản trị không tham gia lập lịch cho từng chuyến đi.
   \hline
   FR-72 & Cho Quản trị viên chấp nhận một đề xuất địa điểm, tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất, hoặc từ chối đề xuất kèm lý do và cập nhật trạng thái hiển thị cho người đề xuất. \\
   \hline
-  FR-73 & Cho Quản trị viên cập nhật dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công; mỗi bản cập nhật ghi nguồn, thời điểm, người sửa và lý do và được giữ trong lịch sử thay đổi của địa điểm; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và lịch trình đang có hiệu lực không bị sửa. \\
+  FR-73 & Cho Quản trị viên cập nhật dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công; mỗi bản cập nhật ghi nguồn, thời điểm, người sửa và lý do và được giữ trong lịch sử thay đổi của địa điểm; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và lịch trình đang có hiệu lực không bị sửa; Quản trị viên đánh dấu được một địa điểm là ngừng hoạt động, kèm nguồn và lý do, và địa điểm ngừng hoạt động không được gợi ý hay dùng cho phương án mới. \\
   \hline
   FR-74 & Cho Quản trị viên gỡ một chuyến đi tham khảo đang công khai khi nội dung vi phạm quy tắc: Quản trị viên phải nêu lý do và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không bắt đầu được hội thoại mới từ đó, tác giả nhận thông báo, và chuyến đi gốc cùng các hội thoại đã tạo từ nó giữ nguyên. \\
   \hline

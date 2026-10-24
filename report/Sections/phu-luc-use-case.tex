@@ -137,7 +137,7 @@ case cơ sở cho hai use case con được vẽ bằng quan hệ tổng quát h
     \hline
     \textbf{Post-Condition} & Phiên đăng nhập đang hoạt động và khách trở thành Khách du lịch trong ngữ cảnh xuất phát. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: email không tồn tại hoặc mật khẩu sai, hệ thống báo thông tin đăng nhập không đúng mà không cho biết phần nào sai; use case quay lại bước 1. \newline Tại bước 2: tài khoản bị khóa, hệ thống báo lý do và hướng dẫn liên hệ hỗ trợ; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: email không tồn tại hoặc mật khẩu sai, hệ thống báo thông tin đăng nhập không đúng mà không cho biết phần nào sai; use case quay lại bước 1. \\
     \hline
     \textbf{Special Requirement} & Sau đăng nhập, hệ thống trả người dùng về đúng ngữ cảnh xuất phát (FR-02). Người chưa đăng nhập không truy cập được hội thoại riêng tư của người khác (NFR-03). \\
     \hline
@@ -567,7 +567,7 @@ nhau giữa hai trường hợp.
     \hline
     \textbf{Post-Condition} & Nhóm tồn tại với đúng một Trưởng nhóm là người tạo; nhóm chưa có thành viên nào khác. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: tên nhóm để trống hoặc trùng với nhóm hiện có của người dùng, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 2: lỗi khi lưu, hệ thống báo chưa tạo được nhóm và không để lại nhóm dở dang; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: tên nhóm để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 2: lỗi khi lưu, hệ thống báo chưa tạo được nhóm và không để lại nhóm dở dang; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Người tạo nhóm là Trưởng nhóm của nhóm (FR-42). Nhóm là dữ liệu dùng chung của các thành viên; người ngoài không xem được (NFR-03). \\
     \hline
@@ -856,7 +856,7 @@ hoặc tìm theo tên tài khoản.
     \hline
     \textbf{Exception Flow} & Tại bước 3: Phó nhóm bỏ chọn tất cả, không lời mời nào được tạo; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Không tạo lời mời khi tài khoản không tồn tại hoặc người nhận đã là thành viên (FR-38, FR-44). Trưởng nhóm và Phó nhóm mời được thành viên (NFR-05, NFR-07). Thời hạn lời mời lấy từ cấu hình hệ thống. \\
+    \textbf{Special Requirement} & Không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên hoặc đã có lời mời đang chờ tới cùng người (FR-38, FR-44). Trưởng nhóm và Phó nhóm mời được thành viên (NFR-05, NFR-07). Thời hạn lời mời lấy từ cấu hình hệ thống. \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1150,7 +1150,7 @@ chế độ này chỉ đi tới các thành viên của hội thoại và khôn
     \hline
     \textbf{Exception Flow} & Tại bước 4: nội dung tin nhắn rỗng, hệ thống không gửi và giữ nguyên ô nhập; use case quay lại bước 3. \newline Tại bước 4: người dùng đã bị loại khỏi hội thoại hoặc hội thoại đã lưu trữ, hệ thống từ chối gửi; use case dừng lại. \newline Tại bước 4: mất kết nối khi gửi, hệ thống giữ bản nháp và cho người dùng thử lại, không đăng tin nhắn hai lần; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Tin nhắn chung không tự thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải; chế độ gửi chung phân biệt rõ với chế độ gửi yêu cầu hệ thống (FR-17). Giới hạn nội dung của ô nhập lấy từ cấu hình hệ thống. \\
+    \textbf{Special Requirement} & Tin nhắn chung không tự thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải; chế độ gửi chung phân biệt rõ với chế độ gửi yêu cầu hệ thống (FR-17). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1265,7 +1265,7 @@ chọn (UC-05-0011) luôn chạy qua use case này («include»).
     \hline
     \textbf{Basic Flow} & 1. Người dùng chuyển ô nhập sang chế độ gửi yêu cầu hệ thống và nhập nội dung yêu cầu. \newline 2. Hệ thống nhận yêu cầu, gắn nhãn chỉ mình người gửi thấy và hiển thị nó chỉ trong phần hiển thị riêng của người gửi. \newline 3. Hệ thống xử lý yêu cầu và báo giai đoạn đang xử lý cho riêng người gửi. \newline 4. Hệ thống trả kết quả cho riêng người gửi; nếu kết quả là việc cả nhóm cần biết, hệ thống đăng một tin nhắn do hệ thống đứng tên kèm tên người yêu cầu lên phần hội thoại chung. \newline 5. Hệ thống lưu yêu cầu với trạng thái hoàn tất và đánh dấu đã xem cho người gửi. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Yêu cầu còn chỗ chưa rõ: hệ thống hỏi lại riêng người gửi hoặc người sở hữu dữ kiện cần làm rõ, và quay lại bước 3 khi người gửi xác nhận đầu vào. \newline 4.1. Kết quả chỉ dành cho người gửi, hoặc đăng lên sẽ làm lộ nội dung yêu cầu riêng hay trường chưa được chia sẻ: hệ thống chỉ giao kết quả cho người gửi, không đăng gì lên phần hội thoại chung và tiếp tục bước 5. \newline 4.2. Yêu cầu trước đó bị lỗi hoặc đã bị hủy: người gửi thử lại trên nguyên nội dung gốc, hệ thống tạo một lần xử lý mới và quay lại bước 3. \\
+    \textbf{Alternative Flow} & 1.1. Yêu cầu còn chỗ chưa rõ: hệ thống hỏi lại riêng người gửi, và quay lại bước 3 khi người gửi xác nhận đầu vào. \newline 4.1. Kết quả chỉ dành cho người gửi, hoặc đăng lên sẽ làm lộ nội dung yêu cầu riêng hay trường chưa được chia sẻ: hệ thống chỉ giao kết quả cho người gửi, không đăng gì lên phần hội thoại chung và tiếp tục bước 5. \newline 4.2. Yêu cầu trước đó bị lỗi hoặc đã bị hủy: người gửi thử lại trên nguyên nội dung gốc, hệ thống tạo một lần xử lý mới và quay lại bước 3. \\
     \hline
     \textbf{Post-Condition} & Yêu cầu được lưu trong ngữ cảnh riêng của người gửi với trạng thái cuối rõ ràng: hoàn tất, đã hủy hoặc lỗi. Nếu có kết quả cho cả nhóm, tin nhắn của hệ thống xuất hiện trong phần hội thoại chung; nội dung yêu cầu riêng không hiện ra với thành viên khác và phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
@@ -1430,7 +1430,7 @@ cả hội thoại. Bình chọn thay cho mô hình bình chọn phiên bản l�
     \hline
     \textbf{Basic Flow} & 1. Người dùng nhập yêu cầu tạo bình chọn qua chế độ gửi yêu cầu hệ thống (UC-05-0007), nêu câu hỏi và các phương án chọn. \newline 2. Hệ thống diễn giải yêu cầu thành câu hỏi và danh sách phương án chọn, rồi hiển thị cho người dùng xem lại. \newline 3. Người dùng tuỳ chọn đính kèm tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm. \newline 4. Người dùng xác nhận; hệ thống kiểm tra và tạo bình chọn ở trạng thái đang mở. \newline 5. Hệ thống hiển thị bình chọn cho mọi thành viên kèm người tạo, câu hỏi và các phương án chọn. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Người dùng không muốn bình chọn bắt đầu ngay: hệ thống tạo bình chọn ở trạng thái nháp và người dùng chọn mở lại khi sẵn sàng; use case kết thúc. \newline 3.1. Tham chiếu trỏ tới đối tượng người dùng không còn xem được: hệ thống bỏ tham chiếu đó và tiếp tục bước 4. \newline 4.1. Người dùng muốn giới hạn thời gian: hệ thống ghi thời điểm đóng và tới thời điểm đó bình chọn tự đóng như khi người có quyền đóng (UC-05-0013). \\
+    \textbf{Alternative Flow} & 3.1. Tham chiếu trỏ tới đối tượng người dùng không còn xem được: hệ thống bỏ tham chiếu đó và tiếp tục bước 4. \\
     \hline
     \textbf{Post-Condition} & Một bình chọn đang mở tồn tại trong hội thoại với người tạo, câu hỏi và các phương án chọn, sẵn sàng cho UC-05-0012; phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
@@ -1464,15 +1464,15 @@ bình chọn đóng; đóng bình chọn là use case riêng (UC-05-0013).
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Người dùng đã đăng nhập, là thành viên của hội thoại, bình chọn đang mở và người dùng chưa gửi phiếu trong bình chọn đó hoặc đã gửi và muốn đổi. \\
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập, là thành viên của hội thoại và bình chọn đang mở. \\
     \hline
     \textbf{Trigger} & Người dùng chọn một phương án để bỏ phiếu trong một bình chọn đang mở. \\
     \hline
     \textbf{Basic Flow} & 1. Người dùng chọn một phương án trong bình chọn đang mở. \newline 2. Hệ thống kiểm tra người dùng là thành viên và bình chọn còn mở. \newline 3. Hệ thống ghi nhận phiếu của người dùng cho phương án đó; nếu người dùng đã có phiếu thì phiếu cũ được thay thế chứ không cộng thêm. \newline 4. Hệ thống hiển thị cho người dùng phiếu hiện tại của mình và số phiếu của từng phương án. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Người dùng đổi sang phương án khác: hệ thống thay phiếu cũ bằng phiếu mới và tiếp tục bước 4. \newline 1.2. Người dùng rút lại phiếu: hệ thống gỡ phiếu của người dùng và tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & Không có. \\
     \hline
-    \textbf{Post-Condition} & Bình chọn có đúng một phiếu của người dùng ở phương án đã chọn, hoặc không có phiếu nếu người dùng đã rút lại; số phiếu của các phương án phản ánh thay đổi. \\
+    \textbf{Post-Condition} & Bình chọn có đúng một phiếu của Khách du lịch ở lựa chọn đã chọn; số phiếu của các lựa chọn phản ánh thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: bình chọn đã đóng trong lúc người dùng đang chọn, hệ thống từ chối ghi phiếu, hiển thị kết quả đã chốt của bình chọn và không thay đổi phiếu nào; use case dừng lại. \newline Tại bước 2: người dùng không còn là thành viên của hội thoại, hệ thống từ chối ghi phiếu; use case dừng lại. \newline Tại bước 3: mất kết nối khi ghi phiếu, hệ thống báo lỗi và giữ nguyên phiếu trước đó của người dùng; use case dừng lại. \\
     \hline
@@ -1511,7 +1511,7 @@ bình chọn chỉ là tham khảo.
     \hline
     \textbf{Basic Flow} & 1. Người dùng chọn đóng bình chọn. \newline 2. Hệ thống kiểm tra người dùng là người tạo bình chọn hoặc Phó nhóm của hội thoại. \newline 3. Hệ thống yêu cầu xác nhận và người dùng xác nhận. \newline 4. Hệ thống chuyển bình chọn sang trạng thái đã đóng và không nhận thêm phiếu. \newline 5. Hệ thống đăng một tin nhắn của hệ thống lên phần hội thoại chung tóm tắt kết quả bình chọn. \\
     \hline
-    \textbf{Alternative Flow} & 5.1. Chưa có thành viên nào bỏ phiếu: hệ thống vẫn đóng bình chọn và đăng kết quả cho biết không có phiếu nào. \newline 5.2. Bình chọn tới thời điểm đóng đã đặt lúc tạo (UC-05-0011): hệ thống tự đóng và đăng kết quả như khi người có quyền đóng. \\
+    \textbf{Alternative Flow} & 5.1. Chưa có thành viên nào bỏ phiếu: hệ thống vẫn đóng bình chọn và đăng kết quả cho biết không có phiếu nào. \\
     \hline
     \textbf{Post-Condition} & Bình chọn ở trạng thái đã đóng, kết quả và số phiếu được giữ trong lịch sử hội thoại; tin nhắn kết quả hiển thị cho mọi thành viên; phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
@@ -1815,11 +1815,11 @@ viên; muốn có lịch hợp lệ thì use case tiếp tục bằng UC-07-0001
     \hline
     \textbf{Basic Flow} & 1. Người dùng chọn địa điểm cần xem. \newline 2. Hệ thống hiển thị vị trí, giờ hoạt động, chi phí, mức phù hợp và mức tin cậy của dữ liệu. \newline 3. Hệ thống hiển thị thông tin liên hệ, liên kết và tóm tắt đánh giá ở những mục đã có dữ liệu. \newline 4. Hệ thống hiển thị nguồn dữ liệu và thời điểm cập nhật của địa điểm. \newline 5. Hệ thống cho người dùng đưa địa điểm vào yêu cầu cá nhân (UC-06-0003) hoặc quay lại danh sách đang xem. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Địa điểm chưa có thông tin liên hệ hay đánh giá: hệ thống bỏ trống mục đó và ghi rõ là chưa có dữ liệu, rồi tiếp tục bước 4. \newline 5.1. Địa điểm đã nằm trong yêu cầu cá nhân của người dùng: hệ thống hiện mức hiện tại và cho đổi mức hoặc bỏ địa điểm ngay tại đây (UC-06-0003, UC-06-0004), rồi quay lại bước 5. \\
+    \textbf{Alternative Flow} & 2.1. Địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống hiển thị thông tin kèm nhãn ngừng hoạt động và không cho đưa địa điểm vào yêu cầu cá nhân; use case tiếp tục bước 3. \newline 3.1. Địa điểm chưa có thông tin liên hệ hay đánh giá: hệ thống bỏ trống mục đó và ghi rõ là chưa có dữ liệu, rồi tiếp tục bước 4. \newline 5.1. Địa điểm đã nằm trong yêu cầu cá nhân của người dùng: hệ thống hiện mức hiện tại và cho đổi mức hoặc bỏ địa điểm ngay tại đây (UC-06-0003, UC-06-0004), rồi quay lại bước 5. \\
     \hline
     \textbf{Post-Condition} & Người dùng thấy đầy đủ thông tin của địa điểm, kèm nguồn, thời điểm cập nhật và nhãn cho những trường thiếu hoặc chưa xác minh; không dữ liệu nào bị thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: địa điểm không còn trong dữ liệu vì đã bị gỡ, hệ thống báo địa điểm không còn khả dụng và không hiển thị thông tin cũ; use case dừng lại. \newline Tại bước 4: không truy được nguồn hoặc thời điểm cập nhật của địa điểm, hệ thống vẫn hiển thị các mục còn lại nhưng gắn nhãn dữ liệu chưa xác minh; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 4: không truy được nguồn hoặc thời điểm cập nhật của địa điểm, hệ thống vẫn hiển thị các mục còn lại nhưng gắn nhãn dữ liệu chưa xác minh; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Chi tiết gồm vị trí, giờ hoạt động, chi phí, mức phù hợp và mức tin cậy, cùng thông tin liên hệ, liên kết và tóm tắt đánh giá khi có dữ liệu (FR-21). Mọi địa điểm truy được nguồn và thời điểm cập nhật (NFR-15); trường thiếu hoặc chưa xác minh không được hiển thị như đã xác minh (NFR-16). Người ngoài hội thoại không xem được chi tiết gắn với yêu cầu riêng của thành viên (NFR-03, NFR-04). \\
     \hline
@@ -1861,7 +1861,7 @@ thấy địa điểm này khi trường yêu cầu tương ứng được chọ
     \hline
     \textbf{Post-Condition} & Địa điểm nằm trong yêu cầu cá nhân của người dùng cho hội thoại với mức ưu tiên hoặc bắt buộc đã chọn; thành viên khác chỉ thấy địa điểm này khi trường yêu cầu tương ứng đã được chia sẻ; phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: người dùng không còn là thành viên hoặc hội thoại đã chuyển sang chỉ đọc, hệ thống từ chối xử lý yêu cầu và không thêm địa điểm nào; use case dừng lại. \newline Tại bước 3: địa điểm đã bị gỡ khỏi dữ liệu, hệ thống báo địa điểm không còn khả dụng, không thêm vào yêu cầu và giữ nguyên lựa chọn đang có; use case dừng lại. \newline Tại bước 4: yêu cầu riêng bị lỗi, hệ thống báo cho người dùng và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: người dùng không còn là thành viên hoặc hội thoại đã chuyển sang chỉ đọc, hệ thống từ chối xử lý yêu cầu và không thêm địa điểm nào; use case dừng lại. \newline Tại bước 3: địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002), hệ thống báo địa điểm không còn khả dụng, không thêm vào yêu cầu và giữ nguyên lựa chọn đang có; use case dừng lại. \newline Tại bước 4: yêu cầu riêng bị lỗi, hệ thống báo cho người dùng và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Thành viên tự chọn địa điểm với mức ưu tiên hoặc bắt buộc, tự đổi mức đã chọn, và việc chọn chỉ hiện với người khác khi trường đó được chia sẻ (FR-22, FR-24). Yêu cầu cá nhân chỉ được lưu khi chính chủ xác nhận qua yêu cầu riêng, và trường giữ riêng tư chỉ chủ sở hữu thấy (FR-15, NFR-04). Việc chọn không bảo đảm địa điểm được xếp, và lịch trình đang có hiệu lực không tự thay đổi (FR-22, NFR-10). \\
     \hline
@@ -2157,7 +2157,7 @@ hội thoại thực hiện được thao tác này.
     \hline
     \textbf{Post-Condition} & Hội thoại có một chuyến đi ở trạng thái chưa bắt đầu, hoặc đang diễn ra nếu đã tới ngày bắt đầu của lịch trình; hệ thống tự chuyển chuyến đi sang đang diễn ra vào ngày bắt đầu. Mọi thành viên thấy tin nhắn hệ thống và nhận thông báo; các phương án đã giữ khác vẫn còn trong danh sách. Khi chuyến đi đang diễn ra, hội thoại sẵn sàng cho UC-08-0001 và UC-08-0003. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: người dùng không phải Trưởng nhóm của hội thoại, hệ thống từ chối và không tạo chuyến đi; use case dừng lại. \newline Tại bước 2: hội thoại đã có một chuyến đi chưa kết thúc, hệ thống từ chối và chỉ tới chuyến đi đó; use case dừng lại. \newline Tại bước 2: phương án không còn qua kiểm tra theo dữ liệu hiện tại, ví dụ một địa điểm đã bị gỡ, hệ thống nêu lý do, không tạo chuyến đi và gợi ý yêu cầu phương án mới (UC-07-0001); use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy ở bước xác nhận, hệ thống không tạo chuyến đi và giữ nguyên phương án; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: người dùng không phải Trưởng nhóm của hội thoại, hệ thống từ chối và không tạo chuyến đi; use case dừng lại. \newline Tại bước 2: hội thoại đã có một chuyến đi chưa kết thúc, hệ thống từ chối và chỉ tới chuyến đi đó; use case dừng lại. \newline Tại bước 2: phương án không còn qua kiểm tra theo dữ liệu hiện tại, ví dụ một địa điểm đã bị đánh dấu ngừng hoạt động, hệ thống nêu lý do, không tạo chuyến đi và gợi ý yêu cầu phương án mới (UC-07-0001); use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy ở bước xác nhận, hệ thống không tạo chuyến đi và giữ nguyên phương án; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Chỉ Trưởng nhóm bắt đầu được chuyến đi, mỗi hội thoại có nhiều nhất một chuyến đi chưa kết thúc, và phương án được kiểm tra lại trước khi có hiệu lực (FR-66, FR-26). Chuyến đi chưa tới ngày bắt đầu ở trạng thái chưa bắt đầu và tự chuyển sang đang diễn ra vào ngày bắt đầu (FR-37). Người ngoài hội thoại không thao tác được (NFR-03). Lịch trình đang có hiệu lực chỉ được tạo khi Trưởng nhóm xác nhận (FR-66, NFR-10). \\
     \hline
@@ -2482,11 +2482,11 @@ trạng thái đề xuất của mình.
     \hline
     \textbf{Basic Flow} & 1. Người dùng chọn đề xuất địa điểm mới. \newline 2. Hệ thống hiển thị biểu mẫu gồm tên, vị trí, loại địa điểm, giờ hoạt động, chi phí và nguồn thông tin, các trường không bắt buộc được ghi rõ. \newline 3. Người dùng điền thông tin, gắn vị trí trên bản đồ và gửi đề xuất. \newline 4. Hệ thống kiểm tra các trường bắt buộc, lưu địa điểm ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, rồi cho biết đề xuất đã được ghi nhận. \newline 5. Quản trị viên duyệt đề xuất (UC-10-0003). \newline 6. Hệ thống cập nhật trạng thái hiển thị cho người đề xuất theo kết quả. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Người dùng chưa chắc chắn về giờ hoạt động, chi phí hoặc nguồn thông tin: hệ thống cho để trống các trường này và ghi nhận đề xuất thiếu dữ liệu; use case tiếp tục bước 4. \newline 4.1. Người dùng gửi trùng một địa điểm đang chờ duyệt: hệ thống báo đã có đề xuất tương tự và chỉ tới đề xuất đó; use case kết thúc. \newline 6.1. Quản trị viên chấp nhận đề xuất: hệ thống tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất; use case kết thúc thành công. \\
+    \textbf{Alternative Flow} & 3.1. Người dùng chưa chắc chắn về giờ hoạt động, chi phí hoặc nguồn thông tin: hệ thống cho để trống các trường này và ghi nhận đề xuất thiếu dữ liệu; use case tiếp tục bước 4. \newline 6.1. Quản trị viên chấp nhận đề xuất: hệ thống tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất; use case kết thúc thành công. \\
     \hline
     \textbf{Post-Condition} & Đề xuất được lưu ở trạng thái chờ duyệt, chưa dùng để lập lịch; khi được chấp nhận, địa điểm trở thành địa điểm đã có trong hệ thống. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: người dùng chưa đăng nhập, hệ thống yêu cầu đăng nhập hoặc đăng ký trước khi đề xuất; use case dừng lại. \newline Tại bước 4: thiếu trường bắt buộc hoặc vị trí không xác định được, hệ thống báo lỗi tại trường tương ứng và giữ nội dung đã nhập; use case quay lại bước 3. \newline Tại bước 6: Quản trị viên từ chối đề xuất, hệ thống lưu lý do từ chối và hiển thị trạng thái cho người đề xuất; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: người dùng chưa đăng nhập, hệ thống yêu cầu đăng nhập hoặc đăng ký trước khi đề xuất; use case dừng lại. \newline Tại bước 4: thiếu trường bắt buộc hoặc vị trí không xác định được, hệ thống báo lỗi tại trường tương ứng và giữ nội dung đã nhập; use case quay lại bước 3. \newline Tại bước 4: đề xuất trùng với một đề xuất đang chờ duyệt, hệ thống không lưu đề xuất mới và chỉ tới đề xuất đó; use case dừng lại. \newline Tại bước 6: Quản trị viên từ chối đề xuất, hệ thống lưu lý do từ chối và hiển thị trạng thái cho người đề xuất; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Thông tin địa điểm đề xuất phải ghi kèm nguồn và trường chưa xác minh được đánh dấu rõ (NFR-15, NFR-16); đề xuất chưa duyệt không được dùng để lập lịch hay hiển thị như địa điểm đã có. Chỉ Quản trị viên được chấp nhận hoặc từ chối đề xuất (FR-71). \\
     \hline
@@ -2649,7 +2649,7 @@ các thành viên.
     \hline
     \textbf{Basic Flow} & 1. Người dùng chọn bắt đầu hội thoại từ chuyến đi tham khảo. \newline 2. Hệ thống tạo hội thoại mới với người dùng là Trưởng nhóm và ghi nhận chuyến đi tham khảo là nguồn. \newline 3. Hệ thống chép các địa điểm, thứ tự và thời gian của chuyến đi tham khảo vào lịch trình khởi đầu của hội thoại. \newline 4. Hệ thống đăng vào hội thoại một tin nhắn hệ thống về lịch trình khởi đầu và đưa người dùng vào hội thoại. \newline 5. Người dùng mời thành viên (UC-04-0001) hoặc yêu cầu gợi ý phương án (UC-07-0001) trên lịch trình khởi đầu. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Người dùng chọn tạo hội thoại từ một nhóm có sẵn: hội thoại được tạo từ nhóm theo UC-05-0002 và nhận cùng lịch trình khởi đầu; use case tiếp tục bước 4. \newline 3.1. Một địa điểm của chuyến đi tham khảo đã bị gỡ khỏi dữ liệu: hệ thống bỏ địa điểm đó khỏi lịch trình khởi đầu và ghi rõ trong tin nhắn hệ thống; use case tiếp tục bước 4. \newline 5.1. Người dùng không làm gì thêm: hội thoại vẫn tồn tại với lịch trình khởi đầu; use case kết thúc. \\
+    \textbf{Alternative Flow} & 2.1. Người dùng chọn tạo hội thoại từ một nhóm có sẵn: hội thoại được tạo từ nhóm theo UC-05-0002 và nhận cùng lịch trình khởi đầu; use case tiếp tục bước 4. \newline 3.1. Một địa điểm của chuyến đi tham khảo đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống bỏ địa điểm đó khỏi lịch trình khởi đầu và ghi rõ trong tin nhắn hệ thống; use case tiếp tục bước 4. \newline 5.1. Người dùng không làm gì thêm: hội thoại vẫn tồn tại với lịch trình khởi đầu; use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Hội thoại mới tồn tại với người dùng là Trưởng nhóm, có lịch trình khởi đầu chép từ chuyến đi tham khảo; chuyến đi tham khảo không thay đổi. \\
     \hline
@@ -2714,7 +2714,7 @@ viên ưu tiên những bản ghi thiếu nguồn hoặc có nguồn mâu thuẫ
     \hline
     \textbf{Post-Condition} & Quản trị viên đã xem các địa điểm cần sửa hoặc đánh dấu đã xác minh; dữ liệu địa điểm chỉ thay đổi nếu Quản trị viên đánh dấu bản ghi là đã xác minh, và giao diện hiển thị đúng trạng thái xác minh mới. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: người dùng không có quyền Quản trị viên, hệ thống từ chối mở danh sách; use case dừng lại. \newline Tại bước 5: địa điểm vừa bị gỡ khỏi dữ liệu, hệ thống báo địa điểm không còn, đóng chi tiết và làm mới danh sách; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: người dùng không có quyền Quản trị viên, hệ thống từ chối mở danh sách; use case dừng lại. \newline Tại bước 5: một Quản trị viên khác vừa đánh dấu địa điểm ngừng hoạt động, hệ thống báo trạng thái mới và làm mới danh sách; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Danh sách rà soát hiển thị mức tin cậy của dữ liệu, nguồn và thời điểm cập nhật của từng địa điểm (FR-50, NFR-15). Trường thiếu hoặc chưa xác minh được ghi rõ, không hiển thị như đã xác minh (NFR-16). Chỉ Quản trị viên rà soát và cập nhật dữ liệu địa điểm (NFR-18). \\
     \hline
@@ -2748,15 +2748,15 @@ Mỗi lần lưu đều ghi nguồn, thời điểm, người sửa và lý do, 
     \hline
     \textbf{Trigger} & Quản trị viên chọn sửa dữ liệu của địa điểm đang xem. \\
     \hline
-    \textbf{Basic Flow} & 1. Quản trị viên chọn sửa dữ liệu của địa điểm. \newline 2. Hệ thống hiển thị các trường của địa điểm cùng giá trị hiện tại, nguồn và thời điểm cập nhật gần nhất của từng trường. \newline 3. Quản trị viên nhập nguồn và lý do sửa, rồi sửa các trường cần đổi. \newline 4. Hệ thống kiểm tra nguồn hợp lệ và giá trị từng trường, hiển thị bản xem trước gồm giá trị cũ và giá trị mới. \newline 5. Quản trị viên xác nhận. \newline 6. Hệ thống lưu thay đổi, ghi nguồn, thời điểm, người sửa và lý do, đánh dấu địa điểm là đã xác minh và thêm một mục vào lịch sử thay đổi của địa điểm. \\
+    \textbf{Basic Flow} & 1. Quản trị viên chọn sửa dữ liệu của địa điểm. \newline 2. Hệ thống hiển thị các trường của địa điểm cùng giá trị hiện tại, nguồn và thời điểm cập nhật gần nhất của từng trường. \newline 3. Quản trị viên nhập nguồn và lý do sửa, rồi sửa các trường cần đổi. \newline 4. Hệ thống kiểm tra nguồn hợp lệ và giá trị từng trường, hiển thị bản xem trước gồm giá trị cũ và giá trị mới. \newline 5. Quản trị viên xác nhận. \newline 6. Hệ thống lưu thay đổi, ghi nguồn, thời điểm, người sửa và lý do, và thêm một mục vào lịch sử thay đổi của địa điểm. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Quản trị viên lấy giá trị từ nguồn được phép: hệ thống điền giá trị nguồn vào form kèm liên kết nguồn, Quản trị viên rà lại rồi quay lại bước 4. \\
+    \textbf{Alternative Flow} & 3.1. Quản trị viên lấy giá trị từ nguồn được phép: hệ thống điền giá trị nguồn vào form kèm liên kết nguồn, Quản trị viên rà lại rồi quay lại bước 4. \newline 3.2. Địa điểm đã ngừng hoạt động: Quản trị viên chọn đánh dấu ngừng hoạt động kèm nguồn và lý do thay cho giá trị mới; use case tiếp tục bước 4, và sau bước 6 địa điểm không còn được gợi ý hay dùng cho phương án mới. \\
     \hline
-    \textbf{Post-Condition} & Dữ liệu địa điểm mang giá trị mới, đã xác minh và ghi nguồn; lịch sử thay đổi có một mục gồm giá trị cũ, giá trị mới, nguồn, thời điểm, người sửa và lý do; các lịch trình đã có hiệu lực không bị sửa. \\
+    \textbf{Post-Condition} & Dữ liệu địa điểm mang giá trị mới có ghi nguồn, hoặc địa điểm được đánh dấu ngừng hoạt động; lịch sử thay đổi có một mục gồm giá trị cũ, giá trị mới, nguồn, thời điểm, người sửa và lý do; các lịch trình đã có hiệu lực không bị sửa. Việc đánh dấu đã xác minh vẫn làm ở UC-10-0001 sau khi đối chiếu nguồn. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: nguồn để trống hoặc không hợp lệ, hệ thống từ chối lưu, nêu trường lỗi và giữ nguyên dữ liệu; use case dừng lại. \newline Tại bước 4: nguồn mới mâu thuẫn với nguồn đang ghi, hệ thống đánh dấu các trường liên quan là chưa xác minh và yêu cầu Quản trị viên chọn nguồn tin cậy trước khi lưu; use case dừng lại. \newline Tại bước 5: Quản trị viên hủy ở bước xác nhận, hệ thống không lưu gì; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên dữ liệu và lịch sử cũ, báo lỗi để Quản trị viên thực hiện lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, và mọi thay đổi ghi nguồn, thời điểm, người sửa và lý do (FR-50, FR-73). Dữ liệu địa điểm truy được nguồn và thời điểm cập nhật (NFR-15). Dữ liệu chưa xác minh không hiển thị như đã xác minh (NFR-16). Lịch trình đang có hiệu lực không tự thay đổi (NFR-10), và chỉ Quản trị viên cập nhật dữ liệu địa điểm (NFR-18). \\
+    \textbf{Special Requirement} & Bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn được đánh dấu chưa xác minh, mọi thay đổi ghi nguồn, thời điểm, người sửa và lý do, và địa điểm ngừng hoạt động không dùng cho phương án mới (FR-73). Bản ghi chỉ được đánh dấu đã xác minh sau khi đối chiếu nguồn (FR-50). Dữ liệu địa điểm truy được nguồn và thời điểm cập nhật (NFR-15). Dữ liệu chưa xác minh không hiển thị như đã xác minh (NFR-16). Lịch trình đang có hiệu lực không tự thay đổi (NFR-10), và chỉ Quản trị viên cập nhật dữ liệu địa điểm (NFR-18). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3153,7 +3153,7 @@ và gắn địa điểm (UC-11-0007). Không dùng chúng, khoản chi vẫn đ
     \hline
     \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND hoặc không có ai được chia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 3: người dùng không phải người giữ quỹ mà chọn quỹ nhóm làm người trả, hệ thống từ chối lựa chọn này; use case quay lại bước 3. \newline Tại bước 5: tổng số tiền theo từng người, hoặc tổng của những người cùng trả, khác số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 4. \newline Tại bước 8: sổ chi tiêu vừa được quyết toán, hệ thống không lưu và báo sổ đã khóa; use case dừng lại. \newline Tại bước 8: mất kết nối, hệ thống giữ bản nháp trên thiết bị và cho gửi lại mà không tạo khoản chi trùng; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Khoản chi gồm số tiền bằng VND, nội dung, danh mục, thời điểm, người trả và người được chia, và hệ thống không thanh toán thay người dùng (FR-32). Ba cách chia đều, theo số tiền và theo số phần đều cho tổng các phần bằng số tiền khoản chi (FR-75, NFR-19). Người ngoài hội thoại không ghi được khoản chi (NFR-03); giao diện dùng được trên điện thoại (NFR-14). \\
+    \textbf{Special Requirement} & Khoản chi gồm số tiền bằng VND, nội dung, danh mục, thời điểm, người trả và người được chia, và hệ thống không thanh toán thay người dùng (FR-32). Ba cách chia đều, theo số tiền và theo số phần đều cho tổng các phần bằng số tiền khoản chi (FR-75, NFR-19). Chỉ người giữ quỹ chọn được quỹ nhóm làm người trả, và phần vượt số dư quỹ do người giữ quỹ trả (FR-82). Người ngoài hội thoại không ghi được khoản chi (NFR-03); giao diện dùng được trên điện thoại (NFR-14). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3351,7 +3351,7 @@ tính vào số dư của ai nhưng vẫn nằm trong lịch sử thay đổi v�
     \hline
     \textbf{Basic Flow} & 1. Người dùng mở khoản chi và chọn xóa. \newline 2. Hệ thống kiểm tra quyền và hiển thị số dư của từng người sẽ thay đổi thế nào. \newline 3. Người dùng xác nhận xóa. \newline 4. Hệ thống đánh dấu khoản chi đã xóa, bỏ nó khỏi số dư tạm tính, ghi người xóa và thời điểm vào lịch sử thay đổi, và thông báo cho người trả cùng những người được chia. \\
     \hline
-    \textbf{Alternative Flow} & 4.1. Người dùng chọn hoàn tác khi thông báo đã xóa còn hiển thị: hệ thống khôi phục khoản chi như trước và ghi việc khôi phục vào lịch sử thay đổi; use case kết thúc. \\
+    \textbf{Alternative Flow} & Không có. \\
     \hline
     \textbf{Post-Condition} & Khoản chi không còn tính vào sổ chi tiêu; nó vẫn xem được trong lịch sử thay đổi với nhãn đã xóa, cùng ảnh hóa đơn nếu có. \\
     \hline
