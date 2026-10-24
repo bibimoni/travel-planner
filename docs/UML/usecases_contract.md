@@ -21,7 +21,7 @@ Rules for writing HarmoTrek's use cases, their diagrams and their report specifi
 | Trưởng nhóm | primary | Specializes Phó nhóm. |
 | Quản trị viên | primary | Content admin: places, place proposals, reference trips. |
 | Quản trị hệ thống | primary | System admin: errors, logs, metrics, traces. |
-| Siêu quản trị viên | primary | Grants and revokes the two roles above. |
+| Siêu quản trị viên | primary | Specializes Quản trị viên. Also grants and revokes the two roles above and locks accounts. |
 | Google | secondary | Identity provider for Google sign-in. |
 | Sentry | secondary | Hosted error tracker (sentry.io) used by UC-10-0005. |
 
@@ -62,7 +62,7 @@ Anything else in the generator must match the table exactly. Changing either val
 
 ## 5. Diagram organisation
 
-- **The overview (UC tổng)** is detailed: it shows every use case of UC-01–UC-10 with its actors, the actor generalizations and every «include»/«extend» stated in the specifications. The page "UC tổng" holds all of it in one boundary, with each use case and each actor drawn once, and is the report figure. The pages "UC tổng (1/2)" (UC-01–UC-05) and "UC tổng (2/2)" (UC-06–UC-10) split the same content in two for on-screen reading. UC-11 has only its family page.
+- **The overview (UC tổng)** is detailed: it shows every use case of UC-01–UC-10 with its actors, the actor generalizations and every «include»/«extend» stated in the specifications. The page "UC tổng" holds all of it in one boundary, with each use case and each actor drawn once, and is the report figure. The pages "UC tổng (1/2)" (UC-01–UC-05) and "UC tổng (2/2)" (UC-06–UC-10) split the same content in two; the report shows them after the one-page figure. UC-11 has only its family page.
 - **Every relation drawn is stated in a specification table.** If no table states a relation, the diagram does not draw it.
 - **One page per family.** Each page has exactly one boundary, titled "UC-xx — <tên họ> (UC-xx-0001–UC-xx-nnnn)".
 - **A use case on another family's page** may appear only as the target of a relationship. It keeps its own ID.

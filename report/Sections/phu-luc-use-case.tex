@@ -13,7 +13,10 @@ Các tác nhân của hệ thống gồm Khách (người dùng chưa đăng nh�
 lịch, Phó nhóm, Trưởng nhóm và ba vai trò quản trị: Quản trị viên, Quản trị hệ
 thống và Siêu quản trị viên. Phó nhóm kế thừa từ Khách du
 lịch và Trưởng nhóm kế thừa từ Phó nhóm; quan hệ này chỉ là quy ước vẽ sơ đồ,
-còn trên thực tế vai trò được xác định trong từng nhóm hoặc hội thoại. Ngoài
+còn trên thực tế vai trò được xác định trong từng nhóm hoặc hội thoại.
+Siêu quản trị viên kế thừa từ Quản trị viên: Siêu quản trị viên làm được mọi
+việc của Quản trị viên, và thêm việc giao vai trò quản trị và khóa tài khoản.
+Khác với vai trò trong nhóm, vai trò quản trị gắn với tài khoản. Ngoài
 ra hệ thống có hai tác nhân phụ: Google, nhà cung cấp danh tính cho đăng nhập
 bằng Google, và Sentry, dịch vụ theo dõi lỗi dùng ở UC-10-0005. Thành viên và
 Người được mời là vai trò mô tả trong lời văn, không phải tác nhân của sơ đồ.
@@ -31,15 +34,38 @@ tự mã. Chẳng hạn, UC-05-0007 nằm giữa các use case bao hàm nó: cá
 của họ UC-05 ở phía trên, các use case của họ UC-06--UC-08 ở phía dưới.
 Trưởng nhóm tổng quát hóa thành Phó nhóm, và Phó nhóm tổng quát hóa thành
 Khách du lịch: Trưởng nhóm làm được mọi việc của Phó nhóm, Phó nhóm làm được
-mọi việc của Khách du lịch. Họ thứ mười một, UC-11 chi tiêu nhóm, được bổ sung
+mọi việc của Khách du lịch. Tương tự, Siêu quản trị viên tổng quát hóa thành
+Quản trị viên. Họ thứ mười một, UC-11 chi tiêu nhóm, được bổ sung
 sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 82 use case con mã
 UC-xx-yyyy.
+
+Để dễ đọc từng phần, Hình~\ref{fig:usecase-uc-tong-hinh-1} và
+Hình~\ref{fig:usecase-uc-tong-hinh-2} tách cùng nội dung thành hai hình:
+hình thứ nhất gồm UC-01--UC-05, hình thứ hai gồm UC-06--UC-10. Hai hình này
+không thêm quan hệ nào. UC-05-0007 xuất hiện ở cả hai hình vì là đích của
+quan hệ «include» từ các use case của họ UC-06--UC-08.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/UC-tong.png}
   \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-10}
   \label{fig:usecase-uc-tong-hinh}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-1.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 1: UC-01--UC-05}
+  \label{fig:usecase-uc-tong-hinh-1}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-2.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 2: UC-06--UC-10}
+  \label{fig:usecase-uc-tong-hinh-2}
 \end{figure}
 \FloatBarrier
 
@@ -2671,7 +2697,9 @@ liệu dùng chung của nền tảng: rà soát dữ liệu địa điểm, c�
 điểm có ghi vết, duyệt đề xuất địa điểm mới và gỡ chuyến đi tham khảo vi phạm
 (UC-10-0001--UC-10-0004). Quản trị hệ thống theo dõi lỗi, log, số đo và trace
 của hệ thống (UC-10-0005, UC-10-0006). Siêu quản trị viên cấp và thu hồi vai
-trò quản trị (UC-10-0007), khóa và mở khóa tài khoản (UC-10-0008). Không vai
+trò quản trị (UC-10-0007), khóa và mở khóa tài khoản (UC-10-0008). Siêu quản
+trị viên kế thừa từ Quản trị viên nên cũng thực hiện được UC-10-0001--UC-10-0004.
+Không vai
 trò nào tham gia lập lịch cho từng hội thoại; mỗi thay đổi dữ liệu địa điểm,
 mỗi lần giao vai trò và mỗi lần khóa tài khoản đều được ghi lại
 để tra cứu về sau.
@@ -2791,7 +2819,7 @@ mới trở thành dữ liệu dùng để lập lịch.
     \hline
     \textbf{Exception Flow} & Tại bước 3: đề xuất vừa được một Quản trị viên khác xử lý, hệ thống báo đề xuất đã có quyết định và làm mới hàng chờ; use case dừng lại. \newline Tại bước 4: theo luồng 4.1, Quản trị viên không nêu lý do, hệ thống không ghi nhận quyết định và yêu cầu nhập lý do; use case quay lại bước 4. \newline Tại bước 5: địa điểm trùng với một địa điểm đã có, hệ thống báo trùng, không tạo địa điểm và đề nghị từ chối kèm lý do; use case quay lại bước 4. \newline Tại bước 5: lỗi khi tạo địa điểm, hệ thống báo lỗi, giữ đề xuất ở trạng thái chờ duyệt và không cập nhật trạng thái của người đề xuất; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Quản trị viên chấp nhận hoặc từ chối đề xuất, từ chối phải kèm lý do, và đề xuất chưa được chấp nhận không dùng để lập lịch (FR-71, FR-72, NFR-18). Hệ thống không tạo địa điểm trùng với một địa điểm đã có (FR-72). Đề xuất còn chờ duyệt không hiển thị như dữ liệu đã xác minh (NFR-16), và địa điểm được tạo mang nguồn là người đề xuất, có thời điểm cập nhật (NFR-15). \\
+    \textbf{Special Requirement} & Chỉ Quản trị viên và Siêu quản trị viên chấp nhận hoặc từ chối đề xuất, từ chối phải kèm lý do, và đề xuất chưa được chấp nhận không dùng để lập lịch (FR-71, FR-72, NFR-18). Hệ thống không tạo địa điểm trùng với một địa điểm đã có (FR-72). Đề xuất còn chờ duyệt không hiển thị như dữ liệu đã xác minh (NFR-16), và địa điểm được tạo mang nguồn là người đề xuất, có thời điểm cập nhật (NFR-15). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2832,7 +2860,7 @@ này không thu hồi quyền gỡ của tác giả (UC-09-0003).
     \hline
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị tác giả gỡ (UC-09-0003), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 3: Quản trị viên thấy nội dung không vi phạm và đóng chi tiết, không có thay đổi nào; use case dừng lại. \newline Tại bước 5: Quản trị viên hủy ở bước xác nhận, chuyến đi tham khảo vẫn công khai; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái công khai, không gửi thông báo và báo lỗi để Quản trị viên thực hiện lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Quản trị viên gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-18). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). Lý do gỡ được chọn trong danh sách cố định của quy tắc đăng bài (FR-99). \\
+    \textbf{Special Requirement} & Chỉ Quản trị viên và Siêu quản trị viên gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-18). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). Lý do gỡ được chọn trong danh sách cố định của quy tắc đăng bài (FR-99). \\
     \hline
   \end{tabularx}
 \end{table}

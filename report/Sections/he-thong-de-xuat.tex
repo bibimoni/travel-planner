@@ -144,8 +144,9 @@ còn hiệu lực.
 \subsubsection{Quản trị nền tảng}
 \label{subsubsec:stakeholder-quan-tri-vien}
 
-Việc quản trị nền tảng chia cho ba vai trò. Mỗi vai trò chỉ có quyền trên phần
-việc của mình. Ba vai trò dùng chung ứng dụng web với người dùng; Gin API kiểm
+Việc quản trị nền tảng chia cho ba vai trò. Quản trị viên và Quản trị hệ thống
+chỉ có quyền trên phần việc của mình; Siêu quản trị viên có mọi quyền của Quản
+trị viên và thêm quyền giao vai trò quản trị và khóa tài khoản. Ba vai trò dùng chung ứng dụng web với người dùng; Gin API kiểm
 tra vai trò ở mỗi yêu cầu. Grafana cũng nằm sau bước kiểm tra này. Riêng Sentry là dịch vụ bên ngoài, nên quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. Không vai trò nào tham gia lập lịch trình cho từng
 hội thoại.
 
@@ -158,8 +159,9 @@ hội thoại.
     dõi lỗi của ứng dụng, log, số đo (metrics) và trace của các thành phần phía
     máy chủ. Vai trò này không sửa dữ liệu nghiệp vụ. Lợi ích của vai trò này
     là phát hiện sự cố sớm và tìm được thành phần gây lỗi.
-    \item \textbf{Siêu quản trị viên} cấp và thu hồi vai trò Quản trị viên và
-    Quản trị hệ thống cho tài khoản khác. Lợi ích của vai trò này là quyền
+    \item \textbf{Siêu quản trị viên} làm được mọi việc của Quản trị viên. Ngoài
+    ra, Siêu quản trị viên cấp và thu hồi vai trò Quản trị viên và Quản trị hệ
+    thống cho tài khoản khác, khóa và mở khóa tài khoản. Lợi ích của vai trò này là quyền
     quản trị được giao có kiểm soát và mỗi lần thay đổi đều được ghi lại.
 \end{itemize}
 
@@ -457,7 +459,7 @@ nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
 \subsubsection{Quản trị nền tảng}
 \label{subsubsec:fr-quan-tri}
 
-Các vai trò quản trị không tham gia lập lịch cho từng hội thoại. Quản trị viên chịu trách nhiệm về dữ liệu địa điểm dùng chung (FR-50, FR-72--FR-74). Quản trị hệ thống theo dõi lỗi và hoạt động của hệ thống (FR-86, FR-87). Siêu quản trị viên giao vai trò quản trị (FR-88).
+Các vai trò quản trị không tham gia lập lịch cho từng hội thoại. Quản trị viên chịu trách nhiệm về dữ liệu địa điểm dùng chung (FR-50, FR-72--FR-74). Quản trị hệ thống theo dõi lỗi và hoạt động của hệ thống (FR-86, FR-87). Siêu quản trị viên làm được mọi việc của Quản trị viên, giao vai trò quản trị (FR-88) và khóa tài khoản (FR-92).
 
 \begingroup
 \small
@@ -559,7 +561,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-17 & Khả năng tiếp cận & Thông tin quan trọng không chỉ được phân biệt bằng màu sắc. & Xem các màn hình chính ở chế độ thang xám và mô phỏng mù màu. Đạt khi mọi trạng thái quan trọng có nhãn chữ hoặc biểu tượng đi kèm. & Thấp \\
   \hline
-  NFR-18 & Phân quyền & Chỉ tài khoản Quản trị viên rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm, Trưởng nhóm, Quản trị hệ thống và Siêu quản trị viên không thực hiện được các thao tác này. & Gọi từng chức năng quản trị dữ liệu bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm, Quản trị hệ thống, Siêu quản trị viên và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
+  NFR-18 & Phân quyền & Chỉ tài khoản Quản trị viên hoặc Siêu quản trị viên rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm, Trưởng nhóm và Quản trị hệ thống không thực hiện được các thao tác này. & Gọi từng chức năng quản trị dữ liệu bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm, Quản trị hệ thống và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
   \hline
   NFR-19 & Toàn vẹn dữ liệu & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; khi quyết toán, tổng số dư ròng của nhóm bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi đã quyết toán không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi quyết toán và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau quyết toán bị từ chối. & Cao \\
   \hline
@@ -612,7 +614,8 @@ vì khi đó ứng dụng trở thành bên trung gian thanh toán và cần gi�
 Khách du lịch là người sử dụng chính; Trưởng nhóm là thành viên được giao
 quyền chốt lịch cho cả nhóm. Ba vai trò quản trị vận hành nền tảng: Quản trị
 viên quản lý dữ liệu địa điểm, Quản trị hệ thống theo dõi hoạt động của hệ
-thống, Siêu quản trị viên giao vai trò quản trị. Mã đã loại (US-35, US-61,
+thống, Siêu quản trị viên làm được mọi việc của Quản trị viên và giao vai trò
+quản trị. Mã đã loại (US-35, US-61,
 US-76) không được dùng lại.
 Bảng~\ref{tab:user-stories} ghi nhu cầu theo mẫu vai trò -- mong muốn --
 lợi ích; các luồng tương tác chính được đặc tả ở Phụ lục~\ref{app:use-case}.

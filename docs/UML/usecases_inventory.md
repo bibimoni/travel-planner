@@ -7,7 +7,7 @@ This replaces the earlier 67-task inventory. It follows [the contract](usecases_
 ## Reading the tables
 
 - **Actors:** Khách (not signed in), Khách du lịch (signed in), Phó nhóm and Trưởng nhóm (each also covered by its child by generalization), and three admin roles: Quản trị viên, Quản trị hệ thống, Siêu quản trị viên. Secondary actors (Google, Sentry) are named after the semicolon in the Actor column.
-- **Actor generalization:** Trưởng nhóm → Phó nhóm → Khách du lịch (child → parent). A role applies within the nhóm or hội thoại concerned.
+- **Actor generalization:** Trưởng nhóm → Phó nhóm → Khách du lịch (child → parent). A role applies within the nhóm or hội thoại concerned. Siêu quản trị viên → Quản trị viên: the super admin can do every Quản trị viên use case (UC-10-0001–UC-10-0004); admin roles belong to the account.
 - **Relationships:** `inc` = «include», `ext` = «extend», `gen` = generalization. **GYC** = *Gửi yêu cầu đến hệ thống* (UC-05-0007).
 - **Source:** the FR codes cited in the specification's Special Requirement row and the US keys of its Related User Stories row (2026-10-24).
 - **Owner:** the family's original owner. **U** = you; **T** = a teammate, who should review it.

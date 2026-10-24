@@ -25,12 +25,17 @@ KNOWN_ACTORS = set(ROLES + SECONDARY_ACTORS)
 # consecutive roles it shows; with Phó nhóm absent, Trưởng nhóm generalizes
 # straight to Khách du lịch (generalization is transitive).
 ACTOR_CHAIN = ["Trưởng nhóm", "Phó nhóm", "Khách du lịch"]
+# Siêu quản trị viên can do everything a Quản trị viên does.
+ADMIN_CHAIN = ["Siêu quản trị viên", "Quản trị viên"]
 
 
 def actor_generalizations(shown):
     """(child, parent) pairs a page showing these actors must draw."""
-    present = [role for role in ACTOR_CHAIN if role in shown]
-    return list(zip(present, present[1:]))
+    pairs = []
+    for chain in (ACTOR_CHAIN, ADMIN_CHAIN):
+        present = [role for role in chain if role in shown]
+        pairs += zip(present, present[1:])
+    return pairs
 ROLE_ABBREVIATIONS = {"Kh": "Khách", "KDL": "Khách du lịch", "PN": "Phó nhóm",
                       "TN": "Trưởng nhóm", "QTV": "Quản trị viên"}
 
