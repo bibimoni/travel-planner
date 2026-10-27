@@ -2695,7 +2695,7 @@ yêu cầu của chính các thành viên.
 Họ này gồm công việc của ba vai trò quản trị. Quản trị viên làm việc trên dữ
 liệu dùng chung của nền tảng: rà soát dữ liệu địa điểm, cập nhật dữ liệu địa
 điểm có ghi vết, duyệt đề xuất địa điểm mới và gỡ chuyến đi tham khảo vi phạm
-(UC-10-0001--UC-10-0004). Quản trị hệ thống theo dõi lỗi, log, số đo và trace
+(UC-10-0001--UC-10-0004). Quản trị hệ thống theo dõi lỗi, trace, log và số đo
 của hệ thống (UC-10-0005, UC-10-0006). Siêu quản trị viên cấp và thu hồi vai
 trò quản trị (UC-10-0007), khóa và mở khóa tài khoản (UC-10-0008). Siêu quản
 trị viên kế thừa từ Quản trị viên nên cũng thực hiện được UC-10-0001--UC-10-0004.
@@ -2906,11 +2906,11 @@ việc trên issue thay vì trên từng dòng log.
 \end{table}
 \FloatBarrier
 
-\subsubsection{Theo dõi log, số đo và trace của hệ thống}
+\subsubsection{Theo dõi log và số đo của hệ thống}
 \label{subsubsec:uc-10-0006}
 
-Alloy thu log, số đo và trace của các thành phần phía máy chủ. Grafana hiển thị
-ba loại dữ liệu này trên cùng một bảng điều khiển.
+Alloy thu log và số đo của các thành phần phía máy chủ. Grafana hiển thị
+hai loại dữ liệu này trên cùng một bảng điều khiển.
 
 \begin{table}[H]
   \centering
@@ -2920,27 +2920,27 @@ ba loại dữ liệu này trên cùng một bảng điều khiển.
     \hline
     \textbf{Use Case ID} & UC-10-0006 \\
     \hline
-    \textbf{Use Case Name} & Theo dõi log, số đo và trace của hệ thống \\
+    \textbf{Use Case Name} & Theo dõi log và số đo của hệ thống \\
     \hline
     \textbf{Related User Stories} & US-92 \\
     \hline
-    \textbf{Description} & Quản trị hệ thống muốn theo dõi log, số đo và trace của các thành phần phía máy chủ, để biết hệ thống có hoạt động bình thường không và tìm thành phần gây sự cố. \\
+    \textbf{Description} & Quản trị hệ thống muốn theo dõi log và số đo của các thành phần phía máy chủ, để biết hệ thống có hoạt động bình thường không và tìm thành phần gây sự cố. \\
     \hline
     \textbf{Actor} & Quản trị hệ thống. \\
     \hline
-    \textbf{Pre-Condition} & Quản trị hệ thống đã đăng nhập. Alloy đang thu log, số đo và trace của các thành phần. \\
+    \textbf{Pre-Condition} & Quản trị hệ thống đã đăng nhập. Alloy đang thu log và số đo của các thành phần. \\
     \hline
     \textbf{Trigger} & Quản trị hệ thống chọn theo dõi hoạt động của hệ thống. \\
     \hline
-    \textbf{Basic Flow} & 1. Quản trị hệ thống mở bảng điều khiển giám sát. \newline 2. Hệ thống hiển thị số đo của các thành phần phía máy chủ trong khoảng thời gian gần nhất. \newline 3. Quản trị hệ thống chọn một thành phần và một khoảng thời gian. \newline 4. Hệ thống hiển thị log của thành phần đó trong khoảng thời gian đã chọn. \newline 5. Quản trị hệ thống chọn một dòng log của một yêu cầu. \newline 6. Hệ thống hiển thị trace của yêu cầu qua các thành phần. \\
+    \textbf{Basic Flow} & 1. Quản trị hệ thống mở bảng điều khiển giám sát. \newline 2. Hệ thống hiển thị số đo của các thành phần phía máy chủ trong khoảng thời gian gần nhất. \newline 3. Quản trị hệ thống chọn một thành phần và một khoảng thời gian. \newline 4. Hệ thống hiển thị log của thành phần đó trong khoảng thời gian đã chọn. \\
     \hline
-    \textbf{Alternative Flow} & 4.1. Quản trị hệ thống lọc log theo nhãn hoặc nội dung: hệ thống hiển thị các dòng log phù hợp; use case tiếp tục bước 5. \newline 5.1. Quản trị hệ thống không cần xem trace: use case kết thúc. \\
+    \textbf{Alternative Flow} & 4.1. Quản trị hệ thống lọc log theo nhãn hoặc nội dung: hệ thống hiển thị các dòng log phù hợp; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Quản trị hệ thống xem được log, số đo và trace cần thiết. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
+    \textbf{Post-Condition} & Quản trị hệ thống xem được log và số đo cần thiết. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: vai trò Quản trị hệ thống của tài khoản vừa bị thu hồi (UC-10-0007), Gin API trả mã 403 và Nginx không mở bảng điều khiển; use case dừng lại. \newline Tại bước 4: không có log trong khoảng thời gian đã chọn, hệ thống báo không có dữ liệu; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Bảng điều khiển, bộ lọc và liên kết từ log sang trace theo FR-87. Chỉ Quản trị hệ thống mở được bảng điều khiển giám sát (NFR-21). \\
+    \textbf{Special Requirement} & Bảng điều khiển và bộ lọc theo FR-87. Chỉ Quản trị hệ thống mở được bảng điều khiển giám sát (NFR-21). \\
     \hline
   \end{tabularx}
 \end{table}
