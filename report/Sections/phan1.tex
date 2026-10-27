@@ -122,9 +122,9 @@ tiếp như các đại lượng đồng nhất, kết quả của chúng cùng 
 hình ngôn ngữ tự sinh lịch trình hoàn chỉnh và tự chịu trách nhiệm về kết quả đó vẫn có
 độ tin cậy thấp.
 
-\refstepcounter{footnote}
+\stepcounter{footnote}
 \edef\TravelPlannerFootnoteNumber{\thefootnote}
-\refstepcounter{footnote}
+\stepcounter{footnote}
 \edef\PersonalTravelSolverFootnoteNumber{\thefootnote}
 \begin{table}[H]
   \centering
@@ -370,22 +370,22 @@ năng và các mã yêu cầu liên quan.
     \textbf{STT} & \textbf{Chức năng} & \textbf{Yêu cầu tương ứng} \\
     \hline
     1 & Tạo nhóm theo vai trò; thu thập sở thích và ràng buộc của từng thành
-    viên thông qua ngôn ngữ tự nhiên & FR-01, FR-02, FR-03 \\
+    viên thông qua ngôn ngữ tự nhiên & FR-07, FR-15, FR-19, FR-42 \\
     \hline
     2 & Sinh lịch trình tối ưu trên cơ sở các ràng buộc và bảo đảm tính khả
-    thi của phương án & FR-04 \\
+    thi của phương án & FR-26 \\
     \hline
     3 & Kiểm chứng độc lập tính khả thi và giải thích nội dung lịch trình &
-    FR-04.3, FR-06.3 \\
+    FR-26 \\
     \hline
-    4 & Hiển thị công bằng nhóm, so sánh các phương án đa dạng và chốt lịch
-    chung & FR-05, FR-05.1, FR-06 \\
+    4 & Hiển thị công bằng nhóm, giữ, xem và so sánh các phương án; bình chọn của nhóm chỉ mang tính
+    tham khảo & FR-27, FR-59, FR-60, FR-66 \\
     \hline
     5 & Tái hoạch định khi diễn biến thực tế trong chuyến đi khác với kế hoạch
-    đã xác lập & FR-07, FR-07.1 \\
+    đã xác lập & FR-33, FR-48 \\
     \hline
     6 & Cung cấp không gian chuyến đi để chia sẻ, xuất lịch, xem thông tin địa
-    điểm và ghi chi phí thực tế & FR-08, FR-09, FR-09.1, FR-10 \\
+    điểm và xuất lịch trình & FR-21, FR-30, FR-31, FR-50 \\
     \hline
   \end{tabularx}%
   }
@@ -419,7 +419,7 @@ phương án có kết quả chung cao nhưng phân bổ lợi ích không đồ
 hệ thống sinh $K$ phương án có mức độ khác biệt được kiểm soát để nhóm có thể
 so sánh về địa điểm, thứ tự tham quan, chi phí, thời gian di chuyển và mức độ
 đáp ứng sở thích. Các phương án này tạo cơ sở cụ thể cho việc trao đổi, lựa
-chọn và chốt lịch chung, thay vì yêu cầu người dùng chấp nhận một kết quả duy nhất.
+chọn và quyết định lịch chung, thay vì yêu cầu người dùng chấp nhận một kết quả duy nhất.
 
 Phạm vi chức năng còn bao gồm việc hỗ trợ nhóm trong thời gian chuyến đi diễn
 ra. Khi thời gian thực tế, khả năng tham gia hoặc trạng thái của địa điểm khác
@@ -514,7 +514,7 @@ Các số liệu này không được dùng để suy ra tốc độ tăng trư�
 thời lượng chuyến đi làm tăng chi phí tính toán ngay cả khi số điểm đến được
 giữ nguyên. Do đó, ba ngày là ranh giới đánh giá của cấu hình hiện tại, không
 phải trần thời lượng của ứng dụng. Các chuyến dài ngày, liên vùng hoặc có chặng
-qua đêm trong US-11 và FR-04 vẫn cần được giải và kiểm tra cả mốc nối giữa
+qua đêm trong FR-26 vẫn cần được giải và kiểm tra cả mốc nối giữa
 các chặng trước khi có thể chốt một lịch toàn chuyến; phần mở rộng này chưa
 được kiểm chứng bằng thí điểm hiện tại.
 
@@ -755,25 +755,20 @@ Cấu trúc cụ thể như sau:
         và hệ thống hiện có trong và ngoài nước theo một bộ tiêu chí đối sánh được
         xác định trước. Trên cơ sở đó, chương xác định khoảng trống nghiên cứu
         và vị trí của đề tài trong bối cảnh các công trình đã công bố.
-  \item \textbf{Chương 4 -- Đặc tả hệ thống} trình bày ngữ cảnh nghiệp vụ, mô tả
-        tổng quan hệ thống, các nhóm người dùng và hệ thống yêu cầu. Các yêu cầu
-        được phân thành ba nhóm: yêu cầu chức năng, yêu cầu phi chức năng và yêu
-        cầu dữ liệu; mỗi yêu cầu được gắn mức ưu tiên, độ khả thi và khả năng
-        kiểm chứng tương ứng.
-  \item \textbf{Chương 5 -- Phân tích và thiết kế hệ thống} trình bày việc mô hình
-        hóa quy trình nghiệp vụ và tương tác, lựa chọn công nghệ, cũng như các thiết
-        kế chi tiết về kiến trúc phần mềm, cơ sở dữ liệu, thành phần AI, API,
-        giao diện và ca kiểm thử.
-  \item \textbf{Chương 6 -- Hiện thực và kiểm thử} mô tả môi trường phát triển,
-        cấu trúc mã nguồn, các thành phần đã hiện thực và kết quả của các nhóm ca
-        kiểm thử. Phần này cung cấp bằng chứng kỹ thuật về mức độ tuân thủ đặc tả
-        và độ tin cậy của phần hiện thực.
-  \item \textbf{Chương 7 -- Đánh giá hệ thống} trình bày kết quả đánh giá theo
+  \item \textbf{Chương 4 -- Hệ thống đề xuất} mô tả tổng quan hệ thống, các nhóm
+        người dùng cùng các bên liên quan và hệ thống yêu cầu, gồm yêu cầu chức
+        năng và yêu cầu phi chức năng.
+  \item \textbf{Chương 5 -- Phân tích và Thiết kế} trình bày phân tích use case,
+        giải pháp công nghệ, cũng như các thiết kế về quản trị nhóm, dữ liệu địa
+        điểm, mô hình ràng buộc, bộ giải lập lịch và thành phần AI.
+  \item \textbf{Chương 6 -- Hiện thực} mô tả cấu trúc mã nguồn, cách chạy dự án
+        và cơ sở dữ liệu của phần frontend, backend và database.
+  \item \textbf{Chương 7 -- Đánh giá} trình bày kết quả đánh giá theo
         ba hướng: giao diện và trải nghiệm người dùng, chất lượng vận hành của hệ
         thống, và chất lượng của các thành phần AI. Sáu câu hỏi nghiên cứu
         RQ1--RQ6 và ba nhánh thực nghiệm $E_0/E_1/E_2$ được sử dụng để phân tách
         và lượng hóa kết quả.
-  \item \textbf{Chương 8 -- Kết luận và hướng phát triển} tổng hợp những kết quả
+  \item \textbf{Chương 8 -- Tổng kết} tổng hợp những kết quả
         đạt được, đối chiếu kết quả với mục tiêu và các câu hỏi nghiên cứu,
         đồng thời trình bày minh bạch những hạn chế còn tồn tại. Trong đó, chức năng
         tái hoạch định ổn định mới dừng ở mức thiết kế được xác định là một
