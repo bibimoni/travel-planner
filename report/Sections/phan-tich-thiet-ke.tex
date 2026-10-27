@@ -24,7 +24,7 @@ Hệ thống gồm chín thành phần: ứng dụng khách (Next.js trên web, 
 
 \textbf{Đường đi của AI.} Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react}. Thuật ngữ harness lấy theo Pi, thư viện mà tài liệu của nó gọi là ``agent harness''~\cite{pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}). Harness chỉ kết nối được tới OpenRouter, nhà cung cấp LLM của HarmoTrek, và tới Gin API.
 
-\textbf{Vận hành và giám sát.} Docker đóng gói từng thành phần phía máy chủ thành image; Docker Compose chạy các container trên một máy. Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana) thu và hiển thị log, trace và chỉ số đo (metrics). Alloy đọc log của mọi container, nhận trace từ Gin API và Rust worker, và đọc chỉ số đo của Synapse, PostgreSQL, Redis và SeaweedFS. Sentry nhận lỗi của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), OpenRouter và Sentry.
+\textbf{Vận hành và giám sát.} Docker đóng gói từng thành phần phía máy chủ thành image; Docker Compose chạy các container trên một máy. Bộ Grafana (Alloy, Loki, Prometheus, Grafana) thu và hiển thị log và chỉ số đo (metrics). Alloy đọc log của mọi container và đọc chỉ số đo của Synapse, PostgreSQL, Redis và SeaweedFS. Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), OpenRouter và Sentry.
 
 \begin{sidewaysfigure}
     \centering
@@ -716,7 +716,7 @@ Sentry là nền tảng giám sát ứng dụng. Sentry thu thập lỗi, log, t
 
 Một ứng dụng gửi rất nhiều sự kiện tới Sentry. Sentry gom các sự kiện giống nhau thành một \emph{issue}, dựa trên \emph{fingerprint} của sự kiện. Một issue là một lỗi hoặc một vấn đề của ứng dụng. Nhờ đó nhà phát triển thấy lỗi xảy ra bao nhiêu lần và ảnh hưởng bao nhiêu người dùng~\cite{sentry-issues,sentry-grouping}.
 
-HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Quản trị hệ thống xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). Cấu hình tối thiểu của bản tự vận hành (self-hosted) là 4 nhân CPU, 16~GB RAM cộng 16~GB swap và 20~GB đĩa trống~\cite{sentry-self-hosted}. Vì vậy HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry chỉ nhận lỗi; trace đi qua OpenTelemetry tới Tempo (Mục~\ref{sec:gpcn-grafana}). Harness không gắn SDK Sentry; lỗi của Harness đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
+HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Quản trị hệ thống xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry nhận cả lỗi lẫn trace của ba thành phần này. Harness không gắn SDK Sentry; lỗi của Harness đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -726,15 +726,14 @@ HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thà
     \item \textbf{Báo lỗi cho nhóm phát triển ngay.} Sentry Alerts gửi thông báo khi issue khớp một quy tắc đã định, ví dụ khi có issue mới. Thông báo gửi qua Slack, tạo ticket hoặc gọi webhook~\cite{sentry-alerts}.
 \end{itemize}
 
-\paragraph{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)}
+\paragraph{Bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
 \label{sec:gpcn-grafana}
 
 \subparagraph{Giới thiệu}
-Bộ Grafana gồm năm thành phần mã nguồn mở để thu và hiển thị log, trace và chỉ số đo (metrics):
+Bộ Grafana gồm bốn thành phần mã nguồn mở để thu và hiển thị log và chỉ số đo (metrics):
 \begin{itemize}
     \item \textbf{Alloy} là bản phân phối OpenTelemetry Collector, hỗ trợ chỉ số đo, log, trace và hồ sơ hiệu năng~\cite{alloy-readme}.
     \item \textbf{Loki} lưu log và xử lý truy vấn. Loki không đánh chỉ mục nội dung log, chỉ đánh chỉ mục tập nhãn của mỗi luồng log~\cite{loki-readme}.
-    \item \textbf{Tempo} là backend lưu trace phân tán (distributed tracing). Tempo nhận trace theo giao thức Jaeger, Zipkin và OpenTelemetry~\cite{tempo-readme}.
     \item \textbf{Prometheus} lưu chỉ số đo dưới dạng chuỗi thời gian (time series) và có ngôn ngữ truy vấn PromQL. Prometheus thường tự lấy chỉ số đo bằng cách gọi HTTP tới từng thành phần (mô hình pull)~\cite{prometheus-overview}.
     \item \textbf{Grafana} là nền tảng chung cho giám sát: trực quan hóa, khám phá chỉ số đo và log, cảnh báo~\cite{grafana-readme}.
 \end{itemize}
@@ -746,9 +745,9 @@ Trong HarmoTrek, Prometheus không tự lấy chỉ số đo. Alloy đọc chỉ
     \renewcommand{\arraystretch}{1.25}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)} \\
+        \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Prometheus, Grafana)} \\
         \hline
-        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh~\cite{sentry-basics} & \textbf{Giám sát chung}: chỉ số đo, log, trace, trực quan hóa~\cite{grafana-readme,loki-readme,tempo-readme,prometheus-overview} \\
+        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh~\cite{sentry-basics} & \textbf{Giám sát chung}: chỉ số đo, log, trực quan hóa~\cite{grafana-readme,loki-readme,prometheus-overview} \\
         \hline
         Đơn vị làm việc của nhà phát triển & \textbf{Issue}: gom các sự kiện giống nhau~\cite{sentry-grouping} & \textbf{Dòng log}: tìm theo nhãn và truy vấn~\cite{loki-readme} \\
         \hline
@@ -756,18 +755,18 @@ Trong HarmoTrek, Prometheus không tự lấy chỉ số đo. Alloy đọc chỉ
         \hline
         Cảnh báo & \textbf{Theo issue}: ví dụ khi có issue mới~\cite{sentry-alerts} & \textbf{Theo quy tắc}: Grafana đánh giá quy tắc cảnh báo liên tục~\cite{grafana-readme} \\
         \hline
-        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust~\cite{sentry-go,sentry-nextjs,sentry-rust} & \textbf{Năm thành phần} do nhóm phát triển chạy và cấu hình: Alloy, Loki, Tempo, Prometheus, Grafana~\cite{loki-readme} \\
+        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust~\cite{sentry-go,sentry-nextjs,sentry-rust} & \textbf{Bốn thành phần} do nhóm phát triển chạy và cấu hình: Alloy, Loki, Prometheus, Grafana~\cite{loki-readme} \\
         \hline
-        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki, Tempo và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license,alloy-license,tempo-readme,prometheus-license} \\
+        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license,alloy-license,prometheus-license} \\
         \hline
     \end{tabularx}
-    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)}
+    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
     \label{tab:so-sanh-giam-sat}
 \end{table}
 \FloatBarrier
 
 \subparagraph{Kết luận}
-HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log, trace và chỉ số đo rồi gửi tới Loki, Tempo và Prometheus. Grafana hiển thị ba loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. Quản trị hệ thống mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phát triển phải chạy và cấu hình thêm năm thành phần.
+HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log và chỉ số đo rồi gửi tới Loki và Prometheus. Grafana hiển thị hai loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. Quản trị hệ thống mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phát triển phải chạy và cấu hình thêm bốn thành phần.
 
 \subparagraph{Nguồn dữ liệu giám sát}
 Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ từ các thành phần có mã của nhóm phát triển. Bảng~\ref{tab:nguon-giam-sat} liệt kê từng nguồn. Thành phần \texttt{loki.source.docker} đọc log từ các container Docker~\cite{alloy-docker}. Vì vậy log của Nginx, PostgreSQL, Redis và SeaweedFS cũng tới Loki mà không cần cấu hình riêng cho từng dịch vụ. Alloy có sẵn exporter cho PostgreSQL và Redis: \texttt{prometheus.exporter.postgres} nhúng postgres\_exporter, \texttt{prometheus.exporter.redis} nhúng redis\_exporter~\cite{alloy-postgres,alloy-redis}. Thành phần \texttt{prometheus.exporter.cadvisor} thu chỉ số đo của container bằng cAdvisor~\cite{alloy-cadvisor}. Để đọc log và chỉ số đo của container, Alloy phải truy cập Docker daemon. Quyền điều khiển Docker daemon gần với quyền \texttt{root}~\cite{docker-security}, nên Alloy, như OpenShell gateway, chỉ nhận kết nối trong mạng nội bộ.
@@ -783,8 +782,6 @@ Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ t�
         Mọi container & Log (stdout, stderr) & \texttt{loki.source.docker}~\cite{alloy-docker} \\
         \hline
         Mọi container & CPU, bộ nhớ của container & \texttt{prometheus.exporter.cadvisor}~\cite{alloy-cadvisor} \\
-        \hline
-        Gin API, Rust worker & Trace của từng yêu cầu & Nhận trace theo OpenTelemetry~\cite{alloy-readme}, gửi tới Tempo~\cite{tempo-readme} \\
         \hline
         Synapse & Chỉ số đo của homeserver & \texttt{prometheus.scrape} đọc \texttt{/\_synapse/metrics}~\cite{synapse-metrics} \\
         \hline

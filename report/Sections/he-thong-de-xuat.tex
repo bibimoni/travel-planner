@@ -156,7 +156,7 @@ hội thoại.
     và gỡ chuyến đi tham khảo vi phạm. Lợi ích của vai trò này là dữ liệu địa
     điểm nhất quán và truy được nguồn.
     \item \textbf{Quản trị hệ thống} vận hành nền tảng. Quản trị hệ thống theo
-    dõi lỗi của ứng dụng, log, số đo (metrics) và trace của các thành phần phía
+    dõi lỗi và trace của ứng dụng, log và số đo (metrics) của các thành phần phía
     máy chủ. Vai trò này không sửa dữ liệu nghiệp vụ. Lợi ích của vai trò này
     là phát hiện sự cố sớm và tìm được thành phần gây lỗi.
     \item \textbf{Siêu quản trị viên} làm được mọi việc của Quản trị viên. Ngoài
@@ -489,9 +489,9 @@ Các vai trò quản trị không tham gia lập lịch cho từng hội thoại
   \hline
   FR-99 & Quy tắc đăng chuyến đi tham khảo: Quản trị viên gỡ chuyến đi tham khảo vì một trong các lý do cố định sau: chứa thông tin cá nhân của người khác; quảng cáo hoặc spam; nội dung xúc phạm hoặc phản cảm; thông tin sai lệch về địa điểm; vi phạm pháp luật; lý do khác, kèm ghi chú ngắn. \\
   \hline
-  FR-86 & Cho Quản trị hệ thống xem lỗi của Next.js, Gin API và Rust worker được gom thành issue, kèm số lần xảy ra, số người dùng bị ảnh hưởng, stack trace và breadcrumb, và cập nhật trạng thái xử lý của từng issue. Sentry là dịch vụ bên ngoài; quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. \\
+  FR-86 & Cho Quản trị hệ thống xem lỗi và trace của Next.js, Gin API và Rust worker được gom thành issue, kèm số lần xảy ra, số người dùng bị ảnh hưởng, stack trace và breadcrumb, và cập nhật trạng thái xử lý của từng issue. Sentry là dịch vụ bên ngoài; quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. \\
   \hline
-  FR-87 & Cho Quản trị hệ thống xem log, số đo và trace của các thành phần phía máy chủ trên một bảng điều khiển, lọc theo thành phần và khoảng thời gian, và mở trace của một yêu cầu từ dòng log tương ứng. Bảng điều khiển mở qua đường dẫn \texttt{/grafana}; Nginx chỉ cho qua khi Gin API xác nhận vai trò Quản trị hệ thống. \\
+  FR-87 & Cho Quản trị hệ thống xem log và số đo của các thành phần phía máy chủ trên một bảng điều khiển, lọc theo thành phần và khoảng thời gian. Bảng điều khiển mở qua đường dẫn \texttt{/grafana}; Nginx chỉ cho qua khi Gin API xác nhận vai trò Quản trị hệ thống. \\
   \hline
   FR-88 & Cho Siêu quản trị viên cấp hoặc thu hồi vai trò Quản trị viên và Quản trị hệ thống cho một tài khoản đã có: mỗi thay đổi phải được xác nhận, được ghi nhật ký gồm người thực hiện, thời điểm, vai trò trước và sau, và có hiệu lực từ yêu cầu kế tiếp của tài khoản đó; tài khoản Siêu quản trị viên được tạo sẵn (seed) khi khởi tạo hệ thống và luôn tồn tại; vai trò này không được cấp, thu hồi, khóa hay xóa qua giao diện. Khi cấp hoặc thu hồi vai trò Quản trị hệ thống, Siêu quản trị viên còn phải mời hoặc gỡ tài khoản đó khỏi tổ chức HarmoTrek trên Sentry; bước này làm thủ công trên Sentry, ngoài HarmoTrek. \\
   \hline
@@ -815,7 +815,7 @@ không phải kết quả xác nhận chức năng đã hiện thực.
   \hline
   US-91 & Là Quản trị hệ thống, tôi muốn xem các lỗi của ứng dụng đã được gom thành từng issue kèm số lần xảy ra, để phát hiện sự cố sớm và theo dõi việc xử lý từng lỗi. \\
   \hline
-  US-92 & Là Quản trị hệ thống, tôi muốn xem log, số đo và trace của các thành phần phía máy chủ trên một bảng điều khiển, để biết hệ thống có hoạt động bình thường không và tìm ra thành phần gây sự cố. \\
+  US-92 & Là Quản trị hệ thống, tôi muốn xem log và số đo của các thành phần phía máy chủ trên một bảng điều khiển, để biết hệ thống có hoạt động bình thường không và tìm ra thành phần gây sự cố. \\
   \hline
   US-93 & Là Siêu quản trị viên, tôi muốn cấp hoặc thu hồi vai trò Quản trị viên và Quản trị hệ thống cho một tài khoản, để mỗi người chỉ có quyền đúng với việc được giao. \\
   \hline
