@@ -1,0 +1,418 @@
+\subsection{Cơ sở lý thuyết về sở thích, nhóm và công bằng}
+\label{sec:c2-so-thich-cong-bang}
+Mục~\ref{sec:c2-toi-uu} trình bày cách tìm một lịch trình tốt theo một tiêu chí cho
+trước. Câu hỏi đứng trước nó về logic, và khó hơn nó về khái niệm, là: tiêu chí ấy phải
+được định nghĩa thế nào khi người thụ hưởng là một nhóm có sở thích, ngân sách và quỹ
+thời gian khác nhau. Với một người, ``tốt nhất'' nghĩa là cực đại hoá tiện ích của chính
+người đó. Với một nhóm, mọi cách quy nhiều tiện ích cá nhân về một con số đều là một
+\emph{quyết định chuẩn tắc}, tức một lựa chọn về giá trị chứ không phải một suy diễn toán
+học. Lựa chọn đó quyết định ai được ưu tiên, ai chịu thiệt và theo tỷ lệ nào. Mục này
+trình bày nền lý thuyết của các quyết định chuẩn tắc đó: mô hình hoá sở thích cá nhân,
+tổng hợp sở thích trong hệ gợi ý nhóm, các kết quả kinh điển của lý thuyết lựa chọn xã
+hội, các định nghĩa công bằng, và các hiện tượng tâm lý chi phối cách một nhóm khai báo
+và ra quyết định.
+
+\subsubsection{Mô hình hoá sở thích cá nhân}
+\label{sec:c2-mo-hinh-so-thich}
+
+\paragraph{Hàm tiện ích và giả định cộng tính}
+Cách biểu diễn sở thích phổ biến nhất trong các hệ tối ưu hành trình là quy sở thích
+của thành viên $h$ với địa điểm $i$ về một số thực $v_{hi}\geq 0$. Tiện ích của một lịch
+trình với thành viên đó là tổng tiện ích của các điểm được tham quan, như trong
+\eqref{eq:c2-tien-ich}. Giả định cộng tính này gọn và cho phép viết hàm mục tiêu dạng
+tuyến tính. Tuy nhiên, đây là một giả định mạnh và cần được nêu tường minh, vì có ít
+nhất ba hiện tượng làm nó lệch theo hướng dự đoán được.
+
+Hiện tượng thứ nhất là \emph{bão hoà theo loại hình}: điểm thứ tư cùng loại trong một
+ngày thường có giá trị cảm nhận thấp hơn điểm thứ nhất, nên bốn ngôi chùa liên tiếp không
+mang lại tiện ích gấp bốn lần một ngôi chùa. Một cách xử lý là áp hệ số giảm dần lên các
+điểm cùng loại trong một ngày. Hiện tượng thứ hai là \emph{bổ trợ}: một quán cà phê cạnh
+điểm ngắm hoàng hôn có giá trị cao hơn khi đi cùng điểm đó. Mô hình hoá đầy đủ tính bổ
+trợ cần một hàm tiện ích không cộng tính và làm tăng mạnh chi phí tính toán. Hiện tượng
+thứ ba là \emph{phụ thuộc thời điểm}: tiện ích của một quán ăn lúc 11 giờ trưa khác lúc
+3 giờ chiều. Với các loại điểm nhạy cảm theo thời điểm, có thể dùng tiện ích phụ thuộc
+khung giờ thay cho một hằng số. Mô hình ở Phụ lục~\ref{app:mo-hinh-thuat-toan} giữ giả
+định cộng tính; ba hiện tượng trên là giới hạn của mô hình cần được nêu khi diễn giải
+kết quả.
+
+\paragraph{Lý thuyết tiện ích đa thuộc tính}
+Người dùng thường không đánh giá một điểm đến như một khối, mà theo nhiều thuộc tính cùng
+lúc: loại hình hoạt động, mức chi phí, mức đông đúc, khoảng cách tới nơi lưu trú, mức phù
+hợp với trẻ nhỏ hay người cao tuổi. \textbf{Lý thuyết tiện ích đa thuộc tính}
+(\emph{Multi-Attribute Utility Theory} -- MAUT) phân rã tiện ích tổng hợp thành tổ hợp có
+trọng số của các tiện ích thành phần~\ReportSourceCite{keeney1993mcdm}. Dạng cộng tính
+đơn giản nhất là:
+\begin{equation}
+    v_{hi}=\sum_{k\in\mathcal{A}}\beta_{hk}\,g_k(i),\qquad \sum_{k\in\mathcal{A}}\beta_{hk}=1,
+    \label{eq:c2-maut}
+\end{equation}
+trong đó $\mathcal{A}$ là tập thuộc tính dùng chung cho mọi điểm, $g_k(i)\in[0,1]$ là giá
+trị chuẩn hoá của thuộc tính $k$ tại điểm $i$, và $\beta_{hk}$ là trọng số thành viên $h$
+đặt lên thuộc tính $k$. Cách phân rã này có ba lợi ích thực tế. Nó làm kết quả giải thích
+được, vì hệ thống nói được một điểm phù hợp với một người nhờ thuộc tính nào; đây là điều
+kiện của công bằng thủ tục (Mục~\ref{sec:tam-ly-hoc-trai-nghiem}). Nó giảm mạnh lượng dữ
+liệu cần thu thập, vì số tham số của mỗi thành viên bằng số thuộc tính chứ không bằng số
+điểm đến. Và nó cho phép dùng lại trọng số của một người ở địa bàn khác, vì sở thích về
+chi phí hay mức đông đúc không gắn với một thành phố cụ thể.
+
+\paragraph{Chuẩn hoá tiện ích theo từng thành viên}
+Vấn đề kỹ thuật dễ bị bỏ qua nhất trong mô hình sở thích nhóm là các thang đo cá nhân
+không so sánh được với nhau. Giả sử một thành viên chấm rộng tay, đặt hầu hết điểm trong
+khoảng 0,8--1,0, còn một thành viên khác chấm dè dặt trong khoảng 0,2--0,5. Khi đó, so
+sánh trực tiếp tổng tiện ích của hai người là vô nghĩa. Một chỉ số kiểu ``người được đáp
+ứng ít nhất'' sẽ luôn chỉ vào người chấm dè dặt, bất kể lịch trình ra sao. Chỉ số công
+bằng khi đó không đo bất công mà đo thói quen dùng thang đo.
+
+Vì vậy, mọi phép tổng hợp phải đặt sau một bước chuẩn hoá. Một cách phổ biến là chuẩn hoá
+cực trị theo chính thành viên đó:
+\begin{equation}
+    \hat v_{hi}=\frac{v_{hi}-\min_{k} v_{hk}}{\max_{k} v_{hk}-\min_{k} v_{hk}} .
+    \label{eq:c2-chuan-hoa}
+\end{equation}
+Sau đó, tiện ích của lịch trình được chia cho hệ số $R_h$ riêng của thành viên, như trong
+\eqref{eq:c2-tien-ich}, để $V_h\in[0,1]$. Một cách chọn $R_h$ có ý nghĩa đọc được là mức
+tiện ích tham chiếu của thành viên $h$: tổng tiện ích người đó đạt được trong lịch trình
+tốt nhất dành riêng cho mình dưới cùng các ràng buộc cứng của chuyến đi. Khi đó $V_h$ là
+tỷ lệ mà lịch trình chung đáp ứng được so với lịch lý tưởng của riêng người đó, và hai
+thành viên khai ở hai thang khác nhau vẫn so sánh được vì mỗi người được đo tương đối với
+chính mình. Cách chọn này cần giải một bài toán tối ưu một chủ thể cho mỗi thành viên;
+với thể hiện lớn, có thể thay bằng một cận trên, chấp nhận $V_h$ trở thành một ước lượng
+thận trọng.
+
+\subsubsection{Hệ gợi ý và bài toán khởi động nguội}
+\label{sec:c2-khoi-dong-nguoi}
+Ước lượng tiện ích $v_{hi}$ cho người dùng chưa có lịch sử tương tác là bài toán kinh điển
+của hệ gợi ý. \emph{Lọc theo nội dung} so khớp mô tả sở thích của người dùng với mô tả
+thuộc tính của từng điểm. Phương pháp này không cần dữ liệu của người khác và giải thích
+được theo từng thuộc tính, nhưng chất lượng phụ thuộc hoàn toàn vào chất lượng mô tả
+điểm đến. \emph{Lọc cộng tác} khai thác hành vi của những người có sở thích tương tự để
+suy ra sở thích chưa biết. Nó phát hiện được sở thích ngầm, nhưng cần một lượng lịch sử
+tương tác mà một hệ thống mới chưa có. \emph{Phương pháp lai} kết hợp hai hướng trên, đổi
+lại làm tăng độ phức tạp của mô hình và của việc đánh giá.
+
+Tình huống mặc định của hệ lập kế hoạch nhóm là \emph{khởi động nguội} (cold start) theo
+nghĩa chặt: mỗi nhóm thường đến lần đầu, không ai có lịch sử đánh giá, và bản thân nhóm
+chưa từng tồn tại như một thực thể trong dữ liệu. Lọc cộng tác vì thế không dùng được ở
+giai đoạn đầu; giải pháp phải dựa vào thông tin nhóm cung cấp ngay trong phiên. Một hướng
+tự nhiên gồm hai bước: ước lượng ban đầu từ mô tả sở thích bằng ngôn ngữ tự nhiên, rồi
+hiệu chỉnh bằng một số câu hỏi so sánh cặp giữa hai điểm đến. Mô hình Bradley--Terry là
+công cụ chuẩn để ước lượng mức ưa thích từ kết quả so sánh
+cặp~\ReportSourceCite{bradley1952paired}. So sánh cặp có hai ưu điểm so với chấm điểm
+tuyệt đối: người trả lời thường xếp hạng hai đối tượng dễ hơn gán cho mỗi đối tượng một
+con số, và kết quả so sánh không mang theo độ lệch thang đo giữa các cá nhân.
+
+Một đặc điểm chi phối toàn bộ cách bố trí thành phần học máy cần được nêu ngay ở đây: sở
+thích ước lượng thuộc \emph{tầng mục tiêu mềm}, không thuộc tầng ràng buộc cứng. Ước
+lượng sở thích sai làm lịch trình kém thú vị hơn mức có thể, nhưng không làm lịch vi phạm
+giờ mở cửa, vượt ngân sách hay vượt khung ngày, vì các đại lượng đó nằm trong F1--F9 do
+người dùng khai báo và do bộ giải thi hành. Ranh giới giữa mục tiêu mềm và ràng buộc cứng
+là hàng rào an toàn cho mọi thành phần học máy trong hệ thống.
+
+\subsubsection{Hệ gợi ý nhóm}
+\label{sec:c2-goi-y-nhom}
+
+\paragraph{Hai kiến trúc tổng hợp}
+Tài liệu về hệ gợi ý nhóm phân biệt hai kiến trúc~\ReportSourceCite{masthoff2011grouprec}.
+\emph{Tổng hợp dự đoán} tính trước tiện ích của từng cá nhân với từng đối tượng, rồi gộp
+thành điểm nhóm. \emph{Tổng hợp mô hình} làm ngược lại: dựng một hồ sơ nhóm ảo bằng cách
+trộn hồ sơ cá nhân, rồi chạy bộ gợi ý cá nhân trên hồ sơ ảo đó. Bài toán của đề tài cần
+kiến trúc tổng hợp dự đoán, vì chỉ kiến trúc này giữ tiện ích của từng thành viên như một
+đại lượng riêng suốt quá trình tối ưu. Đây là điều kiện để tính bất kỳ chỉ số công bằng
+nào và để trả lời câu hỏi ai đang chịu thiệt trong một phương án. Hồ sơ nhóm ảo làm mất
+thông tin này ngay từ bước đầu và không khôi phục được từ đầu ra.
+
+\paragraph{Các chiến lược tổng hợp sở thích nhóm}
+Trong kiến trúc tổng hợp dự đoán, có nhiều công thức gộp tiện ích cá nhân thành điểm
+nhóm~\ReportSourceCite{masthoff2004group}\ReportSourceCite{ameryahia2009grouprec}. Mỗi
+công thức mã hoá một quan niệm khác nhau về việc nhóm nên ưu tiên điều gì
+(Bảng~\ref{tab:c2-chien-luoc-tong-hop}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|P{3.1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Chiến lược} & \textbf{Điểm nhóm cho địa điểm $i$} & \textbf{Ưu điểm} & \textbf{Hạn chế} \\
+        \hline
+        Trung bình & $\frac{1}{N}\sum_h \hat v_{hi}$ & Đơn giản, cực đại hoá tiện ích chung & Bỏ rơi thiểu số có sở thích lệch \\
+        \hline
+        Ít khổ nhất (least misery) & $\min_h \hat v_{hi}$ & Bảo vệ người phản đối mạnh nhất & Quá thận trọng, lịch trình nhạt \\
+        \hline
+        Vui nhất (most pleasure) & $\max_h \hat v_{hi}$ & Tạo điểm nhấn cho chuyến đi & Dễ thành lịch trình của một người \\
+        \hline
+        Tích & $\prod_h \hat v_{hi}$ & Phạt nặng giá trị gần 0 & Nhạy với sai lệch thang đo \\
+        \hline
+        Trung bình không đau (average without misery) & Trung bình, chỉ xét điểm có mọi $\hat v_{hi}$ trên một ngưỡng & Cân bằng giữa tổng và mức tối thiểu & Phải chọn ngưỡng bằng thực nghiệm \\
+        \hline
+        Đếm phiếu Borda & Dựa trên thứ hạng thay cho giá trị & Không bị ảnh hưởng bởi lệch thang đo & Mất thông tin về cường độ sở thích \\
+        \hline
+        Tổng hợp có thành phần công bằng & $\sum_h\omega_h V_h+\lambda_D\mu+\lambda_H\nu$ (áp lên cả lịch trình) & Điều tiết được, hiển thị được & Phải chọn $\lambda_D,\lambda_H$ \\
+        \hline
+    \end{tabularx}
+    \caption{Các chiến lược tổng hợp sở thích nhóm}
+    \label{tab:c2-chien-luoc-tong-hop}
+\end{table}
+\FloatBarrier
+
+Dòng cuối của bảng là dạng được dùng trong tầng $L_1$ \eqref{eq:c2-l1}. Đặc điểm khiến
+nó được chọn là nó chứa hai thái cực làm trường hợp riêng. Khi $\lambda_D=\lambda_H=0$,
+hàm mục tiêu trở về đúng dạng cộng tiện ích chuẩn hoá có trọng số, tức chiến lược vị lợi
+thuần tuý~\ReportSourceCite{anagnostopoulos2017tour}. Khi $\lambda_H$ đủ lớn, thành phần
+bảo vệ người thiệt thòi nhất chi phối và hành vi của bộ giải tiến gần chiến lược ít khổ
+nhất. Toàn bộ phổ giữa hai thái cực truy cập được bằng cách đổi hai tham số. Điều này
+biến một lựa chọn chuẩn tắc khó tranh luận thành một tham số khảo sát được bằng thực
+nghiệm.
+
+\paragraph{Vai trò của mô hình ngôn ngữ trong hệ gợi ý nhóm}
+Lubos và cộng sự phân tích cách mô hình ngôn ngữ lớn hỗ trợ hệ gợi ý
+nhóm~\ReportSourceCite{lubos2025llmgrouprec}: hiểu động lực nhóm, hỗ trợ quy trình ra
+quyết định, bảo đảm khuyến nghị phù hợp với mọi thành viên, và sinh lời giải thích cho
+cả nhóm lẫn từng cá nhân. Các vai trò này phù hợp với tầng ngôn ngữ của bài toán lập
+lịch nhóm, với một điều kiện: mô hình ngôn ngữ chỉ được chọn trong các chiến lược và tham
+số đã định nghĩa trước, lựa chọn của nó phải hiển thị cho nhóm, và nhóm đổi được lựa chọn
+đó bất cứ lúc nào. Mô hình ngôn ngữ không được tự sinh ra một công thức mục tiêu mới.
+
+\subsubsection{Lý thuyết lựa chọn xã hội}
+\label{sec:c2-lua-chon-xa-hoi}
+Gộp sở thích của nhiều người thành một quyết định chung là chủ đề trung tâm của lý thuyết
+lựa chọn xã hội. Hai kết quả kinh điển của lĩnh vực này đặt giới hạn cho mọi hệ gợi ý
+nhóm.
+
+\textbf{Định lý bất khả thi của Arrow} phát biểu rằng khi có từ ba phương án trở lên,
+không có quy tắc gộp thứ hạng nào thoả đồng thời một tập nhỏ tiên đề trông hiển nhiên,
+gồm tính không độc tài, tính Pareto và tính độc lập với các phương án không liên
+quan~\ReportSourceCite{arrow-theorem}. Hệ quả thực tế là không tồn tại một chiến lược
+tổng hợp đúng tuyệt đối, nên tìm một công thức hoàn hảo là việc không có đích đến. Thiết
+kế hợp lý xoay quanh ba việc khác: nói rõ hệ thống dùng quy tắc nào và quy tắc đó ưu tiên
+điều gì; cho nhóm thấy hệ quả của quy tắc qua các chỉ số hiển thị và các phương án thay
+thế; và để quyền quyết định cuối cùng ở nhóm, không ở thuật toán. Tính minh bạch về quy
+tắc thay cho tính đúng tuyệt đối vốn không đạt được.
+
+\textbf{Nghịch lý Condorcet} bổ sung một giới hạn về thủ tục. Sở thích tập thể gộp từ các
+sở thích cá nhân có tính bắc cầu vẫn có thể không bắc cầu: nhóm có thể đồng thời thích A
+hơn B, B hơn C và C hơn A theo đa số~\ReportSourceCite{voting-methods}. Một quy trình bỏ
+phiếu theo cặp lặp lại vì vậy có thể quay vòng, và kết quả phụ thuộc vào thứ tự các cặp
+được đưa ra. Đây là lý do cơ chế chốt kế hoạch nên hiển thị đồng thời $K$ phương án khác
+biệt kèm đầy đủ chỉ số, để nhóm so sánh song song và chọn một lần, thay vì bỏ phiếu theo
+cặp. Nó cũng là lý do F9 được đặt vào hệ ràng buộc cứng thay vì để tuỳ ý.
+
+\subsubsection{Các định nghĩa công bằng}
+\label{sec:c2-dinh-nghia-cong-bang}
+
+\paragraph{Phổ các định nghĩa trong tối ưu đa chủ thể}
+Công bằng không phải một khái niệm đơn nhất mà là một họ định nghĩa. Mỗi định nghĩa hình
+thức hoá một trực giác đạo đức khác nhau và dẫn tới một lời giải khác nhau trên cùng dữ
+liệu (Bảng~\ref{tab:c2-dinh-nghia-cong-bang}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3cm}|>{\raggedright\arraybackslash}X|P{3.3cm}|P{3.2cm}|}
+        \hline
+        \textbf{Định nghĩa} & \textbf{Phát biểu} & \textbf{Dạng toán} & \textbf{Mức áp dụng} \\
+        \hline
+        Vị lợi (utilitarian) & Cực đại hoá tổng tiện ích của nhóm & $\max\sum_h\omega_h V_h$ & Thành phần đầu của $L_1$ \\
+        \hline
+        Quân bình (egalitarian, max--min)~\ReportSourceTableCite{bertsimas2011pof} & Cực đại hoá tiện ích của chủ thể thấp nhất & $\max\min_h V_h$ & Cơ sở của $\nu$ và $\mu$ \\
+        \hline
+        Leximin & Cực đại hoá mức thấp nhất, rồi mức thấp thứ hai, và tiếp tục & Thứ tự từ điển trên vectơ $V$ đã sắp tăng & Dạng tinh chỉnh, chi phí cao \\
+        \hline
+        Nghiệm thương lượng Nash~\ReportSourceTableCite{nash1950bargaining} & Cực đại hoá tích các tiện ích & $\max\prod_h V_h$ & Cân bằng tốt nhưng phi tuyến \\
+        \hline
+        Không ghen tị (envy-freeness) & Không ai muốn đổi phần của mình lấy phần người khác & Không định nghĩa được ``phần riêng'' & Không áp dụng trực tiếp \\
+        \hline
+        Tỷ lệ (proportionality) & Mỗi người nhận ít nhất $1/N$ giá trị & $V_h\geq 1/N$ & Diễn giải lại được qua $V_h$ \\
+        \hline
+        Chỉ số Gini & Đo mức bất bình đẳng của phân phối & Tính trên vectơ $V$ & Dùng để báo cáo \\
+        \hline
+        Chỉ số Jain~\ReportSourceTableCite{jain1984fairness} & $J=\frac{(\sum_h V_h)^2}{N\sum_h V_h^2}\in\big[\tfrac1N,1\big]$ & Tính trên vectơ $V$ & Dùng để báo cáo \\
+        \hline
+    \end{tabularx}
+    \caption{Phổ các định nghĩa công bằng và mức áp dụng vào bài toán lịch trình nhóm}
+    \label{tab:c2-dinh-nghia-cong-bang}
+\end{table}
+\FloatBarrier
+
+Hai chỉ số cuối bảng chỉ dùng để báo cáo, không đưa vào hàm mục tiêu. Chúng đo độ phân
+tán của cả phân phối chứ không chỉ ra một chủ thể cụ thể để cải thiện, nên không định
+hướng được một toán tử tìm kiếm. Hai định nghĩa không ghen tị và tỷ lệ đến từ lý thuyết
+chia đồ công bằng (\emph{fair division}). Cần nêu rõ khác biệt về bản chất giữa bài toán
+chia đồ và bài toán lịch trình nhóm. Trong chia đồ, mỗi chủ thể nhận một phần riêng có
+thể hoán đổi, nên câu hỏi ``có ai ghen tị với phần của người khác'' có nghĩa. Trong lịch
+trình nhóm, mọi thành viên cùng tiêu thụ một lịch trình duy nhất và không có phần riêng
+nào để hoán đổi. Công bằng ở đây vì vậy là phân phối \emph{mức được đáp ứng}, không phải
+phân phối tài nguyên.
+
+\paragraph{Hai thành phần công bằng trong hàm mục tiêu}
+Từ phổ định nghĩa trên, nguyên lý quân bình max--min được chọn làm nền cho phần công
+bằng của hàm mục tiêu, áp dụng trên hai trục khác nhau.
+
+\emph{Trục thành viên.} Đại lượng $\nu=\min_{h\in H}V_h$ là tiện ích chuẩn hoá của thành
+viên thiệt thòi nhất. Nó trả lời câu hỏi lịch trình đối xử thế nào với người được đáp ứng
+ít nhất. Ý nghĩa thực tế là một chuyến đi làm sáu người hài lòng và hai người chán nản
+không phải chuyến đi thành công, dù tổng điểm có thể cao hơn một chuyến đi mà tám người
+cùng hài lòng vừa phải. Trong nhóm bạn có quan hệ lâu dài, cái giá của việc bỏ rơi một
+thành viên không dừng ở chuyến đi đang xét, và mô hình tổng tiện ích thuần tuý không nắm
+được cái giá đó.
+
+\emph{Trục thời gian.} Đại lượng $\mu=\min_d U_d$ là giá trị của ngày tệ nhất. Nó trả lời
+một câu hỏi khác: một chuyến ba ngày có hai ngày đầu dày đặc và ngày thứ ba gần như trống
+thường bị đánh giá kém, dù tổng điểm bằng hoặc cao hơn một chuyến phân bổ đều. Hiện tượng
+này có nền ở quy tắc đỉnh -- kết (Mục~\ref{sec:quy-tac-dinh-ket}): ký ức về trải nghiệm
+kéo dài chủ yếu do khoảnh khắc đỉnh và đoạn kết quyết định.
+
+Hai đại lượng được cộng vào tầng một của hàm mục tiêu với hai hệ số riêng, như trong
+\eqref{eq:c2-l1}. Việc chọn dạng max--min cho cả hai trục có ba lý do. Thứ nhất, max--min
+tuyến tính hoá được: cực đại hoá một giá trị nhỏ nhất tương đương với thêm một biến phụ
+$\nu$ cùng các ràng buộc $\nu\leq V_h$ với mọi $h$. Nó vẫn chỉ ra một mục tiêu cải thiện
+cụ thể, nên dùng trực tiếp được trong các toán tử tìm kiếm có nhận thức công bằng. Thứ
+hai, so với nghiệm Nash, max--min không cần nhân các đại lượng. Nó tránh được tính phi
+tuyến và tránh hiện tượng toàn bộ hàm mục tiêu về 0 khi có một thành viên được đáp ứng ở
+mức 0, tình huống có thể xảy ra khi ràng buộc của nhóm quá chặt. Thứ ba, so với leximin,
+max--min chỉ cần một phép so sánh thay vì so sánh từ điển trên cả vectơ đã sắp xếp, nên
+rẻ hơn trong vòng lặp tìm kiếm.
+
+Công bằng được đặt trên hai trục vì đây là điểm phân biệt bài toán lịch trình nhóm nhiều
+ngày với bài toán phân bổ thông thường. Một lịch trình cân bằng giữa các thành viên vẫn
+có thể lệch nặng giữa các ngày, khi bộ giải dồn các điểm giá trị cao vào ngày đầu. Ngược
+lại, một lịch trình đều giữa các ngày vẫn có thể bỏ rơi một thành viên, khi điểm người đó
+quan tâm không xếp được. Hai dạng mất cân bằng này độc lập nhau, nên cần hai đại lượng và
+hai hệ số riêng.
+
+\paragraph{Nguyên tắc báo cáo kết quả công bằng}
+Bên cạnh $\mu$ và $\nu$, kết quả có thể báo cáo thêm độ lệch chuẩn của vectơ $V$, chênh
+lệch giữa thành viên cao nhất và thấp nhất, và chỉ số Jain. Nguyên tắc chung là không bao
+giờ báo cáo riêng giá trị trung bình, vì trung bình là đại lượng che giấu bất công hiệu
+quả nhất: hai phân phối có cùng trung bình có thể khác hẳn nhau về mức bỏ rơi thành viên.
+Mọi bảng kết quả về công bằng nên có ít nhất giá trị nhỏ nhất và một thước đo độ phân tán.
+
+Khi hiển thị cho người dùng, các đại lượng này có thể được trình bày dưới dạng một bảng
+công bằng theo thành viên: mức đáp ứng $V_h$, số điểm ưu tiên được đưa vào lịch, tên các
+điểm mong muốn nhưng không xếp được, và ràng buộc đang chặn từng điểm. Việc hiển thị tuân
+theo ba quy tắc. Bảng không để lộ giá trị ràng buộc riêng của một thành viên cho người
+khác; nó ghi ``vượt ngân sách cá nhân của một thành viên'' mà không ghi con số. Bảng luôn
+nêu lý do một mong muốn không được đáp ứng, theo nguyên tắc công bằng thủ tục. Và mọi con
+số trong bảng đều do thành phần tất định tính ra và được bộ kiểm tra độc lập tính lại,
+không con số nào do mô hình ngôn ngữ sinh ra.
+
+\subsubsection{Đánh đổi giữa hiệu quả và công bằng}
+\label{sec:c2-danh-doi}
+Nâng mức đáp ứng của thành viên hoặc của ngày thiệt thòi nhất hầu như luôn kéo theo mức
+giảm nào đó của tiện ích chung, vì hai mục tiêu cạnh tranh trên cùng quỹ thời gian và
+ngân sách. Đại lượng đo tổn thất này là \textbf{giá của công bằng} (\emph{Price of
+Fairness} -- PoF)~\ReportSourceCite{bertsimas2011pof}: tỷ lệ tiện ích chung bị mất khi
+chuyển từ lời giải tối ưu vị lợi sang lời giải có tính công bằng,
+\begin{equation}
+    \mathrm{PoF}=\frac{Z^{*}_{\text{vị lợi}}-Z_{\text{công bằng}}}{Z^{*}_{\text{vị lợi}}},
+    \label{eq:c2-pof}
+\end{equation}
+trong đó $Z^{*}_{\text{vị lợi}}$ là tiện ích chung tối ưu khi bỏ qua công bằng và
+$Z_{\text{công bằng}}$ là tiện ích chung của lời giải có tính công bằng. Bertsimas và cộng
+sự chứng minh được cận trên của PoF cho một số lớp bài toán phân bổ. Với một bài toán
+lịch trình có nhiều ràng buộc cứng phức tạp, cận lý thuyết ít có giá trị dự báo; cách dùng
+có ích hơn là đo PoF bằng thực nghiệm trên chính dữ liệu của bài toán.
+
+Đây là vai trò của hai hệ số $\lambda_D$ và $\lambda_H$. Chúng không phải hằng số cần chỉnh
+một lần rồi cố định, mà là tham số cho phép quét miền đánh đổi. Khi cả hai bằng 0, bộ giải
+chạy ở chế độ vị lợi và cho mốc so sánh. Khi tăng dần $\lambda_H$ trong khi giữ
+$\lambda_D$, mỗi giá trị cho một cặp (tiện ích chung, $\nu$); tập các cặp vẽ nên đường cong
+đánh đổi trên trục thành viên. Làm tương tự với $\lambda_D$ cho đường cong trên trục thời
+gian. Vì hai hệ số tác động lên hai đại lượng độc lập, quét theo lưới hai chiều còn cho
+biết hai loại công bằng có xung khắc nhau hay không trên từng lớp thể hiện.
+
+Các đường cong phục vụ hai mục đích. Trong đánh giá, chúng trả lời câu hỏi ``công bằng hơn
+thì tốn bao nhiêu'', đặc biệt là đường cong có đoạn nào gần nằm ngang hay không: nếu có một
+đoạn mà $\nu$ tăng rõ trong khi tiện ích chung gần như không đổi, đoạn đó là vùng cấu hình
+đáng chọn. Trong sản phẩm, cùng dữ liệu đó giúp giao tiếp với nhóm: đặt hai phương án cạnh
+nhau và nói rõ phương án cân bằng làm giảm tiện ích chung bao nhiêu và nâng mức đáp ứng
+của người thấp nhất bao nhiêu. Một nhóm đứng trước hai con số cụ thể ra quyết định được,
+còn câu hỏi ``nên đặt hệ số công bằng bằng bao nhiêu'' thì khó trả lời.
+
+Cần nói rõ vị trí của hai hệ số trong cấu trúc tối ưu: chúng chỉ tác động bên trong $L_1$
+và không liên quan tới F1--F9. Tăng $\lambda_H$ bao nhiêu cũng không làm một lịch vi phạm
+cửa sổ thời gian hay vượt ngân sách được chấp nhận, vì ràng buộc cứng được thi hành theo
+nguyên tắc khả thi theo thứ tự từ điển. Đây là khác biệt cơ bản với mô hình dùng hàm phạt,
+nơi một hệ số đủ lớn ở một số hạng có thể ``mua'' được một vi phạm ở số hạng khác.
+
+\subsubsection{Tâm lý học ra quyết định nhóm}
+\label{sec:c2-tam-ly-nhom}
+Các hiện tượng tâm lý khi một nhóm cùng ra quyết định ảnh hưởng trực tiếp tới chất lượng
+dữ liệu đầu vào mà hệ tối ưu nhận được. Vì vậy chúng thuộc cơ sở lý thuyết của đề tài,
+không chỉ là vấn đề giao diện.
+
+\emph{Tư duy tập thể} (groupthink) là xu hướng của một nhóm gắn kết hướng tới đồng thuận
+nhanh và gạt các ý kiến trái chiều trước khi chúng được nói ra đầy
+đủ~\ReportSourceCite{groupthink}. Trong lập kế hoạch, sở thích thiểu số có thể biến mất
+khỏi dữ liệu trước khi thuật toán thấy chúng. Cách giảm nhẹ thường được khuyến nghị là thu
+ý kiến độc lập trước khi mở thảo luận chung. Với hệ thống, điều này tương ứng với việc mỗi
+thành viên khai báo riêng, và dữ liệu chỉ được hợp nhất sau khi mọi người đã khai xong.
+
+\emph{Thiên lệch do người nói nhiều} là hiện tượng thành viên phát biểu nhiều nhất định hình
+kết quả, ngay cả khi ý kiến đó không được người khác chia sẻ. Trong hệ thống có hàm mục
+tiêu tường minh, thiên lệch này bị chặn bằng cách đặt trọng số $\omega_h$ độc lập với số lượt
+hay độ dài phát biểu. Điều này cần được nói rõ, vì một thiết kế dựa trên tần suất xuất hiện
+của từ khoá trong hội thoại sẽ tái tạo đúng thiên lệch mà nó lẽ ra phải khắc phục.
+
+\emph{Hiệu ứng neo} (anchoring) mô tả việc thông tin đưa ra đầu tiên chi phối phán đoán về
+sau, kể cả khi thông tin đó tuỳ tiện~\ReportSourceCite{tversky1974heuristics}. Đây là một lý
+do để hiển thị $K$ phương án cùng lúc và không xếp chúng theo một thứ tự ưu tiên ngầm, thay
+vì đưa ra một ``phương án tốt nhất'' rồi mời nhóm góp ý. Ràng buộc F9 bảo đảm $K$ phương án
+thực sự khác nhau; các biến thể nhỏ của cùng một lời giải vẫn để lại hiệu ứng neo nguyên vẹn.
+
+\emph{Né xung đột} có lẽ là hiện tượng quan trọng nhất đối với đề tài. Trong nhóm bạn, phản
+đối công khai một đề xuất có chi phí xã hội thực tế, nên nhiều người im lặng chấp nhận một
+lịch trình mình không thích để giữ hoà khí. Một bảng chỉ số công bằng hiển thị công khai
+thay đổi tình huống này theo cách khó thấy nhưng có hiệu lực: khi mức đáp ứng thấp hiện ra
+bên cạnh tên một thành viên, sự thiệt thòi trở nên nhìn thấy được mà người chịu thiệt
+không phải tự nói ra. Đây là một chức năng xã hội, nhưng nó chỉ thực hiện được nhờ nền kỹ
+thuật ở Mục~\ref{sec:c2-dinh-nghia-cong-bang}: tiện ích của từng thành viên được giữ riêng
+và được chuẩn hoá để so sánh được.
+
+\subsubsection{Thiết kế cơ chế và tính trung thực trong khai báo}
+\label{sec:c2-thiet-ke-co-che}
+Mọi hệ thống tối ưu theo sở thích khai báo đều phải trả lời câu hỏi: người dùng có động cơ
+khai sai không, và nếu có thì hậu quả tới đâu. Câu hỏi này thuộc lĩnh vực thiết kế cơ chế
+(\emph{mechanism design}). Trong lập kế hoạch nhóm, nó có ba biểu hiện.
+
+Biểu hiện thứ nhất là \emph{chấm điểm cực đoan}: một thành viên đặt mọi điểm về hai đầu
+thang để khuếch đại ảnh hưởng của mình. Biểu hiện thứ hai là \emph{khai ngân sách thấp hơn
+thực tế} để kéo nhóm về các phương án rẻ. Hậu quả của nó nặng hơn, vì ngân sách là ràng buộc
+cứng: một lời khai sai tạo ra một ràng buộc cứng giả và thu hẹp không gian nghiệm của cả
+nhóm. Biểu hiện thứ ba là \emph{khai một điểm là bắt buộc} trong khi đó chỉ là mong muốn
+mạnh. Vì điểm bắt buộc thuộc F8 và được thi hành tuyệt đối, vài lời khai như vậy chồng lên
+nhau có thể làm bài toán vô nghiệm.
+
+Có bốn biện pháp giảm nhẹ các rủi ro trên. Bước chuẩn hoá theo từng thành viên
+(Mục~\ref{sec:c2-mo-hinh-so-thich}) triệt tiêu phần lớn lợi ích của chấm điểm cực đoan, vì
+mỗi người được đo tương đối với chính mình. So sánh cặp khó thao túng hơn chấm điểm trực
+tiếp, vì thao túng một chuỗi so sánh mà vẫn nhất quán đòi hỏi nỗ lực đáng kể và dễ lộ qua
+các vi phạm bắc cầu. Nguyên tắc minh bạch về hệ quả đặt người khai trước kết quả lời khai
+của chính mình: khi một ràng buộc cứng làm bài toán vô nghiệm, hệ thống hiển thị điều đó
+trước tiên cho chính người khai, cùng ràng buộc đang gây mâu thuẫn. Cuối cùng, tách ràng
+buộc cứng khỏi sở thích mềm kèm bước xác nhận làm cho việc khai một điều là ``bắt buộc''
+trở thành một hành động có ý thức và được ghi nhận.
+
+Mức khẳng định của phần này cần đúng chừng mực. Đề tài không chứng minh cơ chế của mình
+chống thao túng theo nghĩa hình thức của lý thuyết thiết kế cơ chế; các kết quả bất khả thi
+kinh điển của lựa chọn xã hội~\ReportSourceCite{arrow-theorem} cho thấy một cơ chế vừa hiệu
+quả, vừa chống thao túng, vừa không độc tài là rất khó đạt trong miền sở thích tổng quát.
+Điều được dựa vào là một giả định về bối cảnh: trong nhóm bạn có quan hệ lâu dài, chi phí
+danh tiếng khi bị phát hiện khai sai cao hơn nhiều lợi ích thu được từ một chuyến đi, nên
+động cơ thao túng thấp hơn so với bối cảnh người lạ. Đây là giả định về phạm vi áp dụng,
+không phải kết quả đã chứng minh.
+
+\subsubsection{Kết luận mục~\ref*{sec:c2-so-thich-cong-bang}}
+Câu hỏi ``lịch trình tốt nhất cho một nhóm là gì'' không có câu trả lời kỹ thuật thuần tuý,
+vì định lý Arrow cho thấy mọi quy tắc gộp sở thích đều phải hy sinh ít nhất một tiên đề có
+vẻ hiển nhiên. Nền lý thuyết của mục này vì vậy không nhằm tìm một công thức đúng tuyệt
+đối, mà nhằm làm cho lựa chọn chuẩn tắc trở nên tường minh, đo được và thay đổi được.
+
+Các khái niệm được dùng lại như sau. Tiện ích chuẩn hoá $V_h$ theo hệ số $R_h$ xuất hiện
+trong mô hình ở Phụ lục~\ref{app:mo-hinh-thuat-toan}. Hai thành phần công bằng $\mu$, $\nu$
+cùng hai hệ số $\lambda_D$, $\lambda_H$ là nội dung của đóng góp về công bằng hai trục
+(Mục~\ref{sec:y-nghia-khoa-hoc}) và là đối tượng của các phân tích đánh đổi ở
+Chương~\ref{sec:danh-gia-chuyen-gia}. Nguyên tắc báo cáo công bằng và bảng công bằng
+hiển thị cho người dùng định hướng phần trình bày kết quả. Giới hạn về tính chống thao
+túng được nhắc lại trong phần hạn chế ở Mục~\ref{sec:han-che}.

@@ -1,0 +1,60 @@
+\subsection{Kết chương}
+\label{sec:c2-ket-chuong}
+Chương này đã dựng nền lý thuyết cho đề tài theo chín mảng. Mảng thứ nhất và thứ hai mô tả lĩnh vực
+du lịch theo góc nhìn cấu trúc ngành và theo góc nhìn hành trình khách hàng, từ đó xác định phân khúc
+nhóm tự tổ chức và những khoảnh khắc quyết định của sản phẩm. Mảng thứ ba hình thức hoá bài toán thành
+một biến thể của họ TOPTW với chín họ ràng buộc cứng, hàm mục tiêu hai tầng và các kết quả về độ phức
+tạp. Mảng thứ tư cung cấp ngôn ngữ của lý thuyết tiện ích, lựa chọn xã hội và công bằng. Mảng thứ năm
+giải thích vì sao mô hình ngôn ngữ được đặt ở hai đầu pipeline mà không được sinh lịch trình. Bốn mảng
+còn lại phủ dữ liệu điểm đến, nền tảng Web, phương pháp kiểm thử -- đánh giá, và khung pháp lý -- đạo
+đức.
+
+Bảng~\ref{tab:c2-do-phu} đối chiếu từng nhóm khái niệm với nơi nó được dùng ở các chương sau. Bảng
+cho thấy mỗi quyết định thiết kế và mỗi tiêu chí đánh giá về sau đều có một điểm tựa lý thuyết trong
+chương này.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{4.3cm}|P{2.4cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhóm khái niệm} & \textbf{Trình bày tại} & \textbf{Được dùng ở} \\
+        \hline
+        Phân biệt gợi ý điểm đến, lập lịch trình, quản lý chuyến đi & Mục~\ref{sec:c2-khai-niem} & Tiêu chí đối sánh ở Chương~\ref{sec:cong-trinh-lien-quan} \\
+        \hline
+        Phân khúc nhóm, vai trò trong nhóm, quản trị theo vai trò & Mục~\ref{sec:c2-phan-khuc} & Các bên liên quan (Mục~\ref{subsec:cac-ben-lien-quan}); phân quyền (Mục~\ref{sec:thiet-ke-vai-tro}) \\
+        \hline
+        Bản đồ hành trình, QT-01 đến QT-08, chân dung người dùng & Mục~\ref{sec:hanh-trinh-khach-hang} & Yêu cầu chức năng (Mục~\ref{subsec:yeu-cau-chuc-nang}); đặc tả use case (Phụ lục~\ref{app:use-case}) \\
+        \hline
+        Chín họ ràng buộc F1--F9, khả thi theo thứ tự từ điển & Mục~\ref{sec:c2-phat-bieu} & Mô hình ràng buộc (Mục~\ref{sec:rang-buoc-lich-trinh}); Phụ lục~\ref{app:rang-buoc-lich-trinh}; chấm tự động (Mục~\ref{sec:rubric-thuc-nghiem}) \\
+        \hline
+        Độ phức tạp, phương pháp chính xác và metaheuristic & Mục~\ref{sec:c2-do-phuc-tap}--\ref{sec:c2-xap-xi} & Phương pháp giải (Mục~\ref{sec:phuong-phap-giai}); Phụ lục~\ref{app:phuong-phap-giai} \\
+        \hline
+        Sinh $K$ phương án đa dạng, chẩn đoán vô khả thi & Mục~\ref{sec:c2-k-phuong-an}--\ref{sec:c2-vo-kha-thi} & Đóng góp N1 và N4 (Mục~\ref{sec:y-nghia-khoa-hoc}); Mục~\ref{sec:sinh-phuong-an-da-dang} \\
+        \hline
+        Chuẩn hoá tiện ích, công bằng hai trục, giá của công bằng & Mục~\ref{sec:c2-so-thich-cong-bang} & Đóng góp N2; hàm mục tiêu (Mục~\ref{sec:muc-tieu-cong-bang}); phân tích đánh đổi (Chương~\ref{sec:danh-gia-chuyen-gia}) \\
+        \hline
+        Giới hạn của mô hình ngôn ngữ, kiến trúc lai, vị trí ứng dụng AI & Mục~\ref{sec:c2-ai} & Ba nhánh E0/E1/E2 (Mục~\ref{sec:ba-nhanh}); harness LLM (Mục~\ref{sec:gpcn-harness}); thẻ tóm tắt đánh giá (Mục~\ref{sec:ai-review}) \\
+        \hline
+        Ba lớp nguồn L1--L3, nhãn tin cậy, chế độ thời gian & Mục~\ref{sec:c2-du-lieu} & Thu thập và làm giàu dữ liệu (Mục~\ref{sec:du-lieu-poi}); phạm vi kỹ thuật (Mục~\ref{sec:pham-vi-ky-thuat}) \\
+        \hline
+        Nền tảng Web, kênh tiến trình, ngoại tuyến & Mục~\ref{sec:c2-web} & Giải pháp công nghệ (Mục~\ref{sec:giai-phap-cong-nghe}); yêu cầu phi chức năng (Mục~\ref{subsec:yeu-cau-phi-chuc-nang}) \\
+        \hline
+        Nguyên tắc đánh giá, IRR, rubric có mốc mô tả, tách thẩm quyền & Mục~\ref{sec:c2-kiem-thu} & Kế hoạch đánh giá (Chương~\ref{sec:danh-gia-chuyen-gia}) \\
+        \hline
+        Luật Du lịch, Luật Bảo vệ dữ liệu cá nhân, giấy phép dữ liệu & Mục~\ref{sec:c2-phap-ly} & Phạm vi chức năng (Mục~\ref{sec:pham-vi-chuc-nang}); yêu cầu phi chức năng \\
+        \hline
+    \end{tabularx}
+    \caption{Đối chiếu độ phủ của cơ sở lý thuyết với các chương sau}
+    \label{tab:c2-do-phu}
+\end{table}
+\FloatBarrier
+
+Hai giới hạn của phần lý thuyết cũng cần được ghi nhận. Thứ nhất, lý thuyết về ổn định kế hoạch và
+tái hoạch định (Mục~\ref{sec:c2-on-dinh}) mới được dùng ở mức thiết kế; chưa có thực nghiệm nào trong
+đề tài kiểm chứng nó. Thứ hai, các nhận định về tâm lý học trải nghiệm (Mục~\ref{sec:tam-ly-hoc-trai-nghiem})
+là căn cứ cho lựa chọn thiết kế, không phải kết quả đã đo trên người dùng của hệ thống. Cả hai được nhắc
+lại trong phần hạn chế ở Mục~\ref{sec:han-che}. Chương~\ref{sec:cong-trinh-lien-quan} sẽ dùng nền lý
+thuyết này để đối sánh các công trình và hệ thống liên quan, từ đó xác định khoảng trống nghiên cứu mà
+đề tài hướng tới.

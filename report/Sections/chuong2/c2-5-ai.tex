@@ -1,0 +1,409 @@
+\subsection{Cơ sở lý thuyết về trí tuệ nhân tạo và xử lý ngôn ngữ tự nhiên}
+\label{sec:c2-ai}
+Một đề tài có ứng dụng trí tuệ nhân tạo (AI) cần trả lời rõ ba câu hỏi: thành phần AI
+được đặt ở vị trí nào trong kiến trúc, nó nhận gì và sinh ra gì ở từng vị trí, và khi
+nó sai thì thành phần nào chặn hậu quả. Mục này xây dựng nền lý thuyết để trả lời ba câu
+hỏi đó. Trình tự đi từ bản chất của đầu vào ngôn ngữ, qua các khái niệm cần thiết về mô
+hình ngôn ngữ lớn và kỹ thuật ràng buộc đầu ra, tới bằng chứng thực nghiệm về giới hạn
+của mô hình ngôn ngữ trong lập kế hoạch, và kết thúc ở khuôn mẫu kiến trúc lai ký hiệu --
+thần kinh.
+
+\subsubsection{Bài toán hiểu ngôn ngữ trong ngữ cảnh đề tài}
+\label{sec:c2-hieu-ngon-ngu}
+
+\paragraph{Bản chất của đầu vào}
+Đầu vào thực tế của một hệ lập kế hoạch nhóm không phải một biểu mẫu đã điền đủ, mà là
+những câu viết trong nhóm chat. Chẳng hạn: ``tối thứ sáu mình mới bay tới được, chi tầm
+hai triệu đổ lại, đi đâu cũng được nhưng phải ghé quán cà phê nhìn ra biển mà mình thấy
+ảnh hôm trước''. Một câu như vậy chứa cùng lúc bốn thành phần thuộc bốn tầng khác nhau
+của mô hình bài toán: một ràng buộc về thời điểm bắt đầu tham gia; một ràng buộc ngân
+sách chưa rõ áp cho toàn chuyến hay cho một hạng mục; một tuyên bố sở thích rất rộng; và
+một điểm bắt buộc trỏ tới một thực thể chưa được định danh trong kho dữ liệu. Hai thành
+phần đầu thuộc ràng buộc cứng (F3--F5), thành phần thứ ba thuộc tầng sở thích mềm, thành
+phần thứ tư thuộc F8 nhưng chưa dùng được cho tới khi thực thể được xác định.
+
+Tiếng Việt hội thoại làm bài toán khó thêm theo nhiều hướng. Cách nói về tiền dùng đơn vị
+lóng không có trong từ điển chuẩn, thay đổi theo vùng miền. Thói quen viết không dấu và
+viết tắt làm hỏng các luật so khớp chuỗi dựa trên chính tả chuẩn. Câu bỏ lửng, thiếu chủ
+ngữ là bình thường trong hội thoại nhóm, nên việc xác định lời khai thuộc về ai phải suy
+từ ngữ cảnh. Việc trộn từ tiếng Anh vào câu tiếng Việt xuất hiện ở mọi cấp độ. Các phương
+pháp hiểu ngôn ngữ cổ điển như phân loại ý định kết hợp điền khe (intent classification
+và slot filling) cần dữ liệu gán nhãn lớn cho từng miền và dễ thất bại trước đúng những
+biến thể trên.
+
+\paragraph{Nguyên tắc chọn vị trí đặt AI}
+Loại đầu vào vừa mô tả là loại mà mô hình ngôn ngữ lớn xử lý tốt hơn hẳn các phương pháp
+trước: văn bản do người viết, không theo khuôn mẫu, phụ thuộc mạnh vào ngữ cảnh, và có
+rất ít dữ liệu gán nhãn cho miền cụ thể. Nguyên tắc chọn vị trí đặt AI của đề tài được
+phát biểu như sau: \emph{dùng mô hình ngôn ngữ ở nơi đầu vào là ngôn ngữ hoặc dữ liệu chưa
+chuẩn hoá do con người tạo ra, và ở nơi đầu ra là ngôn ngữ cho con người đọc; không dùng
+mô hình ngôn ngữ ở nơi một kết quả sai làm chuyến đi không thực hiện được}. Nguyên tắc này
+đơn giản nhưng đủ để phân định mọi vị trí trong kiến trúc. Phần còn lại của mục trình bày
+căn cứ lý thuyết và thực nghiệm cho nó.
+
+\subsubsection{Mô hình ngôn ngữ lớn và những khái niệm cần thiết}
+\label{sec:c2-llm}
+Kiến trúc \textbf{Transformer} là nền của các mô hình ngôn ngữ lớn hiện
+nay~\ReportSourceCite{vaswani2017attention}. Cơ chế tự chú ý (\emph{self-attention}) cho
+phép mỗi vị trí trong chuỗi đầu vào tham chiếu trực tiếp tới mọi vị trí khác. Nhờ đó mô
+hình nắm được phụ thuộc xa trong một đoạn hội thoại dài, chẳng hạn nối câu nói về ngân
+sách ở đầu hội thoại với câu đề xuất điểm đến ở cuối. Quy trình huấn luyện gồm giai đoạn
+huấn luyện trước trên lượng văn bản rất lớn, sau đó tinh chỉnh theo chỉ dẫn và căn chỉnh
+theo phản hồi của con người~\ReportSourceCite{ouyang2022instruct}. Kết quả là một mô hình
+thực hiện được các tác vụ mô tả bằng ngôn ngữ tự nhiên mà không cần huấn luyện riêng
+cho từng tác vụ.
+
+Khả năng \textbf{học trong ngữ cảnh} (\emph{in-context learning}) cho phép mô hình làm một
+tác vụ mới chỉ dựa vào vài ví dụ đặt trong lời nhắc, không cập nhật tham
+số~\ReportSourceCite{brown2020fewshot}. Với bài toán trích ràng buộc từ hội thoại tiếng
+Việt, điều này nghĩa là có thể cung cấp lược đồ đầu ra mong muốn kèm một số ví dụ đã gán
+nhãn, thay vì huấn luyện một mô hình riêng. Chi phí thay đổi hành vi của thành phần này là
+chi phí sửa lời nhắc, không phải chi phí huấn luyện lại.
+
+Hai giới hạn nội tại của mô hình ngôn ngữ cần được nêu rõ, vì toàn bộ thiết kế thẩm quyền
+của hệ thống xuất phát từ việc thừa nhận chúng. Giới hạn thứ nhất là \textbf{ảo giác}
+(\emph{hallucination}): mô hình sinh ra nội dung trôi chảy nhưng sai sự thật hoặc không có
+trong nguồn~\ReportSourceCite{ji2023hallucination}. Điều làm nó nguy hiểm không phải tần
+suất, mà là nội dung sai được viết với cùng mức tự tin như nội dung đúng, nên người đọc
+không phân biệt được chỉ bằng cách đọc. Đây là tính chất của cơ chế sinh theo xác suất;
+viết lời nhắc tốt hơn chỉ giảm được tần suất. Giới hạn thứ hai là \textbf{tính không tất
+định}: cùng một đầu vào có thể cho hai đầu ra khác nhau ở hai lần gọi. Riêng giới hạn này
+đã đủ để loại mô hình ngôn ngữ khỏi mọi phép tính mà kết quả phải ổn định qua các lần
+chạy. Các chỉ số công bằng $\mu$ và $\nu$ thuộc đúng loại đó: một con số công bằng thay
+đổi giữa hai lần xem cùng một kế hoạch sẽ làm mất chức năng xã hội đã phân tích ở
+Mục~\ref{sec:c2-tam-ly-nhom}.
+
+\subsubsection{Sinh có ràng buộc và gọi công cụ}
+\label{sec:c2-sinh-rang-buoc}
+Ba kỹ thuật biến đầu ra văn bản tự do của mô hình thành dữ liệu có cấu trúc mà phần mềm
+tiêu thụ được. Chúng khác nhau ở thời điểm can thiệp.
+
+\textbf{Ràng buộc theo lược đồ} yêu cầu mô hình trả về một đối tượng JSON theo lược đồ
+định trước; hệ thống chạy bộ kiểm tra lược đồ trên đầu ra và loại mọi trường sai kiểu,
+sai miền giá trị hoặc thiếu. Đây là hàng rào rẻ nhất, nhưng nó can thiệp sau khi nội dung
+đã sinh xong: nó bắt được lỗi cấu trúc, không ngăn được lỗi nội dung nằm trong một cấu
+trúc hợp lệ. \textbf{Giải mã có ràng buộc} (\emph{constrained decoding}) can thiệp sớm hơn,
+vào chính quá trình sinh, bằng cách giới hạn tập ký hiệu được phép ở mỗi bước sao cho
+chuỗi sinh ra luôn hợp lệ theo một văn phạm hoặc biểu thức chính
+quy~\ReportSourceCite{willard2023guided}. Kỹ thuật này mạnh hơn, nhưng cần quyền can thiệp
+vào bộ giải mã, điều không phải dịch vụ mô hình nào cũng cung cấp.
+
+\textbf{Gọi công cụ} (\emph{tool calling} hay \emph{function calling}) là kỹ thuật thứ
+ba: mô hình không trả lời trực tiếp mà quyết định gọi một hàm đã khai báo, với tham số có
+cấu trúc; hệ thống thực thi hàm và trả kết quả về để mô hình tiếp tục. Schick và cộng sự
+cho thấy mô hình ngôn ngữ có thể học khi nào và gọi công cụ nào với tham số
+gì~\ReportSourceCite{schick2023toolformer}. Cơ chế này đặt mô hình ngôn ngữ ở tầng điều
+phối: năng lực tính toán nằm ở công cụ được gọi, còn mô hình chỉ quyết định gọi công cụ
+nào. Trong bài toán của đề tài, mô hình ngôn ngữ không tự giải bài toán lập lịch mà gọi
+bộ giải với một mô tả bài toán đã có cấu trúc đầy đủ và đã được người dùng xác nhận.
+
+Ba thiết kế đi kèm là điều kiện để cơ chế này an toàn. Mỗi trường được trích xuất phải kèm
+trích dẫn câu nguồn trong hội thoại, để người dùng kiểm tra ngay và để truy vết khi có sai
+sót. Trường mà mô hình không đủ tin cậy phải được hỏi lại thay vì tự điền; chấp nhận hệ
+thống đôi khi nói ``chưa rõ'' là một đánh đổi có lợi. Mọi ràng buộc cứng phải được người
+dùng xác nhận trước khi đưa vào bộ giải, vì một ràng buộc cứng sai không chỉ làm kết quả
+kém đi mà có thể làm bài toán vô nghiệm, hoặc tệ hơn, có nghiệm nhưng lệch khỏi thực tế.
+
+\subsubsection{Tăng cường bằng truy hồi và neo dữ liệu}
+\label{sec:c2-rag}
+\textbf{Sinh có tăng cường truy hồi} (\emph{Retrieval-Augmented Generation} -- RAG) thay
+việc để mô hình trả lời từ trí nhớ tham số bằng quy trình hai bước: truy hồi các đoạn dữ
+liệu liên quan từ một kho bên ngoài, đưa chúng vào ngữ cảnh, và yêu cầu mô hình trả lời
+dựa trên phần ngữ cảnh đó~\ReportSourceCite{lewis2020rag}. Kỹ thuật này đổi bài toán ghi
+nhớ sự kiện, vốn là điểm yếu của mô hình, thành bài toán đọc hiểu một đoạn văn cho trước,
+vốn là điểm mạnh của nó.
+
+Nguyên tắc áp dụng cho bài toán lập lịch được phát biểu tuyệt đối: mọi thông tin về một
+điểm đến mà hệ thống nói ra -- giờ mở cửa, phí vào cửa, thời lượng tham quan, mô tả -- phải
+đến từ kho dữ liệu điểm đến của hệ thống, không đến từ trí nhớ của mô hình. Giờ mở cửa của
+một quán ăn ở một quận cụ thể không phải loại kiến thức mà mô hình biết một cách đáng tin
+cậy, nhưng mô hình vẫn có thể sinh ra một khung giờ nghe rất hợp lý. Đây là dạng ảo giác
+nguy hiểm nhất với đề tài, vì nó không tự lộ ra; hậu quả là một nhóm người đứng trước một
+cánh cửa đóng.
+
+Đại lượng theo dõi chất lượng của phần này là \emph{độ trung thành} (\emph{faithfulness}):
+tỷ lệ phát biểu trong đầu ra truy được về một đoạn cụ thể trong ngữ cảnh. Với phần giải
+thích lịch trình, yêu cầu được đặt chặt hơn: mọi con số trong lời giải thích phải truy được
+về một trường trong đầu ra của bộ giải hoặc bộ kiểm tra; phát biểu chứa con số không truy
+được bị loại trước khi hiển thị. Một rủi ro liên quan là \emph{tiêm lệnh gián tiếp}
+(\emph{indirect prompt injection}): văn bản lấy từ nguồn bên ngoài, như một bài đánh giá,
+có thể chứa câu lệnh nhắm vào mô hình~\ReportSourceCite{greshake2023injection}. Vì vậy,
+nội dung truy hồi phải được coi là dữ liệu, không phải chỉ dẫn.
+
+\subsubsection{Tác tử AI và các mức tự chủ}
+\label{sec:c2-tac-tu}
+\textbf{Tác tử} (\emph{agent}) là hệ thống dùng mô hình ngôn ngữ làm bộ điều khiển, có khả
+năng phân rã mục tiêu thành các bước, chọn và gọi công cụ, quan sát kết quả, rồi lặp lại
+cho tới khi đạt mục tiêu hoặc hết số bước cho phép~\ReportSourceCite{wang2023agentsurvey}.
+Khuôn mẫu phổ biến là vòng lặp xen kẽ suy luận và hành động
+(ReAct)~\ReportSourceCite{yao2022react}. Các hệ thống dùng tác tử trải trên một phổ mức tự
+chủ, và việc định vị đề tài trên phổ đó là một quyết định thiết kế cần biện minh.
+
+Ở mức thấp nhất, mô hình chỉ sinh văn bản và không tác động gì bên ngoài. Mức tiếp theo
+cho phép mô hình gọi công cụ nhưng có bước duyệt của con người sau mỗi lần gọi; việc trích
+ràng buộc thuộc mức này, vì luôn kết thúc bằng bước người dùng xác nhận. Mức thứ ba cho
+phép mô hình tự lập một chuỗi nhiều bước và chỉ đưa kết quả cuối cho con người duyệt, chẳng
+hạn lần lượt truy hồi dữ liệu điểm đến, dựng mô tả bài toán rồi gọi bộ giải. Mức cao nhất
+là tác tử tự hành động trong thế giới thực, như tự đặt chỗ và tự thanh toán; đề tài cố ý
+không triển khai mức này.
+
+Lý do dừng ở hai mức giữa nằm ở hai đặc điểm của bài toán. Hậu quả của một sai sót là
+hậu quả thực tế và không hoàn tác được bằng một thao tác phần mềm: một nhóm đã đứng trước
+một địa điểm đóng cửa thì không có nút hoàn tác nào lấy lại buổi chiều của họ. Và đã có
+một thành phần tất định làm đúng công việc đó tốt hơn, tức bộ giải tối ưu, nên nâng mức tự
+chủ của tác tử không mang lại năng lực mới mà chỉ thêm một nguồn sai sót. Mức tự chủ vì
+vậy không phải thước đo mức độ tiên tiến, mà là tham số đánh đổi giữa tiện lợi và rủi ro,
+phụ thuộc vào chi phí của sai sót trong miền ứng dụng.
+
+\subsubsection{Giới hạn đã được đo của mô hình ngôn ngữ trong lập kế hoạch}
+\label{sec:c2-gioi-han-llm}
+Phần này là nền lý luận cho quyết định kiến trúc quan trọng nhất của đề tài: tách mô hình
+ngôn ngữ khỏi bộ giải và không để mô hình ngôn ngữ sinh lịch trình. Quyết định này đi ngược
+xu hướng giao càng nhiều việc càng tốt cho mô hình ngôn ngữ, nên cần bằng chứng chứ không
+chỉ lập luận trực giác. Bằng chứng đến từ hai nhóm kết quả độc lập.
+
+\paragraph{Khả năng tự kiểm tra}
+Huang và cộng sự khảo sát giả thuyết rằng mô hình ngôn ngữ có thể tự phát hiện và tự sửa
+lỗi suy luận của chính nó khi được yêu cầu~\ReportSourceCite{huang2024selfcorrect}. Kết quả
+cho thấy khi không có phản hồi từ nguồn bên ngoài, mô hình gặp khó khăn trong việc tự sửa,
+và đôi khi kết quả còn tệ hơn sau bước tự sửa. Hệ quả thiết kế rất trực tiếp: trong một hệ
+thống mà bên sinh lời giải đồng thời là bên chấm lời giải, các con số tự báo cáo về chất
+lượng không có giá trị chứng minh. Đây là lý do bộ kiểm tra phải độc lập theo nghĩa chặt:
+không dùng chung mã nguồn hay cấu trúc dữ liệu trung gian với bộ giải, và tự dựng lại dòng
+thời gian cùng từng thành phần của hàm mục tiêu từ dữ liệu gốc
+(Mục~\ref{sec:kiem-chung-doc-lap}).
+
+\paragraph{Các bộ đánh giá lập kế hoạch du lịch}
+Nhóm bằng chứng thứ hai đến từ ba bộ đánh giá được xây dựng riêng cho lập kế hoạch du lịch
+bởi ba nhóm nghiên cứu khác nhau, với ba thiết kế khác nhau
+(Bảng~\ref{tab:c2-bo-danh-gia}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.7cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Bộ đánh giá} & \textbf{Quy mô và thiết kế} & \textbf{Kết quả chính} \\
+        \hline
+        TravelPlanner & 1.225 yêu cầu lập kế hoạch, công cụ truy cập gần bốn triệu bản ghi dữ liệu; một người dùng~\ReportSourceTableCite{travelplanner} & Tác tử tốt nhất tại thời điểm công bố đạt tỷ lệ thành công 0,6\%; tác tử khó theo dõi nhiều ràng buộc cùng lúc \\
+        \hline
+        GroupTravelBench & 650 tác vụ nhiều người dùng, nhiều lượt hội thoại, ba mức độ khó; 143 thành phố đích; trung bình 4,2 người có sở thích trong một tác vụ; chín mô hình~\ReportSourceTableCite{grouptravelbench} & Tỷ lệ kế hoạch hợp lệ cao nhất 12,0\%; điểm công bằng nhóm cao nhất 54,2; lỗi chiếm áp đảo là thiếu chặng di chuyển trong thành phố \\
+        \hline
+        TREK & 800 tác vụ nhiều ràng buộc (533 khả thi, 267 được chứng minh vô nghiệm) trên 375 thành phố; bộ chấm tất định, không dùng giám khảo LLM; 15 tác tử~\ReportSourceTableCite{trek} & Trên các tác vụ khả thi, tác tử mạnh nhất tạo kế hoạch khả thi hoàn toàn ở 46,2\%, trung vị 6,6\%, thấp nhất 0,0\%; nhu cầu không nói ra của khách là điểm nghẽn chung \\
+        \hline
+    \end{tabularx}
+    \caption{Ba bộ đánh giá lập kế hoạch du lịch cho tác tử ngôn ngữ}
+    \label{tab:c2-bo-danh-gia}
+\end{table}
+\FloatBarrier
+
+Ba kết quả cần được đọc đúng. Chúng không chứng minh một mô hình cụ thể nào đó yếu, vì các
+mô hình được đánh giá trải trên nhiều nhà cung cấp và nhiều thế hệ. Chúng cũng không chứng
+minh mô hình ngôn ngữ vô dụng trong du lịch, vì cả ba chỉ đo một nhiệm vụ: sinh trực tiếp
+một lịch trình hoàn chỉnh. Điều chúng cho thấy là một lớp phương pháp cụ thể -- để mô hình
+ngôn ngữ tự sinh lịch trình từ đầu tới cuối -- chưa đạt độ tin cậy cần cho một sản phẩm mà
+người dùng sẽ hành động theo kết quả. Sự nhất quán của kết luận qua ba thiết kế độc lập làm
+nó mạnh hơn bất kỳ kết quả đơn lẻ nào. Kết quả của TREK còn cho thấy một điểm tinh tế: tác
+tử mạnh nhất từ chối đúng phần lớn tác vụ vô nghiệm, nhưng vẫn chỉ tạo được kế hoạch khả
+thi hoàn toàn ở chưa tới một nửa số tác vụ có lời giải. Nói cách khác, khó khăn chính không
+nằm ở việc nhận ra bài toán vô nghiệm, mà ở việc thoả đồng thời mọi ràng buộc khi bài toán
+có nghiệm.
+
+Một giới hạn của chính bằng chứng cũng cần được nêu. Cả ba bộ đánh giá đều chỉ đo lượt lập
+kế hoạch đầu tiên; không bộ nào có tác vụ xử lý sự cố khi nhóm đang đi và phải tái hoạch
+định. Đây vừa là một khoảng trống nghiên cứu (Chương~\ref{sec:cong-trinh-lien-quan}), vừa
+là giới hạn của bằng chứng: không thể dẫn số liệu chuẩn để khẳng định mô hình ngôn ngữ kém
+ở nhiệm vụ tái hoạch định, vì chưa có ai đo nhiệm vụ đó một cách hệ thống.
+
+\subsubsection{Trí tuệ nhân tạo lai ký hiệu -- thần kinh}
+\label{sec:c2-lai}
+
+\paragraph{Ý tưởng và phổ kiến trúc}
+Cách tiếp cận lai ký hiệu -- thần kinh (\emph{neurosymbolic AI}) kết hợp năng lực nhận thức
+của mạng nơ-ron (hiểu ngôn ngữ tự nhiên, nhận dạng mẫu trong dữ liệu chưa chuẩn hoá) với
+năng lực suy luận có bảo đảm của hệ ký hiệu (bộ giải ràng buộc, bộ chứng minh logic, bộ kiểm
+tra hình thức)~\ReportSourceCite{garcez2023neurosymbolic}. Động lực của hướng này là hai họ
+phương pháp có điểm mạnh gần như bù trừ nhau. Mạng nơ-ron xử lý tốt đầu vào mờ, nhiều biến
+thể, không có đặc tả hình thức, nhưng không bảo đảm được tính đúng của đầu ra. Hệ ký hiệu
+bảo đảm chặt chẽ mọi thứ nằm trong mô hình hình thức của nó, nhưng không tự dựng được mô
+hình đó từ một đoạn hội thoại.
+
+Khuôn mẫu được nhắc nhiều trong tài liệu gần đây là \textbf{LLM-Modulo}: mô hình ngôn ngữ
+sinh ứng viên, một tập bộ phê bình dựa trên mô hình hình thức kiểm tra từng ứng viên, và
+phản hồi của bộ phê bình quay lại làm đầu vào cho vòng sinh tiếp
+theo~\ReportSourceCite{kambhampati2024llmmodulo}. Đóng góp khái niệm của khuôn mẫu này là
+tách vai trò sinh khỏi vai trò xác nhận, và đặt vai trò xác nhận vào thành phần có bảo đảm
+hình thức thay vì vào chính mô hình đã sinh ra ứng viên. Đây là câu trả lời kiến trúc cho
+vấn đề mà kết quả của Huang và cộng sự nêu ra.
+
+Kiến trúc của đề tài là một thể hiện chặt hơn của cùng tinh thần đó: mô hình ngôn ngữ không
+sinh ứng viên lịch trình nào. Trong LLM-Modulo, mô hình ngôn ngữ vẫn là bên sinh, còn bộ phê
+bình chỉ lọc; chất lượng lời giải cuối vì vậy bị giới hạn bởi phân phối ứng viên mà mô hình
+sinh ra, và các số liệu ở Mục~\ref{sec:c2-gioi-han-llm} cho thấy giới hạn đó thấp. Trong kiến
+trúc của đề tài, việc sinh lịch trình thuộc về bộ giải tối ưu; mô hình ngôn ngữ chỉ đảm nhận
+hai đầu của pipeline: dựng bài toán từ ngôn ngữ ở đầu vào và diễn giải kết quả thành ngôn
+ngữ ở đầu ra. Cách phân chia này cũng giúp đánh giá dễ hơn, vì đóng góp của từng thành phần
+đo được riêng bằng thiết kế ba nhánh thí nghiệm (Mục~\ref{sec:c2-tach-tham-quyen}).
+
+\paragraph{Các hệ thống đã công bố và vị trí của đề tài}
+Kết hợp mô hình ngôn ngữ với bộ giải tối ưu không phải ý tưởng mới. OptiMUS cho mô hình ngôn
+ngữ đọc mô tả bài toán tối ưu bằng ngôn ngữ tự nhiên, sinh mô hình quy hoạch nguyên hỗn hợp,
+gọi bộ giải và tự sửa mô hình khi cần~\ReportSourceCite{optimus}. Personal Travel Solver áp
+dụng ý tưởng tương tự cho lập kế hoạch du lịch, kết hợp mô hình ngôn ngữ với một bộ giải số
+thay vì để mô hình tự khẳng định~\ReportSourceCite{personal-travel-solver}. Cả hai cho thấy
+để mô hình ngôn ngữ dựng bài toán còn bộ giải giải bài toán cho kết quả tốt hơn rõ so với
+để mô hình ngôn ngữ làm cả hai.
+
+Hai hệ thống dừng ở hai chỗ. Chúng phục vụ một người dùng, nên không có khái niệm tổng hợp
+sở thích nhiều chủ thể và không có đại lượng công bằng nào trong hàm mục tiêu. Và dòng thông
+tin trong chúng đi một chiều, từ ngôn ngữ tự nhiên sang mô hình toán rồi sang lời giải; khi
+bài toán vô nghiệm, đầu ra là thông báo lỗi hoặc một lần tự sửa mô hình, chứ không phải một
+cuộc đối thoại về việc nên nới ràng buộc nào. Phần mở rộng mà đề tài theo đuổi nằm đúng ở
+hai chỗ này: đưa công bằng hai trục vào hàm mục tiêu
+(Mục~\ref{sec:c2-dinh-nghia-cong-bang}), và thêm một đường thông tin đi ngược từ bộ giải về
+tầng ngôn ngữ, trong đó tập xung đột do bộ giải xác định được diễn giải thành các hướng nới
+bằng tiếng Việt, và chỉ hướng nới đã được kiểm chứng có nghiệm mới được hiển thị
+(Mục~\ref{sec:c2-vo-kha-thi}).
+
+\subsubsection{Tóm tắt và trình bày đánh giá của người dùng}
+\label{sec:c2-tom-tat-danh-gia}
+
+\paragraph{Bài toán}
+Một điểm đến phổ biến có thể có hàng trăm đánh giá. Hiển thị toàn bộ thì không ai đọc;
+hiển thị một điểm trung bình thì mất hết lý do đằng sau điểm số. Cả hai cách đều không giúp
+một nhóm đang cần quyết định nhanh có nên đưa điểm đó vào lịch hay không. Việc cần làm là
+sinh một bản tóm tắt ngắn nêu các khía cạnh được nhắc nhiều nhất cùng thái độ với từng khía
+cạnh, đủ để so sánh vài điểm đến cạnh nhau. Bài toán này thuộc lớp tóm tắt trừu tượng nhiều
+tài liệu theo khía cạnh. Nó khác tóm tắt một văn bản dài ở chỗ nguồn gồm nhiều văn bản ngắn,
+mâu thuẫn nhau, viết ở nhiều thời điểm và có chất lượng không đồng đều.
+
+\paragraph{Nền lý thuyết}
+\textbf{Phân tích cảm xúc theo khía cạnh} (\emph{Aspect-Based Sentiment Analysis} -- ABSA)
+thay việc gán một nhãn tích cực hay tiêu cực cho cả đoạn bằng việc tách đoạn thành từng khía
+cạnh và gán thái độ riêng cho mỗi khía cạnh~\ReportSourceCite{pontiki2014absa}. Một câu khen
+đồ ăn ngon nhưng chê chỗ gửi xe chật và phục vụ chậm được biểu diễn thành ba cặp (khía cạnh,
+thái độ) thay vì một nhãn. Khi tập khía cạnh được cố định trước theo từng loại điểm đến, bản
+tóm tắt của hai điểm cùng loại mới so sánh được với nhau.
+
+Giữa hai họ tóm tắt, \emph{tóm tắt trích rút} (extractive) chọn lại các câu có sẵn trong
+nguồn, nên an toàn về tính trung thành nhưng kết quả rời rạc và khó đọc khi nguồn là hàng
+trăm đánh giá ngắn. \emph{Tóm tắt trừu tượng} (abstractive) sinh câu mới, nên gom ý tốt và dễ
+đọc hơn, đổi lại có nguy cơ sinh nội dung không có trong nguồn. Nguy cơ này kiểm soát được
+bằng ràng buộc neo dẫn chứng: mỗi mệnh đề trong bản tóm tắt phải kèm con trỏ tới ít nhất một
+đánh giá nguồn, và mệnh đề không neo được về nguồn bị loại trước khi hiển thị.
+
+\paragraph{Thiết kế trình bày ba thẻ}
+Bản tóm tắt được trình bày thành ba thẻ (Mục~\ref{sec:ai-review}). Thẻ \emph{Highlights}
+liệt kê những điểm nổi bật được nhắc nhiều nhất. Thẻ \emph{Pros \& Cons} trình bày song song
+nhận xét tích cực và hạn chế theo từng khía cạnh, giữ lại ý kiến trái chiều. Thẻ \emph{AI
+Tips} chứa gợi ý thực hành suy ra từ dữ liệu, như khung giờ nên tránh. Thẻ thứ ba được tách
+riêng chính vì nó là phần suy diễn, không phải phần trích xuất; gắn nhãn rõ nguồn gốc của
+từng loại nội dung giúp người dùng điều chỉnh mức tin cậy theo từng thẻ.
+
+Ba thẻ chịu chung một quy tắc về căn cứ. Mọi khẳng định đều phải truy được về các đánh giá
+nguồn. Khi số đánh giá không đủ để đưa ra khẳng định có căn cứ, thẻ hiển thị ``chưa đủ dữ
+liệu'' thay vì sinh một nhận xét tích cực chung chung. Quy tắc này quan trọng hơn vẻ ngoài
+của nó: khi thiếu dữ liệu, mô hình ngôn ngữ có xu hướng sinh một đoạn văn trôi chảy và trung
+tính tích cực, và đoạn đó đặt cạnh các bản tóm tắt có căn cứ sẽ không phân biệt được.
+
+\paragraph{Vị trí trong hệ thống}
+Bản tóm tắt đánh giá tác động tới việc nhóm \emph{muốn} đi đâu, tức tầng sở thích mềm, chứ
+không tác động tới việc lịch trình \emph{có đi được} hay không. Không con số nào từ bản tóm
+tắt được đưa vào bộ giải như một ràng buộc, và không con số nào tham gia tính $\mu$ hay
+$\nu$. Đây là cùng nguyên tắc phân tầng thẩm quyền đã áp dụng cho ước lượng sở thích ở
+Mục~\ref{sec:c2-khoi-dong-nguoi}.
+
+\subsubsection{Các vị trí ứng dụng AI trong hệ thống}
+\label{sec:c2-vi-tri-ai}
+Áp dụng nguyên tắc ở Mục~\ref{sec:c2-hieu-ngon-ngu}, Bảng~\ref{tab:c2-vi-tri-ai} liệt kê các
+vị trí mà thiết kế cho phép dùng AI, kèm đầu vào, đầu ra và cơ chế chặn sai. Bảng mô tả vai
+trò theo thiết kế; mức độ đã hiện thực của từng vị trí được trình bày ở
+Chương~\ref{sec:hien-thuc}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{0.5cm}|P{3.1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{\#} & \textbf{Vị trí} & \textbf{Đầu vào $\rightarrow$ đầu ra} & \textbf{Cơ chế chặn sai} \\
+        \hline
+        1 & Trích ràng buộc và sở thích từ hội thoại & Hội thoại nhóm tự do $\rightarrow$ bản ghi theo lược đồ cho từng thành viên & Kiểm lược đồ; hỏi lại khi không đủ tin cậy; người dùng xác nhận từng ràng buộc cứng \\
+        \hline
+        2 & Ước lượng sở thích khi chưa có lịch sử & Mô tả sở thích và mô tả điểm đến $\rightarrow$ tiện ích $v_{hi}$ & Thuộc tầng mục tiêu mềm: sai làm lịch kém vui, không làm lịch vô khả thi \\
+        \hline
+        3 & Chuẩn hoá dữ liệu điểm đến & Chuỗi giờ mở cửa lộn xộn $\rightarrow$ cấu trúc giờ theo ngày & Giá trị do AI đề xuất chỉ mang nhãn ước lượng, không dùng cho chứng nhận khả thi mức cao \\
+        \hline
+        4 & Đề xuất cấu hình tổng hợp & Hồ sơ bài toán $\rightarrow$ chiến lược và giá trị khởi đầu của $\lambda_D,\lambda_H$ & Chỉ chọn trong danh mục có sẵn; hiển thị cho nhóm; nhóm đổi được \\
+        \hline
+        5 & Diễn giải vô khả thi và đề xuất nới & Tập xung đột do bộ giải xác định $\rightarrow$ mô tả và hướng nới bằng tiếng Việt & Không hiển thị hướng nới chưa được giải lại và kiểm chứng có nghiệm \\
+        \hline
+        6 & Giải thích lịch trình và bảng công bằng & Lịch đã kiểm chứng và vectơ $V$ $\rightarrow$ lời giải thích & Chỉ diễn đạt lại con số do tầng tất định cung cấp, không sinh con số \\
+        \hline
+        7 & Diễn giải sự cố khi đang đi & Tin nhắn đời thực $\rightarrow$ thay đổi ràng buộc có cấu trúc & Người dùng xác nhận trước khi giải lại; quay lại được kế hoạch cũ \\
+        \hline
+        8 & Tác tử ngôn ngữ thuần làm đối chứng & Cùng thể hiện gốc $\rightarrow$ lịch do mô hình tự sinh & Không phải tính năng sản phẩm; chỉ là nhánh E1 trong đánh giá \\
+        \hline
+        9 & Tóm tắt đánh giá điểm đến & Tập đánh giá kèm thời điểm, nguồn $\rightarrow$ ba thẻ có con trỏ nguồn & Mệnh đề không neo được bị loại; hiển thị ``chưa đủ dữ liệu'' khi thiếu căn cứ \\
+        \hline
+    \end{tabularx}
+    \caption{Các vị trí ứng dụng AI theo nguyên tắc phân vai và cơ chế chặn sai}
+    \label{tab:c2-vi-tri-ai}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Giới hạn phạm vi sử dụng AI}
+\label{sec:c2-gioi-han-ai}
+Nói rõ những chỗ cố ý không dùng AI là cách cho thấy đề tài hiểu năng lực và giới hạn của
+công nghệ này. Có ba nhiệm vụ mà mô hình ngôn ngữ bị loại khỏi một cách tường minh, mỗi
+nhiệm vụ dựa trên một căn cứ khác nhau.
+
+\emph{Mô hình ngôn ngữ không sinh lịch trình.} Căn cứ là ba bộ đánh giá độc lập ở
+Mục~\ref{sec:c2-gioi-han-llm}; sự nhất quán của ba nguồn cho thấy đây là giới hạn của cả một
+lớp phương pháp, không phải điểm yếu của một mô hình. \emph{Mô hình ngôn ngữ không xác nhận
+tính khả thi.} Căn cứ là kết quả về khả năng tự sửa khi thiếu phản hồi bên
+ngoài~\ReportSourceCite{huang2024selfcorrect}, từ đó suy ra bên sinh lời giải không được đồng
+thời là bên chấm lời giải. Việc xác nhận khả thi thuộc về bộ kiểm tra độc lập. \emph{Mô hình
+ngôn ngữ không tính các chỉ số công bằng.} Căn cứ là tính không tất định
+(Mục~\ref{sec:c2-llm}): chỉ số công bằng phải tái lập được, tức cùng đầu vào cho cùng kết
+quả hôm nay và tháng sau. Các đại lượng $\mu$, $\nu$ và vectơ $V$ vì vậy do thành phần tất
+định tính và do bộ kiểm tra tính lại.
+
+\subsubsection{Con người trong vòng lặp, chi phí và độ trễ}
+\label{sec:c2-nguoi-trong-vong-lap}
+Ba cơ chế bảo đảm người dùng luôn là bên quyết định cuối cùng, không phải bên phê duyệt hình
+thức. Thứ nhất là \emph{các điểm chốt bắt buộc}: hệ thống dừng lại chờ xác nhận trước khi đi
+tiếp, gồm xác nhận tập ràng buộc cứng trước khi gọi bộ giải, chấp nhận một hướng nới trước
+khi nó thay tập ràng buộc hiện hành, và xác nhận thay đổi ràng buộc trích từ một sự cố trước
+khi giải lại. Thứ hai là \emph{truy vết nguồn gốc theo từng trường}: mỗi trường ghi rõ do
+người dùng khai, do mô hình ngôn ngữ trích kèm câu nguồn, hay do hệ thống suy ra; ba loại này
+được phân biệt trên giao diện để người dùng biết nên kiểm tra kỹ chỗ nào. Thứ ba là \emph{khả
+năng đảo ngược}: mọi phiên bản kế hoạch được lưu và nhóm quay về được phiên bản trước.
+
+Về chi phí và độ trễ, mỗi lần gọi mô hình ngôn ngữ đều tốn tiền và thời gian chờ. Ba biện
+pháp được áp dụng. Kết quả trích xuất được lưu đệm theo nội dung hội thoại, nên hội thoại
+không đổi thì không bị trích lại. Mô hình chỉ được gọi ở những điểm thực sự cần xử lý ngôn
+ngữ và không bao giờ được gọi bên trong vòng lặp của bộ giải. Và hệ thống có đường lui dựa
+trên biểu mẫu có cấu trúc, để vẫn hoạt động khi dịch vụ mô hình không khả dụng; đường lui này
+tương ứng với nhánh E0 trong thiết kế đánh giá (Mục~\ref{sec:ba-nhanh}).
+
+Biện pháp thứ hai là điều kiện tiên quyết về chi phí vận hành. Mô hình ngôn ngữ được gọi vài
+lần cho mỗi chuyến đi, trong khi bộ giải đánh giá hàng nghìn lời giải lân cận cho mỗi lần
+giải. Nếu ranh giới giữa hai thành phần đặt sai và một lời gọi mô hình lọt vào vòng lặp tìm
+kiếm, chi phí mỗi lần giải sẽ tăng nhiều bậc độ lớn và thời gian giải vượt xa ngưỡng chấp
+nhận được của một ứng dụng tương tác.
+
+\subsubsection{Kết luận mục~\ref*{sec:c2-ai}}
+AI trong hệ thống được đặt ở những vị trí cụ thể, mỗi vị trí có đầu vào, đầu ra và cơ chế
+chặn sai rõ ràng, và cố ý không được đặt ở ba nhiệm vụ mà một sai sót sẽ làm chuyến đi hỏng.
+Nguyên tắc chi phối là phân tầng thẩm quyền: mô hình ngôn ngữ dựng bài toán và viết lời giải
+thích, bộ giải sinh lịch trình, bộ kiểm tra độc lập xác nhận lịch trình.
+
+Các nội dung của mục được dùng lại như sau. Giới hạn thực nghiệm ở
+Mục~\ref{sec:c2-gioi-han-llm} là căn cứ để xác định khoảng trống ở
+Chương~\ref{sec:cong-trinh-lien-quan} và để thiết kế ba nhánh E0, E1, E2 ở
+Mục~\ref{sec:ba-nhanh}. Khuôn mẫu lai ký hiệu -- thần kinh là nền cho kiến trúc ở
+Chương~\ref{sec:phan-tich-thiet-ke}, trong đó harness LLM được trình bày ở
+Mục~\ref{sec:gpcn-harness}. Thiết kế ba thẻ tóm tắt đánh giá được cụ thể hoá ở
+Mục~\ref{sec:ai-review}.
