@@ -1,6 +1,6 @@
 """Generate use-case family diagrams (draw.io XML) in the repo's established style.
 
-Layout rules (docs/UML/diagrams/manifest.json): actors left of the boundary,
+Layout rules (docs/UML/usecases_contract.md): actors left of the boundary,
 associations leave the actor's right midpoint and meet the use case's left
 point, «extend»/«include» are dashed with an open arrowhead.
 """
@@ -15,14 +15,14 @@ from check_uc_consistency import ACTOR_CHAIN  # noqa: E402
 RIGHT_CHAIN = [("Khách du lịch", "Phó nhóm"), ("Phó nhóm", "Trưởng nhóm")]
 from xml.sax.saxutils import quoteattr
 
-UC_STYLE = ("ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;"
+UC_STYLE = ("ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;"
             "fontFamily=Arial;fontSize=18;")
 # A use case borrowed from another family keeps the ordinary use-case style:
 # the contract gives referenced use cases no special notation.
 REF_STYLE = UC_STYLE
 ACTOR_STYLE = ("shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;"
                "fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;labelWidth=170;whiteSpace=wrap;")
-BOUNDARY_STYLE = ("rounded=0;fillColor=#FFFFFF;strokeColor=#333333;verticalAlign=top;"
+BOUNDARY_STYLE = ("rounded=0;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;"
                   "fontFamily=Arial;fontSize=20;container=1;whiteSpace=wrap;html=1;")
 ASSOC_STYLE = ("html=1;endArrow=none;startArrow=none;strokeColor=#344054;strokeWidth=1.2;"
                "entryX=0;entryY=0.5;exitX=1;exitY=0.5;")

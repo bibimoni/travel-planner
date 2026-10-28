@@ -45,7 +45,7 @@ def boundary(bid, value="HarmoTrek", parent="1"):
 
 def uc_cell(cid, value, parent):
     return (f'<mxCell id="{cid}" parent="{parent}" value="{value}" vertex="1" '
-            f'style="ellipse;fillColor=#D9EAF7;strokeColor=#1F4E79;">'
+            f'style="ellipse;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;">'
             f'<mxGeometry x="20" y="20" width="200" height="80" as="geometry"/></mxCell>')
 
 
@@ -242,7 +242,7 @@ class DiagramChecksTest(unittest.TestCase):
             boundary("b1"),
             uc_cell("u1", "UC-01-0001\nĐăng ký tài khoản", "b1"),
             uc_cell("u2", "UC-01-0002\nĐăng nhập", "b1").replace(
-                "fillColor=#D9EAF7", "fillColor=#FFFFFF;dashed=1"),
+                "fillColor=#1ba1e2", "fillColor=#FFFFFF;dashed=1"),
             actor_cell("a1"), edge("e1", "a1", "u1"), edge("e2", "a1", "u2"),
         ])
         problems = chk.check_family(self.inv, d, "UC-01")

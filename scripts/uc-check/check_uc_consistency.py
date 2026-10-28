@@ -17,19 +17,25 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROLES = ["Khách du lịch", "Phó nhóm", "Trưởng nhóm", "Quản trị viên", "Khách"]
-SECONDARY_ACTORS = ["Google", "Link"]
+ROLES = ["Khách du lịch", "Phó nhóm", "Trưởng nhóm", "Quản trị viên",
+         "Quản trị hệ thống", "Siêu quản trị viên", "Khách"]
+SECONDARY_ACTORS = ["Google", "Sentry"]
 KNOWN_ACTORS = set(ROLES + SECONDARY_ACTORS)
 # The inventory's actor generalization, child first. A page draws it between
 # consecutive roles it shows; with Phó nhóm absent, Trưởng nhóm generalizes
 # straight to Khách du lịch (generalization is transitive).
 ACTOR_CHAIN = ["Trưởng nhóm", "Phó nhóm", "Khách du lịch"]
+# Siêu quản trị viên can do everything a Quản trị viên does.
+ADMIN_CHAIN = ["Siêu quản trị viên", "Quản trị viên"]
 
 
 def actor_generalizations(shown):
     """(child, parent) pairs a page showing these actors must draw."""
-    present = [role for role in ACTOR_CHAIN if role in shown]
-    return list(zip(present, present[1:]))
+    pairs = []
+    for chain in (ACTOR_CHAIN, ADMIN_CHAIN):
+        present = [role for role in chain if role in shown]
+        pairs += zip(present, present[1:])
+    return pairs
 ROLE_ABBREVIATIONS = {"Kh": "Khách", "KDL": "Khách du lịch", "PN": "Phó nhóm",
                       "TN": "Trưởng nhóm", "QTV": "Quản trị viên"}
 
@@ -267,10 +273,10 @@ def check_family(inv, diagram, family):
 
         # Contract §4: every use case uses the one oval style, including a use
         # case borrowed from another family. No per-use-case colours or dashes.
-        if "dashed=1" in style or "fillColor=#D9EAF7" not in style:
+        if "dashed=1" in style or "fillColor=#1ba1e2" not in style:
             problems.append(Problem(
                 family, f"{cid} oval does not use the contract style "
-                        f"(needs fillColor=#D9EAF7 and no dashed outline)"))
+                        f"(needs fillColor=#1ba1e2 and no dashed outline)"))
         if cid in found:
             problems.append(Problem(family, f"{cid} appears more than once on the page"))
         found[cid] = _norm(rest)
@@ -433,7 +439,7 @@ def main(argv=None):
     parser.add_argument("--drawio", default=str(root / "docs/UML/diagrams/usecasedacn.drawio"))
     parser.add_argument("--report", default=str(root / "report/Sections/phu-luc-use-case.tex"))
     parser.add_argument("--requirements",
-                        default=str(root / "report/Sections/thu-thap-yeu-cau-nghiep-vu.tex"))
+                        default=str(root / "report/Sections/he-thong-de-xuat.tex"))
     args = parser.parse_args(argv)
 
     inv = parse_inventory(Path(args.inventory).read_text(encoding="utf-8"))

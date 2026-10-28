@@ -19,9 +19,11 @@ Rules for writing HarmoTrek's use cases, their diagrams and their report specifi
 | Khách du lịch | primary | Signed-in user. |
 | Phó nhóm | primary | Specializes Khách du lịch. |
 | Trưởng nhóm | primary | Specializes Phó nhóm. |
-| Quản trị viên | primary | Platform administration. |
+| Quản trị viên | primary | Content admin: places, place proposals, reference trips. |
+| Quản trị hệ thống | primary | System admin: errors, logs, metrics, traces. |
+| Siêu quản trị viên | primary | Specializes Quản trị viên. Also grants and revokes the two roles above and locks accounts. |
 | Google | secondary | Identity provider for Google sign-in. |
-| Link | secondary | External billing provider. |
+| Sentry | secondary | Hosted error tracker (sentry.io) used by UC-10-0005. |
 
 - **Roles are per nhóm.** Generalization on a diagram is a drawing convention. Each specification states that its role applies within the nhóm or hội thoại concerned.
 - **Not actors:** Thành viên and Người được mời (roles in prose), and the system's internal parts (LLM, solver, checker, notification sender).
@@ -40,8 +42,8 @@ Sources: uml-diagrams.org pages on use cases, include, extend and the notation r
 
 | Element | Notation | draw.io style |
 | --- | --- | --- |
-| System boundary | Rectangle; name **HarmoTrek** in its top corner; use cases inside, actors outside | `rounded=0;fillColor=#FFFFFF;strokeColor=#333333;verticalAlign=top;fontFamily=Arial;fontSize=20;` |
-| Use case | Ellipse; ID on the first line, name below | `ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;fontFamily=Arial;fontSize=18;` |
+| System boundary | Rectangle; name **HarmoTrek** in its top corner; use cases inside, actors outside | `rounded=0;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;fontFamily=Arial;fontSize=20;` |
+| Use case | Ellipse; ID on the first line, name below | `ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=18;` |
 | Abstract use case | Same as use case, name in italics | add `fontStyle=2;` |
 | Actor | Stick figure, label below | `shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;` |
 | Association | Solid line, no arrowhead | `endArrow=none;html=1;strokeColor=#344054;` |
@@ -51,7 +53,7 @@ Sources: uml-diagrams.org pages on use cases, include, extend and the notation r
 
 Every page uses only these styles. No per-family colours, no author notes, no shapes outside a boundary except actors.
 
-**Documented deviations in the generator (`scripts/drawio-mcp/gen_usecase_diagrams.py`).** Two values were kept from the earlier generator rather than changed, because they are equivalent notation and changing them would rewrite every page for no gain. They are listed here so they cannot drift silently:
+**Documented deviations in the old generator (`scripts/drawio-mcp/gen_usecase_diagrams.py`).** The pages now in `usecasedacn.drawio` (2026-10-24) use the table above exactly (`endSize=12`, plain `dashed=1`). The old generator, if it is used again, differs in two values that are equivalent notation:
 
 - Generalization uses `endSize=16` where the table says 12. Both draw the same hollow triangle; only its size differs.
 - «include» and «extend» use `dashPattern=5 5`, an explicit dash pattern instead of the default. The line is still dashed, so the notation reads the same.
@@ -60,7 +62,8 @@ Anything else in the generator must match the table exactly. Changing either val
 
 ## 5. Diagram organisation
 
-- **The overview page (UC tổng)** shows every actor, the actor generalizations, and one use case per family named as the family, with associations.
+- **The overview (UC tổng)** is detailed: it shows every use case of UC-01–UC-10 with its actors, the actor generalizations and every «include»/«extend» stated in the specifications. The page "UC tổng" holds all of it in one boundary, with each use case and each actor drawn once, and is the report figure. The pages "UC tổng (1/2)" (UC-01–UC-05) and "UC tổng (2/2)" (UC-06–UC-10) split the same content in two; the report shows them after the one-page figure. UC-11 has only its family page.
+- **Every relation drawn is stated in a specification table.** If no table states a relation, the diagram does not draw it.
 - **One page per family.** Each page has exactly one boundary, titled "UC-xx — <tên họ> (UC-xx-0001–UC-xx-nnnn)".
 - **A use case on another family's page** may appear only as the target of a relationship. It keeps its own ID.
 
