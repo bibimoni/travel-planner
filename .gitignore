@@ -32,3 +32,4 @@ review
 
 # Local issue tracker and notes: kept on disk, never pushed
 .scratch/
+/docs/rules.agents
