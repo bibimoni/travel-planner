@@ -25,3 +25,4 @@ experiments/out/_tmp_*
 !.agents/skills/thesis-report-contract/
 .auto/
 *.aux
+/docs/rules.agents

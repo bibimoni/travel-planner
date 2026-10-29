@@ -1,0 +1,347 @@
+\subsubsection{Thiết kế giao diện và trải nghiệm người dùng}
+\label{sec:thiet-ke-giao-dien}
+
+Mục này trình bày bản thiết kế giao diện (prototype) của HarmoTrek cho ứng dụng web và ứng dụng di động. Bản thiết kế được dựng trên một canvas tương tác gồm một bảng ngôn ngữ thiết kế, 11 màn hình web, 3 màn hình di động độc lập, 6 luồng thao tác từng bước với tổng cộng 40 màn hình điện thoại, và một bộ 8 màn hình chính của ứng dụng di động. Các màn hình bám theo 11 họ use case ở Mục~\ref{subsec:use-case-tom-tat} và dùng đúng thuật ngữ của bảng thuật ngữ miền (Hội thoại, Phương án lịch trình, Chuyến đi, Sổ chi tiêu, Quỹ nhóm, Khoản chi, Quyết toán). Quy tắc thiết kế được ghi trong tệp \texttt{docs/rules.agents/UI-UX/UI-UX.md} để các thành viên và công cụ hỗ trợ cùng tuân theo.
+
+Đây là thiết kế đề xuất, chưa phải giao diện đã hiện thực. Mọi con số trên hình (giá vé, giờ mở cửa, số tiền, số tài khoản, chỉ số công bằng) là dữ liệu mẫu để minh họa bố cục; giá vé và giờ mở cửa chưa được xác minh với nguồn chính thức. Bản đồ trên hình là hình vẽ minh họa khu vực Hồ Hoàn Kiếm, không phải ô bản đồ OpenStreetMap. Việc đánh giá khả dụng với người dùng vẫn là \emph{kế hoạch}.
+
+\paragraph{Nguyên tắc thiết kế}
+\begin{itemize}
+    \item \textbf{Phủ đủ luồng.} Mỗi luồng chính có đủ bốn trạng thái: đang tải (khung xương theo đúng bố cục), trống (ảnh và lời mời hành động), có dữ liệu, và lỗi kèm cách khắc phục. Các ngoại lệ trong đặc tả use case, như lời mời hết hạn, tài khoản bị khóa hay không xếp được lịch, đều có màn hình riêng.
+    \item \textbf{Riêng tư dễ nhận ra.} Yêu cầu hệ thống và yêu cầu cá nhân dùng một kiểu hiển thị riêng: viền tím nét đứt, biểu tượng khóa và dòng ``Chỉ mình bạn thấy''. Mỗi trường khai báo có công tắc Chia sẻ/Riêng tư, mặc định riêng tư (NFR-04).
+    \item \textbf{Không chỉ dựa vào màu.} Trạng thái quan trọng luôn có nhãn chữ hoặc biểu tượng đi kèm, ví dụ số dư dương/âm có dấu $+$/$-$, chỉ số tốt hơn có dấu tích và chữ ``Tốt hơn'' (NFR-17).
+    \item \textbf{Minh bạch dữ liệu địa điểm.} Thẻ địa điểm ghi nguồn và thời điểm cập nhật; trường chưa xác minh mang nhãn ``chưa xác minh'' (NFR-15, NFR-16).
+    \item \textbf{Một hành động chính mỗi màn hình.} Mỗi màn hình chỉ có một nút màu đỏ cho hành động quan trọng nhất, ví dụ ``Chốt \& Bắt đầu Chuyến đi'' hay ``Trả nợ bằng VietQR''.
+    \item \textbf{Dùng được trên điện thoại.} Bố cục web tự xếp lại theo chiều rộng màn hình; các luồng dùng nhiều khi đang đi (chuyến đi, quyết toán, lời mời) được thiết kế trước cho điện thoại (NFR-14).
+\end{itemize}
+
+\paragraph{Ngôn ngữ thị giác}
+Bảng màu lấy cảm hứng từ khu vực thí điểm: xanh của mặt Hồ Gươm, vàng của tường nhà phố cổ và đỏ son của cầu Thê Húc. Màu nền là trắng ngà và cát nhạt để giao diện có cảm giác thư thái; màu nhấn được dùng ít và có vai trò cố định (Bảng~\ref{tab:ui-mau}). Chữ dùng ba kiểu: Playfair Display cho tiêu đề lớn theo phong cách tạp chí du lịch, Be Vietnam Pro cho toàn bộ chữ giao diện và số liệu, Dancing Script cho vài dòng ghi chú viết tay trên ảnh. Ảnh minh họa là ảnh chụp thực tế có giấy phép mở từ Wikimedia Commons, kèm ghi công tác giả (Bảng~\ref{tab:ui-nguon-anh}). Hiệu ứng chuyển động chỉ dùng \texttt{transform} và \texttt{opacity}, trong khoảng 200--350\,ms, và tắt khi hệ điều hành bật chế độ giảm chuyển động. Hình~\ref{fig:ui-he-thong} là bảng ngôn ngữ thiết kế.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.2cm}|P{3.6cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhóm màu} & \textbf{Mã màu} & \textbf{Vai trò} \\
+        \hline
+        Xanh Hồ Gươm & \texttt{\#0F766E}, \texttt{\#0D9488} & Hành động chính, liên kết, trạng thái đã chọn, tuyến đường trên bản đồ \\
+        \hline
+        Vàng phố cổ & \texttt{\#F59E0B}, chữ \texttt{\#B45309} & Điểm nhấn ấm: Trưởng nhóm, ngân sách, cảnh báo nhẹ, viền focus \\
+        \hline
+        Đỏ Thê Húc & \texttt{\#E11D48}, \texttt{\#BE123C} & Một nút quan trọng nhất trên mỗi màn hình, khoản âm, yêu thích \\
+        \hline
+        Tím riêng tư & \texttt{\#6D28D9}, nền \texttt{\#F5F3FF} & Chỉ dùng cho nội dung ``Chỉ mình bạn thấy'' \\
+        \hline
+        Nền và viền & \texttt{\#FBF8F3}, \texttt{\#F4EFE7}, \texttt{\#E9E2D7} & Nền trang trắng ngà, dải nền cát nhạt, đường viền mảnh \\
+        \hline
+    \end{tabularx}
+    \caption{Vai trò của các nhóm màu trong bản thiết kế giao diện}
+    \label{tab:ui-mau}
+\end{table}
+\FloatBarrier
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-he-thong-thiet-ke-1.jpg}
+        \caption{Tỷ lệ màu, bảng màu và thang chữ}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-he-thong-thiet-ke-2.jpg}
+        \caption{Quy tắc ảnh, thành phần giao diện và gói điểm đến}
+    \end{subfigure}
+    \caption{Bảng ngôn ngữ thiết kế của HarmoTrek}
+    \label{fig:ui-he-thong}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Các màn hình web}
+Trang chủ dành cho Khách (Hình~\ref{fig:ui-trang-chu}) mở đầu bằng ảnh Tháp Rùa và ô nhập ý tưởng để bắt đầu hội thoại ngay (UC-05-0001). Các phần tiếp theo giới thiệu địa điểm quanh Bờ Hồ, ẩm thực phố cổ, các khoảnh khắc trong ngày, cách lập kế hoạch nhóm, sổ chi tiêu với VietQR và các điểm đến ``sắp mở''. Phần ``Mùa nào, đi đâu?'' trình bày các điểm đến khác ở Việt Nam dưới dạng bưu thiếp, thể hiện định hướng mở rộng ra ngoài khu vực thí điểm. Bộ chọn điểm đến ở đầu trang cùng phục vụ định hướng đó.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-1.jpg}
+        \caption{Ảnh mở đầu, ô bắt đầu hội thoại và địa điểm quanh Bờ Hồ}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-2.jpg}
+        \caption{Ẩm thực phố cổ và Hoàn Kiếm từ bình minh tới nửa đêm}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-3.jpg}
+        \caption{Cách lập kế hoạch nhóm và sổ chi tiêu}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-4.jpg}
+        \caption{Điểm đến sắp mở và bưu thiếp ``Mùa nào, đi đâu?''}
+    \end{subfigure}
+    \caption{Trang chủ quảng bá dành cho Khách}
+    \label{fig:ui-trang-chu}
+\end{figure}
+\FloatBarrier
+
+Màn hình xác thực (Hình~\ref{fig:ui-xac-thuc}) gom đăng nhập, đăng nhập bằng Google, đăng ký, xác minh email bằng mã và khôi phục mật khẩu (UC-01). Khi người dùng đến từ một lời mời, biểu ngữ ở đầu biểu mẫu nhắc rằng họ sẽ quay lại đúng lời mời đó sau khi xác thực (FR-01, FR-02). Sau khi đăng nhập, trang của tôi (Hình~\ref{fig:ui-trang-cua-toi}) hiển thị chuyến đi sắp tới, các hội thoại đang hoạt động và đã lưu trữ, trung tâm thông báo (UC-05-0014) và biểu mẫu tạo hội thoại có kiểm tra tên trống (UC-05-0002).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-xac-thuc.jpg}
+    \caption{Màn hình đăng nhập, đăng ký và xác minh email}
+    \label{fig:ui-xac-thuc}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-cua-toi.jpg}
+    \caption{Trang của tôi: chuyến đi sắp tới, hội thoại, gợi ý và điểm đến sắp mở}
+    \label{fig:ui-trang-cua-toi}
+\end{figure}
+\FloatBarrier
+
+Hồ sơ sở thích (Hình~\ref{fig:ui-ho-so}) hỏi sở thích bằng ảnh món ăn và cảnh quan thay cho danh sách chữ; biểu đồ radar cập nhật theo lựa chọn và mọi câu hỏi đều bỏ qua được (UC-02-0001, UC-02-0003). Các thẻ khác của trang này là thông tin cá nhân, liên kết Google, đổi mật khẩu và tài khoản nhận tiền (UC-01-0006 đến UC-01-0008, UC-11-0001). Màn hình nhóm (Hình~\ref{fig:ui-nhom}) hiển thị thành viên kèm vai trò, lời mời đang chờ, mời bằng liên kết hoặc mã QR, đổi vai trò, loại thành viên và lưu trữ nhóm; các nút chỉ xuất hiện theo đúng quyền của vai trò đang xem (UC-03, UC-04).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-ho-so.jpg}
+    \caption{Thiết lập hồ sơ sở thích bằng ảnh và biểu đồ radar}
+    \label{fig:ui-ho-so}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom.jpg}
+    \caption{Quản lý nhóm, vai trò và lời mời}
+    \label{fig:ui-nhom}
+\end{figure}
+\FloatBarrier
+
+Hội thoại là không gian cộng tác chính (Hình~\ref{fig:ui-hoi-thoai}). Màn hình chia hai phần: bên trái là luồng tin nhắn, bên phải là bảng kế hoạch gồm bốn thẻ Lịch trình, Bản đồ, Khai báo và Chi tiêu. Trong luồng tin nhắn, yêu cầu riêng gửi tới hệ thống và câu trả lời riêng của hệ thống tách bạch với tin nhắn chung. Bình chọn tham khảo, thẻ phương án đã giữ, trả lời trích dẫn và dòng ``tin nhắn đã bị xóa'' đều có kiểu hiển thị riêng. Ô soạn tin có menu lệnh khi gõ ``/'' và gợi ý tham chiếu khi gõ \texttt{@}, \texttt{\#}, \texttt{!} (UC-05-0004 đến UC-05-0018).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-hoi-thoai.jpg}
+        \caption{Thẻ Lịch trình: tin nhắn, yêu cầu riêng tư, bình chọn và phương án đã giữ}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-hoi-thoai-ban-do.jpg}
+        \caption{Thẻ Bản đồ: tuyến của phương án trong ngày}
+    \end{subfigure}
+    \caption{Workspace hội thoại chia đôi màn hình}
+    \label{fig:ui-hoi-thoai}
+\end{figure}
+\FloatBarrier
+
+Khám phá địa điểm (Hình~\ref{fig:ui-kham-pha}) gồm danh sách thẻ có ảnh, bản đồ có vị trí người dùng và thẻ chi tiết. Bộ lọc gồm loại địa điểm, ``đang mở cửa'' và khoảng cách đi bộ. Thẻ chi tiết có ảnh trượt, giờ mở cửa, lưu ý đặc thù và nguồn dữ liệu. Người dùng thêm địa điểm vào yêu cầu cá nhân với mức Ưu tiên hoặc Bắt buộc ngay trên thẻ (UC-06). Màn hình phương án lịch trình (Hình~\ref{fig:ui-phuong-an}) trình bày từng ngày theo các buổi, có chặng di chuyển và phương tiện khuyến nghị giữa các điểm. Chế độ so sánh (Hình~\ref{fig:ui-so-sanh}) đặt hai phương án cạnh nhau theo chi phí, quãng đi bộ, thời gian di chuyển, mức thỏa mãn và chỉ số công bằng. Mức hài lòng của từng thành viên được hiển thị ẩn danh để không lộ yêu cầu riêng tư (UC-07).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-kham-pha.jpg}
+    \caption{Khám phá địa điểm với bộ lọc, bản đồ và thẻ chi tiết}
+    \label{fig:ui-kham-pha}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-phuong-an.jpg}
+    \caption{Chi tiết phương án lịch trình theo ngày và theo buổi}
+    \label{fig:ui-phuong-an}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-so-sanh-phuong-an.jpg}
+    \caption{So sánh song song hai phương án đã giữ}
+    \label{fig:ui-so-sanh}
+\end{figure}
+\FloatBarrier
+
+Sổ chi tiêu (Hình~\ref{fig:ui-so-chi-tieu}) hiển thị tổng chi, số dư quỹ nhóm, phần của người xem và số dư tạm tính của từng thành viên, kèm danh sách khoản chi lọc theo người trả và danh mục. Biểu mẫu ghi khoản chi (Hình~\ref{fig:ui-ghi-khoan-chi}) hỗ trợ bốn cách chia: chia đều, theo số tiền, theo phần và theo món. Biểu mẫu cũng cho đính kèm ảnh hóa đơn để gợi ý các món, và chặn lưu khi tổng các phần chưa khớp với số tiền khoản chi (UC-11, NFR-19).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-so-chi-tieu.jpg}
+    \caption{Sổ chi tiêu nhóm}
+    \label{fig:ui-so-chi-tieu}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-ghi-khoan-chi-1.jpg}
+    \caption{Biểu mẫu ghi khoản chi với bốn cách chia}
+    \label{fig:ui-ghi-khoan-chi}
+\end{figure}
+\FloatBarrier
+
+Cộng đồng (Hình~\ref{fig:ui-cong-dong}) trình bày chuyến đi tham khảo theo dạng lưới ảnh. Hộp thoại đăng bài tách rõ phần được công bố (địa điểm, thứ tự, thời gian) với phần không bao giờ công bố (thành viên, tin nhắn, yêu cầu cá nhân, sổ chi tiêu) (UC-09). Phân hệ quản trị (Hình~\ref{fig:ui-quan-tri}) hiển thị menu theo vai trò tài khoản: Quản trị viên duyệt đề xuất địa điểm và cập nhật dữ liệu kèm nguồn và lý do; Quản trị hệ thống theo dõi lỗi và số đo; Siêu quản trị viên cấp vai trò và khóa tài khoản (UC-10).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-cong-dong.jpg}
+    \caption{Cộng đồng và chuyến đi tham khảo}
+    \label{fig:ui-cong-dong}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-quan-tri.jpg}
+    \caption{Phân hệ quản trị theo vai trò}
+    \label{fig:ui-quan-tri}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Ứng dụng di động và luồng thao tác từng bước}
+Hình~\ref{fig:ui-di-dong} gồm ba màn hình điện thoại độc lập: xác nhận lời mời, chuyến đi đang diễn ra ở góc nhìn thành viên và Trưởng nhóm, và quyết toán bằng VietQR ở góc nhìn người nợ và Trưởng nhóm. Hình~\ref{fig:ui-app} là tám màn hình chính của ứng dụng di động với thanh điều hướng bốn thẻ. Sáu hình tiếp theo (Hình~\ref{fig:ui-luong-1} đến Hình~\ref{fig:ui-luong-6}) trình bày từng luồng theo các bước đánh số. Dưới mỗi bước có chú thích ngắn về lý do thiết kế và mã yêu cầu liên quan.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-di-dong-chuyen-di.jpg}
+    \caption{Màn hình di động: lời mời, chuyến đi đang diễn ra và quyết toán VietQR}
+    \label{fig:ui-di-dong}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-luong-app.jpg}
+    \caption{Tám màn hình chính của ứng dụng di động}
+    \label{fig:ui-app}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-luong-flow1.jpg}
+    \caption{Luồng 1: bắt đầu với HarmoTrek, gồm ngoại lệ tài khoản bị khóa}
+    \label{fig:ui-luong-1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-luong-flow2.jpg}
+    \caption{Luồng 2: tạo hội thoại và mời bạn}
+    \label{fig:ui-luong-2}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-luong-flow3.jpg}
+    \caption{Luồng 3: khai báo yêu cầu cá nhân và yêu cầu phương án, gồm trường hợp không xếp được lịch}
+    \label{fig:ui-luong-3}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-luong-flow4.jpg}
+    \caption{Luồng 4: bình chọn và tin nhắn}
+    \label{fig:ui-luong-4}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-luong-flow5.jpg}
+    \caption{Luồng 5: một ngày trên phố, từ lúc chưa bắt đầu tới khi kết thúc chuyến đi}
+    \label{fig:ui-luong-5}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-luong-flow6.jpg}
+    \caption{Luồng 6: quỹ nhóm, khoản chi và quyết toán}
+    \label{fig:ui-luong-6}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Ánh xạ màn hình với use case}
+Bảng~\ref{tab:ui-anh-xa} liệt kê các màn hình phục vụ mỗi họ use case.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.8cm}|>{\raggedright\arraybackslash}X|P{3.4cm}|}
+        \hline
+        \textbf{Họ use case} & \textbf{Màn hình} & \textbf{Hình} \\
+        \hline
+        UC-01 Tài khoản và xác thực & Xác thực, liên kết Google, đổi mật khẩu, tài khoản bị khóa & \ref{fig:ui-xac-thuc}, \ref{fig:ui-luong-1} \\
+        \hline
+        UC-02 Hồ sơ & Hồ sơ sở thích, thông tin cá nhân & \ref{fig:ui-ho-so}, \ref{fig:ui-luong-1} \\
+        \hline
+        UC-03 Nhóm & Danh sách nhóm, thành viên, vai trò, lưu trữ & \ref{fig:ui-nhom} \\
+        \hline
+        UC-04 Lời mời & Mời bằng tìm kiếm, liên kết và mã QR; xác nhận hoặc từ chối lời mời & \ref{fig:ui-nhom}, \ref{fig:ui-di-dong}, \ref{fig:ui-luong-2} \\
+        \hline
+        UC-05 Hội thoại & Trang của tôi, workspace hội thoại, yêu cầu hệ thống, bình chọn, thông báo & \ref{fig:ui-trang-cua-toi}, \ref{fig:ui-hoi-thoai}, \ref{fig:ui-luong-3}, \ref{fig:ui-luong-4} \\
+        \hline
+        UC-06 Địa điểm & Khám phá, chi tiết địa điểm, chọn Ưu tiên/Bắt buộc & \ref{fig:ui-kham-pha}, \ref{fig:ui-app} \\
+        \hline
+        UC-07 Phương án lịch trình & Yêu cầu phương án, chi tiết, so sánh, bắt đầu chuyến đi & \ref{fig:ui-phuong-an}, \ref{fig:ui-so-sanh}, \ref{fig:ui-luong-3} \\
+        \hline
+        UC-08 Chuyến đi & Theo dõi tiến độ, cấu hình theo dõi, đề xuất và áp dụng điều chỉnh, kết thúc & \ref{fig:ui-di-dong}, \ref{fig:ui-luong-5} \\
+        \hline
+        UC-09 Khám phá cộng đồng & Chuyến đi tham khảo, đăng và gỡ bài, đề xuất địa điểm mới & \ref{fig:ui-cong-dong} \\
+        \hline
+        UC-10 Quản trị & Duyệt đề xuất, dữ liệu địa điểm, theo dõi lỗi và số đo, vai trò và khóa tài khoản & \ref{fig:ui-quan-tri} \\
+        \hline
+        UC-11 Chi tiêu nhóm & Sổ chi tiêu, ghi khoản chi, quỹ nhóm, quyết toán, VietQR & \ref{fig:ui-so-chi-tieu}, \ref{fig:ui-ghi-khoan-chi}, \ref{fig:ui-luong-6} \\
+        \hline
+    \end{tabularx}
+    \caption{Ánh xạ giữa họ use case và màn hình trong bản thiết kế}
+    \label{tab:ui-anh-xa}
+\end{table}
+\FloatBarrier
+
+\paragraph{Nguồn ảnh}
+Ảnh minh họa trong bản thiết kế lấy từ Wikimedia Commons theo giấy phép ghi ở Bảng~\ref{tab:ui-nguon-anh}. Khi hiện thực, ảnh địa điểm sẽ lấy theo quy trình dữ liệu ở Mục~\ref{sec:du-lieu-poi} và phải ghi công theo điều kiện của từng nguồn.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\linewidth}{|P{5cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
+        \hline
+        \textbf{Ảnh} & \textbf{Tác giả} & \textbf{Giấy phép} \\
+        \hline
+        Tháp Rùa, Hồ Hoàn Kiếm & P. Hughes; Richard Mortel & CC BY 4.0; CC BY 2.0 \\
+        \hline
+        Tháp Rùa và cầu Thê Húc về đêm & Radek Kucharski; Christophe95 & CC BY 2.0; CC BY-SA 4.0 \\
+        \hline
+        Cầu Thê Húc; Đền Ngọc Sơn & Rolf Müller; P. Hughes; Jakub Hałun & CC BY-SA 3.0; CC BY 4.0 \\
+        \hline
+        Nhà hát Lớn; Nhà thờ Lớn & xiquinhosilva; Gryffindor & CC BY 2.0; CC BY-SA 3.0 \\
+        \hline
+        Nhà tù Hỏa Lò; Ô Quan Chưởng & Richard Mortel; Jorge Láscar & CC BY 2.0 \\
+        \hline
+        Chợ Đồng Xuân; cầu Long Biên & shankar s.; Quangpraha & CC BY 2.0; CC0 \\
+        \hline
+        Múa rối nước Thăng Long; hàng ăn vỉa hè & CEphoto, Uwe Aranas & CC BY-SA 3.0 \\
+        \hline
+        Phố đường tàu; gánh hoa phố cổ & Rod Waddington; Célestine M.C. Leroy & Phạm vi công cộng; CC BY-SA 2.0 \\
+        \hline
+        Bún chả; phở; cà phê trứng; bánh mì & Valentin Orange; Codename5281; David McKelvey; Vuong Tri Binh & CC BY-SA 4.0; CC BY-SA 3.0; CC BY 2.0; CC BY-SA 4.0 \\
+        \hline
+        Hạ Long; Hội An; Sa Pa; Đà Lạt & Vyacheslav Argenberg; lumoplank; Pedro Alonso; P. Hughes & CC BY 4.0; CC0; CC BY 2.0; CC BY 4.0 \\
+        \hline
+        Tràng An; Huế; Phú Quốc & Vyacheslav Argenberg; Elmschrat & CC BY 4.0; CC0 \\
+        \hline
+    \end{tabularx}
+    \caption{Nguồn ảnh minh họa dùng trong bản thiết kế giao diện}
+    \label{tab:ui-nguon-anh}
+\end{table}
+\FloatBarrier
+
+\paragraph{Giới hạn của bản thiết kế}
+Bản thiết kế chưa được kiểm thử với người dùng; kế hoạch đánh giá khả dụng sẽ được trình bày cùng các thực nghiệm sản phẩm. Một số yêu cầu mới chỉ được thể hiện một phần: đánh dấu địa điểm ngừng hoạt động (FR-73), trang chi tiết lỗi kèm stack trace (FR-86), đổi người giữ quỹ (FR-82) và trả nợ một phần (FR-84). Các lệnh hệ thống như \texttt{/khai-bao} hay \texttt{/goi-y-phuong-an} là tên đề xuất cho giao diện, chưa được chốt trong đặc tả.
