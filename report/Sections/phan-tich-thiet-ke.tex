@@ -22,7 +22,7 @@ Hệ thống gồm chín thành phần: ứng dụng khách (Next.js trên web, 
 
 \textbf{Đường đi của yêu cầu.} Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/} tới máy chủ Next.js, \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API là bên duy nhất cấp JWT, và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào Hàng đợi Redis cho Rust worker. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
 
-\textbf{Đường đi của AI.} Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react}. Thuật ngữ harness lấy theo Pi, thư viện mà tài liệu của nó gọi là ``agent harness''~\cite{pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}). Harness chỉ kết nối được tới OpenRouter, nhà cung cấp LLM của HarmoTrek, và tới Gin API.
+\textbf{Đường đi của AI.} Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react}. Thuật ngữ harness lấy theo Pi, phần mềm mà tài liệu của nó gọi là ``agent harness''~\cite{pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}). Harness chỉ kết nối được tới OpenRouter, nhà cung cấp LLM của HarmoTrek, và tới Gin API.
 
 \textbf{Vận hành và giám sát.} Docker đóng gói từng thành phần phía máy chủ thành image; Docker Compose chạy các container trên một máy. Bộ Grafana (Alloy, Loki, Prometheus, Grafana) thu và hiển thị log và chỉ số đo (metrics). Alloy đọc log của mọi container và đọc chỉ số đo của Synapse, PostgreSQL, Redis và SeaweedFS. Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), OpenRouter và Sentry.
 
@@ -368,36 +368,47 @@ Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao t
     \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. HarmoTrek chạy Harness trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
 \end{itemize}
 
-\subparagraph{So sánh Harness (Pi) và gọi API thuần}
-Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với việc Gin API gọi API của nhà cung cấp LLM trực tiếp bằng Go.
+\subparagraph{So sánh với các phương án khác}
+Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án. Phương án thứ nhất: Gin API gọi API của nhà cung cấp LLM trực tiếp bằng Go. Phương án thứ hai: Dify. Dify là nền tảng mã nguồn mở để phát triển ứng dụng LLM. Dify gồm workflow AI, RAG pipeline, agent, quản lý mô hình và công cụ quan sát~\cite{dify-readme}.
 
 \begin{table}[htbp]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \begin{tabularx}{\linewidth}{|P{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Harness (Pi)} & \textbf{Gin API gọi API trực tiếp} \\
+        \textbf{Tiêu chí} & \textbf{Gin API gọi API trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
         \hline
-        Vòng lặp gọi tool & \textbf{Có sẵn}: Pi có vòng lặp agent~\cite{pi-readme} & \textbf{Tự viết}: Gin API chạy vòng lặp bằng Go \\
+        Thành phần thêm vào hệ thống & \textbf{Không có} & \textbf{Một tiến trình} Node.js~\cite{pi-readme} & \textbf{16 dịch vụ} chạy mặc định, gồm PostgreSQL, Redis và Nginx riêng~\cite{dify-compose,dify-env-example} \\
         \hline
-        Quản lý ngữ cảnh & \textbf{Có sẵn}: lưu phiên và nén ngữ cảnh~\cite{pi-sdk} & \textbf{Tự viết}: Gin API tự cắt và tóm tắt ngữ cảnh \\
+        Vòng lặp gọi tool & \textbf{Tự viết} bằng Go & \textbf{Có sẵn}~\cite{pi-readme} & \textbf{Có sẵn}: Function Calling hoặc ReAct~\cite{dify-agent-node} \\
         \hline
-        Thử lại khi lỗi & \textbf{Có sẵn}: sự kiện thử lại và phục hồi~\cite{pi-rpc} & \textbf{Tự viết}: Gin API tự xử lý lỗi và giới hạn tốc độ \\
+        Quản lý ngữ cảnh & \textbf{Tự viết} & \textbf{Có sẵn}: nén ngữ cảnh; có thể không lưu phiên~\cite{pi-sdk} & \textbf{Bộ nhớ riêng}: nhớ tin nhắn trước bằng TokenBufferMemory~\cite{dify-agent-node} \\
         \hline
-        Nhà cung cấp LLM & \textbf{Một API qua OpenRouter}~\cite{pi-providers,openrouter-faq} & \textbf{Một API qua OpenRouter}: API tương thích OpenAI~\cite{openrouter-faq} \\
+        Thử lại khi lỗi & \textbf{Tự viết} & \textbf{Có sẵn}~\cite{pi-rpc} & \textbf{Có sẵn} ở node LLM, HTTP, Code, Tool~\cite{dify-error-handling} \\
         \hline
-        Cô lập & \textbf{Sandbox}: Harness chạy trong OpenShell~\cite{openshell} & \textbf{Không cần sandbox riêng}: tool là hàm của Gin API, không có mã bên ngoài chạy; nhưng lỗi trong vòng lặp nằm trong cùng tiến trình với Gin API \\
+        Người dùng và phân quyền & \textbf{Gin API} & \textbf{Gin API}: Pi không quản lý người dùng & \textbf{Hệ thống riêng}: tài khoản quản trị, workspace~\cite{dify-docker-compose-docs} \\
         \hline
-        Ngôn ngữ và tiến trình & \textbf{TypeScript}, tiến trình riêng, gọi qua HTTP và SSE & \textbf{Go}, trong tiến trình Gin API \\
+        Tool gọi vào Gin API & \textbf{Hàm Go} trong Gin API & \textbf{Hàm TypeScript}, tự gắn token phạm vi hẹp~\cite{pi-extensions} & \textbf{Bị chặn mặc định}: SSRF proxy chặn địa chỉ nội bộ~\cite{dify-ssrf-defaults} \\
+        \hline
+        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao một tiến trình~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
         \hline
     \end{tabularx}
-    \caption{So sánh Harness (Pi) và việc gọi API trực tiếp}
+    \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
     \label{tab:so-sanh-harness}
 \end{table}
 \FloatBarrier
 
-Bảng~\ref{tab:so-sanh-harness} chưa xét các thư viện agent viết bằng Go. Chưa có bằng chứng so sánh trực tiếp giữa hai cách. Việc giữ Harness phụ thuộc kết quả của kế hoạch đo dưới đây.
+\subparagraph{Lý do chọn Pi}
+Gọi API trực tiếp không thêm thành phần nào. Đổi lại, Gin API phải tự viết vòng lặp, quản lý ngữ cảnh và thử lại khi lỗi.
+
+Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình chỉ làm ba việc nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
+
+Ở vị trí của Harness, Dify có sẵn các thành phần này. Tuy vậy, Dify là một ứng dụng hoàn chỉnh. Dify có người dùng, bộ nhớ hội thoại, cơ sở dữ liệu và giao diện quản trị riêng (Bảng~\ref{tab:so-sanh-harness}). HarmoTrek đã có các phần này ở Gin API, Synapse và PostgreSQL. Nếu dùng Dify, HarmoTrek phải duy trì hai ứng dụng song song. Gin API vẫn phải xác thực, phân quyền và dựng ngữ cảnh từ Synapse. Tool của Dify chỉ gọi được Gin API sau khi mở SSRF proxy cho địa chỉ nội bộ. Các tính năng chính của Dify là RAG pipeline và workflow trực quan. Trong khi đó HarmoTrek lại không dùng hai tính năng này.
+
+Trong khi đó Pi cung cấp những gì HarmoTrek còn thiếu: bao gồm tool calling và quản lí ngữ cảnh. Các phần còn lại dùng thành phần sẵn có của HarmoTrek.
+
+Bảng~\ref{tab:so-sanh-harness} chưa xét các thư viện agent viết bằng Go. Chưa có số liệu đo trực tiếp giữa các phương án. Việc giữ Harness phụ thuộc kết quả của kế hoạch đo dưới đây.
 
 \subparagraph{Kế hoạch đo (chưa thực hiện)}
 Nhóm phát triển dự kiến cài đặt cùng một việc, trích xuất ràng buộc từ yêu cầu của thành viên, theo hai cách. Cách A: Gin API gọi API trực tiếp bằng Go. Cách B: Harness (Pi). Bảng~\ref{tab:do-harness} liệt kê ba đại lượng dự kiến đo. Kết quả chưa có.
@@ -911,3 +922,4 @@ Thay vì hiển thị hàng loạt review thô, thiết kế dùng LLM để tó
 Quy trình xử lý gồm chuẩn hoá và loại bỏ bản trùng, gắn định danh nguồn cho từng review, tóm tắt theo cấu trúc ba thẻ, rồi kiểm tra các nhận định với dữ liệu đầu vào. Nội dung review được xem là dữ liệu, không phải chỉ dẫn cho mô hình. Đầu ra hiển thị số review được dùng, khoảng thời gian và cảnh báo khi mẫu ít hoặc các ý kiến mâu thuẫn. Nếu không đủ căn cứ, thẻ ghi ``chưa đủ dữ liệu'' thay vì tạo nhận xét tích cực mặc định.
 
 Giờ mở cửa, giá vé và khả năng đi đến địa điểm phục vụ kiểm chứng phải lấy từ dữ liệu đã xác minh, không lấy từ câu tóm tắt review. Lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch nếu phù hợp khung mở cửa và ma trận di chuyển. Thiết kế đánh giá sẽ kiểm tra cả tính trung thành với nguồn của ba thẻ và tính phù hợp với nhóm của lời giải thích lựa chọn địa điểm; không chỉ chấm độ trôi chảy của văn bản.
+
