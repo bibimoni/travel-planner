@@ -9,18 +9,29 @@
 
 Các yêu cầu chức năng và phi chức năng ở trên được cụ thể hóa thành 11 họ
 use case gồm 82 use case con mã UC-xx-yyyy: UC-01 tài khoản và xác thực;
-UC-02 hồ sơ; UC-03 nhóm; UC-04 lời mời; UC-05 hội thoại;
+UC-02 hồ sơ; UC-03 nhóm; UC-04 lời mời; UC-05 hội thoại và chuyến đi;
 UC-06 địa điểm; UC-07 phương án lịch trình; UC-08 chuyến đi; UC-09 khám phá
 cộng đồng; UC-10 quản trị; UC-11 chi tiêu nhóm. Mỗi họ có một sơ đồ use case và mỗi use case con
 có bảng đặc tả 12 trường. Toàn bộ đặc tả trình bày ở
 Phụ lục~\ref{app:use-case}.
+
+Chuyến đi là không gian lên kế hoạch ngay từ lúc tạo, đi qua bốn trạng thái:
+đang lên kế hoạch, chưa bắt đầu (khi Trưởng nhóm chốt phương án), đang diễn ra
+và đã kết thúc. Mỗi chuyến đi có nhóm riêng, và mỗi nhóm, dù là nhóm độc lập
+hay nhóm riêng của chuyến đi, có đúng một hội thoại. Yêu cầu cá nhân, phương án,
+đề xuất điều chỉnh và sổ chi tiêu thuộc chuyến đi; tin nhắn, bình chọn và yêu
+cầu hệ thống thuộc hội thoại. Các use case lên kế hoạch làm được trên giao diện
+của chuyến đi mà không cần chat; lệnh tắt trong hội thoại chỉ là lối vào khác
+của cùng thao tác, nên các use case này không «include» UC-05-0007. Hai tác
+nhân quản trị là Business Admin và System Admin, cùng là dạng cụ thể của vai
+trò quản trị gắn với tài khoản.
 
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
 
 Hệ thống gồm chín thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} cho thấy các thành phần và công nghệ của từng thành phần. Hình giữ tên nhóm thành phần bằng tiếng Anh, như Client, Data storage và Monitoring.
 
-\textbf{Đường đi của yêu cầu.} Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/} tới máy chủ Next.js, \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API là bên duy nhất cấp JWT, và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào Hàng đợi Redis cho Rust worker. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
+\textbf{Đường đi của yêu cầu.} Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/} tới máy chủ Next.js, \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và hai vai trò quản trị dùng chung ứng dụng Next.js. Gin API là bên duy nhất cấp JWT, và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào Hàng đợi Redis cho Rust worker. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
 
 \textbf{Đường đi của AI.} Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react}. Thuật ngữ harness lấy theo Pi, phần mềm mà tài liệu của nó gọi là ``agent harness''~\cite{pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}). Harness chỉ kết nối được tới OpenRouter, nhà cung cấp LLM của HarmoTrek, và tới Gin API.
 
@@ -45,7 +56,7 @@ Next.js là framework React để xây dựng ứng dụng web. Next.js cấu h�
 \begin{itemize}
     \item \textbf{Giảm lượng JavaScript gửi tới trình duyệt.} Trong App Router, layout và page mặc định là Server Components. Máy chủ lấy dữ liệu, dựng giao diện và gửi kết quả tới trình duyệt. Cách này giảm lượng JavaScript mà trình duyệt phải tải. Cách này cũng cải thiện First Contentful Paint (thời điểm trình duyệt hiển thị nội dung đầu tiên)~\cite{nextjs-server-client}.
     \item \textbf{Định tuyến theo thư mục (file-system based routing).} Mỗi thư mục tương ứng một đường dẫn. Trang của một nhóm hoặc một phương án dùng mã định danh trong đường dẫn. Thêm màn hình mới là thêm một thư mục~\cite{nextjs-layouts-pages}.
-    \item \textbf{Layout dùng chung.} Khi người dùng chuyển trang, layout giữ nguyên trạng thái và không render lại. Layout lồng nhau theo cấp thư mục. HarmoTrek dùng cách này để giữ khung điều hướng của nhóm khi thành viên chuyển giữa hội thoại và các phương án~\cite{nextjs-layouts-pages}.
+    \item \textbf{Layout dùng chung.} Khi người dùng chuyển trang, layout giữ nguyên trạng thái và không render lại. Layout lồng nhau theo cấp thư mục. HarmoTrek dùng cách này để giữ khung màn hình của chuyến đi khi thành viên chuyển giữa hội thoại và các phương án~\cite{nextjs-layouts-pages}.
     \item \textbf{Tự vận hành được sau reverse proxy.} Lệnh \texttt{next start} chạy máy chủ Node.js của Next.js, đóng gói được thành một container Docker. Tài liệu Next.js khuyên đặt một reverse proxy như Nginx trước máy chủ này~\cite{nextjs-self-hosting}. HarmoTrek chạy máy chủ Next.js trong Docker Compose, sau Nginx (Mục~\ref{sec:gpcn-nginx}).
     \item \textbf{TypeScript có sẵn.} Next.js tự cài và cấu hình TypeScript khi tạo dự án. Lệnh build cho môi trường sản xuất thất bại nếu còn lỗi kiểu~\cite{nextjs-typescript}.
     \item \textbf{Hệ sinh thái React.} Giao diện gồm các thành phần React. Thư viện bản đồ, bảng biểu và biểu mẫu viết cho React dùng được~\cite{nextjs-docs}.
@@ -255,7 +266,7 @@ Người dùng đăng nhập bằng mật khẩu hoặc bằng Google. Đăng nh
 \begin{itemize}
     \item \textbf{Một bên cấp token.} Gin API là bên duy nhất cấp và kiểm tra JWT. Web và di động dùng cùng một loại token.
     \item \textbf{Kiểm tra quyền ở Gin API.} Theo thiết kế ở Mục~\ref{sec:thiet-ke-vai-tro}, Gin API kiểm tra quyền. Giao diện không chỉ ẩn nút thao tác.
-    \item \textbf{Vai trò gắn với nhóm.} Một người có thể là Trưởng nhóm ở nhóm này và Khách du lịch ở nhóm khác. Vì vậy JWT chỉ mang danh tính. Gin API tra vai trò trong nhóm từ cơ sở dữ liệu ở mỗi yêu cầu.
+    \item \textbf{Vai trò gắn với nhóm.} Một người có thể là Trưởng nhóm ở nhóm này và Khách du lịch ở nhóm khác. Vì vậy JWT chỉ mang danh tính. Gin API tra vai trò trong nhóm từ cơ sở dữ liệu ở mỗi yêu cầu. Riêng hai vai trò quản trị (Business Admin, System Admin) gắn với tài khoản, không gắn với nhóm, và cũng được tra ở mỗi yêu cầu.
     \item \textbf{Không cần mật khẩu riêng.} Người dùng đăng nhập bằng Google không phải tạo mật khẩu riêng cho HarmoTrek.
     \item \textbf{Khóa tài khoản có hiệu lực ngay.} JWT có thời hạn ngắn. Gin API đã tra vai trò trong cơ sở dữ liệu ở mỗi yêu cầu, nên cùng truy vấn đó đọc luôn cờ khóa của tài khoản. Tài khoản bị khóa bị từ chối ngay ở yêu cầu kế tiếp, không cần danh sách thu hồi riêng.
 \end{itemize}
@@ -354,7 +365,7 @@ HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, l�
 \subparagraph{Giới thiệu}
 Harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool. Harness gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.3.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
 
-HarmoTrek dùng mô hình ngôn ngữ cho ba việc: trích xuất ràng buộc từ yêu cầu của thành viên, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Mô hình không sinh lịch trình và không quyết định tính khả thi. Harness chạy thành một tiến trình riêng. Gin API gọi Harness qua HTTP và nhận kết quả theo luồng SSE. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
+HarmoTrek dùng mô hình ngôn ngữ cho bốn việc: trích xuất ràng buộc từ yêu cầu của thành viên, trả lời câu hỏi tự do của thành viên, gồm câu hỏi về chức năng của ứng dụng (mô hình đọc trang FAQ qua một tool), tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Mô hình không sinh lịch trình và không quyết định tính khả thi. Harness chạy thành một tiến trình riêng. Gin API gọi Harness qua HTTP và nhận kết quả theo luồng SSE. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
 
 Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua SDK, trong cùng tiến trình, hoặc qua chế độ RPC, từng dòng JSON~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm phát triển tự viết lớp chuyển này. Gói \texttt{@ag-ui/encoder} của AG-UI chuyển sự kiện sang định dạng SSE~\cite{agui-encoder}. Gin API chuyển luồng sự kiện tới trình duyệt qua kênh SSE ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
 
@@ -402,7 +413,7 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án. P
 \subparagraph{Lý do chọn Pi}
 Gọi API trực tiếp không thêm thành phần nào. Đổi lại, Gin API phải tự viết vòng lặp, quản lý ngữ cảnh và thử lại khi lỗi.
 
-Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình chỉ làm ba việc nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
+Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình chỉ làm bốn việc nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
 
 Ở vị trí của Harness, Dify có sẵn các thành phần này. Tuy vậy, Dify là một ứng dụng hoàn chỉnh. Dify có người dùng, bộ nhớ hội thoại, cơ sở dữ liệu và giao diện quản trị riêng (Bảng~\ref{tab:so-sanh-harness}). HarmoTrek đã có các phần này ở Gin API, Synapse và PostgreSQL. Nếu dùng Dify, HarmoTrek phải duy trì hai ứng dụng song song. Gin API vẫn phải xác thực, phân quyền và dựng ngữ cảnh từ Synapse. Tool của Dify chỉ gọi được Gin API sau khi mở SSRF proxy cho địa chỉ nội bộ. Các tính năng chính của Dify là RAG pipeline và workflow trực quan. Trong khi đó HarmoTrek lại không dùng hai tính năng này.
 
@@ -514,7 +525,7 @@ HarmoTrek dùng OpenShell phiên bản 0.1.5, phát hành ngày 20 tháng 10 nă
 \label{sec:gpcn-postgres}
 
 \subparagraph{Giới thiệu}
-PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng mã nguồn mở. PostgreSQL dùng và mở rộng ngôn ngữ SQL, và hỗ trợ kiểu dữ liệu JSON và JSONB~\cite{postgres-about}. HarmoTrek dùng PostgreSQL làm kho dữ liệu nghiệp vụ chính. PostgreSQL lưu người dùng, nhóm, vai trò, hội thoại, tin nhắn, bình chọn, phiên bản lịch trình và dữ liệu địa điểm có tọa độ.
+PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng mã nguồn mở. PostgreSQL dùng và mở rộng ngôn ngữ SQL, và hỗ trợ kiểu dữ liệu JSON và JSONB~\cite{postgres-about}. HarmoTrek dùng PostgreSQL làm kho dữ liệu nghiệp vụ chính. PostgreSQL lưu người dùng, nhóm, vai trò, chuyến đi, hội thoại, bình chọn, yêu cầu hệ thống, phương án lịch trình, sổ chi tiêu và dữ liệu địa điểm có tọa độ. Với tin nhắn, PostgreSQL chỉ lưu mã sự kiện Matrix (khóa), thời điểm gửi, người viết và các liên kết; nội dung tin nhắn nằm ở Synapse.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -599,7 +610,7 @@ HarmoTrek dùng Redis vì một dịch vụ đáp ứng cả pub/sub, hàng đ�
 \paragraph{SeaweedFS}
 
 \subparagraph{Giới thiệu}
-Lưu trữ đối tượng (object storage) giữ các tệp không phù hợp để đặt trong cơ sở dữ liệu quan hệ: tệp đính kèm trong tin nhắn, ảnh địa điểm khi được cấp phép và bản xuất lịch trình. Cơ sở dữ liệu chỉ lưu đường dẫn và siêu dữ liệu. Quy định về quyền sử dụng và thời hạn giữ dữ liệu nằm ở Mục~\ref{sec:du-lieu-poi}.
+Lưu trữ đối tượng (object storage) giữ các tệp không phù hợp để đặt trong cơ sở dữ liệu quan hệ: tệp đính kèm trong tin nhắn (nếu tệp không tải qua Synapse; cách tải được chốt khi hiện thực), ảnh đặc trưng của địa điểm, lấy từ đề xuất của người dùng hoặc do Business Admin tải lên, và bản xuất lịch trình. Cơ sở dữ liệu chỉ lưu đường dẫn và siêu dữ liệu. Quy định về quyền sử dụng và thời hạn giữ dữ liệu nằm ở Mục~\ref{sec:du-lieu-poi}.
 
 SeaweedFS là hệ thống lưu trữ phân tán, hỗ trợ lưu trữ đối tượng qua giao thức S3, giấy phép Apache 2.0~\cite{seaweedfs}. Amazon S3 là dịch vụ lưu trữ đối tượng của Amazon Web Services. Dữ liệu nằm trong bucket (thùng chứa) dưới dạng đối tượng~\cite{aws-s3-intro}.
 
@@ -655,7 +666,7 @@ HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx giải mã
     \item \texttt{/api} tới Gin API, gồm cả luồng SSE của trợ lý AI;
     \item \texttt{/\_matrix} tới Synapse, cho chat giữa các thành viên;
     \item \texttt{/} tới máy chủ Next.js, cho giao diện web;
-    \item \texttt{/grafana} tới Grafana, cho Quản trị hệ thống (UC-10-0006), sau khi Gin API xác nhận vai trò.
+    \item \texttt{/grafana} tới Grafana, cho System Admin (UC-10-0006), sau khi Gin API xác nhận vai trò.
 \end{itemize}
 Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của Docker Compose. Sentry là dịch vụ bên ngoài, nên Nginx không có tuyến cho Sentry.
 
@@ -665,7 +676,7 @@ Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của 
     \item \textbf{Một nơi cấu hình TLS.} Chứng chỉ chỉ được cài và gia hạn ở Nginx. Các dịch vụ phía sau nhận HTTP trong mạng nội bộ.
     \item \textbf{Hỗ trợ luồng SSE.} Mặc định Nginx đệm phản hồi của máy chủ đích. Khi tắt đệm bằng \texttt{proxy\_buffering off}, Nginx chuyển phản hồi tới máy khách ngay khi nhận được~\cite{nginx-proxy}. HarmoTrek tắt đệm cho luồng SSE, để từng đoạn trả lời của trợ lý AI tới trình duyệt ngay.
     \item \textbf{Synapse có cấu hình mẫu cho Nginx.} Tài liệu Synapse khuyến nghị đặt reverse proxy trước Synapse và có cấu hình mẫu cho Nginx. Cấu hình mẫu chỉ chuyển các đường dẫn \texttt{/\_matrix} và \texttt{/\_synapse/client} tới Synapse. Cấu hình mẫu cũng nâng \texttt{client\_max\_body\_size} lên 50~MB, vì mặc định Nginx chỉ nhận 1~MB, để người dùng gửi được tệp đính kèm~\cite{synapse-reverse-proxy}.
-    \item \textbf{Kiểm tra quyền trước khi vào Grafana.} Module \texttt{ngx\_http\_auth\_request\_module} cho phép hoặc từ chối một yêu cầu theo kết quả của một yêu cầu con: mã 2xx thì cho qua, mã 401 hoặc 403 thì từ chối~\cite{nginx-auth-request}. Với \texttt{/grafana}, Nginx gửi yêu cầu con tới Gin API. Gin API kiểm tra JWT và vai trò Quản trị hệ thống. Module này không được build mặc định, nên bản Nginx của HarmoTrek phải có module này~\cite{nginx-auth-request}. Grafana dùng chế độ auth proxy: Grafana tin danh tính trong header do Nginx gắn vào, và chỉ nhận header này từ địa chỉ của Nginx (\texttt{whitelist})~\cite{grafana-auth-proxy}.
+    \item \textbf{Kiểm tra quyền trước khi vào Grafana.} Module \texttt{ngx\_http\_auth\_request\_module} cho phép hoặc từ chối một yêu cầu theo kết quả của một yêu cầu con: mã 2xx thì cho qua, mã 401 hoặc 403 thì từ chối~\cite{nginx-auth-request}. Với \texttt{/grafana}, Nginx gửi yêu cầu con tới Gin API. Gin API kiểm tra JWT và vai trò System Admin. Module này không được build mặc định, nên bản Nginx của HarmoTrek phải có module này~\cite{nginx-auth-request}. Grafana dùng chế độ auth proxy: Grafana tin danh tính trong header do Nginx gắn vào, và chỉ nhận header này từ địa chỉ của Nginx (\texttt{whitelist})~\cite{grafana-auth-proxy}.
     \item \textbf{Giấy phép mở.} Nginx dùng giấy phép BSD hai điều khoản~\cite{nginx-home}.
 \end{itemize}
 
@@ -727,7 +738,7 @@ Sentry là nền tảng giám sát ứng dụng. Sentry thu thập lỗi, log, t
 
 Một ứng dụng gửi rất nhiều sự kiện tới Sentry. Sentry gom các sự kiện giống nhau thành một \emph{issue}, dựa trên \emph{fingerprint} của sự kiện. Một issue là một lỗi hoặc một vấn đề của ứng dụng. Nhờ đó nhà phát triển thấy lỗi xảy ra bao nhiêu lần và ảnh hưởng bao nhiêu người dùng~\cite{sentry-issues,sentry-grouping}.
 
-HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Quản trị hệ thống xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry nhận cả lỗi lẫn trace của ba thành phần này. Harness không gắn SDK Sentry; lỗi của Harness đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
+HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. System Admin xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry nhận cả lỗi lẫn trace của ba thành phần này. Harness không gắn SDK Sentry; lỗi của Harness đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -777,7 +788,7 @@ Trong HarmoTrek, Prometheus không tự lấy chỉ số đo. Alloy đọc chỉ
 \FloatBarrier
 
 \subparagraph{Kết luận}
-HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log và chỉ số đo rồi gửi tới Loki và Prometheus. Grafana hiển thị hai loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. Quản trị hệ thống mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phát triển phải chạy và cấu hình thêm bốn thành phần.
+HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log và chỉ số đo rồi gửi tới Loki và Prometheus. Grafana hiển thị hai loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. System Admin mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phát triển phải chạy và cấu hình thêm bốn thành phần.
 
 \subparagraph{Nguồn dữ liệu giám sát}
 Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ từ các thành phần có mã của nhóm phát triển. Bảng~\ref{tab:nguon-giam-sat} liệt kê từng nguồn. Thành phần \texttt{loki.source.docker} đọc log từ các container Docker~\cite{alloy-docker}. Vì vậy log của Nginx, PostgreSQL, Redis và SeaweedFS cũng tới Loki mà không cần cấu hình riêng cho từng dịch vụ. Alloy có sẵn exporter cho PostgreSQL và Redis: \texttt{prometheus.exporter.postgres} nhúng postgres\_exporter, \texttt{prometheus.exporter.redis} nhúng redis\_exporter~\cite{alloy-postgres,alloy-redis}. Thành phần \texttt{prometheus.exporter.cadvisor} thu chỉ số đo của container bằng cAdvisor~\cite{alloy-cadvisor}. Để đọc log và chỉ số đo của container, Alloy phải truy cập Docker daemon. Quyền điều khiển Docker daemon gần với quyền \texttt{root}~\cite{docker-security}, nên Alloy, như OpenShell gateway, chỉ nhận kết nối trong mạng nội bộ.
@@ -810,7 +821,7 @@ Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ t�
 \end{table}
 \FloatBarrier
 
-Tùy chọn \texttt{check\_single\_keys} của \texttt{prometheus.exporter.redis} xuất độ dài của từng khóa được liệt kê~\cite{alloy-redis}. HarmoTrek liệt kê khóa của hàng đợi tác vụ, nên Grafana hiển thị được độ dài hàng đợi. Khi hàng đợi dài lên, Rust worker đang xử lý chậm hơn tốc độ Gin API đẩy tác vụ vào. Quản trị hệ thống xem các chỉ số đo này trên Grafana (UC-10-0006).
+Tùy chọn \texttt{check\_single\_keys} của \texttt{prometheus.exporter.redis} xuất độ dài của từng khóa được liệt kê~\cite{alloy-redis}. HarmoTrek liệt kê khóa của hàng đợi tác vụ, nên Grafana hiển thị được độ dài hàng đợi. Khi hàng đợi dài lên, Rust worker đang xử lý chậm hơn tốc độ Gin API đẩy tác vụ vào. System Admin xem các chỉ số đo này trên Grafana (UC-10-0006).
 
 \subsubsection{Nguồn dữ liệu địa điểm}
 \label{sec:gpcn-nguon-du-lieu}
@@ -855,7 +866,7 @@ Chương này cụ thể hoá các yêu cầu về phân quyền, dữ liệu đ
 
 \subsubsection{Quản trị nhóm và quy trình quyết định lịch}
 \label{sec:thiet-ke-vai-tro}
-Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân quyền theo nhóm. Mỗi nhóm có một Trưởng nhóm chịu trách nhiệm quyết định lịch và bắt đầu chuyến đi; việc chuyển quyền phải được ghi nhận. Hệ thống kiểm tra quyền ở phía máy chủ, không chỉ ẩn các nút thao tác trên giao diện.
+Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân quyền theo nhóm. Mỗi nhóm có một Trưởng nhóm chịu trách nhiệm quyết định lịch và chốt phương án cho chuyến đi; việc chuyển quyền phải được ghi nhận. Hệ thống kiểm tra quyền ở phía máy chủ, không chỉ ẩn các nút thao tác trên giao diện.
 
 \begin{table}[htbp]
     \centering
@@ -869,7 +880,7 @@ Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân
         \hline
         Hồ sơ cá nhân & Nhập và sửa hồ sơ của chính mình & Nhập và sửa sở thích, ngân sách, lịch tham gia, giới hạn thể lực của chính mình \\
         \hline
-        Chọn phương án & Bỏ phiếu tham khảo; quyết định cuối cùng và bắt đầu chuyến đi từ một phương án & Bỏ phiếu tham khảo và nêu lý do không đồng thuận; Phó nhóm có thể đóng bình chọn \\
+        Chọn phương án & Bỏ phiếu tham khảo; quyết định cuối cùng và chốt một phương án đã giữ & Bỏ phiếu tham khảo và nêu lý do không đồng thuận; Phó nhóm có thể đóng bình chọn \\
         \hline
         Điều chỉnh ràng buộc & Đề xuất thay đổi chính sách chung; không tự sửa trần cá nhân của người khác & Xác nhận hoặc từ chối thay đổi giới hạn của mình \\
         \hline
@@ -879,7 +890,7 @@ Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân
 \end{table}
 \FloatBarrier
 
-Quy trình dự kiến gồm: tạo hội thoại và công bố chính sách; mời người dùng khai báo hồ sơ; yêu cầu gợi ý phương án; giữ các phương án khả thi và bình chọn tham khảo; Trưởng nhóm quyết định và bắt đầu chuyến đi từ một phương án. Kết quả bình chọn chỉ mang tính tham khảo, Trưởng nhóm giữ quyền quyết định cuối cùng. Mỗi lần thay đổi dữ liệu đầu vào làm mất hiệu lực chứng nhận khả thi của các phương án đã giữ trước đó. Không cho phép bắt đầu chuyến đi khi còn ràng buộc cá nhân chưa được xác nhận, dữ liệu bắt buộc chưa đủ hoặc kiểm tra khả thi chưa đạt.
+Quy trình dự kiến gồm: tạo chuyến đi và công bố chính sách; mời người dùng khai báo hồ sơ; yêu cầu gợi ý phương án; giữ các phương án khả thi và bình chọn tham khảo; Trưởng nhóm quyết định và chốt một phương án. Kết quả bình chọn chỉ mang tính tham khảo, Trưởng nhóm giữ quyền quyết định cuối cùng. Mỗi lần thay đổi dữ liệu đầu vào làm mất hiệu lực chứng nhận khả thi của các phương án đã giữ trước đó. Không cho phép chốt phương án khi còn ràng buộc cá nhân chưa được xác nhận, dữ liệu bắt buộc chưa đủ hoặc kiểm tra khả thi chưa đạt.
 
 
 \subsubsection{Thu thập và làm giàu dữ liệu địa điểm thực tế}

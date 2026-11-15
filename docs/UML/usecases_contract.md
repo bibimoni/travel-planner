@@ -6,10 +6,10 @@ Rules for writing HarmoTrek's use cases, their diagrams and their report specifi
 
 - **One use case = one user unit of work.** Each has its own trigger, permissions, main flow and observable outcome.
 - **Split two unlike paths.** If "Làm A và B" has two paths that are not alike, make two use cases.
-- **Merge near-identical paths.** If two operations differ only in target or permission check, keep one use case and state the difference in its flow. Examples: invitations to a nhóm or a hội thoại; removing one's own kept phương án or any of them.
+- **Merge near-identical paths.** If two operations differ only in target or permission check, keep one use case and state the difference in its flow. Examples: invitations to a standalone nhóm or to a chuyến đi (its own nhóm); removing one's own kept phương án or any of them.
 - **No use case for system actions.** Sending notifications, reminders, solver runs, LLM extraction and checking are steps inside user flows.
-- **No use case for gestures or entry points.** Map gestures, buttons and slash commands are steps inside the flow they start.
-- **Data organisation stays out of use cases.** For example, that a hội thoại has its own nhóm separate from the nhóm it was started from belongs in `CONTEXT.md`, not in any flow.
+- **No use case for gestures or entry points.** Map gestures, buttons and slash commands are steps inside the flow they start. A planning action reached from the chuyến đi screen or from a slash command in the chat is one use case.
+- **Data organisation stays out of use cases.** For example, that a chuyến đi has its own nhóm separate from the nhóm it was created from, and that every nhóm has exactly one hội thoại, belongs in `CONTEXT.md`, not in any flow.
 
 ## 2. Actors
 
@@ -19,19 +19,19 @@ Rules for writing HarmoTrek's use cases, their diagrams and their report specifi
 | Khách du lịch | primary | Signed-in user. |
 | Phó nhóm | primary | Specializes Khách du lịch. |
 | Trưởng nhóm | primary | Specializes Phó nhóm. |
-| Quản trị viên | primary | Content admin: places, place proposals, reference trips. |
-| Quản trị hệ thống | primary | System admin: errors, logs, metrics, traces. |
-| Siêu quản trị viên | primary | Specializes Quản trị viên. Also grants and revokes the two roles above and locks accounts. |
+| ADMIN | primary, abstract | Admin role tied to the account, not to a nhóm. Its two children are disjoint. |
+| Business Admin | primary | Specializes ADMIN. Places, place proposals, reference trips. |
+| System Admin | primary | Specializes ADMIN. Errors, logs, metrics, traces; grants and revokes admin roles and locks accounts. The first System Admin is seeded at setup. |
 | Google | secondary | Identity provider for Google sign-in. |
 | Sentry | secondary | Hosted error tracker (sentry.io) used by UC-10-0005. |
 
-- **Roles are per nhóm.** Generalization on a diagram is a drawing convention. Each specification states that its role applies within the nhóm or hội thoại concerned.
+- **Group roles are per nhóm.** Generalization on a diagram is a drawing convention. Each specification states that its role applies within the nhóm concerned; for a chuyến đi that is its own nhóm. Admin roles belong to the account.
 - **Not actors:** Thành viên and Người được mời (roles in prose), and the system's internal parts (LLM, solver, checker, notification sender).
 
 ## 3. Relationships
 
 - **Association:** actor to use case only.
-- **«include»:** the base use case always runs the included one. The request-based use cases include *Gửi yêu cầu đến hệ thống*.
+- **«include»:** the base use case always runs the included one. Planning use cases do not include *Gửi yêu cầu đến hệ thống* (UC-05-0007): they work from the chuyến đi screen, and the chat is only another entry point.
 - **«extend»:** optional behaviour inserted into a base use case that is complete without it. State the condition in a note on the edge when it is not obvious.
 - **Generalization:** between use cases or between actors. The child is a special case of the parent.
 - **No "happens next" arrows.** A relationship never means "this happens after that".
