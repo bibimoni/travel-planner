@@ -1,0 +1,747 @@
+\subsection{Cơ sở lý thuyết về bài toán tối ưu lịch trình}
+\label{sec:c2-toi-uu}
+Mục này trình bày phần khoa học trung tâm của đề tài: bài toán lập lịch trình cho
+một nhóm được phát biểu hình thức như thế nào, ràng buộc cứng gồm những gì và được
+xử lý theo nguyên tắc nào, hàm mục tiêu có cấu trúc ra sao, bài toán khó tới mức
+nào theo lý thuyết độ phức tạp, và họ phương pháp nào giải được nó trong giới hạn
+tài nguyên của một ứng dụng tương tác. Trình tự trình bày đi từ vị trí của bài toán
+trong phả hệ các bài toán định tuyến, qua phát biểu hình thức và kết quả về độ khó,
+tới phương pháp giải và các vấn đề phụ trợ: sinh phương án đa dạng, chẩn đoán vô
+khả thi, ổn định kế hoạch và tính không chắc chắn. Đặc tả đầy đủ của mô hình dùng
+cho bộ giải và bộ kiểm tra được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan};
+mục này tập trung vào cơ sở lý thuyết của đặc tả đó.
+
+\subsubsection{Phả hệ bài toán: từ TSP đến bài toán của đề tài}
+\label{sec:c2-pha-he}
+Bài toán của đề tài không hoàn toàn mới. Nó là một biến thể trong một họ bài toán
+đã được nghiên cứu hơn nửa thế kỷ. Định vị đúng vị trí của nó trong họ này cho phép
+kế thừa mô hình toán, thuật toán và bộ dữ liệu chuẩn đã có, đồng thời chỉ rõ ranh
+giới giữa phần kế thừa và phần mở rộng. Bảng~\ref{tab:c2-pha-he} trình bày phả hệ;
+cột cuối ghi thành phần được thêm vào so với bài toán liền trước.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.4cm}|P{1.4cm}|>{\raggedright\arraybackslash}X|P{3.6cm}|}
+        \hline
+        \textbf{Bài toán} & \textbf{Viết tắt} & \textbf{Nội dung} & \textbf{Thành phần được thêm} \\
+        \hline
+        Bài toán người bán hàng rong & TSP & Thăm mọi điểm đúng một lần, tổng quãng đường nhỏ nhất & -- \\
+        \hline
+        Bài toán định tuyến phương tiện & VRP & Nhiều phương tiện, có sức chứa & Nhiều tuyến, ràng buộc tải \\
+        \hline
+        Bài toán định hướng (orienteering) & OP & Không bắt buộc thăm hết; mỗi điểm có điểm thưởng; giới hạn tổng thời gian; cực đại hoá tổng điểm thưởng & Chọn tập con điểm đến~\ReportSourceTableCite{vansteenwegen2011op} \\
+        \hline
+        Bài toán định hướng nhiều tuyến & TOP & OP với nhiều tuyến song song & Nhiều tuyến (mỗi tuyến có thể là một ngày) \\
+        \hline
+        TOP có cửa sổ thời gian & TOPTW & Mỗi điểm chỉ được thăm trong khung giờ mở cửa & Cửa sổ thời gian~\ReportSourceTableCite{gunawan2016opsurvey} \\
+        \hline
+        Bài toán thiết kế lịch trình du lịch & TTDP & Họ bài toán áp dụng TOPTW cho du lịch: nhiều ngày, thời lượng tham quan, ngân sách, sở thích & Ngữ cảnh du lịch~\ReportSourceTableCite{gavalas2014ttdp} \\
+        \hline
+        Bài toán của đề tài & -- & TTDP nhiều ngày cho một nhóm; mỗi người có hàm tiện ích riêng và ràng buộc cứng riêng; hàm mục tiêu có hai thành phần công bằng; cần sinh nhiều phương án đa dạng & Nhiều chủ thể tiện ích; ràng buộc cứng cá nhân; công bằng; đa dạng có kiểm soát \\
+        \hline
+    \end{tabularx}
+    \caption{Phả hệ các bài toán định tuyến và vị trí của bài toán đề tài}
+    \label{tab:c2-pha-he}
+\end{table}
+\FloatBarrier
+
+Bước ngoặt khái niệm của cả phả hệ nằm ở bài toán định hướng. Khi bỏ yêu cầu phải
+thăm hết các điểm, bài toán chuyển từ ``tìm thứ tự tốt nhất trên một tập đã cho''
+sang ``đồng thời chọn tập con nào và sắp theo thứ tự nào''. Không gian lời giải nở
+rất nhanh, vì mỗi tập con lại sinh ra một bài toán sắp thứ tự riêng. TOPTW là mô hình
+gần nhất đã có lời giải trưởng thành. Họ bài toán này có bộ dữ liệu chuẩn kế thừa từ
+các thể hiện của Solomon cho bài toán định tuyến có cửa sổ thời
+gian~\ReportSourceCite{solomon1987vrptw}, cùng nhiều thuật toán được so sánh trên
+cùng bộ dữ liệu~\ReportSourceCite{gunawan2016opsurvey}\ReportSourceCite{gunawan2017sails}.
+Đề tài kế thừa nền này thay vì xây lại. Phần mở rộng nằm ở bốn thành phần ghi trong
+dòng cuối của Bảng~\ref{tab:c2-pha-he}. Ranh giới này giúp phân biệt rõ phần áp
+dụng tri thức đã có với phần đóng góp mới.
+
+\subsubsection{Phát biểu hình thức bài toán}
+\label{sec:c2-phat-bieu}
+
+\paragraph{Các tập hợp và tham số}
+Ký hiệu trong mục này theo đúng Bảng~\ref{tab:cac-ky-hieu} của
+Phụ lục~\ref{app:mo-hinh-thuat-toan}. Bảng~\ref{tab:c2-ky-hieu-chinh} chỉ nhắc lại
+các ký hiệu chính cần cho phần lý thuyết.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.6cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+        \hline
+        $H=\{1,\dots,N\}$, chỉ số $h$ & Tập thành viên trong nhóm \\
+        \hline
+        $O$, chỉ số $i,j$ & Tập địa điểm tham quan ứng viên; $n=|O|$ \\
+        \hline
+        $B$, $b_0$, $b_d$ & Tập điểm lưu trú (base); nơi khởi hành và nơi kết thúc ngày $d$ \\
+        \hline
+        $d\in\{1,\dots,D\}$; $[A_d, A_d+B_d]$ & Ngày của chuyến đi và khung thời gian của ngày $d$ \\
+        \hline
+        $v_{hi}\geq 0$ & Giá trị tiện ích mà thành viên $h$ gán cho địa điểm $i$ \\
+        \hline
+        $q_i$, $f_i$ & Thời lượng tham quan và chi phí tham quan của $i$ \\
+        \hline
+        $W_i^d$ & Tập các khung mở cửa $[e,l]$ của $i$ trong ngày $d$ \\
+        \hline
+        $\mathrm{dist}_{ij}$, $t_{ij}^m(\tau)$ & Quãng đường giữa $i$ và $j$; thời gian di chuyển bằng phương thức $m$ khi xuất phát lúc $\tau$ \\
+        \hline
+        $G$; $\mathrm{cap}_i$, $\mathrm{acc}_{hi}$; $W_h$ & Ngân sách nhóm; sức chứa và điều kiện tiếp cận; ngân sách năng lượng theo ngày của thành viên \\
+        \hline
+        $\mathit{Mand}$, $\mathit{Exc}$ & Tập điểm bắt buộc; tập cặp điểm không tương thích \\
+        \hline
+        $R_h$, $\omega_h$ & Hệ số chuẩn hoá tiện ích và trọng số của thành viên $h$ ($\sum_h\omega_h=1$) \\
+        \hline
+        $\lambda_D$, $\lambda_H$; $K$, $D_{\min}$ & Hệ số công bằng theo ngày và theo thành viên; số phương án cần trả về và ngưỡng đa dạng tối thiểu \\
+        \hline
+    \end{tabularx}
+    \caption{Các ký hiệu chính dùng trong phần lý thuyết tối ưu}
+    \label{tab:c2-ky-hieu-chinh}
+\end{table}
+\FloatBarrier
+
+\paragraph{Các biến quyết định}
+Trong cách phát biểu theo cung (\emph{arc-based}) quen thuộc của họ TOPTW, lời giải
+được mô tả bằng ba nhóm biến. Biến chọn $z_{id}\in\{0,1\}$ bằng 1 khi địa điểm $i$
+được tham quan trong ngày $d$. Biến cung $y_{ijd}\in\{0,1\}$ bằng 1 khi nhóm đi trực
+tiếp từ $i$ sang $j$ trong ngày $d$. Biến thời gian $s_{id}\geq 0$ là thời điểm bắt
+đầu tham quan $i$ trong ngày $d$. Để viết gọn, điểm lưu trú của ngày được ký hiệu
+chung là nút $0$, và $O_0=O\cup\{0\}$. Phụ lục~\ref{app:mo-hinh-thuat-toan} dùng một
+cách phát biểu tương đương theo chuỗi điểm của từng ngày, cho phép điểm lưu trú đầu
+và cuối ngày khác nhau.
+
+So với TOPTW cổ điển, bài toán nhóm cần thêm một khái niệm: \emph{sự có mặt} của
+từng thành viên. Khi một thành viên đến muộn hoặc về sớm, người đó vẫn thuộc nhóm,
+nhưng chỉ nên được tính tiện ích ở những lượt tham quan nằm trong khoảng thời gian
+mình tham gia. Có thể mô hình hoá điều này bằng biến có mặt $p_{hi}\in\{0,1\}$ cùng
+khoảng tham gia $[\alpha_h^d,\beta_h^d]$ của thành viên $h$ trong ngày $d$. Nếu bỏ
+qua khái niệm này, các đại lượng công bằng sẽ bị tính lệch theo hướng có lợi giả tạo
+cho người chỉ tham gia một phần, và sai lệch đó khó phát hiện từ bên ngoài vì lịch
+trình vẫn trông hợp lệ.
+
+\paragraph{Thời gian di chuyển phụ thuộc giờ khởi hành}
+\label{sec:c2-thoi-gian-di-chuyen}
+Phần lớn mô hình TOPTW giả định thời gian di chuyển giữa hai điểm là một hằng số,
+tức một ma trận tĩnh $t_{ij}$. Giả định này làm bài toán dễ giải hơn nhưng không phù
+hợp với giao thông đô thị, nơi cùng một quãng đường có thể mất thời gian gấp đôi tuỳ
+giờ khởi hành. Lớp bài toán định tuyến phụ thuộc thời gian (\emph{time-dependent
+routing}) xử lý hiện tượng này bằng cách cho tốc độ thay đổi theo thời
+điểm~\ReportSourceCite{gendreau2015tdr}. Một cách làm phổ biến là chia ngày thành
+các khoảng và gán cho mỗi khoảng một tốc độ, rồi tính thời gian đi bằng cách tích
+luỹ quãng đường qua từng khoảng~\ReportSourceCite{ichoua2003tdvrp}. Theo cách đó, tốc
+độ tức thời của phương thức $m$ tại thời điểm $u$ (tính bằng phút) được đặt bằng tốc
+độ danh nghĩa chia cho hệ số tắc nghẽn của phút tương ứng trong ngày:
+\begin{equation}
+    v_m(u)=\frac{\mathrm{speed}_m}{\mathrm{factor}(u \bmod 1440)},
+    \label{eq:c2-van-toc}
+\end{equation}
+trong đó $1440$ là số phút trong một ngày và $\mathrm{factor}(\cdot)>0$ bằng 1 ở
+khung giờ thông thoáng, lớn hơn 1 ở giờ cao điểm. Thời gian đi từ $i$ đến $j$ khi
+xuất phát lúc $\tau$ là khoảng thời gian nhỏ nhất đủ để đi hết quãng đường:
+\begin{equation}
+    t_{ij}^{m}(\tau)=\min\Big\{ s\geq 0 : \int_{\tau}^{\tau+s} v_m(u)\,du = \mathrm{dist}_{ij} \Big\}.
+    \label{eq:c2-tij}
+\end{equation}
+Khi $\mathrm{factor}$ là hằng số, \eqref{eq:c2-tij} thu về công thức quen thuộc
+``quãng đường chia tốc độ'', nên mô hình tĩnh là một trường hợp riêng.
+
+Vì $v_m(u)>0$ với mọi $u$, quãng đường tích luỹ là hàm tăng ngặt và liên tục theo
+thời gian, nên \eqref{eq:c2-tij} luôn có đúng một nghiệm. Từ đó suy ra tính chất quan
+trọng nhất của mô hình: tính chất \emph{FIFO} (first-in first-out), còn gọi là tính
+chất không vượt. Tính chất này nói rằng thời điểm đến là hàm tăng ngặt theo thời
+điểm xuất phát~\ReportSourceCite{ichoua2003tdvrp}:
+\begin{equation}
+    \tau_1<\tau_2 \;\Rightarrow\; \tau_1+t_{ij}^{m}(\tau_1) < \tau_2+t_{ij}^{m}(\tau_2).
+    \label{eq:c2-fifo}
+\end{equation}
+Nói cách khác, xuất phát muộn hơn thì không bao giờ tới sớm hơn. Cố tình chờ trước
+khi đi không bao giờ giúp tới nơi sớm hơn. Một mô hình không thoả FIFO sẽ cho phép
+những lịch trình phi lý trong đó nán lại một lúc lại rút ngắn thời điểm tới, và khi
+đó không gian lời giải phải xét thêm cả các phương án chờ có chủ đích.
+
+Hệ quả trực tiếp của FIFO là khái niệm \textbf{lịch trình chính tắc}
+(\emph{canonical schedule}). Cho một thứ tự thăm $i_1,\dots,i_k$ trong một ngày, gọi
+$a_j$ là thời điểm tới $i_j$ và $e$ là đầu khung mở cửa sớm nhất còn chứa vừa lượt
+tham quan. Lịch trình chính tắc bắt đầu mỗi lượt tham quan ngay khi có thể:
+\begin{equation}
+    s_j=\max(a_j,\,e),\qquad a_{j+1}=s_j+q_{i_j}+t_{i_j i_{j+1}}^{m}\big(s_j+q_{i_j}\big).
+    \label{eq:c2-chinh-tac}
+\end{equation}
+Định nghĩa này loại bỏ biến thời gian chờ khỏi không gian tìm kiếm. Khi thứ tự thăm
+và phương thức di chuyển đã cố định, toàn bộ dòng thời gian của ngày được xác định
+duy nhất bằng một lượt quét tiến. Mục~\ref{sec:c2-do-phuc-tap} trình bày ý chứng minh
+rằng chỉ xét lịch trình chính tắc không làm mất lời giải khả thi nào.
+
+\paragraph{Chín họ ràng buộc cứng}
+Tính khả thi là lời hứa trung tâm của lớp sản phẩm này. Vì vậy, các ràng buộc cứng
+được đặt tên và đánh mã để mọi tầng của hệ thống -- mô hình toán, bộ giải, bộ kiểm
+tra độc lập và tài liệu kiểm thử -- cùng tham chiếu một danh mục
+(Bảng~\ref{tab:c2-chin-rang-buoc}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{0.9cm}|P{3.6cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Mã} & \textbf{Tên} & \textbf{Nội dung} \\
+        \hline
+        F1 & Thăm một lần & Mỗi điểm tham quan xuất hiện nhiều nhất một lần trong toàn chuyến \\
+        \hline
+        F2 & Nối ngày & Mỗi ngày là một đường đi liên tục; ngày sau bắt đầu đúng nơi ngày trước kết thúc \\
+        \hline
+        F3 & Thời gian và cửa sổ thời gian & Mốc đến--rời tuân theo mô hình di chuyển và nằm trong một khung mở cửa hợp lệ của từng điểm \\
+        \hline
+        F4 & Khung ngày & Mọi hoạt động của ngày, kể cả thời gian chờ, nằm trong khung $[A_d,A_d+B_d]$ \\
+        \hline
+        F5 & Ngân sách & Tổng chi phí của nhóm không vượt trần $G$ \\
+        \hline
+        F6 & Sức chứa và khả năng tiếp cận & $N\leq\mathrm{cap}_i$ và mọi thành viên đều tham gia được địa điểm được xếp \\
+        \hline
+        F7 & Giới hạn năng lượng & Mức tiêu hao năng lượng cộng dồn trong ngày của mỗi thành viên không vượt $W_h$ (nếu được khai báo) \\
+        \hline
+        F8 & Bắt buộc và loại trừ & Mọi điểm bắt buộc đều có mặt; không cặp điểm không tương thích nào cùng xuất hiện \\
+        \hline
+        F9 & Đa dạng & $K$ phương án trả về khác nhau từng đôi một ít nhất $D_{\min}$ theo khoảng cách Jaccard \\
+        \hline
+    \end{tabularx}
+    \caption{Chín họ ràng buộc cứng F1--F9}
+    \label{tab:c2-chin-rang-buoc}
+\end{table}
+\FloatBarrier
+
+Để thấy các ràng buộc này nằm ở đâu trong cách phát biểu theo cung, có thể viết
+một số họ ràng buộc dưới dạng quy hoạch nguyên quen thuộc. Ràng buộc F1 nói rằng mỗi
+điểm được chọn tối đa một lần trên toàn chuyến:
+\begin{equation}
+    \sum_{d=1}^{D} z_{id}\leq 1 \qquad \forall i\in O.
+    \label{eq:c2-f1}
+\end{equation}
+Ràng buộc F2 là điều kiện bảo toàn luồng: mỗi điểm được chọn có đúng một cung vào và
+một cung ra, mỗi ngày có đúng một cung rời điểm lưu trú và một cung trở về:
+\begin{equation}
+    \sum_{i\in O_0} y_{ijd}=\sum_{i\in O_0} y_{jid}=z_{jd}\quad \forall j\in O,\,\forall d;
+    \qquad
+    \sum_{j\in O} y_{0jd}=\sum_{j\in O} y_{j0d}=1\quad\forall d.
+    \label{eq:c2-f2}
+\end{equation}
+Ràng buộc F3 gồm hai phần. Phần cửa sổ yêu cầu lượt tham quan nằm trọn trong một
+khung mở cửa. Phần truyền thời gian yêu cầu dòng thời gian dọc tuyến nhất quán với
+mô hình di chuyển \eqref{eq:c2-tij}:
+\begin{align}
+    e\leq s_{id},\quad s_{id}+q_i\leq l \quad &\text{với một khung }[e,l]\in W_i^d,\ \text{khi } z_{id}=1, \label{eq:c2-f3a}\\
+    y_{ijd}=1 \;\Rightarrow\; s_{jd}\geq s_{id}+q_i+t_{ij}^{m}\big(s_{id}+q_i\big). \label{eq:c2-f3b}
+\end{align}
+Vì thời gian tăng ngặt dọc theo tuyến, \eqref{eq:c2-f3b} đồng thời loại bỏ mọi chu
+trình con mà không cần thêm họ ràng buộc riêng. F4 buộc $A_d\leq s_{id}$ và lượt về
+điểm lưu trú kết thúc không muộn hơn $A_d+B_d$. F5 giới hạn tổng chi phí tham quan,
+di chuyển và lưu trú của nhóm bởi $G$. F6 loại khỏi tập ứng viên những điểm có sức
+chứa nhỏ hơn quy mô nhóm hoặc không đáp ứng điều kiện tiếp cận của một thành viên. F7
+phản ánh giới hạn thể chất của người đi, không phải giới hạn của lịch. F8 gồm phần
+bắt buộc $\sum_d z_{id}=1$ với $i\in\mathit{Mand}$ và phần loại trừ
+$\sum_d (z_{id}+z_{jd})\leq 1$ với $(i,j)\in\mathit{Exc}$. F9 khác các họ còn lại vì
+nó áp lên cả tập $K$ phương án chứ không áp lên một lịch trình
+(Mục~\ref{sec:c2-k-phuong-an}). Dạng chính xác của F3--F5 và F7 mà bộ giải và bộ
+kiểm tra sử dụng được phát biểu ở Phụ lục~\ref{app:rang-buoc-lich-trinh}.
+
+\paragraph{Khả thi theo thứ tự từ điển}
+Nguyên tắc xử lý ràng buộc của đề tài là \textbf{khả thi theo thứ tự từ điển}
+(\emph{lexicographic feasibility}): lịch trình vi phạm bất kỳ ràng buộc nào trong
+F1--F9 đều bị loại khỏi tập khả thi, và không giá trị nào của hàm mục tiêu bù lại
+được vi phạm đó. Cách làm phổ biến hơn trong tài liệu về metaheuristic là đổi vi
+phạm thành một số hạng phạt (\emph{penalty}) cộng vào hàm mục tiêu. Nhờ vậy, bộ giải
+có thể đi qua vùng không khả thi để tới một vùng khả thi tốt hơn, và mọi lời giải
+đều chấm được điểm. Đề tài cố ý không dùng hàm phạt cho lời giải trả về, vì hai lý
+do gắn với bản chất sản phẩm.
+
+Thứ nhất, hàm phạt cho phép đổi vi phạm lấy lợi ích. Một lịch trình vi phạm giờ đóng
+cửa của một địa điểm mười lăm phút nhưng có tổng tiện ích cao hơn hoàn toàn có thể
+được xếp trên một lịch trình khả thi. Khi ràng buộc phản ánh giới hạn vật lý và cam
+kết với từng thành viên, sự đánh đổi đó không có nghĩa: một nhóm không thể vào một
+bảo tàng đã đóng cửa với mức ``chỉ vi phạm nhẹ''. Thứ hai, hàm phạt làm mất khả năng
+cấp chứng chỉ khả thi. Khi tập khả thi được định nghĩa cứng, mỗi lời giải trả về
+kèm được một chứng chỉ cho từng ràng buộc F1--F9, và một bộ kiểm tra viết độc lập có
+thể dựng lại dòng thời gian từ dữ liệu gốc để xác nhận hoặc bác bỏ chứng chỉ đó. Khi
+tập khả thi bị làm mờ bởi trọng số phạt, không còn ngưỡng nào để xác nhận. Cái giá
+của lựa chọn này là bộ giải phải làm việc trong một không gian bị chia cắt mạnh hơn;
+điều đó được bù bằng cách mọi toán tử khôi phục đều kiểm tra khả thi trước khi chấp
+nhận một phép chèn (Mục~\ref{sec:c2-xap-xi}).
+
+\paragraph{Hàm mục tiêu hai tầng}
+\label{sec:c2-ham-muc-tieu}
+Trên tập khả thi, các lịch trình được so sánh theo hai tầng mục tiêu xếp theo thứ tự
+từ điển. Trước hết cần một đại lượng đo mức đáp ứng của từng thành viên sao cho so
+sánh được giữa các thành viên. Mức hài lòng chuẩn hoá của thành viên $h$ và giá trị
+nhóm của một địa điểm được định nghĩa là:
+\begin{equation}
+    V_h=\frac{1}{R_h}\sum_{i,d} v_{hi}\,z_{id},
+    \qquad
+    v_i^G=\sum_{h\in H} \omega_h\,\frac{v_{hi}}{R_h}.
+    \label{eq:c2-tien-ich}
+\end{equation}
+Hệ số $R_h$ đưa $V_h$ về cùng thang $[0,1]$ cho mọi thành viên; lý do cần chuẩn hoá
+được phân tích ở Mục~\ref{sec:c2-mo-hinh-so-thich}. Giá trị nhóm của ngày $d$ là
+$U_d=\sum_{i\text{ trong ngày }d} v_i^G$. Từ đó có hai đại lượng công bằng:
+$\nu=\min_{h\in H}V_h$ là tiện ích của thành viên ít hài lòng nhất, và
+$\mu=\min_{d}U_d$ (lấy trên các ngày có tham quan) là giá trị của ngày thấp nhất.
+Tầng mục tiêu thứ nhất được cực đại hoá:
+\begin{equation}
+    L_1=\sum_{h\in H}\omega_h\,V_h+\lambda_D\,\mu+\lambda_H\,\nu .
+    \label{eq:c2-l1}
+\end{equation}
+Số hạng đầu là tiện ích chung có trọng số. Số hạng thứ hai kéo chất lượng của ngày
+tệ nhất lên. Số hạng thứ ba kéo mức đáp ứng của thành viên thiệt thòi nhất lên. Hai
+hệ số $\lambda_D,\lambda_H\geq 0$ điều tiết mức ưu tiên dành cho công bằng; khi cả
+hai bằng 0, mô hình trở về bài toán cực đại hoá tiện ích chung thuần tuý.
+
+Nhiều lịch trình có thể có cùng $L_1$, nhất là khi tiện ích được khai trên thang rời
+rạc. Tầng thứ hai dùng để phá hoà (\emph{tie-break}) và được cực tiểu hoá:
+\begin{equation}
+    L_2=\text{tổng chi phí}+\text{tổng phút di chuyển}.
+    \label{eq:c2-l2}
+\end{equation}
+Quan hệ giữa hai tầng là quan hệ từ điển chặt: lịch có $L_1$ lớn hơn luôn đứng trên,
+bất kể $L_2$; $L_2$ chỉ được xét khi hai lịch có cùng $L_1$. Cách sắp xếp này tránh
+phải chọn một ``tỷ giá'' quy đổi giữa tiện ích và tiền, vốn không có căn cứ khách quan
+và khác nhau giữa các nhóm.
+
+Bên trong vòng lặp tìm kiếm, so sánh từ điển tạo ra nhiều vùng phẳng nơi mọi lời
+giải lân cận có cùng $L_1$. Để định hướng tìm kiếm trong các vùng này, bộ giải dùng
+một điểm phụ vô hướng
+$S(\pi)=L_1-w_c\cdot(\text{tổng chi phí})-w_t\cdot(\text{tổng phút di chuyển})$
+với $w_c,w_t$ nhỏ và được ấn định trước. Điểm phụ này chỉ dùng nội bộ để xếp hạng
+ứng viên và tính xác suất chấp nhận. Nó không phải tiêu chí chấp nhận lời giải cuối
+cùng; các phương án trả về cho người dùng luôn được sắp lại theo thứ tự từ điển
+$(L_1,-L_2)$.
+
+\subsubsection{Độ phức tạp tính toán}
+\label{sec:c2-do-phuc-tap}
+Ba kết quả lý thuyết dưới đây xác định ranh giới giữa phần giải chính xác được và
+phần phải dùng heuristic. Phát biểu đầy đủ nằm ở
+Phụ lục~\ref{app:phuong-phap-giai}; mục này giải thích ý tưởng.
+
+\paragraph{Bài toán là NP-khó mạnh}
+Ngay cả phiên bản rút gọn tối thiểu -- một ngày, một thành viên, mọi cửa sổ mở cả
+ngày, không sức chứa, không giới hạn năng lượng, không điểm bắt buộc hay loại trừ --
+đã là NP-khó mạnh (Mệnh đề~\ref{md:nphard}). Ý tưởng chứng minh là quy dẫn từ bài
+toán đường đi Hamilton giữa hai đỉnh cho trước $s$--$t$, vốn đã biết là NP-đầy đủ.
+Cho đồ thị $G=(V,E)$ với $|V|=n$, đặt $s$ làm điểm xuất phát và $t$ làm điểm kết
+thúc của ngày; $n-2$ đỉnh còn lại là địa điểm ứng viên, mỗi điểm có thời lượng tham
+quan 1 và tiện ích 1. Thời gian di chuyển dùng metric 1--2: bằng 1 nếu hai đỉnh kề
+nhau trong $G$, bằng 2 nếu không. Metric này thoả bất đẳng thức tam giác, nên độ khó
+không đến từ khoảng cách phi metric. Quỹ thời gian của ngày đặt bằng $2n-3$.
+
+Một lịch trình thu đủ $n-2$ đơn vị tiện ích phải đi qua cả $n$ đỉnh, tức gồm $n-1$
+cung. Nếu $k$ cung trong số đó không thuộc $E$, tổng thời gian là
+$(n-2)+(n-1-k)+2k=2n-3+k$. Lịch thoả quỹ thời gian khi và chỉ khi $k=0$, tức khi và
+chỉ khi $G$ có đường đi Hamilton từ $s$ tới $t$. Phép quy dẫn chạy trong thời gian đa
+thức và mọi số xuất hiện đều bị chặn bởi một đa thức theo $n$, nên kết quả là NP-khó
+\emph{mạnh}. Hệ quả là không tồn tại lược đồ xấp xỉ hoàn toàn theo thời gian đa thức
+(FPTAS) cho bài toán, trừ khi P = NP. Các thành phần bị tắt trong quy dẫn (nhiều
+ngày, nhiều thành viên, ngân sách, năng lượng, công bằng) chỉ làm bài toán tổng quát
+khó hơn.
+
+\paragraph{Lịch trình chính tắc trội hơn mọi lịch cùng thứ tự}
+Dưới tính chất FIFO \eqref{eq:c2-fifo}, với mỗi thứ tự thăm và hai điểm lưu trú cố
+định, lịch trình chính tắc khả thi khi và chỉ khi tồn tại một lịch khả thi cùng thứ
+tự (Mệnh đề~\ref{md:chinh-tac}). Ý chứng minh là quy nạp theo vị trí. Gọi $s_j$ là
+thời điểm bắt đầu theo lịch chính tắc và $s'_j$ theo một lịch khả thi bất kỳ. Ở vị
+trí đầu, lịch chính tắc bắt đầu sớm nhất có thể nên $s_1\leq s'_1$. Giả sử
+$s_j\leq s'_j$; khi đó thời điểm rời $i_j$ của lịch chính tắc không muộn hơn, và theo
+FIFO thời điểm tới $i_{j+1}$ cũng không muộn hơn. Vì hàm $\max$ đơn điệu theo từng
+đối số, $s_{j+1}\leq s'_{j+1}$. Mọi ràng buộc thời gian đều là cận trên đối với các
+thời điểm này, nên nếu lịch chính tắc vi phạm thì mọi lịch cùng thứ tự cũng vi phạm.
+
+Kết quả này cho phép bộ giải chỉ tìm kiếm trên không gian thứ tự thăm, còn phần định
+giờ được sinh tất định bằng một lượt quét. Mỗi ứng viên vì vậy được đánh giá trong
+thời gian tuyến tính theo số điểm trong ngày. Phụ lục~\ref{app:phuong-phap-giai} ghi
+nhận một giới hạn: phát biểu không mở rộng hoàn toàn sang ràng buộc năng lượng F7 khi
+tiêu hao năng lượng phụ thuộc giờ đi, và khi đó kiểm tra trên lịch chính tắc là một
+đánh giá an toàn một chiều.
+
+\paragraph{Kích thước không gian liệt kê}
+Với một ngày và $n$ địa điểm ứng viên, mỗi thứ tự thăm gồm $k$ điểm là một chỉnh hợp
+chập $k$ của $n$ phần tử. Tổng số thứ tự thăm, tính cả lịch rỗng, là
+$\sum_{k=0}^{n} n!/(n-k)! = n!\sum_{i=0}^{n}1/i!=\lfloor e\cdot n!\rfloor$
+(xem \eqref{eq:dem-let-ke}). Bảng~\ref{tab:c2-khong-gian-liet-ke} cho thấy tốc độ
+tăng theo giai thừa; cột cuối là cận trên số trạng thái mà bộ liệt kê có thể phải mở
+trong trường hợp xấu nhất, theo Phụ lục~\ref{app:phuong-phap-giai}. Đây là các giá
+trị suy ra từ công thức, không phải phép đo thời gian chạy.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|c|r|r|}
+        \hline
+        $n$ & \textbf{Số thứ tự thăm} $\lfloor e\cdot n!\rfloor$ & \textbf{Cận trên số trạng thái} $U_1(n)$ \\
+        \hline
+        6 & 1\,957 & 5\,232 \\
+        \hline
+        7 & 13\,700 & 37\,072 \\
+        \hline
+        8 & 109\,601 & 297\,600 \\
+        \hline
+        10 & 9\,864\,101 & 26\,812\,160 \\
+        \hline
+    \end{tabular}
+    \caption{Tốc độ tăng của không gian liệt kê theo số địa điểm (một ngày)}
+    \label{tab:c2-khong-gian-liet-ke}
+\end{table}
+\FloatBarrier
+
+Ba kết quả bổ sung cho nhau theo một trình tự có ý nghĩa thực hành. Kết quả thứ nhất
+cho biết không thể trông đợi một thuật toán đa thức đúng cho mọi thể hiện. Kết quả
+thứ hai bỏ toàn bộ chiều định giờ khỏi không gian tìm kiếm, nhờ đó liệt kê trở nên
+khả thi ở quy mô nhỏ. Kết quả thứ ba định lượng quy mô nhỏ đó: ngoài khoảng mười điểm
+và hai ngày, liệt kê đầy đủ trở nên phi thực tế và phải chuyển sang heuristic.
+
+\subsubsection{Các tầng quyết định và quan hệ ràng buộc lẫn nhau}
+\label{sec:c2-tang-quyet-dinh}
+Bài toán đòi hỏi giải đồng thời bốn quyết định ở bốn mức trừu tượng khác nhau
+(Bảng~\ref{tab:c2-tang-quyet-dinh}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|P{4.2cm}|}
+        \hline
+        \textbf{Tầng} & \textbf{Quyết định} & \textbf{Biến tương ứng} \\
+        \hline
+        1. Chọn & Lấy địa điểm nào trong $n$ ứng viên & $\sum_d z_{id}$ \\
+        \hline
+        2. Gán ngày & Mỗi địa điểm rơi vào ngày nào & $z_{id}$ \\
+        \hline
+        3. Xếp thứ tự & Trình tự đi trong một ngày & $y_{ijd}$ \\
+        \hline
+        4. Định giờ & Mấy giờ bắt đầu, mấy giờ rời & $s_{id}$ \\
+        \hline
+    \end{tabularx}
+    \caption{Bốn tầng quyết định của bài toán lập lịch trình}
+    \label{tab:c2-tang-quyet-dinh}
+\end{table}
+\FloatBarrier
+
+Bốn tầng này không tách rời được, theo nghĩa giải tuần tự từng tầng thường cho kết
+quả kém hơn hẳn giải đồng thời. Một quy trình chọn trước mười lăm điểm có tiện ích
+cao nhất, rồi chia cho các ngày, rồi mới sắp thứ tự và gán giờ gần như luôn thất bại ở
+bước cuối. Lý do là quyết định ở tầng một được đưa ra khi chưa có thông tin nào về
+khả năng xếp các điểm đó vào dòng thời gian. Sự phụ thuộc ngược này là bản chất của
+bài toán: tiện ích cao của một điểm chỉ có giá trị khi điểm đó mở cửa đúng lúc nhóm
+tới được, và điều này lại phụ thuộc vào các điểm đã xếp trước nó. Lịch trình chính tắc
+xoá được tầng bốn khỏi không gian tìm kiếm nhưng không xoá được sự phụ thuộc, vì lượt
+quét tiến vẫn phải chạy trên từng ứng viên của ba tầng còn lại. Đặc điểm này giải
+thích vì sao những công cụ chỉ sinh danh sách địa điểm thường tạo ra lịch không đi
+được: chúng giải tầng một và tầng hai, rồi trình bày kết quả như thể hai tầng còn lại
+đã được giải.
+
+\subsubsection{Phương pháp giải chính xác}
+\label{sec:c2-chinh-xac}
+\textbf{Quy hoạch tuyến tính nguyên hỗn hợp} (\emph{Mixed-Integer Linear
+Programming} -- MILP) là cách trực tiếp nhất: mô hình theo cung ở
+Mục~\ref{sec:c2-phat-bieu} được đưa gần như nguyên vẹn cho một bộ giải. Ưu điểm quyết
+định của MILP là bộ giải cung cấp cận đối ngẫu. Nhờ đó biết được lời giải hiện tại
+cách tối ưu bao xa qua \emph{khoảng cách sai số} (\emph{optimality gap}), một bằng
+chứng khách quan về chất lượng. Nhược điểm nằm ở quy mô mô hình và chất lượng của nới
+lỏng tuyến tính. Số biến cung tăng theo $O(n^2 D)$. Ràng buộc truyền thời gian
+\eqref{eq:c2-f3b} khi viết dưới dạng ``hằng số lớn'' (big-$M$) cho nới lỏng tuyến tính
+rất yếu, nên cây tìm kiếm nở nhanh ngay với vài chục điểm. Mô hình phụ thuộc thời gian
+\eqref{eq:c2-tij} làm tình hình khó hơn, vì $t_{ij}^m(\tau)$ là hàm phi tuyến từng khúc
+và phải tuyến tính hoá theo từng khoảng.
+
+\textbf{Lập trình ràng buộc kết hợp học mệnh đề}, tiêu biểu là bộ giải
+CP-SAT~\ReportSourceCite{ortools-cpsat}, phù hợp với cấu trúc bài toán ở nhiều điểm.
+Biến khoảng (\emph{interval variable}) biểu diễn trực tiếp một lượt tham quan gồm
+thời điểm bắt đầu, thời lượng và thời điểm kết thúc. Biến khoảng tuỳ chọn
+(\emph{optional interval}) biểu diễn tự nhiên việc một địa điểm có thể không được
+chọn. Ràng buộc toàn cục như \texttt{NoOverlap} diễn đạt trực tiếp điều kiện nhóm
+không thể ở hai nơi cùng lúc. Ngoài ra, CP-SAT cho phép khai báo một tập giả định
+(\emph{assumptions}); khi bài toán vô nghiệm, bộ giải trả về một tập con các giả định
+gây xung đột. Đây là nền kỹ thuật cho chẩn đoán vô khả thi ở
+Mục~\ref{sec:c2-vo-kha-thi}.
+
+\textbf{Liệt kê đầy đủ có cắt tỉa} (\emph{complete enumeration with pruning}) là
+phương pháp chính xác thứ ba, phù hợp với thể hiện nhỏ. Bộ liệt kê duyệt không gian
+thứ tự thăm theo chiều sâu, sinh lịch trình chính tắc cho từng nhánh và cắt một nhánh
+ngay khi nhánh đó vi phạm cửa sổ thời gian, khung ngày, ngân sách hoặc giới hạn năng
+lượng. Nhánh cũng bị cắt khi cận trên của phần tiện ích còn có thể thu thêm không đủ
+vượt lời giải tốt nhất hiện có. Vì duyệt toàn bộ không gian sau cắt tỉa, lời giải trả
+về là tối ưu theo thứ tự từ điển $(L_1,-L_2)$ trên không gian lịch trình chính tắc.
+Trong đề tài, phạm vi chứng nhận chính xác được giới hạn ở $|O|\leq 10$ và $D\leq 2$
+(Mục~\ref{sec:giai-chinh-xac}). Bộ giải chính xác không dùng để phục vụ người dùng,
+mà làm mốc đối chứng để đo khoảng cách giữa lời giải heuristic và lời giải tối ưu
+trên các thể hiện nhỏ.
+
+\subsubsection{Phương pháp giải xấp xỉ và metaheuristic}
+\label{sec:c2-xap-xi}
+Với thể hiện lớn hơn phạm vi chính xác, đề tài dùng một tổ hợp phương pháp (method
+stack) gồm ba tầng heuristic nối tiếp nhau, cộng tầng chính xác ở trên làm đối chứng.
+
+\textbf{Chèn tham lam theo độ hối tiếc} (\emph{regret insertion}). Thuật toán duy trì
+một lịch khả thi được xây dần. Ở mỗi bước, với mỗi điểm chưa xếp, nó tính hiệu suất
+của các vị trí chèn khả thi tốt nhất. Độ hối tiếc bậc hai là chênh lệch giữa vị trí
+tốt nhất và tốt thứ hai; điểm có độ hối tiếc lớn nhất được chèn trước. Ý tưởng là ưu
+tiên những điểm sẽ mất nhiều nhất nếu bị trì hoãn, tức những điểm chỉ có một chỗ tốt,
+thay vì ưu tiên điểm có lợi ích tức thời cao nhất. Cách khởi tạo này cho lời giải khả
+thi rất nhanh và thường là điểm xuất phát tốt hơn chèn tham lam thuần tuý, nhất là
+khi cửa sổ thời gian chặt.
+
+\textbf{Tìm kiếm cục bộ} (\emph{local search}) theo chiến lược chọn cải thiện tốt nhất
+(\emph{best-improvement}): ở mỗi vòng, toàn bộ lân cận được duyệt và phép biến đổi cải
+thiện nhiều nhất mới được áp dụng. Các toán tử lân cận gồm dời một điểm trong cùng
+ngày, dời một điểm sang ngày khác, hoán đổi hai điểm giữa hai ngày, đảo một đoạn trong
+lộ trình của một ngày (kiểu 2-opt), gỡ một điểm và chèn một điểm chưa xếp. Hai toán tử
+cuối làm thay đổi tập điểm được chọn, nên là cầu nối giữa tầng quyết định thứ nhất và
+ba tầng còn lại. Mọi phép biến đổi đều được kiểm tra khả thi trước khi chấp nhận.
+
+\textbf{Tìm kiếm lân cận lớn thích nghi} (\emph{Adaptive Large Neighbourhood Search} --
+ALNS) do Ropke và Pisinger đề xuất cho bài toán định tuyến có cửa sổ thời
+gian~\ReportSourceCite{ropke2006alns}. Mỗi vòng lặp \emph{phá huỷ} (destroy) một phần
+lời giải rồi \emph{khôi phục} (repair) phần bị phá, nhờ đó thoát được những cực trị địa
+phương mà tìm kiếm cục bộ không ra được. Toán tử phá huỷ tiêu biểu gồm phá ngẫu nhiên,
+phá các điểm đóng góp kém nhất, và phá theo cụm điểm có liên quan với nhau về vị trí và
+thời gian theo ý tưởng của Shaw~\ReportSourceCite{shaw1998cplns}. Toán tử khôi phục gồm
+chèn tham lam và chèn theo độ hối tiếc. Phần ``thích nghi'' nằm ở cơ chế chọn toán tử:
+mỗi toán tử có một trọng số, được chọn theo kiểu bánh xe roulette, và trọng số được cập
+nhật sau mỗi đoạn vòng lặp theo thành tích của toán tử đó. Toán tử hay tạo ra lời giải
+tốt sẽ được chọn thường xuyên hơn.
+
+Lời giải mới được chấp nhận theo cơ chế \textbf{tôi luyện mô phỏng}
+(\emph{simulated annealing})~\ReportSourceCite{kirkpatrick1983sa}: lời giải tốt hơn
+luôn được nhận; lời giải xấu hơn được nhận với xác suất giảm dần theo nhiệt độ. Nhờ
+vậy, đầu quá trình tìm kiếm chấp nhận thăm dò, còn cuối quá trình gần như chỉ khai
+thác. Các tham số cụ thể (điểm thưởng theo thành tích, hệ số phản ứng, độ dài đoạn,
+nhiệt độ ban đầu và tốc độ nguội) được trình bày trong Thuật toán~\ref{alg:alns} ở
+Phụ lục~\ref{app:phuong-phap-giai}.
+
+Điểm riêng của đề tài là đưa mục tiêu công bằng vào cấu trúc tìm kiếm, không chỉ vào
+hàm mục tiêu. Hai số hạng $\lambda_D\mu$ và $\lambda_H\nu$ trong \eqref{eq:c2-l1} chỉ
+đánh giá được một lời giải sau khi nó đã hình thành. Một toán tử phá huỷ nhắm vào ngày
+có giá trị thấp nhất thì chủ động tạo ra ứng viên theo hướng cải thiện công bằng theo
+ngày. Các họ metaheuristic khác như tìm kiếm tabu, GRASP và thuật toán di truyền cũng
+đã được dùng cho TTDP~\ReportSourceCite{gavalas2014ttdp}. ALNS được chọn vì đã hiệu quả
+trên họ bài toán định tuyến có cửa sổ thời gian, vì cấu trúc phá--khôi phục cho phép
+cài mục tiêu công bằng vào toán tử một cách tự nhiên, và vì cùng một khung có thể tái
+sử dụng cho tái hoạch định bằng cách đổi tập toán tử và hàm đánh giá. Mọi lần chạy đều
+gieo hạt ngẫu nhiên cố định, nên cùng dữ liệu và cùng hạt cho cùng kết quả.
+
+\subsubsection{Tối ưu đa mục tiêu}
+\label{sec:c2-da-muc-tieu}
+Bài toán có ít nhất bốn đại lượng cạnh tranh nhau: tiện ích chung có trọng số, giá trị
+của ngày tệ nhất, tiện ích của thành viên thiệt thòi nhất, và cặp chi phí -- thời gian
+di chuyển. Tài liệu về tối ưu đa mục tiêu~\ReportSourceCite{marler2004multiobjective}
+cung cấp ba kỹ thuật kinh điển, được dùng ở ba chỗ khác nhau
+(Bảng~\ref{tab:c2-da-muc-tieu}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Kỹ thuật} & \textbf{Cách làm} & \textbf{Vai trò trong mô hình} \\
+        \hline
+        Tổng có trọng số & Gộp nhiều mục tiêu thành một biểu thức bằng các hệ số & Bên trong tầng $L_1$, nơi tiện ích chung và hai thành phần công bằng được gộp bằng $\lambda_D,\lambda_H$ \\
+        \hline
+        Ràng buộc $\varepsilon$ & Tối ưu một mục tiêu, đưa các mục tiêu còn lại thành ràng buộc ngưỡng & Quét không gian đánh đổi để vẽ đường cong giữa tiện ích chung và công bằng \\
+        \hline
+        Thứ tự từ điển & Sắp thứ tự ưu tiên tuyệt đối giữa các mục tiêu & Quan hệ giữa tập khả thi, $L_1$ và $L_2$ \\
+        \hline
+    \end{tabularx}
+    \caption{Ba kỹ thuật tối ưu đa mục tiêu và vai trò trong mô hình}
+    \label{tab:c2-da-muc-tieu}
+\end{table}
+\FloatBarrier
+
+Dùng đồng thời ba kỹ thuật không mâu thuẫn, vì chúng tác động ở ba mức khác nhau:
+thứ tự từ điển quyết định quan hệ giữa các tầng, tổng có trọng số quyết định cách gộp
+bên trong một tầng, còn ràng buộc ngưỡng dùng khi cần quét không gian đánh đổi. Khái
+niệm \emph{tối ưu Pareto} được dùng khi trình bày kết quả: một phương án là Pareto tối
+ưu nếu không thể cải thiện một mục tiêu mà không làm xấu ít nhất một mục tiêu khác.
+Khái niệm này có vai trò thực hành với tập $K$ phương án hiển thị cho nhóm. Một phương
+án bị phương án khác trội hoàn toàn chỉ làm nhiễu quyết định: nhóm sẽ mất thời gian
+bàn về một lựa chọn kém hơn ở mọi tiêu chí.
+
+\subsubsection{Sinh $K$ phương án đa dạng}
+\label{sec:c2-k-phuong-an}
+Người dùng cần có lựa chọn, nhưng $K$ lời giải tốt nhất theo hàm mục tiêu thường rất
+giống nhau, chỉ khác một hai địa điểm. Một tập như vậy không giúp gì cho việc ra quyết
+định. Đề tài xử lý vấn đề này bằng một ràng buộc đa dạng tường minh -- họ F9. Khoảng
+cách giữa hai phương án được đo bằng khoảng cách Jaccard~\ReportSourceCite{jaccard1901}
+trên tập cặp (địa điểm, ngày):
+\begin{equation}
+    \Delta(\pi^a,\pi^b)=1-\frac{|A_a\cap A_b|}{|A_a\cup A_b|}\geq D_{\min},
+    \qquad A_a=\{(i,d): i\text{ được tham quan ngày } d\text{ trong }\pi^a\}.
+    \label{eq:c2-jaccard}
+\end{equation}
+Đo trên cặp (địa điểm, ngày) thay vì chỉ trên tập địa điểm có nghĩa là chuyển một điểm
+sang ngày khác cũng được tính là khác biệt, còn đổi thứ tự trong cùng một ngày thì
+không. Ngưỡng $D_{\min}$ diễn giải được trực tiếp cho người dùng: $D_{\min}=0{,}4$ nghĩa
+là hai phương án bất kỳ phải khác nhau ít nhất 40\% theo thước đo này.
+
+Bài toán tìm nhiều lời giải đa dạng đã được nghiên cứu trong quy hoạch
+nguyên~\ReportSourceCite{danna2007multiple}. Cách làm đơn giản và kiểm soát được là
+\emph{sinh tuần tự}: phương án đầu là lời giải tốt nhất tìm được; mỗi phương án tiếp
+theo được tìm dưới điều kiện thoả ngưỡng $D_{\min}$ với mọi phương án đã nhận. Mọi
+phương án vẫn phải khả thi theo F1--F8, nên đa dạng không bao giờ được đổi bằng tính
+khả thi. Cách sinh tuần tự có một giới hạn cần nêu: nó không bảo đảm tối ưu toàn cục
+cho cả bộ $K$ phương án, vì phương án đầu đã khoá một phần không gian của các phương án
+sau (Mục~\ref{sec:sinh-phuong-an-da-dang}).
+
+Đa dạng và khả thi có thể xung đột: khi tập ứng viên hẹp hoặc cửa sổ thời gian chặt,
+số phương án khả thi đủ khác nhau có thể ít hơn $K$. Khi đó, hệ thống không được im lặng
+trả về ít phương án hơn và cũng không được âm thầm hạ ngưỡng $D_{\min}$. Kết quả phải
+báo rõ chỉ tìm được $K'<K$ phương án đạt ngưỡng. Người dùng nhờ đó biết sự ít ỏi của
+lựa chọn phản ánh sự chật hẹp của không gian khả thi, và biết rằng muốn có thêm lựa
+chọn thì phải nới một ràng buộc nào đó. Số $K$ được giữ nhỏ, thường từ ba tới năm, theo
+lập luận về quá tải lựa chọn ở Mục~\ref{sec:tam-ly-hoc-trai-nghiem}.
+
+\subsubsection{Tính vô khả thi và chẩn đoán xung đột}
+\label{sec:c2-vo-kha-thi}
+Cho một tập ràng buộc $C=\{c_1,\dots,c_p\}$ không thoả được đồng thời. Một \textbf{tập
+con không thoả mãn tối thiểu} (\emph{Minimal Unsatisfiable Subset} -- MUS; trong quy
+hoạch tuyến tính gọi là \emph{Irreducible Infeasible Subsystem} -- IIS) là tập con
+$C'\subseteq C$ sao cho $C'$ vẫn không thoả được, nhưng mọi tập con thực sự của $C'$
+đều thoả được~\ReportSourceCite{chinneck2008feasibility}\ReportSourceCite{liffiton2008mus}.
+Bỏ bất kỳ ràng buộc nào trong $C'$ cũng làm phần còn lại khả thi. Giá trị nghiệp vụ của
+khái niệm này là biến một thông báo lỗi thành một mô tả có nội dung. Thay vì nói ``không
+tìm được lịch trình'', hệ thống chỉ ra được rằng sự vô nghiệm nằm ở giao của vài ràng
+buộc cụ thể, chẳng hạn giờ mở cửa của một điểm bắt buộc, khoảng tham gia của một thành
+viên và khung của ngày duy nhất còn lại. Mô tả đó cho nhóm biết có những hướng nhượng
+bộ nào đáng bàn.
+
+Có ba hướng thuật toán để tìm một MUS. Hướng \emph{xoá dần} (deletion-based) thử bỏ
+từng ràng buộc và giữ lại những ràng buộc mà việc bỏ chúng làm bài toán khả thi; chi
+phí là $O(p)$ lần gọi bộ giải. Thuật toán \emph{QuickXplain} chia đôi tập ràng buộc theo
+kiểu đệ quy và cần $O(k\log(p/k))$ lần gọi, với $k$ là kích thước của tập xung
+đột~\ReportSourceCite{junker2004quickxplain}; cách này rẻ hơn nhiều khi tập xung đột nhỏ
+so với tổng số ràng buộc. QuickXplain còn cho phép ưu tiên giữa các ràng buộc, nên tập
+xung đột trả về chứa những ràng buộc ``dễ thương lượng'' nhất. Hướng thứ ba dựa trên cơ
+chế giả định của bộ giải: mỗi ràng buộc có thể thương lượng được gắn với một biến chỉ
+thị; khi bài toán vô nghiệm dưới các giả định đó, bộ giải trả về một tập con giả định
+gây xung đột~\ReportSourceCite{ortools-cpsat}.
+
+Thẩm quyền giữa các thành phần cần được phân định rõ. Tập ràng buộc xung đột phải do
+bộ giải tính ra, không do mô hình ngôn ngữ suy đoán. Mô hình ngôn ngữ chỉ diễn giải tập
+đó thành câu dễ hiểu và đề xuất hướng nới. Mỗi hướng nới phải được đưa lại cho bộ giải
+và chỉ được hiển thị sau khi đã có một lời giải khả thi được kiểm chứng.
+
+Kết luận về tính khả thi phải phân biệt ba trạng thái và không gộp chúng làm một.
+\emph{Đã chứng minh vô nghiệm}: tập ràng buộc mâu thuẫn, không tồn tại lịch trình khả
+thi; đây là kết luận mạnh nhất. \emph{Chưa tìm được nghiệm trong thời gian cho phép}:
+ngân sách thời gian đã hết mà chưa có lời giải; ở trạng thái này không kết luận gì về sự
+tồn tại của lời giải. \emph{Thiếu dữ liệu để kiểm chứng}: đầu vào không đủ để chạy hết
+các phép kiểm, chẳng hạn một điểm bắt buộc không có thông tin giờ mở cửa. Nhầm trạng
+thái thứ nhất với trạng thái thứ hai là một lỗi nghiệp vụ nghiêm trọng, vì nó đẩy nhóm
+vào một cuộc thương lượng nhượng bộ trong khi lẽ ra chỉ cần chờ bộ giải chạy thêm.
+
+Khi đã biết tập xung đột, câu hỏi tiếp theo là nới ràng buộc nào và nới bao nhiêu. Nếu
+gán cho mỗi phép nới một chi phí phản ánh mức khó chịu của nhóm, bài toán trở thành tìm
+tập phép nới có tổng chi phí nhỏ nhất làm bài toán khả thi. Về hình thức, đây là bài toán
+MaxSAT có trọng số hoặc bài toán tìm tập sửa lỗi nhỏ nhất (\emph{minimum correction
+set})~\ReportSourceCite{liffiton2008mus}, bản thân cũng là NP-khó. Đề tài không giải bài
+toán này tới tối ưu. Cách làm là sinh vài hướng nới ứng viên từ tập xung đột, giải lại
+từng hướng và chỉ hiển thị những hướng đã được kiểm chứng là có nghiệm, kèm hệ quả của
+chúng. Báo cáo không khẳng định tập nới được đề xuất là tối thiểu, vì tính chất đó chưa
+được chứng minh.
+
+\subsubsection{Ổn định kế hoạch và tái hoạch định}
+\label{sec:c2-on-dinh}
+Khi một ràng buộc thay đổi giữa chừng, có hai chiến lược đối lập. \emph{Lập lại từ đầu}
+(replanning) bỏ kế hoạch cũ và giải lại với trạng thái mới; chất lượng có thể cao nhất,
+nhưng kế hoạch mới có thể khác hẳn kế hoạch cũ và xoá mọi thoả thuận nhóm đã đạt được.
+\emph{Sửa kế hoạch} (plan repair) giữ lại tối đa kế hoạch cũ và chỉ chỉnh phần bị ảnh
+hưởng; ít xáo trộn hơn, nhưng có thể bỏ lỡ lời giải tốt hơn. Fox và cộng sự so sánh hai
+chiến lược và cho thấy sửa kế hoạch giữ được độ ổn định cao hơn lập lại từ
+đầu~\ReportSourceCite{fox2006planstability}. Công trình này cũng đặt độ ổn định
+(\emph{plan stability}) thành một đại lượng đo được: muốn kế hoạch mới gần kế hoạch cũ
+thì sự gần gũi đó phải được định nghĩa và tối ưu một cách tường minh. Pozanco và cộng
+sự gần đây hình thức hoá khái niệm xáo trộn tối thiểu (\emph{minimal disruption}) và tối
+ưu đồng thời chi phí hành động với mức xáo
+trộn~\ReportSourceCite{pozanco2025disruption}. Tuy nhiên, các công trình này thuộc miền
+lập kế hoạch tự động với hành động, tiền điều kiện và hiệu ứng; chúng chưa được chuyển
+sang bài toán lịch trình du lịch có cửa sổ thời gian, ngân sách và nhiều chủ thể tiện
+ích.
+
+Để đo độ gần giữa hai kế hoạch trong miền du lịch, cần một hàm khoảng cách phản ánh cảm
+nhận của người dùng về mức thay đổi. Một định nghĩa hợp lý gồm bốn thành phần có trọng số
+giảm dần:
+\begin{equation}
+    \delta(P,P')=w_1\,|V\triangle V'|
+    +w_2\,\big|\{i\in V\cap V': d_P(i)\neq d_{P'}(i)\}\big|
+    +w_3\sum_{i\in V\cap V'}\mathbb{1}\big[|s_i-s'_i|>\theta\big]
+    +w_4\,\rho(P,P'),
+    \label{eq:c2-khoang-cach-ke-hoach}
+\end{equation}
+trong đó $V$ và $V'$ là tập địa điểm của hai kế hoạch, $V\triangle V'$ là hiệu đối
+xứng, $d_P(i)$ là ngày tham quan $i$ trong kế hoạch $P$, $\theta$ là ngưỡng dịch giờ mà người
+dùng cảm nhận được, và $\rho$ là số cặp địa điểm bị đảo thứ tự trong cùng một ngày
+(khoảng cách kiểu Kendall tau). Thứ tự $w_1>w_2>w_3\geq w_4>0$ phản ánh trực giác rằng
+bỏ hẳn một địa điểm gây xáo trộn nhiều hơn đổi ngày, và đổi ngày gây xáo trộn nhiều hơn
+dịch giờ. Ngưỡng $\theta$ tồn tại vì một sự dịch giờ nhỏ không được cảm nhận là kế hoạch
+đã đổi; giá trị cụ thể của $\theta$ và của các trọng số là giả định cần kiểm chứng bằng
+thực nghiệm người dùng.
+
+Bài toán tái hoạch định nhận kế hoạch gốc, thời điểm hiện tại, các lượt tham quan đã
+thực hiện và phần thay đổi ràng buộc đã được nhóm xác nhận. Nó tìm kế hoạch mới thoả
+F1--F9 đã cập nhật, đồng thời cân bằng giữa chất lượng và khoảng cách
+\eqref{eq:c2-khoang-cach-ke-hoach} tới kế hoạch gốc. Ba tính chất phải được giữ: phần đã
+diễn ra được cố định; tính khả thi vẫn là ràng buộc cứng, nên độ ổn định không bao giờ
+được đổi bằng một vi phạm; và mọi thay đổi phải liệt kê được để người dùng đối chiếu.
+Trong giai đoạn hiện tại, nhánh này mới ở mức thiết kế (QT-07) và chưa có số liệu đánh
+giá; nó được ghi nhận là hướng phát triển ở Mục~\ref{sec:han-che}.
+
+\subsubsection{Tính không chắc chắn và bài toán trực tuyến}
+\label{sec:c2-bat-dinh}
+Một chuyến đi thực tế có ít nhất ba nguồn không chắc chắn: thời gian di chuyển dao động
+quanh giá trị mô hình dự báo, thời lượng tham quan thực tế lệch khỏi ước lượng, và các
+sự kiện bất ngờ như thời tiết xấu hay địa điểm đóng cửa đột xuất. Có ba họ phương pháp
+xử lý, khác nhau về độ phức tạp và yêu cầu dữ liệu.
+
+Cách thứ nhất là \emph{tối ưu tất định trên giá trị kỳ vọng, kết hợp tái hoạch định phản
+ứng} khi thực tế lệch khỏi dự báo. Cách này dễ cài đặt và không cần dữ liệu phân phối,
+nhưng chất lượng phụ thuộc vào việc phản ứng có kịp hay không. Cách thứ hai là \emph{tối
+ưu bền vững} (robust optimization): đưa vùng bất định vào mô hình và tìm lời giải vẫn khả
+thi với mọi kịch bản trong vùng đó. Lời giải luôn thoả mãn nhưng thường quá thận trọng,
+khiến lịch trình thưa một cách không cần thiết. Cách thứ ba là \emph{tối ưu ngẫu nhiên}
+(stochastic optimization): mô hình hoá phân phối xác suất của các đại lượng dao động và
+tối ưu giá trị kỳ vọng hoặc một phân vị. Đây là cách chặt chẽ nhất, nhưng cần dữ liệu
+phân phối về thời gian di chuyển và thời lượng tham quan. Evers và cộng sự đã so sánh
+hai hướng ngẫu nhiên và bền vững trên bài toán định hướng có bất
+định~\ReportSourceCite{evers2012stochastic}.
+
+Đề tài chọn cách thứ nhất cho giai đoạn hiện tại, bổ sung một biện pháp trung gian là
+thời gian đệm giữa các lượt tham quan dưới dạng tham số cấu hình. Mô hình phụ thuộc giờ
+khởi hành \eqref{eq:c2-tij} đã hấp thụ phần dao động có quy luật theo giờ trong ngày,
+tức phần tắc nghẽn lặp lại hằng ngày. Phần bất định còn lại chủ yếu là nhiễu không có
+quy luật, và thời gian đệm là công cụ phù hợp để hấp thụ phần đó. Không dùng tối ưu bền
+vững hay ngẫu nhiên là một quyết định phạm vi có chủ đích, do thiếu dữ liệu phân phối ở
+địa bàn thí điểm (Phụ lục~\ref{app:rang-buoc-lich-trinh}).
+
+\subsubsection{Kết luận mục~\ref*{sec:c2-toi-uu}}
+Bài toán của đề tài thuộc họ TTDP và TOPTW, mở rộng theo bốn chiều: nhiều chủ thể tiện
+ích, ràng buộc cứng riêng của từng thành viên, hai thành phần công bằng trong hàm mục
+tiêu, và yêu cầu sinh nhiều phương án đủ khác nhau. Tập khả thi được định nghĩa bằng
+chín họ ràng buộc F1--F9 và được xử lý theo nguyên tắc khả thi theo thứ tự từ điển, không
+quy đổi vi phạm thành điểm phạt. Nhờ đó mỗi lời giải trả về kèm được một chứng chỉ khả
+thi kiểm tra lại được. Trên tập khả thi, lời giải được so sánh theo hai tầng: $L_1$ cực
+đại hoá tiện ích chung cộng hai thành phần công bằng, $L_2$ cực tiểu hoá chi phí và thời
+gian di chuyển để phá hoà. Mô hình thời gian di chuyển phụ thuộc giờ khởi hành thoả tính
+chất FIFO, cho phép rút gọn chiều định giờ về lịch trình chính tắc. Ba kết quả về độ phức
+tạp xác lập rằng bài toán NP-khó mạnh, rằng lịch trình chính tắc trội hơn mọi lịch cùng
+thứ tự, và rằng không gian liệt kê tăng theo $\lfloor e\cdot n!\rfloor$.
+
+Các nội dung này được dùng lại xuyên suốt báo cáo. Chín họ ràng buộc F1--F9 xuất hiện
+trong yêu cầu chức năng (Mục~\ref{subsec:yeu-cau-chuc-nang}), trong thiết kế bộ kiểm tra
+(Mục~\ref{sec:rang-buoc-lich-trinh}) và trong tiêu chí chấm tự động
+(Mục~\ref{sec:rubric-thuc-nghiem}). Hai thành phần công bằng cùng hai hệ số điều tiết là
+đối tượng của các phân tích đánh đổi ở Chương~\ref{sec:danh-gia-chuyen-gia}. Tổ hợp bộ
+giải và bộ liệt kê chính xác được đặc tả ở Phụ lục~\ref{app:phuong-phap-giai}. Cơ chế đa
+dạng và ba trạng thái kết luận khả thi quy định cách hệ thống trình bày kết quả, để phần
+giao diện không bao giờ phải tự suy đoán ý nghĩa của một kết quả thiếu.

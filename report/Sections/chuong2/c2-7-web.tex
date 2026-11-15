@@ -1,0 +1,128 @@
+\subsection{Cơ sở công nghệ nền tảng Web}
+\label{sec:c2-web}
+Mục này trình bày các khái niệm công nghệ Web làm nền cho hệ thống. Lựa chọn công nghệ cụ thể
+(framework, ngôn ngữ, cơ sở dữ liệu) và so sánh với các phương án khác được trình bày ở
+Mục~\ref{sec:giai-phap-cong-nghe}; ở đây chỉ nêu lý do chọn nền tảng Web và các khối khái niệm
+mà kiến trúc dựa vào.
+
+\subsubsection{Lý do lựa chọn nền tảng Web}
+\label{sec:c2-ly-do-web}
+Nguyên mẫu thí điểm được xây dựng dưới dạng ứng dụng Web đáp ứng, có khả năng đóng gói thành
+ứng dụng web tiến bộ (Mục~\ref{sec:pham-vi-ky-thuat}). Lựa chọn này xuất phát từ ba đặc thù của
+bài toán.
+
+Thứ nhất, tác vụ trung tâm là chạy bộ giải, và tác vụ này có thể kéo dài nhiều giây với thể hiện
+lớn, nên bắt buộc phải xử lý bất đồng bộ. Mô hình Web với hàng đợi tác vụ ở phía máy chủ và một
+kênh đẩy tiến trình về trình duyệt xử lý tình huống này gọn hơn so với việc giữ một màn hình ứng
+dụng di động ở trạng thái chờ, nơi hệ điều hành có thể tạm dừng tiến trình bất cứ lúc nào.
+
+Thứ hai, công việc lập kế hoạch mang tính thị giác. Ba thành phần giao diện trung tâm -- bảng so
+sánh $K$ phương án, bảng công bằng theo thành viên và theo ngày, và dòng thời gian nhiều ngày --
+đều cần diện tích hiển thị lớn để so sánh bằng mắt mà không phải cuộn qua lại. Một sản phẩm dùng
+đầy đủ nhất trên màn hình rộng tự nhiên thuộc về Web trước; phiên bản màn hình hẹp là bản rút gọn
+phục vụ giai đoạn đang đi.
+
+Thứ ba, giá trị của hệ thống phụ thuộc vào việc \emph{mọi} thành viên đều khai ràng buộc của
+mình, vì thiếu một người là thiếu một thành phần của hàm mục tiêu và của công bằng theo thành
+viên. Chia sẻ bằng một đường liên kết là hành vi tự nhiên trên Web và không đòi người nhận làm gì
+ngoài mở liên kết. Yêu cầu mỗi thành viên cài một ứng dụng chỉ để khai vài trường dữ liệu là một
+rào cản đủ lớn để làm hỏng đầu vào. Ngoài ra, chu kỳ thực nghiệm cần triển khai lại nhiều lần
+trong thời gian ngắn, và Web không phải chờ quy trình duyệt của kho ứng dụng.
+
+Lựa chọn này có hai điểm yếu cần xử lý: trải nghiệm khi đang di chuyển và khả năng dùng khi mạng
+chập chờn. Cả hai được giải bằng cách đóng gói giao diện thành ứng dụng web tiến bộ
+(Mục~\ref{sec:c2-ngoai-tuyen}).
+
+\subsubsection{Các khối công nghệ nền tảng}
+\label{sec:c2-khoi-cong-nghe}
+Bảng~\ref{tab:c2-khoi-cong-nghe} tóm tắt các khối khái niệm của nền tảng.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Khối} & \textbf{Nền tảng khái niệm} & \textbf{Vai trò} \\
+        \hline
+        Giao diện & Thư viện giao diện theo thành phần; kết xuất phía máy chủ cho trang công khai & Dòng thời gian, bản đồ, bảng công bằng, giao diện hội thoại \\
+        \hline
+        Giao tiếp máy khách -- máy chủ & Giao diện REST theo hợp đồng có kiểu & Phần lớn thao tác nghiệp vụ \\
+        \hline
+        Kênh cập nhật tiến trình & Server-Sent Events~\ReportSourceTableCite{whatwg-sse} hoặc WebSocket~\ReportSourceTableCite{mdn-websocket} & Đẩy tiến trình giải và lời giải tốt nhất hiện có về trình duyệt \\
+        \hline
+        Hàng đợi tác vụ & Mẫu hàng đợi công việc với tiến trình thực thi riêng~\ReportSourceTableCite{redis-readme} & Tách tải tính toán của bộ giải khỏi máy chủ ứng dụng \\
+        \hline
+        Bản đồ & Thư viện bản đồ dùng ô bản đồ từ dữ liệu mở & Hiển thị lộ trình theo ngày \\
+        \hline
+        Xác thực và phân quyền & Uỷ quyền theo OAuth 2.0~\ReportSourceTableCite{rfc6749}, mã thông báo JWT~\ReportSourceTableCite{rfc7519}; phân quyền theo vai trò trong nhóm & Nền cho mô hình quản trị nhóm (Mục~\ref{sec:quan-tri-nhom}) \\
+        \hline
+        Đóng gói cho di động & Ứng dụng web tiến bộ với service worker và bộ nhớ đệm có phiên bản~\ReportSourceTableCite{mdn-pwa} & Xem lịch khi mạng yếu, thêm vào màn hình chính \\
+        \hline
+    \end{tabularx}
+    \caption{Các khối công nghệ nền tảng Web}
+    \label{tab:c2-khoi-cong-nghe}
+\end{table}
+\FloatBarrier
+
+Kênh cập nhật tiến trình đáng được nói thêm, vì đây là chỗ giao diện phản ánh trực tiếp một
+tính chất của thuật toán. Các thuật toán tìm kiếm ở Mục~\ref{sec:c2-xap-xi} thuộc loại dừng được
+bất cứ lúc nào (\emph{anytime}): khi bị dừng, chúng vẫn trả về lời giải tốt nhất đã tìm được. Vì
+vậy, máy chủ có thể đẩy về trình duyệt từng lời giải cải thiện kèm giá trị $L_1$, và người dùng
+thấy chất lượng phương án tăng dần thay vì nhìn một thanh tiến trình không mang thông tin.
+Server-Sent Events phù hợp với chiều truyền này vì luồng dữ liệu chỉ đi một chiều từ máy chủ về
+máy khách, giao thức đơn giản và trình duyệt tự kết nối lại khi mạng gián
+đoạn~\ReportSourceCite{mdn-sse}. WebSocket phù hợp hơn khi cần trao đổi hai chiều liên tục, như
+trong hội thoại nhóm.
+
+Tách tiến trình giải khỏi máy chủ ứng dụng là quyết định kiến trúc quan trọng nhất của mục này.
+Bộ giải tiêu tốn tài nguyên theo cách khác hẳn phần còn lại của hệ thống: có những đợt dùng gần
+trọn một nhân CPU trong nhiều giây. Nếu chạy chung tiến trình với máy chủ ứng dụng, một chuyến
+đi đang giải sẽ làm chậm mọi yêu cầu khác. Tách ra cho phép cấp phát và mở rộng hai phần độc lập,
+và cho phép đặt hạn mức thời gian cho từng tác vụ giải mà không ảnh hưởng tới các thao tác nghiệp
+vụ thông thường. Trong hệ thống, vai trò này do Rust worker đảm nhận, nhận việc qua hàng đợi Redis
+từ Gin API (Mục~\ref{sec:gpcn-backend}).
+
+Với bài toán nhiều người cùng chỉnh sửa một chuyến đi, các kỹ thuật đồng bộ phức tạp như kiểu dữ
+liệu sao chép không xung đột (CRDT) thường không cần thiết. Quy mô nhóm nhỏ và tần suất chỉnh sửa
+thấp, nên xác suất hai người sửa cùng một trường trong cùng vài giây là nhỏ, trong khi chi phí
+hiện thực và kiểm thử các kỹ thuật đó cao. Một cơ chế đơn giản hơn là \emph{khoá lạc quan theo
+phiên bản} (optimistic locking): mỗi bản ghi mang một số phiên bản, thao tác ghi bị từ chối nếu
+phiên bản đã thay đổi, và người dùng được báo rõ là có người khác vừa sửa. Cơ chế này dựa trên các
+bảo đảm giao dịch của hệ quản trị cơ sở dữ liệu~\ReportSourceCite{postgres-mvcc}.
+
+\subsubsection{Chế độ hoạt động ngoại tuyến}
+\label{sec:c2-ngoai-tuyen}
+Giai đoạn đang đi là giai đoạn mà công cụ có thể mang lại giá trị khác biệt nhất, và cũng là
+giai đoạn chất lượng mạng kém nhất: người dùng đang ngoài đường, có thể ở vùng sóng yếu hoặc đã
+hết dung lượng dữ liệu. Vì vậy, khả năng hoạt động ngoại tuyến cần được phân định rõ ngay từ
+thiết kế. Ứng dụng web tiến bộ làm được điều này nhờ \emph{service worker}, một tập lệnh chạy nền
+có thể chặn yêu cầu mạng và trả về nội dung từ bộ nhớ đệm~\ReportSourceCite{mdn-service-worker}.
+
+Xem kế hoạch đã chốt, lộ trình từng ngày và các mốc giờ phải chạy được hoàn toàn khi không có
+mạng, vì đây là thông tin cần tra cứu tại chỗ và đã được xác định lúc chốt nên lưu đệm được. Soạn
+một báo cáo sự cố cũng nên làm được khi ngoại tuyến, với nội dung được xếp hàng và gửi đi khi có
+mạng trở lại. Phần tóm tắt đánh giá địa điểm dùng bản đã lưu đệm là đủ, vì đây không phải dữ liệu
+thời gian thực. Ngược lại, mọi thao tác cần chạy lại bộ giải và bộ kiểm tra đều cần kết nối, vì
+hai thành phần này nằm ở máy chủ và không thể chuyển xuống trình duyệt mà vẫn giữ được bảo đảm về
+chứng chỉ khả thi.
+
+\subsubsection{Khả năng truy cập và đa thiết bị}
+\label{sec:c2-truy-cap}
+Khi không có ứng dụng di động đóng gói, giao diện Web phải dùng tốt trên điện thoại. Yêu cầu này
+nặng hơn một bài toán bố cục thông thường, vì sản phẩm có những thành phần vốn rộng theo bản
+chất. Ràng buộc thứ nhất là các thao tác then chốt khi đang đi, như xem điểm kế tiếp và báo sự cố,
+phải làm được bằng một tay trên màn hình hẹp. Ràng buộc thứ hai là các bảng rộng như bảng so sánh
+$K$ phương án và bảng công bằng phải có dạng xếp chồng theo chiều dọc trên màn hình hẹp, thay vì
+buộc người dùng cuộn ngang, vì cuộn ngang làm mất khả năng so sánh vốn là mục đích của các bảng
+đó. Ngoài ra, giao diện nên theo các nguyên tắc truy cập cơ bản của WCAG: độ tương phản đủ, vùng
+chạm đủ lớn, nhãn cho mọi điều khiển và điều hướng được bằng bàn phím~\ReportSourceCite{wcag21}.
+Đây là những yêu cầu rẻ nếu làm từ đầu và tốn kém nếu bổ sung sau.
+
+\subsubsection{Kết luận mục~\ref*{sec:c2-web}}
+Các khái niệm nền tảng ở mục này được dùng trực tiếp ở Chương~\ref{sec:phan-tich-thiet-ke}. Lựa
+chọn nền tảng Web và việc tách tiến trình giải khỏi máy chủ ứng dụng là cơ sở cho kiến trúc gồm
+Gin API, hàng đợi Redis và Rust worker. Kênh Server-Sent Events và hàng đợi tác vụ xuất hiện trong
+giải pháp thời gian thực (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Phạm vi hoạt động ngoại tuyến và hai
+ràng buộc về màn hình hẹp là căn cứ cho các yêu cầu phi chức năng ở
+Mục~\ref{subsec:yeu-cau-phi-chuc-nang}.
