@@ -3,6 +3,131 @@
 
 \subsection{Phân tích}
 \label{subsec:phan-tich}
+\subsubsection{Mô hình hoá quy trình nghiệp vụ}
+\label{subsec:quy-trinh-nghiep-vu}
+
+Mục này mô hình hoá sáu quy trình nghiệp vụ tiêu biểu của HarmoTrek bằng sơ đồ hoạt động (activity diagram). Các quy trình được chọn trải theo hành trình của người dùng, từ đăng ký tài khoản, khai báo yêu cầu, lập và chốt lịch trình đến quyết toán chi tiêu, cùng một quy trình quản trị dữ liệu địa điểm. Mỗi sơ đồ chia thành các làn (swimlane) theo bên thực hiện, gồm tác nhân, Hệ thống HarmoTrek và riêng những quy trình có AI tham gia có thêm làn Hệ thống AI, bao gồm bộ giải và bộ kiểm tra lịch trình cùng mô hình ngôn ngữ chạy qua Harness. Sơ đồ thể hiện luồng chính và các nhánh ngoại lệ quan trọng, còn toàn bộ luồng thay thế và ngoại lệ nằm trong bảng đặc tả của từng use case ở Phụ lục~\ref{app:use-case}.
+
+\subsubsubsection{Quy trình đăng ký tài khoản}
+\label{subsec:qt-dang-ky}
+
+Quy trình này mô tả cách Khách tạo tài khoản bằng email và mật khẩu (UC-01-0001, Mục~\ref{subsubsec:uc-01-0001}). Tài khoản chỉ được tạo sau khi Khách chứng minh mình sở hữu email đã nhập.
+
+\begin{itemize}
+    \item \textbf{Nhập thông tin:} Khách chọn đăng ký, và hệ thống hiển thị biểu mẫu kèm ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. Khách có thể rời biểu mẫu bất kỳ lúc nào mà không tạo ra tài khoản nào.
+    \item \textbf{Kiểm tra thông tin:} Khi Khách gửi biểu mẫu, hệ thống kiểm tra dữ liệu nhập. Thông tin không hợp lệ hoặc ô đồng ý chưa được đánh dấu khiến hệ thống chỉ rõ lỗi và đưa Khách về bước nhập với phần đã nhập được giữ nguyên; trong khi đó, email đã thuộc một tài khoản có mật khẩu thì hệ thống đề nghị đăng nhập hoặc khôi phục mật khẩu.
+    \item \textbf{Xác minh email và tạo tài khoản:} Với thông tin hợp lệ, hệ thống gửi một liên kết xác minh có thời hạn tới email. Liên kết đã hết hạn hoặc đã dùng không tạo tài khoản; ngược lại, hệ thống gắn mật khẩu vào tài khoản Google sẵn có cùng email, hoặc tạo tài khoản mới kèm phiên bản và thời điểm đồng ý điều khoản, rồi mở phiên đăng nhập.
+\end{itemize}
+
+Hình~\ref{fig:activity-uc-01-0001} trình bày sơ đồ hoạt động của quy trình đăng ký tài khoản.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-01-0001.png}
+    \caption{Activity diagram: Quy trình đăng ký tài khoản}
+    \label{fig:activity-uc-01-0001}
+\end{figure}
+
+\subsubsubsection{Quy trình khai báo yêu cầu cá nhân}
+\label{subsec:qt-khai-bao}
+
+Quy trình này cho thấy cách mô hình ngôn ngữ chuyển lời mô tả tự do của Khách du lịch thành yêu cầu có cấu trúc trước khi yêu cầu được lưu cho chuyến đi (UC-05-0008, Mục~\ref{subsubsec:uc-05-0008}).
+
+\begin{itemize}
+    \item \textbf{Nhập yêu cầu:} Khách du lịch mở tab Khai báo của chuyến đi, và hệ thống nạp sẵn giá trị từ hồ sơ sở thích dùng chung. Sau đó Khách du lịch bổ sung thời gian, ngân sách, khả năng di chuyển và các giới hạn khác bằng các trường của biểu mẫu hoặc bằng lời mô tả tự do.
+    \item \textbf{Diễn giải bằng AI:} Hệ thống AI diễn giải nội dung thành các giá trị có cấu trúc. Khi nội dung có nhiều cách hiểu, AI sinh câu hỏi làm rõ để Khách du lịch nhập lại; khi việc diễn giải bị lỗi, hệ thống báo lỗi và giữ nội dung đã nhập để thử lại.
+    \item \textbf{Xác nhận và lưu:} Khách du lịch xem lại các giá trị đã diễn giải, chọn mức chia sẻ của từng trường rồi xác nhận hoặc hủy. Hệ thống kiểm tra bản khai báo và chỉ rõ trường lỗi nếu bản khai thiếu trường hoặc có giá trị không hợp lệ; khi bản khai hợp lệ, yêu cầu cá nhân được lưu và trạng thái khai báo của Khách du lịch được cập nhật.
+\end{itemize}
+
+Hình~\ref{fig:activity-uc-05-0008} trình bày sơ đồ hoạt động của quy trình khai báo yêu cầu cá nhân.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-05-0008.png}
+    \caption{Activity diagram: Quy trình khai báo yêu cầu cá nhân}
+    \label{fig:activity-uc-05-0008}
+\end{figure}
+
+\subsubsubsection{Quy trình gợi ý phương án lịch trình}
+\label{subsec:qt-goi-y-phuong-an}
+
+Quy trình này mô tả sự phối hợp giữa Khách du lịch, Hệ thống HarmoTrek và Hệ thống AI để lập các phương án lịch trình đã qua kiểm tra (UC-07-0001, Mục~\ref{subsubsec:uc-07-0001}).
+
+\begin{itemize}
+    \item \textbf{Chuẩn bị tham số:} Sau khi kiểm tra quyền và trạng thái của chuyến đi, hệ thống hiển thị các tham số hiện hành để Khách du lịch xem lại. Khách du lịch có thể cập nhật yêu cầu cá nhân (UC-05-0009) rồi xem lại tham số mới, hoặc nêu thêm ràng buộc cho riêng lần gợi ý này; ràng buộc đó được Hệ thống AI trích xuất thành dạng có cấu trúc trước khi ghi vào yêu cầu.
+    \item \textbf{Lập và kiểm tra phương án:} Hệ thống tạo tác vụ lập phương án, và bộ giải trong Hệ thống AI lập ra các phương án khác biệt nhau. Mỗi phương án được kiểm tra độc lập trên đúng đầu vào đã dùng trước khi được trả về.
+    \item \textbf{Trả kết quả:} Các phương án đã qua kiểm tra chỉ hiển thị cho người gửi, và người gửi chọn xem hoặc giữ một phương án. Khi không có phương án khả thi, AI xác định các điều kiện xung đột để hệ thống giải thích cho người gửi; còn khi xử lý lỗi hoặc hết thời gian chờ, hệ thống báo lỗi và không trả phương án dở dang.
+\end{itemize}
+
+Hình~\ref{fig:activity-uc-07-0001} trình bày sơ đồ hoạt động của quy trình gợi ý phương án lịch trình.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-07-0001.png}
+    \caption{Activity diagram: Quy trình gợi ý phương án lịch trình}
+    \label{fig:activity-uc-07-0001}
+\end{figure}
+
+\subsubsubsection{Quy trình chốt phương án}
+\label{subsec:qt-chot-phuong-an}
+
+Quy trình này biến một phương án đã giữ thành lịch trình đang có hiệu lực của chuyến đi, và chỉ Trưởng nhóm thực hiện được (UC-07-0006, Mục~\ref{subsubsec:uc-07-0006}).
+
+\begin{itemize}
+    \item \textbf{Kiểm tra trước khi chốt:} Hệ thống từ chối yêu cầu nếu chuyến đi đã được chốt phương án từ trước. Nếu chuyến đi còn đang lên kế hoạch, bộ kiểm tra trong Hệ thống AI kiểm tra lại phương án theo dữ liệu hiện tại; phương án không còn qua kiểm tra thì không được chốt, và hệ thống nêu lý do kèm gợi ý lập phương án mới.
+    \item \textbf{Xác nhận:} Hệ thống hiển thị tóm tắt phương án để Trưởng nhóm xác nhận hoặc hủy. Khi Trưởng nhóm hủy, chuyến đi giữ nguyên trạng thái đang lên kế hoạch.
+    \item \textbf{Áp dụng lịch trình:} Hệ thống đặt phương án làm lịch trình đang có hiệu lực và chuyển chuyến đi sang trạng thái chưa bắt đầu, hoặc đang diễn ra nếu đã tới ngày bắt đầu. Sau đó, tin nhắn hệ thống được đăng vào hội thoại của chuyến đi đồng thời với thông báo gửi tới mọi thành viên.
+\end{itemize}
+
+Hình~\ref{fig:activity-uc-07-0006} trình bày sơ đồ hoạt động của quy trình chốt phương án.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-07-0006.png}
+    \caption{Activity diagram: Quy trình chốt phương án}
+    \label{fig:activity-uc-07-0006}
+\end{figure}
+
+\subsubsubsection{Quy trình quyết toán chi tiêu}
+\label{subsec:qt-quyet-toan}
+
+Quy trình này khóa sổ chi tiêu của chuyến đi và chuyển số dư của từng người thành các khoản nợ cần thanh toán (UC-11-0011, Mục~\ref{subsubsec:uc-11-0011}).
+
+\begin{itemize}
+    \item \textbf{Xử lý khoản góp chờ xác nhận:} Hệ thống liệt kê các khoản góp quỹ còn chờ xác nhận. Nếu còn khoản chờ, Trưởng nhóm có thể chọn chờ, khi đó hệ thống nhắc người giữ quỹ xác nhận và giữ sổ ở trạng thái chưa quyết toán, hoặc chọn quyết toán ngay và các khoản này không được tính.
+    \item \textbf{Tính và xem trước:} Hệ thống tính số dư ròng của từng người, ghép người nợ nhiều nhất với người được nhận nhiều nhất thành các khoản nợ và hiển thị bản xem trước. Nếu thấy một khoản chi sai, Trưởng nhóm sửa hoặc xóa khoản chi đó (UC-11-0008, UC-11-0009), và hệ thống tính lại từ đầu.
+    \item \textbf{Chốt sổ:} Sau khi Trưởng nhóm xác nhận, hệ thống kiểm tra sổ không thay đổi kể từ lúc tính và quay lại bước tính nếu dữ liệu đã đổi. Khi lưu thành công, mọi khoản chi và khoản góp bị khóa, tin nhắn tóm tắt quyết toán được đăng vào hội thoại và từng người nhận thông báo về khoản phải trả hoặc sẽ nhận; khi lưu lỗi, sổ giữ trạng thái chưa quyết toán.
+\end{itemize}
+
+Hình~\ref{fig:activity-uc-11-0011} trình bày sơ đồ hoạt động của quy trình quyết toán chi tiêu.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-11-0011.png}
+    \caption{Activity diagram: Quy trình quyết toán chi tiêu}
+    \label{fig:activity-uc-11-0011}
+\end{figure}
+
+\subsubsubsection{Quy trình duyệt đề xuất địa điểm}
+\label{subsec:qt-duyet-de-xuat}
+
+Quy trình này mô tả cách Business Admin xử lý đề xuất địa điểm mới do người dùng gửi trước khi địa điểm được đưa vào dữ liệu chung (UC-10-0003, Mục~\ref{subsubsec:uc-10-0003}).
+
+\begin{itemize}
+    \item \textbf{Mở và đối chiếu đề xuất:} Business Admin mở hàng chờ, nơi hệ thống hiển thị các đề xuất chờ duyệt kèm người đề xuất, ảnh và nhãn ``Có thể trùng''. Business Admin mở một đề xuất để đối chiếu với nguồn được phép; nếu đề xuất vừa được một Business Admin khác xử lý, hệ thống báo điều đó và làm mới hàng chờ.
+    \item \textbf{Ra quyết định:} Business Admin chọn từ chối hoặc yêu cầu bổ sung kèm lý do, và hệ thống ghi nhận quyết định mà không tạo địa điểm. Ngược lại, Business Admin chọn duyệt để thêm địa điểm vào bản đồ.
+    \item \textbf{Tạo địa điểm:} Với đề xuất được duyệt, hệ thống kiểm tra trùng với các địa điểm đã có và, nếu trùng, đề nghị từ chối rồi đưa Business Admin về bước ra quyết định. Địa điểm mới lấy người đề xuất làm nguồn và ảnh đề xuất làm ảnh đặc trưng, sau đó trạng thái đề xuất được cập nhật cho người đề xuất; nếu việc tạo địa điểm bị lỗi, đề xuất giữ trạng thái chờ duyệt.
+\end{itemize}
+
+Hình~\ref{fig:activity-uc-10-0003} trình bày sơ đồ hoạt động của quy trình duyệt đề xuất địa điểm.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-10-0003.png}
+    \caption{Activity diagram: Quy trình duyệt đề xuất địa điểm}
+    \label{fig:activity-uc-10-0003}
+\end{figure}
+\FloatBarrier
 
 \subsubsection{Mô hình hoá tương tác}
 \label{subsec:use-case-tom-tat}
