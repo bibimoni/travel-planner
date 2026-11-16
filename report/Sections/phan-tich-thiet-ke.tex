@@ -912,6 +912,212 @@ Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự kh�
 \newpage
 
 \subsubsection{Thiết kế sitemap}
+\label{sec:thiet-ke-sitemap}
+
+Hình~\ref{fig:sitemap-tong-quan} trình bày sitemap tổng quan của HarmoTrek.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
+    \caption{Sitemap tổng quan của HarmoTrek}
+    \label{fig:sitemap-tong-quan}
+\end{figure}
+
+Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm người dùng truy cập được trang đó. Hai ô xám HarmoTrek và Admin chỉ là nút gom nhóm, còn viền cam đánh dấu trang chỉ Trưởng nhóm thao tác. Các bảng dưới đây tóm tắt các trang chính và mục đích của chúng theo từng nhóm người dùng.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Page} & \textbf{Mục đích} \\
+        \hline
+        Trang giới thiệu & Điểm vào của Khách, giới thiệu HarmoTrek và dẫn tới đăng ký, đăng nhập. \\
+        \hline
+        Đăng ký & Tạo tài khoản mới bằng email (UC-01-0001). \\
+        \hline
+        Xác minh email & Nhập mã được gửi qua email để hoàn tất việc tạo tài khoản. \\
+        \hline
+        Thiết lập sở thích lần đầu & Trả lời bộ câu hỏi sở thích du lịch ngay sau khi tạo tài khoản (UC-02-0001). \\
+        \hline
+        Đăng nhập & Đăng nhập bằng email và mật khẩu hoặc bằng Google (UC-01-0002, UC-01-0003). \\
+        \hline
+        Quên mật khẩu & Gửi liên kết đặt lại mật khẩu tới email (UC-01-0004). \\
+        \hline
+        Đặt mật khẩu mới & Đặt mật khẩu mới từ liên kết trong email. \\
+        \hline
+        Liên kết mời & Mở lời mời vào nhóm khi chưa đăng nhập, rồi chuyển tới đăng ký hoặc đăng nhập (UC-04-0003). \\
+        \hline
+    \end{tabularx}
+    \caption{Sitemap dành cho Khách (người dùng chưa đăng nhập)}
+    \label{tab:sitemap-khach}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Page} & \textbf{Mục đích} \\
+        \hline
+        Chuyến đi (Trang của tôi) & Xem và mở lại các chuyến đi của người dùng (UC-05-0003). \\
+        \hline
+        Tạo chuyến đi & Tạo chuyến đi mới (UC-05-0001, UC-05-0002). \\
+        \hline
+        Lời mời đã nhận & Xem và xác nhận lời mời tham gia nhóm (UC-04-0003). \\
+        \hline
+        Màn hình chuyến đi & Trò chuyện và lập kế hoạch cho một chuyến đi; chi tiết ở Bảng~\ref{tab:sitemap-man-hinh-chuyen-di}. \\
+        \hline
+        Nhóm & Xem thành viên và lời mời đang chờ của các nhóm (UC-03-0003). \\
+        \hline
+        Tạo nhóm & Tạo nhóm mới (UC-03-0001). \\
+        \hline
+        Mời thành viên & Mời người dùng, chia sẻ liên kết hoặc mã QR mời vào nhóm (UC-04-0001, UC-04-0002). \\
+        \hline
+        Khám phá & Xem gợi ý địa điểm và chọn địa điểm cho chuyến đi (UC-06-0001, UC-06-0003). \\
+        \hline
+        Chi tiết địa điểm & Xem thông tin chi tiết và tóm tắt đánh giá của một địa điểm (UC-06-0002). \\
+        \hline
+        Cộng đồng & Xem các chuyến đi tham khảo do người dùng khác đăng (UC-09-0004). \\
+        \hline
+        Chi tiết chuyến đi tham khảo & Xem lịch trình của một chuyến đi tham khảo và tạo chuyến đi mới từ lịch trình đó (UC-09-0005). \\
+        \hline
+        Đăng chuyến đi tham khảo & Trưởng nhóm đăng lịch trình của nhóm thành chuyến đi tham khảo; tác giả gỡ được bài đã đăng (UC-09-0002, UC-09-0003). \\
+        \hline
+        Đề xuất địa điểm mới & Gửi đề xuất thêm địa điểm để Business Admin duyệt (UC-09-0001). \\
+        \hline
+        Thông báo & Xem thông báo trong ứng dụng (UC-05-0014). \\
+        \hline
+        Hồ sơ & Quản lý thông tin tài khoản và sở thích du lịch. \\
+        \hline
+        Sở thích du lịch & Cập nhật hồ sơ sở thích dùng chung (UC-02-0003). \\
+        \hline
+        Thông tin cá nhân & Chỉnh sửa thông tin cá nhân (UC-02-0002). \\
+        \hline
+        Đăng nhập và bảo mật & Đổi mật khẩu, liên kết hoặc hủy liên kết tài khoản Google (UC-01-0006 đến UC-01-0008). \\
+        \hline
+        Tài khoản nhận tiền & Khai báo tài khoản nhận tiền dùng khi quyết toán (UC-11-0001). \\
+        \hline
+        Đăng xuất & Đăng xuất khỏi hệ thống (UC-01-0005). \\
+        \hline
+    \end{tabularx}
+    \caption{Sitemap dành cho người dùng đã đăng nhập}
+    \label{tab:sitemap-nguoi-dung}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Page} & \textbf{Mục đích} \\
+        \hline
+        Admin & Khu quản trị, chia thành hai nhánh theo hai vai trò rời nhau là Business Admin và System Admin. \\
+        \hline
+        Business Admin & Quản lý dữ liệu địa điểm và nội dung cộng đồng. \\
+        \hline
+        Duyệt đề xuất địa điểm & Duyệt đề xuất địa điểm mới hoặc trả lại để người đề xuất bổ sung (UC-10-0003). \\
+        \hline
+        Dữ liệu địa điểm & Rà soát dữ liệu địa điểm (UC-10-0001). \\
+        \hline
+        Cập nhật dữ liệu địa điểm & Cập nhật thông tin của một địa điểm (UC-10-0002). \\
+        \hline
+        Chuyến đi tham khảo bị báo cáo & Xem các chuyến đi tham khảo bị người dùng báo cáo. \\
+        \hline
+        Gỡ chuyến đi vi phạm & Gỡ chuyến đi tham khảo vi phạm (UC-10-0004). \\
+        \hline
+        System Admin & Theo dõi hệ thống và quản lý tài khoản. \\
+        \hline
+        Theo dõi lỗi & Xem lỗi của hệ thống do Sentry thu thập (UC-10-0005). \\
+        \hline
+        Log, số đo và trace & Xem log, số đo và trace của hệ thống (UC-10-0006). \\
+        \hline
+        Tài khoản và vai trò & Xem danh sách tài khoản và vai trò quản trị. \\
+        \hline
+        Cấp và thu hồi vai trò & Cấp hoặc thu hồi vai trò quản trị của một tài khoản (UC-10-0007). \\
+        \hline
+        Khóa tài khoản & Khóa hoặc mở khóa một tài khoản (UC-10-0008). \\
+        \hline
+    \end{tabularx}
+    \caption{Sitemap dành cho Admin}
+    \label{tab:sitemap-admin}
+\end{table}
+
+Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng viền đứt trong Hình~\ref{fig:sitemap-tong-quan}. Hình~\ref{fig:sitemap-man-hinh-chuyen-di} trình bày riêng nhánh này, và Bảng~\ref{tab:sitemap-man-hinh-chuyen-di} tóm tắt mục đích của từng trang.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio]{Pictures/sitemap/sitemap-man-hinh-chuyen-di.png}
+    \caption{Sitemap chi tiết của Màn hình chuyến đi}
+    \label{fig:sitemap-man-hinh-chuyen-di}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Page} & \textbf{Mục đích} \\
+        \hline
+        Màn hình chuyến đi & Nơi các thành viên trò chuyện và lập kế hoạch cho một chuyến đi. \\
+        \hline
+        Hội thoại & Gửi và trả lời tin nhắn, đính kèm tệp và tạo bình chọn trong nhóm (họ UC-05). \\
+        \hline
+        Thông tin chuyến đi & Xem và chỉnh sửa thông tin chuyến đi (UC-03-0002). \\
+        \hline
+        Thành viên chuyến đi & Xem thành viên, loại thành viên hoặc rời chuyến đi (UC-03-0003 đến UC-03-0005). \\
+        \hline
+        Lịch trình & Xem các phương án lịch trình mà nhóm đã giữ. \\
+        \hline
+        Gợi ý phương án & Xem lại tham số và yêu cầu hệ thống lập phương án lịch trình (UC-07-0001). \\
+        \hline
+        Kết quả gợi ý & Xem phương án vừa lập, chỉ người yêu cầu thấy, và giữ phương án vào chuyến đi (UC-07-0002). \\
+        \hline
+        Chi tiết phương án & Xem chi tiết một phương án; Trưởng nhóm chốt phương án tại trang này (UC-07-0004, UC-07-0006). \\
+        \hline
+        So sánh hai phương án & So sánh hai phương án đã giữ (UC-07-0005). \\
+        \hline
+        Bản đồ & Xem các địa điểm của chuyến đi trên bản đồ. \\
+        \hline
+        Khai báo & Khai báo và cập nhật yêu cầu cá nhân cho chuyến đi (UC-05-0008, UC-05-0009). \\
+        \hline
+        Xem lại và chọn mục chia sẻ & Xem lại khai báo và chọn mục chia sẻ với nhóm trước khi xác nhận (UC-05-0010). \\
+        \hline
+        Chi tiêu & Xem tóm tắt chi tiêu của chuyến đi và mở sổ chi tiêu. \\
+        \hline
+        Sổ chi tiêu & Xem các khoản chi của chuyến đi (UC-11-0010). \\
+        \hline
+        Ghi khoản chi & Ghi khoản chi, chia đều hoặc theo món, đính kèm ảnh hóa đơn và gắn địa điểm (UC-11-0004 đến UC-11-0007). \\
+        \hline
+        Chi tiết khoản chi & Xem, sửa hoặc xóa một khoản chi (UC-11-0008, UC-11-0009). \\
+        \hline
+        Góp tiền vào quỹ nhóm & Góp tiền vào quỹ nhóm do Trưởng nhóm thiết lập (UC-11-0002, UC-11-0003). \\
+        \hline
+        Quyết toán & Trưởng nhóm khóa sổ và quyết toán các khoản nợ giữa thành viên (UC-11-0011). \\
+        \hline
+        Trả nợ bằng VietQR & Trả khoản nợ bằng VietQR và xác nhận đã nhận tiền (UC-11-0012, UC-11-0013). \\
+        \hline
+        Chuyến đi đang diễn ra & Theo dõi tiến độ chuyến đi sau khi phương án được chốt; Trưởng nhóm áp dụng đề xuất điều chỉnh tại trang này (UC-08-0001, UC-08-0004). \\
+        \hline
+        Báo trễ, đổi kế hoạch & Chọn lý do trễ hoặc đổi kế hoạch (UC-08-0003). \\
+        \hline
+        Phương án thay thế & Xem các phương án thay thế và gửi đề xuất điều chỉnh cho nhóm (UC-08-0003). \\
+        \hline
+        Cài đặt theo dõi & Cấu hình theo dõi chuyến đi; Trưởng nhóm kết thúc chuyến đi tại trang này (UC-08-0002, UC-08-0006). \\
+        \hline
+        Xuất và chia sẻ lịch trình & Xuất và chia sẻ lịch trình (UC-08-0005). \\
+        \hline
+        Xem lại chuyến đi đã kết thúc & Xem lại nhóm, hội thoại và lịch trình sau khi chuyến đi kết thúc (UC-05-0003). \\
+        \hline
+    \end{tabularx}
+    \caption{Sitemap của Màn hình chuyến đi}
+    \label{tab:sitemap-man-hinh-chuyen-di}
+\end{table}
+
 \subsubsection{Thiết kế lược đồ tuần tự}
 \subsubsection{Thiết kế lược đồ lớp}
 \input{Sections/thiet-ke-csdl.tex}
@@ -940,10 +1146,9 @@ Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trù
 
 Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
 
-\subsubsection{Thiết kế API}
 \input{Sections/thiet-ke-giao-dien}
 
-\subsubsection{Thiết kế UI/UX}
+\subsubsection{Thiết kế API}
 
 \subsubsection{Thiết kế test case}
 

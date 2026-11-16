@@ -1,23 +1,6 @@
-\subsubsection{Thiết kế giao diện và trải nghiệm người dùng}
+\subsubsection{Thiết kế UI/UX}
 \label{sec:thiet-ke-giao-dien}
 
-Mục này trình bày bản thiết kế giao diện (prototype) của HarmoTrek. Ứng dụng được thiết kế là một ứng dụng web responsive: cùng một giao diện tự xếp lại cho màn hình máy tính và điện thoại, chưa có ứng dụng di động riêng. Bản thiết kế gồm 112 màn hình ở bề rộng máy tính 1440\,px và 104 màn hình tương ứng ở bề rộng điện thoại 390\,px, chia theo 11 nhóm bám sát các họ use case ở Mục~\ref{subsec:use-case-tom-tat}. Mỗi bước trong luồng là một màn hình riêng, kể cả hộp thoại xác nhận, trạng thái đang xử lý và trạng thái lỗi. Mục này chỉ trích các màn hình đại diện cho từng nhóm. Toàn bộ màn hình được xuất trong thư mục \texttt{workspace/UI design/figma-export/} để dựng prototype có liên kết trên Figma. Quy tắc thiết kế được ghi trong tệp \texttt{workspace/UI design/DESIGN.md} để các thành viên và công cụ hỗ trợ cùng tuân theo.
-
-Màn hình trung tâm là màn hình chuyến đi. Mỗi chuyến đi có nhóm riêng, hội thoại của nhóm, bản khai báo của từng thành viên, các phương án lịch trình đã giữ và sổ chi tiêu, đúng với mô hình chuyến đi sở hữu việc lập kế hoạch trong đặc tả use case. Các màn hình dùng đúng thuật ngữ của bảng thuật ngữ miền (Chuyến đi, Hội thoại, Phương án lịch trình, Sổ chi tiêu, Quỹ nhóm, Khoản chi, Quyết toán).
-
-Đây là thiết kế đề xuất, chưa phải giao diện đã hiện thực. Mọi con số trên hình (giá vé, giờ mở cửa, số tiền, số tài khoản, mức hợp ý) là dữ liệu mẫu để minh họa bố cục; giá vé và giờ mở cửa chưa được xác minh với nguồn chính thức. Bản đồ trên hình là hình vẽ minh họa khu vực Hồ Hoàn Kiếm, không phải ô bản đồ OpenStreetMap. Một số thẻ địa điểm và điểm đến tạm dùng ảnh của một địa điểm khác làm ảnh giữ chỗ. Việc đánh giá khả dụng với người dùng vẫn là \emph{kế hoạch}.
-
-\paragraph{Nguyên tắc thiết kế}
-\begin{itemize}
-    \item \textbf{Phủ đủ luồng.} Mỗi luồng chính có trạng thái lần đầu sử dụng, đang xử lý, có dữ liệu và lỗi kèm cách khắc phục. Các ngoại lệ trong đặc tả use case, như sai mật khẩu, tệp đính kèm quá lớn, Trưởng nhóm muốn rời nhóm hay xóa phương án đã giữ, đều có màn hình riêng.
-    \item \textbf{Riêng tư dễ nhận ra.} Yêu cầu gửi riêng tới hệ thống và kết quả chỉ người gửi thấy dùng một kiểu hiển thị riêng: viền tím nét đứt, biểu tượng khóa và dòng ``Chỉ mình bạn thấy''. Mỗi trường khai báo có lựa chọn Chia sẻ/Riêng tư, mặc định riêng tư (NFR-04).
-    \item \textbf{Không chỉ dựa vào màu.} Trạng thái quan trọng luôn có nhãn chữ hoặc biểu tượng đi kèm, ví dụ số dư có dấu $+$/$-$, chỉ số tốt hơn khi so sánh phương án có dấu tích và chữ ``Tốt hơn'', trạng thái mở cửa ghi rõ ``Đang mở'' hay ``Sắp đóng cửa'' (NFR-17).
-    \item \textbf{Một hành động chính mỗi màn hình.} Màu cam chỉ dành cho hành động quan trọng nhất của màn hình, ví dụ ``Chốt Phương án A'' hay ``Báo trễ, đổi kế hoạch''. Các hành động phụ dùng nút xanh hoặc nút viền.
-    \item \textbf{Minh bạch dữ liệu địa điểm.} Phân hệ quản trị hiển thị trạng thái xác minh, thời điểm cập nhật và nhật ký thay đổi kèm nguồn và lý do của từng địa điểm (NFR-15, NFR-16).
-    \item \textbf{Dùng được trên điện thoại.} Mọi màn hình có bố cục 390\,px riêng. Các luồng dùng nhiều khi đang đi, như nhận lời mời, theo dõi chuyến đi và quyết toán, được kiểm tra trên bố cục điện thoại (NFR-14).
-\end{itemize}
-
-\paragraph{Ngôn ngữ thị giác}
 Bảng màu lấy trực tiếp từ logo HarmoTrek: một màu xanh mang tính cấu trúc và một màu cam mang tính chuyển động, đặt trên nền xám lạnh. Tỷ lệ gợi ý là khoảng 70\% nền trung tính, 20\% màu chữ, 8\% xanh và 2\% cam; mỗi màu có vai trò cố định (Bảng~\ref{tab:ui-mau}). Giao diện dùng phong cách phẳng: không dùng dải màu chuyển, không dùng bóng mờ; chiều sâu được tạo bằng viền mảnh, nền trắng của thẻ và lớp phủ tối đặc cho hộp thoại. Góc bo nhỏ (4\,px cho thẻ và ô nhập, 8\,px cho hộp thoại), còn ảnh đại diện, điểm mốc lịch trình và chấm trạng thái là hình tròn. Toàn bộ chữ dùng một họ Inter có hỗ trợ tiếng Việt; thứ bậc chữ chỉ đến từ cỡ chữ và độ đậm, và mọi con số dùng chữ số đều bề rộng để bảng tiền và giờ không bị xô lệch. Ảnh minh họa là ảnh chụp thực tế có giấy phép mở từ Wikimedia Commons, kèm ghi công tác giả (Bảng~\ref{tab:ui-nguon-anh}).
 
 \begin{table}[htbp]
