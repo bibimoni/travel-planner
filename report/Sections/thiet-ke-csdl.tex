@@ -1,0 +1,87 @@
+\subsubsection{Thiết kế cơ sở dữ liệu}
+\label{sec:thiet-ke-csdl}
+
+\paragraph{Thiết kế ý niệm}
+\label{sec:thiet-ke-y-niem}
+
+Thiết kế ý niệm xây dựng một mô hình dữ liệu trừu tượng, độc lập với hệ quản trị cơ sở dữ liệu (DBMS) cụ thể, để mô tả các đối tượng dữ liệu và mối quan hệ giữa chúng trong hệ thống. Nhóm sử dụng lược đồ thực thể kết hợp mở rộng (EERD -- Enhanced Entity-Relationship Diagram) để biểu diễn cấu trúc thông tin của HarmoTrek. Lược đồ tổng thể ở Hình~\ref{fig:eerd-tong-quan} gồm mọi thực thể và mối quan hệ nhưng không vẽ thuộc tính. Các hình tiếp theo trình bày từng nhóm dữ liệu kèm đầy đủ thuộc tính và ràng buộc. Trong các hình này, thực thể vẽ bằng nét đứt là bản sao của một thực thể đã được vẽ thuộc tính ở hình khác.
+
+\begin{sidewaysfigure}
+    \centering
+    \includegraphics[width=\textheight,height=0.95\textwidth,keepaspectratio]{Pictures/eerd/eerd-0-tong-quan.png}
+    \caption{Lược đồ EERD tổng thể của HarmoTrek}
+    \label{fig:eerd-tong-quan}
+\end{sidewaysfigure}
+
+Hình~\ref{fig:eerd-tai-khoan} trình bày tài khoản người dùng, phiên đăng nhập và các vai trò quản trị.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-1-tai-khoan.png}
+    \caption{Lược đồ EERD: tài khoản, xác thực và quản trị nền tảng}
+    \label{fig:eerd-tai-khoan}
+\end{figure}
+
+Hình~\ref{fig:eerd-nhom} trình bày nhóm, hội thoại và lời mời. Mỗi chuyến đi có một nhóm riêng, và mỗi nhóm có đúng một hội thoại.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-2-nhom-hoi-thoai.png}
+    \caption{Lược đồ EERD: nhóm, hội thoại và lời mời}
+    \label{fig:eerd-nhom}
+\end{figure}
+
+Hình~\ref{fig:eerd-tin-nhan} trình bày tin nhắn, tệp đính kèm và tham chiếu trong tin nhắn. Nội dung tin nhắn được lưu trong Synapse (Mục~\ref{sec:gpcn-thoi-gian-thuc}), còn PostgreSQL chỉ lưu mã sự kiện Matrix và các liên kết tới dữ liệu nghiệp vụ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-3-tin-nhan.png}
+    \caption{Lược đồ EERD: tin nhắn, tệp đính kèm và tham chiếu}
+    \label{fig:eerd-tin-nhan}
+\end{figure}
+
+Hình~\ref{fig:eerd-yeu-cau} trình bày yêu cầu hệ thống, yêu cầu cá nhân của từng thành viên, bình chọn và thông báo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-4-yeu-cau.png}
+    \caption{Lược đồ EERD: yêu cầu hệ thống, yêu cầu cá nhân, bình chọn và thông báo}
+    \label{fig:eerd-yeu-cau}
+\end{figure}
+
+Hình~\ref{fig:eerd-dia-diem} trình bày địa điểm, nguồn dữ liệu của địa điểm và đề xuất địa điểm từ người dùng. Quy trình hợp nhất dữ liệu từ các nguồn được trình bày ở Mục~\ref{sec:du-lieu-poi}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-5-dia-diem.png}
+    \caption{Lược đồ EERD: địa điểm, nguồn dữ liệu và đề xuất địa điểm}
+    \label{fig:eerd-dia-diem}
+\end{figure}
+
+Hình~\ref{fig:eerd-lich-trinh} trình bày phương án lịch trình, chuyến đi, đề xuất điều chỉnh và chuyến đi tham khảo trên trang cộng đồng.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-6-lich-trinh.png}
+    \caption{Lược đồ EERD: phương án lịch trình, chuyến đi và cộng đồng}
+    \label{fig:eerd-lich-trinh}
+\end{figure}
+
+Hình~\ref{fig:eerd-khoan-chi} trình bày sổ chi tiêu và các khoản chi của một chuyến đi.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-7-khoan-chi.png}
+    \caption{Lược đồ EERD: sổ chi tiêu và khoản chi}
+    \label{fig:eerd-khoan-chi}
+\end{figure}
+
+Hình~\ref{fig:eerd-quy} trình bày quỹ nhóm, khoản nợ sau quyết toán và các khoản chuyển tiền giữa thành viên. HarmoTrek chỉ ghi sổ, không giữ hay chuyển tiền.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-8-quy-quyet-toan.png}
+    \caption{Lược đồ EERD: quỹ nhóm, quyết toán và xác nhận chuyển tiền}
+    \label{fig:eerd-quy}
+\end{figure}
+\FloatBarrier
