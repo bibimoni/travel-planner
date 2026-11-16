@@ -10,7 +10,6 @@ Bộ quy tắc trước đây dựa trên ASD-STE100. Chuẩn này viết cho t�
 
 - Đơn vị viết là **đoạn văn**, không phải câu. Mỗi đoạn có 3–6 câu và chỉ nói về một ý chính.
 - Câu đầu đoạn là câu chủ đề: câu này nêu ý chính của đoạn. Các câu sau giải thích, dẫn chứng hoặc rút ra hệ quả của ý đó.
-- Đoạn mở đầu một mục cho người đọc biết mục đó trình bày gì và theo thứ tự nào. Ví dụ: "Mục này trình bày lần lượt…".
 - Không viết đoạn chỉ có một câu, trừ câu dẫn vào bảng, hình hoặc danh sách.
 
 ## 2. Câu
@@ -69,7 +68,7 @@ Bộ quy tắc trước đây dựa trên ASD-STE100. Chuẩn này viết cho t�
 
 Theo template của khoa:
 
-- Mỗi chương mở đầu bằng một đoạn dẫn. Đoạn này nêu mục đích của chương và liệt kê các mục chính.
+- Không viết đoạn dẫn ngay dưới tiêu đề chương để giới thiệu chương nói về gì, ví dụ "Chương này trình bày…". Mục đầu tiên của chương bắt đầu ngay sau tiêu đề chương.
 - Chương 2 đến Chương 7 kết thúc bằng mục **Kết chương**, gồm 1–2 đoạn với ba nội dung:
   1. Tóm tắt những gì chương đã trình bày.
   2. Khẳng định chương đã đáp ứng yêu cầu nào. Ví dụ, Chương 2 đã bao quát đủ nền tảng mà đề tài cần.
