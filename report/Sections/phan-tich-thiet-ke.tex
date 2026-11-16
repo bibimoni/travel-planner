@@ -887,12 +887,12 @@ Trước khi tích hợp một nguồn, nhóm rà soát điều kiện cấp ph�
 
 Hệ thống HarmoTrek gồm chín thành phần: ứng dụng khách, máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} trình bày các thành phần này, công nghệ của từng thành phần và các kết nối giữa chúng. Toàn bộ thành phần phía máy chủ được Docker đóng gói thành image và chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}). Ngoài ra, hệ thống dùng ba dịch vụ bên ngoài là Google, OpenRouter và Sentry. Tên các nhóm thành phần trong hình được giữ bằng tiếng Anh, ví dụ Client, Data storage và Monitoring.
 
-\begin{sidewaysfigure}
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\textheight,height=0.95\textwidth,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
     \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
     \label{fig:kien-truc-tong-quan}
-\end{sidewaysfigure}
+\end{figure}
 
 Các thành phần trong kiến trúc hệ thống gồm:
 \begin{itemize}
