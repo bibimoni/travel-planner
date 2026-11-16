@@ -135394,8 +135394,13 @@ endobj
 <<
 /Producer (MiKTeX pdfTeX-1.40.24)
 /Author()/Title()/Subject()/Creator(LaTeX with hyperref)/Keywords()
+<<<<<<< HEAD
 /CreationDate (D:20261201175943+07'00')
 /ModDate (D:20261201175943+07'00')
+=======
+/CreationDate (D:20261130163757+07'00')
+/ModDate (D:20261130163757+07'00')
+>>>>>>> 320a6f90 (fix: improve ui/ux design with desktop and mobile viewport)
 /Trapped /False
 /PTEX.Fullbanner (This is MiKTeX-pdfTeX 4.10.0 (1.40.24))
 >>
@@ -141430,10 +141435,17 @@ xref
 0029848125 00000 n 
 0029848297 00000 n 
 trailer
+<<<<<<< HEAD
 << /Size 6027
 /Root 6025 0 R
 /Info 6026 0 R
 /ID [<2D1237825ACA5178D7C9096C8FFCC71E> <2D1237825ACA5178D7C9096C8FFCC71E>] >>
+=======
+<< /Size 5985
+/Root 5983 0 R
+/Info 5984 0 R
+/ID [<EB0B5B1026DEBEBC99F093D52B18D965> <EB0B5B1026DEBEBC99F093D52B18D965>] >>
+>>>>>>> 320a6f90 (fix: improve ui/ux design with desktop and mobile viewport)
 startxref
 29848572
 %%EOF
