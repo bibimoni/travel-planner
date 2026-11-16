@@ -6,69 +6,10 @@ Phụ lục này đặc tả các use case của HarmoTrek, chia thành các h�
 theo một nhóm công việc của người dùng. Mỗi họ gồm nhiều use case, và mỗi use
 case được đánh mã theo dạng UC-xx-yyyy, trong đó xx là mã họ và yyyy là
 số thứ tự trong họ. Mỗi họ trình bày theo cùng một cấu trúc: sơ đồ use case
-của họ, sau đó là bảng đặc tả 12 trường cho từng use case con thuộc họ, kèm
+của họ, sau đó là bảng đặc tả 11 trường cho từng use case con thuộc họ, kèm
 truy vết tới yêu cầu chức năng tương ứng.
 
-Các tác nhân của hệ thống gồm Khách (người dùng chưa đăng nhập), Khách du
-lịch, Phó nhóm, Trưởng nhóm và hai vai trò quản trị: Business Admin và System
-Admin. Phó nhóm kế thừa từ Khách du
-lịch và Trưởng nhóm kế thừa từ Phó nhóm; quan hệ này chỉ là quy ước vẽ sơ đồ,
-còn trên thực tế vai trò được xác định trong từng nhóm, kể cả nhóm riêng của
-một chuyến đi. Business Admin và System Admin là hai trường hợp riêng, rời
-nhau, của vai trò quản trị (ADMIN). Business Admin quản lý dữ liệu địa điểm,
-đề xuất địa điểm và chuyến đi tham khảo; System Admin theo dõi hệ thống, cấp và
-thu hồi vai trò quản trị, khóa và mở khóa tài khoản. Tài khoản System Admin đầu
-tiên được tạo sẵn khi khởi tạo hệ thống.
-Khác với vai trò trong nhóm, vai trò quản trị gắn với tài khoản. Ngoài
-ra hệ thống có hai tác nhân phụ: Google, nhà cung cấp danh tính cho đăng nhập
-bằng Google, và Sentry, dịch vụ theo dõi lỗi dùng ở UC-10-0005. Thành viên và
-Người được mời là vai trò mô tả trong lời văn, không phải tác nhân của sơ đồ.
-
-\Needspace{0.65\textheight}
-\subsection{Sơ đồ tổng quan}
-\label{app:uc-tong}
-
-Sơ đồ tổng quan (Hình~\ref{fig:usecase-uc-tong-hinh}) trình bày trong một
-hình mọi use case con của mười họ đầu tiên (UC-01--UC-10) cùng các tác nhân sử
-dụng chúng. Hình thể hiện quan hệ «extend» giữa các use case con,
-đúng như các bảng đặc tả nêu; không use case nào bao hàm («include») use case
-khác. Mỗi use case và mỗi tác nhân chỉ xuất hiện một
-lần, nên các use case con được xếp theo quan hệ giữa chúng chứ không theo thứ
-tự mã. Trưởng nhóm tổng quát hóa thành Phó nhóm, và Phó nhóm tổng quát hóa thành
-Khách du lịch: Trưởng nhóm làm được mọi việc của Phó nhóm, Phó nhóm làm được
-mọi việc của Khách du lịch. Business Admin và System Admin không kế thừa lẫn
-nhau: mỗi vai trò chỉ làm các use case của mình. Họ thứ mười một, UC-11 chi tiêu nhóm, được bổ sung
-sau và có sơ đồ riêng ở Mục~\ref{app:uc-11}. Tổng cộng có 82 use case con mã
-UC-xx-yyyy.
-
-Để dễ đọc từng phần, Hình~\ref{fig:usecase-uc-tong-hinh-1} và
-Hình~\ref{fig:usecase-uc-tong-hinh-2} tách cùng nội dung thành hai hình:
-hình thứ nhất gồm UC-01--UC-05, hình thứ hai gồm UC-06--UC-10. Hai hình này
-không thêm quan hệ nào.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/UC-tong.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-10}
-  \label{fig:usecase-uc-tong-hinh}
-\end{figure}
-\FloatBarrier
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-1.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 1: UC-01--UC-05}
-  \label{fig:usecase-uc-tong-hinh-1}
-\end{figure}
-\FloatBarrier
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-2.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 2: UC-06--UC-10}
-  \label{fig:usecase-uc-tong-hinh-2}
-\end{figure}
-\FloatBarrier
+Sơ đồ use case tổng quan và mô tả các tác nhân của hệ thống được trình bày ở Mục~\ref{subsec:use-case-tom-tat}.
 
 \Needspace{0.65\textheight}
 \subsection{UC-01 -- Tài khoản và xác thực}
@@ -101,8 +42,6 @@ khi đăng ký xong.
     \textbf{Use Case ID} & UC-01-0001 \\
     \hline
     \textbf{Use Case Name} & Đăng ký tài khoản \\
-    \hline
-    \textbf{Related User Stories} & US-24 \\
     \hline
     \textbf{Description} & Khách muốn đăng ký tài khoản bằng email và mật khẩu, để dùng được các chức năng đòi hỏi đăng nhập. \\
     \hline
@@ -145,8 +84,6 @@ Google kế thừa bước này.
     \hline
     \textbf{Use Case Name} & Đăng nhập \\
     \hline
-    \textbf{Related User Stories} & US-25 \\
-    \hline
     \textbf{Description} & Khách muốn đăng nhập bằng email và mật khẩu đã đăng ký, để tiếp tục công việc đang dang dở hoặc mở lại chuyến đi và hội thoại của mình. \\
     \hline
     \textbf{Actor} & Khách. \\
@@ -187,8 +124,6 @@ khoản khi hệ thống tạo tài khoản lần đầu.
     \hline
     \textbf{Use Case Name} & Đăng nhập bằng Google \\
     \hline
-    \textbf{Related User Stories} & US-26 \\
-    \hline
     \textbf{Description} & Khách muốn đăng nhập bằng tài khoản Google, để vào ứng dụng mà không cần nhớ mật khẩu riêng của HarmoTrek. \\
     \hline
     \textbf{Actor} & Khách; Google (tác nhân phụ). \\
@@ -228,8 +163,6 @@ phải một use case riêng.
     \hline
     \textbf{Use Case Name} & Quên mật khẩu \\
     \hline
-    \textbf{Related User Stories} & US-28 \\
-    \hline
     \textbf{Description} & Khách muốn khôi phục mật khẩu đã quên qua một liên kết gửi tới email đã đăng ký, để lấy lại quyền truy cập tài khoản. \\
     \hline
     \textbf{Actor} & Khách. \\
@@ -267,8 +200,6 @@ hội thoại không bị ảnh hưởng; chỉ phiên đăng nhập bị đóng
     \textbf{Use Case ID} & UC-01-0005 \\
     \hline
     \textbf{Use Case Name} & Đăng xuất \\
-    \hline
-    \textbf{Related User Stories} & US-27 \\
     \hline
     \textbf{Description} & Khách du lịch muốn đăng xuất khỏi ứng dụng, để tài khoản không bị bỏ ngỏ trên thiết bị dùng chung. \\
     \hline
@@ -308,8 +239,6 @@ của mình, để sau đó đăng nhập được bằng một trong hai cách.
     \hline
     \textbf{Use Case Name} & Liên kết tài khoản Google \\
     \hline
-    \textbf{Related User Stories} & US-58 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn liên kết tài khoản Google với tài khoản HarmoTrek đang dùng, để đăng nhập được bằng cả hai cách. \\
     \hline
     \textbf{Actor} & Khách du lịch; Google (tác nhân phụ). \\
@@ -347,8 +276,6 @@ sẽ khiến tài khoản không còn cách nào đăng nhập.
     \textbf{Use Case ID} & UC-01-0007 \\
     \hline
     \textbf{Use Case Name} & Hủy liên kết tài khoản Google \\
-    \hline
-    \textbf{Related User Stories} & US-59 \\
     \hline
     \textbf{Description} & Khách du lịch muốn hủy liên kết tài khoản Google khỏi tài khoản HarmoTrek, để chỉ còn đăng nhập bằng email và mật khẩu. \\
     \hline
@@ -388,8 +315,6 @@ thực hiện đã đăng nhập.
     \textbf{Use Case ID} & UC-01-0008 \\
     \hline
     \textbf{Use Case Name} & Đổi hoặc đặt mật khẩu \\
-    \hline
-    \textbf{Related User Stories} & US-107 \\
     \hline
     \textbf{Description} & Khách du lịch muốn đổi mật khẩu, hoặc đặt mật khẩu cho tài khoản chỉ đăng nhập bằng Google, để giữ an toàn cho tài khoản và có thêm một cách đăng nhập. \\
     \hline
@@ -444,8 +369,6 @@ thống có điểm khởi đầu khi gợi ý địa điểm và lập phương
     \hline
     \textbf{Use Case Name} & Thiết lập hồ sơ sở thích ban đầu \\
     \hline
-    \textbf{Related User Stories} & US-01 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn thiết lập hồ sơ sở thích ban đầu, để hệ thống có điểm khởi đầu khi gợi ý cho các chuyến đi sau. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -485,8 +408,6 @@ chuyến đi.
     \hline
     \textbf{Use Case Name} & Chỉnh sửa thông tin cá nhân \\
     \hline
-    \textbf{Related User Stories} & US-60 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn chỉnh sửa tên hiển thị và số điện thoại của mình, để các thành viên cùng nhóm hoặc chuyến đi nhận ra mình. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -524,8 +445,6 @@ các chuyến đi đang có không bị thay đổi theo.
     \textbf{Use Case ID} & UC-02-0003 \\
     \hline
     \textbf{Use Case Name} & Cập nhật hồ sơ sở thích dùng chung \\
-    \hline
-    \textbf{Related User Stories} & US-30 \\
     \hline
     \textbf{Description} & Khách du lịch muốn cập nhật hồ sơ sở thích dùng chung, để các chuyến đi sau gợi ý đúng sở thích hiện tại. \\
     \hline
@@ -579,8 +498,6 @@ giữa hai trường hợp.
     \hline
     \textbf{Use Case Name} & Tạo nhóm \\
     \hline
-    \textbf{Related User Stories} & US-49 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn tạo một nhóm gồm những người mình thường đi cùng, để lần sau mời họ vào chuyến đi mà không phải tìm lại từng người. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -618,8 +535,6 @@ Use case này cũng là cách Trưởng nhóm và Phó nhóm đổi thông tin c
     \textbf{Use Case ID} & UC-03-0002 \\
     \hline
     \textbf{Use Case Name} & Chỉnh sửa thông tin nhóm \\
-    \hline
-    \textbf{Related User Stories} & US-50, US-33 \\
     \hline
     \textbf{Description} & Phó nhóm muốn sửa tên và mô tả của nhóm hoặc chuyến đi, để thông tin hiển thị cho cả nhóm luôn đúng với nội dung thực tế. \\
     \hline
@@ -660,8 +575,6 @@ phải quan hệ giữa hai use case.
     \hline
     \textbf{Use Case Name} & Xem thành viên \\
     \hline
-    \textbf{Related User Stories} & US-36 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn xem danh sách thành viên của nhóm hoặc chuyến đi cùng vai trò của từng người, để biết mình đang lập kế hoạch cùng ai. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -700,8 +613,6 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
     \hline
     \textbf{Use Case Name} & Rời nhóm \\
     \hline
-    \textbf{Related User Stories} & US-37 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn rời một nhóm hoặc chuyến đi, để thôi tham gia mà không ảnh hưởng tới tư cách thành viên ở những nơi khác. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -736,8 +647,6 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
     \textbf{Use Case ID} & UC-03-0005 \\
     \hline
     \textbf{Use Case Name} & Loại thành viên khỏi nhóm \\
-    \hline
-    \textbf{Related User Stories} & US-38 \\
     \hline
     \textbf{Description} & Phó nhóm muốn loại một thành viên khỏi nhóm hoặc chuyến đi, để danh sách thành viên chỉ gồm những người thực sự đi cùng. \\
     \hline
@@ -774,8 +683,6 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
     \hline
     \textbf{Use Case Name} & Chuyển vai trò \\
     \hline
-    \textbf{Related User Stories} & US-39 \\
-    \hline
     \textbf{Description} & Trưởng nhóm muốn chuyển hoặc thay đổi vai trò của một thành viên, để việc điều phối do đúng người đảm nhận. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
@@ -810,8 +717,6 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
     \textbf{Use Case ID} & UC-03-0007 \\
     \hline
     \textbf{Use Case Name} & Lưu trữ nhóm \\
-    \hline
-    \textbf{Related User Stories} & US-53, US-34 \\
     \hline
     \textbf{Description} & Trưởng nhóm muốn lưu trữ một nhóm không còn dùng, kể cả nhóm riêng của một chuyến đi đã xong, để nó rời danh sách đang hoạt động mà vẫn xem lại được. \\
     \hline
@@ -868,8 +773,6 @@ tìm theo email hoặc tên tài khoản. Một lời mời gửi tới mọi ng
     \hline
     \textbf{Use Case Name} & Mời người dùng \\
     \hline
-    \textbf{Related User Stories} & US-04, US-51 \\
-    \hline
     \textbf{Description} & Phó nhóm muốn mời người dùng vào nhóm hoặc chuyến đi, để họ nhận được lời mời và có thể tham gia. \\
     \hline
     \textbf{Actor} & Phó nhóm. \\
@@ -908,8 +811,6 @@ trình bày, nên cùng một use case. Mỗi nhóm có tối đa một liên k�
     \textbf{Use Case ID} & UC-04-0002 \\
     \hline
     \textbf{Use Case Name} & Chia sẻ liên kết mời \\
-    \hline
-    \textbf{Related User Stories} & US-04 \\
     \hline
     \textbf{Description} & Phó nhóm muốn chia sẻ liên kết mời hoặc mã QR của nó ra ngoài ứng dụng, để người không tìm thấy bằng tên tài khoản vẫn vào được. \\
     \hline
@@ -950,8 +851,6 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case Name} & Xác nhận lời mời \\
     \hline
-    \textbf{Related User Stories} & US-52, US-54, US-55 \\
-    \hline
     \textbf{Description} & Khách du lịch được mời muốn chấp nhận hoặc từ chối lời mời vào nhóm hoặc chuyến đi, để tự quyết định mình tham gia những nơi nào. \\
     \hline
     \textbf{Actor} & Khách du lịch (người được mời). \\
@@ -986,8 +885,6 @@ quay lại đúng lời mời.
     \textbf{Use Case ID} & UC-04-0004 \\
     \hline
     \textbf{Use Case Name} & Thu hồi lời mời \\
-    \hline
-    \textbf{Related User Stories} & US-57 \\
     \hline
     \textbf{Description} & Phó nhóm muốn thu hồi một lời mời còn người nhận đang chờ, để người không còn được mời không vào được bằng lời mời cũ. \\
     \hline
@@ -1060,8 +957,6 @@ bổ sung sau. Đây là cùng một kết quả với tạo chuyến đi bằng
     \hline
     \textbf{Use Case Name} & Tạo chuyến đi nhanh \\
     \hline
-    \textbf{Related User Stories} & US-62 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn tạo chuyến đi nhanh ngay khi nảy ra ý định, để trao đổi trước rồi mới hoàn thiện thông tin và mời người. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1103,8 +998,6 @@ người tạo là Trưởng nhóm.
     \hline
     \textbf{Use Case Name} & Tạo chuyến đi \\
     \hline
-    \textbf{Related User Stories} & US-31 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn tạo một chuyến đi có tên, mô tả và thành viên ngay từ đầu, để cả nhóm có không gian chung để trao đổi và lập kế hoạch. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1139,8 +1032,6 @@ người tạo là Trưởng nhóm.
     \textbf{Use Case ID} & UC-05-0003 \\
     \hline
     \textbf{Use Case Name} & Xem và mở lại chuyến đi \\
-    \hline
-    \textbf{Related User Stories} & US-32 \\
     \hline
     \textbf{Description} & Khách du lịch muốn thấy danh sách chuyến đi mình tham gia và mở lại một chuyến đi bất kỳ, để tiếp tục trao đổi và lập kế hoạch ở chỗ đã bắt đầu, hoặc xem lại một chuyến đi đã kết thúc. \\
     \hline
@@ -1180,8 +1071,6 @@ chế độ này chỉ đi tới các thành viên của hội thoại và khôn
     \textbf{Use Case ID} & UC-05-0004 \\
     \hline
     \textbf{Use Case Name} & Gửi tin nhắn cho hội thoại \\
-    \hline
-    \textbf{Related User Stories} & US-41 \\
     \hline
     \textbf{Description} & Khách du lịch muốn gửi tin nhắn cho các thành viên khác trong phần hội thoại chung, để trao đổi và thống nhất ý kiến ngay trong hội thoại. \\
     \hline
@@ -1224,8 +1113,6 @@ không chạy độc lập.
     \hline
     \textbf{Use Case Name} & Tham chiếu đối tượng trong tin nhắn \\
     \hline
-    \textbf{Related User Stories} & US-63 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn tham chiếu một người, một phương án lịch trình hoặc một địa điểm ngay trong tin nhắn, để cả nhóm mở đúng đối tượng đang được bàn. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1260,8 +1147,6 @@ không chạy độc lập.
     \textbf{Use Case ID} & UC-05-0006 \\
     \hline
     \textbf{Use Case Name} & Đọc lịch sử hội thoại \\
-    \hline
-    \textbf{Related User Stories} & US-42, US-64 \\
     \hline
     \textbf{Description} & Khách du lịch muốn đọc lại lịch sử hội thoại gồm tin nhắn và kết quả lập kế hoạch đã công bố, để nắm mạch trao đổi và những quyết định đã đưa ra. \\
     \hline
@@ -1308,8 +1193,6 @@ là luồng thay thế của từng use case.
     \hline
     \textbf{Use Case Name} & Gửi yêu cầu đến hệ thống \\
     \hline
-    \textbf{Related User Stories} & US-03, US-07, US-43, US-44, US-45 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn hỏi hệ thống ngay trong hội thoại, riêng tư hoặc công khai, để được hệ thống hỗ trợ mà không phải rời hội thoại. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1351,8 +1234,6 @@ thành viên khác thấy được xem ở UC-05-0010.
     \hline
     \textbf{Use Case Name} & Khai báo yêu cầu cá nhân \\
     \hline
-    \textbf{Related User Stories} & US-02, US-05, US-40 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn khai báo yêu cầu cá nhân cho một chuyến đi, để kế hoạch chung phản ánh đúng hoàn cảnh của mình. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1391,8 +1272,6 @@ bản khai đã có thay vì bắt đầu từ hồ sơ.
     \textbf{Use Case ID} & UC-05-0009 \\
     \hline
     \textbf{Use Case Name} & Cập nhật yêu cầu cá nhân \\
-    \hline
-    \textbf{Related User Stories} & US-02, US-05, US-09, US-40 \\
     \hline
     \textbf{Description} & Khách du lịch muốn cập nhật yêu cầu cá nhân đã khai cho chuyến đi, để kế hoạch chung phản ánh đúng hoàn cảnh thay đổi của mình. \\
     \hline
@@ -1433,8 +1312,6 @@ nháp hoặc đã xác nhận.
     \textbf{Use Case ID} & UC-05-0010 \\
     \hline
     \textbf{Use Case Name} & Xem trạng thái khai báo của thành viên \\
-    \hline
-    \textbf{Related User Stories} & US-36 \\
     \hline
     \textbf{Description} & Khách du lịch muốn xem trạng thái khai báo của các thành viên, để biết nhóm đã đủ dữ kiện để lập phương án chung hay chưa. \\
     \hline
@@ -1477,8 +1354,6 @@ nhiều đáp án, rồi hiện ra cho cả hội thoại. Bình chọn thay cho
     \hline
     \textbf{Use Case Name} & Tạo bình chọn \\
     \hline
-    \textbf{Related User Stories} & US-71, US-74 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn tạo bình chọn về chủ đề nhóm đang bàn, để các ý kiến khác nhau được ghi nhận ở cùng một chỗ. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1520,8 +1395,6 @@ thêm được lựa chọn vào bình chọn đang mở; đóng bình chọn l�
     \hline
     \textbf{Use Case Name} & Bỏ phiếu \\
     \hline
-    \textbf{Related User Stories} & US-72 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn bỏ phiếu cho lựa chọn mình muốn trong bình chọn, đổi phiếu khi đổi ý hoặc thêm lựa chọn còn thiếu, để ý kiến của mình được tính công bằng. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1560,8 +1433,6 @@ bình chọn chỉ là tham khảo.
     \textbf{Use Case ID} & UC-05-0013 \\
     \hline
     \textbf{Use Case Name} & Đóng bình chọn \\
-    \hline
-    \textbf{Related User Stories} & US-73, US-74 \\
     \hline
     \textbf{Description} & Phó nhóm hoặc người tạo bình chọn muốn đóng bình chọn và công bố kết quả, để cuộc thảo luận kết thúc ở một kết quả chung mà cả nhóm cùng thấy. \\
     \hline
@@ -1602,8 +1473,6 @@ case. Người dùng chỉ đọc thông báo của mình; hệ thống tự đ�
     \hline
     \textbf{Use Case Name} & Xem thông báo trong ứng dụng \\
     \hline
-    \textbf{Related User Stories} & US-75 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn xem các thông báo dành cho mình ngay trong ứng dụng, để biết lời mời, kết quả và nhắc nhở nào đang chờ mình xử lý. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1642,8 +1511,6 @@ viết và yêu cầu riêng không sửa được.
     \textbf{Use Case ID} & UC-05-0015 \\
     \hline
     \textbf{Use Case Name} & Chỉnh sửa tin nhắn \\
-    \hline
-    \textbf{Related User Stories} & US-65, US-66 \\
     \hline
     \textbf{Description} & Khách du lịch là tác giả của một tin nhắn chung muốn sửa nội dung đã gửi, để mọi người đọc đúng nội dung mong muốn ngay tại chỗ cũ. \\
     \hline
@@ -1685,8 +1552,6 @@ này.
     \hline
     \textbf{Use Case Name} & Xóa tin nhắn \\
     \hline
-    \textbf{Related User Stories} & US-67, US-68 \\
-    \hline
     \textbf{Description} & Khách du lịch là tác giả của một tin nhắn chung muốn xóa tin nhắn đã gửi sai hoặc không còn phù hợp, để nội dung đó không còn hiển thị cho nhóm. \\
     \hline
     \textbf{Actor} & Khách du lịch (tác giả tin nhắn). \\
@@ -1727,8 +1592,6 @@ Không trả lời được một tin nhắn đã bị xóa.
     \hline
     \textbf{Use Case Name} & Trả lời tin nhắn \\
     \hline
-    \textbf{Related User Stories} & US-69 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn trả lời một tin nhắn cụ thể, để câu trả lời gắn với nội dung đang bàn và tác giả của tin nhắn gốc nhận được thông báo. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1767,8 +1630,6 @@ thay đổi use case.
     \textbf{Use Case ID} & UC-05-0018 \\
     \hline
     \textbf{Use Case Name} & Đính kèm tệp vào tin nhắn \\
-    \hline
-    \textbf{Related User Stories} & US-70 \\
     \hline
     \textbf{Description} & Khách du lịch muốn đính kèm ảnh hoặc tệp vào tin nhắn, để chia sẻ tài liệu, ảnh chụp và bản đồ với nhóm ngay trong hội thoại. \\
     \hline
@@ -1833,8 +1694,6 @@ dùng UC-07-0001.
     \hline
     \textbf{Use Case Name} & Xem gợi ý địa điểm \\
     \hline
-    \textbf{Related User Stories} & US-23 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn xem gợi ý địa điểm xếp theo mức phù hợp, để tìm điểm tham quan đáng thêm vào yêu cầu trước khi lập lịch. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1869,8 +1728,6 @@ dùng UC-07-0001.
     \textbf{Use Case ID} & UC-06-0002 \\
     \hline
     \textbf{Use Case Name} & Xem chi tiết địa điểm \\
-    \hline
-    \textbf{Related User Stories} & US-20 \\
     \hline
     \textbf{Description} & Khách du lịch muốn xem chi tiết một địa điểm, để đánh giá địa điểm có phù hợp và liên hệ được với nhà cung cấp khi cần. \\
     \hline
@@ -1913,8 +1770,6 @@ thấy địa điểm này khi trường yêu cầu tương ứng được chọ
     \hline
     \textbf{Use Case Name} & Chọn địa điểm cho chuyến đi \\
     \hline
-    \textbf{Related User Stories} & US-56, US-47 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn chọn một địa điểm cho chuyến đi với mức ưu tiên hoặc bắt buộc, và đổi mức đó khi cần, để lần lập lịch sau tính đến điểm mình muốn đến. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -1953,8 +1808,6 @@ thế.
     \textbf{Use Case ID} & UC-06-0004 \\
     \hline
     \textbf{Use Case Name} & Bỏ địa điểm đã chọn \\
-    \hline
-    \textbf{Related User Stories} & US-46 \\
     \hline
     \textbf{Description} & Khách du lịch muốn bỏ một địa điểm đã chọn khỏi yêu cầu cá nhân, để các lần lập lịch sau không còn tính đến điểm không còn phù hợp. \\
     \hline
@@ -2018,8 +1871,6 @@ hiện ở tab Lịch trình.
     \hline
     \textbf{Use Case Name} & Yêu cầu gợi ý phương án \\
     \hline
-    \textbf{Related User Stories} & US-08, US-10, US-11 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn xem lại tham số hiện hành rồi yêu cầu gợi ý phương án lịch trình, để nhóm có những lịch cụ thể đã qua kiểm tra để bàn. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -2058,8 +1909,6 @@ Trưởng nhóm có thể chốt nó làm lịch trình. Người giữ là ch�
     \textbf{Use Case ID} & UC-07-0002 \\
     \hline
     \textbf{Use Case Name} & Giữ phương án \\
-    \hline
-    \textbf{Related User Stories} & US-12 \\
     \hline
     \textbf{Description} & Khách du lịch muốn giữ một phương án được gợi ý vào chuyến đi, để các thành viên khác thấy và đem ra so sánh. \\
     \hline
@@ -2101,8 +1950,6 @@ hiển thị là phương án không còn.
     \hline
     \textbf{Use Case Name} & Xóa phương án đã giữ \\
     \hline
-    \textbf{Related User Stories} & US-77, US-78 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn xóa một phương án đã giữ không còn phù hợp, để danh sách phương án của chuyến đi gọn và đáng bàn. \\
     \hline
     \textbf{Actor} & Khách du lịch; Phó nhóm. \\
@@ -2138,8 +1985,6 @@ hiển thị là phương án không còn.
     \hline
     \textbf{Use Case Name} & Xem chi tiết phương án \\
     \hline
-    \textbf{Related User Stories} & US-12 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn xem chi tiết một phương án theo từng ngày trên bản đồ, để hiểu lộ trình, thời gian và chi phí dự kiến của nó. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -2174,8 +2019,6 @@ hiển thị là phương án không còn.
     \textbf{Use Case ID} & UC-07-0005 \\
     \hline
     \textbf{Use Case Name} & So sánh hai phương án \\
-    \hline
-    \textbf{Related User Stories} & US-12 \\
     \hline
     \textbf{Description} & Khách du lịch muốn so sánh hai phương án đã giữ cạnh nhau theo từng ngày, với khác biệt thể hiện trực quan, để nhóm thấy rõ chỗ khác nhau và cùng quyết định. \\
     \hline
@@ -2216,8 +2059,6 @@ thực hiện được thao tác này, và chỉ với phương án đã giữ c
     \textbf{Use Case ID} & UC-07-0006 \\
     \hline
     \textbf{Use Case Name} & Chốt phương án \\
-    \hline
-    \textbf{Related User Stories} & US-79 \\
     \hline
     \textbf{Description} & Trưởng nhóm muốn chốt một phương án đã giữ của chuyến đi, để phương án đó trở thành lịch trình đang có hiệu lực mà cả nhóm cùng theo. \\
     \hline
@@ -2282,8 +2123,6 @@ diện chuyến đi (UC-08-0003) hoặc qua hội thoại (UC-05-0007).
     \hline
     \textbf{Use Case Name} & Theo dõi tiến độ chuyến đi \\
     \hline
-    \textbf{Related User Stories} & US-15, US-16, US-19 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn theo dõi tiến độ chuyến đi, gồm điểm kế tiếp và mức sớm hay trễ tính từ thời gian và vị trí của thiết bị, để bám kế hoạch mà không phải báo cáo thủ công. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -2324,8 +2163,6 @@ phép rõ ràng.
     \hline
     \textbf{Use Case Name} & Cấu hình theo dõi chuyến đi \\
     \hline
-    \textbf{Related User Stories} & US-80 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn tự cấu hình GPS, gợi ý, thời gian nhắc trước và bán kính chấp nhận được, để việc theo dõi phù hợp với mình mà vị trí không bị chia sẻ khi chưa cho phép. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -2365,8 +2202,6 @@ Trưởng nhóm áp dụng; đề xuất không tự thay đổi lịch trình �
     \textbf{Use Case ID} & UC-08-0003 \\
     \hline
     \textbf{Use Case Name} & Gửi đề xuất điều chỉnh \\
-    \hline
-    \textbf{Related User Stories} & US-17 \\
     \hline
     \textbf{Description} & Khách du lịch muốn gửi đề xuất điều chỉnh lịch trình đang có hiệu lực khi thực tế khác kế hoạch, để cả nhóm cùng thấy và Trưởng nhóm quyết định. \\
     \hline
@@ -2410,8 +2245,6 @@ chuyến đi kết thúc.
     \hline
     \textbf{Use Case Name} & Áp dụng đề xuất điều chỉnh \\
     \hline
-    \textbf{Related User Stories} & US-17 \\
-    \hline
     \textbf{Description} & Trưởng nhóm muốn áp dụng một đề xuất điều chỉnh đã đăng, để lịch trình đang có hiệu lực phản ánh thực tế. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
@@ -2449,8 +2282,6 @@ kết quả là một tệp iCalendar mà thành viên dùng được ở lịch
     \textbf{Use Case ID} & UC-08-0005 \\
     \hline
     \textbf{Use Case Name} & Xuất và chia sẻ lịch trình \\
-    \hline
-    \textbf{Related User Stories} & US-14 \\
     \hline
     \textbf{Description} & Khách du lịch muốn xuất và chia sẻ lịch trình đang có hiệu lực dưới dạng iCalendar, để dùng nó trong lịch hay ứng dụng khác. \\
     \hline
@@ -2491,8 +2322,6 @@ thúc được chuyến đi còn đang lên kế hoạch khi nhóm không đi n�
     \textbf{Use Case ID} & UC-08-0006 \\
     \hline
     \textbf{Use Case Name} & Kết thúc chuyến đi \\
-    \hline
-    \textbf{Related User Stories} & US-48 \\
     \hline
     \textbf{Description} & Trưởng nhóm muốn kết thúc chuyến đi khi nhóm đã đi xong, muốn dừng giữa chừng hoặc không đi nữa, để chuyến đi chuyển sang trạng thái đã kết thúc, vào lịch sử, và mọi thành viên được thông báo. \\
     \hline
@@ -2556,8 +2385,6 @@ thái. Mỗi đề xuất kèm một ảnh của địa điểm; nếu được 
     \hline
     \textbf{Use Case Name} & Đề xuất địa điểm mới \\
     \hline
-    \textbf{Related User Stories} & US-81 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn đề xuất một địa điểm mới mà hệ thống chưa có, để dữ liệu địa điểm của ứng dụng ngày càng đầy đủ. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -2600,8 +2427,6 @@ không qua kiểm duyệt trước.
     \hline
     \textbf{Use Case Name} & Đăng chuyến đi tham khảo \\
     \hline
-    \textbf{Related User Stories} & US-82 \\
-    \hline
     \textbf{Description} & Trưởng nhóm muốn đăng lịch trình của một chuyến đi đã có lịch trình thành chuyến đi tham khảo, để người khác dùng lại mà nhóm không phải công bố thành viên, tin nhắn hay yêu cầu riêng. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
@@ -2640,8 +2465,6 @@ khác đã tạo từ chuyến đi tham khảo đó.
     \textbf{Use Case ID} & UC-09-0003 \\
     \hline
     \textbf{Use Case Name} & Gỡ chuyến đi tham khảo của mình \\
-    \hline
-    \textbf{Related User Stories} & US-83 \\
     \hline
     \textbf{Description} & Khách du lịch là tác giả của một chuyến đi tham khảo muốn gỡ nó khỏi danh sách công khai, để tự quyết định nội dung mình đã chia sẻ. \\
     \hline
@@ -2683,8 +2506,6 @@ xem chỉ tạo chuyến đi khi chủ động (UC-09-0005).
     \hline
     \textbf{Use Case Name} & Xem chuyến đi tham khảo \\
     \hline
-    \textbf{Related User Stories} & US-84 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn xem các chuyến đi tham khảo và lịch trình của từng chuyến, để tìm ý tưởng cho chuyến đi của mình. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -2724,8 +2545,6 @@ yêu cầu của chính các thành viên.
     \textbf{Use Case ID} & UC-09-0005 \\
     \hline
     \textbf{Use Case Name} & Tạo chuyến đi từ chuyến đi tham khảo \\
-    \hline
-    \textbf{Related User Stories} & US-85 \\
     \hline
     \textbf{Description} & Khách du lịch muốn tạo chuyến đi từ một chuyến đi tham khảo, để lập kế hoạch dựa trên một lịch trình đã được đi thực tế. \\
     \hline
@@ -2792,8 +2611,6 @@ bản mới trong lịch sử phiên bản của địa điểm.
     \hline
     \textbf{Use Case Name} & Rà soát dữ liệu địa điểm \\
     \hline
-    \textbf{Related User Stories} & US-22, US-86, US-88 \\
-    \hline
     \textbf{Description} & Business Admin muốn rà soát dữ liệu địa điểm theo mức tin cậy, để tìm những bản ghi cần sửa và đánh dấu bản ghi đã xác minh. \\
     \hline
     \textbf{Actor} & Business Admin. \\
@@ -2833,8 +2650,6 @@ của luồng này chứ không phải một use case riêng. Cập nhật gồm
     \textbf{Use Case ID} & UC-10-0002 \\
     \hline
     \textbf{Use Case Name} & Cập nhật dữ liệu địa điểm \\
-    \hline
-    \textbf{Related User Stories} & US-22, US-87 \\
     \hline
     \textbf{Description} & Business Admin muốn cập nhật dữ liệu một địa điểm từ nguồn được phép hoặc bằng chỉnh sửa thủ công có ghi lý do, kể cả đổi ảnh đặc trưng, để lịch dùng dữ liệu có nguồn gốc rõ ràng và tra được ai đã sửa. \\
     \hline
@@ -2876,8 +2691,6 @@ dùng để lập lịch.
     \hline
     \textbf{Use Case Name} & Duyệt đề xuất địa điểm \\
     \hline
-    \textbf{Related User Stories} & US-89 \\
-    \hline
     \textbf{Description} & Business Admin muốn duyệt đề xuất địa điểm của khách du lịch, để chỉ dữ liệu đã đối chiếu nguồn mới đi vào dữ liệu chung. \\
     \hline
     \textbf{Actor} & Business Admin. \\
@@ -2917,8 +2730,6 @@ này không thu hồi quyền gỡ của tác giả (UC-09-0003).
     \hline
     \textbf{Use Case Name} & Gỡ chuyến đi tham khảo vi phạm \\
     \hline
-    \textbf{Related User Stories} & US-90 \\
-    \hline
     \textbf{Description} & Business Admin muốn gỡ một chuyến đi tham khảo vi phạm quy tắc, để nội dung công khai của ứng dụng phù hợp và không tạo được chuyến đi mới từ nó. \\
     \hline
     \textbf{Actor} & Business Admin. \\
@@ -2957,8 +2768,6 @@ việc trên issue thay vì trên từng dòng log.
     \hline
     \textbf{Use Case Name} & Theo dõi lỗi của hệ thống \\
     \hline
-    \textbf{Related User Stories} & US-91 \\
-    \hline
     \textbf{Description} & System Admin muốn theo dõi lỗi của hệ thống đã được gom thành issue, để phát hiện sự cố sớm và theo dõi việc xử lý từng lỗi. \\
     \hline
     \textbf{Actor} & System Admin; Sentry (tác nhân phụ). \\
@@ -2996,8 +2805,6 @@ hai loại dữ liệu này trên cùng một bảng điều khiển.
     \textbf{Use Case ID} & UC-10-0006 \\
     \hline
     \textbf{Use Case Name} & Theo dõi log và số đo của hệ thống \\
-    \hline
-    \textbf{Related User Stories} & US-92 \\
     \hline
     \textbf{Description} & System Admin muốn theo dõi log và số đo của các thành phần phía máy chủ, để biết hệ thống có hoạt động bình thường không và tìm thành phần gây sự cố. \\
     \hline
@@ -3039,8 +2846,6 @@ vai trò qua giao diện, nên luôn có người cấp được vai trò quản
     \hline
     \textbf{Use Case Name} & Cấp và thu hồi vai trò quản trị \\
     \hline
-    \textbf{Related User Stories} & US-93 \\
-    \hline
     \textbf{Description} & System Admin muốn cấp và thu hồi vai trò quản trị của một tài khoản, để mỗi người chỉ có quyền đúng với việc được giao. \\
     \hline
     \textbf{Actor} & System Admin. \\
@@ -3079,8 +2884,6 @@ tạo hệ thống không bị khóa qua giao diện.
     \textbf{Use Case ID} & UC-10-0008 \\
     \hline
     \textbf{Use Case Name} & Khóa và mở khóa tài khoản \\
-    \hline
-    \textbf{Related User Stories} & US-108 \\
     \hline
     \textbf{Description} & System Admin muốn khóa hoặc mở khóa một tài khoản, để chặn ngay tài khoản bị lạm dụng hoặc bị chiếm quyền mà không xóa dữ liệu của tài khoản đó. \\
     \hline
@@ -3152,8 +2955,6 @@ VietQR cho người đang có khoản phải chuyển cho chủ tài khoản.
     \hline
     \textbf{Use Case Name} & Khai báo tài khoản nhận tiền \\
     \hline
-    \textbf{Related User Stories} & US-94 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn khai báo tài khoản nhận tiền gồm ngân hàng, số tài khoản và tên chủ tài khoản, để người nợ mình hoặc góp vào quỹ do mình giữ chuyển đúng tài khoản mà không phải hỏi lại. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -3192,8 +2993,6 @@ HarmoTrek chỉ ghi các khoản góp, các khoản chi từ quỹ và số dư 
     \textbf{Use Case ID} & UC-11-0002 \\
     \hline
     \textbf{Use Case Name} & Thiết lập quỹ nhóm \\
-    \hline
-    \textbf{Related User Stories} & US-95 \\
     \hline
     \textbf{Description} & Trưởng nhóm muốn thiết lập quỹ nhóm cho chuyến đi, chọn người giữ quỹ và mức góp đề xuất, để cả nhóm góp tiền trước và chi chung mà không phải ứng tiền riêng từng lần. \\
     \hline
@@ -3234,8 +3033,6 @@ nhận được tiền.
     \hline
     \textbf{Use Case Name} & Góp tiền vào quỹ nhóm \\
     \hline
-    \textbf{Related User Stories} & US-96 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn góp tiền vào quỹ nhóm bằng mã VietQR do hệ thống tạo, để khoản góp được ghi vào quỹ mà không phải nhập tay số tài khoản. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -3274,8 +3071,6 @@ và gắn địa điểm (UC-11-0007). Không dùng chúng, khoản chi vẫn đ
     \textbf{Use Case ID} & UC-11-0004 \\
     \hline
     \textbf{Use Case Name} & Ghi khoản chi \\
-    \hline
-    \textbf{Related User Stories} & US-21, US-97 \\
     \hline
     \textbf{Description} & Khách du lịch muốn ghi một khoản đã chi cho nhóm gồm số tiền, người trả và cách chia, để sổ chi tiêu cho biết ai đã trả và mỗi người phải chịu bao nhiêu. \\
     \hline
@@ -3316,8 +3111,6 @@ người cùng dùng, còn thuế, phí phục vụ và giảm giá phân theo t
     \hline
     \textbf{Use Case Name} & Chia khoản chi theo món \\
     \hline
-    \textbf{Related User Stories} & US-98 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn chia khoản chi theo món, để mỗi người trả đúng phần mình đã dùng thay vì chia đều cả hóa đơn. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -3356,8 +3149,6 @@ lưu những giá trị người dùng đã xem lại và chấp nhận.
     \textbf{Use Case ID} & UC-11-0006 \\
     \hline
     \textbf{Use Case Name} & Đính kèm ảnh hóa đơn \\
-    \hline
-    \textbf{Related User Stories} & US-99 \\
     \hline
     \textbf{Description} & Khách du lịch muốn đính kèm ảnh hóa đơn vào khoản chi, để cả nhóm xem lại được bằng chứng và đỡ phải nhập tay từng món. \\
     \hline
@@ -3398,8 +3189,6 @@ chung của nền tảng.
     \hline
     \textbf{Use Case Name} & Gắn địa điểm cho khoản chi \\
     \hline
-    \textbf{Related User Stories} & US-100 \\
-    \hline
     \textbf{Description} & Khách du lịch muốn gắn địa điểm cho khoản chi, như quán ăn hay điểm tham quan, để nhóm xem lại được chi tiêu theo từng nơi. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -3439,8 +3228,6 @@ chưa quyết toán. Mỗi lần sửa giữ lại bản trước để cả nh�
     \hline
     \textbf{Use Case Name} & Chỉnh sửa khoản chi \\
     \hline
-    \textbf{Related User Stories} & US-101 \\
-    \hline
     \textbf{Description} & Khách du lịch đã ghi khoản chi, hoặc Trưởng nhóm, muốn chỉnh sửa khoản chi bị ghi sai, để sổ chi tiêu khớp với thực tế trước khi quyết toán. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -3478,8 +3265,6 @@ tính vào số dư của ai nhưng vẫn nằm trong lịch sử thay đổi v�
     \textbf{Use Case ID} & UC-11-0009 \\
     \hline
     \textbf{Use Case Name} & Xóa khoản chi \\
-    \hline
-    \textbf{Related User Stories} & US-102 \\
     \hline
     \textbf{Description} & Khách du lịch đã ghi khoản chi, hoặc Trưởng nhóm, muốn xóa khoản chi ghi nhầm hoặc ghi trùng, để khoản đó không còn tính vào số dư của thành viên nào. \\
     \hline
@@ -3519,8 +3304,6 @@ danh sách khoản nợ và trạng thái thanh toán của từng khoản.
     \textbf{Use Case ID} & UC-11-0010 \\
     \hline
     \textbf{Use Case Name} & Xem sổ chi tiêu \\
-    \hline
-    \textbf{Related User Stories} & US-21, US-103 \\
     \hline
     \textbf{Description} & Khách du lịch muốn xem sổ chi tiêu với phần của mình và số dư tạm tính, để biết nhóm đã tiêu bao nhiêu và mình đang nợ hay được nợ. \\
     \hline
@@ -3562,8 +3345,6 @@ người được nhận nhiều nhất, nên nhóm chỉ cần ít lần chuy�
     \hline
     \textbf{Use Case Name} & Quyết toán chi tiêu \\
     \hline
-    \textbf{Related User Stories} & US-104 \\
-    \hline
     \textbf{Description} & Trưởng nhóm muốn quyết toán sổ chi tiêu khi chuyến đi đã kết thúc, để mỗi thành viên biết mình phải chuyển cho ai hoặc sẽ nhận từ ai bao nhiêu. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
@@ -3603,8 +3384,6 @@ Khoản nợ được tất toán khi người nhận xác nhận (UC-11-0013).
     \hline
     \textbf{Use Case Name} & Thanh toán khoản nợ bằng VietQR \\
     \hline
-    \textbf{Related User Stories} & US-105 \\
-    \hline
     \textbf{Description} & Khách du lịch đang nợ muốn thanh toán khoản nợ bằng mã VietQR do hệ thống tạo, để chuyển đúng người, đúng số tiền mà không phải nhập tay số tài khoản. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
@@ -3643,8 +3422,6 @@ nhận với một khoản nợ; cả hai trường hợp đi qua cùng một lu
     \textbf{Use Case ID} & UC-11-0013 \\
     \hline
     \textbf{Use Case Name} & Xác nhận đã nhận tiền \\
-    \hline
-    \textbf{Related User Stories} & US-106 \\
     \hline
     \textbf{Description} & Khách du lịch nhận tiền muốn xác nhận một khoản chuyển đã về tài khoản hoặc báo chưa nhận được, để sổ chi tiêu chỉ ghi những khoản đã chuyển trên thực tế. \\
     \hline
