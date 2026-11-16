@@ -1,0 +1,289 @@
+\subsection{Cơ sở về kiểm thử và đánh giá}
+\label{sec:c2-kiem-thu}
+Một đề tài tuyên bố nhiều đóng góp thì phải có cách đo tương ứng cho từng đóng góp. Điều kiện để
+các cách đo đó đáng tin là chúng được thiết kế trước khi có kết quả, không được chọn sau khi đã
+nhìn thấy số liệu. Mục này trình bày nền phương pháp luận của việc đo: các nguyên tắc chung, kỹ
+thuật thiết kế ca kiểm thử, các dạng kiểm thử đặc thù cho hệ thống tối ưu, và phần khó nhất là
+đánh giá những khía cạnh máy không kiểm được và phải nhờ người chấm. Kế hoạch đánh giá cụ thể của
+đề tài được trình bày ở Chương~\ref{sec:danh-gia-chuyen-gia}.
+
+\subsubsection{Các nguyên tắc đánh giá}
+\label{sec:c2-nguyen-tac-danh-gia}
+\textbf{Tách thẩm quyền đo.} Thành phần sinh ra kết quả không được đồng thời là thành phần chấm
+kết quả đó. Nguyên tắc này áp dụng cho bộ giải, vốn được chấm bởi một bộ kiểm tra viết độc lập,
+và cho mô hình ngôn ngữ, vốn không được tự đánh giá đầu ra của chính nó. Nếu hai vai trò dùng
+chung mã nguồn hoặc chung giả định, một lỗi ở phần dùng chung sẽ làm cả hai sai theo cùng một
+hướng và phép kiểm không phát hiện được gì.
+
+\textbf{Tái lập được.} Mọi con số trong báo cáo phải tái tạo được từ mã nguồn, dữ liệu có phiên
+bản và hạt giống ngẫu nhiên đã ghi lại. Đây là lý do dữ liệu tổng hợp được sinh bằng hàm băm tất
+định (Mục~\ref{sec:c2-nguon-du-lieu}). Một con số không tái tạo được thì phải bị loại khỏi báo
+cáo, không được chỉnh cho khớp với lần đo trước.
+
+\textbf{So sánh công bằng.} Khi đặt hai phương pháp cạnh nhau, chúng phải chạy trên cùng dữ liệu,
+cùng ngân sách thời gian, cùng tiêu chí chấm và cùng quy ước xử lý ca thất bại. Quy ước cuối
+thường bị bỏ sót và dễ dẫn tới kết luận sai nhất: một phương pháp trả lời rất nhanh nhưng cho lịch
+vi phạm ràng buộc không thể được tính là nhanh hơn. Nếu loại ca thất bại khỏi thống kê thời gian,
+phương pháp càng hay hỏng lại càng trông nhanh.
+
+\textbf{Báo cáo cả thất bại.} Số ca không giải được trong ngân sách thời gian, số ca bị bộ kiểm
+tra bác bỏ, số ca phải trả lời ``chưa đủ dữ liệu'' và số lần không đạt đủ $K$ phương án đa dạng
+đều là kết quả phải công bố. Một báo cáo chỉ gồm ca thành công không cho biết gì về hành vi của
+hệ thống ở biên.
+
+\subsubsection{Nền tảng thiết kế ca kiểm thử}
+\label{sec:c2-thiet-ke-ca-kiem-thu}
+Theo hệ thống khái niệm của ISTQB~\ReportSourceCite{istqb-ctfl}, một ca kiểm thử (\emph{test
+case}) gồm điều kiện tiền đề, dữ liệu đầu vào, kết quả kỳ vọng và điều kiện sau. Phần hay bị làm
+sai nhất là kết quả kỳ vọng, chính xác hơn là thời điểm xác định nó: kết quả kỳ vọng phải được
+viết ra \emph{trước} khi chạy. Nếu kỳ vọng được viết sau khi đã thấy đầu ra, phép kiểm không còn
+khả năng bác bỏ điều gì. Bảng~\ref{tab:c2-ky-thuat-kiem-thu} tóm tắt bốn kỹ thuật thiết kế ca kiểm
+thử hộp đen và cách áp dụng vào bài toán.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Kỹ thuật} & \textbf{Nội dung} & \textbf{Áp dụng vào bài toán} \\
+        \hline
+        Phân hoạch tương đương & Chia miền đầu vào thành các lớp được kỳ vọng có cùng hành vi; mỗi lớp lấy một đại diện & Quy mô nhóm theo các mức của đường bao hiệu năng đã đo; số ngày; độ căng ràng buộc (lỏng, vừa, căng, vô nghiệm) \\
+        \hline
+        Phân tích giá trị biên & Lỗi thường tập trung ở biên của mỗi lớp & Lượt tham quan kết thúc đúng giờ đóng cửa; tổng chi phí bằng đúng trần ngân sách; về điểm lưu trú đúng cuối khung ngày \\
+        \hline
+        Bảng quyết định & Liệt kê tổ hợp điều kiện và hành động tương ứng & Tổ hợp chế độ thời gian, nhãn tin cậy và mức chứng chỉ được cấp \\
+        \hline
+        Chuyển trạng thái & Kiểm tra cả chuyển trạng thái hợp lệ lẫn chuyển bị cấm & Vòng đời chuyến đi: thu thập yêu cầu, đã giải, đã chốt, đang đi, kết thúc, cùng các chuyển ngược bị cấm \\
+        \hline
+    \end{tabularx}
+    \caption{Các kỹ thuật thiết kế ca kiểm thử hộp đen}
+    \label{tab:c2-ky-thuat-kiem-thu}
+\end{table}
+\FloatBarrier
+
+Phân hoạch theo quy mô nhóm không dùng một chặn cứng về số người, mà dùng các mức lấy từ đường bao
+hiệu năng đã đo (Mục~\ref{sec:pham-vi-ky-thuat}). Cách làm này tránh áp một giới hạn tuỳ tiện lên
+sản phẩm, đồng thời cho phép báo cáo trung thực ở quy mô nào thời gian giải còn chấp nhận được.
+
+\subsubsection{Kiểm thử đặc thù cho hệ thống tối ưu}
+\label{sec:c2-kiem-thu-toi-uu}
+Với một bài toán NP-khó, thường không có sẵn đáp án đúng để đối chiếu (vấn đề \emph{test
+oracle}). Tuy nhiên, luôn có những tính chất mà đáp án bắt buộc phải thoả. Ba dạng kiểm thử khai
+thác nhận xét này.
+
+\textbf{Kiểm thử theo tính chất} (\emph{property-based testing}) sinh đầu vào ngẫu nhiên theo một
+bộ sinh có ràng buộc, rồi kiểm tra một bất biến luôn
+đúng~\ReportSourceCite{claessen2000quickcheck}. Bất biến quan trọng nhất của hệ thống là: mọi lịch
+trình mà bộ giải trả về và gắn nhãn khả thi đều phải được bộ kiểm tra độc lập chấp nhận. Một phản
+ví dụ cho bất biến này là lỗi nghiêm trọng nhất có thể xảy ra, vì nó có nghĩa hệ thống đã cấp một
+chứng chỉ sai.
+
+\textbf{Kiểm thử biến hình} (\emph{metamorphic testing}) biến đổi đầu vào theo cách đã biết trước
+hệ quả, rồi kiểm tra quan hệ giữa hai đầu ra thay vì từng đầu ra
+riêng~\ReportSourceCite{chen2018metamorphic}. Với bộ giải chính xác, nới một ràng buộc (tăng trần
+ngân sách, kéo dài khung ngày) thì giá trị tối ưu của $L_1$ không được giảm, vì tập khả thi chỉ
+lớn thêm; siết một ràng buộc thì $L_1$ tối ưu không được tăng. Các quan hệ này đúng về toán học
+nên mọi vi phạm đều là lỗi hiện thực, và chúng kiểm được ngay cả khi không biết giá trị tối ưu là
+bao nhiêu. Với heuristic, quan hệ này không được bảo đảm cho từng lần chạy, nên chỉ dùng được như
+một tín hiệu thống kê. Một quan hệ khác đúng cho mọi bộ giải là tính tất định: cùng dữ liệu và
+cùng hạt giống phải cho cùng kết quả.
+
+\textbf{Kiểm thử hồi quy trên bộ dữ liệu chuẩn} chạy lại toàn hệ thống trên một tập thể hiện cố
+định sau mỗi thay đổi mã nguồn và so sánh với lần chạy trước. Mục đích là phát hiện các suy giảm
+âm thầm mà không phép kiểm đơn vị nào bắt được; tính tất định của bộ sinh dữ liệu là điều kiện để
+phép so sánh này có nghĩa.
+
+Ở quy mô nhỏ, hệ thống còn có một mốc chuẩn thực sự. Bộ liệt kê đầy đủ có cắt tỉa
+(Mục~\ref{sec:c2-chinh-xac}) duyệt toàn bộ không gian lịch trình chính tắc hợp lệ và trả về lời
+giải tối ưu trong phạm vi chứng nhận. Lời giải đó đóng vai trò mốc chuẩn (\emph{oracle}) để đo
+khoảng cách chất lượng của lời giải heuristic trên cùng thể hiện. Đây là cách duy nhất cho phép
+phát biểu một con số về mức tối ưu, thay vì chỉ phát biểu về tính khả thi.
+
+Tầng kiểm thử cuối là bộ kiểm tra độc lập (Mục~\ref{sec:kiem-chung-doc-lap}). Bộ kiểm tra không
+nhận cấu trúc dữ liệu trong bộ nhớ của bộ giải, mà đọc lại dữ liệu gốc và dựng lại mọi thứ: chạy
+lại dòng thời gian theo mô hình di chuyển, tính lại từng thành phần của hàm mục tiêu, và đối chiếu
+từng ràng buộc F1--F9. Nó cũng kiểm tra các tham số điều khiển ($\lambda_D$, $\lambda_H$,
+$D_{\min}$, $K$) có khớp với yêu cầu ban đầu hay không. Kết luận của bộ kiểm tra phân biệt ba trạng
+thái đã nêu ở Mục~\ref{sec:c2-vo-kha-thi}, và khi chỉ tìm được $K'<K$ phương án đa dạng thì phải
+ghi nhận rõ mức thiếu hụt.
+
+\subsubsection{Vấn đề tự đánh giá trong nghiên cứu hệ thống}
+\label{sec:c2-tu-danh-gia}
+Để một hệ thống tự chấm chính mình bị bác bỏ vì ba lý do độc lập; mỗi lý do chặn một kiểu lập luận
+biện hộ khác nhau. Lý do thứ nhất mang tính logic: nếu thành phần sinh và thành phần chấm dùng chung
+mã hoặc chung mô hình dữ liệu, một lỗi ở phần dùng chung làm cả hai sai giống nhau, và phép kiểm chỉ
+xác nhận hệ thống nhất quán với chính nó chứ không xác nhận nó đúng. Lý do thứ hai mang tính thực
+nghiệm và riêng cho mô hình ngôn ngữ: khi không có phản hồi bên ngoài, mô hình gặp khó khăn trong
+việc tự sửa suy luận của mình~\ReportSourceCite{huang2024selfcorrect}. Kết quả này bác bỏ phương án
+dùng chính mô hình sinh lịch trình để thẩm định lịch trình đó. Lý do thứ ba mang tính thống kê và
+áp dụng cả cho người chấm: một người chấm cho ra một con số mà không có sai số ước lượng kèm theo,
+nên không biết con số đó là phán đoán ổn định hay chỉ là quan điểm riêng. Lời giải là dùng nhiều
+người chấm độc lập trên cùng đối tượng và báo cáo mức đồng thuận giữa họ.
+
+\subsubsection{Độ nhất quán giữa những người chấm}
+\label{sec:c2-irr}
+Khi nhiều người cùng chấm một tập đối tượng, đại lượng phải báo cáo kèm kết quả là \textbf{độ
+nhất quán giữa người chấm} (\emph{Inter-Rater Reliability} -- IRR). Đại lượng này trả lời câu hỏi
+tiêu chí chấm có đủ rõ để hai người khác nhau đi tới cùng kết luận hay không, độc lập với câu hỏi
+kết quả tốt hay xấu (Bảng~\ref{tab:c2-irr}).
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Thước đo} & \textbf{Điều kiện sử dụng} & \textbf{Ghi chú} \\
+        \hline
+        Tỷ lệ đồng thuận thô & Báo cáo bổ sung & Không trừ phần đồng thuận do ngẫu nhiên, nên không dùng một mình \\
+        \hline
+        Cohen's $\kappa$ & Đúng hai người chấm, thang định danh & Trừ phần đồng thuận do ngẫu nhiên~\ReportSourceTableCite{cohen1960kappa} \\
+        \hline
+        Fleiss' $\kappa$ & Từ ba người chấm trở lên, thang định danh & Dùng cho các tiêu chí đạt/không đạt~\ReportSourceTableCite{fleiss1971kappa} \\
+        \hline
+        Krippendorff's $\alpha$ & Nhiều người chấm, chịu được dữ liệu thiếu, dùng được cho thang thứ tự & Phù hợp với thang Likert năm mức~\ReportSourceTableCite{krippendorff2018content} \\
+        \hline
+    \end{tabularx}
+    \caption{Các thước đo độ nhất quán giữa người chấm}
+    \label{tab:c2-irr}
+\end{table}
+\FloatBarrier
+
+Thang diễn giải thường dùng cho $\kappa$ của Landis và Koch xếp các khoảng 0,00--0,20 là rất yếu,
+0,21--0,40 là yếu, 0,41--0,60 là trung bình, 0,61--0,80 là khá và 0,81--1,00 là gần như hoàn
+toàn~\ReportSourceCite{landis1977agreement}. Ngưỡng chấp nhận nên được công bố trước khi chấm. Quy
+ước xử lý khi không đạt ngưỡng là quy ước quan trọng nhất của quy trình chấm: nếu độ nhất quán trên
+một tiêu chí thấp, nguyên nhân trước hết được coi là định nghĩa tiêu chí chưa đủ rõ, không phải người
+chấm thiếu năng lực. Khi đó phải viết lại mô tả mốc của tiêu chí và chấm lại, thay vì lấy trung bình
+các điểm lệch nhau để có một con số trình bày được. Vì lý do này, rubric nên được thử trên một tập
+hiệu chuẩn nhỏ trước khi áp dụng cho toàn bộ dữ liệu.
+
+\subsubsection{Rubric có mốc mô tả}
+\label{sec:rubric-co-so}
+Một thang số không có mốc mô tả có vấn đề cơ bản: mỗi người chấm tự định nghĩa khoảng cách giữa mức
+3 và mức 4, nên con số thu được không lấy trung bình được một cách có nghĩa và không so sánh được
+giữa các người chấm. Vấn đề này không giải bằng cách bỏ thang số, mà bằng hai việc: xác định rõ ai có
+thẩm quyền chấm cái gì, và gắn mô tả hành vi quan sát được vào từng mức của thang. Đề tài vì vậy áp
+dụng nguyên tắc \emph{phân tầng thẩm quyền chấm} (Mục~\ref{sec:rubric-thuc-nghiem}).
+
+\emph{Tầng máy chấm} bao trùm mọi thứ kiểm được bằng chương trình. Bộ kiểm tra độc lập cho kết luận
+đạt/không đạt với từng ràng buộc F1--F9, tức mỗi lịch trình nhận một vectơ kết quả theo từng ràng
+buộc thay vì một điểm tổng. Độ chính xác của tầng hiểu yêu cầu được đo bằng cách so từng trường mà hệ
+thống trích ra với tập trường chuẩn (\emph{gold fields}) của thể hiện gốc, báo cáo theo từng loại
+trường. Độ ổn định giữa các lần chạy được đo bằng chỉ số $\mathrm{pass}^k$: tỷ lệ thể hiện mà cả $k$
+lần chạy độc lập đều đạt~\ReportSourceCite{tau-bench}. Chỉ số này khắt khe hơn tỷ lệ đạt trung bình
+và phản ánh đúng điều người dùng quan tâm, vì một hệ thống đúng bốn trong năm lần vẫn là hệ thống
+không dự đoán được.
+
+\emph{Tầng người chấm} chỉ phụ trách các trục cảm nhận mà chương trình không kiểm được: mức hài lòng
+của nhóm, công bằng cảm nhận và chất lượng lời giải thích của AI. Trên các trục này, thang Likert năm
+mức được dùng với mốc mô tả riêng cho từng mức, kể cả mức 2 và mức 4 vốn hay bị bỏ trống
+(Bảng~\ref{tab:rubric-chuyen-gia}). Rubric gồm bốn chiều:
+\begin{enumerate}
+    \item \textbf{Tính khả thi (Feasibility):} đạt/không đạt; chỉ đạt khi không vi phạm ràng buộc cứng nào, gồm giờ mở cửa của POI Nhóm 1, thời gian di chuyển và ngân sách trần. Chiều này do máy chấm.
+    \item \textbf{Độ hài lòng nhóm (Group Satisfaction):} Likert 1--5, phản ánh mức đáp ứng sở thích của các thành viên trên cùng một lịch trình.
+    \item \textbf{Công bằng theo thành viên ít hài lòng nhất (Rawlsian Fairness):} Likert 1--5, tập trung vào trải nghiệm của thành viên được đáp ứng thấp nhất, không chỉ mức trung bình.
+    \item \textbf{Chất lượng giải thích của AI (AI Reasoning Quality):} Likert 1--5, đánh giá lời giải thích có căn cứ, nhất quán và hữu ích hay không.
+\end{enumerate}
+Điểm Likert cao không bù được lỗi khả thi. Chuyên gia chấm mức hài lòng và công bằng dựa trên hồ sơ
+đầu vào; các điểm này không thay cho cảm nhận do người dùng tự báo cáo. Đây là rubric vận hành của đề
+tài, không phải một thang đo đã được kiểm định độc lập.
+
+Khi dùng mô hình ngôn ngữ làm giám khảo tự động (\emph{LLM-as-a-judge}), cần thêm các điều kiện vì
+phương pháp này rẻ và nhanh nhưng dễ cho kết quả không đáng tin~\ReportSourceCite{llm-as-judge}. Mô
+hình ngôn ngữ không bao giờ là giám khảo duy nhất. Nó phải được hiệu chuẩn trên một tập mẫu do người
+chấm và báo cáo mức trùng khớp. Vị trí các phương án so sánh phải được hoán đổi giữa các lần chấm để
+khử thiên lệch vị trí. Và mô hình làm giám khảo phải khác mô hình đã sinh lời giải, theo nguyên tắc
+tách thẩm quyền đo (Mục~\ref{sec:llm-judge}).
+
+\subsubsection{Cỡ mẫu, thống kê và đạo đức nghiên cứu}
+\label{sec:c2-co-mau}
+Với cỡ mẫu nhỏ, vốn là tình huống thực tế của một đồ án khi số nhóm người dùng tham gia chỉ ở mức vài
+đơn vị, phần phân tích thống kê phải thận trọng. Kiểm định phi tham số phù hợp hơn vì không đòi giả
+thiết phân phối chuẩn, vốn không kiểm được trên mẫu nhỏ. Báo cáo nên nêu kích thước hiệu ứng và
+khoảng tin cậy chứ không chỉ giá trị $p$: một khác biệt có ý nghĩa thống kê trên mẫu nhỏ vẫn có thể
+quá nhỏ để có ý nghĩa thực tiễn, và một khác biệt lớn vẫn có thể không đạt ngưỡng ý nghĩa vì thiếu dữ
+liệu. Tuyên bố ``có ý nghĩa thống kê'' dựa trên năm nhóm người dùng là một lỗi phổ biến. Cách tránh
+là trình bày kết quả người dùng như quan sát định tính kèm số liệu mô tả, còn các khẳng định định
+lượng chính dựa trên thực nghiệm máy với số thể hiện đủ lớn. Bảng~\ref{tab:c2-cong-cu-do} liệt kê các
+công cụ đo trải nghiệm.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Công cụ} & \textbf{Đo đại lượng gì} & \textbf{Ghi chú} \\
+        \hline
+        SUS~\ReportSourceTableCite{system-usability-scale} & Khả dụng tổng thể; mười câu, quy về thang 0--100 & Có dữ liệu tham chiếu, so sánh được với sản phẩm khác \\
+        \hline
+        UEQ~\ReportSourceTableCite{laugwitz2008ueq} & Trải nghiệm người dùng theo nhiều chiều & Bổ sung cho SUS ở các chiều cảm xúc và tính hấp dẫn \\
+        \hline
+        NASA-TLX~\ReportSourceTableCite{nasa-tlx} & Tải nhận thức khi thực hiện tác vụ & Phù hợp với vai trò người lập kế hoạch, vốn chịu tải cao nhất \\
+        \hline
+        Bảng hỏi tự thiết kế & Công bằng cảm nhận và mức tin cậy vào tính khả thi & Phải kiểm tra tính nhất quán nội tại trước khi dùng kết quả \\
+        \hline
+    \end{tabularx}
+    \caption{Các công cụ đo trải nghiệm người dùng}
+    \label{tab:c2-cong-cu-do}
+\end{table}
+\FloatBarrier
+
+Về đạo đức nghiên cứu, người tham gia phải được thông tin đầy đủ về mục đích, loại dữ liệu thu thập
+và quyền rút lui bất cứ lúc nào mà không cần nêu lý do. Dữ liệu được ẩn danh trước khi phân tích:
+thông tin định danh được tách khỏi dữ liệu hành vi và không được khôi phục trong quá trình xử lý.
+Không thu thập dữ liệu ngoài phạm vi đã nêu khi xin đồng ý, kể cả khi dữ liệu đó có sẵn về kỹ thuật.
+
+\subsubsection{Thiết kế thí nghiệm tách thẩm quyền}
+\label{sec:c2-tach-tham-quyen}
+Hạn chế chung của các bộ đánh giá lập kế hoạch du lịch hiện nay là chúng báo cáo chỉ số đầu cuối:
+đưa yêu cầu bằng ngôn ngữ tự nhiên vào, lấy lịch trình ra, rồi chấm lịch
+trình~\ReportSourceCite{travelplanner}\ReportSourceCite{grouptravelbench}. Khi kết quả kém, cách đo
+này không cho biết hệ thống hỏng ở khâu hiểu sai ý người dùng hay ở khâu tối ưu kém, trong khi hai
+loại lỗi cần hai hướng sửa khác hẳn nhau. Một thiết kế thí nghiệm tách được hai khâu cần ba nhánh
+chạy trên cùng tập thể hiện (Bảng~\ref{tab:c2-ba-nhanh}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{1.4cm}|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhánh} & \textbf{Đầu vào} & \textbf{Thành phần sinh lịch trình} & \textbf{Vai trò trong lập luận} \\
+        \hline
+        E0 & Bản ghi có cấu trúc, các trường đúng theo thể hiện gốc & Bộ giải và bộ kiểm tra, không qua tầng AI & Mốc nền: chất lượng đạt được khi tầng hiểu yêu cầu không làm mất thông tin \\
+        \hline
+        E1 & Yêu cầu bằng ngôn ngữ tự nhiên & Mô hình ngôn ngữ tự sinh lịch trình, không có bộ giải & Đối chứng: tái lập cách làm phổ biến hiện nay \\
+        \hline
+        E2 & Yêu cầu bằng ngôn ngữ tự nhiên & Pipeline mô hình ngôn ngữ -- bộ giải, có bộ kiểm tra độc lập & Hệ thống đề xuất \\
+        \hline
+    \end{tabularx}
+    \caption{Ba nhánh thí nghiệm tách thẩm quyền}
+    \label{tab:c2-ba-nhanh}
+\end{table}
+\FloatBarrier
+
+Điều kiện để ba nhánh so sánh được là hai dạng đầu vào được dựng từ cùng một thể hiện gốc
+(\emph{ground-truth instance}). Mỗi thể hiện có một bản mô tả đầy đủ dạng cấu trúc, trong đó mọi
+trường đều đã biết (gold fields); từ bản mô tả đó sinh ra một yêu cầu bằng ngôn ngữ tự nhiên diễn đạt
+đúng các trường ấy (Mục~\ref{sec:hai-dang-dau-vao}). Nhờ vậy, khi nhánh E2 trích ra một tập trường từ
+văn bản, độ chính xác khôi phục thông tin đo được trực tiếp bằng cách so với gold fields.
+
+Cách đọc kết quả theo logic sau. Khoảng cách giữa E2 và E1 đo đóng góp của việc có một tầng quyết
+định tất định phía sau mô hình ngôn ngữ; đây là con số biện minh cho kiến trúc lai. Khoảng cách giữa
+E0 và E2 đo chất lượng của tầng hiểu yêu cầu, vì hai nhánh dùng cùng bộ giải và chỉ khác ở dạng đầu
+vào. Khoảng cách giữa lời giải của E0 và lời giải tối ưu do bộ liệt kê chính xác trả về đo chất lượng
+của chính bộ giải, tách khỏi mọi ảnh hưởng của mô hình ngôn ngữ. Ba khoảng cách được đo riêng là điều
+mà một chỉ số đầu cuối duy nhất không làm được. Sáu câu hỏi nghiên cứu RQ1--RQ6 và cách trả lời từng
+câu được trình bày ở Chương~\ref{sec:danh-gia-chuyen-gia}.
+
+\subsubsection{Kết luận mục~\ref*{sec:c2-kiem-thu}}
+Bốn nguyên tắc đánh giá -- tách thẩm quyền đo, tái lập được, so sánh công bằng và báo cáo cả thất bại
+-- quy định cách mọi con số trong báo cáo được sinh ra. Các kỹ thuật thiết kế ca kiểm thử hộp đen là
+cơ sở xây dựng bộ testcase. Kiểm thử theo tính chất và kiểm thử biến hình bổ sung cho việc thiếu đáp
+án tham chiếu ở bài toán NP-khó. Nguyên tắc phân tầng thẩm quyền chấm quy định rằng mọi kết luận về
+tính khả thi do máy đưa ra theo tiêu chí nhị phân, còn thang Likert có mốc mô tả chỉ dùng cho trục
+cảm nhận và luôn kèm chỉ số đồng thuận giữa người chấm. Ba nhánh E0, E1, E2 là khung của toàn bộ phần
+thực nghiệm ở Chương~\ref{sec:danh-gia-chuyen-gia}.

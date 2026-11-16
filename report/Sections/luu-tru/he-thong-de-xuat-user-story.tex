@@ -1,0 +1,245 @@
+% Mục "User story" cũ của Chương 4 (he-thong-de-xuat.tex), gỡ khỏi báo cáo ngày 2026-11-16. Không include.
+
+\subsection{User story}
+\label{subsec:user-story}
+
+Khách du lịch là người sử dụng chính; Trưởng nhóm là thành viên được giao
+quyền chốt lịch cho cả nhóm. Hai vai trò quản trị vận hành nền tảng: Business
+Admin quản lý dữ liệu địa điểm, System Admin theo dõi hoạt động của hệ
+thống, giao vai trò quản trị và khóa tài khoản. Mã đã loại (US-35, US-61,
+US-76) không được dùng lại.
+Bảng~\ref{tab:user-stories} ghi nhu cầu theo mẫu vai trò -- mong muốn --
+lợi ích; các luồng tương tác chính được đặc tả ở Phụ lục~\ref{app:use-case}.
+Một số story là yêu cầu sản phẩm dự kiến phục vụ việc tách use case,
+không phải kết quả xác nhận chức năng đã hiện thực.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.4cm}|P{13.6cm}|}
+  \caption{User story cho ứng dụng lập lịch trình du lịch}
+  \label{tab:user-stories} \\
+  \hline
+  \textbf{ID} & \textbf{User story} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{ID} & \textbf{User story} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  US-01 & Là khách du lịch mới đăng ký, tôi muốn trả lời một số câu hỏi về loại địa điểm và hoạt động mình thích, để ứng dụng có điểm khởi đầu khi gợi ý lịch trình. \\
+  \hline
+  US-02 & Là khách du lịch tham gia một chuyến đi, tôi muốn sử dụng hồ sơ có sẵn nhưng thay đổi lựa chọn và giới hạn cho chuyến đi đó, để kế hoạch phù hợp hoàn cảnh lần đi này. \\
+  \hline
+  US-03 & Là khách du lịch vừa tạo một chuyến đi, tôi muốn nhập mong muốn đi đâu, khi nào và cùng ai vào ô gửi yêu cầu hệ thống, để bắt đầu lập kế hoạch mà chưa phải điền một biểu mẫu dài. \\
+  \hline
+  US-04 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn mời người khác bằng email hoặc tên tài khoản, hoặc gửi liên kết và mã QR, để cùng họ lập một lịch trình chung. \\
+  \hline
+  US-05 & Là khách du lịch vừa tham gia một chuyến đi, tôi muốn khai hoặc xác nhận thời gian tham gia, ngân sách, khả năng di chuyển và các giới hạn quan trọng của mình, để kế hoạch chung không dựa vào giả định của người khác. \\
+  \hline
+  US-06 & \emph{Ngoài phạm vi phiên bản này.} Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem một phương án tạm trên dữ liệu của những người đã xác nhận, để cả nhóm có thứ cụ thể để bàn trong khi chờ thành viên còn lại. \\
+  \hline
+  US-07 & Là khách du lịch đang lập chuyến, tôi muốn ứng dụng hỏi lại khi câu nói của mình có nhiều cách hiểu, để bộ giải không tự chọn sai một ràng buộc quan trọng. \\
+  \hline
+  US-08 & Là khách du lịch, tôi muốn lịch được tính từ yêu cầu của chuyến và đi qua bộ kiểm tra độc lập, để biết nó có thỏa các điều kiện đã khai hay không. \\
+  \hline
+  US-09 & Là khách du lịch, tôi muốn sửa một yêu cầu được đề xuất ngay trên giao diện của chuyến đi hoặc bằng lời nhắn trong hội thoại, để thấy kết quả thay đổi mà không phải khai lại từ đầu. \\
+  \hline
+  US-10 & Là khách du lịch trong nhóm, tôi muốn biết vì sao không tạo được lịch theo yêu cầu hiện tại, để nhóm quyết định điều chỉnh điều kiện nào. \\
+  \hline
+  US-11 & Là khách du lịch lập chuyến dài ngày, tôi muốn đưa các chặng giữa những vùng khác nhau, kể cả chặng qua đêm, vào cùng một kế hoạch, để xem được hành trình liên tục thay vì nhiều lịch rời rạc. \\
+  \hline
+  US-12 & Là thành viên chuyến đi, tôi muốn giữ các phương án mình quan tâm vào chuyến đi, xem từng phương án theo ngày trên bản đồ và đặt hai phương án cạnh nhau, để cả nhóm so sánh địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng người. \\
+  \hline
+  US-13 & \emph{Ngoài phạm vi phiên bản này.} Là khách du lịch, tôi muốn nói “giữ phần này của A, tham khảo phần kia của B”, để tạo phương án mới từ những điểm mình thích ở các lịch đã lưu. \\
+  \hline
+  US-14 & Là khách du lịch tham gia chuyến đi, tôi muốn xuất hoặc chia sẻ lịch trình có hiệu lực dưới dạng iCalendar, để dùng kế hoạch chung của nhóm trong lịch hay ứng dụng khác trên điện thoại. \\
+  \hline
+  US-15 & Là khách du lịch đang tham gia chuyến đi, tôi muốn khi chuyến đi bắt đầu được xem bản đồ, điểm kế tiếp và mức sớm/trễ so với lịch, để biết nhóm đang ở đâu trong kế hoạch. \\
+  \hline
+  US-16 & Là khách du lịch đang tham gia chuyến đi, tôi muốn tiến độ chuyến đi tự cập nhật theo thời gian và vị trí của thiết bị, để không phải báo cáo thủ công mình đã đến hay rời một điểm. \\
+  \hline
+  US-17 & Là khách du lịch trong nhóm, tôi muốn báo “đang trễ”, “địa điểm đã đóng cửa” hoặc yêu cầu đổi điểm trên giao diện chuyến đi hay trong chat, để nhận phương án tiếp tục chuyến đi khi thực tế khác kế hoạch. \\
+  \hline
+  US-18 & \emph{Ngoài phạm vi phiên bản này.} Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn xem log thay đổi và chọn lại một lịch cũ khi phù hợp, để không mất kế hoạch đã thống nhất nếu phương án mới không còn cần thiết. \\
+  \hline
+  US-19 & Là khách du lịch đang di chuyển, tôi muốn mở hướng đi bộ hoặc đường dẫn đến dịch vụ di chuyển phù hợp với chặng tiếp theo, để thực hiện kế hoạch trên điện thoại mà không phải tra lại điểm đi và điểm đến. \\
+  \hline
+  US-20 & Là khách du lịch trong nhóm, tôi muốn thấy số điện thoại, trang chính thức hoặc liên kết đặt bàn của địa điểm nếu có, để liên hệ nhà cung cấp khi cần. \\
+  \hline
+  US-21 & Là khách du lịch trong nhóm, tôi muốn ghi khoản đã thanh toán và xem phần chi phí của mình, để cả nhóm đối chiếu dự toán với thực tế và quyết toán sau chuyến đi. \\
+  \hline
+  US-22 & Là Business Admin phụ trách dữ liệu địa điểm, tôi muốn rà soát và cập nhật giờ hoạt động, phí và thông tin địa điểm từ nguồn được phép hoặc chỉnh sửa thủ công có ghi lý do, để lịch mới dùng dữ liệu có nguồn gốc rõ ràng. \\
+  \hline
+  US-23 & Là khách du lịch đang chuẩn bị chuyến đi, tôi muốn xem các địa điểm được gợi ý và xếp theo mức phù hợp với sở thích của nhóm, kèm lý do và nguồn dữ liệu, để chọn thêm điểm tham quan trước khi lập lịch. \\
+  \hline
+  US-24 & Là người dùng chưa có tài khoản, tôi muốn đăng ký bằng email và mật khẩu sau khi đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư, để có tài khoản sử dụng ứng dụng, biết rõ điều mình đã đồng ý và quay lại đúng ngữ cảnh lời mời khi được mời. \\
+  \hline
+  US-25 & Là người dùng chưa đăng nhập (Guest), tôi muốn đăng nhập bằng tài khoản email và mật khẩu đã đăng ký, để quay lại đúng chuyến đi hoặc lời mời mà tôi đang làm dở. \\
+  \hline
+  US-26 & Là người dùng có tài khoản Google, tôi muốn đăng nhập bằng tài khoản Google, để vào ứng dụng ngay -- kể cả khi đi từ liên kết mời tham gia -- mà không phải tạo và nhớ thêm một mật khẩu mới. \\
+  \hline
+  US-27 & Là khách du lịch đã đăng nhập, tôi muốn đăng xuất khỏi ứng dụng, để phiên làm việc hiện tại kết thúc và người khác không truy cập được tài khoản cùng các chuyến đi và hội thoại riêng của tôi trên thiết bị đó. \\
+  \hline
+  US-28 & Là khách du lịch có tài khoản đăng nhập bằng email và mật khẩu, tôi muốn đặt lại mật khẩu đã quên qua email đã đăng ký, để lấy lại quyền truy cập mà không phải tạo tài khoản mới. \\
+  \hline
+  US-29 & \emph{Ngoài phạm vi phiên bản này.} Là người dùng chưa đăng nhập (Guest), tôi muốn khám phá các nội dung công khai mà ứng dụng cho phép, để hiểu ứng dụng làm được gì trước khi quyết định đăng ký tài khoản. \\
+  \hline
+  US-30 & Là khách du lịch, tôi muốn chỉnh sửa hồ sơ sở thích dùng chung của mình bất cứ lúc nào, để các gợi ý cho những chuyến sau phản ánh sở thích hiện tại mà không làm thay đổi yêu cầu tôi đã xác nhận cho từng chuyến đi. \\
+  \hline
+  US-31 & Là khách du lịch, tôi muốn chủ động tạo một chuyến đi bằng biểu mẫu, để có không gian lên kế hoạch riêng gồm nhóm, hội thoại, yêu cầu cá nhân và các phương án lịch trình. \\
+  \hline
+  US-32 & Là khách du lịch đã tham gia ít nhất một chuyến đi, tôi muốn xem lại danh sách chuyến đi của mình, kể cả những chuyến đã kết thúc, và mở lại một chuyến đi bất kỳ, để tiếp tục lên kế hoạch, trao đổi hoặc xem lại chuyến đi cũ. \\
+  \hline
+  US-33 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn chỉnh sửa tên và mô tả của nhóm hoặc chuyến đi đã tạo, để thông tin phản ánh đúng nội dung và cả nhóm dễ nhận ra trong danh sách. \\
+  \hline
+  US-34 & Là khách du lịch giữ vai trò Trưởng nhóm, tôi muốn lưu trữ một chuyến đi đã kết thúc và đã quyết toán, để danh sách chuyến đi gọn gàng trong khi mọi người tham gia vẫn xem lại được nội dung cũ ở chế độ chỉ đọc. \\
+  \hline
+  US-36 & Là thành viên của một chuyến đi, tôi muốn xem ai đang tham gia và trạng thái khai báo của từng người (kèm các trường họ chủ động chia sẻ), để biết nhóm đã sẵn sàng lập lịch chung hay chưa. \\
+  \hline
+  US-37 & Là thành viên của một chuyến đi, tôi muốn rời chuyến đi khi không còn tham gia nữa mà vẫn ở lại nhóm mà chuyến đi được tạo từ đó, để kết thúc quyền truy cập và để kế hoạch của chuyến đi không còn dựa vào yêu cầu cá nhân đã khai của tôi. \\
+  \hline
+  US-38 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn loại một thành viên khỏi nhóm hoặc chuyến đi khi họ không còn tham gia (Phó nhóm không loại Trưởng nhóm hay Phó nhóm khác), để danh sách thành viên và đầu vào lập kế hoạch của chuyến đi chỉ gồm những người thực sự đi cùng. \\
+  \hline
+  US-39 & Là Trưởng nhóm của một nhóm hoặc chuyến đi, tôi muốn chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, thành viên thường), để việc điều phối do đúng người đảm nhận. \\
+  \hline
+  US-40 & Là thành viên chuyến đi, tôi muốn chọn từng trường yêu cầu cá nhân được chia sẻ với những người tham gia chuyến đi, để giữ riêng tư các giới hạn nhạy cảm trong khi nhóm vẫn biết tôi đã khai đủ thông tin cho chuyến đi. \\
+  \hline
+  US-41 & Là thành viên của một nhóm, tôi muốn gửi tin nhắn cho các thành viên khác trong hội thoại của nhóm, để trao đổi và thống nhất ý kiến ngay trong ứng dụng mà không cần công cụ bên ngoài. \\
+  \hline
+  US-42 & Là thành viên hội thoại, tôi muốn đọc lại lịch sử của hội thoại, để nắm được nội dung đã bàn bạc và các kết quả lập kế hoạch đã được công bố. \\
+  \hline
+  US-43 & Là thành viên hội thoại, tôi muốn hỏi hệ thống bất kỳ điều gì, kể cả về chức năng của ứng dụng, theo cách riêng tư hoặc công khai bằng \texttt{@HarmoTrek}, và khi một yêu cầu riêng có kết quả lập kế hoạch thì kết quả được đăng lên hội thoại do hệ thống đứng tên kèm tên người yêu cầu, để được trợ giúp mà không công khai nội dung yêu cầu riêng hay dữ liệu cá nhân chưa chia sẻ, còn khi cần thì cả nhóm cùng thấy câu hỏi và câu trả lời. \\
+  \hline
+  US-44 & Là thành viên hội thoại, tôi muốn hủy yêu cầu hệ thống của chính mình khi yêu cầu đang được xử lý, để dừng một việc không còn cần thiết mà không làm thay đổi lịch trình đang có hiệu lực. \\
+  \hline
+  US-45 & Là thành viên đang tham gia một hội thoại, tôi muốn thử lại một yêu cầu hệ thống của chính mình khi yêu cầu đó bị lỗi hoặc đã bị mình hủy, để nhận được kết quả mà không phải soạn lại nội dung từ đầu. \\
+  \hline
+  US-46 & Là thành viên của chuyến đi, tôi muốn bỏ một địa điểm đã chọn khỏi yêu cầu cá nhân của mình cho chuyến đi đó, để các lần lập lịch sau không còn tính đến điểm không còn phù hợp. \\
+  \hline
+  US-47 & Là thành viên của chuyến đi, tôi muốn đổi một địa điểm mình đã chọn giữa mức ưu tiên và bắt buộc ngay trong yêu cầu cá nhân của mình, không phải chờ ai duyệt, để đầu vào lập lịch phản ánh đúng mong muốn hiện tại mà không tự thay đổi phương án lịch trình đang có hiệu lực. \\
+  \hline
+  US-48 & Là Trưởng nhóm của một chuyến đi chưa kết thúc, tôi muốn kết thúc chuyến đi khi nhóm đã đi xong, muốn dừng giữa chừng hoặc không đi nữa, để chuyến đi chuyển sang trạng thái đã kết thúc và mọi thành viên được thông báo. \\
+  \hline
+  US-49 & Là khách du lịch thường đi cùng một nhóm bạn, tôi muốn tạo sẵn một nhóm gồm những người đó, để mỗi lần tạo chuyến đi mới tôi chỉ cần chọn người thay vì mời lại từ đầu. \\
+  \hline
+  US-50 & Là Trưởng nhóm hoặc Phó nhóm của một nhóm, tôi muốn chỉnh sửa tên và mô tả của nhóm, để thông tin nhóm đúng với những người đang đi cùng nhau. \\
+  \hline
+  US-51 & Là Trưởng nhóm hoặc Phó nhóm của một nhóm, tôi muốn mời người dùng đã đăng ký vào nhóm bằng email, tên tài khoản hoặc liên kết mời, để họ có mặt trong các chuyến đi sau của nhóm. \\
+  \hline
+  US-52 & Là khách du lịch được mời vào nhóm, tôi muốn tham gia nhóm từ lời mời, kể cả khi phải đăng nhập trước, để được thêm vào các chuyến đi sau của nhóm. \\
+  \hline
+  US-53 & Là Trưởng nhóm của một nhóm, tôi muốn lưu trữ nhóm thay vì xóa, để nhóm rời khỏi danh sách đang hoạt động mà các chuyến đi đã tạo từ nhóm vẫn còn nguyên. \\
+  \hline
+  US-54 & Là người được mời tham gia nhóm hoặc chuyến đi, tôi muốn chấp nhận lời mời từ thông báo, liên kết hoặc mã QR, kể cả khi phải đăng ký hoặc đăng nhập trước, để trở thành thành viên và cùng nhóm lập kế hoạch. \\
+  \hline
+  US-55 & Là người được mời tham gia nhóm hoặc chuyến đi, tôi muốn từ chối lời mời khi không tham gia được, để không bị tính vào nhóm và người mời biết tôi sẽ không đi. \\
+  \hline
+  US-56 & Là thành viên của chuyến đi, tôi muốn thêm một địa điểm vào yêu cầu cá nhân của mình cho chuyến đi đó với mức ưu tiên hoặc bắt buộc, để các lần lập lịch sau tính đến điểm mình muốn đến. \\
+  \hline
+  US-57 & Là khách du lịch giữ vai trò Trưởng nhóm hoặc Phó nhóm, tôi muốn thu hồi lời mời chưa được chấp nhận, để người không còn được mời không thể tham gia nhóm hoặc chuyến đi bằng lời mời cũ. \\
+  \hline
+  US-58 & Là khách du lịch đang có tài khoản email và mật khẩu, tôi muốn liên kết tài khoản Google của mình, để có thể đăng nhập bằng một trong hai cách. \\
+  \hline
+  US-59 & Là khách du lịch đã liên kết Google, tôi muốn hủy liên kết đó khi tôi vẫn còn cách khác để đăng nhập, để không tự khóa mình khỏi tài khoản. \\
+  \hline
+  US-60 & Là khách du lịch, tôi muốn chỉnh sửa tên hiển thị và số điện thoại của mình, để các thành viên cùng nhóm hoặc chuyến đi nhận ra tôi. \\
+  \hline
+  US-62 & Là khách du lịch, tôi muốn nhập ý định vào ô nhập ở trang chính và gửi ngay để tạo một chuyến đi mới, rồi bổ sung tên, mô tả và mời người sau, để bắt đầu lên kế hoạch mà không phải điền biểu mẫu tạo chuyến đi trước. \\
+  \hline
+  US-63 & Là thành viên hội thoại, tôi muốn gõ @, ! hoặc \# rồi chọn từ danh sách gợi ý để tham chiếu một người, một phương án lịch trình hoặc một địa điểm ngay trong tin nhắn, để mọi người mở đúng đối tượng đang được bàn mà không phải mô tả lại. \\
+  \hline
+  US-64 & Là thành viên hội thoại, tôi muốn đọc lại các tin nhắn trước đó khi mở hội thoại hoặc cuộn lên trong hội thoại, để theo kịp mạch trao đổi của nhóm. \\
+  \hline
+  US-65 & Là tác giả của một tin nhắn trong hội thoại, tôi muốn sửa nội dung tin nhắn mình đã gửi khi gõ nhầm hoặc cần bổ sung, để mọi người đọc đúng nội dung mong muốn ngay tại chỗ cũ. \\
+  \hline
+  US-66 & Là thành viên hội thoại, tôi muốn nhìn thấy dấu hiệu một tin nhắn đã được tác giả chỉnh sửa, để biết nội dung đã thay đổi so với lúc gửi. \\
+  \hline
+  US-67 & Là tác giả của một tin nhắn trong hội thoại, tôi muốn xóa tin nhắn mình đã gửi khi nó sai hoặc không còn phù hợp, để nội dung của mình không còn hiển thị cho cả nhóm. \\
+  \hline
+  US-68 & Là thành viên hội thoại, tôi muốn thấy một dòng thay thế tại vị trí của tin nhắn đã bị tác giả xóa, để mạch trao đổi và các câu trả lời quanh nó vẫn đọc được. \\
+  \hline
+  US-69 & Là thành viên hội thoại, tôi muốn trả lời một tin nhắn cụ thể với phần trích lại tin nhắn gốc, để câu trả lời của tôi gắn với đúng nội dung đang bàn và tác giả của tin nhắn gốc nhận được thông báo. \\
+  \hline
+  US-70 & Là thành viên hội thoại, tôi muốn đính kèm ảnh hoặc tệp vào tin nhắn, để chia sẻ tài liệu, ảnh chụp và bản đồ với nhóm ngay trong hội thoại. \\
+  \hline
+  US-71 & Là thành viên hội thoại, tôi muốn mở một bình chọn về bất kỳ chủ đề nào, cho chọn một hoặc nhiều đáp án, có thể gắn tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm cho câu hỏi và cho từng lựa chọn, để các ý khác nhau được ghi nhận ở cùng một chỗ thay vì trôi trong cuộc trò chuyện. \\
+  \hline
+  US-72 & Là thành viên hội thoại, tôi muốn bỏ phiếu theo đúng kiểu của bình chọn (một hoặc nhiều lựa chọn), đổi phiếu và thêm lựa chọn mới cho tới khi bình chọn đóng, để ý kiến của tôi được ghi nhận công bằng và cập nhật được khi tôi đổi ý. \\
+  \hline
+  US-73 & Là người tạo bình chọn hoặc Phó nhóm của nhóm, tôi muốn đóng bình chọn và để kết quả được đăng cho cả nhóm, để cuộc thảo luận kết thúc ở một kết quả chung mà ai cũng thấy. \\
+  \hline
+  US-74 & Là Trưởng nhóm của chuyến đi, tôi muốn các bình chọn chỉ mang tính tham khảo, để quyết định chốt phương án vẫn do tôi chịu trách nhiệm. \\
+  \hline
+  US-75 & Là khách du lịch, tôi muốn xem danh sách thông báo trong ứng dụng cùng trạng thái đã đọc của từng thông báo, để biết lời mời, kết quả và nhắc nhở nào đang chờ mình xử lý. \\
+  \hline
+  US-77 & Là thành viên chuyến đi, tôi muốn xóa một phương án do chính mình đã giữ, để danh sách phương án của chuyến đi chỉ còn những phương án đáng bàn. \\
+  \hline
+  US-78 & Là Phó nhóm hoặc Trưởng nhóm của chuyến đi, tôi muốn xóa bất kỳ phương án đã giữ nào, để danh sách phương án của chuyến đi không quá dài. \\
+  \hline
+  US-79 & Là Trưởng nhóm của chuyến đi, tôi muốn chốt một phương án đã giữ, để phương án đó trở thành lịch trình đang có hiệu lực mà cả nhóm cùng theo và chuyến đi chuyển sang trạng thái chưa bắt đầu. \\
+  \hline
+  US-80 & Là khách du lịch tham gia chuyến đi, tôi muốn tự cấu hình GPS, gợi ý, thời gian nhắc trước và bán kính chấp nhận được, để việc theo dõi phù hợp với mình mà vị trí của tôi không bị chia sẻ khi tôi chưa cho phép. \\
+  \hline
+  US-81 & Là khách du lịch, tôi muốn đề xuất một địa điểm mới mà hệ thống chưa có, kèm ảnh và nguồn thông tin, rồi theo dõi trạng thái các đề xuất của mình, để dữ liệu địa điểm của ứng dụng ngày càng đầy đủ hơn. \\
+  \hline
+  US-82 & Là Trưởng nhóm của một chuyến đi đã chốt lịch, tôi muốn đăng lịch trình đó thành chuyến đi tham khảo có gắn chủ đề, chỉ chia sẻ địa điểm, thứ tự và thời gian, để người khác dùng lại mà nhóm tôi không phải công bố thành viên, tin nhắn hay yêu cầu riêng. \\
+  \hline
+  US-83 & Là tác giả của một chuyến đi tham khảo, tôi muốn gỡ nó khỏi danh sách công khai, để tự quyết định nội dung mình đã chia sẻ. \\
+  \hline
+  US-84 & Là khách du lịch, tôi muốn xem các chuyến đi tham khảo, lọc theo chủ đề và địa điểm, và xem lịch trình của từng chuyến, để tìm ý tưởng cho chuyến đi của mình. \\
+  \hline
+  US-85 & Là khách du lịch, tôi muốn tạo một chuyến đi từ một chuyến đi tham khảo, để lập kế hoạch dựa trên một lịch trình đã được đi thực tế. \\
+  \hline
+  US-86 & Là Business Admin phụ trách dữ liệu địa điểm, tôi muốn rà soát các địa điểm theo mức tin cậy của dữ liệu và đánh dấu một bản ghi là đã xác minh sau khi đối chiếu nguồn, để ưu tiên sửa những bản ghi chưa xác minh và cho mọi người thấy đúng trạng thái của dữ liệu. \\
+  \hline
+  US-87 & Là Business Admin phụ trách dữ liệu địa điểm, tôi muốn mỗi lần sửa dữ liệu một địa điểm đều ghi nguồn, thời điểm, người sửa và lý do và tra lại được lịch sử thay đổi, để biết vì sao dữ liệu đã đổi và chịu trách nhiệm cho từng thay đổi. \\
+  \hline
+  US-88 & Là Business Admin phụ trách dữ liệu địa điểm, tôi muốn lọc danh sách địa điểm theo mức tin cậy hoặc theo trường còn thiếu, để tìm được những bản ghi cần sửa thay vì duyệt toàn bộ dữ liệu. \\
+  \hline
+  US-89 & Là Business Admin, tôi muốn duyệt đề xuất địa điểm của khách du lịch, yêu cầu bổ sung hoặc từ chối kèm lý do, để chỉ những địa điểm đã được xác minh mới đi vào dữ liệu chung và người đề xuất biết kết quả. \\
+  \hline
+  US-90 & Là Business Admin, tôi muốn gỡ một chuyến đi tham khảo đang công khai vi phạm quy tắc, để nội dung công khai của ứng dụng phù hợp. \\
+  \hline
+  US-91 & Là System Admin, tôi muốn xem các lỗi của ứng dụng đã được gom thành từng issue kèm số lần xảy ra, để phát hiện sự cố sớm và theo dõi việc xử lý từng lỗi. \\
+  \hline
+  US-92 & Là System Admin, tôi muốn xem log và số đo của các thành phần phía máy chủ trên một bảng điều khiển, để biết hệ thống có hoạt động bình thường không và tìm ra thành phần gây sự cố. \\
+  \hline
+  US-93 & Là System Admin, tôi muốn cấp hoặc thu hồi vai trò Business Admin và System Admin cho một tài khoản, để mỗi người chỉ có quyền đúng với việc được giao. \\
+  \hline
+  US-94 & Là khách du lịch, tôi muốn khai báo một tài khoản ngân hàng để nhận tiền, để người nợ tôi hoặc góp vào quỹ do tôi giữ chuyển đúng tài khoản mà không phải hỏi lại. \\
+  \hline
+  US-95 & Là Trưởng nhóm, tôi muốn lập quỹ nhóm cho chuyến đi với người giữ quỹ và mức góp đề xuất, để cả nhóm góp tiền trước và chi chung mà không phải ứng tiền riêng từng lần. \\
+  \hline
+  US-96 & Là thành viên của chuyến đi, tôi muốn góp phần của mình vào quỹ nhóm bằng mã VietQR, để khoản góp được ghi vào quỹ mà không phải nhập tay số tài khoản. \\
+  \hline
+  US-97 & Là thành viên của chuyến đi, tôi muốn ghi một khoản đã chi cho nhóm gồm số tiền, người trả và cách chia, để sổ chi tiêu cho biết ai đã trả và mỗi người phải chịu bao nhiêu. \\
+  \hline
+  US-98 & Là thành viên của chuyến đi, tôi muốn chia một hóa đơn theo từng món, để mỗi người trả đúng phần mình đã dùng thay vì chia đều cả hóa đơn. \\
+  \hline
+  US-99 & Là thành viên của chuyến đi, tôi muốn đính kèm ảnh hóa đơn vào khoản chi, để cả nhóm xem lại được bằng chứng của khoản chi đó. \\
+  \hline
+  US-100 & Là thành viên của chuyến đi, tôi muốn gắn khoản chi với địa điểm đã chi tiền, để nhóm xem lại được chi tiêu theo từng nơi. \\
+  \hline
+  US-101 & Là người đã ghi khoản chi hoặc Trưởng nhóm, tôi muốn sửa một khoản chi bị ghi sai, để sổ chi tiêu khớp với thực tế trước khi quyết toán. \\
+  \hline
+  US-102 & Là người đã ghi khoản chi hoặc Trưởng nhóm, tôi muốn xóa một khoản chi ghi nhầm hoặc ghi trùng, để khoản đó không còn tính vào số dư của ai. \\
+  \hline
+  US-103 & Là thành viên của chuyến đi, tôi muốn xem sổ chi tiêu với phần của mình và số dư tạm tính, để biết nhóm đã tiêu bao nhiêu và mình đang nợ hay được nợ. \\
+  \hline
+  US-104 & Là Trưởng nhóm, tôi muốn quyết toán sổ chi tiêu khi chuyến đi đã kết thúc, để mỗi thành viên biết mình phải chuyển cho ai hoặc sẽ nhận từ ai bao nhiêu. \\
+  \hline
+  US-105 & Là thành viên đang nợ, tôi muốn trả khoản nợ bằng mã VietQR do hệ thống tạo, để chuyển đúng người, đúng số tiền mà không phải nhập tay số tài khoản. \\
+  \hline
+  US-106 & Là người nhận tiền, tôi muốn xác nhận một khoản chuyển đã về tài khoản hoặc báo chưa nhận được, để sổ chi tiêu chỉ ghi những khoản đã chuyển trên thực tế. \\
+  \hline
+  US-107 & Là khách du lịch, tôi muốn đổi mật khẩu, hoặc đặt mật khẩu cho tài khoản đang chỉ đăng nhập bằng Google, để giữ an toàn cho tài khoản và có thêm một cách đăng nhập. \\
+  \hline
+  US-108 & Là System Admin, tôi muốn khóa hoặc mở khóa một tài khoản kèm lý do, để chặn ngay tài khoản bị lạm dụng hoặc bị chiếm quyền mà không xóa dữ liệu của tài khoản đó. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier

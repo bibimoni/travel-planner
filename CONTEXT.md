@@ -15,8 +15,11 @@ _Avoid_: "chuyến đi" for the workspace; "chat" or "room".
 **Hội thoại đã tạo từ nhóm** (a hội thoại started from a nhóm)
 Starting a hội thoại from a nhóm invites the people picked from it. The hội thoại has its own nhóm, so leaving a hội thoại never changes the original nhóm.
 
+**Rời và loại thành viên** (leaving and removal)
+A Trưởng nhóm hands the role over before leaving; the last member archives instead of leaving. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and count at quyết toán. If the person was holding the quỹ nhóm, the Trưởng nhóm picks a new holder. A hội thoại with an unfinished chuyến đi or unsettled money cannot be archived.
+
 **Chuyến đi** (trip)
-A travel plan being carried out. It begins when the Trưởng nhóm starts a saved phương án, and it ends when the Trưởng nhóm ends it. A hội thoại has at most one active chuyến đi.
+A travel plan being carried out. The Trưởng nhóm creates it from a kept phương án. It is *chưa bắt đầu* until the start date of its itinerary, when the system switches it to *đang diễn ra*; it is *đã kết thúc* when the Trưởng nhóm ends it, which is allowed before it starts. A hội thoại has at most one chuyến đi that has not ended. The phương án behind a chuyến đi cannot be deleted.
 _Avoid_: using it for the planning workspace.
 
 ## Plans
@@ -37,7 +40,7 @@ A member's suggestion to change the effective itinerary. It reaches the whole nh
 
 **Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
 
-**Khách** — someone not signed in. **Quản trị viên** — platform administrator. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
+**Khách** — someone not signed in. Platform administration is split into three roles: **Quản trị viên** (content admin) — manages shared place data, place proposals and published reference trips; **Quản trị hệ thống** (system admin) — monitors errors, logs, metrics and traces (Sentry, Grafana); does not edit business data; **Siêu quản trị viên** (super admin) — can do everything a Quản trị viên does (generalization Siêu quản trị viên → Quản trị viên), and also grants and revokes the Quản trị viên and Quản trị hệ thống roles. Admin roles belong to the account, unlike group roles. The Siêu quản trị viên account is seeded when the system is set up and always exists; it cannot be granted, revoked, locked or deleted through the app. The Siêu quản trị viên also locks and unlocks accounts. All three use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
 
 ## Interacting with the system
 
@@ -54,10 +57,10 @@ A question put to the members of a hội thoại on any topic. It is advisory: t
 A mention inside a message of a person (`@`), a phương án (`!`) or a place (`#`).
 
 **Liên kết tài khoản** (account linking)
-Connecting a Google identity to a password account so either signs in to the same account. Accounts are unique by e-mail.
+Connecting a Google identity to a password account so either signs in to the same account. Accounts are unique by e-mail. Registering with a password creates the account only after the e-mail is verified; for an e-mail that already has a Google-only account, the password is attached only after that verification.
 
 **Tin nhắn** (message)
-Text a member posts to a hội thoại, optionally replying to an earlier message or carrying attached files. Its author can edit or delete it; a Phó nhóm or Trưởng nhóm can delete any member's message. System-authored messages cannot be edited by members.
+Text a member posts to a hội thoại, optionally replying to an earlier message or carrying attached files. Only its author can edit or delete it; nobody else can delete it, including a Phó nhóm or Trưởng nhóm. System-authored messages cannot be edited by members.
 
 **Thông báo** (notification)
 Sent by the system by e-mail or inside the app. Users read them; users never send them.
@@ -67,8 +70,30 @@ Sent by the system by e-mail or inside the app. Users read them; users never sen
 **Địa điểm** (place, POI) — a location the system knows. **Đề xuất địa điểm** — a user's proposal of a new one, reviewed by a Quản trị viên.
 
 **Chuyến đi tham khảo** (reference trip)
-The itinerary of an ended chuyến đi that a Trưởng nhóm has published. Only places, order and timings are published; never members, messages or private requirements.
+The itinerary of a chuyến đi, in any state (not started, running or ended), that a Trưởng nhóm has published. It is a snapshot taken at publication; later changes to the trip do not update it. Only places, order and timings are published; never members, messages or private requirements. Its author can unpublish it later, even after handing over the Trưởng nhóm role. Starting a hội thoại from it creates a kept phương án with those places, order and timings, owned by the person who started it.
+
+## Group expenses
+
+**Sổ chi tiêu** (expense ledger)
+The shared record of a hội thoại's money: every khoản chi, the quỹ nhóm, and after quyết toán the khoản nợ. Members can add to it from planning until the Trưởng nhóm closes it.
+
+**Khoản chi** (expense)
+An amount in VND spent for the group: who paid (one or more members, or the quỹ nhóm), who shares it, and how it is split: equally, by exact amount, by share count or by item. It may carry receipt photos and a place. Its shares always add up to its amount.
+_Avoid_: "hóa đơn" for the expense itself; a hóa đơn is the receipt attached to it.
+
+**Quỹ nhóm** (group fund)
+Money members pay in advance into the real bank account of one member, the **người giữ quỹ**. HarmoTrek only keeps the ledger; it never holds or moves money.
+_Avoid_: "ví" (wallet), which implies the app holds the money.
+
+**Tài khoản nhận tiền** (payout account)
+A member's bank, account number and account holder name, used only to build VietQR codes for people who owe that member.
+
+**Quyết toán** (settlement)
+The Trưởng nhóm closing the sổ chi tiêu after the chuyến đi ends. It turns every member's net balance into **khoản nợ** (debts: who pays whom, how much) and locks every khoản chi.
+
+**Xác nhận đã nhận tiền** (receipt confirmation)
+The receiver saying a transfer has arrived. A contribution or a debt payment counts only after this, because the app cannot see bank transactions.
 
 ## Out of scope for this revision
 
-**Tính tiền** (expense tracking and splitting) is deferred. Only **thiết lập thanh toán** (billing setup with an external provider such as Link) is in scope.
+**Billing** and connecting a payment method (former UC-02-0004, external provider Link) were removed from scope. The sổ chi tiêu only records money moved outside the app. Automatic matching of bank transactions and foreign currencies are not supported.

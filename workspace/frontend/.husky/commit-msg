@@ -1,0 +1,4 @@
+# Resolve the message file path before leaving the repo root
+MSG_FILE="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+cd workspace/frontend || exit 1
+pnpm commitlint --edit "$MSG_FILE"

@@ -1,0 +1,355 @@
+\subsection{Cơ sở về dữ liệu điểm đến và cộng đồng người dùng}
+\label{sec:c2-du-lieu}
+Một lịch trình chỉ khả thi tới mức dữ liệu nó dựa vào cho phép. Vì vậy, chứng chỉ khả thi
+không phải một khẳng định về thế giới thực, mà là một khẳng định có điều kiện: \emph{nếu}
+các trường dữ liệu đầu vào đúng \emph{thì} mọi ràng buộc F1--F9 được thoả. Điều kiện này
+đặt gánh nặng lên hai loại dữ liệu khó nhất: cửa sổ mở cửa của từng điểm và thời gian di
+chuyển giữa các cặp điểm. Một sai lệch nhỏ ở hai loại này đủ biến một lịch đã được chứng
+nhận thành một lịch không đi được. Mục này trình bày nền tảng của bốn khối liên quan: biểu
+diễn dữ liệu không gian, mô hình thời gian di chuyển, nguồn dữ liệu cùng ràng buộc giấy
+phép, và hợp nhất dữ liệu từ nhiều nguồn. Phần cuối bàn về nội dung do người dùng tạo ra.
+
+\subsubsection{Dữ liệu không gian địa lý}
+\label{sec:c2-khong-gian}
+Vị trí địa điểm thường được lưu theo hệ toạ độ trắc địa WGS84, tức cặp kinh độ -- vĩ độ mà
+thiết bị định vị vệ tinh sử dụng. Đây cũng là hệ toạ độ mà định dạng GeoJSON quy
+định~\ReportSourceCite{rfc7946-geojson}. GeoJSON là định dạng dựa trên JSON mô tả điểm,
+đường, vùng cùng tập thuộc tính, nên cùng một cấu trúc vừa nạp được vào thư viện bản đồ vừa
+trao đổi được giữa máy chủ và giao diện. Vì WGS84 mô tả vị trí trên mặt cầu chứ không phải
+mặt phẳng, tính khoảng cách theo mét cần một phép chiếu hoặc một công thức khoảng cách trên
+mặt cầu (chẳng hạn công thức haversine). Trừ trực tiếp hai cặp toạ độ như trừ hai số thực là
+sai, và sai số đủ lớn để làm lệch bán kính tìm kiếm.
+
+Truy vấn phổ biến nhất là tìm mọi địa điểm trong bán kính $r$ quanh một toạ độ. Duyệt tuần
+tự toàn bảng tốn chi phí tuyến tính theo số bản ghi. Giải pháp tiêu chuẩn là \emph{chỉ mục
+không gian}: R-tree nhóm các đối tượng theo hình chữ nhật bao lồng
+nhau~\ReportSourceCite{guttman1984rtree}, còn các lưới mã hoá vị trí gán cho hai điểm gần
+nhau một tiền tố chung. Cấu trúc lưới còn dùng được làm khoá \emph{chặn khối} (blocking)
+trong bài toán phân giải thực thể ở Mục~\ref{sec:c2-hop-nhat}, vì nó cho phép chỉ so khớp
+hai bản ghi trong các ô lân cận thay vì so mọi cặp. Các năng lực này có sẵn trong PostGIS,
+phần mở rộng không gian của PostgreSQL~\ReportSourceCite{postgis-docs}. Nhờ đó dữ liệu không
+gian có thể nằm cùng cơ sở dữ liệu với dữ liệu nghiệp vụ, và một truy vấn vừa lọc theo bán
+kính vừa lọc theo loại hình, mức giá và trạng thái xác minh.
+
+Một cạm bẫy cần nêu ngay là đồng nhất khoảng cách hình học với thời gian di chuyển. Trong đô
+thị có sông, đường một chiều, phố cấm ô tô và giờ cao điểm, hai điểm cách nhau hai ki-lô-mét
+theo đường chim bay có thể mất hai mươi phút để đi, trong khi hai điểm cách bốn ki-lô-mét
+dọc một trục lớn chỉ mất mười phút. Vì vậy, mọi ràng buộc thời gian phải dùng thời gian di
+chuyển theo mạng đường làm đầu vào; khoảng cách hình học chỉ dùng cho các thao tác không ảnh
+hưởng tới tính khả thi, như lọc ứng viên sơ bộ hay hiển thị. Đây cũng là dạng lỗi mà
+GroupTravelBench ghi nhận là chiếm áp đảo ở các tác tử ngôn ngữ: bỏ sót chặng di chuyển
+trong thành phố~\ReportSourceCite{grouptravelbench}.
+
+\subsubsection{Thời gian di chuyển phụ thuộc thời điểm khởi hành}
+\label{sec:c2-du-lieu-di-chuyen}
+Mô hình toán của thời gian di chuyển phụ thuộc giờ khởi hành, tính chất FIFO và lịch trình
+chính tắc đã được trình bày ở Mục~\ref{sec:c2-thoi-gian-di-chuyen}. Mục này bàn về phía dữ
+liệu của mô hình đó.
+
+Thay vì lưu một ma trận thời gian cho từng khung giờ, có thể lưu hai thứ tách biệt: ma trận
+quãng đường $\mathrm{dist}_{ij}$ theo mạng đường, vốn ổn định theo thời gian và chỉ phải tính
+lại khi tập địa điểm thay đổi; và hồ sơ hệ số tắc nghẽn $\mathrm{factor}(\cdot)$ theo phút
+trong ngày cho từng phương thức. Cách tách này giảm dung lượng lưu trữ so với nhân bản ma
+trận theo khung giờ, và cho phép thay hồ sơ tắc nghẽn mà không phải định tuyến lại mọi cặp
+điểm. Khi hồ sơ tắc nghẽn là hàm bậc thang theo phút, tích phân trong \eqref{eq:c2-tij} được
+tính bằng cách tích luỹ tuyến tính qua các đoạn liên tiếp, với chi phí không đáng kể so với
+vòng lặp tìm kiếm.
+
+Quy tắc xử lý dữ liệu thiếu là bắt buộc. Khi thiếu dữ liệu định tuyến cho một cặp điểm, hệ
+thống phải ghi nhận là thiếu và không cấp chứng nhận cho lịch đi qua cặp đó, thay vì lặng lẽ
+thay bằng khoảng cách đường chim bay hoặc bằng 0. Một giá trị thay thế nghe hợp lý nhưng sai
+làm hỏng đúng thứ mà chứng chỉ khả thi muốn bảo đảm. Nếu nguồn chỉ có thời gian tĩnh, giả
+định đó phải được ghi rõ (Phụ lục~\ref{app:rang-buoc-lich-trinh}).
+
+\subsubsection{Nguồn dữ liệu điểm đến và ràng buộc giấy phép}
+\label{sec:c2-nguon-du-lieu}
+Nguồn dữ liệu quan sát của đề tài là OpenStreetMap~\ReportSourceCite{openstreetmap}, truy
+cập qua Overpass API~\ReportSourceCite{overpass}, với phạm vi thí điểm ở quận Hoàn Kiếm, Hà
+Nội (Mục~\ref{sec:pham-vi-ky-thuat}). Chọn một quận thay vì cả thành phố xuất phát từ yêu cầu
+thực nghiệm: khu vực này có mật độ điểm tham quan, di tích, bảo tàng, phố đi bộ và hàng quán
+đủ cao để sinh ra các thể hiện có ràng buộc căng, trong khi phạm vi hẹp cho phép xác minh thủ
+công một tỷ lệ đáng kể bản ghi. Dữ liệu OpenStreetMap được phát hành theo giấy phép Open
+Database License (ODbL)~\ReportSourceCite{odbl-license}. Giấy phép cho phép sao chép, phân
+phối và tạo dữ liệu dẫn xuất, kèm hai nghĩa vụ: ghi công nguồn và chia sẻ tương tự
+(\emph{share-alike}) với cơ sở dữ liệu dẫn xuất được công bố. Mỗi bản ghi vì vậy nên mang
+thông tin nguồn gốc gồm mã định danh đối tượng OpenStreetMap, thời điểm truy vấn và truy vấn
+đã dùng, để truy ngược được về đối tượng gốc.
+
+Các nguồn bản đồ thương mại thường có độ phủ thuộc tính tốt hơn, nhất là giờ mở cửa, giá vé,
+ảnh và đánh giá. Tuy nhiên, điều khoản dịch vụ của nhiều nguồn giới hạn việc lưu trữ lại nội
+dung và việc hiển thị nội dung tách khỏi sản phẩm gốc. Vì vậy, điều kiện cấp phép, lưu trữ và
+hiển thị của từng nguồn phải được rà soát trước khi tích hợp
+(Mục~\ref{sec:du-lieu-poi}). Cổng dữ liệu mở của địa phương và trang chính thức của từng điểm
+đến là nguồn có thẩm quyền cao nhất về giờ mở cửa và giá vé, nhưng độ phủ không đều và định
+dạng không thống nhất. Dữ liệu do nhóm tự xác minh có độ chính xác cao nhất nhưng độ phủ hẹp,
+nên đóng vai trò lớp kiểm chứng và hiệu chỉnh.
+
+Vẫn còn những trường mà OpenStreetMap về bản chất không mô tả: sở thích từng thành viên, cửa
+sổ thời gian đầy đủ theo ngày, phí vào cửa, sức chứa và mức tiêu hao năng lượng của từng
+hoạt động. Không nguồn mở nào cung cấp đủ các trường này ở quy mô cần thiết, và gán tay cho
+toàn bộ tập điểm vừa tốn kém vừa khó lặp lại. Đề tài xử lý bằng \textbf{sinh dữ liệu tổng hợp
+tất định}: giá trị của mỗi trường thiếu được suy ra từ một hàm băm tính trên bộ khoá gồm mã
+OpenStreetMap của đối tượng, mã thành viên, tên trường và hạt giống thực nghiệm, rồi ánh xạ
+vào miền giá trị hợp lệ của trường (Mục~\ref{sec:pham-vi-ky-thuat}). Vì hàm băm là tất định,
+cùng bộ khoá luôn cho cùng giá trị, nên toàn bộ tập dữ liệu tái tạo được từ hạt giống và mọi
+thực nghiệm lặp lại được nguyên vẹn.
+
+Sinh dữ liệu tổng hợp đặt ra một nghĩa vụ trung thực. Mọi trường được sinh tổng hợp phải mang
+nhãn riêng ngay trong dữ liệu, nhãn này đi theo bản ghi qua mọi tầng xử lý, và không đường nào
+trong hệ thống hiển thị giá trị đó như dữ liệu quan sát được. Trong thực nghiệm, dữ liệu tổng
+hợp chỉ có vai trò tạo ra không gian bài toán để đo hành vi của bộ giải. Mọi phát biểu về thế
+giới thực chỉ được rút ra từ phần dữ liệu có nguồn gốc quan sát. Cách phân định này giữ cho
+kết quả thực nghiệm có ý nghĩa với câu hỏi thuật toán, đồng thời không cho phép một con số
+sinh từ hàm băm được đọc như sự thật về địa bàn thí điểm.
+
+\subsubsection{Chất lượng và hợp nhất dữ liệu từ nhiều nguồn}
+\label{sec:c2-hop-nhat}
+
+\paragraph{Bản chất của bài toán hợp nhất}
+Nếu chỉ dựa vào một nguồn, hệ thống phải chọn giữa hai kết cục đều không chấp nhận được: từ
+chối lập lịch cho phần lớn địa điểm vì thiếu trường bắt buộc, hoặc lập lịch trên giá trị suy
+đoán rồi gọi kết quả là bảo đảm. Lối ra là hợp nhất nhiều nguồn có độ phủ và độ tin cậy khác
+nhau. Đây là một bài toán đã có lý thuyết riêng trong lĩnh vực tích hợp dữ liệu, gồm ba bài
+toán con phải giải theo thứ tự, vì đầu ra của bài toán trước là đầu vào của bài toán sau.
+
+\paragraph{Các bài toán con và phương pháp nền}
+\textbf{Phân giải thực thể} (\emph{entity resolution}, còn gọi là \emph{record linkage}) trả
+lời câu hỏi hai bản ghi từ hai nguồn có mô tả cùng một địa điểm hay không. Nền lý thuyết kinh
+điển của bài toán là mô hình xác suất của Fellegi và Sunter, phân các cặp bản ghi thành khớp,
+không khớp và cần xem xét thủ công~\ReportSourceCite{fellegi1969linkage}. Trong thực hành,
+người ta kết hợp so khớp mờ trên tên, ngưỡng khoảng cách hình học, so khớp loại hình và chặn
+khối để tránh so mọi cặp. Với tiếng Việt, khâu chuẩn hoá dấu và chuẩn hoá tiền tố định danh
+như ``chùa'', ``đền'', ``phố'', ``bảo tàng'' quyết định phần lớn chất lượng; chuỗi thường được
+đưa về dạng không dấu, chữ thường trước khi tính các độ đo như khoảng cách Levenshtein. Các
+cặp gần nhau nhưng mâu thuẫn về tên hoặc loại hình nên được đưa vào hàng đợi kiểm tra thay vì
+gộp chỉ dựa vào độ gần địa lý.
+
+\textbf{Hợp nhất thuộc tính} (\emph{data fusion}) trả lời câu hỏi tin nguồn nào khi hai nguồn
+cho hai giá trị khác nhau trên cùng một trường, chẳng hạn hai giờ đóng cửa lệch nhau một
+tiếng. Phương pháp nền là bỏ phiếu có trọng số theo độ tin cậy của nguồn, có tính tới độ mới
+của dữ liệu. Thay vì âm thầm chọn một giá trị, nên ghi nhận sự bất đồng, vì chính sự bất đồng
+là tín hiệu để xếp địa điểm vào hàng đợi xác minh.
+
+\textbf{Phát hiện sự thật} (\emph{truth discovery}) là bài toán tổng quát hơn: ước lượng đồng
+thời giá trị đúng và độ tin cậy của từng nguồn bằng một thuật toán lặp. Ý tưởng là nguồn nào
+thường cung cấp giá trị đúng thì đáng tin hơn, và giá trị nào được các nguồn đáng tin ủng hộ
+thì nhiều khả năng đúng hơn~\ReportSourceCite{yin2008truthfinder}. Dong và cộng sự mở rộng ý
+tưởng này bằng cách xét cả sự phụ thuộc giữa các nguồn, chẳng hạn nguồn sao chép lẫn
+nhau~\ReportSourceCite{dong2009accu}. Thuật toán lặp đầy đủ chỉ phát huy khi số nguồn đủ lớn
+và mức chồng lấn giữa các nguồn đủ cao. Với quy mô của đề tài, một bản rút gọn gồm trọng số
+nguồn cố định, hiệu chỉnh định kỳ bằng một mẫu xác minh tay, là đủ dùng.
+
+\paragraph{Ba lớp nguồn dữ liệu}
+Thay cho một nguồn duy nhất, kho dữ liệu được tổ chức thành ba lớp có thứ tự ưu tiên; mỗi lớp
+chịu trách nhiệm cho một nhóm trường và có mức tin cậy tối đa được phép gán
+(Bảng~\ref{tab:c2-ba-lop-nguon}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.9cm}|>{\raggedright\arraybackslash}X|P{3.4cm}|P{2.2cm}|}
+        \hline
+        \textbf{Lớp} & \textbf{Nguồn} & \textbf{Trường lấy được} & \textbf{Mức tin cậy tối đa} \\
+        \hline
+        L1 -- Nền hình học và định danh & OpenStreetMap qua Overpass API, giấy phép ODbL & Toạ độ, tên, loại hình, địa chỉ & \texttt{parsed} \\
+        \hline
+        L2 -- Bổ khuyết nội dung & Cổng dữ liệu mở địa phương; trang chính thức của điểm đến; nguồn đánh giá và hình ảnh được phép lưu và hiển thị theo điều khoản & Giờ mở cửa, giá vé, đánh giá, hình ảnh & \texttt{parsed} \\
+        \hline
+        L3 -- Xác minh trực tiếp & Gọi điện, tra trang chính thức hoặc khảo sát tại chỗ & Mọi trường & \texttt{verified} \\
+        \hline
+    \end{tabularx}
+    \caption{Ba lớp nguồn dữ liệu điểm đến}
+    \label{tab:c2-ba-lop-nguon}
+\end{table}
+\FloatBarrier
+
+Ba quy tắc vận hành đi kèm thiết kế này. Thứ nhất, nhãn tin cậy gắn ở mức \emph{trường}, không
+ở mức bản ghi. Một địa điểm có thể có toạ độ ở mức \texttt{verified} trong khi giờ mở cửa vẫn
+ở mức \texttt{estimated}; gộp hai mức thành một nhãn chung sẽ xoá đúng thông tin cần cho quyết
+định. Thứ hai, chứng chỉ khả thi lấy mức tin cậy thấp nhất trong các trường mà nó dựa vào: chỉ
+cần dựa vào một trường ước lượng, mức chứng chỉ đã bị hạ và phải kèm cảnh báo, vì độ tin cậy
+của một kết luận không thể cao hơn tiền đề yếu nhất. Thứ ba, khi hai nguồn bất đồng, hệ thống
+lưu cả hai giá trị cùng nguồn và thời điểm, chọn một giá trị theo trọng số để chạy bộ giải, và
+đưa địa điểm vào hàng đợi xác minh của lớp L3 thay vì xoá giá trị thua.
+
+\paragraph{Nhãn tin cậy ở mức trường}
+Bảng~\ref{tab:c2-nhan-tin-cay} định nghĩa bốn nhãn tin cậy, xếp theo thứ tự giảm dần về thẩm
+quyền.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2cm}|>{\raggedright\arraybackslash}X|P{3.6cm}|P{3.4cm}|}
+        \hline
+        \textbf{Nhãn} & \textbf{Nghĩa} & \textbf{Nguồn tạo ra} & \textbf{Phạm vi sử dụng} \\
+        \hline
+        \texttt{verified} & Đã xác minh trực tiếp tại nguồn có thẩm quyền & Con người, lớp L3 & Mọi mức chứng chỉ \\
+        \hline
+        \texttt{parsed} & Đọc được từ dữ liệu gốc có cấu trúc rõ ràng & Luật phân tích cú pháp hoặc mô hình có trích dẫn nguồn, lớp L1 và L2 & Mức trung bình, kèm ghi chú nguồn \\
+        \hline
+        \texttt{estimated} & Suy đoán, không có nguồn trực tiếp & Mô hình ngôn ngữ hoặc luật suy diễn & Chỉ mức thấp nhất, kèm cảnh báo hiển thị \\
+        \hline
+        \texttt{synthetic} & Sinh tổng hợp tất định (Mục~\ref{sec:c2-nguon-du-lieu}) & Bộ sinh dữ liệu thực nghiệm & Chỉ dùng trong thực nghiệm, không hiển thị như dữ liệu quan sát \\
+        \hline
+    \end{tabularx}
+    \caption{Bốn nhãn tin cậy ở mức trường dữ liệu}
+    \label{tab:c2-nhan-tin-cay}
+\end{table}
+\FloatBarrier
+
+Mọi thành phần đọc dữ liệu đều phải xử lý nhãn, không chỉ đọc giá trị. Nhãn \texttt{synthetic}
+được tách khỏi \texttt{estimated} vì hai loại khác nhau về bản chất. Giá trị ước lượng là một
+cố gắng đoán đúng thế giới thực và có thể sai. Giá trị tổng hợp không nhằm mô tả thế giới thực,
+mà chỉ để tạo một thể hiện bài toán có cấu trúc hợp lệ nhằm đo hành vi của thuật toán.
+
+\paragraph{Đo độ phủ dữ liệu}
+Rủi ro lớn nhất về dữ liệu nằm ở độ phủ của trường giờ mở cửa, vì đây là trường mà
+OpenStreetMap ở Việt Nam thường bỏ trống và ràng buộc F3 phụ thuộc trực tiếp vào nó. Ba đại
+lượng cần đo trên một tập địa điểm cốt lõi của địa bàn thí điểm là: tỷ lệ bản ghi có giờ mở cửa
+ở lớp L1; tỷ lệ được bổ khuyết nhờ lớp L2; và tỷ lệ sai khi đối chiếu với kết quả xác minh trực
+tiếp ở lớp L3. Đại lượng thứ ba quan trọng hơn hai đại lượng đầu: độ phủ thấp chỉ làm hệ thống
+từ chối nhiều hơn, còn độ sai cao làm chứng chỉ khả thi mất ý nghĩa.
+
+\subsubsection{Mô hình hoá chế độ thời gian của địa điểm}
+\label{sec:phan-loai-poi}
+
+\paragraph{Lỗ hổng trong mô hình cổ điển}
+Mô hình TOPTW giả định mọi địa điểm đều có một cửa sổ mở cửa trong ngày. Giả định này không
+đúng với một lớp địa điểm phổ biến và quan trọng ở Việt Nam: phố đi bộ, công viên công cộng,
+bãi biển, cầu, quảng trường, chợ đêm. Với các địa điểm này, hoặc không có giờ đóng mở theo
+nghĩa thông thường, hoặc giờ chỉ có nghĩa theo mùa và theo ngày trong tuần. Chẳng hạn, phố đi
+bộ quanh hồ Hoàn Kiếm chỉ hoạt động như không gian đi bộ vào cuối tuần.
+
+Nếu để trống trường giờ mở cửa, hệ thống dễ rơi vào một trong ba cách xử lý, cả ba đều sai.
+Coi cửa sổ là rỗng thì địa điểm không bao giờ được chọn, mất hẳn một lớp điểm đến hấp dẫn.
+Điền mặc định kiểu 8 giờ -- 17 giờ thì loại oan các hoạt động buổi tối, đúng lúc phố đi bộ và
+chợ đêm có ý nghĩa nhất. Để mô hình ngôn ngữ đoán một khung giờ thì nhận về một con số nghe hợp
+lý nhưng không có căn cứ, dạng ảo giác nguy hiểm nhất vì không tự lộ ra.
+
+\paragraph{Phân loại chế độ thời gian}
+Về mặt mô hình hoá, có thể phân địa điểm theo năm chế độ thời gian
+(Bảng~\ref{tab:c2-che-do-thoi-gian}). Với khung ngày $[A_d,A_d+B_d]$, mỗi chế độ quy định
+cách dựng tập cửa sổ $W_i^d$.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|P{4.1cm}|P{3cm}|}
+        \hline
+        \textbf{Chế độ} & \textbf{Ý nghĩa} & \textbf{Tập cửa sổ $W_i^d$} & \textbf{Ví dụ} \\
+        \hline
+        \texttt{fixed} & Có giờ mở và đóng xác định theo ngày trong tuần & Các khung $[e,l]$ theo lịch hoạt động & Bảo tàng, quán ăn, khu du lịch bán vé \\
+        \hline
+        \texttt{always\_open} & Mở suốt ngày đêm, không có cổng & $\{[A_d,A_d+B_d]\}$, trùng khung ngày & Cầu, quảng trường, bãi biển công cộng \\
+        \hline
+        \texttt{daylight} & Về nguyên tắc luôn mở nhưng chỉ có nghĩa hoặc an toàn khi trời sáng & Giao của khung ngày với khoảng từ bình minh tới hoàng hôn & Công viên không rào, đường mòn, điểm ngắm cảnh \\
+        \hline
+        \texttt{event\_window} & Chỉ tồn tại trong một vài khung giờ của một số ngày & Hợp của nhiều khoảng rời nhau; có thể rỗng & Phố đi bộ cuối tuần, chợ đêm, đường hoa dịp lễ \\
+        \hline
+        \texttt{unknown} & Chưa xác định được & Không có cửa sổ mặc định & Địa điểm mới thu thập, chưa xác minh \\
+        \hline
+    \end{tabularx}
+    \caption{Năm chế độ thời gian của địa điểm}
+    \label{tab:c2-che-do-thoi-gian}
+\end{table}
+\FloatBarrier
+
+Đặc tả thí điểm (Phụ lục~\ref{app:rang-buoc-lich-trinh}) gom năm chế độ này thành hai nhóm
+POI. \textbf{Nhóm 1 -- có giờ hoạt động cố định} (time-bound POIs) gồm các chế độ
+\texttt{fixed}, \texttt{daylight} và \texttt{event\_window}: lượt tham quan phải nằm trọn trong
+một khung hợp lệ, và địa điểm có nhiều ca hoạt động phải được xếp trọn trong một ca. \textbf{Nhóm
+2 -- mở cửa tự do} (flexible POIs) ứng với chế độ \texttt{always\_open}: lớp dữ liệu khai báo một
+khung phủ trọn khung ngày, nên ràng buộc cửa sổ tự động trùng với giới hạn ngày. Một công viên có
+cổng đóng theo giờ vẫn thuộc Nhóm 1.
+
+\paragraph{Quy tắc xử lý}
+Chế độ \texttt{always\_open} không có nghĩa là không có ràng buộc, mà là cửa sổ bằng đúng khung
+của ngày. Cách đặt này giữ cho F3 được phát biểu thống nhất cho mọi địa điểm: bộ giải không phải
+rẽ nhánh theo loại địa điểm, và không có đường nào khiến một lượt tham quan rơi ra ngoài khung
+ngày. Địa điểm Nhóm 2 vẫn phải tính thời lượng lưu lại, di chuyển, ngân sách, khung ngày và giới
+hạn năng lượng. Chế độ \texttt{event\_window} cho tập cửa sổ là hợp của nhiều khoảng rời nhau,
+tức dạng nhiều cửa sổ thời gian (\emph{multiple time windows}) đã được nghiên cứu trong họ
+TOPTW~\ReportSourceCite{gunawan2016opsurvey}. Dạng này cũng biểu diễn trực tiếp được bằng các biến
+khoảng tuỳ chọn của bộ giải lập trình ràng buộc~\ReportSourceCite{ortools-cpsat}.
+
+Chế độ \texttt{unknown} không được phép suy đoán thành một cửa sổ cụ thể. \emph{Thiếu giờ mở cửa
+không đồng nghĩa với mở cửa tự do.} Đặc tả cố định ngữ nghĩa ngược lại: địa điểm không khai báo
+khung nào trong ngày $d$ được coi là \emph{đóng} trong ngày đó, nhờ vậy F3 không bao giờ bị vô
+hiệu một cách lặng lẽ. Địa điểm ở chế độ \texttt{unknown} vẫn có thể xuất hiện trong danh sách
+gợi ý, nhưng phải được đánh dấu để xác minh hoặc loại khỏi tập ứng viên được chứng nhận khả thi.
+Chính chế độ thời gian cũng là một trường dữ liệu có nhãn tin cậy: mô hình ngôn ngữ có thể đề
+xuất chế độ khi đọc mô tả địa điểm, nhưng giá trị đề xuất chỉ ở mức \texttt{estimated} và chỉ
+lên mức \texttt{verified} sau khi có người xác nhận.
+
+\textbf{Ràng buộc hậu cần là bắt buộc.} Thời gian di chuyển giữa các điểm phải lấy từ ma trận
+thời gian gắn với phương tiện và dữ liệu tuyến đường thực tế, không thay bằng khoảng cách đường
+thẳng hoặc thời gian do mô hình ngôn ngữ đoán. Tổng chi phí không được vượt ngân sách trần của
+nhóm. Hệ thống chỉ tối ưu sở thích và công bằng trong tập lịch trình thoả mọi ràng buộc cứng.
+Cách kiểm tra và xử lý dữ liệu thiếu được cụ thể hoá ở Mục~\ref{sec:rang-buoc-lich-trinh}.
+
+\subsubsection{Chuẩn dữ liệu liên quan}
+\label{sec:c2-chuan-du-lieu}
+Bảng~\ref{tab:c2-chuan-du-lieu} tóm tắt các chuẩn dữ liệu liên quan tới bài toán.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Chuẩn} & \textbf{Nội dung} & \textbf{Vị trí sử dụng} \\
+        \hline
+        Thẻ \texttt{opening\_hours} của OpenStreetMap & Biểu diễn giờ mở cửa bằng chuỗi có văn phạm riêng, hỗ trợ ngày lễ, giờ nghỉ trưa và biến thiên theo mùa~\ReportSourceTableCite{osm-opening-hours} & Chuẩn hoá đầu vào trong quy trình QT-03 \\
+        \hline
+        iCalendar (RFC 5545) & Chuẩn trao đổi lịch, tệp \texttt{.ics}~\ReportSourceTableCite{rfc5545-icalendar} & Xuất lịch trình sang ứng dụng lịch của người dùng \\
+        \hline
+        GTFS & Chuẩn mô tả dịch vụ giao thông công cộng theo lịch chạy~\ReportSourceTableCite{gtfs-reference} & Chưa dùng ở giai đoạn thí điểm; là hướng mở rộng khi bổ sung phương tiện công cộng \\
+        \hline
+        schema.org \texttt{OpeningHours\-Specification} & Từ vựng mô tả dữ liệu có cấu trúc về giờ hoạt động~\ReportSourceTableCite{schema-opening-hours} & Mô hình hoá thực thể địa điểm và trao đổi dữ liệu \\
+        \hline
+        RFC 3339 (hồ sơ của ISO 8601) & Biểu diễn ngày giờ kèm độ lệch múi giờ~\ReportSourceTableCite{rfc3339-datetime} & Mọi mốc thời gian trong hệ thống \\
+        \hline
+    \end{tabularx}
+    \caption{Các chuẩn dữ liệu liên quan}
+    \label{tab:c2-chuan-du-lieu}
+\end{table}
+\FloatBarrier
+
+Một quy ước nhỏ nhưng có giá trị lâu dài là lưu múi giờ tường minh cho mọi mốc thời gian và mã
+quốc gia cho mọi địa điểm, kể cả khi phạm vi thí điểm chỉ nằm trong một múi giờ. Chi phí của quy
+ước này gần bằng không lúc thiết kế, còn bỏ qua nó sẽ biến mỗi lần mở rộng phạm vi về sau thành
+một đợt sửa lược đồ lan khắp hệ thống. Cùng lý do đó, mốc thời gian nên được lưu ở dạng tuyệt đối
+và chỉ quy đổi sang giờ địa phương ở tầng hiển thị.
+
+\subsubsection{Cộng đồng người dùng và nội dung do người dùng tạo ra}
+\label{sec:c2-ugc}
+\textbf{Nội dung do người dùng tạo ra} (\emph{User-Generated Content} -- UGC) trong du lịch gồm
+đánh giá, xếp hạng, ảnh, mẹo thực tế và hỏi đáp giữa du khách. Đây là loại thông tin mà dữ liệu
+bản đồ mở gần như không có, và là lý do kho dữ liệu cần lớp L2 bên cạnh nền hình học của lớp L1.
+Giá trị của UGC thể hiện ở ba chỗ. Đánh giá thường nhắc tới giờ giấc thực tế, mức giá và mức đông
+đúc, nên bổ khuyết được cho các thuộc tính $g_k(i)$ trong \eqref{eq:c2-maut}. Số lượng và nội dung
+đánh giá là tín hiệu về mức đáng đến của một địa điểm, hữu ích khi ước lượng sở thích lúc thành
+viên chưa khai đủ thông tin. Và một nhận xét lặp lại nhiều lần trong các đánh giá gần đây là căn
+cứ để hệ thống giải thích lựa chọn bằng ngôn ngữ mà người dùng thấy thuyết phục.
+
+UGC có ba rủi ro cần xử lý ngay ở tầng thiết kế. \emph{Đánh giá giả hoặc thiên lệch} là hiện tượng
+phổ biến trên các nền tảng du lịch; vì vậy, bản tóm tắt nên luôn hiển thị số đánh giá và khoảng
+thời gian mà nó dựa vào, và UGC không bao giờ được dùng làm căn cứ cho một ràng buộc cứng.
+\emph{Tính lỗi thời} được xử lý bằng cách gắn thời điểm cho mọi đánh giá và ưu tiên đánh giá mới
+khi tổng hợp; một nhận xét về giá vé từ vài năm trước rất có thể đã sai. \emph{Ràng buộc pháp lý về
+lưu trữ} được xử lý bằng cách chỉ đưa vào lớp L2 những nguồn mà điều khoản cho phép lưu và hiển
+thị. Phương pháp xử lý ngôn ngữ cho khối dữ liệu này đã được trình bày ở
+Mục~\ref{sec:c2-tom-tat-danh-gia}.
+
+\subsubsection{Kết luận mục~\ref*{sec:c2-du-lieu}}
+Các khái niệm của mục này được dùng lại ở nhiều chỗ. Mô hình thời gian di chuyển phụ thuộc giờ
+khởi hành, cùng quy tắc không thay dữ liệu thiếu bằng giá trị đoán, là cơ sở cho ràng buộc F3 và
+F4 (Phụ lục~\ref{app:rang-buoc-lich-trinh}). Thiết kế ba lớp nguồn L1, L2, L3 với nhãn tin cậy ở
+mức trường chi phối quy trình QT-03 và cách hệ thống quyết định mức chứng chỉ được cấp
+(Mục~\ref{sec:du-lieu-poi}). Phân loại chế độ thời gian và hai nhóm POI là đầu vào của việc dựng
+tập cửa sổ $W_i^d$. Việc thu thập dữ liệu từ OpenStreetMap cùng quy trình sinh dữ liệu tổng hợp
+tất định là nền của thiết kế thực nghiệm ở Chương~\ref{sec:danh-gia-chuyen-gia}, trong đó tính tất
+định là điều kiện để kết quả tái lập được.

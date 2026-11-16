@@ -1,5 +1,11 @@
 # Danh mục use case chi tiết — bản nháp chờ review
 
+> **ĐÃ ĐƯỢC THAY THẾ — không sử dụng.** Tài liệu này mô tả danh mục 67 tác vụ
+> cũ và mô hình "chuyến đi" cũ. Từ 2026-10-20 nó được thay bằng
+> [usecases_inventory.md](usecases_inventory.md) (66 use case thuộc 10 họ),
+> tuân theo [hợp đồng use case](usecases_contract.md) và
+> [`CONTEXT.md`](../../CONTEXT.md). Chỉ giữ lại để tra cứu lịch sử.
+
 Đây là một đề xuất phân rã, không phải danh mục cuối cùng đã được duyệt hay bằng chứng về việc đã triển khai. Nó tuân theo [hợp đồng](usecases_contract.md) và [ánh xạ yêu cầu → UML](requirements_to_uml.md).
 
 Dưới đây liệt kê **67 tác vụ chi tiết**: **64 tác vụ của ứng dụng chính và 3 tác vụ quản trị kế thừa**. Phần thảo luận UI hiện tại tập trung vào ứng dụng chính; các use case quản trị được giữ lại để phủ báo cáo, không phải yêu cầu thiết kế màn hình quản trị ngay bây giờ. Con số này không phải chỉ tiêu. ID tuần tự chỉ là tạm thời cho đến khi thứ tự và danh mục được review. Các tiêu đề họ (family) chỉ để tổ chức tác vụ, không phải use case bổ sung.

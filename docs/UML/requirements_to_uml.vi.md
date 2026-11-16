@@ -1,5 +1,11 @@
 # Ánh xạ yêu cầu → UML (bản nháp)
 
+> **ĐÃ ĐƯỢC THAY THẾ — không sử dụng.** Tài liệu này mô tả danh mục 67 tác vụ
+> cũ và mô hình "chuyến đi" cũ. Từ 2026-10-20 nó được thay bằng
+> [usecases_inventory.md](usecases_inventory.md) (66 use case thuộc 10 họ),
+> tuân theo [hợp đồng use case](usecases_contract.md) và
+> [`CONTEXT.md`](../../CONTEXT.md). Chỉ giữ lại để tra cứu lịch sử.
+
 Trạng thái: chờ review trước khi thay đổi draw.io hoặc báo cáo. Các quyết định sản phẩm lấy từ [hợp đồng use case](usecases_contract.md). Các câu hỏi về chính sách vẫn được nêu rõ, không tự bịa thêm quyền hạn.
 
 Nguồn báo cáo: `report/Sections/thu-thap-yeu-cau-nghiep-vu.tex`. Các tham chiếu **old UC-01 … old UC-08** là các use case rộng ban đầu của báo cáo, không phải ID trong danh mục mới. `US-*`, `FR-*` và `NFR-*` là các yêu cầu hiện có trong báo cáo. `R-*` bên dưới là mã ánh xạ cục bộ, không phải mã FR mới đã được duyệt trong báo cáo.

@@ -1,0 +1,40 @@
+\section{Tổng kết}
+\label{sec:ket-luan}
+
+\subsection{Kết quả đạt được}
+\label{sec:ket-qua-dat-duoc}
+
+Đồ án đã thiết kế và hiện thực một nền tảng lập kế hoạch du lịch nhóm cá nhân hoá có AI hỗ trợ, trong đó lịch trình cuối cùng không do mô hình ngôn ngữ lớn (Large Language Model -- LLM) tự sinh mà do một tầng tối ưu tất định đề xuất và một bộ kiểm tra độc lập chứng nhận. Các kết quả chính gồm:
+\begin{itemize}
+    \item \textbf{Mô hình bài toán với chín ràng buộc cứng F1--F9 (F9 áp dụng cho tập phương án)} (Mục~\ref{sec:rang-buoc-lich-trinh}) theo kiểu bài toán định hướng có cửa sổ thời gian cho nhóm: ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển phụ thuộc thời điểm xuất phát, cửa sổ mở cửa, khung ngày, ngân sách, sức chứa và điều kiện tham gia, giới hạn thể lực theo thành viên, điểm bắt buộc và cặp không tương thích, cùng ràng buộc đa dạng giữa các phương án. Hàm mục tiêu so sánh theo thứ tự từ điển: ưu tiên tiện ích chuẩn hoá của nhóm kèm hai trục công bằng -- theo thành viên ít hài lòng nhất (worst-member fairness) và theo ngày có giá trị thấp nhất (worst-day fairness) -- rồi mới dùng tổng chi phí làm tiêu chí phá hoà. Mỗi yêu cầu có thể trả về $K$ phương án thay thế đa dạng.
+    \item \textbf{Tổ hợp bộ giải (solver stack)} (Mục~\ref{sec:phuong-phap-giai}): hai baseline chèn tham lam regret-2 và tìm kiếm cục bộ; bộ giải chính là tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS) có nhận thức công bằng, trình bày trong Thuật toán~\ref{alg:alns}; và bộ liệt kê chính xác có cắt tỉa cho bài toán cỡ nhỏ, phục vụ đối chứng heuristic.
+    \item \textbf{Bộ kiểm tra độc lập (independent checker)} với hai phạm vi chứng nhận được giữ tách bạch: với phương án khả thi, mọi ràng buộc và mọi thành phần hàm mục tiêu được suy lại hoàn toàn từ dữ liệu đầu vào; với tuyên bố vô nghiệm, bộ kiểm tra yêu cầu metadata \texttt{complete = true} từ bộ liệt kê chính xác nhưng chỉ kiểm tra tài liệu và metadata này, không xác minh phép tính của bộ giải. Riêng mâu thuẫn F8 giữa hai điểm bắt buộc không tương thích, bộ kiểm tra tự chứng minh được.
+    \item \textbf{Kế hoạch đánh giá sáu câu hỏi nghiên cứu RQ1--RQ6} trên ba nhánh thực nghiệm E0/E1/E2 (Chương~\ref{sec:danh-gia-chuyen-gia}), phân tầng rõ phần máy chấm tự động và phần chuyên gia chấm theo thang Likert.
+\end{itemize}
+
+\subsection{Hạn chế}
+\label{sec:han-che}
+
+\begin{itemize}
+    \item Dữ liệu thí điểm còn quy mô nhỏ và một phần hồ sơ sở thích thành viên là dữ liệu tổng hợp, chưa phản ánh phân bố thực tế của người dùng.
+    \item Bộ giải chính xác được khuyến nghị trong đường bao $|O|\leq 10$, $D\leq 2$; chỉ khi phép liệt kê hoàn tất, bộ giải mới chứng nhận tối ưu từ điển trong không gian lịch trình chính tắc (canonical schedules).
+    \item Với tốc độ di chuyển phụ thuộc thời điểm xuất phát và năng lượng di chuyển dương, kiểm tra F7 trên lịch trình chính tắc có thể loại một lịch trình khả thi nếu trì hoãn giờ xuất phát; đây là đánh giá bảo thủ, không phải bằng chứng lịch trình đó vô nghiệm.
+    \item Hàm công bằng hai trục worst-member/worst-day là một lựa chọn thiết kế, không phải lựa chọn duy nhất đúng; các hệ số và trọng số của hàm mục tiêu là tham số thiết kế cần hiệu chỉnh thêm khi có đánh giá chuyên gia.
+    \item Mô hình theo lớp ngày với điểm neo qua đêm tại base nên không biểu đạt được di chuyển xuyên đêm (xe đêm, tàu nằm, chạy tiếp sau nửa đêm); cách gần nhất trong khung hiện tại là transfer day với khung giờ mở rộng -- xem đây là quy ước mô hình, không phải tính năng được hỗ trợ.
+    \item Đánh giá với chuyên gia du lịch và với người dùng thực tế chưa được chạy; mọi kết luận về chất lượng cảm nhận (mức hài lòng, công bằng cảm nhận, chất lượng giải thích AI) hiện mới ở dạng kế hoạch.
+\end{itemize}
+
+% \subsection{Hướng phát triển}
+% \label{sec:huong-phat-trien}
+%
+% Sang giai đoạn đồ án tốt nghiệp, nhóm dự kiến theo các hướng sau:
+% \begin{itemize}
+%     \item \textbf{Chạy đánh giá chuyên gia theo kế hoạch ở Chương~\ref{sec:danh-gia-chuyen-gia}:} chốt bộ testcase, mời chuyên gia lập lịch tham chiếu và chấm các nhánh E0/E1/E2 để trả lời RQ1--RQ5 bằng số liệu thực nghiệm; nếu triển khai khảo sát người dùng, đối chiếu cảm nhận với điểm chuyên gia để trả lời RQ6.
+%     \item \textbf{Hoàn thiện giao diện hội thoại (UI):} rà chất lượng khâu thu thập yêu cầu và phần giải thích kết quả của LLM, theo các tiêu chí kiểm tra được.
+%     \item \textbf{Mở rộng dữ liệu:} bổ sung địa bàn và nguồn địa điểm được cấp phép, dần thay thế phần hồ sơ sở thích tổng hợp bằng dữ liệu người dùng thực tế.
+%     \item \textbf{Mở rộng tách và gặp lại nhóm trong ngày (split/rejoin):} đã được nhận diện nhưng loại khỏi phạm vi, vì vượt ngoài giả thiết một lộ trình chung cho cả nhóm của mô hình hiện tại.
+%     \item \textbf{Chuyến nhiều vùng và chặng di chuyển qua đêm:} nằm trong yêu cầu sản phẩm (FR-26) nhưng vượt quá phạm vi thí điểm; cần mô hình hoá chặng qua đêm, mốc nối giữa các chặng và kiểm chứng tính khả thi mức toàn chuyến trước khi có thể chốt lịch ghép.
+%     \item \textbf{Chuỗi ràng buộc phụ thuộc kiểu thị thực (visa chains):} loại khỏi phạm vi; cần cơ chế lập kế hoạch có phụ thuộc thứ tự và thời hạn giữa các nhiệm vụ, hiện khung bài toán chưa hỗ trợ.
+%     \item \textbf{Đệm thời gian bền cho chuỗi hẹn hạn (robust deadline buffers):} loại khỏi phạm vi; cần mô hình hoá thời gian ngẫu nhiên và tiêu chí bền trên chuỗi phụ thuộc~\cite{evers2012stochastic}, hiện khung bài toán là tất định.
+%     \item \textbf{Sở thích học từ tương tác (learned taste):} loại khỏi phạm vi; cần vòng lặp thu thập phản hồi sau chuyến đi đã chốt, thay cho sở thích khai báo tĩnh hiện nay.
+% \end{itemize}

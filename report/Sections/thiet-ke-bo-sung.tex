@@ -3,9 +3,9 @@
 
 Chương này cụ thể hoá các yêu cầu về phân quyền, dữ liệu địa điểm, ràng buộc hậu cần và trình bày thông tin AI thành thiết kế đề xuất. Các chức năng và quy trình dưới đây là định hướng triển khai, chưa phải tuyên bố về tính năng đã hoàn thành hoặc chất lượng đã được đo lường.
 
-\subsection{Quản trị nhóm và quy trình chốt lịch}
+\subsection{Quản trị nhóm và quy trình quyết định lịch}
 \label{sec:thiet-ke-vai-tro}
-Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân quyền theo chuyến đi. Mỗi chuyến có một trưởng nhóm chịu trách nhiệm chốt lịch; việc chuyển quyền phải được ghi nhận. Hệ thống kiểm tra quyền ở phía máy chủ, không chỉ ẩn các nút thao tác trên giao diện.
+Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân quyền theo nhóm. Mỗi nhóm có một Trưởng nhóm chịu trách nhiệm quyết định lịch và bắt đầu chuyến đi; việc chuyển quyền phải được ghi nhận. Hệ thống kiểm tra quyền ở phía máy chủ, không chỉ ẩn các nút thao tác trên giao diện.
 
 \begin{table}[htbp]
     \centering
@@ -13,13 +13,13 @@ Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân
     \renewcommand{\arraystretch}{1.2}
     \begin{tabularx}{\linewidth}{|P{3.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Thao tác} & \textbf{Trưởng nhóm} & \textbf{Thành viên} \\
+        \textbf{Thao tác} & \textbf{Trưởng nhóm} & \textbf{Phó nhóm và Khách du lịch} \\
         \hline
         Chính sách chung & Thiết lập ngày đi, ngân sách trần, điểm bắt buộc và quy tắc bình chọn & Xem, góp ý và xác nhận thay đổi liên quan \\
         \hline
         Hồ sơ cá nhân & Nhập và sửa hồ sơ của chính mình & Nhập và sửa sở thích, ngân sách, lịch tham gia, giới hạn thể lực của chính mình \\
         \hline
-        Chọn phương án & Bình chọn; chốt phiên bản đã qua kiểm tra & Bình chọn và nêu lý do không đồng thuận \\
+        Chọn phương án & Bỏ phiếu tham khảo; quyết định cuối cùng và bắt đầu chuyến đi từ một phương án & Bỏ phiếu tham khảo và nêu lý do không đồng thuận; Phó nhóm có thể đóng bình chọn \\
         \hline
         Điều chỉnh ràng buộc & Đề xuất thay đổi chính sách chung; không tự sửa trần cá nhân của người khác & Xác nhận hoặc từ chối thay đổi giới hạn của mình \\
         \hline
@@ -29,7 +29,7 @@ Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân
 \end{table}
 \FloatBarrier
 
-Quy trình dự kiến gồm: tạo chuyến và công bố chính sách; mời thành viên khai báo hồ sơ; sinh các phương án khả thi; bình chọn; trưởng nhóm chốt lịch. Mỗi lần thay đổi dữ liệu đầu vào tạo một phiên bản mới và làm mất hiệu lực chứng nhận khả thi của phiên bản cũ. Phiếu bầu gắn với phiên bản lịch cụ thể; thay đổi nội dung phương án yêu cầu bình chọn hoặc xác nhận lại. Không cho phép chốt lịch khi còn ràng buộc cá nhân chưa được xác nhận, dữ liệu bắt buộc chưa đủ hoặc kiểm tra khả thi chưa đạt.
+Quy trình dự kiến gồm: tạo hội thoại và công bố chính sách; mời người dùng khai báo hồ sơ; yêu cầu gợi ý phương án; giữ các phương án khả thi và bình chọn tham khảo; Trưởng nhóm quyết định và bắt đầu chuyến đi từ một phương án. Kết quả bình chọn chỉ mang tính tham khảo, Trưởng nhóm giữ quyền quyết định cuối cùng. Mỗi lần thay đổi dữ liệu đầu vào làm mất hiệu lực chứng nhận khả thi của các phương án đã giữ trước đó. Không cho phép bắt đầu chuyến đi khi còn ràng buộc cá nhân chưa được xác nhận, dữ liệu bắt buộc chưa đủ hoặc kiểm tra khả thi chưa đạt.
 
 \subsection{Thu thập và làm giàu dữ liệu địa điểm thực tế}
 \label{sec:du-lieu-poi}

@@ -1,0 +1,613 @@
+\section{Hệ thống đề xuất}
+\label{sec:thu-thap-yeu-cau-nghiep-vu}
+
+\subsection{Mô tả hệ thống}
+\label{subsec:mo-ta-he-thong}
+
+Hệ thống đề xuất là một nền tảng lập kế hoạch du lịch nhóm cá nhân hoá có AI hỗ trợ. Mỗi thành viên khai báo sở thích, ngân sách, lịch tham gia và giới hạn thể lực của mình; hệ thống mô hình hoá chi tiết của nhóm thành bài toán tối ưu với các ràng buộc cứng, đề xuất $K$ phương án lịch trình khả thi và công bằng giữa các thành viên, rồi để nhóm so sánh, bình chọn và chốt lịch. Mỗi chuyến đi là một không gian lên kế hoạch riêng, có nhóm và hội thoại của nhóm; thành viên lên kế hoạch trên giao diện của chuyến đi hoặc qua hội thoại. Mô hình ngôn ngữ lớn (LLM) chỉ đảm nhiệm thu thập yêu cầu bằng ngôn ngữ tự nhiên, trả lời câu hỏi của thành viên và giải thích kết quả; lịch trình do tầng tối ưu tất định đề xuất và được bộ kiểm tra độc lập chứng nhận trước khi trả về.
+
+Các mục dưới đây trình bày người dùng và các bên liên quan (Mục~\ref{subsec:cac-ben-lien-quan}), yêu cầu chức năng (Mục~\ref{subsec:yeu-cau-chuc-nang}) và yêu cầu phi chức năng (Mục~\ref{subsec:yeu-cau-phi-chuc-nang}) của hệ thống.
+
+\subsection{Mô tả người dùng và các bên liên quan}
+\label{subsec:cac-ben-lien-quan}
+
+Ứng dụng hỗ trợ một cá nhân hoặc một nhóm lập, thống nhất và theo dõi lịch
+trình du lịch. Người tương tác trực tiếp với ứng dụng gồm khách chưa đăng nhập,
+khách du lịch tham gia nhóm và chuyến đi, Trưởng nhóm, Phó nhóm và hai vai trò quản
+trị (Business Admin, System Admin); dữ liệu địa điểm, bản đồ và định tuyến đến từ các nguồn bên ngoài. Các
+mục dưới đây mô tả từng bên liên quan (stakeholder), nhu cầu và lợi ích của họ
+đối với hệ thống.
+
+\subsubsection{Khách (Guest)}
+\label{subsubsec:stakeholder-guest}
+
+Khách là người truy cập ứng dụng nhưng chưa đăng nhập, chẳng hạn người mở
+liên kết mời tham gia nhóm hoặc chuyến đi do bạn bè gửi. Hệ thống cho phép
+khách đăng ký tài khoản sau khi đồng ý với Điều khoản sử dụng và Chính sách
+quyền riêng tư, đăng nhập bằng email và mật khẩu hoặc tài khoản
+Google, và khôi phục mật khẩu khi cần. Sau khi xác thực, người dùng được đưa về
+đúng ngữ cảnh ban đầu, ví dụ lời mời tham gia chuyến đi.
+
+Lợi ích của khách là tạo tài khoản hoặc đăng nhập nhanh và tham gia chuyến đi
+được mời mà không phải tìm lại lời mời. Đổi lại, khách không được truy cập nhóm,
+chuyến đi, hội thoại riêng tư hay dữ liệu của người dùng khác. Đây
+là stakeholder có mức ảnh hưởng thấp đến bài toán lập lịch nhưng quyết định
+khả năng thu hút và đưa thành viên mới vào nhóm.
+
+\subsubsection{Khách du lịch (cá nhân hoặc thành viên nhóm)}
+\label{subsubsec:stakeholder-thanh-vien}
+
+Khách du lịch là nhóm stakeholder chính và là đối tượng trực tiếp sử dụng hệ
+thống. Người dùng cung cấp các thông tin liên quan đến chuyến đi như thời gian,
+ngân sách, sở thích, địa điểm mong muốn, địa điểm cần tránh và các giới hạn cá
+nhân. Trong một chuyến đi của nhóm, mỗi thành viên có thể có sở thích và điều kiện
+tham gia khác nhau.
+
+Hệ thống hỗ trợ khách du lịch quản lý thông tin cá nhân, tham gia nhóm và
+chuyến đi, trao đổi và hỏi hệ thống trong hội thoại của nhóm, khai báo yêu cầu
+và sở thích, xem và so sánh các phương án lịch trình được
+đề xuất, sau đó lựa chọn phương án phù hợp. Người dùng cũng có thể theo dõi và
+điều chỉnh lịch trình khi điều kiện thực tế thay đổi, ghi và chia các khoản
+chi chung trong chuyến đi, rồi chuyển khoản trả nợ bằng mã VietQR sau khi nhóm
+quyết toán.
+
+Đây là stakeholder có mức độ ảnh hưởng rất cao vì các yêu cầu và ràng buộc do
+người dùng cung cấp là đầu vào trực tiếp của bài toán lập lịch trình. Khách du
+lịch đồng thời là chủ thể nắm giữ thông tin về sở thích, ngân sách, khả năng
+tham gia và các giới hạn cá nhân mà những nguồn dữ liệu khác không thể cung cấp
+thay thế.
+
+\subsubsection{Người tổ chức nhóm (Trưởng nhóm)}
+\label{subsubsec:stakeholder-truong-nhom}
+
+Người tổ chức nhóm là thành viên chịu trách nhiệm khởi tạo và điều phối
+nhóm du lịch. Người này tạo chuyến đi, thiết lập các thông tin chung của chuyến đi,
+mời thành viên và theo dõi quá trình cung cấp yêu cầu của từng người.
+
+Hệ thống cung cấp cho Trưởng nhóm khả năng quản lý thành viên, theo dõi trạng
+thái hoàn thành thông tin, thiết lập các ràng buộc chung như thời gian và ngân
+sách, đồng thời xem, chốt và chia sẻ các phương án lịch trình. Stakeholder
+này giữ vai trò kết hợp yêu cầu cá nhân của nhiều thành viên thành một bài toán
+lập lịch chung và điều phối quá trình đi đến quyết định cuối cùng. Khi nhóm
+đông, Trưởng nhóm có thể giao bớt việc điều phối cho Phó nhóm
+(Mục~\ref{subsubsec:stakeholder-pho-nhom}).
+
+\subsubsection{Phó nhóm}
+\label{subsubsec:stakeholder-pho-nhom}
+
+Phó nhóm là thành viên được Trưởng nhóm chỉ định để cùng điều phối nhóm
+hoặc chuyến đi. Phó nhóm được chỉnh sửa thông tin nhóm hoặc chuyến đi, mời và
+thu hồi lời mời, loại thành viên khỏi nhóm hoặc chuyến đi (trừ Trưởng nhóm và
+Phó nhóm khác), cũng như xóa bất kỳ phương án đã giữ của chuyến đi (NFR-05,
+NFR-07).
+
+Lợi ích của Phó nhóm, và của cả nhóm, là chia sẻ khối lượng điều phối với
+Trưởng nhóm: việc mời thành viên và cập nhật thông tin chung không bị dồn vào
+một người. Các quyết định có ảnh hưởng lớn như chốt phương án, kết thúc chuyến đi, chuyển vai
+trò và lưu trữ nhóm vẫn chỉ thuộc Trưởng nhóm, nên mỗi nhóm và mỗi chuyến đi luôn có một người chịu trách nhiệm cuối cùng.
+
+\subsubsection{Nhà cung cấp dữ liệu địa điểm và bản đồ}
+\label{subsubsec:stakeholder-nha-cung-cap-ban-do}
+
+Nhóm stakeholder này bao gồm các nguồn cung cấp dữ liệu địa điểm, bản đồ và
+định tuyến mà hệ thống sử dụng để lập lịch trình, chẳng hạn OpenStreetMap và
+các dịch vụ bản đồ hoặc định tuyến bên ngoài. Các nguồn này cung cấp vị trí địa
+lý, khoảng cách, tuyến đường và các thuộc tính liên quan đến địa điểm. Chất
+lượng của dữ liệu ảnh hưởng trực tiếp đến việc ước lượng thời gian di chuyển và
+kiểm tra tính khả thi của lịch trình.
+
+Trong phạm vi hiện tại, OpenStreetMap được sử dụng làm nguồn dữ liệu có thể tải
+và lưu trữ nội bộ, trong khi các dịch vụ bên ngoài có thể bổ sung những trường
+thông tin cần thiết. Dữ liệu điểm đến và dữ liệu về sở thích, ràng buộc của
+người dùng là hai nhóm dữ liệu cốt lõi mà hệ thống phải kết hợp.
+
+\subsubsection{Cơ sở cung cấp thông tin địa điểm}
+\label{subsubsec:stakeholder-co-so-dia-diem}
+
+Đây là các đơn vị quản lý hoặc vận hành điểm tham quan, bảo tàng, khu vui chơi,
+khu du lịch và những địa điểm khác có thông tin được sử dụng trong hệ thống.
+Các đơn vị này cung cấp hoặc là nguồn tham chiếu cho các thuộc tính quan trọng,
+bao gồm:
+
+\begin{itemize}
+    \item vị trí của địa điểm;
+    \item giờ mở cửa và đóng cửa;
+    \item thời lượng tham quan dự kiến;
+    \item giá vé và các chi phí liên quan;
+    \item sức chứa;
+    \item quy định hoặc điều kiện tham gia.
+\end{itemize}
+
+Những thông tin trên tác động trực tiếp đến quá trình kiểm tra tính khả thi của
+lịch trình. Vì vậy, hệ thống cần ghi nhận nguồn, thời điểm cập nhật và mức độ
+tin cậy của từng trường dữ liệu thay vì mặc định mọi thông tin đều chính xác và
+còn hiệu lực.
+
+% Chuyên gia du lịch chỉ tham gia kế hoạch đánh giá tại
+% Mục~\ref{sec:danh-gia-chuyen-gia}, không phải vai trò sử dụng sản phẩm.
+% \subsubsection{Chuyên gia du lịch (Người đánh giá)}
+% \label{subsubsec:stakeholder-chuyen-gia}
+%
+% Chuyên gia du lịch tham gia đánh giá chất lượng và tính thực tế của các phương
+% án lịch trình. Dựa trên kinh nghiệm thực tiễn, chuyên gia có thể xem xét:
+%
+% \begin{itemize}
+%     \item tính hợp lý của thứ tự các địa điểm;
+%     \item tính khả thi về thời gian;
+%     \item mức độ tuân thủ các ràng buộc;
+%     \item mức độ đa dạng giữa các phương án;
+%     \item mức độ phù hợp của kết quả với nhu cầu thực tế.
+% \end{itemize}
+%
+% Vai trò này đặc biệt quan trọng trong giai đoạn đánh giá hệ thống, khi kết quả
+% của bộ giải cần được xem xét không chỉ bằng các chỉ số kỹ thuật mà còn bằng
+% nhận định của chuyên gia và người dùng thực tế.
+
+\subsubsection{Quản trị nền tảng}
+\label{subsubsec:stakeholder-quan-tri-vien}
+
+Việc quản trị nền tảng chia cho hai vai trò, Business Admin và System Admin.
+Cả hai là dạng cụ thể của vai trò quản trị gắn với tài khoản, không gắn với
+nhóm; hai vai trò rời nhau và mỗi vai trò chỉ có quyền trên phần việc của mình.
+Hai vai trò dùng chung ứng dụng web với người dùng; Gin API kiểm
+tra vai trò ở mỗi yêu cầu. Grafana cũng nằm sau bước kiểm tra này. Riêng Sentry là dịch vụ bên ngoài, nên quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. Không vai trò nào tham gia lập lịch trình cho từng
+chuyến đi.
+
+\begin{itemize}
+    \item \textbf{Business Admin} quản lý dữ liệu dùng chung của nền tảng.
+    Business Admin rà soát và cập nhật dữ liệu địa điểm, duyệt đề xuất địa điểm mới
+    và gỡ chuyến đi tham khảo vi phạm. Lợi ích của vai trò này là dữ liệu địa
+    điểm nhất quán và truy được nguồn.
+    \item \textbf{System Admin} vận hành nền tảng. System Admin theo
+    dõi lỗi và trace của ứng dụng, log và số đo (metrics) của các thành phần phía
+    máy chủ, cấp và thu hồi vai trò quản trị cho tài khoản khác, khóa và mở khóa
+    tài khoản. Vai trò này không sửa dữ liệu nghiệp vụ. Tài khoản System Admin
+    đầu tiên được tạo sẵn khi khởi tạo hệ thống. Lợi ích của vai trò này
+    là phát hiện sự cố sớm, tìm được thành phần gây lỗi, và quyền quản trị được
+    giao có kiểm soát với mỗi lần thay đổi đều được ghi lại.
+\end{itemize}
+
+\subsection{Yêu cầu chức năng}
+\label{subsec:yeu-cau-chuc-nang}
+
+Các bảng dưới đây xếp yêu cầu chức năng theo người dùng. Mã đã loại (FR-05,
+FR-36, FR-51, FR-52, FR-54) không được dùng lại; yêu cầu mới nhận mã tiếp
+theo mã lớn nhất hiện có.
+
+\subsubsection{Khách (Guest)}
+\label{subsubsec:fr-guest}
+
+Khách là người dùng chưa đăng nhập. Các yêu cầu dưới đây bảo đảm người dùng có thể tạo tài khoản và xác thực để tham gia nhóm và chuyến đi.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.7cm}|P{13.3cm}|}
+  \caption{Yêu cầu chức năng dành cho Khách (Guest)}
+  \label{tab:fr-guest} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  FR-01 & Cho phép đăng ký tài khoản mới bằng email và mật khẩu; người đăng ký phải đánh dấu đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư (hai trang tĩnh, có liên kết ngay trên biểu mẫu) thì mới đăng ký được, và hệ thống ghi phiên bản điều khoản đã đồng ý cùng thời điểm đồng ý; tài khoản chỉ được tạo sau khi người đăng ký mở liên kết xác minh có thời hạn gửi tới email đó, và khi email đã thuộc một tài khoản chỉ đăng nhập bằng Google, hệ thống chỉ gắn mật khẩu vào tài khoản ấy sau bước xác minh này; khi đăng ký khởi đầu từ lời mời tham gia nhóm hoặc chuyến đi, đưa người dùng quay lại đúng ngữ cảnh lời mời sau khi hoàn tất. \\
+  \hline
+  FR-02 & Cho phép đăng nhập bằng tài khoản email và mật khẩu, duy trì phiên đăng nhập và trả người dùng về đúng ngữ cảnh xuất phát (lời mời hoặc màn hình chuyến đi) sau khi xác thực; khi phiên bản điều khoản mà tài khoản đã đồng ý cũ hơn phiên bản hiện hành, hệ thống yêu cầu đồng ý lại Điều khoản sử dụng và Chính sách quyền riêng tư trước khi vào ứng dụng, và người từ chối không vào được ứng dụng; người chưa đăng nhập không truy cập được nhóm, chuyến đi hay hội thoại riêng tư của người khác. \\
+  \hline
+  FR-92 & Tài khoản bị khóa không đăng nhập được: hệ thống báo tài khoản đang bị khóa và hướng dẫn liên hệ hỗ trợ, và từ chối mọi yêu cầu bằng JWT còn hạn của tài khoản đó từ yêu cầu kế tiếp; chỉ System Admin khóa hoặc mở khóa một tài khoản, và mỗi lần khóa hay mở khóa được ghi nhật ký kèm lý do. \\
+  \hline
+  FR-03 & Cho phép đăng nhập bằng tài khoản Google qua nhà cung cấp danh tính Google; khi danh tính Google chưa gắn với tài khoản ứng dụng nào thì tạo tài khoản mới sau bước đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư như khi đăng ký (FR-01), còn khi email của danh tính Google đã thuộc một tài khoản thì hệ thống liên kết danh tính đó vào tài khoản ấy thay vì tạo tài khoản thứ hai; bước đồng ý lại điều khoản ở FR-02 cũng áp dụng khi đăng nhập bằng Google; sau đăng nhập trả người dùng về đúng ngữ cảnh ban đầu (lời mời tham gia hoặc màn hình chuyến đi đang mở). \\
+  \hline
+  FR-04 & Cho phép chủ sở hữu tài khoản email/mật khẩu khôi phục mật khẩu qua liên kết gửi tới email đã đăng ký; liên kết có thời hạn, chỉ dùng một lần, và phản hồi của hệ thống không tiết lộ email đã đăng ký hay chưa. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsubsection{Khách du lịch (thành viên nhóm và chuyến đi)}
+\label{subsubsec:fr-thanh-vien}
+
+Khách du lịch đã đăng nhập và tham gia nhóm hoặc chuyến đi là người sử dụng chính của ứng dụng: khai báo yêu cầu cá nhân, trao đổi trong hội thoại, gửi yêu cầu tới hệ thống, so sánh phương án và theo dõi chuyến đi. Việc lên kế hoạch làm được ngay trên giao diện của chuyến đi; lệnh tắt trong hội thoại cho cùng kết quả.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.7cm}|P{13.3cm}|}
+  \caption{Yêu cầu chức năng dành cho Khách du lịch (thành viên nhóm và chuyến đi)}
+  \label{tab:fr-thanh-vien} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  FR-06 & Cho phép người dùng đã đăng nhập đăng xuất: kết thúc phiên làm việc hiện tại và chặn mọi truy cập vào nội dung riêng tư của nhóm, chuyến đi và hội thoại thông qua phiên đó. \\
+  \hline
+  FR-07 & Cho phép khách du lịch thiết lập hồ sơ sở thích dùng chung ban đầu bằng các câu hỏi về loại địa điểm, hoạt động yêu thích, điều muốn tránh và giới hạn cá nhân; được bỏ qua câu hỏi chưa muốn trả lời; hồ sơ là dữ liệu riêng của chủ sở hữu và được nạp sẵn khi khai báo cho từng chuyến đi. \\
+  \hline
+  FR-08 & Cho phép cập nhật hồ sơ sở thích dùng chung của tài khoản, bảo đảm việc cập nhật không tự động thay đổi các yêu cầu cá nhân đã xác nhận của những chuyến đi hiện có. \\
+  \hline
+  FR-53 & Cho phép khách du lịch chỉnh sửa thông tin hồ sơ cơ bản của mình như tên hiển thị và số điện thoại; thông tin mới hiển thị cho các thành viên cùng nhóm, kể cả nhóm riêng của chuyến đi, và không làm thay đổi hồ sơ sở thích dùng chung hay yêu cầu cá nhân đã khai. \\
+  \hline
+  FR-89 & Cho khách du lịch đang đăng nhập bằng email và mật khẩu liên kết một danh tính Google với tài khoản của mình, sau khi xác thực với Google; từ chối khi danh tính Google đó, hoặc email của nó, đã thuộc một tài khoản khác; sau khi liên kết, người dùng đăng nhập được bằng một trong hai cách. \\
+  \hline
+  FR-90 & Cho khách du lịch hủy liên kết danh tính Google khỏi tài khoản của mình; từ chối khi tài khoản chưa có mật khẩu, vì khi đó tài khoản không còn cách đăng nhập nào; việc hủy chỉ gỡ liên kết phía HarmoTrek. \\
+  \hline
+  FR-91 & Cho khách du lịch đã đăng nhập đổi mật khẩu sau khi nhập đúng mật khẩu hiện tại, hoặc đặt mật khẩu lần đầu khi tài khoản chỉ đăng nhập bằng Google; khi lưu mật khẩu mới, hệ thống kết thúc các phiên đăng nhập khác của tài khoản và gửi email báo thay đổi tới email của tài khoản. \\
+  \hline
+  FR-09 & Cho phép khách du lịch tạo một chuyến đi, tức không gian lên kế hoạch gồm nhóm riêng của chuyến đi, hội thoại của nhóm đó, yêu cầu cá nhân, phương án lịch trình và sổ chi tiêu; chuyến đi mới ở trạng thái đang lên kế hoạch, người tạo là thành viên đầu tiên và Trưởng nhóm của nhóm riêng, không bắt buộc phải mời thêm người hay có phương án ngay, và có thể chọn người từ một nhóm có sẵn để gửi lời mời (FR-42); ngoài biểu mẫu tạo chuyến đi, người dùng nhập nội dung vào ô nhập ở trang chính và gửi cũng tạo ngay một chuyến đi mới, với nội dung đã nhập là yêu cầu đầu tiên gửi tới hệ thống trong hội thoại của chuyến đi, còn tên, mô tả và lời mời bổ sung sau khi đã có chuyến đi. \\
+  \hline
+  FR-10 & Hiển thị danh sách các chuyến đi mà người dùng là thành viên kèm trạng thái của từng chuyến đi, và cho phép mở lại một chuyến đi để tiếp tục lên kế hoạch và trao đổi trong hội thoại của nó; danh sách gồm cả chuyến đi đã kết thúc, nằm trong phần lịch sử và mở được ở chế độ chỉ đọc, gồm nhóm, hội thoại, lịch trình và sổ chi tiêu. \\
+  \hline
+  FR-11 & Cho phép người được mời chấp nhận lời mời tham gia nhóm hoặc chuyến đi (tức nhóm riêng của chuyến đi) từ thông báo, liên kết hoặc mã QR; một lời mời có thể gửi cho nhiều người và mỗi người nhận chấp nhận hoặc từ chối riêng; nếu chưa đăng nhập thì đăng ký hoặc đăng nhập trước rồi quay lại lời mời; hệ thống kiểm tra lời mời còn hiệu lực, chưa bị thu hồi và nhóm chưa đủ số thành viên tối đa trước khi thêm người đó làm thành viên. \\
+  \hline
+  FR-12 & Cho phép người được mời từ chối lời mời tham gia nhóm hoặc chuyến đi; việc từ chối được ghi nhận cho riêng người đó, người đó không trở thành thành viên và không truy cập được nội dung riêng tư của nhóm, chuyến đi hay hội thoại. \\
+  \hline
+  FR-13 & Hiển thị cho thành viên của một nhóm hoặc chuyến đi danh sách người tham gia và vai trò; với chuyến đi, trạng thái khai báo của từng người được xem như phần mở rộng của danh sách; chỉ hiển thị thêm các trường mà chủ sở hữu đã chọn chia sẻ, không lộ các trường giữ riêng tư. \\
+  \hline
+  FR-14 & Cho phép thành viên rời một nhóm sau khi xác nhận, kể cả rời một chuyến đi bằng cách rời nhóm riêng của chuyến đi đó; rời một chuyến đi không làm người đó rời nhóm nguồn mà chuyến đi được tạo từ đó; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ; Trưởng nhóm chỉ rời được sau khi chuyển vai trò Trưởng nhóm cho người khác, còn thành viên duy nhất lưu trữ nhóm thay vì rời; thành viên rời được bất cứ lúc nào, kể cả khi còn số dư hay khoản nợ trong sổ chi tiêu của chuyến đi: khoản chi, khoản góp và khoản nợ của người rời vẫn nằm trong sổ và được tính khi quyết toán, và nếu người rời đang giữ quỹ nhóm thì Trưởng nhóm chọn người giữ quỹ mới (FR-82). \\
+  \hline
+  FR-15 & Cho phép thành viên chuyến đi khai báo yêu cầu cá nhân cho chuyến đi đó trên tab Khai báo của chuyến đi, hoặc bằng lệnh \texttt{/khai-bao} trong hội thoại như một lối tắt cho cùng kết quả: nạp sẵn hồ sơ dùng chung và các yêu cầu đã khai, cho xem lại và chỉnh các giá trị đã diễn giải cùng lựa chọn chia sẻ từng trường (mặc định riêng tư); ứng dụng kiểm tra và lưu khi chính chủ xác nhận bản khai báo, hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ; khai báo không làm đổi hồ sơ sở thích dùng chung. \\
+  \hline
+  FR-16 & Cho phép chủ sở hữu cập nhật yêu cầu cá nhân và lựa chọn chia sẻ từng trường cho một chuyến đi, trên tab Khai báo hoặc bằng lối tắt trong hội thoại như FR-15, với giá trị đã khai được nạp sẵn để không phải khai lại từ đầu; thay đổi chỉ được lưu khi chính chủ xác nhận, không làm đổi hồ sơ sở thích dùng chung và không tự thay thế phương án lịch trình đang có hiệu lực. \\
+  \hline
+  FR-17 & Cho phép thành viên của một nhóm gửi tin nhắn vào hội thoại của nhóm đó, dù là nhóm độc lập hay nhóm riêng của chuyến đi, và đọc lại trong phạm vi quyền của mình; tin nhắn chung không tự động thay đổi yêu cầu cá nhân, phương án hay kích hoạt bộ giải, trừ khi người gửi gọi \texttt{@HarmoTrek} để hỏi hệ thống công khai (FR-19); trong một tin nhắn, người gửi tham chiếu được tới một người bằng @, tới một phương án lịch trình bằng ! và tới một địa điểm bằng \#: khi gõ một trong ba ký hiệu này, ứng dụng hiện danh sách gợi ý để chọn, gồm thành viên của nhóm với @, địa điểm với \# và phương án của chuyến đi gắn với hội thoại với ! (danh sách này rỗng trong hội thoại của nhóm độc lập); người được tham chiếu chỉ được thông báo mà không nhận thêm quyền. \\
+  \hline
+  FR-94 & Nội dung một tin nhắn không vượt quá giới hạn độ dài đặt trong cấu hình hệ thống; tin nhắn vượt giới hạn không được gửi, hệ thống báo giới hạn và giữ nguyên nội dung đã nhập. \\
+  \hline
+  FR-55 & Cho phép tác giả của một tin nhắn chung trong hội thoại sửa nội dung tin nhắn đó; hệ thống đánh dấu tin nhắn là đã chỉnh sửa, giữ lại nội dung sau khi sửa và không đặt thời hạn trừ khi cấu hình hệ thống quy định; thao tác sửa độc lập với thao tác gửi, không tạo tin nhắn mới và không thông báo tới cả hội thoại. \\
+  \hline
+  FR-56 & Cho phép tác giả xóa tin nhắn chung của mình và không cho ai khác xóa tin nhắn đó, kể cả Phó nhóm hoặc Trưởng nhóm; sau khi xóa, lịch sử vẫn giữ một dòng thay thế cho biết tin nhắn đã bị xóa; thao tác xóa độc lập với thao tác gửi. \\
+  \hline
+  FR-57 & Cho phép thành viên trả lời một tin nhắn trong hội thoại, kể cả tin nhắn hệ thống: câu trả lời trích lại tin nhắn gốc và hệ thống thông báo cho tác giả của tin nhắn gốc khi tác giả là thành viên; hệ thống từ chối trả lời khi tin nhắn gốc đã bị xóa. \\
+  \hline
+  FR-58 & Cho phép thành viên đính kèm tệp, gồm ảnh và tệp thông dụng, vào một tin nhắn chung; hệ thống chấp nhận tệp có kích thước và kiểu tệp nằm trong giới hạn do cấu hình hệ thống quy định, từ chối tệp quá lớn hoặc sai kiểu và chỉ rõ lý do, và mọi thành viên của hội thoại xem được tệp đã đăng. \\
+  \hline
+  FR-59 & Cho phép thành viên tạo trực tiếp một bình chọn về bất kỳ chủ đề nào trong hội thoại của nhóm, dù là nhóm độc lập hay nhóm riêng của chuyến đi; bình chọn có câu hỏi và ít nhất hai lựa chọn, có tùy chọn cho chọn nhiều đáp án, và câu hỏi cũng như từng lựa chọn đều có thể đính kèm tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm (không bắt buộc); bình chọn hiển thị cho mọi thành viên kèm người tạo và trạng thái đang mở; tùy chọn cho chọn nhiều đáp án không đổi được khi bình chọn đã có phiếu. \\
+  \hline
+  FR-95 & Cho người tạo bình chọn lưu bình chọn ở trạng thái nháp, chỉ người tạo thấy, và mở bình chọn cho mọi thành viên khi sẵn sàng. \\
+  \hline
+  FR-96 & Cho người tạo bình chọn đặt thời điểm đóng khi tạo; tới thời điểm đó hệ thống tự đóng bình chọn và đăng kết quả như khi đóng thủ công (FR-61). \\
+  \hline
+  FR-60 & Cho mỗi thành viên bỏ phiếu trong một bình chọn đang mở: với bình chọn một đáp án, mỗi người chọn một lựa chọn và chọn lựa chọn khác sẽ thay phiếu cũ; với bình chọn nhiều đáp án, mỗi người chọn hoặc bỏ chọn nhiều lựa chọn; một người chọn mỗi lựa chọn tối đa một lần; hệ thống ghi nhận phiếu của từng người kèm thời điểm thay đổi gần nhất và từ chối bỏ phiếu khi bình chọn đã đóng; thành viên thêm được lựa chọn mới vào bình chọn đang mở, hệ thống ghi người thêm và thời điểm thêm, và lựa chọn đã có phiếu không sửa hay xóa được. \\
+  \hline
+  FR-97 & Cho thành viên rút phiếu của mình khi bình chọn còn mở; phiếu bị rút không còn được tính vào kết quả. \\
+  \hline
+  FR-61 & Cho người tạo bình chọn hoặc Phó nhóm của nhóm đóng bình chọn; khi đóng, hệ thống đăng cho mọi thành viên một thông điệp hệ thống tóm tắt kết quả, gồm số người chọn mỗi lựa chọn và tổng số người tham gia (với bình chọn nhiều đáp án, tổng số phiếu có thể lớn hơn số người); bình chọn không nhận thêm phiếu và kết quả được giữ lại trong lịch sử hội thoại. \\
+  \hline
+  FR-62 & Đánh dấu bình chọn là tham khảo: kết quả bình chọn không tự thay đổi phương án lịch trình đang có hiệu lực và không tự chốt phương án; quyết định chốt hay không thuộc Trưởng nhóm của chuyến đi (FR-66). \\
+  \hline
+  FR-63 & Hiển thị cho người dùng danh sách thông báo trong ứng dụng, gồm thông báo thuộc đúng tài khoản người dùng và trạng thái đã đọc của từng thông báo; hệ thống tự đánh dấu đã đọc khi người dùng mở thông báo hoặc mở chuyến đi hay hội thoại liên quan, người dùng không phải đánh dấu thủ công; thông báo do hệ thống tạo trong các luồng khác, người dùng không gửi thông báo, và nội dung thông báo không tiết lộ trường mà chủ sở hữu giữ riêng tư hay nội dung yêu cầu riêng của người khác. \\
+  \hline
+  FR-64 & Cho thành viên chuyến đi xem trạng thái khai báo yêu cầu cá nhân của từng thành viên cho chuyến đi đó, gồm chưa khai (chưa có yêu cầu cá nhân), nháp và đã xác nhận, trên giao diện của chuyến đi hoặc bằng cách hỏi hệ thống trong hội thoại; chỉ thành viên của chuyến đi xem được, và chỉ những trường chủ sở hữu đã chọn chia sẻ mới hiển thị bên cạnh trạng thái. \\
+  \hline
+  FR-18 & Lưu giữ và hiển thị lịch sử của từng hội thoại theo phạm vi của từng người đọc: tin nhắn chung, câu hỏi công khai gửi bằng \texttt{@HarmoTrek} cùng câu trả lời của hệ thống, và kết quả lập kế hoạch đã công bố kèm dòng nhận diện người yêu cầu, đọc lại được khi mở hội thoại hoặc cuộn lên; phần nội dung riêng, gồm yêu cầu hệ thống riêng tư và kết quả của nó, chỉ hiển thị với người gửi. \\
+  \hline
+  FR-19 & Cho phép thành viên gửi yêu cầu tới hệ thống trong hội thoại với nội dung tự do: hỏi về chuyến đi, về chức năng của ứng dụng hay câu hỏi thường gặp (FAQ là trang tĩnh, hệ thống đọc qua một công cụ), hoặc bất kỳ điều gì; mặc định yêu cầu là riêng tư, phân biệt rõ với chế độ gửi tin nhắn chung, chỉ người gửi thấy yêu cầu và kết quả, và kết quả được lưu để người gửi xem lại; khi thành viên gõ \texttt{@HarmoTrek} trong tin nhắn chung, yêu cầu là công khai: cả nhóm thấy câu hỏi và hệ thống trả lời bằng tin nhắn hệ thống ngay dưới tin nhắn đó; với việc lên kế hoạch, yêu cầu gửi trong hội thoại, kể cả lệnh tắt, cho cùng kết quả với thao tác trên giao diện chuyến đi, còn trong hội thoại của nhóm độc lập hệ thống không sinh phương án mà trả lời bằng chữ và gợi ý tạo chuyến đi; hệ thống hỏi lại chỗ chưa rõ và cho chính chủ xác nhận đầu vào, báo giai đoạn xử lý cho người gửi, cho người gửi hủy yêu cầu đang xử lý hoặc thử lại yêu cầu lỗi hay đã hủy trên nguyên nội dung gốc; kết quả của yêu cầu riêng tư không được đăng thành câu trả lời cho tin nhắn nào, và khi kết quả là việc cả nhóm cần biết thì đăng lên hội thoại dưới tên hệ thống kèm tên người yêu cầu, không sao chép nội dung yêu cầu riêng hay tiết lộ trường chưa được chia sẻ; hủy, lỗi hay thử lại đều không thay đổi lịch trình đang có hiệu lực. \\
+  \hline
+  FR-20 & Gợi ý địa điểm từ dữ liệu có nguồn gốc, xếp theo hồ sơ sở thích và ràng buộc đã khai của nhóm hoặc cá nhân (xem cá nhân như nhóm một thành viên), khi thành viên yêu cầu trên giao diện chuyến đi hoặc trong hội thoại; danh sách gợi ý kèm lý do được lưu trong kết quả của yêu cầu hệ thống tương ứng; gợi ý chỉ là đầu vào tham khảo để thêm vào yêu cầu, không được trình bày như một lịch hợp lệ. \\
+  \hline
+  FR-21 & Hiển thị chi tiết một địa điểm: ảnh đặc trưng, vị trí, giờ hoạt động, chi phí, mức phù hợp và mức tin cậy của dữ liệu, cùng thông tin liên hệ, liên kết và tóm tắt đánh giá khi có dữ liệu; nguồn và thời điểm cập nhật của từng trường lấy từ lịch sử phiên bản của địa điểm; trường thiếu được ghi rõ, và địa điểm chưa xác minh mang nhãn chưa xác minh cho cả địa điểm. \\
+  \hline
+  FR-22 & Cho phép thành viên chuyến đi chọn một địa điểm vào yêu cầu cá nhân của chính mình cho chuyến đi đó, trên giao diện chuyến đi hoặc qua hội thoại, với mức ưu tiên hoặc bắt buộc, và đổi mức của địa điểm đã chọn; việc chọn thuộc quyền của chính thành viên, không phải đề xuất chờ Trưởng nhóm hay Phó nhóm duyệt, và địa điểm đã chọn chỉ hiện với thành viên khác khi thành viên chọn chia sẻ trường đó; việc chọn không bảo đảm địa điểm sẽ xếp được vào lịch. \\
+  \hline
+  FR-23 & Cho phép thành viên chuyến đi bỏ một địa điểm đã chọn khỏi yêu cầu cá nhân của chính mình cho chuyến đi đó, trên giao diện chuyến đi hoặc qua hội thoại, không phụ thuộc vào việc địa điểm đó do ai chọn hay mức ưu tiên, bắt buộc nào; thao tác thuộc quyền của chính chủ yêu cầu cá nhân và không tự động chỉnh sửa phương án lịch trình đang có hiệu lực. \\
+  \hline
+  FR-24 & Cho phép thành viên chuyến đi đổi mức ưu tiên hoặc bắt buộc của một địa điểm đã chọn trong yêu cầu cá nhân của chính mình, thuộc quyền của chính thành viên mà không cần Trưởng nhóm hay Phó nhóm duyệt; thay đổi áp dụng cho đầu vào lập lịch tiếp theo, không tự thay thế phương án lịch trình đang có hiệu lực. \\
+  \hline
+  FR-25 & Cho phép người dùng được mời vào nhóm, kể cả nhóm riêng của chuyến đi, tham gia nhóm từ lời mời; người mở liên kết phải đăng nhập rồi nhấn tham gia mới trở thành thành viên nhóm; liên kết mời hết hạn theo thời hạn cấu hình chung của ứng dụng. \\
+  \hline
+  FR-26 & Khi thành viên chuyến đi yêu cầu gợi ý phương án, bằng nút ``Gợi ý phương án'' trên giao diện chuyến đi hoặc bằng lệnh \texttt{/goi-y-phuong-an} trong hội thoại như một lối tắt, trước hết hiển thị các tham số hiện hành của chuyến đi trong phạm vi được chia sẻ, rồi tạo một tập nhỏ phương án lịch trình khác biệt từ yêu cầu đã xác nhận và kiểm tra độc lập từng phương án trên đúng đầu vào đã dùng, gồm cả điểm nối giữa các chặng, trước khi hiển thị như một lịch hợp lệ; kết quả hiện ở tab Lịch trình của chuyến đi, còn tin nhắn hệ thống vào hội thoại là tùy chọn; tiếp nhận kế hoạch có nhiều vùng, nhiều ngày và chặng qua đêm; khi không tìm được phương án khả thi, thông báo và giải thích lý do trong phạm vi xác định được. \\
+  \hline
+  FR-27 & Cho thành viên chuyến đi giữ một phương án được gợi ý vào chuyến đi; phương án đã giữ thuộc chuyến đi và do người giữ sở hữu, mọi thành viên xem được, và hệ thống đăng vào hội thoại của chuyến đi một tin nhắn hệ thống cho biết phương án từ người đó đã được lưu. Cho thành viên xem một phương án theo từng ngày trên bản đồ, và so sánh hai phương án đã giữ cạnh nhau theo từng ngày với khác biệt được thể hiện trực quan về địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên trong phạm vi được chia sẻ; mức đáp ứng được tính lúc hiển thị; giữ, xem hay so sánh phương án không biến nó thành lịch trình đang có hiệu lực. \\
+  \hline
+  FR-65 & Cho thành viên chuyến đi xóa phương án đã giữ do chính mình giữ, và cho Phó nhóm hoặc Trưởng nhóm của chuyến đi xóa bất kỳ phương án đã giữ nào trong cùng một luồng thao tác sau khi xác nhận; việc xóa là xóa mềm, tham chiếu ! tới phương án đã xóa hiển thị ``phương án không còn''; không xóa được phương án đã chốt làm lịch trình của chuyến đi, và việc xóa không thay đổi các phương án khác. \\
+  \hline
+  FR-28 & \emph{Ngoài phạm vi phiên bản này.} Trước đây chuyển lựa chọn kết hợp các phần của những lịch đã lưu thành yêu cầu để lập một phương án mới. Việc kết hợp phương án đã bị bỏ; thành viên yêu cầu phương án mới theo FR-26. \\
+  \hline
+  FR-29 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho mỗi thành viên bình chọn OK một lần cho một phiên bản lịch trình và hiển thị số phiếu hiện có so với số phiếu yêu cầu. Mô hình tính số phiếu phê duyệt đã bị bỏ; bình chọn thay thế được đặc tả ở FR-59 và FR-60. \\
+  \hline
+  FR-30 & Hiển thị và tự cập nhật tiến độ chuyến đi, điểm kế tiếp và mức sớm/trễ theo thời gian và vị trí của thiết bị; khi tín hiệu không đáng tin, hỏi người dùng xác nhận một lần thay vì báo cáo thủ công liên tục; mở đường dẫn bản đồ và dịch vụ di chuyển cho chặng tiếp theo khi có; khi thành viên không ở đúng sự kiện theo lịch, đề nghị gợi ý phương án khác qua giao diện chuyến đi hoặc qua hội thoại. \\
+  \hline
+  FR-31 & Cung cấp lịch đang có hiệu lực để thành viên xem, chia sẻ hoặc xuất theo định dạng iCalendar. \\
+  \hline
+  FR-32 & Cho thành viên của chuyến đi ghi một khoản chi vào sổ chi tiêu của chuyến đi, gồm số tiền bằng VND, nội dung, danh mục, thời điểm, một hoặc nhiều người trả (hoặc quỹ nhóm) và những người được chia; hệ thống không thực hiện thanh toán thay người dùng. Các yêu cầu chi tiết về chi tiêu nhóm nằm ở Bảng~\ref{tab:fr-chi-tieu}. \\
+  \hline
+  FR-33 & Cho thành viên gửi đề xuất điều chỉnh lịch đang có hiệu lực từ giao diện chuyến đi hoặc qua hội thoại; hệ thống xác định phạm vi ảnh hưởng, lập và kiểm tra phương án điều chỉnh cho phần chuyến còn lại, trình bày khác biệt so với lịch hiện hành và đăng đề xuất cho cả nhóm dưới dạng tin nhắn hệ thống kèm lối mở để Trưởng nhóm xem và áp dụng đề xuất; đề xuất ở trạng thái chờ áp dụng và không tự thay đổi lịch đang có hiệu lực. \\
+  \hline
+  FR-70 & Cho khách du lịch đã đăng nhập tạo một chuyến đi mới từ một chuyến đi tham khảo đang công khai: hệ thống tạo chuyến đi ở trạng thái đang lên kế hoạch cùng nhóm riêng và hội thoại, với người tạo là Trưởng nhóm; chuyến đi nhận một phương án đã giữ chép địa điểm, thứ tự và thời gian của chuyến đi tham khảo, với người tạo là chủ sở hữu, nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. \\
+  \hline
+  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí trên bản đồ, địa chỉ, loại, giờ hoạt động, chi phí, nguồn thông tin, ghi chú và một ảnh (bắt buộc); thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; theo Điều khoản sử dụng, người đề xuất cấp quyền cho HarmoTrek hiển thị ảnh gửi kèm; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Business Admin xử lý đề xuất (FR-72), đề xuất chưa được chấp nhận không dùng để lập lịch, và người đề xuất xem được danh sách đề xuất của mình cùng trạng thái; hệ thống không lưu đề xuất trùng với một đề xuất đang chờ duyệt mà chỉ tới đề xuất đó. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsubsection{Trưởng nhóm và Phó nhóm}
+\label{subsubsec:fr-truong-nhom}
+
+Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều phối nhóm hoặc chuyến đi. Ngoài các chức năng của thành viên, họ có thêm các quyền dưới đây theo phân quyền ở NFR-03--NFR-08.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.7cm}|P{13.3cm}|}
+  \caption{Yêu cầu chức năng dành cho Trưởng nhóm và Phó nhóm}
+  \label{tab:fr-truong-nhom} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  FR-34 & Cho Trưởng nhóm và Phó nhóm chỉnh sửa tên và mô tả của nhóm, kể cả nhóm riêng của chuyến đi, vì tên chuyến đi là tên nhóm riêng của nó; thông tin mới được lưu và hiển thị cho mọi thành viên mà không làm thay đổi thành viên, yêu cầu đã khai hay phương án lịch trình của chuyến đi. \\
+  \hline
+  FR-35 & Chỉ cho Trưởng nhóm lưu trữ nhóm riêng của một chuyến đi: chuyến đi rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại hội thoại, lịch trình và sổ chi tiêu ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của chuyến đi; hệ thống từ chối lưu trữ khi chuyến đi chưa kết thúc, có sổ chi tiêu đã có khoản chi mà chưa quyết toán, hoặc còn khoản nợ chưa tất toán. \\
+  \hline
+  FR-37 & Phân biệt bốn trạng thái của chuyến đi: đang lên kế hoạch (từ lúc tạo cho tới khi Trưởng nhóm chốt phương án), chưa bắt đầu (đã chốt phương án nhưng chưa tới ngày bắt đầu của lịch trình), đang diễn ra và đã kết thúc; hệ thống tự chuyển chuyến đi chưa bắt đầu sang đang diễn ra vào ngày bắt đầu của lịch trình; cho Trưởng nhóm kết thúc trực tiếp chuyến đi chưa kết thúc ở bất kỳ trạng thái nào, kể cả khi còn đang lên kế hoạch hoặc đang đi giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và đưa vào phần lịch sử, nơi nhóm, hội thoại và lịch trình xem lại được ở chế độ chỉ đọc, còn sổ chi tiêu vẫn mở cho tới khi Trưởng nhóm quyết toán (FR-83--FR-85), chuyển các đề xuất điều chỉnh đang chờ sang hết hiệu lực, và thông báo cho mọi thành viên, không cần thành viên xác nhận. \\
+  \hline
+  FR-38 & Cho Trưởng nhóm và Phó nhóm mời người vào nhóm hoặc chuyến đi (tức nhóm riêng của chuyến đi): chọn người từ một nhóm có sẵn (bỏ chọn người không đi) hoặc tìm theo email hay tên tài khoản, và một lời mời gửi được cho nhiều người qua thông báo trong ứng dụng hoặc email; chỉ mời được tài khoản đã có, khi không tìm thấy thì ứng dụng gợi ý chia sẻ liên kết mời; liên kết mời và mã QR của nó dùng chung một mã, mỗi nhóm có tối đa một liên kết đang hoạt động, và tạo liên kết mới thì liên kết cũ bị thu hồi; không tạo lời mời khi người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người cho cùng nhóm, hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. \\
+  \hline
+  FR-39 & Cho Trưởng nhóm và Phó nhóm thu hồi lời mời chưa được chấp nhận; sau khi thu hồi, người nhận đang chờ không chấp nhận được nữa, kể cả qua liên kết hoặc mã QR, và lời mời vẫn được lưu với trạng thái đã thu hồi. \\
+  \hline
+  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi nhóm, kể cả nhóm riêng của chuyến đi; Trưởng nhóm loại được thành viên bất cứ lúc nào, kể cả khi người đó còn số dư hay khoản nợ trong sổ chi tiêu của chuyến đi: các khoản này vẫn nằm trong sổ và được tính khi quyết toán, và nếu người bị loại đang giữ quỹ nhóm thì Trưởng nhóm chọn người giữ quỹ mới (FR-82); thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
+  \hline
+  FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, thành viên thường); mỗi nhóm, kể cả nhóm riêng của chuyến đi, luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. \\
+  \hline
+  FR-42 & Cho phép khách du lịch tạo một nhóm độc lập gồm những người mình thường đi cùng; hệ thống tự tạo hội thoại cho nhóm, vì mỗi nhóm có đúng một hội thoại, và người tạo trở thành Trưởng nhóm; tạo chuyến đi từ một nhóm sẽ tạo nhóm riêng và hội thoại mới cho chuyến đi rồi gửi lời mời tới những thành viên được chọn của nhóm nguồn; vai trò trong nhóm nguồn không được sao chép và người tạo chuyến đi là Trưởng nhóm của chuyến đi. \\
+  \hline
+  FR-93 & Tên nhóm không được để trống và không trùng với tên một nhóm khác mà người tạo đang là thành viên; khi tên không hợp lệ, hệ thống chỉ rõ lỗi và giữ phần đã nhập. \\
+  \hline
+  FR-43 & Cho Trưởng nhóm và Phó nhóm chỉnh sửa tên và mô tả của nhóm; các thành viên khác không có quyền này. \\
+  \hline
+  FR-44 & Cho Trưởng nhóm và Phó nhóm mời người dùng đã đăng ký vào nhóm bằng email, tên tài khoản hoặc liên kết mời; lời mời không tự cấp tư cách thành viên nhóm. \\
+  \hline
+  FR-45 & Cho Trưởng nhóm lưu trữ nhóm độc lập; nhóm và hội thoại của nhóm không bị xóa mà rời khỏi danh sách đang hoạt động, và các chuyến đi đã tạo từ nhóm không bị ảnh hưởng vì mỗi chuyến đi có nhóm riêng. \\
+  \hline
+  FR-46 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho Trưởng nhóm yêu cầu phương án nháp khi nhóm chưa khai đủ thông tin. Phương án nháp đã bị bỏ; mọi thành viên yêu cầu phương án theo FR-26 sau khi xem tham số hiện hành, gồm cả trạng thái khai báo của các thành viên. \\
+  \hline
+  FR-47 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho Trưởng nhóm cấu hình số phiếu OK tuyệt đối cần cho một phiên bản lịch và chốt phiên bản khi đủ phiếu. Cơ chế số phiếu phê duyệt đã bị bỏ; bình chọn chỉ mang tính tham khảo và Trưởng nhóm giữ quyết định cuối (FR-61, FR-62), thể hiện bằng việc chốt một phương án đã giữ (FR-66). \\
+  \hline
+  FR-48 & Chỉ cho Trưởng nhóm áp dụng đề xuất điều chỉnh đã kiểm tra cho phần chuyến còn lại; mỗi lần áp dụng ghi người thực hiện và thời điểm; không có thao tác từ chối: đề xuất chưa được áp dụng giữ trạng thái chờ áp dụng; hệ thống tự chuyển các đề xuất đang chờ của cùng chuyến đi sang hết hiệu lực khi một đề xuất khác được áp dụng hoặc khi chuyến đi kết thúc, và đề xuất đã hết hiệu lực không áp dụng được. \\
+  \hline
+  FR-49 & \emph{Ngoài phạm vi phiên bản này.} Trước đây cho thành viên xem lịch sử phiên bản lịch trình và cho Trưởng nhóm chọn lại một phiên bản cũ. Lịch sử và khôi phục phiên bản đã bị bỏ; các phương án đã giữ vẫn nằm trong chuyến đi cho tới khi bị xóa (FR-65). \\
+  \hline
+  FR-66 & Chỉ cho Trưởng nhóm của chuyến đi chốt một phương án đã giữ của chính chuyến đi đó, khi chuyến đi đang lên kế hoạch và sau khi xác nhận; hệ thống kiểm tra lại phương án theo dữ liệu hiện tại trước khi nó trở thành lịch trình đang có hiệu lực, chuyển chuyến đi sang chưa bắt đầu, hoặc đang diễn ra nếu đã tới ngày bắt đầu của lịch trình, rồi đăng tin nhắn hệ thống vào hội thoại và thông báo cho mọi thành viên. \\
+  \hline
+  FR-67 & Cho mỗi người dùng cấu hình theo dõi chuyến đi cho riêng mình: bật hoặc tắt GPS, hiển thị hoặc ẩn gợi ý, thời gian nhắc trước sự kiện và bán kính chấp nhận được quanh địa điểm; hệ thống xin quyền vị trí của thiết bị khi cần, và vị trí của người dùng không được chia sẻ cho người khác trừ khi người dùng cho phép rõ ràng. \\
+  \hline
+  FR-68 & Cho Trưởng nhóm của một chuyến đi đã chốt phương án, tức đã có lịch trình đang có hiệu lực (kể cả khi chuyến đi đã kết thúc), đăng lịch trình của chuyến đi đó thành một chuyến đi tham khảo và gắn chủ đề cho nó; mỗi chuyến đi có tối đa một chuyến đi tham khảo đang công khai; bản công bố là ảnh chụp lịch trình tại thời điểm đăng, điều chỉnh lịch trình sau đó không tự cập nhật vào bản công bố; chuyến đi tham khảo được hiển thị công khai cho khách du lịch đã đăng nhập xem theo từng ngày và lọc được theo chủ đề và địa điểm; bản công bố chỉ gồm tên, mô tả, chủ đề, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, và chuyến đi tham khảo được đăng ngay mà không qua kiểm duyệt trước. \\
+  \hline
+  FR-69 & Cho tác giả gỡ chuyến đi tham khảo của mình sau khi xác nhận, kể cả khi tác giả không còn là Trưởng nhóm của chuyến đi gốc: chuyến đi tham khảo biến khỏi danh sách công khai ngay, không tạo được chuyến đi mới từ đó, và chuyến đi gốc cùng các chuyến đi đã tạo từ nó giữ nguyên. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsubsection{Chi tiêu nhóm}
+\label{subsubsec:fr-chi-tieu}
+
+Chi tiêu nhóm gồm việc ghi và chia các khoản chi chung, góp quỹ trước chuyến
+đi, quyết toán sau chuyến đi và chuyển khoản trả nợ bằng mã VietQR. Mỗi chuyến
+đi có đúng một sổ chi tiêu, và người đã rời nhóm của chuyến đi vẫn được tính
+trong sổ cho tới khi quyết toán. HarmoTrek
+chỉ ghi sổ và tạo mã chuyển khoản; tiền luôn đi giữa tài khoản ngân hàng của
+các thành viên. Bảng dưới đây gồm cả yêu cầu cho thành viên và cho Trưởng
+nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.7cm}|P{13.3cm}|}
+  \caption{Yêu cầu chức năng về chi tiêu nhóm}
+  \label{tab:fr-chi-tieu} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  FR-75 & Cho chia một khoản chi đều, theo số tiền của từng người hoặc theo số phần; hệ thống tính phần của từng người, làm tròn đến đồng và phân phần lẻ theo thứ tự người được chia để tổng các phần bằng số tiền khoản chi; khi nhiều người cùng trả, tổng số tiền của những người trả phải bằng số tiền khoản chi. \\
+  \hline
+  FR-76 & Cho chia một khoản chi theo món: nhập tên, đơn giá và số lượng của từng món, gán mỗi món cho một hoặc nhiều thành viên, có thể theo số phần; món dùng chung chia theo số phần của người được gán; thuế, phí phục vụ và giảm giá phân bổ theo tỷ lệ giá trị món của từng người; mọi món phải được gán trước khi lưu. \\
+  \hline
+  FR-77 & Cho đính kèm một hoặc nhiều ảnh hóa đơn vào khoản chi; hệ thống có thể đọc ảnh để gợi ý tổng tiền, tên cửa hàng, thời điểm và các món, nhưng chỉ lưu giá trị người dùng đã xác nhận; ảnh chỉ thành viên của chuyến đi xem được. \\
+  \hline
+  FR-78 & Cho gắn khoản chi với một địa điểm: gợi ý trước các địa điểm của lịch trình đang có hiệu lực trong ngày của khoản chi, cho tìm trong địa điểm hệ thống biết hoặc ghi tên tự do; việc gắn không thay đổi dữ liệu địa điểm dùng chung. \\
+  \hline
+  FR-79 & Chỉ cho người ghi khoản chi và Trưởng nhóm sửa hoặc xóa khoản chi khi sổ chi tiêu chưa quyết toán; mỗi lần sửa hay xóa giữ bản trước trong lịch sử thay đổi kèm người thực hiện và thời điểm, khoản chi bị xóa vẫn truy vết được, và thành viên có phần thay đổi được thông báo. \\
+  \hline
+  FR-98 & Cho người vừa xóa khoản chi hoàn tác việc xóa trong lúc thông báo đã xóa còn hiển thị; hệ thống khôi phục khoản chi như trước và ghi việc khôi phục vào lịch sử thay đổi. \\
+  \hline
+  FR-80 & Cho thành viên xem sổ chi tiêu của chuyến đi: tổng chi của nhóm, phần của mình, số dư quỹ, số dư tạm tính của từng người trong sổ, kể cả người đã rời nhóm của chuyến đi, và danh sách khoản chi lọc được theo ngày, danh mục, người trả, người được chia và địa điểm; mỗi khoản chi xem được phần của từng người, danh sách món, ảnh hóa đơn và lịch sử thay đổi. \\
+  \hline
+  FR-81 & Cho khách du lịch khai báo một tài khoản nhận tiền gồm ngân hàng trong danh sách hỗ trợ VietQR, số tài khoản và tên chủ tài khoản, kèm mã VietQR mẫu để quét thử; tài khoản nhận tiền chỉ dùng để tạo mã VietQR cho người cần chuyển tiền cho chủ tài khoản. \\
+  \hline
+  FR-82 & Cho Trưởng nhóm thiết lập quỹ nhóm cho chuyến đi: chọn người giữ quỹ đã có tài khoản nhận tiền, mức góp đề xuất và hạn góp; thành viên góp qua mã VietQR tới tài khoản của người giữ quỹ; chỉ người giữ quỹ ghi được khoản chi trả từ quỹ, và khi khoản chi vượt số dư quỹ thì phần vượt được ghi là người giữ quỹ tự trả; khi Trưởng nhóm đổi người giữ quỹ, số dư quỹ được ghi thành một khoản chuyển từ người giữ cũ sang người giữ mới, chỉ tính khi người giữ mới xác nhận đã nhận; HarmoTrek không giữ tiền mà chỉ ghi sổ các khoản góp, khoản chi từ quỹ và số dư. \\
+  \hline
+  FR-83 & Chỉ cho Trưởng nhóm quyết toán sổ chi tiêu của chuyến đi sau khi chuyến đi đã kết thúc: hệ thống tính số dư ròng của từng người trong sổ, kể cả người đã rời nhóm của chuyến đi, bằng tổng đã trả và đã góp quỹ trừ tổng phần phải chịu, riêng người giữ quỹ trừ thêm số dư quỹ đang giữ; hệ thống lần lượt ghép người nợ nhiều nhất với người được nhận nhiều nhất cho tới khi mọi số dư bằng không, tạo tối đa $n-1$ khoản nợ với $n$ là số người có số dư khác không; sau khi Trưởng nhóm xác nhận, sổ bị khóa và mỗi người có khoản nợ được thông báo khoản phải trả hoặc sẽ nhận. \\
+  \hline
+  FR-84 & Với mỗi khoản góp quỹ hoặc khoản nợ, tạo mã VietQR theo chuẩn của NAPAS chứa ngân hàng, số tài khoản, tên chủ tài khoản của người nhận, số tiền và nội dung chuyển khoản có mã tham chiếu; cho lưu ảnh mã hoặc sao chép thông tin; người chuyển đánh dấu đã chuyển khoản hoặc đã trả tiền mặt, kể cả trả một phần; HarmoTrek không thực hiện chuyển khoản. \\
+  \hline
+  FR-85 & Chỉ cho người nhận (người giữ quỹ với khoản góp, người được nhận với khoản nợ) xác nhận đã nhận hoặc báo chưa nhận một khoản chuyển; khoản góp chỉ cộng vào quỹ và khoản nợ chỉ tất toán sau khi xác nhận; người nhận ghi nhận được khoản đã nhận mà người chuyển chưa đánh dấu; khi mọi khoản nợ đã tất toán, cả nhóm được thông báo. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsubsection{Quản trị nền tảng}
+\label{subsubsec:fr-quan-tri}
+
+Các vai trò quản trị gắn với tài khoản và không tham gia lập lịch cho từng chuyến đi. Business Admin chịu trách nhiệm về dữ liệu địa điểm dùng chung và chuyến đi tham khảo (FR-50, FR-72--FR-74, FR-99). System Admin theo dõi lỗi và hoạt động của hệ thống (FR-86, FR-87), giao vai trò quản trị (FR-88) và khóa tài khoản (FR-92).
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.7cm}|P{13.3cm}|}
+  \caption{Yêu cầu chức năng dành cho các vai trò quản trị}
+  \label{tab:fr-quan-tri} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endfirsthead
+  \multicolumn{2}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Yêu cầu chức năng} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  FR-50 & Cho Business Admin rà soát dữ liệu địa điểm theo mức tin cậy, lọc danh sách theo trường còn thiếu hoặc đã cũ dựa trên lịch sử phiên bản của địa điểm, và đánh dấu cả một địa điểm là đã xác minh sau khi đối chiếu nguồn; việc xác minh tạo một phiên bản mới của địa điểm, nên người xác minh và thời điểm xác minh là người sửa và thời điểm của phiên bản đó; danh sách hiển thị mức tin cậy, nguồn và thời điểm cập nhật, và địa điểm chưa xác minh luôn mang nhãn chưa xác minh. \\
+  \hline
+  FR-72 & Cho Business Admin xử lý một đề xuất địa điểm theo một trong ba cách: duyệt và thêm vào bản đồ, tức tạo địa điểm trong dữ liệu chung với nguồn là người đề xuất và lấy ảnh đề xuất làm ảnh đặc trưng, ghi ``Ảnh:'' kèm tên người đề xuất; yêu cầu bổ sung; hoặc từ chối; lý do là bắt buộc khi yêu cầu bổ sung hoặc từ chối, và trạng thái mới hiển thị cho người đề xuất; hệ thống gắn nhãn ``Có thể trùng'' cho đề xuất nằm gần một địa điểm đã có và không tạo địa điểm trùng với một địa điểm đã có. \\
+  \hline
+  FR-73 & Cho Business Admin cập nhật dữ liệu một địa điểm, gồm cả đổi ảnh đặc trưng, từ nguồn được phép hoặc bằng chỉnh sửa thủ công; mỗi bản cập nhật tạo một phiên bản trong lịch sử của địa điểm, ghi nguồn, thời điểm, người sửa và lý do, và màn hình cập nhật hiển thị nguồn và thời điểm cập nhật lấy từ lịch sử đó; bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn làm cả địa điểm bị đánh dấu chưa xác minh, và lịch trình đang có hiệu lực không bị sửa; ảnh đặc trưng chỉ là ảnh người đề xuất gửi kèm hoặc ảnh HarmoTrek có quyền dùng mà không cần ghi nguồn; Business Admin đánh dấu được một địa điểm là ngừng hoạt động, kèm nguồn và lý do, và địa điểm ngừng hoạt động không được gợi ý hay dùng cho phương án mới. \\
+  \hline
+  FR-74 & Cho Business Admin rà soát danh sách chuyến đi tham khảo đang công khai và gỡ một chuyến đi khi nội dung vi phạm quy tắc đăng bài (FR-99): Business Admin chọn một lý do trong danh sách của FR-99 và xác nhận, chuyến đi tham khảo biến khỏi danh sách công khai ngay, không tạo được chuyến đi mới từ đó, tác giả nhận một tin nhắn từ chối nêu lý do đã chọn, và chuyến đi gốc cùng các chuyến đi đã tạo từ nó giữ nguyên. \\
+  \hline
+  FR-99 & Quy tắc đăng chuyến đi tham khảo: Business Admin gỡ chuyến đi tham khảo vì một trong các lý do cố định sau: chứa thông tin cá nhân của người khác; quảng cáo hoặc spam; nội dung xúc phạm hoặc phản cảm; thông tin sai lệch về địa điểm; vi phạm pháp luật; lý do khác, kèm ghi chú ngắn. \\
+  \hline
+  FR-86 & Cho System Admin xem lỗi và trace của Next.js, Gin API và Rust worker được gom thành issue, kèm số lần xảy ra, số người dùng bị ảnh hưởng, stack trace và breadcrumb, và cập nhật trạng thái xử lý của từng issue. Sentry là dịch vụ bên ngoài; quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. \\
+  \hline
+  FR-87 & Cho System Admin xem log và số đo của các thành phần phía máy chủ trên một bảng điều khiển, lọc theo thành phần và khoảng thời gian. Bảng điều khiển mở qua đường dẫn \texttt{/grafana}; Nginx chỉ cho qua khi Gin API xác nhận vai trò System Admin. \\
+  \hline
+  FR-88 & Cho System Admin cấp hoặc thu hồi vai trò Business Admin và System Admin cho một tài khoản đã có; hai vai trò này rời nhau, nên mỗi tài khoản giữ tối đa một vai trò quản trị; mỗi thay đổi phải được xác nhận, được ghi nhật ký gồm người thực hiện, thời điểm, vai trò trước và sau, và có hiệu lực từ yêu cầu kế tiếp của tài khoản đó; tài khoản System Admin đầu tiên được tạo sẵn (seed) khi khởi tạo hệ thống, và tài khoản này không bị thu hồi vai trò, khóa hay xóa qua giao diện. Khi cấp hoặc thu hồi vai trò System Admin, người thực hiện còn phải mời hoặc gỡ tài khoản đó khỏi tổ chức HarmoTrek trên Sentry; bước này làm thủ công trên Sentry, ngoài HarmoTrek. \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\subsection{Yêu cầu phi chức năng}
+\label{subsec:yeu-cau-phi-chuc-nang}
+
+Bảng~\ref{tab:yeu-cau-phi-chuc-nang} liệt kê các yêu cầu phi chức năng
+xuất phát từ nhu cầu của người dùng và nghiệp vụ. Mỗi dòng ghi một yêu cầu,
+được xếp vào một phân loại chất lượng và đi kèm cách kiểm tra cùng tiêu chí
+đạt có thể đo được. Cột \textit{Ưu tiên} dùng thang Cao -- Trung bình --
+Thấp: mức Cao thuộc giai đoạn 1 và là điều kiện để phát hành; mức Trung
+bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải thiện dần.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{1.5cm}|P{2.4cm}|P{4.8cm}|P{5.0cm}|P{1.5cm}|}
+  \caption{Yêu cầu phi chức năng, cách kiểm chứng và mức ưu tiên}
+  \label{tab:yeu-cau-phi-chuc-nang} \\
+  \hline
+  \textbf{Mã} & \textbf{Phân loại} & \textbf{Yêu cầu phi chức năng} & \textbf{Cách kiểm tra và tiêu chí đạt} & \textbf{Ưu tiên} \\
+  \hline
+  \endfirsthead
+  \multicolumn{5}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{Mã} & \textbf{Phân loại} & \textbf{Yêu cầu phi chức năng} & \textbf{Cách kiểm tra và tiêu chí đạt} & \textbf{Ưu tiên} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  NFR-01 & Bảo mật thông tin & Thông tin chuyến đi và thông tin cá nhân được mã hóa khi truyền giữa ứng dụng và máy chủ (HTTPS/TLS). & Bắt gói tin và gửi yêu cầu qua HTTP thường. Đạt khi 100\% yêu cầu dùng HTTPS, yêu cầu HTTP bị chuyển hướng sang HTTPS và không đọc được nội dung từ gói tin bắt được. & Cao \\
+  \hline
+  NFR-02 & Bảo mật thông tin & Mật khẩu và các trường cá nhân nhạy cảm được bảo vệ khi lưu trữ: mật khẩu chỉ lưu dạng băm, trường nhạy cảm được mã hóa. & Kiểm tra trực tiếp cơ sở dữ liệu. Đạt khi không có mật khẩu dạng rõ và không đọc được giá trị trường nhạy cảm nếu không có khóa. & Cao \\
+  \hline
+  NFR-03 & Phân quyền & Người không thuộc một nhóm, kể cả nhóm riêng của chuyến đi, không xem và không thao tác được trên nhóm, chuyến đi hay hội thoại của nhóm đó. & Gọi mọi chức năng đọc/ghi bằng tài khoản ngoài nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và không trả về dữ liệu. & Cao \\
+  \hline
+  NFR-04 & Quyền riêng tư & Trường cá nhân mà chủ sở hữu chọn giữ riêng tư chỉ hiển thị cho chính chủ. & Đọc danh sách thành viên, chuyến đi, hội thoại và kết quả lập lịch bằng thành viên khác. Đạt khi không có giá trị riêng tư nào xuất hiện (so khớp tự động). & Cao \\
+  \hline
+  NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa nhóm và chuyến đi, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm, xóa bất kỳ phương án đã giữ nào của chuyến đi và đóng bất kỳ bình chọn nào trong hội thoại của nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
+  \hline
+  NFR-06 & Phân quyền & Chốt phương án, kết thúc chuyến đi, chuyển quyền vai trò và đăng chuyến đi tham khảo chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và trạng thái của chuyến đi và nhóm không đổi. & Cao \\
+  \hline
+  NFR-07 & Phân quyền & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
+  \hline
+  NFR-08 & Phân quyền & Chỉ Trưởng nhóm được lưu trữ nhóm, kể cả nhóm riêng của chuyến đi. & Thử lưu trữ nhóm độc lập và nhóm riêng của chuyến đi bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và nhóm vẫn hoạt động. & Cao \\
+  \hline
+  NFR-09 & Toàn vẹn dữ liệu & Phương án lịch trình đã giữ trong chuyến đi không bị sửa hay ghi đè; chỉ xóa được theo quyền ở FR-65. & Giữ $N$ phương án, rồi thực hiện thêm các lần lập lịch, điều chỉnh và thử sửa hoặc ghi đè phương án đã giữ. Đạt khi nội dung mỗi phương án đã giữ trùng với lúc giữ (so sánh mã băm) và mọi thao tác sửa hoặc ghi đè bị từ chối. & Cao \\
+  \hline
+  NFR-10 & Toàn vẹn dữ liệu & Lịch trình nhóm đang dùng và lịch của các chuyến đi đã kết thúc được giữ nguyên, không tự thay đổi khi có yêu cầu lập lịch mới, kể cả khi yêu cầu đó gặp sự cố. & Gây sự cố (lỗi, hết thời gian xử lý) cho ít nhất 20 yêu cầu lập lịch; thử sửa lịch của chuyến đi đã kết thúc. Đạt khi 100\% lịch trước và sau giống hệt và mọi thao tác sửa chuyến đi đã kết thúc bị từ chối. & Cao \\
+  \hline
+  NFR-11 & Khả năng phản hồi & Giao diện báo đã nhận thao tác trong một giây. & Đo tự động trên trình duyệt từ lúc thao tác đến khi hiện phản hồi xác nhận. Đạt khi trung vị (p50) $\le$ 1 giây. & Trung bình \\
+  \hline
+  NFR-12 & Khả năng phản hồi & Khi xử lý quá mười giây, người dùng thấy giai đoạn đang thực hiện. & Chạy yêu cầu với nhiều cỡ bài toán, ghi riêng lỗi và hết thời gian xử lý. Đạt khi 100\% yêu cầu kéo dài quá 10 giây đều hiển thị giai đoạn hiện tại cho đến khi xong. & Trung bình \\
+  \hline
+  NFR-13 & Khả năng phản hồi & Người dùng hủy được yêu cầu đang xử lý. & Hủy yêu cầu ở từng giai đoạn xử lý. Đạt khi 100\% lần hủy dừng xử lý và không có kết quả nào được đăng sau đó. & Trung bình \\
+  \hline
+  NFR-14 & Tính khả dụng & Giao diện hiển thị và thao tác được đầy đủ khi người dùng mở ứng dụng web trên điện thoại. & Thực hiện các luồng xem lịch, đề xuất và chốt phương án trên trình duyệt điện thoại. Đạt khi hoàn thành mọi luồng và nội dung không bị tràn hay che khuất. & Cao \\
+  \hline
+  NFR-15 & Chất lượng dữ liệu & Thông tin địa điểm truy được nguồn và thời điểm cập nhật của từng trường qua lịch sử phiên bản của địa điểm. & Truy vấn dữ liệu địa điểm dùng trong lịch. Đạt khi 100\% trường có nguồn và thời điểm cập nhật trong lịch sử phiên bản, và giao diện hiển thị được hai thông tin này. & Cao \\
+  \hline
+  NFR-16 & Chất lượng dữ liệu & Địa điểm chưa xác minh và trường thiếu dữ liệu không được hiển thị như đã xác minh. & Dùng bộ dữ liệu có địa điểm chưa xác minh và trường thiếu. Đạt khi 100\% địa điểm chưa xác minh được gắn nhãn ``chưa xác minh'' và 100\% trường thiếu được ghi ``không có dữ liệu''. & Cao \\
+  \hline
+  NFR-17 & Khả năng tiếp cận & Thông tin quan trọng không chỉ được phân biệt bằng màu sắc. & Xem các màn hình chính ở chế độ thang xám và mô phỏng mù màu. Đạt khi mọi trạng thái quan trọng có nhãn chữ hoặc biểu tượng đi kèm. & Thấp \\
+  \hline
+  NFR-18 & Phân quyền & Chỉ tài khoản Business Admin rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm, Trưởng nhóm và System Admin không thực hiện được các thao tác này. & Gọi từng chức năng quản trị dữ liệu bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm, System Admin và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
+  \hline
+  NFR-19 & Toàn vẹn dữ liệu & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; khi quyết toán, tổng số dư ròng của nhóm bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi đã quyết toán không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi quyết toán và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau quyết toán bị từ chối. & Cao \\
+  \hline
+  NFR-20 & Quyền riêng tư & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của chuyến đi xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài chuyến đi và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
+  \hline
+  NFR-21 & Phân quyền & Chỉ tài khoản có vai trò System Admin mở được bảng điều khiển giám sát qua \texttt{/grafana}, cấp hoặc thu hồi được vai trò quản trị và khóa hoặc mở khóa được tài khoản. & Mở \texttt{/grafana}, gọi chức năng giao vai trò và chức năng khóa tài khoản bằng tài khoản khách du lịch, Trưởng nhóm, Business Admin và khi chưa đăng nhập; gửi yêu cầu thẳng tới Grafana kèm header danh tính giả từ một địa chỉ khác Nginx. Đạt khi 100\% truy cập ngoài quyền bị từ chối, vai trò và trạng thái khóa của mọi tài khoản không đổi. & Cao \\
+  \hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+\textbf{Phân tích độ ưu tiên và thứ tự thực hiện.} Các yêu cầu về bảo mật thông tin, phân quyền, quyền riêng tư và toàn vẹn
+dữ liệu (NFR-01--NFR-10) được xếp ưu tiên Cao vì vi phạm chúng làm lộ dữ
+liệu cá nhân hoặc làm nhóm mất lịch trình đã thống nhất. Toàn vẹn sổ chi
+tiêu (NFR-19) và quyền riêng tư của số tài khoản ngân hàng (NFR-20) cũng ở
+mức Cao vì sai một đồng hay lộ số tài khoản đều làm mất lòng tin của nhóm
+vào việc chia tiền. Phân quyền quản trị (NFR-18, NFR-21) ở mức Cao vì
+tài khoản sai quyền có thể sửa dữ liệu dùng chung, xem log của hệ thống hoặc
+tự giao vai trò quản trị. Tính khả dụng trên
+điện thoại (NFR-14) cũng ở mức Cao vì người dùng chủ yếu xem và thực hiện
+lịch trình trên điện thoại trong chuyến đi. Chất lượng dữ liệu địa điểm
+(NFR-15--NFR-16) ảnh hưởng trực tiếp đến tính khả thi của lịch nên cũng
+thuộc giai đoạn 1. Các yêu cầu về khả năng phản hồi (NFR-11--NFR-13) cải
+thiện trải nghiệm nhưng không làm sai kết quả, nên được đưa vào giai đoạn 2
+cùng với khả năng tiếp cận (NFR-17).
+
+\textbf{Phân tích tính khả thi.} Mã hóa khi truyền (NFR-01) và băm mật khẩu khả thi cao vì được nền tảng
+triển khai và thư viện xác thực hỗ trợ sẵn; riêng mã hóa các trường cá nhân
+nhạy cảm khi lưu trữ (NFR-02) khả thi ở mức trung bình do cần cơ chế quản lý
+khóa. Các yêu cầu phân quyền và quyền riêng tư (NFR-03--NFR-08) khả thi cao
+khi việc kiểm tra quyền được tập trung tại tầng API và kiểm thử bằng ma trận
+vai trò $\times$ thao tác. Toàn vẹn dữ liệu (NFR-09--NFR-10) khả thi cao nếu
+mỗi lần lập lịch chỉ tạo phương án mới thay vì sửa phương án đã giữ. Báo giai
+đoạn xử lý và cho phép hủy (NFR-12--NFR-13) khả thi ở mức trung bình vì phụ
+thuộc thời gian giải và cơ chế hàng đợi xử lý. NFR-15 phụ thuộc vào siêu dữ
+liệu của nguồn: OpenStreetMap không phải lúc nào cũng có thời điểm cập nhật
+cho từng thuộc tính, nên hệ thống cần ghi nhận thời điểm nhập dữ liệu khi
+nguồn không cung cấp. NFR-19 khả thi cao nếu số tiền lưu bằng số nguyên đồng
+và phần lẻ được phân theo một quy tắc cố định. Mã VietQR (FR-84) khả thi cao
+vì đó là chuẩn mở của NAPAS mà ứng dụng ngân hàng phổ biến đều quét được, và
+hệ thống tự dựng được nội dung mã mà không cần đăng ký với ngân hàng. Phần kém
+khả thi hơn là tự đối soát giao dịch: ứng dụng không đọc được tài khoản ngân
+hàng của thành viên, nên việc tất toán dựa vào xác nhận của người nhận
+(FR-85). Giữ tiền của nhóm trong một ví do HarmoTrek quản lý không được chọn,
+vì khi đó ứng dụng trở thành bên trung gian thanh toán và cần giấy phép riêng.

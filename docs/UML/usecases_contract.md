@@ -6,10 +6,10 @@ Rules for writing HarmoTrek's use cases, their diagrams and their report specifi
 
 - **One use case = one user unit of work.** Each has its own trigger, permissions, main flow and observable outcome.
 - **Split two unlike paths.** If "Làm A và B" has two paths that are not alike, make two use cases.
-- **Merge near-identical paths.** If two operations differ only in target or permission check, keep one use case and state the difference in its flow. Examples: invitations to a nhóm or a hội thoại; removing one's own kept phương án or any of them.
+- **Merge near-identical paths.** If two operations differ only in target or permission check, keep one use case and state the difference in its flow. Examples: invitations to a standalone nhóm or to a chuyến đi (its own nhóm); removing one's own kept phương án or any of them.
 - **No use case for system actions.** Sending notifications, reminders, solver runs, LLM extraction and checking are steps inside user flows.
-- **No use case for gestures or entry points.** Map gestures, buttons and slash commands are steps inside the flow they start.
-- **Data organisation stays out of use cases.** For example, that a hội thoại has its own nhóm separate from the nhóm it was started from belongs in `CONTEXT.md`, not in any flow.
+- **No use case for gestures or entry points.** Map gestures, buttons and slash commands are steps inside the flow they start. A planning action reached from the chuyến đi screen or from a slash command in the chat is one use case.
+- **Data organisation stays out of use cases.** For example, that a chuyến đi has its own nhóm separate from the nhóm it was created from, and that every nhóm has exactly one hội thoại, belongs in `CONTEXT.md`, not in any flow.
 
 ## 2. Actors
 
@@ -19,17 +19,19 @@ Rules for writing HarmoTrek's use cases, their diagrams and their report specifi
 | Khách du lịch | primary | Signed-in user. |
 | Phó nhóm | primary | Specializes Khách du lịch. |
 | Trưởng nhóm | primary | Specializes Phó nhóm. |
-| Quản trị viên | primary | Platform administration. |
+| ADMIN | primary, abstract | Admin role tied to the account, not to a nhóm. Its two children are disjoint. |
+| Business Admin | primary | Specializes ADMIN. Places, place proposals, reference trips. |
+| System Admin | primary | Specializes ADMIN. Errors, logs, metrics, traces; grants and revokes admin roles and locks accounts. The first System Admin is seeded at setup. |
 | Google | secondary | Identity provider for Google sign-in. |
-| Link | secondary | External billing provider. |
+| Sentry | secondary | Hosted error tracker (sentry.io) used by UC-10-0005. |
 
-- **Roles are per nhóm.** Generalization on a diagram is a drawing convention. Each specification states that its role applies within the nhóm or hội thoại concerned.
+- **Group roles are per nhóm.** Generalization on a diagram is a drawing convention. Each specification states that its role applies within the nhóm concerned; for a chuyến đi that is its own nhóm. Admin roles belong to the account.
 - **Not actors:** Thành viên and Người được mời (roles in prose), and the system's internal parts (LLM, solver, checker, notification sender).
 
 ## 3. Relationships
 
 - **Association:** actor to use case only.
-- **«include»:** the base use case always runs the included one. The request-based use cases include *Gửi yêu cầu đến hệ thống*.
+- **«include»:** the base use case always runs the included one. Planning use cases do not include *Gửi yêu cầu đến hệ thống* (UC-05-0007): they work from the chuyến đi screen, and the chat is only another entry point.
 - **«extend»:** optional behaviour inserted into a base use case that is complete without it. State the condition in a note on the edge when it is not obvious.
 - **Generalization:** between use cases or between actors. The child is a special case of the parent.
 - **No "happens next" arrows.** A relationship never means "this happens after that".
@@ -40,8 +42,8 @@ Sources: uml-diagrams.org pages on use cases, include, extend and the notation r
 
 | Element | Notation | draw.io style |
 | --- | --- | --- |
-| System boundary | Rectangle; name **HarmoTrek** in its top corner; use cases inside, actors outside | `rounded=0;fillColor=#FFFFFF;strokeColor=#333333;verticalAlign=top;fontFamily=Arial;fontSize=20;` |
-| Use case | Ellipse; ID on the first line, name below | `ellipse;whiteSpace=wrap;html=1;fillColor=#D9EAF7;strokeColor=#1F4E79;fontFamily=Arial;fontSize=18;` |
+| System boundary | Rectangle; name **HarmoTrek** in its top corner; use cases inside, actors outside | `rounded=0;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;fontFamily=Arial;fontSize=20;` |
+| Use case | Ellipse; ID on the first line, name below | `ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=18;` |
 | Abstract use case | Same as use case, name in italics | add `fontStyle=2;` |
 | Actor | Stick figure, label below | `shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=none;strokeColor=#344054;fontFamily=Arial;fontSize=18;` |
 | Association | Solid line, no arrowhead | `endArrow=none;html=1;strokeColor=#344054;` |
@@ -51,9 +53,17 @@ Sources: uml-diagrams.org pages on use cases, include, extend and the notation r
 
 Every page uses only these styles. No per-family colours, no author notes, no shapes outside a boundary except actors.
 
+**Documented deviations in the old generator (`scripts/drawio-mcp/gen_usecase_diagrams.py`).** The pages now in `usecasedacn.drawio` (2026-10-24) use the table above exactly (`endSize=12`, plain `dashed=1`). The old generator, if it is used again, differs in two values that are equivalent notation:
+
+- Generalization uses `endSize=16` where the table says 12. Both draw the same hollow triangle; only its size differs.
+- «include» and «extend» use `dashPattern=5 5`, an explicit dash pattern instead of the default. The line is still dashed, so the notation reads the same.
+
+Anything else in the generator must match the table exactly. Changing either value above means changing this paragraph in the same commit.
+
 ## 5. Diagram organisation
 
-- **The overview page (UC tổng)** shows every actor, the actor generalizations, and one use case per family named as the family, with associations.
+- **The overview (UC tổng)** is detailed: it shows every use case of UC-01–UC-10 with its actors, the actor generalizations and every «include»/«extend» stated in the specifications. The page "UC tổng" holds all of it in one boundary, with each use case and each actor drawn once, and is the report figure. The pages "UC tổng (1/2)" (UC-01–UC-05) and "UC tổng (2/2)" (UC-06–UC-10) split the same content in two; the report shows them after the one-page figure. UC-11 has only its family page.
+- **Every relation drawn is stated in a specification table.** If no table states a relation, the diagram does not draw it.
 - **One page per family.** Each page has exactly one boundary, titled "UC-xx — <tên họ> (UC-xx-0001–UC-xx-nnnn)".
 - **A use case on another family's page** may appear only as the target of a relationship. It keeps its own ID.
 

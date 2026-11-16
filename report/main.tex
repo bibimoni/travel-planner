@@ -1,9 +1,10 @@
-\documentclass[10pt,a4paper]{article}
+\documentclass[12pt,a4paper]{article}
 \input{Sections/preamp}
 
 \begin{document}
 \hypersetup{pageanchor=false}
 \begin{titlepage}
+\changefontsizes{10pt} % bìa giữ cỡ chữ gốc 10pt cho vừa khung; chỉ có hiệu lực trong titlepage
  \begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
      \draw[blue!70!black,line width=4pt] ([xshift=-1.5cm,yshift=-2cm]current page.north east) coordinate (A)--([xshift=2.4cm,yshift=-2cm]current page.north west) coordinate(B)--([xshift=2.4cm,yshift=2cm]current page.south west) coordinate (C)--([xshift=-1.5cm,yshift=2cm]current page.south east) coordinate(D)--cycle;
 
@@ -54,7 +55,7 @@ Building an AI-assisted Personalized Group Travel Planning Platform\par}
         Giảng viên hướng dẫn: & \multicolumn{2}{@{}l@{}}{PGS.TS. Võ Thị Ngọc Châu} \\[0.35cm]
         Hội đồng đánh giá: & \multicolumn{2}{@{}l@{}}{Hội đồng ... (điền sau)} \\[0.45cm]
         Sinh viên thực hiện: & Ôn Hà Ngọc Như & 2312538 \\[0.25cm]
-                            & Nguyễn Duy Thịnh & 2313280 \\[0.25cm]
+                            & Hà Duy Thịnh & 2313280 \\[0.25cm]
                             & Đặng Nguyên Bảo & 2310211
     \end{tabular}\par
 }
@@ -90,8 +91,10 @@ Building an AI-assisted Personalized Group Travel Planning Platform\par}
 \include{Sections/phan1}
 \include{Sections/phan2}
 \include{Sections/cong-trinh-lien-quan}
-\include{Sections/thu-thap-yeu-cau-nghiep-vu}
-\include{Sections/thiet-ke-bo-sung}
+\include{Sections/he-thong-de-xuat}
+\include{Sections/phan-tich-thiet-ke}
+
+\include{Sections/hien-thuc}
 \include{Sections/ke-hoach-danh-gia}
 \input{Sections/ket-luan}
 \input{Sections/tailieuthamkhao}
@@ -99,5 +102,4 @@ Building an AI-assisted Personalized Group Travel Planning Platform\par}
 \appendix
 \input{Sections/phu-luc-use-case}
 \input{Sections/phu-luc-mo-hinh-thuat-toan}
-\input{Sections/phu-luc-testcase}
 \end{document}
