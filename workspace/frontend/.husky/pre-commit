@@ -1,0 +1,10 @@
+# Git runs hooks from the repo root; the frontend package lives in workspace/frontend
+cd workspace/frontend || exit 1
+
+echo "🔍 Running lint-staged..."
+pnpm lint-staged
+
+echo "🔧 Running TypeScript type checking..."
+pnpm tsc --noEmit
+
+echo "✅ Pre-commit checks completed!"
