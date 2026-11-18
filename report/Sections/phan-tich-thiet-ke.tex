@@ -1038,6 +1038,53 @@ Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự kh�
 
 \subsubsection{Thiết kế sitemap}
 \subsubsection{Thiết kế lược đồ tuần tự}
+\label{sec:thiet-ke-tuan-tu}
+
+Lược đồ tuần tự (sequence diagram) mô tả cách các thành phần của HarmoTrek trao đổi thông điệp theo thời gian để thực hiện một use case. Mục này trình bày lược đồ tuần tự cho sáu use case đã được mô hình hoá bằng sơ đồ hoạt động ở Mục~\ref{subsec:quy-trinh-nghiep-vu}, nên mỗi nhánh trong sơ đồ hoạt động có một khối tương ứng trong lược đồ tuần tự. Toàn bộ luồng thay thế và ngoại lệ của từng use case nằm trong bảng đặc tả ở Phụ lục~\ref{app:use-case}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/sequence/sequence-uc-01-0001.png}
+    \caption{Sequence diagram: Đăng ký tài khoản (UC-01-0001)}
+    \label{fig:sequence-uc-01-0001}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/sequence/sequence-uc-05-0008.png}
+    \caption{Sequence diagram: Khai báo yêu cầu cá nhân (UC-05-0008)}
+    \label{fig:sequence-uc-05-0008}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/sequence/sequence-uc-07-0001.png}
+    \caption{Sequence diagram: Yêu cầu gợi ý phương án (UC-07-0001)}
+    \label{fig:sequence-uc-07-0001}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/sequence/sequence-uc-07-0006.png}
+    \caption{Sequence diagram: Chốt phương án (UC-07-0006)}
+    \label{fig:sequence-uc-07-0006}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/sequence/sequence-uc-11-0011.png}
+    \caption{Sequence diagram: Quyết toán chi tiêu (UC-11-0011)}
+    \label{fig:sequence-uc-11-0011}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/sequence/sequence-uc-10-0003.png}
+    \caption{Sequence diagram: Duyệt đề xuất địa điểm (UC-10-0003)}
+    \label{fig:sequence-uc-10-0003}
+\end{figure}
+\FloatBarrier
+
 \subsubsection{Thiết kế lược đồ lớp}
 \input{Sections/thiet-ke-csdl.tex}
 
