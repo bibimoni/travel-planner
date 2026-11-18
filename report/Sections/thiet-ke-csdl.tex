@@ -6,12 +6,12 @@
 
 Thiết kế ý niệm xây dựng một mô hình dữ liệu trừu tượng, độc lập với hệ quản trị cơ sở dữ liệu (DBMS) cụ thể, để mô tả các đối tượng dữ liệu và mối quan hệ giữa chúng trong hệ thống. Nhóm sử dụng lược đồ thực thể kết hợp mở rộng (EERD -- Enhanced Entity-Relationship Diagram) để biểu diễn cấu trúc thông tin của HarmoTrek. Lược đồ tổng thể ở Hình~\ref{fig:eerd-tong-quan} gồm mọi thực thể và mối quan hệ nhưng không vẽ thuộc tính. Các hình tiếp theo trình bày từng nhóm dữ liệu kèm đầy đủ thuộc tính và ràng buộc. Trong các hình này, thực thể vẽ bằng nét đứt là bản sao của một thực thể đã được vẽ thuộc tính ở hình khác.
 
-\begin{sidewaysfigure}
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\textheight,height=0.95\textwidth,keepaspectratio]{Pictures/eerd/eerd-0-tong-quan.png}
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/eerd/eerd-0-tong-quan.png}
     \caption{Lược đồ EERD tổng thể của HarmoTrek}
     \label{fig:eerd-tong-quan}
-\end{sidewaysfigure}
+\end{figure}
 
 Hình~\ref{fig:eerd-tai-khoan} trình bày tài khoản người dùng, phiên đăng nhập và các vai trò quản trị.
 
@@ -84,6 +84,85 @@ Hình~\ref{fig:eerd-quy} trình bày quỹ nhóm, khoản nợ sau quyết toán
     \caption{Lược đồ EERD: quỹ nhóm, quyết toán và xác nhận chuyển tiền}
     \label{fig:eerd-quy}
 \end{figure}
+\FloatBarrier
+
+\subsubsubsection{Thiết kế luận lý}
+\label{sec:thiet-ke-luan-ly}
+
+Sau khi xác định các thực thể và mối quan hệ ở mức ý niệm, thiết kế luận lý chuyển lược đồ EERD thành lược đồ quan hệ để triển khai trên PostgreSQL. Lược đồ quan hệ được chia thành tám nhóm tương ứng với tám hình EERD ở Mục~\ref{sec:thiet-ke-y-niem}, nên mỗi hình ánh xạ có thể đối chiếu trực tiếp với hình EERD cùng nhóm.
+
+Hình~\ref{fig:mapping-tai-khoan} trình bày lược đồ quan hệ của nhóm tài khoản, xác thực và quản trị nền tảng.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-1-tai-khoan.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: tài khoản, xác thực và quản trị nền tảng}
+    \label{fig:mapping-tai-khoan}
+\end{figure}
+
+Hình~\ref{fig:mapping-nhom} trình bày lược đồ quan hệ của nhóm, hội thoại và lời mời.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-2-nhom-hoi-thoai.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: nhóm, hội thoại và lời mời}
+    \label{fig:mapping-nhom}
+\end{figure}
+
+Hình~\ref{fig:mapping-tin-nhan} trình bày lược đồ quan hệ của tin nhắn, tệp đính kèm và tham chiếu.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-3-tin-nhan.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: tin nhắn, tệp đính kèm và tham chiếu}
+    \label{fig:mapping-tin-nhan}
+\end{figure}
+
+Hình~\ref{fig:mapping-yeu-cau} trình bày lược đồ quan hệ của yêu cầu hệ thống, yêu cầu cá nhân, bình chọn và thông báo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-4-yeu-cau.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: yêu cầu hệ thống, yêu cầu cá nhân, bình chọn và thông báo}
+    \label{fig:mapping-yeu-cau}
+\end{figure}
+
+Hình~\ref{fig:mapping-dia-diem} trình bày lược đồ quan hệ của địa điểm, nguồn dữ liệu và đề xuất địa điểm.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-5-dia-diem.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: địa điểm, nguồn dữ liệu và đề xuất địa điểm}
+    \label{fig:mapping-dia-diem}
+\end{figure}
+
+Hình~\ref{fig:mapping-lich-trinh} trình bày lược đồ quan hệ của phương án lịch trình, chuyến đi và chuyến đi tham khảo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-6-lich-trinh.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: phương án lịch trình, chuyến đi và cộng đồng}
+    \label{fig:mapping-lich-trinh}
+\end{figure}
+
+Hình~\ref{fig:mapping-khoan-chi} trình bày lược đồ quan hệ của sổ chi tiêu và khoản chi.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-7-khoan-chi.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: sổ chi tiêu và khoản chi}
+    \label{fig:mapping-khoan-chi}
+\end{figure}
+
+Hình~\ref{fig:mapping-quy} trình bày lược đồ quan hệ của quỹ nhóm, quyết toán và xác nhận chuyển tiền.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/mapping/mapping-8-quy-quyet-toan.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: quỹ nhóm, quyết toán và xác nhận chuyển tiền}
+    \label{fig:mapping-quy}
+\end{figure}
+
 \FloatBarrier
 %%
 \subsubsubsection{Thiết kế vật lý}
