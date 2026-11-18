@@ -408,7 +408,7 @@ chuyến đi.
     \hline
     \textbf{Use Case Name} & Chỉnh sửa thông tin cá nhân \\
     \hline
-    \textbf{Description} & Khách du lịch muốn chỉnh sửa tên hiển thị và số điện thoại của mình, để các thành viên cùng nhóm hoặc chuyến đi nhận ra mình. \\
+    \textbf{Description} & Khách du lịch muốn chỉnh sửa tên hiển thị và số điện thoại của mình, để các thành viên cùng chuyến đi nhận ra mình. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
@@ -416,7 +416,7 @@ chuyến đi.
     \hline
     \textbf{Trigger} & Khách du lịch mở phần thông tin cá nhân và chọn chỉnh sửa. \\
     \hline
-    \textbf{Basic Flow} & 1. Hệ thống hiển thị thông tin hiện tại của Khách du lịch. \newline 2. Khách du lịch sửa các trường mong muốn và gửi thay đổi. \newline 3. Hệ thống kiểm tra hợp lệ của dữ liệu đã sửa. \newline 4. Hệ thống lưu thay đổi và hiển thị thông tin mới cho các thành viên cùng nhóm hoặc chuyến đi. \\
+    \textbf{Basic Flow} & 1. Hệ thống hiển thị thông tin hiện tại của Khách du lịch. \newline 2. Khách du lịch sửa các trường mong muốn và gửi thay đổi. \newline 3. Hệ thống kiểm tra hợp lệ của dữ liệu đã sửa. \newline 4. Hệ thống lưu thay đổi và hiển thị thông tin mới cho các thành viên cùng chuyến đi. \\
     \hline
     \textbf{Alternative Flow} & Không có. \\
     \hline
@@ -479,14 +479,19 @@ các chuyến đi đang có không bị thay đổi theo.
 \end{figure}
 \FloatBarrier
 
-Mọi use case trong họ này tác động lên một nhóm, bất kể đó là nhóm độc lập
-hay nhóm riêng của một chuyến đi. Mọi nhóm có đúng một hội thoại, được tạo cùng
-lúc với nhóm. Thành viên và vai trò của một chuyến đi là thành viên và vai trò
-trong nhóm riêng của nó. Mỗi đặc tả nêu rõ đối tượng tác động và điểm khác nhau
-giữa hai trường hợp.
+Mọi use case trong họ này tác động lên nhóm của một chuyến đi. Người dùng
+không tạo nhóm riêng lẻ; nhóm và hội thoại của nhóm ra đời cùng lúc với chuyến
+đi (UC-05-0001, UC-05-0002), nên thành viên và vai trò của một chuyến đi chính
+là thành viên và vai trò trong nhóm của nó. Do đó, việc xem thành viên, rời đi,
+loại thành viên hay đổi vai trò Trưởng nhóm và Phó nhóm đều diễn ra bên trong
+một chuyến đi cụ thể.
 
-\subsubsection{Tạo nhóm}
+\subsubsection{Chỉnh sửa thông tin chuyến đi}
 \label{subsubsec:uc-03-0001}
+
+Tên và mô tả của chuyến đi được nhập khi tạo bằng biểu mẫu (UC-05-0002) hoặc
+bổ sung sau khi tạo nhanh (UC-05-0001); use case này là cách Trưởng nhóm và Phó
+nhóm sửa lại các thông tin đó.
 
 \begin{table}[H]
   \centering
@@ -496,53 +501,15 @@ giữa hai trường hợp.
     \hline
     \textbf{Use Case ID} & UC-03-0001 \\
     \hline
-    \textbf{Use Case Name} & Tạo nhóm \\
+    \textbf{Use Case Name} & Chỉnh sửa thông tin chuyến đi \\
     \hline
-    \textbf{Description} & Khách du lịch muốn tạo một nhóm gồm những người mình thường đi cùng, để lần sau mời họ vào chuyến đi mà không phải tìm lại từng người. \\
-    \hline
-    \textbf{Actor} & Khách du lịch. \\
-    \hline
-    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập. \\
-    \hline
-    \textbf{Trigger} & Khách du lịch chọn tạo nhóm mới. \\
-    \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn tạo nhóm và nhập tên, mô tả. \newline 2. Hệ thống kiểm tra dữ liệu, tạo nhóm và tạo hội thoại của nhóm. \newline 3. Hệ thống gán người tạo làm Trưởng nhóm và mở trang của nhóm. \\
-    \hline
-    \textbf{Alternative Flow} & 1.1. Khách du lịch tạo nhóm từ trong một chuyến đi: hệ thống tạo nhóm như nhóm độc lập và quay lại chuyến đi sau bước 3; use case kết thúc. \newline 3.1. Khách du lịch chọn mời thành viên ngay: use case chuyển sang luồng mời người dùng (UC-04-0001). \\
-    \hline
-    \textbf{Post-Condition} & Nhóm tồn tại với đúng một Trưởng nhóm là người tạo và có đúng một hội thoại; nhóm chưa có thành viên nào khác. \\
-    \hline
-    \textbf{Exception Flow} & Tại bước 2: tên nhóm để trống hoặc trùng với tên một nhóm khác mà Khách du lịch đang tham gia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 2: lỗi khi lưu, hệ thống báo chưa tạo được nhóm và không để lại nhóm hay hội thoại dở dang; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Người tạo nhóm là Trưởng nhóm của nhóm (FR-42). Mỗi nhóm có đúng một hội thoại. Nhóm là dữ liệu dùng chung của các thành viên; người ngoài không xem được (NFR-03). Tên nhóm không trống và không trùng với nhóm khác của người tạo (FR-93). \\
-    \hline
-  \end{tabularx}
-\end{table}
-\FloatBarrier
-
-\subsubsection{Chỉnh sửa thông tin nhóm}
-\label{subsubsec:uc-03-0002}
-
-Use case này cũng là cách Trưởng nhóm và Phó nhóm đổi thông tin của một chuyến
-đi: tên chuyến đi là tên nhóm riêng của nó. Chỉ đối tượng tác động khác nhau.
-
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
-    \hline
-    \textbf{Use Case ID} & UC-03-0002 \\
-    \hline
-    \textbf{Use Case Name} & Chỉnh sửa thông tin nhóm \\
-    \hline
-    \textbf{Description} & Phó nhóm muốn sửa tên và mô tả của nhóm hoặc chuyến đi, để thông tin hiển thị cho cả nhóm luôn đúng với nội dung thực tế. \\
+    \textbf{Description} & Phó nhóm muốn sửa tên và mô tả của chuyến đi, để thông tin hiển thị cho cả nhóm luôn đúng với nội dung thực tế. \\
     \hline
     \textbf{Actor} & Phó nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm cần sửa, hoặc trong nhóm riêng của chuyến đi cần sửa. \\
+    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm của chuyến đi cần sửa. \\
     \hline
-    \textbf{Trigger} & Phó nhóm chọn chỉnh sửa thông tin của nhóm hoặc chuyến đi. \\
+    \textbf{Trigger} & Phó nhóm chọn chỉnh sửa thông tin của chuyến đi. \\
     \hline
     \textbf{Basic Flow} & 1. Hệ thống hiển thị tên và mô tả hiện tại. \newline 2. Phó nhóm sửa thông tin và gửi thay đổi. \newline 3. Hệ thống kiểm tra dữ liệu và lưu thông tin mới. \newline 4. Hệ thống hiển thị thông tin mới cho mọi thành viên. \\
     \hline
@@ -550,16 +517,16 @@ Use case này cũng là cách Trưởng nhóm và Phó nhóm đổi thông tin c
     \hline
     \textbf{Post-Condition} & Tên và mô tả mới có hiệu lực; thành viên, yêu cầu đã khai và phương án lịch trình không bị thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: Phó nhóm đóng phần chỉnh sửa mà không gửi, thông tin giữ nguyên; use case dừng lại. \newline Tại bước 3: tên để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 2. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa lưu được và thông tin cũ vẫn giữ nguyên; use case dừng lại. \newline Tại bước 3: một người điều phối khác vừa lưu thay đổi cho cùng nhóm, hệ thống không ghi đè, hiển thị bản mới nhất; use case quay lại bước 2. \\
+    \textbf{Exception Flow} & Tại bước 2: Phó nhóm đóng phần chỉnh sửa mà không gửi, thông tin giữ nguyên; use case dừng lại. \newline Tại bước 3: tên để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 2. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa lưu được và thông tin cũ vẫn giữ nguyên; use case dừng lại. \newline Tại bước 3: một người điều phối khác vừa lưu thay đổi cho cùng chuyến đi, hệ thống không ghi đè, hiển thị bản mới nhất; use case quay lại bước 2. \\
     \hline
-    \textbf{Special Requirement} & Trưởng nhóm và Phó nhóm có quyền này; các thành viên khác không có (FR-34, FR-43, NFR-05, NFR-07). Thay đổi thông tin không làm đổi thành viên, yêu cầu đã khai hay phương án lịch trình (FR-34). \\
+    \textbf{Special Requirement} & Trưởng nhóm và Phó nhóm có quyền này; các thành viên khác không có (FR-34, FR-43, NFR-05, NFR-07). Tên chuyến đi không được để trống (FR-93). Thay đổi thông tin không làm đổi thành viên, yêu cầu đã khai hay phương án lịch trình (FR-34). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
 
 \subsubsection{Xem thành viên}
-\label{subsubsec:uc-03-0003}
+\label{subsubsec:uc-03-0002}
 
 Danh sách thành viên xem được trực tiếp trên giao diện. Người dùng cũng có thể
 hỏi hệ thống bằng yêu cầu riêng qua UC-05-0007; đó là một luồng thay thế, không
@@ -571,15 +538,15 @@ phải quan hệ giữa hai use case.
   \renewcommand{\arraystretch}{1.2}
   \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
-    \textbf{Use Case ID} & UC-03-0003 \\
+    \textbf{Use Case ID} & UC-03-0002 \\
     \hline
     \textbf{Use Case Name} & Xem thành viên \\
     \hline
-    \textbf{Description} & Khách du lịch muốn xem danh sách thành viên của nhóm hoặc chuyến đi cùng vai trò của từng người, để biết mình đang lập kế hoạch cùng ai. \\
+    \textbf{Description} & Khách du lịch muốn xem danh sách thành viên của chuyến đi cùng vai trò của từng người, để biết mình đang lập kế hoạch cùng ai. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Khách du lịch là thành viên của nhóm hoặc chuyến đi. \\
+    \textbf{Pre-Condition} & Khách du lịch là thành viên của chuyến đi. \\
     \hline
     \textbf{Trigger} & Khách du lịch mở danh sách thành viên, hoặc gửi yêu cầu hỏi hệ thống về thành viên. \\
     \hline
@@ -589,19 +556,55 @@ phải quan hệ giữa hai use case.
     \hline
     \textbf{Post-Condition} & Khách du lịch đã thấy danh sách và vai trò của các thành viên; không dữ liệu nào bị thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: Khách du lịch vừa bị loại khỏi nhóm, hệ thống từ chối hiển thị danh sách và đưa Khách du lịch về danh sách nhóm; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: Khách du lịch vừa bị loại khỏi chuyến đi, hệ thống từ chối hiển thị danh sách và đưa Khách du lịch về danh sách chuyến đi; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ thành viên của nhóm hoặc chuyến đi xem được danh sách (NFR-03). Chỉ hiển thị các trường mà chủ sở hữu đã chọn chia sẻ (FR-13, NFR-04). \\
+    \textbf{Special Requirement} & Chỉ thành viên của chuyến đi xem được danh sách (NFR-03). Chỉ hiển thị các trường mà chủ sở hữu đã chọn chia sẻ (FR-13, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
 
 \subsubsection{Rời nhóm}
-\label{subsubsec:uc-03-0004}
+\label{subsubsec:uc-03-0003}
 
-Người dùng rời nhóm hoặc chuyến đi. Rời một chuyến đi là rời nhóm riêng của
-nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi được tạo ra từ đó.
+Rời nhóm là rời chuyến đi mà nhóm đó thuộc về. Việc rời chỉ tác động lên
+chuyến đi này, còn tư cách thành viên của người đó ở các chuyến đi khác vẫn giữ
+nguyên.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-03-0003 \\
+    \hline
+    \textbf{Use Case Name} & Rời nhóm \\
+    \hline
+    \textbf{Description} & Khách du lịch muốn rời nhóm của một chuyến đi, để thôi tham gia chuyến đi đó mà không ảnh hưởng tới các chuyến đi khác. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Khách du lịch là thành viên của chuyến đi. \\
+    \hline
+    \textbf{Trigger} & Khách du lịch chọn rời chuyến đi. \\
+    \hline
+    \textbf{Basic Flow} & 1. Khách du lịch chọn rời khỏi chuyến đi. \newline 2. Hệ thống kiểm tra điều kiện rời và yêu cầu xác nhận. \newline 3. Khách du lịch xác nhận. \newline 4. Hệ thống gỡ Khách du lịch khỏi nhóm của chuyến đi. \newline 5. Hệ thống đưa Khách du lịch về danh sách chuyến đi. \\
+    \hline
+    \textbf{Alternative Flow} & Không có. \\
+    \hline
+    \textbf{Post-Condition} & Khách du lịch không còn là thành viên của chuyến đi đã rời; yêu cầu cá nhân của người đó không còn là đầu vào cho lần lập phương án tiếp theo. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: Khách du lịch là Trưởng nhóm và nhóm còn thành viên khác, hệ thống từ chối và hướng dẫn chuyển vai trò trước (UC-03-0005); use case dừng lại. \newline Tại bước 2: Khách du lịch là thành viên duy nhất, hệ thống đề nghị lưu trữ chuyến đi (UC-03-0006) thay vì rời; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy, tư cách thành viên giữ nguyên; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Rời một chuyến đi không làm người rời mất tư cách thành viên ở các chuyến đi khác; Trưởng nhóm phải chuyển vai trò trước khi rời (FR-14, FR-41). Thành viên còn số dư hay khoản nợ vẫn rời được; các khoản của người rời vẫn nằm trong sổ chi tiêu và được tính khi quyết toán (FR-14). Yêu cầu cá nhân của người rời bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn phương án đang có hiệu lực và yêu cầu của người khác không bị ghi đè (FR-14). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Loại thành viên khỏi nhóm}
+\label{subsubsec:uc-03-0004}
 
 \begin{table}[H]
   \centering
@@ -611,50 +614,15 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
     \hline
     \textbf{Use Case ID} & UC-03-0004 \\
     \hline
-    \textbf{Use Case Name} & Rời nhóm \\
-    \hline
-    \textbf{Description} & Khách du lịch muốn rời một nhóm hoặc chuyến đi, để thôi tham gia mà không ảnh hưởng tới tư cách thành viên ở những nơi khác. \\
-    \hline
-    \textbf{Actor} & Khách du lịch. \\
-    \hline
-    \textbf{Pre-Condition} & Khách du lịch là thành viên của nhóm hoặc chuyến đi. \\
-    \hline
-    \textbf{Trigger} & Khách du lịch chọn rời nhóm hoặc rời chuyến đi. \\
-    \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn rời khỏi nhóm hoặc chuyến đi. \newline 2. Hệ thống kiểm tra điều kiện rời và yêu cầu xác nhận. \newline 3. Khách du lịch xác nhận. \newline 4. Hệ thống gỡ Khách du lịch khỏi danh sách thành viên của nhóm đó, hoặc của nhóm riêng nếu là chuyến đi. \newline 5. Hệ thống đưa Khách du lịch về danh sách nhóm hoặc danh sách chuyến đi tương ứng. \\
-    \hline
-    \textbf{Alternative Flow} & 4.1. Khách du lịch rời một chuyến đi được tạo từ một nhóm: tư cách thành viên của nhóm nguồn giữ nguyên; use case tiếp tục bước 5. \\
-    \hline
-    \textbf{Post-Condition} & Khách du lịch không còn là thành viên của nhóm hoặc chuyến đi đã rời; yêu cầu cá nhân của người đó không còn là đầu vào cho lần lập phương án tiếp theo. \\
-    \hline
-    \textbf{Exception Flow} & Tại bước 2: Khách du lịch là Trưởng nhóm và nhóm còn thành viên khác, hệ thống từ chối và hướng dẫn chuyển vai trò trước (UC-03-0006); use case dừng lại. \newline Tại bước 2: Khách du lịch là thành viên duy nhất, hệ thống đề nghị lưu trữ nhóm (UC-03-0007) thay vì rời; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy, tư cách thành viên giữ nguyên; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Rời chuyến đi không làm người rời mất tư cách thành viên của nhóm nguồn; Trưởng nhóm phải chuyển vai trò trước khi rời (FR-14, FR-41). Thành viên còn số dư hay khoản nợ vẫn rời được; các khoản của người rời vẫn nằm trong sổ chi tiêu và được tính khi quyết toán (FR-14). Yêu cầu cá nhân của người rời bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn phương án đang có hiệu lực và yêu cầu của người khác không bị ghi đè (FR-14). \\
-    \hline
-  \end{tabularx}
-\end{table}
-\FloatBarrier
-
-\subsubsection{Loại thành viên khỏi nhóm}
-\label{subsubsec:uc-03-0005}
-
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
-    \hline
-    \textbf{Use Case ID} & UC-03-0005 \\
-    \hline
     \textbf{Use Case Name} & Loại thành viên khỏi nhóm \\
     \hline
-    \textbf{Description} & Phó nhóm muốn loại một thành viên khỏi nhóm hoặc chuyến đi, để danh sách thành viên chỉ gồm những người thực sự đi cùng. \\
+    \textbf{Description} & Phó nhóm muốn loại một thành viên khỏi nhóm của chuyến đi, để danh sách thành viên chỉ gồm những người thực sự đi cùng. \\
     \hline
     \textbf{Actor} & Phó nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm, hoặc trong nhóm riêng của chuyến đi. \\
+    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm của chuyến đi. \\
     \hline
-    \textbf{Trigger} & Phó nhóm chọn loại một thành viên khỏi nhóm hoặc chuyến đi. \\
+    \textbf{Trigger} & Phó nhóm chọn loại một thành viên khỏi nhóm của chuyến đi. \\
     \hline
     \textbf{Basic Flow} & 1. Phó nhóm mở danh sách thành viên và chọn thành viên cần loại. \newline 2. Hệ thống kiểm tra quyền loại người đó và yêu cầu xác nhận. \newline 3. Phó nhóm xác nhận. \newline 4. Hệ thống gỡ thành viên khỏi nhóm. \newline 5. Hệ thống thông báo cho thành viên bị loại. \\
     \hline
@@ -671,7 +639,7 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
 \FloatBarrier
 
 \subsubsection{Chuyển vai trò}
-\label{subsubsec:uc-03-0006}
+\label{subsubsec:uc-03-0005}
 
 \begin{table}[H]
   \centering
@@ -679,7 +647,7 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
   \renewcommand{\arraystretch}{1.2}
   \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
-    \textbf{Use Case ID} & UC-03-0006 \\
+    \textbf{Use Case ID} & UC-03-0005 \\
     \hline
     \textbf{Use Case Name} & Chuyển vai trò \\
     \hline
@@ -687,7 +655,7 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong nhóm, hoặc trong nhóm riêng của chuyến đi. \\
+    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong nhóm của chuyến đi. \\
     \hline
     \textbf{Trigger} & Trưởng nhóm chọn thành viên và vai trò mới cần gán. \\
     \hline
@@ -705,8 +673,8 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
 \end{table}
 \FloatBarrier
 
-\subsubsection{Lưu trữ nhóm}
-\label{subsubsec:uc-03-0007}
+\subsubsection{Lưu trữ chuyến đi}
+\label{subsubsec:uc-03-0006}
 
 \begin{table}[H]
   \centering
@@ -714,27 +682,27 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
   \renewcommand{\arraystretch}{1.2}
   \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
-    \textbf{Use Case ID} & UC-03-0007 \\
+    \textbf{Use Case ID} & UC-03-0006 \\
     \hline
-    \textbf{Use Case Name} & Lưu trữ nhóm \\
+    \textbf{Use Case Name} & Lưu trữ chuyến đi \\
     \hline
-    \textbf{Description} & Trưởng nhóm muốn lưu trữ một nhóm không còn dùng, kể cả nhóm riêng của một chuyến đi đã xong, để nó rời danh sách đang hoạt động mà vẫn xem lại được. \\
+    \textbf{Description} & Trưởng nhóm muốn lưu trữ một chuyến đi đã xong, để chuyến đi rời danh sách đang hoạt động mà vẫn xem lại được. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong nhóm cần lưu trữ. \\
+    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong nhóm của chuyến đi cần lưu trữ. \\
     \hline
-    \textbf{Trigger} & Trưởng nhóm chọn lưu trữ nhóm. \\
+    \textbf{Trigger} & Trưởng nhóm chọn lưu trữ chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm chọn lưu trữ. \newline 2. Hệ thống kiểm tra điều kiện lưu trữ và yêu cầu xác nhận. \newline 3. Trưởng nhóm xác nhận. \newline 4. Hệ thống chuyển nhóm và hội thoại của nhóm sang trạng thái lưu trữ và đưa nhóm ra khỏi danh sách đang hoạt động của mọi thành viên. \newline 5. Hệ thống khóa các thao tác chỉnh sửa với mọi thành viên. \\
+    \textbf{Basic Flow} & 1. Trưởng nhóm chọn lưu trữ. \newline 2. Hệ thống kiểm tra điều kiện lưu trữ và yêu cầu xác nhận. \newline 3. Trưởng nhóm xác nhận. \newline 4. Hệ thống chuyển chuyến đi sang trạng thái lưu trữ, khóa nhóm và hội thoại của chuyến đi ở chế độ chỉ đọc, và đưa chuyến đi ra khỏi danh sách đang hoạt động của mọi thành viên. \newline 5. Hệ thống khóa các thao tác chỉnh sửa với mọi thành viên. \\
     \hline
     \textbf{Alternative Flow} & Không có. \\
     \hline
-    \textbf{Post-Condition} & Nhóm và hội thoại của nhóm ở trạng thái lưu trữ, chỉ đọc; dữ liệu vẫn được giữ nguyên và những người tham gia hiện hữu vẫn mở xem lại được nội dung, và với nhóm riêng của chuyến đi là cả lịch trình và sổ chi tiêu. \\
+    \textbf{Post-Condition} & Chuyến đi ở trạng thái lưu trữ, chỉ đọc; dữ liệu vẫn được giữ nguyên và những người tham gia hiện hữu vẫn mở xem lại được nhóm, hội thoại, lịch trình và sổ chi tiêu. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: đối tượng là nhóm riêng của một chuyến đi chưa kết thúc, hoặc chuyến đi đó có sổ chi tiêu đã có khoản chi mà chưa quyết toán hay còn khoản nợ chưa tất toán, hệ thống từ chối lưu trữ và nêu lý do; use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy, nhóm vẫn hoạt động; use case dừng lại. \newline Tại bước 4: lỗi khi cập nhật trạng thái, hệ thống báo chưa lưu trữ được và giữ trạng thái cũ; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: chuyến đi chưa kết thúc, hoặc có sổ chi tiêu đã có khoản chi mà chưa quyết toán hay còn khoản nợ chưa tất toán, hệ thống từ chối lưu trữ và nêu lý do; use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy, chuyến đi vẫn hoạt động; use case dừng lại. \newline Tại bước 4: lỗi khi cập nhật trạng thái, hệ thống báo chưa lưu trữ được và giữ trạng thái cũ; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm lưu trữ được (FR-45, NFR-06, NFR-08). Lưu trữ không xóa dữ liệu, thành viên hiện hữu vẫn xem lại được, và nhóm riêng của một chuyến đi chưa kết thúc hoặc có sổ chi tiêu chưa xử lý xong thì không lưu trữ được (FR-35). \\
+    \textbf{Special Requirement} & Chỉ Trưởng nhóm lưu trữ được (FR-35, NFR-06, NFR-08). Lưu trữ không xóa dữ liệu, thành viên hiện hữu vẫn xem lại được, và chuyến đi chưa kết thúc hoặc có sổ chi tiêu chưa xử lý xong thì không lưu trữ được (FR-35). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -751,8 +719,8 @@ nó, và không làm người đó rời khỏi nhóm nguồn mà chuyến đi �
 \end{figure}
 \FloatBarrier
 
-Mỗi use case trong họ này dùng được cho cả hai đối tượng: một nhóm độc lập và
-một chuyến đi; mời vào chuyến đi là mời vào nhóm riêng của nó. Một lời mời gửi
+Mọi use case trong họ này tác động lên một chuyến đi, và mời vào chuyến đi là
+mời vào nhóm của nó. Một lời mời gửi
 được cho nhiều người, và mỗi người nhận chấp nhận hay từ chối riêng. Chỉ mời
 được tài khoản đã có. Thời hạn của lời mời lấy từ cấu hình của hệ thống, nên
 thay đổi thời hạn không làm thay đổi các use case.
@@ -760,8 +728,8 @@ thay đổi thời hạn không làm thay đổi các use case.
 \subsubsection{Mời người dùng}
 \label{subsubsec:uc-04-0001}
 
-Phó nhóm chọn người từ một nhóm đã có rồi bỏ chọn những người không đi, hoặc
-tìm theo email hoặc tên tài khoản. Một lời mời gửi tới mọi người được chọn.
+Phó nhóm mời lại người đã đi cùng ở một chuyến đi trước rồi bỏ chọn những
+người không đi, hoặc tìm theo email hoặc tên tài khoản. Một lời mời gửi tới mọi người được chọn.
 
 \begin{table}[H]
   \centering
@@ -773,23 +741,23 @@ tìm theo email hoặc tên tài khoản. Một lời mời gửi tới mọi ng
     \hline
     \textbf{Use Case Name} & Mời người dùng \\
     \hline
-    \textbf{Description} & Phó nhóm muốn mời người dùng vào nhóm hoặc chuyến đi, để họ nhận được lời mời và có thể tham gia. \\
+    \textbf{Description} & Phó nhóm muốn mời người dùng vào chuyến đi, để họ nhận được lời mời và có thể tham gia. \\
     \hline
     \textbf{Actor} & Phó nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm, hoặc trong nhóm riêng của chuyến đi. \\
+    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm của chuyến đi. \\
     \hline
-    \textbf{Trigger} & Phó nhóm chọn mời người vào nhóm hoặc chuyến đi. \\
+    \textbf{Trigger} & Phó nhóm chọn mời người vào chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Hệ thống hiển thị danh sách người có thể mời. \newline 2. Phó nhóm chọn người từ một nhóm đã có, hoặc tìm theo email hoặc tên tài khoản. \newline 3. Phó nhóm bỏ chọn những người không muốn mời và xác nhận gửi lời mời. \newline 4. Hệ thống tạo một lời mời gửi tới những người được chọn, mỗi người nhận ở trạng thái đang chờ. \newline 5. Hệ thống gửi thông báo trong ứng dụng hoặc email tới những người được mời. \\
+    \textbf{Basic Flow} & 1. Hệ thống hiển thị danh sách người có thể mời. \newline 2. Phó nhóm chọn người từ một chuyến đi trước mà mình đã tham gia, hoặc tìm theo email hoặc tên tài khoản. \newline 3. Phó nhóm bỏ chọn những người không muốn mời và xác nhận gửi lời mời. \newline 4. Hệ thống tạo một lời mời gửi tới những người được chọn, mỗi người nhận ở trạng thái đang chờ. \newline 5. Hệ thống gửi thông báo trong ứng dụng hoặc email tới những người được mời. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Phó nhóm chọn cả một nhóm có sẵn: hệ thống chọn sẵn các thành viên của nhóm đó; use case tiếp tục bước 3. \newline 2.2. Không tìm thấy tài khoản nào theo email hoặc tên đã nhập: hệ thống báo không có tài khoản và gợi ý chia sẻ liên kết mời (UC-04-0002); use case tiếp tục bước 2. \newline 4.1. Một người được chọn đã có lời mời đang chờ tới cùng nhóm: hệ thống báo lời mời đã tồn tại, không tạo thêm cho người đó và tiếp tục bước 4 với những người còn lại. \newline 4.2. Một người được chọn đã là thành viên: hệ thống báo rõ, bỏ qua người đó và tiếp tục bước 4 với những người còn lại. \\
+    \textbf{Alternative Flow} & 2.1. Phó nhóm chọn một chuyến đi trước: hệ thống chọn sẵn những người từng là thành viên của chuyến đi đó, không chép vai trò của họ ở chuyến đi trước; use case tiếp tục bước 3. \newline 2.2. Không tìm thấy tài khoản nào theo email hoặc tên đã nhập: hệ thống báo không có tài khoản và gợi ý chia sẻ liên kết mời (UC-04-0002); use case tiếp tục bước 2. \newline 4.1. Một người được chọn đã có lời mời đang chờ tới cùng chuyến đi: hệ thống báo lời mời đã tồn tại, không tạo thêm cho người đó và tiếp tục bước 4 với những người còn lại. \newline 4.2. Một người được chọn đã là thành viên: hệ thống báo rõ, bỏ qua người đó và tiếp tục bước 4 với những người còn lại. \\
     \hline
     \textbf{Post-Condition} & Có một lời mời tới những người được chọn; mỗi người nhận ở trạng thái đang chờ, và lời mời hết hạn theo cấu hình của hệ thống. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: Phó nhóm bỏ chọn tất cả, không lời mời nào được tạo; use case dừng lại. \newline Tại bước 4: nhóm đã đạt số thành viên tối đa theo cấu hình, hệ thống không tạo lời mời và nêu giới hạn; use case dừng lại. \newline Tại bước 4: mọi người được chọn đều đã có lời mời đang chờ trong cùng nhóm hoặc đã là thành viên, hệ thống không tạo lời mời nào và nêu lý do; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 3: Phó nhóm bỏ chọn tất cả, không lời mời nào được tạo; use case dừng lại. \newline Tại bước 4: nhóm đã đạt số thành viên tối đa theo cấu hình, hệ thống không tạo lời mời và nêu giới hạn; use case dừng lại. \newline Tại bước 4: mọi người được chọn đều đã có lời mời đang chờ trong cùng chuyến đi hoặc đã là thành viên, hệ thống không tạo lời mời nào và nêu lý do; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người trong cùng nhóm, hoặc nhóm đã đạt số thành viên tối đa (FR-38, FR-44). Một lời mời gửi được cho nhiều người, và trạng thái chấp nhận hay từ chối là của từng người nhận. Trưởng nhóm và Phó nhóm mời được thành viên (NFR-05, NFR-07). Thời hạn lời mời lấy từ cấu hình hệ thống. \\
+    \textbf{Special Requirement} & Không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người trong cùng chuyến đi, hoặc nhóm đã đạt số thành viên tối đa (FR-38, FR-44). Mời lại người từ chuyến đi trước không chép vai trò ở chuyến đi đó (FR-38). Một lời mời gửi được cho nhiều người, và trạng thái chấp nhận hay từ chối là của từng người nhận. Trưởng nhóm và Phó nhóm mời được thành viên (NFR-05, NFR-07). Thời hạn lời mời lấy từ cấu hình hệ thống. \\
     \hline
   \end{tabularx}
 \end{table}
@@ -816,7 +784,7 @@ trình bày, nên cùng một use case. Mỗi nhóm có tối đa một liên k�
     \hline
     \textbf{Actor} & Phó nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm, hoặc trong nhóm riêng của chuyến đi. \\
+    \textbf{Pre-Condition} & Phó nhóm đã đăng nhập và giữ vai trò Phó nhóm hoặc Trưởng nhóm trong nhóm của chuyến đi. \\
     \hline
     \textbf{Trigger} & Phó nhóm chọn chia sẻ liên kết mời. \\
     \hline
@@ -851,7 +819,7 @@ quay lại đúng lời mời.
     \hline
     \textbf{Use Case Name} & Xác nhận lời mời \\
     \hline
-    \textbf{Description} & Khách du lịch được mời muốn chấp nhận hoặc từ chối lời mời vào nhóm hoặc chuyến đi, để tự quyết định mình tham gia những nơi nào. \\
+    \textbf{Description} & Khách du lịch được mời muốn chấp nhận hoặc từ chối lời mời vào chuyến đi, để tự quyết định mình tham gia những nơi nào. \\
     \hline
     \textbf{Actor} & Khách du lịch (người được mời). \\
     \hline
@@ -859,11 +827,11 @@ quay lại đúng lời mời.
     \hline
     \textbf{Trigger} & Người được mời mở lời mời. \\
     \hline
-    \textbf{Basic Flow} & 1. Hệ thống hiển thị thông tin nhóm hoặc chuyến đi được mời và người mời. \newline 2. Người được mời chọn chấp nhận hoặc từ chối. \newline 3. Hệ thống kiểm tra lời mời còn hiệu lực và chưa bị thu hồi. \newline 4. Hệ thống thêm người đó làm thành viên của nhóm và ghi nhận việc chấp nhận cho riêng người đó; trạng thái của những người nhận khác không đổi. \\
+    \textbf{Basic Flow} & 1. Hệ thống hiển thị thông tin chuyến đi được mời và người mời. \newline 2. Người được mời chọn chấp nhận hoặc từ chối. \newline 3. Hệ thống kiểm tra lời mời còn hiệu lực và chưa bị thu hồi. \newline 4. Hệ thống thêm người đó làm thành viên của nhóm và ghi nhận việc chấp nhận cho riêng người đó; trạng thái của những người nhận khác không đổi. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Người mở lời mời chưa đăng nhập: hệ thống đưa tới đăng ký hoặc đăng nhập (UC-01-0001, UC-01-0002), rồi quay lại bước 1 với đúng lời mời. \newline 3.1. Người được mời đã là thành viên: hệ thống báo rõ và mở nhóm hoặc chuyến đi đó; use case kết thúc. \newline 4.1. Người được mời chọn từ chối: hệ thống ghi nhận việc từ chối cho riêng người đó; người đó không trở thành thành viên và không truy cập được nội dung riêng tư; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Người mở lời mời chưa đăng nhập: hệ thống đưa tới đăng ký hoặc đăng nhập (UC-01-0001, UC-01-0002), rồi quay lại bước 1 với đúng lời mời. \newline 3.1. Người được mời đã là thành viên: hệ thống báo rõ và mở chuyến đi đó; use case kết thúc. \newline 4.1. Người được mời chọn từ chối: hệ thống ghi nhận việc từ chối cho riêng người đó; người đó không trở thành thành viên và không truy cập được nội dung riêng tư; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Người được mời đã là thành viên của nhóm hoặc chuyến đi, hoặc phần của người đó trong lời mời ở trạng thái đã từ chối; phần của những người nhận khác không đổi. \\
+    \textbf{Post-Condition} & Người được mời đã là thành viên của chuyến đi, hoặc phần của người đó trong lời mời ở trạng thái đã từ chối; phần của những người nhận khác không đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: lời mời đã hết hạn hoặc đã bị thu hồi, hệ thống báo không còn hiệu lực và không thêm người đó; use case dừng lại. \newline Tại bước 3: nhóm đã đạt số thành viên tối đa, hệ thống từ chối và giải thích lý do; use case dừng lại. \\
     \hline
@@ -930,8 +898,8 @@ chuyến đi sớm hơn (UC-08-0006). Khi chuyến đi đã kết thúc, nhóm, 
 lịch trình chỉ còn xem lại được; sổ chi tiêu vẫn mở cho quyết toán và thanh
 toán cho tới khi quyết toán xong (UC-11-0011).
 
-Mọi nhóm có đúng một hội thoại, dù là nhóm độc lập hay nhóm riêng của chuyến
-đi, và mọi use case về hội thoại dưới đây áp dụng như nhau cho cả hai. Tin
+Mỗi chuyến đi có một nhóm, và nhóm đó có đúng một hội thoại; mọi use case về
+hội thoại dưới đây đều diễn ra trong hội thoại của một chuyến đi. Tin
 nhắn, bình chọn và yêu cầu hệ thống thuộc về hội thoại. Lên kế hoạch không bắt
 buộc phải chat: thành viên làm trực tiếp ở cột phải của màn hình chuyến đi, gồm
 các tab Lịch trình, Bản đồ, Khai báo và Chi tiêu. Lệnh gõ trong hội thoại bắt
@@ -967,7 +935,7 @@ bổ sung sau. Đây là cùng một kết quả với tạo chuyến đi bằng
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch nhập nội dung muốn bắt đầu vào ô nhập ở trang chính và gửi. \newline 2. Hệ thống tạo chuyến đi mới ở trạng thái đang lên kế hoạch, cùng nhóm riêng và hội thoại của nhóm đó, và gán Khách du lịch làm Trưởng nhóm. \newline 3. Hệ thống ghi nội dung vừa gửi thành yêu cầu đầu tiên gửi tới hệ thống trong hội thoại của chuyến đi và xử lý như một yêu cầu riêng (UC-05-0007). \newline 4. Hệ thống mở màn hình chuyến đi để Khách du lịch xem kết quả, tiếp tục trao đổi và lập kế hoạch. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Nội dung khớp tên một chuyến đi Khách du lịch đang tham gia: hệ thống đề nghị mở chuyến đi đó; nếu Khách du lịch chọn mở, use case chuyển sang UC-05-0003. \newline 4.1. Khách du lịch muốn đặt tên, mô tả hoặc mời người ngay: use case chuyển sang chỉnh sửa thông tin của chuyến đi (UC-03-0002) hoặc mời người dùng (UC-04-0001). \\
+    \textbf{Alternative Flow} & 1.1. Nội dung khớp tên một chuyến đi Khách du lịch đang tham gia: hệ thống đề nghị mở chuyến đi đó; nếu Khách du lịch chọn mở, use case chuyển sang UC-05-0003. \newline 4.1. Khách du lịch muốn đặt tên, mô tả hoặc mời người ngay: use case chuyển sang chỉnh sửa thông tin của chuyến đi (UC-03-0001) hoặc mời người dùng (UC-04-0001). \\
     \hline
     \textbf{Post-Condition} & Một chuyến đi mới ở trạng thái đang lên kế hoạch tồn tại; nhóm riêng của nó có người tạo là Trưởng nhóm duy nhất, và hội thoại của nhóm đã có yêu cầu đầu tiên của người tạo; chuyến đi sẵn sàng cho UC-05-0004 và UC-05-0008. \\
     \hline
@@ -983,10 +951,10 @@ bổ sung sau. Đây là cùng một kết quả với tạo chuyến đi bằng
 \label{subsubsec:uc-05-0002}
 
 Người dùng tạo chuyến đi bằng biểu mẫu; bước mời người là tùy chọn và mở rộng
-sang luồng mời người dùng (UC-04-0001). Tạo chuyến đi từ một nhóm có sẵn vẫn
-tạo nhóm mới và hội thoại mới cho chuyến đi, rồi gửi lời mời cho những người
-được chọn từ nhóm nguồn; vai trò trong nhóm nguồn không được chép sang, và
-người tạo là Trưởng nhóm.
+sang luồng mời người dùng (UC-04-0001). Khi tạo chuyến đi, người tạo có thể
+mời lại những người đã đi cùng ở một chuyến đi trước; hệ thống vẫn tạo nhóm
+mới và hội thoại mới cho chuyến đi, vai trò ở chuyến đi trước không được chép
+sang, và người tạo là Trưởng nhóm.
 
 \begin{table}[H]
   \centering
@@ -1008,13 +976,13 @@ người tạo là Trưởng nhóm.
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch mở biểu mẫu tạo chuyến đi và nhập tên, mô tả. \newline 2. Khách du lịch gửi biểu mẫu. \newline 3. Hệ thống kiểm tra dữ liệu, tạo chuyến đi ở trạng thái đang lên kế hoạch cùng nhóm riêng và hội thoại của nhóm đó, và gán Khách du lịch làm Trưởng nhóm. \newline 4. Hệ thống mở màn hình chuyến đi mới để Khách du lịch bắt đầu trao đổi và lập kế hoạch. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Khách du lịch bỏ trống mô tả: hệ thống vẫn tạo chuyến đi; use case tiếp tục bước 3. \newline 3.1. Khách du lịch chọn mời thành viên ngay trong biểu mẫu: use case chạy luồng mở rộng mời người dùng (UC-04-0001), rồi tiếp tục bước 4. \newline 3.2. Khách du lịch tạo chuyến đi từ một nhóm có sẵn: hệ thống chọn sẵn các thành viên của nhóm đó, Khách du lịch bỏ chọn những người không đi, rồi hệ thống gửi lời mời cho những người còn lại theo UC-04-0001; vai trò trong nhóm nguồn không được chép sang; use case tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & 2.1. Khách du lịch bỏ trống mô tả: hệ thống vẫn tạo chuyến đi; use case tiếp tục bước 3. \newline 3.1. Khách du lịch chọn mời thành viên ngay trong biểu mẫu: use case chạy luồng mở rộng mời người dùng (UC-04-0001), rồi tiếp tục bước 4. \newline 3.2. Khách du lịch chọn mời lại người từ một chuyến đi trước: hệ thống chọn sẵn những người từng là thành viên của chuyến đi đó, Khách du lịch bỏ chọn những người không đi, rồi hệ thống gửi lời mời cho những người còn lại theo UC-04-0001; vai trò ở chuyến đi trước không được chép sang; use case tiếp tục bước 4. \\
     \hline
-    \textbf{Post-Condition} & Chuyến đi ở trạng thái đang lên kế hoạch tồn tại; nhóm riêng của nó có đúng một Trưởng nhóm là người tạo, và người được chọn từ nhóm nguồn, nếu có, có lời mời đang chờ; chưa có tin nhắn hay phương án lịch trình nào, và chuyến đi sẵn sàng cho UC-05-0004 và UC-05-0008. \\
+    \textbf{Post-Condition} & Chuyến đi ở trạng thái đang lên kế hoạch tồn tại; nhóm riêng của nó có đúng một Trưởng nhóm là người tạo, và người được mời lại từ chuyến đi trước, nếu có, có lời mời đang chờ; chưa có tin nhắn hay phương án lịch trình nào, và chuyến đi sẵn sàng cho UC-05-0004 và UC-05-0008. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: tên chuyến đi để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa tạo được chuyến đi và không để lại chuyến đi, nhóm hay hội thoại dở dang; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Người tạo chuyến đi là Trưởng nhóm của nhóm riêng của nó; chuyến đi có nhóm riêng, hội thoại riêng và chỗ riêng cho yêu cầu cá nhân, phương án lịch trình và sổ chi tiêu (FR-09). Chuyến đi tạo từ một nhóm gửi lời mời cho các thành viên được chọn của nhóm và không chép vai trò (FR-42); rời chuyến đi không làm rời nhóm nguồn (FR-14). Chỉ thành viên xem được nội dung của chuyến đi (NFR-03). \\
+    \textbf{Special Requirement} & Người tạo chuyến đi là Trưởng nhóm của nhóm riêng của nó; chuyến đi có nhóm riêng, hội thoại riêng và chỗ riêng cho yêu cầu cá nhân, phương án lịch trình và sổ chi tiêu (FR-09). Tên chuyến đi không được để trống (FR-93). Mời lại người từ một chuyến đi trước chỉ gửi lời mời cho những người được chọn và không chép vai trò ở chuyến đi đó (FR-09, FR-38). Chỉ thành viên xem được nội dung của chuyến đi (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1121,7 +1089,7 @@ không chạy độc lập.
     \hline
     \textbf{Trigger} & Khách du lịch gõ ký hiệu tham chiếu @, ! hoặc \# trong ô nhập tin nhắn. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch gõ ký hiệu tham chiếu trong tin nhắn. \newline 2. Hệ thống hiển thị danh sách gợi ý theo ký hiệu và phần đã gõ: @ liệt kê thành viên của nhóm; \# liệt kê địa điểm; ! liệt kê phương án đã giữ của chuyến đi gắn với hội thoại, và rỗng nếu hội thoại thuộc một nhóm độc lập. \newline 3. Khách du lịch chọn một đối tượng trong danh sách. \newline 4. Hệ thống chèn tham chiếu vào tin nhắn; khi gửi, tin nhắn hiển thị tham chiếu dưới dạng tên của đối tượng. \\
+    \textbf{Basic Flow} & 1. Khách du lịch gõ ký hiệu tham chiếu trong tin nhắn. \newline 2. Hệ thống hiển thị danh sách gợi ý theo ký hiệu và phần đã gõ: @ liệt kê thành viên của nhóm; \# liệt kê địa điểm; ! liệt kê phương án đã giữ của chuyến đi gắn với hội thoại. \newline 3. Khách du lịch chọn một đối tượng trong danh sách. \newline 4. Hệ thống chèn tham chiếu vào tin nhắn; khi gửi, tin nhắn hiển thị tham chiếu dưới dạng tên của đối tượng. \\
     \hline
     \textbf{Alternative Flow} & 2.1. Khách du lịch gõ @ và chọn HarmoTrek ở đầu danh sách gợi ý: đây không phải tham chiếu tới một người; tin nhắn trở thành câu hỏi công khai gửi tới hệ thống và use case chuyển sang UC-05-0007. \newline 3.1. Gợi ý chưa có đối tượng Khách du lịch muốn: Khách du lịch gõ tiếp và hệ thống lọc lại danh sách theo mỗi ký tự; use case tiếp tục bước 3. \\
     \hline
@@ -1203,7 +1171,7 @@ là luồng thay thế của từng use case.
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch gõ một slash command hoặc chọn chế độ chỉ mình bạn thấy trong ô nhập, nhập nội dung và gửi. \newline 2. Hệ thống nhận yêu cầu, gắn nhãn chỉ mình người gửi thấy và hiển thị nó trong phần hiển thị riêng của người gửi. \newline 3. Hệ thống xác định ý định của yêu cầu, xử lý và báo giai đoạn đang xử lý cho riêng người gửi. \newline 4. Hệ thống trả kết quả cho riêng người gửi và lưu kết quả cùng yêu cầu để người gửi xem lại: câu trả lời kèm nguồn, danh sách địa điểm gợi ý kèm lý do, bản diễn giải chờ xác nhận, giải thích xung đột hoặc câu hỏi làm rõ; nếu kết quả là việc cả nhóm cần biết, hệ thống đăng thêm một tin nhắn do hệ thống đứng tên kèm tên người yêu cầu lên phần hội thoại chung, không trả lời tin nhắn nào. \newline 5. Hệ thống lưu yêu cầu với trạng thái hoàn tất. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Khách du lịch hỏi công khai bằng một tin nhắn bắt đầu bằng @HarmoTrek: hệ thống đăng câu hỏi như tin nhắn chung, ghi yêu cầu là công khai và xuất phát từ tin nhắn đó, rồi xử lý như bước 3; ở bước 4, hệ thống trả lời bằng một tin nhắn hệ thống ngay dưới câu hỏi để cả nhóm thấy; use case tiếp tục bước 5. \newline 3.1. Yêu cầu còn chỗ chưa rõ: hệ thống hỏi lại người gửi, riêng hoặc công khai theo cách đã hỏi; use case quay lại bước 3 khi người gửi xác nhận đầu vào. \newline 3.2. Câu hỏi thuộc việc lên kế hoạch, như khai báo yêu cầu cá nhân, gợi ý địa điểm hay gợi ý phương án: hệ thống làm cùng việc và ghi vào cùng bản ghi như thao tác trên giao diện chuyến đi (UC-05-0008, UC-06-0001, UC-07-0001); use case tiếp tục bước 4. \newline 3.3. Hội thoại thuộc một nhóm độc lập, không gắn với chuyến đi nào, mà người gửi yêu cầu lập phương án: hệ thống trả lời bằng chữ, không sinh hay lưu phương án, và gợi ý tạo chuyến đi (UC-05-0002); use case tiếp tục bước 4. \newline 3.4. Câu hỏi về chức năng, câu hỏi thường gặp hay chính sách của ứng dụng: hệ thống trả lời dựa trên trang câu hỏi thường gặp và các trang chính sách, kèm liên kết tới trang đó; use case tiếp tục bước 4. \newline 4.1. Kết quả chỉ dành cho người gửi, hoặc đăng lên sẽ làm lộ nội dung yêu cầu riêng hay trường chưa được chia sẻ: hệ thống chỉ giao kết quả cho người gửi, không đăng gì lên phần hội thoại chung; use case tiếp tục bước 5. \newline 4.2. Yêu cầu trước đó bị lỗi hoặc đã bị hủy: người gửi thử lại trên nguyên nội dung gốc, hệ thống tạo một lần xử lý mới; use case quay lại bước 3. \\
+    \textbf{Alternative Flow} & 1.1. Khách du lịch hỏi công khai bằng một tin nhắn bắt đầu bằng @HarmoTrek: hệ thống đăng câu hỏi như tin nhắn chung, ghi yêu cầu là công khai và xuất phát từ tin nhắn đó, rồi xử lý như bước 3; ở bước 4, hệ thống trả lời bằng một tin nhắn hệ thống ngay dưới câu hỏi để cả nhóm thấy; use case tiếp tục bước 5. \newline 3.1. Yêu cầu còn chỗ chưa rõ: hệ thống hỏi lại người gửi, riêng hoặc công khai theo cách đã hỏi; use case quay lại bước 3 khi người gửi xác nhận đầu vào. \newline 3.2. Câu hỏi thuộc việc lên kế hoạch, như khai báo yêu cầu cá nhân, gợi ý địa điểm hay gợi ý phương án: hệ thống làm cùng việc và ghi vào cùng bản ghi như thao tác trên giao diện chuyến đi (UC-05-0008, UC-06-0001, UC-07-0001); use case tiếp tục bước 4. \newline  3.3. Câu hỏi về chức năng, câu hỏi thường gặp hay chính sách của ứng dụng: hệ thống trả lời dựa trên trang câu hỏi thường gặp và các trang chính sách, kèm liên kết tới trang đó; use case tiếp tục bước 4. \newline 4.1. Kết quả chỉ dành cho người gửi, hoặc đăng lên sẽ làm lộ nội dung yêu cầu riêng hay trường chưa được chia sẻ: hệ thống chỉ giao kết quả cho người gửi, không đăng gì lên phần hội thoại chung; use case tiếp tục bước 5. \newline 4.2. Yêu cầu trước đó bị lỗi hoặc đã bị hủy: người gửi thử lại trên nguyên nội dung gốc, hệ thống tạo một lần xử lý mới; use case quay lại bước 3. \\
     \hline
     \textbf{Post-Condition} & Yêu cầu được lưu trong hội thoại với trạng thái cuối rõ ràng: hoàn tất, đã hủy hoặc lỗi, kèm kết quả đã trả. Yêu cầu riêng tư và kết quả của nó chỉ người gửi xem lại được; nếu có kết quả cho cả nhóm, tin nhắn của hệ thống xuất hiện trong phần hội thoại chung mà không trả lời tin nhắn nào. Với yêu cầu công khai, câu hỏi và câu trả lời của hệ thống nằm trong hội thoại chung. Phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
@@ -1338,11 +1306,13 @@ nháp hoặc đã xác nhận.
 \subsubsection{Tạo bình chọn}
 \label{subsubsec:uc-05-0011}
 
-Bình chọn thuộc hội thoại, nên dùng được cả trong hội thoại của nhóm độc lập.
+
 Khách du lịch tạo bình chọn trực tiếp bằng biểu mẫu trong hội thoại, không cần
 qua yêu cầu hệ thống; bình chọn có câu hỏi, các lựa chọn và có thể cho chọn
-nhiều đáp án, rồi hiện ra cho cả hội thoại. Bình chọn thay cho mô hình bình chọn phiên bản lịch trình trước
-đây (FR-29, FR-47, nay ngoài phạm vi); nó chỉ mang tính tham khảo.
+nhiều đáp án, rồi hiện ra cho cả hội thoại. Bình chọn chỉ mang tính tham
+khảo.
+% Bản cũ (trước 2026-11-19): Bình chọn thay cho mô hình bình chọn phiên bản lịch
+% trình trước đây (FR-29, FR-47, nay ngoài phạm vi); nó chỉ mang tính tham khảo.
 
 \begin{table}[H]
   \centering
@@ -1370,7 +1340,7 @@ nhiều đáp án, rồi hiện ra cho cả hội thoại. Bình chọn thay cho
     \hline
     \textbf{Exception Flow} & Tại bước 5: câu hỏi để trống hoặc có ít hơn hai lựa chọn, hệ thống chỉ rõ chỗ thiếu và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 5: Khách du lịch vừa bị loại hoặc hội thoại vừa chuyển sang chỉ đọc, hệ thống không tạo bình chọn và giữ nội dung đã nhập; use case dừng lại. \newline Tại bước 5: lỗi khi lưu, hệ thống báo chưa tạo được bình chọn và giữ nội dung đã nhập để thử lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Thành viên tạo bình chọn trực tiếp trong hội thoại, kể cả hội thoại của nhóm độc lập; bình chọn có câu hỏi, ít nhất hai lựa chọn, và tham chiếu tùy chọn gắn được cho câu hỏi và cho từng lựa chọn (FR-59). Tùy chọn cho chọn nhiều đáp án không đổi được khi bình chọn đã có phiếu. Bình chọn là tham khảo: nó không tự thay đổi hay chốt phương án lịch trình, và Trưởng nhóm giữ quyết định cuối (FR-62). Tham chiếu trong bình chọn không cấp thêm quyền cho người được tham chiếu (FR-17). Bình chọn có thể lưu nháp (FR-95) và có thể đặt thời điểm tự đóng (FR-96). \\
+    \textbf{Special Requirement} & Thành viên tạo bình chọn trực tiếp trong hội thoại của chuyến đi; bình chọn có câu hỏi, ít nhất hai lựa chọn, và tham chiếu tùy chọn gắn được cho câu hỏi và cho từng lựa chọn (FR-59). Tùy chọn cho chọn nhiều đáp án không đổi được khi bình chọn đã có phiếu. Bình chọn là tham khảo: nó không tự thay đổi hay chốt phương án lịch trình, và Trưởng nhóm giữ quyết định cuối (FR-62). Tham chiếu trong bình chọn không cấp thêm quyền cho người được tham chiếu (FR-17). Bình chọn có thể lưu nháp (FR-95) và có thể đặt thời điểm tự đóng (FR-96). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2556,7 +2526,7 @@ yêu cầu của chính các thành viên.
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch chọn tạo chuyến đi từ chuyến đi tham khảo. \newline 2. Hệ thống tạo chuyến đi mới ở trạng thái đang lên kế hoạch, cùng nhóm riêng và hội thoại của nhóm đó, với Khách du lịch là Trưởng nhóm, và ghi nhận chuyến đi tham khảo là nguồn. \newline 3. Hệ thống tạo một phương án đã giữ của chuyến đi từ địa điểm, thứ tự và thời gian của chuyến đi tham khảo, với Khách du lịch là chủ sở hữu. \newline 4. Hệ thống đăng vào hội thoại của chuyến đi một tin nhắn hệ thống về phương án này và mở chuyến đi cho Khách du lịch. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Khách du lịch chọn người từ một nhóm có sẵn: hệ thống gửi lời mời cho những người được chọn (UC-04-0001), không chép vai trò của nhóm nguồn; use case tiếp tục bước 3. \newline 3.1. Một địa điểm của chuyến đi tham khảo đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống bỏ địa điểm đó khỏi phương án và ghi rõ trong tin nhắn hệ thống; use case tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & 2.1. Khách du lịch chọn mời lại người từ một chuyến đi trước: hệ thống gửi lời mời cho những người được chọn (UC-04-0001), không chép vai trò ở chuyến đi đó; use case tiếp tục bước 3. \newline 3.1. Một địa điểm của chuyến đi tham khảo đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống bỏ địa điểm đó khỏi phương án và ghi rõ trong tin nhắn hệ thống; use case tiếp tục bước 4. \\
     \hline
     \textbf{Post-Condition} & Chuyến đi mới ở trạng thái đang lên kế hoạch tồn tại, nhóm riêng có Khách du lịch là Trưởng nhóm, và chuyến đi có một phương án đã giữ chép từ chuyến đi tham khảo; chuyến đi tham khảo không thay đổi. Chuyến đi sẵn sàng cho UC-04-0001, UC-07-0001 và UC-07-0006. \\
     \hline
