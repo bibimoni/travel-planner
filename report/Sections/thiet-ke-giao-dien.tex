@@ -10,7 +10,7 @@ Bản thiết kế gồm các màn hình chính sau:
     \item \textbf{Đăng ký, đăng nhập và khôi phục mật khẩu:} các màn hình xác thực bằng email hoặc Google, xác minh email bằng mã và đặt lại mật khẩu (Hình~\ref{fig:ui-xac-thuc}).
     \item \textbf{Hồ sơ sở thích:} bộ câu hỏi sở thích bằng ảnh khi mới tạo tài khoản và trang hồ sơ để sửa lại sở thích (Hình~\ref{fig:ui-ho-so}).
     \item \textbf{Trang của tôi:} việc cần làm tiếp theo, chuyến đi sắp tới, danh sách chuyến đi và ô tạo chuyến đi mới (Hình~\ref{fig:ui-trang-cua-toi}).
-    \item \textbf{Nhóm:} thành viên, vai trò, lời mời đang chờ và các cách mời thành viên (Hình~\ref{fig:ui-nhom}).
+    \item \textbf{Nhóm của chuyến đi:} thành viên, vai trò, lời mời đang chờ và các cách mời thành viên của một chuyến đi (Hình~\ref{fig:ui-nhom}).
     \item \textbf{Màn hình chuyến đi:} hội thoại của nhóm cùng bốn thẻ Lịch trình, Bản đồ, Khai báo và Chi tiêu (Hình~\ref{fig:ui-chuyen-di}).
     \item \textbf{Khám phá địa điểm:} danh sách địa điểm có bộ lọc, bản đồ và thẻ chi tiết (Hình~\ref{fig:ui-kham-pha}).
     \item \textbf{Gợi ý và chi tiết phương án:} kết quả gợi ý chỉ người yêu cầu thấy, chi tiết phương án theo ngày và theo buổi, và so sánh hai phương án (Hình~\ref{fig:ui-goi-y}, \ref{fig:ui-phuong-an}, \ref{fig:ui-so-sanh}).
@@ -118,7 +118,7 @@ Các màn hình xác thực (Hình~\ref{fig:ui-xac-thuc}) gồm đăng ký, xác
 \end{figure}
 \FloatBarrier
 
-\paragraph{Hồ sơ, trang của tôi và nhóm}
+\paragraph{Hồ sơ, trang của tôi và nhóm của chuyến đi}
 Sau khi tạo tài khoản, người dùng được hỏi sở thích qua sáu câu hỏi bằng ảnh món ăn và cảnh quan, câu nào cũng bỏ qua được, rồi xem lại trước khi lưu. Trang hồ sơ (Hình~\ref{fig:ui-ho-so}) cho sửa lại sở thích, kèm biểu đồ tóm tắt sáu chiều cập nhật theo lựa chọn. Các thẻ khác của trang này là thông tin cá nhân, đăng nhập và bảo mật (liên kết Google, đổi mật khẩu) và tài khoản nhận tiền.
 
 \begin{figure}[H]
@@ -138,7 +138,7 @@ Sau khi tạo tài khoản, người dùng được hỏi sở thích qua sáu c
     \label{fig:ui-ho-so}
 \end{figure}
 
-Trang của tôi (Hình~\ref{fig:ui-trang-cua-toi}) đặt lên đầu việc tiếp theo người dùng cần làm, như trả lời lời mời hay khai báo cho một chuyến đi, kèm ô tạo chuyến đi mới bằng một câu mô tả hoặc bằng biểu mẫu. Bên dưới là chuyến đi sắp tới, danh sách chuyến đi theo trạng thái và gợi ý địa điểm cho buổi tối. Lần đầu vào trang, một hướng dẫn năm bước giới thiệu các khu vực chính; chuông thông báo gom các thông báo trong ứng dụng. Màn hình nhóm (Hình~\ref{fig:ui-nhom}) hiển thị thành viên kèm vai trò, lời mời đang chờ, mời bằng tìm kiếm, liên kết hoặc mã QR, đổi vai trò, loại thành viên, rời và lưu trữ nhóm; các nút chỉ xuất hiện theo đúng quyền của vai trò đang xem.
+Trang của tôi (Hình~\ref{fig:ui-trang-cua-toi}) đặt lên đầu việc tiếp theo người dùng cần làm, như trả lời lời mời hay khai báo cho một chuyến đi, kèm ô tạo chuyến đi mới bằng một câu mô tả hoặc bằng biểu mẫu. Bên dưới là chuyến đi sắp tới, danh sách chuyến đi theo trạng thái và gợi ý địa điểm cho buổi tối. Lần đầu vào trang, một hướng dẫn năm bước giới thiệu các khu vực chính; chuông thông báo gom các thông báo trong ứng dụng. HarmoTrek không có nhóm độc lập: nhóm và hội thoại của nhóm được tạo cùng lúc với chuyến đi, nên màn hình nhóm (Hình~\ref{fig:ui-nhom}) luôn gắn với một chuyến đi cụ thể. Màn hình này hiển thị thành viên kèm vai trò, lời mời đang chờ và thông tin chuyến đi, đồng thời cho đổi vai trò, loại thành viên, rời và lưu trữ chuyến đi; các nút chỉ xuất hiện theo đúng quyền của vai trò đang xem. Khi mời, Phó nhóm hoặc Trưởng nhóm chọn lại người từ một chuyến đi trước, bỏ chọn ai không đi, hoặc tìm theo tên, email; vai trò ở chuyến đi trước không được giữ lại. Ngoài ra, người mời có thể gửi liên kết hoặc mã QR. Trưởng nhóm chỉ lưu trữ được chuyến đi đã kết thúc và đã quyết toán xong sổ chi tiêu; nếu chưa đủ điều kiện, hệ thống nêu rõ điều kiện nào còn thiếu.
 
 \begin{figure}[H]
     \centering
@@ -149,14 +149,24 @@ Trang của tôi (Hình~\ref{fig:ui-trang-cua-toi}) đặt lên đầu việc ti
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom.jpg}
-    \caption{Quản lý nhóm, vai trò và lời mời}
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom.jpg}
+        \caption{Thành viên, vai trò và lời mời đang chờ}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom-2.jpg}
+        \caption{Mời lại người từ chuyến đi trước}
+    \end{subfigure}
+    \caption{Nhóm của chuyến đi: thành viên, vai trò và lời mời}
     \label{fig:ui-nhom}
 \end{figure}
 \FloatBarrier
 
 \paragraph{Màn hình chuyến đi}
-Màn hình chuyến đi là không gian cộng tác chính (Hình~\ref{fig:ui-chuyen-di}). Trên máy tính, màn hình chia ba cột: danh sách chuyến đi, hội thoại của nhóm và bảng kế hoạch gồm bốn thẻ Lịch trình, Bản đồ, Khai báo và Chi tiêu. Trong hội thoại, yêu cầu gửi riêng tới hệ thống và câu trả lời chỉ người gửi thấy được tách bạch với tin nhắn chung. Tin nhắn tham chiếu được tới người bằng @, tới địa điểm bằng \# và tới phương án bằng !; người dùng trả lời, sửa, xóa tin nhắn, đính kèm ảnh, tệp hoặc video và tạo bình chọn ngay trong ô soạn tin. Thẻ Khai báo cho mỗi thành viên khai báo yêu cầu cá nhân, xem lại cách hệ thống diễn giải và chọn chia sẻ hay giữ riêng từng trường trước khi xác nhận; lệnh \texttt{/khai-bao} trong hội thoại là lối tắt cho cùng thao tác. Từ màn hình này, người dùng cũng mở được thông tin chuyến đi, danh sách thành viên và thao tác rời chuyến đi. Khi chuyến đi kết thúc, màn hình chuyển sang chế độ chỉ xem lại.
+Màn hình chuyến đi là không gian cộng tác chính (Hình~\ref{fig:ui-chuyen-di}). Trên máy tính, màn hình chia ba cột: danh sách chuyến đi, hội thoại của nhóm và bảng kế hoạch gồm bốn thẻ Lịch trình, Bản đồ, Khai báo và Chi tiêu. Hội thoại và bảng kế hoạch có độ rộng bằng nhau; danh sách chuyến đi thu gọn được thành một cột ảnh nhỏ để nhường thêm chỗ cho hai cột còn lại. Trong hội thoại, yêu cầu gửi riêng tới hệ thống và câu trả lời chỉ người gửi thấy được tách bạch với tin nhắn chung. Tin nhắn tham chiếu được tới người bằng @, tới địa điểm bằng \# và tới phương án bằng !; người dùng trả lời, sửa, xóa tin nhắn, đính kèm ảnh, tệp hoặc video và tạo bình chọn ngay trong ô soạn tin. Thẻ Khai báo cho mỗi thành viên khai báo yêu cầu cá nhân, xem lại cách hệ thống diễn giải và chọn chia sẻ hay giữ riêng từng trường trước khi xác nhận; lệnh \texttt{/khai-bao} trong hội thoại là lối tắt cho cùng thao tác. Từ màn hình này, người dùng cũng mở được thông tin chuyến đi, danh sách thành viên và thao tác rời chuyến đi. Khi chuyến đi kết thúc, màn hình chuyển sang chế độ chỉ xem lại.
 
 \begin{figure}[H]
     \centering
@@ -170,6 +180,12 @@ Màn hình chuyến đi là không gian cộng tác chính (Hình~\ref{fig:ui-ch
         \centering
         \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-2.jpg}
         \caption{Thẻ Khai báo: xem lại và chọn trường chia sẻ với nhóm}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-3.jpg}
+        \caption{Danh sách chuyến đi thu gọn thành cột ảnh nhỏ}
     \end{subfigure}
     \caption{Màn hình chuyến đi}
     \label{fig:ui-chuyen-di}
