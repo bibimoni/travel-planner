@@ -141,26 +141,22 @@ def build(root, legend_items, legend_anchor, page_name):
     return f'<diagram name="{escape(page_name)}" id="{page_name.replace(" ", "-")}">{model}</diagram>'
 
 
-LEADER = ("Chỉ Trưởng nhóm thao tác", None, f"strokeColor={LEADER_STROKE};strokeWidth=3;")
-
-
 def overview():
     trip = N("Màn hình chuyến đi", detail=True)
     cols = [
         N("Trang giới thiệu", "K", children=[
             N("Đăng ký", "K", children=[
                 N("Xác minh email", "K", children=[N("Thiết lập sở thích lần đầu")])]),
-            N("Đăng nhập", "K", children=[
-                N("Quên mật khẩu", "K", children=[N("Đặt mật khẩu mới", "K")])]),
+            N("Đăng nhập", "K"),
+            N("Quên mật khẩu", "K", children=[N("Đặt mật khẩu mới", "K")]),
             N("Liên kết mời", "K"),
         ]),
         N("Chuyến đi (Trang của tôi)", children=[
             N("Tạo chuyến đi"), N("Lời mời đã nhận"), trip]),
-        N("Nhóm", children=[N("Tạo nhóm"), N("Mời thành viên")]),
         N("Khám phá", children=[N("Chi tiết địa điểm")]),
         N("Cộng đồng", children=[
             N("Chi tiết chuyến đi tham khảo"),
-            N("Đăng chuyến đi tham khảo", leader=True),
+            N("Đăng chuyến đi tham khảo"),
             N("Đề xuất địa điểm mới")]),
         N("Thông báo"),
         N("Hồ sơ", children=[
@@ -182,15 +178,16 @@ def overview():
         ("Người dùng đã đăng nhập", "U", ""),
         ("Business Admin", "BA", ""),
         ("System Admin", "SA", ""),
-        LEADER,
         ("Nhánh có hình chi tiết riêng", None, "dashed=1;strokeWidth=2;"),
     ]
-    return build(root, legend, ([cols[3], cols[4], cols[5]], 2), "Sitemap tổng quan")
+    return build(root, legend, ([cols[2], cols[3], cols[4]], 2), "Sitemap tổng quan")
 
 
 def trip_detail():
     cols = [
-        N("Hội thoại", children=[N("Thông tin chuyến đi"), N("Thành viên chuyến đi")]),
+        N("Thông tin chuyến đi"),
+        N("Hội thoại"),
+        N("Thành viên chuyến đi", children=[N("Mời thành viên")]),
         N("Lịch trình", children=[
             N("Gợi ý phương án", children=[N("Kết quả gợi ý")]),
             N("Chi tiết phương án", children=[N("So sánh hai phương án")])]),
@@ -199,15 +196,14 @@ def trip_detail():
         N("Chi tiêu", children=[
             N("Sổ chi tiêu", children=[
                 N("Ghi khoản chi"), N("Chi tiết khoản chi"), N("Góp tiền vào quỹ nhóm"),
-                N("Quyết toán", leader=True), N("Trả nợ bằng VietQR")])]),
+                N("Trả nợ bằng VietQR")])]),
         N("Chuyến đi đang diễn ra", children=[
             N("Báo trễ, đổi kế hoạch", children=[N("Phương án thay thế")]),
-            N("Cài đặt theo dõi", children=[N("Xuất và chia sẻ lịch trình")]),
-            N("Xem lại chuyến đi đã kết thúc")]),
+            N("Cài đặt theo dõi", children=[N("Xuất và chia sẻ lịch trình")])]),
     ]
     root = N("Màn hình chuyến đi", "U", mode="h", children=cols)
-    legend = [("Người dùng đã đăng nhập", "U", ""), LEADER]
-    return build(root, legend, ([cols[2], cols[3]], 1), "Sitemap màn hình chuyến đi")
+    legend = [("Người dùng đã đăng nhập", "U", "")]
+    return build(root, legend, ([cols[0], cols[1]], 1), "Sitemap màn hình chuyến đi")
 
 
 if __name__ == "__main__":
