@@ -47,8 +47,8 @@ Hệ thống hỗ trợ khách du lịch quản lý thông tin cá nhân, tham g
 và sở thích, xem và so sánh các phương án lịch trình được
 đề xuất, sau đó lựa chọn phương án phù hợp. Người dùng cũng có thể theo dõi và
 điều chỉnh lịch trình khi điều kiện thực tế thay đổi, ghi và chia các khoản
-chi chung trong chuyến đi, rồi chuyển khoản trả nợ bằng mã VietQR sau khi nhóm
-quyết toán.
+chi chung trong chuyến đi, rồi chuyển khoản trả nợ bằng mã VietQR theo các
+khoản nợ mà hệ thống tự tính.
 
 Đây là stakeholder có mức độ ảnh hưởng rất cao vì các yêu cầu và ràng buộc do
 người dùng cung cấp là đầu vào trực tiếp của bài toán lập lịch trình. Khách du
@@ -258,7 +258,7 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-13 & Hiển thị cho thành viên của một chuyến đi danh sách người tham gia và vai trò; trạng thái khai báo của từng người được xem như phần mở rộng của danh sách; chỉ hiển thị thêm các trường mà chủ sở hữu đã chọn chia sẻ, không lộ các trường giữ riêng tư. \\
   \hline
-  FR-14 & Cho phép thành viên rời một chuyến đi, tức rời nhóm của chuyến đi đó, sau khi xác nhận; rời một chuyến đi không ảnh hưởng tới tư cách thành viên ở các chuyến đi khác; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ; Trưởng nhóm chỉ rời được sau khi chuyển vai trò Trưởng nhóm cho người khác, còn thành viên duy nhất lưu trữ chuyến đi thay vì rời; thành viên rời được bất cứ lúc nào, kể cả khi còn số dư hay khoản nợ trong sổ chi tiêu của chuyến đi: khoản chi, khoản góp và khoản nợ của người rời vẫn nằm trong sổ và được tính khi quyết toán, và nếu người rời đang giữ quỹ nhóm thì Trưởng nhóm chọn người giữ quỹ mới (FR-82). \\
+  FR-14 & Cho phép thành viên rời một chuyến đi, tức rời nhóm của chuyến đi đó, sau khi xác nhận; rời một chuyến đi không ảnh hưởng tới tư cách thành viên ở các chuyến đi khác; người rời mất quyền truy cập và yêu cầu cá nhân của họ bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn lịch đang có hiệu lực cùng yêu cầu của các thành viên khác không bị ghi đè hay để lộ; Trưởng nhóm chỉ rời được sau khi chuyển vai trò Trưởng nhóm cho người khác, còn thành viên duy nhất lưu trữ chuyến đi thay vì rời; thành viên rời được bất cứ lúc nào, kể cả khi còn số dư hay khoản nợ trong sổ chi tiêu của chuyến đi: khoản chi, khoản góp và khoản nợ của người rời vẫn nằm trong sổ và vẫn được tính vào số dư cùng các khoản nợ, và nếu người rời đang giữ quỹ nhóm thì Trưởng nhóm chọn người giữ quỹ mới (FR-82). \\
   \hline
   FR-15 & Cho phép thành viên chuyến đi khai báo yêu cầu cá nhân cho chuyến đi đó trên tab Khai báo của chuyến đi, hoặc bằng lệnh \texttt{/khai-bao} trong hội thoại như một lối tắt cho cùng kết quả: nạp sẵn hồ sơ dùng chung và các yêu cầu đã khai, cho xem lại và chỉnh các giá trị đã diễn giải cùng lựa chọn chia sẻ từng trường (mặc định riêng tư); ứng dụng kiểm tra và lưu khi chính chủ xác nhận bản khai báo, hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ; khai báo không làm đổi hồ sơ sở thích dùng chung. \\
   \hline
@@ -361,15 +361,15 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \endfoot
   FR-34 & Cho Trưởng nhóm và Phó nhóm chỉnh sửa tên và mô tả của chuyến đi; thông tin mới được lưu và hiển thị cho mọi thành viên mà không làm thay đổi thành viên, yêu cầu đã khai hay phương án lịch trình của chuyến đi. \\
   \hline
-  FR-35 & Chỉ cho Trưởng nhóm lưu trữ một chuyến đi: chuyến đi rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại nhóm, hội thoại, lịch trình và sổ chi tiêu ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của chuyến đi; hệ thống từ chối lưu trữ khi chuyến đi chưa kết thúc, có sổ chi tiêu đã có khoản chi mà chưa quyết toán, hoặc còn khoản nợ chưa tất toán. \\
+  FR-35 & Chỉ cho Trưởng nhóm lưu trữ một chuyến đi: chuyến đi rời khỏi danh sách đang hoạt động của mọi thành viên, các thao tác chỉnh sửa bị khóa, nhưng những người tham gia hiện hữu vẫn mở xem lại nhóm, hội thoại, lịch trình và sổ chi tiêu ở chế độ chỉ đọc; lưu trữ không xóa dữ liệu của chuyến đi; hệ thống từ chối lưu trữ khi chuyến đi chưa kết thúc hoặc sổ chi tiêu chưa thanh toán xong, tức còn thành viên có số dư khác không hay còn khoản chuyển chờ xác nhận. \\
   \hline
-  FR-37 & Phân biệt bốn trạng thái của chuyến đi: đang lên kế hoạch (từ lúc tạo cho tới khi Trưởng nhóm chốt phương án), chưa bắt đầu (đã chốt phương án nhưng chưa tới ngày bắt đầu của lịch trình), đang diễn ra và đã kết thúc; hệ thống tự chuyển chuyến đi chưa bắt đầu sang đang diễn ra vào ngày bắt đầu của lịch trình; cho Trưởng nhóm kết thúc trực tiếp chuyến đi chưa kết thúc ở bất kỳ trạng thái nào, kể cả khi còn đang lên kế hoạch hoặc đang đi giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và đưa vào phần lịch sử, nơi nhóm, hội thoại và lịch trình xem lại được ở chế độ chỉ đọc, còn sổ chi tiêu vẫn mở cho tới khi Trưởng nhóm quyết toán (FR-83--FR-85), chuyển các đề xuất điều chỉnh đang chờ sang hết hiệu lực, và thông báo cho mọi thành viên, không cần thành viên xác nhận. \\
+  FR-37 & Phân biệt bốn trạng thái của chuyến đi: đang lên kế hoạch (từ lúc tạo cho tới khi Trưởng nhóm chốt phương án), chưa bắt đầu (đã chốt phương án nhưng chưa tới ngày bắt đầu của lịch trình), đang diễn ra và đã kết thúc; hệ thống tự chuyển chuyến đi chưa bắt đầu sang đang diễn ra vào ngày bắt đầu của lịch trình; cho Trưởng nhóm kết thúc trực tiếp chuyến đi chưa kết thúc ở bất kỳ trạng thái nào, kể cả khi còn đang lên kế hoạch hoặc đang đi giữa chừng; hệ thống chuyển chuyến đi sang đã kết thúc và đưa vào phần lịch sử, nơi nhóm, hội thoại và lịch trình xem lại được ở chế độ chỉ đọc, còn sổ chi tiêu vẫn mở để ghi khoản chi, trả nợ và xác nhận đã nhận tiền cho tới khi chuyến đi được lưu trữ (FR-83--FR-85), chuyển các đề xuất điều chỉnh đang chờ sang hết hiệu lực, và thông báo cho mọi thành viên, không cần thành viên xác nhận. \\
   \hline
   FR-38 & Cho Trưởng nhóm và Phó nhóm mời người vào chuyến đi (tức nhóm của chuyến đi): chọn người từ một chuyến đi trước mà người mời đã tham gia (bỏ chọn người không đi, và vai trò ở chuyến đi trước không được chép sang) hoặc tìm theo email hay tên tài khoản, và một lời mời gửi được cho nhiều người qua thông báo trong ứng dụng hoặc email; chỉ mời được tài khoản đã có, khi không tìm thấy thì ứng dụng gợi ý chia sẻ liên kết mời; liên kết mời và mã QR của nó dùng chung một mã, mỗi nhóm có tối đa một liên kết đang hoạt động, và tạo liên kết mới thì liên kết cũ bị thu hồi; không tạo lời mời khi người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người cho cùng chuyến đi, hoặc nhóm đã đạt số thành viên tối đa theo cấu hình ứng dụng. \\
   \hline
   FR-39 & Cho Trưởng nhóm và Phó nhóm thu hồi lời mời chưa được chấp nhận; sau khi thu hồi, người nhận đang chờ không chấp nhận được nữa, kể cả qua liên kết hoặc mã QR, và lời mời vẫn được lưu với trạng thái đã thu hồi. \\
   \hline
-  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi nhóm của chuyến đi; Trưởng nhóm loại được thành viên bất cứ lúc nào, kể cả khi người đó còn số dư hay khoản nợ trong sổ chi tiêu của chuyến đi: các khoản này vẫn nằm trong sổ và được tính khi quyết toán, và nếu người bị loại đang giữ quỹ nhóm thì Trưởng nhóm chọn người giữ quỹ mới (FR-82); thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
+  FR-40 & Cho Trưởng nhóm loại bất kỳ thành viên nào khác và Phó nhóm loại thành viên thường (không loại Trưởng nhóm hay Phó nhóm khác) khỏi nhóm của chuyến đi; Trưởng nhóm loại được thành viên bất cứ lúc nào, kể cả khi người đó còn số dư hay khoản nợ trong sổ chi tiêu của chuyến đi: các khoản này vẫn nằm trong sổ và vẫn được tính vào số dư cùng các khoản nợ, và nếu người bị loại đang giữ quỹ nhóm thì Trưởng nhóm chọn người giữ quỹ mới (FR-82); thành viên bị loại không còn được tính vào đầu vào lập kế hoạch mới, hệ thống đánh dấu các đầu vào chung bị ảnh hưởng để nhóm rà soát và giữ nguyên lịch trình đang có hiệu lực cho tới khi có điều chỉnh hợp lệ. \\
   \hline
   FR-41 & Cho phép Trưởng nhóm hiện tại chuyển hoặc thay đổi vai trò của thành viên (Trưởng nhóm, Phó nhóm, thành viên thường); nhóm của mỗi chuyến đi luôn có đúng một Trưởng nhóm; việc thay đổi vai trò chỉ đổi quyền điều phối, không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của các thành viên. \\
   \hline
@@ -401,9 +401,9 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
   \hline
   FR-67 & Cho mỗi người dùng cấu hình theo dõi chuyến đi cho riêng mình: bật hoặc tắt GPS, hiển thị hoặc ẩn gợi ý, thời gian nhắc trước sự kiện và bán kính chấp nhận được quanh địa điểm; hệ thống xin quyền vị trí của thiết bị khi cần, và vị trí của người dùng không được chia sẻ cho người khác trừ khi người dùng cho phép rõ ràng. \\
   \hline
-  FR-68 & Cho Trưởng nhóm của một chuyến đi đã chốt phương án, tức đã có lịch trình đang có hiệu lực (kể cả khi chuyến đi đã kết thúc), đăng lịch trình của chuyến đi đó thành một chuyến đi tham khảo và gắn chủ đề cho nó; mỗi chuyến đi có tối đa một chuyến đi tham khảo đang công khai; bản công bố là ảnh chụp lịch trình tại thời điểm đăng, điều chỉnh lịch trình sau đó không tự cập nhật vào bản công bố; chuyến đi tham khảo được hiển thị công khai cho khách du lịch đã đăng nhập xem theo từng ngày và lọc được theo chủ đề và địa điểm; bản công bố chỉ gồm tên, mô tả, chủ đề, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, và chuyến đi tham khảo được đăng ngay mà không qua kiểm duyệt trước. \\
+  FR-68 & Cho mọi thành viên của một chuyến đi đã chốt phương án, tức đã có lịch trình đang có hiệu lực (kể cả khi chuyến đi đã kết thúc), đăng lịch trình của chuyến đi đó thành một chuyến đi tham khảo và gắn chủ đề cho nó, không phụ thuộc vai trò trong nhóm; mỗi chuyến đi có tối đa một chuyến đi tham khảo đang công khai; bản công bố là ảnh chụp lịch trình tại thời điểm đăng, điều chỉnh lịch trình sau đó không tự cập nhật vào bản công bố; chuyến đi tham khảo được hiển thị công khai cho khách du lịch đã đăng nhập xem theo từng ngày và lọc được theo chủ đề và địa điểm; bản công bố chỉ gồm tên, mô tả, chủ đề, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, và chuyến đi tham khảo được đăng ngay mà không qua kiểm duyệt trước. \\
   \hline
-  FR-69 & Cho tác giả gỡ chuyến đi tham khảo của mình sau khi xác nhận, kể cả khi tác giả không còn là Trưởng nhóm của chuyến đi gốc: chuyến đi tham khảo biến khỏi danh sách công khai ngay, không tạo được chuyến đi mới từ đó, và chuyến đi gốc cùng các chuyến đi đã tạo từ nó giữ nguyên. \\
+  FR-69 & Cho tác giả gỡ chuyến đi tham khảo của mình sau khi xác nhận, kể cả khi tác giả đã đổi vai trò hoặc đã rời nhóm của chuyến đi gốc: chuyến đi tham khảo biến khỏi danh sách công khai ngay, không tạo được chuyến đi mới từ đó, và chuyến đi gốc cùng các chuyến đi đã tạo từ nó giữ nguyên. \\
   \hline
 \end{longtable}
 \endgroup
@@ -413,9 +413,9 @@ Trưởng nhóm và Phó nhóm là thành viên được giao quyền điều ph
 \label{subsubsec:fr-chi-tieu}
 
 Chi tiêu nhóm gồm việc ghi và chia các khoản chi chung, góp quỹ trước chuyến
-đi, quyết toán sau chuyến đi và chuyển khoản trả nợ bằng mã VietQR. Mỗi chuyến
+đi và chuyển khoản trả nợ bằng mã VietQR. Mỗi chuyến
 đi có đúng một sổ chi tiêu, và người đã rời nhóm của chuyến đi vẫn được tính
-trong sổ cho tới khi quyết toán. HarmoTrek
+trong sổ cho tới khi sổ thanh toán xong. HarmoTrek
 chỉ ghi sổ và tạo mã chuyển khoản; tiền luôn đi giữa tài khoản ngân hàng của
 các thành viên. Bảng dưới đây gồm cả yêu cầu cho thành viên và cho Trưởng
 nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
@@ -446,7 +446,7 @@ nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
   \hline
   FR-78 & Cho gắn khoản chi với một địa điểm: gợi ý trước các địa điểm của lịch trình đang có hiệu lực trong ngày của khoản chi, cho tìm trong địa điểm hệ thống biết hoặc ghi tên tự do; việc gắn không thay đổi dữ liệu địa điểm dùng chung. \\
   \hline
-  FR-79 & Chỉ cho người ghi khoản chi và Trưởng nhóm sửa hoặc xóa khoản chi khi sổ chi tiêu chưa quyết toán; mỗi lần sửa hay xóa giữ bản trước trong lịch sử thay đổi kèm người thực hiện và thời điểm, khoản chi bị xóa vẫn truy vết được, và thành viên có phần thay đổi được thông báo. \\
+  FR-79 & Chỉ cho người ghi khoản chi và Trưởng nhóm sửa hoặc xóa khoản chi khi chuyến đi chưa được lưu trữ; mỗi lần sửa hay xóa giữ bản trước trong lịch sử thay đổi kèm người thực hiện và thời điểm, khoản chi bị xóa vẫn truy vết được, và thành viên có phần thay đổi được thông báo. \\
   \hline
   FR-98 & Cho người vừa xóa khoản chi hoàn tác việc xóa trong lúc thông báo đã xóa còn hiển thị; hệ thống khôi phục khoản chi như trước và ghi việc khôi phục vào lịch sử thay đổi. \\
   \hline
@@ -456,7 +456,7 @@ nhóm; quyền của từng yêu cầu ghi ngay trong nội dung của nó.
   \hline
   FR-82 & Cho Trưởng nhóm thiết lập quỹ nhóm cho chuyến đi: chọn người giữ quỹ đã có tài khoản nhận tiền, mức góp đề xuất và hạn góp; thành viên góp qua mã VietQR tới tài khoản của người giữ quỹ; chỉ người giữ quỹ ghi được khoản chi trả từ quỹ, và khi khoản chi vượt số dư quỹ thì phần vượt được ghi là người giữ quỹ tự trả; khi Trưởng nhóm đổi người giữ quỹ, số dư quỹ được ghi thành một khoản chuyển từ người giữ cũ sang người giữ mới, chỉ tính khi người giữ mới xác nhận đã nhận; HarmoTrek không giữ tiền mà chỉ ghi sổ các khoản góp, khoản chi từ quỹ và số dư. \\
   \hline
-  FR-83 & Chỉ cho Trưởng nhóm quyết toán sổ chi tiêu của chuyến đi sau khi chuyến đi đã kết thúc: hệ thống tính số dư ròng của từng người trong sổ, kể cả người đã rời nhóm của chuyến đi, bằng tổng đã trả và đã góp quỹ trừ tổng phần phải chịu, riêng người giữ quỹ trừ thêm số dư quỹ đang giữ; hệ thống lần lượt ghép người nợ nhiều nhất với người được nhận nhiều nhất cho tới khi mọi số dư bằng không, tạo tối đa $n-1$ khoản nợ với $n$ là số người có số dư khác không; sau khi Trưởng nhóm xác nhận, sổ bị khóa và mỗi người có khoản nợ được thông báo khoản phải trả hoặc sẽ nhận. \\
+  FR-83 & Tự tính số dư ròng và các khoản nợ của sổ chi tiêu mỗi khi sổ thay đổi, không cần Trưởng nhóm quyết toán: số dư ròng của từng người trong sổ, kể cả người đã rời nhóm của chuyến đi, bằng tổng đã trả, đã góp quỹ và đã chuyển trả nợ trừ tổng phần phải chịu và tiền đã nhận trả nợ, riêng người giữ quỹ trừ thêm số dư quỹ đang giữ; hệ thống lần lượt ghép người nợ nhiều nhất với người được nhận nhiều nhất cho tới khi mọi số dư bằng không, tạo tối đa $n-1$ khoản nợ với $n$ là số người có số dư khác không, và thông báo cho mỗi người khoản phải trả hoặc sẽ nhận; sổ được xem là đã thanh toán xong khi mọi số dư bằng không và không còn khoản chuyển chờ xác nhận. \\
   \hline
   FR-84 & Với mỗi khoản góp quỹ hoặc khoản nợ, tạo mã VietQR theo chuẩn của NAPAS chứa ngân hàng, số tài khoản, tên chủ tài khoản của người nhận, số tiền và nội dung chuyển khoản có mã tham chiếu; cho lưu ảnh mã hoặc sao chép thông tin; người chuyển đánh dấu đã chuyển khoản hoặc đã trả tiền mặt, kể cả trả một phần; HarmoTrek không thực hiện chuyển khoản. \\
   \hline
@@ -547,7 +547,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa nhóm và chuyến đi, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm, xóa bất kỳ phương án đã giữ nào của chuyến đi và đóng bất kỳ bình chọn nào trong hội thoại của nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
   \hline
-  NFR-06 & Phân quyền & Chốt phương án, kết thúc chuyến đi, chuyển quyền vai trò và đăng chuyến đi tham khảo chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và trạng thái của chuyến đi và nhóm không đổi. & Cao \\
+  NFR-06 & Phân quyền & Chốt phương án, kết thúc chuyến đi và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và trạng thái của chuyến đi và nhóm không đổi. & Cao \\
   \hline
   NFR-07 & Phân quyền & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
   \hline
@@ -573,7 +573,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-18 & Phân quyền & Chỉ tài khoản Business Admin rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm, Trưởng nhóm và System Admin không thực hiện được các thao tác này. & Gọi từng chức năng quản trị dữ liệu bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm, System Admin và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
   \hline
-  NFR-19 & Toàn vẹn dữ liệu & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; khi quyết toán, tổng số dư ròng của nhóm bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi đã quyết toán không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi quyết toán và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau quyết toán bị từ chối. & Cao \\
+  NFR-19 & Toàn vẹn dữ liệu & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; tổng số dư ròng của nhóm luôn bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi của chuyến đi đã lưu trữ không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi lưu trữ chuyến đi và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau khi lưu trữ bị từ chối. & Cao \\
   \hline
   NFR-20 & Quyền riêng tư & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của chuyến đi xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài chuyến đi và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
   \hline
