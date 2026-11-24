@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 
-import { geistMono, geistSans } from '@/styles/fonts';
+import { inter } from '@/styles/fonts';
 
 import { Providers } from './providers';
 
 import './globals.css';
 
 export const metadata: Metadata = {
-  description: 'Description of the app',
+  icons: { icon: '/images/logo.png' },
   title: {
-    default: 'App Name',
-    template: '%s | App Name',
+    default: 'HarmoTrek',
+    template: '%s · HarmoTrek',
   },
+  description:
+    'Lên kế hoạch du lịch nhóm cùng AI: hội thoại, phương án lịch trình hợp ý mọi người và sổ chi tiêu chung.',
 };
 
 export default function RootLayout({
@@ -20,10 +22,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang='en'>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang='vi'>
+      <body className={`${inter.variable} font-sans antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

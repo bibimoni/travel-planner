@@ -32,3 +32,28 @@ export const toSnakeCase = (obj: unknown): unknown => {
 
   return obj;
 };
+
+export const toCamelCase = (obj: unknown): unknown => {
+  if (Array.isArray(obj)) {
+    return obj.map(v => toCamelCase(v));
+  }
+
+  if (isPlainObject(obj)) {
+    return Object.keys(obj).reduce<Record<string, unknown>>((result, key) => {
+      result[_.camelCase(key)] = toCamelCase(obj[key]);
+      return result;
+    }, {});
+  }
+
+  return obj;
+};
+
+/** "Nguyễn Khánh" → "NK" (used by avatar fallbacks). */
+export const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map(part => part[0]!.toUpperCase())
+    .join('');

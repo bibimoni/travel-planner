@@ -1,8 +1,58 @@
 export const ROUTES = {
   HOME: '/',
-  DASHBOARD: '/dashboard',
+  DASHBOARD: '/home',
+  /** Later rounds (groups 06–11); nav links point here already. */
+  EXPLORE: '/explore',
+  COMMUNITY: '/community',
+  INVITATIONS: '/invitations',
+  INVITE_LINK: (code: string) => `/invite/${code}`,
+  /** Static legal pages in public/legal (plain HTML, not Next routes). */
+  LEGAL: {
+    TERMS: '/legal/dieu-khoan-su-dung.html',
+    PRIVACY: '/legal/chinh-sach-quyen-rieng-tu.html',
+  },
+  PROFILE: {
+    INFO: '/profile/info',
+    BANK: '/profile/bank',
+    SECURITY: '/profile/security',
+    PREFERENCES: '/profile/preferences',
+  },
+  ONBOARDING: {
+    ROOT: '/onboarding',
+    DONE: '/onboarding/done',
+    REVIEW: '/onboarding/review',
+    STEP: (step: number) => `/onboarding/${step}`,
+  },
+  TRIPS: {
+    NEW: '/trips/new',
+    DETAIL: (tripId: string) => `/trips/${tripId}`,
+    TAB: (tripId: string, tab: string) => `/trips/${tripId}?tab=${tab}`,
+  },
   AUTH: {
     LOGIN: '/login',
-    SIGNUP: '/signup',
+    SIGNUP: '/register',
+    WELCOME: '/welcome',
+    VERIFY: '/register/verify',
+    RESET_PASSWORD: '/reset-password',
+    FORGOT_PASSWORD: '/forgot-password',
+    FORGOT_PASSWORD_SENT: '/forgot-password/sent',
   },
 } as const;
+
+/** Routes that need a signed-in user (prefix match in src/proxy.ts). */
+export const PROTECTED_PREFIXES = [
+  '/home',
+  '/trips',
+  '/profile',
+  '/onboarding',
+  '/invitations',
+  '/welcome',
+];
+
+/** Signed-in users are sent from these to the dashboard. */
+export const GUEST_ONLY_PREFIXES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+];

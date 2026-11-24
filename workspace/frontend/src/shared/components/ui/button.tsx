@@ -1,12 +1,18 @@
 import * as React from 'react';
 
-import { Slot } from '@radix-ui/react-slot';
+import { Slot } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/shared/lib/utils';
 
+/**
+ * Variants follow the mockup (workspace/UI design):
+ * - default: HarmoBlue Action, most actions.
+ * - kinetic: HarmoOrange, one per screen (e.g. "Chốt phương án").
+ * - outline: white utility button with slate border.
+ */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     defaultVariants: {
       size: 'default',
@@ -14,46 +20,53 @@ const buttonVariants = cva(
     },
     variants: {
       size: {
-        icon: 'h-9 w-9',
-        default: 'h-9 px-4 py-2',
-        lg: 'h-10 rounded-md px-8',
-        sm: 'h-8 rounded-md px-3 text-xs',
+        icon: 'size-10',
+        'icon-sm': 'size-8',
+        'icon-lg': 'size-11',
+        sm: 'h-8 gap-1.5 px-3',
+        lg: 'h-11 px-5 text-[15px]',
+        default: 'h-10 px-4 has-[>svg]:px-3',
+        xl: 'h-[52px] px-6 text-[15px] font-bold',
+        'icon-xs': "size-6 [&_svg:not([class*='size-'])]:size-3",
+        xs: "h-6 gap-1 px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
       },
       variant: {
         ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
-        default:
-          'bg-primary text-primary-foreground shadow hover:bg-primary/90',
-        secondary:
-          'bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80',
-        destructive:
-          'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-accent',
+        tint: 'bg-primary-tint text-primary-hover hover:bg-primary-tint/70',
+        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        kinetic: 'bg-kinetic text-kinetic-foreground hover:bg-kinetic-hover',
+        link: 'h-auto px-0.5 font-bold text-primary underline-offset-4 hover:underline',
         outline:
-          'border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground',
+          'border border-input bg-card text-foreground hover:bg-secondary',
+        destructive:
+          'bg-destructive text-destructive-foreground hover:bg-destructive-text',
       },
     },
   }
 );
 
-export interface ButtonProps
-  extends
-    React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
-}
+function Button({
+  className,
+  asChild = false,
+  size = 'default',
+  variant = 'default',
+  ...props
+}: React.ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+  }) {
+  const Comp = asChild ? Slot.Root : 'button';
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ size, variant, className, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : 'button';
-    return (
-      <Comp
-        ref={ref}
-        className={cn(buttonVariants({ size, variant, className }))}
-        {...props}
-      />
-    );
-  }
-);
-Button.displayName = 'Button';
+  return (
+    <Comp
+      data-size={size}
+      data-slot='button'
+      data-variant={variant}
+      className={cn(buttonVariants({ size, variant, className }))}
+      {...props}
+    />
+  );
+}
 
 export { Button, buttonVariants };
