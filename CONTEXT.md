@@ -8,7 +8,7 @@ Terms settled in the 2026-10-20 use-case revamp. Vietnamese terms are canonical;
 The planning space, from the moment it is created until it ends. It owns the members' yêu cầu cá nhân, the phương án they kept, the đề xuất điều chỉnh and the sổ chi tiêu. States: *đang lên kế hoạch* → *chưa bắt đầu* (when the Trưởng nhóm chốt a phương án) → *đang diễn ra* (from the start date of its itinerary) → *đã kết thúc* (when the Trưởng nhóm ends it, which is allowed before it starts). Only the Trưởng nhóm archives a chuyến đi, and only once it has ended and its money is settled; its nhóm and hội thoại become read-only with it. The phương án a chuyến đi was chốt from cannot be deleted.
 
 **Nhóm** (group)
-The people of one chuyến đi, with their roles. A nhóm is created together with its chuyến đi and never on its own; there is no standalone nhóm (dropped 2026-11-18). Each person in it is a Khách du lịch, Phó nhóm or Trưởng nhóm *within that nhóm*. People join by accepting a lời mời. To invite people again, a Phó nhóm or Trưởng nhóm picks them from a previous chuyến đi; their roles there are not copied.
+The people of one chuyến đi, with their roles. A nhóm is created together with its chuyến đi and never on its own; there is no standalone nhóm (dropped 2026-11-18). Each person in it is a Khách du lịch, Phó nhóm or Trưởng nhóm *within that nhóm*. People join by accepting a lời mời. To invite people again, a Phó nhóm or Trưởng nhóm picks them from a previous chuyến đi; their roles there are not copied. Membership is counted per stint: each time a person joins is its own record, with its own role and join and leave times. Someone who leaves and is invited back starts a new stint, and the earlier one stays on record.
 _Avoid_: "team", "party"; "nhóm độc lập", "nhóm nguồn".
 
 **Hội thoại** (conversation)
@@ -36,7 +36,7 @@ A member's suggestion to change the effective itinerary. It reaches the whole nh
 
 **Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
 
-**Khách** — someone not signed in. Platform administration is split into three roles: **Quản trị viên** (content admin) — manages shared place data, place proposals and published reference trips; **Quản trị hệ thống** (system admin) — monitors errors, logs, metrics and traces (Sentry, Grafana); does not edit business data; **Siêu quản trị viên** (super admin) — can do everything a Quản trị viên does (generalization Siêu quản trị viên → Quản trị viên), and also grants and revokes the Quản trị viên and Quản trị hệ thống roles. Admin roles belong to the account, unlike group roles. The Siêu quản trị viên account is seeded when the system is set up and always exists; it cannot be granted, revoked, locked or deleted through the app. The Siêu quản trị viên also locks and unlocks accounts. All three use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
+**Khách** — someone not signed in. Platform administration is split into two roles: **System Admin** — monitors errors, logs, metrics and traces (Sentry, Grafana); grants and revokes the admin roles (creates System Admins and Business Admins); locks and unlocks accounts; does not edit business data; **Business Admin** — manages shared place data, place proposals and published reference trips. Admin roles belong to the account, unlike group roles. The first System Admin account is seeded when the system is set up and always exists; every other admin is created by a System Admin, and the seeded account cannot be granted, revoked, locked or deleted through the app. Both use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
 
 ## Interacting with the system
 
@@ -63,7 +63,7 @@ Sent by the system by e-mail or inside the app. Users read them; users never sen
 
 ## Places and community
 
-**Địa điểm** (place, POI) — a location the system knows. **Đề xuất địa điểm** — a user's proposal of a new one, reviewed by a Quản trị viên.
+**Địa điểm** (place, POI) — a location the system knows. **Đề xuất địa điểm** — a user's proposal of a new one, reviewed by a Business Admin.
 
 **Chuyến đi tham khảo** (reference trip)
 The itinerary of a chuyến đi, in any state (not started, running or ended), that a Trưởng nhóm has published. It is a snapshot taken at publication; later changes to the trip do not update it. Only places, order and timings are published; never members, messages or private requirements. Its author can unpublish it later, even after handing over the Trưởng nhóm role. Starting a hội thoại from it creates a kept phương án with those places, order and timings, owned by the person who started it.
