@@ -139,3 +139,7 @@ Sửa file draw.io trên Drive theo các quyết định đã chốt, cập nh�
 - Các quyết định cũng ghi trong memory `eerd-review-decisions`.
 - Spec trước, `harmotrek-trip-model` (2026-11-13…15), còn nhắc nhóm độc lập. CONTEXT.md đã bỏ nhóm độc lập từ 2026-11-18. Người dùng xác nhận nhóm phải đi cùng chuyến đi.
 - Lúc export PNG, trang 0 rất rộng: scale ≥ 1 vượt giới hạn 16384 px. Lần sync trước dùng scale khoảng 0.22 để giữ bề ngang khoảng 6380 px.
+
+## Comments
+
+- 2026-11-24 (sau PR #41): theo yêu cầu người dùng, hoàn tác quyết định về lời mời. `nhận` lại nối LỜI MỜI với **Khách du lịch** (không phải NGƯỜI DÙNG) ở trang 2 và trang 0; xóa ô NGƯỜI DÙNG phụ ở trang 2. Story 7 và gạch đầu dòng tương ứng trong Implementation Decisions không còn áp dụng.
