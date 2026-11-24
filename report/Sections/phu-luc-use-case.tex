@@ -338,20 +338,26 @@ thực hiện đã đăng nhập.
 \end{table}
 \FloatBarrier
 
-\subsection{UC-02 -- Hồ sơ}
+\subsection{UC-02 -- Hồ sơ và bạn bè}
 \label{app:uc-02}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\linewidth]{Pictures/UC-02-ho-so.png}
-  \caption{Sơ đồ use case UC-02 -- Hồ sơ}
+  \includegraphics[width=0.6\linewidth]{Pictures/UC-02-ho-so-va-ban-be.png}
+  \caption{Sơ đồ use case UC-02 -- Hồ sơ và bạn bè}
   \label{fig:usecase-uc-02}
 \end{figure}
 \FloatBarrier
 
 Họ này gom các thao tác trên hồ sơ của chính người dùng: thiết lập hồ sơ sở
 thích ban đầu, chỉnh sửa thông tin cơ bản và cập nhật hồ sơ sở thích dùng
-chung.
+chung. Họ này cũng gồm các thao tác trên quan hệ bạn bè giữa hai tài khoản:
+gửi lời mời kết bạn, phản hồi lời mời, hủy kết bạn và xem danh sách bạn bè.
+Quan hệ bạn bè không gắn với chuyến đi nào. Hai người chỉ trở thành bạn bè khi
+người nhận chấp nhận, và mỗi bên có thể hủy kết bạn mà không cần bên kia đồng
+ý. Danh sách bạn bè được dùng để chọn nhanh người nhận khi mời vào chuyến đi
+(UC-04-0001); kết bạn không cho ai quyền xem nội dung của một chuyến đi mà
+người đó không tham gia.
 
 \subsubsection{Thiết lập hồ sơ sở thích ban đầu}
 \label{subsubsec:uc-02-0001}
@@ -463,6 +469,149 @@ các chuyến đi đang có không bị thay đổi theo.
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch đóng phần cập nhật mà không gửi, hồ sơ giữ nguyên; use case dừng lại. \newline Tại bước 3: dữ liệu không hợp lệ, hệ thống chỉ rõ mục lỗi và giữ phần đã sửa; use case quay lại bước 2. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên hồ sơ cũ; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Cập nhật hồ sơ không tự động thay đổi yêu cầu cá nhân đã xác nhận của các chuyến đi hiện có (FR-08). Hồ sơ là dữ liệu riêng của chủ sở hữu (NFR-04). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Gửi lời mời kết bạn}
+\label{subsubsec:uc-02-0004}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-02-0004 \\
+    \hline
+    \textbf{Use Case Name} & Gửi lời mời kết bạn \\
+    \hline
+    \textbf{Description} & Khách du lịch muốn kết bạn với một người dùng khác, để sau này chọn nhanh người đó khi mời vào chuyến đi. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập. \\
+    \hline
+    \textbf{Trigger} & Khách du lịch chọn kết bạn. \\
+    \hline
+    \textbf{Basic Flow} & 1. Khách du lịch mở trang bạn bè và chọn thêm bạn. \newline 2. Khách du lịch tìm người theo email hoặc tên tài khoản. \newline 3. Hệ thống hiển thị các tài khoản khớp kèm trạng thái quan hệ với Khách du lịch. \newline 4. Khách du lịch chọn gửi lời mời kết bạn tới một tài khoản. \newline 5. Hệ thống tạo lời mời kết bạn ở trạng thái đang chờ, ghi thời điểm gửi và thông báo trong ứng dụng tới người nhận. \\
+    \hline
+    \textbf{Alternative Flow} & 1.1. Khách du lịch đang xem danh sách thành viên của một chuyến đi (UC-03-0002) và chọn kết bạn với một thành viên: use case tiếp tục bước 4 với thành viên đó. \newline 4.1. Người được chọn đã gửi lời mời kết bạn đang chờ tới Khách du lịch: hệ thống đưa Khách du lịch tới lời mời đó để phản hồi (UC-02-0005) thay vì tạo lời mời mới; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Có một lời mời kết bạn đang chờ từ Khách du lịch tới người nhận, và người nhận đã được thông báo. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 3: không tìm thấy tài khoản nào, hệ thống báo không có kết quả; use case dừng lại. \newline Tại bước 4: hai người đã là bạn bè, hoặc Khách du lịch đã có lời mời đang chờ tới người này, hệ thống báo rõ và không tạo lời mời mới; use case dừng lại. \newline Tại bước 4: Khách du lịch chọn chính mình, hệ thống không cho gửi; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Giữa hai tài khoản có tối đa một quan hệ kết bạn, đang chờ hoặc đã chấp nhận, bất kể ai là người gửi (FR-100). Kết quả tìm kiếm chỉ hiển thị tên hiển thị và ảnh đại diện, không hiển thị thông tin hồ sơ khác. \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Phản hồi lời mời kết bạn}
+\label{subsubsec:uc-02-0005}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-02-0005 \\
+    \hline
+    \textbf{Use Case Name} & Phản hồi lời mời kết bạn \\
+    \hline
+    \textbf{Description} & Khách du lịch muốn chấp nhận hoặc từ chối một lời mời kết bạn đã nhận, để quyết định người gửi có trở thành bạn bè hay không. \\
+    \hline
+    \textbf{Actor} & Khách du lịch (người nhận lời mời). \\
+    \hline
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập và có ít nhất một lời mời kết bạn đang chờ gửi tới mình. \\
+    \hline
+    \textbf{Trigger} & Khách du lịch mở thông báo lời mời kết bạn, hoặc mở danh sách lời mời đã nhận. \\
+    \hline
+    \textbf{Basic Flow} & 1. Hệ thống hiển thị lời mời kết bạn cùng tên hiển thị và ảnh đại diện của người gửi. \newline 2. Khách du lịch chọn chấp nhận. \newline 3. Hệ thống ghi hai người là bạn bè và ghi thời điểm chấp nhận. \newline 4. Hệ thống thông báo trong ứng dụng cho người gửi rằng lời mời đã được chấp nhận. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Khách du lịch chọn từ chối: hệ thống xóa lời mời và không thông báo cho người gửi; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Lời mời không còn ở trạng thái đang chờ: hai người đã là bạn bè, hoặc lời mời đã bị xóa. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: người gửi đã thu hồi lời mời (UC-02-0007), hệ thống báo lời mời không còn hiệu lực; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ người nhận chấp nhận hoặc từ chối được lời mời (FR-101). Người gửi không được báo là đã bị từ chối (FR-101). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Hủy kết bạn}
+\label{subsubsec:uc-02-0006}
+
+Hủy kết bạn chỉ xóa quan hệ bạn bè. Hai người vẫn là thành viên của các chuyến
+đi chung, và dữ liệu của các chuyến đi đó không thay đổi.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-02-0006 \\
+    \hline
+    \textbf{Use Case Name} & Hủy kết bạn \\
+    \hline
+    \textbf{Description} & Khách du lịch muốn hủy kết bạn với một người, để người đó không còn trong danh sách bạn bè của mình. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập và đang là bạn bè với người cần hủy. \\
+    \hline
+    \textbf{Trigger} & Khách du lịch chọn hủy kết bạn trên một người trong danh sách bạn bè. \\
+    \hline
+    \textbf{Basic Flow} & 1. Khách du lịch chọn hủy kết bạn với một người. \newline 2. Hệ thống yêu cầu xác nhận. \newline 3. Khách du lịch xác nhận. \newline 4. Hệ thống xóa quan hệ bạn bè giữa hai người và cập nhật danh sách bạn bè của cả hai. \\
+    \hline
+    \textbf{Alternative Flow} & Không có. \\
+    \hline
+    \textbf{Post-Condition} & Hai người không còn là bạn bè; tư cách thành viên chung ở các chuyến đi và lời mời vào chuyến đi đã gửi trước đó không bị ảnh hưởng. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, quan hệ bạn bè giữ nguyên; use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Mỗi bên hủy kết bạn được mà không cần bên kia đồng ý, và hệ thống không thông báo cho người kia (FR-102). Muốn kết bạn lại thì phải gửi lời mời mới (UC-02-0004). \\
+    \hline
+  \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Xem danh sách bạn bè}
+\label{subsubsec:uc-02-0007}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Use Case ID} & UC-02-0007 \\
+    \hline
+    \textbf{Use Case Name} & Xem danh sách bạn bè \\
+    \hline
+    \textbf{Description} & Khách du lịch muốn xem bạn bè của mình và các lời mời kết bạn đang chờ, để quản lý các quan hệ này. \\
+    \hline
+    \textbf{Actor} & Khách du lịch. \\
+    \hline
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập. \\
+    \hline
+    \textbf{Trigger} & Khách du lịch mở trang bạn bè. \\
+    \hline
+    \textbf{Basic Flow} & 1. Khách du lịch mở trang bạn bè. \newline 2. Hệ thống hiển thị danh sách bạn bè, mỗi người kèm tên hiển thị, ảnh đại diện và thời điểm kết bạn. \newline 3. Khách du lịch chuyển sang danh sách lời mời đã nhận hoặc đã gửi. \newline 4. Hệ thống hiển thị các lời mời đang chờ kèm thời điểm gửi. \\
+    \hline
+    \textbf{Alternative Flow} & 2.1. Khách du lịch chọn hủy kết bạn với một người: use case chuyển sang UC-02-0006. \newline 4.1. Khách du lịch chọn một lời mời đã nhận: use case chuyển sang UC-02-0005. \newline 4.2. Khách du lịch chọn thu hồi một lời mời đã gửi: hệ thống yêu cầu xác nhận, rồi xóa lời mời; người nhận không còn thấy lời mời đó; use case kết thúc. \\
+    \hline
+    \textbf{Post-Condition} & Khách du lịch thấy danh sách bạn bè và các lời mời kết bạn đang chờ của mình tại thời điểm xem. \\
+    \hline
+    \textbf{Exception Flow} & Tại bước 2: Khách du lịch chưa có bạn bè nào, hệ thống hiển thị danh sách trống và gợi ý thêm bạn (UC-02-0004); use case dừng lại. \\
+    \hline
+    \textbf{Special Requirement} & Chỉ chính người dùng xem được danh sách bạn bè và lời mời kết bạn của mình (FR-103). Người gửi thu hồi được lời mời khi lời mời còn đang chờ (FR-102). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -729,7 +878,8 @@ thay đổi thời hạn không làm thay đổi các use case.
 \label{subsubsec:uc-04-0001}
 
 Phó nhóm mời lại người đã đi cùng ở một chuyến đi trước rồi bỏ chọn những
-người không đi, hoặc tìm theo email hoặc tên tài khoản. Một lời mời gửi tới mọi người được chọn.
+người không đi, chọn từ danh sách bạn bè của mình, hoặc tìm theo email hoặc tên
+tài khoản. Một lời mời gửi tới mọi người được chọn.
 
 \begin{table}[H]
   \centering
@@ -749,15 +899,15 @@ người không đi, hoặc tìm theo email hoặc tên tài khoản. Một lờ
     \hline
     \textbf{Trigger} & Phó nhóm chọn mời người vào chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Hệ thống hiển thị danh sách người có thể mời. \newline 2. Phó nhóm chọn người từ một chuyến đi trước mà mình đã tham gia, hoặc tìm theo email hoặc tên tài khoản. \newline 3. Phó nhóm bỏ chọn những người không muốn mời và xác nhận gửi lời mời. \newline 4. Hệ thống tạo một lời mời gửi tới những người được chọn, mỗi người nhận ở trạng thái đang chờ. \newline 5. Hệ thống gửi thông báo trong ứng dụng hoặc email tới những người được mời. \\
+    \textbf{Basic Flow} & 1. Hệ thống hiển thị danh sách người có thể mời. \newline 2. Phó nhóm chọn người từ một chuyến đi trước mà mình đã tham gia, chọn từ danh sách bạn bè, hoặc tìm theo email hoặc tên tài khoản. \newline 3. Phó nhóm bỏ chọn những người không muốn mời và xác nhận gửi lời mời. \newline 4. Hệ thống tạo một lời mời gửi tới những người được chọn, mỗi người nhận ở trạng thái đang chờ. \newline 5. Hệ thống gửi thông báo trong ứng dụng hoặc email tới những người được mời. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Phó nhóm chọn một chuyến đi trước: hệ thống chọn sẵn những người từng là thành viên của chuyến đi đó, không chép vai trò của họ ở chuyến đi trước; use case tiếp tục bước 3. \newline 2.2. Không tìm thấy tài khoản nào theo email hoặc tên đã nhập: hệ thống báo không có tài khoản và gợi ý chia sẻ liên kết mời (UC-04-0002); use case tiếp tục bước 2. \newline 4.1. Một người được chọn đã có lời mời đang chờ tới cùng chuyến đi: hệ thống báo lời mời đã tồn tại, không tạo thêm cho người đó và tiếp tục bước 4 với những người còn lại. \newline 4.2. Một người được chọn đã là thành viên: hệ thống báo rõ, bỏ qua người đó và tiếp tục bước 4 với những người còn lại. \\
+    \textbf{Alternative Flow} & 2.1. Phó nhóm chọn một chuyến đi trước: hệ thống chọn sẵn những người từng là thành viên của chuyến đi đó, không chép vai trò của họ ở chuyến đi trước; use case tiếp tục bước 3. \newline 2.2. Phó nhóm chọn từ danh sách bạn bè: hệ thống hiển thị bạn bè của Phó nhóm, đánh dấu những người đã là thành viên hoặc đã có lời mời đang chờ tới chuyến đi; Phó nhóm chọn một hoặc nhiều người rồi tiếp tục bước 3. \newline 2.3. Không tìm thấy tài khoản nào theo email hoặc tên đã nhập: hệ thống báo không có tài khoản và gợi ý chia sẻ liên kết mời (UC-04-0002); use case tiếp tục bước 2. \newline 4.1. Một người được chọn đã có lời mời đang chờ tới cùng chuyến đi: hệ thống báo lời mời đã tồn tại, không tạo thêm cho người đó và tiếp tục bước 4 với những người còn lại. \newline 4.2. Một người được chọn đã là thành viên: hệ thống báo rõ, bỏ qua người đó và tiếp tục bước 4 với những người còn lại. \\
     \hline
     \textbf{Post-Condition} & Có một lời mời tới những người được chọn; mỗi người nhận ở trạng thái đang chờ, và lời mời hết hạn theo cấu hình của hệ thống. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: Phó nhóm bỏ chọn tất cả, không lời mời nào được tạo; use case dừng lại. \newline Tại bước 4: nhóm đã đạt số thành viên tối đa theo cấu hình, hệ thống không tạo lời mời và nêu giới hạn; use case dừng lại. \newline Tại bước 4: mọi người được chọn đều đã có lời mời đang chờ trong cùng chuyến đi hoặc đã là thành viên, hệ thống không tạo lời mời nào và nêu lý do; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người trong cùng chuyến đi, hoặc nhóm đã đạt số thành viên tối đa (FR-38, FR-44). Mời lại người từ chuyến đi trước không chép vai trò ở chuyến đi đó (FR-38). Một lời mời gửi được cho nhiều người, và trạng thái chấp nhận hay từ chối là của từng người nhận. Trưởng nhóm và Phó nhóm mời được thành viên (NFR-05, NFR-07). Thời hạn lời mời lấy từ cấu hình hệ thống. \\
+    \textbf{Special Requirement} & Không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người trong cùng chuyến đi, hoặc nhóm đã đạt số thành viên tối đa (FR-38, FR-44). Mời lại người từ chuyến đi trước không chép vai trò ở chuyến đi đó (FR-38). Danh sách bạn bè chỉ giúp chọn nhanh người nhận; người được chọn vẫn phải chấp nhận lời mời mới trở thành thành viên (FR-38, FR-100). Một lời mời gửi được cho nhiều người, và trạng thái chấp nhận hay từ chối là của từng người nhận. Trưởng nhóm và Phó nhóm mời được thành viên (NFR-05, NFR-07). Thời hạn lời mời lấy từ cấu hình hệ thống. \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3382,3 +3532,4 @@ nhận với một khoản nợ; cả hai trường hợp đi qua cùng một lu
   \end{tabularx}
 \end{table}
 \FloatBarrier
+

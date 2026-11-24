@@ -7,7 +7,7 @@
 \subsubsection{Mô hình hoá tương tác}
 \label{subsec:use-case-tom-tat}
 
-Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 80 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 11 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
+Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 85 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ và bạn bè (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 11 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
 
 Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nhập), Khách du lịch, Phó nhóm, Trưởng nhóm, Business Admin và System Admin. Trong sơ đồ, Trưởng nhóm tổng quát hoá thành Phó nhóm và Phó nhóm tổng quát hoá thành Khách du lịch, nên Trưởng nhóm làm được mọi việc của Phó nhóm và Phó nhóm làm được mọi việc của Khách du lịch. Quan hệ này chỉ là quy ước vẽ sơ đồ; trên thực tế, vai trò được xác định trong từng nhóm, kể cả nhóm riêng của một chuyến đi. Ngược lại, Business Admin và System Admin là hai vai trò quản trị rời nhau, không kế thừa lẫn nhau và gắn với tài khoản. Business Admin quản lý dữ liệu địa điểm, đề xuất địa điểm và chuyến đi tham khảo, còn System Admin theo dõi hệ thống, cấp và thu hồi vai trò quản trị, khoá và mở khoá tài khoản. Tài khoản System Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống.
 
@@ -23,7 +23,7 @@ Hình~\ref{fig:usecase-uc-tong-hinh} trình bày trong một sơ đồ toàn b�
 \end{figure}
 \FloatBarrier
 
-Mỗi use case và mỗi tác nhân chỉ xuất hiện một lần trong hình, nên các use case được xếp theo quan hệ giữa chúng thay vì theo thứ tự mã. Hình thể hiện các quan hệ «extend» đúng như trong bảng đặc tả, và không use case nào bao hàm («include») use case khác. Riêng họ UC-11 chi tiêu nhóm được bổ sung sau, nên có sơ đồ riêng ở Mục~\ref{app:uc-11}.
+Mỗi use case và mỗi tác nhân chỉ xuất hiện một lần trong hình, nên các use case được xếp theo quan hệ giữa chúng thay vì theo thứ tự mã. Hình thể hiện các quan hệ «extend» đúng như trong bảng đặc tả, và không use case nào bao hàm («include») use case khác.
 
 Để dễ đọc, Hình~\ref{fig:usecase-uc-tong-hinh-1} và Hình~\ref{fig:usecase-uc-tong-hinh-2} tách nội dung của sơ đồ tổng quan thành hai phần, lần lượt gồm UC-01 đến UC-05 và UC-06 đến UC-10. Hai hình này không thêm quan hệ nào so với sơ đồ tổng quan.
 
