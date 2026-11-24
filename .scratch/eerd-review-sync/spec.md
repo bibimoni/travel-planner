@@ -1,6 +1,6 @@
 # EERD: sửa theo buổi review 2026-11-24 và đồng bộ repo
 
-Status: ready-for-agent
+Status: resolved
 
 Chốt trong buổi review và grilling EERD ngày 2026-11-24. Nguồn sự thật là file draw.io trên Google Drive `dacn-eerd-mapping-sitemap.drawio` (19 trang: 9 trang EERD, 8 trang Mapping, 2 trang Sitemap), mở trên app.diagrams.net qua drawio MCP. Repo chỉ giữ bản export: hai file drawio trong thư mục `eerd/` và 9 ảnh PNG trong `report/Pictures/eerd/`.
 
