@@ -1,19 +1,11 @@
 import type { Metadata } from 'next';
 
-import { redirect } from 'next/navigation';
-
-import { auth } from '@/shared/lib/auth';
-import { ROUTES } from '@/shared/constants/routes';
+import { LandingPage } from '@/modules/marketing/components/LandingPage';
 
 export const metadata: Metadata = {
-  title: 'Home',
+  title: { absolute: 'HarmoTrek · Lịch trình nhóm, hợp ý mọi người' },
 };
 
-export default async function Home() {
-  const session = await auth();
-  if (!session) {
-    redirect(ROUTES.AUTH.LOGIN);
-  }
-
-  return <h1>App Landing Page</h1>;
+export default function Home() {
+  return <LandingPage />;
 }
