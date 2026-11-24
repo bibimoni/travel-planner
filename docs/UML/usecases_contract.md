@@ -6,10 +6,10 @@ Rules for writing HarmoTrek's use cases, their diagrams and their report specifi
 
 - **One use case = one user unit of work.** Each has its own trigger, permissions, main flow and observable outcome.
 - **Split two unlike paths.** If "Làm A và B" has two paths that are not alike, make two use cases.
-- **Merge near-identical paths.** If two operations differ only in target or permission check, keep one use case and state the difference in its flow. Examples: invitations to a standalone nhóm or to a chuyến đi (its own nhóm); removing one's own kept phương án or any of them.
+- **Merge near-identical paths.** If two operations differ only in target or permission check, keep one use case and state the difference in its flow. Examples: re-inviting people from a previous chuyến đi or searching by e-mail; removing one's own kept phương án or any of them.
 - **No use case for system actions.** Sending notifications, reminders, solver runs, LLM extraction and checking are steps inside user flows.
 - **No use case for gestures or entry points.** Map gestures, buttons and slash commands are steps inside the flow they start. A planning action reached from the chuyến đi screen or from a slash command in the chat is one use case.
-- **Data organisation stays out of use cases.** For example, that a chuyến đi has its own nhóm separate from the nhóm it was created from, and that every nhóm has exactly one hội thoại, belongs in `CONTEXT.md`, not in any flow.
+- **Data organisation stays out of use cases.** For example, that a nhóm is created only together with its chuyến đi, and that every nhóm has exactly one hội thoại, belongs in `CONTEXT.md`, not in any flow.
 
 ## 2. Actors
 

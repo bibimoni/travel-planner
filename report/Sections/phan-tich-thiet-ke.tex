@@ -132,7 +132,7 @@ Hình~\ref{fig:activity-uc-10-0003} trình bày sơ đồ hoạt động của q
 \subsubsection{Mô hình hoá tương tác}
 \label{subsec:use-case-tom-tat}
 
-Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 82 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 11 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
+Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 80 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 11 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
 
 Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nhập), Khách du lịch, Phó nhóm, Trưởng nhóm, Business Admin và System Admin. Trong sơ đồ, Trưởng nhóm tổng quát hoá thành Phó nhóm và Phó nhóm tổng quát hoá thành Khách du lịch, nên Trưởng nhóm làm được mọi việc của Phó nhóm và Phó nhóm làm được mọi việc của Khách du lịch. Quan hệ này chỉ là quy ước vẽ sơ đồ; trên thực tế, vai trò được xác định trong từng nhóm, kể cả nhóm riêng của một chuyến đi. Ngược lại, Business Admin và System Admin là hai vai trò quản trị rời nhau, không kế thừa lẫn nhau và gắn với tài khoản. Business Admin quản lý dữ liệu địa điểm, đề xuất địa điểm và chuyến đi tham khảo, còn System Admin theo dõi hệ thống, cấp và thu hồi vai trò quản trị, khoá và mở khoá tài khoản. Tài khoản System Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống.
 
@@ -426,7 +426,7 @@ Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE
 \end{itemize}
 
 \subparagraph{Bảo mật và quyền đọc nội dung chat}
-Tin nhắn được mã hóa khi truyền bằng TLS giữa ứng dụng khách và Nginx (NFR-01). TLS 1.3 bảo vệ tính bí mật và toàn vẹn của dữ liệu truyền giữa hai bên, và xác thực máy chủ~\cite{rfc8446}. Synapse lưu tin nhắn trên máy chủ của HarmoTrek, và chỉ thành viên của phòng đọc được phòng đó (NFR-03). HarmoTrek không bật mã hóa đầu cuối (end-to-end encryption, E2EE) cho phòng chat. Matrix có E2EE cho phòng (Olm và Megolm)~\cite{matrix-olm,matrix-megolm}. Tuy vậy, với phòng E2EE, máy chủ không đọc được nội dung tin nhắn. Khi đó Gin API không đăng được tin nhắn hệ thống vào phòng (ví dụ kết quả bình chọn, phương án đã giữ, thông báo quyết toán), máy chủ không tìm kiếm được lịch sử, và trợ lý AI không đọc được ngữ cảnh của cuộc trò chuyện. Cái giá của lựa chọn này là người quản trị máy chủ có quyền truy cập cơ sở dữ liệu đọc được tin nhắn.
+Tin nhắn được mã hóa khi truyền bằng TLS giữa ứng dụng khách và Nginx (NFR-01). TLS 1.3 bảo vệ tính bí mật và toàn vẹn của dữ liệu truyền giữa hai bên, và xác thực máy chủ~\cite{rfc8446}. Synapse lưu tin nhắn trên máy chủ của HarmoTrek, và chỉ thành viên của phòng đọc được phòng đó (NFR-03). HarmoTrek không bật mã hóa đầu cuối (end-to-end encryption, E2EE) cho phòng chat. Matrix có E2EE cho phòng (Olm và Megolm)~\cite{matrix-olm,matrix-megolm}. Tuy vậy, với phòng E2EE, máy chủ không đọc được nội dung tin nhắn. Khi đó Gin API không đăng được tin nhắn hệ thống vào phòng (ví dụ kết quả bình chọn, phương án đã giữ, thông báo đã thanh toán xong), máy chủ không tìm kiếm được lịch sử, và trợ lý AI không đọc được ngữ cảnh của cuộc trò chuyện. Cái giá của lựa chọn này là người quản trị máy chủ có quyền truy cập cơ sở dữ liệu đọc được tin nhắn.
 
 Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan của phòng qua API của Synapse và đưa chúng vào ngữ cảnh gửi cho Harness. Gin API chỉ đọc phòng mà người gọi là thành viên.
 
@@ -1048,7 +1048,7 @@ Hình~\ref{fig:sitemap-tong-quan} trình bày sitemap tổng quan của HarmoTre
     \label{fig:sitemap-tong-quan}
 \end{figure}
 
-Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm người dùng truy cập được trang đó. Hai ô xám HarmoTrek và Admin chỉ là nút gom nhóm, còn viền cam đánh dấu trang chỉ Trưởng nhóm thao tác. Các bảng dưới đây tóm tắt các trang chính và mục đích của chúng theo từng nhóm người dùng.
+Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm người dùng truy cập được trang đó. Hai ô xám HarmoTrek và Admin chỉ là nút gom nhóm. Quên mật khẩu nằm cùng cấp với Đăng nhập vì Khách mở trang này khi chưa đăng nhập được. HarmoTrek không có nhóm độc lập, nên sitemap không có trang Nhóm hay Tạo nhóm: nhóm được tạo cùng chuyến đi, và trang thành viên nằm trong Màn hình chuyến đi. Các bảng dưới đây tóm tắt các trang chính và mục đích của chúng theo từng nhóm người dùng.
 
 \begin{table}[H]
     \centering
@@ -1072,7 +1072,7 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         Đặt mật khẩu mới & Đặt mật khẩu mới từ liên kết trong email. \\
         \hline
-        Liên kết mời & Mở lời mời vào nhóm khi chưa đăng nhập, rồi chuyển tới đăng ký hoặc đăng nhập (UC-04-0003). \\
+        Liên kết mời & Mở lời mời vào chuyến đi khi chưa đăng nhập, rồi chuyển tới đăng ký hoặc đăng nhập (UC-04-0003). \\
         \hline
     \end{tabularx}
     \caption{Sitemap dành cho Khách (người dùng chưa đăng nhập)}
@@ -1091,15 +1091,9 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         Tạo chuyến đi & Tạo chuyến đi mới (UC-05-0001, UC-05-0002). \\
         \hline
-        Lời mời đã nhận & Xem và xác nhận lời mời tham gia nhóm (UC-04-0003). \\
+        Lời mời đã nhận & Xem và xác nhận lời mời tham gia chuyến đi (UC-04-0003). \\
         \hline
-        Màn hình chuyến đi & Trò chuyện và lập kế hoạch cho một chuyến đi; chi tiết ở Bảng~\ref{tab:sitemap-man-hinh-chuyen-di}. \\
-        \hline
-        Nhóm & Xem thành viên và lời mời đang chờ của các nhóm (UC-03-0003). \\
-        \hline
-        Tạo nhóm & Tạo nhóm mới (UC-03-0001). \\
-        \hline
-        Mời thành viên & Mời người dùng, chia sẻ liên kết hoặc mã QR mời vào nhóm (UC-04-0001, UC-04-0002). \\
+        Màn hình chuyến đi & Xem thông tin, thành viên, hội thoại và kế hoạch của một chuyến đi; chi tiết ở Bảng~\ref{tab:sitemap-man-hinh-chuyen-di}. \\
         \hline
         Khám phá & Xem gợi ý địa điểm và chọn địa điểm cho chuyến đi (UC-06-0001, UC-06-0003). \\
         \hline
@@ -1109,7 +1103,7 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         Chi tiết chuyến đi tham khảo & Xem lịch trình của một chuyến đi tham khảo và tạo chuyến đi mới từ lịch trình đó (UC-09-0005). \\
         \hline
-        Đăng chuyến đi tham khảo & Trưởng nhóm đăng lịch trình của nhóm thành chuyến đi tham khảo; tác giả gỡ được bài đã đăng (UC-09-0002, UC-09-0003). \\
+        Đăng chuyến đi tham khảo & Thành viên của một chuyến đi đã có lịch trình đăng lịch trình đó thành chuyến đi tham khảo; tác giả gỡ được bài đã đăng (UC-09-0002, UC-09-0003). \\
         \hline
         Đề xuất địa điểm mới & Gửi đề xuất thêm địa điểm để Business Admin duyệt (UC-09-0001). \\
         \hline
@@ -1123,7 +1117,7 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         Đăng nhập và bảo mật & Đổi mật khẩu, liên kết hoặc hủy liên kết tài khoản Google (UC-01-0006 đến UC-01-0008). \\
         \hline
-        Tài khoản nhận tiền & Khai báo tài khoản nhận tiền dùng khi quyết toán (UC-11-0001). \\
+        Tài khoản nhận tiền & Khai báo tài khoản nhận tiền để thành viên khác góp quỹ hoặc trả nợ bằng VietQR (UC-11-0001). \\
         \hline
         Đăng xuất & Đăng xuất khỏi hệ thống (UC-01-0005). \\
         \hline
@@ -1171,7 +1165,7 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
     \label{tab:sitemap-admin}
 \end{table}
 
-Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng viền đứt trong Hình~\ref{fig:sitemap-tong-quan}. Hình~\ref{fig:sitemap-man-hinh-chuyen-di} trình bày riêng nhánh này, và Bảng~\ref{tab:sitemap-man-hinh-chuyen-di} tóm tắt mục đích của từng trang.
+Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng viền đứt trong Hình~\ref{fig:sitemap-tong-quan}. Hình~\ref{fig:sitemap-man-hinh-chuyen-di} trình bày riêng nhánh này, và Bảng~\ref{tab:sitemap-man-hinh-chuyen-di} tóm tắt mục đích của từng trang. Thông tin chuyến đi, Hội thoại và Thành viên chuyến đi là ba trang riêng. Chuyến đi đã kết thúc vẫn mở bằng các trang này ở chế độ chỉ đọc, nên không có trang xem lại riêng.
 
 \begin{figure}[H]
     \centering
@@ -1188,13 +1182,15 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
         \hline
         \textbf{Page} & \textbf{Mục đích} \\
         \hline
-        Màn hình chuyến đi & Nơi các thành viên trò chuyện và lập kế hoạch cho một chuyến đi. \\
+        Màn hình chuyến đi & Nơi các thành viên xem và lập kế hoạch cho một chuyến đi. \\
         \hline
-        Hội thoại & Gửi và trả lời tin nhắn, đính kèm tệp và tạo bình chọn trong nhóm (họ UC-05). \\
+        Thông tin chuyến đi & Xem trạng thái, ngày đi và mô tả của chuyến đi, và chỉnh sửa thông tin chuyến đi (UC-03-0001); chuyến đi đã kết thúc được xem lại tại đây ở chế độ chỉ đọc (UC-05-0003). \\
         \hline
-        Thông tin chuyến đi & Xem và chỉnh sửa thông tin chuyến đi (UC-03-0002). \\
+        Hội thoại & Gửi và trả lời tin nhắn, đính kèm tệp và tạo bình chọn trong hội thoại của chuyến đi (họ UC-05). \\
         \hline
-        Thành viên chuyến đi & Xem thành viên, loại thành viên hoặc rời chuyến đi (UC-03-0003 đến UC-03-0005). \\
+        Thành viên chuyến đi & Xem thành viên và vai trò, rời chuyến đi, loại thành viên, chuyển vai trò và lưu trữ chuyến đi (UC-03-0002 đến UC-03-0006). \\
+        \hline
+        Mời thành viên & Mời người dùng, chia sẻ liên kết hoặc mã QR và thu hồi lời mời (UC-04-0001, UC-04-0002, UC-04-0004). \\
         \hline
         Lịch trình & Xem các phương án lịch trình mà nhóm đã giữ. \\
         \hline
@@ -1222,9 +1218,7 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
         \hline
         Góp tiền vào quỹ nhóm & Góp tiền vào quỹ nhóm do Trưởng nhóm thiết lập (UC-11-0002, UC-11-0003). \\
         \hline
-        Quyết toán & Trưởng nhóm khóa sổ và quyết toán các khoản nợ giữa thành viên (UC-11-0011). \\
-        \hline
-        Trả nợ bằng VietQR & Trả khoản nợ bằng VietQR và xác nhận đã nhận tiền (UC-11-0012, UC-11-0013). \\
+        Trả nợ bằng VietQR & Xem các khoản cần chuyển, trả khoản nợ bằng VietQR và xác nhận đã nhận tiền (UC-11-0011, UC-11-0012). \\
         \hline
         Chuyến đi đang diễn ra & Theo dõi tiến độ chuyến đi sau khi phương án được chốt; Trưởng nhóm áp dụng đề xuất điều chỉnh tại trang này (UC-08-0001, UC-08-0004). \\
         \hline
@@ -1235,8 +1229,6 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
         Cài đặt theo dõi & Cấu hình theo dõi chuyến đi; Trưởng nhóm kết thúc chuyến đi tại trang này (UC-08-0002, UC-08-0006). \\
         \hline
         Xuất và chia sẻ lịch trình & Xuất và chia sẻ lịch trình (UC-08-0005). \\
-        \hline
-        Xem lại chuyến đi đã kết thúc & Xem lại nhóm, hội thoại và lịch trình sau khi chuyến đi kết thúc (UC-05-0003). \\
         \hline
     \end{tabularx}
     \caption{Sitemap của Màn hình chuyến đi}

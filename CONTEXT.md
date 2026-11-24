@@ -4,31 +4,27 @@ Terms settled in the 2026-10-20 use-case revamp. Vietnamese terms are canonical;
 
 ## Spaces and groupings
 
+**Chuyến đi** (trip)
+The planning space, from the moment it is created until it ends. It owns the members' yêu cầu cá nhân, the phương án they kept, the đề xuất điều chỉnh and the sổ chi tiêu. States: *đang lên kế hoạch* → *chưa bắt đầu* (when the Trưởng nhóm chốt a phương án) → *đang diễn ra* (from the start date of its itinerary) → *đã kết thúc* (when the Trưởng nhóm ends it, which is allowed before it starts). Only the Trưởng nhóm archives a chuyến đi, and only once it has ended and its money is settled; its nhóm and hội thoại become read-only with it. The phương án a chuyến đi was chốt from cannot be deleted.
+
 **Nhóm** (group)
-A set of people with roles, shared between its members. Each person in it is a Khách du lịch, Phó nhóm or Trưởng nhóm *within that nhóm*. People join by accepting a lời mời.
-_Avoid_: "team", "party".
+The people of one chuyến đi, with their roles. A nhóm is created together with its chuyến đi and never on its own; there is no standalone nhóm (dropped 2026-11-18). Each person in it is a Khách du lịch, Phó nhóm or Trưởng nhóm *within that nhóm*. People join by accepting a lời mời. To invite people again, a Phó nhóm or Trưởng nhóm picks them from a previous chuyến đi; their roles there are not copied.
+_Avoid_: "team", "party"; "nhóm độc lập", "nhóm nguồn".
 
 **Hội thoại** (conversation)
-The shared planning workspace: a nhóm plus a shared conversation, the members' yêu cầu, and the phương án the members have kept. It replaces what earlier drafts called "chuyến đi".
-_Avoid_: "chuyến đi" for the workspace; "chat" or "room".
-
-**Hội thoại đã tạo từ nhóm** (a hội thoại started from a nhóm)
-Starting a hội thoại from a nhóm invites the people picked from it. The hội thoại has its own nhóm, so leaving a hội thoại never changes the original nhóm.
+The shared chat of a nhóm. Each nhóm has exactly one, created with it. Tin nhắn, bình chọn and yêu cầu hệ thống belong to the hội thoại.
+_Avoid_: using it for the planning space; "chat" or "room".
 
 **Rời và loại thành viên** (leaving and removal)
-A Trưởng nhóm hands the role over before leaving; the last member archives instead of leaving. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and count at quyết toán. If the person was holding the quỹ nhóm, the Trưởng nhóm picks a new holder. A hội thoại with an unfinished chuyến đi or unsettled money cannot be archived.
-
-**Chuyến đi** (trip)
-A travel plan being carried out. The Trưởng nhóm creates it from a kept phương án. It is *chưa bắt đầu* until the start date of its itinerary, when the system switches it to *đang diễn ra*; it is *đã kết thúc* when the Trưởng nhóm ends it, which is allowed before it starts. A hội thoại has at most one chuyến đi that has not ended. The phương án behind a chuyến đi cannot be deleted.
-_Avoid_: using it for the planning workspace.
+Leaving or being removed acts on the nhóm of one chuyến đi only. A Trưởng nhóm hands the role over before leaving; the last member archives the chuyến đi instead of leaving. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and keep counting in the balances and debts. If the person was holding the quỹ nhóm, the Trưởng nhóm picks a new holder.
 
 ## Plans
 
 **Phương án lịch trình** (itinerary option)
-A concrete plan of places, order and timings that the system proposed for a hội thoại.
+A concrete plan of places, order and timings that the system proposed for a chuyến đi.
 
 **Giữ phương án** (keep)
-Saving a phương án into the hội thoại so the members can see, compare and start it. Kept phương án are owned by whoever kept them.
+Saving a phương án into the chuyến đi so the members can see, compare and chốt it. Kept phương án are owned by whoever kept them.
 
 **Lịch trình đang có hiệu lực** (effective itinerary)
 The phương án a chuyến đi is following. An adjustment changes it only when the Trưởng nhóm applies it.
@@ -48,7 +44,7 @@ A member's suggestion to change the effective itinerary. It reaches the whole nh
 A message sent to the system, typically as a slash command. Only the sender sees it ("chỉ mình bạn thấy"). The system may reply to the sender only, or post a message to the whole hội thoại. A result posted to everyone does not copy the private request.
 
 **Yêu cầu cá nhân** (personal requirements)
-What one member needs from a hội thoại: dates, budget, limits, chosen places. Private unless the member shares a field.
+What one member needs from a chuyến đi: dates, budget, limits, chosen places. Private unless the member shares a field.
 
 **Bình chọn** (poll)
 A question put to the members of a hội thoại on any topic. It is advisory: the Trưởng nhóm decides.
@@ -70,12 +66,12 @@ Sent by the system by e-mail or inside the app. Users read them; users never sen
 **Địa điểm** (place, POI) — a location the system knows. **Đề xuất địa điểm** — a user's proposal of a new one, reviewed by a Quản trị viên.
 
 **Chuyến đi tham khảo** (reference trip)
-The itinerary of a chuyến đi, in any state (not started, running or ended), that a Trưởng nhóm has published. It is a snapshot taken at publication; later changes to the trip do not update it. Only places, order and timings are published; never members, messages or private requirements. Its author can unpublish it later, even after handing over the Trưởng nhóm role. Starting a hội thoại from it creates a kept phương án with those places, order and timings, owned by the person who started it.
+The itinerary of a chuyến đi, in any state (not started, running or ended), that any member of that chuyến đi has published, whatever their role in its nhóm. It is a snapshot taken at publication; later changes to the trip do not update it. Only places, order and timings are published; never members, messages or private requirements. Its author can unpublish it later, even after leaving the chuyến đi's nhóm. Starting a hội thoại from it creates a kept phương án with those places, order and timings, owned by the person who started it.
 
 ## Group expenses
 
 **Sổ chi tiêu** (expense ledger)
-The shared record of a hội thoại's money: every khoản chi, the quỹ nhóm, and after quyết toán the khoản nợ. Members can add to it from planning until the Trưởng nhóm closes it.
+The shared record of a chuyến đi's money: every khoản chi, the quỹ nhóm and the khoản nợ. Members can add to it from planning until the chuyến đi is archived. It is **thanh toán xong** (paid up) when every net balance is zero and no transfer is waiting for confirmation.
 
 **Khoản chi** (expense)
 An amount in VND spent for the group: who paid (one or more members, or the quỹ nhóm), who shares it, and how it is split: equally, by exact amount, by share count or by item. It may carry receipt photos and a place. Its shares always add up to its amount.
@@ -88,8 +84,9 @@ _Avoid_: "ví" (wallet), which implies the app holds the money.
 **Tài khoản nhận tiền** (payout account)
 A member's bank, account number and account holder name, used only to build VietQR codes for people who owe that member.
 
-**Quyết toán** (settlement)
-The Trưởng nhóm closing the sổ chi tiêu after the chuyến đi ends. It turns every member's net balance into **khoản nợ** (debts: who pays whom, how much) and locks every khoản chi.
+**Khoản nợ** (debt)
+Who pays whom and how much. The system derives the khoản nợ from the members' net balances and recomputes them whenever the sổ changes; nobody presses a button to create them.
+_Avoid_: "quyết toán" (settlement) as a step. It was dropped on 2026-11-20: there is no Trưởng nhóm action that closes or locks the sổ.
 
 **Xác nhận đã nhận tiền** (receipt confirmation)
 The receiver saying a transfer has arrived. A contribution or a debt payment counts only after this, because the app cannot see bank transactions.

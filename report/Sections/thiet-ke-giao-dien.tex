@@ -10,13 +10,13 @@ Bản thiết kế gồm các màn hình chính sau:
     \item \textbf{Đăng ký, đăng nhập và khôi phục mật khẩu:} các màn hình xác thực bằng email hoặc Google, xác minh email bằng mã và đặt lại mật khẩu (Hình~\ref{fig:ui-xac-thuc}).
     \item \textbf{Hồ sơ sở thích:} bộ câu hỏi sở thích bằng ảnh khi mới tạo tài khoản và trang hồ sơ để sửa lại sở thích (Hình~\ref{fig:ui-ho-so}).
     \item \textbf{Trang của tôi:} việc cần làm tiếp theo, chuyến đi sắp tới, danh sách chuyến đi và ô tạo chuyến đi mới (Hình~\ref{fig:ui-trang-cua-toi}).
-    \item \textbf{Nhóm:} thành viên, vai trò, lời mời đang chờ và các cách mời thành viên (Hình~\ref{fig:ui-nhom}).
+    \item \textbf{Nhóm của chuyến đi:} thành viên, vai trò, lời mời đang chờ và các cách mời thành viên của một chuyến đi (Hình~\ref{fig:ui-nhom}).
     \item \textbf{Màn hình chuyến đi:} hội thoại của nhóm cùng bốn thẻ Lịch trình, Bản đồ, Khai báo và Chi tiêu (Hình~\ref{fig:ui-chuyen-di}).
     \item \textbf{Khám phá địa điểm:} danh sách địa điểm có bộ lọc, bản đồ và thẻ chi tiết (Hình~\ref{fig:ui-kham-pha}).
     \item \textbf{Gợi ý và chi tiết phương án:} kết quả gợi ý chỉ người yêu cầu thấy, chi tiết phương án theo ngày và theo buổi, và so sánh hai phương án (Hình~\ref{fig:ui-goi-y}, \ref{fig:ui-phuong-an}, \ref{fig:ui-so-sanh}).
     \item \textbf{Chuyến đi đang diễn ra:} điểm tiếp theo, lịch trong ngày và đề xuất điều chỉnh khi nhóm bị trễ (Hình~\ref{fig:ui-dang-dien-ra}).
     \item \textbf{Sổ chi tiêu:} tổng chi, số dư của từng thành viên và biểu mẫu ghi khoản chi (Hình~\ref{fig:ui-so-chi-tieu}, \ref{fig:ui-ghi-khoan-chi}).
-    \item \textbf{Quyết toán:} khóa sổ, các khoản chuyển giữa thành viên và trả nợ bằng mã VietQR (Hình~\ref{fig:ui-quyet-toan}).
+    \item \textbf{Thanh toán sau chuyến đi:} số dư, các khoản chuyển do hệ thống tính và trả nợ bằng mã VietQR (Hình~\ref{fig:ui-quyet-toan}).
     \item \textbf{Cộng đồng:} lưới chuyến đi tham khảo có tìm kiếm và lọc theo địa điểm (Hình~\ref{fig:ui-cong-dong}).
     \item \textbf{Quản trị:} màn hình của Business Admin và System Admin (Hình~\ref{fig:ui-quan-tri}).
     \item \textbf{Bố cục trên điện thoại:} các luồng dùng nhiều khi đang đi, xếp thành một cột ở bề rộng 390\,px (Hình~\ref{fig:ui-mobile-loi-moi}--\ref{fig:ui-mobile-quyet-toan}).
@@ -118,7 +118,7 @@ Các màn hình xác thực (Hình~\ref{fig:ui-xac-thuc}) gồm đăng ký, xác
 \end{figure}
 \FloatBarrier
 
-\paragraph{Hồ sơ, trang của tôi và nhóm}
+\paragraph{Hồ sơ, trang của tôi và nhóm của chuyến đi}
 Sau khi tạo tài khoản, người dùng được hỏi sở thích qua sáu câu hỏi bằng ảnh món ăn và cảnh quan, câu nào cũng bỏ qua được, rồi xem lại trước khi lưu. Trang hồ sơ (Hình~\ref{fig:ui-ho-so}) cho sửa lại sở thích, kèm biểu đồ tóm tắt sáu chiều cập nhật theo lựa chọn. Các thẻ khác của trang này là thông tin cá nhân, đăng nhập và bảo mật (liên kết Google, đổi mật khẩu) và tài khoản nhận tiền.
 
 \begin{figure}[H]
@@ -138,7 +138,7 @@ Sau khi tạo tài khoản, người dùng được hỏi sở thích qua sáu c
     \label{fig:ui-ho-so}
 \end{figure}
 
-Trang của tôi (Hình~\ref{fig:ui-trang-cua-toi}) đặt lên đầu việc tiếp theo người dùng cần làm, như trả lời lời mời hay khai báo cho một chuyến đi, kèm ô tạo chuyến đi mới bằng một câu mô tả hoặc bằng biểu mẫu. Bên dưới là chuyến đi sắp tới, danh sách chuyến đi theo trạng thái và gợi ý địa điểm cho buổi tối. Lần đầu vào trang, một hướng dẫn năm bước giới thiệu các khu vực chính; chuông thông báo gom các thông báo trong ứng dụng. Màn hình nhóm (Hình~\ref{fig:ui-nhom}) hiển thị thành viên kèm vai trò, lời mời đang chờ, mời bằng tìm kiếm, liên kết hoặc mã QR, đổi vai trò, loại thành viên, rời và lưu trữ nhóm; các nút chỉ xuất hiện theo đúng quyền của vai trò đang xem.
+Trang của tôi (Hình~\ref{fig:ui-trang-cua-toi}) đặt lên đầu việc tiếp theo người dùng cần làm, như trả lời lời mời hay khai báo cho một chuyến đi, kèm ô tạo chuyến đi mới bằng một câu mô tả hoặc bằng biểu mẫu. Bên dưới là chuyến đi sắp tới, danh sách chuyến đi theo trạng thái và gợi ý địa điểm cho buổi tối. Lần đầu vào trang, một hướng dẫn năm bước giới thiệu các khu vực chính; chuông thông báo gom các thông báo trong ứng dụng. HarmoTrek không có nhóm độc lập: nhóm và hội thoại của nhóm được tạo cùng lúc với chuyến đi, nên màn hình nhóm (Hình~\ref{fig:ui-nhom}) luôn gắn với một chuyến đi cụ thể. Màn hình này hiển thị thành viên kèm vai trò, lời mời đang chờ và thông tin chuyến đi, đồng thời cho đổi vai trò, loại thành viên, rời và lưu trữ chuyến đi; các nút chỉ xuất hiện theo đúng quyền của vai trò đang xem. Khi mời, Phó nhóm hoặc Trưởng nhóm chọn lại người từ một chuyến đi trước, bỏ chọn ai không đi, hoặc tìm theo tên, email; vai trò ở chuyến đi trước không được giữ lại. Ngoài ra, người mời có thể gửi liên kết hoặc mã QR. Trưởng nhóm chỉ lưu trữ được chuyến đi đã kết thúc và có sổ chi tiêu đã thanh toán xong; nếu chưa đủ điều kiện, hệ thống nêu rõ điều kiện nào còn thiếu.
 
 \begin{figure}[H]
     \centering
@@ -149,14 +149,24 @@ Trang của tôi (Hình~\ref{fig:ui-trang-cua-toi}) đặt lên đầu việc ti
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom.jpg}
-    \caption{Quản lý nhóm, vai trò và lời mời}
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom.jpg}
+        \caption{Thành viên, vai trò và lời mời đang chờ}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom-2.jpg}
+        \caption{Mời lại người từ chuyến đi trước}
+    \end{subfigure}
+    \caption{Nhóm của chuyến đi: thành viên, vai trò và lời mời}
     \label{fig:ui-nhom}
 \end{figure}
 \FloatBarrier
 
 \paragraph{Màn hình chuyến đi}
-Màn hình chuyến đi là không gian cộng tác chính (Hình~\ref{fig:ui-chuyen-di}). Trên máy tính, màn hình chia ba cột: danh sách chuyến đi, hội thoại của nhóm và bảng kế hoạch gồm bốn thẻ Lịch trình, Bản đồ, Khai báo và Chi tiêu. Trong hội thoại, yêu cầu gửi riêng tới hệ thống và câu trả lời chỉ người gửi thấy được tách bạch với tin nhắn chung. Tin nhắn tham chiếu được tới người bằng @, tới địa điểm bằng \# và tới phương án bằng !; người dùng trả lời, sửa, xóa tin nhắn, đính kèm ảnh, tệp hoặc video và tạo bình chọn ngay trong ô soạn tin. Thẻ Khai báo cho mỗi thành viên khai báo yêu cầu cá nhân, xem lại cách hệ thống diễn giải và chọn chia sẻ hay giữ riêng từng trường trước khi xác nhận; lệnh \texttt{/khai-bao} trong hội thoại là lối tắt cho cùng thao tác. Từ màn hình này, người dùng cũng mở được thông tin chuyến đi, danh sách thành viên và thao tác rời chuyến đi. Khi chuyến đi kết thúc, màn hình chuyển sang chế độ chỉ xem lại.
+Màn hình chuyến đi là không gian cộng tác chính (Hình~\ref{fig:ui-chuyen-di}). Trên máy tính, màn hình chia ba cột: danh sách chuyến đi, hội thoại của nhóm và bảng kế hoạch gồm bốn thẻ Lịch trình, Bản đồ, Khai báo và Chi tiêu. Hội thoại và bảng kế hoạch có độ rộng bằng nhau; danh sách chuyến đi thu gọn được thành một cột ảnh nhỏ để nhường thêm chỗ cho hai cột còn lại. Trong hội thoại, yêu cầu gửi riêng tới hệ thống và câu trả lời chỉ người gửi thấy được tách bạch với tin nhắn chung. Tin nhắn tham chiếu được tới người bằng @, tới địa điểm bằng \# và tới phương án bằng !; người dùng trả lời, sửa, xóa tin nhắn, đính kèm ảnh, tệp hoặc video và tạo bình chọn ngay trong ô soạn tin. Thẻ Khai báo cho mỗi thành viên khai báo yêu cầu cá nhân, xem lại cách hệ thống diễn giải và chọn chia sẻ hay giữ riêng từng trường trước khi xác nhận; lệnh \texttt{/khai-bao} trong hội thoại là lối tắt cho cùng thao tác. Từ màn hình này, người dùng cũng mở được thông tin chuyến đi, danh sách thành viên và thao tác rời chuyến đi. Khi chuyến đi kết thúc, màn hình chuyển sang chế độ chỉ xem lại.
 
 \begin{figure}[H]
     \centering
@@ -170,6 +180,12 @@ Màn hình chuyến đi là không gian cộng tác chính (Hình~\ref{fig:ui-ch
         \centering
         \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-2.jpg}
         \caption{Thẻ Khai báo: xem lại và chọn trường chia sẻ với nhóm}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-3.jpg}
+        \caption{Danh sách chuyến đi thu gọn thành cột ảnh nhỏ}
     \end{subfigure}
     \caption{Màn hình chuyến đi}
     \label{fig:ui-chuyen-di}
@@ -231,8 +247,8 @@ Khi chuyến đi bắt đầu, màn hình theo dõi (Hình~\ref{fig:ui-dang-dien
 \end{figure}
 \FloatBarrier
 
-\paragraph{Sổ chi tiêu và quyết toán}
-Sổ chi tiêu (Hình~\ref{fig:ui-so-chi-tieu}) hiển thị tổng chi, số dư quỹ nhóm, phần của người xem và số dư tạm tính của từng thành viên, kèm danh sách khoản chi lọc theo người trả và danh mục. Biểu mẫu ghi khoản chi (Hình~\ref{fig:ui-ghi-khoan-chi}) hỗ trợ bốn cách chia: chia đều, theo số tiền, theo phần và theo món. Biểu mẫu cho chụp hóa đơn để gợi ý các món và hiển thị phần của từng người theo cách chia đã chọn. Người ghi khoản chi hoặc Trưởng nhóm sửa và xóa được khoản chi cho đến khi quyết toán. Trưởng nhóm thiết lập quỹ nhóm và thành viên báo đã góp quỹ.
+\paragraph{Sổ chi tiêu và thanh toán}
+Sổ chi tiêu (Hình~\ref{fig:ui-so-chi-tieu}) hiển thị tổng chi, số dư quỹ nhóm, phần của người xem và số dư của từng thành viên, kèm danh sách khoản chi lọc theo người trả và danh mục. Biểu mẫu ghi khoản chi (Hình~\ref{fig:ui-ghi-khoan-chi}) hỗ trợ bốn cách chia: chia đều, theo số tiền, theo phần và theo món. Biểu mẫu cho chụp hóa đơn để gợi ý các món và hiển thị phần của từng người theo cách chia đã chọn. Người ghi khoản chi hoặc Trưởng nhóm sửa và xóa được khoản chi cho đến khi chuyến đi được lưu trữ. Trưởng nhóm thiết lập quỹ nhóm và thành viên báo đã góp quỹ.
 
 \begin{figure}[H]
     \centering
@@ -248,14 +264,14 @@ Sổ chi tiêu (Hình~\ref{fig:ui-so-chi-tieu}) hiển thị tổng chi, số d�
     \label{fig:ui-ghi-khoan-chi}
 \end{figure}
 
-Khi quyết toán (Hình~\ref{fig:ui-quyet-toan}), Trưởng nhóm xem số dư ròng của từng người và các khoản chuyển đã được rút gọn, rồi khóa sổ. Mỗi người nợ nhận khoản cần trả kèm mã VietQR tới tài khoản người nhận và báo đã chuyển; người nhận xác nhận đã nhận tiền. HarmoTrek chỉ ghi sổ, tiền chuyển thẳng giữa tài khoản của các thành viên.
+Màn hình thanh toán (Hình~\ref{fig:ui-quyet-toan}) hiển thị số dư ròng của từng người và các khoản chuyển đã được hệ thống rút gọn; hệ thống tính lại các khoản này mỗi khi sổ thay đổi, nên không có nút quyết toán hay khóa sổ. Mỗi người nợ nhận khoản cần trả kèm mã VietQR tới tài khoản người nhận và báo đã chuyển; người nhận xác nhận đã nhận tiền. Khi mọi khoản đã được xác nhận, sổ được xem là đã thanh toán xong. HarmoTrek chỉ ghi sổ, tiền chuyển thẳng giữa tài khoản của các thành viên.
 
 \begin{figure}[H]
     \centering
     \begin{subfigure}[t]{0.49\linewidth}
         \centering
         \includegraphics[width=\linewidth]{Pictures/ui/ui-quyet-toan-1.jpg}
-        \caption{Trưởng nhóm xem số dư và khóa sổ}
+        \caption{Số dư và các khoản cần chuyển do hệ thống tính}
     \end{subfigure}
     \hfill
     \begin{subfigure}[t]{0.49\linewidth}
@@ -263,7 +279,7 @@ Khi quyết toán (Hình~\ref{fig:ui-quyet-toan}), Trưởng nhóm xem số dư 
         \includegraphics[width=\linewidth]{Pictures/ui/ui-quyet-toan-2.jpg}
         \caption{Người nợ trả bằng mã VietQR}
     \end{subfigure}
-    \caption{Quyết toán chuyến đi}
+    \caption{Thanh toán sau chuyến đi}
     \label{fig:ui-quyet-toan}
 \end{figure}
 \FloatBarrier
@@ -297,7 +313,7 @@ Cộng đồng (Hình~\ref{fig:ui-cong-dong}) trình bày chuyến đi tham kh�
 \FloatBarrier
 
 \paragraph{Bố cục trên điện thoại}
-Trên điện thoại, cùng các màn hình trên được xếp lại thành một cột ở bề rộng 390\,px: thanh điều hướng chuyển xuống dưới logo, còn hội thoại và các thẻ Lịch trình, Bản đồ, Khai báo, Chi tiêu của màn hình chuyến đi gom thành một dải thẻ cuộn ngang. Bốn hình dưới đây trình bày các luồng dùng nhiều khi đang đi theo từng bước đánh số: nhận lời mời bằng liên kết (Hình~\ref{fig:ui-mobile-loi-moi}), khai báo và chốt phương án (Hình~\ref{fig:ui-mobile-ke-hoach}), theo dõi chuyến đi (Hình~\ref{fig:ui-mobile-dang-dien-ra}) và quyết toán (Hình~\ref{fig:ui-mobile-quyet-toan}). Quản trị là công cụ dùng trên máy tính nên chỉ có bố cục điện thoại tối thiểu.
+Trên điện thoại, cùng các màn hình trên được xếp lại thành một cột ở bề rộng 390\,px: thanh điều hướng chuyển xuống dưới logo, còn hội thoại và các thẻ Lịch trình, Bản đồ, Khai báo, Chi tiêu của màn hình chuyến đi gom thành một dải thẻ cuộn ngang. Bốn hình dưới đây trình bày các luồng dùng nhiều khi đang đi theo từng bước đánh số: nhận lời mời bằng liên kết (Hình~\ref{fig:ui-mobile-loi-moi}), khai báo và chốt phương án (Hình~\ref{fig:ui-mobile-ke-hoach}), theo dõi chuyến đi (Hình~\ref{fig:ui-mobile-dang-dien-ra}) và trả nợ (Hình~\ref{fig:ui-mobile-quyet-toan}). Quản trị là công cụ dùng trên máy tính nên chỉ có bố cục điện thoại tối thiểu.
 
 \begin{figure}[H]
     \centering
