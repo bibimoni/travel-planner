@@ -6,12 +6,15 @@
 | `prelude.sql` | Viết tay: `postgis`, domain `geo_point`. |
 | `extras.sql` | Viết tay: chỉ mục một phần mà DBML không diễn đạt được. |
 | `build.sh` | Sinh `migrations/000001_init_schema.{up,down}.sql` bằng `dbml2sql` (@dbml/cli 11.1.0). |
-| `mermaid.py` | Sinh `mermaid/all.mmd` (toàn bộ 69 bảng, 115 khóa ngoại) và `mermaid/trang-N.mmd` (mỗi trang EERD một tệp, chỉ vẽ khóa ngoại đi ra). Đã đẩy lên Drive thành các trang `Quan hệ 0. Toàn bộ` và `Quan hệ 1`–`Quan hệ 8`. |
+| `mermaid.py` | Sinh `mermaid/all.mmd` (toàn bộ 69 bảng, 115 khóa ngoại) và `mermaid/trang-N.mmd` (mỗi trang EERD một tệp, chỉ vẽ khóa ngoại đi ra). Đã đẩy lên Drive thành các trang `Quan hệ 1`–`Quan hệ 8`. |
+| `drawio.py` | Sinh `drawio/all.drawio`: toàn bộ lược đồ có bố cục (mỗi trang EERD một vùng màu, khóa ngoại khác vùng nét đứt). Là nội dung trang `Quan hệ 0. Toàn bộ` trên Drive. |
+| `schema_model.py` | Bộ đọc `schema.dbml` dùng chung cho `mermaid.py` và `drawio.py`. |
 | `smoke.sql` | Kiểm thử khói: chèn một chuyến đi mẫu, kiểm tra 10 ràng buộc từ chối dữ liệu sai, rồi ROLLBACK. |
 
 ```sh
 eerd/mapping/build.sh                                         # sinh lại migration, sao chép sang server/migrations
 python3 eerd/mapping/mermaid.py                               # sinh lại sơ đồ Mermaid
+python3 eerd/mapping/drawio.py                                # sinh lại sơ đồ toàn bộ (draw.io)
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f eerd/mapping/migrations/000001_init_schema.up.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f eerd/mapping/smoke.sql
 ```
