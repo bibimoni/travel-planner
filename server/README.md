@@ -1,46 +1,114 @@
 # server
 
-Gin API của HarmoTrek: Go, Gin, PostgreSQL (pgx v5).
+Gin API của HarmoTrek.
+
+| Phần | Thư viện |
+|---|---|
+| Web | Gin |
+| CSDL | GORM trên PostgreSQL (driver pgx v5); lược đồ do `migrations/*.sql` quản lý, không dùng AutoMigrate |
+| Cấu hình | koanf: `config.yaml` + `.env` + biến môi trường |
+| Log | zerolog (console có màu khi `environment: development`, JSON ở môi trường khác) |
+| Test | testify (`assert`, `require`, `mock`) |
 
 ## Cấu trúc
 
-The layering follows [bxcodec/go-clean-arch](https://github.com/bxcodec/go-clean-arch) v4, flattened to one level:
+Kết hợp hai nguồn:
+
+- [kienmatu/togo](https://github.com/kienmatu/togo), từ bài viết trên Viblo: `cmd/`, `internal/`, presenter tách khỏi handler.
+- [bibimoni/Online-judge](https://github.com/bibimoni/Online-judge) (`submission-judge`): `InvokeUseCase(GetInput, Invoke, WriteOutput)`, use case có `Input`/`Output` riêng, và stack Gin + zerolog.
+
+Không lồng thư mục sâu. Mỗi tầng là một package ngay dưới `internal/`:
 
 ```text
 server/
-├── main.go        # composition root: dựng mọi phụ thuộc, tiêm qua constructor
-├── config/        # đọc biến môi trường
-├── domain/        # thực thể và lỗi dùng chung; không import gói nào khác trong module
-├── trip/          # use case; khai báo interface Repository mà nó cần
-├── postgres/      # hiện thực repository bằng pgx
-├── rest/          # adapter HTTP (Gin); khai báo interface TripService mà handler cần
-└── migrations/    # sinh từ eerd/mapping (build.sh); không sửa tay
+├── cmd/api/main.go     # composition root: nơi duy nhất biết kiểu cụ thể, tiêm phụ thuộc qua constructor
+├── config.yaml         # cấu hình không bí mật (commit)
+├── .env.example        # chỉ chứa bí mật; chép thành .env (git-ignored)
+├── migrations/         # sinh từ eerd/mapping (build.sh); không sửa tay
+└── internal/
+    ├── model/          # thực thể + lỗi miền; chỉ dùng thư viện chuẩn
+    ├── repository/     # truy cập dữ liệu (GORM); struct dòng bảng là private
+    ├── service/        # nghiệp vụ dùng lại được + hệ thống ngoài (Matrix, …)
+    ├── usecase/        # mỗi hành động người dùng một hàm: Input → Output
+    ├── controller/     # Invoke(GetInput, usecase, WriteOutput), presenter, map lỗi → HTTP
+    ├── router/         # bảng route
+    ├── middleware/     # request id + log theo request
+    ├── config/         # Config (koanf) + logger
+    ├── database/       # mở kết nối GORM
+    └── archtest/       # test kiểm tra quy tắc import giữa các tầng
 ```
 
-Chiều phụ thuộc: `rest → trip → domain ← postgres`. `main` là nơi duy nhất nối chúng lại với nhau:
+## Quy tắc phụ thuộc
 
-```go
-tripSvc := trip.NewService(postgres.NewTripRepository(pool))
-srv := &http.Server{Handler: rest.NewRouter(pool, tripSvc)}
+```text
+controller ──► usecase ──► service ──► repository ──► model
+    │             │           │             │
+    └─────────────┴───────────┴─────────────┴──► model   (tầng nào cũng được dùng model)
+router ──► controller, middleware        cmd/api ──► mọi package
 ```
 
-Interface được khai báo ở phía dùng (`trip.Repository`, `rest.TripService`), nên mỗi tầng kiểm thử được bằng fake mà không cần mock framework.
+| Package | Được import (nội bộ) | Cấm |
+|---|---|---|
+| `model` | không có | mọi thư viện ngoài |
+| `repository` | `model` | Gin |
+| `service` | `model`, `repository` | Gin, GORM |
+| `usecase` | `model`, `service` | Gin, GORM, `repository` |
+| `controller` | `model`, `usecase` | GORM |
+| `router` | `controller`, `middleware` | GORM |
 
-Thêm một module mới, ví dụ `poll`: tạo `poll/service.go` (use case và interface repository), `postgres/poll.go`, `rest/poll.go`, rồi nối chúng trong `main.go`.
+`internal/archtest` kiểm tra bảng này mỗi lần chạy `go test ./...`. Import sai tầng làm test đỏ ngay, trước khi kịp thành vòng import. Thêm package mới dưới `internal/` mà chưa khai báo quy tắc cho nó cũng làm test đỏ.
+
+Mỗi loại struct chỉ có một chỗ:
+
+| Struct | Ở đâu |
+|---|---|
+| Thực thể (`Trip`, `TripDraft`) và lỗi miền | `model` |
+| Struct dòng bảng có tag GORM | `repository`, unexported |
+| Tham số repository (`CreateTripParams`) | `repository` |
+| Input/Output của use case | `usecase` |
+| JSON request/response | `controller` |
+
+Mỗi repository, service và use case là một interface export kèm bản hiện thực unexported. Constructor trả về interface, nên tầng trên chỉ thấy interface và test dùng được `testify/mock`.
+
+## Một endpoint đi qua các tầng
+
+```text
+POST /api/v1/trips
+  controller.Invoke
+    Input   toCreateTripInput        bind JSON → usecase.CreateTripInput
+    Logic   usecase.CreateTrip
+              model.NewTripDraft     kiểm tra tên
+              service.ChatService.CreateRoom          → room_id (Matrix)
+              service.TripService.Create
+                repository.TripRepository.Create      groups + conversations + trips, một transaction
+    Output  writeTrip → presentTrip  201 {"success": true, "data": {...}}
+  lỗi ở bất kỳ bước nào → WriteError: ErrInvalidInput 400 · ErrNotFound 404 · ErrConflict 409 · khác 500
+```
+
+Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `repository/poll.go`, `service/poll.go`, `usecase/poll.go`, `controller/poll.go`, khai báo route trong `router.go`, rồi nối các constructor trong `cmd/api/main.go`.
+
+## Cấu hình
+
+| Nguồn | Chứa gì | Ví dụ |
+|---|---|---|
+| `config.yaml` | Mọi thứ không bí mật | `server.port: 8080`, `log.level: debug` |
+| `.env` | Bí mật khi chạy máy cá nhân | `HARMOTREK_DATABASE__URL=postgres://…` |
+| Biến môi trường | Bí mật khi triển khai; ghi đè hai nguồn trên | `HARMOTREK_DATABASE__URL`, `HARMOTREK_SERVER__PORT=9000` |
+
+Tên biến: tiền tố `HARMOTREK_`, dùng `__` để tách cấp lồng nhau. Đường dẫn tệp đổi bằng `-config` và `-env`.
 
 ## Chạy
 
 ```sh
-cp .env.example .env               # sửa DATABASE_URL
-make migrate-up                    # cần psql và extension PostGIS
+cp .env.example .env            # điền HARMOTREK_DATABASE__URL
+make migrate-up                 # cần psql và extension PostGIS
 make run
-curl -X POST localhost:8080/api/v1/trips -d '{"name":"Đà Lạt"}' -H 'Content-Type: application/json'
+curl -X POST localhost:8080/api/v1/trips -H 'Content-Type: application/json' -d '{"name":"Đà Lạt"}'
 ```
 
 | Lệnh | Việc |
 |---|---|
-| `make test` | Unit test. Thêm `TEST_DATABASE_URL` để chạy cả integration test ở `postgres/`. |
-| `make migrate-up` / `make migrate-down` | Áp dụng hoặc hoàn tác `migrations/` bằng `psql`. |
-| `make lint` | `gofmt` và `go vet`. |
-
-Tên tệp migration theo quy ước `golang-migrate`. Nếu sau này dùng CLI đó, `migrate -path migrations -database "$DATABASE_URL" up` chạy được ngay.
+| `make test` | Unit test và archtest |
+| `make test-integration` | Test repository với CSDL thật (dùng URL trong `.env`) |
+| `make lint` | `gofmt` + `go vet` |
+| `make migrate-up` / `make migrate-down` | Chạy `migrations/` bằng `psql` |
