@@ -7,6 +7,9 @@ import { ok, api, fail, session, unauthorized } from '../http';
 
 const me = () => findUser(session.userId());
 
+const MAX_MEMBERS = 12;
+
+/** Null when the trip is full (UC-04-0003: reject at the member cap). */
 const join = (userId: string, tripId: string) => {
   const user = findUser(userId)!;
   const trip =
@@ -15,6 +18,7 @@ const join = (userId: string, tripId: string) => {
   if (!trip) return null;
   if (!db.trips.includes(trip)) db.trips.unshift(trip);
   if (!db.membership[userId]?.includes(tripId)) {
+    if ((db.members[tripId]?.length ?? 0) >= MAX_MEMBERS) return null;
     db.membership[userId] = [tripId, ...(db.membership[userId] ?? [])];
     trip.members = [...trip.members, toBrief(user)];
     (db.members[tripId] ??= []).push({
@@ -45,6 +49,13 @@ export const invitationHandlers = [
     if (!invitation)
       return fail(404, 'Lời mời không còn hiệu lực.', 'INVITATION_NOT_FOUND');
     const trip = join(user.id, invitation.trip.id);
+    if (!trip) {
+      return fail(
+        409,
+        'Nhóm đã đạt số thành viên tối đa nên chưa thể tham gia.',
+        'MEMBER_LIMIT'
+      );
+    }
     db.invitations = db.invitations.filter(i => i.id !== params.id);
     persist();
     return ok(trip);

@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { logoutMatrixClient } from '@/shared/lib/matrix';
 
-import { chatApi, createMatrixSession } from './chat.api';
+import { chatApi, type OutgoingFile, createMatrixSession } from './chat.api';
 
 export const MATRIX_SESSION_QUERY_KEY = ['matrix', 'session'] as const;
 
@@ -41,29 +41,50 @@ export const useMessages = (tripId: string) =>
     queryFn: () => chatApi.list(tripId),
   });
 
-export const useSendMessage = (tripId: string) => {
+/** Shared by every chat mutation: refresh the list (and the trip's last-message line). */
+const useRefresh = (tripId: string) => {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: SendMessageInput) => chatApi.send(tripId, input),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: chatKeys.messages(tripId) }),
-  });
+  return () => {
+    qc.invalidateQueries({ queryKey: chatKeys.messages(tripId) });
+    qc.invalidateQueries({ queryKey: ['trips', 'list'] });
+  };
 };
 
-export const useCreatePoll = (tripId: string) => {
-  const qc = useQueryClient();
-  return useMutation({
+// Errors are shown inline next to the composer, so no automatic toast.
+const inline = { skipErrorToast: true };
+
+export const useSendMessage = (tripId: string) =>
+  useMutation({
+    meta: inline,
+    onSuccess: useRefresh(tripId),
+    mutationFn: (input: SendMessageInput & { attachments?: OutgoingFile[] }) =>
+      chatApi.send(tripId, input),
+  });
+
+export const useEditMessage = (tripId: string) =>
+  useMutation({
+    meta: inline,
+    onSuccess: useRefresh(tripId),
+    mutationFn: ({ id, text }: { id: string; text: string }) =>
+      chatApi.edit(tripId, id, text),
+  });
+
+export const useDeleteMessage = (tripId: string) =>
+  useMutation({
+    onSuccess: useRefresh(tripId),
+    mutationFn: (id: string) => chatApi.remove(tripId, id),
+  });
+
+export const useCreatePoll = (tripId: string) =>
+  useMutation({
+    meta: inline,
+    onSuccess: useRefresh(tripId),
     mutationFn: (input: CreatePollInput) => chatApi.createPoll(tripId, input),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: chatKeys.messages(tripId) }),
   });
-};
 
-export const useVote = (tripId: string) => {
-  const qc = useQueryClient();
-  return useMutation({
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: chatKeys.messages(tripId) }),
+export const useVote = (tripId: string) =>
+  useMutation({
+    onSuccess: useRefresh(tripId),
     mutationFn: ({
       pollId,
       optionIds,
@@ -72,4 +93,17 @@ export const useVote = (tripId: string) => {
       optionIds: string[];
     }) => chatApi.vote(tripId, pollId, optionIds),
   });
-};
+
+export const useAddPollOption = (tripId: string) =>
+  useMutation({
+    meta: inline,
+    onSuccess: useRefresh(tripId),
+    mutationFn: ({ label, pollId }: { label: string; pollId: string }) =>
+      chatApi.addOption(tripId, pollId, label),
+  });
+
+export const useClosePoll = (tripId: string) =>
+  useMutation({
+    onSuccess: useRefresh(tripId),
+    mutationFn: (pollId: string) => chatApi.closePoll(tripId, pollId),
+  });

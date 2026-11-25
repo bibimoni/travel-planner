@@ -9,15 +9,7 @@ import { ENDPOINTS } from '@/shared/constants/endpoints';
 import { EMPTY_PREFERENCES } from '@/modules/preferences/constants';
 
 import { ok, api, body, fail, session, unauthorized } from '../http';
-import {
-  db,
-  BANKS,
-  persist,
-  toBrief,
-  findUser,
-  publicUser,
-  CONTACT_EXTRA,
-} from '../db';
+import { db, BANKS, persist, toBrief, findUser, publicUser } from '../db';
 
 const me = () => findUser(session.userId());
 
@@ -132,24 +124,16 @@ export const userHandlers = [
     return ok(account);
   }),
 
+  // Friends the user can invite quickly (UC-04-0001 2.2). They still have to accept.
   http.get(api(ENDPOINTS.USERS.CONTACTS), async ({ request }) => {
     const user = me();
     if (!user) return unauthorized();
     const q = new URL(request.url).searchParams.get('q')?.toLowerCase() ?? '';
-    const contacts: Contact[] = db.users
-      .filter(u => u.id !== user.id)
-      .filter(
-        u =>
-          !q ||
-          u.fullName.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q)
-      )
-      .map(u => ({
-        ...toBrief(u),
-        email: u.email,
-        fromGroup: 'Hội bạn Bách Khoa',
-        ...CONTACT_EXTRA[u.id],
-      }));
+    const contacts: Contact[] = db.friendships
+      .filter(([a, b]) => a === user.id || b === user.id)
+      .map(([a, b]) => findUser(a === user.id ? b : a)!)
+      .filter(u => !q || u.fullName.toLowerCase().includes(q))
+      .map(u => ({ ...toBrief(u), email: u.email }));
     return ok(contacts);
   }),
 ];

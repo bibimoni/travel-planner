@@ -14,8 +14,7 @@ import { cn } from '@/shared/lib/utils';
 import { Reveal } from '@/shared/components/Reveal';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-
-import { RouteMap } from './RouteMap';
+import { RouteMap } from '@/shared/components/RouteMap';
 
 const STEP_MS = 7000;
 

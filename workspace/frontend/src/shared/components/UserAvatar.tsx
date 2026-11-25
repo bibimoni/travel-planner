@@ -63,7 +63,13 @@ export function AvatarStack({
   const shown = users.slice(0, max);
   const rest = users.length - shown.length;
   return (
-    <div className={cn('flex items-center -space-x-2', className)}>
+    <div
+      className={cn(
+        'flex items-center',
+        size === 'xs' ? '-space-x-0.5' : '-space-x-1',
+        className
+      )}
+    >
       {shown.map(u => (
         <UserAvatar
           user={u}

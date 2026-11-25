@@ -1,0 +1,118 @@
+'use client';
+
+import Link from 'next/link';
+
+import { ApiError } from '@/shared/lib/api';
+import { ROUTES } from '@/shared/constants/routes';
+import { Button } from '@/shared/components/ui/button';
+import { FormAlert } from '@/shared/components/FormAlert';
+import { Skeleton } from '@/shared/components/ui/skeleton';
+import { EmptyState } from '@/shared/components/EmptyState';
+import { AvatarStack } from '@/shared/components/UserAvatar';
+import { ContentCard } from '@/shared/components/ContentCard';
+import { formatRelative, formatDateRange } from '@/shared/lib/format';
+import {
+  useMyInvitations,
+  useAcceptInvitation,
+  useDeclineInvitation,
+} from '@/modules/invitations/services/invitations.query';
+
+/**
+ * UC-04-0003: invitations to join a trip. Accepting makes the person a member;
+ * declining is recorded for them alone and grants no access.
+ */
+export function MyInvitations() {
+  const { data, isError, refetch, isPending } = useMyInvitations();
+  const accept = useAcceptInvitation();
+  const decline = useDeclineInvitation();
+
+  return (
+    <div className='container-app max-w-3xl py-8'>
+      <h1 className='mb-6 text-[28px] font-bold tracking-[-0.03em]'>
+        Lời mời tham gia chuyến đi
+      </h1>
+
+      {accept.isError && (
+        <FormAlert className='mb-4'>
+          {ApiError.from(accept.error).message}
+        </FormAlert>
+      )}
+
+      {isPending ? (
+        <Skeleton className='h-48 w-full' />
+      ) : isError ? (
+        <EmptyState
+          title='Chưa tải được lời mời'
+          action={
+            <Button variant='outline' onClick={() => refetch()}>
+              Tải lại
+            </Button>
+          }
+        />
+      ) : data.length === 0 ? (
+        <EmptyState
+          title='Không có lời mời nào đang chờ'
+          action={
+            <Button asChild variant='outline'>
+              <Link href={ROUTES.DASHBOARD}>Về trang của tôi</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ul className='space-y-4'>
+          {data.map(inv => (
+            <li key={inv.id}>
+              <ContentCard
+                size='lg'
+                layout='horizontal'
+                title={inv.trip.name}
+                imageAlt={inv.trip.name}
+                image={inv.trip.coverUrl}
+                eyebrow={`${inv.inviter.fullName} mời bạn · ${formatRelative(inv.createdAt)}`}
+                note={
+                  <span className='flex items-center gap-2'>
+                    <AvatarStack size='xs' users={inv.joinedMembers} />
+                    {inv.joinedMembers.length} người đã tham gia
+                  </span>
+                }
+                subtitle={
+                  <>
+                    {inv.trip.timeLabel ??
+                      formatDateRange(
+                        inv.trip.startDate,
+                        inv.trip.endDate
+                      )}{' '}
+                    · {inv.trip.location}
+                  </>
+                }
+                actions={
+                  <>
+                    <Button
+                      size='sm'
+                      disabled={accept.isPending}
+                      onClick={() => accept.mutate(inv.id)}
+                    >
+                      Chấp nhận lời mời
+                    </Button>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      disabled={decline.isPending}
+                      onClick={() => decline.mutate(inv.id)}
+                    >
+                      Từ chối
+                    </Button>
+                  </>
+                }
+              />
+              <p className='mt-2 text-[13px] text-muted-foreground'>
+                Ngân sách và giới hạn của bạn được giữ riêng tư, bạn tự chọn có
+                chia sẻ hay không.
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

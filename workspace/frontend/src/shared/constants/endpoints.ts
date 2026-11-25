@@ -13,6 +13,14 @@ export const ENDPOINTS = {
     /** Opening one returns it and marks it read (done by the server, UC-05-0014). */
     OPEN: (id: string) => `/notifications/${id}`,
   },
+  FRIENDS: {
+    LIST: '/friends',
+    SEARCH: '/users/search',
+    REQUESTS: '/friends/requests',
+    REMOVE: (userId: string) => `/friends/${userId}`,
+    CANCEL: (id: string) => `/friends/requests/${id}`,
+    ACCEPT: (id: string) => `/friends/requests/${id}/accept`,
+  },
   INVITATIONS: {
     MINE: '/invitations',
     LINK: (code: string) => `/invite-links/${code}`,
@@ -65,6 +73,12 @@ export const ENDPOINTS = {
     MEMBER: (id: string, userId: string) => `/trips/${id}/members/${userId}`,
     VOTE: (id: string, pollId: string) => `/trips/${id}/polls/${pollId}/votes`,
     CONFIRM_DECLARATION: (id: string) => `/trips/${id}/declarations/me/confirm`,
+    MESSAGE: (id: string, messageId: string) =>
+      `/trips/${id}/messages/${messageId}`,
+    POLL_CLOSE: (id: string, pollId: string) =>
+      `/trips/${id}/polls/${pollId}/close`,
+    POLL_OPTIONS: (id: string, pollId: string) =>
+      `/trips/${id}/polls/${pollId}/options`,
     PLAN_ITINERARY: (id: string, planId: string) =>
       `/trips/${id}/plans/${planId}/itinerary`,
     INVITATION: (id: string, invitationId: string) =>

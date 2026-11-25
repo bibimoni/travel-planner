@@ -11,6 +11,7 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Reveal } from '@/shared/components/Reveal';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
+import { stripRefs } from '@/shared/components/RichText';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ContentCard } from '@/shared/components/ContentCard';
@@ -212,7 +213,7 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
                         href={ROUTES.TRIPS.DETAIL(t.id)}
                         subtitle={
                           t.lastMessage
-                            ? `${t.lastMessage.authorName}: ${t.lastMessage.text}`
+                            ? `${t.lastMessage.authorName}: ${stripRefs(t.lastMessage.text)}`
                             : undefined
                         }
                         note={

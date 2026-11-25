@@ -40,6 +40,8 @@ export type PollOption = {
   label: string;
   votes: number;
   votedByMe: boolean;
+  /** Set when a member added the option after the poll opened (UC-05-0012 1.2). */
+  addedBy?: null | string;
 };
 
 export type PollMessage = Base & {
@@ -51,6 +53,8 @@ export type PollMessage = Base & {
   multiple: boolean;
   votedCount: number;
   memberCount: number;
+  /** Total votes cast; with multiple answers it can exceed `votedCount`. */
+  totalVotes?: number;
   options: PollOption[];
   closesAt?: null | IsoDateTime;
 };
