@@ -33,11 +33,15 @@ export const ENDPOINTS = {
     LOGOUT: '/auth/logout',
     GOOGLE: '/auth/google',
     REFRESH: '/auth/refresh',
+    /** Step 1: email + terms → Gin emails a sign-up link. */
     REGISTER: '/auth/register',
-    RESEND_CODE: '/auth/register/resend',
-    VERIFY_EMAIL: '/auth/register/verify',
     RESET_PASSWORD: '/auth/password/reset',
+    REGISTER_RESEND: '/auth/register/resend',
     FORGOT_PASSWORD: '/auth/password/forgot',
+    /** Step 3: token + name + password → account created, session set. */
+    REGISTER_COMPLETE: '/auth/register/complete',
+    /** Step 3: the link's token → which email it was sent to. */
+    REGISTER_TOKEN: (token: string) => `/auth/register/tokens/${token}`,
   },
   TRIPS: {
     LIST: '/trips',

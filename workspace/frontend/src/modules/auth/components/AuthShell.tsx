@@ -10,14 +10,17 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className='flex min-h-dvh flex-col bg-background lg:flex-row'>
       <aside className='relative flex h-56 shrink-0 flex-col justify-between overflow-hidden bg-ink p-6 text-white sm:h-72 lg:sticky lg:top-0 lg:h-dvh lg:w-1/2 lg:px-10 lg:py-9'>
-        <Image
-          fill
-          priority
-          src='/images/places/cau-the-huc.jpg'
-          sizes='(min-width: 1024px) 50vw, 100vw'
-          className='object-cover object-[40%_50%]'
-          alt='Cầu Thê Húc sơn đỏ bắc qua mặt hồ, bóng cầu in xuống nước'
-        />
+        {/* Own positioned box: next/image `fill` needs a relative/absolute parent, and the aside is sticky on desktop. */}
+        <div className='absolute inset-0'>
+          <Image
+            fill
+            priority
+            src='/images/places/cau-the-huc.jpg'
+            sizes='(min-width: 1024px) 50vw, 100vw'
+            className='object-cover object-[40%_50%]'
+            alt='Cầu Thê Húc sơn đỏ bắc qua mặt hồ, bóng cầu in xuống nước'
+          />
+        </div>
         {/* Navy scrim (DESIGN.md: photo scrims are navy, never brand-tinted). */}
         <div className='absolute inset-0 bg-[linear-gradient(rgba(8,18,38,0.5)_0%,rgba(8,18,38,0)_30%,rgba(8,18,38,0)_45%,rgba(8,18,38,0.82)_100%)]' />
         <Logo inverted className='relative' />

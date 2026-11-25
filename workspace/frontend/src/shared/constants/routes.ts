@@ -32,9 +32,12 @@ export const ROUTES = {
     LOGIN: '/login',
     SIGNUP: '/register',
     WELCOME: '/welcome',
-    VERIFY: '/register/verify',
+    /** Sign-up step 2: "check your inbox". */
+    SIGNUP_SENT: '/register/sent',
     RESET_PASSWORD: '/reset-password',
     FORGOT_PASSWORD: '/forgot-password',
+    /** Sign-up step 3: page the email link opens (?token=…). */
+    SIGNUP_COMPLETE: '/register/complete',
     FORGOT_PASSWORD_SENT: '/forgot-password/sent',
   },
 } as const;
