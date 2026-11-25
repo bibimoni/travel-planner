@@ -24,7 +24,13 @@ const useSetUser = () => {
 
 /** Where to go after sign-in: `?next=` wins, then onboarding for new users. */
 export const afterSignIn = (user: CurrentUser, next?: null | string) => {
-  if (next && next.startsWith('/') && !next.startsWith('//')) return next;
+  const safeNext =
+    next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+  // Older terms version: agree again first (UC-01-0002 2.1), then continue.
+  if (!user.termsAccepted) {
+    return `${ROUTES.TERMS_CONSENT}${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ''}`;
+  }
+  if (safeNext) return safeNext;
   return user.onboarded ? ROUTES.DASHBOARD : ROUTES.AUTH.WELCOME;
 };
 
@@ -71,6 +77,11 @@ export const useForgotPassword = () =>
 export const useResetPassword = () =>
   useMutation({ mutationFn: authApi.resetPassword });
 
+export const useAcceptTerms = () => {
+  const setUser = useSetUser();
+  return useMutation({ onSuccess: setUser, mutationFn: authApi.acceptTerms });
+};
+
 export const useCompleteTour = () => {
   const setUser = useSetUser();
   return useMutation({ onSuccess: setUser, mutationFn: authApi.completeTour });
@@ -83,7 +94,7 @@ export const useLogout = () => {
     mutationFn: authApi.logout,
     onSettled: () => {
       qc.clear();
-      router.replace(ROUTES.AUTH.LOGIN);
+      router.replace(ROUTES.HOME);
     },
   });
 };

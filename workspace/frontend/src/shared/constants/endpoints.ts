@@ -10,7 +10,15 @@ export const ENDPOINTS = {
   },
   NOTIFICATIONS: {
     LIST: '/notifications',
-    READ_ALL: '/notifications/read-all',
+    /** Opening one returns it and marks it read (done by the server, UC-05-0014). */
+    OPEN: (id: string) => `/notifications/${id}`,
+  },
+  INVITATIONS: {
+    MINE: '/invitations',
+    LINK: (code: string) => `/invite-links/${code}`,
+    ACCEPT: (id: string) => `/invitations/${id}/accept`,
+    DECLINE: (id: string) => `/invitations/${id}/decline`,
+    JOIN_LINK: (code: string) => `/invite-links/${code}/join`,
   },
   USERS: {
     ME: '/users/me',
@@ -19,14 +27,10 @@ export const ENDPOINTS = {
     PASSWORD: '/users/me/password',
     PREFERENCES: '/users/me/preferences',
     TOUR_DONE: '/users/me/tour-completed',
+    /** Records the terms version + time the user agreed to. */
+    TERMS_CONSENT: '/users/me/terms-consent',
+    /** PUT = link (mock) / DELETE = unlink. Real linking is a redirect via Gin. */
     GOOGLE_LINK: '/users/me/identities/google',
-  },
-  INVITATIONS: {
-    MINE: '/invitations',
-    LINK: (code: string) => `/invite-links/${code}`,
-    ACCEPT: (id: string) => `/invitations/${id}/accept`,
-    DECLINE: (id: string) => `/invitations/${id}/decline`,
-    JOIN_LINK: (code: string) => `/invite-links/${code}/join`,
   },
   AUTH: {
     LOGIN: '/auth/login',

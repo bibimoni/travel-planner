@@ -63,7 +63,7 @@ const RULE_ERRORS: Record<string, string> = {
   length: 'Mật khẩu cần ít nhất 8 ký tự',
 };
 
-const newPassword = z.string().superRefine((value, ctx) => {
+export const newPassword = z.string().superRefine((value, ctx) => {
   // Report the first unmet required rule, in list order.
   const failed = PASSWORD_RULES.find(r => r.required && !r.test(value));
   if (failed) {
@@ -118,3 +118,15 @@ export const passwordStrength = (value: string) => {
   if (/[0-9]/.test(value) && /[^A-Za-z0-9]/.test(value)) score++;
   return score;
 };
+
+/** UC-01-0008: change (needs the current password) or set (Google-only account). */
+export const changePasswordSchema = z
+  .object({
+    password: newPassword,
+    confirmPassword: z.string(),
+    currentPassword: z.string(),
+  })
+  .refine(v => v.password === v.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Mật khẩu nhập lại chưa khớp',
+  });

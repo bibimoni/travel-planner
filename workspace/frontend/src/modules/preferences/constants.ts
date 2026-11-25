@@ -10,6 +10,8 @@ export type ChoiceOption<T extends string = string> = {
   value: T;
   label: string;
   hint?: string;
+  /** Photo for tile-style options (questions 1 and 2). */
+  image?: string;
 };
 
 type QuestionBase = {
@@ -21,23 +23,60 @@ type QuestionBase = {
 };
 
 export type PreferenceQuestion =
-  | (QuestionBase & { kind: 'multi'; options: ChoiceOption[] })
-  | (QuestionBase & { kind: 'single'; options: ChoiceOption[] });
+  | (QuestionBase & { kind: 'single'; options: ChoiceOption[] })
+  | (QuestionBase & {
+      kind: 'multi';
+      options: ChoiceOption[];
+      /** Extra chip options under the tiles, with their own heading. */
+      chips?: { title: string; options: ChoiceOption[] };
+    });
 
 export const PLACE_OPTIONS: ChoiceOption[] = [
-  { value: 'temples', label: 'Đền, di tích' },
-  { label: 'Kiến trúc Pháp', value: 'french_architecture' },
-  { label: 'Phố cổ về đêm', value: 'old_quarter_night' },
-  { value: 'traditional_arts', label: 'Nghệ thuật truyền thống' },
-  { value: 'unique_checkin', label: 'Góc check-in độc lạ' },
-  { label: 'Dạo phố cổ', value: 'old_quarter_walk' },
+  {
+    value: 'temples',
+    label: 'Đền, di tích',
+    image: '/images/places/thap-rua.jpg',
+  },
+  {
+    label: 'Kiến trúc Pháp',
+    value: 'french_architecture',
+    image: '/images/places/nha-hat-lon.jpg',
+  },
+  {
+    label: 'Phố cổ về đêm',
+    value: 'old_quarter_night',
+    image: '/images/places/thap-rua-dem.jpg',
+  },
+  {
+    value: 'traditional_arts',
+    label: 'Nghệ thuật truyền thống',
+    image: '/images/places/mua-roi-nuoc.jpg',
+  },
+  {
+    value: 'unique_checkin',
+    label: 'Góc check-in độc lạ',
+    image: '/images/places/pho-duong-tau.jpg',
+  },
+  {
+    label: 'Dạo phố cổ',
+    value: 'old_quarter_walk',
+    image: '/images/places/o-quan-chuong.jpg',
+  },
 ];
 
 export const FOOD_OPTIONS: ChoiceOption[] = [
-  { value: 'pho', label: 'Phở' },
-  { value: 'bun_cha', label: 'Bún chả' },
-  { value: 'egg_coffee', label: 'Cà phê trứng' },
-  { value: 'street_food', label: 'Ăn vặt vỉa hè' },
+  { value: 'pho', label: 'Phở', image: '/images/places/pho.jpg' },
+  { value: 'bun_cha', label: 'Bún chả', image: '/images/places/bun-cha.jpg' },
+  {
+    value: 'egg_coffee',
+    label: 'Cà phê trứng',
+    image: '/images/places/ca-phe-trung.jpg',
+  },
+  {
+    value: 'street_food',
+    label: 'Ăn vặt vỉa hè',
+    image: '/images/places/an-vat-via-he.jpg',
+  },
 ];
 
 /** "Khẩu vị khác" group under the dishes on question 2. */
@@ -104,8 +143,9 @@ export const PREFERENCE_QUESTIONS: PreferenceQuestion[] = [
     key: 'foods',
     kind: 'multi',
     shortTitle: 'Món ăn',
+    options: FOOD_OPTIONS,
     title: 'Bạn thích ăn gì?',
-    options: [...FOOD_OPTIONS, ...TASTE_OPTIONS],
+    chips: { title: 'Khẩu vị khác', options: TASTE_OPTIONS },
     subtitle: 'Chọn món bạn muốn thử, thêm khẩu vị ở bên dưới.',
   },
   {

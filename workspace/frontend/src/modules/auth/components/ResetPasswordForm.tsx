@@ -3,10 +3,12 @@
 import { useForm, useWatch } from 'react-hook-form';
 
 import { z } from 'zod';
+import Link from 'next/link';
 import { CircleCheckIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
@@ -57,9 +59,23 @@ export function ResetPasswordForm() {
       { onSuccess: () => router.push(`${ROUTES.AUTH.LOGIN}?reset=1`) }
     );
 
+  // UC-01-0004: expired or used link, ask for a new one (a weak password keeps the link).
+  const expired = reset.isError && ApiError.from(reset.error).status === 410;
+
   return (
     <>
       <AuthHeading title='Đặt mật khẩu mới' />
+      {expired && (
+        <FormAlert className='mb-5'>
+          Liên kết đặt lại mật khẩu không còn hiệu lực.{' '}
+          <Link
+            className='font-bold underline'
+            href={ROUTES.AUTH.FORGOT_PASSWORD}
+          >
+            Yêu cầu liên kết mới
+          </Link>
+        </FormAlert>
+      )}
       <Form {...form}>
         <form
           noValidate

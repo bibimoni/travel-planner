@@ -15,6 +15,7 @@ import { ENDPOINTS } from '@/shared/constants/endpoints';
 export const authApi = {
   logout: () => api.post<null>(ENDPOINTS.AUTH.LOGOUT),
   completeTour: () => api.post<CurrentUser>(ENDPOINTS.USERS.TOUR_DONE),
+  acceptTerms: () => api.post<CurrentUser>(ENDPOINTS.USERS.TERMS_CONSENT),
   /** Mock mode only; Gin handles Google with a browser redirect. */
   googleMock: () => api.post<CurrentUser>(`${ENDPOINTS.AUTH.GOOGLE}/mock`),
   me: () =>

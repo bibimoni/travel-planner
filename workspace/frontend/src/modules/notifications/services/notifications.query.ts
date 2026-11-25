@@ -7,6 +7,7 @@ import { ENDPOINTS } from '@/shared/constants/endpoints';
 
 const key = ['notifications'] as const;
 
+/** Newest first. The user cannot mark notifications read by hand (UC-05-0014). */
 export const useNotifications = () =>
   useQuery({
     queryKey: key,
@@ -14,13 +15,18 @@ export const useNotifications = () =>
     queryFn: () => api.get<AppNotification[]>(ENDPOINTS.NOTIFICATIONS.LIST),
   });
 
-export const useMarkAllRead = () => {
+/**
+ * Opening a notification: the server returns it and marks it read; the list
+ * is refreshed. `available: false` means the target is gone or no longer
+ * visible to this user.
+ */
+export const useOpenNotification = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<null>(ENDPOINTS.NOTIFICATIONS.READ_ALL),
-    onSuccess: () =>
-      qc.setQueryData<AppNotification[]>(key, list =>
-        list?.map(n => ({ ...n, read: true }))
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    mutationFn: (id: string) =>
+      api.get<AppNotification & { available: boolean }>(
+        ENDPOINTS.NOTIFICATIONS.OPEN(id)
       ),
   });
 };

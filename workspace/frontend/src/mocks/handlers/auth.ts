@@ -121,6 +121,7 @@ export const authHandlers = [
         onboarded: false,
         hasPassword: true,
         googleEmail: null,
+        termsAccepted: true,
         tourCompleted: false,
         password: input.password,
         fullName: input.fullName,
@@ -137,6 +138,13 @@ export const authHandlers = [
 
   http.post(api(ENDPOINTS.AUTH.RESET_PASSWORD), async ({ request }) => {
     const input = await body<ResetPasswordInput>(request);
+    if (input.token === 'expired') {
+      return fail(
+        410,
+        'Liên kết đặt lại mật khẩu không còn hiệu lực. Hãy yêu cầu liên kết mới.',
+        'RESET_LINK_EXPIRED'
+      );
+    }
     // The mock token is the user's email.
     const user =
       db.users.find(u => u.email === input.token) ?? findUser('u-khanh');

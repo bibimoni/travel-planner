@@ -3,7 +3,9 @@ export const ROUTES = {
   DASHBOARD: '/home',
   /** Later rounds (groups 06–11); nav links point here already. */
   EXPLORE: '/explore',
+  FRIENDS: '/friends',
   COMMUNITY: '/community',
+  TERMS_CONSENT: '/terms',
   INVITATIONS: '/invitations',
   INVITE_LINK: (code: string) => `/invite/${code}`,
   /** Static legal pages in public/legal (plain HTML, not Next routes). */
@@ -24,6 +26,7 @@ export const ROUTES = {
     STEP: (step: number) => `/onboarding/${step}`,
   },
   TRIPS: {
+    LIST: '/trips',
     NEW: '/trips/new',
     DETAIL: (tripId: string) => `/trips/${tripId}`,
     TAB: (tripId: string, tab: string) => `/trips/${tripId}?tab=${tab}`,
@@ -45,11 +48,13 @@ export const ROUTES = {
 /** Routes that need a signed-in user (prefix match in src/proxy.ts). */
 export const PROTECTED_PREFIXES = [
   '/home',
+  '/friends',
   '/trips',
   '/profile',
   '/onboarding',
   '/invitations',
   '/welcome',
+  '/terms',
 ];
 
 /** Signed-in users are sent from these to the dashboard. */
