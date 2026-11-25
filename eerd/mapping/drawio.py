@@ -3,11 +3,10 @@
     python3 eerd/mapping/drawio.py             # ghi eerd/mapping/drawio/all.drawio
 
 Bố cục: mỗi trang EERD là một vùng (trang 1–4 hàng trên, 5–8 hàng dưới), bảng xếp lưới trong vùng.
-Khóa ngoại nối bảng con với bảng cha. Mỗi bảng chỉ gồm 2 ô (tiêu đề + danh sách cột) để XML gọn.
+Khóa ngoại nối bảng con với bảng cha. Mỗi bảng gồm 2 ô: tiêu đề và một bảng HTML kiểu Mermaid (kiểu | tên | khóa), để XML gọn.
 Khóa ngoại trong cùng trang: nét liền; sang trang khác: nét đứt màu xám.
 """
 import math
-from xml.sax.saxutils import quoteattr
 
 from schema_model import HERE, fk_cols, pages, refs, tables
 
@@ -22,8 +21,13 @@ STROKE = {1: '#6c8ebf', 2: '#82b366', 3: '#d6b656', 4: '#b85450', 5: '#9673a6', 
 cells = []
 
 
+def attr(v):
+    # Thoát tối thiểu cho thuộc tính XML (giữ '>' nguyên để XML gọn hơn).
+    return '"' + v.replace('&', '&amp;').replace('<', '&lt;').replace('"', '&quot;').replace('\n', '&#10;') + '"'
+
+
 def vertex(id_, value, style, x, y, w, h, parent='1'):
-    cells.append(f'<mxCell id={quoteattr(id_)} value={quoteattr(value)} style={quoteattr(style)} vertex="1" parent={quoteattr(parent)}>'
+    cells.append(f'<mxCell id={attr(id_)} value={attr(value)} style={attr(style)} vertex="1" parent={attr(parent)}>'
                  f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>')
 
 
@@ -66,22 +70,24 @@ tid = {t: f't{i}' for i, t in enumerate(tables)}   # id ngắn cho XML gọn
 for t, d in tables.items():
     p = d['page']
     x, y = pos[t]
-    vertex(tid[t], t, f'swimlane;startSize={HEADER_H};collapsible=0;fontStyle=1;fillColor={FILL[p]};strokeColor={STROKE[p]};swimlaneFillColor=#fff;',
+    # Kiểu bảng như Mermaid erDiagram: tiêu đề tím nhạt, mỗi cột một dòng "kiểu | tên | khóa".
+    vertex(tid[t], t, f'swimlane;startSize={HEADER_H};collapsible=0;fontStyle=1;fillColor=#ECECFF;strokeColor=#9370DB;swimlaneFillColor=#fff;',
            x, y, TABLE_W, table_h(t))
-    lines = []
+    rows = []
     for col, typ in d['cols']:
         keys = [k for k, on in (('PK', col in d['pk']), ('FK', col in fk_cols.get(t, ())),
                                 ('UK', col in d['unique'] and col not in d['pk'])) if on]
-        lines.append((f'{",".join(keys)} ' if keys else '') + f'{col}: {typ}')
-    vertex(f'{tid[t]}c', '\n'.join(lines), 'text;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;',
-           0, HEADER_H, TABLE_W, ROW_H * len(d['cols']), parent=tid[t])
+        rows.append(f'<tr><td>{typ}<td>{col}<td>{",".join(keys)}')  # HTML cho phép bỏ thẻ đóng td/tr
+    html = ('<table border="1" cellpadding="2" style="border-collapse:collapse;width:100%;height:100%;border-color:#9370DB">'
+            + ''.join(rows) + '</table>')
+    vertex(f'{tid[t]}c', html, 'text;html=1;overflow=fill;fontSize=11;', 0, HEADER_H, TABLE_W, ROW_H * len(d['cols']), parent=tid[t])
 
 # 3) Khóa ngoại.
 for n, (child, cc, parent, pc, kind) in enumerate(refs):
     same = tables[child]['page'] == tables[parent]['page']
     style = (f'edgeStyle=orthogonalEdgeStyle;endArrow=ERmandOne;startArrow={"ERzeroToOne" if kind == "-" else "ERmany"};'
              + ('' if same else 'strokeColor=#B3B3B3;dashed=1;'))
-    cells.append(f'<mxCell id="e{n}" style={quoteattr(style)} edge="1" parent="1" '
+    cells.append(f'<mxCell id="e{n}" style={attr(style)} edge="1" parent="1" '
                  f'source="{tid[child]}" target="{tid[parent]}"><mxGeometry relative="1" as="geometry"/></mxCell>')
 
 xml = ('<mxfile><diagram id="quan-he-toan-bo" name="Quan hệ 0. Toàn bộ"><mxGraphModel grid="1" gridSize="10" '

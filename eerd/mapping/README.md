@@ -7,7 +7,7 @@
 | `extras.sql` | Viết tay: chỉ mục một phần mà DBML không diễn đạt được. |
 | `build.sh` | Sinh `migrations/000001_init_schema.{up,down}.sql` bằng `dbml2sql` (@dbml/cli 11.1.0). |
 | `mermaid.py` | Sinh `mermaid/all.mmd` (toàn bộ 69 bảng, 115 khóa ngoại) và `mermaid/trang-N.mmd` (mỗi trang EERD một tệp, chỉ vẽ khóa ngoại đi ra). Đã đẩy lên Drive thành các trang `Quan hệ 1`–`Quan hệ 8`. |
-| `drawio.py` | Sinh `drawio/all.drawio`: toàn bộ lược đồ có bố cục (mỗi trang EERD một vùng màu, khóa ngoại khác vùng nét đứt). Là nội dung trang `Quan hệ 0. Toàn bộ` trên Drive. |
+| `drawio.py` | Sinh `drawio/all.drawio`: toàn bộ lược đồ có bố cục (mỗi trang EERD một vùng màu, bảng kiểu Mermaid "kiểu \| tên \| khóa", khóa ngoại khác vùng nét đứt). Là nội dung trang `Quan hệ 0. Toàn bộ` trên Drive. |
 | `schema_model.py` | Bộ đọc `schema.dbml` dùng chung cho `mermaid.py` và `drawio.py`. |
 | `smoke.sql` | Kiểm thử khói: chèn một chuyến đi mẫu, kiểm tra 10 ràng buộc từ chối dữ liệu sai, rồi ROLLBACK. |
 
