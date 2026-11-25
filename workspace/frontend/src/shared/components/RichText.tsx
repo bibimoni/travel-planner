@@ -53,3 +53,9 @@ export function RichText({
     </span>
   );
 }
+
+/** Plain text of a message: `@[Name](user:id)` becomes `@Name` (for previews and lists). */
+export const stripRefs = (text: string) =>
+  text
+    .replace(/([@#!])\[([^\]]+)\]\([a-z]+:[^)]+\)/g, '$1$2')
+    .replace(/\*\*([^*]+)\*\*/g, '$1');

@@ -14,6 +14,8 @@ export type TripSummary = {
   id: string;
   name: string;
   coverUrl: string;
+  /** Archived (UC-03-0006): everything is read-only and it leaves the active list. */
+  archived: boolean;
   myRole: GroupRole;
   status: TripStatus;
   hasUnread: boolean;
@@ -32,6 +34,8 @@ export type Trip = TripSummary & {
   description: string;
   /** Group the trip was created from, if any. */
   sourceGroupName?: null | string;
+  /** Why archiving is not possible yet (UC-03-0006 step 2); null when it is allowed. */
+  archiveBlockedReason?: null | string;
 };
 
 export type TripMember = {
@@ -58,10 +62,18 @@ export type Contact = UserBrief & {
 export type PendingInvitation = {
   id: string;
   label: string;
+  /** Set for invitations to a specific account (not for links). */
+  userId?: string;
   usedCount?: number;
   /** "Hết hạn sau 2 ngày" etc. is derived from these. */
   expiresAt: IsoDateTime;
   kind: 'user' | 'link' | 'email';
+};
+
+/** Result of inviting people (UC-04-0001 4.1/4.2): who was invited and who was skipped. */
+export type InviteResult = {
+  invited: string[];
+  skipped: { name: string; userId: string; reason: 'member' | 'pending' }[];
 };
 
 export type InviteLink = {

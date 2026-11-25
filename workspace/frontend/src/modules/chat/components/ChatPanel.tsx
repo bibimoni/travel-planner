@@ -1,0 +1,135 @@
+'use client';
+
+import type { KeptPlan } from '@/modules/plans/types';
+import type { UserBrief } from '@/shared/types/domain';
+import type { TripMember } from '@/modules/trips/types';
+import type { TextMessage, ChatMessage } from '@/modules/chat/types';
+
+import { useRef, useState, useEffect } from 'react';
+
+import { formatDayLabel } from '@/shared/lib/format';
+import { Button } from '@/shared/components/ui/button';
+import { Skeleton } from '@/shared/components/ui/skeleton';
+import { useMessages } from '@/modules/chat/services/chat.query';
+
+import { Composer } from './Composer';
+import { MessageItem } from './MessageItem';
+import { CreatePollDialog } from './CreatePollDialog';
+
+type ChatPanelProps = {
+  me: UserBrief;
+  tripId: string;
+  tripName: string;
+  plans: KeptPlan[];
+  readOnly: boolean;
+  members: TripMember[];
+  readOnlyReason: string;
+  canCloseAnyPoll: boolean;
+  onOpenDeclareTab: () => void;
+  onOpenPlan: (planId: string) => void;
+};
+
+const dayKey = (m: ChatMessage) => m.sentAt.slice(0, 10);
+
+/** The group conversation: history (UC-05-0006) and the message box (UC-05-0004). */
+export function ChatPanel(props: ChatPanelProps) {
+  const { me, plans, tripId, members, tripName, readOnly, readOnlyReason } =
+    props;
+  const { data, isError, refetch, isPending } = useMessages(tripId);
+  const [replyTo, setReplyTo] = useState<null | {
+    id: string;
+    text: string;
+    authorName: string;
+  }>(null);
+  const [pollOpen, setPollOpen] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+
+  const count = data?.length ?? 0;
+  useEffect(() => {
+    if (stick.current) end.current?.scrollIntoView({ block: 'end' });
+  }, [count]);
+
+  const onScroll = () => {
+    const el = scroller.current;
+    if (el)
+      stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  };
+
+  const onReply = (
+    m: TextMessage | Extract<ChatMessage, { kind: 'event' }>
+  ) => {
+    stick.current = true;
+    setReplyTo({
+      id: m.id,
+      text: m.text.slice(0, 80),
+      authorName: m.kind === 'text' ? m.author.fullName : 'HarmoTrek',
+    });
+  };
+
+  return (
+    <div className='flex h-full min-h-0 flex-col'>
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        className='min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4'
+      >
+        {isPending ? (
+          <div className='space-y-4'>
+            {[0, 1, 2].map(i => (
+              <Skeleton key={i} className='h-16 w-3/4' />
+            ))}
+          </div>
+        ) : isError ? (
+          // Never show old data as if it were current (UC-05-0006 exception).
+          <div className='py-10 text-center text-sm'>
+            <p className='mb-2 font-semibold'>Chưa tải được hội thoại.</p>
+            <Button size='sm' variant='outline' onClick={() => refetch()}>
+              Tải lại
+            </Button>
+          </div>
+        ) : (
+          data.map((m, i) => (
+            <div key={m.id}>
+              {(i === 0 || dayKey(data[i - 1]!) !== dayKey(m)) && (
+                <p className='mb-3 flex items-center gap-3 text-xs font-semibold text-subtle-foreground'>
+                  <span className='h-px flex-1 bg-border' />
+                  {formatDayLabel(m.sentAt)}
+                  <span className='h-px flex-1 bg-border' />
+                </p>
+              )}
+              <MessageItem
+                me={me}
+                message={m}
+                tripId={tripId}
+                onReply={onReply}
+                readOnly={readOnly}
+                onOpenPlan={props.onOpenPlan}
+                canCloseAnyPoll={props.canCloseAnyPoll}
+                onOpenDeclareTab={props.onOpenDeclareTab}
+              />
+            </div>
+          ))
+        )}
+        <div ref={end} />
+      </div>
+      <Composer
+        plans={plans}
+        tripId={tripId}
+        members={members}
+        replyTo={replyTo}
+        readOnly={readOnly}
+        readOnlyReason={readOnlyReason}
+        onOpenPoll={() => setPollOpen(true)}
+        onCancelReply={() => setReplyTo(null)}
+      />
+      <CreatePollDialog
+        open={pollOpen}
+        tripId={tripId}
+        tripName={tripName}
+        onOpenChange={setPollOpen}
+      />
+    </div>
+  );
+}

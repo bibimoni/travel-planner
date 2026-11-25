@@ -106,6 +106,7 @@ export const useRemoveMember = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
     onSuccess: invalidate,
+    meta: { skipErrorToast: true },
     mutationFn: (userId: string) => tripsApi.removeMember(tripId, userId),
   });
 };
@@ -114,6 +115,7 @@ export const useChangeRole = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
     onSuccess: invalidate,
+    meta: { skipErrorToast: true },
     mutationFn: ({ role, userId }: { userId: string; role: GroupRole }) =>
       tripsApi.changeRole(tripId, userId, role),
   });
@@ -136,6 +138,7 @@ export const useArchiveTrip = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
     onSuccess: invalidate,
+    meta: { skipErrorToast: true },
     mutationFn: () => tripsApi.archive(tripId),
   });
 };
@@ -144,6 +147,7 @@ export const useInvite = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
     onSuccess: invalidate,
+    meta: { skipErrorToast: true },
     mutationFn: (userIds: string[]) => tripsApi.invite(tripId, userIds),
   });
 };
@@ -157,5 +161,18 @@ export const useRevokeInvitation = (tripId: string) => {
   });
 };
 
-export const useCreateInviteLink = (tripId: string) =>
-  useMutation({ mutationFn: () => tripsApi.createInviteLink(tripId) });
+export const useInviteLink = (tripId: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryFn: () => tripsApi.inviteLink(tripId),
+    queryKey: ['trips', tripId, 'invite-link'] as const,
+  });
+
+/** Creating a new link revokes the old one (UC-04-0002 2.2). */
+export const useCreateInviteLink = (tripId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => tripsApi.createInviteLink(tripId),
+    onSuccess: link => qc.setQueryData(['trips', tripId, 'invite-link'], link),
+  });
+};

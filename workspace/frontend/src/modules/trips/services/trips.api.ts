@@ -5,6 +5,7 @@ import type {
   InviteLink,
   TripMember,
   TripSummary,
+  InviteResult,
   LedgerSummary,
   TripInfoInput,
   CreateTripInput,
@@ -38,6 +39,8 @@ export const tripsApi = {
 
   contacts: (q: string) =>
     api.get<Contact[]>(ENDPOINTS.USERS.CONTACTS, { params: { q } }),
+  inviteLink: (tripId: string) =>
+    api.get<null | InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
   createInviteLink: (tripId: string) =>
     api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
   invitations: (tripId: string) =>
@@ -45,7 +48,7 @@ export const tripsApi = {
   revokeInvitation: (tripId: string, invitationId: string) =>
     api.delete(ENDPOINTS.TRIPS.INVITATION(tripId, invitationId)),
   invite: (tripId: string, userIds: string[]) =>
-    api.post<PendingInvitation[]>(ENDPOINTS.TRIPS.INVITATIONS(tripId), {
+    api.post<InviteResult>(ENDPOINTS.TRIPS.INVITATIONS(tripId), {
       userIds,
     }),
 

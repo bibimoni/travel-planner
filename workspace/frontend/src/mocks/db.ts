@@ -83,6 +83,7 @@ const seed = () => {
   const trips: Trip[] = [
     {
       id: 't-hoguom',
+      archived: false,
       keptPlanCount: 2,
       myRole: 'deputy',
       hasUnread: false,
@@ -105,6 +106,7 @@ const seed = () => {
       endDate: null,
       startDate: null,
       hasUnread: true,
+      archived: false,
       id: 't-longbien',
       myRole: 'leader',
       keptPlanCount: 0,
@@ -124,6 +126,7 @@ const seed = () => {
     {
       id: 't-bome',
       status: 'ended',
+      archived: false,
       myRole: 'leader',
       keptPlanCount: 1,
       hasUnread: false,
@@ -187,6 +190,7 @@ const seed = () => {
       id: 't-ankhuya',
       startDate: null,
       hasUnread: true,
+      archived: false,
       myRole: 'member',
       keptPlanCount: 0,
       confirmedCount: 1,
@@ -441,7 +445,7 @@ const seed = () => {
       walking: 'about_3km',
       budgetPerDay: 800_000,
       freeDates: [inDays(2), inDays(3)],
-      constraints: ['late_night', 'crowded'],
+      constraints: ['before_22h', 'avoid_crowds'],
       prefilledFrom: { preferences: true, commandAt: minutesAgo(80) },
       places: [
         {
@@ -670,10 +674,35 @@ const seed = () => {
     myDeclarations,
     tripInvitations,
     otherDeclarations,
+    /** Active invite link per trip (UC-04-0002: at most one). */
+    inviteLinkByTrip: {} as Record<string, { code: string; expiresAt: string }>,
     /** Trips by user: which trip ids each user belongs to. */
     membership: {
       'u-khanh': ['t-hoguom', 't-longbien', 't-bome'],
     } as Record<string, string[]>,
+    /** Accepted friendships, both directions stored once as a pair (UC-02-0004…0007). */
+    friendships: [
+      ['u-khanh', 'u-minhanh', minutesAgo(60 * 24 * 400)],
+      ['u-khanh', 'u-linhha', minutesAgo(60 * 24 * 380)],
+      ['u-khanh', 'u-quan', minutesAgo(60 * 24 * 350)],
+      ['u-khanh', 'u-thuha', minutesAgo(60 * 24 * 300)],
+      ['u-khanh', 'u-tung', minutesAgo(60 * 24 * 20)],
+    ] as [string, string, string][],
+    /** Pending requests: from → to. At most one relation per pair (FR-100). */
+    friendRequests: [
+      {
+        id: 'fr-1',
+        toId: 'u-khanh',
+        fromId: 'u-phucdo',
+        createdAt: minutesAgo(60 * 5),
+      },
+      {
+        id: 'fr-2',
+        fromId: 'u-khanh',
+        toId: 'u-maitrang',
+        createdAt: minutesAgo(60 * 30),
+      },
+    ] as { id: string; toId: string; fromId: string; createdAt: string }[],
   };
 };
 

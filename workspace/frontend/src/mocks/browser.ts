@@ -5,6 +5,7 @@ import { chatHandlers } from './handlers/chat';
 import { authHandlers } from './handlers/auth';
 import { userHandlers } from './handlers/users';
 import { tripHandlers } from './handlers/trips';
+import { friendHandlers } from './handlers/friends';
 import { invitationHandlers } from './handlers/invitations';
 import { declarationHandlers } from './handlers/declarations';
 import { notificationHandlers } from './handlers/notifications';
@@ -16,7 +17,8 @@ export const worker = setupWorker(
   ...invitationHandlers,
   ...notificationHandlers,
   ...declarationHandlers,
-  ...chatHandlers
+  ...chatHandlers,
+  ...friendHandlers
 );
 
 export const startMocking = async () => {
