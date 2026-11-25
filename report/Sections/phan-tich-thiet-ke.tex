@@ -4,34 +4,47 @@
 \subsection{Phân tích}
 \label{subsec:phan-tich}
 
-\subsubsection{Use case}
+\subsubsection{Mô hình hoá tương tác}
 \label{subsec:use-case-tom-tat}
 
-Các yêu cầu chức năng và phi chức năng ở trên được cụ thể hóa thành 11 họ
-use case gồm 82 use case con mã UC-xx-yyyy: UC-01 tài khoản và xác thực;
-UC-02 hồ sơ; UC-03 nhóm; UC-04 lời mời; UC-05 hội thoại;
-UC-06 địa điểm; UC-07 phương án lịch trình; UC-08 chuyến đi; UC-09 khám phá
-cộng đồng; UC-10 quản trị; UC-11 chi tiêu nhóm. Mỗi họ có một sơ đồ use case và mỗi use case con
-có bảng đặc tả 12 trường. Toàn bộ đặc tả trình bày ở
-Phụ lục~\ref{app:use-case}.
+Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 85 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ và bạn bè (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 11 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
+
+Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nhập), Khách du lịch, Phó nhóm, Trưởng nhóm, Business Admin và System Admin. Trong sơ đồ, Trưởng nhóm tổng quát hoá thành Phó nhóm và Phó nhóm tổng quát hoá thành Khách du lịch, nên Trưởng nhóm làm được mọi việc của Phó nhóm và Phó nhóm làm được mọi việc của Khách du lịch. Quan hệ này chỉ là quy ước vẽ sơ đồ; trên thực tế, vai trò được xác định trong từng nhóm, kể cả nhóm riêng của một chuyến đi. Ngược lại, Business Admin và System Admin là hai vai trò quản trị rời nhau, không kế thừa lẫn nhau và gắn với tài khoản. Business Admin quản lý dữ liệu địa điểm, đề xuất địa điểm và chuyến đi tham khảo, còn System Admin theo dõi hệ thống, cấp và thu hồi vai trò quản trị, khoá và mở khoá tài khoản. Tài khoản System Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống.
+
+Ngoài ra, hệ thống có hai tác nhân phụ. Google là nhà cung cấp danh tính cho chức năng đăng nhập bằng Google, còn Sentry là dịch vụ theo dõi lỗi được dùng ở UC-10-0005. Thành viên và Người được mời chỉ là các vai trò được nhắc tới trong lời văn, không phải tác nhân của sơ đồ.
+
+Hình~\ref{fig:usecase-uc-tong-hinh} trình bày trong một sơ đồ toàn bộ use case của mười họ đầu tiên, từ UC-01 đến UC-10, cùng các tác nhân sử dụng chúng.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/UC-tong.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-10}
+  \label{fig:usecase-uc-tong-hinh}
+\end{figure}
+\FloatBarrier
+
+Mỗi use case và mỗi tác nhân chỉ xuất hiện một lần trong hình, nên các use case được xếp theo quan hệ giữa chúng thay vì theo thứ tự mã. Hình thể hiện các quan hệ «extend» đúng như trong bảng đặc tả, và không use case nào bao hàm («include») use case khác.
+
+Để dễ đọc, Hình~\ref{fig:usecase-uc-tong-hinh-1} và Hình~\ref{fig:usecase-uc-tong-hinh-2} tách nội dung của sơ đồ tổng quan thành hai phần, lần lượt gồm UC-01 đến UC-05 và UC-06 đến UC-10. Hai hình này không thêm quan hệ nào so với sơ đồ tổng quan.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-1.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 1: UC-01--UC-05}
+  \label{fig:usecase-uc-tong-hinh-1}
+\end{figure}
+\FloatBarrier
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-2.png}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 2: UC-06--UC-10}
+  \label{fig:usecase-uc-tong-hinh-2}
+\end{figure}
+\FloatBarrier
 
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
-
-Hệ thống gồm chín thành phần: ứng dụng khách (Next.js trên web, React Native trên di động), máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} cho thấy các thành phần và công nghệ của từng thành phần. Hình giữ tên nhóm thành phần bằng tiếng Anh, như Client, Data storage và Monitoring.
-
-\textbf{Đường đi của yêu cầu.} Nginx là lối vào duy nhất từ Internet. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/} tới máy chủ Next.js, \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}). Người dùng và ba vai trò quản trị dùng chung ứng dụng Next.js. Gin API là bên duy nhất cấp JWT, và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu trong PostgreSQL và lưu tệp trong SeaweedFS. Gin API đẩy tác vụ nặng vào Hàng đợi Redis cho Rust worker. Chat giữa các thành viên đi qua Synapse, một Matrix homeserver (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
-
-\textbf{Đường đi của AI.} Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react}. Thuật ngữ harness lấy theo Pi, phần mềm mà tài liệu của nó gọi là ``agent harness''~\cite{pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}). Harness chỉ kết nối được tới OpenRouter, nhà cung cấp LLM của HarmoTrek, và tới Gin API.
-
-\textbf{Vận hành và giám sát.} Docker đóng gói từng thành phần phía máy chủ thành image; Docker Compose chạy các container trên một máy. Bộ Grafana (Alloy, Loki, Prometheus, Grafana) thu và hiển thị log và chỉ số đo (metrics). Alloy đọc log của mọi container và đọc chỉ số đo của Synapse, PostgreSQL, Redis và SeaweedFS. Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}). Ba dịch vụ bên ngoài nằm ngoài hệ thống: Google cho đăng nhập (Mục~\ref{sec:gpcn-xac-thuc}), OpenRouter và Sentry.
-
-\begin{sidewaysfigure}
-    \centering
-    \includegraphics[width=\textheight,height=0.95\textwidth,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
-    \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
-    \label{fig:kien-truc-tong-quan}
-\end{sidewaysfigure}
 
 \subsubsection{Frontend}
 \label{sec:gpcn-frontend}
@@ -45,7 +58,7 @@ Next.js là framework React để xây dựng ứng dụng web. Next.js cấu h�
 \begin{itemize}
     \item \textbf{Giảm lượng JavaScript gửi tới trình duyệt.} Trong App Router, layout và page mặc định là Server Components. Máy chủ lấy dữ liệu, dựng giao diện và gửi kết quả tới trình duyệt. Cách này giảm lượng JavaScript mà trình duyệt phải tải. Cách này cũng cải thiện First Contentful Paint (thời điểm trình duyệt hiển thị nội dung đầu tiên)~\cite{nextjs-server-client}.
     \item \textbf{Định tuyến theo thư mục (file-system based routing).} Mỗi thư mục tương ứng một đường dẫn. Trang của một nhóm hoặc một phương án dùng mã định danh trong đường dẫn. Thêm màn hình mới là thêm một thư mục~\cite{nextjs-layouts-pages}.
-    \item \textbf{Layout dùng chung.} Khi người dùng chuyển trang, layout giữ nguyên trạng thái và không render lại. Layout lồng nhau theo cấp thư mục. HarmoTrek dùng cách này để giữ khung điều hướng của nhóm khi thành viên chuyển giữa hội thoại và các phương án~\cite{nextjs-layouts-pages}.
+    \item \textbf{Layout dùng chung.} Khi người dùng chuyển trang, layout giữ nguyên trạng thái và không render lại. Layout lồng nhau theo cấp thư mục. HarmoTrek dùng cách này để giữ khung màn hình của chuyến đi khi thành viên chuyển giữa hội thoại và các phương án~\cite{nextjs-layouts-pages}.
     \item \textbf{Tự vận hành được sau reverse proxy.} Lệnh \texttt{next start} chạy máy chủ Node.js của Next.js, đóng gói được thành một container Docker. Tài liệu Next.js khuyên đặt một reverse proxy như Nginx trước máy chủ này~\cite{nextjs-self-hosting}. HarmoTrek chạy máy chủ Next.js trong Docker Compose, sau Nginx (Mục~\ref{sec:gpcn-nginx}).
     \item \textbf{TypeScript có sẵn.} Next.js tự cài và cấu hình TypeScript khi tạo dự án. Lệnh build cho môi trường sản xuất thất bại nếu còn lỗi kiểu~\cite{nextjs-typescript}.
     \item \textbf{Hệ sinh thái React.} Giao diện gồm các thành phần React. Thư viện bản đồ, bảng biểu và biểu mẫu viết cho React dùng được~\cite{nextjs-docs}.
@@ -213,7 +226,7 @@ Rust là ngôn ngữ lập trình hệ thống, kiểu tĩnh. Rust quản lý b�
 \begin{itemize}
     \item \textbf{Không có bộ gom rác.} Rust không có runtime và bộ gom rác, nên phù hợp với dịch vụ cần hiệu năng~\cite{rust-lang}. Các tính năng của cơ chế sở hữu không làm chương trình chạy chậm hơn~\cite{rust-ownership}.
     \item \textbf{Kiểm tra bộ nhớ lúc biên dịch.} Trình biên dịch kiểm tra các quy tắc sở hữu. Chương trình vi phạm quy tắc thì không biên dịch được~\cite{rust-ownership}. Hệ thống kiểu và cơ chế sở hữu bảo đảm an toàn trước lỗi bộ nhớ và lỗi luồng~\cite{rust-lang}.
-    \item \textbf{Kiểu liệt kê và \texttt{match} đầy đủ.} Kiểu liệt kê (enum) biểu diễn giá trị thuộc một trong các biến thể đã liệt kê~\cite{rust-enum}. Biểu thức \texttt{match} phải xử lý mọi trường hợp. Nếu thiếu, mã không hợp lệ~\cite{rust-match}. HarmoTrek dùng enum cho bốn trạng thái của phương án: chưa kiểm tra, đã chứng nhận khả thi, kiểm tra không đạt, và mất hiệu lực khi dữ liệu đầu vào thay đổi (Mục~\ref{sec:thiet-ke-vai-tro}). Trình biên dịch buộc mã xử lý đủ bốn trạng thái.
+    \item \textbf{Kiểu liệt kê và \texttt{match} đầy đủ.} Kiểu liệt kê (enum) biểu diễn giá trị thuộc một trong các biến thể đã liệt kê~\cite{rust-enum}. Biểu thức \texttt{match} phải xử lý mọi trường hợp. Nếu thiếu, mã không hợp lệ~\cite{rust-match}. HarmoTrek dùng enum cho bốn trạng thái của phương án: chưa kiểm tra, đã chứng nhận khả thi, kiểm tra không đạt, và mất hiệu lực khi dữ liệu đầu vào thay đổi (Mục~\ref{sec:quan-tri-nhom}). Trình biên dịch buộc mã xử lý đủ bốn trạng thái.
 \end{itemize}
 
 \subparagraph{So sánh Rust và các công nghệ khác}
@@ -254,8 +267,8 @@ Người dùng đăng nhập bằng mật khẩu hoặc bằng Google. Đăng nh
 \subparagraph{Ưu điểm và lưu ý}
 \begin{itemize}
     \item \textbf{Một bên cấp token.} Gin API là bên duy nhất cấp và kiểm tra JWT. Web và di động dùng cùng một loại token.
-    \item \textbf{Kiểm tra quyền ở Gin API.} Theo thiết kế ở Mục~\ref{sec:thiet-ke-vai-tro}, Gin API kiểm tra quyền. Giao diện không chỉ ẩn nút thao tác.
-    \item \textbf{Vai trò gắn với nhóm.} Một người có thể là Trưởng nhóm ở nhóm này và Khách du lịch ở nhóm khác. Vì vậy JWT chỉ mang danh tính. Gin API tra vai trò trong nhóm từ cơ sở dữ liệu ở mỗi yêu cầu.
+    \item \textbf{Kiểm tra quyền ở Gin API.} Theo thiết kế ở Mục~\ref{sec:quan-tri-nhom}, Gin API kiểm tra quyền. Giao diện không chỉ ẩn nút thao tác.
+    \item \textbf{Vai trò gắn với nhóm.} Một người có thể là Trưởng nhóm ở nhóm này và Khách du lịch ở nhóm khác. Vì vậy JWT chỉ mang danh tính. Gin API tra vai trò trong nhóm từ cơ sở dữ liệu ở mỗi yêu cầu. Riêng hai vai trò quản trị (Business Admin, System Admin) gắn với tài khoản, không gắn với nhóm, và cũng được tra ở mỗi yêu cầu.
     \item \textbf{Không cần mật khẩu riêng.} Người dùng đăng nhập bằng Google không phải tạo mật khẩu riêng cho HarmoTrek.
     \item \textbf{Khóa tài khoản có hiệu lực ngay.} JWT có thời hạn ngắn. Gin API đã tra vai trò trong cơ sở dữ liệu ở mỗi yêu cầu, nên cùng truy vấn đó đọc luôn cờ khóa của tài khoản. Tài khoản bị khóa bị từ chối ngay ở yêu cầu kế tiếp, không cần danh sách thu hồi riêng.
 \end{itemize}
@@ -354,7 +367,7 @@ HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, l�
 \subparagraph{Giới thiệu}
 Harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool. Harness gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.3.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
 
-HarmoTrek dùng mô hình ngôn ngữ cho ba việc: trích xuất ràng buộc từ yêu cầu của thành viên, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Mô hình không sinh lịch trình và không quyết định tính khả thi. Harness chạy thành một tiến trình riêng. Gin API gọi Harness qua HTTP và nhận kết quả theo luồng SSE. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
+HarmoTrek dùng mô hình ngôn ngữ cho bốn việc: trích xuất ràng buộc từ yêu cầu của thành viên, trả lời câu hỏi tự do của thành viên, gồm câu hỏi về chức năng của ứng dụng (mô hình đọc trang FAQ qua một tool), tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Mô hình không sinh lịch trình và không quyết định tính khả thi. Harness chạy thành một tiến trình riêng. Gin API gọi Harness qua HTTP và nhận kết quả theo luồng SSE. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
 
 Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua SDK, trong cùng tiến trình, hoặc qua chế độ RPC, từng dòng JSON~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm phát triển tự viết lớp chuyển này. Gói \texttt{@ag-ui/encoder} của AG-UI chuyển sự kiện sang định dạng SSE~\cite{agui-encoder}. Gin API chuyển luồng sự kiện tới trình duyệt qua kênh SSE ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
 
@@ -402,7 +415,7 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án. P
 \subparagraph{Lý do chọn Pi}
 Gọi API trực tiếp không thêm thành phần nào. Đổi lại, Gin API phải tự viết vòng lặp, quản lý ngữ cảnh và thử lại khi lỗi.
 
-Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình chỉ làm ba việc nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
+Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình chỉ làm bốn việc nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
 
 Ở vị trí của Harness, Dify có sẵn các thành phần này. Tuy vậy, Dify là một ứng dụng hoàn chỉnh. Dify có người dùng, bộ nhớ hội thoại, cơ sở dữ liệu và giao diện quản trị riêng (Bảng~\ref{tab:so-sanh-harness}). HarmoTrek đã có các phần này ở Gin API, Synapse và PostgreSQL. Nếu dùng Dify, HarmoTrek phải duy trì hai ứng dụng song song. Gin API vẫn phải xác thực, phân quyền và dựng ngữ cảnh từ Synapse. Tool của Dify chỉ gọi được Gin API sau khi mở SSRF proxy cho địa chỉ nội bộ. Các tính năng chính của Dify là RAG pipeline và workflow trực quan. Trong khi đó HarmoTrek lại không dùng hai tính năng này.
 
@@ -514,7 +527,7 @@ HarmoTrek dùng OpenShell phiên bản 0.1.5, phát hành ngày 20 tháng 10 nă
 \label{sec:gpcn-postgres}
 
 \subparagraph{Giới thiệu}
-PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng mã nguồn mở. PostgreSQL dùng và mở rộng ngôn ngữ SQL, và hỗ trợ kiểu dữ liệu JSON và JSONB~\cite{postgres-about}. HarmoTrek dùng PostgreSQL làm kho dữ liệu nghiệp vụ chính. PostgreSQL lưu người dùng, nhóm, vai trò, hội thoại, tin nhắn, bình chọn, phiên bản lịch trình và dữ liệu địa điểm có tọa độ.
+PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng mã nguồn mở. PostgreSQL dùng và mở rộng ngôn ngữ SQL, và hỗ trợ kiểu dữ liệu JSON và JSONB~\cite{postgres-about}. HarmoTrek dùng PostgreSQL làm kho dữ liệu nghiệp vụ chính. PostgreSQL lưu người dùng, nhóm, vai trò, chuyến đi, hội thoại, bình chọn, yêu cầu hệ thống, phương án lịch trình, sổ chi tiêu và dữ liệu địa điểm có tọa độ. Với tin nhắn, PostgreSQL chỉ lưu mã sự kiện Matrix (khóa), thời điểm gửi, người viết và các liên kết; nội dung tin nhắn nằm ở Synapse.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -599,7 +612,7 @@ HarmoTrek dùng Redis vì một dịch vụ đáp ứng cả pub/sub, hàng đ�
 \paragraph{SeaweedFS}
 
 \subparagraph{Giới thiệu}
-Lưu trữ đối tượng (object storage) giữ các tệp không phù hợp để đặt trong cơ sở dữ liệu quan hệ: tệp đính kèm trong tin nhắn, ảnh địa điểm khi được cấp phép và bản xuất lịch trình. Cơ sở dữ liệu chỉ lưu đường dẫn và siêu dữ liệu. Quy định về quyền sử dụng và thời hạn giữ dữ liệu nằm ở Mục~\ref{sec:du-lieu-poi}.
+Lưu trữ đối tượng (object storage) giữ các tệp không phù hợp để đặt trong cơ sở dữ liệu quan hệ: tệp đính kèm trong tin nhắn (nếu tệp không tải qua Synapse; cách tải được chốt khi hiện thực), ảnh đặc trưng của địa điểm, lấy từ đề xuất của người dùng hoặc do Business Admin tải lên, và bản xuất lịch trình. Cơ sở dữ liệu chỉ lưu đường dẫn và siêu dữ liệu. Quy định về quyền sử dụng và thời hạn giữ dữ liệu nằm ở Mục~\ref{sec:du-lieu-poi}.
 
 SeaweedFS là hệ thống lưu trữ phân tán, hỗ trợ lưu trữ đối tượng qua giao thức S3, giấy phép Apache 2.0~\cite{seaweedfs}. Amazon S3 là dịch vụ lưu trữ đối tượng của Amazon Web Services. Dữ liệu nằm trong bucket (thùng chứa) dưới dạng đối tượng~\cite{aws-s3-intro}.
 
@@ -655,7 +668,7 @@ HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx giải mã
     \item \texttt{/api} tới Gin API, gồm cả luồng SSE của trợ lý AI;
     \item \texttt{/\_matrix} tới Synapse, cho chat giữa các thành viên;
     \item \texttt{/} tới máy chủ Next.js, cho giao diện web;
-    \item \texttt{/grafana} tới Grafana, cho Quản trị hệ thống (UC-10-0006), sau khi Gin API xác nhận vai trò.
+    \item \texttt{/grafana} tới Grafana, cho System Admin (UC-10-0006), sau khi Gin API xác nhận vai trò.
 \end{itemize}
 Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của Docker Compose. Sentry là dịch vụ bên ngoài, nên Nginx không có tuyến cho Sentry.
 
@@ -665,7 +678,7 @@ Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của 
     \item \textbf{Một nơi cấu hình TLS.} Chứng chỉ chỉ được cài và gia hạn ở Nginx. Các dịch vụ phía sau nhận HTTP trong mạng nội bộ.
     \item \textbf{Hỗ trợ luồng SSE.} Mặc định Nginx đệm phản hồi của máy chủ đích. Khi tắt đệm bằng \texttt{proxy\_buffering off}, Nginx chuyển phản hồi tới máy khách ngay khi nhận được~\cite{nginx-proxy}. HarmoTrek tắt đệm cho luồng SSE, để từng đoạn trả lời của trợ lý AI tới trình duyệt ngay.
     \item \textbf{Synapse có cấu hình mẫu cho Nginx.} Tài liệu Synapse khuyến nghị đặt reverse proxy trước Synapse và có cấu hình mẫu cho Nginx. Cấu hình mẫu chỉ chuyển các đường dẫn \texttt{/\_matrix} và \texttt{/\_synapse/client} tới Synapse. Cấu hình mẫu cũng nâng \texttt{client\_max\_body\_size} lên 50~MB, vì mặc định Nginx chỉ nhận 1~MB, để người dùng gửi được tệp đính kèm~\cite{synapse-reverse-proxy}.
-    \item \textbf{Kiểm tra quyền trước khi vào Grafana.} Module \texttt{ngx\_http\_auth\_request\_module} cho phép hoặc từ chối một yêu cầu theo kết quả của một yêu cầu con: mã 2xx thì cho qua, mã 401 hoặc 403 thì từ chối~\cite{nginx-auth-request}. Với \texttt{/grafana}, Nginx gửi yêu cầu con tới Gin API. Gin API kiểm tra JWT và vai trò Quản trị hệ thống. Module này không được build mặc định, nên bản Nginx của HarmoTrek phải có module này~\cite{nginx-auth-request}. Grafana dùng chế độ auth proxy: Grafana tin danh tính trong header do Nginx gắn vào, và chỉ nhận header này từ địa chỉ của Nginx (\texttt{whitelist})~\cite{grafana-auth-proxy}.
+    \item \textbf{Kiểm tra quyền trước khi vào Grafana.} Module \texttt{ngx\_http\_auth\_request\_module} cho phép hoặc từ chối một yêu cầu theo kết quả của một yêu cầu con: mã 2xx thì cho qua, mã 401 hoặc 403 thì từ chối~\cite{nginx-auth-request}. Với \texttt{/grafana}, Nginx gửi yêu cầu con tới Gin API. Gin API kiểm tra JWT và vai trò System Admin. Module này không được build mặc định, nên bản Nginx của HarmoTrek phải có module này~\cite{nginx-auth-request}. Grafana dùng chế độ auth proxy: Grafana tin danh tính trong header do Nginx gắn vào, và chỉ nhận header này từ địa chỉ của Nginx (\texttt{whitelist})~\cite{grafana-auth-proxy}.
     \item \textbf{Giấy phép mở.} Nginx dùng giấy phép BSD hai điều khoản~\cite{nginx-home}.
 \end{itemize}
 
@@ -727,7 +740,7 @@ Sentry là nền tảng giám sát ứng dụng. Sentry thu thập lỗi, log, t
 
 Một ứng dụng gửi rất nhiều sự kiện tới Sentry. Sentry gom các sự kiện giống nhau thành một \emph{issue}, dựa trên \emph{fingerprint} của sự kiện. Một issue là một lỗi hoặc một vấn đề của ứng dụng. Nhờ đó nhà phát triển thấy lỗi xảy ra bao nhiêu lần và ảnh hưởng bao nhiêu người dùng~\cite{sentry-issues,sentry-grouping}.
 
-HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. Quản trị hệ thống xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry nhận cả lỗi lẫn trace của ba thành phần này. Harness không gắn SDK Sentry; lỗi của Harness đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
+HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. System Admin xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry nhận cả lỗi lẫn trace của ba thành phần này. Harness không gắn SDK Sentry; lỗi của Harness đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -777,7 +790,7 @@ Trong HarmoTrek, Prometheus không tự lấy chỉ số đo. Alloy đọc chỉ
 \FloatBarrier
 
 \subparagraph{Kết luận}
-HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log và chỉ số đo rồi gửi tới Loki và Prometheus. Grafana hiển thị hai loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. Quản trị hệ thống mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phát triển phải chạy và cấu hình thêm bốn thành phần.
+HarmoTrek dùng cả hai, cho hai việc khác nhau. Sentry giúp nhà phát triển phát hiện và sửa lỗi của ứng dụng: Sentry gom lỗi thành issue, đính kèm stack trace và breadcrumb, và báo khi có issue mới~\cite{sentry-grouping,sentry-alerts}. Bộ Grafana theo dõi hoạt động của mọi container, kể cả các thành phần không gắn SDK Sentry như Synapse, PostgreSQL và Redis. Alloy thu log và chỉ số đo rồi gửi tới Loki và Prometheus. Grafana hiển thị hai loại dữ liệu trên một bảng điều khiển và đánh giá quy tắc cảnh báo~\cite{grafana-readme}. System Admin mở Grafana qua đường dẫn \texttt{/grafana} (UC-10-0006). Cái giá của cách làm này là nhóm phát triển phải chạy và cấu hình thêm bốn thành phần.
 
 \subparagraph{Nguồn dữ liệu giám sát}
 Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ từ các thành phần có mã của nhóm phát triển. Bảng~\ref{tab:nguon-giam-sat} liệt kê từng nguồn. Thành phần \texttt{loki.source.docker} đọc log từ các container Docker~\cite{alloy-docker}. Vì vậy log của Nginx, PostgreSQL, Redis và SeaweedFS cũng tới Loki mà không cần cấu hình riêng cho từng dịch vụ. Alloy có sẵn exporter cho PostgreSQL và Redis: \texttt{prometheus.exporter.postgres} nhúng postgres\_exporter, \texttt{prometheus.exporter.redis} nhúng redis\_exporter~\cite{alloy-postgres,alloy-redis}. Thành phần \texttt{prometheus.exporter.cadvisor} thu chỉ số đo của container bằng cAdvisor~\cite{alloy-cadvisor}. Để đọc log và chỉ số đo của container, Alloy phải truy cập Docker daemon. Quyền điều khiển Docker daemon gần với quyền \texttt{root}~\cite{docker-security}, nên Alloy, như OpenShell gateway, chỉ nhận kết nối trong mạng nội bộ.
@@ -810,20 +823,20 @@ Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ t�
 \end{table}
 \FloatBarrier
 
-Tùy chọn \texttt{check\_single\_keys} của \texttt{prometheus.exporter.redis} xuất độ dài của từng khóa được liệt kê~\cite{alloy-redis}. HarmoTrek liệt kê khóa của hàng đợi tác vụ, nên Grafana hiển thị được độ dài hàng đợi. Khi hàng đợi dài lên, Rust worker đang xử lý chậm hơn tốc độ Gin API đẩy tác vụ vào. Quản trị hệ thống xem các chỉ số đo này trên Grafana (UC-10-0006).
+Tùy chọn \texttt{check\_single\_keys} của \texttt{prometheus.exporter.redis} xuất độ dài của từng khóa được liệt kê~\cite{alloy-redis}. HarmoTrek liệt kê khóa của hàng đợi tác vụ, nên Grafana hiển thị được độ dài hàng đợi. Khi hàng đợi dài lên, Rust worker đang xử lý chậm hơn tốc độ Gin API đẩy tác vụ vào. System Admin xem các chỉ số đo này trên Grafana (UC-10-0006).
 
 \subsubsection{Nguồn dữ liệu địa điểm}
 \label{sec:gpcn-nguon-du-lieu}
 
 \subparagraph{Giới thiệu}
-HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap~\cite{openstreetmap}, truy vấn qua Overpass API~\cite{overpass}. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, phụ thuộc quyền truy cập và điều kiện cấp phép. Quy trình hợp nhất và các trường dữ liệu được mô tả ở Mục~\ref{sec:du-lieu-poi}.
+HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap~\cite{openstreetmap}, truy vấn qua Overpass API~\cite{overpass}. Hiện tại, nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội); nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này, như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng, là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, phụ thuộc quyền truy cập và điều kiện cấp phép.
 
 \subparagraph{Ưu điểm của OpenStreetMap và Overpass API}
 \begin{itemize}
     \item \textbf{Dữ liệu mở.} OpenStreetMap dùng giấy phép ODbL: được dùng lại khi ghi công, và cơ sở dữ liệu phái sinh được công bố ra ngoài phải dùng cùng giấy phép~\cite{odbl}. Điều kiện chia sẻ tương tự này cần được xét khi hợp nhất dữ liệu OpenStreetMap với nguồn có điều khoản hạn chế (Mục~\ref{sec:du-lieu-poi}).
     \item \textbf{Truy vấn theo vùng và theo loại hình.} Overpass API cho phép lấy các POI trong một vùng khảo sát theo thẻ, nên chỉ thu thập đúng phần cần dùng.
 \end{itemize}
-OpenStreetMap thường thiếu giờ hoạt động, giá vé và đánh giá. HarmoTrek gắn nhãn ``chưa xác minh'' cho các trường này. Hệ thống chỉ bổ sung chúng từ nguồn được phép và không tự suy ra.
+OpenStreetMap thường thiếu giờ hoạt động, giá vé và đánh giá. Địa điểm thiếu các trường này được gắn trạng thái ``chưa xác minh''; hệ thống chỉ bổ sung các trường đó từ nguồn được phép và không tự suy ra.
 
 \subparagraph{So sánh các nguồn dữ liệu}
 Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng thái và vai trò trong HarmoTrek.
@@ -848,78 +861,91 @@ Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng 
 \end{table}
 \FloatBarrier
 
-\subsection{Thiết kế}
-\label{sec:thiet-ke-bo-sung}
+Theo Bảng~\ref{tab:so-sanh-nguon-du-lieu}, OpenStreetMap là nguồn duy nhất có giấy phép mở, nên được dùng làm nguồn khởi tạo. Các nguồn còn lại chỉ bổ sung những trường mà HarmoTrek được phép sử dụng.
 
-Chương này cụ thể hoá các yêu cầu về phân quyền, dữ liệu địa điểm, ràng buộc hậu cần và trình bày thông tin AI thành thiết kế đề xuất. Các chức năng và quy trình dưới đây là định hướng triển khai, chưa phải tuyên bố về tính năng đã hoàn thành hoặc chất lượng đã được đo lường.
-
-\subsubsection{Quản trị nhóm và quy trình quyết định lịch}
-\label{sec:thiet-ke-vai-tro}
-Mô hình tại mục~\ref{sec:quan-tri-nhom} được triển khai bằng phân quyền theo nhóm. Mỗi nhóm có một Trưởng nhóm chịu trách nhiệm quyết định lịch và bắt đầu chuyến đi; việc chuyển quyền phải được ghi nhận. Hệ thống kiểm tra quyền ở phía máy chủ, không chỉ ẩn các nút thao tác trên giao diện.
-
-\begin{table}[htbp]
-    \centering
-    \small
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|P{3.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Thao tác} & \textbf{Trưởng nhóm} & \textbf{Phó nhóm và Khách du lịch} \\
-        \hline
-        Chính sách chung & Thiết lập ngày đi, ngân sách trần, điểm bắt buộc và quy tắc bình chọn & Xem, góp ý và xác nhận thay đổi liên quan \\
-        \hline
-        Hồ sơ cá nhân & Nhập và sửa hồ sơ của chính mình & Nhập và sửa sở thích, ngân sách, lịch tham gia, giới hạn thể lực của chính mình \\
-        \hline
-        Chọn phương án & Bỏ phiếu tham khảo; quyết định cuối cùng và bắt đầu chuyến đi từ một phương án & Bỏ phiếu tham khảo và nêu lý do không đồng thuận; Phó nhóm có thể đóng bình chọn \\
-        \hline
-        Điều chỉnh ràng buộc & Đề xuất thay đổi chính sách chung; không tự sửa trần cá nhân của người khác & Xác nhận hoặc từ chối thay đổi giới hạn của mình \\
-        \hline
-    \end{tabularx}
-    \caption{Phân quyền vận hành trong một nhóm du lịch}
-    \label{tab:phan-quyen-du-lich}
-\end{table}
-\FloatBarrier
-
-Quy trình dự kiến gồm: tạo hội thoại và công bố chính sách; mời người dùng khai báo hồ sơ; yêu cầu gợi ý phương án; giữ các phương án khả thi và bình chọn tham khảo; Trưởng nhóm quyết định và bắt đầu chuyến đi từ một phương án. Kết quả bình chọn chỉ mang tính tham khảo, Trưởng nhóm giữ quyền quyết định cuối cùng. Mỗi lần thay đổi dữ liệu đầu vào làm mất hiệu lực chứng nhận khả thi của các phương án đã giữ trước đó. Không cho phép bắt đầu chuyến đi khi còn ràng buộc cá nhân chưa được xác nhận, dữ liệu bắt buộc chưa đủ hoặc kiểm tra khả thi chưa đạt.
-
-
-\subsubsection{Thu thập và làm giàu dữ liệu địa điểm thực tế}
+\subparagraph{Quy trình hợp nhất dữ liệu}
 \label{sec:du-lieu-poi}
-Thiết kế dữ liệu dự kiến sử dụng OpenStreetMap làm nguồn khởi tạo tọa độ và loại hình POI, sau đó đối chiếu với Google Places API hoặc nguồn Tripadvisor được phép truy cập để bổ sung ảnh, điểm đánh giá và bài đánh giá thực tế khi có. Phạm vi triển khai phụ thuộc quyền truy cập và trường dữ liệu thực sự được cấp; không giả định một nguồn luôn cung cấp đầy đủ mọi trường hoặc toàn bộ bài đánh giá.
-
-\paragraph{Quy trình hợp nhất dữ liệu}
+Dữ liệu từ các nguồn được hợp nhất qua năm bước:
 \begin{enumerate}
-    \item \textbf{Khởi tạo:} thu thập POI trong vùng khảo sát; giữ định danh nguồn, tên, tọa độ, loại hình và thời điểm thu thập. Chuẩn hoá múi giờ, đơn vị tiền tệ và cấu trúc giờ hoạt động.
-    \item \textbf{Đối sánh:} tìm ứng viên tương ứng ở nguồn bổ sung theo tọa độ, tên và địa chỉ. Các trường hợp gần nhau nhưng có tên hoặc loại hình mâu thuẫn được đưa vào hàng đợi kiểm tra; không gộp chỉ dựa vào độ gần địa lý.
-    \item \textbf{Làm giàu:} liên kết định danh chéo và bổ sung trường được phép sử dụng. Điểm đánh giá phải đi kèm thang điểm, số lượt đánh giá và nguồn; không lấy trung bình trực tiếp giữa các nguồn khác thang đo hoặc khác cỡ mẫu.
-    \item \textbf{Kiểm tra:} đối chiếu giờ hoạt động theo ngày, ngày ngoại lệ, chi phí và khả năng tiếp cận. Khi nguồn mâu thuẫn, lưu dấu vết và yêu cầu xác minh; không âm thầm chọn giá trị thuận lợi cho bộ giải.
-    \item \textbf{Công bố phiên bản:} chốt phiên bản dữ liệu dùng để lập lịch và thực nghiệm; ghi thời điểm kiểm tra gần nhất và cảnh báo thông tin chưa chắc chắn trên giao diện.
+    \item \textbf{Khởi tạo.} Hệ thống thu thập các địa điểm trong vùng khảo sát và giữ định danh nguồn, tên, tọa độ, loại hình cùng thời điểm thu thập. Múi giờ, đơn vị tiền tệ và cấu trúc giờ hoạt động được chuẩn hoá ở bước này.
+    \item \textbf{Đối sánh.} Với mỗi địa điểm, hệ thống tìm bản ghi tương ứng ở nguồn bổ sung theo tọa độ, tên và địa chỉ. Các cặp gần nhau nhưng có tên hoặc loại hình mâu thuẫn được đưa vào hàng đợi kiểm tra, thay vì được gộp chỉ vì gần nhau về địa lý.
+    \item \textbf{Làm giàu.} Hệ thống liên kết định danh giữa các nguồn và bổ sung những trường được phép dùng. Điểm đánh giá luôn đi kèm thang điểm, số lượt đánh giá và nguồn, và không được lấy trung bình giữa các nguồn khác thang đo hoặc khác cỡ mẫu.
+    \item \textbf{Kiểm tra.} Giờ hoạt động theo ngày, ngày ngoại lệ, chi phí và khả năng tiếp cận được đối chiếu giữa các nguồn. Khi các nguồn mâu thuẫn, hệ thống lưu dấu vết và yêu cầu xác minh, không tự chọn giá trị có lợi cho bộ giải.
+    \item \textbf{Công bố phiên bản.} Mỗi phiên bản dữ liệu dùng để lập lịch và thực nghiệm được chốt kèm thời điểm kiểm tra gần nhất. Giao diện hiển thị cảnh báo đối với những thông tin chưa chắc chắn.
 \end{enumerate}
 
-\paragraph{Các trường dữ liệu phục vụ kiểm chứng}
-Mỗi POI cần có mã nội bộ, các mã nguồn liên kết, tọa độ, loại hình, nhóm thời gian, giờ hoạt động theo ngày, thời lượng tham quan dự kiến và chi phí theo đối tượng. Thời lượng và chi phí ước tính phải ghi rõ cách xác định, không được trình bày như dữ liệu đã quan sát. Ảnh và đánh giá đi kèm thông tin nguồn; nội dung gốc hoặc liên kết tham chiếu được quản lý theo phạm vi quyền sử dụng. Bản ghi thiếu giờ mở cửa được gắn trạng thái ``chưa xác minh'', không được tự động coi là POI mở cửa tự do.
+Để phục vụ kiểm chứng lịch trình, mỗi địa điểm cần có mã nội bộ, các mã nguồn liên kết, tọa độ, loại hình, nhóm thời gian, giờ hoạt động theo ngày, thời lượng tham quan dự kiến và chi phí theo đối tượng. Thời lượng và chi phí ước tính phải ghi rõ cách xác định, và không được trình bày như dữ liệu đã quan sát. Ngoài ra, ảnh và đánh giá luôn đi kèm thông tin nguồn. Địa điểm thiếu giờ mở cửa được gắn trạng thái ``chưa xác minh'' và không được coi là mở cửa tự do.
 
-Các điều kiện cấp phép, ghi công, hiển thị, lưu trữ và thời hạn giữ dữ liệu của từng nguồn phải được rà soát trước khi tích hợp. Thiết kế mặc định không cho phép thu thập tự động hàng loạt, sao chép toàn bộ review hoặc lưu ảnh lâu dài. Nếu nguồn chưa được cấp quyền hoặc không cung cấp trường cần thiết, hệ thống đánh dấu thiếu dữ liệu và chỉ sử dụng nguồn thay thế đã được phép; không tạo điểm đánh giá hay review giả để lấp chỗ trống.
+Trước khi tích hợp một nguồn, nhóm rà soát điều kiện cấp phép, ghi công, hiển thị, lưu trữ và thời hạn giữ dữ liệu của nguồn đó. Theo mặc định, thiết kế không cho phép thu thập tự động hàng loạt, sao chép toàn bộ bài đánh giá hoặc lưu lâu dài ảnh của nguồn bên ngoài. Nếu một nguồn chưa được cấp quyền hoặc thiếu trường cần thiết, hệ thống đánh dấu thiếu dữ liệu và chỉ dùng nguồn thay thế đã được phép. Hệ thống không tạo điểm đánh giá hay bài đánh giá giả để lấp chỗ trống.
 
-\textbf{Phạm vi dữ liệu hiện có.} Nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội) từ OpenStreetMap~\cite{openstreetmap} qua Overpass API~\cite{overpass}; nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này -- như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng -- chỉ là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, chưa được thực hiện.
+%%%%%%%%%%%%%%%%
 
-\subsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}
+\subsection{Thiết kế}
+\label{sec:thiet-ke}
+\subsubsection{Thiết kế kiến trúc hệ thống}
+\label{sec:thiet-ke-kien-truc}
+
+Hệ thống HarmoTrek gồm chín thành phần: ứng dụng khách, máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} trình bày các thành phần này, công nghệ của từng thành phần và các kết nối giữa chúng. Toàn bộ thành phần phía máy chủ được Docker đóng gói thành image và chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}). Ngoài ra, hệ thống dùng ba dịch vụ bên ngoài là Google, OpenRouter và Sentry. Tên các nhóm thành phần trong hình được giữ bằng tiếng Anh, ví dụ Client, Data storage và Monitoring.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
+    \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
+    \label{fig:kien-truc-tong-quan}
+\end{figure}
+
+Các thành phần trong kiến trúc hệ thống gồm:
+\begin{itemize}
+    \item \textbf{Ứng dụng khách (Client).} Người dùng và hai vai trò quản trị dùng chung ứng dụng web Next.js, còn ứng dụng di động được viết bằng React Native. Cả hai kết nối tới hệ thống qua HTTPS. Phần chat dùng Matrix client SDK để giao tiếp với Synapse.
+    \item \textbf{Nginx.} Nginx là lối vào duy nhất từ Internet, đóng vai trò reverse proxy và kết thúc TLS. Nginx chuyển yêu cầu theo đường dẫn: \texttt{/} tới máy chủ Next.js, \texttt{/api} tới Gin API, \texttt{/\_matrix} tới Synapse và \texttt{/grafana} tới Grafana (Mục~\ref{sec:gpcn-nginx}).
+    \item \textbf{Máy chủ Next.js.} Máy chủ này chạy bằng lệnh \texttt{next start} và dựng các trang web của ứng dụng (Mục~\ref{sec:gpcn-nextjs}). Khi cần dữ liệu, máy chủ Next.js gọi Gin API qua HTTP.
+    \item \textbf{Gin API.} Gin API là máy chủ ứng dụng viết bằng Go và Gin, cung cấp REST API và kênh SSE cho ứng dụng khách (Mục~\ref{sec:gpcn-gin}). Thành phần này là bên duy nhất cấp JWT và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu nghiệp vụ trong PostgreSQL, lưu tệp trong SeaweedFS và đẩy tác vụ nặng vào Hàng đợi Redis.
+    \item \textbf{Rust worker.} Rust worker lấy tác vụ từ Hàng đợi Redis, chạy bộ giải và bộ kiểm tra, rồi ghi kết quả trở lại (Mục~\ref{sec:gpcn-rust}). Thành phần này không gọi mô hình ngôn ngữ.
+    \item \textbf{Harness.} Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react}. Thuật ngữ harness được lấy theo Pi, phần mềm mà tài liệu của nó gọi là ``agent harness''~\cite{pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}), và chỉ kết nối được tới OpenRouter và Gin API.
+    \item \textbf{Synapse.} Synapse là Matrix homeserver chuyển tin nhắn chat giữa các thành viên (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Synapse lưu dữ liệu trong cơ sở dữ liệu PostgreSQL riêng (Homeserver DB). Gin API gọi Synapse qua Admin API của Synapse.
+    \item \textbf{Kho dữ liệu (Data storage).} Nhóm này gồm PostgreSQL cho dữ liệu nghiệp vụ, Redis cho hàng đợi, pub/sub và bộ nhớ đệm, và SeaweedFS cho lưu trữ đối tượng theo S3 API (Mục~\ref{sec:gpcn-csdl} và Mục~\ref{sec:gpcn-luu-tru}).
+    \item \textbf{Bộ Grafana (Monitoring).} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Grafana truy vấn hai kho này để hiển thị dashboard và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
+    \item \textbf{Dịch vụ bên ngoài.} Google cung cấp đăng nhập qua OpenID Connect (Mục~\ref{sec:gpcn-xac-thuc}), và OpenRouter là nhà cung cấp LLM của HarmoTrek (Mục~\ref{sec:gpcn-llm}). Bên cạnh đó, Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}).
+\end{itemize}
+
+Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với một yêu cầu cần AI, Gin API gửi yêu cầu tới Harness qua HTTP. Harness gọi mô hình ngôn ngữ qua OpenRouter, gọi công cụ của Gin API bằng một token có phạm vi giới hạn, và gửi sự kiện về Gin API qua SSE.
+\newpage
+
+\subsubsection{Thiết kế sitemap}
+\subsubsection{Thiết kế lược đồ tuần tự}
+\subsubsection{Thiết kế lược đồ lớp}
+\input{Sections/thiet-ke-csdl.tex}
+
+\subsubsection{Thiết kế mô hình AI}
+\label{sec:thiet-ke-mo-hinh-ai}
+
+\subsubsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}
 \label{sec:rang-buoc-lich-trinh}
-Thiết kế đặt tính khả thi trước mức độ hài lòng: các ràng buộc cứng F1--F8 kiểm soát việc ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển và khung mở cửa, khung ngày, ngân sách nhóm, sức chứa và khả năng tham gia, giới hạn năng lượng từng người, cùng các điểm bắt buộc và cặp điểm không thể đi chung. Khi cần nhiều phương án, ràng buộc cứng F9 đòi hỏi chúng khác nhau về tập (địa điểm, ngày). Chỉ những lịch vượt qua kiểm tra độc lập mới được so sánh về tiện ích chung, mức hài lòng của thành viên thấp nhất và ngày có giá trị thấp nhất. Chi tiết ký hiệu, ràng buộc và cách tính nằm tại Phụ lục~\ref{app:mo-hinh-thuat-toan}.
+Thiết kế đặt tính khả thi của lịch trình trước mức độ hài lòng của thành viên. Tám ràng buộc cứng F1--F8 kiểm soát việc ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển và khung mở cửa, khung ngày, ngân sách nhóm, sức chứa và khả năng tham gia, giới hạn năng lượng của từng người, cùng các điểm bắt buộc và cặp điểm không thể đi chung. Khi cần nhiều phương án, ràng buộc cứng F9 yêu cầu các phương án khác nhau về tập cặp (địa điểm, ngày). Chỉ những lịch trình vượt qua bộ kiểm tra độc lập mới được so sánh theo tiện ích chung, mức hài lòng của thành viên thấp nhất và giá trị của ngày thấp nhất. Ký hiệu, ràng buộc và cách tính chi tiết được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.
 
-\subsubsection{Phương pháp giải bài toán lập lịch trình}
+\subsubsubsection{Phương pháp giải bài toán lập lịch trình}
 \label{sec:phuong-phap-giai}
-Bộ giải đề xuất lịch bằng chèn tham lam, tìm kiếm cục bộ và tìm kiếm lân cận lớn thích nghi (ALNS); với bài toán nhỏ, bộ liệt kê chính xác phục vụ đối chứng trong phạm vi lịch trình chính tắc. Mỗi lịch được bộ kiểm tra độc lập tính lại từ dữ liệu đầu vào trước khi trả về. Thuật toán, giả thiết và giới hạn của chứng nhận chính xác được trình bày tại Phụ lục~\ref{app:mo-hinh-thuat-toan}.
+Bộ giải đề xuất lịch trình bằng ba phương pháp: chèn tham lam, tìm kiếm cục bộ và tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS). Với bài toán cỡ nhỏ, bộ liệt kê chính xác được dùng để đối chứng trong phạm vi lịch trình chính tắc. Trước khi trả về, mỗi lịch trình được bộ kiểm tra độc lập tính lại từ dữ liệu đầu vào. Thuật toán, giả thiết và giới hạn của chứng nhận chính xác được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.
 
-\subsubsection{Trình bày thông tin đánh giá bằng AI}
+\subsubsubsection{Trình bày thông tin đánh giá bằng AI}
 \label{sec:ai-review}
-Thay vì hiển thị hàng loạt review thô, thiết kế dùng LLM để tóm tắt tập đánh giá được phép dùng thành ba thẻ:
-\begin{description}
-    \item[Highlights -- Điểm nổi bật:] các trải nghiệm và đặc trưng được nhắc đến trong tập review, kèm phạm vi dữ liệu và nguồn có thể kiểm tra.
-    \item[Pros \& Cons -- Ưu/Nhược điểm:] các nhận xét tích cực và hạn chế, giữ lại ý kiến trái chiều; không biến một nhận xét đơn lẻ thành kết luận chung.
-    \item[AI Tips -- Lời khuyên:] gợi ý thực hành phù hợp hồ sơ nhóm, chẳng hạn nhịp độ tham quan hoặc điểm cần kiểm tra trước khi đi. Mỗi gợi ý phải phân biệt căn cứ từ review, dữ liệu có cấu trúc và suy luận của AI.
-\end{description}
+Thay vì hiển thị toàn bộ bài đánh giá gốc, HarmoTrek dùng LLM tóm tắt tập đánh giá được phép dùng thành ba thẻ:
+\begin{itemize}
+    \item \textbf{Điểm nổi bật (Highlights).} Thẻ này nêu các trải nghiệm và đặc điểm được nhắc tới trong tập đánh giá. Phạm vi dữ liệu và nguồn được ghi kèm để người dùng kiểm tra lại.
+    \item \textbf{Ưu và nhược điểm (Pros \& Cons).} Thẻ này nêu các nhận xét tích cực và các hạn chế, kể cả ý kiến trái chiều. Một nhận xét đơn lẻ không được trình bày thành kết luận chung.
+    \item \textbf{Lời khuyên (AI Tips).} Thẻ này đưa ra gợi ý phù hợp với hồ sơ của nhóm, ví dụ nhịp độ tham quan hoặc điều cần kiểm tra trước khi đi. Mỗi gợi ý ghi rõ căn cứ đến từ bài đánh giá, từ dữ liệu có cấu trúc hay từ suy luận của AI.
+\end{itemize}
 
-Quy trình xử lý gồm chuẩn hoá và loại bỏ bản trùng, gắn định danh nguồn cho từng review, tóm tắt theo cấu trúc ba thẻ, rồi kiểm tra các nhận định với dữ liệu đầu vào. Nội dung review được xem là dữ liệu, không phải chỉ dẫn cho mô hình. Đầu ra hiển thị số review được dùng, khoảng thời gian và cảnh báo khi mẫu ít hoặc các ý kiến mâu thuẫn. Nếu không đủ căn cứ, thẻ ghi ``chưa đủ dữ liệu'' thay vì tạo nhận xét tích cực mặc định.
+Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trùng, gắn định danh nguồn cho từng bài đánh giá, tóm tắt theo cấu trúc ba thẻ, rồi đối chiếu các nhận định với dữ liệu đầu vào. Trong quy trình này, nội dung bài đánh giá được xem là dữ liệu, không phải chỉ dẫn cho mô hình. Đầu ra hiển thị số bài đánh giá được dùng, khoảng thời gian của chúng và cảnh báo khi mẫu ít hoặc ý kiến mâu thuẫn. Nếu không đủ căn cứ, thẻ ghi ``chưa đủ dữ liệu'' thay vì tạo nhận xét tích cực mặc định. Kết quả tóm tắt được lưu trong thực thể TÓM TẮT ĐÁNH GIÁ (Hình~\ref{fig:eerd-dia-diem}).
 
-Giờ mở cửa, giá vé và khả năng đi đến địa điểm phục vụ kiểm chứng phải lấy từ dữ liệu đã xác minh, không lấy từ câu tóm tắt review. Lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch nếu phù hợp khung mở cửa và ma trận di chuyển. Thiết kế đánh giá sẽ kiểm tra cả tính trung thành với nguồn của ba thẻ và tính phù hợp với nhóm của lời giải thích lựa chọn địa điểm; không chỉ chấm độ trôi chảy của văn bản.
+Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
 
+\subsubsection{Thiết kế API}
+
+\subsubsection{Thiết kế UI/UX}
+
+\subsubsection{Thiết kế test case}
+
+\subsubsection{Các chính sách đối với xử lý của hệ thống và các bên thứ 3}
+
+\subsubsection{Kết chương}

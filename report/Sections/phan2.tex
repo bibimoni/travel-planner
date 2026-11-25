@@ -329,6 +329,34 @@ Năm vai trò xã hội nêu trên không đồng nhất với quyền truy cậ
 
 Quyền quyết định không cho phép trưởng nhóm bỏ qua ràng buộc cứng hoặc tự sửa giới hạn cá nhân của người khác. Chính sách chung được công khai; nếu ngân sách hoặc lịch tham gia thay đổi, hệ thống phải kiểm tra lại tính khả thi và yêu cầu những người bị ảnh hưởng xác nhận. Quy mô nhóm là tham số đầu vào; giới hạn tài nguyên và thời gian giải sẽ được đo trong thực nghiệm, không được diễn giải thành cam kết hỗ trợ số lượng thành viên không giới hạn.
 
+Bảng~\ref{tab:phan-quyen-du-lich} cụ thể hoá quyền của từng vai trò đối với các thao tác chính trong một nhóm.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Thao tác} & \textbf{Trưởng nhóm} & \textbf{Phó nhóm và Khách du lịch} \\
+        \hline
+        Chính sách chung & Thiết lập ngày đi, ngân sách trần, điểm bắt buộc và quy tắc bình chọn & Xem, góp ý và xác nhận thay đổi liên quan \\
+        \hline
+        Hồ sơ cá nhân & Nhập và sửa hồ sơ của chính mình & Nhập và sửa sở thích, ngân sách, lịch tham gia, giới hạn thể lực của chính mình \\
+        \hline
+        Chọn phương án & Bỏ phiếu tham khảo; quyết định cuối cùng và chốt một phương án đã giữ & Bỏ phiếu tham khảo và nêu lý do không đồng thuận; Phó nhóm có thể đóng bình chọn \\
+        \hline
+        Điều chỉnh ràng buộc & Đề xuất thay đổi chính sách chung; không tự sửa trần cá nhân của người khác & Xác nhận hoặc từ chối thay đổi giới hạn của mình \\
+        \hline
+    \end{tabularx}
+    \caption{Phân quyền vận hành trong một nhóm du lịch}
+    \label{tab:phan-quyen-du-lich}
+\end{table}
+\FloatBarrier
+
+Dựa trên phân quyền này, quy trình quyết định lịch trình gồm năm bước. Trưởng nhóm tạo chuyến đi và công bố chính sách chung, sau đó các thành viên khai báo hồ sơ của mình. Tiếp theo, thành viên yêu cầu gợi ý phương án, giữ các phương án khả thi và bỏ phiếu tham khảo. Kết quả bình chọn chỉ có giá trị tham khảo, vì Trưởng nhóm là người quyết định và chốt phương án cuối cùng. Hệ thống không cho chốt phương án khi còn ràng buộc cá nhân chưa được xác nhận, khi thiếu dữ liệu bắt buộc hoặc khi kiểm tra khả thi chưa đạt.
+
+Mỗi lần dữ liệu đầu vào thay đổi, chứng nhận khả thi của các phương án đã giữ trước đó mất hiệu lực. Bên cạnh đó, quyền được kiểm tra ở phía máy chủ chứ không chỉ bằng cách ẩn nút thao tác trên giao diện, và mọi lần chuyển quyền Trưởng nhóm đều được ghi nhận.
+
 \subsubsection{Bốn thế hệ công nghệ du lịch}
 Công nghệ du lịch đã phát triển qua bốn thế hệ, mỗi thế hệ giải một bài toán khác nhau và có một đơn vị thông tin riêng.
 
@@ -673,7 +701,7 @@ Phát biểu theo khung Jobs-to-be-Done:
 
 \subsubsection{Cơ sở tâm lý học của trải nghiệm}
 \label{sec:tam-ly-hoc-trai-nghiem}
-Bốn lý thuyết sau được dùng trực tiếp để biện minh cho các quyết định giao diện và thuật toán. Đây là phần làm cho các quyết định thiết kế ở Chương~\ref{sec:thiet-ke-bo-sung} không phải lựa chọn tuỳ tiện.
+Bốn lý thuyết sau được dùng trực tiếp để biện minh cho các quyết định giao diện và thuật toán. Đây là phần làm cho các quyết định thiết kế ở Chương~\ref{sec:thiet-ke} không phải lựa chọn tuỳ tiện.
 
 \paragraph{Quá tải lựa chọn (choice overload)}
 Khi số lựa chọn tăng quá một ngưỡng, chất lượng quyết định và sự hài lòng với quyết định giảm chứ không tăng~\ReportSourceCite{choice-overload}.
@@ -697,7 +725,7 @@ Con người chấp nhận một kết quả bất lợi dễ dàng hơn nhiều
 \textbf{Hệ quả thiết kế:} đây là cơ sở lý thuyết cho việc hệ thống phải giải thích lịch trình, chứ không chỉ đưa ra lịch trình. Một thành viên biết rằng "địa điểm mình muốn bị loại vì nó đóng cửa vào ngày duy nhất cả nhóm rảnh" sẽ dễ chấp nhận hơn nhiều so với khi chỉ thấy nó biến mất. Nói cách khác: chức năng giải thích không phải tính năng phụ, nó là điều kiện để nhóm đạt đồng thuận.
 
 \subsubsection{Sơ đồ dịch vụ}
-Bản đồ hành trình mô tả những gì người dùng thấy. Sơ đồ dịch vụ (service blueprint) bổ sung những gì diễn ra phía sau, và là cầu nối giữa mục~\ref{sec:hanh-trinh-khach-hang} với kiến trúc ở Mục~\ref{sec:thiet-ke-bo-sung}.
+Bản đồ hành trình mô tả những gì người dùng thấy. Sơ đồ dịch vụ (service blueprint) bổ sung những gì diễn ra phía sau, và là cầu nối giữa mục~\ref{sec:hanh-trinh-khach-hang} với kiến trúc ở Mục~\ref{sec:thiet-ke-kien-truc}.
 
 \begin{figure}[htbp]
     \centering
