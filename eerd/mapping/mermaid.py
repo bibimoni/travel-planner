@@ -1,6 +1,6 @@
 """Sinh sơ đồ Mermaid erDiagram từ schema.dbml, mỗi trang EERD một tệp.
 
-    python3 eerd/mapping/mermaid.py            # ghi eerd/mapping/mermaid/trang-N.mmd
+    python3 eerd/mapping/mermaid.py            # ghi eerd/mapping/mermaid/trang-N.mmd và all.mmd
 
 Bảng của trang khác mà trang này tham chiếu tới được vẽ dạng rút gọn (chỉ khóa chính).
 """
@@ -110,3 +110,13 @@ for p, title in sorted(pages.items()):
         lines.append(f'  {parent} {card} {child} : "{",".join(cc)}"')
     (outdir / f'trang-{p}.mmd').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print(f'trang-{p}.mmd: {len(own)} bảng, {len(others)} bảng ngoài trang, {len(rels)} khóa ngoại')
+
+# Bản đầy đủ: mọi bảng và mọi khóa ngoại trong một sơ đồ.
+lines = ['---', 'title: Lược đồ quan hệ HarmoTrek (toàn bộ)', '---', 'erDiagram']
+for t in tables:
+    lines += entity(t)
+for child, cc, parent, pc, kind in refs:
+    card = '||--o|' if kind == '-' else '||--o{'
+    lines.append(f'  {parent} {card} {child} : "{",".join(cc)}"')
+(outdir / 'all.mmd').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+print(f'all.mmd: {len(tables)} bảng, {len(refs)} khóa ngoại')

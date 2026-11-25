@@ -6,7 +6,7 @@
 | `prelude.sql` | Viết tay: `postgis`, domain `geo_point`. |
 | `extras.sql` | Viết tay: chỉ mục một phần mà DBML không diễn đạt được. |
 | `build.sh` | Sinh `migrations/000001_init_schema.{up,down}.sql` bằng `dbml2sql` (@dbml/cli 11.1.0). |
-| `mermaid.py` | Sinh `mermaid/trang-N.mmd` (Mermaid erDiagram, mỗi trang EERD một tệp, chỉ vẽ khóa ngoại đi ra). Đã đẩy lên Drive thành các trang `Quan hệ 1`–`Quan hệ 8`. |
+| `mermaid.py` | Sinh `mermaid/all.mmd` (toàn bộ 69 bảng, 115 khóa ngoại) và `mermaid/trang-N.mmd` (mỗi trang EERD một tệp, chỉ vẽ khóa ngoại đi ra). Đã đẩy lên Drive thành các trang `Quan hệ 0. Toàn bộ` và `Quan hệ 1`–`Quan hệ 8`. |
 | `smoke.sql` | Kiểm thử khói: chèn một chuyến đi mẫu, kiểm tra 10 ràng buộc từ chối dữ liệu sai, rồi ROLLBACK. |
 
 ```sh
