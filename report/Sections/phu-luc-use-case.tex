@@ -6,8 +6,7 @@ Phụ lục này đặc tả các use case của HarmoTrek, chia thành các h�
 theo một nhóm công việc của người dùng. Mỗi họ gồm nhiều use case, và mỗi use
 case được đánh mã theo dạng UC-xx-yyyy, trong đó xx là mã họ và yyyy là
 số thứ tự trong họ. Mỗi họ trình bày theo cùng một cấu trúc: sơ đồ use case
-của họ, sau đó là bảng đặc tả 11 trường cho từng use case con thuộc họ, kèm
-truy vết tới yêu cầu chức năng tương ứng.
+của họ, sau đó là bảng đặc tả 11 trường cho từng use case con thuộc họ.
 
 Sơ đồ use case tổng quan và mô tả các tác nhân của hệ thống được trình bày ở Mục~\ref{subsec:use-case-tom-tat}.
 
@@ -46,15 +45,15 @@ Khách tạo tài khoản bằng email. Khách xác minh email trước, sau đ�
     \hline
     \textbf{Trigger} & Khách chọn Đăng ký ở màn hình bắt đầu hoặc khi mở liên kết mời vào chuyến đi (UC-04-0003). \\
     \hline
-    \textbf{Basic Flow} & 1. Khách chọn Đăng ký. \newline 2. Hệ thống hiển thị ô nhập email và ô đồng ý \emph{Điều khoản sử dụng} và \emph{Chính sách quyền riêng tư} (mỗi tên là liên kết tới trang tương ứng). \newline 3. Khách nhập email, đánh dấu đồng ý và gửi. \newline 4. Hệ thống gửi liên kết xác minh có thời hạn tới email đó và báo Khách kiểm tra hộp thư. \newline 5. Khách mở liên kết xác minh trong email. \newline 6. Hệ thống hiển thị biểu mẫu đặt mật khẩu. \newline 7. Khách nhập mật khẩu, nhập lại để xác nhận và gửi. \newline 8. Hệ thống tạo tài khoản, lưu phiên bản điều khoản đã đồng ý, đăng nhập cho Khách và mở phần thiết lập hồ sơ sở thích (UC-02-0001). \\
+    \textbf{Basic Flow} & 1. Khách chọn Đăng ký. \newline 2. Hệ thống hiển thị ô nhập email và ô đồng ý \emph{Điều khoản sử dụng} và \emph{Chính sách quyền riêng tư} (mỗi tên là liên kết tới trang tương ứng). \newline 3. Khách nhập email, đánh dấu đồng ý và gửi. \newline 4. Hệ thống gửi liên kết xác minh có thời hạn tới email đó và báo Khách kiểm tra hộp thư. \newline 5. Khách mở liên kết xác minh trong email. \newline 6. Hệ thống hiển thị biểu mẫu đặt mật khẩu. \newline 7. Khách nhập mật khẩu, nhập lại để xác nhận và gửi. \newline 8. Hệ thống tạo tài khoản với tên hiển thị và tên tài khoản mặc định sinh từ email, lưu phiên bản điều khoản đã đồng ý, đăng nhập cho Khách và mở phần thiết lập hồ sơ sở thích (UC-02-0001). \\
     \hline
     \textbf{Alternative Flow} & 2.1. Khách chọn Đăng ký bằng Google: use case chuyển sang UC-01-0003. \newline 8.1. Email này đã dùng để đăng nhập bằng Google trước đó: hệ thống thêm mật khẩu vừa đặt vào tài khoản đó thay vì tạo tài khoản mới; use case kết thúc. \newline 8.2. Khách đến từ liên kết mời vào chuyến đi: sau khi đăng nhập, hệ thống đưa Khách tới trang xác nhận lời mời (UC-04-0003); use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Khách có tài khoản với email đã xác minh và đang đăng nhập. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: email sai định dạng hoặc chưa đánh dấu đồng ý, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 4: email đã được đăng ký, email gửi đi báo email đã có tài khoản, kèm liên kết đăng nhập và quên mật khẩu (UC-01-0004); use case dừng lại. \newline Tại bước 5: liên kết đã hết hạn, hệ thống báo hết hạn và cho gửi lại liên kết; use case quay lại bước 4. \newline Tại bước 5: liên kết đã được dùng, hệ thống báo email đã đăng ký và chuyển tới đăng nhập (UC-01-0002); use case dừng lại. \newline Tại bước 7: mật khẩu không hợp lệ hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 7. \newline Tại bước 8: lỗi khi lưu, hệ thống báo lỗi, liên kết vẫn còn hiệu lực; use case quay lại bước 7. \\
+    \textbf{Exception Flow} & Tại bước 3: email sai định dạng hoặc chưa đánh dấu đồng ý, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 3: email đã thuộc một tài khoản có mật khẩu, hệ thống báo ngay ``Email đã được sử dụng'' kèm lựa chọn đăng nhập (UC-01-0002) hoặc quên mật khẩu (UC-01-0004), không gửi liên kết; use case quay lại bước 3. \newline Tại bước 5: liên kết đã hết hạn, hệ thống báo hết hạn và cho gửi lại liên kết; use case quay lại bước 4. \newline Tại bước 5: liên kết đã được dùng, hệ thống báo email đã đăng ký và chuyển tới đăng nhập (UC-01-0002); use case dừng lại. \newline Tại bước 7: mật khẩu không hợp lệ hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 7. \newline Tại bước 8: lỗi khi lưu, hệ thống báo lỗi, liên kết vẫn còn hiệu lực; use case quay lại bước 7. \\
     \hline
-    \textbf{Special Requirement} & Liên kết hết hạn sau 24 giờ, chỉ dùng một lần. Thông báo ở bước 4 như nhau dù email đã đăng ký hay chưa. Mật khẩu tối thiểu 8 ký tự, chỉ truyền qua HTTPS/TLS (NFR-01), chỉ lưu dạng băm (NFR-02). \\
+    \textbf{Special Requirement} & Liên kết xác minh có thời hạn hiệu lực 24 giờ và chỉ được sử dụng một lần. Mật khẩu phải có tối thiểu 8 ký tự, bao gồm ít nhất một chữ số và một chữ cái in hoa. Dữ liệu xác thực chỉ được truyền qua HTTPS/TLS (NFR-01); mật khẩu chỉ được lưu trữ dưới dạng bản băm (NFR-02).\\
     \hline
   \end{tabularx}}
 \end{table}
@@ -83,7 +82,7 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
     \hline
     \textbf{Trigger} & Khách chọn Đăng nhập, hoặc được chuyển tới màn hình đăng nhập khi mở một chức năng cần tài khoản. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách nhập email và mật khẩu. \newline 2. Hệ thống kiểm tra thông tin đăng nhập. \newline 3. Hệ thống mở phiên đăng nhập và đưa Khách tới trang Khách đang định mở trước khi bị yêu cầu đăng nhập (một chuyến đi, một hội thoại hoặc một liên kết mời). Nếu Khách tự chọn đăng nhập ở màn hình bắt đầu, hệ thống mở danh sách chuyến đi của Khách. \\
+    \textbf{Basic Flow} & 1. Khách nhập địa chỉ email và mật khẩu. \newline 2. Hệ thống xác thực thông tin đăng nhập. \newline 3. Hệ thống khởi tạo phiên đăng nhập và chuyển hướng Khách đến trang đã yêu cầu truy cập trước khi đăng nhập (chuyến đi, hội thoại hoặc liên kết mời). Nếu Khách chủ động đăng nhập từ màn hình bắt đầu, hệ thống chuyển hướng đến trang chủ của Khách. \\
     \hline
     \textbf{Alternative Flow} & 1.1. Khách quên mật khẩu: use case chuyển sang UC-01-0004. \newline 1.2. Khách chọn đăng nhập bằng Google: use case chuyển sang UC-01-0003. \newline 2.1. Điều khoản đã có phiên bản mới hơn bản Khách từng đồng ý: hệ thống báo điều khoản đã cập nhật, kèm liên kết mở bản mới của \emph{Điều khoản sử dụng} và \emph{Chính sách quyền riêng tư}, và yêu cầu Khách đồng ý. Khi Khách đồng ý, hệ thống lưu phiên bản mới; use case tiếp tục bước 3. \newline 3.1. Liên kết Khách đang định mở là liên kết mời vào chuyến đi: use case chuyển sang xác nhận lời mời (UC-04-0003). \\
     \hline
@@ -122,11 +121,11 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
     \hline
     \textbf{Basic Flow} & 1. Khách chọn đăng nhập bằng Google. \newline 2. Hệ thống chuyển Khách tới Google để xác thực. \newline 3. Google xác thực Khách và trả danh tính về cho hệ thống. \newline 4. Hệ thống tìm tài khoản gắn với danh tính Google đó, mở phiên đăng nhập và đưa Khách tới trang như bước 3 của UC-01-0002. \\
     \hline
-    \textbf{Alternative Flow} & 4.1. Danh tính Google chưa gắn với tài khoản nào nhưng email của nó đã thuộc một tài khoản có mật khẩu: hệ thống liên kết danh tính Google vào tài khoản đó, không tạo tài khoản thứ hai, rồi mở phiên đăng nhập như bước 4; use case kết thúc. \newline 4.2. Email của danh tính Google chưa có tài khoản: hệ thống hiển thị ô đồng ý \emph{Điều khoản sử dụng} và \emph{Chính sách quyền riêng tư} (mỗi tên là một liên kết mở trang nội dung tương ứng); khi Khách đồng ý, hệ thống tạo tài khoản mới gắn với danh tính này, lưu phiên bản điều khoản đã đồng ý, đăng nhập cho Khách và mở phần thiết lập hồ sơ sở thích (UC-02-0001); use case kết thúc. \newline 4.3. Tài khoản đã có nhưng đồng ý một phiên bản điều khoản cũ: hệ thống yêu cầu đồng ý lại như luồng 2.1 của UC-01-0002 rồi mở phiên đăng nhập như bước 4; use case kết thúc. \\
+    \textbf{Alternative Flow} & 4.1. Danh tính Google chưa gắn với tài khoản nào nhưng email của nó đã thuộc một tài khoản có mật khẩu: hệ thống liên kết danh tính Google vào tài khoản đó, không tạo tài khoản thứ hai, rồi mở phiên đăng nhập như bước 4; use case kết thúc. \newline 4.2. Email của danh tính Google chưa có tài khoản: hệ thống hiển thị ô đồng ý \emph{Điều khoản sử dụng} và \emph{Chính sách quyền riêng tư} (mỗi tên là một liên kết mở trang nội dung tương ứng); khi Khách đồng ý, hệ thống tạo tài khoản mới gắn với danh tính này, với tên hiển thị lấy từ Google và tên tài khoản mặc định sinh từ email, lưu phiên bản điều khoản đã đồng ý, đăng nhập cho Khách và mở phần thiết lập hồ sơ sở thích (UC-02-0001); use case kết thúc. \newline 4.3. Tài khoản đã có nhưng đồng ý một phiên bản điều khoản cũ: hệ thống yêu cầu đồng ý lại như luồng 2.1 của UC-01-0002 rồi mở phiên đăng nhập như bước 4; use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Khách đang đăng nhập; danh tính Google gắn với đúng một tài khoản HarmoTrek. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: Khách hủy ở màn hình của Google, hệ thống trở về màn hình đăng nhập và không mở phiên nào; use case dừng lại. \newline Tại bước 3: Google không trả được danh tính, hệ thống báo không thể đăng nhập bằng Google và đề nghị đăng nhập bằng mật khẩu; use case dừng lại. \newline Tại bước 4: theo luồng 4.2 hoặc 4.3, Khách không đồng ý điều khoản, hệ thống không tạo tài khoản, không mở phiên và đưa Khách về màn hình bắt đầu; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 3: Khách hủy ở màn hình của Google, hệ thống trở về màn hình đăng nhập và không mở phiên nào; use case dừng lại. \newline Tại bước 3: Google không trả được danh tính, hệ thống báo không thể đăng nhập bằng Google và đề nghị đăng nhập bằng mật khẩu; use case dừng lại. \newline Tại bước 4: tài khoản bị khóa, hệ thống báo tài khoản đang bị khóa và hướng dẫn liên hệ hỗ trợ, không mở phiên; use case dừng lại. \newline Tại bước 4: theo luồng 4.2 hoặc 4.3, Khách không đồng ý điều khoản, hệ thống không tạo tài khoản, không mở phiên và đưa Khách về màn hình bắt đầu; use case dừng lại. \\
     \hline
     \textbf{Special Requirement} & Mỗi danh tính Google gắn với tối đa một tài khoản; hệ thống nhận diện danh tính bằng mã định danh Google, không bằng email. Dữ liệu xác thực chỉ truyền qua HTTPS/TLS (NFR-01). \\
     \hline
@@ -137,8 +136,7 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
 \subsubsection{Quên mật khẩu}
 \label{subsubsec:uc-01-0004}
 
-Khách không nhớ mật khẩu thì đặt lại mật khẩu qua một liên kết gửi về email của tài khoản. Use case này mở rộng đăng nhập (UC-01-0002).
-
+Khách có thể đặt lại mật khẩu thông qua liên kết được gửi đến địa chỉ email đã đăng ký khi không nhớ mật khẩu hiện tại. Use case này mở rộng use case Đăng nhập (UC-01-0002).
 \begin{table}[H]
   \centering
   \small
@@ -157,15 +155,15 @@ Khách không nhớ mật khẩu thì đặt lại mật khẩu qua một liên 
     \hline
     \textbf{Trigger} & Khách chọn Quên mật khẩu ở màn hình đăng nhập. \\
     \hline
-    \textbf{Basic Flow} & 1. Hệ thống yêu cầu Khách nhập email của tài khoản. \newline 2. Khách nhập email và gửi. \newline 3. Hệ thống gửi tới email đó một liên kết đặt lại mật khẩu có thời hạn, và hiển thị: ``Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.'' \newline 4. Khách mở liên kết trong email. \newline 5. Hệ thống hiển thị biểu mẫu đặt mật khẩu mới. \newline 6. Khách nhập mật khẩu mới, nhập lại để xác nhận và gửi. \newline 7. Hệ thống lưu mật khẩu mới, vô hiệu hóa liên kết, kết thúc các phiên đăng nhập đang mở của tài khoản và chuyển Khách tới màn hình đăng nhập. \\
+    \textbf{Basic Flow} & 1. Hệ thống yêu cầu Khách nhập email của tài khoản. \newline 2. Khách nhập email và gửi. \newline 3. Hệ thống gửi tới email đó một liên kết đặt lại mật khẩu có thời hạn và báo Khách kiểm tra hộp thư. \newline 4. Khách mở liên kết trong email. \newline 5. Hệ thống hiển thị biểu mẫu đặt mật khẩu mới. \newline 6. Khách nhập mật khẩu mới, nhập lại để xác nhận và gửi. \newline 7. Hệ thống lưu mật khẩu mới, vô hiệu hóa liên kết, kết thúc các phiên đăng nhập đang mở của tài khoản và chuyển Khách tới màn hình đăng nhập. \\
     \hline
     \textbf{Alternative Flow} & Không có. \\
     \hline
     \textbf{Post-Condition} & Khách đăng nhập được bằng mật khẩu mới; mật khẩu cũ và liên kết vừa dùng không còn hiệu lực. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: email không thuộc tài khoản nào, hệ thống không gửi email; use case dừng lại. \newline Tại bước 4: liên kết đã hết hạn, hệ thống báo liên kết hết hạn và cho Khách nhập email để nhận liên kết mới; use case quay lại bước 2. \newline Tại bước 4: liên kết đã được dùng, hệ thống báo liên kết đã dùng và chuyển tới màn hình đăng nhập; use case dừng lại. \newline Tại bước 6: mật khẩu mới không đạt yêu cầu hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 6. \\
+    \textbf{Exception Flow} & Tại bước 3: email không thuộc tài khoản nào, hệ thống báo ngay ``Email chưa được đăng ký'' kèm lựa chọn đăng ký (UC-01-0001), không gửi email; use case quay lại bước 2. \newline Tại bước 4: liên kết đã hết hạn, hệ thống báo liên kết hết hạn và cho Khách nhập email để nhận liên kết mới; use case quay lại bước 2. \newline Tại bước 4: liên kết đã được dùng, hệ thống báo liên kết đã dùng và chuyển tới màn hình đăng nhập; use case dừng lại. \newline Tại bước 6: mật khẩu mới không đạt yêu cầu hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 6. \\
     \hline
-    \textbf{Special Requirement} & Liên kết hết hạn sau 30 phút và chỉ dùng được một lần. Thông báo ở bước 3 không cho biết email có đăng ký hay không. Mật khẩu chỉ truyền qua HTTPS/TLS (NFR-01) và chỉ lưu dạng băm (NFR-02). \\
+    \textbf{Special Requirement} & Liên kết hết hạn sau 30 phút và chỉ dùng được một lần. Mật khẩu phải có tối thiểu 8 ký tự, bao gồm ít nhất một chữ số và một chữ cái in hoa. Mật khẩu chỉ truyền qua HTTPS/TLS (NFR-01) và chỉ lưu dạng băm (NFR-02). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -231,7 +229,7 @@ Khách du lịch đang dùng tài khoản email và mật khẩu liên kết th�
     \hline
     \textbf{Trigger} & Khách du lịch chọn Liên kết Google trong phần tài khoản. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn liên kết tài khoản Google. \newline 2. Hệ thống chuyển Khách du lịch tới Google để xác thực. \newline 3. Google xác thực Khách du lịch và trả danh tính về cho hệ thống. \newline 4. Hệ thống lưu tài khoản Google vừa xác thực vào tài khoản đang đăng nhập và hiển thị trong phần tài khoản: ``Đã liên kết với \emph{địa chỉ Gmail}''. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn liên kết tài khoản Google. \newline 2. Hệ thống chuyển Khách du lịch tới Google để xác thực. \newline 3. Google xác thực Khách du lịch và trả danh tính về cho hệ thống. \newline 4. Hệ thống lưu tài khoản Google vừa xác thực vào tài khoản đang đăng nhập và hiển thị trong phần tài khoản: ``Đã liên kết với \emph{email Google}''. \\
     \hline
     \textbf{Alternative Flow} & Không có. \\
     \hline
@@ -313,7 +311,7 @@ Khách du lịch đổi mật khẩu đang dùng, hoặc đặt mật khẩu l�
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, mật khẩu giữ nguyên; use case dừng lại. \newline Tại bước 4: mật khẩu hiện tại không đúng, hệ thống báo sai và không đổi gì; use case quay lại bước 3. \newline Tại bước 4: mật khẩu mới không đạt yêu cầu, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 5: lỗi khi lưu, hệ thống giữ mật khẩu cũ và các phiên đang mở; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mật khẩu tối thiểu 8 ký tự. Mật khẩu chỉ truyền qua HTTPS/TLS (NFR-01) và chỉ lưu dạng băm (NFR-02). \\
+    \textbf{Special Requirement} & Mật khẩu phải có tối thiểu 8 ký tự, bao gồm ít nhất một chữ số và một chữ cái in hoa. Dữ liệu mật khẩu chỉ được truyền qua HTTPS/TLS (NFR-01) và chỉ được lưu trữ dưới dạng bản băm (NFR-02). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -355,7 +353,7 @@ Ngay sau khi có tài khoản, Khách du lịch trả lời vài câu hỏi ng�
     \hline
     \textbf{Use Case Name} & Thiết lập hồ sơ sở thích ban đầu \\
     \hline
-    \textbf{Description} & Khách du lịch khai báo sở thích du lịch của mình một lần để không phải khai lại ở mỗi chuyến đi. \\
+    \textbf{Description} & Khách du lịch muốn thiết lập hồ sơ sở thích ban đầu, để hệ thống dùng làm giá trị mặc định khi gợi ý và khi khai báo cho từng chuyến đi, không phải khai lại ở mỗi chuyến.\\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
@@ -417,7 +415,7 @@ Khác với hồ sơ sở thích, đây là các thông tin nhận diện cơ b�
 \subsubsection{Cập nhật hồ sơ sở thích dùng chung}
 \label{subsubsec:uc-02-0003}
 
-Người dùng cập nhật sở thích của mình; các yêu cầu cá nhân đã xác nhận trong các chuyến đi đang có không bị thay đổi theo.
+Khách du lịch cập nhật sở thích của mình; các yêu cầu cá nhân đã xác nhận trong các chuyến đi đang có không bị thay đổi theo.
 
 \begin{table}[H]
   \centering
@@ -454,6 +452,9 @@ Người dùng cập nhật sở thích của mình; các yêu cầu cá nhân �
 \subsubsection{Gửi lời mời kết bạn}
 \label{subsubsec:uc-02-0004}
 
+Khách du lịch tìm một người dùng khác theo email hoặc tên tài khoản, hoặc chọn từ danh sách thành viên
+của chuyến đi chung, rồi gửi lời mời kết bạn. Hai người chỉ thành bạn bè khi người nhận chấp nhận.
+
 \begin{table}[H]
   \centering
   \small
@@ -488,6 +489,8 @@ Người dùng cập nhật sở thích của mình; các yêu cầu cá nhân �
 
 \subsubsection{Phản hồi lời mời kết bạn}
 \label{subsubsec:uc-02-0005}
+
+Người nhận chấp nhận hoặc từ chối một lời mời kết bạn đang chờ. Chỉ người nhận mới phản hồi được lời mời.
 
 \begin{table}[H]
   \centering
@@ -561,6 +564,9 @@ Hủy kết bạn chỉ xóa quan hệ bạn bè. Hai người vẫn là thành 
 \subsubsection{Xem danh sách bạn bè}
 \label{subsubsec:uc-02-0007}
 
+Trang bạn bè gồm danh sách bạn bè và các lời mời kết bạn đang chờ, cả đã nhận lẫn đã gửi. Từ đây Khách
+du lịch đi tới hủy kết bạn, phản hồi hoặc thu hồi lời mời.
+
 \begin{table}[H]
   \centering
   \small
@@ -585,7 +591,7 @@ Hủy kết bạn chỉ xóa quan hệ bạn bè. Hai người vẫn là thành 
     \hline
     \textbf{Post-Condition} & Khách du lịch thấy danh sách bạn bè và các lời mời kết bạn đang chờ của mình tại thời điểm xem. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: Khách du lịch chưa có bạn bè nào, hệ thống hiển thị danh sách trống và gợi ý thêm bạn (UC-02-0004); use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: Khách du lịch chưa có bạn bè nào, hệ thống hiển thị danh sách trống và gợi ý thêm bạn (UC-02-0004); use case tiếp tục bước 3. \\
     \hline
     \textbf{Special Requirement} & Chỉ chính người dùng xem được danh sách bạn bè và lời mời kết bạn của mình. \\
     \hline
@@ -595,6 +601,9 @@ Hủy kết bạn chỉ xóa quan hệ bạn bè. Hai người vẫn là thành 
 
 \subsubsection{Thu hồi lời mời kết bạn}
 \label{subsubsec:uc-02-0008}
+
+Người gửi rút lại một lời mời kết bạn khi người nhận chưa phản hồi. Lời mời đã được chấp nhận thì không
+thu hồi được; khi đó muốn thôi làm bạn thì dùng hủy kết bạn (UC-02-0006).
 
 \begin{table}[H]
   \centering
