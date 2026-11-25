@@ -50,10 +50,10 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 |---|---|---|
 | nginx | `nginx:1.28.0-alpine` | `config/nginx/` |
 | web | build từ `workspace/frontend` | `config/web/web.env` |
-| api | build từ `server` | `config/api/config.yaml` |
+| api | build từ `server` (`golang:1.27.4-trixie` → `scratch`) | `config/api/config.yaml` |
 | migrate | `migrate/migrate:v4.18.3` | `server/migrations/` |
 | synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
-| postgres | `imresamu/postgis:17-3.5` (bản multi-arch của `postgis/postgis`, chạy được trên arm64) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
+| postgres | build từ `docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
 | redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
 | seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
 | alloy | `grafana/alloy:v1.9.0` | `config/alloy/config.alloy` |

@@ -102,15 +102,15 @@ services:
   # ───────────────────────────── data ─────────────────────────────
   postgres:
     <<: *restart
-    # Multi-arch build of the official postgis image by its maintainer (postgis/postgis has no arm64).
-    image: imresamu/postgis:17-3.5
+    build: ./docker/postgres          # postgres:19-trixie + PostGIS
+    image: harmotrek/postgres:19-postgis
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       HARMOTREK_DB_PASSWORD: ${HARMOTREK_DB_PASSWORD:?}
       SYNAPSE_DB_PASSWORD: ${SYNAPSE_DB_PASSWORD:?}
       MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD:?}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql   # PG 18+: PGDATA is /var/lib/postgresql/19/docker
       - ./config/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d harmotrek"]

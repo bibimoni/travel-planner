@@ -1,12 +1,16 @@
-# Gin API: static binary on distroless (no shell, runs as nonroot).
-FROM golang:1.26-alpine AS build
+# Gin API: build with the Go toolchain, run from scratch (only the binary and CA roots).
+FROM golang:1.27.4-trixie AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM scratch
+# CA roots for outbound HTTPS (Sentry, OpenRouter, Synapse over TLS).
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/api /api
+# scratch has no /etc/passwd; run as the conventional "nobody" UID/GID.
+USER 65534:65534
 EXPOSE 8080
 ENTRYPOINT ["/api"]
