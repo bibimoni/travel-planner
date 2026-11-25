@@ -86,6 +86,72 @@ Hình~\ref{fig:eerd-quy} trình bày quỹ nhóm, khoản nợ giữa thành vi�
 \end{figure}
 \FloatBarrier
 %%
-\subsubsubsection{Thiết kế vật lý}
-\label{sec:thiet-ke-vat-ly}
+\subsubsubsection{Thiết kế luận lý}
+\label{sec:thiet-ke-luan-ly}
 %%
+Trên cơ sở mô hình dữ liệu ý niệm đã xây dựng, giai đoạn thiết kế luận lý 
+thực hiện chuyển đổi sơ đồ EERD thành lược đồ cơ sở dữ liệu quan hệ 
+phù hợp với yêu cầu lưu trữ và quản lý dữ liệu của hệ thống HarmoTrek.
+
+Quá trình thiết kế bao gồm việc ánh xạ các thực thể và mối quan hệ 
+thành các lược đồ quan hệ, xác định thuộc tính, khóa chính, khóa ngoại 
+và các ràng buộc toàn vẹn dữ liệu. Các lược đồ quan hệ được chuẩn hóa 
+nhằm hạn chế dư thừa dữ liệu, ngăn ngừa các bất thường trong quá trình 
+cập nhật và bảo đảm tính nhất quán của dữ liệu trong hệ thống.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-1.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: tài khoản, xác thực và quản trị nền tảng}
+    \label{fig:mapping-tai-khoan}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-2.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: nhóm, hội thoại và lời mời}
+    \label{fig:mapping-nhom}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-3.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: tin nhắn, tệp đính kèm và tham chiếu}
+    \label{fig:mapping-tin-nhan}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-4.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: yêu cầu hệ thống, yêu cầu cá nhân, bình chọn và thông báo}
+    \label{fig:mapping-yeu-cau}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-5.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: địa điểm, nguồn dữ liệu và đề xuất địa điểm}
+    \label{fig:mapping-dia-diem}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-6.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: phương án lịch trình, chuyến đi và cộng đồng}
+    \label{fig:mapping-lich-trinh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-7.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: sổ chi tiêu và khoản chi}
+    \label{fig:mapping-khoan-chi}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-8.drawio.png}
+    \caption{Ánh xạ EERD sang lược đồ quan hệ: quỹ nhóm, quyết toán và xác nhận chuyển tiền}
+    \label{fig:mapping-quy}
+\end{figure}
+\FloatBarrier
