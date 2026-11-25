@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as markdown files in `.scratch/`.
 
+`.scratch/` is git-ignored: it is each developer's local tracker and is never pushed. Anything the team must share (decisions, specs others build on) goes into tracked docs such as `CONTEXT.md`, `docs/adr/` or the code's own README.
+
 ## Conventions
 
 - One feature per directory: `.scratch/<feature-slug>/`

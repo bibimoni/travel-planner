@@ -1,0 +1,963 @@
+// HarmoTrek: lược đồ quan hệ ánh xạ từ EERD (eerd/dacn-eerd.drawio, trang 1–8).
+// Sinh SQL PostgreSQL: eerd/mapping/build.sh (dbml2sql của @dbml/cli).
+// Quy ước:
+//   - Tên bảng và cột: snake_case tiếng Anh; note ghi tên thực thể / mối liên kết trong EERD.
+//   - Khóa chính uuid (gen_random_uuid()), trừ conversation_id = room_id và message_id = event_id của Matrix.
+//   - Số tiền: bigint, đơn vị VND.
+//   - Thuộc tính dẫn xuất (qr_code, kind, trust_level, total_cost, fit_score, balance, paid_amount) không lưu.
+//   - Kiểu geo_point (geography(Point,4326)) khai báo trong prelude.sql vì dbml2sql không sinh được kiểu PostGIS.
+
+Project harmotrek {
+  database_type: 'PostgreSQL'
+  Note: 'Ánh xạ EERD → quan hệ theo 9 bước Elmasri–Navathe. Ghi chép cục bộ: .scratch/eerd-mapping/record.md (không có trên git).'
+}
+
+// ───────────────────────── Enum ─────────────────────────
+
+Enum user_type {
+  traveler [note: 'khách du lịch']
+  admin
+}
+Enum admin_role {
+  system [note: 'SYSTEM ADMIN']
+  business [note: 'BUSINESS ADMIN']
+}
+Enum friendship_status {
+  pending [note: 'chờ chấp nhận']
+  accepted [note: 'đã chấp nhận']
+  declined [note: 'đã từ chối']
+}
+Enum member_role {
+  leader [note: 'trưởng nhóm']
+  member [note: 'thành viên']
+}
+Enum invite_type {
+  link
+  qr
+  direct [note: 'mời trực tiếp']
+}
+Enum invite_status {
+  active [note: 'còn hiệu lực']
+  expired [note: 'hết hạn']
+  revoked [note: 'đã thu hồi']
+}
+Enum invite_response {
+  pending [note: 'chưa phản hồi']
+  accepted [note: 'chấp nhận']
+  declined [note: 'từ chối']
+}
+Enum notify_channel {
+  in_app [note: 'trong ứng dụng']
+  email
+}
+Enum message_type {
+  member [note: 'TIN NHẮN THÀNH VIÊN']
+  system [note: 'TIN NHẮN HỆ THỐNG']
+}
+Enum system_message_type {
+  event [note: 'TIN NHẮN SỰ KIỆN']
+  ai [note: 'TIN NHẮN AI']
+}
+Enum ai_message_status {
+  streaming [note: 'đang phát']
+  completed [note: 'hoàn tất']
+  failed [note: 'lỗi']
+  cancelled [note: 'đã hủy']
+}
+Enum request_visibility {
+  private [note: 'riêng tư: lệnh /']
+  public [note: 'công khai: @HarmoTrek']
+}
+Enum request_status {
+  processing [note: 'đang xử lý']
+  needs_clarification [note: 'chờ làm rõ']
+  completed [note: 'hoàn tất']
+  cancelled [note: 'đã hủy']
+  failed [note: 'lỗi']
+}
+Enum requirement_status {
+  draft [note: 'nháp']
+  confirmed [note: 'đã xác nhận']
+}
+Enum place_choice_level {
+  preferred [note: 'ưu tiên']
+  required [note: 'bắt buộc']
+}
+Enum poll_status {
+  draft [note: 'nháp']
+  open [note: 'đang mở']
+  closed [note: 'đã đóng']
+}
+Enum verification_status {
+  verified [note: 'đã xác minh']
+  unverified [note: 'chưa xác minh']
+}
+Enum operating_status {
+  active [note: 'hoạt động']
+  closed [note: 'ngừng hoạt động']
+}
+Enum place_source_name {
+  openstreetmap
+  google_places
+  tripadvisor
+  proposer [note: 'người đề xuất']
+}
+Enum proposal_status {
+  pending [note: 'chờ duyệt']
+  needs_info [note: 'cần bổ sung']
+  accepted [note: 'đã chấp nhận']
+  rejected [note: 'đã từ chối']
+}
+Enum itinerary_type {
+  plan [note: 'PHƯƠNG ÁN LỊCH TRÌNH']
+  reference_trip [note: 'CHUYẾN ĐI THAM KHẢO']
+}
+Enum plan_status {
+  suggested [note: 'gợi ý']
+  kept [note: 'đã giữ']
+}
+Enum plan_feasibility {
+  feasible [note: 'đạt']
+  invalidated [note: 'mất hiệu lực']
+}
+Enum reference_trip_status {
+  public [note: 'công khai']
+  unpublished_by_author [note: 'tác giả gỡ']
+  removed_for_violation [note: 'bị gỡ do vi phạm']
+}
+Enum trip_status {
+  planning [note: 'đang lên kế hoạch']
+  not_started [note: 'chưa bắt đầu']
+  in_progress [note: 'đang diễn ra']
+  ended [note: 'đã kết thúc']
+}
+Enum adjustment_status {
+  pending [note: 'chờ áp dụng']
+  applied [note: 'đã áp dụng']
+  expired [note: 'hết hiệu lực']
+}
+Enum ledger_status {
+  open [note: 'đang mở']
+  settled [note: 'đã quyết toán']
+}
+Enum split_method {
+  equal [note: 'đều']
+  by_amount [note: 'theo số tiền']
+  by_shares [note: 'theo số phần']
+  by_item [note: 'theo món']
+}
+Enum expense_category {
+  food [note: 'ăn uống']
+  transport [note: 'di chuyển']
+  lodging [note: 'lưu trú']
+  tickets [note: 'vé tham quan']
+  shopping [note: 'mua sắm']
+  other [note: 'khác']
+}
+Enum expense_action {
+  update [note: 'sửa']
+  delete [note: 'xóa']
+  restore [note: 'khôi phục']
+}
+Enum debt_status {
+  unpaid [note: 'chưa thanh toán']
+  awaiting_confirmation [note: 'chờ xác nhận']
+  settled [note: 'đã tất toán']
+}
+Enum transfer_type {
+  fund_contribution [note: 'GÓP QUỸ']
+  fund_handover [note: 'BÀN GIAO QUỸ']
+  debt_repayment [note: 'TRẢ NỢ']
+}
+Enum transfer_status {
+  unpaid [note: 'chưa thanh toán']
+  awaiting_confirmation [note: 'chờ xác nhận']
+  received [note: 'đã nhận']
+}
+Enum transfer_method {
+  bank_transfer [note: 'chuyển khoản']
+  cash [note: 'tiền mặt']
+}
+
+// ─────────────── Trang 1: tài khoản, xác thực, quản trị ───────────────
+
+Table users [note: 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU LỊCH, ADMIN)'] {
+  user_id uuid [pk, default: `gen_random_uuid()`]
+  email text [not null, unique]
+  username text [not null, unique]
+  password_hash text
+  phone text
+  type user_type [not null, note: 'thuộc tính phân biệt của d']
+  is_locked boolean [not null, default: false]
+  email_verified_at timestamptz
+  google_linked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table travelers [note: 'KHÁCH DU LỊCH (lớp con của NGƯỜI DÙNG; thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)'] {
+  user_id uuid [pk, ref: - users.user_id]
+  ref_id uuid [not null, unique, ref: - reference_objects.ref_id, note: 'khóa thay thế của hợp U']
+  display_name text [not null]
+  avatar_url text
+  gps_enabled boolean [not null, default: false, note: 'tracking_settings']
+  show_hints boolean [not null, default: true, note: 'tracking_settings']
+  remind_before_min int [note: 'tracking_settings']
+  radius_m int [note: 'tracking_settings']
+  bank_bin text [note: 'bank_account']
+  bank_account_number text [note: 'bank_account']
+  bank_account_holder text [note: 'bank_account']
+  bank_updated_at timestamptz [note: 'bank_account.updated_at']
+}
+
+Table preference_profiles [note: 'HỒ SƠ SỞ THÍCH (thực thể yếu, chọn 1:1 với KHÁCH DU LỊCH)'] {
+  user_id uuid [pk, ref: - travelers.user_id]
+  is_onboarded boolean [not null, default: false]
+  personal_limits text
+  travel_pace text
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table preference_place_types [note: 'HỒ SƠ SỞ THÍCH.place_types (đa trị)'] {
+  user_id uuid [ref: > preference_profiles.user_id]
+  place_type text
+  indexes {
+    (user_id, place_type) [pk]
+  }
+}
+
+Table preference_activities [note: 'HỒ SƠ SỞ THÍCH.activities (đa trị)'] {
+  user_id uuid [ref: > preference_profiles.user_id]
+  activity text
+  indexes {
+    (user_id, activity) [pk]
+  }
+}
+
+Table preference_avoid_items [note: 'HỒ SƠ SỞ THÍCH.avoid_list (đa trị)'] {
+  user_id uuid [ref: > preference_profiles.user_id]
+  avoid_item text
+  indexes {
+    (user_id, avoid_item) [pk]
+  }
+}
+
+Table login_sessions [note: 'PHIÊN ĐĂNG NHẬP; mở: NGƯỜI DÙNG 1 : N'] {
+  session_id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > users.user_id]
+  refresh_token_hash text [not null]
+  device_info text
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+}
+
+Table admins [note: 'ADMIN (lớp con của NGƯỜI DÙNG; chuyên biệt hóa d theo role)'] {
+  user_id uuid [pk, ref: - users.user_id]
+  role admin_role [not null, note: 'thuộc tính phân biệt của d']
+  created_by uuid [ref: > system_admins.user_id, note: 'tạo bởi: SYSTEM ADMIN 1 : N ADMIN; NULL ⇔ được seed']
+}
+
+Table system_admins [note: 'SYSTEM ADMIN'] {
+  user_id uuid [pk, ref: - admins.user_id]
+  seeded_at timestamptz
+}
+
+Table business_admins [note: 'BUSINESS ADMIN'] {
+  user_id uuid [pk, ref: - admins.user_id]
+  granted_at timestamptz [not null, default: `now()`]
+}
+
+Table audit_logs [note: 'AUDIT LOG; ghi: NGƯỜI DÙNG 1 : N, AUDIT LOG tham gia một phần'] {
+  log_id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [ref: > users.user_id, note: 'NULL: đăng nhập thất bại không gắn với tài khoản']
+  category text [not null]
+  event_type text [not null]
+  action text [not null]
+  target_type text
+  summary text
+  reason text
+  detail jsonb
+  result text [not null]
+  ip_address inet
+  user_agent text
+  occurred_at timestamptz [not null, default: `now()`]
+  indexes {
+    (user_id, occurred_at)
+  }
+}
+
+Table terms [note: 'ĐIỀU KHOẢN'] {
+  version text [pk]
+  content text [not null]
+}
+
+Table terms_acceptances [note: 'chấp nhận: KHÁCH DU LỊCH M : N ĐIỀU KHOẢN'] {
+  user_id uuid [ref: > travelers.user_id]
+  terms_version text [ref: > terms.version]
+  accepted_at timestamptz [not null, default: `now()`]
+  indexes {
+    (user_id, terms_version) [pk]
+  }
+}
+
+Table friendships [note: 'kết bạn: KHÁCH DU LỊCH (người gửi, M) : KHÁCH DU LỊCH (người nhận, N)'] {
+  requester_id uuid [ref: > travelers.user_id]
+  addressee_id uuid [ref: > travelers.user_id]
+  status friendship_status [not null, default: 'pending']
+  requested_at timestamptz [not null, default: `now()`]
+  accepted_at timestamptz
+  indexes {
+    (requester_id, addressee_id) [pk]
+  }
+  checks {
+    `requester_id <> addressee_id` [name: 'friendships_not_self']
+  }
+}
+
+// ─────────────── Trang 2: nhóm, hội thoại, lời mời ───────────────
+
+Table groups [note: 'NHÓM; tạo: CHUYẾN ĐI 1 : 1 NHÓM (khóa ngoại đặt ở trips.group_id)'] {
+  group_id uuid [pk, default: `gen_random_uuid()`]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table conversations [note: 'HỘI THOẠI; có: NHÓM 1 : 1 HỘI THOẠI, tham gia toàn phần cả hai phía'] {
+  conversation_id text [pk, note: 'room_id của Matrix']
+  group_id uuid [not null, unique, ref: - groups.group_id]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table group_members [note: 'THÀNH VIÊN NHÓM (thực thể yếu; gồm ← NHÓM, tham gia ← KHÁCH DU LỊCH; khóa riêng phần joined_at)'] {
+  group_id uuid [ref: > groups.group_id]
+  user_id uuid [ref: > travelers.user_id]
+  joined_at timestamptz
+  role member_role [not null, default: 'member']
+  left_at timestamptz
+  indexes {
+    (group_id, user_id, joined_at) [pk]
+  }
+  checks {
+    `left_at IS NULL OR left_at >= joined_at` [name: 'group_members_left_after_join']
+  }
+}
+
+Table invitations [note: 'LỜI MỜI; mời vào: NHÓM 1 : N; gửi: KHÁCH DU LỊCH 1 : N'] {
+  invite_id uuid [pk, default: `gen_random_uuid()`]
+  group_id uuid [not null, ref: > groups.group_id]
+  sender_id uuid [not null, ref: > travelers.user_id]
+  type invite_type [not null]
+  token text [not null, unique]
+  status invite_status [not null, default: 'active']
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz
+}
+
+Table invitation_recipients [note: 'nhận: LỜI MỜI M : N KHÁCH DU LỊCH'] {
+  invite_id uuid [ref: > invitations.invite_id]
+  user_id uuid [ref: > travelers.user_id]
+  response_status invite_response [not null, default: 'pending']
+  responded_at timestamptz [note: 'ghi cả lúc từ chối']
+  channel notify_channel
+  indexes {
+    (invite_id, user_id) [pk]
+  }
+}
+
+// ─────────────── Trang 3: tin nhắn, tệp đính kèm, tham chiếu ───────────────
+
+Table messages [note: 'TIN NHẮN (lớp cha, d: THÀNH VIÊN, HỆ THỐNG); chứa: HỘI THOẠI 1 : N; nội dung ở Synapse'] {
+  message_id text [pk, note: 'event_id của Matrix']
+  conversation_id text [not null, ref: > conversations.conversation_id]
+  type message_type [not null, note: 'thuộc tính phân biệt của d']
+  reply_to_id text [ref: > messages.message_id, note: 'trả lời: gốc 1 : N trả lời']
+  body text
+  sent_at timestamptz [not null]
+  indexes {
+    (conversation_id, sent_at)
+  }
+}
+
+Table member_messages [note: 'TIN NHẮN THÀNH VIÊN; viết: KHÁCH DU LỊCH 1 : N'] {
+  message_id text [pk, ref: - messages.message_id]
+  author_id uuid [not null, ref: > travelers.user_id]
+  edited_at timestamptz
+  deleted_at timestamptz
+}
+
+Table system_messages [note: 'TIN NHẮN HỆ THỐNG (d: SỰ KIỆN, AI)'] {
+  message_id text [pk, ref: - messages.message_id]
+  type system_message_type [not null, note: 'thuộc tính phân biệt của d']
+}
+
+Table event_messages [note: 'TIN NHẮN SỰ KIỆN'] {
+  message_id text [pk, ref: - system_messages.message_id]
+  event_type text [not null]
+}
+
+Table ai_messages [note: 'TIN NHẮN AI (AssistantMessage của AG-UI)'] {
+  message_id text [pk, ref: - system_messages.message_id]
+  agui_message_id text [not null, unique, note: 'messageId của AG-UI']
+  model text
+  status ai_message_status [not null, default: 'streaming']
+  finished_at timestamptz
+}
+
+Table tool_calls [note: 'LỆNH GỌI CÔNG CỤ (thực thể yếu; gọi ← TIN NHẮN AI; khóa riêng phần tool_call_id)'] {
+  message_id text [ref: > ai_messages.message_id]
+  tool_call_id text [note: 'toolCallId của AG-UI']
+  tool_name text [not null]
+  args jsonb
+  result text [note: 'nội dung ToolMessage']
+  status text [not null]
+  indexes {
+    (message_id, tool_call_id) [pk]
+  }
+}
+
+Table attachments [note: 'TỆP ĐÍNH KÈM (thực thể yếu; đính kèm ← TIN NHẮN THÀNH VIÊN; khóa riêng phần file_no)'] {
+  message_id text [ref: > member_messages.message_id]
+  file_no int
+  object_key text [not null]
+  file_name text [not null]
+  mime_type text
+  size_bytes bigint
+  indexes {
+    (message_id, file_no) [pk]
+  }
+  checks {
+    `size_bytes IS NULL OR size_bytes >= 0` [name: 'attachments_size_nonneg']
+  }
+}
+
+Table reference_objects [note: 'ĐỐI TƯỢNG THAM CHIẾU (hợp U của KHÁCH DU LỊCH, PHƯƠNG ÁN LỊCH TRÌNH, ĐỊA ĐIỂM); ref_id là khóa thay thế'] {
+  ref_id uuid [pk, default: `gen_random_uuid()`]
+}
+
+Table message_references [note: 'tham chiếu: TIN NHẮN M : N ĐỐI TƯỢNG THAM CHIẾU; kind (@ ! #) dẫn xuất từ loại đối tượng'] {
+  message_id text [ref: > messages.message_id]
+  ref_id uuid [ref: > reference_objects.ref_id]
+  indexes {
+    (message_id, ref_id) [pk]
+  }
+}
+
+// ─────────────── Trang 4: yêu cầu hệ thống, yêu cầu cá nhân, bình chọn, thông báo ───────────────
+
+Table notifications [note: 'THÔNG BÁO; nhận: NGƯỜI DÙNG 1 : N'] {
+  notification_id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > users.user_id]
+  type text [not null]
+  title text [not null]
+  body text
+  channel notify_channel [not null]
+  link text
+  read_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  indexes {
+    (user_id, created_at)
+  }
+}
+
+Table system_requests [note: 'YÊU CẦU HỆ THỐNG; gửi: KHÁCH DU LỊCH 1 : N; trong: HỘI THOẠI 1 : N'] {
+  request_id uuid [pk, default: `gen_random_uuid()`, note: 'runId của AG-UI']
+  sender_id uuid [not null, ref: > travelers.user_id]
+  conversation_id text [ref: > conversations.conversation_id, note: 'threadId của AG-UI']
+  retry_of_id uuid [ref: > system_requests.request_id, note: 'thử lại: bản gốc 1 : N lần thử lại']
+  source_message_id text [unique, ref: - member_messages.message_id, note: 'xuất phát từ: 1 : 1']
+  result_message_id text [unique, ref: - system_messages.message_id, note: 'đăng kết quả: 1 : 1']
+  visibility request_visibility [not null]
+  kind text [not null]
+  body text
+  status request_status [not null, default: 'processing']
+  result jsonb
+  created_at timestamptz [not null, default: `now()`]
+  finished_at timestamptz
+}
+
+Table personal_requirements [note: 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)'] {
+  user_id uuid [ref: > travelers.user_id]
+  trip_id uuid [ref: > trips.trip_id]
+  budget_max bigint
+  energy_limit text
+  constraints text
+  status requirement_status [not null, default: 'draft']
+  confirmed_at timestamptz
+  indexes {
+    (user_id, trip_id) [pk]
+  }
+  checks {
+    `budget_max IS NULL OR budget_max >= 0` [name: 'personal_requirements_budget_nonneg']
+  }
+}
+
+Table personal_requirement_date_ranges [note: 'YÊU CẦU CÁ NHÂN.date_range (đa trị, phức hợp)'] {
+  user_id uuid
+  trip_id uuid
+  start_date date
+  end_date date
+  indexes {
+    (user_id, trip_id, start_date, end_date) [pk]
+  }
+  checks {
+    `end_date >= start_date` [name: 'date_ranges_ordered']
+  }
+}
+
+Table personal_requirement_shared_fields [note: 'YÊU CẦU CÁ NHÂN.shared_fields (đa trị); mặc định rỗng'] {
+  user_id uuid
+  trip_id uuid
+  field_name text
+  indexes {
+    (user_id, trip_id, field_name) [pk]
+  }
+}
+
+Table personal_requirement_places [note: 'chọn: YÊU CẦU CÁ NHÂN M : N ĐỊA ĐIỂM'] {
+  user_id uuid
+  trip_id uuid
+  place_id uuid [ref: > places.place_id]
+  level place_choice_level [not null]
+  chosen_at timestamptz [not null, default: `now()`]
+  indexes {
+    (user_id, trip_id, place_id) [pk]
+  }
+}
+
+Table polls [note: 'BÌNH CHỌN; tạo: KHÁCH DU LỊCH 1 : N; có: HỘI THOẠI 1 : N'] {
+  poll_id uuid [pk, default: `gen_random_uuid()`]
+  creator_id uuid [not null, ref: > travelers.user_id]
+  conversation_id text [not null, ref: > conversations.conversation_id]
+  question text [not null]
+  status poll_status [not null, default: 'draft']
+  allow_multiple boolean [not null, default: false]
+  close_at timestamptz
+  closed_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table poll_references [note: 'gắn: BÌNH CHỌN M : N ĐỐI TƯỢNG THAM CHIẾU'] {
+  poll_id uuid [ref: > polls.poll_id]
+  ref_id uuid [ref: > reference_objects.ref_id]
+  indexes {
+    (poll_id, ref_id) [pk]
+  }
+}
+
+Table poll_options [note: 'LỰA CHỌN (thực thể yếu; gồm ← BÌNH CHỌN; khóa riêng phần option_no); thêm: KHÁCH DU LỊCH 1 : N'] {
+  poll_id uuid [ref: > polls.poll_id]
+  option_no int
+  label text [not null]
+  added_by uuid [ref: > travelers.user_id]
+  added_at timestamptz
+  indexes {
+    (poll_id, option_no) [pk]
+  }
+}
+
+Table poll_option_references [note: 'gắn: LỰA CHỌN M : N ĐỐI TƯỢNG THAM CHIẾU'] {
+  poll_id uuid
+  option_no int
+  ref_id uuid [ref: > reference_objects.ref_id]
+  indexes {
+    (poll_id, option_no, ref_id) [pk]
+  }
+}
+
+Table votes [note: 'bỏ phiếu: KHÁCH DU LỊCH M : N LỰA CHỌN'] {
+  user_id uuid [ref: > travelers.user_id]
+  poll_id uuid
+  option_no int
+  voted_at timestamptz [not null, default: `now()`]
+  indexes {
+    (user_id, poll_id, option_no) [pk]
+    (poll_id, option_no)
+  }
+}
+
+// ─────────────── Trang 5: địa điểm, nguồn dữ liệu, đề xuất địa điểm ───────────────
+
+Table places [note: 'ĐỊA ĐIỂM (thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)'] {
+  place_id uuid [pk, default: `gen_random_uuid()`]
+  ref_id uuid [not null, unique, ref: - reference_objects.ref_id]
+  name text [not null]
+  description text
+  address text
+  category text
+  location geo_point [not null, note: 'location{lat, lon}, PostGIS']
+  opening_hours jsonb [note: 'đa trị; lưu JSONB theo ràng buộc trang 5']
+  osm_tags jsonb
+  cost bigint
+  visit_duration_min int
+  contact text
+  website text
+  verification_status verification_status [not null, default: 'unverified']
+  operating_status operating_status [not null, default: 'active']
+  current_revision_no int [note: 'số phiên bản hiện tại (không phải mối liên kết)']
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table place_cover_photos [note: 'ĐỊA ĐIỂM.cover_photo (đa trị, phức hợp)'] {
+  place_id uuid [ref: > places.place_id]
+  object_key text
+  name text
+  mime_type text
+  size_bytes bigint
+  indexes {
+    (place_id, object_key) [pk]
+  }
+}
+
+Table place_sources [note: 'NGUỒN DỮ LIỆU (thực thể yếu; có nguồn ← ĐỊA ĐIỂM; khóa riêng phần source_name)'] {
+  place_id uuid [ref: > places.place_id]
+  source_name place_source_name
+  external_id text
+  rating numeric(4,2)
+  rating_scale numeric(4,2)
+  rating_count int
+  fetched_at timestamptz
+  indexes {
+    (place_id, source_name) [pk]
+    (source_name, external_id) [unique]
+  }
+  checks {
+    `(rating IS NULL) = (rating_scale IS NULL) AND (rating IS NULL) = (rating_count IS NULL)` [name: 'place_sources_rating_complete']
+  }
+}
+
+Table review_summaries [note: 'TÓM TẮT ĐÁNH GIÁ (thực thể yếu; có ← ĐỊA ĐIỂM, 1 : 1)'] {
+  place_id uuid [pk, ref: - places.place_id]
+  highlights text
+  pros_cons text
+  tips text
+  review_count int
+  period text
+  generated_at timestamptz [not null]
+}
+
+Table place_revisions [note: 'PHIÊN BẢN ĐỊA ĐIỂM (thực thể yếu; có phiên bản ← ĐỊA ĐIỂM; khóa riêng phần revision_no); là tác giả: BUSINESS ADMIN 1 : N'] {
+  place_id uuid [ref: > places.place_id]
+  revision_no int
+  editor_id uuid [ref: > business_admins.user_id]
+  changes jsonb [not null]
+  source text
+  reason text
+  edited_at timestamptz [not null, default: `now()`]
+  indexes {
+    (place_id, revision_no) [pk]
+  }
+}
+
+Table place_proposals [note: 'ĐỀ XUẤT ĐỊA ĐIỂM; đề xuất: KHÁCH DU LỊCH 1 : N; duyệt: BUSINESS ADMIN 1 : N; tạo thành: 1 : 1 ĐỊA ĐIỂM'] {
+  proposal_id uuid [pk, default: `gen_random_uuid()`]
+  proposer_id uuid [not null, ref: > travelers.user_id]
+  reviewer_id uuid [ref: > business_admins.user_id]
+  place_id uuid [unique, ref: - places.place_id, note: 'tạo thành']
+  name text [not null]
+  description text
+  address text
+  category text
+  location geo_point
+  opening_hours jsonb
+  cost bigint
+  info_source text
+  status proposal_status [not null, default: 'pending']
+  reason text
+  created_at timestamptz [not null, default: `now()`]
+  reviewed_at timestamptz
+}
+
+Table place_proposal_cover_photos [note: 'ĐỀ XUẤT ĐỊA ĐIỂM.cover_photo (đa trị, phức hợp)'] {
+  proposal_id uuid [ref: > place_proposals.proposal_id]
+  object_key text
+  name text
+  mime_type text
+  size_bytes bigint
+  indexes {
+    (proposal_id, object_key) [pk]
+  }
+}
+
+// ─────────────── Trang 6: phương án lịch trình, chuyến đi, cộng đồng ───────────────
+
+Table itineraries [note: 'LỊCH TRÌNH (lớp cha, d: PHƯƠNG ÁN LỊCH TRÌNH, CHUYẾN ĐI THAM KHẢO); total_cost dẫn xuất'] {
+  itinerary_id uuid [pk, default: `gen_random_uuid()`]
+  type itinerary_type [not null, note: 'thuộc tính phân biệt của d']
+  title text
+  start_date date
+  end_date date
+  created_at timestamptz [not null, default: `now()`]
+  checks {
+    `end_date IS NULL OR start_date IS NULL OR end_date >= start_date` [name: 'itineraries_dates_ordered']
+  }
+}
+
+Table itinerary_items [note: 'MỤC LỊCH TRÌNH (thực thể yếu; gồm ← LỊCH TRÌNH; khóa riêng phần day_seq_no{day_no, seq_no}); tại: ĐỊA ĐIỂM 1 : N'] {
+  itinerary_id uuid [ref: > itineraries.itinerary_id]
+  day_no int
+  seq_no int
+  place_id uuid [not null, ref: > places.place_id]
+  depart_at timestamptz
+  arrive_at timestamptz
+  travel_mode text
+  est_cost bigint
+  indexes {
+    (itinerary_id, day_no, seq_no) [pk]
+  }
+}
+
+Table itinerary_plans [note: 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH TRÌNH; thành viên của hợp U); thuộc: CHUYẾN ĐI 1 : N; tạo ra: YÊU CẦU HỆ THỐNG 1 : N; giữ: KHÁCH DU LỊCH 1 : N'] {
+  itinerary_id uuid [pk, ref: - itineraries.itinerary_id]
+  ref_id uuid [not null, unique, ref: - reference_objects.ref_id]
+  trip_id uuid [not null, ref: > trips.trip_id]
+  request_id uuid [ref: > system_requests.request_id]
+  kept_by uuid [ref: > travelers.user_id]
+  kept_at timestamptz
+  status plan_status [not null, default: 'suggested']
+  feasibility plan_feasibility [not null, default: 'feasible']
+  input_snapshot jsonb
+  deleted_at timestamptz
+  checks {
+    `(kept_by IS NULL) = (kept_at IS NULL)` [name: 'itinerary_plans_kept_pair']
+  }
+}
+
+Table reference_trips [note: 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N'] {
+  itinerary_id uuid [pk, ref: - itineraries.itinerary_id]
+  source_trip_id uuid [not null, ref: > trips.trip_id, note: 'đăng thành']
+  author_id uuid [not null, ref: > travelers.user_id]
+  description text
+  status reference_trip_status [not null, default: 'public']
+  published_at timestamptz [not null, default: `now()`]
+  unpublished_at timestamptz
+  removed_by uuid [ref: > business_admins.user_id, note: 'gỡ vi phạm']
+  reason_code text [note: 'gỡ vi phạm; theo FR-99']
+  note text [note: 'gỡ vi phạm']
+  removed_at timestamptz [note: 'gỡ vi phạm']
+}
+
+Table reference_trip_tags [note: 'CHUYẾN ĐI THAM KHẢO.tags (đa trị)'] {
+  itinerary_id uuid [ref: > reference_trips.itinerary_id]
+  tag text
+  indexes {
+    (itinerary_id, tag) [pk]
+  }
+}
+
+Table trips [note: 'CHUYẾN ĐI; tạo: 1 : 1 NHÓM; theo lịch: 1 : 1 PHƯƠNG ÁN; bắt đầu từ: CHUYẾN ĐI THAM KHẢO 1 : N'] {
+  trip_id uuid [pk, default: `gen_random_uuid()`]
+  group_id uuid [not null, unique, ref: - groups.group_id, note: 'tạo']
+  schedule_id uuid [unique, ref: - itinerary_plans.itinerary_id, note: 'theo lịch']
+  origin_id uuid [ref: > reference_trips.itinerary_id, note: 'bắt đầu từ']
+  name text [not null]
+  description text
+  status trip_status [not null, default: 'planning']
+  created_at timestamptz [not null, default: `now()`]
+  confirmed_at timestamptz
+  started_at timestamptz
+  ended_at timestamptz
+  archived_at timestamptz
+}
+
+Table adjustments [note: 'ĐỀ XUẤT ĐIỀU CHỈNH; cho: CHUYẾN ĐI 1 : N; đề xuất: PHƯƠNG ÁN 1 : N; áp dụng: KHÁCH DU LỊCH 1 : N'] {
+  adjustment_id uuid [pk, default: `gen_random_uuid()`]
+  trip_id uuid [not null, ref: > trips.trip_id, note: 'cho']
+  plan_id uuid [not null, ref: > itinerary_plans.itinerary_id, note: 'đề xuất']
+  applied_by uuid [ref: > travelers.user_id, note: 'áp dụng']
+  applied_at timestamptz [note: 'áp dụng']
+  reason text
+  diff_summary text
+  status adjustment_status [not null, default: 'pending']
+  created_at timestamptz [not null, default: `now()`]
+  checks {
+    `(applied_by IS NULL) = (applied_at IS NULL)` [name: 'adjustments_applied_pair']
+  }
+}
+
+// ─────────────── Trang 7: sổ chi tiêu, khoản chi ───────────────
+
+Table ledgers [note: 'SỔ CHI TIÊU; có: CHUYẾN ĐI 1 : 1'] {
+  ledger_id uuid [pk, default: `gen_random_uuid()`]
+  trip_id uuid [not null, unique, ref: - trips.trip_id]
+  status ledger_status [not null, default: 'open']
+  settled_at timestamptz
+}
+
+Table expenses [note: 'KHOẢN CHI (d theo split_method: KHOẢN CHI THEO MÓN); gồm: SỔ 1 : N; ghi, gắn, chi từ quỹ: 1 : N'] {
+  expense_id uuid [pk, default: `gen_random_uuid()`]
+  ledger_id uuid [not null, ref: > ledgers.ledger_id, note: 'gồm']
+  recorder_id uuid [not null, ref: > travelers.user_id, note: 'ghi']
+  place_id uuid [ref: > places.place_id, note: 'gắn']
+  fund_id uuid [ref: > funds.fund_id, note: 'chi từ quỹ']
+  fund_amount bigint [note: 'chi từ quỹ.fund_amount']
+  amount bigint [not null]
+  description text
+  category expense_category [not null]
+  split_method split_method [not null, note: 'thuộc tính định nghĩa lớp con']
+  free_place_name text
+  spent_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz
+  checks {
+    `amount > 0` [name: 'expenses_amount_positive']
+    `(fund_id IS NULL) = (fund_amount IS NULL)` [name: 'expenses_fund_pair']
+    `fund_amount IS NULL OR (fund_amount >= 0 AND fund_amount <= amount)` [name: 'expenses_fund_amount_range']
+  }
+}
+
+Table itemized_expenses [note: 'KHOẢN CHI THEO MÓN'] {
+  expense_id uuid [pk, ref: - expenses.expense_id]
+  tax bigint [not null, default: 0]
+  service_fee bigint [not null, default: 0]
+  discount bigint [not null, default: 0]
+}
+
+Table expense_items [note: 'MÓN (thực thể yếu; gồm ← KHOẢN CHI THEO MÓN; khóa riêng phần item_no)'] {
+  expense_id uuid [ref: > itemized_expenses.expense_id]
+  item_no int
+  name text [not null]
+  unit_price bigint [not null]
+  quantity int [not null, default: 1]
+  indexes {
+    (expense_id, item_no) [pk]
+  }
+  checks {
+    `unit_price >= 0 AND quantity > 0` [name: 'expense_items_positive']
+  }
+}
+
+Table expense_item_assignees [note: 'gán cho: MÓN M : N KHÁCH DU LỊCH'] {
+  expense_id uuid
+  item_no int
+  user_id uuid [ref: > travelers.user_id]
+  shares int [not null, default: 1]
+  indexes {
+    (expense_id, item_no, user_id) [pk]
+  }
+}
+
+Table expense_payers [note: 'trả: KHOẢN CHI M : N KHÁCH DU LỊCH'] {
+  expense_id uuid [ref: > expenses.expense_id]
+  user_id uuid [ref: > travelers.user_id]
+  paid_amount bigint [not null]
+  indexes {
+    (expense_id, user_id) [pk]
+  }
+  checks {
+    `paid_amount > 0` [name: 'expense_payers_positive']
+  }
+}
+
+Table expense_shares [note: 'chịu phần: KHOẢN CHI M : N KHÁCH DU LỊCH'] {
+  expense_id uuid [ref: > expenses.expense_id]
+  user_id uuid [ref: > travelers.user_id]
+  share_amount bigint [not null]
+  shares int
+  indexes {
+    (expense_id, user_id) [pk]
+  }
+  checks {
+    `share_amount >= 0` [name: 'expense_shares_nonneg']
+  }
+}
+
+Table expense_history [note: 'LỊCH SỬ KHOẢN CHI (thực thể yếu; có lịch sử ← KHOẢN CHI; khóa riêng phần version_no); thực hiện: KHÁCH DU LỊCH 1 : N'] {
+  expense_id uuid [ref: > expenses.expense_id]
+  version_no int
+  actor_id uuid [not null, ref: > travelers.user_id]
+  action expense_action [not null]
+  snapshot jsonb [not null]
+  changed_at timestamptz [not null, default: `now()`]
+  indexes {
+    (expense_id, version_no) [pk]
+  }
+}
+
+Table receipt_photos [note: 'ẢNH HÓA ĐƠN (thực thể yếu; đính kèm ← KHOẢN CHI; khóa riêng phần photo_no)'] {
+  expense_id uuid [ref: > expenses.expense_id]
+  photo_no int
+  object_key text [not null]
+  ocr_suggestion jsonb
+  uploaded_at timestamptz [not null, default: `now()`]
+  indexes {
+    (expense_id, photo_no) [pk]
+  }
+}
+
+// ─────────────── Trang 8: quỹ nhóm, quyết toán, chuyển tiền ───────────────
+
+Table funds [note: 'QUỸ NHÓM; có: SỔ CHI TIÊU 1 : 1; giữ quỹ: KHÁCH DU LỊCH 1 : N; balance dẫn xuất'] {
+  fund_id uuid [pk, default: `gen_random_uuid()`]
+  ledger_id uuid [not null, unique, ref: - ledgers.ledger_id]
+  holder_id uuid [not null, ref: > travelers.user_id, note: 'giữ quỹ']
+  suggested_amount bigint
+  due_date date
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table fund_custom_contributions [note: 'mức góp riêng: QUỸ NHÓM M : N KHÁCH DU LỊCH'] {
+  fund_id uuid [ref: > funds.fund_id]
+  user_id uuid [ref: > travelers.user_id]
+  amount bigint [not null]
+  indexes {
+    (fund_id, user_id) [pk]
+  }
+  checks {
+    `amount >= 0` [name: 'fund_custom_contributions_nonneg']
+  }
+}
+
+Table debts [note: 'KHOẢN NỢ; sinh ra: SỔ 1 : N; nợ, được nhận: KHÁCH DU LỊCH 1 : N; paid_amount dẫn xuất'] {
+  debt_id uuid [pk, default: `gen_random_uuid()`]
+  ledger_id uuid [not null, ref: > ledgers.ledger_id, note: 'sinh ra']
+  debtor_id uuid [not null, ref: > travelers.user_id, note: 'nợ']
+  creditor_id uuid [not null, ref: > travelers.user_id, note: 'được nhận']
+  amount bigint [not null]
+  status debt_status [not null, default: 'unpaid']
+  created_at timestamptz [not null, default: `now()`]
+  checks {
+    `amount > 0` [name: 'debts_amount_positive']
+    `debtor_id <> creditor_id` [name: 'debts_distinct_parties']
+  }
+}
+
+Table transfers [note: 'KHOẢN CHUYỂN (d: GÓP QUỸ, BÀN GIAO QUỸ, TRẢ NỢ); chuyển, nhận: KHÁCH DU LỊCH 1 : N'] {
+  transfer_id uuid [pk, default: `gen_random_uuid()`]
+  type transfer_type [not null, note: 'thuộc tính phân biệt của d']
+  sender_id uuid [not null, ref: > travelers.user_id, note: 'chuyển']
+  receiver_id uuid [not null, ref: > travelers.user_id, note: 'nhận']
+  amount bigint [not null]
+  received_amount bigint
+  reference_code text [not null, unique]
+  method transfer_method [not null]
+  status transfer_status [not null, default: 'unpaid']
+  marked_at timestamptz
+  confirmed_at timestamptz
+  checks {
+    `amount > 0` [name: 'transfers_amount_positive']
+    `received_amount IS NULL OR received_amount >= 0` [name: 'transfers_received_nonneg']
+  }
+}
+
+Table fund_contributions [note: 'GÓP QUỸ; góp vào: QUỸ NHÓM 1 : N'] {
+  transfer_id uuid [pk, ref: - transfers.transfer_id]
+  fund_id uuid [not null, ref: > funds.fund_id]
+}
+
+Table fund_handovers [note: 'BÀN GIAO QUỸ; bàn giao: QUỸ NHÓM 1 : N'] {
+  transfer_id uuid [pk, ref: - transfers.transfer_id]
+  fund_id uuid [not null, ref: > funds.fund_id]
+}
+
+Table debt_repayments [note: 'TRẢ NỢ; trả cho: KHOẢN NỢ 1 : N'] {
+  transfer_id uuid [pk, ref: - transfers.transfer_id]
+  debt_id uuid [not null, ref: > debts.debt_id]
+}
+
+// ─────────────── Khóa ngoại nhiều cột ───────────────
+
+Ref: personal_requirement_date_ranges.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_shared_fields.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_places.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: poll_option_references.(poll_id, option_no) > poll_options.(poll_id, option_no)
+Ref: votes.(poll_id, option_no) > poll_options.(poll_id, option_no)
+Ref: expense_item_assignees.(expense_id, item_no) > expense_items.(expense_id, item_no)

@@ -1,0 +1,136 @@
+---
+title: Trang 4. yêu cầu hệ thống, yêu cầu cá nhân, bình chọn, thông báo
+---
+erDiagram
+  notifications {
+    uuid notification_id PK
+    uuid user_id FK
+    text type
+    text title
+    text body
+    notify_channel channel
+    text link
+    timestamptz read_at
+    timestamptz created_at
+  }
+  system_requests {
+    uuid request_id PK
+    uuid sender_id FK
+    text conversation_id FK
+    uuid retry_of_id FK
+    text source_message_id FK,UK
+    text result_message_id FK,UK
+    request_visibility visibility
+    text kind
+    text body
+    request_status status
+    jsonb result
+    timestamptz created_at
+    timestamptz finished_at
+  }
+  personal_requirements {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    bigint budget_max
+    text energy_limit
+    text constraints
+    requirement_status status
+    timestamptz confirmed_at
+  }
+  personal_requirement_date_ranges {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    date start_date PK
+    date end_date PK
+  }
+  personal_requirement_shared_fields {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text field_name PK
+  }
+  personal_requirement_places {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    uuid place_id PK,FK
+    place_choice_level level
+    timestamptz chosen_at
+  }
+  polls {
+    uuid poll_id PK
+    uuid creator_id FK
+    text conversation_id FK
+    text question
+    poll_status status
+    boolean allow_multiple
+    timestamptz close_at
+    timestamptz closed_at
+    timestamptz created_at
+  }
+  poll_references {
+    uuid poll_id PK,FK
+    uuid ref_id PK,FK
+  }
+  poll_options {
+    uuid poll_id PK,FK
+    int option_no PK
+    text label
+    uuid added_by FK
+    timestamptz added_at
+  }
+  poll_option_references {
+    uuid poll_id PK,FK
+    int option_no PK,FK
+    uuid ref_id PK,FK
+  }
+  votes {
+    uuid user_id PK,FK
+    uuid poll_id PK,FK
+    int option_no PK,FK
+    timestamptz voted_at
+  }
+  conversations {
+    text conversation_id PK
+  }
+  member_messages {
+    text message_id PK,FK
+  }
+  places {
+    uuid place_id PK
+  }
+  reference_objects {
+    uuid ref_id PK
+  }
+  system_messages {
+    text message_id PK,FK
+  }
+  travelers {
+    uuid user_id PK,FK
+  }
+  trips {
+    uuid trip_id PK
+  }
+  users {
+    uuid user_id PK
+  }
+  users ||--o{ notifications : "user_id"
+  travelers ||--o{ system_requests : "sender_id"
+  conversations ||--o{ system_requests : "conversation_id"
+  system_requests ||--o{ system_requests : "retry_of_id"
+  member_messages ||--o| system_requests : "source_message_id"
+  system_messages ||--o| system_requests : "result_message_id"
+  travelers ||--o{ personal_requirements : "user_id"
+  trips ||--o{ personal_requirements : "trip_id"
+  places ||--o{ personal_requirement_places : "place_id"
+  travelers ||--o{ polls : "creator_id"
+  conversations ||--o{ polls : "conversation_id"
+  polls ||--o{ poll_references : "poll_id"
+  reference_objects ||--o{ poll_references : "ref_id"
+  polls ||--o{ poll_options : "poll_id"
+  travelers ||--o{ poll_options : "added_by"
+  reference_objects ||--o{ poll_option_references : "ref_id"
+  travelers ||--o{ votes : "user_id"
+  personal_requirements ||--o{ personal_requirement_date_ranges : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_shared_fields : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_places : "user_id,trip_id"
+  poll_options ||--o{ poll_option_references : "poll_id,option_no"
+  poll_options ||--o{ votes : "poll_id,option_no"

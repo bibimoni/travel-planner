@@ -1,0 +1,121 @@
+---
+title: Trang 1. tài khoản, xác thực, quản trị
+---
+erDiagram
+  users {
+    uuid user_id PK
+    text email UK
+    text username UK
+    text password_hash
+    text phone
+    user_type type
+    boolean is_locked
+    timestamptz email_verified_at
+    timestamptz google_linked_at
+    timestamptz created_at
+  }
+  travelers {
+    uuid user_id PK,FK
+    uuid ref_id FK,UK
+    text display_name
+    text avatar_url
+    boolean gps_enabled
+    boolean show_hints
+    int remind_before_min
+    int radius_m
+    text bank_bin
+    text bank_account_number
+    text bank_account_holder
+    timestamptz bank_updated_at
+  }
+  preference_profiles {
+    uuid user_id PK,FK
+    boolean is_onboarded
+    text personal_limits
+    text travel_pace
+    timestamptz updated_at
+  }
+  preference_place_types {
+    uuid user_id PK,FK
+    text place_type PK
+  }
+  preference_activities {
+    uuid user_id PK,FK
+    text activity PK
+  }
+  preference_avoid_items {
+    uuid user_id PK,FK
+    text avoid_item PK
+  }
+  login_sessions {
+    uuid session_id PK
+    uuid user_id FK
+    text refresh_token_hash
+    text device_info
+    timestamptz created_at
+    timestamptz expires_at
+    timestamptz revoked_at
+  }
+  admins {
+    uuid user_id PK,FK
+    admin_role role
+    uuid created_by FK
+  }
+  system_admins {
+    uuid user_id PK,FK
+    timestamptz seeded_at
+  }
+  business_admins {
+    uuid user_id PK,FK
+    timestamptz granted_at
+  }
+  audit_logs {
+    uuid log_id PK
+    uuid user_id FK
+    text category
+    text event_type
+    text action
+    text target_type
+    text summary
+    text reason
+    jsonb detail
+    text result
+    inet ip_address
+    text user_agent
+    timestamptz occurred_at
+  }
+  terms {
+    text version PK
+    text content
+  }
+  terms_acceptances {
+    uuid user_id PK,FK
+    text terms_version PK,FK
+    timestamptz accepted_at
+  }
+  friendships {
+    uuid requester_id PK,FK
+    uuid addressee_id PK,FK
+    friendship_status status
+    timestamptz requested_at
+    timestamptz accepted_at
+  }
+  reference_objects {
+    uuid ref_id PK
+  }
+  users ||--o| travelers : "user_id"
+  reference_objects ||--o| travelers : "ref_id"
+  travelers ||--o| preference_profiles : "user_id"
+  preference_profiles ||--o{ preference_place_types : "user_id"
+  preference_profiles ||--o{ preference_activities : "user_id"
+  preference_profiles ||--o{ preference_avoid_items : "user_id"
+  users ||--o{ login_sessions : "user_id"
+  users ||--o| admins : "user_id"
+  system_admins ||--o{ admins : "created_by"
+  admins ||--o| system_admins : "user_id"
+  admins ||--o| business_admins : "user_id"
+  users ||--o{ audit_logs : "user_id"
+  travelers ||--o{ terms_acceptances : "user_id"
+  terms ||--o{ terms_acceptances : "terms_version"
+  travelers ||--o{ friendships : "requester_id"
+  travelers ||--o{ friendships : "addressee_id"

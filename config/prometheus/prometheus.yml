@@ -1,0 +1,6 @@
+# Prometheus only stores and queries. It does not scrape: Alloy pushes every metric through
+# remote_write (compose.yaml enables --web.enable-remote-write-receiver).
+global:
+  evaluation_interval: 30s
+
+scrape_configs: []
