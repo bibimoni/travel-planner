@@ -21,4 +21,4 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f eerd/mapping/smoke.sql
 
 Cơ sở dữ liệu cần extension PostGIS. Tên tệp migration theo quy ước `golang-migrate` (`NNNNNN_name.up.sql` / `.down.sql`), chạy được bằng `psql`.
 
-Ghi chép quá trình và các lựa chọn ánh xạ: `.scratch/eerd-mapping/record.md`.
+Ghi chép quá trình ánh xạ nằm ở `.scratch/eerd-mapping/record.md` (chỉ có trên máy cục bộ, không đưa lên git).

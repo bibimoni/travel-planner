@@ -9,7 +9,7 @@
 
 Project harmotrek {
   database_type: 'PostgreSQL'
-  Note: 'Ánh xạ EERD → quan hệ theo 9 bước Elmasri–Navathe. Xem .scratch/eerd-mapping/record.md.'
+  Note: 'Ánh xạ EERD → quan hệ theo 9 bước Elmasri–Navathe. Ghi chép cục bộ: .scratch/eerd-mapping/record.md (không có trên git).'
 }
 
 // ───────────────────────── Enum ─────────────────────────

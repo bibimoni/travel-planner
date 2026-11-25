@@ -28,3 +28,6 @@ experiments/out/_tmp_*
 
 # Deployment secrets (see .env.example)
 .env
+
+# Local issue tracker and notes: kept on disk, never pushed
+.scratch/
