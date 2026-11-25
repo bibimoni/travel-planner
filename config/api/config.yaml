@@ -1,6 +1,6 @@
 # Gin API configuration inside Docker Compose (mounted at /config/api/config.yaml).
 # Secrets come from the environment: HARMOTREK_DATABASE__URL is set in compose.yaml from .env.
-# For local `go run`, server/config.yaml is used instead.
+# For local `go run`, workspace/server/config.yaml is used instead.
 
 environment: production    # JSON log lines (shipped to Loki), gin release mode
 

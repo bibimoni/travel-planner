@@ -53,13 +53,14 @@ services:
 
   api:
     <<: *restart
-    build: ./server
+    build: ./workspace/server
     image: harmotrek/api:local
     command: ["-config", "/config/api/config.yaml"]
     volumes:
       - ./config/api:/config/api:ro
     environment:
-      HARMOTREK_DATABASE__URL: postgres://harmotrek:${HARMOTREK_DB_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+      # Runtime login: harmotrek_rw rights only (no DDL). See config/postgres/initdb.
+      HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -69,10 +70,11 @@ services:
     image: migrate/migrate:v4.18.3
     command:
       - -path=/migrations
-      - -database=postgres://harmotrek:${HARMOTREK_DB_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+      # Migration login: acts as harmotrek_owner, the owner of every schema object.
+      - -database=postgres://harmotrek_migrator:${HARMOTREK_MIGRATOR_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       - up
     volumes:
-      - ./server/migrations:/migrations:ro
+      - ./workspace/server/migrations:/migrations:ro
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
@@ -106,7 +108,8 @@ services:
     image: harmotrek/postgres:19-postgis
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
-      HARMOTREK_DB_PASSWORD: ${HARMOTREK_DB_PASSWORD:?}
+      HARMOTREK_MIGRATOR_PASSWORD: ${HARMOTREK_MIGRATOR_PASSWORD:?}
+      HARMOTREK_API_PASSWORD: ${HARMOTREK_API_PASSWORD:?}
       SYNAPSE_DB_PASSWORD: ${SYNAPSE_DB_PASSWORD:?}
       MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD:?}
     volumes:

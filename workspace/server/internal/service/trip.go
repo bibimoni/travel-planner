@@ -1,0 +1,48 @@
+// Package service holds reusable business operations and integrations with external systems.
+//
+// Layer rule: imports model and repository only. Use cases call services; services call
+// repositories. Each service is an exported interface plus an unexported implementation.
+package service
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/google/uuid"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+)
+
+type TripService interface {
+	// Create stores a validated draft as a trip whose group owns the given Matrix room.
+	Create(ctx context.Context, draft model.TripDraft, conversationID string) (model.Trip, error)
+	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
+	Get(ctx context.Context, id string) (model.Trip, error)
+}
+
+type tripService struct {
+	trips repository.TripRepository
+}
+
+func NewTripService(trips repository.TripRepository) TripService {
+	return &tripService{trips: trips}
+}
+
+func (s *tripService) Create(ctx context.Context, draft model.TripDraft, conversationID string) (model.Trip, error) {
+	if conversationID == "" {
+		return model.Trip{}, fmt.Errorf("%w: conversation id is required", model.ErrInvalidInput)
+	}
+	return s.trips.Create(ctx, repository.CreateTripParams{
+		Name:           draft.Name,
+		Description:    draft.Description,
+		ConversationID: conversationID,
+	})
+}
+
+func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
+	if _, err := uuid.Parse(id); err != nil {
+		return model.Trip{}, fmt.Errorf("%w: trip id must be a UUID", model.ErrInvalidInput)
+	}
+	return s.trips.GetByID(ctx, id)
+}
