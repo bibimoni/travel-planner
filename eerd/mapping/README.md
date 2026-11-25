@@ -1,0 +1,19 @@
+# Ánh xạ EERD → quan hệ (PostgreSQL)
+
+| Tệp | Vai trò |
+|---|---|
+| `schema.dbml` | Lược đồ quan hệ, nguồn duy nhất. Sửa ở đây. |
+| `prelude.sql` | Viết tay: `postgis`, domain `geo_point`. |
+| `extras.sql` | Viết tay: chỉ mục một phần mà DBML không diễn đạt được. |
+| `build.sh` | Sinh `migrations/000001_init_schema.{up,down}.sql` bằng `dbml2sql` (@dbml/cli 11.1.0). |
+| `smoke.sql` | Kiểm thử khói: chèn một chuyến đi mẫu, kiểm tra 10 ràng buộc từ chối dữ liệu sai, rồi ROLLBACK. |
+
+```sh
+eerd/mapping/build.sh                                         # sinh lại migration
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f eerd/mapping/migrations/000001_init_schema.up.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f eerd/mapping/smoke.sql
+```
+
+Cơ sở dữ liệu cần extension PostGIS. Tên tệp migration theo quy ước `golang-migrate` (`NNNNNN_name.up.sql` / `.down.sql`), chạy được bằng `psql`.
+
+Ghi chép quá trình và các lựa chọn ánh xạ: `.scratch/eerd-mapping/record.md`.
