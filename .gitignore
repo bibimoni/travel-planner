@@ -26,3 +26,9 @@ experiments/out/_tmp_*
 .auto/
 *.aux
 review
+
+# Deployment secrets (see .env.example)
+.env
+
+# Local issue tracker and notes: kept on disk, never pushed
+.scratch/

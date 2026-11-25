@@ -1,0 +1,16 @@
+# Non-secret settings, committed. Secrets go in .env or the environment
+# (HARMOTREK_<SECTION>__<KEY>, e.g. HARMOTREK_DATABASE__URL).
+environment: development   # development → colored console logs, gin debug mode
+
+log:
+  level: debug             # trace | debug | info | warn | error
+
+server:
+  host: 0.0.0.0
+  port: 8080
+  read_timeout: 15s
+  write_timeout: 15s
+  shutdown_timeout: 10s
+
+matrix:
+  server_name: harmotrek.local

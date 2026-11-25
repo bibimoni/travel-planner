@@ -1,0 +1,112 @@
+---
+title: Trang 6. phương án lịch trình, chuyến đi, cộng đồng
+---
+erDiagram
+  itineraries {
+    uuid itinerary_id PK
+    itinerary_type type
+    text title
+    date start_date
+    date end_date
+    timestamptz created_at
+  }
+  itinerary_items {
+    uuid itinerary_id PK,FK
+    int day_no PK
+    int seq_no PK
+    uuid place_id FK
+    timestamptz depart_at
+    timestamptz arrive_at
+    text travel_mode
+    bigint est_cost
+  }
+  itinerary_plans {
+    uuid itinerary_id PK,FK
+    uuid ref_id FK,UK
+    uuid trip_id FK
+    uuid request_id FK
+    uuid kept_by FK
+    timestamptz kept_at
+    plan_status status
+    plan_feasibility feasibility
+    jsonb input_snapshot
+    timestamptz deleted_at
+  }
+  reference_trips {
+    uuid itinerary_id PK,FK
+    uuid source_trip_id FK
+    uuid author_id FK
+    text description
+    reference_trip_status status
+    timestamptz published_at
+    timestamptz unpublished_at
+    uuid removed_by FK
+    text reason_code
+    text note
+    timestamptz removed_at
+  }
+  reference_trip_tags {
+    uuid itinerary_id PK,FK
+    text tag PK
+  }
+  trips {
+    uuid trip_id PK
+    uuid group_id FK,UK
+    uuid schedule_id FK,UK
+    uuid origin_id FK
+    text name
+    text description
+    trip_status status
+    timestamptz created_at
+    timestamptz confirmed_at
+    timestamptz started_at
+    timestamptz ended_at
+    timestamptz archived_at
+  }
+  adjustments {
+    uuid adjustment_id PK
+    uuid trip_id FK
+    uuid plan_id FK
+    uuid applied_by FK
+    timestamptz applied_at
+    text reason
+    text diff_summary
+    adjustment_status status
+    timestamptz created_at
+  }
+  business_admins {
+    uuid user_id PK,FK
+  }
+  groups {
+    uuid group_id PK
+  }
+  places {
+    uuid place_id PK
+  }
+  reference_objects {
+    uuid ref_id PK
+  }
+  system_requests {
+    uuid request_id PK
+  }
+  travelers {
+    uuid user_id PK,FK
+  }
+  itineraries ||--o{ itinerary_items : "itinerary_id"
+  places ||--o{ itinerary_items : "place_id"
+  itineraries ||--o| itinerary_plans : "itinerary_id"
+  reference_objects ||--o| itinerary_plans : "ref_id"
+  trips ||--o{ itinerary_plans : "trip_id"
+  system_requests ||--o{ itinerary_plans : "request_id"
+  travelers ||--o{ itinerary_plans : "kept_by"
+  itineraries ||--o| reference_trips : "itinerary_id"
+  trips ||--o{ reference_trips : "source_trip_id"
+  travelers ||--o{ reference_trips : "author_id"
+  business_admins ||--o{ reference_trips : "removed_by"
+  reference_trips ||--o{ reference_trip_tags : "itinerary_id"
+  groups ||--o| trips : "group_id"
+  itinerary_plans ||--o| trips : "schedule_id"
+  reference_trips ||--o{ trips : "origin_id"
+  trips ||--o{ adjustments : "trip_id"
+  itinerary_plans ||--o{ adjustments : "plan_id"
+  travelers ||--o{ adjustments : "applied_by"

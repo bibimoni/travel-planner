@@ -1,0 +1,652 @@
+---
+title: Lược đồ quan hệ HarmoTrek (toàn bộ)
+---
+erDiagram
+  users {
+    uuid user_id PK
+    text email UK
+    text username UK
+    text password_hash
+    text phone
+    user_type type
+    boolean is_locked
+    timestamptz email_verified_at
+    timestamptz google_linked_at
+    timestamptz created_at
+  }
+  travelers {
+    uuid user_id PK,FK
+    uuid ref_id FK,UK
+    text display_name
+    text avatar_url
+    boolean gps_enabled
+    boolean show_hints
+    int remind_before_min
+    int radius_m
+    text bank_bin
+    text bank_account_number
+    text bank_account_holder
+    timestamptz bank_updated_at
+  }
+  preference_profiles {
+    uuid user_id PK,FK
+    boolean is_onboarded
+    text personal_limits
+    text travel_pace
+    timestamptz updated_at
+  }
+  preference_place_types {
+    uuid user_id PK,FK
+    text place_type PK
+  }
+  preference_activities {
+    uuid user_id PK,FK
+    text activity PK
+  }
+  preference_avoid_items {
+    uuid user_id PK,FK
+    text avoid_item PK
+  }
+  login_sessions {
+    uuid session_id PK
+    uuid user_id FK
+    text refresh_token_hash
+    text device_info
+    timestamptz created_at
+    timestamptz expires_at
+    timestamptz revoked_at
+  }
+  admins {
+    uuid user_id PK,FK
+    admin_role role
+    uuid created_by FK
+  }
+  system_admins {
+    uuid user_id PK,FK
+    timestamptz seeded_at
+  }
+  business_admins {
+    uuid user_id PK,FK
+    timestamptz granted_at
+  }
+  audit_logs {
+    uuid log_id PK
+    uuid user_id FK
+    text category
+    text event_type
+    text action
+    text target_type
+    text summary
+    text reason
+    jsonb detail
+    text result
+    inet ip_address
+    text user_agent
+    timestamptz occurred_at
+  }
+  terms {
+    text version PK
+    text content
+  }
+  terms_acceptances {
+    uuid user_id PK,FK
+    text terms_version PK,FK
+    timestamptz accepted_at
+  }
+  friendships {
+    uuid requester_id PK,FK
+    uuid addressee_id PK,FK
+    friendship_status status
+    timestamptz requested_at
+    timestamptz accepted_at
+  }
+  groups {
+    uuid group_id PK
+    timestamptz created_at
+  }
+  conversations {
+    text conversation_id PK
+    uuid group_id FK,UK
+    timestamptz created_at
+  }
+  group_members {
+    uuid group_id PK,FK
+    uuid user_id PK,FK
+    timestamptz joined_at PK
+    member_role role
+    timestamptz left_at
+  }
+  invitations {
+    uuid invite_id PK
+    uuid group_id FK
+    uuid sender_id FK
+    invite_type type
+    text token UK
+    invite_status status
+    timestamptz created_at
+    timestamptz expires_at
+  }
+  invitation_recipients {
+    uuid invite_id PK,FK
+    uuid user_id PK,FK
+    invite_response response_status
+    timestamptz responded_at
+    notify_channel channel
+  }
+  messages {
+    text message_id PK
+    text conversation_id FK
+    message_type type
+    text reply_to_id FK
+    text body
+    timestamptz sent_at
+  }
+  member_messages {
+    text message_id PK,FK
+    uuid author_id FK
+    timestamptz edited_at
+    timestamptz deleted_at
+  }
+  system_messages {
+    text message_id PK,FK
+    system_message_type type
+  }
+  event_messages {
+    text message_id PK,FK
+    text event_type
+  }
+  ai_messages {
+    text message_id PK,FK
+    text agui_message_id UK
+    text model
+    ai_message_status status
+    timestamptz finished_at
+  }
+  tool_calls {
+    text message_id PK,FK
+    text tool_call_id PK
+    text tool_name
+    jsonb args
+    text result
+    text status
+  }
+  attachments {
+    text message_id PK,FK
+    int file_no PK
+    text object_key
+    text file_name
+    text mime_type
+    bigint size_bytes
+  }
+  reference_objects {
+    uuid ref_id PK
+  }
+  message_references {
+    text message_id PK,FK
+    uuid ref_id PK,FK
+  }
+  notifications {
+    uuid notification_id PK
+    uuid user_id FK
+    text type
+    text title
+    text body
+    notify_channel channel
+    text link
+    timestamptz read_at
+    timestamptz created_at
+  }
+  system_requests {
+    uuid request_id PK
+    uuid sender_id FK
+    text conversation_id FK
+    uuid retry_of_id FK
+    text source_message_id FK,UK
+    text result_message_id FK,UK
+    request_visibility visibility
+    text kind
+    text body
+    request_status status
+    jsonb result
+    timestamptz created_at
+    timestamptz finished_at
+  }
+  personal_requirements {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    bigint budget_max
+    text energy_limit
+    text constraints
+    requirement_status status
+    timestamptz confirmed_at
+  }
+  personal_requirement_date_ranges {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    date start_date PK
+    date end_date PK
+  }
+  personal_requirement_shared_fields {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text field_name PK
+  }
+  personal_requirement_places {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    uuid place_id PK,FK
+    place_choice_level level
+    timestamptz chosen_at
+  }
+  polls {
+    uuid poll_id PK
+    uuid creator_id FK
+    text conversation_id FK
+    text question
+    poll_status status
+    boolean allow_multiple
+    timestamptz close_at
+    timestamptz closed_at
+    timestamptz created_at
+  }
+  poll_references {
+    uuid poll_id PK,FK
+    uuid ref_id PK,FK
+  }
+  poll_options {
+    uuid poll_id PK,FK
+    int option_no PK
+    text label
+    uuid added_by FK
+    timestamptz added_at
+  }
+  poll_option_references {
+    uuid poll_id PK,FK
+    int option_no PK,FK
+    uuid ref_id PK,FK
+  }
+  votes {
+    uuid user_id PK,FK
+    uuid poll_id PK,FK
+    int option_no PK,FK
+    timestamptz voted_at
+  }
+  places {
+    uuid place_id PK
+    uuid ref_id FK,UK
+    text name
+    text description
+    text address
+    text category
+    geo_point location
+    jsonb opening_hours
+    jsonb osm_tags
+    bigint cost
+    int visit_duration_min
+    text contact
+    text website
+    verification_status verification_status
+    operating_status operating_status
+    int current_revision_no
+    timestamptz updated_at
+  }
+  place_cover_photos {
+    uuid place_id PK,FK
+    text object_key PK
+    text name
+    text mime_type
+    bigint size_bytes
+  }
+  place_sources {
+    uuid place_id PK,FK
+    place_source_name source_name PK
+    text external_id
+    numeric_4_2 rating
+    numeric_4_2 rating_scale
+    int rating_count
+    timestamptz fetched_at
+  }
+  review_summaries {
+    uuid place_id PK,FK
+    text highlights
+    text pros_cons
+    text tips
+    int review_count
+    text period
+    timestamptz generated_at
+  }
+  place_revisions {
+    uuid place_id PK,FK
+    int revision_no PK
+    uuid editor_id FK
+    jsonb changes
+    text source
+    text reason
+    timestamptz edited_at
+  }
+  place_proposals {
+    uuid proposal_id PK
+    uuid proposer_id FK
+    uuid reviewer_id FK
+    uuid place_id FK,UK
+    text name
+    text description
+    text address
+    text category
+    geo_point location
+    jsonb opening_hours
+    bigint cost
+    text info_source
+    proposal_status status
+    text reason
+    timestamptz created_at
+    timestamptz reviewed_at
+  }
+  place_proposal_cover_photos {
+    uuid proposal_id PK,FK
+    text object_key PK
+    text name
+    text mime_type
+    bigint size_bytes
+  }
+  itineraries {
+    uuid itinerary_id PK
+    itinerary_type type
+    text title
+    date start_date
+    date end_date
+    timestamptz created_at
+  }
+  itinerary_items {
+    uuid itinerary_id PK,FK
+    int day_no PK
+    int seq_no PK
+    uuid place_id FK
+    timestamptz depart_at
+    timestamptz arrive_at
+    text travel_mode
+    bigint est_cost
+  }
+  itinerary_plans {
+    uuid itinerary_id PK,FK
+    uuid ref_id FK,UK
+    uuid trip_id FK
+    uuid request_id FK
+    uuid kept_by FK
+    timestamptz kept_at
+    plan_status status
+    plan_feasibility feasibility
+    jsonb input_snapshot
+    timestamptz deleted_at
+  }
+  reference_trips {
+    uuid itinerary_id PK,FK
+    uuid source_trip_id FK
+    uuid author_id FK
+    text description
+    reference_trip_status status
+    timestamptz published_at
+    timestamptz unpublished_at
+    uuid removed_by FK
+    text reason_code
+    text note
+    timestamptz removed_at
+  }
+  reference_trip_tags {
+    uuid itinerary_id PK,FK
+    text tag PK
+  }
+  trips {
+    uuid trip_id PK
+    uuid group_id FK,UK
+    uuid schedule_id FK,UK
+    uuid origin_id FK
+    text name
+    text description
+    trip_status status
+    timestamptz created_at
+    timestamptz confirmed_at
+    timestamptz started_at
+    timestamptz ended_at
+    timestamptz archived_at
+  }
+  adjustments {
+    uuid adjustment_id PK
+    uuid trip_id FK
+    uuid plan_id FK
+    uuid applied_by FK
+    timestamptz applied_at
+    text reason
+    text diff_summary
+    adjustment_status status
+    timestamptz created_at
+  }
+  ledgers {
+    uuid ledger_id PK
+    uuid trip_id FK,UK
+    ledger_status status
+    timestamptz settled_at
+  }
+  expenses {
+    uuid expense_id PK
+    uuid ledger_id FK
+    uuid recorder_id FK
+    uuid place_id FK
+    uuid fund_id FK
+    bigint fund_amount
+    bigint amount
+    text description
+    expense_category category
+    split_method split_method
+    text free_place_name
+    timestamptz spent_at
+    timestamptz created_at
+    timestamptz deleted_at
+  }
+  itemized_expenses {
+    uuid expense_id PK,FK
+    bigint tax
+    bigint service_fee
+    bigint discount
+  }
+  expense_items {
+    uuid expense_id PK,FK
+    int item_no PK
+    text name
+    bigint unit_price
+    int quantity
+  }
+  expense_item_assignees {
+    uuid expense_id PK,FK
+    int item_no PK,FK
+    uuid user_id PK,FK
+    int shares
+  }
+  expense_payers {
+    uuid expense_id PK,FK
+    uuid user_id PK,FK
+    bigint paid_amount
+  }
+  expense_shares {
+    uuid expense_id PK,FK
+    uuid user_id PK,FK
+    bigint share_amount
+    int shares
+  }
+  expense_history {
+    uuid expense_id PK,FK
+    int version_no PK
+    uuid actor_id FK
+    expense_action action
+    jsonb snapshot
+    timestamptz changed_at
+  }
+  receipt_photos {
+    uuid expense_id PK,FK
+    int photo_no PK
+    text object_key
+    jsonb ocr_suggestion
+    timestamptz uploaded_at
+  }
+  funds {
+    uuid fund_id PK
+    uuid ledger_id FK,UK
+    uuid holder_id FK
+    bigint suggested_amount
+    date due_date
+    timestamptz created_at
+  }
+  fund_custom_contributions {
+    uuid fund_id PK,FK
+    uuid user_id PK,FK
+    bigint amount
+  }
+  debts {
+    uuid debt_id PK
+    uuid ledger_id FK
+    uuid debtor_id FK
+    uuid creditor_id FK
+    bigint amount
+    debt_status status
+    timestamptz created_at
+  }
+  transfers {
+    uuid transfer_id PK
+    transfer_type type
+    uuid sender_id FK
+    uuid receiver_id FK
+    bigint amount
+    bigint received_amount
+    text reference_code UK
+    transfer_method method
+    transfer_status status
+    timestamptz marked_at
+    timestamptz confirmed_at
+  }
+  fund_contributions {
+    uuid transfer_id PK,FK
+    uuid fund_id FK
+  }
+  fund_handovers {
+    uuid transfer_id PK,FK
+    uuid fund_id FK
+  }
+  debt_repayments {
+    uuid transfer_id PK,FK
+    uuid debt_id FK
+  }
+  users ||--o| travelers : "user_id"
+  reference_objects ||--o| travelers : "ref_id"
+  travelers ||--o| preference_profiles : "user_id"
+  preference_profiles ||--o{ preference_place_types : "user_id"
+  preference_profiles ||--o{ preference_activities : "user_id"
+  preference_profiles ||--o{ preference_avoid_items : "user_id"
+  users ||--o{ login_sessions : "user_id"
+  users ||--o| admins : "user_id"
+  system_admins ||--o{ admins : "created_by"
+  admins ||--o| system_admins : "user_id"
+  admins ||--o| business_admins : "user_id"
+  users ||--o{ audit_logs : "user_id"
+  travelers ||--o{ terms_acceptances : "user_id"
+  terms ||--o{ terms_acceptances : "terms_version"
+  travelers ||--o{ friendships : "requester_id"
+  travelers ||--o{ friendships : "addressee_id"
+  groups ||--o| conversations : "group_id"
+  groups ||--o{ group_members : "group_id"
+  travelers ||--o{ group_members : "user_id"
+  groups ||--o{ invitations : "group_id"
+  travelers ||--o{ invitations : "sender_id"
+  invitations ||--o{ invitation_recipients : "invite_id"
+  travelers ||--o{ invitation_recipients : "user_id"
+  conversations ||--o{ messages : "conversation_id"
+  messages ||--o{ messages : "reply_to_id"
+  messages ||--o| member_messages : "message_id"
+  travelers ||--o{ member_messages : "author_id"
+  messages ||--o| system_messages : "message_id"
+  system_messages ||--o| event_messages : "message_id"
+  system_messages ||--o| ai_messages : "message_id"
+  ai_messages ||--o{ tool_calls : "message_id"
+  member_messages ||--o{ attachments : "message_id"
+  messages ||--o{ message_references : "message_id"
+  reference_objects ||--o{ message_references : "ref_id"
+  users ||--o{ notifications : "user_id"
+  travelers ||--o{ system_requests : "sender_id"
+  conversations ||--o{ system_requests : "conversation_id"
+  system_requests ||--o{ system_requests : "retry_of_id"
+  member_messages ||--o| system_requests : "source_message_id"
+  system_messages ||--o| system_requests : "result_message_id"
+  travelers ||--o{ personal_requirements : "user_id"
+  trips ||--o{ personal_requirements : "trip_id"
+  places ||--o{ personal_requirement_places : "place_id"
+  travelers ||--o{ polls : "creator_id"
+  conversations ||--o{ polls : "conversation_id"
+  polls ||--o{ poll_references : "poll_id"
+  reference_objects ||--o{ poll_references : "ref_id"
+  polls ||--o{ poll_options : "poll_id"
+  travelers ||--o{ poll_options : "added_by"
+  reference_objects ||--o{ poll_option_references : "ref_id"
+  travelers ||--o{ votes : "user_id"
+  reference_objects ||--o| places : "ref_id"
+  places ||--o{ place_cover_photos : "place_id"
+  places ||--o{ place_sources : "place_id"
+  places ||--o| review_summaries : "place_id"
+  places ||--o{ place_revisions : "place_id"
+  business_admins ||--o{ place_revisions : "editor_id"
+  travelers ||--o{ place_proposals : "proposer_id"
+  business_admins ||--o{ place_proposals : "reviewer_id"
+  places ||--o| place_proposals : "place_id"
+  place_proposals ||--o{ place_proposal_cover_photos : "proposal_id"
+  itineraries ||--o{ itinerary_items : "itinerary_id"
+  places ||--o{ itinerary_items : "place_id"
+  itineraries ||--o| itinerary_plans : "itinerary_id"
+  reference_objects ||--o| itinerary_plans : "ref_id"
+  trips ||--o{ itinerary_plans : "trip_id"
+  system_requests ||--o{ itinerary_plans : "request_id"
+  travelers ||--o{ itinerary_plans : "kept_by"
+  itineraries ||--o| reference_trips : "itinerary_id"
+  trips ||--o{ reference_trips : "source_trip_id"
+  travelers ||--o{ reference_trips : "author_id"
+  business_admins ||--o{ reference_trips : "removed_by"
+  reference_trips ||--o{ reference_trip_tags : "itinerary_id"
+  groups ||--o| trips : "group_id"
+  itinerary_plans ||--o| trips : "schedule_id"
+  reference_trips ||--o{ trips : "origin_id"
+  trips ||--o{ adjustments : "trip_id"
+  itinerary_plans ||--o{ adjustments : "plan_id"
+  travelers ||--o{ adjustments : "applied_by"
+  trips ||--o| ledgers : "trip_id"
+  ledgers ||--o{ expenses : "ledger_id"
+  travelers ||--o{ expenses : "recorder_id"
+  places ||--o{ expenses : "place_id"
+  funds ||--o{ expenses : "fund_id"
+  expenses ||--o| itemized_expenses : "expense_id"
+  itemized_expenses ||--o{ expense_items : "expense_id"
+  travelers ||--o{ expense_item_assignees : "user_id"
+  expenses ||--o{ expense_payers : "expense_id"
+  travelers ||--o{ expense_payers : "user_id"
+  expenses ||--o{ expense_shares : "expense_id"
+  travelers ||--o{ expense_shares : "user_id"
+  expenses ||--o{ expense_history : "expense_id"
+  travelers ||--o{ expense_history : "actor_id"
+  expenses ||--o{ receipt_photos : "expense_id"
+  ledgers ||--o| funds : "ledger_id"
+  travelers ||--o{ funds : "holder_id"
+  funds ||--o{ fund_custom_contributions : "fund_id"
+  travelers ||--o{ fund_custom_contributions : "user_id"
+  ledgers ||--o{ debts : "ledger_id"
+  travelers ||--o{ debts : "debtor_id"
+  travelers ||--o{ debts : "creditor_id"
+  travelers ||--o{ transfers : "sender_id"
+  travelers ||--o{ transfers : "receiver_id"
+  transfers ||--o| fund_contributions : "transfer_id"
+  funds ||--o{ fund_contributions : "fund_id"
+  transfers ||--o| fund_handovers : "transfer_id"
+  funds ||--o{ fund_handovers : "fund_id"
+  transfers ||--o| debt_repayments : "transfer_id"
+  debts ||--o{ debt_repayments : "debt_id"
+  personal_requirements ||--o{ personal_requirement_date_ranges : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_shared_fields : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_places : "user_id,trip_id"
+  poll_options ||--o{ poll_option_references : "poll_id,option_no"
+  poll_options ||--o{ votes : "poll_id,option_no"
+  expense_items ||--o{ expense_item_assignees : "expense_id,item_no"
