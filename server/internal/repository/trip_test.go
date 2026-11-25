@@ -14,7 +14,7 @@ import (
 	"github.com/bibimoni/travel-planner/server/internal/repository"
 )
 
-// Integration test. Needs a database with migrations/000001_init_schema.up.sql applied:
+// Integration test. Needs a database with migrations/ applied:
 //
 //	TEST_DATABASE_URL=postgres://... go test ./internal/repository
 func TestTripRepository(t *testing.T) {
