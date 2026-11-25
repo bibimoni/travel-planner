@@ -1,0 +1,93 @@
+// Alloy: the single collector (report §Bộ Grafana, table "Nguồn dữ liệu giám sát").
+// Logs → Loki. Metrics → Prometheus via remote_write (Prometheus does not scrape).
+// Secrets are read from the environment with sys.env(), never written here.
+
+// ───────────────────────── Logs: every container ─────────────────────────
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ───────────────────────── Metrics ─────────────────────────
+
+// CPU and memory of every container.
+prometheus.exporter.cadvisor "containers" {
+  docker_host      = "unix:///var/run/docker.sock"
+  storage_duration = "5m"
+}
+
+// PostgreSQL: business data and the Synapse homeserver database (role "monitor", pg_monitor).
+prometheus.exporter.postgres "postgres" {
+  data_source_names = [
+    string.format("postgresql://monitor:%s@postgres:5432/harmotrek?sslmode=disable", sys.env("MONITOR_DB_PASSWORD")),
+    string.format("postgresql://monitor:%s@postgres:5432/synapse?sslmode=disable", sys.env("MONITOR_DB_PASSWORD")),
+  ]
+}
+
+// Redis: memory, clients, stream length.
+prometheus.exporter.redis "redis" {
+  redis_addr     = "redis:6379"
+  redis_password = sys.env("REDIS_PASSWORD")
+}
+
+prometheus.scrape "exporters" {
+  targets = array.concat(
+    prometheus.exporter.cadvisor.containers.targets,
+    prometheus.exporter.postgres.postgres.targets,
+    prometheus.exporter.redis.redis.targets,
+  )
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+// Synapse exposes /_synapse/metrics on its metrics listener (homeserver.yaml, port 9000).
+prometheus.scrape "synapse" {
+  targets         = [{"__address__" = "synapse:9000", "job" = "synapse"}]
+  metrics_path    = "/_synapse/metrics"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+// SeaweedFS metrics port (start.sh: -metricsPort=9324).
+prometheus.scrape "seaweedfs" {
+  targets         = [{"__address__" = "seaweedfs:9324", "job" = "seaweedfs"}]
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}

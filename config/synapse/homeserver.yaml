@@ -1,0 +1,59 @@
+# Synapse homeserver for HarmoTrek.
+# The ${...} placeholders below are secrets from .env; start.sh substitutes them at container start
+# into a private copy, so this file stays safe to commit.
+# Reference: https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html
+
+server_name: "harmotrek.local"
+public_baseurl: "http://localhost/"
+pid_file: /data/homeserver.pid
+report_stats: false
+
+listeners:
+  # Client-Server API, behind Nginx (/_matrix, /_synapse/client).
+  - port: 8008
+    type: http
+    tls: false
+    x_forwarded: true
+    bind_addresses: ["0.0.0.0"]
+    resources:
+      - names: [client]
+        compress: false
+  # Prometheus metrics, scraped by Alloy at /_synapse/metrics. Not routed by Nginx.
+  - port: 9000
+    type: metrics
+    bind_addresses: ["0.0.0.0"]
+enable_metrics: true
+
+database:
+  name: psycopg2
+  args:
+    host: postgres
+    port: 5432
+    dbname: synapse
+    user: synapse
+    password: "${SYNAPSE_DB_PASSWORD}"
+    cp_min: 5
+    cp_max: 10
+
+log_config: /config/synapse/log.config
+media_store_path: /data/media_store
+signing_key_path: /data/harmotrek.local.signing.key
+max_upload_size: 50M
+
+# No federation: HarmoTrek rooms are private to this server (report §Matrix).
+federation_domain_whitelist: []
+trusted_key_servers: []
+suppress_key_server_warning: true
+
+# Accounts and rooms are created by Gin API through the Admin API; no public sign-up.
+enable_registration: false
+registration_shared_secret: "${SYNAPSE_REGISTRATION_SHARED_SECRET}"
+macaroon_secret_key: "${SYNAPSE_MACAROON_SECRET_KEY}"
+form_secret: "${SYNAPSE_FORM_SECRET}"
+
+# Login with a short-lived JWT signed by Gin API (ADR 0002).
+jwt_config:
+  enabled: true
+  secret: "${MATRIX_JWT_SECRET}"
+  algorithm: HS256
+refreshable_access_token_lifetime: 5m

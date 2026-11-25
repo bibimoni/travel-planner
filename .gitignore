@@ -25,3 +25,6 @@ experiments/out/_tmp_*
 !.agents/skills/thesis-report-contract/
 .auto/
 *.aux
+
+# Deployment secrets (see .env.example)
+.env
