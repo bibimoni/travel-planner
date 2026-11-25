@@ -45,17 +45,25 @@ export const useGoogleMockLogin = () => {
 export const useRegister = () =>
   useMutation({ mutationFn: authApi.register, meta: { skipErrorToast: true } });
 
-export const useVerifyEmail = () => {
+export const useRegistrationToken = (token: null | string) =>
+  useQuery({
+    retry: false,
+    enabled: !!token,
+    queryKey: ['auth', 'registration-token', token],
+    queryFn: () => authApi.registrationToken(token!),
+  });
+
+export const useCompleteRegistration = () => {
   const setUser = useSetUser();
   return useMutation({
     onSuccess: setUser,
     meta: { skipErrorToast: true },
-    mutationFn: authApi.verifyEmail,
+    mutationFn: authApi.completeRegistration,
   });
 };
 
-export const useResendCode = () =>
-  useMutation({ mutationFn: authApi.resendCode });
+export const useResendRegistration = () =>
+  useMutation({ mutationFn: authApi.resendRegistration });
 
 export const useForgotPassword = () =>
   useMutation({ mutationFn: authApi.forgotPassword });

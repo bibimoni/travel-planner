@@ -1,22 +1,25 @@
 import type {
   LoginInput,
   RegisterInput,
-  VerifyEmailInput,
+  RegistrationToken,
   ResetPasswordInput,
+  CompleteRegistrationInput,
 } from '@/modules/auth/types';
 
 import { http } from 'msw';
 
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 
+import { emailFromMockToken } from '../registrationToken';
 import { db, persist, findUser, publicUser, type MockUser } from '../db';
 import { id, ok, api, body, fail, session, unauthorized } from '../http';
 
-/** The OTP the mock accepts (shown on the screen in mock mode). */
-export const MOCK_OTP = '482017';
-
-type PendingRegistration = RegisterInput & { verificationId: string };
-const pending = new Map<string, PendingRegistration>();
+const LINK_EXPIRED = () =>
+  fail(
+    410,
+    'Liên kết đăng ký đã hết hạn hoặc đã được dùng. Hãy gửi lại liên kết mới.',
+    'REGISTRATION_LINK_EXPIRED'
+  );
 
 const mask = (email: string) => {
   const [name, domain] = email.split('@');
@@ -56,63 +59,71 @@ export const authHandlers = [
     session.userId() ? ok(null) : unauthorized()
   ),
 
+  // Step 1. Always succeeds (does not reveal whether the email exists);
+  // Gin emails a sign-up link, or a sign-in hint if the account has a password.
   http.post(api(ENDPOINTS.AUTH.REGISTER), async ({ request }) => {
     const input = await body<RegisterInput>(request);
-    const existing = db.users.find(u => u.email === input.email);
-    if (existing?.password) {
-      return fail(409, 'Email này đã có tài khoản.', 'EMAIL_TAKEN', {
-        email: ['Email này đã có tài khoản. Đăng nhập hoặc đặt lại mật khẩu.'],
+    if (!input.acceptTerms) {
+      return fail(400, 'Bạn cần đồng ý với điều khoản.', 'VALIDATION', {
+        acceptTerms: ['Bạn cần đồng ý với Điều khoản sử dụng'],
       });
     }
-    const verificationId = id('ver');
-    pending.set(verificationId, { ...input, verificationId });
     return ok({
-      verificationId,
-      expiresIn: 600,
+      expiresIn: 1800,
       resendAfter: 45,
       maskedEmail: mask(input.email),
     });
   }),
 
-  http.post(api(ENDPOINTS.AUTH.RESEND_CODE), async () =>
+  http.post(api(ENDPOINTS.AUTH.REGISTER_RESEND), async () =>
     ok({ resendAfter: 45 })
   ),
 
-  http.post(api(ENDPOINTS.AUTH.VERIFY_EMAIL), async ({ request }) => {
-    const input = await body<VerifyEmailInput>(request);
-    const reg = pending.get(input.verificationId);
-    if (!reg) {
+  // Step 3a. Opening the link.
+  http.get(api(ENDPOINTS.AUTH.REGISTER_TOKEN(':token')), async ({ params }) => {
+    const email = emailFromMockToken(params.token as string);
+    if (!email) return LINK_EXPIRED();
+    const existing = db.users.find(u => u.email === email);
+    if (existing?.password) {
       return fail(
-        410,
-        'Mã đã hết hạn. Đăng ký lại nhé.',
-        'VERIFICATION_EXPIRED'
+        409,
+        'Email này đã có tài khoản. Hãy đăng nhập hoặc đặt lại mật khẩu.',
+        'EMAIL_TAKEN'
       );
     }
-    if (input.code !== MOCK_OTP) {
-      return fail(400, 'Mã xác minh không đúng.', 'INVALID_CODE', {
-        code: ['Mã xác minh không đúng. Kiểm tra lại email.'],
-      });
-    }
-    pending.delete(input.verificationId);
+    const result: RegistrationToken = {
+      email,
+      hasGoogleAccount: !!existing,
+      fullName: existing?.fullName ?? null,
+    };
+    return ok(result);
+  }),
 
-    // An existing Google-only account gets the password attached (CONTEXT.md).
-    let user = db.users.find(u => u.email === reg.email);
+  // Step 3b. Set the password: create the account (or attach the password
+  // to an existing Google-only account) and sign in.
+  http.post(api(ENDPOINTS.AUTH.REGISTER_COMPLETE), async ({ request }) => {
+    const input = await body<CompleteRegistrationInput>(request);
+    const email = emailFromMockToken(input.token);
+    if (!email) return LINK_EXPIRED();
+
+    let user = db.users.find(u => u.email === email);
+    if (user?.password) return LINK_EXPIRED();
     if (user) {
-      user.password = reg.password;
+      user.password = input.password;
       user.hasPassword = true;
     } else {
       user = {
+        email,
         phone: null,
         id: id('u'),
         adminRoles: [],
         avatarUrl: null,
         onboarded: false,
-        email: reg.email,
         hasPassword: true,
         googleEmail: null,
         tourCompleted: false,
-        password: reg.password,
-        fullName: reg.fullName,
+        password: input.password,
+        fullName: input.fullName,
       } satisfies MockUser;
       db.users.push(user);
       db.membership[user.id] = [];

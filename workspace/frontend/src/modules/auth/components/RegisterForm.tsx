@@ -2,13 +2,12 @@
 
 import type { RegisterInput } from '@/modules/auth/types';
 
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
@@ -16,10 +15,7 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { useRegister } from '@/modules/auth/services/auth.query';
 import { ApiError, applyApiErrorsToForm } from '@/shared/lib/api';
-import {
-  registerSchema,
-  passwordStrength,
-} from '@/modules/auth/validators/authSchemas';
+import { registerSchema } from '@/modules/auth/validators/authSchemas';
 import {
   Form,
   FormItem,
@@ -29,47 +25,46 @@ import {
   FormMessage,
 } from '@/shared/components/ui/form';
 
+import { TermsLabel } from './TermsLabel';
 import { AuthHeading } from './AuthShell';
 import { InviteBanner } from './InviteBanner';
-import { PasswordInput } from './PasswordInput';
 import { AuthDivider, GoogleButton } from './GoogleButton';
-import { pendingRegistration } from './pendingRegistration';
 
-const STRENGTH = [
-  { label: 'Rất yếu', tip: 'Dùng ít nhất 8 ký tự.' },
-  { label: 'Yếu', tip: 'Thêm chữ số và ký tự đặc biệt.' },
-  { label: 'Trung bình', tip: 'Thêm chữ in hoa để an toàn hơn.' },
-  { label: 'Khá', tip: 'Thêm chữ in hoa để an toàn hơn.' },
-  { label: 'Mạnh', tip: 'Mật khẩu tốt.' },
-];
+type Values = Omit<RegisterInput, 'next'>;
 
-/** Frame auth-register (UC-01-0001). */
+/**
+ * Sign-up step 1 (UC-01-0001): email + terms. Gin emails a link; the account
+ * is created only after the link is opened and a password is set.
+ */
 export function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
   const register = useRegister();
+  const next = params.get('next');
 
-  const form = useForm<RegisterInput>({
+  const form = useForm<Values>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      email: '',
-      fullName: '',
-      password: '',
+      email: params.get('email') ?? '',
       acceptTerms: false as unknown as true,
     },
   });
 
-  const password = useWatch({ name: 'password', control: form.control });
-  const strength = passwordStrength(password);
-
-  const onSubmit = (input: RegisterInput) =>
-    register.mutate(input, {
-      onError: error => applyApiErrorsToForm(error, form.setError),
-      onSuccess: result => {
-        pendingRegistration.save({ ...result, next: params.get('next') });
-        router.push(ROUTES.AUTH.VERIFY);
-      },
-    });
+  const onSubmit = (input: Values) =>
+    register.mutate(
+      { ...input, next },
+      {
+        onError: error => applyApiErrorsToForm(error, form.setError),
+        onSuccess: result => {
+          const q = new URLSearchParams({
+            email: input.email,
+            masked: result.maskedEmail,
+          });
+          if (next) q.set('next', next);
+          router.push(`${ROUTES.AUTH.SIGNUP_SENT}?${q}`);
+        },
+      }
+    );
 
   const error = register.error ? ApiError.from(register.error) : null;
   const invite = params.get('invite');
@@ -88,7 +83,7 @@ export function RegisterForm() {
       </AuthHeading>
 
       <GoogleButton label='Đăng ký bằng Google' />
-      <AuthDivider label='hoặc' />
+      <AuthDivider label='hoặc đăng ký bằng email' />
 
       {error && !Object.keys(error.details).length && (
         <FormAlert className='mb-4'>{error.message}</FormAlert>
@@ -101,23 +96,6 @@ export function RegisterForm() {
           onSubmit={form.handleSubmit(onSubmit)}
         >
           <FormField
-            name='fullName'
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Họ và tên</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    autoComplete='name'
-                    placeholder='Nguyễn Khánh'
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
             name='email'
             control={form.control}
             render={({ field }) => (
@@ -126,47 +104,12 @@ export function RegisterForm() {
                 <FormControl>
                   <Input
                     {...field}
+                    autoFocus
                     type='email'
                     autoComplete='email'
                     placeholder='ban@email.com'
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            name='password'
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Mật khẩu</FormLabel>
-                <FormControl>
-                  <PasswordInput {...field} autoComplete='new-password' />
-                </FormControl>
-                {password && (
-                  <div className='space-y-1.5'>
-                    <div className='flex gap-1'>
-                      {[1, 2, 3, 4].map(i => (
-                        <span
-                          key={i}
-                          className={cn(
-                            'h-1 flex-1 rounded-full',
-                            i <= strength
-                              ? strength >= 3
-                                ? 'bg-success'
-                                : 'bg-warning'
-                              : 'bg-border'
-                          )}
-                        />
-                      ))}
-                    </div>
-                    <p className='text-[13px] text-muted-foreground'>
-                      Độ mạnh: {STRENGTH[strength]!.label}.{' '}
-                      {STRENGTH[strength]!.tip}
-                    </p>
-                  </div>
-                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -185,27 +128,7 @@ export function RegisterForm() {
                     />
                   </FormControl>
                   <FormLabel className='leading-snug font-normal text-muted-foreground'>
-                    <span>
-                      Tôi đồng ý với{' '}
-                      <a
-                        rel='noopener'
-                        target='_blank'
-                        href={ROUTES.LEGAL.TERMS}
-                        className='font-medium text-primary underline-offset-2 hover:underline'
-                      >
-                        Điều khoản sử dụng
-                      </a>{' '}
-                      và{' '}
-                      <a
-                        rel='noopener'
-                        target='_blank'
-                        href={ROUTES.LEGAL.PRIVACY}
-                        className='font-medium text-primary underline-offset-2 hover:underline'
-                      >
-                        Chính sách quyền riêng tư
-                      </a>{' '}
-                      của HarmoTrek
-                    </span>
+                    <TermsLabel />
                   </FormLabel>
                 </div>
                 <FormMessage />
@@ -218,12 +141,8 @@ export function RegisterForm() {
             className='w-full'
             disabled={register.isPending}
           >
-            {register.isPending ? 'Đang gửi mã…' : 'Gửi mã xác minh'}
+            {register.isPending ? 'Đang gửi…' : 'Gửi liên kết đăng ký'}
           </Button>
-          <p className='text-[13px] text-muted-foreground'>
-            Tài khoản được tạo sau khi bạn xác minh email. Nếu email này từng
-            đăng nhập bằng Google, mật khẩu sẽ được thêm vào tài khoản đó.
-          </p>
         </form>
       </Form>
     </>

@@ -6,11 +6,73 @@ const email = z
   .min(1, 'Nhập email của bạn')
   .pipe(z.email({ error: 'Email chưa đúng định dạng' }));
 
-const newPassword = z
-  .string()
-  .min(8, 'Mật khẩu cần ít nhất 8 ký tự')
-  .regex(/[A-Za-z]/, 'Mật khẩu cần có chữ cái')
-  .regex(/[0-9]/, 'Mật khẩu cần có chữ số');
+export type PasswordRule = {
+  id: string;
+  label: string;
+  /** Required rules block submit; the others only raise the strength. */
+  required: boolean;
+  test: (value: string) => boolean;
+};
+
+/**
+ * Password rules shown in the "?" hint (PasswordHint) and enforced by
+ * `newPassword` below. Keep both in sync by editing only this list.
+ */
+export const PASSWORD_RULES: PasswordRule[] = [
+  {
+    id: 'length',
+    required: true,
+    label: 'Ít nhất 8 ký tự',
+    test: v => v.length >= 8,
+  },
+  {
+    id: 'letter',
+    required: true,
+    label: 'Có chữ cái',
+    test: v => /[A-Za-z]/.test(v),
+  },
+  {
+    id: 'digit',
+    required: true,
+    label: 'Có chữ số',
+    test: v => /[0-9]/.test(v),
+  },
+  {
+    id: 'long',
+    required: false,
+    test: v => v.length >= 12,
+    label: 'Từ 12 ký tự trở lên',
+  },
+  {
+    id: 'case',
+    required: false,
+    label: 'Có cả chữ hoa và chữ thường',
+    test: v => /[A-Z]/.test(v) && /[a-z]/.test(v),
+  },
+  {
+    id: 'special',
+    required: false,
+    test: v => /[^A-Za-z0-9]/.test(v),
+    label: 'Có ký tự đặc biệt, ví dụ ! @ # -',
+  },
+];
+
+const RULE_ERRORS: Record<string, string> = {
+  digit: 'Mật khẩu cần có chữ số',
+  letter: 'Mật khẩu cần có chữ cái',
+  length: 'Mật khẩu cần ít nhất 8 ký tự',
+};
+
+const newPassword = z.string().superRefine((value, ctx) => {
+  // Report the first unmet required rule, in list order.
+  const failed = PASSWORD_RULES.find(r => r.required && !r.test(value));
+  if (failed) {
+    ctx.addIssue({
+      code: 'custom',
+      message: RULE_ERRORS[failed.id] ?? failed.label,
+    });
+  }
+});
 
 export const loginSchema = z.object({
   email,
@@ -18,19 +80,25 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Nhập mật khẩu'),
 });
 
+/** Sign-up step 1: only the email and the terms. */
 export const registerSchema = z.object({
   email,
-  password: newPassword,
-  fullName: z.string().trim().min(2, 'Nhập họ và tên').max(80),
   acceptTerms: z.literal(true, {
-    error: 'Bạn cần đồng ý với Điều khoản sử dụng',
+    error: 'Bạn cần đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư',
   }),
 });
 
-export const verifyEmailSchema = z.object({
-  verificationId: z.string(),
-  code: z.string().regex(/^\d{6}$/, 'Mã gồm 6 chữ số'),
-});
+/** Sign-up step 3, on the page the email link opens. */
+export const completeRegistrationSchema = z
+  .object({
+    password: newPassword,
+    confirmPassword: z.string(),
+    fullName: z.string().trim().min(2, 'Nhập họ và tên').max(80),
+  })
+  .refine(v => v.password === v.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Mật khẩu nhập lại chưa khớp',
+  });
 
 export const forgotPasswordSchema = z.object({ email });
 

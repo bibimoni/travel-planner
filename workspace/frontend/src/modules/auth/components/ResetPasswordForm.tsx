@@ -22,6 +22,7 @@ import {
 } from '@/shared/components/ui/form';
 
 import { AuthHeading } from './AuthShell';
+import { PasswordHint } from './PasswordHint';
 import { PasswordInput } from './PasswordInput';
 
 type Values = z.infer<typeof resetPasswordSchema>;
@@ -70,7 +71,10 @@ export function ResetPasswordForm() {
             control={form.control}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Mật khẩu mới</FormLabel>
+                <div className='flex items-center gap-1.5'>
+                  <FormLabel>Mật khẩu mới</FormLabel>
+                  <PasswordHint value={password} />
+                </div>
                 <FormControl>
                   <PasswordInput
                     {...field}
