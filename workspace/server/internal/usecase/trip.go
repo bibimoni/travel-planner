@@ -9,8 +9,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/bibimoni/travel-planner/server/internal/model"
-	"github.com/bibimoni/travel-planner/server/internal/service"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 type TripUsecase interface {

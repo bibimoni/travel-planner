@@ -20,7 +20,7 @@ Kết hợp hai nguồn:
 Không lồng thư mục sâu. Mỗi tầng là một package ngay dưới `internal/`:
 
 ```text
-server/
+workspace/server/
 ├── cmd/api/main.go     # composition root: nơi duy nhất biết kiểu cụ thể, tiêm phụ thuộc qua constructor
 ├── config.yaml         # cấu hình không bí mật (commit)
 ├── .env.example        # chỉ chứa bí mật; chép thành .env (git-ignored)

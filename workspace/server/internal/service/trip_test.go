@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/bibimoni/travel-planner/server/internal/model"
-	"github.com/bibimoni/travel-planner/server/internal/repository"
-	"github.com/bibimoni/travel-planner/server/internal/service"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 type mockTripRepo struct{ mock.Mock }

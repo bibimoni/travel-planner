@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 
-	"github.com/bibimoni/travel-planner/server/internal/controller"
-	"github.com/bibimoni/travel-planner/server/internal/middleware"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 )
 
 type Pinger interface {

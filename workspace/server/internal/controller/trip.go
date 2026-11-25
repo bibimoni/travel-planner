@@ -5,8 +5,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/bibimoni/travel-planner/server/internal/model"
-	"github.com/bibimoni/travel-planner/server/internal/usecase"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
 type TripController struct {

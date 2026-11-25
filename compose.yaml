@@ -53,7 +53,7 @@ services:
 
   api:
     <<: *restart
-    build: ./server
+    build: ./workspace/server
     image: harmotrek/api:local
     command: ["-config", "/config/api/config.yaml"]
     volumes:
@@ -74,7 +74,7 @@ services:
       - -database=postgres://harmotrek_migrator:${HARMOTREK_MIGRATOR_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       - up
     volumes:
-      - ./server/migrations:/migrations:ro
+      - ./workspace/server/migrations:/migrations:ro
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"

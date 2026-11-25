@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/bibimoni/travel-planner/server/internal/database"
-	"github.com/bibimoni/travel-planner/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
 // Checks the least-privilege setup: the runtime login (harmotrek_api, member of harmotrek_rw)

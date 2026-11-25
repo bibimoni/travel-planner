@@ -20,7 +20,7 @@ import (
 	"testing"
 )
 
-const module = "github.com/bibimoni/travel-planner/server"
+const module = "github.com/bibimoni/travel-planner/workspace/server"
 
 type rule struct {
 	allow  []string // internal packages this package may import

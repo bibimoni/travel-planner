@@ -12,7 +12,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/bibimoni/travel-planner/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 type CreateTripParams struct {

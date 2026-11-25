@@ -19,13 +19,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/bibimoni/travel-planner/server/internal/config"
-	"github.com/bibimoni/travel-planner/server/internal/controller"
-	"github.com/bibimoni/travel-planner/server/internal/database"
-	"github.com/bibimoni/travel-planner/server/internal/repository"
-	"github.com/bibimoni/travel-planner/server/internal/router"
-	"github.com/bibimoni/travel-planner/server/internal/service"
-	"github.com/bibimoni/travel-planner/server/internal/usecase"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
 func main() {

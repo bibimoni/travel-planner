@@ -2,13 +2,13 @@
 # Sinh migration PostgreSQL từ schema.dbml.
 #   up   = prelude.sql + dbml2sql(schema.dbml) + extras.sql
 #   down = DROP mọi bảng, enum và domain do up tạo ra
-# Ghi thẳng vào server/migrations/, thư mục migration duy nhất. Các migration viết tay
+# Ghi thẳng vào workspace/server/migrations/, thư mục migration duy nhất. Các migration viết tay
 # (000002_… trở đi) nằm cùng thư mục đó và không do script này sinh ra.
 # Cần Node.js; @dbml/cli được ghim phiên bản.
 set -euo pipefail
 cd "$(dirname "$0")"
 DBML_CLI_VERSION=11.1.0
-dir=../../server/migrations
+dir=../../workspace/server/migrations
 out=$dir/000001_init_schema
 mkdir -p "$dir"
 

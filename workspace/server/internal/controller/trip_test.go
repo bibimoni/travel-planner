@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/bibimoni/travel-planner/server/internal/controller"
-	"github.com/bibimoni/travel-planner/server/internal/model"
-	"github.com/bibimoni/travel-planner/server/internal/usecase"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
 type mockTripUsecase struct{ mock.Mock }

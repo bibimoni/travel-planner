@@ -3,7 +3,7 @@ package repository
 import (
 	"time"
 
-	"github.com/bibimoni/travel-planner/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 // Row structs: one per table, GORM tags only here. They are unexported so no other

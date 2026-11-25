@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/bibimoni/travel-planner/server/internal/model"
-	"github.com/bibimoni/travel-planner/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
 type TripService interface {

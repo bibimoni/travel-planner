@@ -39,7 +39,7 @@ Internet ──► nginx ─┬─ /            → web (Next.js :3000)
 
 api ──► postgres (harmotrek, PostGIS) · redis · seaweedfs (S3) · synapse (Admin API)
 synapse ──► postgres (synapse, collation C)
-migrate (chạy một lần) ──► postgres: áp dụng server/migrations bằng golang-migrate
+migrate (chạy một lần) ──► postgres: áp dụng workspace/server/migrations bằng golang-migrate
 
 alloy ──► loki       log của mọi container (loki.source.docker)
       └─► prometheus chỉ số đo: cAdvisor, postgres, redis, synapse, seaweedfs (remote_write)
@@ -51,7 +51,7 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | nginx | `nginx:1.28.0-alpine` | `config/nginx/` |
 | web | build từ `workspace/frontend` | `config/web/web.env` |
 | api | build từ `server` (`golang:1.27.4-trixie` → `scratch`) | `config/api/config.yaml` |
-| migrate | `migrate/migrate:v4.18.3` | `server/migrations/` (chạy bằng `harmotrek_migrator`) |
+| migrate | `migrate/migrate:v4.18.3` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
 | synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
 | postgres | build từ `docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
 | redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
@@ -70,7 +70,7 @@ Chia ba tầng: cấp phát (tạo vai trò, mật khẩu, extension), migration
 | Tầng | Ai làm | Ở đâu |
 |---|---|---|
 | Cấp phát | superuser, một lần | `config/postgres/initdb/` (môi trường thật: Terraform hoặc tạo tay, cùng tên vai trò) |
-| Migration | `harmotrek_migrator`, mỗi lần phát hành | `server/migrations/`, dịch vụ `migrate` (golang-migrate) |
+| Migration | `harmotrek_migrator`, mỗi lần phát hành | `workspace/server/migrations/`, dịch vụ `migrate` (golang-migrate) |
 | Lúc chạy | `harmotrek_api` | Gin API |
 
 ```text

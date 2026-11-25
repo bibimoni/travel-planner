@@ -6,28 +6,33 @@ the system architecture in `report/Pictures/kien-truc-tong-quan.png`.
 
 ## Folders
 
-| Folder                   | What                                            | Status      |
-| ------------------------ | ----------------------------------------------- | ----------- |
-| [`frontend/`](frontend/) | Next.js web app (Tailwind CSS, shadcn/ui)       | Setup stage |
-| `backend/`               | Gin API (Go), Rust worker, Harness (TypeScript) | Not started |
+| Folder                   | What                                             | Status      |
+| ------------------------ | ------------------------------------------------ | ----------- |
+| [`frontend/`](frontend/) | Next.js web app (Tailwind CSS, shadcn/ui)        | Setup stage |
+| [`server/`](server/)     | Gin API (Go), migrations in `server/migrations/` | Skeleton    |
+| —                        | Rust worker, Harness (TypeScript)                | Not started |
 
 ### frontend/
 
 Next.js web app used by all roles (Khách du lịch, Quản trị viên, Quản trị hệ
 thống, Siêu quản trị viên). See [`frontend/README.md`](frontend/README.md).
 
-### backend/
+### server/
 
-Reserved for the backend services. Not set up yet. Per the architecture
-diagram it will hold:
+**Gin API** (Go): REST API, JWT, RBAC, SSE; the only identity system. Layered
+clean architecture with enforced dependencies; see
+[`server/README.md`](server/README.md). The PostgreSQL migrations live in
+`server/migrations/` (000001 is generated from `eerd/mapping/schema.dbml`).
 
-- **Gin API** (Go): REST API, JWT, RBAC, SSE; the only identity system.
+Still to come, per the architecture diagram:
+
 - **Rust worker**: solver and checker jobs from the Redis queue.
 - **Harness** (Pi, TypeScript): LLM calls inside the OpenShell sandbox
   ([ADR 0001](../docs/adr/0001-harness-typescript-cho-llm.md)).
 
 Shared services (Nginx, PostgreSQL, Redis, SeaweedFS, Synapse, Grafana stack)
-run with Docker Compose.
+run with Docker Compose: [`compose.yaml`](../compose.yaml), settings in
+[`config/`](../config/README.md).
 
 ## How the frontend reaches the backend
 

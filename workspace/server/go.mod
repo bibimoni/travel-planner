@@ -1,4 +1,4 @@
-module github.com/bibimoni/travel-planner/server
+module github.com/bibimoni/travel-planner/workspace/server
 
 go 1.26.2
 

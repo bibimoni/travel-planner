@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 
-	"github.com/bibimoni/travel-planner/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 // Response envelope, same shape for every endpoint:
