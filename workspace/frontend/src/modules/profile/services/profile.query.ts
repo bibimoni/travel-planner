@@ -15,13 +15,15 @@ import { authKeys } from '@/modules/auth/services/auth.query';
 export const profileApi = {
   banks: () => api.get<Bank[]>(ENDPOINTS.BANKS),
   bank: () => api.get<null | BankAccount>(ENDPOINTS.USERS.BANK),
+  linkGoogle: () => api.put<CurrentUser>(ENDPOINTS.USERS.GOOGLE_LINK),
   unlinkGoogle: () => api.delete<CurrentUser>(ENDPOINTS.USERS.GOOGLE_LINK),
   update: (input: ProfileInfoInput) =>
     api.patch<CurrentUser>(ENDPOINTS.USERS.ME, input),
   saveBank: (input: BankAccountInput) =>
     api.put<BankAccount>(ENDPOINTS.USERS.BANK, input),
-  setPassword: (password: string) =>
-    api.put<CurrentUser>(ENDPOINTS.USERS.PASSWORD, { password }),
+  /** `currentPassword` is required unless the account has no password yet. */
+  setPassword: (input: { password: string; currentPassword?: string }) =>
+    api.put<CurrentUser>(ENDPOINTS.USERS.PASSWORD, input),
 };
 
 export const profileKeys = {
@@ -38,7 +40,18 @@ export const useUpdateProfile = () =>
   useMutation({ onSuccess: useSetMe(), mutationFn: profileApi.update });
 
 export const useSetPassword = () =>
-  useMutation({ onSuccess: useSetMe(), mutationFn: profileApi.setPassword });
+  useMutation({
+    onSuccess: useSetMe(),
+    meta: { skipErrorToast: true },
+    mutationFn: profileApi.setPassword,
+  });
+
+export const useLinkGoogleMock = () =>
+  useMutation({
+    onSuccess: useSetMe(),
+    meta: { skipErrorToast: true },
+    mutationFn: profileApi.linkGoogle,
+  });
 
 export const useUnlinkGoogle = () =>
   useMutation({

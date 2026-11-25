@@ -51,6 +51,7 @@ const person = (id: string, fullName: string, email: string): MockUser => ({
   hasPassword: true,
   googleEmail: null,
   tourCompleted: true,
+  termsAccepted: true,
   password: 'hoguom2026',
 });
 
@@ -66,7 +67,11 @@ const seed = () => {
   const thuHa = person('u-thuha', 'Thu Hà', 'thu.ha@gmail.com');
   const tung = person('u-tung', 'Tùng Gia', 'tung.gia@gmail.com');
   const others = [
-    person('u-hoanganh', 'Hoàng Anh', 'hoang.anh@gmail.com'),
+    // Agreed to an older terms version: must agree again on sign-in (UC-01-0002 2.1).
+    {
+      ...person('u-hoanganh', 'Hoàng Anh', 'hoang.anh@gmail.com'),
+      termsAccepted: false,
+    },
     person('u-maitrang', 'Mai Trang', 'mai.trang@outlook.com'),
     person('u-phucdo', 'Phúc Đỗ', 'phuc.do@gmail.com'),
     person('u-vyle', 'Vy Lê', 'vy.le@gmail.com'),

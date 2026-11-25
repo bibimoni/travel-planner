@@ -18,6 +18,11 @@ export type CurrentUser = UserBrief & {
   hasPassword: boolean;
   phone?: null | string;
   tourCompleted: boolean;
+  /**
+   * False when the terms version the account agreed to is older than the
+   * current one (UC-01-0002 2.1): the app asks to agree again before use.
+   */
+  termsAccepted: boolean;
   adminRoles: AdminRole[];
   googleEmail?: null | string;
 };

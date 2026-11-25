@@ -92,16 +92,18 @@ export const tripHandlers = [
 
     const tasks: HomeFeed['tasks'] = [];
     if (invitation) {
-      const others = invitation.joinedMembers.map(m =>
-        m.fullName.split(' ').pop()
-      );
+      const names = invitation.joinedMembers.map(m => m.fullName);
+      const joined =
+        names.length > 1
+          ? `${names.slice(0, -1).join(', ')} và ${names.at(-1)}`
+          : (names[0] ?? '');
       tasks.push({
         kind: 'invitation',
         link: '/invitations',
         ctaLabel: 'Xem lời mời',
         id: `task-${invitation.id}`,
         title: `Trả lời lời mời vào “${invitation.trip.name}”`,
-        description: `${invitation.inviter.fullName} mời bạn tham gia. ${others.join(', ')} đã tham gia.`,
+        description: `${invitation.inviter.fullName} mời bạn tham gia. ${joined} đã tham gia.`,
       });
     }
     if (undeclared) {
@@ -168,14 +170,31 @@ export const tripHandlers = [
     return ok(trip);
   }),
 
+  // UC-05-0001: the text becomes the first private request in the new
+  // trip's conversation (processed as UC-05-0007), then the trip screen opens.
   http.post(api(ENDPOINTS.TRIPS.QUICK), async ({ request }) => {
     const user = me();
     if (!user) return unauthorized();
     const { idea } = await body<QuickCreateTripInput>(request);
-    const name = idea.trim().replace(/^./, c => c.toUpperCase());
+    const text = idea?.trim();
+    if (!text) {
+      return fail(400, 'Hãy nhập nội dung muốn bắt đầu.', 'VALIDATION', {
+        idea: ['Hãy nhập nội dung muốn bắt đầu'],
+      });
+    }
+    const name = text.length > 40 ? `${text.slice(0, 40).trim()}…` : text;
     const trip = createTrip(user.id, {
-      name,
-      description: `Cuối tuần này, nhóm mình muốn ${idea}.`,
+      name: name.replace(/^./, c => c.toUpperCase()),
+    });
+    db.messages[trip.id]!.push({
+      id: id('m'),
+      command: text,
+      kind: 'private_request',
+      sentAt: new Date().toISOString(),
+      reply: {
+        type: 'text',
+        text: 'HarmoTrek đã ghi nhận ý tưởng của bạn. Khai báo yêu cầu ở tab Khai báo để nhận gợi ý phương án hợp ý cả nhóm.',
+      },
     });
     persist();
     return ok(trip);

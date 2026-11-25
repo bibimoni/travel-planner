@@ -45,6 +45,14 @@ export const userHandlers = [
     return ok(publicUser(user));
   }),
 
+  http.post(api(ENDPOINTS.USERS.TERMS_CONSENT), async () => {
+    const user = me();
+    if (!user) return unauthorized();
+    user.termsAccepted = true;
+    persist();
+    return ok(publicUser(user));
+  }),
+
   http.get(api(ENDPOINTS.USERS.PREFERENCES), async () => {
     const user = me();
     if (!user) return unauthorized();
@@ -54,19 +62,40 @@ export const userHandlers = [
   http.put(api(ENDPOINTS.USERS.PREFERENCES), async ({ request }) => {
     const user = me();
     if (!user) return unauthorized();
-    const prefs = await body<TravelPreferences>(request);
+    const prefs = {
+      ...(await body<TravelPreferences>(request)),
+      updatedAt: new Date().toISOString(),
+    };
     db.preferences[user.id] = prefs;
     user.onboarded = true;
     persist();
     return ok(prefs);
   }),
 
+  // UC-01-0008: the current password is required unless the account has none.
   http.put(api(ENDPOINTS.USERS.PASSWORD), async ({ request }) => {
     const user = me();
     if (!user) return unauthorized();
-    const { password } = await body<{ password: string }>(request);
+    const { password, currentPassword } = await body<{
+      password: string;
+      currentPassword?: string;
+    }>(request);
+    if (user.hasPassword && currentPassword !== user.password) {
+      return fail(400, 'Mật khẩu hiện tại không đúng.', 'WRONG_PASSWORD', {
+        currentPassword: ['Mật khẩu hiện tại không đúng'],
+      });
+    }
     user.password = password;
     user.hasPassword = true;
+    persist();
+    return ok(publicUser(user));
+  }),
+
+  // UC-01-0006. The real flow is a redirect through Google and Gin.
+  http.put(api(ENDPOINTS.USERS.GOOGLE_LINK), async () => {
+    const user = me();
+    if (!user) return unauthorized();
+    user.googleEmail = user.email;
     persist();
     return ok(publicUser(user));
   }),

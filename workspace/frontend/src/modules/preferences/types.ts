@@ -12,6 +12,8 @@ export type TravelPreferences = {
   /** Places the user likes to visit. */
   places: string[];
   pace: Pace | null;
+  /** RFC3339, set by the server when the profile is saved (UC-02-0003). */
+  updatedAt?: null | string;
   walking: null | WalkingRange;
   spending: null | SpendingLevel;
 };

@@ -413,17 +413,17 @@ export function LandingPage() {
           <div className='space-y-1.5'>
             <p className='font-semibold text-white'>Sản phẩm</p>
             <p>
-              <Link className='hover:text-white' href={ROUTES.AUTH.SIGNUP}>
+              <Link href={ROUTES.AUTH.SIGNUP} className='hover:text-white'>
                 Khám phá địa điểm
               </Link>
             </p>
             <p>
-              <Link className='hover:text-white' href={ROUTES.AUTH.SIGNUP}>
+              <Link href={ROUTES.AUTH.SIGNUP} className='hover:text-white'>
                 Chuyến đi
               </Link>
             </p>
             <p>
-              <Link className='hover:text-white' href={ROUTES.AUTH.SIGNUP}>
+              <Link href={ROUTES.AUTH.SIGNUP} className='hover:text-white'>
                 Sổ chi tiêu
               </Link>
             </p>
@@ -444,7 +444,7 @@ export function LandingPage() {
               </a>
             </p>
             <p>
-              <Link className='hover:text-white'href={ROUTES.AUTH.SIGNUP}>
+              <Link href={ROUTES.AUTH.SIGNUP} className='hover:text-white'>
                 Đề xuất địa điểm mới
               </Link>
             </p>
