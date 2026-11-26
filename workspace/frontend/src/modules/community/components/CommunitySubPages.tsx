@@ -74,7 +74,7 @@ export function PublishPage() {
   );
 }
 
-/** /community/proposals/new (sitemap "Đề xuất địa điểm mới", UC-09-0001). */
+/** /explore/proposals/new (sitemap "Đề xuất địa điểm mới", UC-09-0001). */
 export function NewProposalPage() {
   const router = useRouter();
   return (
@@ -89,7 +89,7 @@ export function NewProposalPage() {
   );
 }
 
-/** /community/proposals/:id: view one proposal; fix and resend it when it needs more info (4.2). */
+/** /explore/proposals/:id: view one proposal; fix and resend it when it needs more info (4.2). */
 export function ProposalPage({ id }: { id: string }) {
   const router = useRouter();
   const { error, data: p, isError, isPending } = useProposal(id);
@@ -191,7 +191,7 @@ const FILTERS: { label: string; value?: ProposalStatus }[] = [
   { value: 'rejected', label: 'Bị từ chối' },
 ];
 
-/** /community/proposals: every proposal of mine with its state (UC-09-0001 4.1), paged. */
+/** /explore/proposals: every proposal of mine with its state (UC-09-0001 4.1), paged. */
 export function ProposalsPage() {
   const [status, setStatus] = useState<ProposalStatus>();
   const pages = useProposalPages(status);
@@ -201,7 +201,7 @@ export function ProposalsPage() {
   return (
     <div className='pb-16'>
       <PageHero
-        eyebrow='Cộng đồng'
+        eyebrow='Khám phá'
         title='Đề xuất của bạn'
         description='Các địa điểm bạn đã gửi để đội ngũ HarmoTrek kiểm tra và thêm vào bản đồ.'
         actions={

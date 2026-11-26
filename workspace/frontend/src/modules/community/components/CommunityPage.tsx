@@ -6,7 +6,6 @@ import { useState } from 'react';
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronRightIcon } from 'lucide-react';
 
 import { ROUTES } from '@/shared/constants/routes';
 import { Reveal } from '@/shared/components/Reveal';
@@ -17,7 +16,6 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { TripCover } from '@/modules/trips/components/TripCover';
 import {
   usePublishable,
-  useProposalPages,
   useReferenceList,
   useInfiniteReferences,
 } from '@/modules/community/services/community.query';
@@ -36,9 +34,6 @@ export function CommunityPage() {
   const total = list.data?.pages[0]?.meta.total ?? 0;
   const all = useReferenceList({});
   const publishable = usePublishable();
-  const proposalTotal = useProposalPages().data?.pages[0]?.meta.total ?? 0;
-  const needsInfo =
-    useProposalPages('needs_info').data?.pages[0]?.meta.total ?? 0;
 
   const toPublish = publishable.data?.filter(p => !p.publicId) ?? [];
   const ready = toPublish[0];
@@ -165,36 +160,6 @@ export function CommunityPage() {
               </div>
             </section>
           )}
-
-          {/* UC-09-0001: propose a place (own pages, see sitemap) */}
-          <section className='rounded-xl border border-border/60 bg-card p-4 shadow-card'>
-            <h2 className='font-bold'>Biết một chỗ hay chưa có trên bản đồ?</h2>
-            <p className='mt-1 text-sm text-muted-foreground'>
-              Quán nhỏ trong ngõ, góc chụp ảnh đẹp… Gửi để đội ngũ HarmoTrek
-              kiểm tra và thêm vào bản đồ.
-            </p>
-            <Button asChild variant='outline' className='mt-3 w-full'>
-              <Link href={ROUTES.PROPOSAL_NEW}>Đề xuất địa điểm mới</Link>
-            </Button>
-            {proposalTotal > 0 && (
-              <Link
-                href={ROUTES.PROPOSALS}
-                className='mt-3 flex items-center justify-between gap-2 rounded-lg bg-secondary px-3 py-2.5 text-sm hover:bg-secondary/70'
-              >
-                <span>
-                  <span className='font-semibold'>
-                    Đề xuất của bạn · {proposalTotal}
-                  </span>
-                  {needsInfo > 0 && (
-                    <span className='block text-xs font-bold text-kinetic-text'>
-                      {needsInfo} cần bổ sung
-                    </span>
-                  )}
-                </span>
-                <ChevronRightIcon className='size-4 text-muted-foreground' />
-              </Link>
-            )}
-          </section>
         </aside>
       </div>
     </div>
