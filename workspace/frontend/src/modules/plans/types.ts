@@ -12,18 +12,28 @@ export type KeptPlan = {
   keptBy: UserBrief;
   stopCount: number;
   walkingKm: number;
+  /** Soft-deleted (UC-07-0003): hidden from lists, references show "không còn". */
+  deleted?: boolean;
   costPerPerson: Vnd;
+  /** This plan is the trip's effective itinerary (UC-07-0006). */
+  finalized?: boolean;
+  /** Total walking time and travel time, minutes (compare screen). */
+  travelMinutes?: number;
 };
 
 export type ItineraryStop = {
   id: string;
+  cost?: Vnd;
   time: string;
   order: number;
   /** Map position in percent of the static map, until a map lib is chosen. */
   mapX?: number;
   mapY?: number;
   detail: string;
+  placeId?: string;
   placeName: string;
+  /** Leaving time and estimated spend at this stop (UC-07-0004 step 4). */
+  leaveTime?: string;
   imageUrl?: null | string;
 };
 
@@ -35,4 +45,46 @@ export type ItineraryDay = {
 export type PlanItinerary = {
   plan: KeptPlan;
   days: ItineraryDay[];
+};
+
+/** How well a plan serves each member, within what they chose to share (UC-07-0004 step 2). */
+export type MemberFit = {
+  user: UserBrief;
+  /** null when the member has no confirmed declaration yet. */
+  score: null | number;
+  note?: null | string;
+};
+
+export type PlanDetail = PlanItinerary & {
+  totalCost: Vnd;
+  memberFit: MemberFit[];
+  /** Places that are discontinued now (UC-07-0006: the plan no longer validates). */
+  invalidPlaces: string[];
+};
+
+/** A plan HarmoTrek proposed for one person, before it is kept (UC-07-0001). */
+export type PlanSuggestion = {
+  id: string;
+  title: string;
+  /** Already kept by this user (UC-07-0002 exception: no duplicates). */
+  kept?: boolean;
+  fitScore: number;
+  dayCount: number;
+  stopCount: number;
+  walkingKm: number;
+  costPerPerson: Vnd;
+};
+
+export type SuggestionParams = {
+  dates: IsoDate[];
+  /** Lines of shared values only (NFR-04). */
+  lines: { label: string; value: string }[];
+  /** Members counted and their declaration state. */
+  members: { user: UserBrief; status: 'none' | 'draft' | 'confirmed' }[];
+};
+
+export type SuggestionResult = {
+  /** Why nothing could be planned, when `suggestions` is empty. */
+  explanation?: null | string;
+  suggestions: PlanSuggestion[];
 };

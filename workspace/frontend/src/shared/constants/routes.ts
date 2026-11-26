@@ -30,6 +30,10 @@ export const ROUTES = {
     NEW: '/trips/new',
     DETAIL: (tripId: string) => `/trips/${tripId}`,
     TAB: (tripId: string, tab: string) => `/trips/${tripId}?tab=${tab}`,
+    PLAN: (tripId: string, planId: string) =>
+      `/trips/${tripId}/plans/${planId}`,
+    COMPARE: (tripId: string, a?: string, b?: string) =>
+      `/trips/${tripId}/compare${a ? `?a=${a}${b ? `&b=${b}` : ''}` : ''}`,
   },
   AUTH: {
     LOGIN: '/login',
