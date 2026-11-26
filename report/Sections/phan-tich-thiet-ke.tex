@@ -941,6 +941,20 @@ Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trù
 Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
 
 \subsubsection{Thiết kế API}
+\label{sec:thiet-ke-api}
+
+Gin API cung cấp REST API cho ứng dụng web và ứng dụng di động. Thiết kế theo các nguyên tắc REST mà IBM tổng hợp: mỗi tài nguyên có một URI riêng, mỗi yêu cầu tự mang đủ thông tin để xử lý, đặt tên nhất quán, trả mã trạng thái chuẩn, định dạng lỗi thống nhất, có phiên bản ngay từ đầu và có tài liệu theo đặc tả OpenAPI~\cite{ibm-api-design}. Từ đó, nhóm áp dụng các quy ước sau:
+\begin{itemize}
+    \item \textbf{Đường dẫn là danh từ số nhiều, lồng theo quan hệ sở hữu.} Ví dụ, \texttt{/trips/\{trip\_id\}/polls/\{poll\_id\}} chỉ một bình chọn trong hội thoại của một chuyến đi. Bí danh \texttt{me} chỉ người đang gọi, ví dụ \texttt{/trips/\{trip\_id\}/requirements/me}. Thao tác đổi trạng thái được mô hình hóa thành sửa trường \texttt{status} hoặc đặt một tài nguyên con, không đặt động từ trong đường dẫn.
+    \item \textbf{Phiên bản nằm trong đường dẫn.} Mọi endpoint của Gin API nằm dưới tiền tố \texttt{/api/v1}. Danh sách bên dưới lược bỏ tiền tố này.
+    \item \textbf{Phương thức theo đúng ngữ nghĩa HTTP.} GET đọc, POST tạo tài nguyên hoặc khởi động tác vụ, PUT đặt toàn bộ tài nguyên, PATCH sửa một phần, DELETE gỡ, HEAD lấy header mà không tải nội dung. Với truy vấn có điều kiện phức tạp hoặc phép tính không lưu kết quả (xem trước cách chia khoản chi, diễn giải yêu cầu cá nhân, tạo mã VietQR), Gin API dùng phương thức QUERY. QUERY mang điều kiện truy vấn trong thân yêu cầu, an toàn và idempotent như GET~\cite{rfc10008}.
+    \item \textbf{Luồng SSE cho tác vụ dài.} Các tác vụ cần AI hoặc bộ giải trả 202 cùng mã tác vụ; ứng dụng khách mở luồng \texttt{text/event-stream} để nhận từng giai đoạn và kết quả~\cite{whatwg-sse}. Trong danh sách, nhãn SSE chỉ một yêu cầu GET có header \texttt{Accept: text/event-stream}.
+    \item \textbf{Phản hồi, lỗi và đồng thời.} Mọi phản hồi JSON dùng chung một vỏ bọc gồm \texttt{success}, \texttt{data} và \texttt{message}. Danh sách phân trang bằng con trỏ (\texttt{cursor}). Các tài nguyên mà nhiều người cùng sửa (thông tin chuyến đi, khoản chi, dữ liệu địa điểm, sổ chi tiêu khi quyết toán) yêu cầu header \texttt{If-Match}. Các yêu cầu tạo có thể bị gửi lại khi mất mạng (khoản chi, yêu cầu hệ thống) nhận header \texttt{Idempotency-Key}.
+\end{itemize}
+
+Tin nhắn giữa các thành viên đi qua Matrix (Mục~\ref{sec:gpcn-thoi-gian-thuc}), nên Gin API không có endpoint gửi, sửa hay xóa tin nhắn. Các endpoint dưới đây được nhóm theo đối tượng và suy ra từ các use case ở Phụ lục~\ref{app:use-case}. Đặc tả của từng endpoint, gồm mô tả, mã trạng thái, use case liên quan và quyền truy cập, được trình bày ở Phụ lục~\ref{app:api}.
+
+\input{Sections/thiet-ke-api-danh-sach}
 
 \subsubsection{Thiết kế UI/UX}
 

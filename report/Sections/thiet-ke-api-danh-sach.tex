@@ -1,0 +1,321 @@
+% Tệp sinh tự động từ report/scripts/api_routes.py — sửa nguồn rồi sinh lại, không sửa tay.
+\paragraph{Phần 1: Xác thực và phiên (\texttt{auth})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}registrations}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}registrations/\allowbreak{}verification}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}registrations/\allowbreak{}verification-\allowbreak{}emails}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}sessions}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}sessions/\allowbreak{}refresh}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}terms-\allowbreak{}acceptances}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}password-\allowbreak{}resets}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}auth/\allowbreak{}password-\allowbreak{}resets/\allowbreak{}confirmation}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}matrix/\allowbreak{}login-\allowbreak{}token}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}auth/\allowbreak{}google}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}auth/\allowbreak{}google/\allowbreak{}callback}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}auth/\allowbreak{}sessions/\allowbreak{}current}
+\end{itemize}
+
+\paragraph{Phần 2: Tài khoản của tôi (\texttt{me})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}identities}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}sessions}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile}
+    \item \makebox[1.9cm][l]{\texttt{HEAD}}\texttt{/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}me/\allowbreak{}avatar}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}me/\allowbreak{}password}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}me/\allowbreak{}avatar}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}me/\allowbreak{}identities/\allowbreak{}google}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}me/\allowbreak{}sessions/\allowbreak{}\{session\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 3: Người dùng và bạn bè (\texttt{users,\allowbreak{} friends})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}users}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}users/\allowbreak{}\{user\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}friends}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}me/\allowbreak{}friends/\allowbreak{}\{user\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 4: Chuyến đi (\texttt{trips})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips}
+    \item \makebox[1.9cm][l]{\texttt{SSE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}events}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{HEAD}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}archive}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}status}
+\end{itemize}
+
+\paragraph{Phần 5: Thành viên nhóm (\texttt{members})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}\{user\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}member-\allowbreak{}candidates}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}\{user\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}\{user\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 6: Lời mời (\texttt{invitations})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}invite-\allowbreak{}links/\allowbreak{}\{token\}/\allowbreak{}memberships}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link/\allowbreak{}qr}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}invite-\allowbreak{}links/\allowbreak{}\{token\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}invitations}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}me/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link}
+\end{itemize}
+
+\paragraph{Phần 7: Hội thoại và tham chiếu (\texttt{conversation})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}conversation}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}conversation/\allowbreak{}timeline}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}reference-\allowbreak{}suggestions}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}conversation/\allowbreak{}timeline}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}references}
+\end{itemize}
+
+\paragraph{Phần 8: Yêu cầu hệ thống (\texttt{system-requests})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}replies}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}retries}
+    \item \makebox[1.9cm][l]{\texttt{SSE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}events}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 9: Yêu cầu cá nhân (\texttt{requirements})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me/\allowbreak{}places}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 10: Bình chọn (\texttt{polls})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}options}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}votes/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}result-\allowbreak{}message}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}votes/\allowbreak{}me}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}options/\allowbreak{}\{option\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 11: Thông báo (\texttt{notifications})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{SSE}}\texttt{/\allowbreak{}me/\allowbreak{}notifications/\allowbreak{}events}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}notifications}
+    \item \makebox[1.9cm][l]{\texttt{HEAD}}\texttt{/\allowbreak{}me/\allowbreak{}notifications}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}me/\allowbreak{}notifications}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}me/\allowbreak{}notifications/\allowbreak{}\{notification\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 12: Địa điểm (\texttt{places})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}place-\allowbreak{}recommendations}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}places}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}revisions}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}review-\allowbreak{}summary}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}cover-\allowbreak{}photo}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}place-\allowbreak{}recommendations/\allowbreak{}\{recommendation\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}places}
+    \item \makebox[1.9cm][l]{\texttt{HEAD}}\texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 13: Phương án lịch trình (\texttt{plans})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans}
+    \item \makebox[1.9cm][l]{\texttt{SSE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}/\allowbreak{}events}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}planning-\allowbreak{}inputs}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}/\allowbreak{}candidates/\allowbreak{}\{candidate\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}/\allowbreak{}days/\allowbreak{}\{day\_\allowbreak{}index\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}/\allowbreak{}validation}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}comparisons}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}/\allowbreak{}announcement}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 14: Lịch trình đang có hiệu lực và theo dõi (\texttt{itinerary})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary/\allowbreak{}days/\allowbreak{}\{day\_\allowbreak{}index\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary/\allowbreak{}calendar}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}tracking-\allowbreak{}settings}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}progress}
+    \item \makebox[1.9cm][l]{\texttt{HEAD}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}check-\allowbreak{}ins/\allowbreak{}\{item\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}me/\allowbreak{}tracking-\allowbreak{}settings}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}me/\allowbreak{}tracking-\allowbreak{}settings}
+\end{itemize}
+
+\paragraph{Phần 15: Đề xuất điều chỉnh (\texttt{adjustments})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments}
+    \item \makebox[1.9cm][l]{\texttt{SSE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}/\allowbreak{}events}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}/\allowbreak{}validation}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}/\allowbreak{}announcement}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 16: Chuyến đi tham khảo (\texttt{reference-trips})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}reference-\allowbreak{}trips}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}reference-\allowbreak{}trip-\allowbreak{}topics}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}reference-\allowbreak{}trip-\allowbreak{}preview}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}reference-\allowbreak{}trips}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}reference-\allowbreak{}trips/\allowbreak{}\{reference\_\allowbreak{}trip\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}reference-\allowbreak{}trips}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}reference-\allowbreak{}trips}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}reference-\allowbreak{}trips/\allowbreak{}\{reference\_\allowbreak{}trip\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 17: Đề xuất địa điểm (\texttt{place-proposals})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}place-\allowbreak{}proposals}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}place-\allowbreak{}proposals}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 18: Sổ chi tiêu và khoản chi (\texttt{ledger,\allowbreak{} expenses})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}/\allowbreak{}extractions}
+    \item \makebox[1.9cm][l]{\texttt{SSE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}/\allowbreak{}extractions/\allowbreak{}\{extraction\_\allowbreak{}id\}/\allowbreak{}events}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}ledger}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}ledger/\allowbreak{}breakdowns}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}/\allowbreak{}history}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}/\allowbreak{}deletion-\allowbreak{}impact}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expense-\allowbreak{}place-\allowbreak{}suggestions}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expense-\allowbreak{}splits}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}/\allowbreak{}restoration}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}/\allowbreak{}extractions/\allowbreak{}\{extraction\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 19: Quỹ nhóm, quyết toán và khoản chuyển (\texttt{fund,\allowbreak{} settlement,\allowbreak{} debts,\allowbreak{} transfers})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund/\allowbreak{}contributions}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts/\allowbreak{}\{debt\_\allowbreak{}id\}/\allowbreak{}repayments}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}settlement-\allowbreak{}preview}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}settlement}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts/\allowbreak{}\{debt\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers/\allowbreak{}\{transfer\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund/\allowbreak{}payment-\allowbreak{}code}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts/\allowbreak{}\{debt\_\allowbreak{}id\}/\allowbreak{}payment-\allowbreak{}code}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}settlement}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers/\allowbreak{}\{transfer\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 20: Tài khoản nhận tiền và ngân hàng (\texttt{payout-account,\allowbreak{} banks})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}banks}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account}
+\end{itemize}
+
+\paragraph{Phần 21: Quản trị dữ liệu địa điểm và cộng đồng (\texttt{admin: places,\allowbreak{} proposals,\allowbreak{} reference-trips})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}revisions}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}sources}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}proposals}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}reference-\allowbreak{}trips}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}reference-\allowbreak{}trip-\allowbreak{}removal-\allowbreak{}reasons}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}admin/\allowbreak{}places}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}revisions}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}sources/\allowbreak{}\{source\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}cover-\allowbreak{}photo}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}admin/\allowbreak{}reference-\allowbreak{}trips/\allowbreak{}\{reference\_\allowbreak{}trip\_\allowbreak{}id\}}
+\end{itemize}
+
+\paragraph{Phần 22: Quản trị hệ thống (\texttt{admin: accounts})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}accounts}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}role-\allowbreak{}assignments}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}admin/\allowbreak{}audit-\allowbreak{}logs}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}internal/\allowbreak{}auth/\allowbreak{}grafana}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}/\allowbreak{}admin-\allowbreak{}role}
+    \item \makebox[1.9cm][l]{\texttt{PATCH}}\texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}/\allowbreak{}admin-\allowbreak{}role}
+\end{itemize}
+
+\paragraph{Phần 23: Cấu hình và tình trạng hệ thống (\texttt{system})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}config/\allowbreak{}client}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}terms/\allowbreak{}current}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}terms/\allowbreak{}\{version\}}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}healthz}
+    \item \makebox[1.9cm][l]{\texttt{HEAD}}\texttt{/\allowbreak{}healthz}
+    \item \makebox[1.9cm][l]{\texttt{OPTIONS}}\texttt{/\allowbreak{}\{path\}}
+\end{itemize}
+
+\paragraph{Phần 24: Nội bộ: Harness và Synapse (\texttt{internal})}
+\begin{itemize}[nosep, leftmargin=0pt, label={}]
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{\{harness\}/\allowbreak{}v1/\allowbreak{}runs}
+    \item \makebox[1.9cm][l]{\texttt{POST}}\texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}proposals}
+    \item \makebox[1.9cm][l]{\texttt{SSE}}\texttt{\{harness\}/\allowbreak{}v1/\allowbreak{}runs/\allowbreak{}\{run\_\allowbreak{}id\}/\allowbreak{}events}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}context}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}reviews}
+    \item \makebox[1.9cm][l]{\texttt{GET}}\texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}faq}
+    \item \makebox[1.9cm][l]{\texttt{QUERY}}\texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}places}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}review-\allowbreak{}summary}
+    \item \makebox[1.9cm][l]{\texttt{PUT}}\texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}app/\allowbreak{}v1/\allowbreak{}transactions/\allowbreak{}\{txn\_\allowbreak{}id\}}
+    \item \makebox[1.9cm][l]{\texttt{DELETE}}\texttt{\{harness\}/\allowbreak{}v1/\allowbreak{}runs/\allowbreak{}\{run\_\allowbreak{}id\}}
+\end{itemize}
