@@ -7,11 +7,12 @@ import type { HomeFeed } from '@/modules/home/types';
 import type { UserBrief } from '@/shared/types/domain';
 import type { CurrentUser } from '@/modules/auth/types';
 import type { ChatMessage } from '@/modules/chat/types';
+import type { PlaceProposal } from '@/modules/community/types';
 import type { Bank, BankAccount } from '@/modules/profile/types';
-import type { ReferenceTripCard } from '@/modules/community/types';
 import type { KeptPlan, ItineraryDay } from '@/modules/plans/types';
 import type { AppNotification } from '@/modules/notifications/types';
 import type { TravelPreferences } from '@/modules/preferences/types';
+import type { Adjustment, TrackingSettings } from '@/modules/tracking/types';
 import type {
   Invitation,
   InviteLinkPreview,
@@ -29,6 +30,8 @@ import type {
 } from '@/modules/trips/types';
 
 import { inDays, minutesAgo } from './http';
+import { seedReferences } from './fixtures/referenceTrips';
+import { TEMPLATES, buildDays } from './fixtures/planTemplates';
 
 const IMG = '/images/places';
 
@@ -37,8 +40,23 @@ type MockUser = CurrentUser & { password: null | string };
 const brief = (u: MockUser): UserBrief => ({
   id: u.id,
   fullName: u.fullName,
+  username: u.username,
   avatarUrl: u.avatarUrl,
 });
+
+/** Default tên tài khoản from the email (UC-02-0002), unique among `taken`. */
+export const usernameFromEmail = (email: string, taken: string[] = []) => {
+  const base =
+    (email.split('@')[0] ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._]/g, '')
+      .slice(0, 26) || 'user';
+  let name = base.length < 3 ? `${base}_hm` : base;
+  for (let i = 2; taken.includes(name); i++) name = `${base}${i}`;
+  return name;
+};
 
 const person = (id: string, fullName: string, email: string): MockUser => ({
   id,
@@ -53,6 +71,7 @@ const person = (id: string, fullName: string, email: string): MockUser => ({
   tourCompleted: true,
   termsAccepted: true,
   password: 'hoguom2026',
+  username: usernameFromEmail(email),
 });
 
 const seed = () => {
@@ -89,18 +108,21 @@ const seed = () => {
       hasUnread: false,
       confirmedCount: 2,
       status: 'planning',
-      location: 'Hà Nội',
-      endDate: inDays(3),
+      endDate: inDays(4),
       startDate: inDays(2),
       myDeclaration: 'draft',
       members: hoGuomMembers,
-      name: 'Hồ Gươm 2 ngày 1 đêm',
+      location: 'Sa Pa, Lào Cai',
+      name: 'Sa Pa 3 ngày 2 đêm',
+      coverUrl: `${IMG}/sa-pa.jpg`,
       lastActivityAt: minutesAgo(4),
-      coverUrl: `${IMG}/thap-rua.jpg`,
       sourceGroupName: 'Hội bạn Bách Khoa',
-      lastMessage: { authorName: 'Minh Anh', text: 'Nhớ mang áo mưa nha' },
       description:
-        'Hai ngày quanh Hồ Gươm: di tích buổi sáng, ăn uống phố cổ, tối ra phố đi bộ.',
+        'Xe giường nằm từ Hà Nội, lên Fansipan, đi bộ bản Cát Cát và ăn lẩu cá hồi.',
+      lastMessage: {
+        authorName: 'Minh Anh',
+        text: 'Nhớ mang áo ấm, trên đỉnh Fansipan chỉ 5 độ',
+      },
     },
     {
       endDate: null,
@@ -112,38 +134,64 @@ const seed = () => {
       keptPlanCount: 0,
       confirmedCount: 2,
       status: 'planning',
-      location: 'Hà Nội',
+      location: 'Ninh Bình',
       myDeclaration: 'none',
       sourceGroupName: null,
       lastActivityAt: minutesAgo(90),
-      name: 'Sáng sớm cầu Long Biên',
-      coverUrl: `${IMG}/o-quan-chuong.jpg`,
+      name: 'Ninh Bình 2 ngày 1 đêm',
+      coverUrl: `${IMG}/trang-an.jpg`,
       members: [khanh, minhAnh, thuHa].map(brief),
-      lastMessage: { authorName: 'Bạn', text: 'ai dậy nổi 5h không' },
+      lastMessage: { authorName: 'Bạn', text: 'đi xe khách hay tự lái?' },
       description:
-        'Ngắm bình minh trên cầu Long Biên rồi ăn sáng chợ Long Biên.',
+        'Đi thuyền Tràng An, leo Hang Múa ngắm ruộng Tam Cốc, tối ngủ homestay.',
     },
     {
       id: 't-bome',
       status: 'ended',
       archived: false,
+      location: 'Huế',
       myRole: 'leader',
       keptPlanCount: 1,
       hasUnread: false,
       confirmedCount: 3,
       lastMessage: null,
-      location: 'Hà Nội',
-      endDate: inDays(-20),
+      endDate: inDays(-18),
       sourceGroupName: null,
-      startDate: inDays(-20),
+      startDate: inDays(-21),
+      name: 'Đưa bố mẹ đi Huế',
       myDeclaration: 'confirmed',
-      name: 'Đưa bố mẹ đi xem hát',
-      coverUrl: `${IMG}/mua-roi-nuoc.jpg`,
+      coverUrl: `${IMG}/dai-noi-hue.jpg`,
       lastActivityAt: minutesAgo(60 * 24 * 20),
       members: [khanh, thuHa, tung].map(brief),
-      description: 'Xem múa rối nước rồi ăn tối quanh hồ.',
+      description: 'Bốn ngày Đại Nội, lăng tẩm và nghe ca Huế trên sông Hương.',
     },
   ];
+
+  // Ongoing trip with a finalized plan (group 08). Khánh is Trưởng nhóm.
+  trips.unshift({
+    id: 't-phoco',
+    archived: false,
+    hasUnread: true,
+    keptPlanCount: 1,
+    myRole: 'leader',
+    confirmedCount: 3,
+    status: 'ongoing',
+    endDate: inDays(3),
+    startDate: inDays(0),
+    sourceGroupName: null,
+    myDeclaration: 'confirmed',
+    name: 'Đà Lạt 4 ngày 3 đêm',
+    location: 'Đà Lạt, Lâm Đồng',
+    coverUrl: `${IMG}/da-lat.jpg`,
+    lastActivityAt: minutesAgo(12),
+    members: [khanh, minhAnh, linhHa].map(brief),
+    lastMessage: {
+      authorName: 'Linh Hà',
+      text: 'Đã gửi một đề xuất điều chỉnh',
+    },
+    description:
+      'Săn mây Cầu Đất, đạp vịt hồ Tuyền Lâm, cà phê đồi thông và chợ đêm Đà Lạt.',
+  });
 
   const members: Record<string, TripMember[]> = {
     't-longbien': [
@@ -156,6 +204,11 @@ const seed = () => {
       { role: 'member', user: brief(thuHa), declaration: 'confirmed' },
       { role: 'member', user: brief(tung), declaration: 'confirmed' },
     ].map(m => ({ ...m, joinedAt: minutesAgo(60 * 24 * 30) })) as TripMember[],
+    't-phoco': [
+      { role: 'leader', user: brief(khanh), declaration: 'confirmed' },
+      { role: 'deputy', user: brief(minhAnh), declaration: 'confirmed' },
+      { role: 'member', user: brief(linhHa), declaration: 'confirmed' },
+    ].map(m => ({ ...m, joinedAt: minutesAgo(60 * 24 * 6) })) as TripMember[],
     't-hoguom': [
       { role: 'leader', user: brief(minhAnh), declaration: 'confirmed' },
       { role: 'deputy', user: brief(khanh), declaration: 'draft' },
@@ -175,10 +228,10 @@ const seed = () => {
         endDate: null,
         id: 't-ankhuya',
         startDate: null,
-        name: 'Ăn khuya phố cổ',
-        location: 'Phố cổ, Hà Nội',
-        coverUrl: `${IMG}/an-vat-via-he.jpg`,
-        timeLabel: `Tối thứ 7, ${formatDm(inDays(9))}`,
+        name: 'Phú Quốc 4 ngày 3 đêm',
+        coverUrl: `${IMG}/phu-quoc.jpg`,
+        location: 'Phú Quốc, Kiên Giang',
+        timeLabel: `Dự kiến từ ${formatDm(inDays(30))}`,
       },
     },
   ];
@@ -197,13 +250,17 @@ const seed = () => {
       status: 'planning',
       myDeclaration: 'none',
       sourceGroupName: null,
-      name: 'Ăn khuya phố cổ',
-      location: 'Phố cổ, Hà Nội',
+      name: 'Phú Quốc 4 ngày 3 đêm',
       lastActivityAt: minutesAgo(20),
-      coverUrl: `${IMG}/an-vat-via-he.jpg`,
+      coverUrl: `${IMG}/phu-quoc.jpg`,
+      location: 'Phú Quốc, Kiên Giang',
       members: [tung, minhAnh, quan].map(brief),
-      description: 'Tối thứ 7 đi ăn khuya quanh phố cổ.',
-      lastMessage: { authorName: 'Tùng', text: 'ốc Đinh Liệt nhé?' },
+      description:
+        'Bay vào Phú Quốc nghỉ hè: lặn ngắm san hô, cáp treo Hòn Thơm, chợ đêm.',
+      lastMessage: {
+        authorName: 'Tùng',
+        text: 'vé máy bay tháng sau đang rẻ nè',
+      },
     },
   ];
 
@@ -215,11 +272,11 @@ const seed = () => {
       joinedMembers: [minhAnh, linhHa, quan].map(brief),
       trip: {
         id: 't-hoguom',
-        location: 'Hà Nội',
-        endDate: inDays(3),
+        endDate: inDays(4),
         startDate: inDays(2),
-        name: 'Hồ Gươm 2 ngày 1 đêm',
-        coverUrl: `${IMG}/thap-rua.jpg`,
+        location: 'Sa Pa, Lào Cai',
+        name: 'Sa Pa 3 ngày 2 đêm',
+        coverUrl: `${IMG}/sa-pa.jpg`,
       },
     },
   };
@@ -243,6 +300,34 @@ const seed = () => {
   };
 
   const plans: Record<string, KeptPlan[]> = {
+    't-phoco': [
+      {
+        label: 'A',
+        dayCount: 2,
+        fitScore: 88,
+        stopCount: 9,
+        walkingKm: 5.4,
+        finalized: true,
+        id: 'plan-phoco',
+        keptBy: brief(minhAnh),
+        costPerPerson: 560_000,
+        title: TEMPLATES[0]!.title,
+      },
+    ],
+    't-bome': [
+      {
+        label: 'A',
+        dayCount: 3,
+        fitScore: 90,
+        stopCount: 7,
+        walkingKm: 4.2,
+        id: 'plan-bome',
+        finalized: true,
+        keptBy: brief(khanh),
+        costPerPerson: 2_400_000,
+        title: 'Cố đô thong thả cho bố mẹ',
+      },
+    ],
     't-hoguom': [
       {
         label: 'A',
@@ -288,7 +373,9 @@ const seed = () => {
     imageUrl: `${IMG}/${img}.jpg`,
   });
 
+  const phocoDays = buildDays(TEMPLATES[0]!.days, [inDays(0), inDays(1)], 'pc');
   const itineraries: Record<string, ItineraryDay[]> = {
+    'plan-phoco': phocoDays,
     'plan-b': [
       {
         date: inDays(2),
@@ -330,6 +417,86 @@ const seed = () => {
             44,
             30
           ),
+        ],
+      },
+    ],
+    'plan-bome': [
+      {
+        date: inDays(-21),
+        stops: [
+          {
+            order: 1,
+            mapX: 30,
+            mapY: 40,
+            time: '08:30',
+            id: 'hb--21-0',
+            placeName: 'Đại Nội Huế',
+            detail: 'Đi xích lô vòng ngoài',
+          },
+          {
+            order: 2,
+            mapX: 45,
+            mapY: 48,
+            time: '15:00',
+            id: 'hb--21-1',
+            placeName: 'Chùa Thiên Mụ',
+            detail: 'Ngắm hoàng hôn sông Hương',
+          },
+          {
+            order: 3,
+            mapX: 60,
+            mapY: 56,
+            time: '19:30',
+            id: 'hb--21-2',
+            detail: 'Thuyền rồng',
+            placeName: 'Ca Huế trên sông Hương',
+          },
+        ],
+      },
+      {
+        date: inDays(-20),
+        stops: [
+          {
+            order: 1,
+            mapX: 30,
+            mapY: 40,
+            time: '09:00',
+            id: 'hb--20-0',
+            placeName: 'Lăng Khải Định',
+            detail: 'Ít bậc thang ở lối phụ',
+          },
+          {
+            order: 2,
+            mapX: 45,
+            mapY: 48,
+            time: '12:00',
+            id: 'hb--20-1',
+            placeName: 'Bún bò Huế',
+            detail: 'Quán gần chợ Đông Ba',
+          },
+        ],
+      },
+      {
+        date: inDays(-19),
+        stops: [
+          {
+            order: 1,
+            mapX: 30,
+            mapY: 40,
+            time: '08:30',
+            id: 'hb--19-0',
+            placeName: 'Lăng Tự Đức',
+            detail: 'Đi chậm, nhiều bóng mát',
+          },
+          {
+            order: 2,
+            mapX: 45,
+            mapY: 48,
+            time: '11:30',
+            id: 'hb--19-1',
+            placeName: 'Chợ Đông Ba',
+            detail: 'Mua mè xửng về',
+          },
         ],
       },
     ],
@@ -491,7 +658,57 @@ const seed = () => {
   };
 
   const khanhBrief = brief(khanh);
+  const linhAdjustment: Adjustment = {
+    note: null,
+    id: 'adj-1',
+    reason: 'tired',
+    date: inDays(0),
+    status: 'pending',
+    author: brief(linhHa),
+    createdAt: minutesAgo(12),
+    scope: 'Từ 14:00 hôm nay · 3 điểm còn lại',
+    changes: [
+      { kind: 'remove', text: 'Bỏ Nhà hát Lớn Hà Nội (16:00)' },
+      { kind: 'move', text: 'Nhà thờ Lớn dời sang 14:30' },
+    ],
+    stops: phocoDays[0]!.stops
+      .filter(x => x.placeId !== 'p-nhahatlon')
+      .slice(3)
+      .map(x =>
+        x.placeId === 'p-nhatholon'
+          ? { ...x, time: '14:30', leaveTime: '15:00' }
+          : x
+      ),
+  };
+
   const messages: Record<string, ChatMessage[]> = {
+    't-phoco': [
+      {
+        id: 'mp-1',
+        kind: 'event',
+        sentAt: minutesAgo(60 * 24 * 2),
+        text: 'Nguyễn Khánh đã chốt Phương án A · Di sản buổi sáng, cà phê buổi chiều làm lịch trình của chuyến đi',
+      },
+      {
+        id: 'mp-2',
+        kind: 'text',
+        author: brief(minhAnh),
+        sentAt: minutesAgo(40),
+        text: 'Mọi người tập trung ở cầu Thê Húc nhé',
+      },
+      {
+        id: 'mp-3',
+        kind: 'adjustment',
+        author: brief(linhHa),
+        sentAt: minutesAgo(12),
+        adjustment: {
+          id: 'adj-1',
+          status: 'pending',
+          scope: linhAdjustment.scope,
+          changes: linhAdjustment.changes,
+        },
+      },
+    ],
     't-hoguom': [
       {
         id: 'm-1',
@@ -606,7 +823,7 @@ const seed = () => {
         actor: brief(tung),
         link: '/invitations',
         createdAt: minutesAgo(45),
-        text: 'Tùng Gia mời bạn tham gia **Ăn khuya phố cổ**',
+        text: 'Tùng Gia mời bạn tham gia **Phú Quốc 4 ngày 3 đêm**',
       },
       {
         id: 'n-2',
@@ -615,7 +832,7 @@ const seed = () => {
         actor: brief(minhAnh),
         link: '/trips/t-hoguom',
         createdAt: minutesAgo(60),
-        text: 'Minh Anh đã giữ **Phương án A · Di sản & ẩm thực** trong Hồ Gươm 2 ngày 1 đêm',
+        text: 'Minh Anh đã giữ **Phương án A · Di sản & ẩm thực** trong Sa Pa 3 ngày 2 đêm',
       },
       {
         id: 'n-3',
@@ -623,8 +840,8 @@ const seed = () => {
         actor: brief(thuHa),
         createdAt: minutesAgo(180),
         kind: 'declaration_reminder',
-        link: '/trips/t-longbien?tab=declare',
-        text: 'Thu Hà nhắc bạn khai báo cho **Sáng sớm cầu Long Biên**',
+        link: '/trips/t-longbien/declare',
+        text: 'Thu Hà nhắc bạn khai báo cho **Ninh Bình 2 ngày 1 đêm**',
       },
       {
         id: 'n-4',
@@ -675,10 +892,17 @@ const seed = () => {
     tripInvitations,
     otherDeclarations,
     /** Active invite link per trip (UC-04-0002: at most one). */
+    /** Public reference trips (UC-09-0002…0005). */
+    referenceTrips: seedReferences(),
     inviteLinkByTrip: {} as Record<string, { code: string; expiresAt: string }>,
+    /** Adjustment proposals per trip (UC-08-0003/0004). */
+    adjustments: { 't-phoco': [linhAdjustment] } as Record<
+      string,
+      Adjustment[]
+    >,
     /** Trips by user: which trip ids each user belongs to. */
     membership: {
-      'u-khanh': ['t-hoguom', 't-longbien', 't-bome'],
+      'u-khanh': ['t-phoco', 't-hoguom', 't-longbien', 't-bome'],
     } as Record<string, string[]>,
     /** Accepted friendships, both directions stored once as a pair (UC-02-0004…0007). */
     friendships: [
@@ -703,6 +927,88 @@ const seed = () => {
         createdAt: minutesAgo(60 * 30),
       },
     ] as { id: string; toId: string; fromId: string; createdAt: string }[],
+    /** Per user: tracking settings and confirmed arrivals by trip (UC-08-0001/0002). */
+    tracking: {
+      // Khánh already reached this morning's stops (demo of the live screen).
+      'u-khanh': {
+        settings: { gps: true, hints: true, radiusM: 100, remindMinutes: 15 },
+        arrived: {
+          't-phoco': phocoDays[0]!.stops
+            .filter(x => x.time < new Date().toTimeString().slice(0, 5))
+            .map(x => x.id),
+        },
+      },
+    } as Record<
+      string,
+      { settings: TrackingSettings; arrived: Record<string, string[]> }
+    >,
+    /** Place proposals by user (UC-09-0001), reviewed by a Business Admin. */
+    proposals: {
+      'u-khanh': [
+        {
+          mapX: 58,
+          mapY: 30,
+          id: 'pp-1',
+          category: 'cafe',
+          status: 'needs_info',
+          hours: '7:00 – 23:00',
+          cost: '~45.000đ/người',
+          address: 'Số 11 Hàng Bè, Hà Nội',
+          name: 'Cà phê sân thượng Hàng Bè',
+          createdAt: minutesAgo(60 * 24 * 4),
+          source: 'Tự đến quán tháng 10/2026',
+          photoUrl: '/images/places/ca-phe-trung.jpg',
+          note: 'Lối lên ở cuối ngõ, nhìn ra hồ phía xa',
+          reason: 'Thiếu giờ mở cửa, ảnh chưa thấy rõ lối lên sân thượng.',
+        },
+        {
+          mapX: 62,
+          mapY: 22,
+          cost: '',
+          note: '',
+          hours: '',
+          id: 'pp-2',
+          source: '',
+          category: 'cafe',
+          status: 'pending',
+          name: 'Gác cà phê Mã Mây',
+          address: 'Mã Mây, Hoàn Kiếm',
+          createdAt: minutesAgo(60 * 20),
+          photoUrl: '/images/places/o-quan-chuong.jpg',
+        },
+        {
+          mapX: 24,
+          mapY: 18,
+          note: '',
+          id: 'pp-3',
+          category: 'food',
+          status: 'approved',
+          hours: '6:00 – 14:00',
+          cost: '~50.000đ/người',
+          name: 'Bánh cuốn Thanh Vân',
+          source: 'Ăn ở đây nhiều lần',
+          address: 'Hàng Gà, Hoàn Kiếm',
+          photoUrl: '/images/places/pho.jpg',
+          createdAt: minutesAgo(60 * 24 * 12),
+        },
+        {
+          mapX: 48,
+          mapY: 28,
+          cost: '',
+          note: '',
+          hours: '',
+          id: 'pp-4',
+          source: '',
+          category: 'cafe',
+          status: 'rejected',
+          name: 'Cà phê Đinh tầng 2',
+          createdAt: minutesAgo(60 * 24 * 20),
+          address: 'Đinh Tiên Hoàng, Hoàn Kiếm',
+          photoUrl: '/images/places/ca-phe-trung.jpg',
+          reason: 'Trùng với địa điểm đã có: Cà phê Đinh.',
+        },
+      ],
+    } as Record<string, PlaceProposal[]>,
   };
 };
 
@@ -727,69 +1033,42 @@ export const BANKS: Bank[] = [
   { code: 'ACB', bin: '970416', shortName: 'ACB' },
 ];
 
-export const REFERENCE_TRIPS: ReferenceTripCard[] = [
-  {
-    id: 'ref-1',
-    walkingKm: 4,
-    stopCount: 6,
-    costPerPerson: 350_000,
-    durationLabel: '1 ngày',
-    coverUrl: `${IMG}/cau-the-huc.jpg`,
-    title: 'Một ngày tham quan quanh Hồ Gươm',
-  },
-  {
-    id: 'ref-2',
-    stopCount: 11,
-    durationLabel: '2 ngày',
-    costPerPerson: 1_050_000,
-    title: '2 ngày phố cổ và ăn đêm',
-    coverUrl: `${IMG}/pho-duong-tau.jpg`,
-  },
-  {
-    id: 'ref-3',
-    stopCount: 4,
-    costPerPerson: 250_000,
-    durationLabel: 'Buổi tối',
-    title: 'Tối thứ 7 ở phố đi bộ',
-    coverUrl: `${IMG}/thap-rua-dem.jpg`,
-  },
-];
-
 export const HOME_EXTRAS: Pick<
   HomeFeed,
   'nearby' | 'comingSoon' | 'ideaSuggestions'
 > = {
-  comingSoon: ['Ninh Bình', 'Huế', 'Phú Quốc'],
+  comingSoon: ['Côn Đảo', 'Hà Giang', 'Quy Nhơn'],
   ideaSuggestions: [
-    'ăn phố cổ',
-    'dạo phố đi bộ',
-    'tham quan quanh Hồ Gươm',
-    'cà phê ngắm hồ',
+    'Đà Lạt 3 ngày 2 đêm',
+    'Hạ Long ngủ du thuyền',
+    'Hội An dịp lễ',
+    'Phú Quốc nghỉ hè',
   ],
+  // "Gợi ý cho chuyến tới": destinations in season, not places nearby.
   nearby: [
     {
       id: 'np-1',
-      name: 'Múa rối nước',
-      note: 'Suất diễn 18:30',
-      imageUrl: `${IMG}/mua-roi-nuoc.jpg`,
+      name: 'Hạ Long',
+      note: 'Du thuyền · 2 ngày',
+      imageUrl: `${IMG}/ha-long.jpg`,
     },
     {
       id: 'np-2',
-      note: 'Mở tới 23:00',
-      name: 'Ăn vặt Đinh Liệt',
-      imageUrl: `${IMG}/an-vat-via-he.jpg`,
+      name: 'Hội An',
+      note: 'Phố đèn lồng · 3 ngày',
+      imageUrl: `${IMG}/hoi-an.jpg`,
     },
     {
       id: 'np-3',
-      name: 'Ô Quan Chưởng',
-      note: 'Chụp ảnh lúc hoàng hôn',
-      imageUrl: `${IMG}/o-quan-chuong.jpg`,
+      name: 'Tràng An',
+      note: 'Đi thuyền · 2 ngày',
+      imageUrl: `${IMG}/trang-an.jpg`,
     },
     {
       id: 'np-4',
-      note: 'Ngắm từ bờ hồ',
-      name: 'Tháp Rùa về đêm',
-      imageUrl: `${IMG}/thap-rua-dem.jpg`,
+      name: 'Phú Quốc',
+      note: 'Biển xanh · 4 ngày',
+      imageUrl: `${IMG}/phu-quoc.jpg`,
     },
   ],
 };
@@ -807,7 +1086,7 @@ export const CONTACT_EXTRA: Record<string, Partial<Contact>> = {
 };
 
 type Db = ReturnType<typeof seed>;
-const STORAGE_KEY = 'harmotrek.mockdb.v1';
+const STORAGE_KEY = 'harmotrek.mockdb.v6';
 
 const load = (): Db => {
   if (typeof window !== 'undefined') {

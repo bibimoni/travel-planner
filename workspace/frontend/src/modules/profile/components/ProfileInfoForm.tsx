@@ -25,8 +25,8 @@ import {
 } from '@/shared/components/ui/form';
 
 /**
- * UC-02-0002: only the display name and phone are editable. The email is the
- * sign-in identity. (The mockup has "Đổi ảnh đại diện"; the use case does
+ * UC-02-0002: display name, tên tài khoản and phone are editable. The email
+ * is the sign-in identity. (The mockup has "Đổi ảnh đại diện"; the use case does
  * not, so there is no avatar upload here.)
  */
 export function ProfileInfoForm() {
@@ -35,14 +35,22 @@ export function ProfileInfoForm() {
 
   const form = useForm<ProfileInfoInput>({
     resolver: zodResolver(profileInfoSchema),
-    defaultValues: { fullName: user.fullName, phone: user.phone ?? '' },
+    defaultValues: {
+      phone: user.phone ?? '',
+      fullName: user.fullName,
+      username: user.username,
+    },
   });
 
   const onSubmit = (input: ProfileInfoInput) =>
     update.mutate(input, {
       onError: error => applyApiErrorsToForm(error, form.setError),
       onSuccess: saved => {
-        form.reset({ fullName: saved.fullName, phone: saved.phone ?? '' });
+        form.reset({
+          phone: saved.phone ?? '',
+          fullName: saved.fullName,
+          username: saved.username,
+        });
         toast.success('Đã lưu thông tin cá nhân.');
       },
     });
@@ -74,6 +82,36 @@ export function ProfileInfoForm() {
                 <FormControl>
                   <Input {...field} autoComplete='name' />
                 </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            name='username'
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tên tài khoản</FormLabel>
+                <FormControl>
+                  <div className='flex h-12 items-center rounded-md border border-input bg-background focus-within:border-brand focus-within:ring-1 focus-within:ring-brand'>
+                    <span className='pl-3.5 text-muted-foreground'>@</span>
+                    <input
+                      {...field}
+                      maxLength={30}
+                      spellCheck={false}
+                      autoCapitalize='none'
+                      autoComplete='username'
+                      className='h-full min-w-0 flex-1 bg-transparent pr-3.5 pl-0.5 outline-none'
+                      onChange={e =>
+                        field.onChange(e.target.value.toLowerCase())
+                      }
+                    />
+                  </div>
+                </FormControl>
+                <FormDescription>
+                  Người khác tìm và mời bạn bằng tên này. Duy nhất, 3–30 ký tự:
+                  chữ thường không dấu, số, dấu chấm hoặc gạch dưới.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

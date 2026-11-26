@@ -13,7 +13,6 @@ import type {
 export type TripSummary = {
   id: string;
   name: string;
-  coverUrl: string;
   /** Archived (UC-03-0006): everything is read-only and it leaves the active list. */
   archived: boolean;
   myRole: GroupRole;
@@ -22,6 +21,8 @@ export type TripSummary = {
   members: UserBrief[];
   keptPlanCount: number;
   confirmedCount: number;
+  /** Uploaded cover photo; null = no cover (placeholder shown). */
+  coverUrl: null | string;
   endDate: null | IsoDate;
   startDate: null | IsoDate;
   lastActivityAt: IsoDateTime;

@@ -54,8 +54,7 @@ export function RegisterLinkSent() {
       {MOCKING_ENABLED && email && (
         <>
           <FormAlert tone='info' className='mb-4'>
-            Bản mock không gửi email thật. Bấm nút dưới để mở liên kết như trong
-            email.
+            Bấm nút dưới để mở liên kết như trong email.
           </FormAlert>
           <Button asChild size='xl' variant='outline' className='mb-4 w-full'>
             <Link href={mockLink}>Mở liên kết trong email (bản mẫu)</Link>

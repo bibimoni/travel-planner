@@ -3,6 +3,11 @@
 export type UserBrief = {
   id: string;
   fullName: string;
+  /**
+   * Tên tài khoản: unique, lowercase a–z, 0–9, "." and "_", 3–30 chars
+   * (UC-02-0002). Shown as "@username" so people with the same name differ.
+   */
+  username: string;
   avatarUrl?: null | string;
 };
 

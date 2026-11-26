@@ -81,7 +81,7 @@ export function AppHeader() {
 
   return (
     <header className='sticky top-0 z-40 border-b bg-card'>
-      <div className='container-app flex h-[60px] items-center gap-2 md:gap-4'>
+      <div className='flex h-[60px] w-full items-center gap-2 px-4 md:gap-4 md:px-6'>
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button
@@ -172,7 +172,7 @@ export function AppHeader() {
               <DropdownMenuLabel className='font-normal'>
                 <p className='font-semibold'>{user.fullName}</p>
                 <p className='truncate text-xs text-muted-foreground'>
-                  {user.email}
+                  @{user.username} · {user.email}
                 </p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />

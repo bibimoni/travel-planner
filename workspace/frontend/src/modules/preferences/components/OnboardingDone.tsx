@@ -25,9 +25,7 @@ export function OnboardingDone() {
         </p>
         <div className='flex w-full flex-col gap-3'>
           <Button asChild size='xl' variant='kinetic'>
-            <Link href={`${ROUTES.DASHBOARD}?create=1`}>
-              Tạo chuyến đi đầu tiên
-            </Link>
+            <Link href={ROUTES.TRIPS.NEW}>Tạo chuyến đi đầu tiên</Link>
           </Button>
           <Button asChild size='xl' variant='outline'>
             <Link href={ROUTES.DASHBOARD}>Vào trang của tôi</Link>

@@ -13,6 +13,8 @@ import { db, BANKS, persist, toBrief, findUser, publicUser } from '../db';
 
 const me = () => findUser(session.userId());
 
+const USERNAME_RE = /^[a-z0-9._]{3,30}$/;
+
 export const userHandlers = [
   http.get(api(ENDPOINTS.USERS.ME), async () => {
     const user = me();
@@ -23,6 +25,22 @@ export const userHandlers = [
     const user = me();
     if (!user) return unauthorized();
     const input = await body<ProfileInfoInput>(request);
+    const username = input.username?.trim().toLowerCase();
+    if (username !== undefined && username !== user.username) {
+      if (!USERNAME_RE.test(username)) {
+        return fail(400, 'Tên tài khoản chưa đúng quy tắc.', 'VALIDATION', {
+          username: [
+            'Chỉ gồm chữ thường không dấu, số, dấu chấm hoặc gạch dưới, dài 3–30 ký tự',
+          ],
+        });
+      }
+      if (db.users.some(u => u.id !== user.id && u.username === username)) {
+        return fail(409, 'Tên tài khoản đã có người dùng.', 'USERNAME_TAKEN', {
+          username: ['Tên tài khoản này đã có người dùng. Hãy chọn tên khác'],
+        });
+      }
+      user.username = username;
+    }
     user.fullName = input.fullName;
     user.phone = input.phone || null;
     persist();
@@ -132,7 +150,13 @@ export const userHandlers = [
     const contacts: Contact[] = db.friendships
       .filter(([a, b]) => a === user.id || b === user.id)
       .map(([a, b]) => findUser(a === user.id ? b : a)!)
-      .filter(u => !q || u.fullName.toLowerCase().includes(q))
+      .filter(
+        u =>
+          !q ||
+          u.fullName.toLowerCase().includes(q) ||
+          u.username.includes(q.replace(/^@/, '')) ||
+          u.email.toLowerCase().startsWith(q)
+      )
       .map(u => ({ ...toBrief(u), email: u.email }));
     return ok(contacts);
   }),

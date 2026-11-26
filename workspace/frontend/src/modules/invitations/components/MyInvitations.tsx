@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
+import { PageHero } from '@/shared/components/PageHero';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -27,92 +28,95 @@ export function MyInvitations() {
   const decline = useDeclineInvitation();
 
   return (
-    <div className='container-app max-w-3xl py-8'>
-      <h1 className='mb-6 text-[28px] font-bold tracking-[-0.03em]'>
-        Lời mời tham gia chuyến đi
-      </h1>
+    <>
+      <PageHero
+        eyebrow='Lời mời'
+        title='Lời mời tham gia chuyến đi'
+        description='Bạn chỉ trở thành thành viên khi chấp nhận lời mời.'
+      />
+      <div className='container-app max-w-3xl py-8'>
+        {accept.isError && (
+          <FormAlert className='mb-4'>
+            {ApiError.from(accept.error).message}
+          </FormAlert>
+        )}
 
-      {accept.isError && (
-        <FormAlert className='mb-4'>
-          {ApiError.from(accept.error).message}
-        </FormAlert>
-      )}
-
-      {isPending ? (
-        <Skeleton className='h-48 w-full' />
-      ) : isError ? (
-        <EmptyState
-          title='Chưa tải được lời mời'
-          action={
-            <Button variant='outline' onClick={() => refetch()}>
-              Tải lại
-            </Button>
-          }
-        />
-      ) : data.length === 0 ? (
-        <EmptyState
-          title='Không có lời mời nào đang chờ'
-          action={
-            <Button asChild variant='outline'>
-              <Link href={ROUTES.DASHBOARD}>Về trang của tôi</Link>
-            </Button>
-          }
-        />
-      ) : (
-        <ul className='space-y-4'>
-          {data.map(inv => (
-            <li key={inv.id}>
-              <ContentCard
-                size='lg'
-                layout='horizontal'
-                title={inv.trip.name}
-                imageAlt={inv.trip.name}
-                image={inv.trip.coverUrl}
-                eyebrow={`${inv.inviter.fullName} mời bạn · ${formatRelative(inv.createdAt)}`}
-                note={
-                  <span className='flex items-center gap-2'>
-                    <AvatarStack size='xs' users={inv.joinedMembers} />
-                    {inv.joinedMembers.length} người đã tham gia
-                  </span>
-                }
-                subtitle={
-                  <>
-                    {inv.trip.timeLabel ??
-                      formatDateRange(
-                        inv.trip.startDate,
-                        inv.trip.endDate
-                      )}{' '}
-                    · {inv.trip.location}
-                  </>
-                }
-                actions={
-                  <>
-                    <Button
-                      size='sm'
-                      disabled={accept.isPending}
-                      onClick={() => accept.mutate(inv.id)}
-                    >
-                      Chấp nhận lời mời
-                    </Button>
-                    <Button
-                      size='sm'
-                      variant='outline'
-                      disabled={decline.isPending}
-                      onClick={() => decline.mutate(inv.id)}
-                    >
-                      Từ chối
-                    </Button>
-                  </>
-                }
-              />
-              <p className='mt-2 text-[13px] text-muted-foreground'>
-                Ngân sách và giới hạn của bạn được giữ riêng tư, bạn tự chọn có
-                chia sẻ hay không.
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+        {isPending ? (
+          <Skeleton className='h-48 w-full' />
+        ) : isError ? (
+          <EmptyState
+            title='Chưa tải được lời mời'
+            action={
+              <Button variant='outline' onClick={() => refetch()}>
+                Tải lại
+              </Button>
+            }
+          />
+        ) : data.length === 0 ? (
+          <EmptyState
+            title='Không có lời mời nào đang chờ'
+            action={
+              <Button asChild variant='outline'>
+                <Link href={ROUTES.DASHBOARD}>Về trang của tôi</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <ul className='space-y-4'>
+            {data.map(inv => (
+              <li key={inv.id}>
+                <ContentCard
+                  size='lg'
+                  layout='horizontal'
+                  title={inv.trip.name}
+                  imageAlt={inv.trip.name}
+                  image={inv.trip.coverUrl}
+                  eyebrow={`${inv.inviter.fullName} mời bạn · ${formatRelative(inv.createdAt)}`}
+                  note={
+                    <span className='flex items-center gap-2'>
+                      <AvatarStack size='xs' users={inv.joinedMembers} />
+                      {inv.joinedMembers.length} người đã tham gia
+                    </span>
+                  }
+                  subtitle={
+                    <>
+                      {inv.trip.timeLabel ??
+                        formatDateRange(
+                          inv.trip.startDate,
+                          inv.trip.endDate
+                        )}{' '}
+                      · {inv.trip.location}
+                    </>
+                  }
+                  actions={
+                    <>
+                      <Button
+                        size='sm'
+                        disabled={accept.isPending}
+                        onClick={() => accept.mutate(inv.id)}
+                      >
+                        Chấp nhận lời mời
+                      </Button>
+                      <Button
+                        size='sm'
+                        variant='outline'
+                        disabled={decline.isPending}
+                        onClick={() => decline.mutate(inv.id)}
+                      >
+                        Từ chối
+                      </Button>
+                    </>
+                  }
+                />
+                <p className='mt-2 text-[13px] text-muted-foreground'>
+                  Ngân sách và giới hạn của bạn được giữ riêng tư, bạn tự chọn
+                  có chia sẻ hay không.
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }

@@ -11,7 +11,12 @@ import { useState } from 'react';
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { LockIcon, SparklesIcon, ArrowRightIcon } from 'lucide-react';
+import {
+  LockIcon,
+  SparklesIcon,
+  ArrowRightIcon,
+  ArrowLeftRightIcon,
+} from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
@@ -20,6 +25,7 @@ import { RouteMap } from '@/shared/components/RouteMap';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { formatVnd, formatWeekdayDate } from '@/shared/lib/format';
+import { PlaceDetailDialog } from '@/modules/places/components/PlaceDetailDialog';
 import {
   useItinerary,
   useKeptPlans,
@@ -73,7 +79,7 @@ function PlanCard({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'rounded-lg border-2 bg-card p-3 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'hover-lift rounded-lg border-2 bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active
           ? 'border-primary shadow-card'
           : 'border-transparent shadow-card hover:border-input'
@@ -112,14 +118,17 @@ export function ItineraryTab(
     meId: string;
     role: GroupRole;
     readOnly: boolean;
+    /** "Gợi ý phương án" dialog, also opened from the progress card. */
+    suggesting: boolean;
     tripStatus: TripStatus;
     onOpenDeclare: () => void;
     suggestions: null | PlanSuggestion[];
+    onSuggestingChange: (open: boolean) => void;
     onSuggestions: (s: null | PlanSuggestion[]) => void;
   }
 ) {
   const v = usePlanView(props);
-  const [suggesting, setSuggesting] = useState(false);
+  const { suggesting, onSuggestingChange: setSuggesting } = props;
   const [keeping, setKeeping] = useState<null | PlanSuggestion>(null);
   const [deleting, setDeleting] = useState<null | KeptPlan>(null);
   const [finalizing, setFinalizing] = useState<null | KeptPlan>(null);
@@ -413,10 +422,11 @@ function Stop({ stop, first }: { first: boolean; stop: ItineraryStop }) {
   );
 }
 
-/** Tab "Bản đồ": the day's route (frame ws-map). */
+/** Tab "Bản đồ" (frames p2-02/03): pick a kept plan, its route and stops. */
 export function MapTab(props: PlanProps) {
   const v = usePlanView(props);
   const [pick, setPick] = useState(0);
+  const [place, setPlace] = useState<null | string>(null);
   if (v.plans.isPending || v.itinerary.isPending) return <Loading />;
   if (!v.selected || !v.current)
     return (
@@ -426,77 +436,193 @@ export function MapTab(props: PlanProps) {
       />
     );
 
+  const list = v.plans.data ?? [];
+  const sel = v.selected;
   const stops = v.current.stops;
-  const at = stops[Math.min(pick, stops.length - 1)]!;
+  const idx = Math.min(pick, stops.length - 1);
+  const at = stops[idx]!;
   const points = stops.map(s => ({
     x: ((s.mapX ?? 50) / 100) * 320,
     y: ((s.mapY ?? 50) / 100) * 240,
   }));
+  const other = list.find(p => p.id !== sel.id);
 
   return (
     <div className='space-y-3'>
-      <div className='relative aspect-[4/3] overflow-hidden rounded-lg border bg-card shadow-card'>
-        <RouteMap stops={points} current={Math.min(pick, stops.length - 1)} />
-      </div>
-      <ul aria-label='Các điểm' className='flex flex-wrap gap-1.5'>
-        {stops.map((s, i) => (
-          <li key={s.id}>
-            <button
-              aria-pressed={i === pick}
-              onClick={() => setPick(i)}
+      <div className='flex flex-wrap items-center gap-2'>
+        {list.map(p => (
+          <button
+            key={p.id}
+            type='button'
+            aria-pressed={p.id === sel.id}
+            onClick={() => {
+              v.onSelectPlan(p.id);
+              v.setDay(0);
+              setPick(0);
+            }}
+            className={cn(
+              'flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors',
+              p.id === sel.id
+                ? 'border-primary bg-primary-tint-soft text-primary'
+                : 'border-input bg-card hover:border-primary'
+            )}
+          >
+            <span
+              aria-hidden
               className={cn(
-                'flex items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-xs font-semibold',
-                i === pick
-                  ? 'border-kinetic bg-kinetic-tint text-kinetic-text'
-                  : 'border-input bg-card'
+                'size-2 rounded-full',
+                p.id === sel.id ? 'bg-primary' : 'bg-[#0F766E]'
               )}
-            >
-              <span
-                className={cn(
-                  'grid size-5 place-items-center rounded-full text-[10px] text-white',
-                  i === pick ? 'bg-kinetic' : 'bg-primary'
-                )}
-              >
-                {s.order}
-              </span>
-              {s.placeName}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className='flex items-center gap-3 rounded-lg border bg-card p-3 shadow-card'>
-        {at.imageUrl && (
-          <span className='relative size-14 shrink-0 overflow-hidden rounded-md'>
-            <Image
-              fill
-              alt=''
-              sizes='56px'
-              src={at.imageUrl}
-              className='object-cover'
             />
-          </span>
+            Phương án {p.label}
+          </button>
+        ))}
+        {other && (
+          <Button asChild size='sm' variant='outline' className='ml-auto'>
+            <Link href={ROUTES.TRIPS.COMPARE(props.tripId, sel.id, other.id)}>
+              <ArrowLeftRightIcon /> So sánh phương án
+            </Link>
+          </Button>
         )}
-        <div className='min-w-0'>
-          <p className='font-bold'>
-            {at.order}. {at.placeName} · {at.time}
-          </p>
-          <p className='text-sm text-muted-foreground'>{at.detail}</p>
+      </div>
+
+      <div className='relative aspect-[16/10] max-h-[560px] w-full overflow-hidden rounded-lg border bg-card shadow-card'>
+        <RouteMap
+          current={idx}
+          stops={points}
+          key={`${sel.id}-${v.day}`}
+          className='absolute inset-0 size-full'
+        />
+        <div className='absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-lg bg-card p-3 shadow-panel'>
+          {at.imageUrl && (
+            <span className='relative size-12 shrink-0 overflow-hidden rounded-md'>
+              <Image
+                fill
+                alt=''
+                sizes='48px'
+                src={at.imageUrl}
+                className='object-cover'
+              />
+            </span>
+          )}
+          <div className='min-w-0 flex-1'>
+            <p className='truncate font-bold'>
+              {at.order}. {at.placeName} · {at.time}
+            </p>
+            <p className='truncate text-sm text-muted-foreground'>
+              {at.detail}
+            </p>
+          </div>
+          {at.placeId && (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => setPlace(at.placeId!)}
+            >
+              Chi tiết
+            </Button>
+          )}
         </div>
       </div>
       <p className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground'>
         <span className='flex items-center gap-1.5'>
-          <span className='h-0.5 w-5 bg-primary' /> Tuyến Phương án{' '}
-          {v.selected.label}
-        </span>
-        <span className='flex items-center gap-1.5'>
-          <span className='h-0.5 w-5 border-t-2 border-dotted border-[#EA580C]' />{' '}
-          Phố đi bộ (tối T6–CN)
+          <span className='h-0.5 w-5 bg-primary' /> Tuyến Phương án {sel.label}
         </span>
         <span className='flex items-center gap-1.5'>
           <span className='h-0.5 w-5 border-t-2 border-dashed border-input' />{' '}
           Đường tàu
         </span>
       </p>
+
+      <section className='rounded-lg border bg-card p-4 shadow-card'>
+        <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
+          <h3 className='font-bold'>
+            {formatWeekdayDate(v.current.date)} · Phương án {sel.label}
+          </h3>
+          <span className='tnum text-xs text-muted-foreground'>
+            {stops.length} điểm · {stops[0]?.time} – {stops.at(-1)?.time} ·{' '}
+            {sel.walkingKm} km đi bộ
+          </span>
+        </div>
+        {v.days.length > 1 && (
+          <div
+            role='tablist'
+            aria-label='Ngày'
+            className='mb-3 flex gap-1 rounded-md bg-secondary p-1'
+          >
+            {v.days.map((d, i) => (
+              <button
+                role='tab'
+                key={d.date}
+                aria-selected={i === v.day}
+                onClick={() => {
+                  v.setDay(i);
+                  setPick(0);
+                }}
+                className={cn(
+                  'flex-1 rounded py-1 text-sm font-semibold',
+                  i === v.day ? 'bg-card shadow-card' : 'text-muted-foreground'
+                )}
+              >
+                Ngày {i + 1}
+              </button>
+            ))}
+          </div>
+        )}
+        <ul
+          aria-label='Các điểm'
+          className='grid gap-2 @xl:grid-cols-2 @4xl:grid-cols-4'
+        >
+          {stops.map((s, i) => (
+            <li key={s.id}>
+              <button
+                type='button'
+                aria-pressed={i === idx}
+                onClick={() => setPick(i)}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-md border p-2 text-left transition-colors',
+                  i === idx
+                    ? 'border-kinetic bg-kinetic-tint'
+                    : 'border-border bg-card hover:border-primary'
+                )}
+              >
+                <span
+                  className={cn(
+                    'grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white',
+                    i === idx ? 'bg-kinetic' : 'bg-primary'
+                  )}
+                >
+                  {s.order}
+                </span>
+                {s.imageUrl && (
+                  <span className='relative size-9 shrink-0 overflow-hidden rounded'>
+                    <Image
+                      fill
+                      alt=''
+                      sizes='36px'
+                      src={s.imageUrl}
+                      className='object-cover'
+                    />
+                  </span>
+                )}
+                <span className='min-w-0'>
+                  <span className='block truncate text-sm font-semibold'>
+                    {s.placeName}
+                  </span>
+                  <span className='block truncate text-xs text-muted-foreground'>
+                    {s.time} · {s.detail}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <PlaceDetailDialog
+        placeId={place}
+        tripId={props.tripId}
+        onClose={() => setPlace(null)}
+      />
     </div>
   );
 }

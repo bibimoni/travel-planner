@@ -11,8 +11,15 @@ import { http } from 'msw';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 
 import { emailFromMockToken } from '../registrationToken';
-import { db, persist, findUser, publicUser, type MockUser } from '../db';
 import { id, ok, api, body, fail, session, unauthorized } from '../http';
+import {
+  db,
+  persist,
+  findUser,
+  publicUser,
+  type MockUser,
+  usernameFromEmail,
+} from '../db';
 
 const LINK_EXPIRED = () =>
   fail(
@@ -125,6 +132,10 @@ export const authHandlers = [
         tourCompleted: false,
         password: input.password,
         fullName: input.fullName,
+        username: usernameFromEmail(
+          email,
+          db.users.map(u => u.username)
+        ),
       } satisfies MockUser;
       db.users.push(user);
       db.membership[user.id] = [];

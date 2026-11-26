@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { MOCKING_ENABLED } from '@/app/mock-provider';
 import { Button } from '@/shared/components/ui/button';
 import { authApi } from '@/modules/auth/services/auth.api';
+import { GoogleIcon } from '@/shared/components/GoogleIcon';
 import {
   afterSignIn,
   useGoogleMockLogin,
@@ -43,9 +44,7 @@ export function GoogleButton({
       disabled={mock.isPending}
       className='w-full font-semibold'
     >
-      <span className='grid size-[22px] place-items-center rounded-full border-2 border-ink text-xs font-extrabold'>
-        G
-      </span>
+      <GoogleIcon size={20} />
       {label}
     </Button>
   );

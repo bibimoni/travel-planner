@@ -8,6 +8,8 @@ import { userHandlers } from './handlers/users';
 import { tripHandlers } from './handlers/trips';
 import { placeHandlers } from './handlers/places';
 import { friendHandlers } from './handlers/friends';
+import { trackingHandlers } from './handlers/tracking';
+import { communityHandlers } from './handlers/community';
 import { invitationHandlers } from './handlers/invitations';
 import { declarationHandlers } from './handlers/declarations';
 import { notificationHandlers } from './handlers/notifications';
@@ -21,6 +23,8 @@ export const worker = setupWorker(
   ...declarationHandlers,
   ...chatHandlers,
   ...planHandlers,
+  ...communityHandlers,
+  ...trackingHandlers,
   ...placeHandlers,
   ...friendHandlers
 );

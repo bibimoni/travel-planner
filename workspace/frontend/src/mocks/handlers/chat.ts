@@ -292,12 +292,17 @@ export const chatHandlers = [
           }
         );
       }
-      const closesAt =
-        input.closeAfter === '24h'
-          ? new Date(Date.now() + 86_400_000).toISOString()
-          : input.closeAfter === 'tonight'
-            ? new Date(new Date().setHours(22, 0, 0, 0)).toISOString()
-            : null;
+      const closesAt = input.closesAt ?? null;
+      if (closesAt && new Date(closesAt).getTime() < Date.now() + 4 * 60_000) {
+        return fail(
+          400,
+          'Thời điểm tự đóng phải sau hiện tại ít nhất 5 phút.',
+          'VALIDATION',
+          {
+            closesAt: ['Chọn một thời điểm trong tương lai'],
+          }
+        );
+      }
       const poll: PollMessage = {
         closesAt,
         id: id('m'),

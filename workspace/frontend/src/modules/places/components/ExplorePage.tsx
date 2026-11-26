@@ -5,8 +5,8 @@ import type { PlaceCategory } from '@/modules/places/types';
 import { useState } from 'react';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { SearchIcon, ArrowLeftIcon } from 'lucide-react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 import { cn } from '@/shared/lib/utils';
 import { formatVnd } from '@/shared/lib/format';
@@ -14,13 +14,14 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
+import { LoadMore } from '@/shared/components/LoadMore';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ChoiceChip } from '@/shared/components/ChoiceChip';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ContentCard } from '@/shared/components/ContentCard';
 import { useTrip } from '@/modules/trips/services/trips.query';
-import { usePlaces } from '@/modules/places/services/places.query';
+import { useInfinitePlaces } from '@/modules/places/services/places.query';
 import { CATEGORY_COLOR, CATEGORY_LABEL } from '@/modules/places/constants';
 import { useMyDeclaration } from '@/modules/declarations/services/declarations.query';
 import {
@@ -29,7 +30,6 @@ import {
 } from '@/shared/components/ui/toggle-group';
 
 import { PlaceDetail } from './PlaceDetail';
-import { PlaceDetailDialog } from './PlaceDetailDialog';
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as PlaceCategory[];
 const DISTANCES = [
@@ -43,7 +43,17 @@ const DISTANCES = [
  * (`?trip=`), members also see fit and can choose a place (UC-06-0003).
  */
 export function ExplorePage() {
-  const tripId = useSearchParams().get('trip') ?? undefined;
+  const sp = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tripId = sp.get('trip') ?? undefined;
+  // /explore/:placeId is "Chi tiết địa điểm" (sitemap); ?trip= is kept.
+  const selected = pathname.split('/')[2] || null;
+  const qs = sp.toString() ? `?${sp.toString()}` : '';
+  const setSelected = (id: null | string) =>
+    router.push(`${ROUTES.EXPLORE}${id ? `/${id}` : ''}${qs}`, {
+      scroll: false,
+    });
   const trip = useTrip(tripId ?? '');
   const mine = useMyDeclaration(tripId ?? '');
   const wide = useMediaQuery('(min-width: 1280px)');
@@ -52,15 +62,15 @@ export function ExplorePage() {
   const [openNow, setOpenNow] = useState(false);
   const [distance, setDistance] = useState('');
   const [categories, setCategories] = useState<PlaceCategory[]>([]);
-  const [selected, setSelected] = useState<null | string>(null);
 
-  const places = usePlaces({
+  const places = useInfinitePlaces({
     q,
     openNow,
     categories,
     maxDistance: distance ? Number(distance) : undefined,
   });
-  const list = places.data ?? [];
+  const list = places.data?.pages.flatMap(p => p.items) ?? [];
+  const total = places.data?.pages[0]?.meta.total ?? 0;
   const chosen = new Map(mine.data?.places.map(p => [p.placeId, p.priority]));
   const readOnly =
     !!trip.data && (trip.data.archived || trip.data.status === 'ended');
@@ -69,6 +79,24 @@ export function ExplorePage() {
     setCategories(cs =>
       cs.includes(c) ? cs.filter(x => x !== c) : [...cs, c]
     );
+
+  // Below xl the detail is its own page (no side panel).
+  if (!wide && selected) {
+    return (
+      <div className='mx-auto w-full max-w-2xl pb-16'>
+        <button
+          type='button'
+          onClick={() => setSelected(null)}
+          className='flex items-center gap-1.5 px-4 py-3 text-sm font-bold text-primary'
+        >
+          <ArrowLeftIcon className='size-4' /> Khám phá
+        </button>
+        <div className='overflow-hidden bg-card sm:rounded-xl sm:shadow-card'>
+          <PlaceDetail tripId={tripId} placeId={selected} readOnly={readOnly} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='flex h-[calc(100dvh-61px)] min-h-0 flex-col'>
@@ -86,17 +114,34 @@ export function ExplorePage() {
         </div>
       )}
 
-      <div className='flex flex-wrap items-center gap-2 border-b bg-card px-4 py-3'>
-        <div className='relative w-full sm:w-72'>
-          <SearchIcon className='absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground' />
+      {/* Brand band (DESIGN.md update 2026-11-26): title + search. */}
+      <div className='relative isolate flex flex-wrap items-center gap-x-6 gap-y-3 overflow-hidden bg-[#0B2A44] px-4 py-5 text-white md:px-6'>
+        <div className='absolute inset-0 -z-10 bg-[radial-gradient(120%_200%_at_0%_0%,#1FABEC_0%,#0B72B9_45%,#0B2A44_100%)]' />
+        <div
+          aria-hidden
+          className='absolute -top-20 right-10 -z-10 size-56 rounded-full border-[20px] border-white/6'
+        />
+        <div className='animate-rise-in'>
+          <h1 className='text-2xl font-bold tracking-[-0.02em] md:text-[28px]'>
+            Khám phá
+          </h1>
+          <p className='text-sm text-white/80'>
+            Địa điểm có giờ mở cửa, chi phí và nguồn dữ liệu rõ ràng
+          </p>
+        </div>
+        <div className='relative w-full sm:ml-auto sm:w-96'>
+          <SearchIcon className='absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle-foreground' />
           <input
             value={q}
             aria-label='Tìm địa điểm'
             onChange={e => setQ(e.target.value)}
             placeholder='Tìm đền, quán phở, cà phê…'
-            className='h-10 w-full rounded-md border border-input bg-background pr-3 pl-9 text-sm outline-none focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand'
+            className='h-11 w-full rounded-full border-0 bg-white pr-4 pl-10 text-sm text-foreground shadow-panel outline-none focus-visible:ring-2 focus-visible:ring-brand'
           />
         </div>
+      </div>
+
+      <div className='flex flex-wrap items-center gap-2 border-b bg-card px-4 py-3'>
         <div className='flex flex-wrap gap-2'>
           {CATEGORIES.map(c => (
             <ChoiceChip
@@ -134,7 +179,7 @@ export function ExplorePage() {
           ))}
         </ToggleGroup>
         <span className='tnum ml-auto text-sm text-muted-foreground'>
-          {list.length} địa điểm
+          {list.length < total ? `${list.length}/${total}` : total} địa điểm
         </span>
       </div>
 
@@ -218,6 +263,17 @@ export function ExplorePage() {
               </li>
             ))
           )}
+          {list.length > 0 && (
+            <li>
+              <LoadMore
+                hasMore={!!places.hasNextPage}
+                remaining={total - list.length}
+                doneLabel='Đã hiện hết địa điểm.'
+                loading={places.isFetchingNextPage}
+                onLoad={() => places.fetchNextPage()}
+              />
+            </li>
+          )}
         </ul>
 
         <div className='relative hidden min-h-0 lg:block'>
@@ -253,15 +309,6 @@ export function ExplorePage() {
           )}
         </aside>
       </div>
-
-      {!wide && (
-        <PlaceDetailDialog
-          tripId={tripId}
-          placeId={selected}
-          readOnly={readOnly}
-          onClose={() => setSelected(null)}
-        />
-      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 
-import { toString } from 'qrcode';
+import { toString, toDataURL } from 'qrcode';
 
 import { cn } from '@/shared/lib/utils';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -46,3 +46,14 @@ export function QrCode({
     />
   );
 }
+
+/** PNG file of a QR code, for saving or sharing (UC-04-0002 step 3). */
+export const qrPngFile = async (value: string, fileName: string) => {
+  const url = await toDataURL(value, {
+    margin: 2,
+    width: 720,
+    errorCorrectionLevel: 'M',
+  });
+  const blob = await (await fetch(url)).blob();
+  return new File([blob], fileName, { type: 'image/png' });
+};

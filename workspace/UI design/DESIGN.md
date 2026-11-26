@@ -196,6 +196,25 @@ Depth is constructed entirely via **Layered Solid Planar Geometry**:
 - **Level 2 (Active/Selected States):** Solid `#FFFFFF` with a 2px high-contrast `#1FABEC` or `#F5622E` perimeter border. Hover displacement shifts the target 2px up and 2px left with a solid `2px 2px 0px #0F172A` flat hard-edge shadow (no blur).
 - **Level 3 (Modals & Overlays):** Solid `#FFFFFF` modals framed with a bold 2px `#0F172A` border set over a 40% solid `#0F172A` flat dimming backdrop (no backdrop blur).
 
+### Update 2026-11-26: vibrancy and motion (overrides the flat rules above where they conflict)
+
+The strictly flat, all-white surfaces read as pale in the built product. From now on:
+
+- **Soft shadows instead of hard ink borders.** Cards use `--shadow-card` (hover `--shadow-card-hover`), panels and floating elements `--shadow-panel`. Hard `2px 2px 0` shadows and 1.5px ink outlines are retired.
+- **One bold band per page.** The top of a main page is a full-width hero: the relevant trip photo with a navy scrim (left darker), or, without a photo, a brand radial gradient `#1FABEC → #0B72B9 → #0B2A44`. Big numbers (countdown, day x/y) and the page's primary action live there.
+- **Glass on photos.** Cards placed on a hero use white at 12% with `backdrop-blur-md` and a 20% white border; text is white.
+- **Tinted bands between sections.** Alternate white/canvas with a light brand band (`#EAF5FC → #F8FAFC`) so long pages have rhythm.
+- **State colour on trip cards.** Đang diễn ra = kinetic `#EE5A24` (with a pulsing dot), Đang lên kế hoạch = HarmoBlue, Chưa bắt đầu = teal `#0F766E`, Đã kết thúc = slate. Kinetic is still the only colour for the single primary action.
+- **Photos bigger.** Trip and destination cards lead with large photos (16:10 or 3:4), titles on photos use a navy bottom scrim.
+- **Wider container on main pages.** 1320px instead of 1200px.
+- **Motion** (CSS only, all in `globals.css`; automatically off when the OS asks for reduced motion):
+  - `animate-rise-in`: hero content and cards slide up and fade in; `Reveal` staggers grids on scroll.
+  - `hover-lift` + `lift-zoom`: cards lift 4px with a stronger shadow; their photo scales to 1.07.
+  - `animate-ken-burns`: slow 22s zoom/pan on hero photos.
+  - `animate-live-ping`: expanding ring on "live" dots (trip in progress, next task).
+  - `animate-grow-x`: progress bars fill from 0.
+  - `useCountUp`: big numbers count up on first render.
+
 ## Shapes
 
 The design system maintains a structured, purposeful corner radius:

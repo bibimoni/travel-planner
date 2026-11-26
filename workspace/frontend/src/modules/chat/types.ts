@@ -1,4 +1,5 @@
 import type { KeptPlan } from '@/modules/plans/types';
+import type { Adjustment } from '@/modules/tracking/types';
 import type { Declaration } from '@/modules/declarations/types';
 import type { UserBrief, IsoDateTime } from '@/shared/types/domain';
 
@@ -80,11 +81,19 @@ export type PrivateSuggestionMessage = Base & {
   kind: 'private_suggestion';
 };
 
+/** A posted adjustment proposal (UC-08-0003); opens for Trưởng nhóm (UC-08-0004). */
+export type AdjustmentMessage = Base & {
+  author: UserBrief;
+  kind: 'adjustment';
+  adjustment: Pick<Adjustment, 'id' | 'scope' | 'status' | 'changes'>;
+};
+
 export type ChatMessage =
   | TextMessage
   | SystemEvent
   | PollMessage
   | PlanKeptMessage
+  | AdjustmentMessage
   | PrivateRequestMessage
   | PrivateSuggestionMessage;
 
@@ -98,5 +107,6 @@ export type CreatePollInput = {
   question: string;
   options: string[];
   multiple: boolean;
-  closeAfter: '24h' | 'never' | 'tonight';
+  /** When the poll closes by itself (UC-05-0012 1.1); null = only closed by hand. */
+  closesAt: null | string;
 };

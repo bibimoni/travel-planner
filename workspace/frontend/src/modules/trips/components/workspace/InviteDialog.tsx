@@ -6,17 +6,24 @@ import type { InviteResult } from '@/modules/trips/types';
 import { useState, useEffect } from 'react';
 
 import { toast } from 'sonner';
-import { CopyIcon, LinkIcon, CheckIcon, SearchIcon } from 'lucide-react';
+import {
+  CopyIcon,
+  LinkIcon,
+  CheckIcon,
+  SearchIcon,
+  Share2Icon,
+  DownloadIcon,
+} from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
 import { formatExpiry } from '@/shared/lib/format';
-import { QrCode } from '@/shared/components/QrCode';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { tripsApi } from '@/modules/trips/services/trips.api';
+import { QrCode, qrPngFile } from '@/shared/components/QrCode';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useUserSearch } from '@/modules/friends/services/friends.query';
 import {
@@ -157,7 +164,7 @@ function PeopleTab({
       },
     });
 
-  const renderPerson = (u: UserBrief, sub?: string) => {
+  const renderPerson = (u: UserBrief & { email?: string }, sub?: string) => {
     const state = stateOf(u.id);
     const on = !!picked[u.id];
     return (
@@ -175,6 +182,10 @@ function PeopleTab({
           <UserAvatar user={u} />
           <span className='min-w-0 flex-1'>
             <span className='block truncate font-semibold'>{u.fullName}</span>
+            <span className='block truncate text-xs text-muted-foreground'>
+              @{u.username}
+              {u.email && <> · {u.email}</>}
+            </span>
             {(state || sub) && (
               <span className='block text-xs text-muted-foreground'>
                 {state === 'member'
@@ -219,7 +230,7 @@ function PeopleTab({
           <ul>
             {search.data
               .filter(r => r.relation !== 'self')
-              .map(r => renderPerson(r.user))}
+              .map(r => renderPerson({ ...r.user, email: r.email }))}
           </ul>
         ) : search.isPending ? (
           <Skeleton className='h-12' />
@@ -316,6 +327,42 @@ function PeopleTab({
   );
 }
 
+const QR_FILE = 'harmotrek-loi-moi.png';
+
+const saveQr = async (url: string) => {
+  try {
+    const file = await qrPngFile(url, QR_FILE);
+    const href = URL.createObjectURL(file);
+    Object.assign(document.createElement('a'), {
+      href,
+      download: QR_FILE,
+    }).click();
+    URL.revokeObjectURL(href);
+    toast.success('Đã lưu ảnh mã QR.');
+  } catch {
+    toast.error('Chưa lưu được ảnh mã QR. Hãy thử lại.');
+  }
+};
+
+/** Device share sheet with the QR image; the link alone when files cannot be shared. */
+const shareInvite = async (url: string) => {
+  const text = 'Tham gia chuyến đi trên HarmoTrek';
+  try {
+    const file = await qrPngFile(url, QR_FILE);
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ url, text, files: [file] });
+    } else if (navigator.share) {
+      await navigator.share({ url, text });
+    } else {
+      await navigator.clipboard.writeText(url);
+      toast.success('Trình duyệt chưa hỗ trợ chia sẻ. Đã sao chép liên kết.');
+    }
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError')
+      toast.error('Chưa chia sẻ được. Hãy thử lại.');
+  }
+};
+
 function LinkTab({ tripId }: { tripId: string }) {
   const link = useInviteLink(tripId);
   const create = useCreateInviteLink(tripId);
@@ -350,9 +397,14 @@ function LinkTab({ tripId }: { tripId: string }) {
           className='border'
           label='Mã QR liên kết mời'
         />
-        <p className='mt-1 text-center text-xs text-muted-foreground'>
-          Quét mã bằng camera điện thoại
-        </p>
+      </div>
+      <div className='grid grid-cols-2 gap-2'>
+        <Button variant='outline' onClick={() => saveQr(data.url)}>
+          <DownloadIcon /> Lưu ảnh QR
+        </Button>
+        <Button variant='outline' onClick={() => shareInvite(data.url)}>
+          <Share2Icon /> Chia sẻ
+        </Button>
       </div>
       <div className='flex items-center gap-2 rounded-md border bg-card p-2 pl-3'>
         <LinkIcon className='size-4 shrink-0 text-muted-foreground' />
@@ -402,7 +454,13 @@ function LinkTab({ tripId }: { tripId: string }) {
 }
 
 /** UC-04-0004: invitations still waiting for an answer, with revoke. */
-function PendingList({ tripId }: { tripId: string }) {
+export function PendingList({
+  tripId,
+  className = 'border-t px-6 py-4',
+}: {
+  tripId: string;
+  className?: string;
+}) {
   const { data } = useTripInvitations(tripId);
   const revoke = useRevokeInvitation(tripId);
   const [target, setTarget] = useState<null | { id: string; label: string }>(
@@ -411,7 +469,7 @@ function PendingList({ tripId }: { tripId: string }) {
   if (!data?.length) return null;
 
   return (
-    <section className='border-t px-6 py-4'>
+    <section className={className}>
       <h3 className='mb-2 text-sm font-bold'>
         Lời mời đang chờ · {data.length}
       </h3>

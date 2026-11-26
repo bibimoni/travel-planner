@@ -10,7 +10,7 @@ export type Invitation = {
     id: string;
     name: string;
     location: string;
-    coverUrl: string;
+    coverUrl: null | string;
     endDate: null | IsoDate;
     startDate: null | IsoDate;
     /** e.g. "Tối thứ 7" when the trip has no full dates. */

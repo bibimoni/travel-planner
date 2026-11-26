@@ -23,7 +23,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
         {/* Navy scrim (DESIGN.md: photo scrims are navy, never brand-tinted). */}
         <div className='absolute inset-0 bg-[linear-gradient(rgba(8,18,38,0.5)_0%,rgba(8,18,38,0)_30%,rgba(8,18,38,0)_45%,rgba(8,18,38,0.82)_100%)]' />
-        <Logo inverted className='relative' />
+        {/* Glass chip: the blue mark stays readable on any photo. */}
+        <Logo className='relative self-start rounded-full bg-white/85 py-1.5 pr-4 pl-2.5 shadow-card backdrop-blur-md' />
         <div className='relative max-w-[480px] space-y-3.5'>
           <h2 className='text-3xl leading-[1.08] font-bold tracking-[-0.03em] lg:text-[44px]'>
             Lịch trình nhóm,

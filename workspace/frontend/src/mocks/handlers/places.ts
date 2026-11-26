@@ -118,7 +118,16 @@ export const placeHandlers = [
         (!filters.maxDistance || p.distanceM <= filters.maxDistance) &&
         (!filters.categories?.length || filters.categories.includes(p.category))
     ).sort((a, b) => a.distanceM - b.distanceM);
-    return ok(list);
+    // Paged like every Gin list endpoint: ?page&page_size → meta.
+    const page = Math.max(1, Number(u.get('page') ?? 1));
+    const pageSize = Math.min(50, Number(u.get('page_size') ?? 20));
+    const totalPage = Math.max(1, Math.ceil(list.length / pageSize));
+    return ok(list.slice((page - 1) * pageSize, page * pageSize), {
+      page,
+      pageSize,
+      totalPage,
+      total: list.length,
+    });
   }),
 
   // UC-06-0002. With ?trip_id the member also sees fit and their own choice.

@@ -5,6 +5,7 @@ import type { BankAccountInput } from '@/modules/profile/types';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import Image from 'next/image';
 import { toast } from 'sonner';
 import { CheckIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -96,9 +97,9 @@ export function BankAccountForm() {
           Tài khoản nhận tiền
         </h1>
         <p className='mb-6 text-muted-foreground'>
-          Dùng để tạo mã VietQR khi có người cần chuyển tiền cho bạn: trả nợ
-          hoặc góp quỹ nhóm. HarmoTrek không giữ tiền và không chuyển tiền thay
-          bạn.
+          Dùng để tạo mã QR ngân hàng khi có người cần chuyển tiền cho bạn: trả
+          tiền hoặc góp quỹ nhóm. HarmoTrek không giữ tiền và không chuyển tiền
+          thay bạn.
         </p>
         <Form {...form}>
           <form
@@ -176,13 +177,35 @@ export function BankAccountForm() {
                     />
                   </FormControl>
                   <FormDescription>
-                    Nhập đúng tên chủ tài khoản. HarmoTrek tự chuyển sang chữ in
-                    hoa không dấu.
+                    Nhập đúng tên chủ tài khoản.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            {/* Until the form is complete: what a VietQR code looks like. */}
+            {!ready && (
+              <figure className='flex items-center gap-4 rounded-lg border bg-card p-4 shadow-card'>
+                <span className='relative block h-56 w-44 shrink-0 overflow-hidden rounded-md border bg-white'>
+                  <Image
+                    fill
+                    sizes='176px'
+                    src='/images/vietqr-sample.png'
+                    className='scale-[1.4] object-contain object-[50%_52%]'
+                    alt='Ví dụ mã VietQR: mã QR kèm logo ngân hàng, tên và số tài khoản chủ tài khoản'
+                  />
+                </span>
+                <figcaption className='text-sm'>
+                  <p className='font-semibold'>Ví dụ mã VietQR</p>
+                  <p className='mt-1 text-muted-foreground'>
+                    Khi có người cần chuyển tiền cho bạn, HarmoTrek tạo mã như
+                    thế này từ tài khoản bạn lưu. Họ quét bằng ứng dụng ngân
+                    hàng, tên chủ tài khoản hiện ra để đối chiếu.
+                  </p>
+                </figcaption>
+              </figure>
+            )}
 
             {/* Step 5–6: scan a sample code, then confirm it is right. */}
             {ready && (
