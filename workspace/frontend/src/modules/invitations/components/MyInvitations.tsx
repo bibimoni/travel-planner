@@ -10,6 +10,7 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { AvatarStack } from '@/shared/components/UserAvatar';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ContentCard } from '@/shared/components/ContentCard';
 import { formatRelative, formatDateRange } from '@/shared/lib/format';
 import {
@@ -26,6 +27,8 @@ export function MyInvitations() {
   const { data, isError, refetch, isPending } = useMyInvitations();
   const accept = useAcceptInvitation();
   const decline = useDeclineInvitation();
+  // The horizontal card (cover + actions) does not fit a phone width.
+  const wide = useMediaQuery('(min-width: 640px)');
 
   return (
     <>
@@ -67,10 +70,10 @@ export function MyInvitations() {
               <li key={inv.id}>
                 <ContentCard
                   size='lg'
-                  layout='horizontal'
                   title={inv.trip.name}
                   imageAlt={inv.trip.name}
                   image={inv.trip.coverUrl}
+                  layout={wide ? 'horizontal' : 'vertical'}
                   eyebrow={`${inv.inviter.fullName} mời bạn · ${formatRelative(inv.createdAt)}`}
                   note={
                     <span className='flex items-center gap-2'>

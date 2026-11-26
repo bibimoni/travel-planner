@@ -57,7 +57,7 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
           />
         }
       />
-      <div className='container-app grid gap-6 py-6 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-8 lg:py-8'>
+      <div className='container-app grid grid-cols-[minmax(0,1fr)] gap-6 py-6 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-8 lg:py-8'>
         <aside className='lg:sticky lg:top-[84px] lg:self-start'>
           <nav
             aria-label='Hồ sơ'

@@ -5,8 +5,13 @@ import type { PlaceCategory } from '@/modules/places/types';
 import { useState } from 'react';
 
 import Link from 'next/link';
-import { SearchIcon, ArrowLeftIcon } from 'lucide-react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import {
+  PlusIcon,
+  SearchIcon,
+  ArrowLeftIcon,
+  MapPinnedIcon,
+} from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { formatVnd } from '@/shared/lib/format';
@@ -23,6 +28,7 @@ import { ContentCard } from '@/shared/components/ContentCard';
 import { useTrip } from '@/modules/trips/services/trips.query';
 import { useInfinitePlaces } from '@/modules/places/services/places.query';
 import { CATEGORY_COLOR, CATEGORY_LABEL } from '@/modules/places/constants';
+import { useProposalPages } from '@/modules/community/services/community.query';
 import { useMyDeclaration } from '@/modules/declarations/services/declarations.query';
 import {
   ToggleGroup,
@@ -57,6 +63,10 @@ export function ExplorePage() {
   const trip = useTrip(tripId ?? '');
   const mine = useMyDeclaration(tripId ?? '');
   const wide = useMediaQuery('(min-width: 1280px)');
+  // UC-09-0001 lives in its own pages (/explore/proposals…), linked from here.
+  const proposalTotal = useProposalPages().data?.pages[0]?.meta.total ?? 0;
+  const needsInfo =
+    useProposalPages('needs_info').data?.pages[0]?.meta.total ?? 0;
 
   const [q, setQ] = useState('');
   const [openNow, setOpenNow] = useState(false);
@@ -138,6 +148,28 @@ export function ExplorePage() {
             placeholder='Tìm đền, quán phở, cà phê…'
             className='h-11 w-full rounded-full border-0 bg-white pr-4 pl-10 text-sm text-foreground shadow-panel outline-none focus-visible:ring-2 focus-visible:ring-brand'
           />
+        </div>
+        <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto'>
+          {proposalTotal > 0 && (
+            <Link
+              href={ROUTES.PROPOSALS}
+              className='flex h-11 items-center gap-2 rounded-full bg-white/12 px-4 text-sm font-semibold ring-1 ring-white/25 backdrop-blur transition-colors hover:bg-white/20'
+            >
+              <MapPinnedIcon className='size-4' />
+              Đề xuất của bạn · {proposalTotal}
+              {needsInfo > 0 && (
+                <span className='rounded-full bg-kinetic px-2 py-0.5 text-[11px] font-bold text-white'>
+                  {needsInfo} cần bổ sung
+                </span>
+              )}
+            </Link>
+          )}
+          <Link
+            href={ROUTES.PROPOSAL_NEW}
+            className='flex h-11 items-center gap-1.5 rounded-full bg-kinetic px-4 text-sm font-bold text-white shadow-panel transition-colors hover:bg-kinetic-hover'
+          >
+            <PlusIcon className='size-4' /> Đề xuất địa điểm mới
+          </Link>
         </div>
       </div>
 

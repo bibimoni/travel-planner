@@ -42,7 +42,7 @@ export function ProposalDialog({
   onClose,
   proposal,
 }: {
-  /** /community/proposals/new and /community/proposals/:id as pages. */
+  /** /explore/proposals/new and /explore/proposals/:id as pages. */
   asPage?: boolean;
   onClose: () => void;
   proposal: null | 'new' | PlaceProposal;

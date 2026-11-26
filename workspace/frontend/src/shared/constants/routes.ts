@@ -9,11 +9,11 @@ export const ROUTES = {
   TERMS_CONSENT: '/terms',
   INVITATIONS: '/invitations',
   NOTIFICATIONS: '/notifications',
-  PROPOSALS: '/community/proposals',
-  PROPOSAL_NEW: '/community/proposals/new',
+  PROPOSALS: '/explore/proposals',
+  PROPOSAL_NEW: '/explore/proposals/new',
   INVITE_LINK: (code: string) => `/invite/${code}`,
   REFERENCE_TRIP: (id: string) => `/community/${id}`,
-  PROPOSAL: (id: string) => `/community/proposals/${id}`,
+  PROPOSAL: (id: string) => `/explore/proposals/${id}`,
   PUBLISH_REFERENCE: (tripId?: string) =>
     `/community/publish${tripId ? `?trip=${tripId}` : ''}`,
   /** Static legal pages in public/legal (plain HTML, not Next routes). */
