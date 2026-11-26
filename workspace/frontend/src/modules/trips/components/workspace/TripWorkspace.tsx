@@ -1,5 +1,7 @@
 'use client';
 
+import type { PlanSuggestion } from '@/modules/plans/types';
+
 import { useState, useEffect } from 'react';
 
 import Link from 'next/link';
@@ -19,6 +21,7 @@ import { ChatPanel } from '@/modules/chat/components/ChatPanel';
 import { useKeptPlans } from '@/modules/plans/services/plans.query';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
+import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
 import {
   Tabs,
@@ -60,6 +63,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     : 'itinerary';
   const [view, setView] = useState<'chat' | 'plan'>(tabParam ? 'plan' : 'chat');
   const [planId, setPlanId] = useState<string>();
+  // Private to this user until a plan is kept (FR-19).
+  const [suggested, setSuggested] = useState<null | PlanSuggestion[]>(null);
   const [details, setDetails] = useState<false | 'info' | 'members'>(false);
   const [invite, setInvite] = useState<false | 'link' | 'people'>(false);
 
@@ -263,10 +268,16 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
           <div className='min-h-0 flex-1 overflow-y-auto bg-background p-4'>
             <TabsContent value='itinerary'>
               <ItineraryTab
+                meId={me.id}
                 tripId={tripId}
                 planId={planId}
+                role={t.myRole}
                 readOnly={readOnly}
+                tripStatus={t.status}
+                suggestions={suggested}
                 onSelectPlan={setPlanId}
+                onSuggestions={setSuggested}
+                onOpenDeclare={() => setTab('declare')}
               />
             </TabsContent>
             <TabsContent value='map'>
@@ -274,6 +285,11 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 tripId={tripId}
                 planId={planId}
                 onSelectPlan={setPlanId}
+              />
+              <PlaceSuggestions
+                tripId={tripId}
+                readOnly={readOnly}
+                onOpenDeclare={() => setTab('declare')}
               />
             </TabsContent>
             <TabsContent value='declare'>

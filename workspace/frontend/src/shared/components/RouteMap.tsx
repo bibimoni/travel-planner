@@ -2,13 +2,36 @@ import { cn } from '@/shared/lib/utils';
 
 export type RouteStop = { x: number; y: number; label?: string };
 
+export type MapRoute = {
+  color: string;
+  /** Text label too, so routes differ by more than colour (NFR-17). */
+  label: string;
+  dashed?: boolean;
+  stops: RouteStop[];
+};
+
+export type MapPin = {
+  x: number;
+  y: number;
+  id: string;
+  label: string;
+  color?: string;
+};
+
 type RouteMapProps = {
   /** Animate the route line drawing in. */
   drawn?: boolean;
+  /** Plain place pins (Khám phá). */
+  pins?: MapPin[];
   /** Index of the highlighted stop (orange pin). */
   current?: number;
-  stops: RouteStop[];
   className?: string;
+  /** One route in the default blue. */
+  stops?: RouteStop[];
+  /** Several routes, each with its colour and label (compare screen). */
+  routes?: MapRoute[];
+  activePin?: null | string;
+  onPin?: (id: string) => void;
 };
 
 /**
@@ -16,12 +39,20 @@ type RouteMapProps = {
  * landing page needs no map library. Coordinates are in a 320×240 box.
  */
 export function RouteMap({
-  stops,
+  pins,
+  onPin,
+  routes,
+  activePin,
   className,
+  stops = [],
   current = 0,
   drawn = true,
 }: RouteMapProps) {
-  const path = stops.map((s, i) => `${i ? 'L' : 'M'}${s.x} ${s.y}`).join(' ');
+  const all: MapRoute[] =
+    routes ??
+    (stops.length ? [{ stops, label: 'Tuyến', color: '#0B72B9' }] : []);
+  const path = (st: RouteStop[]) =>
+    st.map((s, i) => `${i ? 'L' : 'M'}${s.x} ${s.y}`).join(' ');
 
   return (
     <svg
@@ -99,50 +130,82 @@ export function RouteMap({
       </text>
       <circle r='3' cx='162' cy='146' fill='#A3E635' />
 
-      {/* Route */}
-      <path
-        d={path}
-        fill='none'
-        pathLength={1}
-        strokeWidth='3'
-        stroke='#0B72B9'
-        strokeDasharray={1}
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        strokeDashoffset={drawn ? 0 : 1}
-        style={{
-          transition: 'stroke-dashoffset 1.4s cubic-bezier(0.2,0.7,0.2,1)',
-        }}
-      />
-      {stops.map((s, i) => (
-        <g
-          key={i}
-          opacity={drawn ? 1 : 0}
-          style={{
-            transition: 'opacity .4s',
-            transitionDelay: `${drawn ? 200 + i * 120 : 0}ms`,
-          }}
-        >
-          <circle
-            r='9'
-            cx={s.x}
-            cy={s.y}
-            stroke='#fff'
-            strokeWidth='2'
-            fill={i === current ? '#EE5A24' : '#0B72B9'}
+      {/* Routes */}
+      {all.map((r, ri) => (
+        <g key={ri}>
+          <path
+            fill='none'
+            pathLength={1}
+            strokeWidth='3'
+            stroke={r.color}
+            d={path(r.stops)}
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            strokeDashoffset={drawn ? 0 : 1}
+            strokeDasharray={r.dashed ? '0.02 0.015' : 1}
+            style={{
+              transition: 'stroke-dashoffset 1.4s cubic-bezier(0.2,0.7,0.2,1)',
+            }}
           />
-          <text
-            x={s.x}
-            fill='#fff'
-            fontSize='9'
-            y={s.y + 3.2}
-            fontWeight='700'
-            textAnchor='middle'
-          >
-            {i + 1}
-          </text>
+          {r.stops.map((s, i) => (
+            <g
+              key={i}
+              opacity={drawn ? 1 : 0}
+              style={{
+                transition: 'opacity .4s',
+                transitionDelay: `${drawn ? 200 + i * 120 : 0}ms`,
+              }}
+            >
+              <circle
+                cx={s.x}
+                cy={s.y}
+                stroke='#fff'
+                strokeWidth='2'
+                r={routes ? 7 : 9}
+                fill={!routes && i === current ? '#EE5A24' : r.color}
+              />
+              <text
+                x={s.x}
+                y={s.y + 3}
+                fill='#fff'
+                fontWeight='700'
+                textAnchor='middle'
+                fontSize={routes ? 8 : 9}
+              >
+                {i + 1}
+              </text>
+            </g>
+          ))}
         </g>
       ))}
+
+      {/* Place pins (Khám phá) */}
+      {pins?.map(pin => {
+        const active = pin.id === activePin;
+        return (
+          <g
+            key={pin.id}
+            aria-label={pin.label}
+            onClick={() => onPin?.(pin.id)}
+            tabIndex={onPin ? 0 : undefined}
+            role={onPin ? 'button' : undefined}
+            className={onPin ? 'cursor-pointer outline-none' : undefined}
+            onKeyDown={e =>
+              (e.key === 'Enter' || e.key === ' ') && onPin?.(pin.id)
+            }
+          >
+            <circle
+              cx={pin.x}
+              cy={pin.y}
+              stroke='#fff'
+              strokeWidth='2'
+              r={active ? 10 : 7}
+              fill={active ? '#EE5A24' : (pin.color ?? '#0B72B9')}
+            />
+            <circle r='2.5' cx={pin.x} cy={pin.y} fill='#fff' />
+          </g>
+        );
+      })}
     </svg>
   );
 }

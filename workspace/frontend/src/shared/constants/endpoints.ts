@@ -8,6 +8,10 @@ export const ENDPOINTS = {
   COMMUNITY: {
     REFERENCE_TRIPS: '/community/reference-trips',
   },
+  PLACES: {
+    LIST: '/places',
+    DETAIL: (id: string) => `/places/${id}`,
+  },
   NOTIFICATIONS: {
     LIST: '/notifications',
     /** Opening one returns it and marks it read (done by the server, UC-05-0014). */
@@ -68,8 +72,12 @@ export const ENDPOINTS = {
     INVITE_LINK: (id: string) => `/trips/${id}/invite-link`,
     INVITATIONS: (id: string) => `/trips/${id}/invitations`,
     DECLARATIONS: (id: string) => `/trips/${id}/declarations`,
+    PLAN_SUGGEST: (id: string) => `/trips/${id}/plan-suggestions`,
     LEDGER_SUMMARY: (id: string) => `/trips/${id}/ledger/summary`,
     MY_DECLARATION: (id: string) => `/trips/${id}/declarations/me`,
+    PLACE_SUGGESTIONS: (id: string) => `/trips/${id}/place-suggestions`,
+    PLAN_PARAMS: (id: string) => `/trips/${id}/plan-suggestions/params`,
+    PLAN: (id: string, planId: string) => `/trips/${id}/plans/${planId}`,
     MEMBER: (id: string, userId: string) => `/trips/${id}/members/${userId}`,
     VOTE: (id: string, pollId: string) => `/trips/${id}/polls/${pollId}/votes`,
     CONFIRM_DECLARATION: (id: string) => `/trips/${id}/declarations/me/confirm`,
@@ -77,10 +85,16 @@ export const ENDPOINTS = {
       `/trips/${id}/messages/${messageId}`,
     POLL_CLOSE: (id: string, pollId: string) =>
       `/trips/${id}/polls/${pollId}/close`,
+    PLAN_DETAIL: (id: string, planId: string) =>
+      `/trips/${id}/plans/${planId}/detail`,
     POLL_OPTIONS: (id: string, pollId: string) =>
       `/trips/${id}/polls/${pollId}/options`,
+    PLAN_FINALIZE: (id: string, planId: string) =>
+      `/trips/${id}/plans/${planId}/finalize`,
     PLAN_ITINERARY: (id: string, planId: string) =>
       `/trips/${id}/plans/${planId}/itinerary`,
+    MY_PLACE: (id: string, placeId: string) =>
+      `/trips/${id}/declarations/me/places/${placeId}`,
     INVITATION: (id: string, invitationId: string) =>
       `/trips/${id}/invitations/${invitationId}`,
     REMIND_DECLARATION: (id: string, userId: string) =>

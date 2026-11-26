@@ -574,20 +574,4 @@ export const tripHandlers = [
       }
     )
   ),
-
-  http.get(api(ENDPOINTS.TRIPS.PLANS(':tripId')), async ({ params }) =>
-    ok(db.plans[params.tripId as string] ?? [])
-  ),
-
-  http.get(
-    api(ENDPOINTS.TRIPS.PLAN_ITINERARY(':tripId', ':planId')),
-    async ({ params }) => {
-      const plan = db.plans[params.tripId as string]?.find(
-        p => p.id === params.planId
-      );
-      if (!plan)
-        return fail(404, 'Không tìm thấy phương án.', 'PLAN_NOT_FOUND');
-      return ok({ plan, days: db.itineraries[plan.id] ?? [] });
-    }
-  ),
 ];

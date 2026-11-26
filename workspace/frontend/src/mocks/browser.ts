@@ -3,8 +3,10 @@ import { setupWorker } from 'msw/browser';
 import { resetDb } from './db';
 import { chatHandlers } from './handlers/chat';
 import { authHandlers } from './handlers/auth';
+import { planHandlers } from './handlers/plans';
 import { userHandlers } from './handlers/users';
 import { tripHandlers } from './handlers/trips';
+import { placeHandlers } from './handlers/places';
 import { friendHandlers } from './handlers/friends';
 import { invitationHandlers } from './handlers/invitations';
 import { declarationHandlers } from './handlers/declarations';
@@ -18,6 +20,8 @@ export const worker = setupWorker(
   ...notificationHandlers,
   ...declarationHandlers,
   ...chatHandlers,
+  ...planHandlers,
+  ...placeHandlers,
   ...friendHandlers
 );
 

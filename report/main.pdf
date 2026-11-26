@@ -165847,8 +165847,13 @@ endobj
 <<
 /Producer (MiKTeX pdfTeX-1.40.24)
 /Author()/Title()/Subject()/Creator(LaTeX with hyperref)/Keywords()
+<<<<<<< HEAD
 /CreationDate (D:20261201181028+07'00')
 /ModDate (D:20261201181028+07'00')
+=======
+/CreationDate (D:20261130165142+07'00')
+/ModDate (D:20261130165142+07'00')
+>>>>>>> ac918379 (feat: UI for plans)
 /Trapped /False
 /PTEX.Fullbanner (This is MiKTeX-pdfTeX 4.10.0 (1.40.24))
 >>
@@ -171808,7 +171813,11 @@ trailer
 << /Size 5949
 /Root 5947 0 R
 /Info 5948 0 R
+<<<<<<< HEAD
 /ID [<F58D1F49446252A9F3606D2F1753FD26> <F58D1F49446252A9F3606D2F1753FD26>] >>
+=======
+/ID [<09B24E3A966D691B2D9542E0EA6C1EBC> <09B24E3A966D691B2D9542E0EA6C1EBC>] >>
+>>>>>>> ac918379 (feat: UI for plans)
 startxref
 34103488
 %%EOF

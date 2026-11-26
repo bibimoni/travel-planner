@@ -1,13 +1,20 @@
 'use client';
 
-import type { KeptPlan, ItineraryStop } from '@/modules/plans/types';
+import type { GroupRole, TripStatus } from '@/shared/types/domain';
+import type {
+  KeptPlan,
+  ItineraryStop,
+  PlanSuggestion,
+} from '@/modules/plans/types';
 
 import { useState } from 'react';
 
+import Link from 'next/link';
 import Image from 'next/image';
-import { SparklesIcon, ArrowRightIcon } from 'lucide-react';
+import { LockIcon, SparklesIcon, ArrowRightIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
+import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -17,6 +24,13 @@ import {
   useItinerary,
   useKeptPlans,
 } from '@/modules/plans/services/plans.query';
+
+import {
+  KeepPlanDialog,
+  DeletePlanDialog,
+  SuggestPlansDialog,
+  FinalizePlanDialog,
+} from './PlanDialogs';
 
 type PlanProps = {
   tripId: string;
@@ -65,7 +79,14 @@ function PlanCard({
           : 'border-transparent shadow-card hover:border-input'
       )}
     >
-      <p className='font-bold'>Phương án {plan.label}</p>
+      <p className='flex items-center gap-1.5 font-bold'>
+        Phương án {plan.label}
+        {plan.finalized && (
+          <span className='rounded-full bg-kinetic-tint px-1.5 py-0.5 text-[10px] font-bold text-kinetic-text'>
+            Đang áp dụng
+          </span>
+        )}
+      </p>
       <p className='text-xs text-muted-foreground'>
         {plan.title} · hợp ý {plan.fitScore}%
       </p>
@@ -85,9 +106,24 @@ function Loading() {
   );
 }
 
-/** Tab "Lịch trình". */
-export function ItineraryTab(props: PlanProps & { readOnly: boolean }) {
+/** Tab "Lịch trình": private suggestions, kept plans, and the selected plan by day. */
+export function ItineraryTab(
+  props: PlanProps & {
+    meId: string;
+    role: GroupRole;
+    readOnly: boolean;
+    tripStatus: TripStatus;
+    onOpenDeclare: () => void;
+    suggestions: null | PlanSuggestion[];
+    onSuggestions: (s: null | PlanSuggestion[]) => void;
+  }
+) {
   const v = usePlanView(props);
+  const [suggesting, setSuggesting] = useState(false);
+  const [keeping, setKeeping] = useState<null | PlanSuggestion>(null);
+  const [deleting, setDeleting] = useState<null | KeptPlan>(null);
+  const [finalizing, setFinalizing] = useState<null | KeptPlan>(null);
+
   if (v.plans.isPending) return <Loading />;
   if (v.plans.isError)
     return (
@@ -102,26 +138,94 @@ export function ItineraryTab(props: PlanProps & { readOnly: boolean }) {
     );
 
   const list = v.plans.data;
+  const sel = v.selected;
+  const canDelete =
+    !!sel &&
+    !sel.finalized &&
+    !props.readOnly &&
+    (sel.keptBy.id === props.meId || props.role !== 'member');
+  const canFinalize =
+    !!sel &&
+    props.role === 'leader' &&
+    props.tripStatus === 'planning' &&
+    !props.readOnly;
+
   return (
     <div className='space-y-5'>
       <div className='flex items-center justify-between gap-2'>
         <h2 className='text-lg font-bold'>Phương án đã giữ · {list.length}</h2>
-        {/* Suggesting plans arrives with group 07 (UC-07-0001). */}
         <Button
-          disabled
           size='sm'
-          title='Sắp có'
           variant='outline'
-          className='border-private/40 bg-private-tint text-private'
+          disabled={props.readOnly}
+          onClick={() => setSuggesting(true)}
+          title={props.readOnly ? 'Chuyến đi đã kết thúc' : undefined}
+          className='border-private/40 bg-private-tint text-private hover:bg-private-tint/70'
         >
           <SparklesIcon /> Gợi ý phương án
         </Button>
       </div>
 
+      {props.suggestions && (
+        <section
+          aria-label='Gợi ý cho riêng bạn'
+          className='space-y-3 rounded-lg border border-private/40 bg-private-tint p-3'
+        >
+          <div className='flex items-center justify-between gap-2'>
+            <h3 className='flex items-center gap-1.5 font-bold text-private'>
+              <LockIcon className='size-4' /> Gợi ý cho riêng bạn ·{' '}
+              {props.suggestions.length} phương án
+            </h3>
+            <button
+              onClick={() => props.onSuggestions(null)}
+              className='text-xs font-bold text-private hover:underline'
+            >
+              Ẩn
+            </button>
+          </div>
+          <p className='text-xs text-muted-foreground'>
+            Các phương án đã được kiểm tra lại giờ mở cửa, quãng đường và thời
+            gian di chuyển. Chỉ phương án bạn giữ mới hiện với cả nhóm.
+          </p>
+          <ul className='space-y-2'>
+            {props.suggestions.map((s, i) => (
+              <li key={s.id} className='rounded-md border bg-card p-3'>
+                <div className='flex items-start justify-between gap-2'>
+                  <p className='font-bold'>
+                    Gợi ý {i + 1} · {s.title}
+                  </p>
+                  <span className='tnum shrink-0 text-sm font-bold text-primary'>
+                    Hợp ý {s.fitScore}%
+                  </span>
+                </div>
+                <p className='tnum text-xs text-muted-foreground'>
+                  {s.dayCount} ngày · {s.stopCount} điểm · {s.walkingKm} km đi
+                  bộ · ~{formatVnd(s.costPerPerson)}/người
+                </p>
+                <div className='mt-2 flex flex-wrap gap-2'>
+                  <Button asChild size='xs' variant='outline'>
+                    <Link href={ROUTES.TRIPS.PLAN(props.tripId, s.id)}>
+                      Xem chi tiết
+                    </Link>
+                  </Button>
+                  <Button
+                    size='xs'
+                    onClick={() => setKeeping(s)}
+                    disabled={s.kept || props.readOnly}
+                  >
+                    {s.kept ? 'Đã giữ' : 'Giữ phương án'}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {list.length === 0 ? (
         <EmptyState
           title='Chưa có phương án nào được giữ'
-          description='Mỗi người khai báo yêu cầu cá nhân ở tab Khai báo, rồi nhờ HarmoTrek gợi ý phương án cho cả nhóm.'
+          description='Mỗi người khai báo yêu cầu cá nhân ở tab Khai báo, rồi bấm Gợi ý phương án.'
         />
       ) : (
         <>
@@ -130,7 +234,7 @@ export function ItineraryTab(props: PlanProps & { readOnly: boolean }) {
               <PlanCard
                 plan={p}
                 key={p.id}
-                active={p.id === v.selected?.id}
+                active={p.id === sel?.id}
                 onClick={() => {
                   v.onSelectPlan(p.id);
                   v.setDay(0);
@@ -139,19 +243,46 @@ export function ItineraryTab(props: PlanProps & { readOnly: boolean }) {
             ))}
           </div>
 
+          {sel && (
+            <div className='flex flex-wrap items-center gap-2'>
+              <Button asChild size='sm' variant='outline'>
+                <Link href={ROUTES.TRIPS.PLAN(props.tripId, sel.id)}>
+                  Mở chi tiết
+                </Link>
+              </Button>
+              {canFinalize && (
+                <Button
+                  size='sm'
+                  variant='kinetic'
+                  onClick={() => setFinalizing(sel)}
+                >
+                  Chốt phương án
+                </Button>
+              )}
+              {canDelete && (
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  onClick={() => setDeleting(sel)}
+                  className='text-destructive-text'
+                >
+                  Xóa
+                </Button>
+              )}
+            </div>
+          )}
+
           {v.itinerary.isPending ? (
             <Loading />
           ) : v.current ? (
             <section>
               <div className='mb-3 flex items-center justify-between gap-2'>
                 <h3 className='font-bold'>
-                  {formatWeekdayDate(v.current.date)} · Phương án{' '}
-                  {v.selected?.label}
+                  {formatWeekdayDate(v.current.date)} · Phương án {sel?.label}
                 </h3>
-                {v.selected && (
+                {sel && (
                   <span className='tnum text-xs text-muted-foreground'>
-                    {v.selected.walkingKm} km · ~
-                    {formatVnd(v.selected.costPerPerson)}/người
+                    {sel.walkingKm} km · ~{formatVnd(sel.costPerPerson)}/người
                   </span>
                 )}
               </div>
@@ -188,15 +319,61 @@ export function ItineraryTab(props: PlanProps & { readOnly: boolean }) {
           ) : null}
 
           <Button
+            asChild
             variant='outline'
-            className='w-full'
-            disabled={list.length < 2}
-            title={list.length < 2 ? 'Cần ít nhất hai phương án' : 'Sắp có'}
+            aria-disabled={list.length < 2}
+            className={cn(
+              'w-full',
+              list.length < 2 && 'pointer-events-none opacity-50'
+            )}
           >
-            So sánh Phương án A và B <ArrowRightIcon />
+            <Link
+              tabIndex={list.length < 2 ? -1 : 0}
+              href={ROUTES.TRIPS.COMPARE(
+                props.tripId,
+                list[0]?.id,
+                list[1]?.id
+              )}
+            >
+              So sánh{' '}
+              {list.length >= 2
+                ? `Phương án ${list[0]!.label} và ${list[1]!.label}`
+                : 'hai phương án'}{' '}
+              <ArrowRightIcon />
+            </Link>
           </Button>
         </>
       )}
+
+      <SuggestPlansDialog
+        open={suggesting}
+        tripId={props.tripId}
+        onOpenChange={setSuggesting}
+        onResult={props.onSuggestions}
+        onOpenDeclare={props.onOpenDeclare}
+      />
+      <KeepPlanDialog
+        suggestion={keeping}
+        tripId={props.tripId}
+        onClose={() => setKeeping(null)}
+        onKept={id =>
+          props.onSuggestions(
+            props.suggestions!.map(s =>
+              s.id === id ? { ...s, kept: true } : s
+            )
+          )
+        }
+      />
+      <DeletePlanDialog
+        plan={deleting}
+        tripId={props.tripId}
+        onClose={() => setDeleting(null)}
+      />
+      <FinalizePlanDialog
+        plan={finalizing}
+        tripId={props.tripId}
+        onClose={() => setFinalizing(null)}
+      />
     </div>
   );
 }

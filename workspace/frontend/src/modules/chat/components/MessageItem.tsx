@@ -86,21 +86,27 @@ export function MessageItem(props: MessageItemProps) {
           <div className='flex items-center gap-3 rounded-lg border bg-card p-3 shadow-card'>
             <div className='min-w-0 flex-1'>
               <p className='font-bold'>
-                !Phương án {m.plan.label} · {m.plan.title}
+                Phương án {m.plan.label} · {m.plan.title}
               </p>
               <p className='tnum text-xs text-muted-foreground'>
                 {m.plan.dayCount} ngày · {m.plan.stopCount} điểm ·{' '}
                 {m.plan.walkingKm} km đi bộ · ~{formatVnd(m.plan.costPerPerson)}
                 /người
               </p>
-              <Button
-                size='xs'
-                className='mt-2'
-                variant='outline'
-                onClick={() => props.onOpenPlan(m.plan.id)}
-              >
-                Xem chi tiết
-              </Button>
+              {m.plan.deleted ? (
+                <p className='mt-2 text-xs font-semibold text-muted-foreground'>
+                  Phương án không còn
+                </p>
+              ) : (
+                <Button
+                  size='xs'
+                  className='mt-2'
+                  variant='outline'
+                  onClick={() => props.onOpenPlan(m.plan.id)}
+                >
+                  Xem chi tiết
+                </Button>
+              )}
             </div>
             <div className='text-right'>
               <p className='tnum text-xl font-bold text-primary'>
