@@ -1,6 +1,6 @@
 <mxfile host="localhost" pages="8">
   <diagram name="Mapping 1. Tài khoản, xác thực và quản trị nền tảng" id="fAA3beqUFEAiWC-gD0Vq">
-    <mxGraphModel dx="3113" dy="1853" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1600" math="0" shadow="0">
+    <mxGraphModel dx="1354" dy="806" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1600" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -142,7 +142,7 @@
         <mxCell id="m1-hsst-personal_limits" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="personal_limits" vertex="1">
           <mxGeometry height="40" width="170" x="624" y="570" as="geometry" />
         </mxCell>
-        <mxCell id="m1-hsst-is_onboarded" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="is_onboarded" vertex="1">
+        <mxCell id="m1-hsst-responded_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="&lt;span style=&quot;text-align: start; white-space: pre-wrap; caret-color: rgb(8, 27, 58); color: rgb(8, 27, 58); letter-spacing: 0.2px; background-color: rgb(255, 255, 255);&quot;&gt;confirmed_at&lt;/span&gt;" vertex="1">
           <mxGeometry height="40" width="140" x="794" y="570" as="geometry" />
         </mxCell>
         <mxCell id="m1-hsst-updated_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="updated_at" vertex="1">
