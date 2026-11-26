@@ -1,0 +1,102 @@
+---
+config:
+  theme: default
+title: Trang 7. sổ chi tiêu, khoản chi
+---
+erDiagram
+  direction LR
+  ledgers {
+    uuid ledger_id PK
+    uuid trip_id FK,UK
+    ledger_status status
+    timestamptz settled_at
+  }
+  expenses {
+    uuid expense_id PK
+    uuid ledger_id FK
+    uuid recorder_id FK
+    uuid place_id FK
+    uuid fund_id FK
+    bigint fund_amount
+    bigint amount
+    text description
+    expense_category category
+    split_method split_method
+    text free_place_name
+    timestamptz spent_at
+    timestamptz created_at
+    timestamptz deleted_at
+  }
+  itemized_expenses {
+    uuid expense_id PK,FK
+    bigint tax
+    bigint service_fee
+    bigint discount
+  }
+  expense_items {
+    uuid expense_id PK,FK
+    int item_no PK
+    text name
+    bigint unit_price
+    int quantity
+  }
+  expense_item_assignees {
+    uuid expense_id PK,FK
+    int item_no PK,FK
+    uuid user_id PK,FK
+    int shares
+  }
+  expense_payers {
+    uuid expense_id PK,FK
+    uuid user_id PK,FK
+    bigint paid_amount
+  }
+  expense_shares {
+    uuid expense_id PK,FK
+    uuid user_id PK,FK
+    bigint share_amount
+    int shares
+  }
+  expense_history {
+    uuid expense_id PK,FK
+    int version_no PK
+    uuid actor_id FK
+    expense_action action
+    jsonb snapshot
+    timestamptz changed_at
+  }
+  receipt_photos {
+    uuid expense_id PK,FK
+    int photo_no PK
+    text object_key
+    jsonb ocr_suggestion
+    timestamptz uploaded_at
+  }
+  funds {
+    uuid fund_id PK
+  }
+  places {
+    uuid place_id PK
+  }
+  travelers {
+    uuid user_id PK,FK
+  }
+  trips {
+    uuid trip_id PK
+  }
+  trips ||--o| ledgers : "trip_id"
+  ledgers ||--o{ expenses : "ledger_id"
+  travelers ||--o{ expenses : "recorder_id"
+  places ||--o{ expenses : "place_id"
+  funds ||--o{ expenses : "fund_id"
+  expenses ||--o| itemized_expenses : "expense_id"
+  itemized_expenses ||--o{ expense_items : "expense_id"
+  travelers ||--o{ expense_item_assignees : "user_id"
+  expenses ||--o{ expense_payers : "expense_id"
+  travelers ||--o{ expense_payers : "user_id"
+  expenses ||--o{ expense_shares : "expense_id"
+  travelers ||--o{ expense_shares : "user_id"
+  expenses ||--o{ expense_history : "expense_id"
+  travelers ||--o{ expense_history : "actor_id"
+  expenses ||--o{ receipt_photos : "expense_id"
+  expense_items ||--o{ expense_item_assignees : "expense_id,item_no"

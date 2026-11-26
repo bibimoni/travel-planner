@@ -155,3 +155,66 @@ cập nhật và bảo đảm tính nhất quán của dữ liệu trong hệ th
     \label{fig:mapping-quy}
 \end{figure}
 \FloatBarrier
+
+\subsubsubsection{Thiết kế vật lý}
+\label{sec:thiet-ke-vat-ly}
+Phần này trình bày thiết kế vật lý cơ sở dữ liệu của hệ thống HarmoTrek thông qua sơ đồ cơ sở dữ liệu (Database Diagram). Sơ đồ thể hiện cấu trúc các bảng, thuộc tính, kiểu dữ liệu, khóa chính, khóa ngoại, các ràng buộc dữ liệu và mối quan hệ giữa các bảng. Đây là cơ sở cho việc triển khai cơ sở dữ liệu trên hệ quản trị PostgreSQL, bảo đảm tính toàn vẹn và nhất quán của dữ liệu trong quá trình vận hành hệ thống.
+
+Sơ đồ cơ sở dữ liệu được chia thành tám hình theo nhóm dữ liệu, cùng thứ tự với các lược đồ EERD ở phần thiết kế ý niệm.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-1.png}
+    \caption{Sơ đồ cơ sở dữ liệu: tài khoản, xác thực và quản trị nền tảng}
+    \label{fig:db-diagram-1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-2.png}
+    \caption{Sơ đồ cơ sở dữ liệu: nhóm, hội thoại và lời mời}
+    \label{fig:db-diagram-2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-3.png}
+    \caption{Sơ đồ cơ sở dữ liệu: tin nhắn, tệp đính kèm và tham chiếu}
+    \label{fig:db-diagram-3}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-4.png}
+    \caption{Sơ đồ cơ sở dữ liệu: yêu cầu hệ thống, yêu cầu cá nhân, bình chọn và thông báo}
+    \label{fig:db-diagram-4}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-5.png}
+    \caption{Sơ đồ cơ sở dữ liệu: địa điểm, nguồn dữ liệu và đề xuất địa điểm}
+    \label{fig:db-diagram-5}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-6.png}
+    \caption{Sơ đồ cơ sở dữ liệu: phương án lịch trình, chuyến đi và cộng đồng}
+    \label{fig:db-diagram-6}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-7.png}
+    \caption{Sơ đồ cơ sở dữ liệu: sổ chi tiêu và khoản chi}
+    \label{fig:db-diagram-7}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/db/db-diagram-8.png}
+    \caption{Sơ đồ cơ sở dữ liệu: quỹ nhóm, quyết toán và xác nhận chuyển tiền}
+    \label{fig:db-diagram-8}
+\end{figure}
+\FloatBarrier

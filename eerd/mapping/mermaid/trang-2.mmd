@@ -1,0 +1,49 @@
+---
+config:
+  theme: default
+title: Trang 2. nhóm, hội thoại, lời mời
+---
+erDiagram
+  groups {
+    uuid group_id PK
+    timestamptz created_at
+  }
+  conversations {
+    text conversation_id PK
+    uuid group_id FK,UK
+    timestamptz created_at
+  }
+  group_members {
+    uuid group_id PK,FK
+    uuid user_id PK,FK
+    timestamptz joined_at PK
+    member_role role
+    timestamptz left_at
+  }
+  invitations {
+    uuid invite_id PK
+    uuid group_id FK
+    uuid sender_id FK
+    invite_type type
+    text token UK
+    invite_status status
+    timestamptz created_at
+    timestamptz expires_at
+  }
+  invitation_recipients {
+    uuid invite_id PK,FK
+    uuid user_id PK,FK
+    invite_response response_status
+    timestamptz responded_at
+    notify_channel channel
+  }
+  travelers {
+    uuid user_id PK,FK
+  }
+  groups ||--o| conversations : "group_id"
+  groups ||--o{ group_members : "group_id"
+  travelers ||--o{ group_members : "user_id"
+  groups ||--o{ invitations : "group_id"
+  travelers ||--o{ invitations : "sender_id"
+  invitations ||--o{ invitation_recipients : "invite_id"
+  travelers ||--o{ invitation_recipients : "user_id"

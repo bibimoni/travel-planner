@@ -1,0 +1,75 @@
+---
+config:
+  theme: default
+title: Trang 3. tin nhắn, tệp đính kèm, tham chiếu
+---
+erDiagram
+  messages {
+    text message_id PK
+    text conversation_id FK
+    message_type type
+    text reply_to_id FK
+    text body
+    timestamptz sent_at
+  }
+  member_messages {
+    text message_id PK,FK
+    uuid author_id FK
+    timestamptz edited_at
+    timestamptz deleted_at
+  }
+  system_messages {
+    text message_id PK,FK
+    system_message_type type
+  }
+  event_messages {
+    text message_id PK,FK
+    text event_type
+  }
+  ai_messages {
+    text message_id PK,FK
+    text agui_message_id UK
+    text model
+    ai_message_status status
+    timestamptz finished_at
+  }
+  tool_calls {
+    text message_id PK,FK
+    text tool_call_id PK
+    text tool_name
+    jsonb args
+    text result
+    text status
+  }
+  attachments {
+    text message_id PK,FK
+    int file_no PK
+    text object_key
+    text file_name
+    text mime_type
+    bigint size_bytes
+  }
+  reference_objects {
+    uuid ref_id PK
+  }
+  message_references {
+    text message_id PK,FK
+    uuid ref_id PK,FK
+  }
+  conversations {
+    text conversation_id PK
+  }
+  travelers {
+    uuid user_id PK,FK
+  }
+  conversations ||--o{ messages : "conversation_id"
+  messages ||--o{ messages : "reply_to_id"
+  messages ||--o| member_messages : "message_id"
+  travelers ||--o{ member_messages : "author_id"
+  messages ||--o| system_messages : "message_id"
+  system_messages ||--o| event_messages : "message_id"
+  system_messages ||--o| ai_messages : "message_id"
+  ai_messages ||--o{ tool_calls : "message_id"
+  member_messages ||--o{ attachments : "message_id"
+  messages ||--o{ message_references : "message_id"
+  reference_objects ||--o{ message_references : "ref_id"

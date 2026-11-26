@@ -1,6 +1,6 @@
 <mxfile host="localhost" pages="8">
   <diagram name="Mapping 1. Tài khoản, xác thực và quản trị nền tảng" id="fAA3beqUFEAiWC-gD0Vq">
-    <mxGraphModel dx="3113" dy="1853" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1600" math="0" shadow="0">
+    <mxGraphModel dx="1354" dy="806" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1600" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -31,14 +31,17 @@
         <mxCell id="m1-nd-email_verified_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="email_verified_at" vertex="1">
           <mxGeometry height="40" width="190" x="1124" y="90" as="geometry" />
         </mxCell>
+        <mxCell id="m1-nd-google_sub" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="google_sub" vertex="1">
+          <mxGeometry height="40" width="120" x="1314" y="90" as="geometry" />
+        </mxCell>
         <mxCell id="m1-nd-google_linked_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="google_linked_at" vertex="1">
-          <mxGeometry height="40" width="180" x="1314" y="90" as="geometry" />
+          <mxGeometry height="40" width="180" x="1434" y="90" as="geometry" />
         </mxCell>
         <mxCell id="m1-nd-is_locked" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="is_locked" vertex="1">
-          <mxGeometry height="40" width="120" x="1494" y="90" as="geometry" />
+          <mxGeometry height="40" width="120" x="1614" y="90" as="geometry" />
         </mxCell>
         <mxCell id="m1-nd-created_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="created_at" vertex="1">
-          <mxGeometry height="40" width="120" x="1614" y="90" as="geometry" />
+          <mxGeometry height="40" width="120" x="1734" y="90" as="geometry" />
         </mxCell>
         <mxCell id="m1-kdl-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Khách du lịch&lt;/b&gt;" vertex="1">
           <mxGeometry height="40" width="220" x="144" y="186" as="geometry" />
@@ -142,7 +145,7 @@
         <mxCell id="m1-hsst-personal_limits" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="personal_limits" vertex="1">
           <mxGeometry height="40" width="170" x="624" y="570" as="geometry" />
         </mxCell>
-        <mxCell id="m1-hsst-is_onboarded" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="is_onboarded" vertex="1">
+        <mxCell id="m1-hsst-responded_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="responded_at" vertex="1">
           <mxGeometry height="40" width="140" x="794" y="570" as="geometry" />
         </mxCell>
         <mxCell id="m1-hsst-updated_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="updated_at" vertex="1">

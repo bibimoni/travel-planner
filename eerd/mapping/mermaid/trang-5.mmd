@@ -1,0 +1,103 @@
+---
+config:
+  theme: default
+title: Trang 5. địa điểm, nguồn dữ liệu, đề xuất địa điểm
+---
+erDiagram
+  places {
+    uuid place_id PK
+    uuid ref_id FK,UK
+    text name
+    text description
+    text address
+    text category
+    geo_point location
+    jsonb opening_hours
+    jsonb osm_tags
+    bigint cost
+    int visit_duration_min
+    text contact
+    text website
+    verification_status verification_status
+    operating_status operating_status
+    int current_revision_no
+    timestamptz updated_at
+  }
+  place_cover_photos {
+    uuid place_id PK,FK
+    text object_key PK
+    text name
+    text mime_type
+    bigint size_bytes
+  }
+  place_sources {
+    uuid place_id PK,FK
+    place_source_name source_name PK
+    text external_id
+    numeric_4_2 rating
+    numeric_4_2 rating_scale
+    int rating_count
+    timestamptz fetched_at
+  }
+  review_summaries {
+    uuid place_id PK,FK
+    text highlights
+    text pros_cons
+    text tips
+    int review_count
+    text period
+    timestamptz generated_at
+  }
+  place_revisions {
+    uuid place_id PK,FK
+    int revision_no PK
+    uuid editor_id FK
+    jsonb changes
+    text source
+    text reason
+    timestamptz edited_at
+  }
+  place_proposals {
+    uuid proposal_id PK
+    uuid proposer_id FK
+    uuid reviewer_id FK
+    uuid place_id FK,UK
+    text name
+    text description
+    text address
+    text category
+    geo_point location
+    jsonb opening_hours
+    bigint cost
+    text info_source
+    proposal_status status
+    text reason
+    timestamptz created_at
+    timestamptz reviewed_at
+  }
+  place_proposal_cover_photos {
+    uuid proposal_id PK,FK
+    text object_key PK
+    text name
+    text mime_type
+    bigint size_bytes
+  }
+  business_admins {
+    uuid user_id PK,FK
+  }
+  reference_objects {
+    uuid ref_id PK
+  }
+  travelers {
+    uuid user_id PK,FK
+  }
+  reference_objects ||--o| places : "ref_id"
+  places ||--o{ place_cover_photos : "place_id"
+  places ||--o{ place_sources : "place_id"
+  places ||--o| review_summaries : "place_id"
+  places ||--o{ place_revisions : "place_id"
+  business_admins ||--o{ place_revisions : "editor_id"
+  travelers ||--o{ place_proposals : "proposer_id"
+  business_admins ||--o{ place_proposals : "reviewer_id"
+  places ||--o| place_proposals : "place_id"
+  place_proposals ||--o{ place_proposal_cover_photos : "proposal_id"
