@@ -952,7 +952,9 @@ Gin API cung cấp REST API cho ứng dụng web và ứng dụng di động. Th
     \item \textbf{Phản hồi, lỗi và đồng thời.} Mọi phản hồi JSON dùng chung một vỏ bọc gồm \texttt{success}, \texttt{data} và \texttt{message}. Danh sách phân trang bằng con trỏ (\texttt{cursor}). Các tài nguyên mà nhiều người cùng sửa (thông tin chuyến đi, khoản chi, dữ liệu địa điểm, sổ chi tiêu khi quyết toán) yêu cầu header \texttt{If-Match}. Các yêu cầu tạo có thể bị gửi lại khi mất mạng (khoản chi, yêu cầu hệ thống) nhận header \texttt{Idempotency-Key}.
 \end{itemize}
 
-Tin nhắn giữa các thành viên đi qua Matrix (Mục~\ref{sec:gpcn-thoi-gian-thuc}), nên Gin API không có endpoint gửi, sửa hay xóa tin nhắn. Các endpoint dưới đây được nhóm theo đối tượng và suy ra từ các use case ở Phụ lục~\ref{app:use-case}. Đặc tả của từng endpoint, gồm mô tả, mã trạng thái, use case liên quan và quyền truy cập, được trình bày ở Phụ lục~\ref{app:api}.
+Tin nhắn giữa các thành viên đi qua Matrix (Mục~\ref{sec:gpcn-thoi-gian-thuc}), nên Gin API không có endpoint gửi, sửa hay xóa tin nhắn. Các endpoint dưới đây được nhóm theo đối tượng và suy ra từ các use case ở Phụ lục~\ref{app:use-case}. Bảng endpoint kèm use case liên quan được trình bày ở Phụ lục~\ref{app:api}.
+% Tạm ẩn mô tả, mã trạng thái và quyền. Câu cũ:
+% Đặc tả của từng endpoint, gồm mô tả, mã trạng thái, use case liên quan và quyền truy cập, được trình bày ở Phụ lục~\ref{app:api}.
 
 \input{Sections/thiet-ke-api-danh-sach}
 

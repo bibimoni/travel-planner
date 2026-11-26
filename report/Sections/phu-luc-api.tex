@@ -1,20 +1,22 @@
 \section{Đặc tả API}
 \label{app:api}
 
-Phụ lục này đặc tả các endpoint đã liệt kê ở Mục~\ref{sec:thiet-ke-api}. Mỗi phần ứng với một đối tượng, và các endpoint trong phần được xếp theo phương thức. Bảng gồm năm cột: phương thức, đường dẫn, mô tả kèm mã trạng thái đáng chú ý, use case liên quan và quyền truy cập.
+Phụ lục này đặc tả các endpoint đã liệt kê ở Mục~\ref{sec:thiet-ke-api}. Mỗi phần ứng với một đối tượng, và các endpoint trong phần được xếp theo phương thức. Bảng gồm ba cột: phương thức, đường dẫn và use case liên quan.
+% Tạm ẩn cột Mô tả và Quyền (SHOW_DETAILS trong report/scripts/api_routes.py). Câu cũ:
+% Bảng gồm năm cột: phương thức, đường dẫn, mô tả kèm mã trạng thái đáng chú ý, use case liên quan và quyền truy cập.
 
 \paragraph{Quy ước chung}
 \begin{itemize}
     \item \textbf{Tiền tố.} Đường dẫn trong bảng lược bỏ tiền tố \texttt{/api/v1}. Ngoại lệ: \texttt{/healthz}, các đường dẫn bắt đầu bằng \texttt{/\_matrix}, và các đường dẫn bắt đầu bằng \texttt{\{harness\}} (địa chỉ nội bộ của Harness).
     \item \textbf{Xác thực.} Ứng dụng khách gửi access token (JWT) trong header \texttt{Authorization: Bearer}. Luồng SSE trên web gửi token qua cookie vì \texttt{EventSource} không gắn được header (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Mỗi yêu cầu, Gin API tra vai trò trong nhóm và cờ khóa tài khoản từ cơ sở dữ liệu; tài khoản bị khóa nhận 403.
-    \item \textbf{Mã trạng thái.} 200 khi đọc hoặc sửa thành công, 201 khi tạo, 202 khi đã nhận tác vụ dài, 204 khi thành công không có nội dung. Lỗi: 400 khi yêu cầu sai cú pháp, 401 khi chưa đăng nhập, 403 khi không đủ quyền, 404 khi không tìm thấy hoặc người gọi không được biết tài nguyên tồn tại, 409 khi xung đột với trạng thái hiện tại, 410 khi tài nguyên đã hết hiệu lực, 412 khi \texttt{If-Match} không khớp, 413 và 415 khi tệp quá lớn hoặc sai kiểu, 422 khi dữ liệu không hợp lệ (kèm lỗi theo từng trường), 428 khi cần một bước xác nhận trước, 429 khi vượt giới hạn tốc độ.
+%     \item \textbf{Mã trạng thái.} 200 khi đọc hoặc sửa thành công, 201 khi tạo, 202 khi đã nhận tác vụ dài, 204 khi thành công không có nội dung. Lỗi: 400 khi yêu cầu sai cú pháp, 401 khi chưa đăng nhập, 403 khi không đủ quyền, 404 khi không tìm thấy hoặc người gọi không được biết tài nguyên tồn tại, 409 khi xung đột với trạng thái hiện tại, 410 khi tài nguyên đã hết hiệu lực, 412 khi \texttt{If-Match} không khớp, 413 và 415 khi tệp quá lớn hoặc sai kiểu, 422 khi dữ liệu không hợp lệ (kèm lỗi theo từng trường), 428 khi cần một bước xác nhận trước, 429 khi vượt giới hạn tốc độ.
     \item \textbf{Vỏ bọc phản hồi.} \texttt{\{"success": true, "data": ...\}} khi thành công và \texttt{\{"success": false, "message": ...\}} khi lỗi; lỗi 422 thêm trường \texttt{errors} theo từng trường dữ liệu. Lỗi 500 không trả chi tiết nội bộ.
     \item \textbf{Phân trang.} Danh sách nhận \texttt{limit} và \texttt{cursor}, trả \texttt{next\_cursor}.
     \item \textbf{QUERY.} Thân yêu cầu là JSON (\texttt{Content-Type: application/json}). Tài nguyên nhận QUERY khai báo kiểu dữ liệu chấp nhận qua header \texttt{Accept-Query}~\cite{rfc10008}. Với các truy vấn có dạng GET tương đương, hai phương thức trả cùng kết quả.
     \item \textbf{SSE.} Mỗi sự kiện có \texttt{id}, \texttt{event} và \texttt{data} dạng JSON. Gin API giữ các sự kiện gần nhất để gửi tiếp khi ứng dụng khách kết nối lại kèm \texttt{Last-Event-ID}~\cite{whatwg-sse}, và gửi dòng chú thích định kỳ để giữ kết nối. Khi nhiều tiến trình Gin API cùng chạy, Redis pub/sub chuyển sự kiện giữa các tiến trình.
 \end{itemize}
 
-\paragraph{Ký hiệu cột Quyền}
-Khách: chưa đăng nhập. TV: người dùng đã đăng nhập; với endpoint dưới \texttt{/trips/\{trip\_id\}}, phải là thành viên của chuyến đi. PN: Phó nhóm hoặc Trưởng nhóm. TN: chỉ Trưởng nhóm. Chủ: người tạo hoặc chủ sở hữu tài nguyên (người gửi yêu cầu, tác giả, người ghi khoản chi). BA: Business Admin. SA: System Admin. Nội bộ: chỉ các thành phần phía máy chủ gọi, không đi qua Nginx từ Internet.
+% \paragraph{Ký hiệu cột Quyền}
+% Khách: chưa đăng nhập. TV: người dùng đã đăng nhập; với endpoint dưới \texttt{/trips/\{trip\_id\}}, phải là thành viên của chuyến đi. PN: Phó nhóm hoặc Trưởng nhóm. TN: chỉ Trưởng nhóm. Chủ: người tạo hoặc chủ sở hữu tài nguyên (người gửi yêu cầu, tác giả, người ghi khoản chi). BA: Business Admin. SA: System Admin. Nội bộ: chỉ các thành phần phía máy chủ gọi, không đi qua Nginx từ Internet.
 
 \input{Sections/phu-luc-api-bang}

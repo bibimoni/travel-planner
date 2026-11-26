@@ -372,10 +372,23 @@ def body():
         L.append('')
     return '\n'.join(L)
 
-COLS = r'|P{1.65cm}|P{4.3cm}|>{\raggedright\arraybackslash}p{5.2cm}|P{1.75cm}|P{1.35cm}|'
-HEAD = (r'\hline' '\n'
+# Tạm ẩn cột Mô tả và Quyền: nội dung vẫn được sinh nhưng nằm trong chú thích LaTeX.
+# Đặt True để hiện lại.
+SHOW_DETAILS = False
+
+COLS_FULL = r'|P{1.65cm}|P{4.3cm}|>{\raggedright\arraybackslash}p{5.2cm}|P{1.75cm}|P{1.35cm}|'
+HEAD_FULL = (r'\hline' '\n'
         r'\textbf{Phương\newline thức} & \textbf{Đường dẫn} & \textbf{Mô tả và mã trạng thái} & \textbf{UC} & \textbf{Quyền} \\' '\n'
         r'\hline')
+COLS_SHORT = r'|P{1.65cm}|P{9.6cm}|P{3.6cm}|'
+HEAD_SHORT = (r'\hline' '\n'
+        r'\textbf{Phương\newline thức} & \textbf{Đường dẫn} & \textbf{UC} \\' '\n'
+        r'\hline')
+COLS = COLS_FULL if SHOW_DETAILS else COLS_SHORT
+HEAD = HEAD_FULL if SHOW_DETAILS else HEAD_SHORT
+
+def comment(s):
+    return ' '.join(s.split())
 
 def ucs(u):
     return esc(u).replace(', ', r',\newline ')
@@ -395,23 +408,35 @@ def appendix_tables():
         L.append(HEAD + r' \endhead')
         L.append(r'\hline \endfoot')
         for m, p, d, u, a in sort(rs):
-            L.append(r'%s & %s & %s & %s & %s \\ \hline' % (method(m), path(p), desc(d), ucs(u), esc(a)))
+            if SHOW_DETAILS:
+                L.append(r'%s & %s & %s & %s & %s \\ \hline' % (method(m), path(p), desc(d), ucs(u), esc(a)))
+            else:
+                L.append(r'%s & %s & %s \\ \hline' % (method(m), path(p), ucs(u)))
+                L.append('% Mô tả: ' + comment(desc(d)))
+                L.append('% Quyền: ' + esc(a))
         L.append(r'\end{longtable}}')
         L.append(r'\FloatBarrier')
         L.append('')
     return '\n'.join(L)
 
 def matrix_table():
-    cols = r'|P{1.65cm}|P{5.5cm}|>{\raggedright\arraybackslash}p{5.4cm}|P{2.0cm}|'
-    head = (r'\hline' '\n'
-            r'\textbf{Phương\newline thức} & \textbf{Đường dẫn} & \textbf{Vai trò} & \textbf{UC} \\' '\n'
-            r'\hline')
+    if SHOW_DETAILS:
+        cols = r'|P{1.65cm}|P{5.5cm}|>{\raggedright\arraybackslash}p{5.4cm}|P{2.0cm}|'
+        head = (r'\hline' '\n'
+                r'\textbf{Phương\newline thức} & \textbf{Đường dẫn} & \textbf{Vai trò} & \textbf{UC} \\' '\n'
+                r'\hline')
+    else:
+        cols, head = COLS_SHORT, HEAD_SHORT
     L = [r'{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}',
          r'\begin{longtable}{%s}' % cols,
          r'\caption{Các endpoint của Matrix Client-Server API mà ứng dụng khách gọi trực tiếp}\label{tab:api-matrix}\\',
          head + r' \endfirsthead', head + r' \endhead', r'\hline \endfoot']
     for m, p, d, u in MATRIX:
-        L.append(r'%s & %s & %s & %s \\ \hline' % (method(m), path(p), desc(d), ucs(u)))
+        if SHOW_DETAILS:
+            L.append(r'%s & %s & %s & %s \\ \hline' % (method(m), path(p), desc(d), ucs(u)))
+        else:
+            L.append(r'%s & %s & %s \\ \hline' % (method(m), path(p), ucs(u)))
+            L.append('% Vai trò: ' + comment(desc(d)))
     L += [r'\end{longtable}}', r'\FloatBarrier']
     return '\n'.join(L)
 
