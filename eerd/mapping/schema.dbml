@@ -190,8 +190,12 @@ Table users [note: 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU 
   type user_type [not null, note: 'thuộc tính phân biệt của d']
   is_locked boolean [not null, default: false]
   email_verified_at timestamptz
+  google_sub text [unique, note: 'mã định danh Google (claim sub)']
   google_linked_at timestamptz
   created_at timestamptz [not null, default: `now()`]
+  checks {
+    `password_hash IS NOT NULL OR google_sub IS NOT NULL` [name: 'users_has_credential']
+  }
 }
 
 Table travelers [note: 'KHÁCH DU LỊCH (lớp con của NGƯỜI DÙNG; thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)'] {
@@ -211,7 +215,7 @@ Table travelers [note: 'KHÁCH DU LỊCH (lớp con của NGƯỜI DÙNG; thành
 
 Table preference_profiles [note: 'HỒ SƠ SỞ THÍCH (thực thể yếu, chọn 1:1 với KHÁCH DU LỊCH)'] {
   user_id uuid [pk, ref: - travelers.user_id]
-  is_onboarded boolean [not null, default: false]
+  responded_at timestamptz [default: null]
   personal_limits text
   travel_pace text
   updated_at timestamptz [not null, default: `now()`]
