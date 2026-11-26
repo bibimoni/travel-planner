@@ -943,7 +943,15 @@ Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấ
 \subsubsection{Thiết kế API}
 \label{sec:thiet-ke-api}
 
-Gin API cung cấp REST API theo các nguyên tắc mà IBM tổng hợp~\cite{ibm-api-design}: mỗi tài nguyên có một URI, đường dẫn là danh từ, phương thức HTTP dùng đúng ngữ nghĩa và phiên bản nằm trong tiền tố \texttt{/api/v1} (danh sách dưới đây lược bỏ tiền tố này). Tác vụ dài như yêu cầu AI hay lập phương án gửi tiến trình qua luồng SSE~\cite{whatwg-sse}; truy vấn phức tạp và phép tính không lưu kết quả dùng phương thức QUERY~\cite{rfc10008}. Tin nhắn giữa các thành viên đi qua Matrix (Mục~\ref{sec:gpcn-thoi-gian-thuc}), nên không có trong danh sách. Quy ước chi tiết và bảng endpoint nằm ở Phụ lục~\ref{app:api}.
+Gin API là một REST API~\cite{ibm-api-design}. Mục này liệt kê các endpoint của Gin API, chia theo đối tượng. Mọi đường dẫn đều bắt đầu bằng \texttt{/api/v1}, nên danh sách bỏ phần này.
+
+Ngoài GET, POST, PUT, PATCH, DELETE và HEAD, danh sách có thêm hai nhãn:
+\begin{itemize}
+    \item \textbf{SSE.} Ứng dụng khách mở một luồng để nhận kết quả dần dần~\cite{whatwg-sse}. Nhãn này dùng cho việc chạy lâu, như câu trả lời của AI hay việc lập phương án.
+    \item \textbf{QUERY.} Phương thức này giống GET, nhưng điều kiện tìm kiếm nằm trong thân yêu cầu~\cite{rfc10008}. Nhãn này dùng cho các truy vấn có nhiều điều kiện.
+\end{itemize}
+
+Tin nhắn giữa các thành viên đi qua Matrix (Mục~\ref{sec:gpcn-thoi-gian-thuc}), nên danh sách không có endpoint gửi tin nhắn. Quy ước chi tiết nằm ở Phụ lục~\ref{app:api}.
 
 \input{Sections/thiet-ke-api-danh-sach}
 
