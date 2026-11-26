@@ -10,6 +10,7 @@ import {
   useQuery,
   useMutation,
   useQueryClient,
+  useInfiniteQuery,
   keepPreviousData,
 } from '@tanstack/react-query';
 
@@ -43,7 +44,31 @@ export const placesApi = {
         categories: f.categories?.length ? f.categories.join(',') : undefined,
       },
     }),
+  page: (f: PlaceFilters, page: number) =>
+    api.getPage<Place>(ENDPOINTS.PLACES.LIST, {
+      params: {
+        page,
+        q: f.q || undefined,
+        maxDistance: f.maxDistance,
+        pageSize: PLACES_PAGE_SIZE,
+        openNow: f.openNow || undefined,
+        categories: f.categories?.length ? f.categories.join(',') : undefined,
+      },
+    }),
 };
+
+/** Places per page in Khám phá; the next page loads when the list is scrolled to its end. */
+export const PLACES_PAGE_SIZE = 10;
+
+export const useInfinitePlaces = (filters: PlaceFilters) =>
+  useInfiniteQuery({
+    initialPageParam: 1,
+    placeholderData: keepPreviousData,
+    queryKey: [...placeKeys.list(filters), 'pages'],
+    queryFn: ({ pageParam }) => placesApi.page(filters, pageParam),
+    getNextPageParam: last =>
+      last.meta.page < last.meta.totalPage ? last.meta.page + 1 : undefined,
+  });
 
 export const usePlaces = (filters: PlaceFilters) =>
   useQuery({

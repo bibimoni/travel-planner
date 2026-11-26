@@ -22,6 +22,8 @@ import { tripInfoSchema } from '@/modules/trips/validators';
 import { ApiError, applyApiErrorsToForm } from '@/shared/lib/api';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
+import { CoverPicker } from '@/modules/trips/components/CoverPicker';
+import { EndTripDialog } from '@/modules/tracking/components/TrackingDialogs';
 import {
   Tabs,
   TabsList,
@@ -83,6 +85,8 @@ type Action =
 type Props = {
   trip: Trip;
   open: boolean;
+  /** Render the members list as a card (trip screen tab) instead of a dialog. */
+  inline?: boolean;
   readOnly: boolean;
   onInvite: () => void;
   members: TripMember[];
@@ -99,6 +103,7 @@ export function TripDetailsDialog({
   tab,
   trip,
   open,
+  inline,
   members,
   readOnly,
   onInvite,
@@ -112,6 +117,7 @@ export function TripDetailsDialog({
   const leave = useLeaveTrip(trip.id);
   const archive = useArchiveTrip(trip.id);
   const [action, setAction] = useState<null | Action>(null);
+  const [ending, setEnding] = useState(false);
   const [error, setError] = useState<null | string>(null);
 
   const myRole = trip.myRole;
@@ -232,6 +238,131 @@ export function TripDetailsDialog({
     },
   };
 
+  const membersBody = (
+    <>
+      {error && <FormAlert className='mx-6 mb-3'>{error}</FormAlert>}
+      <ul className='divide-y border-y'>
+        {members.map(m => (
+          <MemberRow
+            m={m}
+            key={m.user.id}
+            myRole={myRole}
+            readOnly={readOnly}
+            isMe={m.user.id === me.id}
+            onRemove={() => {
+              setError(null);
+              setAction({ member: m, type: 'remove' });
+            }}
+            onRole={r => {
+              setError(null);
+              setAction({ role: r, member: m, type: 'role' });
+            }}
+          />
+        ))}
+      </ul>
+      <div className='space-y-3 px-6 py-4'>
+        {canManage && (
+          <Button
+            variant='outline'
+            className='w-full'
+            onClick={() => {
+              onOpenChange(false);
+              onInvite();
+            }}
+          >
+            <UserPlusIcon /> Mời thêm người
+          </Button>
+        )}
+        <p className='text-[13px] text-muted-foreground'>
+          Phó nhóm loại được thành viên thường, không loại được Phó nhóm khác
+          hay Trưởng nhóm. Chỉ Trưởng nhóm chuyển được vai trò.
+        </p>
+      </div>
+      {!trip.archived && (
+        <div className='flex flex-wrap items-center justify-end gap-3 border-t bg-secondary/50 px-6 py-4'>
+          <div className='flex gap-2'>
+            {myRole === 'leader' && trip.status !== 'ended' && (
+              <Button variant='outline' onClick={() => setEnding(true)}>
+                Kết thúc chuyến đi
+              </Button>
+            )}
+            {myRole === 'leader' && trip.status === 'ended' && (
+              <Button
+                variant='outline'
+                disabled={!!trip.archiveBlockedReason}
+                title={trip.archiveBlockedReason ?? undefined}
+                onClick={() => {
+                  setError(null);
+                  setAction({ type: 'archive' });
+                }}
+              >
+                Lưu trữ
+              </Button>
+            )}
+            <Button
+              variant='outline'
+              className='border-destructive/40 text-destructive-text'
+              onClick={() => {
+                setError(null);
+                setAction({ type: 'leave' });
+              }}
+            >
+              Rời chuyến đi
+            </Button>
+          </div>
+          {myRole === 'leader' &&
+            trip.status === 'ended' &&
+            trip.archiveBlockedReason && (
+              <p className='w-full text-[13px] text-muted-foreground'>
+                Chưa lưu trữ được: {trip.archiveBlockedReason}
+              </p>
+            )}
+        </div>
+      )}
+    </>
+  );
+
+  const actionDialogs = (
+    <>
+      {action && (
+        <ConfirmDialog
+          open
+          pending={pending}
+          onConfirm={confirm}
+          title={copy[action.type].title}
+          onOpenChange={o => !o && close()}
+          confirmLabel={copy[action.type].label}
+          destructive={copy[action.type].destructive}
+        >
+          {copy[action.type].body}
+          {error && <FormAlert className='mt-3'>{error}</FormAlert>}
+        </ConfirmDialog>
+      )}
+      <EndTripDialog
+        open={ending}
+        tripId={trip.id}
+        status={trip.status}
+        onOpenChange={setEnding}
+      />
+    </>
+  );
+
+  // "Thành viên" tab of the trip screen (frames p2 Thành viên): same content as a card.
+  if (inline) {
+    return (
+      <section className='overflow-hidden rounded-lg border bg-card shadow-card'>
+        <header className='flex items-center justify-between gap-3 px-6 py-4'>
+          <h2 className='text-lg font-bold'>Thành viên · {members.length}</h2>
+          <span className='text-xs text-muted-foreground'>
+            Vai trò của bạn: {ROLE_LABEL[myRole]}
+          </span>
+        </header>
+        {membersBody}
+        {actionDialogs}
+      </section>
+    );
+  }
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -259,100 +390,13 @@ export function TripDetailsDialog({
             </TabsContent>
 
             <TabsContent value='members' className='pb-0'>
-              {error && <FormAlert className='mx-6 mb-3'>{error}</FormAlert>}
-              <ul className='divide-y border-y'>
-                {members.map(m => (
-                  <MemberRow
-                    m={m}
-                    key={m.user.id}
-                    myRole={myRole}
-                    readOnly={readOnly}
-                    isMe={m.user.id === me.id}
-                    onRemove={() => {
-                      setError(null);
-                      setAction({ member: m, type: 'remove' });
-                    }}
-                    onRole={r => {
-                      setError(null);
-                      setAction({ role: r, member: m, type: 'role' });
-                    }}
-                  />
-                ))}
-              </ul>
-              <div className='space-y-3 px-6 py-4'>
-                {canManage && (
-                  <Button
-                    variant='outline'
-                    className='w-full'
-                    onClick={() => {
-                      onOpenChange(false);
-                      onInvite();
-                    }}
-                  >
-                    <UserPlusIcon /> Mời thêm người
-                  </Button>
-                )}
-                <p className='text-[13px] text-muted-foreground'>
-                  Phó nhóm loại được thành viên thường, không loại được Phó nhóm
-                  khác hay Trưởng nhóm. Chỉ Trưởng nhóm chuyển được vai trò.
-                </p>
-              </div>
-              {!trip.archived && (
-                <div className='flex flex-wrap items-center justify-between gap-3 border-t bg-secondary/50 px-6 py-4'>
-                  <p className='min-w-0 flex-1 text-[13px] text-muted-foreground'>
-                    Rời chuyến đi không làm bạn rời các chuyến đi khác.
-                  </p>
-                  <div className='flex gap-2'>
-                    {myRole === 'leader' && (
-                      <Button
-                        variant='outline'
-                        disabled={!!trip.archiveBlockedReason}
-                        title={trip.archiveBlockedReason ?? undefined}
-                        onClick={() => {
-                          setError(null);
-                          setAction({ type: 'archive' });
-                        }}
-                      >
-                        Lưu trữ
-                      </Button>
-                    )}
-                    <Button
-                      variant='outline'
-                      className='border-destructive/40 text-destructive-text'
-                      onClick={() => {
-                        setError(null);
-                        setAction({ type: 'leave' });
-                      }}
-                    >
-                      Rời chuyến đi
-                    </Button>
-                  </div>
-                  {myRole === 'leader' && trip.archiveBlockedReason && (
-                    <p className='w-full text-[13px] text-muted-foreground'>
-                      Chưa lưu trữ được: {trip.archiveBlockedReason}
-                    </p>
-                  )}
-                </div>
-              )}
+              {membersBody}
             </TabsContent>
           </Tabs>
         </DialogContent>
       </Dialog>
 
-      {action && (
-        <ConfirmDialog
-          open
-          pending={pending}
-          onConfirm={confirm}
-          title={copy[action.type].title}
-          onOpenChange={o => !o && close()}
-          confirmLabel={copy[action.type].label}
-          destructive={copy[action.type].destructive}
-        >
-          {copy[action.type].body}
-          {error && <FormAlert className='mt-3'>{error}</FormAlert>}
-        </ConfirmDialog>
-      )}
+      {actionDialogs}
     </>
   );
 }
@@ -409,7 +453,7 @@ function MemberRow({
           </Badge>
         </p>
         <p className='text-xs text-muted-foreground'>
-          {DECLARATION_LABEL[m.declaration]}
+          @{m.user.username} · {DECLARATION_LABEL[m.declaration]}
           {isFriend && !isMe && ' · Bạn bè'}
           {requested && ' · Đã gửi lời mời kết bạn'}
         </p>
@@ -488,6 +532,7 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
     resolver: zodResolver(tripInfoSchema),
     values: {
       name: trip.name,
+      coverUrl: trip.coverUrl,
       endDate: trip.endDate ?? '',
       description: trip.description,
       startDate: trip.startDate ?? '',
@@ -507,6 +552,21 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
         className='space-y-4'
         onSubmit={form.handleSubmit(onSubmit)}
       >
+        <FormField
+          name='coverUrl'
+          control={form.control}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Ảnh bìa</FormLabel>
+              <CoverPicker
+                name={trip.name}
+                value={field.value}
+                disabled={!canEdit}
+                onChange={v => field.onChange(v)}
+              />
+            </FormItem>
+          )}
+        />
         <FormField
           name='name'
           control={form.control}
@@ -564,8 +624,7 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
         {canEdit ? (
           <>
             <p className='text-[13px] text-muted-foreground'>
-              Trưởng nhóm và Phó nhóm sửa được. Thay đổi không làm đổi thành
-              viên, yêu cầu đã khai hay phương án lịch trình.
+              Trưởng nhóm và Phó nhóm sửa được.
             </p>
             <Button
               type='submit'

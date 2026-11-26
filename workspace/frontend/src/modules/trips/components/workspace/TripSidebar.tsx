@@ -3,36 +3,113 @@
 import { useState } from 'react';
 
 import Link from 'next/link';
-import Image from 'next/image';
-import { PlusIcon, SearchIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  PlusIcon,
+  SearchIcon,
+  PanelLeftOpenIcon,
+  PanelLeftCloseIcon,
+} from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
-import { stripRefs } from '@/shared/components/RichText';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { formatShortTimestamp } from '@/shared/lib/format';
 import { useTrips } from '@/modules/trips/services/trips.query';
+import { TripCover } from '@/modules/trips/components/TripCover';
 import { tripStatus } from '@/modules/trips/components/tripStatus';
-import { CreateTripDialog } from '@/modules/trips/components/CreateTripDialog';
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@/shared/components/ui/toggle-group';
 
-/** Left list of the trip screen: search, filter by state (UC-05-0003), create. */
-export function TripSidebar({ activeId }: { activeId?: string }) {
+/**
+ * Left list of the trip screen (frames p2-00 / p2-10): create, search, filter
+ * by state (UC-05-0003). Collapses to a rail of trip thumbnails.
+ */
+export function TripSidebar({
+  activeId,
+  onToggle,
+  collapsed = false,
+}: {
+  activeId?: string;
+  collapsed?: boolean;
+  onToggle?: () => void;
+}) {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<'ended' | 'active'>('active');
-  const [creating, setCreating] = useState(false);
+  const router = useRouter();
   const { data, isError, refetch, isPending } = useTrips({
     status,
     q: q.trim() || undefined,
   });
 
+  if (collapsed) {
+    return (
+      <div className='flex h-full min-h-0 flex-col items-center gap-2 py-3'>
+        <Button
+          size='icon-sm'
+          variant='ghost'
+          onClick={onToggle}
+          aria-label='Mở rộng danh sách chuyến đi'
+        >
+          <PanelLeftOpenIcon />
+        </Button>
+        <Button
+          size='icon'
+          aria-label='Tạo chuyến đi'
+          onClick={() => router.push(ROUTES.TRIPS.NEW)}
+        >
+          <PlusIcon />
+        </Button>
+        <ul className='mt-1 min-h-0 flex-1 space-y-2 overflow-y-auto px-1'>
+          {data?.items.map(t => (
+            <li key={t.id}>
+              <Link
+                title={t.name}
+                aria-label={t.name}
+                href={ROUTES.TRIPS.DETAIL(t.id)}
+                aria-current={t.id === activeId ? 'page' : undefined}
+                className={cn(
+                  'relative block size-10 overflow-hidden rounded-md ring-offset-2 transition',
+                  t.id === activeId ? 'ring-2 ring-primary' : 'hover:opacity-80'
+                )}
+              >
+                <TripCover sizes='40px' name={t.name} src={t.coverUrl} />
+                {t.hasUnread && (
+                  <span className='absolute top-0.5 right-0.5 size-2 rounded-full bg-kinetic ring-2 ring-card' />
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <div className='flex h-full min-h-0 flex-col'>
       <div className='space-y-2 p-3'>
+        <div className='flex items-center justify-between'>
+          <h2 className='text-sm font-bold'>Chuyến đi của bạn</h2>
+          {onToggle && (
+            <Button
+              size='icon-sm'
+              variant='ghost'
+              onClick={onToggle}
+              aria-label='Thu gọn danh sách chuyến đi'
+            >
+              <PanelLeftCloseIcon />
+            </Button>
+          )}
+        </div>
+        <Button
+          className='w-full'
+          onClick={() => router.push(ROUTES.TRIPS.NEW)}
+        >
+          <PlusIcon /> Tạo chuyến đi
+        </Button>
         <div className='flex gap-2'>
           <div className='relative flex-1'>
             <SearchIcon className='absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle-foreground' />
@@ -44,13 +121,6 @@ export function TripSidebar({ activeId }: { activeId?: string }) {
               className='h-10 w-full rounded-md border border-input bg-background pr-3 pl-8 text-sm outline-none focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand'
             />
           </div>
-          <Button
-            size='icon'
-            aria-label='Tạo chuyến đi'
-            onClick={() => setCreating(true)}
-          >
-            <PlusIcon />
-          </Button>
         </div>
         <ToggleGroup
           type='single'
@@ -106,13 +176,7 @@ export function TripSidebar({ activeId }: { activeId?: string }) {
                   )}
                 >
                   <span className='relative size-11 shrink-0 overflow-hidden rounded-md'>
-                    <Image
-                      fill
-                      alt=''
-                      sizes='44px'
-                      src={t.coverUrl}
-                      className='object-cover'
-                    />
+                    <TripCover sizes='44px' name={t.name} src={t.coverUrl} />
                   </span>
                   <span className='min-w-0 flex-1'>
                     <span className='flex items-baseline justify-between gap-2'>
@@ -130,9 +194,7 @@ export function TripSidebar({ activeId }: { activeId?: string }) {
                       )}
                     >
                       <span className='truncate'>
-                        {t.lastMessage
-                          ? `${t.lastMessage.authorName}: ${stripRefs(t.lastMessage.text)}`
-                          : tripStatus(t).label}
+                        {tripStatus(t).label} · {t.members.length} người
                       </span>
                       {t.hasUnread && (
                         <span
@@ -148,7 +210,10 @@ export function TripSidebar({ activeId }: { activeId?: string }) {
           </ul>
         )}
       </nav>
-      <CreateTripDialog open={creating} onOpenChange={setCreating} />
+      <p className='border-t px-4 py-3 text-xs text-muted-foreground'>
+        Mỗi chuyến đi có một nhóm và một hội thoại, được tạo cùng lúc với chuyến
+        đi.
+      </p>
     </div>
   );
 }

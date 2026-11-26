@@ -20,6 +20,7 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { formatDm, formatRelative } from '@/shared/lib/format';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { PageHero, heroButton } from '@/shared/components/PageHero';
 import {
   Tabs,
   TabsList,
@@ -56,47 +57,56 @@ export function FriendsPage() {
   const sent = requests.data?.sent ?? [];
 
   return (
-    <div className='container-app max-w-3xl py-8'>
-      <div className='mb-6 flex items-center justify-between gap-3'>
-        <h1 className='text-[28px] font-bold tracking-[-0.03em]'>Bạn bè</h1>
-        <Button onClick={() => setAdding(true)}>
-          <UserPlusIcon /> Thêm bạn
-        </Button>
-      </div>
-
-      <Tabs value={tab} onValueChange={v => setTab(v as Tab)}>
-        <TabsList className='mb-4'>
-          <TabsTrigger value='friends'>
-            Bạn bè{friends.data ? ` (${friends.data.length})` : ''}
-          </TabsTrigger>
-          <TabsTrigger value='received'>
-            Lời mời nhận{received.length ? ` (${received.length})` : ''}
-          </TabsTrigger>
-          <TabsTrigger value='sent'>
-            Đã gửi{sent.length ? ` (${sent.length})` : ''}
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value='friends'>
-          <FriendList onAdd={() => setAdding(true)} />
-        </TabsContent>
-        <TabsContent value='received'>
-          <RequestList kind='received' />
-        </TabsContent>
-        <TabsContent value='sent'>
-          <RequestList kind='sent' />
-        </TabsContent>
-      </Tabs>
-
-      <AddFriendDialog
-        open={adding}
-        onOpenChange={setAdding}
-        onGoReceived={() => {
-          setAdding(false);
-          setTab('received');
-        }}
+    <>
+      <PageHero
+        title='Bạn bè'
+        eyebrow='Bạn đồng hành'
+        description='Bạn bè hiện sẵn khi bạn mời người vào chuyến đi. Tìm theo email hoặc @tên tài khoản.'
+        actions={
+          <Button
+            size='lg'
+            className={heroButton}
+            onClick={() => setAdding(true)}
+          >
+            <UserPlusIcon /> Thêm bạn
+          </Button>
+        }
       />
-    </div>
+      <div className='container-app max-w-3xl py-8'>
+        <Tabs value={tab} onValueChange={v => setTab(v as Tab)}>
+          <TabsList className='mb-4'>
+            <TabsTrigger value='friends'>
+              Bạn bè{friends.data ? ` (${friends.data.length})` : ''}
+            </TabsTrigger>
+            <TabsTrigger value='received'>
+              Lời mời nhận{received.length ? ` (${received.length})` : ''}
+            </TabsTrigger>
+            <TabsTrigger value='sent'>
+              Đã gửi{sent.length ? ` (${sent.length})` : ''}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value='friends'>
+            <FriendList onAdd={() => setAdding(true)} />
+          </TabsContent>
+          <TabsContent value='received'>
+            <RequestList kind='received' />
+          </TabsContent>
+          <TabsContent value='sent'>
+            <RequestList kind='sent' />
+          </TabsContent>
+        </Tabs>
+
+        <AddFriendDialog
+          open={adding}
+          onOpenChange={setAdding}
+          onGoReceived={() => {
+            setAdding(false);
+            setTab('received');
+          }}
+        />
+      </div>
+    </>
   );
 }
 
@@ -113,7 +123,12 @@ function Row({
     <li className='flex items-center gap-3 px-4 py-3'>
       <UserAvatar size='lg' user={user} />
       <div className='min-w-0 flex-1'>
-        <p className='truncate font-semibold'>{user.fullName}</p>
+        <p className='truncate font-semibold'>
+          {user.fullName}{' '}
+          <span className='font-normal text-muted-foreground'>
+            @{user.username}
+          </span>
+        </p>
         <p className='text-sm text-muted-foreground'>{sub}</p>
       </div>
       <div className='flex shrink-0 items-center gap-2'>{children}</div>
@@ -353,7 +368,7 @@ function AddFriendDialog({
             autoFocus
             value={q}
             aria-label='Tìm bạn'
-            placeholder='Email hoặc tên'
+            placeholder='Email, @tên tài khoản hoặc tên'
             onChange={e => {
               setQ(e.target.value);
               setNote(null);
@@ -383,8 +398,13 @@ function AddFriendDialog({
               {results.map(r => (
                 <li key={r.user.id} className='flex items-center gap-3 py-2.5'>
                   <UserAvatar user={r.user} />
-                  <span className='min-w-0 flex-1 truncate font-semibold'>
-                    {r.user.fullName}
+                  <span className='min-w-0 flex-1'>
+                    <span className='block truncate font-semibold'>
+                      {r.user.fullName}
+                    </span>
+                    <span className='block truncate text-xs text-muted-foreground'>
+                      @{r.user.username} · {r.email}
+                    </span>
                   </span>
                   {r.relation === 'none' ? (
                     <Button

@@ -73,7 +73,7 @@ export const friendHandlers = [
     });
   }),
 
-  // UC-02-0004: search by email or display name; results expose name + avatar only.
+  // UC-02-0004: search by email, tên tài khoản or name; results show name, @username and avatar.
   http.get(api(ENDPOINTS.FRIENDS.SEARCH), async ({ request }) => {
     const user = me();
     if (!user) return unauthorized();
@@ -85,10 +85,19 @@ export const friendHandlers = [
       .filter(
         u =>
           fold(u.fullName).includes(fold(q)) ||
+          u.username.startsWith(q.replace(/^@/, '')) ||
           u.email.toLowerCase().startsWith(q)
       )
       .slice(0, 8)
-      .map(u => ({ user: toBrief(u), ...relationBetween(user.id, u.id) }));
+      .map(u => {
+        const rel = relationBetween(user.id, u.id);
+        const [name, domain] = u.email.split('@');
+        const email =
+          rel.relation === 'friend' || q === u.email.toLowerCase()
+            ? u.email
+            : `${name!.slice(0, 2)}•••@${domain}`;
+        return { email, user: toBrief(u), ...rel };
+      });
     return ok(results);
   }),
 

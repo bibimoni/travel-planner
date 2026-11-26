@@ -69,36 +69,8 @@ export function PreferencesEditor() {
     });
 
   return (
-    <div className='grid gap-6 lg:grid-cols-[1fr_300px]'>
+    <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]'>
       <div className='min-w-0 space-y-8'>
-        <header className='rounded-lg border bg-card p-5 shadow-card'>
-          <h1 className='text-[28px] font-bold tracking-[-0.03em]'>
-            Sở thích du lịch của bạn
-          </h1>
-          <p className='mt-1 text-muted-foreground'>
-            Chọn những gì bạn thích, có thể bỏ qua câu bất kỳ. Khi bạn khai báo
-            cho một chuyến đi, HarmoTrek sẽ điền sẵn từ đây để bạn xác nhận lại.
-          </p>
-          <div className='mt-4 flex items-center gap-3'>
-            <div className='h-2 max-w-48 flex-1 overflow-hidden rounded-full bg-secondary'>
-              <div
-                className='h-full rounded-full bg-brand transition-[width] duration-500'
-                style={{
-                  width: `${(answered / PREFERENCE_QUESTIONS.length) * 100}%`,
-                }}
-              />
-            </div>
-            <span className='tnum text-sm font-semibold'>
-              {answered}/{PREFERENCE_QUESTIONS.length} câu
-            </span>
-            {saved.data.updatedAt && (
-              <span className='ml-auto text-xs text-subtle-foreground'>
-                Cập nhật {formatRelative(saved.data.updatedAt)}
-              </span>
-            )}
-          </div>
-        </header>
-
         {!user.onboarded && (
           <FormAlert tone='info'>
             Bạn chưa thiết lập sở thích lần đầu.{' '}
@@ -112,7 +84,11 @@ export function PreferencesEditor() {
         )}
 
         {PREFERENCE_QUESTIONS.map(q => (
-          <section key={q.key} aria-labelledby={`q-${q.key}`}>
+          <section
+            key={q.key}
+            className='@container'
+            aria-labelledby={`q-${q.key}`}
+          >
             <div className='mb-3 flex items-baseline justify-between gap-3'>
               <h2
                 id={`q-${q.key}`}
@@ -169,7 +145,7 @@ export function PreferencesEditor() {
         )}
       </div>
 
-      <aside className='space-y-4 lg:sticky lg:top-[84px] lg:self-start'>
+      <aside className='space-y-4 xl:sticky xl:top-[84px] xl:self-start'>
         <div className='rounded-lg border bg-card p-5 shadow-card'>
           <p className='text-xs text-muted-foreground'>Tóm tắt sở thích</p>
           <p className='mb-2 text-xl font-bold tracking-[-0.01em]'>

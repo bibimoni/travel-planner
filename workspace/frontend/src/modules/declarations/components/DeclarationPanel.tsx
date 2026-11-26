@@ -33,7 +33,7 @@ import {
 import { DeclarationReview } from './DeclarationReview';
 import { GroupDeclarationStatus } from './GroupDeclarationStatus';
 
-type Step = 'form' | 'review';
+export type Step = 'form' | 'review';
 
 // Explicit order: object keys get re-sorted by the lint rules.
 const WALKING_ORDER: WalkingRange[] = ['under_1km', 'about_3km', 'over_5km'];
@@ -57,19 +57,28 @@ export function DeclarationPanel({
   tripId,
   readOnly,
   canRemind,
+  onStepChange,
+  step: stepProp,
 }: {
+  /** Controlled by the URL (/declare vs /declare/review) when given. */
+  step?: Step;
   tripId: string;
   readOnly: boolean;
   canRemind: boolean;
+  onStepChange?: (s: Step) => void;
 }) {
   const mine = useMyDeclaration(tripId);
   const overview = useDeclarationOverview(tripId);
   const draft = useSaveDeclarationDraft(tripId);
   const confirm = useConfirmDeclaration(tripId);
-  const [step, setStep] = useState<Step>('form');
+  const [ownStep, setOwnStep] = useState<Step>('form');
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<null | DeclarationDraftInput>(null);
   const [error, setError] = useState<null | string>(null);
+  // Review needs the values just entered; opened directly by URL, show the form.
+  const step: Step =
+    (stepProp ?? ownStep) === 'review' && form ? 'review' : 'form';
+  const setStep = (s: Step) => (onStepChange ? onStepChange(s) : setOwnStep(s));
 
   if (mine.isPending) return <Skeleton className='h-72 w-full' />;
   if (mine.isError) {
@@ -124,7 +133,7 @@ export function DeclarationPanel({
     });
 
   return (
-    <div className='space-y-6'>
+    <div className='grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_380px]'>
       <section className='rounded-lg border bg-card p-4 shadow-card'>
         <div className='mb-3 flex items-center justify-between gap-2'>
           <h2 className='text-lg font-bold'>Khai báo của bạn</h2>

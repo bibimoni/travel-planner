@@ -4,14 +4,16 @@ import type { ReferenceTripCard } from '@/modules/community/types';
 
 import { useState, useEffect } from 'react';
 
+import { toast } from 'sonner';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { PageLoader } from '@/shared/components/PageLoader';
 import { givenName, todayLabel } from '@/shared/lib/format';
 import { useTrips } from '@/modules/trips/services/trips.query';
 import { useHomeFeed } from '@/modules/home/services/home.query';
-import { CreateTripDialog } from '@/modules/trips/components/CreateTripDialog';
+import { useUseReference } from '@/modules/community/services/community.query';
 import {
   useCurrentUser,
   useCompleteTour,
@@ -26,24 +28,22 @@ import { ReferenceTrips } from './ReferenceTrips';
 /** /home: first-time layout for accounts with no trips, dashboard otherwise. */
 export function HomePage() {
   const router = useRouter();
+  // UC-09-0005: new trip with the reference itinerary kept as Phương án A.
+  const fromReference = useUseReference();
   const params = useSearchParams();
   const user = useCurrentUser();
   const feed = useHomeFeed();
   const allTrips = useTrips({});
   const completeTour = useCompleteTour();
 
-  const [formOpen, setFormOpen] = useState(params.get('create') === '1');
-  const [prefill, setPrefill] = useState<{
-    name?: string;
-    description?: string;
-  }>();
   const [tourOpen, setTourOpen] = useState(
     !user.tourCompleted || params.get('tour') === '1'
   );
 
-  // Clean `?create=` / `?tour=` from the address once consumed.
+  // `?create=1` (older links) now lives at /trips/new; clean `?tour=` once consumed.
   useEffect(() => {
-    if (params.get('create') || params.get('tour'))
+    if (params.get('create')) router.replace(ROUTES.TRIPS.NEW);
+    else if (params.get('tour'))
       router.replace(ROUTES.DASHBOARD, { scroll: false });
   }, [params, router]);
 
@@ -73,23 +73,18 @@ export function HomePage() {
     if (!user.tourCompleted) completeTour.mutate();
   };
 
-  const useReference = (t: ReferenceTripCard) => {
-    setPrefill({
-      name: t.title,
-      description: `Bắt đầu từ chuyến đi tham khảo: ${t.title}.`,
+  const startFromReference = (t: ReferenceTripCard) =>
+    fromReference.mutate(t.id, {
+      onError: e => toast.error(ApiError.from(e).message),
+      onSuccess: trip => router.push(ROUTES.TRIPS.DETAIL(trip.id)),
     });
-    setFormOpen(true);
-  };
 
   return (
     <>
       {hasTrips ? (
         <HomeDashboard
           feed={feed.data}
-          onOpenForm={() => {
-            setPrefill(undefined);
-            setFormOpen(true);
-          }}
+          onOpenForm={() => router.push(ROUTES.TRIPS.NEW)}
         />
       ) : (
         <>
@@ -99,22 +94,14 @@ export function HomePage() {
             </p>
             <QuickCreate
               suggestions={feed.data.ideaSuggestions}
-              onOpenForm={() => {
-                setPrefill(undefined);
-                setFormOpen(true);
-              }}
+              onOpenForm={() => router.push(ROUTES.TRIPS.NEW)}
             />
           </section>
           <GettingStarted preferencesDone={user.onboarded} />
-          <ReferenceTrips onUse={useReference} />
+          <ReferenceTrips onUse={startFromReference} />
         </>
       )}
 
-      <CreateTripDialog
-        open={formOpen}
-        defaults={prefill}
-        onOpenChange={setFormOpen}
-      />
       {tourOpen && <HomeTour onFinish={finishTour} />}
     </>
   );

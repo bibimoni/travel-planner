@@ -17,8 +17,20 @@ const TINTS = [
   'bg-secondary text-muted-foreground',
 ];
 
-const tintFor = (id: string) =>
-  TINTS[[...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TINTS.length];
+const tintIndex = (id: string) =>
+  [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TINTS.length;
+const tintFor = (id: string) => TINTS[tintIndex(id)];
+
+/** Name colour matching the person's avatar (chat sender names). */
+const NAME_COLORS = [
+  'text-primary-hover',
+  'text-kinetic-text',
+  'text-warning-text',
+  'text-[#15803D]',
+  'text-private',
+  'text-foreground',
+];
+export const nameColor = (id: string) => NAME_COLORS[tintIndex(id)];
 
 const SIZES = {
   sm: 'size-8 text-xs',

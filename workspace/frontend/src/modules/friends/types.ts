@@ -30,6 +30,8 @@ export type Relation =
  * email or profile fields.
  */
 export type UserSearchResult = {
+  /** Full email for friends; masked ("ho•••@gmail.com") for anyone else. */
+  email: string;
   user: UserBrief;
   relation: Relation;
   /** The pending request, when there is one. */

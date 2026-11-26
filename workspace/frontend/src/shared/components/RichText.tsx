@@ -14,11 +14,20 @@ const REF_STYLE: Record<string, string> = {
  * Renders message text with references (CONTEXT.md "Tham chiếu"):
  * `@[name](user:id)`, `#[place](place:id)`, `![plan](plan:id)`, and `**bold**`.
  */
+/** On a dark (own, blue) bubble references need light colours. */
+const REF_STYLE_ON_DARK: Record<string, string> = {
+  '@': 'bg-white/20 text-white',
+  '!': 'bg-white text-kinetic-text',
+  '#': 'bg-white text-primary-hover',
+};
+
 export function RichText({
   text,
+  onDark,
   className,
 }: {
   text: string;
+  onDark?: boolean;
   className?: string;
 }) {
   const parts: React.ReactNode[] = [];
@@ -34,7 +43,7 @@ export function RichText({
           key={m.index}
           className={cn(
             'rounded px-1 font-semibold whitespace-nowrap',
-            REF_STYLE[sigil!]
+            (onDark ? REF_STYLE_ON_DARK : REF_STYLE)[sigil!]
           )}
         >
           {sigil}

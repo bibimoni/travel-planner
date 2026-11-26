@@ -7,6 +7,8 @@ import type { TextMessage, ChatMessage } from '@/modules/chat/types';
 
 import { useRef, useState, useEffect } from 'react';
 
+import { InfoIcon } from 'lucide-react';
+
 import { formatDayLabel } from '@/shared/lib/format';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -31,6 +33,33 @@ type ChatPanelProps = {
 
 const dayKey = (m: ChatMessage) => m.sentAt.slice(0, 10);
 
+type Group = {
+  key: string;
+  message?: ChatMessage;
+  /** Consecutive system updates of one day, shown together. */
+  events?: ChatMessage[];
+  dayLabel: null | string;
+};
+
+/** Day separators + runs of system updates folded into one group. */
+const groupMessages = (list: ChatMessage[]) => {
+  const out: Group[] = [];
+  list.forEach((m, i) => {
+    const newDay = i === 0 || dayKey(list[i - 1]!) !== dayKey(m);
+    const last = out.at(-1);
+    if (m.kind === 'event' && !newDay && last?.events) {
+      last.events.push(m);
+      return;
+    }
+    out.push({
+      key: m.id,
+      dayLabel: newDay ? formatDayLabel(m.sentAt) : null,
+      ...(m.kind === 'event' ? { events: [m] } : { message: m }),
+    });
+  });
+  return out;
+};
+
 /** The group conversation: history (UC-05-0006) and the message box (UC-05-0004). */
 export function ChatPanel(props: ChatPanelProps) {
   const { me, plans, tripId, members, tripName, readOnly, readOnlyReason } =
@@ -42,6 +71,7 @@ export function ChatPanel(props: ChatPanelProps) {
     authorName: string;
   }>(null);
   const [pollOpen, setPollOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const end = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -73,7 +103,7 @@ export function ChatPanel(props: ChatPanelProps) {
       <div
         ref={scroller}
         onScroll={onScroll}
-        className='min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4'
+        className='min-h-0 flex-1 space-y-4 overflow-y-auto bg-[#EEF2F7] px-4 py-4'
       >
         {isPending ? (
           <div className='space-y-4'>
@@ -90,25 +120,44 @@ export function ChatPanel(props: ChatPanelProps) {
             </Button>
           </div>
         ) : (
-          data.map((m, i) => (
-            <div key={m.id}>
-              {(i === 0 || dayKey(data[i - 1]!) !== dayKey(m)) && (
-                <p className='mb-3 flex items-center gap-3 text-xs font-semibold text-subtle-foreground'>
-                  <span className='h-px flex-1 bg-border' />
-                  {formatDayLabel(m.sentAt)}
-                  <span className='h-px flex-1 bg-border' />
+          groupMessages(data).map(g => (
+            <div key={g.key}>
+              {g.dayLabel && (
+                <p className='mb-3 flex justify-center'>
+                  <span className='rounded-full bg-card/80 px-3 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-[0_0_0_1px_var(--border)]'>
+                    {g.dayLabel}
+                  </span>
                 </p>
               )}
-              <MessageItem
-                me={me}
-                message={m}
-                tripId={tripId}
-                onReply={onReply}
-                readOnly={readOnly}
-                onOpenPlan={props.onOpenPlan}
-                canCloseAnyPoll={props.canCloseAnyPoll}
-                onOpenDeclareTab={props.onOpenDeclareTab}
-              />
+              {g.events && g.events.length >= 3 && !expanded.has(g.key) ? (
+                <div className='flex justify-center'>
+                  <button
+                    type='button'
+                    onClick={() => setExpanded(s => new Set(s).add(g.key))}
+                    className='inline-flex items-center gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground'
+                  >
+                    <InfoIcon className='size-3.5 text-primary' />
+                    {g.events.length} cập nhật từ hệ thống ·{' '}
+                    <span className='font-semibold text-primary'>Xem</span>
+                  </button>
+                </div>
+              ) : (
+                <div className={g.events ? 'space-y-1.5' : undefined}>
+                  {(g.events ?? [g.message!]).map(m => (
+                    <MessageItem
+                      me={me}
+                      key={m.id}
+                      message={m}
+                      tripId={tripId}
+                      onReply={onReply}
+                      readOnly={readOnly}
+                      onOpenPlan={props.onOpenPlan}
+                      canCloseAnyPoll={props.canCloseAnyPoll}
+                      onOpenDeclareTab={props.onOpenDeclareTab}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           ))
         )}

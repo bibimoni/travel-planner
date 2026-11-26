@@ -1,5 +1,6 @@
 export const ROUTES = {
   HOME: '/',
+  LOGOUT: '/logout',
   DASHBOARD: '/home',
   /** Later rounds (groups 06–11); nav links point here already. */
   EXPLORE: '/explore',
@@ -7,7 +8,14 @@ export const ROUTES = {
   COMMUNITY: '/community',
   TERMS_CONSENT: '/terms',
   INVITATIONS: '/invitations',
+  NOTIFICATIONS: '/notifications',
+  PROPOSALS: '/community/proposals',
+  PROPOSAL_NEW: '/community/proposals/new',
   INVITE_LINK: (code: string) => `/invite/${code}`,
+  REFERENCE_TRIP: (id: string) => `/community/${id}`,
+  PROPOSAL: (id: string) => `/community/proposals/${id}`,
+  PUBLISH_REFERENCE: (tripId?: string) =>
+    `/community/publish${tripId ? `?trip=${tripId}` : ''}`,
   /** Static legal pages in public/legal (plain HTML, not Next routes). */
   LEGAL: {
     TERMS: '/legal/dieu-khoan-su-dung.html',
@@ -25,16 +33,6 @@ export const ROUTES = {
     REVIEW: '/onboarding/review',
     STEP: (step: number) => `/onboarding/${step}`,
   },
-  TRIPS: {
-    LIST: '/trips',
-    NEW: '/trips/new',
-    DETAIL: (tripId: string) => `/trips/${tripId}`,
-    TAB: (tripId: string, tab: string) => `/trips/${tripId}?tab=${tab}`,
-    PLAN: (tripId: string, planId: string) =>
-      `/trips/${tripId}/plans/${planId}`,
-    COMPARE: (tripId: string, a?: string, b?: string) =>
-      `/trips/${tripId}/compare${a ? `?a=${a}${b ? `&b=${b}` : ''}` : ''}`,
-  },
   AUTH: {
     LOGIN: '/login',
     SIGNUP: '/register',
@@ -46,6 +44,22 @@ export const ROUTES = {
     /** Sign-up step 3: page the email link opens (?token=…). */
     SIGNUP_COMPLETE: '/register/complete',
     FORGOT_PASSWORD_SENT: '/forgot-password/sent',
+  },
+  TRIPS: {
+    LIST: '/trips',
+    NEW: '/trips/new',
+    DETAIL: (tripId: string) => `/trips/${tripId}`,
+    /** A tab or sub-page of the trip screen: itinerary, map/…, members/invite, info, chat. */
+    TAB: (tripId: string, tab: string) => `/trips/${tripId}/${tab}`,
+    PLAN: (tripId: string, planId: string) =>
+      `/trips/${tripId}/plans/${planId}`,
+    LIVE: (tripId: string, adjustmentId?: string) =>
+      `/trips/${tripId}/live${adjustmentId ? `?adjustment=${adjustmentId}` : ''}`,
+    /** Sitemap: "So sánh hai phương án" under "Chi tiết phương án". */
+    COMPARE: (tripId: string, a?: string, b?: string) =>
+      a
+        ? `/trips/${tripId}/plans/${a}/compare${b ? `?b=${b}` : ''}`
+        : `/trips/${tripId}/compare`,
   },
 } as const;
 
@@ -59,6 +73,9 @@ export const PROTECTED_PREFIXES = [
   '/invitations',
   '/welcome',
   '/terms',
+  '/explore',
+  '/community',
+  '/notifications',
 ];
 
 /** Signed-in users are sent from these to the dashboard. */

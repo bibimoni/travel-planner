@@ -7,6 +7,17 @@ export const profileInfoSchema = z.object({
     .trim()
     .regex(/^(\+?84|0)[\d ]{9,12}$/, 'Số điện thoại chưa đúng')
     .or(z.literal('')),
+  // UC-02-0002: unique; lowercase without accents, digits, "." or "_", 3–30 chars.
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, 'Tên tài khoản dài ít nhất 3 ký tự')
+    .max(30, 'Tên tài khoản dài tối đa 30 ký tự')
+    .regex(
+      /^[a-z0-9._]+$/,
+      'Chỉ dùng chữ thường không dấu, số, dấu chấm hoặc gạch dưới'
+    ),
 });
 
 /** "Nguyễn Khánh" → "NGUYEN KHANH" (bank holder names have no diacritics). */

@@ -5,12 +5,14 @@ import { useRef, useState, useEffect } from 'react';
 import {
   LockIcon,
   CopyIcon,
+  DownloadIcon,
   SparklesIcon,
   CloudRainIcon,
   CheckCircle2Icon,
 } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
+import { QrCode } from '@/shared/components/QrCode';
 import { Reveal } from '@/shared/components/Reveal';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -99,18 +101,14 @@ function InvitePanel() {
         </ul>
       </div>
       <div className='hidden flex-col items-center gap-2 sm:flex'>
-        <div
-          aria-hidden
-          className='grid size-32 grid-cols-9 gap-px rounded-md border bg-card p-2'
-        >
-          {Array.from({ length: 81 }, (_, i) => (
-            <span
-              key={i}
-              className={(i * 37 + (i >> 3)) % 5 < 2 ? 'bg-ink' : ''}
-            />
-          ))}
-        </div>
-        <span className='text-xs text-muted-foreground'>Quét mã QR</span>
+        <QrCode
+          value='https://harmotrek.app/m/HK7Q2'
+          label='Mã QR liên kết mời harmotrek.app/m/HK7Q2'
+          className='size-32 rounded-md border bg-white p-1.5'
+        />
+        <span className='inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1 text-xs font-semibold'>
+          <DownloadIcon className='size-3.5' /> Lưu ảnh QR
+        </span>
       </div>
     </div>
   );

@@ -34,6 +34,8 @@ export type ItineraryStop = {
   placeName: string;
   /** Leaving time and estimated spend at this stop (UC-07-0004 step 4). */
   leaveTime?: string;
+  /** Contact of the place, for "Gọi điện" while travelling (UC-08-0001). */
+  phone?: null | string;
   imageUrl?: null | string;
 };
 

@@ -13,6 +13,7 @@ import { MOCKING_ENABLED } from '@/app/mock-provider';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { authApi } from '@/modules/auth/services/auth.api';
+import { GoogleIcon } from '@/shared/components/GoogleIcon';
 import { ApiError, applyApiErrorsToForm } from '@/shared/lib/api';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
@@ -88,8 +89,8 @@ function GoogleIdentity() {
   return (
     <Card>
       <div className='flex items-center gap-4'>
-        <span className='grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink text-sm font-extrabold'>
-          G
+        <span className='grid size-10 shrink-0 place-items-center rounded-full border bg-card'>
+          <GoogleIcon size={22} />
         </span>
         <div className='min-w-0 flex-1'>
           <p className='font-bold'>Google</p>

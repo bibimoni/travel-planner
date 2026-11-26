@@ -79,6 +79,7 @@ export const buildDays = (
         cost: place.cost,
         mapX: place.mapX,
         mapY: place.mapY,
+        phone: place.phone,
         placeName: place.name,
         imageUrl: place.imageUrl,
         id: `${idPrefix}-${di}-${i}`,

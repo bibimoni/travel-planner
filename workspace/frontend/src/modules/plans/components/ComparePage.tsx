@@ -38,12 +38,19 @@ type Row = {
  * value marked in text, places only one plan has, and both routes on one map
  * with a colour and a text label each. Different day counts are shown as is.
  */
-export function ComparePage({ tripId }: { tripId: string }) {
+export function ComparePage({
+  planA,
+  tripId,
+}: {
+  tripId: string;
+  /** Left plan from the path (/plans/:planId/compare). */
+  planA?: string;
+}) {
   const router = useRouter();
   const sp = useSearchParams();
   const plans = useKeptPlans(tripId);
-  const a = sp.get('a') ?? plans.data?.[0]?.id;
-  const b = sp.get('b') ?? plans.data?.[1]?.id;
+  const a = sp.get('a') ?? planA ?? plans.data?.[0]?.id;
+  const b = sp.get('b') ?? plans.data?.find(p => p.id !== a)?.id;
   const da = usePlanDetail(tripId, a);
   const db = usePlanDetail(tripId, b);
 

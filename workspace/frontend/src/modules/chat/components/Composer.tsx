@@ -351,7 +351,7 @@ export function Composer({
             >
               <BarChart3Icon />
             </Button>
-            <span className='ml-1 hidden gap-1.5 text-xs text-muted-foreground sm:flex'>
+            <span className='ml-1 hidden min-w-0 flex-wrap gap-x-1 gap-y-0.5 text-xs text-muted-foreground sm:flex'>
               {[
                 ['/', 'hỏi HarmoTrek riêng'],
                 ['@', 'thành viên'],
@@ -361,7 +361,7 @@ export function Composer({
                 <button
                   key={k}
                   type='button'
-                  className='rounded px-1.5 py-0.5 hover:bg-secondary'
+                  className='rounded px-1.5 py-0.5 whitespace-nowrap hover:bg-secondary'
                   onClick={() => {
                     setText(t =>
                       t && !t.endsWith(' ') ? `${t} ${k}` : `${t}${k}`

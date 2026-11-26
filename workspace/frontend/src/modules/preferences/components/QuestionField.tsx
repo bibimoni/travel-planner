@@ -36,8 +36,10 @@ export function QuestionField({
         role='radiogroup'
         aria-label={question.title}
         className={cn(
+          // Columns follow the space the form really has (container query),
+          // so a side menu + summary never squeeze three columns.
           density === 'compact'
-            ? 'grid gap-2 sm:grid-cols-3'
+            ? 'grid gap-2 @lg:grid-cols-3'
             : 'grid max-w-xl gap-3'
         )}
       >
@@ -78,7 +80,7 @@ export function QuestionField({
           className={cn(
             'grid gap-3',
             density === 'compact'
-              ? 'grid-cols-2 sm:grid-cols-3'
+              ? 'grid-cols-2 @lg:grid-cols-3'
               : 'grid-cols-2 md:grid-cols-3'
           )}
         >

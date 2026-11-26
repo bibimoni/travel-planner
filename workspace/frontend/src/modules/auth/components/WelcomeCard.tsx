@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 
 import { givenName } from '@/shared/lib/format';
 import { ROUTES } from '@/shared/constants/routes';
@@ -46,52 +47,63 @@ export function WelcomeCard() {
 
   return (
     <div>
-      <div aria-hidden className='relative mx-auto mb-6 h-48 w-72'>
+      <div
+        aria-hidden
+        className='relative mx-auto mb-8 aspect-[3/2] w-full max-w-[432px]'
+      >
         <svg
           fill='none'
           viewBox='0 0 288 192'
-          className='absolute inset-0 size-full'
+          className='absolute inset-0 size-full overflow-visible'
         >
           <path
-            strokeWidth='2'
             stroke='#7CCFF5'
+            strokeWidth='1.5'
             d='M50 28 L144 92'
             strokeDasharray='5 5'
           />
           <path
-            strokeWidth='2'
             stroke='#FDBA9A'
+            strokeWidth='1.5'
             d='M232 34 L144 92'
             strokeDasharray='5 5'
           />
           <path
-            strokeWidth='2'
             stroke='#FDBA9A'
+            strokeWidth='1.5'
             d='M50 156 L144 92'
             strokeDasharray='5 5'
           />
           <path
-            strokeWidth='2'
             stroke='#7CCFF5'
+            strokeWidth='1.5'
             d='M232 150 L144 92'
             strokeDasharray='5 5'
           />
         </svg>
-        <span className='absolute top-1/2 left-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl bg-primary'>
-          <span className='size-4 rounded-full border-2 border-white bg-kinetic' />
+        <span className='absolute top-1/2 left-1/2 grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-3xl sm:size-28 bg-card shadow-card-hover'>
+          <Image
+            width={64}
+            height={64}
+            alt='HarmoTrek'
+            src='/images/logo.png'
+            className='sm:size-[76px]'
+          />
         </span>
         {NODES.map(n => (
           <span
             key={n.label}
             style={{ top: n.y, left: n.x }}
-            className='absolute flex w-24 -translate-x-1/4 flex-col items-center gap-1'
+            className='absolute flex w-28 -translate-x-1/4 flex-col items-center gap-1.5 sm:w-36'
           >
             <span
-              className={`grid size-10 place-items-center rounded-full text-xs font-bold ${n.tint}`}
+              className={`grid size-12 place-items-center rounded-full text-sm font-bold sm:size-16 sm:text-base ${n.tint}`}
             >
               {n.label}
             </span>
-            <span className='text-[11px] text-muted-foreground'>{n.note}</span>
+            <span className='text-xs text-muted-foreground sm:text-sm'>
+              {n.note}
+            </span>
           </span>
         ))}
       </div>

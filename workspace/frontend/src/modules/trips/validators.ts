@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createTripSchema = z.object({
-  coverUrl: z.string(),
+  coverUrl: z.string().nullable(),
   inviteeIds: z.array(z.string()),
   description: z.string().trim().max(500),
   name: z.string().trim().min(2, 'Đặt tên cho chuyến đi').max(80),
@@ -12,6 +12,7 @@ export const tripInfoSchema = z
   .object({
     endDate: z.string(),
     startDate: z.string(),
+    coverUrl: z.string().nullable(),
     description: z.string().trim().max(500),
     name: z.string().trim().min(2, 'Đặt tên cho chuyến đi').max(80),
   })

@@ -2,52 +2,69 @@
 
 import type { PlanSuggestion } from '@/modules/plans/types';
 
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { InfoIcon, LockIcon, UserPlusIcon, ArrowLeftIcon } from 'lucide-react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import {
+  XIcon,
+  LockIcon,
+  UserPlusIcon,
+  ArrowLeftIcon,
+  NavigationIcon,
+  MessageSquareIcon,
+} from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Badge } from '@/shared/components/ui/badge';
-import { formatDateRange } from '@/shared/lib/format';
+import { LiveDot } from '@/shared/components/LiveDot';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { AvatarStack } from '@/shared/components/UserAvatar';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ChatPanel } from '@/modules/chat/components/ChatPanel';
+import { formatDm, formatDateRange } from '@/shared/lib/format';
+import { TripCover } from '@/modules/trips/components/TripCover';
+import { tripStatus } from '@/modules/trips/components/tripStatus';
 import { useKeptPlans } from '@/modules/plans/services/plans.query';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
+import { countdown, STATE_STYLE } from '@/modules/trips/components/TripCard';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
+import { GroupDeclarationStatus } from '@/modules/declarations/components/GroupDeclarationStatus';
 import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from '@/shared/components/ui/tabs';
+  Sheet,
+  SheetTitle,
+  SheetContent,
+  SheetDescription,
+} from '@/shared/components/ui/sheet';
 
 import { LedgerTab } from './LedgerTab';
 import { TripSidebar } from './TripSidebar';
-import { InviteDialog } from './InviteDialog';
 import { MapTab, ItineraryTab } from './PlanTabs';
 import { TripDetailsDialog } from './TripDetailsDialog';
+import { PendingList, InviteDialog } from './InviteDialog';
+import { TripProgress, OpenPollCard } from './TripOverview';
 
-type PanelTab = 'map' | 'ledger' | 'declare' | 'itinerary';
-const PANEL_TABS: { label: string; value: PanelTab }[] = [
+type Tab = 'map' | 'ledger' | 'members' | 'declare' | 'itinerary';
+const TABS: { value: Tab; label: string }[] = [
   { value: 'itinerary', label: 'Lịch trình' },
   { value: 'map', label: 'Bản đồ' },
   { value: 'declare', label: 'Khai báo' },
   { value: 'ledger', label: 'Chi tiêu' },
+  { value: 'members', label: 'Thành viên' },
 ];
 
+const card = 'rounded-lg border bg-card shadow-card';
+
 /**
- * The trip screen (UC-05-0003 step 4): conversation in the middle, plan,
- * map, declaration and spending on the right, trip list on the left. Below
- * `lg` it is one column with a switch between the conversation and the plan.
+ * The trip screen (UI design 2page/3page, UC-05-0003 step 4): trip list on the
+ * left (collapsible), the trip itself with its tabs in the middle, and the
+ * conversation as a sidebar on the right that opens and closes.
  */
 export function TripWorkspace({ tripId }: { tripId: string }) {
   const router = useRouter();
@@ -56,21 +73,75 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const trip = useTrip(tripId);
   const members = useTripMembers(tripId);
   const plans = useKeptPlans(tripId);
+  const wide = useMediaQuery('(min-width: 1024px)');
 
-  const tabParam = params.get('tab') as null | PanelTab;
-  const tab: PanelTab = PANEL_TABS.some(t => t.value === tabParam)
-    ? tabParam!
-    : 'itinerary';
-  const [view, setView] = useState<'chat' | 'plan'>(tabParam ? 'plan' : 'chat');
+  // Everything is addressable by URL (sitemap "Màn hình chuyến đi"):
+  // /trips/:id/{itinerary|map|declare|ledger|members}[/sub], /info, /chat, ?chat=1.
+  const pathname = usePathname();
+  const [seg0 = '', seg1 = ''] = pathname.split('/').slice(3);
+  const tab: Tab = TABS.some(t => t.value === seg0)
+    ? (seg0 as Tab)
+    : seg0 === 'info'
+      ? 'members'
+      : 'itinerary';
+  const chatOpen = seg0 === 'chat' || params.get('chat') === '1';
+  const suggesting = tab === 'itinerary' && seg1 === 'suggest';
+  const showResults = tab === 'itinerary' && seg1 === 'results';
+  const details: false | 'info' = seg0 === 'info' ? 'info' : false;
+  const invite: false | 'link' | 'people' =
+    tab === 'members' && seg1 === 'invite'
+      ? params.get('mode') === 'link'
+        ? 'link'
+        : 'people'
+      : false;
+  const declareStep =
+    tab === 'declare' && seg1 === 'review' ? 'review' : 'form';
+
+  const [listCollapsed, setListCollapsed] = useState(false);
   const [planId, setPlanId] = useState<string>();
   // Private to this user until a plan is kept (FR-19).
   const [suggested, setSuggested] = useState<null | PlanSuggestion[]>(null);
-  const [details, setDetails] = useState<false | 'info' | 'members'>(false);
-  const [invite, setInvite] = useState<false | 'link' | 'people'>(false);
 
-  const setTab = (t: PanelTab) =>
-    router.replace(`${ROUTES.TRIPS.TAB(tripId, t)}`, { scroll: false });
-
+  const base = `/trips/${tripId}`;
+  const go = (path: string, opts?: { chat?: boolean; replace?: boolean }) => {
+    const chat = opts?.chat ?? chatOpen;
+    const url = `${base}${path}${chat ? (path.includes('?') ? '&chat=1' : '?chat=1') : ''}`;
+    if (opts?.replace) router.replace(url, { scroll: false });
+    else router.push(url, { scroll: false });
+  };
+  const setTab = (t: Tab) => go(`/${t}`);
+  const setChatOpen = (open: boolean | ((o: boolean) => boolean)) => {
+    const next = typeof open === 'function' ? open(chatOpen) : open;
+    go(
+      seg0 === 'chat' || !seg0
+        ? '/itinerary'
+        : `/${[seg0, seg1].filter(Boolean).join('/')}`,
+      { chat: next, replace: true }
+    );
+  };
+  // Results arrive just before the dialog closes: land on "Kết quả gợi ý".
+  const toResults = useRef(false);
+  const setSuggesting = (open: boolean) => {
+    if (open) return go('/itinerary/suggest');
+    go(toResults.current ? '/itinerary/results' : '/itinerary', {
+      replace: true,
+    });
+    toResults.current = false;
+  };
+  const onSuggestions = (list: null | PlanSuggestion[]) => {
+    setSuggested(list);
+    toResults.current = !!list;
+    if (!list && showResults) go('/itinerary', { replace: true });
+  };
+  const setInvite = (mode: false | 'link' | 'people') =>
+    go(
+      mode
+        ? `/members/invite${mode === 'link' ? '?mode=link' : ''}`
+        : '/members',
+      { replace: !mode }
+    );
+  const setDetails = (d: false | 'info' | 'members') =>
+    go(d === 'info' ? '/info' : '/members', { replace: !d });
   // The user was removed (or the trip is gone): back to the list (UC-05-0003 exception).
   const gone =
     trip.isError && [403, 404].includes(ApiError.from(trip.error).status);
@@ -84,9 +155,16 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     <div className='flex h-[calc(100dvh-61px)] min-h-0 bg-background'>
       <aside
         aria-label='Danh sách chuyến đi'
-        className='hidden w-72 shrink-0 border-r bg-card lg:block'
+        className={cn(
+          'hidden shrink-0 border-r bg-card transition-[width] lg:block',
+          listCollapsed ? 'w-16' : 'w-72'
+        )}
       >
-        <TripSidebar activeId={tripId} />
+        <TripSidebar
+          activeId={tripId}
+          collapsed={listCollapsed}
+          onToggle={() => setListCollapsed(c => !c)}
+        />
       </aside>
       {children}
     </div>
@@ -95,7 +173,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   if (trip.isPending || gone) {
     return shell(
       <div className='flex-1 space-y-4 p-6'>
-        <Skeleton className='h-12 w-1/2' />
+        <Skeleton className='h-44' />
+        <Skeleton className='h-10 w-1/2' />
         <Skeleton className='h-64' />
       </div>
     );
@@ -120,167 +199,244 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const dates = t.startDate
     ? formatDateRange(t.startDate, t.endDate)
     : 'Chưa chọn ngày';
+  const keptCount = plans.data?.length ?? 0;
+  const cd = countdown(t);
+
+  const chat = (
+    <ChatPanel
+      me={me}
+      tripId={tripId}
+      tripName={t.name}
+      readOnly={readOnly}
+      members={memberList}
+      plans={plans.data ?? []}
+      canCloseAnyPoll={t.myRole !== 'member'}
+      onOpenDeclareTab={() => setTab('declare')}
+      onOpenPlan={id => {
+        setPlanId(id);
+        setTab('itinerary');
+      }}
+      readOnlyReason={
+        t.archived
+          ? 'Chuyến đi đã được lưu trữ. Hội thoại chỉ để xem lại.'
+          : 'Chuyến đi đã kết thúc. Hội thoại chỉ để xem lại.'
+      }
+    />
+  );
+  const chatHeader = (
+    <div className='min-w-0'>
+      <p className='font-bold'>Hội thoại</p>
+      <p className='truncate text-xs text-muted-foreground'>
+        {t.members.length} thành viên · HarmoTrek tham gia khi được gọi
+      </p>
+    </div>
+  );
 
   return shell(
     <>
-      <section
-        className={cn(
-          'min-w-0 flex-1 flex-col',
-          view === 'chat' ? 'flex' : 'hidden',
-          'lg:flex'
-        )}
-      >
-        <header className='flex items-center gap-3 border-b bg-card px-4 py-3'>
-          <Button
-            asChild
-            size='icon-sm'
-            variant='ghost'
-            className='lg:hidden'
-            aria-label='Về danh sách chuyến đi'
-          >
-            <Link href={ROUTES.TRIPS.LIST}>
-              <ArrowLeftIcon />
-            </Link>
-          </Button>
-          <div className='min-w-0 flex-1'>
-            <h1 className='flex items-center gap-2 text-lg leading-tight font-bold tracking-[-0.01em]'>
-              <span className='truncate'>{t.name}</span>
-              {t.archived ? (
-                <Badge size='sm' variant='secondary'>
-                  Đã lưu trữ
-                </Badge>
+      <main className='min-w-0 flex-1 overflow-y-auto'>
+        <div className='@container space-y-4 p-4 lg:p-5'>
+          {/* Cover (frame p2-00) */}
+          <header className='relative isolate overflow-hidden rounded-xl bg-ink text-white'>
+            <div className='absolute inset-0 -z-20 animate-ken-burns'>
+              {t.coverUrl ? (
+                <TripCover
+                  name=''
+                  priority
+                  src={t.coverUrl}
+                  sizes='(min-width: 1024px) 60vw, 100vw'
+                />
               ) : (
-                t.status === 'ended' && (
-                  <Badge size='sm' variant='secondary'>
-                    Đã kết thúc
-                  </Badge>
-                )
+                <div className='absolute inset-0 bg-[radial-gradient(110%_140%_at_0%_0%,#1FABEC_0%,#0B72B9_40%,#0B2A44_100%)]' />
               )}
-            </h1>
-            <p className='truncate text-xs text-muted-foreground'>
-              {dates} ·{' '}
-              <span className='font-semibold text-primary'>
-                {t.confirmedCount}/{t.members.length} đã khai báo
-              </span>
+            </div>
+            <div className='absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(8,22,40,0.85)_0%,rgba(8,22,40,0.45)_55%,rgba(8,22,40,0.15)_100%),linear-gradient(180deg,transparent_40%,rgba(8,22,40,0.6)_100%)]' />
+            <div className='flex min-h-48 animate-rise-in flex-col justify-end gap-3 p-5 md:min-h-56 md:flex-row md:items-end md:justify-between md:p-7'>
+              <div className='min-w-0'>
+                <Link
+                  href={ROUTES.TRIPS.LIST}
+                  aria-label='Về danh sách chuyến đi'
+                  className='mb-3 inline-grid size-9 place-items-center rounded-full bg-white/20 backdrop-blur lg:hidden'
+                >
+                  <ArrowLeftIcon className='size-4' />
+                </Link>
+                <p className='mb-2 flex flex-wrap items-center gap-2'>
+                  <span className='inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide uppercase backdrop-blur'>
+                    {t.status === 'ongoing' ? (
+                      <LiveDot />
+                    ) : (
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          STATE_STYLE[t.status].dot
+                        )}
+                      />
+                    )}
+                    {tripStatus(t).label.split(' · ')[0]}
+                  </span>
+                  {cd && (
+                    <span className='rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur'>
+                      {cd.label} {cd.value}
+                      {cd.unit}
+                    </span>
+                  )}
+                </p>
+                <h1 className='flex flex-wrap items-center gap-2 text-[28px] leading-tight font-bold tracking-[-0.02em] md:text-[40px]'>
+                  {t.name}
+                  {t.archived ? (
+                    <Badge size='sm' variant='overlay'>
+                      Đã lưu trữ
+                    </Badge>
+                  ) : (
+                    t.status === 'ended' && (
+                      <Badge size='sm' variant='overlay'>
+                        Đã kết thúc
+                      </Badge>
+                    )
+                  )}
+                </h1>
+                <p className='mt-1 text-sm text-white/85'>
+                  {dates} · {t.location} · {t.confirmedCount}/{t.members.length}{' '}
+                  đã xác nhận khai báo
+                </p>
+              </div>
+              <div className='flex shrink-0 items-center gap-3'>
+                <button
+                  aria-label='Xem thành viên'
+                  onClick={() => setTab('members')}
+                  className='rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white'
+                >
+                  <AvatarStack max={4} size='sm' users={t.members} />
+                </button>
+                {t.status === 'ongoing' && !t.archived && (
+                  <Button asChild variant='kinetic'>
+                    <Link href={ROUTES.TRIPS.LIVE(tripId)}>
+                      <NavigationIcon /> Theo dõi
+                    </Link>
+                  </Button>
+                )}
+                {canManage && (
+                  <Button
+                    variant='outline'
+                    onClick={() => setInvite('people')}
+                    className='border-transparent bg-white text-foreground hover:bg-white/90'
+                  >
+                    <UserPlusIcon /> Mời bạn
+                  </Button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {readOnly && (
+            <p className='flex items-center gap-2 rounded-md bg-secondary px-3 py-2 text-sm text-muted-foreground'>
+              <LockIcon className='size-4' />
+              {t.archived
+                ? 'Chuyến đi đã lưu trữ: hội thoại, lịch trình và sổ chi tiêu chỉ để xem lại.'
+                : 'Chuyến đi đã kết thúc: hội thoại và lịch trình chỉ để xem lại. Sổ chi tiêu vẫn mở để thanh toán.'}
             </p>
-          </div>
-          <button
-            aria-label='Xem thành viên'
-            onClick={() => setDetails('members')}
-            className='rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring'
-          >
-            <AvatarStack max={4} size='sm' users={t.members} />
-          </button>
-          {canManage && (
+          )}
+
+          {/* Tabs + conversation toggle */}
+          <div className='flex items-end gap-3 border-b'>
+            <nav
+              role='tablist'
+              aria-label='Chuyến đi'
+              className='-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto'
+            >
+              {TABS.map(x => (
+                <button
+                  role='tab'
+                  key={x.value}
+                  aria-selected={tab === x.value}
+                  onClick={() => setTab(x.value)}
+                  className={cn(
+                    'shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors',
+                    tab === x.value
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </nav>
             <Button
               size='sm'
               variant='outline'
-              onClick={() => setInvite('people')}
-            >
-              <UserPlusIcon />
-              <span className='hidden sm:inline'>Mời</span>
-            </Button>
-          )}
-          <Button
-            size='icon-sm'
-            variant='outline'
-            aria-label='Thông tin chuyến đi'
-            onClick={() => setDetails('info')}
-          >
-            <InfoIcon />
-          </Button>
-        </header>
-
-        {/* Below lg the plan column is a separate view. */}
-        <div
-          role='tablist'
-          aria-label='Chế độ xem'
-          className='grid grid-cols-2 border-b bg-card lg:hidden'
-        >
-          {(['chat', 'plan'] as const).map(v => (
-            <button
-              key={v}
-              role='tab'
-              aria-selected={view === v}
-              onClick={() => setView(v)}
+              aria-pressed={chatOpen}
+              onClick={() => setChatOpen(o => !o)}
               className={cn(
-                'py-2.5 text-sm font-semibold',
-                view === v
-                  ? 'border-b-2 border-primary text-primary'
-                  : 'text-muted-foreground'
+                'mb-1.5 shrink-0',
+                chatOpen && 'border-primary bg-primary-tint-soft text-primary'
               )}
             >
-              {v === 'chat' ? 'Hội thoại' : 'Kế hoạch'}
-            </button>
-          ))}
-        </div>
+              <MessageSquareIcon />
+              {chatOpen ? 'Đang mở hội thoại' : 'Hội thoại'}
+              {!chatOpen && t.hasUnread && (
+                <span
+                  aria-label='Có tin mới'
+                  className='size-2 rounded-full bg-kinetic'
+                />
+              )}
+            </Button>
+          </div>
 
-        <div className='min-h-0 flex-1'>
-          <ChatPanel
-            me={me}
-            tripId={tripId}
-            tripName={t.name}
-            readOnly={readOnly}
-            members={memberList}
-            plans={plans.data ?? []}
-            canCloseAnyPoll={t.myRole !== 'member'}
-            onOpenDeclareTab={() => {
-              setTab('declare');
-              setView('plan');
-            }}
-            onOpenPlan={id => {
-              setPlanId(id);
-              setTab('itinerary');
-              setView('plan');
-            }}
-            readOnlyReason={
-              t.archived
-                ? 'Chuyến đi đã được lưu trữ. Hội thoại chỉ để xem lại.'
-                : 'Chuyến đi đã kết thúc. Hội thoại chỉ để xem lại.'
-            }
-          />
-        </div>
-      </section>
-
-      <aside
-        className={cn(
-          'w-full shrink-0 flex-col border-l bg-card lg:w-[380px] xl:w-[420px]',
-          view === 'plan' ? 'flex' : 'hidden',
-          'lg:flex'
-        )}
-      >
-        <Tabs
-          value={tab}
-          onValueChange={v => setTab(v as PanelTab)}
-          className='flex min-h-0 flex-1 flex-col gap-0'
-        >
-          <TabsList className='h-auto w-full justify-start rounded-none border-b bg-transparent p-0'>
-            {PANEL_TABS.map(p => (
-              <TabsTrigger
-                key={p.value}
-                value={p.value}
-                className='flex-1 rounded-none border-0 border-b-2 border-transparent py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none'
-              >
-                {p.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <div className='min-h-0 flex-1 overflow-y-auto bg-background p-4'>
-            <TabsContent value='itinerary'>
-              <ItineraryTab
-                meId={me.id}
-                tripId={tripId}
-                planId={planId}
-                role={t.myRole}
-                readOnly={readOnly}
-                tripStatus={t.status}
-                suggestions={suggested}
-                onSelectPlan={setPlanId}
-                onSuggestions={setSuggested}
-                onOpenDeclare={() => setTab('declare')}
+          {tab === 'itinerary' && (
+            <div className='space-y-4'>
+              {showResults && !suggested && (
+                <p className='rounded-lg border border-private/30 bg-private-tint p-3 text-sm text-private'>
+                  Kết quả gợi ý chỉ mình bạn thấy và chỉ giữ trong phiên này.{' '}
+                  <button
+                    className='font-bold underline'
+                    onClick={() => setSuggesting(true)}
+                  >
+                    Gợi ý phương án
+                  </button>{' '}
+                  để tạo kết quả mới.
+                </p>
+              )}
+              <TripProgress
+                trip={t}
+                keptCount={keptCount}
+                onDeclare={() => setTab('declare')}
+                onSuggest={() => setSuggesting(true)}
               />
-            </TabsContent>
-            <TabsContent value='map'>
+              <div className='grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_340px]'>
+                <section className={cn(card, 'p-4')}>
+                  <ItineraryTab
+                    meId={me.id}
+                    tripId={tripId}
+                    planId={planId}
+                    role={t.myRole}
+                    readOnly={readOnly}
+                    tripStatus={t.status}
+                    suggestions={suggested}
+                    suggesting={suggesting}
+                    onSelectPlan={setPlanId}
+                    onSuggestions={onSuggestions}
+                    onSuggestingChange={setSuggesting}
+                    onOpenDeclare={() => setTab('declare')}
+                  />
+                </section>
+                <div className='space-y-4'>
+                  <OpenPollCard
+                    tripId={tripId}
+                    onOpenChat={() => setChatOpen(true)}
+                  />
+                  <section className={cn(card, 'p-4')}>
+                    <GroupDeclarationStatus
+                      tripId={tripId}
+                      canRemind={t.myRole !== 'member' && !readOnly}
+                    />
+                  </section>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'map' && (
+            <div className='space-y-4'>
               <MapTab
                 tripId={tripId}
                 planId={planId}
@@ -291,28 +447,111 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 readOnly={readOnly}
                 onOpenDeclare={() => setTab('declare')}
               />
-            </TabsContent>
-            <TabsContent value='declare'>
-              <DeclarationPanel
-                tripId={tripId}
-                readOnly={readOnly}
-                canRemind={t.myRole !== 'member'}
-              />
-            </TabsContent>
-            <TabsContent value='ledger'>
+            </div>
+          )}
+
+          {tab === 'declare' && (
+            <DeclarationPanel
+              tripId={tripId}
+              step={declareStep}
+              readOnly={readOnly}
+              canRemind={t.myRole !== 'member'}
+              onStepChange={st =>
+                go(st === 'review' ? '/declare/review' : '/declare')
+              }
+            />
+          )}
+
+          {tab === 'ledger' && (
+            <section className={cn(card, 'max-w-xl p-4')}>
               <LedgerTab tripId={tripId} />
-            </TabsContent>
-          </div>
-        </Tabs>
-        {readOnly && (
-          <p className='flex items-center gap-2 border-t bg-secondary px-4 py-2 text-xs text-muted-foreground'>
-            <LockIcon className='size-3.5' />{' '}
-            {t.archived
-              ? 'Chuyến đi đã lưu trữ, chỉ xem.'
-              : 'Chuyến đi đã kết thúc, chỉ xem.'}
-          </p>
-        )}
-      </aside>
+            </section>
+          )}
+
+          {tab === 'members' && (
+            <div className='grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_340px]'>
+              <TripDetailsDialog
+                open
+                inline
+                trip={t}
+                tab='members'
+                readOnly={readOnly}
+                members={memberList}
+                onTabChange={() => {}}
+                onOpenChange={() => {}}
+                onInvite={() => setInvite('people')}
+              />
+              <div className='space-y-4'>
+                <PendingList tripId={tripId} className={cn(card, 'p-4')} />
+                <section className={cn(card, 'p-4')}>
+                  <div className='mb-2 flex items-center justify-between'>
+                    <h2 className='font-bold'>Thông tin chuyến đi</h2>
+                    {canManage && (
+                      <button
+                        onClick={() => setDetails('info')}
+                        className='text-sm font-bold text-primary hover:underline'
+                      >
+                        Sửa
+                      </button>
+                    )}
+                  </div>
+                  <p className='text-sm'>
+                    {t.description || (
+                      <span className='text-muted-foreground'>
+                        Chưa có mô tả.
+                      </span>
+                    )}
+                  </p>
+                  <p className='mt-2 text-xs text-muted-foreground'>
+                    {t.location} · {dates}
+                    {t.startDate && ` · bắt đầu ${formatDm(t.startDate)}`}. Nhóm
+                    và hội thoại được tạo cùng chuyến đi.
+                  </p>
+                </section>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Conversation: sidebar on wide screens, a sheet below lg. */}
+      {wide ? (
+        chatOpen && (
+          <aside
+            aria-label='Hội thoại'
+            className='flex w-[400px] shrink-0 flex-col border-l bg-card xl:w-[440px]'
+          >
+            <div className='flex items-center justify-between gap-2 border-b px-4 py-3'>
+              {chatHeader}
+              <Button
+                size='icon-sm'
+                variant='ghost'
+                aria-label='Đóng hội thoại'
+                onClick={() => setChatOpen(false)}
+              >
+                <XIcon />
+              </Button>
+            </div>
+            <div className='min-h-0 flex-1'>{chat}</div>
+          </aside>
+        )
+      ) : (
+        <Sheet open={chatOpen} onOpenChange={setChatOpen}>
+          <SheetContent
+            side='right'
+            className='flex w-full flex-col gap-0 p-0 sm:max-w-md'
+          >
+            <div className='border-b px-4 py-3 pr-12'>
+              <SheetTitle className='sr-only'>Hội thoại</SheetTitle>
+              <SheetDescription className='sr-only'>
+                Hội thoại của {t.name}
+              </SheetDescription>
+              {chatHeader}
+            </div>
+            <div className='min-h-0 flex-1'>{chat}</div>
+          </SheetContent>
+        </Sheet>
+      )}
 
       <TripDetailsDialog
         trip={t}

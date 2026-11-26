@@ -62,8 +62,8 @@ export function QuickCreate({
       }}
       placeholder={
         compact
-          ? 'tạo chuyến đi mới, ví dụ: tối thứ 7 ăn phố cổ'
-          : (suggestions[0] ?? 'ăn phố cổ')
+          ? 'tạo chuyến đi mới, ví dụ: Đà Lạt 3 ngày 2 đêm'
+          : (suggestions[0] ?? 'Đà Lạt 3 ngày 2 đêm')
       }
       className={cn(
         'min-w-0 flex-1 bg-transparent outline-none placeholder:text-subtle-foreground',

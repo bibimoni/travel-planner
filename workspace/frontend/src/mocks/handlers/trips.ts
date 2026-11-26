@@ -12,16 +12,8 @@ import { http } from 'msw';
 
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 
+import { db, persist, toBrief, findUser, HOME_EXTRAS } from '../db';
 import { id, ok, api, body, fail, session, unauthorized } from '../http';
-import {
-  db,
-  persist,
-  toBrief,
-  findUser,
-  HOME_EXTRAS,
-  COVER_CHOICES,
-  REFERENCE_TRIPS,
-} from '../db';
 
 const me = () => findUser(session.userId());
 
@@ -55,7 +47,7 @@ const notFound = () =>
     'TRIP_NOT_FOUND'
   );
 
-const createTrip = (
+export const createTrip = (
   userId: string,
   input: Partial<Trip> & { name: string }
 ): Trip => {
@@ -63,6 +55,7 @@ const createTrip = (
   const trip: Trip = {
     id: id('t'),
     endDate: null,
+    coverUrl: null,
     startDate: null,
     description: '',
     archived: false,
@@ -77,7 +70,6 @@ const createTrip = (
     sourceGroupName: null,
     members: [toBrief(user)],
     lastActivityAt: new Date().toISOString(),
-    coverUrl: COVER_CHOICES[db.trips.length % COVER_CHOICES.length]!,
     ...input,
   };
   db.trips.unshift(trip);
@@ -101,7 +93,32 @@ const createTrip = (
   return trip;
 };
 
+/** Home hero line for the seeded trips (the plans inside keep their sample places). */
+const FIRST_STOP: Record<string, string> = {
+  't-hoguom': 'Ga Lào Cai · 06:00',
+  't-phoco': 'Đồi chè Cầu Đất · 05:30',
+};
+
 export const tripHandlers = [
+  // Image upload (cover photos). Gin stores the file and returns its URL;
+  // the mock returns it as a data URL so it survives a reload.
+  http.post(api(ENDPOINTS.UPLOADS.IMAGE), async ({ request }) => {
+    if (!me()) return unauthorized();
+    const file = (await request.formData()).get('file');
+    if (!(file instanceof File)) {
+      return fail(400, 'Không nhận được tệp ảnh.', 'VALIDATION');
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      return fail(413, 'Ảnh lớn hơn 10 MB.', 'FILE_TOO_LARGE');
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return ok({ url: `data:${file.type};base64,${btoa(bin)}` });
+  }),
+
   http.get(api(ENDPOINTS.HOME), async () => {
     const user = me();
     if (!user) return unauthorized();
@@ -130,8 +147,8 @@ export const tripHandlers = [
         kind: 'declaration',
         ctaLabel: 'Khai báo',
         id: `task-decl-${undeclared.id}`,
+        link: `/trips/${undeclared.id}/declare`,
         title: `Khai báo cho ${undeclared.name}`,
-        link: `/trips/${undeclared.id}?tab=declare`,
       });
     }
 
@@ -141,17 +158,14 @@ export const tripHandlers = [
       tasks,
       featured: featured && {
         ...featured,
-        firstStop: featured.keptPlanCount ? 'Đền Ngọc Sơn · 07:30' : null,
-        weatherNote:
-          'Chiều thứ 7 có thể mưa. HarmoTrek sẽ gợi ý điểm trong nhà nếu cần.',
+        firstStop: featured.keptPlanCount
+          ? (FIRST_STOP[featured.id] ?? null)
+          : null,
+        weatherNote: `${featured.location.split(',')[0]} chiều nay có thể mưa. HarmoTrek sẽ gợi ý điểm trong nhà nếu cần.`,
       },
     };
     return ok(feed);
   }),
-
-  http.get(api(ENDPOINTS.COMMUNITY.REFERENCE_TRIPS), async () =>
-    ok(REFERENCE_TRIPS)
-  ),
 
   http.get(api(ENDPOINTS.TRIPS.LIST), async ({ request }) => {
     const user = me();
@@ -180,7 +194,7 @@ export const tripHandlers = [
     const trip = createTrip(user.id, {
       name: input.name,
       description: input.description,
-      coverUrl: input.coverUrl || COVER_CHOICES[0]!,
+      coverUrl: input.coverUrl ?? null,
     });
     db.tripInvitations[trip.id] = input.inviteeIds.map(uid => ({
       id: id('pi'),
@@ -263,6 +277,7 @@ export const tripHandlers = [
         name: input.name,
         description: input.description,
         endDate: input.endDate || null,
+        coverUrl: input.coverUrl ?? null,
         startDate: input.startDate || null,
       });
       persist();

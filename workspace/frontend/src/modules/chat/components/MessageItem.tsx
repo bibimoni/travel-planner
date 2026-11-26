@@ -6,21 +6,28 @@ import type { ChatMessage, TextMessage } from '@/modules/chat/types';
 
 import { useState } from 'react';
 
+import Link from 'next/link';
 import {
+  FlagIcon,
+  InfoIcon,
   LockIcon,
+  RouteIcon,
+  UsersIcon,
   ReplyIcon,
   PencilIcon,
   Trash2Icon,
   SparklesIcon,
   PaperclipIcon,
+  CircleCheckIcon,
 } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
+import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { RichText } from '@/shared/components/RichText';
-import { UserAvatar } from '@/shared/components/UserAvatar';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { nameColor, UserAvatar } from '@/shared/components/UserAvatar';
 import { formatVnd, formatTime, formatBytes } from '@/shared/lib/format';
 import { DeclarationReview } from '@/modules/declarations/components/DeclarationReview';
 import { useConfirmDeclaration } from '@/modules/declarations/services/declarations.query';
@@ -42,27 +49,44 @@ type MessageItemProps = {
   onReply: (m: TextMessage | Extract<ChatMessage, { kind: 'event' }>) => void;
 };
 
+/** Icon for a system update, from what it is about. */
+const eventIcon = (text: string) =>
+  /chốt|áp dụng/i.test(text)
+    ? CircleCheckIcon
+    : /tham gia|mời|rời|loại/i.test(text)
+      ? UsersIcon
+      : /kết thúc|lưu trữ/i.test(text)
+        ? FlagIcon
+        : /phương án|đề xuất/i.test(text)
+          ? RouteIcon
+          : InfoIcon;
+
 /** One entry of the conversation, by kind (UC-05-0006). */
 export function MessageItem(props: MessageItemProps) {
   const { message: m } = props;
   switch (m.kind) {
     case 'text':
       return <TextBubble {...props} message={m} />;
-    case 'event':
+    case 'event': {
+      const Icon = eventIcon(m.text);
       return (
-        <div className='group/msg flex items-center justify-center gap-2 py-1 text-center text-xs text-muted-foreground'>
-          <span>{m.text}</span>
+        <div className='group/msg flex items-center justify-center gap-1.5'>
+          <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
+            <Icon className='mt-px size-3.5 shrink-0 text-primary' />
+            <span>{m.text}</span>
+          </p>
           {!props.readOnly && (
             <button
               onClick={() => props.onReply(m)}
               aria-label='Trả lời tin nhắn hệ thống'
-              className='opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100'
+              className='text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100'
             >
               <ReplyIcon className='size-3.5' />
             </button>
           )}
         </div>
       );
+    }
     case 'poll':
       return (
         <div className='max-w-xl'>
@@ -75,6 +99,47 @@ export function MessageItem(props: MessageItemProps) {
           />
         </div>
       );
+    case 'adjustment': {
+      const STATUS = {
+        applied: 'Đã áp dụng',
+        expired: 'Hết hiệu lực',
+        pending: 'Chờ Trưởng nhóm áp dụng',
+      };
+      return (
+        <div className='max-w-xl space-y-1.5'>
+          <p className='text-xs text-muted-foreground'>
+            Hệ thống ·{' '}
+            <strong className='text-foreground'>@{m.author.fullName}</strong>{' '}
+            gửi đề xuất điều chỉnh
+          </p>
+          <div className='rounded-lg border border-l-4 border-l-warning bg-card p-3 shadow-card'>
+            <p className='text-sm font-bold'>{m.adjustment.scope}</p>
+            <ul className='mt-1 list-inside list-disc text-sm'>
+              {m.adjustment.changes.map(c => (
+                <li key={c.text}>{c.text}</li>
+              ))}
+            </ul>
+            <div className='mt-2 flex items-center gap-3'>
+              <Button asChild size='xs' variant='outline'>
+                <Link href={ROUTES.TRIPS.LIVE(props.tripId, m.adjustment.id)}>
+                  Mở đề xuất
+                </Link>
+              </Button>
+              <span
+                className={cn(
+                  'text-xs font-semibold',
+                  m.adjustment.status === 'pending'
+                    ? 'text-warning-text'
+                    : 'text-muted-foreground'
+                )}
+              >
+                {STATUS[m.adjustment.status]}
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+    }
     case 'plan_kept':
       return (
         <div className='max-w-xl space-y-1.5'>
@@ -83,7 +148,7 @@ export function MessageItem(props: MessageItemProps) {
             <strong className='text-foreground'>@{m.author.fullName}</strong> đã
             được lưu
           </p>
-          <div className='flex items-center gap-3 rounded-lg border bg-card p-3 shadow-card'>
+          <div className='flex items-center gap-3 rounded-lg border border-l-4 border-l-primary bg-card p-3 shadow-card'>
             <div className='min-w-0 flex-1'>
               <p className='font-bold'>
                 Phương án {m.plan.label} · {m.plan.title}
@@ -166,13 +231,25 @@ function TextBubble({
   };
 
   return (
-    <div className='group/msg flex gap-3'>
-      <UserAvatar size='md' user={m.author} className='mt-0.5' />
-      <div className='min-w-0 flex-1'>
-        <p className='mb-0.5 flex items-baseline gap-2 text-xs text-muted-foreground'>
-          <strong className='text-sm text-foreground'>
-            {own ? 'Bạn' : m.author.fullName}
-          </strong>
+    <div className={cn('group/msg flex gap-2.5', own && 'flex-row-reverse')}>
+      {!own && <UserAvatar size='md' user={m.author} className='mt-5' />}
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col',
+          own ? 'items-end' : 'items-start'
+        )}
+      >
+        <p
+          className={cn(
+            'mb-1 flex items-baseline gap-2 text-xs text-muted-foreground',
+            own && 'flex-row-reverse'
+          )}
+        >
+          {!own && (
+            <strong className={cn('text-sm font-bold', nameColor(m.author.id))}>
+              {m.author.fullName}
+            </strong>
+          )}
           {formatTime(m.sentAt)}
           {m.edited && !m.deleted && <span>· đã chỉnh sửa</span>}
         </p>
@@ -220,15 +297,30 @@ function TextBubble({
             </div>
           </div>
         ) : (
-          <div className='inline-block max-w-xl rounded-lg border bg-card px-3 py-2 text-[15px] shadow-card'>
+          <div
+            className={cn(
+              'inline-block max-w-[85%] px-3.5 py-2 text-[15px]',
+              own
+                ? 'rounded-2xl rounded-tr-md bg-primary text-white'
+                : 'rounded-2xl rounded-tl-md border border-border/60 bg-card shadow-card'
+            )}
+          >
             {m.replyTo && (
-              <p className='mb-1.5 rounded border-l-2 border-primary bg-secondary px-2 py-1 text-xs text-muted-foreground'>
+              <p
+                className={cn(
+                  'mb-1.5 rounded border-l-2 px-2 py-1 text-xs',
+                  own
+                    ? 'border-white/70 bg-white/15 text-white/90'
+                    : 'border-primary bg-secondary text-muted-foreground'
+                )}
+              >
                 <strong>{m.replyTo.authorName}</strong>:{' '}
-                <RichText text={m.replyTo.text} />
+                <RichText onDark={own} text={m.replyTo.text} />
               </p>
             )}
             {m.text && (
               <RichText
+                onDark={own}
                 text={m.text}
                 className='break-words whitespace-pre-wrap'
               />
@@ -238,13 +330,21 @@ function TextBubble({
                 {m.attachments.map(f => (
                   <li
                     key={f.id}
-                    className='flex items-center gap-2 rounded bg-secondary px-2 py-1 text-sm'
+                    className={cn(
+                      'flex items-center gap-2 rounded px-2 py-1 text-sm',
+                      own ? 'bg-white/15' : 'bg-secondary'
+                    )}
                   >
                     <PaperclipIcon className='size-3.5 shrink-0' />
                     <span className='min-w-0 flex-1 truncate font-medium'>
                       {f.name}
                     </span>
-                    <span className='tnum shrink-0 text-xs text-muted-foreground'>
+                    <span
+                      className={cn(
+                        'tnum shrink-0 text-xs',
+                        own ? 'text-white/75' : 'text-muted-foreground'
+                      )}
+                    >
                       {formatBytes(f.sizeBytes)}
                     </span>
                   </li>
@@ -255,7 +355,7 @@ function TextBubble({
         )}
 
         {!m.deleted && !editing && !readOnly && (
-          <div className='mt-0.5 flex gap-3 text-xs text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100'>
+          <div className='mt-1 flex gap-3 text-xs text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100'>
             <button
               onClick={() => onReply(m)}
               className='flex items-center gap-1 hover:text-foreground'

@@ -293,10 +293,8 @@ export function LandingPage() {
             rõ ràng.
           </H2>
           <p className='text-muted-foreground'>
-            Ghi lại từng khoản chi, chia đều hoặc theo món, chụp hóa đơn để tự
-            nhận số tiền. Cuối chuyến, HarmoTrek tính ai trả ai với ít lần
-            chuyển khoản nhất và tạo sẵn mã QR. Tiền chuyển thẳng giữa tài khoản
-            của các bạn, HarmoTrek không giữ tiền.
+            Tận hưởng chuyến đi, không lo tính toán. Mọi khoản chi đều được ghi
+            lại, phân chia rõ ràng và quyết toán dễ dàng.
           </p>
         </Reveal>
         <Reveal index={1}>
@@ -304,18 +302,14 @@ export function LandingPage() {
             {[
               ['Tổng chi cả chuyến', '3.240.000đ', ''],
               ['Quỹ nhóm còn lại', '760.000đ', ''],
-              ['Linh trả bạn', '+150.000đ', 'text-primary'],
-              ['Bạn trả Minh Anh', '−230.000đ', 'text-kinetic-text'],
+              ['Bảo trả bạn', '+150.000đ', 'text-primary'],
+              ['Bạn trả Thịnh', '−230.000đ', 'text-kinetic-text'],
             ].map(([k, v, c]) => (
               <div key={k} className='flex justify-between py-3'>
                 <dt className='text-muted-foreground'>{k}</dt>
                 <dd className={cn('font-bold', c)}>{v}</dd>
               </div>
             ))}
-            <p className='pt-3 text-xs text-muted-foreground'>
-              9 khoản nợ, gộp lại còn{' '}
-              <strong className='text-foreground'>3 lần chuyển khoản</strong>
-            </p>
           </dl>
         </Reveal>
         <Reveal
@@ -323,21 +317,21 @@ export function LandingPage() {
           direction='right'
           className='rounded-lg border bg-card p-5'
         >
-          <p className='text-xs text-muted-foreground'>Chuyển cho Minh Anh</p>
+          <p className='text-xs text-muted-foreground'>Chuyển cho Thịnh</p>
           <p className='tnum mb-3 text-2xl font-bold'>230.000đ</p>
-          <div
-            aria-hidden
-            className='mx-auto grid size-36 grid-cols-7 gap-0.5 p-1'
-          >
-            {Array.from({ length: 49 }, (_, i) => (
-              <span
-                key={i}
-                className={(i * 7 + (i >> 2)) % 3 ? 'bg-ink' : 'bg-transparent'}
-              />
-            ))}
+          {/* Sample VietQR, cropped to the code and the bank logos
+              (source 1240×1746: crop x 300–940, y 420–1200). */}
+          <div className='relative mx-auto h-[215px] w-44 overflow-hidden'>
+            <Image
+              width={341}
+              height={480}
+              src='/images/vietqr-sample.png'
+              alt='Mã VietQR mẫu để chuyển khoản'
+              className='absolute top-[-115px] left-[-82px] max-w-none'
+            />
           </div>
           <p className='mt-3 text-center text-xs text-muted-foreground'>
-            Quét mã QR · nội dung chuyển khoản đã điền sẵn
+            Quét mã QR chuyển khoản
           </p>
         </Reveal>
       </section>
