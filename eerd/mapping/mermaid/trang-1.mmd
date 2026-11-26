@@ -13,6 +13,7 @@ erDiagram
     user_type type
     boolean is_locked
     timestamptz email_verified_at
+    text google_sub UK
     timestamptz google_linked_at
     timestamptz created_at
   }
@@ -32,7 +33,7 @@ erDiagram
   }
   preference_profiles {
     uuid user_id PK,FK
-    boolean is_onboarded
+    timestamptz responded_at
     text personal_limits
     text travel_pace
     timestamptz updated_at

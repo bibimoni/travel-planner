@@ -214,8 +214,10 @@ CREATE TABLE "users" (
   "type" user_type NOT NULL,
   "is_locked" boolean NOT NULL DEFAULT false,
   "email_verified_at" timestamptz,
+  "google_sub" text UNIQUE,
   "google_linked_at" timestamptz,
-  "created_at" timestamptz NOT NULL DEFAULT (now())
+  "created_at" timestamptz NOT NULL DEFAULT (now()),
+  CONSTRAINT "users_has_credential" CHECK (password_hash IS NOT NULL OR google_sub IS NOT NULL)
 );
 
 CREATE TABLE "travelers" (
@@ -235,7 +237,7 @@ CREATE TABLE "travelers" (
 
 CREATE TABLE "preference_profiles" (
   "user_id" uuid PRIMARY KEY,
-  "is_onboarded" boolean NOT NULL DEFAULT false,
+  "responded_at" timestamptz DEFAULT NULL,
   "personal_limits" text,
   "travel_pace" text,
   "updated_at" timestamptz NOT NULL DEFAULT (now())
