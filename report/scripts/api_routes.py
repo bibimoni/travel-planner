@@ -375,6 +375,8 @@ def body():
 # Tạm ẩn cột Mô tả và Quyền: nội dung vẫn được sinh nhưng nằm trong chú thích LaTeX.
 # Đặt True để hiện lại.
 SHOW_DETAILS = False
+# Tạm ẩn cột UC (chỉ có tác dụng khi SHOW_DETAILS = False).
+SHOW_UC = False
 
 COLS_FULL = r'|P{1.65cm}|P{4.3cm}|>{\raggedright\arraybackslash}p{5.2cm}|P{1.75cm}|P{1.35cm}|'
 HEAD_FULL = (r'\hline' '\n'
@@ -384,8 +386,19 @@ COLS_SHORT = r'|P{1.65cm}|P{9.6cm}|P{3.6cm}|'
 HEAD_SHORT = (r'\hline' '\n'
         r'\textbf{Phương\newline thức} & \textbf{Đường dẫn} & \textbf{UC} \\' '\n'
         r'\hline')
+COLS_MIN = r'|P{1.65cm}|P{13.2cm}|'
+HEAD_MIN = (r'\hline' '\n'
+        r'\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\' '\n'
+        r'\hline')
+if not SHOW_DETAILS and not SHOW_UC:
+    COLS_SHORT, HEAD_SHORT = COLS_MIN, HEAD_MIN
 COLS = COLS_FULL if SHOW_DETAILS else COLS_SHORT
 HEAD = HEAD_FULL if SHOW_DETAILS else HEAD_SHORT
+
+def short_row(m, p, u):
+    if SHOW_UC:
+        return [r'%s & %s & %s \\ \hline' % (method(m), path(p), ucs(u))]
+    return [r'%s & %s \\ \hline' % (method(m), path(p)), '% UC: ' + u]
 
 def comment(s):
     return ' '.join(s.split())
@@ -411,7 +424,7 @@ def appendix_tables():
             if SHOW_DETAILS:
                 L.append(r'%s & %s & %s & %s & %s \\ \hline' % (method(m), path(p), desc(d), ucs(u), esc(a)))
             else:
-                L.append(r'%s & %s & %s \\ \hline' % (method(m), path(p), ucs(u)))
+                L.extend(short_row(m, p, u))
                 L.append('% Mô tả: ' + comment(desc(d)))
                 L.append('% Quyền: ' + esc(a))
         L.append(r'\end{longtable}}')
@@ -435,7 +448,7 @@ def matrix_table():
         if SHOW_DETAILS:
             L.append(r'%s & %s & %s & %s \\ \hline' % (method(m), path(p), desc(d), ucs(u)))
         else:
-            L.append(r'%s & %s & %s \\ \hline' % (method(m), path(p), ucs(u)))
+            L.extend(short_row(m, p, u))
             L.append('% Vai trò: ' + comment(desc(d)))
     L += [r'\end{longtable}}', r'\FloatBarrier']
     return '\n'.join(L)
