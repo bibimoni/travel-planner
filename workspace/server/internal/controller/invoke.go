@@ -14,7 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/bibimoni/travel-planner/workspace/server/internal/response"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common/response"
 )
 
 func Invoke[Input, Output any](

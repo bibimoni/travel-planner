@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common/response"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/response"
 )
 
 type MembershipLookup interface {
