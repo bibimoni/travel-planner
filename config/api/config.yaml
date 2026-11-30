@@ -16,3 +16,8 @@ server:
 
 matrix:
   server_name: harmotrek.local
+
+cors:
+  # Origins of the web app; browser calls through Nginx on the same origin do not need CORS.
+  allowed_origins:
+    - http://localhost
