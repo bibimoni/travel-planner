@@ -22,11 +22,9 @@
 
 ## Errors
 
-- The client sees only catalog entries in `internal/response/errors.go`: status, code, message.
-- 400 `MALFORMED_REQUEST` when the body cannot be read; 422 `INVALID_INPUT` when data is invalid, with `errors` mapping each field's JSON name to a field code.
-- Invalid data: return `model.InvalidFields{"field": model.RuleX}`; binding tags map to rules in `controller/validation.go`.
-- Any other client error: add a sentinel in `model/errors.go` wrapping its kind, then a catalog entry placed before that kind.
-- Wrap freely with `fmt.Errorf("context: %w", err)`; the text stays in logs.
+- Every error the client can see is one `model.Error` line in `model/errors.go`: kind (decides the HTTP status), code, message. New error: add one line there, e.g. `ErrTripEnded = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}`.
+- Invalid data: return `model.InvalidFields{"field": model.RuleRequired}` → 422 with an `errors` map. Binding tags map to rules in `controller/validation.go`.
+- Wrap freely with `fmt.Errorf("context: %w", err)`; the client still gets the code and message, and anything that is not a `model.Error` becomes `INTERNAL_ERROR` with details only in the log.
 
 ## Auth and RBAC
 

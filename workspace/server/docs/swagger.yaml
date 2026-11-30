@@ -26,46 +26,11 @@ definitions:
       status:
         type: string
     type: object
-  response.Code:
-    enum:
-    - MALFORMED_REQUEST
-    - INVALID_INPUT
-    - UNAUTHENTICATED
-    - FORBIDDEN
-    - NOT_FOUND
-    - CONFLICT
-    - UNAVAILABLE
-    - INTERNAL_ERROR
-    - TRIP_NOT_FOUND
-    type: string
-    x-enum-varnames:
-    - CodeMalformed
-    - CodeInvalidInput
-    - CodeUnauthenticated
-    - CodeForbidden
-    - CodeNotFound
-    - CodeConflict
-    - CodeUnavailable
-    - CodeInternal
-    - CodeTripNotFound
-  response.ErrorBody:
-    properties:
-      code:
-        allOf:
-        - $ref: '#/definitions/response.Code'
-        example: INVALID_INPUT
-      errors:
-        additionalProperties:
-          $ref: '#/definitions/response.FieldCode'
-        type: object
-      message:
-        example: Some fields are not valid.
-        type: string
-      success:
-        example: false
-        type: boolean
+  model.InvalidFields:
+    additionalProperties:
+      $ref: '#/definitions/model.Rule'
     type: object
-  response.FieldCode:
+  model.Rule:
     enum:
     - REQUIRED
     - TOO_LONG
@@ -76,13 +41,27 @@ definitions:
     - INVALID
     type: string
     x-enum-varnames:
-    - FieldRequired
-    - FieldTooLong
-    - FieldTooShort
-    - FieldFormat
-    - FieldType
-    - FieldNotAllowed
-    - FieldInvalid
+    - RuleRequired
+    - RuleTooLong
+    - RuleTooShort
+    - RuleFormat
+    - RuleType
+    - RuleNotAllowed
+    - RuleInvalid
+  response.ErrorBody:
+    properties:
+      code:
+        example: INVALID_INPUT
+        type: string
+      errors:
+        $ref: '#/definitions/model.InvalidFields'
+      message:
+        example: Some fields are not valid.
+        type: string
+      success:
+        example: false
+        type: boolean
+    type: object
   response.OKBody:
     properties:
       data: {}

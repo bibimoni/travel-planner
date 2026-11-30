@@ -203,59 +203,13 @@ const docTemplate = `{
                 }
             }
         },
-        "response.Code": {
-            "type": "string",
-            "enum": [
-                "MALFORMED_REQUEST",
-                "INVALID_INPUT",
-                "UNAUTHENTICATED",
-                "FORBIDDEN",
-                "NOT_FOUND",
-                "CONFLICT",
-                "UNAVAILABLE",
-                "INTERNAL_ERROR",
-                "TRIP_NOT_FOUND"
-            ],
-            "x-enum-varnames": [
-                "CodeMalformed",
-                "CodeInvalidInput",
-                "CodeUnauthenticated",
-                "CodeForbidden",
-                "CodeNotFound",
-                "CodeConflict",
-                "CodeUnavailable",
-                "CodeInternal",
-                "CodeTripNotFound"
-            ]
-        },
-        "response.ErrorBody": {
+        "model.InvalidFields": {
             "type": "object",
-            "properties": {
-                "code": {
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/response.Code"
-                        }
-                    ],
-                    "example": "INVALID_INPUT"
-                },
-                "errors": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/response.FieldCode"
-                    }
-                },
-                "message": {
-                    "type": "string",
-                    "example": "Some fields are not valid."
-                },
-                "success": {
-                    "type": "boolean",
-                    "example": false
-                }
+            "additionalProperties": {
+                "$ref": "#/definitions/model.Rule"
             }
         },
-        "response.FieldCode": {
+        "model.Rule": {
             "type": "string",
             "enum": [
                 "REQUIRED",
@@ -267,14 +221,34 @@ const docTemplate = `{
                 "INVALID"
             ],
             "x-enum-varnames": [
-                "FieldRequired",
-                "FieldTooLong",
-                "FieldTooShort",
-                "FieldFormat",
-                "FieldType",
-                "FieldNotAllowed",
-                "FieldInvalid"
+                "RuleRequired",
+                "RuleTooLong",
+                "RuleTooShort",
+                "RuleFormat",
+                "RuleType",
+                "RuleNotAllowed",
+                "RuleInvalid"
             ]
+        },
+        "response.ErrorBody": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "INVALID_INPUT"
+                },
+                "errors": {
+                    "$ref": "#/definitions/model.InvalidFields"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Some fields are not valid."
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
         },
         "response.OKBody": {
             "type": "object",

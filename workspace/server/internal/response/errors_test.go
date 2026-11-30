@@ -10,23 +10,23 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
-func TestCatalogOrderAndUniqueCodes(t *testing.T) {
-	seen := map[Code]bool{}
-	for _, e := range catalog {
-		assert.Equal(t, e.out, lookup(fmt.Errorf("wrapped: %w", e.err)), "%v is shadowed by an earlier, more general entry", e.err)
-		assert.False(t, seen[e.out.code], "duplicate code %s", e.out.code)
-		seen[e.out.code] = true
+func TestEveryKindHasAStatus(t *testing.T) {
+	kinds := []model.Kind{model.KindMalformed, model.KindInvalid, model.KindUnauthenticated, model.KindForbidden,
+		model.KindNotFound, model.KindConflict, model.KindUnavailable, model.KindInternal}
+	for _, k := range kinds {
+		assert.Contains(t, statusOf, k)
 	}
-	assert.Equal(t, internalError, lookup(errors.New("db down")))
 }
 
-func TestFieldErrors(t *testing.T) {
-	rules := []model.Rule{model.RuleRequired, model.RuleTooLong, model.RuleTooShort, model.RuleFormat, model.RuleType, model.RuleNotAllowed, model.RuleInvalid}
-	for _, r := range rules {
-		assert.Contains(t, fieldCodes, r, "rule %s has no field code", r)
-	}
-	err := fmt.Errorf("create trip: %w", model.InvalidFields{"name": model.RuleRequired})
-	assert.Equal(t, CodeInvalidInput, lookup(err).code)
-	assert.Equal(t, map[string]FieldCode{"name": FieldRequired}, fieldErrors(err))
-	assert.Nil(t, fieldErrors(model.ErrNotFound))
+func TestClientError(t *testing.T) {
+	e, _ := clientError(fmt.Errorf("trip x: %w", model.ErrTripNotFound))
+	assert.Equal(t, model.ErrTripNotFound, e, "wrapped specific error keeps its own code")
+	assert.ErrorIs(t, model.ErrTripNotFound, model.ErrNotFound, "specific error still matches its kind")
+
+	e, fields := clientError(fmt.Errorf("create trip: %w", model.InvalidFields{"name": model.RuleRequired}))
+	assert.Equal(t, model.ErrInvalidInput, e)
+	assert.Equal(t, model.InvalidFields{"name": model.RuleRequired}, fields)
+
+	e, _ = clientError(errors.New("db down"))
+	assert.Equal(t, model.ErrInternal, e)
 }

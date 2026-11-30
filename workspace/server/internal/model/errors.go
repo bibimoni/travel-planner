@@ -1,36 +1,73 @@
 package model
 
 import (
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
 )
 
-// Error kinds; response/errors.go maps each error to a client code and message.
-var (
-	ErrMalformed       = errors.New("malformed request")
-	ErrInvalidInput    = errors.New("invalid input")
-	ErrUnauthenticated = errors.New("unauthenticated")
-	ErrForbidden       = errors.New("forbidden")
-	ErrNotFound        = errors.New("not found")
-	ErrConflict        = errors.New("conflict")
-	ErrUnavailable     = errors.New("unavailable")
+// Kind groups errors; response maps each kind to an HTTP status.
+type Kind string
+
+const (
+	KindMalformed       Kind = "malformed"
+	KindInvalid         Kind = "invalid"
+	KindUnauthenticated Kind = "unauthenticated"
+	KindForbidden       Kind = "forbidden"
+	KindNotFound        Kind = "not_found"
+	KindConflict        Kind = "conflict"
+	KindUnavailable     Kind = "unavailable"
+	KindInternal        Kind = "internal"
 )
 
-var ErrTripNotFound = fmt.Errorf("%w: trip", ErrNotFound)
+// Error is an error the client may see: its code and message are sent as-is.
+type Error struct {
+	Kind    Kind
+	Code    string
+	Message string
+}
 
-// Rule names the validation rule a field broke.
+func (e *Error) Error() string { return e.Message }
+
+// Is lets errors.Is(err, ErrNotFound) also match specific errors of that kind, like ErrTripNotFound.
+func (e *Error) Is(target error) bool { return target == general[e.Kind] }
+
+// Every error the client can see. Add one line per new error.
+var (
+	ErrMalformed       = &Error{KindMalformed, "MALFORMED_REQUEST", "The request body could not be read."}
+	ErrInvalidInput    = &Error{KindInvalid, "INVALID_INPUT", "Some fields are not valid."}
+	ErrUnauthenticated = &Error{KindUnauthenticated, "UNAUTHENTICATED", "Please log in."}
+	ErrForbidden       = &Error{KindForbidden, "FORBIDDEN", "You do not have permission for this action."}
+	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Not found."}
+	ErrConflict        = &Error{KindConflict, "CONFLICT", "This conflicts with the current state."}
+	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "The service is temporarily unavailable."}
+	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
+
+	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
+)
+
+var general = map[Kind]error{
+	KindMalformed:       ErrMalformed,
+	KindInvalid:         ErrInvalidInput,
+	KindUnauthenticated: ErrUnauthenticated,
+	KindForbidden:       ErrForbidden,
+	KindNotFound:        ErrNotFound,
+	KindConflict:        ErrConflict,
+	KindUnavailable:     ErrUnavailable,
+	KindInternal:        ErrInternal,
+}
+
+// Rule is the code sent for one field in the "errors" map of a 422 response.
 type Rule string
 
 const (
-	RuleRequired   Rule = "required"
-	RuleTooLong    Rule = "too_long"
-	RuleTooShort   Rule = "too_short"
-	RuleFormat     Rule = "format"
-	RuleType       Rule = "type"
-	RuleNotAllowed Rule = "not_allowed"
-	RuleInvalid    Rule = "invalid"
+	RuleRequired   Rule = "REQUIRED"
+	RuleTooLong    Rule = "TOO_LONG"
+	RuleTooShort   Rule = "TOO_SHORT"
+	RuleFormat     Rule = "INVALID_FORMAT"
+	RuleType       Rule = "INVALID_TYPE"
+	RuleNotAllowed Rule = "NOT_ALLOWED"
+	RuleInvalid    Rule = "INVALID"
 )
 
 // InvalidFields maps a field's JSON name to the rule it broke; it is an ErrInvalidInput.
@@ -39,7 +76,7 @@ type InvalidFields map[string]Rule
 func (f InvalidFields) Error() string {
 	parts := make([]string, 0, len(f))
 	for field, rule := range f {
-		parts = append(parts, field+"="+string(rule))
+		parts = append(parts, fmt.Sprintf("%s=%s", field, rule))
 	}
 	sort.Strings(parts)
 	return "invalid input: " + strings.Join(parts, ", ")

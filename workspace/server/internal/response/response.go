@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 type OKBody struct {
@@ -15,10 +16,10 @@ type OKBody struct {
 }
 
 type ErrorBody struct {
-	Success bool                 `json:"success" example:"false"`
-	Code    Code                 `json:"code" example:"INVALID_INPUT"`
-	Message string               `json:"message" example:"Some fields are not valid."`
-	Errors  map[string]FieldCode `json:"errors,omitempty"`
+	Success bool                `json:"success" example:"false"`
+	Code    string              `json:"code" example:"INVALID_INPUT"`
+	Message string              `json:"message" example:"Some fields are not valid."`
+	Errors  model.InvalidFields `json:"errors,omitempty"`
 }
 
 func OK(c *gin.Context, data any) { c.JSON(http.StatusOK, OKBody{Success: true, Data: data}) }
@@ -27,11 +28,11 @@ func Created(c *gin.Context, data any) {
 	c.JSON(http.StatusCreated, OKBody{Success: true, Data: data})
 }
 
-// Error aborts the chain with the catalog entry for err; the client never sees err.Error().
+// Error aborts the chain with the client code and message of err; err's own text only goes to the log.
 func Error(c *gin.Context, err error) {
-	out := lookup(err)
-	if out.status == http.StatusInternalServerError {
+	e, fields := clientError(err)
+	if e.Kind == model.KindInternal {
 		logger.Get(c.Request.Context()).Error().Err(err).Str("path", c.FullPath()).Msg("request failed")
 	}
-	c.AbortWithStatusJSON(out.status, ErrorBody{Code: out.code, Message: out.message, Errors: fieldErrors(err)})
+	c.AbortWithStatusJSON(statusOf[e.Kind], ErrorBody{Code: e.Code, Message: e.Message, Errors: fields})
 }
