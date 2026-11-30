@@ -4,7 +4,7 @@
 
 ## Layers and modules
 
-- `controller → usecase → service → repository → model`. `internal/archtest` enforces it; give every new `internal/` package a rule there.
+- `controller → usecase → service → repository → model`. `internal/archtest` enforces it; give every new package directory, sub-packages included, a rule there.
 - One usecase struct per report UC family (UC-02 and UC-05 are split); each method is one UC id. One service per data aggregate.
 - A service touches its own repository and platform adapters. Usecases combine services; they call services, never other usecases.
 - The DAG of services → usecases is `../docs/module-dag.md`. Update it whenever you add a service, usecase, or edge.
@@ -13,7 +13,8 @@
 ## Routes
 
 - Each middleware tier is a gin group with a `{ }` block; a stricter tier nests inside a looser one, so a route's guards are its enclosing groups.
-- Paths, path params, headers and `MethodQuery` live in `internal/common`.
+- Paths, path params, headers and `MethodQuery` live in `internal/common`, which imports nothing so every layer can use it.
+- Answer only through `common/response`: `response.OK`, `response.Created`, `response.Error`. They write the wrapper `{"success", "data"}` or `{"success", "code", "message", "errors"}`.
 - Follow the report's route table (`report/scripts/api_routes.py`): GET reads by id, `QUERY` (RFC 10008) carries a JSON body for searches and calculations that save nothing, POST creates or runs a command.
 
 ## Logging
@@ -22,7 +23,9 @@
 
 ## Errors
 
-- Every error the client can see is one `model.Error` line in `model/errors.go`: kind (decides the HTTP status), code, message. New error: add one line there, e.g. `ErrTripEnded = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}`.
+- Every error the client can see is one `model.Error` line in `model/errors.go`: kind, code, message. New error: add one line there, e.g. `ErrTripEnded = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}`.
+- The kind decides the HTTP status through the table in `common/response/errors.go`; edit it only when adding a new kind.
+- `errors.Is(err, model.ErrNotFound)` also matches specific errors of that kind, such as `ErrTripNotFound`.
 - Invalid data: return `model.InvalidFields{"field": model.RuleRequired}` → 422 with an `errors` map. Binding tags map to rules in `controller/validation.go`.
 - Wrap freely with `fmt.Errorf("context: %w", err)`; the client still gets the code and message, and anything that is not a `model.Error` becomes `INTERNAL_ERROR` with details only in the log.
 
