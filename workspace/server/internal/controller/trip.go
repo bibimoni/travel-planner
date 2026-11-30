@@ -27,7 +27,8 @@ func NewTripController(uc usecase.TripUsecase) *TripController {
 //	@Produce	json
 //	@Param		body	body		createTripRequest	true	"Trip to create"
 //	@Success	201		{object}	response.OKBody{data=tripResponse}
-//	@Failure	400		{object}	response.ErrorBody	"INVALID_INPUT, TRIP_NAME_REQUIRED, TRIP_NAME_TOO_LONG"
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/trips [post]
 func (tc *TripController) CreateTrip() gin.HandlerFunc {
@@ -41,7 +42,7 @@ func (tc *TripController) CreateTrip() gin.HandlerFunc {
 //	@Produce	json
 //	@Param		trip_id	path		string	true	"Trip id (UUID)"
 //	@Success	200		{object}	response.OKBody{data=tripResponse}
-//	@Failure	400		{object}	response.ErrorBody	"TRIP_ID_INVALID"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/trips/{trip_id} [get]

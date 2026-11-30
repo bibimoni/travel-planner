@@ -14,9 +14,10 @@ type OKBody struct {
 }
 
 type ErrorBody struct {
-	Success bool   `json:"success" example:"false"`
-	Code    Code   `json:"code" example:"INVALID_INPUT"`
-	Message string `json:"message" example:"The request is not valid."`
+	Success bool                 `json:"success" example:"false"`
+	Code    Code                 `json:"code" example:"INVALID_INPUT"`
+	Message string               `json:"message" example:"Some fields are not valid."`
+	Errors  map[string]FieldCode `json:"errors,omitempty"`
 }
 
 func OK(c *gin.Context, data any) { c.JSON(http.StatusOK, OKBody{Success: true, Data: data}) }
@@ -31,5 +32,5 @@ func Error(c *gin.Context, err error) {
 	if out.status == http.StatusInternalServerError {
 		zerolog.Ctx(c.Request.Context()).Error().Err(err).Str("path", c.FullPath()).Msg("request failed")
 	}
-	c.AbortWithStatusJSON(out.status, ErrorBody{Code: out.code, Message: out.message})
+	c.AbortWithStatusJSON(out.status, ErrorBody{Code: out.code, Message: out.message, Errors: fieldErrors(err)})
 }

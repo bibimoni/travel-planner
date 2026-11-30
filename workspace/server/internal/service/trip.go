@@ -42,7 +42,7 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, convers
 
 func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
 	if _, err := uuid.Parse(id); err != nil {
-		return model.Trip{}, model.ErrTripIDInvalid
+		return model.Trip{}, model.InvalidFields{"trip_id": model.RuleFormat}
 	}
 	return s.trips.GetByID(ctx, id)
 }

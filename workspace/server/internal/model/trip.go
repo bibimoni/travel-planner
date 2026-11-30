@@ -42,10 +42,10 @@ type TripDraft struct {
 func NewTripDraft(name, description string) (TripDraft, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return TripDraft{}, ErrTripNameRequired
+		return TripDraft{}, InvalidFields{"name": RuleRequired}
 	}
 	if utf8.RuneCountInString(name) > MaxTripNameLen {
-		return TripDraft{}, ErrTripNameTooLong
+		return TripDraft{}, InvalidFields{"name": RuleTooLong}
 	}
 	return TripDraft{Name: name, Description: strings.TrimSpace(description)}, nil
 }

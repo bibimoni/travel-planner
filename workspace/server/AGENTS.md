@@ -19,7 +19,9 @@
 ## Errors
 
 - The client sees only catalog entries in `internal/response/errors.go`: status, code, message.
-- New client error: add a sentinel in `model/errors.go` wrapping its kind, then a catalog entry placed before that kind.
+- 400 `MALFORMED_REQUEST` when the body cannot be read; 422 `INVALID_INPUT` when data is invalid, with `errors` mapping each field's JSON name to a field code.
+- Invalid data: return `model.InvalidFields{"field": model.RuleX}`; binding tags map to rules in `controller/validation.go`.
+- Any other client error: add a sentinel in `model/errors.go` wrapping its kind, then a catalog entry placed before that kind.
 - Wrap freely with `fmt.Errorf("context: %w", err)`; the text stays in logs.
 
 ## Auth and RBAC

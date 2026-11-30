@@ -11,11 +11,9 @@ package controller
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/response"
 )
 
@@ -27,7 +25,7 @@ func Invoke[Input, Output any](
 	return func(c *gin.Context) {
 		in, err := getInput(c)
 		if err != nil {
-			response.Error(c, fmt.Errorf("%w: %v", model.ErrInvalidInput, err))
+			response.Error(c, inputError(err))
 			return
 		}
 		out, err := run(c.Request.Context(), in)

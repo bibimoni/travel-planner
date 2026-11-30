@@ -10,18 +10,39 @@ import (
 type Code string
 
 const (
-	CodeInvalidInput     Code = "INVALID_INPUT"
-	CodeUnauthenticated  Code = "UNAUTHENTICATED"
-	CodeForbidden        Code = "FORBIDDEN"
-	CodeNotFound         Code = "NOT_FOUND"
-	CodeConflict         Code = "CONFLICT"
-	CodeUnavailable      Code = "UNAVAILABLE"
-	CodeInternal         Code = "INTERNAL_ERROR"
-	CodeTripNameRequired Code = "TRIP_NAME_REQUIRED"
-	CodeTripNameTooLong  Code = "TRIP_NAME_TOO_LONG"
-	CodeTripIDInvalid    Code = "TRIP_ID_INVALID"
-	CodeTripNotFound     Code = "TRIP_NOT_FOUND"
+	CodeMalformed       Code = "MALFORMED_REQUEST"
+	CodeInvalidInput    Code = "INVALID_INPUT"
+	CodeUnauthenticated Code = "UNAUTHENTICATED"
+	CodeForbidden       Code = "FORBIDDEN"
+	CodeNotFound        Code = "NOT_FOUND"
+	CodeConflict        Code = "CONFLICT"
+	CodeUnavailable     Code = "UNAVAILABLE"
+	CodeInternal        Code = "INTERNAL_ERROR"
+	CodeTripNotFound    Code = "TRIP_NOT_FOUND"
 )
+
+// FieldCode is the per-field code in the "errors" map of a 422 response.
+type FieldCode string
+
+const (
+	FieldRequired   FieldCode = "REQUIRED"
+	FieldTooLong    FieldCode = "TOO_LONG"
+	FieldTooShort   FieldCode = "TOO_SHORT"
+	FieldFormat     FieldCode = "INVALID_FORMAT"
+	FieldType       FieldCode = "INVALID_TYPE"
+	FieldNotAllowed FieldCode = "NOT_ALLOWED"
+	FieldInvalid    FieldCode = "INVALID"
+)
+
+var fieldCodes = map[model.Rule]FieldCode{
+	model.RuleRequired:   FieldRequired,
+	model.RuleTooLong:    FieldTooLong,
+	model.RuleTooShort:   FieldTooShort,
+	model.RuleFormat:     FieldFormat,
+	model.RuleType:       FieldType,
+	model.RuleNotAllowed: FieldNotAllowed,
+	model.RuleInvalid:    FieldInvalid,
+}
 
 type clientError struct {
 	status  int
@@ -34,12 +55,10 @@ var catalog = []struct {
 	err error
 	out clientError
 }{
-	{model.ErrTripNameRequired, clientError{http.StatusBadRequest, CodeTripNameRequired, "Trip name is required."}},
-	{model.ErrTripNameTooLong, clientError{http.StatusBadRequest, CodeTripNameTooLong, "Trip name is too long."}},
-	{model.ErrTripIDInvalid, clientError{http.StatusBadRequest, CodeTripIDInvalid, "Trip id is not valid."}},
 	{model.ErrTripNotFound, clientError{http.StatusNotFound, CodeTripNotFound, "Trip not found."}},
 
-	{model.ErrInvalidInput, clientError{http.StatusBadRequest, CodeInvalidInput, "The request is not valid."}},
+	{model.ErrMalformed, clientError{http.StatusBadRequest, CodeMalformed, "The request body could not be read."}},
+	{model.ErrInvalidInput, clientError{http.StatusUnprocessableEntity, CodeInvalidInput, "Some fields are not valid."}},
 	{model.ErrUnauthenticated, clientError{http.StatusUnauthorized, CodeUnauthenticated, "Please log in."}},
 	{model.ErrForbidden, clientError{http.StatusForbidden, CodeForbidden, "You do not have permission for this action."}},
 	{model.ErrNotFound, clientError{http.StatusNotFound, CodeNotFound, "Not found."}},
@@ -56,4 +75,20 @@ func lookup(err error) clientError {
 		}
 	}
 	return internalError
+}
+
+func fieldErrors(err error) map[string]FieldCode {
+	var invalid model.InvalidFields
+	if !errors.As(err, &invalid) {
+		return nil
+	}
+	out := make(map[string]FieldCode, len(invalid))
+	for field, rule := range invalid {
+		code, ok := fieldCodes[rule]
+		if !ok {
+			code = FieldInvalid
+		}
+		out[field] = code
+	}
+	return out
 }

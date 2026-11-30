@@ -58,7 +58,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "INVALID_INPUT, TRIP_NAME_REQUIRED, TRIP_NAME_TOO_LONG",
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -109,14 +115,14 @@ const docTemplate = `{
                             ]
                         }
                     },
-                    "400": {
-                        "description": "TRIP_ID_INVALID",
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
-                    "404": {
-                        "description": "TRIP_NOT_FOUND",
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -200,6 +206,7 @@ const docTemplate = `{
         "response.Code": {
             "type": "string",
             "enum": [
+                "MALFORMED_REQUEST",
                 "INVALID_INPUT",
                 "UNAUTHENTICATED",
                 "FORBIDDEN",
@@ -207,12 +214,10 @@ const docTemplate = `{
                 "CONFLICT",
                 "UNAVAILABLE",
                 "INTERNAL_ERROR",
-                "TRIP_NAME_REQUIRED",
-                "TRIP_NAME_TOO_LONG",
-                "TRIP_ID_INVALID",
                 "TRIP_NOT_FOUND"
             ],
             "x-enum-varnames": [
+                "CodeMalformed",
                 "CodeInvalidInput",
                 "CodeUnauthenticated",
                 "CodeForbidden",
@@ -220,9 +225,6 @@ const docTemplate = `{
                 "CodeConflict",
                 "CodeUnavailable",
                 "CodeInternal",
-                "CodeTripNameRequired",
-                "CodeTripNameTooLong",
-                "CodeTripIDInvalid",
                 "CodeTripNotFound"
             ]
         },
@@ -237,15 +239,42 @@ const docTemplate = `{
                     ],
                     "example": "INVALID_INPUT"
                 },
+                "errors": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/response.FieldCode"
+                    }
+                },
                 "message": {
                     "type": "string",
-                    "example": "The request is not valid."
+                    "example": "Some fields are not valid."
                 },
                 "success": {
                     "type": "boolean",
                     "example": false
                 }
             }
+        },
+        "response.FieldCode": {
+            "type": "string",
+            "enum": [
+                "REQUIRED",
+                "TOO_LONG",
+                "TOO_SHORT",
+                "INVALID_FORMAT",
+                "INVALID_TYPE",
+                "NOT_ALLOWED",
+                "INVALID"
+            ],
+            "x-enum-varnames": [
+                "FieldRequired",
+                "FieldTooLong",
+                "FieldTooShort",
+                "FieldFormat",
+                "FieldType",
+                "FieldNotAllowed",
+                "FieldInvalid"
+            ]
         },
         "response.OKBody": {
             "type": "object",

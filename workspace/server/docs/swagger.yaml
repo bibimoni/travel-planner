@@ -28,6 +28,7 @@ definitions:
     type: object
   response.Code:
     enum:
+    - MALFORMED_REQUEST
     - INVALID_INPUT
     - UNAUTHENTICATED
     - FORBIDDEN
@@ -35,12 +36,10 @@ definitions:
     - CONFLICT
     - UNAVAILABLE
     - INTERNAL_ERROR
-    - TRIP_NAME_REQUIRED
-    - TRIP_NAME_TOO_LONG
-    - TRIP_ID_INVALID
     - TRIP_NOT_FOUND
     type: string
     x-enum-varnames:
+    - CodeMalformed
     - CodeInvalidInput
     - CodeUnauthenticated
     - CodeForbidden
@@ -48,9 +47,6 @@ definitions:
     - CodeConflict
     - CodeUnavailable
     - CodeInternal
-    - CodeTripNameRequired
-    - CodeTripNameTooLong
-    - CodeTripIDInvalid
     - CodeTripNotFound
   response.ErrorBody:
     properties:
@@ -58,13 +54,35 @@ definitions:
         allOf:
         - $ref: '#/definitions/response.Code'
         example: INVALID_INPUT
+      errors:
+        additionalProperties:
+          $ref: '#/definitions/response.FieldCode'
+        type: object
       message:
-        example: The request is not valid.
+        example: Some fields are not valid.
         type: string
       success:
         example: false
         type: boolean
     type: object
+  response.FieldCode:
+    enum:
+    - REQUIRED
+    - TOO_LONG
+    - TOO_SHORT
+    - INVALID_FORMAT
+    - INVALID_TYPE
+    - NOT_ALLOWED
+    - INVALID
+    type: string
+    x-enum-varnames:
+    - FieldRequired
+    - FieldTooLong
+    - FieldTooShort
+    - FieldFormat
+    - FieldType
+    - FieldNotAllowed
+    - FieldInvalid
   response.OKBody:
     properties:
       data: {}
@@ -101,7 +119,11 @@ paths:
                   $ref: '#/definitions/controller.tripResponse'
               type: object
         "400":
-          description: INVALID_INPUT, TRIP_NAME_REQUIRED, TRIP_NAME_TOO_LONG
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.name: REQUIRED, TOO_LONG'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
@@ -131,12 +153,12 @@ paths:
                 data:
                   $ref: '#/definitions/controller.tripResponse'
               type: object
-        "400":
-          description: TRIP_ID_INVALID
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
         "404":
           description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
