@@ -4,6 +4,8 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+# Regenerate Swagger docs so the image always matches the annotations.
+RUN go tool swag init -g cmd/api/main.go -o docs --parseInternal --outputTypes go,yaml --quiet
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 
 FROM scratch

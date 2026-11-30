@@ -1,0 +1,38 @@
+name: server
+
+on:
+  pull_request:
+    paths:
+      - "workspace/server/**"
+      - ".github/workflows/server.yml"
+  push:
+    branches: [main]
+    paths:
+      - "workspace/server/**"
+      - ".github/workflows/server.yml"
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint, docs, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workspace/server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: workspace/server/go.mod
+          cache-dependency-path: workspace/server/go.sum
+      - run: make check
+
+  docker:
+    name: docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build workspace/server

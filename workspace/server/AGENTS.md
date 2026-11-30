@@ -1,6 +1,6 @@
 # Gin API
 
-`make test`, `make lint`, `make docs` (regenerate Swagger after any annotation change; commit `docs/`).
+`make check` (lint, Swagger drift, tests) runs in the pre-commit hook and in CI (`.github/workflows/server.yml`). Run `make hooks` once per clone. After any annotation change run `make docs` and commit `docs/`.
 
 ## Layers and modules
 

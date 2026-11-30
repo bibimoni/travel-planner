@@ -1,4 +1,9 @@
+#!/usr/bin/env sh
 # Resolve the message file path before leaving the repo root
 MSG_FILE="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 cd workspace/frontend || exit 1
+if [ ! -d node_modules ]; then
+  echo "⚠️  Skipping commitlint: run 'pnpm install' in workspace/frontend to check commit messages."
+  exit 0
+fi
 pnpm commitlint --edit "$MSG_FILE"
