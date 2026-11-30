@@ -23,7 +23,6 @@ func CORS(p CORSPolicy) gin.HandlerFunc {
 		MaxAge:           12 * time.Hour,
 	}
 	if p.AllowAnyOrigin {
-
 		cfg.AllowOriginFunc = func(string) bool { return true }
 	} else {
 		cfg.AllowOrigins = p.AllowedOrigins

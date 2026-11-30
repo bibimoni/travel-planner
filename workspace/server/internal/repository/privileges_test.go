@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -25,7 +24,7 @@ func TestAPIRoleIsLeastPrivilege(t *testing.T) {
 		t.Skip("TEST_API_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, dsn, zerolog.Nop())
+	db, err := database.NewPostgres(ctx, dsn)
 	require.NoError(t, err)
 
 	// Rows: allowed.

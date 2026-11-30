@@ -38,12 +38,13 @@ var rules = map[string]rule{
 	"service":    {allow: []string{"model", "repository"}, forbid: []string{gin, gorm}},
 	"usecase":    {allow: []string{"model", "service"}, forbid: []string{gin, gorm}},
 	"common":     {allow: nil, forbid: []string{"github.com/", gorm}},
-	"response":   {allow: []string{"model", "common"}, forbid: []string{gorm}},
+	"logger":     {allow: nil, forbid: []string{gin, gorm}},
+	"response":   {allow: []string{"model", "common", "logger"}, forbid: []string{gorm}},
 	"controller": {allow: []string{"model", "usecase", "response", "common"}, forbid: []string{gorm}},
-	"middleware": {allow: []string{"model", "response", "common"}, forbid: []string{gorm}},
+	"middleware": {allow: []string{"model", "response", "common", "logger"}, forbid: []string{gorm}},
 	"router":     {allow: []string{"controller", "middleware", "common"}, forbid: []string{gorm}},
 	"config":     {allow: nil, forbid: []string{gin, gorm}},
-	"database":   {allow: nil, forbid: []string{gin}},
+	"database":   {allow: []string{"logger"}, forbid: []string{gin}},
 	"archtest":   {allow: nil},
 }
 

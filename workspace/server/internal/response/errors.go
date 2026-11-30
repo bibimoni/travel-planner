@@ -56,7 +56,6 @@ var catalog = []struct {
 	out clientError
 }{
 	{model.ErrTripNotFound, clientError{http.StatusNotFound, CodeTripNotFound, "Trip not found."}},
-
 	{model.ErrMalformed, clientError{http.StatusBadRequest, CodeMalformed, "The request body could not be read."}},
 	{model.ErrInvalidInput, clientError{http.StatusUnprocessableEntity, CodeInvalidInput, "Some fields are not valid."}},
 	{model.ErrUnauthenticated, clientError{http.StatusUnauthorized, CodeUnauthenticated, "Please log in."}},

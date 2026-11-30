@@ -5,7 +5,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 )
 
 type OKBody struct {
@@ -30,7 +31,7 @@ func Created(c *gin.Context, data any) {
 func Error(c *gin.Context, err error) {
 	out := lookup(err)
 	if out.status == http.StatusInternalServerError {
-		zerolog.Ctx(c.Request.Context()).Error().Err(err).Str("path", c.FullPath()).Msg("request failed")
+		logger.Get(c.Request.Context()).Error().Err(err).Str("path", c.FullPath()).Msg("request failed")
 	}
 	c.AbortWithStatusJSON(out.status, ErrorBody{Code: out.code, Message: out.message, Errors: fieldErrors(err)})
 }

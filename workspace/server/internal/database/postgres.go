@@ -9,18 +9,19 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/rs/zerolog"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+	gormlogger "gorm.io/gorm/logger"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 )
 
-func NewPostgres(ctx context.Context, url string, log zerolog.Logger) (*gorm.DB, error) {
+func NewPostgres(ctx context.Context, url string) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{
 		TranslateError: true, // unique violation → gorm.ErrDuplicatedKey, …
-		Logger: logger.New(gormWriter{log}, logger.Config{
+		Logger: gormlogger.New(gormWriter{}, gormlogger.Config{
 			SlowThreshold:             200 * time.Millisecond,
-			LogLevel:                  logger.Warn,
+			LogLevel:                  gormlogger.Warn,
 			IgnoreRecordNotFoundError: true,
 		}),
 	})
@@ -50,8 +51,8 @@ func (p Pinger) Ping(ctx context.Context) error {
 }
 
 // gormWriter routes GORM's own log lines (slow queries, errors) into zerolog.
-type gormWriter struct{ log zerolog.Logger }
+type gormWriter struct{}
 
 func (w gormWriter) Printf(format string, args ...any) {
-	w.log.Warn().Str("component", "gorm").Msgf(format, args...)
+	logger.Get(context.Background()).Warn().Str("component", "gorm").Msgf(format, args...)
 }

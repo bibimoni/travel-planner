@@ -26,6 +26,7 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
@@ -46,7 +47,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "config:", err)
 		os.Exit(1)
 	}
-	log := config.NewLogger(cfg)
+	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
+	log := logger.Get(context.Background())
 	if !cfg.IsDevelopment() {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -54,7 +56,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	db, err := database.NewPostgres(ctx, cfg.Database.URL, log)
+	db, err := database.NewPostgres(ctx, cfg.Database.URL)
 	if err != nil {
 		log.Fatal().Err(err).Msg("connect database")
 	}
@@ -67,7 +69,7 @@ func main() {
 
 	handler := router.New(
 		router.Middlewares{
-			RequestLogger: middleware.RequestLogger(log),
+			RequestLogger: middleware.RequestLogger(),
 			CORS: middleware.CORS(middleware.CORSPolicy{
 				AllowAnyOrigin: cfg.IsDevelopment(),
 				AllowedOrigins: cfg.CORS.AllowedOrigins,

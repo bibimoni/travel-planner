@@ -16,6 +16,10 @@
 - Paths, path params, headers and `MethodQuery` live in `internal/common`.
 - Follow the report's route table (`report/scripts/api_routes.py`): GET reads by id, `QUERY` (RFC 10008) carries a JSON body for searches and calculations that save nothing, POST creates or runs a command.
 
+## Logging
+
+- Log with `logger.Get(ctx)`: inside a request it carries `request_id`, elsewhere it is the app logger set up by `logger.Init` in main. Take a `ctx`, not a logger, in constructors and functions.
+
 ## Errors
 
 - The client sees only catalog entries in `internal/response/errors.go`: status, code, message.

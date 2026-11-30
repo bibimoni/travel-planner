@@ -5,7 +5,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -23,7 +22,7 @@ func TestTripRepository(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, dsn, zerolog.Nop())
+	db, err := database.NewPostgres(ctx, dsn)
 	require.NoError(t, err)
 	repo := repository.NewTripRepository(db)
 
