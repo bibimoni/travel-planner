@@ -5,7 +5,7 @@
 export
 MIGRATE_DATABASE_URL ?= $(HARMOTREK_DATABASE__URL)
 
-.PHONY: run build test test-integration lint migrate-up migrate-down
+.PHONY: run build test test-integration lint docs migrate-up migrate-down
 
 run:
 	go run ./cmd/api
@@ -18,6 +18,10 @@ test:
 
 test-integration:
 	TEST_DATABASE_URL="$(HARMOTREK_DATABASE__URL)" TEST_API_DATABASE_URL="$(HARMOTREK_DATABASE__URL)" go test -count=1 ./internal/repository
+
+docs:
+	go tool swag fmt
+	go tool swag init -g cmd/api/main.go -o docs --parseInternal --outputTypes go,yaml
 
 lint:
 	@test -z "$$(gofmt -l .)" || (gofmt -l .; exit 1)

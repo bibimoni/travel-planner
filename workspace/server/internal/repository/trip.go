@@ -64,7 +64,7 @@ func (r *tripRepository) GetByID(ctx context.Context, id string) (model.Trip, er
 	var row tripRow
 	err := r.db.WithContext(ctx).Preload("Conversation").First(&row, "trip_id = ?", id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return model.Trip{}, fmt.Errorf("trip %s: %w", id, model.ErrNotFound)
+		return model.Trip{}, fmt.Errorf("trip %s: %w", id, model.ErrTripNotFound)
 	}
 	if err != nil {
 		return model.Trip{}, fmt.Errorf("get trip %s: %w", id, err)

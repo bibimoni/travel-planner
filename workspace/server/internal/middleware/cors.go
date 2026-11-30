@@ -16,7 +16,7 @@ type CORSPolicy struct {
 
 func CORS(p CORSPolicy) gin.HandlerFunc {
 	cfg := cors.Config{
-		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", common.MethodQuery},
 		AllowHeaders:     []string{common.HeaderOrigin, common.HeaderContentType, common.HeaderAuthorization, common.HeaderRequestID},
 		ExposeHeaders:    []string{common.HeaderRequestID},
 		AllowCredentials: true,

@@ -1,53 +1,35 @@
+// Package response writes the JSON wrapper every endpoint and middleware answers with.
 package response
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
-
-	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
-type envelope struct {
-	Success bool   `json:"success"`
-	Data    any    `json:"data,omitempty"`
-	Message string `json:"message,omitempty"`
+type OKBody struct {
+	Success bool `json:"success" example:"true"`
+	Data    any  `json:"data,omitempty"`
 }
 
-func OK(c *gin.Context, data any) { c.JSON(http.StatusOK, envelope{Success: true, Data: data}) }
+type ErrorBody struct {
+	Success bool   `json:"success" example:"false"`
+	Code    Code   `json:"code" example:"INVALID_INPUT"`
+	Message string `json:"message" example:"The request is not valid."`
+}
+
+func OK(c *gin.Context, data any) { c.JSON(http.StatusOK, OKBody{Success: true, Data: data}) }
 
 func Created(c *gin.Context, data any) {
-	c.JSON(http.StatusCreated, envelope{Success: true, Data: data})
+	c.JSON(http.StatusCreated, OKBody{Success: true, Data: data})
 }
 
+// Error aborts the chain with the catalog entry for err; the client never sees err.Error().
 func Error(c *gin.Context, err error) {
-	status := statusOf(err)
-	msg := err.Error()
-	if status == http.StatusInternalServerError {
+	out := lookup(err)
+	if out.status == http.StatusInternalServerError {
 		zerolog.Ctx(c.Request.Context()).Error().Err(err).Str("path", c.FullPath()).Msg("request failed")
-		msg = common.MsgInternalError
 	}
-	c.AbortWithStatusJSON(status, envelope{Success: false, Message: msg})
-}
-
-func statusOf(err error) int {
-	switch {
-	case errors.Is(err, model.ErrInvalidInput):
-		return http.StatusBadRequest
-	case errors.Is(err, model.ErrUnauthenticated):
-		return http.StatusUnauthorized
-	case errors.Is(err, model.ErrForbidden):
-		return http.StatusForbidden
-	case errors.Is(err, model.ErrNotFound):
-		return http.StatusNotFound
-	case errors.Is(err, model.ErrConflict):
-		return http.StatusConflict
-	case errors.Is(err, model.ErrUnavailable):
-		return http.StatusServiceUnavailable
-	default:
-		return http.StatusInternalServerError
-	}
+	c.AbortWithStatusJSON(out.status, ErrorBody{Code: out.code, Message: out.message})
 }

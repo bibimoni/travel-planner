@@ -3,7 +3,6 @@ package middleware
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/gin-gonic/gin"
@@ -21,11 +20,11 @@ func RequireAdmin(roles ...model.AdminRole) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		p, ok := model.PrincipalFrom(c.Request.Context())
 		if !ok {
-			response.Error(c, fmt.Errorf("%w: %s", model.ErrUnauthenticated, common.MsgLoginRequired))
+			response.Error(c, model.ErrUnauthenticated)
 			return
 		}
 		if !slices.Contains(roles, p.AdminRole) {
-			response.Error(c, fmt.Errorf("%w: %s", model.ErrForbidden, common.MsgNoPermission))
+			response.Error(c, model.ErrForbidden)
 			return
 		}
 		c.Next()
@@ -37,19 +36,19 @@ func RequireTripRole(members MembershipLookup, min model.MemberRole) gin.Handler
 		ctx := c.Request.Context()
 		p, ok := model.PrincipalFrom(ctx)
 		if !ok {
-			response.Error(c, fmt.Errorf("%w: %s", model.ErrUnauthenticated, common.MsgLoginRequired))
+			response.Error(c, model.ErrUnauthenticated)
 			return
 		}
 		role, err := members.TripRole(ctx, c.Param(common.ParamTripID), p.UserID)
 		switch {
 		case errors.Is(err, model.ErrNotFound):
-			response.Error(c, fmt.Errorf("%w: %s", model.ErrForbidden, common.MsgNoPermission))
+			response.Error(c, model.ErrForbidden)
 			return
 		case err != nil:
 			response.Error(c, err)
 			return
 		case !role.AtLeast(min):
-			response.Error(c, fmt.Errorf("%w: %s", model.ErrForbidden, common.MsgNoPermission))
+			response.Error(c, model.ErrForbidden)
 			return
 		}
 		c.Next()

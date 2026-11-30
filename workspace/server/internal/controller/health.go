@@ -6,7 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/response"
 )
@@ -23,10 +22,18 @@ func NewHealthController(db Pinger) *HealthController {
 	return &HealthController{db: db}
 }
 
+// Check reports whether the API and its database answer.
+//
+//	@Summary	Health check
+//	@Tags		health
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody
+//	@Failure	503	{object}	response.ErrorBody	"UNAVAILABLE"
+//	@Router		/healthz [get]
 func (hc *HealthController) Check() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if err := hc.db.Ping(c.Request.Context()); err != nil {
-			response.Error(c, fmt.Errorf("%w: %s", model.ErrUnavailable, common.MsgDatabaseUnavailable))
+			response.Error(c, fmt.Errorf("ping database: %w: %w", err, model.ErrUnavailable))
 			return
 		}
 		response.OK(c, nil)

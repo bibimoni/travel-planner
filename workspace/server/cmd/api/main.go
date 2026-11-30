@@ -18,6 +18,10 @@ import (
 	"syscall"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+
+	_ "github.com/bibimoni/travel-planner/workspace/server/docs"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
@@ -29,6 +33,9 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
+// @title		HarmoTrek API
+// @version	1.0
+// @BasePath	/
 func main() {
 	configPath := flag.String("config", "config.yaml", "path to the YAML config file")
 	envPath := flag.String("env", ".env", "path to the .env file with secrets (optional)")
@@ -70,6 +77,7 @@ func main() {
 			Health: controller.NewHealthController(database.Pinger{DB: db}),
 			Trip:   controller.NewTripController(tripUC),
 		},
+		swaggerDocs(cfg),
 	)
 	srv := &http.Server{
 		Addr:         cfg.Addr(),
@@ -97,4 +105,11 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Error().Err(err).Msg("graceful shutdown failed")
 	}
+}
+
+func swaggerDocs(cfg config.Config) router.Docs {
+	if !cfg.IsDevelopment() {
+		return nil
+	}
+	return router.Docs(ginSwagger.WrapHandler(swaggerFiles.Handler))
 }

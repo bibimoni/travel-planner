@@ -24,7 +24,7 @@ func TestHealthCheck(t *testing.T) {
 		body string
 	}{
 		{nil, http.StatusOK, `{"success":true}`},
-		{errors.New("down"), http.StatusServiceUnavailable, `{"success":false,"message":"unavailable: database is not responding"}`},
+		{errors.New("down"), http.StatusServiceUnavailable, `{"success":false,"code":"UNAVAILABLE","message":"The service is temporarily unavailable."}`},
 	} {
 		gin.SetMode(gin.TestMode)
 		r := gin.New()

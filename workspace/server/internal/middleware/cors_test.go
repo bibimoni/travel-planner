@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 )
 
@@ -31,4 +32,5 @@ func TestCORS(t *testing.T) {
 	prod := middleware.CORSPolicy{AllowedOrigins: []string{"https://harmotrek.app"}}
 	assert.Equal(t, "https://harmotrek.app", preflight(prod, "https://harmotrek.app").Header().Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, http.StatusForbidden, preflight(prod, "https://evil.test").Code)
+	assert.Contains(t, preflight(prod, "https://harmotrek.app").Header().Get("Access-Control-Allow-Methods"), common.MethodQuery)
 }

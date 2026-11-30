@@ -8,6 +8,9 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 )
 
+// Docs serves Swagger UI when set; main sets it only in development.
+type Docs gin.HandlerFunc
+
 type Middlewares struct {
 	RequestLogger gin.HandlerFunc
 	CORS          gin.HandlerFunc
@@ -18,11 +21,14 @@ type Controllers struct {
 	Trip   *controller.TripController
 }
 
-func New(mw Middlewares, c Controllers) *gin.Engine {
+func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery(), mw.RequestLogger, mw.CORS)
 
 	r.GET(common.PathHealth, c.Health.Check())
+	if docs != nil {
+		r.GET(common.PathSwagger, gin.HandlerFunc(docs))
+	}
 
 	v1 := r.Group(common.PathAPIv1)
 

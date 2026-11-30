@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -36,6 +37,7 @@ func (m *mockTripUsecase) GetTrip(ctx context.Context, in *usecase.GetTripInput)
 type envelope struct {
 	Success bool            `json:"success"`
 	Data    json.RawMessage `json:"data"`
+	Code    string          `json:"code"`
 	Message string          `json:"message"`
 }
 
@@ -87,11 +89,13 @@ func TestErrorMapping(t *testing.T) {
 		name   string
 		err    error
 		status int
+		code   string
 	}{
-		{"invalid input", model.ErrInvalidInput, http.StatusBadRequest},
-		{"not found", model.ErrNotFound, http.StatusNotFound},
-		{"conflict", model.ErrConflict, http.StatusConflict},
-		{"unknown", errors.New("db down: secret detail"), http.StatusInternalServerError},
+		{"invalid input", model.ErrInvalidInput, http.StatusBadRequest, "INVALID_INPUT"},
+		{"bad trip id", model.ErrTripIDInvalid, http.StatusBadRequest, "TRIP_ID_INVALID"},
+		{"trip not found", fmt.Errorf("trip x: %w", model.ErrTripNotFound), http.StatusNotFound, "TRIP_NOT_FOUND"},
+		{"conflict", model.ErrConflict, http.StatusConflict, "CONFLICT"},
+		{"unknown", errors.New("db down: secret detail"), http.StatusInternalServerError, "INTERNAL_ERROR"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -101,6 +105,7 @@ func TestErrorMapping(t *testing.T) {
 			status, env := serve(t, uc, http.MethodGet, "/trips/x", "")
 
 			assert.Equal(t, tt.status, status)
+			assert.Equal(t, tt.code, env.Code)
 			assert.False(t, env.Success)
 			assert.NotContains(t, env.Message, "secret", "500 must not leak internal details")
 		})

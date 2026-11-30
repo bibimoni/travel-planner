@@ -19,12 +19,32 @@ func NewTripController(uc usecase.TripUsecase) *TripController {
 	return &TripController{uc: uc}
 }
 
-// POST /api/v1/trips
+// CreateTrip implements UC-05-0002.
+//
+//	@Summary	Create a trip
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		createTripRequest	true	"Trip to create"
+//	@Success	201		{object}	response.OKBody{data=tripResponse}
+//	@Failure	400		{object}	response.ErrorBody	"INVALID_INPUT, TRIP_NAME_REQUIRED, TRIP_NAME_TOO_LONG"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/trips [post]
 func (tc *TripController) CreateTrip() gin.HandlerFunc {
 	return Invoke(toCreateTripInput, tc.uc.CreateTrip, writeTrip(response.Created))
 }
 
-// GET /api/v1/trips/:trip_id
+// GetTrip implements UC-05-0003.
+//
+//	@Summary	Get a trip
+//	@Tags		trips
+//	@Produce	json
+//	@Param		trip_id	path		string	true	"Trip id (UUID)"
+//	@Success	200		{object}	response.OKBody{data=tripResponse}
+//	@Failure	400		{object}	response.ErrorBody	"TRIP_ID_INVALID"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/trips/{trip_id} [get]
 func (tc *TripController) GetTrip() gin.HandlerFunc {
 	return Invoke(toGetTripInput, tc.uc.GetTrip, writeTrip(response.OK))
 }
