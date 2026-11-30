@@ -1,0 +1,28 @@
+\section{Đặc tả API}
+\label{app:api}
+
+Phụ lục này liệt kê lại các endpoint ở Mục~\ref{sec:thiet-ke-api} dưới dạng bảng. Mỗi phần ứng với một đối tượng. Trong mỗi phần, endpoint được xếp theo phương thức.
+% Tạm ẩn cột UC (SHOW_UC). Câu trước đó:
+% Bảng gồm ba cột: phương thức, đường dẫn và use case liên quan.
+% Tạm ẩn cột Mô tả và Quyền (SHOW_DETAILS trong report/scripts/api_routes.py). Câu cũ:
+% Bảng gồm năm cột: phương thức, đường dẫn, mô tả kèm mã trạng thái đáng chú ý, use case liên quan và quyền truy cập.
+
+\paragraph{Quy ước chung}
+\begin{itemize}
+    \item \textbf{Đặt tên.} Đường dẫn dùng danh từ số nhiều, ví dụ \texttt{/trips}. Tài nguyên con nằm dưới tài nguyên cha, ví dụ \texttt{/trips/\{trip\_id\}/polls}. Chữ \texttt{me} chỉ người đang gọi. Đường dẫn không chứa động từ. Muốn đổi trạng thái, ứng dụng khách sửa trường \texttt{status}.
+    \item \textbf{Phương thức.} GET đọc dữ liệu. POST tạo tài nguyên hoặc bắt đầu một tác vụ. PUT ghi đè cả tài nguyên. PATCH sửa một phần. DELETE xóa. HEAD chỉ lấy header. QUERY đọc dữ liệu như GET, nhưng điều kiện nằm trong thân yêu cầu~\cite{rfc10008}. SSE là một yêu cầu GET có header \texttt{Accept: text/event-stream}.
+    \item \textbf{Tiền tố.} Bảng bỏ tiền tố \texttt{/api/v1}. Ba nhóm đường dẫn không có tiền tố này: \texttt{/healthz}, các đường dẫn \texttt{/\_matrix} và các đường dẫn \texttt{\{harness\}} của Harness.
+    \item \textbf{Xác thực.} Ứng dụng khách gửi JWT trong header \texttt{Authorization: Bearer}. Riêng luồng SSE trên web gửi JWT qua cookie, vì \texttt{EventSource} không gắn được header (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Ở mỗi yêu cầu, Gin API đọc vai trò và trạng thái khóa của tài khoản từ cơ sở dữ liệu. Tài khoản bị khóa nhận mã 403.
+%     \item \textbf{Mã trạng thái.} 200 khi đọc hoặc sửa thành công, 201 khi tạo, 202 khi đã nhận tác vụ dài, 204 khi thành công không có nội dung. Lỗi: 400 khi yêu cầu sai cú pháp, 401 khi chưa đăng nhập, 403 khi không đủ quyền, 404 khi không tìm thấy hoặc người gọi không được biết tài nguyên tồn tại, 409 khi xung đột với trạng thái hiện tại, 410 khi tài nguyên đã hết hiệu lực, 412 khi \texttt{If-Match} không khớp, 413 và 415 khi tệp quá lớn hoặc sai kiểu, 422 khi dữ liệu không hợp lệ (kèm lỗi theo từng trường), 428 khi cần một bước xác nhận trước, 429 khi vượt giới hạn tốc độ.
+    \item \textbf{Phản hồi.} Phản hồi JSON luôn có cùng một wrapper. Khi thành công, Gin API trả \texttt{\{"success": true, "data": ...\}}. Khi lỗi, Gin API trả \texttt{\{"success": false, "message": ...\}}. Lỗi 422 có thêm trường \texttt{errors} ghi lỗi của từng trường dữ liệu. Lỗi 500 không trả chi tiết bên trong.
+    \item \textbf{Sửa cùng lúc.} Một số tài nguyên có thể bị hai người sửa cùng lúc, như thông tin chuyến đi, khoản chi và dữ liệu địa điểm. Khi sửa các tài nguyên này, ứng dụng khách phải gửi header \texttt{If-Match}. Nhờ vậy, bản lưu sau không ghi đè bản lưu trước.
+    \item \textbf{Gửi lại.} Khi mất mạng, ứng dụng khách có thể gửi lại cùng một yêu cầu tạo, ví dụ khi ghi khoản chi. Yêu cầu này kèm header \texttt{Idempotency-Key}, nên Gin API không tạo bản ghi trùng.
+    \item \textbf{Phân trang.} Danh sách nhận \texttt{limit} và \texttt{cursor}. Phản hồi trả \texttt{next\_cursor} để tải trang tiếp theo.
+    \item \textbf{QUERY.} Thân yêu cầu là JSON. Gin API báo kiểu dữ liệu nhận được qua header \texttt{Accept-Query}~\cite{rfc10008}.
+    \item \textbf{SSE.} Với việc cần AI hoặc bộ giải, Gin API trả ngay mã 202 kèm mã tác vụ. Ứng dụng khách mở luồng SSE để nhận từng giai đoạn và kết quả. Mỗi sự kiện có \texttt{id}, \texttt{event} và \texttt{data}. Khi mất kết nối, ứng dụng khách nối lại kèm \texttt{Last-Event-ID}, và Gin API gửi tiếp các sự kiện còn thiếu~\cite{whatwg-sse}. Nếu chạy nhiều tiến trình Gin API, Redis pub/sub chuyển sự kiện giữa các tiến trình.
+\end{itemize}
+
+% \paragraph{Ký hiệu cột Quyền}
+% Khách: chưa đăng nhập. TV: người dùng đã đăng nhập; với endpoint dưới \texttt{/trips/\{trip\_id\}}, phải là thành viên của chuyến đi. PN: Phó nhóm hoặc Trưởng nhóm. TN: chỉ Trưởng nhóm. Chủ: người tạo hoặc chủ sở hữu tài nguyên (người gửi yêu cầu, tác giả, người ghi khoản chi). BA: Business Admin. SA: System Admin. Nội bộ: chỉ các thành phần phía máy chủ gọi, không đi qua Nginx từ Internet.
+
+\input{Sections/phu-luc-api-bang}

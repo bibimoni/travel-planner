@@ -942,6 +942,19 @@ Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trù
 Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
 
 \subsubsection{Thiết kế API}
+\label{sec:thiet-ke-api}
+
+Gin API là một REST API~\cite{ibm-api-design}. Mục này liệt kê các endpoint của Gin API, chia theo đối tượng. Mọi đường dẫn đều bắt đầu bằng \texttt{/api/v1}, nên danh sách bỏ phần này.
+
+Ngoài GET, POST, PUT, PATCH, DELETE và HEAD, danh sách có thêm hai nhãn:
+\begin{itemize}
+    \item \textbf{SSE.} Ứng dụng khách mở một luồng để nhận kết quả dần dần~\cite{whatwg-sse}. Nhãn này dùng cho việc chạy lâu, như câu trả lời của AI hay việc lập phương án.
+    \item \textbf{QUERY.} Phương thức này giống GET, nhưng điều kiện tìm kiếm nằm trong thân yêu cầu~\cite{rfc10008}. Nhãn này dùng cho các truy vấn có nhiều điều kiện.
+\end{itemize}
+
+Tin nhắn giữa các thành viên đi qua Matrix (Mục~\ref{sec:gpcn-thoi-gian-thuc}), nên danh sách không có endpoint gửi tin nhắn. Quy ước chi tiết nằm ở Phụ lục~\ref{app:api}.
+
+\input{Sections/thiet-ke-api-danh-sach}
 
 \subsubsection{Thiết kế UI/UX}
 

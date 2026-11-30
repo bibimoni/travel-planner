@@ -1,0 +1,1297 @@
+% Tệp sinh tự động từ report/scripts/api_routes.py — sửa nguồn rồi sinh lại, không sửa tay.
+\Needspace{10\baselineskip}
+\subsection{Phần 1: Xác thực và phiên (\texttt{auth})}
+\label{app:api-phan-1}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}registrations} \\ \hline
+% UC: UC-01-0001
+% Mô tả: Nhận email, mật khẩu, cờ đồng ý điều khoản và \texttt{invite\_\allowbreak{}token} (nếu đến từ lời mời); gửi liên kết xác minh có thời hạn. Trả 202, chưa tạo tài khoản; 409 nếu email đã có mật khẩu; 422 nếu chưa đồng ý điều khoản.
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}registrations/\allowbreak{}verification} \\ \hline
+% UC: UC-01-0001
+% Mô tả: Nhận token xác minh; tạo tài khoản (hoặc gắn mật khẩu vào tài khoản chỉ có Google), ghi phiên bản điều khoản và thời điểm đồng ý, mở phiên. Trả 201; 410 nếu token hết hạn hoặc đã dùng.
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}registrations/\allowbreak{}verification-\allowbreak{}emails} \\ \hline
+% UC: UC-01-0001
+% Mô tả: Gửi lại liên kết xác minh. Luôn trả 202.
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}sessions} \\ \hline
+% UC: UC-01-0002
+% Mô tả: Đăng nhập bằng email và mật khẩu. Trả 201 kèm access token và refresh token trong cookie \texttt{HttpOnly}; 401 với thông báo chung; 403 nếu tài khoản bị khóa; 428 kèm \texttt{consent\_\allowbreak{}token} nếu cần đồng ý phiên bản điều khoản mới.
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}sessions/\allowbreak{}refresh} \\ \hline
+% UC: UC-01-0002
+% Mô tả: Cấp access token mới từ refresh token. Trả 401 nếu phiên đã bị thu hồi hoặc tài khoản bị khóa.
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}terms-\allowbreak{}acceptances} \\ \hline
+% UC: UC-01-0002, UC-01-0003
+% Mô tả: Ghi việc đồng ý điều khoản bằng \texttt{consent\_\allowbreak{}token} (tài khoản Google mới hoặc phiên bản điều khoản mới), rồi mở phiên. Trả 201.
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}password-\allowbreak{}resets} \\ \hline
+% UC: UC-01-0004
+% Mô tả: Gửi email khôi phục có thời hạn. Luôn trả 202 để không lộ email nào đã đăng ký.
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}auth/\allowbreak{}password-\allowbreak{}resets/\allowbreak{}confirmation} \\ \hline
+% UC: UC-01-0004
+% Mô tả: Nhận token khôi phục và mật khẩu mới; vô hiệu hóa token. Trả 204; 410 nếu token hết hạn; 422 nếu mật khẩu yếu (token vẫn còn hiệu lực).
+% Quyền: Khách
+\texttt{POST} & \texttt{/\allowbreak{}matrix/\allowbreak{}login-\allowbreak{}token} \\ \hline
+% UC: UC-05-0004
+% Mô tả: Cấp JWT sống khoảng 60 giây để ứng dụng khách đăng nhập Synapse bằng \texttt{org.matrix.login.jwt} (ADR-0002).
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}auth/\allowbreak{}google} \\ \hline
+% UC: UC-01-0003, UC-01-0006
+% Mô tả: Chuyển hướng 302 tới Google (OpenID Connect, có \texttt{state} và PKCE). Tham số \texttt{mode=\allowbreak{}login|\allowbreak{}link} và \texttt{return\_\allowbreak{}to}.
+% Quyền: Khách, TV
+\texttt{GET} & \texttt{/\allowbreak{}auth/\allowbreak{}google/\allowbreak{}callback} \\ \hline
+% UC: UC-01-0003, UC-01-0006
+% Mô tả: Nhận mã từ Google. Với \texttt{login}: mở phiên, tự liên kết nếu email trùng tài khoản có mật khẩu, hoặc trả trạng thái chờ đồng ý điều khoản. Với \texttt{link}: gắn danh tính vào tài khoản đang đăng nhập; 409 nếu danh tính thuộc tài khoản khác.
+% Quyền: Khách, TV
+\texttt{DELETE} & \texttt{/\allowbreak{}auth/\allowbreak{}sessions/\allowbreak{}current} \\ \hline
+% UC: UC-01-0005
+% Mô tả: Đăng xuất: thu hồi phiên của thiết bị hiện tại. Idempotent, gọi lại khi có mạng vẫn trả 204.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 2: Tài khoản của tôi (\texttt{me})}
+\label{app:api-phan-2}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}me} \\ \hline
+% UC: UC-02-0002
+% Mô tả: Thông tin tài khoản: tên hiển thị, số điện thoại, ảnh đại diện, cách đăng nhập đang có (mật khẩu, Google), vai trò quản trị.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}identities} \\ \hline
+% UC: UC-01-0006, UC-01-0007
+% Mô tả: Các danh tính đăng nhập đã liên kết.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}sessions} \\ \hline
+% UC: UC-01-0008
+% Mô tả: Các phiên đăng nhập theo thiết bị.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile} \\ \hline
+% UC: UC-02-0001, UC-02-0003
+% Mô tả: Hồ sơ sở thích dùng chung. Trả 404 nếu chưa thiết lập.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile} \\ \hline
+% UC: UC-02-0001
+% Mô tả: Tổng hợp các câu trả lời thành hồ sơ dự kiến để rà soát, không lưu.
+% Quyền: TV
+\texttt{HEAD} & \texttt{/\allowbreak{}me} \\ \hline
+% UC: UC-01-0002
+% Mô tả: Kiểm tra phiên còn hiệu lực mà không tải nội dung (200 hoặc 401).
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}me/\allowbreak{}avatar} \\ \hline
+% UC: UC-02-0002
+% Mô tả: Tải ảnh đại diện (multipart). Trả 413 hoặc 415 nếu ảnh vượt giới hạn hoặc sai kiểu.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}me/\allowbreak{}password} \\ \hline
+% UC: UC-01-0008
+% Mô tả: Đổi mật khẩu (cần mật khẩu hiện tại) hoặc đặt mật khẩu cho tài khoản chỉ có Google. Thu hồi các phiên khác và gửi email báo thay đổi trong cùng giao dịch. Trả 204.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile} \\ \hline
+% UC: UC-02-0001, UC-02-0003
+% Mô tả: Lưu hồ sơ sở thích (\texttt{status=\allowbreak{}draft|\allowbreak{}confirmed}), kèm thời điểm cập nhật. Không đổi yêu cầu cá nhân đã xác nhận ở các chuyến đi hiện có.
+% Quyền: TV
+\texttt{PATCH} & \texttt{/\allowbreak{}me} \\ \hline
+% UC: UC-02-0002
+% Mô tả: Sửa tên hiển thị và số điện thoại. Trả 422 kèm lỗi theo trường.
+% Quyền: TV
+\texttt{PATCH} & \texttt{/\allowbreak{}me/\allowbreak{}preference-\allowbreak{}profile} \\ \hline
+% UC: UC-02-0003
+% Mô tả: Sửa một số mục của hồ sơ sở thích.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}me/\allowbreak{}avatar} \\ \hline
+% UC: UC-02-0002
+% Mô tả: Gỡ ảnh đại diện.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}me/\allowbreak{}identities/\allowbreak{}google} \\ \hline
+% UC: UC-01-0007
+% Mô tả: Hủy liên kết Google ở phía HarmoTrek. Trả 409 nếu tài khoản chưa có mật khẩu.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}me/\allowbreak{}sessions/\allowbreak{}\{session\_\allowbreak{}id\}} \\ \hline
+% UC: UC-01-0008
+% Mô tả: Thu hồi một phiên trên thiết bị khác.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 3: Người dùng và bạn bè (\texttt{users,\allowbreak{} friends})}
+\label{app:api-phan-3}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests} \\ \hline
+% UC: UC-02-0004
+% Mô tả: Gửi lời mời kết bạn (\texttt{recipient\_\allowbreak{}id}), trạng thái đang chờ, thông báo cho người nhận. Trả 409 nếu đã là bạn hoặc đã có lời mời giữa hai người; nếu người kia đã gửi trước, 409 kèm mã lời mời để phản hồi; 422 nếu tự mời mình.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}users} \\ \hline
+% UC: UC-02-0004, UC-04-0001
+% Mô tả: Tìm người dùng theo \texttt{q} (email hoặc tên tài khoản). Chỉ trả tên hiển thị, ảnh đại diện và trạng thái quan hệ; có giới hạn tốc độ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}users/\allowbreak{}\{user\_\allowbreak{}id\}} \\ \hline
+% UC: UC-02-0004
+% Mô tả: Hồ sơ công khai tối thiểu của một người dùng.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}friends} \\ \hline
+% UC: UC-02-0007
+% Mô tả: Danh sách bạn bè kèm thời điểm kết bạn.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests} \\ \hline
+% UC: UC-02-0007
+% Mô tả: Lời mời kết bạn đang chờ, lọc \texttt{direction=\allowbreak{}incoming|\allowbreak{}outgoing}.
+% Quyền: TV
+\texttt{PATCH} & \texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}} \\ \hline
+% UC: UC-02-0005
+% Mô tả: Người nhận chấp nhận (\texttt{status=\allowbreak{}accepted}); ghi thời điểm và thông báo cho người gửi. Trả 410 nếu người gửi đã thu hồi.
+% Quyền: Người nhận
+\texttt{DELETE} & \texttt{/\allowbreak{}me/\allowbreak{}friend-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}} \\ \hline
+% UC: UC-02-0005, UC-02-0007
+% Mô tả: Người nhận từ chối hoặc người gửi thu hồi. Xóa hẳn bản ghi, không thông báo cho người gửi.
+% Quyền: Người nhận, người gửi
+\texttt{DELETE} & \texttt{/\allowbreak{}me/\allowbreak{}friends/\allowbreak{}\{user\_\allowbreak{}id\}} \\ \hline
+% UC: UC-02-0006
+% Mô tả: Hủy kết bạn. Không thông báo, không ảnh hưởng chuyến đi chung.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 4: Chuyến đi (\texttt{trips})}
+\label{app:api-phan-4}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips} \\ \hline
+% UC: UC-05-0001, UC-05-0002, UC-09-0005
+% Mô tả: Tạo chuyến đi ở trạng thái đang lên kế hoạch cùng nhóm và hội thoại, người gọi là Trưởng nhóm, trong một giao dịch. Thân yêu cầu nhận một trong các dạng: \texttt{name}, \texttt{description} (tạo theo biểu mẫu); \texttt{initial\_\allowbreak{}prompt} (tạo nhanh, trả kèm \texttt{system\_\allowbreak{}request\_\allowbreak{}id}); \texttt{from\_\allowbreak{}reference\_\allowbreak{}trip\_\allowbreak{}id} (tạo từ chuyến đi tham khảo, kèm một phương án đã giữ). Tùy chọn \texttt{reinvite\_\allowbreak{}from\_\allowbreak{}trip\_\allowbreak{}id} và \texttt{recipient\_\allowbreak{}ids}. Trả 201; 410 nếu chuyến đi tham khảo đã bị gỡ.
+% Quyền: TV
+\texttt{SSE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}events} \\ \hline
+% UC: UC-03-0001, UC-05-0012
+% Mô tả: Luồng sự kiện mức chuyến đi cho thành viên: \texttt{trip.updated}, \texttt{trip.status\_\allowbreak{}changed}, \texttt{member.*}, \texttt{poll.*}, \texttt{plan.kept}, \texttt{itinerary.updated}, \texttt{adjustment.*}, \texttt{ledger.*}. Hỗ trợ \texttt{Last-Event-ID}. Server đóng luồng ngay khi người gọi bị loại khỏi nhóm.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips} \\ \hline
+% UC: UC-05-0003
+% Mô tả: Các chuyến đi người gọi là thành viên, gồm cả chuyến đi đã kết thúc. Lọc \texttt{status}, \texttt{archived}, \texttt{q}; phân trang bằng \texttt{cursor}.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0003
+% Mô tả: Chi tiết chuyến đi, vai trò và các quyền của người gọi (\texttt{capabilities}), cờ chỉ đọc. Trả kèm \texttt{ETag}.
+% Quyền: TV
+\texttt{HEAD} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0003
+% Mô tả: Kiểm tra quyền truy cập và \texttt{ETag} mà không tải nội dung.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}archive} \\ \hline
+% UC: UC-03-0006
+% Mô tả: Lưu trữ chuyến đi, khóa nhóm và hội thoại ở chế độ chỉ đọc. Idempotent. Trả 409 nếu chuyến đi chưa kết thúc, sổ chi tiêu chưa quyết toán hoặc còn khoản nợ.
+% Quyền: TN
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}} \\ \hline
+% UC: UC-03-0001
+% Mô tả: Sửa tên và mô tả. Bắt buộc \texttt{If-Match}; trả 412 kèm bản mới nhất nếu người khác vừa lưu.
+% Quyền: PN
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}status} \\ \hline
+% UC: UC-08-0006
+% Mô tả: Kết thúc chuyến đi (\texttt{status=\allowbreak{}ended}): dừng theo dõi, chuyển đề xuất điều chỉnh đang chờ sang hết hiệu lực, thông báo và đăng tin nhắn hệ thống. Trả 409 nếu đã kết thúc.
+% Quyền: TN
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 5: Thành viên nhóm (\texttt{members})}
+\label{app:api-phan-5}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members} \\ \hline
+% UC: UC-03-0002
+% Mô tả: Thành viên kèm vai trò; mỗi người chỉ hiện các trường đã chọn chia sẻ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}\{user\_\allowbreak{}id\}} \\ \hline
+% UC: UC-03-0002
+% Mô tả: Thông tin một thành viên trong phạm vi được chia sẻ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}member-\allowbreak{}candidates} \\ \hline
+% UC: UC-04-0001, UC-05-0002
+% Mô tả: Người có thể mời: \texttt{source=\allowbreak{}friends|\allowbreak{}previous\_\allowbreak{}trips|\allowbreak{}search}, kèm cờ đã là thành viên hoặc đang có lời mời.
+% Quyền: PN
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}\{user\_\allowbreak{}id\}} \\ \hline
+% UC: UC-03-0005
+% Mô tả: Đổi vai trò (\texttt{role=\allowbreak{}deputy|\allowbreak{}member}), hoặc chuyển Trưởng nhóm (\texttt{role=\allowbreak{}leader}, người chuyển thành Phó nhóm) trong một giao dịch. Thông báo cho người được đổi vai trò.
+% Quyền: TN
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}me} \\ \hline
+% UC: UC-03-0003
+% Mô tả: Rời nhóm. Trả 409 nếu người gọi là Trưởng nhóm và nhóm còn người khác. Khoản chi và khoản nợ vẫn giữ trong sổ.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}members/\allowbreak{}\{user\_\allowbreak{}id\}} \\ \hline
+% UC: UC-03-0004
+% Mô tả: Loại thành viên và thông báo cho người đó. Phó nhóm chỉ loại được thành viên thường (403 với Trưởng nhóm hoặc Phó nhóm khác).
+% Quyền: PN
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 6: Lời mời (\texttt{invitations})}
+\label{app:api-phan-6}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations} \\ \hline
+% UC: UC-04-0001
+% Mô tả: Tạo một lời mời gửi tới nhiều người (\texttt{recipient\_\allowbreak{}ids}). Trả 201 kèm kết quả từng người: \texttt{created}, \texttt{skipped\_\allowbreak{}pending}, \texttt{skipped\_\allowbreak{}member}. Trả 409 nếu nhóm đã đủ số thành viên tối đa hoặc mọi người nhận đều bị bỏ qua.
+% Quyền: PN
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link} \\ \hline
+% UC: UC-04-0002
+% Mô tả: Tạo liên kết mời mới; liên kết cũ bị thu hồi. Trả 201 kèm URL.
+% Quyền: PN
+\texttt{POST} & \texttt{/\allowbreak{}invite-\allowbreak{}links/\allowbreak{}\{token\}/\allowbreak{}memberships} \\ \hline
+% UC: UC-04-0003
+% Mô tả: Tham gia nhóm qua liên kết hoặc mã QR. Trả 201; 200 nếu đã là thành viên; 410 nếu liên kết hết hạn hoặc bị thu hồi; 409 nếu nhóm đã đủ người.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations} \\ \hline
+% UC: UC-04-0004
+% Mô tả: Lời mời của chuyến đi, lọc \texttt{status}, kèm trạng thái từng người nhận.
+% Quyền: PN
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}} \\ \hline
+% UC: UC-04-0004
+% Mô tả: Chi tiết một lời mời.
+% Quyền: PN
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link} \\ \hline
+% UC: UC-04-0002
+% Mô tả: Liên kết mời đang hiệu lực. Trả 404 nếu chưa có hoặc đã hết hạn.
+% Quyền: PN
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link/\allowbreak{}qr} \\ \hline
+% UC: UC-04-0002
+% Mô tả: Mã QR của liên kết mời (\texttt{image/png} hoặc \texttt{image/svg+xml}).
+% Quyền: PN
+\texttt{GET} & \texttt{/\allowbreak{}invite-\allowbreak{}links/\allowbreak{}\{token\}} \\ \hline
+% UC: UC-04-0003
+% Mô tả: Xem trước chuyến đi và người mời. Không cần đăng nhập, chỉ trả thông tin tối thiểu để Khách đăng ký hoặc đăng nhập rồi quay lại.
+% Quyền: Khách
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}invitations} \\ \hline
+% UC: UC-04-0003
+% Mô tả: Lời mời vào chuyến đi mà người gọi đã nhận.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}} \\ \hline
+% UC: UC-04-0003
+% Mô tả: Thông tin chuyến đi được mời và người mời.
+% Quyền: Người nhận
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}} \\ \hline
+% UC: UC-04-0004
+% Mô tả: Thu hồi lời mời (\texttt{status=\allowbreak{}revoked}); giữ bản ghi, báo cho người nhận còn đang chờ. Trả 409 nếu không còn ai đang chờ hoặc lời mời đã hết hạn.
+% Quyền: PN
+\texttt{PATCH} & \texttt{/\allowbreak{}me/\allowbreak{}invitations/\allowbreak{}\{invitation\_\allowbreak{}id\}} \\ \hline
+% UC: UC-04-0003
+% Mô tả: Chấp nhận hoặc từ chối (\texttt{response=\allowbreak{}accepted|\allowbreak{}declined}) cho riêng người gọi. Trả 410 nếu lời mời hết hạn hoặc bị thu hồi; 409 nếu nhóm đã đủ người.
+% Quyền: Người nhận
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}invite-\allowbreak{}link} \\ \hline
+% UC: UC-04-0002
+% Mô tả: Thu hồi liên kết mời đang hiệu lực.
+% Quyền: PN
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 7: Hội thoại và tham chiếu (\texttt{conversation})}
+\label{app:api-phan-7}
+Gửi, sửa, xóa, trả lời tin nhắn và đính kèm tệp đi thẳng tới Synapse qua Matrix Client-Server API, không qua Gin API (Bảng~\ref{tab:api-matrix}).
+
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}conversation} \\ \hline
+% UC: UC-05-0003, UC-05-0004
+% Mô tả: Thông tin hội thoại: \texttt{room\_\allowbreak{}id} của Matrix, cờ chỉ đọc, giới hạn độ dài tin nhắn và tệp đính kèm.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}conversation/\allowbreak{}timeline} \\ \hline
+% UC: UC-05-0006
+% Mô tả: Các mục do Gin API quản lý trong lịch sử hội thoại: tin nhắn hệ thống, kết quả đã công bố, và yêu cầu riêng của chính người gọi. Phân trang \texttt{before}, \texttt{limit}; ứng dụng khách trộn với dòng thời gian Matrix.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}reference-\allowbreak{}suggestions} \\ \hline
+% UC: UC-05-0005
+% Mô tả: Gợi ý tham chiếu theo \texttt{symbol} và \texttt{q}: \texttt{@} thành viên (và HarmoTrek), \texttt{\#} địa điểm, \texttt{!} phương án đã giữ của chuyến đi này.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}conversation/\allowbreak{}timeline} \\ \hline
+% UC: UC-05-0006
+% Mô tả: Tìm theo từ khóa trong phạm vi người gọi được xem.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}references} \\ \hline
+% UC: UC-05-0005, UC-05-0006
+% Mô tả: Giải danh sách tham chiếu trong tin nhắn thành tên hiển thị và trạng thái khả dụng; đối tượng đã xóa trả \texttt{available=\allowbreak{}false}.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 8: Yêu cầu hệ thống (\texttt{system-requests})}
+\label{app:api-phan-8}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Gửi yêu cầu tới hệ thống (\texttt{content} hoặc slash command, \texttt{visibility=\allowbreak{}private|\allowbreak{}public}, \texttt{source\_\allowbreak{}message\_\allowbreak{}id} khi hỏi công khai bằng @HarmoTrek). Trả 202 kèm \texttt{Location}; nhận \texttt{Idempotency-Key}. Trả 409 nếu hội thoại đang chỉ đọc.
+% Quyền: TV
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}replies} \\ \hline
+% UC: UC-05-0007, UC-05-0008
+% Mô tả: Trả lời câu hỏi làm rõ hoặc xác nhận bản diễn giải; hệ thống xử lý tiếp. Trả 202.
+% Quyền: Chủ
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}retries} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Thử lại trên nội dung gốc; tạo một lượt xử lý mới. Trả 202.
+% Quyền: Chủ
+\texttt{SSE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}events} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Luồng xử lý gửi riêng cho người yêu cầu: \texttt{accepted}, \texttt{stage}, \texttt{delta} (từng đoạn câu trả lời), \texttt{clarification}, \texttt{result}, \texttt{error}, \texttt{cancelled}, \texttt{done}.
+% Quyền: Chủ
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Các yêu cầu của chính người gọi trong chuyến đi, lọc \texttt{status}.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Yêu cầu và kết quả đã lưu: câu trả lời kèm nguồn, danh sách địa điểm, bản diễn giải, giải thích xung đột hoặc câu hỏi làm rõ. Yêu cầu riêng tư chỉ chủ sở hữu xem được.
+% Quyền: Chủ
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Hủy (\texttt{status=\allowbreak{}cancelled}). Nếu yêu cầu đã hoàn tất trước khi lệnh hủy tới, trả 409 kèm kết quả.
+% Quyền: Chủ
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 9: Yêu cầu cá nhân (\texttt{requirements})}
+\label{app:api-phan-9}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements} \\ \hline
+% UC: UC-05-0010
+% Mô tả: Trạng thái khai báo của từng thành viên (chưa khai, nháp, đã xác nhận) và các trường người đó chia sẻ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me} \\ \hline
+% UC: UC-05-0008, UC-05-0009
+% Mô tả: Bản khai hiện có của người gọi, hoặc giá trị nạp sẵn từ hồ sơ sở thích dùng chung.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me/\allowbreak{}places} \\ \hline
+% UC: UC-06-0004
+% Mô tả: Các địa điểm người gọi đã chọn cùng mức ưu tiên hoặc bắt buộc.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me} \\ \hline
+% UC: UC-05-0008, UC-05-0009
+% Mô tả: Diễn giải lời mô tả tự do hoặc phần thay đổi thành giá trị có cấu trúc để xem lại, không lưu. Có thể trả câu hỏi làm rõ.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me} \\ \hline
+% UC: UC-05-0008, UC-05-0009
+% Mô tả: Lưu bản khai (\texttt{status=\allowbreak{}draft|\allowbreak{}confirmed}) kèm mức chia sẻ từng trường, thay bản trước của chuyến đi này. Trả 422 kèm lỗi theo trường; 409 nếu chuyến đi đã kết thúc.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}} \\ \hline
+% UC: UC-06-0003
+% Mô tả: Chọn địa điểm hoặc đổi mức (\texttt{level=\allowbreak{}priority|\allowbreak{}mandatory}), giữ nguyên mức chia sẻ của trường. Trả 409 nếu địa điểm ngừng hoạt động.
+% Quyền: TV
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me} \\ \hline
+% UC: UC-05-0009
+% Mô tả: Sửa một phần: đổi giá trị, xóa trường, hoặc chỉ đổi mức chia sẻ.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}requirements/\allowbreak{}me/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}} \\ \hline
+% UC: UC-06-0004
+% Mô tả: Bỏ địa điểm đã chọn; áp dụng từ lần lập lịch sau. Idempotent.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 10: Bình chọn (\texttt{polls})}
+\label{app:api-phan-10}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls} \\ \hline
+% UC: UC-05-0011
+% Mô tả: Tạo bình chọn: câu hỏi, ít nhất hai lựa chọn, cờ nhiều đáp án, tham chiếu tùy chọn, \texttt{closes\_\allowbreak{}at}, \texttt{status=\allowbreak{}draft|\allowbreak{}open}. Trả 422 nếu thiếu câu hỏi hoặc chưa đủ hai lựa chọn.
+% Quyền: TV
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}options} \\ \hline
+% UC: UC-05-0012
+% Mô tả: Thêm lựa chọn. Trả 409 nếu trùng hoặc bình chọn đã đóng.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls} \\ \hline
+% UC: UC-05-0011
+% Mô tả: Các bình chọn của hội thoại, lọc \texttt{status}. Bản nháp chỉ hiện với người tạo.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0012
+% Mô tả: Bình chọn kèm số người chọn từng lựa chọn và lựa chọn hiện tại của người gọi.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}votes/\allowbreak{}me} \\ \hline
+% UC: UC-05-0012
+% Mô tả: Đặt toàn bộ lựa chọn của người gọi (\texttt{option\_\allowbreak{}ids}). Với bình chọn một đáp án, lựa chọn mới thay lựa chọn cũ. Trả 409 nếu bình chọn đã đóng.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}result-\allowbreak{}message} \\ \hline
+% UC: UC-05-0013
+% Mô tả: Đăng lại tin nhắn kết quả khi lần đăng trước lỗi. Idempotent.
+% Quyền: Chủ, PN
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0011, UC-05-0013
+% Mô tả: Mở bản nháp (\texttt{status=\allowbreak{}open}) hoặc đóng (\texttt{status=\allowbreak{}closed}). Khi đóng, đăng tin nhắn hệ thống tóm tắt kết quả. Trả 409 nếu đã đóng.
+% Quyền: Chủ, PN
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}votes/\allowbreak{}me} \\ \hline
+% UC: UC-05-0012
+% Mô tả: Rút phiếu khi bình chọn còn mở.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}polls/\allowbreak{}\{poll\_\allowbreak{}id\}/\allowbreak{}options/\allowbreak{}\{option\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0012
+% Mô tả: Xóa lựa chọn chưa có phiếu. Trả 409 nếu đã có phiếu.
+% Quyền: Chủ
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 11: Thông báo (\texttt{notifications})}
+\label{app:api-phan-11}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{SSE} & \texttt{/\allowbreak{}me/\allowbreak{}notifications/\allowbreak{}events} \\ \hline
+% UC: UC-05-0014
+% Mô tả: Luồng \texttt{notification.created} và \texttt{unread\_\allowbreak{}count} cho tài khoản đang đăng nhập.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}notifications} \\ \hline
+% UC: UC-05-0014
+% Mô tả: Thông báo của người gọi, mới nhất trước; lọc \texttt{unread}, phân trang \texttt{cursor}.
+% Quyền: TV
+\texttt{HEAD} & \texttt{/\allowbreak{}me/\allowbreak{}notifications} \\ \hline
+% UC: UC-05-0014
+% Mô tả: Số thông báo chưa đọc trong header \texttt{X-Unread-Count}, dùng cho huy hiệu.
+% Quyền: TV
+\texttt{PATCH} & \texttt{/\allowbreak{}me/\allowbreak{}notifications} \\ \hline
+% UC: UC-05-0014
+% Mô tả: Đánh dấu đã đọc theo bộ lọc, ví dụ mọi thông báo của một hội thoại khi người dùng mở hội thoại đó.
+% Quyền: TV
+\texttt{PATCH} & \texttt{/\allowbreak{}me/\allowbreak{}notifications/\allowbreak{}\{notification\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0014
+% Mô tả: Đánh dấu một thông báo đã đọc khi người dùng mở nó.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 12: Địa điểm (\texttt{places})}
+\label{app:api-phan-12}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}place-\allowbreak{}recommendations} \\ \hline
+% UC: UC-06-0001
+% Mô tả: Xếp hạng gợi ý địa điểm theo hồ sơ và ràng buộc của nhóm (hoặc yêu cầu cá nhân nếu nhóm một người), có thể kèm ràng buộc thêm. Lưu thành một yêu cầu hệ thống của người hỏi; trả 202 kèm \texttt{system\_\allowbreak{}request\_\allowbreak{}id} để theo dõi qua SSE. Trả 422 nếu chưa có hồ sơ lẫn yêu cầu cá nhân.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}places} \\ \hline
+% UC: UC-06-0002, UC-11-0007
+% Mô tả: Tìm địa điểm đơn giản theo \texttt{q}, \texttt{type}, \texttt{near}, phân trang \texttt{cursor}.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}} \\ \hline
+% UC: UC-06-0002
+% Mô tả: Chi tiết địa điểm, nguồn và thời điểm cập nhật từng trường, trạng thái xác minh. Kèm \texttt{trip\_\allowbreak{}id} thì thêm mức phù hợp với nhóm và mức đã chọn của người gọi.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}revisions} \\ \hline
+% UC: UC-06-0002
+% Mô tả: Lịch sử phiên bản của địa điểm.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}review-\allowbreak{}summary} \\ \hline
+% UC: UC-06-0002
+% Mô tả: Ba thẻ tóm tắt đánh giá, kèm số bài, khoảng thời gian và cảnh báo khi mẫu ít.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}cover-\allowbreak{}photo} \\ \hline
+% UC: UC-06-0002
+% Mô tả: Chuyển hướng 302 tới URL có chữ ký của ảnh đặc trưng trong SeaweedFS.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}place-\allowbreak{}recommendations/\allowbreak{}\{recommendation\_\allowbreak{}id\}} \\ \hline
+% UC: UC-06-0001
+% Mô tả: Đọc lại danh sách gợi ý đã lưu, kèm lý do xếp hạng, nguồn và thời điểm dữ liệu.
+% Quyền: Chủ
+\texttt{QUERY} & \texttt{/\allowbreak{}places} \\ \hline
+% UC: UC-06-0001, UC-11-0007
+% Mô tả: Tìm nâng cao: vùng bản đồ, nhiều loại địa điểm, mở cửa vào một thời điểm, khoảng cách tới một tọa độ. Tọa độ của thiết bị chỉ dùng cho yêu cầu này, không lưu.
+% Quyền: TV
+\texttt{HEAD} & \texttt{/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}} \\ \hline
+% UC: UC-06-0002
+% Mô tả: Kiểm tra địa điểm còn tồn tại và \texttt{ETag}.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 13: Phương án lịch trình (\texttt{plans})}
+\label{app:api-phan-13}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations} \\ \hline
+% UC: UC-07-0001
+% Mô tả: Yêu cầu gợi ý phương án, có thể kèm ràng buộc chỉ cho lần này. Đẩy tác vụ vào hàng đợi Redis cho Rust worker. Trả 202; 409 nếu chuyến đi đã kết thúc.
+% Quyền: TV
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans} \\ \hline
+% UC: UC-07-0002, UC-09-0005
+% Mô tả: Giữ một hoặc nhiều phương án được gợi ý (\texttt{candidate\_\allowbreak{}ids}, tên tùy chọn); đăng tin nhắn hệ thống có tham chiếu. Trả 201; 409 nếu người gọi đã giữ phương án đó.
+% Quyền: TV
+\texttt{SSE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}/\allowbreak{}events} \\ \hline
+% UC: UC-07-0001
+% Mô tả: Tiến trình gửi riêng cho người yêu cầu: \texttt{queued}, \texttt{stage}, \texttt{candidate\_\allowbreak{}verified}, \texttt{infeasible} (kèm giải thích), \texttt{completed}, \texttt{error}, \texttt{cancelled}.
+% Quyền: Chủ
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}planning-\allowbreak{}inputs} \\ \hline
+% UC: UC-07-0001
+% Mô tả: Tham số hiện hành trong phạm vi được chia sẻ: thành viên được tính và trạng thái khai báo, khoảng thời gian, ngân sách, địa điểm đã chọn.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}} \\ \hline
+% UC: UC-07-0001
+% Mô tả: Trạng thái lượt gợi ý và các phương án đã qua kiểm tra, hoặc giải thích vì sao không lập được.
+% Quyền: Chủ
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}/\allowbreak{}candidates/\allowbreak{}\{candidate\_\allowbreak{}id\}} \\ \hline
+% UC: UC-07-0004
+% Mô tả: Chi tiết một phương án được gợi ý nhưng chưa giữ.
+% Quyền: Chủ
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans} \\ \hline
+% UC: UC-07-0002, UC-07-0005
+% Mô tả: Các phương án đã giữ của chuyến đi.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}} \\ \hline
+% UC: UC-07-0004
+% Mô tả: Tổng quan phương án: số ngày, chi phí dự kiến, mức đáp ứng của từng thành viên tính theo yêu cầu hiện tại trong phạm vi chia sẻ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}/\allowbreak{}days/\allowbreak{}\{day\_\allowbreak{}index\}} \\ \hline
+% UC: UC-07-0004
+% Mô tả: Một ngày của phương án: địa điểm theo thứ tự, chặng di chuyển, giờ đến, giờ rời, chi phí dự kiến.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}/\allowbreak{}validation} \\ \hline
+% UC: UC-07-0006
+% Mô tả: Kiểm tra lại phương án theo dữ liệu hiện tại trước khi chốt, không lưu.
+% Quyền: TN
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}comparisons} \\ \hline
+% UC: UC-07-0005
+% Mô tả: So sánh hai phương án đã giữ (\texttt{left}, \texttt{right}, \texttt{day}): địa điểm chỉ có ở một bên, chênh lệch thời gian, chi phí và mức đáp ứng.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}/\allowbreak{}announcement} \\ \hline
+% UC: UC-07-0001
+% Mô tả: Báo cho nhóm có phương án mới bằng tin nhắn hệ thống, không chép nội dung riêng. Idempotent.
+% Quyền: Chủ
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plan-\allowbreak{}generations/\allowbreak{}\{generation\_\allowbreak{}id\}} \\ \hline
+% UC: UC-07-0001
+% Mô tả: Hủy lượt gợi ý (\texttt{status=\allowbreak{}cancelled}).
+% Quyền: Chủ
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}plans/\allowbreak{}\{plan\_\allowbreak{}id\}} \\ \hline
+% UC: UC-07-0003
+% Mô tả: Xóa mềm phương án đã giữ; tham chiếu cũ hiện là không còn. Báo chủ sở hữu nếu người xóa là Phó nhóm hoặc Trưởng nhóm. Trả 409 nếu phương án đang là lịch trình có hiệu lực.
+% Quyền: Chủ, PN
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 14: Lịch trình đang có hiệu lực và theo dõi (\texttt{itinerary})}
+\label{app:api-phan-14}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary} \\ \hline
+% UC: UC-08-0001
+% Mô tả: Lịch trình đang có hiệu lực, kèm \texttt{ETag}.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary/\allowbreak{}days/\allowbreak{}\{day\_\allowbreak{}index\}} \\ \hline
+% UC: UC-08-0001
+% Mô tả: Một ngày của lịch trình đang có hiệu lực.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary/\allowbreak{}calendar} \\ \hline
+% UC: UC-08-0005
+% Mô tả: Xuất lịch trình dạng iCalendar (\texttt{text/calendar}, tải về tệp .ics).
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}tracking-\allowbreak{}settings} \\ \hline
+% UC: UC-08-0002
+% Mô tả: Cấu hình theo dõi: GPS, gợi ý, thời gian nhắc trước, bán kính chấp nhận được. Trả giá trị mặc định nếu chưa lưu.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}progress} \\ \hline
+% UC: UC-08-0001
+% Mô tả: Gửi thời điểm và vị trí (tùy chọn) để nhận điểm kế tiếp, mức sớm hay trễ và các chặng. Vị trí không được lưu hay chia sẻ.
+% Quyền: TV
+\texttt{HEAD} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary} \\ \hline
+% UC: UC-08-0001
+% Mô tả: Lấy \texttt{ETag} để biết lịch trình vừa thay đổi mà không tải lại.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}itinerary} \\ \hline
+% UC: UC-07-0006
+% Mô tả: Chốt một phương án đã giữ (\texttt{plan\_\allowbreak{}id}) thành lịch trình đang có hiệu lực; chuyển chuyến đi sang chưa bắt đầu hoặc đang diễn ra, đăng tin nhắn hệ thống và thông báo. Trả 409 nếu chuyến đi không còn đang lên kế hoạch hoặc phương án không qua kiểm tra lại.
+% Quyền: TN
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}check-\allowbreak{}ins/\allowbreak{}\{item\_\allowbreak{}id\}} \\ \hline
+% UC: UC-08-0001
+% Mô tả: Ghi câu trả lời ``đã tới chưa'' khi tín hiệu vị trí không ổn định; dùng cho tới khi có tín hiệu mới.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}me/\allowbreak{}tracking-\allowbreak{}settings} \\ \hline
+% UC: UC-08-0002
+% Mô tả: Lưu cấu hình theo dõi. Trả 422 nếu giá trị ngoài phạm vi.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}me/\allowbreak{}tracking-\allowbreak{}settings} \\ \hline
+% UC: UC-08-0002
+% Mô tả: Đặt lại cấu hình về mặc định.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 15: Đề xuất điều chỉnh (\texttt{adjustments})}
+\label{app:api-phan-15}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments} \\ \hline
+% UC: UC-08-0003
+% Mô tả: Gửi lý do và điều muốn đổi, kèm thời điểm và sự kiện đang diễn ra. Tạo bản nháp riêng và tác vụ lập phương án điều chỉnh cho phần chặng còn lại. Trả 202; 409 nếu chuyến đi không đang diễn ra.
+% Quyền: TV
+\texttt{SSE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}/\allowbreak{}events} \\ \hline
+% UC: UC-08-0003
+% Mô tả: Tiến trình gửi riêng cho người gửi: \texttt{stage}, \texttt{clarification}, \texttt{plan\_\allowbreak{}ready} (kèm khác biệt), \texttt{infeasible}, \texttt{error}, \texttt{cancelled}.
+% Quyền: Chủ
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments} \\ \hline
+% UC: UC-08-0004
+% Mô tả: Đề xuất của chuyến đi, lọc \texttt{status} (chờ áp dụng, đã áp dụng, hết hiệu lực).
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}} \\ \hline
+% UC: UC-08-0003, UC-08-0004
+% Mô tả: Lý do, phạm vi ảnh hưởng và khác biệt so với lịch trình hiện hành.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}/\allowbreak{}validation} \\ \hline
+% UC: UC-08-0004
+% Mô tả: Kiểm tra lại phương án điều chỉnh theo dữ liệu và giờ hiện tại, không lưu.
+% Quyền: TN
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}/\allowbreak{}announcement} \\ \hline
+% UC: UC-08-0003
+% Mô tả: Đăng lại tin nhắn hệ thống của đề xuất khi lần đăng trước lỗi. Idempotent.
+% Quyền: Chủ
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}} \\ \hline
+% UC: UC-08-0003, UC-08-0004
+% Mô tả: Người gửi đăng bản nháp (\texttt{status=\allowbreak{}pending}); Trưởng nhóm áp dụng (\texttt{status=\allowbreak{}applied}, bắt buộc \texttt{If-Match}): thay phần chặng còn lại, chuyển các đề xuất khác sang hết hiệu lực, ghi người và thời điểm áp dụng. Trả 409 nếu đề xuất hết hiệu lực hoặc không qua kiểm tra lại.
+% Quyền: Chủ, TN
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}adjustments/\allowbreak{}\{adjustment\_\allowbreak{}id\}} \\ \hline
+% UC: UC-08-0003
+% Mô tả: Hủy bản nháp chưa đăng và tác vụ đang chạy; không lưu gì.
+% Quyền: Chủ
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 16: Chuyến đi tham khảo (\texttt{reference-trips})}
+\label{app:api-phan-16}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}reference-\allowbreak{}trips} \\ \hline
+% UC: UC-09-0002
+% Mô tả: Đăng chuyến đi tham khảo (\texttt{trip\_\allowbreak{}id}, tên, mô tả, \texttt{topic\_\allowbreak{}ids}) từ ảnh chụp lịch trình lúc đăng; thông báo cho thành viên. Trả 409 kèm liên kết nếu chuyến đi đã có bản đang công khai.
+% Quyền: TN
+\texttt{GET} & \texttt{/\allowbreak{}reference-\allowbreak{}trip-\allowbreak{}topics} \\ \hline
+% UC: UC-09-0002, UC-09-0004
+% Mô tả: Danh sách chủ đề để gắn và lọc.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}reference-\allowbreak{}trip-\allowbreak{}preview} \\ \hline
+% UC: UC-09-0002
+% Mô tả: Bản xem trước: tên, mô tả, địa điểm theo thứ tự, thời gian, và các thông tin cá nhân bị loại trừ.
+% Quyền: TN
+\texttt{GET} & \texttt{/\allowbreak{}reference-\allowbreak{}trips} \\ \hline
+% UC: UC-09-0004
+% Mô tả: Chuyến đi tham khảo đang công khai, lọc \texttt{topic}, \texttt{place\_\allowbreak{}id}, \texttt{q}, phân trang \texttt{cursor}.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}reference-\allowbreak{}trips/\allowbreak{}\{reference\_\allowbreak{}trip\_\allowbreak{}id\}} \\ \hline
+% UC: UC-09-0004
+% Mô tả: Lịch trình theo từng ngày: địa điểm, thứ tự, thời gian. Trả 410 nếu đã bị gỡ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}reference-\allowbreak{}trips} \\ \hline
+% UC: UC-09-0003
+% Mô tả: Chuyến đi tham khảo do người gọi đăng.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}reference-\allowbreak{}trips} \\ \hline
+% UC: UC-09-0004
+% Mô tả: Lọc kết hợp nhiều chủ đề, nhiều địa điểm và số ngày.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}reference-\allowbreak{}trips/\allowbreak{}\{reference\_\allowbreak{}trip\_\allowbreak{}id\}} \\ \hline
+% UC: UC-09-0003
+% Mô tả: Tác giả gỡ: đánh dấu đã gỡ, ghi người và thời điểm gỡ. Chuyến đi gốc và chuyến đi đã tạo từ nó không đổi. Trả 410 nếu đã bị gỡ.
+% Quyền: Chủ
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 17: Đề xuất địa điểm (\texttt{place-proposals})}
+\label{app:api-phan-17}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}place-\allowbreak{}proposals} \\ \hline
+% UC: UC-09-0001
+% Mô tả: Gửi đề xuất (multipart): tên, vị trí, địa chỉ, loại, một ảnh bắt buộc, các trường tùy chọn. Trả 201 ở trạng thái chờ duyệt; 409 kèm liên kết nếu trùng một đề xuất đang chờ; 413 hoặc 415 nếu ảnh không hợp lệ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}place-\allowbreak{}proposals} \\ \hline
+% UC: UC-09-0001
+% Mô tả: Đề xuất của người gọi, kèm trạng thái và lý do.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}} \\ \hline
+% UC: UC-09-0001
+% Mô tả: Chi tiết một đề xuất.
+% Quyền: Chủ, BA
+\texttt{PUT} & \texttt{/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}} \\ \hline
+% UC: UC-09-0001
+% Mô tả: Gửi lại đề xuất đã sửa khi ở trạng thái cần bổ sung; quay về chờ duyệt.
+% Quyền: Chủ
+\texttt{DELETE} & \texttt{/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}} \\ \hline
+% UC: UC-09-0001
+% Mô tả: Rút đề xuất khi còn chờ duyệt.
+% Quyền: Chủ
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 18: Sổ chi tiêu và khoản chi (\texttt{ledger,\allowbreak{} expenses})}
+\label{app:api-phan-18}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses} \\ \hline
+% UC: UC-11-0004, UC-11-0005, UC-11-0007
+% Mô tả: Ghi khoản chi: số tiền (VND), nội dung, danh mục, thời điểm, người trả, người được chia, cách chia, món, địa điểm hoặc tên tự do, ảnh hóa đơn. Bắt buộc \texttt{Idempotency-Key}. Trả 201; 422 kèm chênh lệch nếu tổng phần không khớp; 409 nếu sổ đã quyết toán.
+% Quyền: TV
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos} \\ \hline
+% UC: UC-11-0006
+% Mô tả: Tải ảnh hóa đơn lên trước khi lưu khoản chi. Trả 201; 413 hoặc 415 nếu không hợp lệ.
+% Quyền: TV
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}/\allowbreak{}extractions} \\ \hline
+% UC: UC-11-0006
+% Mô tả: Đọc ảnh hóa đơn bằng AI để gợi ý tổng tiền, cửa hàng, thời điểm và các món. Trả 202.
+% Quyền: TV
+\texttt{SSE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}/\allowbreak{}extractions/\allowbreak{}\{extraction\_\allowbreak{}id\}/\allowbreak{}events} \\ \hline
+% UC: UC-11-0006
+% Mô tả: Tiến trình đọc hóa đơn: \texttt{stage}, \texttt{suggestions}, \texttt{unreadable}, \texttt{error}, \texttt{cancelled}.
+% Quyền: Chủ
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}ledger} \\ \hline
+% UC: UC-11-0010
+% Mô tả: Tổng chi của nhóm, phần của người gọi, số dư quỹ, số dư tạm tính của từng thành viên, trạng thái và phiên bản của sổ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}ledger/\allowbreak{}breakdowns} \\ \hline
+% UC: UC-11-0010
+% Mô tả: Tổng theo \texttt{by=\allowbreak{}category|\allowbreak{}place}; nhóm theo địa điểm dùng được trên bản đồ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses} \\ \hline
+% UC: UC-11-0010
+% Mô tả: Khoản chi theo thời gian, lọc \texttt{date}, \texttt{category}, \texttt{payer\_\allowbreak{}id}, \texttt{participant\_\allowbreak{}id}, \texttt{place\_\allowbreak{}id}, phân trang \texttt{cursor}.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0010
+% Mô tả: Chi tiết khoản chi: phần từng người, món, ảnh hóa đơn; kèm \texttt{ETag}.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}/\allowbreak{}history} \\ \hline
+% UC: UC-11-0008, UC-11-0010
+% Mô tả: Lịch sử thay đổi: các phiên bản cũ, người sửa hoặc xóa và thời điểm.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}/\allowbreak{}deletion-\allowbreak{}impact} \\ \hline
+% UC: UC-11-0009
+% Mô tả: Số dư của từng người sẽ thay đổi thế nào nếu xóa khoản chi.
+% Quyền: Chủ, TN
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expense-\allowbreak{}place-\allowbreak{}suggestions} \\ \hline
+% UC: UC-11-0007
+% Mô tả: Địa điểm của lịch trình trong ngày của khoản chi, địa điểm có giờ gần \texttt{at} nhất lên đầu.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0006, UC-11-0010
+% Mô tả: Chuyển hướng 302 tới URL có chữ ký của ảnh hóa đơn; chỉ thành viên chuyến đi.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses} \\ \hline
+% UC: UC-11-0010
+% Mô tả: Lọc kết hợp nhiều giá trị cho mỗi tiêu chí.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expense-\allowbreak{}splits} \\ \hline
+% UC: UC-11-0004, UC-11-0005, UC-11-0008
+% Mô tả: Tính phần của từng người theo cách chia (đều, số tiền, số phần, theo món kèm thuế, phí, giảm giá), làm tròn đến đồng; trả chênh lệch so với số tiền, không lưu.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}/\allowbreak{}restoration} \\ \hline
+% UC: UC-11-0009
+% Mô tả: Hoàn tác việc xóa trong khoảng thời gian cho phép; ghi vào lịch sử thay đổi.
+% Quyền: Chủ, TN
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0008
+% Mô tả: Sửa khoản chi, bắt buộc \texttt{If-Match}; lưu bản cũ vào lịch sử, thông báo cho người có phần thay đổi. Trả 412 kèm bản mới nhất nếu người khác vừa sửa; 409 nếu sổ đã quyết toán.
+% Quyền: Chủ, TN
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}/\allowbreak{}extractions/\allowbreak{}\{extraction\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0006
+% Mô tả: Hủy việc đọc hóa đơn (\texttt{status=\allowbreak{}cancelled}); ảnh vẫn được giữ.
+% Quyền: Chủ
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}expenses/\allowbreak{}\{expense\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0009
+% Mô tả: Xóa mềm khoản chi, bỏ khỏi số dư tạm tính, thông báo cho người trả và người được chia. Trả 409 nếu sổ đã quyết toán.
+% Quyền: Chủ, TN
+\texttt{DELETE} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}receipt-\allowbreak{}photos/\allowbreak{}\{photo\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0006
+% Mô tả: Gỡ ảnh hóa đơn chưa gắn vào khoản chi nào.
+% Quyền: Chủ
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 19: Quỹ nhóm, quyết toán và khoản chuyển (\texttt{fund,\allowbreak{} settlement,\allowbreak{} debts,\allowbreak{} transfers})}
+\label{app:api-phan-19}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund/\allowbreak{}contributions} \\ \hline
+% UC: UC-11-0003
+% Mô tả: Đánh dấu đã chuyển hoặc đã trả tiền mặt cho một khoản góp; tạo khoản chuyển chờ xác nhận và thông báo người giữ quỹ. Người giữ quỹ tự góp thì ghi đã nhận ngay. Nhận \texttt{Idempotency-Key}.
+% Quyền: TV
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts/\allowbreak{}\{debt\_\allowbreak{}id\}/\allowbreak{}repayments} \\ \hline
+% UC: UC-11-0012
+% Mô tả: Đánh dấu đã chuyển hoặc tiền mặt cho khoản nợ (có thể trả một phần); tạo khoản chuyển chờ xác nhận và thông báo người nhận.
+% Quyền: Người nợ
+\texttt{POST} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers} \\ \hline
+% UC: UC-11-0013
+% Mô tả: Người nhận tự ghi đã nhận tiền khi người trả chưa đánh dấu.
+% Quyền: Người nhận
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund} \\ \hline
+% UC: UC-11-0002, UC-11-0003
+% Mô tả: Quỹ nhóm: người giữ, số dư, hạn góp, mức góp đề xuất, số đã góp và còn thiếu của người gọi, cờ đã khai tài khoản nhận tiền của từng thành viên.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}settlement-\allowbreak{}preview} \\ \hline
+% UC: UC-11-0011
+% Mô tả: Bản xem trước quyết toán: số dư ròng và cách tính của từng người (kể cả người đã rời nhóm), danh sách khoản nợ dự kiến, khoản góp còn chờ xác nhận, phiên bản sổ.
+% Quyền: TN
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}settlement} \\ \hline
+% UC: UC-11-0010, UC-11-0011
+% Mô tả: Kết quả quyết toán đã lưu.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts} \\ \hline
+% UC: UC-11-0010, UC-11-0012
+% Mô tả: Khoản nợ sau quyết toán, lọc \texttt{role=\allowbreak{}debtor|\allowbreak{}creditor} theo người gọi.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts/\allowbreak{}\{debt\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0012
+% Mô tả: Người nhận, số tiền, trạng thái và cách tính khoản nợ.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers} \\ \hline
+% UC: UC-11-0013
+% Mô tả: Khoản chuyển, lọc \texttt{status} và \texttt{role=\allowbreak{}recipient|\allowbreak{}payer}; người nhận dùng để xem danh sách chờ xác nhận.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers/\allowbreak{}\{transfer\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0013
+% Mô tả: Người chuyển, số tiền, thời điểm đánh dấu và nội dung chuyển khoản có mã tham chiếu.
+% Quyền: Người nhận, người trả
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund/\allowbreak{}payment-\allowbreak{}code} \\ \hline
+% UC: UC-11-0003
+% Mô tả: Tạo mã VietQR (chuẩn NAPAS) cho số tiền muốn góp: tài khoản của người giữ quỹ, số tiền và mã tham chiếu. Không ghi khoản góp. Trả 409 nếu sổ đã quyết toán.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}debts/\allowbreak{}\{debt\_\allowbreak{}id\}/\allowbreak{}payment-\allowbreak{}code} \\ \hline
+% UC: UC-11-0012
+% Mô tả: Tạo mã VietQR cho khoản nợ hoặc một phần khoản nợ. Trả 409 nếu người nhận chưa khai tài khoản nhận tiền.
+% Quyền: Người nợ
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}fund} \\ \hline
+% UC: UC-11-0002
+% Mô tả: Thiết lập hoặc sửa quỹ: người giữ quỹ, mức góp đề xuất từng người, hạn góp. Đổi người giữ quỹ tạo khoản chuyển bàn giao số dư. Trả 422 và gửi đề nghị khai báo nếu người giữ quỹ chưa có tài khoản nhận tiền.
+% Quyền: TN
+\texttt{PUT} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}settlement} \\ \hline
+% UC: UC-11-0011
+% Mô tả: Quyết toán: khóa sổ, khoản chi và khoản góp, tạo khoản nợ, đăng tin nhắn hệ thống, thông báo từng người. Bắt buộc \texttt{If-Match} theo phiên bản sổ; trả 412 nếu dữ liệu đổi sau bản xem trước; 409 nếu chuyến đi chưa kết thúc hoặc sổ đã quyết toán.
+% Quyền: TN
+\texttt{PATCH} & \texttt{/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}transfers/\allowbreak{}\{transfer\_\allowbreak{}id\}} \\ \hline
+% UC: UC-11-0013, UC-11-0002
+% Mô tả: Người nhận xác nhận (\texttt{status=\allowbreak{}received}, kèm \texttt{actual\_\allowbreak{}amount} nếu khác) hoặc báo chưa nhận được (\texttt{status=\allowbreak{}not\_\allowbreak{}received}). Mỗi khoản chuyển chỉ được tính một lần; trả 409 nếu đã xác nhận.
+% Quyền: Người nhận
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 20: Tài khoản nhận tiền và ngân hàng (\texttt{payout-account,\allowbreak{} banks})}
+\label{app:api-phan-20}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}banks} \\ \hline
+% UC: UC-11-0001
+% Mô tả: Danh sách ngân hàng hỗ trợ VietQR.
+% Quyền: TV
+\texttt{GET} & \texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account} \\ \hline
+% UC: UC-11-0001
+% Mô tả: Tài khoản nhận tiền của người gọi; số tài khoản được che bớt.
+% Quyền: TV
+\texttt{QUERY} & \texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account} \\ \hline
+% UC: UC-11-0001
+% Mô tả: Kiểm tra định dạng số tài khoản, chuẩn hóa tên chủ tài khoản và tạo mã VietQR mẫu không kèm số tiền để quét thử. Không lưu.
+% Quyền: TV
+\texttt{PUT} & \texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account} \\ \hline
+% UC: UC-11-0001
+% Mô tả: Lưu hoặc thay tài khoản nhận tiền; số tài khoản được mã hóa khi lưu. Trả 422 kèm lỗi theo trường.
+% Quyền: TV
+\texttt{DELETE} & \texttt{/\allowbreak{}me/\allowbreak{}payout-\allowbreak{}account} \\ \hline
+% UC: UC-11-0001
+% Mô tả: Gỡ tài khoản nhận tiền.
+% Quyền: TV
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 21: Quản trị dữ liệu địa điểm và cộng đồng (\texttt{admin: places,\allowbreak{} proposals,\allowbreak{} reference-trips})}
+\label{app:api-phan-21}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}revisions} \\ \hline
+% UC: UC-10-0001, UC-10-0002
+% Mô tả: Tạo phiên bản mới của địa điểm kèm nguồn và lý do: sửa trường, đánh dấu ngừng hoạt động, hoặc xác minh (\texttt{verification\_\allowbreak{}status=\allowbreak{}verified}). Bắt buộc \texttt{If-Match}; trả 412 kèm bản mới nhất nếu người khác vừa lưu; 422 nếu nguồn trống hoặc không hợp lệ.
+% Quyền: BA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}} \\ \hline
+% UC: UC-10-0001, UC-10-0002
+% Mô tả: Các trường của địa điểm cùng giá trị, nguồn và thời điểm cập nhật từng trường.
+% Quyền: BA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}sources} \\ \hline
+% UC: UC-10-0002
+% Mô tả: Các nguồn dữ liệu được phép dùng.
+% Quyền: BA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}proposals} \\ \hline
+% UC: UC-10-0003
+% Mô tả: Hàng chờ đề xuất, lọc \texttt{status}; đề xuất gần một địa điểm đã có mang nhãn ``Có thể trùng''.
+% Quyền: BA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}} \\ \hline
+% UC: UC-10-0003
+% Mô tả: Chi tiết đề xuất kèm các địa điểm ở gần.
+% Quyền: BA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}reference-\allowbreak{}trips} \\ \hline
+% UC: UC-10-0004
+% Mô tả: Chuyến đi tham khảo, lọc \texttt{status}.
+% Quyền: BA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}reference-\allowbreak{}trip-\allowbreak{}removal-\allowbreak{}reasons} \\ \hline
+% UC: UC-10-0004
+% Mô tả: Danh sách lý do gỡ theo quy tắc đăng bài.
+% Quyền: BA
+\texttt{QUERY} & \texttt{/\allowbreak{}admin/\allowbreak{}places} \\ \hline
+% UC: UC-10-0001
+% Mô tả: Rà soát địa điểm: lọc mức tin cậy, trường còn thiếu hoặc lâu chưa cập nhật; địa điểm chưa xác minh lên trước; kèm số bản ghi mỗi mức.
+% Quyền: BA
+\texttt{QUERY} & \texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}revisions} \\ \hline
+% UC: UC-10-0002
+% Mô tả: Kiểm tra nguồn và giá trị, trả bản xem trước gồm giá trị cũ và mới, không lưu.
+% Quyền: BA
+\texttt{QUERY} & \texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}sources/\allowbreak{}\{source\_\allowbreak{}id\}} \\ \hline
+% UC: UC-10-0002
+% Mô tả: Tra giá trị của một địa điểm từ nguồn được phép để điền vào biểu mẫu.
+% Quyền: BA
+\texttt{PUT} & \texttt{/\allowbreak{}admin/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}cover-\allowbreak{}photo} \\ \hline
+% UC: UC-10-0002
+% Mô tả: Thay ảnh đặc trưng; ghi thành phiên bản mới.
+% Quyền: BA
+\texttt{PATCH} & \texttt{/\allowbreak{}admin/\allowbreak{}place-\allowbreak{}proposals/\allowbreak{}\{proposal\_\allowbreak{}id\}} \\ \hline
+% UC: UC-10-0003
+% Mô tả: Quyết định đề xuất (\texttt{decision=\allowbreak{}approved|\allowbreak{}rejected|\allowbreak{}needs\_\allowbreak{}info}, \texttt{reason}). Duyệt thì tạo địa điểm với nguồn là người đề xuất. Trả 409 nếu đề xuất đã có quyết định hoặc trùng địa điểm đã có; 422 nếu thiếu lý do.
+% Quyền: BA
+\texttt{PATCH} & \texttt{/\allowbreak{}admin/\allowbreak{}reference-\allowbreak{}trips/\allowbreak{}\{reference\_\allowbreak{}trip\_\allowbreak{}id\}} \\ \hline
+% UC: UC-10-0004
+% Mô tả: Gỡ chuyến đi tham khảo vi phạm (\texttt{status=\allowbreak{}removed}, \texttt{reason\_\allowbreak{}code}), chặn tạo chuyến đi mới từ nó và gửi tin nhắn từ chối cho tác giả. Trả 410 nếu tác giả đã gỡ.
+% Quyền: BA
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 22: Quản trị hệ thống (\texttt{admin: accounts})}
+\label{app:api-phan-22}
+UC-10-0005 (Sentry) không có endpoint trong Gin API: System Admin làm việc trên giao diện của Sentry.
+
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}accounts} \\ \hline
+% UC: UC-10-0007, UC-10-0008
+% Mô tả: Tìm tài khoản theo \texttt{email}.
+% Quyền: SA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}} \\ \hline
+% UC: UC-10-0007, UC-10-0008
+% Mô tả: Tài khoản kèm vai trò quản trị và trạng thái khóa.
+% Quyền: SA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}role-\allowbreak{}assignments} \\ \hline
+% UC: UC-10-0007
+% Mô tả: Các tài khoản đang có vai trò quản trị.
+% Quyền: SA
+\texttt{GET} & \texttt{/\allowbreak{}admin/\allowbreak{}audit-\allowbreak{}logs} \\ \hline
+% UC: UC-10-0007, UC-10-0008
+% Mô tả: Nhật ký cấp, thu hồi vai trò, khóa tài khoản và sửa dữ liệu địa điểm; lọc theo người thực hiện, hành động, đối tượng.
+% Quyền: SA
+\texttt{GET} & \texttt{/\allowbreak{}internal/\allowbreak{}auth/\allowbreak{}grafana} \\ \hline
+% UC: UC-10-0006
+% Mô tả: Nginx gọi qua \texttt{auth\_\allowbreak{}request} cho mỗi yêu cầu tới \texttt{/grafana}: 204 nếu tài khoản là System Admin, 403 nếu không.
+% Quyền: Nội bộ
+\texttt{PUT} & \texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}/\allowbreak{}admin-\allowbreak{}role} \\ \hline
+% UC: UC-10-0007
+% Mô tả: Cấp vai trò (\texttt{role=\allowbreak{}business\_\allowbreak{}admin|\allowbreak{}system\_\allowbreak{}admin}), ghi nhật ký. Trả 409 nếu tài khoản đang giữ vai trò quản trị kia.
+% Quyền: SA
+\texttt{PATCH} & \texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}} \\ \hline
+% UC: UC-10-0008
+% Mô tả: Khóa hoặc mở khóa (\texttt{locked}, \texttt{reason} bắt buộc), ghi nhật ký; tài khoản bị khóa bị từ chối từ yêu cầu kế tiếp. Trả 403 với System Admin khởi tạo.
+% Quyền: SA
+\texttt{DELETE} & \texttt{/\allowbreak{}admin/\allowbreak{}accounts/\allowbreak{}\{user\_\allowbreak{}id\}/\allowbreak{}admin-\allowbreak{}role} \\ \hline
+% UC: UC-10-0007
+% Mô tả: Thu hồi vai trò quản trị, ghi nhật ký. Trả 403 với System Admin khởi tạo.
+% Quyền: SA
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 23: Cấu hình và tình trạng hệ thống (\texttt{system})}
+\label{app:api-phan-23}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{GET} & \texttt{/\allowbreak{}config/\allowbreak{}client} \\ \hline
+% UC: UC-05-0004, UC-05-0018
+% Mô tả: Cấu hình cho ứng dụng khách: độ dài tin nhắn tối đa, kích thước và kiểu tệp cho phép, thời hạn lời mời, phiên bản điều khoản hiện hành.
+% Quyền: Khách
+\texttt{GET} & \texttt{/\allowbreak{}terms/\allowbreak{}current} \\ \hline
+% UC: UC-01-0001
+% Mô tả: Điều khoản sử dụng và Chính sách quyền riêng tư hiện hành.
+% Quyền: Khách
+\texttt{GET} & \texttt{/\allowbreak{}terms/\allowbreak{}\{version\}} \\ \hline
+% UC: UC-01-0002
+% Mô tả: Một phiên bản điều khoản cụ thể.
+% Quyền: Khách
+\texttt{GET} & \texttt{/\allowbreak{}healthz} \\ \hline
+% UC: UC-10-0006
+% Mô tả: Tình trạng Gin API và kết nối PostgreSQL (nằm ngoài tiền tố \texttt{/api/v1}).
+% Quyền: Nội bộ
+\texttt{HEAD} & \texttt{/\allowbreak{}healthz} \\ \hline
+% UC: UC-10-0006
+% Mô tả: Như trên, không có thân phản hồi.
+% Quyền: Nội bộ
+\texttt{OPTIONS} & \texttt{/\allowbreak{}\{path\}} \\ \hline
+% UC: —
+% Mô tả: Trả header \texttt{Allow} và, với tài nguyên nhận QUERY, header \texttt{Accept-Query}.
+% Quyền: Khách
+\end{longtable}}
+\FloatBarrier
+
+\Needspace{10\baselineskip}
+\subsection{Phần 24: Nội bộ: Harness và Synapse (\texttt{internal})}
+\label{app:api-phan-24}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{POST} & \texttt{\{harness\}/\allowbreak{}v1/\allowbreak{}runs} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Gin API giao một lượt xử lý AI cho Harness (yêu cầu hệ thống, diễn giải, đọc hóa đơn, tóm tắt đánh giá). Trả 202 kèm \texttt{run\_\allowbreak{}id}.
+% Quyền: Nội bộ
+\texttt{POST} & \texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}system-\allowbreak{}requests/\allowbreak{}\{request\_\allowbreak{}id\}/\allowbreak{}proposals} \\ \hline
+% UC: UC-05-0007, UC-05-0011
+% Mô tả: Công cụ của Harness: đề xuất một thao tác (khai báo, chọn địa điểm, tạo bình chọn, gợi ý phương án) chờ người dùng xác nhận. Gin API kiểm tra dữ liệu bằng thẻ \texttt{binding}.
+% Quyền: Nội bộ
+\texttt{SSE} & \texttt{\{harness\}/\allowbreak{}v1/\allowbreak{}runs/\allowbreak{}\{run\_\allowbreak{}id\}/\allowbreak{}events} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Gin API đọc sự kiện của lượt xử lý (\texttt{stage}, \texttt{delta}, \texttt{tool\_\allowbreak{}call}, \texttt{result}, \texttt{error}) rồi chuyển tiếp tới luồng SSE của người dùng.
+% Quyền: Nội bộ
+\texttt{GET} & \texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}trips/\allowbreak{}\{trip\_\allowbreak{}id\}/\allowbreak{}context} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Công cụ của Harness: tóm tắt chuyến đi trong phạm vi người yêu cầu được xem. Token có phạm vi hẹp.
+% Quyền: Nội bộ
+\texttt{GET} & \texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}reviews} \\ \hline
+% UC: UC-06-0002
+% Mô tả: Công cụ của Harness: các bài đánh giá được phép dùng để tóm tắt.
+% Quyền: Nội bộ
+\texttt{GET} & \texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}faq} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Công cụ của Harness: tra trang FAQ và chính sách.
+% Quyền: Nội bộ
+\texttt{QUERY} & \texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}places} \\ \hline
+% UC: UC-05-0007, UC-06-0001
+% Mô tả: Công cụ của Harness: tìm địa điểm theo điều kiện có cấu trúc.
+% Quyền: Nội bộ
+\texttt{PUT} & \texttt{/\allowbreak{}internal/\allowbreak{}v1/\allowbreak{}tools/\allowbreak{}places/\allowbreak{}\{place\_\allowbreak{}id\}/\allowbreak{}review-\allowbreak{}summary} \\ \hline
+% UC: UC-06-0002
+% Mô tả: Công cụ của Harness: ghi kết quả tóm tắt đánh giá ba thẻ.
+% Quyền: Nội bộ
+\texttt{PUT} & \texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}app/\allowbreak{}v1/\allowbreak{}transactions/\allowbreak{}\{txn\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0017
+% Mô tả: Synapse đẩy sự kiện phòng tới Gin API theo Application Service API; Gin API dùng sự kiện trả lời để tạo thông báo cho tác giả tin nhắn gốc.
+% Quyền: Nội bộ
+\texttt{DELETE} & \texttt{\{harness\}/\allowbreak{}v1/\allowbreak{}runs/\allowbreak{}\{run\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0007
+% Mô tả: Hủy lượt xử lý khi người dùng hủy yêu cầu.
+% Quyền: Nội bộ
+\end{longtable}}
+\FloatBarrier
+
+\subsection{Endpoint Matrix do ứng dụng khách gọi trực tiếp}
+\label{app:api-matrix}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|P{1.65cm}|P{13.2cm}|}
+\caption{Các endpoint của Matrix Client-Server API mà ứng dụng khách gọi trực tiếp}\label{tab:api-matrix}\\
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endfirsthead
+\hline
+\textbf{Phương\newline thức} & \textbf{Đường dẫn} \\
+\hline \endhead
+\hline \endfoot
+\texttt{PUT} & \texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}client/\allowbreak{}v3/\allowbreak{}rooms/\allowbreak{}\{room\_\allowbreak{}id\}/\allowbreak{}send/\allowbreak{}m.room.message/\allowbreak{}\{txn\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0004, UC-05-0015, UC-05-0017
+% Vai trò: Gửi tin nhắn; trả lời dùng quan hệ rich reply, sửa dùng \texttt{m.replace}. \texttt{txn\_\allowbreak{}id} chống gửi trùng.
+\texttt{PUT} & \texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}client/\allowbreak{}v3/\allowbreak{}rooms/\allowbreak{}\{room\_\allowbreak{}id\}/\allowbreak{}redact/\allowbreak{}\{event\_\allowbreak{}id\}/\allowbreak{}\{txn\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0016
+% Vai trò: Xóa tin nhắn; homeserver để lại sự kiện đã bị xóa nội dung.
+\texttt{POST} & \texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}media/\allowbreak{}v3/\allowbreak{}upload} \\ \hline
+% UC: UC-05-0018
+% Vai trò: Tải tệp đính kèm lên homeserver.
+\texttt{GET} & \texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}client/\allowbreak{}v1/\allowbreak{}media/\allowbreak{}download/\allowbreak{}\{server\_\allowbreak{}name\}/\allowbreak{}\{media\_\allowbreak{}id\}} \\ \hline
+% UC: UC-05-0018
+% Vai trò: Tải tệp đính kèm, có xác thực.
+\texttt{GET} & \texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}client/\allowbreak{}v3/\allowbreak{}sync} \\ \hline
+% UC: UC-05-0004, UC-05-0006
+% Vai trò: Nhận sự kiện mới bằng long-polling.
+\texttt{GET} & \texttt{/\allowbreak{}\_\allowbreak{}matrix/\allowbreak{}client/\allowbreak{}v3/\allowbreak{}rooms/\allowbreak{}\{room\_\allowbreak{}id\}/\allowbreak{}messages} \\ \hline
+% UC: UC-05-0006
+% Vai trò: Tải lịch sử tin nhắn theo trang.
+\end{longtable}}
+\FloatBarrier
