@@ -38,7 +38,7 @@ import (
 // @version	1.0
 // @BasePath	/
 func main() {
-	configPath := flag.String("config", "config.yaml", "path to the YAML config file")
+	configPath := flag.String("config", "/config/api/config.yaml", "path to the YAML config file")
 	envPath := flag.String("env", ".env", "path to the .env file with secrets (optional)")
 	flag.Parse()
 

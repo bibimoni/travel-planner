@@ -1,14 +1,11 @@
-# Secrets come from .env; everything else from config.yaml.
+# Settings live in config/api/config.yaml (Compose). .env here only feeds the database targets below.
 #   HARMOTREK_DATABASE__URL  runtime login (harmotrek_api)
 #   MIGRATE_DATABASE_URL     migration login (harmotrek_migrator); defaults to the runtime URL
 -include .env
 export
 MIGRATE_DATABASE_URL ?= $(HARMOTREK_DATABASE__URL)
 
-.PHONY: run build test test-integration lint docs docs-check check hooks migrate-up migrate-down
-
-run:
-	go run ./cmd/api
+.PHONY: build test test-integration lint docs docs-check check hooks migrate-up migrate-down
 
 build:
 	go build -o bin/api ./cmd/api

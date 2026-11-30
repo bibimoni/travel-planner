@@ -2,7 +2,7 @@
 //
 // Sources, later ones override earlier ones:
 //
-//  1. config.yaml           non-secret settings, committed (address, timeouts, log level, …)
+//  1. config/api/config.yaml  non-secret settings, committed; mounted by Compose, path set with -config
 //  2. .env                  secrets for local development, git-ignored (optional)
 //  3. environment variables secrets in deployed environments
 //
