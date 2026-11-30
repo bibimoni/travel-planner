@@ -7,6 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 )
 
 // RequestLogger attaches a request-scoped zerolog logger to the request context
@@ -14,11 +16,11 @@ import (
 func RequestLogger(base zerolog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
-		reqID := c.GetHeader("X-Request-ID")
+		reqID := c.GetHeader(common.HeaderRequestID)
 		if reqID == "" {
 			reqID = uuid.NewString()
 		}
-		c.Header("X-Request-ID", reqID)
+		c.Header(common.HeaderRequestID, reqID)
 
 		log := base.With().Str("request_id", reqID).Logger()
 		c.Request = c.Request.WithContext(log.WithContext(c.Request.Context()))

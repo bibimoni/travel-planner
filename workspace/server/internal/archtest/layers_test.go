@@ -2,7 +2,7 @@
 // fails CI before it can grow into an import cycle.
 //
 //	controller → usecase → service → repository → model
-//	router     → controller, middleware
+//	router     → controller, middleware, common
 //	cmd/api    → anything (composition root)
 //
 // A package may import only the internal packages listed for it, and none of the
@@ -37,9 +37,11 @@ var rules = map[string]rule{
 	"repository": {allow: []string{"model"}, forbid: []string{gin}},
 	"service":    {allow: []string{"model", "repository"}, forbid: []string{gin, gorm}},
 	"usecase":    {allow: []string{"model", "service"}, forbid: []string{gin, gorm}},
-	"controller": {allow: []string{"model", "usecase"}, forbid: []string{gorm}},
-	"middleware": {allow: nil, forbid: []string{gorm}},
-	"router":     {allow: []string{"controller", "middleware"}, forbid: []string{gorm}},
+	"common":     {allow: nil, forbid: []string{"github.com/", gorm}},
+	"response":   {allow: []string{"model", "common"}, forbid: []string{gorm}},
+	"controller": {allow: []string{"model", "usecase", "response", "common"}, forbid: []string{gorm}},
+	"middleware": {allow: []string{"model", "response", "common"}, forbid: []string{gorm}},
+	"router":     {allow: []string{"controller", "middleware", "common"}, forbid: []string{gorm}},
 	"config":     {allow: nil, forbid: []string{gin, gorm}},
 	"database":   {allow: nil, forbid: []string{gin}},
 	"archtest":   {allow: nil},

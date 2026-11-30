@@ -14,3 +14,7 @@ server:
 
 matrix:
   server_name: harmotrek.local
+
+cors:
+  allowed_origins:
+    - http://localhost:3000

@@ -22,6 +22,7 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -57,9 +58,19 @@ func main() {
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
 	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
 
-	handler := router.New(log, database.Pinger{DB: db}, router.Controllers{
-		Trip: controller.NewTripController(tripUC),
-	})
+	handler := router.New(
+		router.Middlewares{
+			RequestLogger: middleware.RequestLogger(log),
+			CORS: middleware.CORS(middleware.CORSPolicy{
+				AllowAnyOrigin: cfg.IsDevelopment(),
+				AllowedOrigins: cfg.CORS.AllowedOrigins,
+			}),
+		},
+		router.Controllers{
+			Health: controller.NewHealthController(database.Pinger{DB: db}),
+			Trip:   controller.NewTripController(tripUC),
+		},
+	)
 	srv := &http.Server{
 		Addr:         cfg.Addr(),
 		Handler:      handler,

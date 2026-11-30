@@ -6,7 +6,7 @@
 //	Logic  — usecase:     ctx, *XInput  → *XOutput          (business rules, no HTTP)
 //	Output — WriteOutput: *gin.Context, *XOutput           (presenter: status + JSON body)
 //
-// Errors from either step go through WriteError, which maps domain errors to status codes.
+// Errors from either step go through response.Error, which maps domain errors to status codes.
 package controller
 
 import (
@@ -16,6 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/response"
 )
 
 func Invoke[Input, Output any](
@@ -26,12 +27,12 @@ func Invoke[Input, Output any](
 	return func(c *gin.Context) {
 		in, err := getInput(c)
 		if err != nil {
-			WriteError(c, fmt.Errorf("%w: %v", model.ErrInvalidInput, err))
+			response.Error(c, fmt.Errorf("%w: %v", model.ErrInvalidInput, err))
 			return
 		}
 		out, err := run(c.Request.Context(), in)
 		if err != nil {
-			WriteError(c, err)
+			response.Error(c, err)
 			return
 		}
 		writeOutput(c, out)
