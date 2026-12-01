@@ -22,7 +22,7 @@ type NotificationConfig struct {
 }
 
 type NotificationService interface {
-	Notify(ctx context.Context, recipients []string, eventType string, payload model.NotificationPayload, channels []model.NotificationChannel) error
+	Notify(ctx context.Context, recipients []string, eventType model.NotificationEventType, payload model.NotificationPayload, channels []model.NotificationChannel) error
 	List(ctx context.Context, userID string, unreadOnly bool, limit, offset int) ([]model.Notification, int64, error)
 	UnreadCount(ctx context.Context, userID string) (int64, error)
 	Open(ctx context.Context, userID, notificationID string) (model.Notification, error)
@@ -45,11 +45,11 @@ func NewNotificationService(notifications repository.NotificationRepository, pub
 }
 
 // Notify is the only producer boundary: callers supply public content and channels, never transport details.
-func (s *notificationService) Notify(ctx context.Context, recipients []string, eventType string, payload model.NotificationPayload, channels []model.NotificationChannel) error {
+func (s *notificationService) Notify(ctx context.Context, recipients []string, eventType model.NotificationEventType, payload model.NotificationPayload, channels []model.NotificationChannel) error {
 	if len(recipients) == 0 || len(channels) == 0 {
 		return nil
 	}
-	if strings.TrimSpace(eventType) == "" {
+	if strings.TrimSpace(string(eventType)) == "" {
 		return model.InvalidFields{"type": model.RuleRequired}
 	}
 	if strings.TrimSpace(payload.Title) == "" {
@@ -87,7 +87,7 @@ func (s *notificationService) Notify(ctx context.Context, recipients []string, e
 		params := make([]repository.CreateNotificationParams, 0, len(recipientIDs))
 		for _, userID := range recipientIDs {
 			params = append(params, repository.CreateNotificationParams{
-				UserID: userID, Type: eventType, Title: payload.Title, Body: payload.Body, Link: payload.Link,
+				UserID: userID, Type: string(eventType), Title: payload.Title, Body: payload.Body, Link: payload.Link,
 			})
 		}
 		for start := 0; start < len(params); start += s.config.BatchSize {
@@ -259,6 +259,7 @@ func (s *notificationService) restoreEmails(messages []EmailMessage) error {
 	if len(messages) == 0 {
 		return nil
 	}
+	// Requeueing must outlive worker cancellation so unsent messages are not lost during shutdown.
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := s.queue.Enqueue(ctx, messages...); err != nil {

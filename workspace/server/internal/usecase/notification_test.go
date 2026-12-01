@@ -15,7 +15,7 @@ import (
 
 type mockNotificationService struct{ mock.Mock }
 
-func (m *mockNotificationService) Notify(ctx context.Context, recipients []string, eventType string, payload model.NotificationPayload, channels []model.NotificationChannel) error {
+func (m *mockNotificationService) Notify(ctx context.Context, recipients []string, eventType model.NotificationEventType, payload model.NotificationPayload, channels []model.NotificationChannel) error {
 	return m.Called(ctx, recipients, eventType, payload, channels).Error(0)
 }
 func (m *mockNotificationService) List(ctx context.Context, userID string, unreadOnly bool, limit, offset int) ([]model.Notification, int64, error) {

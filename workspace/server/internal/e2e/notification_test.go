@@ -62,7 +62,7 @@ func TestUC_05_0014_Basic_ListOpenAndReadByLink(t *testing.T) {
 	notifyForTest(t, app, []string{owner.id}, "conversation.shared", model.NotificationPayload{
 		Title: "Older", Body: "Older public summary", Link: "/conversations/shared",
 	})
-	notifyForTest(t, app, []string{owner.id}, "friend_request.received", model.NotificationPayload{
+	notifyForTest(t, app, []string{owner.id}, model.NotificationEventFriendRequestReceived, model.NotificationPayload{
 		Title: "Newest", Body: "A public profile sent a request", Link: "/friends/requests",
 	})
 	for title, age := range map[string]time.Duration{"Newest": time.Minute, "Linked": 2 * time.Minute, "Older": 3 * time.Minute} {
@@ -198,7 +198,7 @@ func TestUC_05_0014_Extra_FanoutExceedsInsertBatch(t *testing.T) {
 		users = append(users, user)
 		recipients = append(recipients, user.id)
 	}
-	notifyForTest(t, app, recipients, "friend_request.accepted", model.NotificationPayload{Title: "Fan-out complete"})
+	notifyForTest(t, app, recipients, model.NotificationEventFriendRequestAccepted, model.NotificationPayload{Title: "Fan-out complete"})
 
 	for _, user := range users {
 		response := authorizedJSON(t, app, user.token, http.MethodGet, "/api/v1/notifications", nil)
@@ -221,7 +221,7 @@ func TestUC_05_0014_Extra_SSEPublishesToEveryOpenTab(t *testing.T) {
 	first := openNotificationStream(t, server, user.token)
 	second := openNotificationStream(t, server, user.token)
 
-	notifyForTest(t, app, []string{user.id}, "friend_request.received", model.NotificationPayload{
+	notifyForTest(t, app, []string{user.id}, model.NotificationEventFriendRequestReceived, model.NotificationPayload{
 		Title: "Live request", Body: "Arrives without a refresh", Link: "/friends/requests",
 	})
 	for _, stream := range []*notificationStream{first, second} {
@@ -312,7 +312,7 @@ func seedNotificationUser(t *testing.T, app *testHarness, email, username string
 	return notificationTestUser{id: id, token: auth.Data.AccessToken}
 }
 
-func notifyForTest(t *testing.T, app *testHarness, recipients []string, eventType string, payload model.NotificationPayload, channels ...model.NotificationChannel) {
+func notifyForTest(t *testing.T, app *testHarness, recipients []string, eventType model.NotificationEventType, payload model.NotificationPayload, channels ...model.NotificationChannel) {
 	t.Helper()
 	if len(channels) == 0 {
 		channels = []model.NotificationChannel{model.NotifyChannelInApp}

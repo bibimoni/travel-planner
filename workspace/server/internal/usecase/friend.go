@@ -97,6 +97,7 @@ func (u *friendUsecase) SendFriendRequest(ctx context.Context, in *FriendPairInp
 	if err != nil {
 		return nil, err
 	}
+	// Account-only recipients have no traveler profile, so they cannot receive friend requests.
 	if recipient.DisplayName == "" {
 		return nil, model.ErrNotFound
 	}
@@ -104,7 +105,7 @@ func (u *friendUsecase) SendFriendRequest(ctx context.Context, in *FriendPairInp
 	if err != nil {
 		return nil, err
 	}
-	if err := u.notifications.Notify(ctx, []string{recipient.ID}, "friend_request.received", model.NotificationPayload{
+	if err := u.notifications.Notify(ctx, []string{recipient.ID}, model.NotificationEventFriendRequestReceived, model.NotificationPayload{
 		Title: "Lời mời kết bạn mới",
 		Body:  requester.DisplayName + " đã gửi cho bạn một lời mời kết bạn.",
 		Link:  "/friends/requests",
@@ -130,7 +131,7 @@ func (u *friendUsecase) AcceptFriendRequest(ctx context.Context, in *FriendPairI
 	if err != nil {
 		return nil, err
 	}
-	if err := u.notifications.Notify(ctx, []string{sender.ID}, "friend_request.accepted", model.NotificationPayload{
+	if err := u.notifications.Notify(ctx, []string{sender.ID}, model.NotificationEventFriendRequestAccepted, model.NotificationPayload{
 		Title: "Lời mời kết bạn đã được chấp nhận",
 		Body:  recipient.DisplayName + " đã chấp nhận lời mời kết bạn của bạn.",
 		Link:  "/friends",
