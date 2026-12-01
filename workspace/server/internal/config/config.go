@@ -29,12 +29,18 @@ const envPrefix = "HARMOTREK_"
 const EnvDevelopment = "development"
 
 type Config struct {
-	Environment string   `koanf:"environment"`
-	Log         Log      `koanf:"log"`
-	Server      Server   `koanf:"server"`
-	Database    Database `koanf:"database"`
-	Matrix      Matrix   `koanf:"matrix"`
-	CORS        CORS     `koanf:"cors"`
+	Environment   string        `koanf:"environment"`
+	Log           Log           `koanf:"log"`
+	Server        Server        `koanf:"server"`
+	Database      Database      `koanf:"database"`
+	Redis         Redis         `koanf:"redis"`
+	Matrix        Matrix        `koanf:"matrix"`
+	Auth          Auth          `koanf:"auth"`
+	RateLimit     RateLimit     `koanf:"rate_limit"`
+	SMTP          SMTP          `koanf:"smtp"`
+	Storage       Storage       `koanf:"storage"`
+	Notifications Notifications `koanf:"notifications"`
+	CORS          CORS          `koanf:"cors"`
 }
 
 type Log struct {
@@ -53,8 +59,61 @@ type Database struct {
 	URL string `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
 }
 
+type Redis struct {
+	URL string `koanf:"url"` // secret: set HARMOTREK_REDIS__URL
+}
+
 type Matrix struct {
 	ServerName string `koanf:"server_name"`
+}
+
+type Auth struct {
+	RegistrationCodeTTL time.Duration `koanf:"registration_code_ttl"`
+	ResetCodeTTL        time.Duration `koanf:"reset_code_ttl"`
+	AccessTokenTTL      time.Duration `koanf:"access_token_ttl"`
+	RefreshTokenTTL     time.Duration `koanf:"refresh_token_ttl"`
+	AttemptLimit        int           `koanf:"attempt_limit"`
+	AccessTokenSecret   string        `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
+}
+
+type RateLimit struct {
+	Register       RateLimitRule `koanf:"register"`
+	RegisterVerify RateLimitRule `koanf:"register_verify"`
+	Login          RateLimitRule `koanf:"login"`
+	Forgot         RateLimitRule `koanf:"forgot"`
+	Reset          RateLimitRule `koanf:"reset"`
+}
+
+type RateLimitRule struct {
+	Count  int           `koanf:"count"`
+	Window time.Duration `koanf:"window"`
+}
+
+type SMTP struct {
+	Host     string `koanf:"host"`
+	Port     int    `koanf:"port"`
+	From     string `koanf:"from"`
+	Username string `koanf:"username"` // secret: set HARMOTREK_SMTP__USERNAME
+	Password string `koanf:"password"` // secret: set HARMOTREK_SMTP__PASSWORD
+}
+
+type Storage struct {
+	Endpoint       string `koanf:"endpoint"`
+	Bucket         string `koanf:"bucket"`
+	PublicBasePath string `koanf:"public_base_path"`
+	AvatarMaxBytes int64  `koanf:"avatar_max_bytes"`
+	AccessKey      string `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
+	SecretKey      string `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
+}
+
+type Notifications struct {
+	BatchSize int               `koanf:"batch_size"`
+	Email     NotificationEmail `koanf:"email"`
+}
+
+type NotificationEmail struct {
+	BatchSize  int `koanf:"batch_size"`
+	RatePerSec int `koanf:"rate_per_sec"`
 }
 
 type CORS struct {

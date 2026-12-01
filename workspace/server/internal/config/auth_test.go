@@ -1,0 +1,54 @@
+package config_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+)
+
+func TestAuthPlatformDefaults(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	t.Setenv("HARMOTREK_REDIS__URL", "redis://:test@localhost:6379/0")
+	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "test-access-secret")
+	t.Setenv("HARMOTREK_SMTP__USERNAME", "smtp-user")
+	t.Setenv("HARMOTREK_SMTP__PASSWORD", "smtp-password")
+	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "storage-key")
+	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "storage-secret")
+
+	cfg, err := config.Load("../../../../config/api/config.yaml", "missing.env")
+	require.NoError(t, err)
+
+	assert.Equal(t, cfg.Redis.URL, "redis://:test@localhost:6379/0")
+	assert.Equal(t, 24*time.Hour, cfg.Auth.RegistrationCodeTTL)
+	assert.Equal(t, 30*time.Minute, cfg.Auth.ResetCodeTTL)
+	assert.Equal(t, 15*time.Minute, cfg.Auth.AccessTokenTTL)
+	assert.Equal(t, 30*24*time.Hour, cfg.Auth.RefreshTokenTTL)
+	assert.Equal(t, 5, cfg.Auth.AttemptLimit)
+	assert.Equal(t, "test-access-secret", cfg.Auth.AccessTokenSecret)
+
+	assert.Equal(t, 5, cfg.RateLimit.Register.Count)
+	assert.Equal(t, 15*time.Minute, cfg.RateLimit.Register.Window)
+	assert.Equal(t, 10, cfg.RateLimit.RegisterVerify.Count)
+	assert.Equal(t, 10, cfg.RateLimit.Login.Count)
+	assert.Equal(t, 5, cfg.RateLimit.Forgot.Count)
+	assert.Equal(t, 10, cfg.RateLimit.Reset.Count)
+
+	assert.Equal(t, "mailpit", cfg.SMTP.Host)
+	assert.Equal(t, 1025, cfg.SMTP.Port)
+	assert.Equal(t, "no-reply@harmotrek.local", cfg.SMTP.From)
+	assert.Equal(t, "smtp-user", cfg.SMTP.Username)
+	assert.Equal(t, "smtp-password", cfg.SMTP.Password)
+	assert.Equal(t, "http://seaweedfs:8333", cfg.Storage.Endpoint)
+	assert.Equal(t, "harmotrek", cfg.Storage.Bucket)
+	assert.Equal(t, "/storage", cfg.Storage.PublicBasePath)
+	assert.Equal(t, int64(5<<20), cfg.Storage.AvatarMaxBytes)
+	assert.Equal(t, "storage-key", cfg.Storage.AccessKey)
+	assert.Equal(t, "storage-secret", cfg.Storage.SecretKey)
+	assert.Equal(t, 500, cfg.Notifications.BatchSize)
+	assert.Equal(t, 50, cfg.Notifications.Email.BatchSize)
+	assert.Equal(t, 10, cfg.Notifications.Email.RatePerSec)
+}
