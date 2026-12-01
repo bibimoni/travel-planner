@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -49,6 +50,11 @@ func newTestHarness(t *testing.T) *testHarness {
 	if dsn == "" || redisURL == "" {
 		t.Skip("TEST_DATABASE_URL and TEST_REDIS_URL must be set")
 	}
+	redisOptions, err := redis.ParseURL(redisURL)
+	require.NoError(t, err)
+	if redisOptions.DB == 0 {
+		t.Fatal("refusing to use Redis database 0 for tests: database 0 may contain development data; use database 15 in TEST_REDIS_URL")
+	}
 	ctx := context.Background()
 	schema := "e2e_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	admin, err := pgx.Connect(ctx, dsn)
@@ -84,8 +90,6 @@ func newTestHarness(t *testing.T) *testHarness {
 		require.NoError(t, sqlDB.Close())
 	})
 
-	redisOptions, err := redis.ParseURL(redisURL)
-	require.NoError(t, err)
 	redisClient := redis.NewClient(redisOptions)
 	require.NoError(t, redisClient.Ping(ctx).Err())
 	require.NoError(t, redisClient.FlushDB(ctx).Err())
@@ -122,6 +126,21 @@ func newTestHarness(t *testing.T) *testHarness {
 		Publisher:   platform.NewRedisPublisher(redisClient),
 		Subscriber:  platform.NewRedisSubscriber(redisClient),
 	}
+}
+
+func TestHarnessRejectsRedisDatabaseZero(t *testing.T) {
+	const helper = "HARMOTREK_E2E_REDIS_DB_ZERO_HELPER"
+	if os.Getenv(helper) == "1" {
+		t.Setenv("TEST_DATABASE_URL", "postgres://127.0.0.1:1/harmotrek")
+		t.Setenv("TEST_REDIS_URL", "redis://127.0.0.1:1/0")
+		newTestHarness(t)
+		return
+	}
+	command := exec.Command(os.Args[0], "-test.run=^TestHarnessRejectsRedisDatabaseZero$")
+	command.Env = append(os.Environ(), helper+"=1")
+	output, err := command.CombinedOutput()
+	require.Error(t, err)
+	require.Contains(t, string(output), "refusing to use Redis database 0 for tests")
 }
 
 func withSearchPath(t *testing.T, rawDSN, searchPath string) string {
