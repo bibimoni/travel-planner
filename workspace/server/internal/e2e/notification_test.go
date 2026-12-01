@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -235,6 +236,31 @@ func TestUC_05_0014_SSEPublishesToEveryOpenTab(t *testing.T) {
 	}
 }
 
+func TestUC_05_0014_Extra_SSEHeartbeatRechecksSessionAndLock(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		query string
+	}{
+		{name: "revoked session", query: "UPDATE login_sessions SET revoked_at = NOW() WHERE user_id = ?"},
+		{name: "expired session", query: "UPDATE login_sessions SET expires_at = NOW() - INTERVAL '1 second' WHERE user_id = ?"},
+		{name: "locked account", query: "UPDATE users SET is_locked = TRUE WHERE user_id = ?"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := newTestHarness(t, func(cfg *config.Config) { cfg.Notifications.HeartbeatInterval = 20 * time.Millisecond })
+			seedTerms(t, app, testTermsVersion)
+			user := seedNotificationUser(t, app, strings.ReplaceAll(tc.name, " ", ".")+"@example.com", strings.ReplaceAll(tc.name, " ", "."))
+			server := httptest.NewServer(app.Handler)
+			t.Cleanup(server.Close)
+			stream := openNotificationStream(t, server, user.token)
+
+			heartbeat := readNotificationEvent(t, stream.reader)
+			assert.Equal(t, ": heartbeat\n\n", heartbeat)
+			require.NoError(t, app.DB.Exec(tc.query, user.id).Error)
+			assertNotificationStreamCloses(t, stream.reader)
+		})
+	}
+}
+
 func TestNotificationEmailWorkerDeliversQueuedBatches(t *testing.T) {
 	app := newTestHarness(t, func(cfg *config.Config) {
 		cfg.Notifications.Email.BatchSize = 2
@@ -355,6 +381,18 @@ func openNotificationStream(t *testing.T, server *httptest.Server, token string)
 		require.NoError(t, response.Body.Close())
 	})
 	return &notificationStream{body: response, reader: bufio.NewReader(response.Body)}
+}
+
+func assertNotificationStreamCloses(t *testing.T, reader *bufio.Reader) {
+	t.Helper()
+	for {
+		_, err := reader.ReadString('\n')
+		if err == nil {
+			continue
+		}
+		require.ErrorIs(t, err, io.EOF)
+		return
+	}
 }
 
 func readNotificationEvent(t *testing.T, reader *bufio.Reader) string {

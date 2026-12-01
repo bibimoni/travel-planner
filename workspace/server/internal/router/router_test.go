@@ -136,7 +136,7 @@ func get(docs router.Docs, path string) int {
 			User:          controller.NewUserController(stubUsers{}, 5<<20),
 			Friends:       controller.NewFriendController(stubFriends{}),
 			Trip:          controller.NewTripController(stubTrips{}),
-			Notifications: controller.NewNotificationController(stubNotifications{}),
+			Notifications: controller.NewNotificationController(stubNotifications{}, nil, nil),
 		},
 		docs,
 	)

@@ -167,7 +167,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
 			Friends:       controller.NewFriendController(friendUC),
 			Trip:          controller.NewTripController(tripUC),
-			Notifications: controller.NewNotificationController(notificationUC),
+			Notifications: controller.NewNotificationController(notificationUC, sessionService, userService, cfg.Notifications.HeartbeatInterval),
 		},
 		nil,
 	)

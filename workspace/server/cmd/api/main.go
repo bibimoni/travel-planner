@@ -128,7 +128,7 @@ func main() {
 			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
 			Friends:       controller.NewFriendController(friendUC),
 			Trip:          controller.NewTripController(tripUC),
-			Notifications: controller.NewNotificationController(notificationUC),
+			Notifications: controller.NewNotificationController(notificationUC, sessionSvc, userSvc, cfg.Notifications.HeartbeatInterval),
 		},
 		swaggerDocs(cfg),
 	)

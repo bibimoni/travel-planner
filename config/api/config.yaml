@@ -46,6 +46,7 @@ storage:
 
 notifications:
   batch_size: 500
+  heartbeat_interval: 25s
   email:
     batch_size: 50
     rate_per_sec: 10

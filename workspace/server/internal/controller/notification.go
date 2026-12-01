@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -15,10 +16,29 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
-type NotificationController struct{ uc usecase.NotificationUsecase }
+const defaultNotificationHeartbeat = 25 * time.Second
 
-func NewNotificationController(uc usecase.NotificationUsecase) *NotificationController {
-	return &NotificationController{uc: uc}
+type notificationSessionState interface {
+	Active(ctx context.Context, sessionID string) (model.LoginSession, error)
+}
+
+type notificationAccountState interface {
+	ByID(ctx context.Context, userID string) (model.User, error)
+}
+
+type NotificationController struct {
+	uc                usecase.NotificationUsecase
+	sessions          notificationSessionState
+	users             notificationAccountState
+	heartbeatInterval time.Duration
+}
+
+func NewNotificationController(uc usecase.NotificationUsecase, sessions notificationSessionState, users notificationAccountState, heartbeat ...time.Duration) *NotificationController {
+	interval := defaultNotificationHeartbeat
+	if len(heartbeat) > 0 && heartbeat[0] > 0 {
+		interval = heartbeat[0]
+	}
+	return &NotificationController{uc: uc, sessions: sessions, users: users, heartbeatInterval: interval}
 }
 
 // ListNotifications implements UC-05-0014.
@@ -108,12 +128,12 @@ func (nc *NotificationController) ReadNotificationsByLink() gin.HandlerFunc {
 //	@Router		/api/v1/notifications/stream [get]
 func (nc *NotificationController) StreamNotifications() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		in, err := toNotificationUserInput(c)
+		principal, err := authPrincipal(c)
 		if err != nil {
 			response.Error(c, inputError(err))
 			return
 		}
-		notifications, err := nc.uc.StreamNotifications(c.Request.Context(), in)
+		notifications, err := nc.uc.StreamNotifications(c.Request.Context(), &usecase.NotificationUserInput{UserID: principal.UserID})
 		if err != nil {
 			response.Error(c, err)
 			return
@@ -124,10 +144,20 @@ func (nc *NotificationController) StreamNotifications() gin.HandlerFunc {
 		c.Header("X-Accel-Buffering", "no")
 		c.Writer.WriteHeader(http.StatusOK)
 		c.Writer.Flush()
+		heartbeat := time.NewTicker(nc.heartbeatInterval)
+		defer heartbeat.Stop()
 		for {
 			select {
 			case <-c.Request.Context().Done():
 				return
+			case <-heartbeat.C:
+				if !nc.streamActive(c.Request.Context(), principal) {
+					return
+				}
+				if _, err := fmt.Fprint(c.Writer, ": heartbeat\n\n"); err != nil {
+					return
+				}
+				c.Writer.Flush()
 			case notification, ok := <-notifications:
 				if !ok {
 					return
@@ -143,6 +173,18 @@ func (nc *NotificationController) StreamNotifications() gin.HandlerFunc {
 			}
 		}
 	}
+}
+
+func (nc *NotificationController) streamActive(ctx context.Context, principal model.Principal) bool {
+	if nc.sessions == nil || nc.users == nil {
+		return false
+	}
+	user, err := nc.users.ByID(ctx, principal.UserID)
+	if err != nil || user.Locked {
+		return false
+	}
+	session, err := nc.sessions.Active(ctx, principal.SessionID)
+	return err == nil && session.UserID == principal.UserID
 }
 
 func notificationUserID(c *gin.Context) (string, error) {

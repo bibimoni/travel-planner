@@ -107,8 +107,9 @@ type Storage struct {
 }
 
 type Notifications struct {
-	BatchSize int               `koanf:"batch_size"`
-	Email     NotificationEmail `koanf:"email"`
+	BatchSize         int               `koanf:"batch_size"`
+	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
+	Email             NotificationEmail `koanf:"email"`
 }
 
 type NotificationEmail struct {

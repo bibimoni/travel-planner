@@ -49,6 +49,7 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	assert.Equal(t, "storage-key", cfg.Storage.AccessKey)
 	assert.Equal(t, "storage-secret", cfg.Storage.SecretKey)
 	assert.Equal(t, 500, cfg.Notifications.BatchSize)
+	assert.Equal(t, 25*time.Second, cfg.Notifications.HeartbeatInterval)
 	assert.Equal(t, 50, cfg.Notifications.Email.BatchSize)
 	assert.Equal(t, 10, cfg.Notifications.Email.RatePerSec)
 }
