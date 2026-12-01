@@ -4,9 +4,12 @@ Toàn bộ hệ thống chạy trên một máy, theo Mục *Triển khai và gi
 
 ```sh
 cp .env.example .env        # điền bí mật (openssl rand -hex 32)
-docker compose up -d --build
+docker compose --profile dev up -d --build
 open http://localhost        # Next.js; /api → Gin API; /_matrix → Synapse
+open http://localhost:8025   # hộp thư Mailpit, chỉ có trong profile dev
 ```
+
+Khi triển khai thật, chạy `docker compose up -d --build` **không kèm profile `dev`** để không khởi động Mailpit. Đặt `SMTP_HOST` tới máy chủ SMTP sẵn có; Compose chuyển giá trị này thành `HARMOTREK_SMTP__HOST`, ghi đè `smtp.host` trong `config/api/config.yaml`. Môi trường phát triển mặc định dùng `mailpit` trong cùng mạng Compose.
 
 ## Cấu hình và bí mật
 
@@ -37,7 +40,8 @@ Internet ──► nginx ─┬─ /            → web (Next.js :3000)
                     ├─ /_matrix     → synapse (:8008)
                     └─ /grafana/    → grafana (:3000), qua auth_request tới Gin API
 
-api ──► postgres (harmotrek, PostGIS) · redis · seaweedfs (S3) · synapse (Admin API) · mailpit (SMTP)
+api ──► postgres (harmotrek, PostGIS) · redis · seaweedfs (S3) · synapse (Admin API)
+  └─► mailpit (SMTP, chỉ profile dev) hoặc SMTP_HOST có sẵn khi triển khai thật
 mailpit (giao diện thư phát triển) ◄── 127.0.0.1:8025
 synapse ──► postgres (synapse, collation C)
 migrate (chạy một lần) ──► postgres: áp dụng workspace/server/migrations bằng golang-migrate
@@ -53,7 +57,7 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | web | build từ `workspace/frontend` | `config/web/web.env` |
 | api | build từ `server` (`golang:1.27.4-trixie` → `scratch`) | `config/api/config.yaml` |
 | migrate | `migrate/migrate:v4.18.3` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
-| mailpit | `axllent/mailpit:v1.27.8` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
+| mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.27.8` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
 | synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
 | postgres | build từ `docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
 | redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
@@ -90,7 +94,7 @@ pg_monitor                              ◄── monitor             (Alloy)
 
 ## Lưu ý
 
-- **Chỉ Nginx mở cổng ra ngoài.** Grafana mở thêm `127.0.0.1:3000` và Mailpit mở `127.0.0.1:8025` để quản trị/đọc thư trên chính máy chủ (Grafana: `http://localhost:3000/grafana/`, đăng nhập `admin` với `GRAFANA_ADMIN_PASSWORD`).
+- **Chỉ Nginx mở cổng ra ngoài.** Grafana mở thêm `127.0.0.1:3000`; profile `dev` mở Mailpit tại `127.0.0.1:8025` để quản trị/đọc thư trên chính máy chủ (Grafana: `http://localhost:3000/grafana/`, đăng nhập `admin` với `GRAFANA_ADMIN_PASSWORD`).
 - **`/grafana` qua Nginx cần Gin API.** Nginx hỏi `GET /api/v1/internal/auth/system-admin`. Endpoint này chưa có trong Gin API, nên đường dẫn `/grafana` qua Nginx sẽ lỗi cho tới khi có xác thực. Khi viết endpoint, trả 2xx kèm header `X-HarmoTrek-User` cho System Admin, 401/403 cho người khác. Grafana chỉ tin header danh tính từ địa chỉ cố định của Nginx (`172.28.0.10`).
 - **TLS.** `config/nginx/conf.d/harmotrek.conf` phục vụ HTTP cho môi trường máy cá nhân. Khi triển khai thật, thêm server `listen 443 ssl http2` với chứng chỉ trong `config/nginx/certs/`, và đổi `public_baseurl` của Synapse cùng `AUTH_URL` sang `https://`.
 - **Init PostgreSQL chỉ chạy một lần.** Đổi mật khẩu trong `.env` sau lần chạy đầu không đổi mật khẩu trong CSDL. Cần `ALTER ROLE … PASSWORD …`, hoặc xóa volume `postgres-data` nếu chưa có dữ liệu.
