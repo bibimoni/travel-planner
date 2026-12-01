@@ -22,12 +22,15 @@ type RateRule struct {
 
 type AuthConfig struct {
 	RegistrationCodeTTL time.Duration
+	ResetCodeTTL        time.Duration
 	AccessTokenTTL      time.Duration
 	AttemptLimit        int
 	AccessTokenSecret   string
 	RegisterRate        RateRule
 	RegisterVerifyRate  RateRule
 	LoginRate           RateRule
+	ForgotRate          RateRule
+	ResetRate           RateRule
 }
 
 type Registration struct {
@@ -40,9 +43,15 @@ type AuthService interface {
 	CheckRegistrationRate(ctx context.Context, email string) error
 	CheckRegistrationVerifyRate(ctx context.Context, email string) error
 	CheckLoginRate(ctx context.Context, identifier string) error
+	CheckForgotPasswordRate(ctx context.Context, email string) error
+	CheckResetPasswordRate(ctx context.Context, email string) error
 	SendRegistrationCode(ctx context.Context, email, termsVersion, returnTo string) error
 	VerifyRegistrationCode(ctx context.Context, email, code string) (Registration, error)
 	ConsumeRegistrationCode(ctx context.Context, email string) error
+	SendPasswordResetCode(ctx context.Context, email string) error
+	VerifyPasswordResetCode(ctx context.Context, email, code string) error
+	ConsumePasswordResetCode(ctx context.Context, email string) error
+	SendPasswordChangedNotice(ctx context.Context, email string) error
 	HashPassword(password string) (string, error)
 	CheckPassword(hash, password string) bool
 	NewAccessToken(userID, sessionID string) (string, time.Time, error)
@@ -77,6 +86,14 @@ func (s *authService) CheckLoginRate(ctx context.Context, identifier string) err
 	return s.checkRate(ctx, "login:", identifier, s.config.LoginRate)
 }
 
+func (s *authService) CheckForgotPasswordRate(ctx context.Context, email string) error {
+	return s.checkRate(ctx, "forgot:", email, s.config.ForgotRate)
+}
+
+func (s *authService) CheckResetPasswordRate(ctx context.Context, email string) error {
+	return s.checkRate(ctx, "reset:", email, s.config.ResetRate)
+}
+
 func (s *authService) checkRate(ctx context.Context, scope, identifier string, rule RateRule) error {
 	allowed, err := s.limits.Allow(ctx, scope+identifier, rule.Count, rule.Window)
 	if err != nil {
@@ -89,17 +106,24 @@ func (s *authService) checkRate(ctx context.Context, scope, identifier string, r
 }
 
 func (s *authService) SendRegistrationCode(ctx context.Context, email, termsVersion, returnTo string) error {
+	metadata := map[string]string{"accepted_terms_version": termsVersion, "return_to": returnTo}
+	return s.sendCode(ctx, "registration:"+email, email, "Mã xác minh HarmoTrek", metadata, s.config.RegistrationCodeTTL)
+}
+
+func (s *authService) SendPasswordResetCode(ctx context.Context, email string) error {
+	return s.sendCode(ctx, "reset:"+email, email, "Đặt lại mật khẩu HarmoTrek", nil, s.config.ResetCodeTTL)
+}
+
+func (s *authService) sendCode(ctx context.Context, key, email, subject string, metadata map[string]string, ttl time.Duration) error {
 	value, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
 		return fmt.Errorf("generate verification code: %w", err)
 	}
 	code := fmt.Sprintf("%06d", value.Int64())
-	key := "registration:" + email
-	metadata := map[string]string{"accepted_terms_version": termsVersion, "return_to": returnTo}
-	if err := s.codes.Save(ctx, key, code, metadata, s.config.RegistrationCodeTTL); err != nil {
+	if err := s.codes.Save(ctx, key, code, metadata, ttl); err != nil {
 		return err
 	}
-	message := EmailMessage{To: email, Subject: "Mã xác minh HarmoTrek", Body: code}
+	message := EmailMessage{To: email, Subject: subject, Body: code}
 	if err := s.mailer.Send(ctx, message); err != nil {
 		_ = s.codes.Delete(context.WithoutCancel(ctx), key)
 		return fmt.Errorf("send verification code: %w", err)
@@ -108,21 +132,47 @@ func (s *authService) SendRegistrationCode(ctx context.Context, email, termsVers
 }
 
 func (s *authService) VerifyRegistrationCode(ctx context.Context, email, code string) (Registration, error) {
-	metadata, err := s.codes.Check(ctx, "registration:"+email, code, s.config.AttemptLimit)
-	if errors.Is(err, ErrCodeNotFound) {
-		return Registration{}, model.ErrCodeExpired
-	}
-	if errors.Is(err, ErrCodeMismatch) {
-		return Registration{}, model.ErrCodeInvalid
-	}
+	metadata, err := s.checkCode(ctx, "registration:"+email, code)
 	if err != nil {
 		return Registration{}, err
 	}
 	return Registration{Email: email, TermsVersion: metadata["accepted_terms_version"], ReturnTo: metadata["return_to"]}, nil
 }
 
+func (s *authService) VerifyPasswordResetCode(ctx context.Context, email, code string) error {
+	_, err := s.checkCode(ctx, "reset:"+email, code)
+	return err
+}
+
+func (s *authService) checkCode(ctx context.Context, key, code string) (map[string]string, error) {
+	metadata, err := s.codes.Check(ctx, key, code, s.config.AttemptLimit)
+	if errors.Is(err, ErrCodeNotFound) {
+		return nil, model.ErrCodeExpired
+	}
+	if errors.Is(err, ErrCodeMismatch) {
+		return nil, model.ErrCodeInvalid
+	}
+	if err != nil {
+		return nil, err
+	}
+	return metadata, nil
+}
+
 func (s *authService) ConsumeRegistrationCode(ctx context.Context, email string) error {
 	return s.codes.Delete(ctx, "registration:"+email)
+}
+
+func (s *authService) ConsumePasswordResetCode(ctx context.Context, email string) error {
+	return s.codes.Delete(ctx, "reset:"+email)
+}
+
+func (s *authService) SendPasswordChangedNotice(ctx context.Context, email string) error {
+	message := EmailMessage{To: email, Subject: "Mật khẩu HarmoTrek đã thay đổi",
+		Body: "Mật khẩu tài khoản HarmoTrek của bạn đã thay đổi. Nếu đây không phải là bạn, hãy liên hệ hỗ trợ."}
+	if err := s.mailer.Send(ctx, message); err != nil {
+		return fmt.Errorf("send password changed notice: %w", err)
+	}
+	return nil
 }
 
 func (s *authService) HashPassword(password string) (string, error) {

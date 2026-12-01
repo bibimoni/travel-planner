@@ -3,6 +3,7 @@ package common
 const (
 	ParamTripID         = "trip_id"
 	ParamNotificationID = "notification_id"
+	ParamSessionID      = "session_id"
 )
 
 const (
@@ -16,6 +17,13 @@ const (
 	PathLogin          = "/login"
 	PathRefresh        = "/refresh"
 	PathLogout         = "/logout"
+	PathPassword       = "/password"
+	PathForgotPassword = "/forgot"
+	PathResetPassword  = "/reset"
+
+	PathMe        = "/me"
+	PathSessions  = "/sessions"
+	PathSessionID = "/:" + ParamSessionID
 
 	PathTrips  = "/trips"
 	PathTripID = "/:" + ParamTripID

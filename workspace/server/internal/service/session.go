@@ -19,10 +19,14 @@ type SessionConfig struct {
 }
 
 type SessionService interface {
-	Start(ctx context.Context, userID string) (sessionID, refreshToken string, expiresAt time.Time, err error)
+	Start(ctx context.Context, userID, deviceInfo string) (sessionID, refreshToken string, expiresAt time.Time, err error)
 	Refresh(ctx context.Context, refreshToken string) (model.LoginSession, string, error)
 	Logout(ctx context.Context, refreshToken string) error
 	Active(ctx context.Context, sessionID string) (model.LoginSession, error)
+	ListActive(ctx context.Context, userID string) ([]model.LoginSession, error)
+	End(ctx context.Context, userID, sessionID string) error
+	RevokeAll(ctx context.Context, userID string) error
+	RevokeOthers(ctx context.Context, userID, currentSessionID string) error
 }
 
 type sessionService struct {
@@ -34,13 +38,13 @@ func NewSessionService(sessions repository.LoginSessionRepository, config Sessio
 	return &sessionService{sessions: sessions, config: config}
 }
 
-func (s *sessionService) Start(ctx context.Context, userID string) (string, string, time.Time, error) {
+func (s *sessionService) Start(ctx context.Context, userID, deviceInfo string) (string, string, time.Time, error) {
 	refreshToken, refreshHash, err := newRefreshToken()
 	if err != nil {
 		return "", "", time.Time{}, err
 	}
 	expiresAt := time.Now().Add(s.config.RefreshTokenTTL)
-	sessionID, err := s.sessions.Create(ctx, userID, refreshHash, expiresAt)
+	sessionID, err := s.sessions.Create(ctx, userID, refreshHash, deviceInfo, expiresAt)
 	if err != nil {
 		return "", "", time.Time{}, err
 	}
@@ -79,6 +83,22 @@ func (s *sessionService) Logout(ctx context.Context, refreshToken string) error 
 
 func (s *sessionService) Active(ctx context.Context, sessionID string) (model.LoginSession, error) {
 	return s.sessions.ActiveByID(ctx, sessionID)
+}
+
+func (s *sessionService) ListActive(ctx context.Context, userID string) ([]model.LoginSession, error) {
+	return s.sessions.ActiveByUserID(ctx, userID)
+}
+
+func (s *sessionService) End(ctx context.Context, userID, sessionID string) error {
+	return s.sessions.RevokeByID(ctx, userID, sessionID)
+}
+
+func (s *sessionService) RevokeAll(ctx context.Context, userID string) error {
+	return s.sessions.RevokeAll(ctx, userID)
+}
+
+func (s *sessionService) RevokeOthers(ctx context.Context, userID, currentSessionID string) error {
+	return s.sessions.RevokeOthers(ctx, userID, currentSessionID)
 }
 
 func newRefreshToken() (string, string, error) {

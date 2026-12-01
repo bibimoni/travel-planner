@@ -13,6 +13,7 @@ import (
 type UserService interface {
 	CreateTraveler(ctx context.Context, email, passwordHash, termsVersion string) (model.User, error)
 	AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error)
+	SetPassword(ctx context.Context, userID, passwordHash string) error
 	ByEmail(ctx context.Context, email string) (model.User, error)
 	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
@@ -73,6 +74,10 @@ func usernameBase(email string) string {
 
 func (s *userService) AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error) {
 	return s.users.AttachPassword(ctx, userID, passwordHash, termsVersion)
+}
+
+func (s *userService) SetPassword(ctx context.Context, userID, passwordHash string) error {
+	return s.users.SetPassword(ctx, userID, passwordHash)
 }
 
 func (s *userService) ByEmail(ctx context.Context, email string) (model.User, error) {

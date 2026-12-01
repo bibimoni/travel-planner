@@ -77,6 +77,7 @@ type CreateTravelerParams struct {
 type UserRepository interface {
 	CreateTraveler(ctx context.Context, params CreateTravelerParams) (model.User, error)
 	AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error)
+	SetPassword(ctx context.Context, userID, passwordHash string) error
 	ByEmail(ctx context.Context, email string) (model.User, error)
 	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
@@ -141,6 +142,17 @@ func (r *userRepository) AttachPassword(ctx context.Context, userID, passwordHas
 		return model.User{}, err
 	}
 	return r.ByID(ctx, userID)
+}
+
+func (r *userRepository) SetPassword(ctx context.Context, userID, passwordHash string) error {
+	result := r.db.WithContext(ctx).Table("users").Where("user_id = ?", userID).Update("password_hash", passwordHash)
+	if result.Error != nil {
+		return fmt.Errorf("set password: %w", result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return model.ErrNotFound
+	}
+	return nil
 }
 
 func (r *userRepository) ByEmail(ctx context.Context, email string) (model.User, error) {

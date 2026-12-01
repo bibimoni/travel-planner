@@ -16,6 +16,11 @@ type AuthUsecase interface {
 	Register(ctx context.Context, in *RegisterInput) error
 	VerifyRegistration(ctx context.Context, in *RegisterVerifyInput) (*AuthOutput, error)
 	Login(ctx context.Context, in *LoginInput) (*AuthOutput, error)
+	ForgotPassword(ctx context.Context, in *ForgotPasswordInput) error
+	ResetPassword(ctx context.Context, in *ResetPasswordInput) error
+	ChangePassword(ctx context.Context, in *ChangePasswordInput) error
+	ListSessions(ctx context.Context, in *SessionListInput) (*SessionListOutput, error)
+	EndSession(ctx context.Context, in *SessionEndInput) error
 	Refresh(ctx context.Context, in *RefreshInput) (*AuthOutput, error)
 	Logout(ctx context.Context, in *LogoutInput) error
 }
@@ -31,6 +36,7 @@ type RegisterVerifyInput struct {
 	Code                 string
 	Password             string
 	PasswordConfirmation string
+	DeviceInfo           string
 }
 
 type LoginInput struct {
@@ -38,6 +44,39 @@ type LoginInput struct {
 	Password             string
 	AcceptedTermsVersion string
 	ReturnTo             string
+	DeviceInfo           string
+}
+
+type ForgotPasswordInput struct{ Email string }
+
+type ResetPasswordInput struct {
+	Email                string
+	Code                 string
+	Password             string
+	PasswordConfirmation string
+}
+
+type ChangePasswordInput struct {
+	UserID               string
+	SessionID            string
+	CurrentPassword      string
+	NewPassword          string
+	PasswordConfirmation string
+}
+
+type SessionListInput struct {
+	UserID    string
+	SessionID string
+}
+
+type SessionListOutput struct {
+	Sessions         []model.LoginSession
+	CurrentSessionID string
+}
+
+type SessionEndInput struct {
+	UserID    string
+	SessionID string
 }
 
 type RefreshInput struct{ RefreshToken string }
@@ -85,7 +124,7 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	if err := u.auth.CheckRegistrationVerifyRate(ctx, email); err != nil {
 		return nil, err
 	}
-	if err := validPassword(in.Password); err != nil {
+	if err := validPassword(in.Password, "password"); err != nil {
 		return nil, err
 	}
 	if in.PasswordConfirmation != "" && in.Password != in.PasswordConfirmation {
@@ -114,7 +153,7 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	if err != nil {
 		return nil, err
 	}
-	out, err := u.newAuthOutput(ctx, user, registration.ReturnTo)
+	out, err := u.newAuthOutput(ctx, user, registration.ReturnTo, in.DeviceInfo)
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +195,100 @@ func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, e
 			return nil, err
 		}
 	}
-	return u.newAuthOutput(ctx, user, in.ReturnTo)
+	return u.newAuthOutput(ctx, user, in.ReturnTo, in.DeviceInfo)
+}
+
+func (u *authUsecase) ForgotPassword(ctx context.Context, in *ForgotPasswordInput) error {
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if err := u.auth.CheckForgotPasswordRate(ctx, email); err != nil {
+		return err
+	}
+	user, err := u.users.ByEmail(ctx, email)
+	if errors.Is(err, model.ErrNotFound) || err == nil && user.PasswordHash == "" {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return u.auth.SendPasswordResetCode(ctx, email)
+}
+
+func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput) error {
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if err := u.auth.CheckResetPasswordRate(ctx, email); err != nil {
+		return err
+	}
+	if err := validPassword(in.Password, "password"); err != nil {
+		return err
+	}
+	if in.PasswordConfirmation != "" && in.Password != in.PasswordConfirmation {
+		return model.InvalidFields{"password_confirmation": model.RuleInvalid}
+	}
+	if err := u.auth.VerifyPasswordResetCode(ctx, email, in.Code); err != nil {
+		return err
+	}
+	user, err := u.users.ByEmail(ctx, email)
+	if errors.Is(err, model.ErrNotFound) || err == nil && user.PasswordHash == "" {
+		return model.ErrCodeExpired
+	}
+	if err != nil {
+		return err
+	}
+	passwordHash, err := u.auth.HashPassword(in.Password)
+	if err != nil {
+		return err
+	}
+	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
+		return err
+	}
+	if err := u.sessions.RevokeAll(ctx, user.ID); err != nil {
+		return err
+	}
+	return u.auth.ConsumePasswordResetCode(ctx, email)
+}
+
+func (u *authUsecase) ChangePassword(ctx context.Context, in *ChangePasswordInput) error {
+	user, err := u.users.ByID(ctx, in.UserID)
+	if err != nil {
+		return err
+	}
+	if user.PasswordHash != "" {
+		if in.CurrentPassword == "" {
+			return model.InvalidFields{"current_password": model.RuleRequired}
+		}
+		if !u.auth.CheckPassword(user.PasswordHash, in.CurrentPassword) {
+			return model.ErrInvalidCredentials
+		}
+	}
+	if err := validPassword(in.NewPassword, "new_password"); err != nil {
+		return err
+	}
+	if in.PasswordConfirmation != "" && in.NewPassword != in.PasswordConfirmation {
+		return model.InvalidFields{"password_confirmation": model.RuleInvalid}
+	}
+	passwordHash, err := u.auth.HashPassword(in.NewPassword)
+	if err != nil {
+		return err
+	}
+	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
+		return err
+	}
+	if err := u.sessions.RevokeOthers(ctx, user.ID, in.SessionID); err != nil {
+		return err
+	}
+	return u.auth.SendPasswordChangedNotice(ctx, user.Email)
+}
+
+func (u *authUsecase) ListSessions(ctx context.Context, in *SessionListInput) (*SessionListOutput, error) {
+	sessions, err := u.sessions.ListActive(ctx, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return &SessionListOutput{Sessions: sessions, CurrentSessionID: in.SessionID}, nil
+}
+
+func (u *authUsecase) EndSession(ctx context.Context, in *SessionEndInput) error {
+	return u.sessions.End(ctx, in.UserID, in.SessionID)
 }
 
 func (u *authUsecase) Refresh(ctx context.Context, in *RefreshInput) (*AuthOutput, error) {
@@ -183,8 +315,8 @@ func (u *authUsecase) Logout(ctx context.Context, in *LogoutInput) error {
 	return u.sessions.Logout(ctx, in.RefreshToken)
 }
 
-func (u *authUsecase) newAuthOutput(ctx context.Context, user model.User, returnTo string) (*AuthOutput, error) {
-	sessionID, refreshToken, refreshExpiresAt, err := u.sessions.Start(ctx, user.ID)
+func (u *authUsecase) newAuthOutput(ctx context.Context, user model.User, returnTo, deviceInfo string) (*AuthOutput, error) {
+	sessionID, refreshToken, refreshExpiresAt, err := u.sessions.Start(ctx, user.ID, deviceInfo)
 	if err != nil {
 		return nil, err
 	}
@@ -203,14 +335,14 @@ func validateReturnTo(returnTo string) error {
 	return nil
 }
 
-func validPassword(password string) error {
+func validPassword(password, field string) error {
 	var upper, digit bool
 	for _, character := range password {
 		upper = upper || unicode.IsUpper(character)
 		digit = digit || unicode.IsDigit(character)
 	}
 	if utf8.RuneCountInString(password) < 8 || len(password) > 72 || !upper || !digit {
-		return model.InvalidFields{"password": model.RuleFormat}
+		return model.InvalidFields{field: model.RuleFormat}
 	}
 	return nil
 }

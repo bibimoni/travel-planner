@@ -16,6 +16,7 @@ type loginSessionRow struct {
 	SessionID        string     `gorm:"column:session_id;type:uuid;primaryKey;default:gen_random_uuid()"`
 	UserID           string     `gorm:"column:user_id;type:uuid"`
 	RefreshTokenHash string     `gorm:"column:refresh_token_hash"`
+	DeviceInfo       *string    `gorm:"column:device_info"`
 	CreatedAt        time.Time  `gorm:"column:created_at;default:now()"`
 	ExpiresAt        time.Time  `gorm:"column:expires_at"`
 	RevokedAt        *time.Time `gorm:"column:revoked_at"`
@@ -24,8 +25,12 @@ type loginSessionRow struct {
 func (loginSessionRow) TableName() string { return "login_sessions" }
 
 func (r loginSessionRow) toModel() model.LoginSession {
-	return model.LoginSession{ID: r.SessionID, UserID: r.UserID, CreatedAt: r.CreatedAt,
+	session := model.LoginSession{ID: r.SessionID, UserID: r.UserID, CreatedAt: r.CreatedAt,
 		ExpiresAt: r.ExpiresAt, RevokedAt: r.RevokedAt}
+	if r.DeviceInfo != nil {
+		session.DeviceInfo = *r.DeviceInfo
+	}
+	return session
 }
 
 type usedRefreshTokenRow struct {
@@ -37,10 +42,14 @@ type usedRefreshTokenRow struct {
 func (usedRefreshTokenRow) TableName() string { return "used_refresh_tokens" }
 
 type LoginSessionRepository interface {
-	Create(ctx context.Context, userID, refreshTokenHash string, expiresAt time.Time) (string, error)
+	Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time) (string, error)
 	Rotate(ctx context.Context, presentedHash, nextHash string) (model.LoginSession, error)
 	RevokeByHash(ctx context.Context, refreshTokenHash string) error
 	ActiveByID(ctx context.Context, sessionID string) (model.LoginSession, error)
+	ActiveByUserID(ctx context.Context, userID string) ([]model.LoginSession, error)
+	RevokeByID(ctx context.Context, userID, sessionID string) error
+	RevokeAll(ctx context.Context, userID string) error
+	RevokeOthers(ctx context.Context, userID, currentSessionID string) error
 }
 
 type loginSessionRepository struct{ db *gorm.DB }
@@ -49,8 +58,8 @@ func NewLoginSessionRepository(db *gorm.DB) LoginSessionRepository {
 	return &loginSessionRepository{db: db}
 }
 
-func (r *loginSessionRepository) Create(ctx context.Context, userID, refreshTokenHash string, expiresAt time.Time) (string, error) {
-	session := loginSessionRow{UserID: userID, RefreshTokenHash: refreshTokenHash, ExpiresAt: expiresAt}
+func (r *loginSessionRepository) Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time) (string, error) {
+	session := loginSessionRow{UserID: userID, RefreshTokenHash: refreshTokenHash, DeviceInfo: nullable(deviceInfo), ExpiresAt: expiresAt}
 	if err := r.db.WithContext(ctx).Create(&session).Error; err != nil {
 		return "", fmt.Errorf("create login session: %w", err)
 	}
@@ -110,6 +119,52 @@ func (r *loginSessionRepository) RevokeByHash(ctx context.Context, refreshTokenH
 	)`, refreshTokenHash, refreshTokenHash).Update("revoked_at", time.Now()).Error
 	if err != nil {
 		return fmt.Errorf("revoke login session: %w", err)
+	}
+	return nil
+}
+
+func (r *loginSessionRepository) ActiveByUserID(ctx context.Context, userID string) ([]model.LoginSession, error) {
+	var rows []loginSessionRow
+	err := r.db.WithContext(ctx).Where("user_id = ? AND revoked_at IS NULL AND expires_at > ?", userID, time.Now()).
+		Order("created_at DESC").Find(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("list login sessions: %w", err)
+	}
+	sessions := make([]model.LoginSession, len(rows))
+	for i, row := range rows {
+		sessions[i] = row.toModel()
+	}
+	return sessions, nil
+}
+
+func (r *loginSessionRepository) RevokeByID(ctx context.Context, userID, sessionID string) error {
+	result := r.db.WithContext(ctx).Table("login_sessions").
+		Where("user_id = ? AND session_id = ? AND revoked_at IS NULL", userID, sessionID).
+		Update("revoked_at", time.Now())
+	if result.Error != nil {
+		return fmt.Errorf("revoke login session: %w", result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return model.ErrNotFound
+	}
+	return nil
+}
+
+func (r *loginSessionRepository) RevokeAll(ctx context.Context, userID string) error {
+	err := r.db.WithContext(ctx).Table("login_sessions").Where("user_id = ? AND revoked_at IS NULL", userID).
+		Update("revoked_at", time.Now()).Error
+	if err != nil {
+		return fmt.Errorf("revoke all login sessions: %w", err)
+	}
+	return nil
+}
+
+func (r *loginSessionRepository) RevokeOthers(ctx context.Context, userID, currentSessionID string) error {
+	err := r.db.WithContext(ctx).Table("login_sessions").
+		Where("user_id = ? AND session_id <> ? AND revoked_at IS NULL", userID, currentSessionID).
+		Update("revoked_at", time.Now()).Error
+	if err != nil {
+		return fmt.Errorf("revoke other login sessions: %w", err)
 	}
 	return nil
 }

@@ -44,11 +44,25 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			auth.POST(common.PathLogin, c.Auth.Login())
 			auth.POST(common.PathRefresh, c.Auth.Refresh())
 			auth.POST(common.PathLogout, c.Auth.Logout())
+			password := auth.Group(common.PathPassword)
+			{
+				password.POST(common.PathForgotPassword, c.Auth.ForgotPassword())
+				password.POST(common.PathResetPassword, c.Auth.ResetPassword())
+			}
 		}
 	}
 
 	protected := v1.Group("", mw.Authenticate)
 	{
+		me := protected.Group(common.PathMe)
+		{
+			me.POST(common.PathPassword, c.Auth.ChangePassword())
+			sessions := me.Group(common.PathSessions)
+			{
+				sessions.GET("", c.Auth.ListSessions())
+				sessions.DELETE(common.PathSessionID, c.Auth.EndSession())
+			}
+		}
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())

@@ -59,7 +59,7 @@ func Authenticate(tokens AccessTokenVerifier, sessions SessionState, users Accou
 			response.Error(c, model.ErrUnauthenticated)
 			return
 		}
-		c.Request = c.Request.WithContext(model.WithPrincipal(ctx, model.Principal{UserID: userID, AdminRole: user.AdminRole}))
+		c.Request = c.Request.WithContext(model.WithPrincipal(ctx, model.Principal{UserID: userID, SessionID: sessionID, AdminRole: user.AdminRole}))
 		c.Next()
 	}
 }

@@ -39,6 +39,19 @@ func (stubAuth) Refresh(context.Context, *usecase.RefreshInput) (*usecase.AuthOu
 }
 
 func (stubAuth) Logout(context.Context, *usecase.LogoutInput) error { return nil }
+func (stubAuth) ForgotPassword(context.Context, *usecase.ForgotPasswordInput) error {
+	return nil
+}
+func (stubAuth) ResetPassword(context.Context, *usecase.ResetPasswordInput) error {
+	return nil
+}
+func (stubAuth) ChangePassword(context.Context, *usecase.ChangePasswordInput) error {
+	return nil
+}
+func (stubAuth) ListSessions(context.Context, *usecase.SessionListInput) (*usecase.SessionListOutput, error) {
+	return &usecase.SessionListOutput{}, nil
+}
+func (stubAuth) EndSession(context.Context, *usecase.SessionEndInput) error { return nil }
 
 type stubTrips struct{}
 

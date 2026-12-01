@@ -125,11 +125,14 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	sessionRepo := repository.NewLoginSessionRepository(db)
 	userService := service.NewUserService(userRepo, objectStore)
 	authService := service.NewAuthService(service.AuthConfig{
-		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, AccessTokenTTL: cfg.Auth.AccessTokenTTL,
-		AttemptLimit: cfg.Auth.AttemptLimit, AccessTokenSecret: cfg.Auth.AccessTokenSecret,
+		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, ResetCodeTTL: cfg.Auth.ResetCodeTTL,
+		AccessTokenTTL: cfg.Auth.AccessTokenTTL, AttemptLimit: cfg.Auth.AttemptLimit,
+		AccessTokenSecret:  cfg.Auth.AccessTokenSecret,
 		RegisterRate:       service.RateRule{Count: cfg.RateLimit.Register.Count, Window: cfg.RateLimit.Register.Window},
 		RegisterVerifyRate: service.RateRule{Count: cfg.RateLimit.RegisterVerify.Count, Window: cfg.RateLimit.RegisterVerify.Window},
 		LoginRate:          service.RateRule{Count: cfg.RateLimit.Login.Count, Window: cfg.RateLimit.Login.Window},
+		ForgotRate:         service.RateRule{Count: cfg.RateLimit.Forgot.Count, Window: cfg.RateLimit.Forgot.Window},
+		ResetRate:          service.RateRule{Count: cfg.RateLimit.Reset.Count, Window: cfg.RateLimit.Reset.Window},
 	}, mailer, codeStore, rateLimiter)
 	sessionService := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
 	authUC := usecase.NewAuthUsecase(userService, authService, sessionService)

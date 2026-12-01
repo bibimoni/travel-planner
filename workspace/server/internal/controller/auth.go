@@ -60,6 +60,104 @@ func (ac *AuthController) VerifyRegistration() gin.HandlerFunc {
 	return Invoke(toRegisterVerifyInput, ac.uc.VerifyRegistration, ac.writeAuth(response.Created))
 }
 
+// ForgotPassword implements UC-01-0004.
+//
+//	@Summary	Send a password reset code when the account has a password
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		forgotPasswordRequest	true	"Account e-mail"
+//	@Success	200		{object}	response.OKBody
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
+//	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/password/forgot [post]
+func (ac *AuthController) ForgotPassword() gin.HandlerFunc {
+	return Invoke(toForgotPasswordInput, func(ctx context.Context, in *usecase.ForgotPasswordInput) (*struct{}, error) {
+		return &struct{}{}, ac.uc.ForgotPassword(ctx, in)
+	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+}
+
+// ResetPassword implements UC-01-0004.
+//
+//	@Summary	Reset a password and revoke every login session
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		resetPasswordRequest	true	"Reset code and new password"
+//	@Success	200		{object}	response.OKBody
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; CODE_INVALID; CODE_EXPIRED"
+//	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/password/reset [post]
+func (ac *AuthController) ResetPassword() gin.HandlerFunc {
+	return Invoke(toResetPasswordInput, func(ctx context.Context, in *usecase.ResetPasswordInput) (*struct{}, error) {
+		return &struct{}{}, ac.uc.ResetPassword(ctx, in)
+	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+}
+
+// ChangePassword implements UC-01-0008.
+//
+//	@Summary	Change or set a password and revoke other sessions
+//	@Tags		account
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		changePasswordRequest	true	"Current and new password"
+//	@Success	200		{object}	response.OKBody
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED; INVALID_CREDENTIALS"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/me/password [post]
+func (ac *AuthController) ChangePassword() gin.HandlerFunc {
+	return Invoke(toChangePasswordInput, func(ctx context.Context, in *usecase.ChangePasswordInput) (*struct{}, error) {
+		return &struct{}{}, ac.uc.ChangePassword(ctx, in)
+	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+}
+
+// ListSessions lists the active sessions from UC-01-0005.
+//
+//	@Summary	List active login sessions
+//	@Tags		account
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody{data=[]sessionResponse}
+//	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/me/sessions [get]
+func (ac *AuthController) ListSessions() gin.HandlerFunc {
+	return Invoke(toSessionListInput, ac.uc.ListSessions, func(c *gin.Context, out *usecase.SessionListOutput) {
+		sessions := make([]sessionResponse, len(out.Sessions))
+		for i, session := range out.Sessions {
+			sessions[i] = sessionResponse{ID: session.ID, DeviceInfo: session.DeviceInfo,
+				CreatedAt: session.CreatedAt, ExpiresAt: session.ExpiresAt, Current: session.ID == out.CurrentSessionID}
+		}
+		response.OK(c, sessions)
+	})
+}
+
+// EndSession ends one session from UC-01-0005.
+//
+//	@Summary	End one of the caller's login sessions
+//	@Tags		account
+//	@Produce	json
+//	@Param		session_id	path		string	true	"Session ID"
+//	@Success	200			{object}	response.OKBody
+//	@Failure	401			{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403			{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404			{object}	response.ErrorBody	"NOT_FOUND"
+//	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT"
+//	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/me/sessions/{session_id} [delete]
+func (ac *AuthController) EndSession() gin.HandlerFunc {
+	return Invoke(toSessionEndInput, func(ctx context.Context, in *usecase.SessionEndInput) (*struct{}, error) {
+		return &struct{}{}, ac.uc.EndSession(ctx, in)
+	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+}
+
 // Refresh rotates a session from UC-01-0002.
 //
 //	@Summary	Rotate refresh token and renew access token
@@ -133,7 +231,8 @@ func toLoginInput(c *gin.Context) (*usecase.LoginInput, error) {
 		return nil, err
 	}
 	return &usecase.LoginInput{Identifier: request.Identifier, Password: request.Password,
-		AcceptedTermsVersion: request.AcceptedTermsVersion, ReturnTo: request.ReturnTo}, nil
+		AcceptedTermsVersion: request.AcceptedTermsVersion, ReturnTo: request.ReturnTo,
+		DeviceInfo: c.Request.UserAgent()}, nil
 }
 
 type registerRequest struct {
@@ -163,7 +262,94 @@ func toRegisterVerifyInput(c *gin.Context) (*usecase.RegisterVerifyInput, error)
 		return nil, err
 	}
 	return &usecase.RegisterVerifyInput{Email: request.Email, Code: request.Code,
+		Password: request.Password, PasswordConfirmation: request.PasswordConfirmation,
+		DeviceInfo: c.Request.UserAgent()}, nil
+}
+
+type forgotPasswordRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+func toForgotPasswordInput(c *gin.Context) (*usecase.ForgotPasswordInput, error) {
+	var request forgotPasswordRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.ForgotPasswordInput{Email: request.Email}, nil
+}
+
+type resetPasswordRequest struct {
+	Email                string `json:"email" binding:"required,email"`
+	Code                 string `json:"code" binding:"required,len=6"`
+	Password             string `json:"password" binding:"required"`
+	PasswordConfirmation string `json:"password_confirmation"`
+}
+
+func toResetPasswordInput(c *gin.Context) (*usecase.ResetPasswordInput, error) {
+	var request resetPasswordRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.ResetPasswordInput{Email: request.Email, Code: request.Code,
 		Password: request.Password, PasswordConfirmation: request.PasswordConfirmation}, nil
+}
+
+type changePasswordRequest struct {
+	CurrentPassword      string `json:"current_password"`
+	NewPassword          string `json:"new_password" binding:"required"`
+	PasswordConfirmation string `json:"password_confirmation"`
+}
+
+func toChangePasswordInput(c *gin.Context) (*usecase.ChangePasswordInput, error) {
+	var request changePasswordRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	return &usecase.ChangePasswordInput{UserID: principal.UserID, SessionID: principal.SessionID,
+		CurrentPassword: request.CurrentPassword, NewPassword: request.NewPassword,
+		PasswordConfirmation: request.PasswordConfirmation}, nil
+}
+
+func toSessionListInput(c *gin.Context) (*usecase.SessionListInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	return &usecase.SessionListInput{UserID: principal.UserID, SessionID: principal.SessionID}, nil
+}
+
+func toSessionEndInput(c *gin.Context) (*usecase.SessionEndInput, error) {
+	var request struct {
+		SessionID string `uri:"session_id" binding:"required,uuid"`
+	}
+	if err := c.ShouldBindUri(&request); err != nil {
+		return nil, err
+	}
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	return &usecase.SessionEndInput{UserID: principal.UserID, SessionID: request.SessionID}, nil
+}
+
+func authPrincipal(c *gin.Context) (model.Principal, error) {
+	principal, ok := model.PrincipalFrom(c.Request.Context())
+	if !ok {
+		return model.Principal{}, model.ErrUnauthenticated
+	}
+	return principal, nil
+}
+
+type sessionResponse struct {
+	ID         string    `json:"id"`
+	DeviceInfo string    `json:"device_info"`
+	CreatedAt  time.Time `json:"created_at"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	Current    bool      `json:"current"`
 }
 
 type userResponse struct {
