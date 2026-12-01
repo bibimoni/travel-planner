@@ -12,7 +12,7 @@ import (
 )
 
 func TestUC_01_0002_Basic_LoginWithEmailAndUsername(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "signin@example.com", Username: "signin.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -31,7 +31,7 @@ func TestUC_01_0002_Basic_LoginWithEmailAndUsername(t *testing.T) {
 }
 
 func TestUC_01_0002_Exception_InvalidCredentials(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "secret@example.com", Username: "secret.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -55,7 +55,7 @@ func TestUC_01_0002_Exception_InvalidCredentials(t *testing.T) {
 }
 
 func TestUC_01_0002_Exception_LoginRateLimited(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) {
+	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Login.Count = 2
 		cfg.RateLimit.Login.Window = time.Minute
 	})
@@ -75,7 +75,7 @@ func TestUC_01_0002_Exception_LoginRateLimited(t *testing.T) {
 }
 
 func TestUC_01_0002_Exception_LoginRateLimitCountsOnlyFailures(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) {
+	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Login.Count = 2
 		cfg.RateLimit.Login.Window = time.Minute
 	})
@@ -100,7 +100,7 @@ func TestUC_01_0002_Exception_LoginRateLimitCountsOnlyFailures(t *testing.T) {
 }
 
 func TestUC_01_0002_Exception_AccountLocked(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "locked@example.com", Username: "locked.user", Password: "Password1", TermsVersion: testTermsVersion, Locked: true,
@@ -120,7 +120,7 @@ func TestUC_01_0002_Exception_AccountLocked(t *testing.T) {
 }
 
 func TestUC_01_0002_Alternative_AcceptUpdatedTerms(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	const newerTerms = "2027-01-01"
 	seedTerms(t, app, newerTerms)
@@ -142,7 +142,7 @@ func TestUC_01_0002_Alternative_AcceptUpdatedTerms(t *testing.T) {
 }
 
 func TestUC_01_0002_Exception_DeclineUpdatedTerms(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedTerms(t, app, "2027-01-01")
 	userID := seedAuthUser(t, app, authUserFixture{
@@ -158,7 +158,7 @@ func TestUC_01_0002_Exception_DeclineUpdatedTerms(t *testing.T) {
 }
 
 func TestUC_01_0002_Alternative_ReturnToInvitation(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "invited-login@example.com", Username: "invited.login", Password: "Password1", TermsVersion: testTermsVersion,
@@ -171,7 +171,7 @@ func TestUC_01_0002_Alternative_ReturnToInvitation(t *testing.T) {
 }
 
 func TestUC_01_0002_Extra_RefreshRotation(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "refresh@example.com", Username: "refresh.user", Password: "Password1", TermsVersion: testTermsVersion})
 	loggedIn, originalCookie := loginForTest(t, app, "refresh.user")
@@ -190,7 +190,7 @@ func TestUC_01_0002_Extra_RefreshRotation(t *testing.T) {
 }
 
 func TestUC_01_0002_Extra_RefreshReuseRevokesSession(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "reuse@example.com", Username: "reuse.user", Password: "Password1", TermsVersion: testTermsVersion})
 	_, originalCookie := loginForTest(t, app, "reuse.user")
@@ -207,7 +207,7 @@ func TestUC_01_0002_Extra_RefreshReuseRevokesSession(t *testing.T) {
 }
 
 func TestUC_01_0002_Extra_RefreshExpired(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) { cfg.Auth.RefreshTokenTTL = 20 * time.Millisecond })
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.RefreshTokenTTL = 20 * time.Millisecond })
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "refresh-expired@example.com", Username: "refresh.expired", Password: "Password1", TermsVersion: testTermsVersion})
 	_, cookie := loginForTest(t, app, "refresh.expired")
@@ -218,7 +218,7 @@ func TestUC_01_0002_Extra_RefreshExpired(t *testing.T) {
 }
 
 func TestUC_01_0002_Exception_AuthenticateLockedAccount(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "middleware@example.com", Username: "middleware.user", Password: "Password1", TermsVersion: testTermsVersion})
 

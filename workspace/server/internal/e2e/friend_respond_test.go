@@ -10,7 +10,7 @@ import (
 )
 
 func TestUC_02_0005_Basic_Accept(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "accept.sender", "Accept Sender")
 	recipient := seedFriendUser(t, app, "accept.recipient", "Accept Recipient")
@@ -40,7 +40,7 @@ func TestUC_02_0005_Basic_Accept(t *testing.T) {
 }
 
 func TestUC_02_0005_Extra_NotificationFailureKeepsCommittedAcceptance(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "accept.notify.sender", "Accept Notify Sender")
 	recipient := seedFriendUser(t, app, "accept.notify.recipient", "Accept Notify Recipient")
@@ -56,7 +56,7 @@ func TestUC_02_0005_Extra_NotificationFailureKeepsCommittedAcceptance(t *testing
 }
 
 func TestUC_02_0005_Alternative_DeclineThenSendAgain(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "decline.sender", "Decline Sender")
 	recipient := seedFriendUser(t, app, "decline.recipient", "Decline Recipient")
@@ -76,7 +76,7 @@ func TestUC_02_0005_Alternative_DeclineThenSendAgain(t *testing.T) {
 }
 
 func TestUC_02_0005_Exception_RevokedRequest(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "gone.sender", "Gone Sender")
 	recipient := seedFriendUser(t, app, "gone.recipient", "Gone Recipient")
@@ -94,7 +94,7 @@ func TestUC_02_0005_Exception_RevokedRequest(t *testing.T) {
 }
 
 func TestUC_02_0005_Exception_OnlyCorrectParticipantsCanMutate(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "auth.sender", "Authorization Sender")
 	recipient := seedFriendUser(t, app, "auth.recipient", "Authorization Recipient")

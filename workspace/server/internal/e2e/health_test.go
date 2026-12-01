@@ -9,7 +9,7 @@ import (
 )
 
 func TestHealthE2E(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	recorder := httptest.NewRecorder()
 	app.Handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 

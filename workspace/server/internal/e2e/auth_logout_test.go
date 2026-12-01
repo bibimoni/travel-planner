@@ -13,7 +13,7 @@ import (
 )
 
 func TestUC_01_0005_Basic_Logout(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "logout@example.com", Username: "logout.user", Password: "Password1", TermsVersion: testTermsVersion})
 	loggedIn, cookie := loginForTest(t, app, "logout.user")
@@ -47,7 +47,7 @@ type sessionListResponse struct {
 }
 
 func TestUC_01_0005_Basic_ListAndEndOtherSession(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "sessions@example.com", Username: "sessions.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -87,7 +87,7 @@ func TestUC_01_0005_Basic_ListAndEndOtherSession(t *testing.T) {
 }
 
 func TestUC_01_0005_Extra_SessionListOmitsExpired(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "active-sessions@example.com", Username: "active.sessions", Password: "Password1", TermsVersion: testTermsVersion,
@@ -105,7 +105,7 @@ func TestUC_01_0005_Extra_SessionListOmitsExpired(t *testing.T) {
 }
 
 func TestUC_01_0005_Extra_EndCurrentSession(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "end-current@example.com", Username: "end.current", Password: "Password1", TermsVersion: testTermsVersion,
@@ -120,7 +120,7 @@ func TestUC_01_0005_Extra_EndCurrentSession(t *testing.T) {
 }
 
 func TestUC_01_0005_Extra_CannotEndAnotherUsersSession(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "owner@example.com", Username: "session.owner", Password: "Password1", TermsVersion: testTermsVersion,
@@ -140,7 +140,7 @@ func TestUC_01_0005_Extra_CannotEndAnotherUsersSession(t *testing.T) {
 }
 
 func TestUC_01_0005_Exception_UnauthenticatedSessionRoutes(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	for _, tc := range []struct{ method, path string }{
 		{method: http.MethodGet, path: "/api/v1/me/sessions"},
 		{method: http.MethodDelete, path: "/api/v1/me/sessions/" + uuid.NewString()},
@@ -152,7 +152,7 @@ func TestUC_01_0005_Exception_UnauthenticatedSessionRoutes(t *testing.T) {
 }
 
 func TestUC_01_0005_Exception_OfflineLogoutRetriesOnReconnect(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "offline-logout@example.com", Username: "offline.logout", Password: "Password1", TermsVersion: testTermsVersion,

@@ -10,7 +10,7 @@ import (
 )
 
 func TestSchemaFoundationsE2E(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 
 	require.NoError(t, app.DB.Exec("SELECT 'deputy'::member_role").Error)
 	assert.Error(t, app.DB.Exec("SELECT 'declined'::friendship_status").Error)

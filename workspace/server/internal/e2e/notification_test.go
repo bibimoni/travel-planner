@@ -51,7 +51,7 @@ type notificationOpenEnvelope struct {
 }
 
 func TestUC_05_0014_Basic_ListOpenAndReadByLink(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	owner := seedNotificationUser(t, app, "owner@example.com", "owner")
 	other := seedNotificationUser(t, app, "other@example.com", "other")
@@ -133,7 +133,7 @@ func TestUC_05_0014_Basic_ListOpenAndReadByLink(t *testing.T) {
 }
 
 func TestUC_05_0014_Alternative_UnreadFilter(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	user := seedNotificationUser(t, app, "filter@example.com", "filter")
 	notifyForTest(t, app, []string{user.id}, "test.read", model.NotificationPayload{Title: "Already read"})
@@ -151,7 +151,7 @@ func TestUC_05_0014_Alternative_UnreadFilter(t *testing.T) {
 }
 
 func TestUC_05_0014_Alternative_TargetUnavailable(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	user := seedNotificationUser(t, app, "unavailable@example.com", "unavailable")
 	notifyForTest(t, app, []string{user.id}, "target.deleted", model.NotificationPayload{
@@ -167,7 +167,7 @@ func TestUC_05_0014_Alternative_TargetUnavailable(t *testing.T) {
 }
 
 func TestUC_05_0014_Exception_ListFailureCanRetry(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	user := seedNotificationUser(t, app, "retry@example.com", "retry")
 	notifyForTest(t, app, []string{user.id}, "test.retry", model.NotificationPayload{Title: "Previously loaded"})
@@ -189,7 +189,7 @@ func TestUC_05_0014_Exception_ListFailureCanRetry(t *testing.T) {
 }
 
 func TestUC_05_0014_Extra_FanoutExceedsInsertBatch(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) { cfg.Notifications.BatchSize = 2 })
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Notifications.BatchSize = 2 })
 	seedTerms(t, app, testTermsVersion)
 	users := make([]notificationTestUser, 0, 5)
 	recipients := make([]string, 0, 5)
@@ -213,7 +213,7 @@ func TestUC_05_0014_Extra_FanoutExceedsInsertBatch(t *testing.T) {
 }
 
 func TestUC_05_0014_Extra_SSEPublishesToEveryOpenTab(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	user := seedNotificationUser(t, app, "live@example.com", "live")
 	server := httptest.NewServer(app.Handler)
@@ -246,7 +246,7 @@ func TestUC_05_0014_Extra_SSEHeartbeatRechecksSessionAndLock(t *testing.T) {
 		{name: "locked account", query: "UPDATE users SET is_locked = TRUE WHERE user_id = ?"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			app := newTestHarness(t, func(cfg *config.Config) { cfg.Notifications.HeartbeatInterval = 20 * time.Millisecond })
+			app := newTestApp(t, func(cfg *config.Config) { cfg.Notifications.HeartbeatInterval = 20 * time.Millisecond })
 			seedTerms(t, app, testTermsVersion)
 			user := seedNotificationUser(t, app, strings.ReplaceAll(tc.name, " ", ".")+"@example.com", strings.ReplaceAll(tc.name, " ", "."))
 			server := httptest.NewServer(app.Handler)
@@ -262,7 +262,7 @@ func TestUC_05_0014_Extra_SSEHeartbeatRechecksSessionAndLock(t *testing.T) {
 }
 
 func TestUC_05_0014_Extra_EmailWorkerDeliversQueuedBatches(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) {
+	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.Notifications.Email.BatchSize = 2
 		cfg.Notifications.Email.RatePerSec = 50
 	})
@@ -305,14 +305,14 @@ type notificationTestUser struct {
 	token string
 }
 
-func seedNotificationUser(t *testing.T, app *testHarness, email, username string) notificationTestUser {
+func seedNotificationUser(t *testing.T, app *testApp, email, username string) notificationTestUser {
 	t.Helper()
 	id := seedAuthUser(t, app, authUserFixture{Email: email, Username: username, Password: "Password1", TermsVersion: testTermsVersion})
 	auth, _ := loginForTest(t, app, username)
 	return notificationTestUser{id: id, token: auth.Data.AccessToken}
 }
 
-func notifyForTest(t *testing.T, app *testHarness, recipients []string, eventType model.NotificationEventType, payload model.NotificationPayload, channels ...model.NotificationChannel) {
+func notifyForTest(t *testing.T, app *testApp, recipients []string, eventType model.NotificationEventType, payload model.NotificationPayload, channels ...model.NotificationChannel) {
 	t.Helper()
 	if len(channels) == 0 {
 		channels = []model.NotificationChannel{model.NotifyChannelInApp}
@@ -345,7 +345,7 @@ func decodeCount(t *testing.T, body []byte) int64 {
 	return envelope.Data.Count
 }
 
-func notificationIDForUser(t *testing.T, app *testHarness, userID, title string) string {
+func notificationIDForUser(t *testing.T, app *testApp, userID, title string) string {
 	t.Helper()
 	var id string
 	require.NoError(t, app.DB.Raw("SELECT notification_id FROM notifications WHERE user_id = ? AND title = ?", userID, title).Scan(&id).Error)
@@ -353,7 +353,7 @@ func notificationIDForUser(t *testing.T, app *testHarness, userID, title string)
 	return id
 }
 
-func notificationIsRead(t *testing.T, app *testHarness, userID, title string) bool {
+func notificationIsRead(t *testing.T, app *testApp, userID, title string) bool {
 	t.Helper()
 	var read bool
 	require.NoError(t, app.DB.Raw("SELECT read_at IS NOT NULL FROM notifications WHERE user_id = ? AND title = ?", userID, title).Scan(&read).Error)

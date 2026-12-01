@@ -1,4 +1,4 @@
-// Package app composes the API dependency graph for production and integration tests.
+// Package app composes the API dependency graph for production and the e2e test app.
 package app
 
 import (

@@ -14,7 +14,7 @@ import (
 )
 
 func TestUC_01_0004_Basic_ForgotAndResetPassword(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "recover@example.com", Username: "recover.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -61,7 +61,7 @@ func TestUC_01_0004_Basic_ForgotAndResetPassword(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_AccountWithoutPasswordGetsNoCode(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "google-only@example.com", Username: "google.only", GoogleSub: "google-only-subject", TermsVersion: testTermsVersion,
@@ -79,7 +79,7 @@ func TestUC_01_0004_Exception_AccountWithoutPasswordGetsNoCode(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_ForgotSMTPFailureKeepsUniformResponse(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "reset-smtp-failure@example.com", Username: "reset.smtp.failure", Password: "Password1", TermsVersion: testTermsVersion,
@@ -98,7 +98,7 @@ func TestUC_01_0004_Exception_ForgotSMTPFailureKeepsUniformResponse(t *testing.T
 }
 
 func TestUC_01_0004_Exception_ForgotRateLimited(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) {
+	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Forgot.Count = 2
 		cfg.RateLimit.Forgot.Window = time.Minute
 	})
@@ -122,7 +122,7 @@ func TestUC_01_0004_Exception_ForgotRateLimited(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_PasswordRules(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "reset-rules@example.com", Username: "reset.rules", Password: "Password1", TermsVersion: testTermsVersion,
@@ -146,7 +146,7 @@ func TestUC_01_0004_Exception_PasswordRules(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_PasswordConfirmationMismatch(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "reset-confirm@example.com", Username: "reset.confirm", Password: "Password1", TermsVersion: testTermsVersion,
@@ -167,7 +167,7 @@ func TestUC_01_0004_Exception_PasswordConfirmationMismatch(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_CodeInvalid(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "reset-wrong-code@example.com", Username: "reset.wrong.code", Password: "Password1", TermsVersion: testTermsVersion,
@@ -186,7 +186,7 @@ func TestUC_01_0004_Exception_CodeInvalid(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_CodeExpired(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) { cfg.Auth.ResetCodeTTL = 20 * time.Millisecond })
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.ResetCodeTTL = 20 * time.Millisecond })
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "reset-expired@example.com", Username: "reset.expired", Password: "Password1", TermsVersion: testTermsVersion,
@@ -207,7 +207,7 @@ func TestUC_01_0004_Exception_CodeExpired(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_AttemptsExhausted(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) { cfg.Auth.AttemptLimit = 2 })
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.AttemptLimit = 2 })
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "reset-attempts@example.com", Username: "reset.attempts", Password: "Password1", TermsVersion: testTermsVersion,
@@ -232,7 +232,7 @@ func TestUC_01_0004_Exception_AttemptsExhausted(t *testing.T) {
 }
 
 func TestUC_01_0004_Exception_ResetRateLimited(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) {
+	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Reset.Count = 2
 		cfg.RateLimit.Reset.Window = time.Minute
 	})
@@ -256,7 +256,7 @@ func TestUC_01_0004_Exception_ResetRateLimited(t *testing.T) {
 }
 
 func TestUC_01_0004_Extra_NewCodeInvalidatesPrevious(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "reset-resend@example.com", Username: "reset.resend", Password: "Password1", TermsVersion: testTermsVersion,
@@ -278,7 +278,7 @@ func TestUC_01_0004_Extra_RevocationFailurePreservesHash(t *testing.T) {
 	assertPasswordRevocationFailurePreservesHash(t, "reset")
 }
 
-func requestPasswordResetCode(t *testing.T, app *testHarness, email string) string {
+func requestPasswordResetCode(t *testing.T, app *testApp, email string) string {
 	t.Helper()
 	messageCount := len(app.Mailer.Messages())
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot", map[string]any{"email": email})

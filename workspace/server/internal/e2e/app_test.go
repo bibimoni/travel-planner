@@ -29,7 +29,7 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
-type testHarness struct {
+type testApp struct {
 	Handler       http.Handler
 	DB            *gorm.DB
 	Redis         *redis.Client
@@ -40,7 +40,7 @@ type testHarness struct {
 	Auth          usecase.AuthUsecase
 }
 
-func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
+func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	redisURL := os.Getenv("TEST_REDIS_URL")
@@ -115,7 +115,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
-	return &testHarness{
+	return &testApp{
 		Handler:       application.Handler,
 		DB:            db,
 		Redis:         redisClient,
@@ -127,15 +127,15 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	}
 }
 
-func TestHarnessRejectsRedisDatabaseZero(t *testing.T) {
+func TestAppRejectsRedisDatabaseZero(t *testing.T) {
 	const helper = "HARMOTREK_E2E_REDIS_DB_ZERO_HELPER"
 	if os.Getenv(helper) == "1" {
 		t.Setenv("TEST_DATABASE_URL", "postgres://127.0.0.1:1/harmotrek")
 		t.Setenv("TEST_REDIS_URL", "redis://127.0.0.1:1/0")
-		newTestHarness(t)
+		newTestApp(t)
 		return
 	}
-	command := exec.Command(os.Args[0], "-test.run=^TestHarnessRejectsRedisDatabaseZero$")
+	command := exec.Command(os.Args[0], "-test.run=^TestAppRejectsRedisDatabaseZero$")
 	command.Env = append(os.Environ(), helper+"=1")
 	output, err := command.CombinedOutput()
 	require.Error(t, err)

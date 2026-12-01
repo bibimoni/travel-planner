@@ -8,7 +8,7 @@
 - One usecase struct per report UC family (UC-02 and UC-05 are split); each method is one UC id. One service per data aggregate.
 - A service touches its own repository and platform adapters. Usecases combine services; they call services, never other usecases.
 - The DAG of services → usecases is `../docs/module-dag.md`. Update it whenever you add a service, usecase, or edge.
-- `internal/app` is the single composition root used by `cmd/api/main.go` and the e2e harness; main owns process infrastructure and lifecycle, while `router` only arranges middlewares and controllers.
+- `internal/app` is the single composition root used by `cmd/api/main.go` and the e2e test app; main owns process infrastructure and lifecycle, while `router` only arranges middlewares and controllers.
 
 ## Routes
 
@@ -33,7 +33,7 @@
 
 - A use case is complete only when every flow in its report specification (`report/Sections/phu-luc-use-case.tex`) has an e2e test: the basic flow, each alternative flow and each exception flow.
 - An e2e test sends real HTTP requests through the router, middlewares, usecases, services and repositories to a Postgres with `migrations/` applied. Fake only third-party platforms (SMTP, Synapse, S3).
-- E2e tests live in `internal/e2e`, one file per report UC, named with its family prefix (`auth_`, `user_`, `friend_`, `notification_`); keep every test for a UC in that one file and family helpers in family-prefixed helper files. Keep health, schema and harness infrastructure tests separate.
+- E2e tests live in `internal/e2e`, one file per report UC, named with its family prefix (`auth_`, `user_`, `friend_`, `notification_`); keep every test for a UC in that one file and family helpers in family-prefixed helper files. Keep health, schema and e2e test app infrastructure tests separate.
 - Name UC tests `TestUC_XX_XXXX_<Basic|Alternative|Exception|Extra>_<Name>`. `Extra` covers cross-cutting checks such as concurrency, batching and privacy; infrastructure tests keep their descriptive names.
 
 ## Auth and RBAC

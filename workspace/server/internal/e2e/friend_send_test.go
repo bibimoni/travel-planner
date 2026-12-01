@@ -16,7 +16,7 @@ import (
 )
 
 func TestUC_02_0004_Basic_SearchRelationshipsAndSend(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "relationship.caller", "Caller Public")
 	none := seedFriendUser(t, app, "relationship.none", "No Relationship")
@@ -68,7 +68,7 @@ func TestUC_02_0004_Basic_SearchRelationshipsAndSend(t *testing.T) {
 }
 
 func TestUC_02_0004_Alternative_SendFromSharedTripMembers(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "member.sender", "Shared Trip Sender")
 	member := seedFriendUser(t, app, "member.recipient", "Shared Trip Member")
@@ -84,7 +84,7 @@ func TestUC_02_0004_Alternative_SendFromSharedTripMembers(t *testing.T) {
 }
 
 func TestUC_02_0004_Alternative_ResponseUsesAccept(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "respond.caller", "Responding Recipient")
 	sender := seedFriendUser(t, app, "respond.sender", "Original Sender")
@@ -107,7 +107,7 @@ func TestUC_02_0004_Alternative_ResponseUsesAccept(t *testing.T) {
 }
 
 func TestUC_02_0004_Exception_NoResults(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "empty.search", "Empty Search")
 
@@ -120,7 +120,7 @@ func TestUC_02_0004_Exception_NoResults(t *testing.T) {
 }
 
 func TestUC_02_0004_Exception_ExistingRelationship(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "conflict.caller", "Conflict Caller")
 	friend := seedFriendUser(t, app, "conflict.friend", "Conflict Friend")
@@ -153,7 +153,7 @@ func TestUC_02_0004_Exception_ExistingRelationship(t *testing.T) {
 }
 
 func TestUC_02_0004_Exception_InvalidOrSelfTarget(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "invalid.target.caller", "Invalid Target Caller")
 
@@ -179,7 +179,7 @@ func TestUC_02_0004_Exception_InvalidOrSelfTarget(t *testing.T) {
 }
 
 func TestUC_02_0004_Extra_SearchEmailPrivacy(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "caller.only", "Private Caller")
 	target := seedFriendUser(t, app, "public.target", "Public Display")
@@ -228,7 +228,7 @@ func TestUC_02_0004_Extra_SearchEmailPrivacy(t *testing.T) {
 }
 
 func TestUC_02_0004_Extra_NotificationFailureKeepsCommittedRequest(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "notify.failure.sender", "Notify Failure Sender")
 	recipient := seedFriendUser(t, app, "notify.failure.recipient", "Notify Failure Recipient")
@@ -243,7 +243,7 @@ func TestUC_02_0004_Extra_NotificationFailureKeepsCommittedRequest(t *testing.T)
 }
 
 func TestUC_02_0004_Extra_ConcurrentOppositeSendsCreateOnePendingPair(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	first := seedFriendUser(t, app, "race.first", "Race First")
 	second := seedFriendUser(t, app, "race.second", "Race Second")
@@ -294,7 +294,7 @@ func TestUC_02_0004_Extra_ConcurrentOppositeSendsCreateOnePendingPair(t *testing
 }
 
 func TestUC_02_0004_Extra_FriendshipPairUniqueRegardlessOfDirection(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	first := seedFriendUser(t, app, "constraint.first", "Constraint First")
 	second := seedFriendUser(t, app, "constraint.second", "Constraint Second")
@@ -313,7 +313,7 @@ func TestUC_02_0004_Extra_FriendshipPairUniqueRegardlessOfDirection(t *testing.T
 }
 
 func TestUC_02_0004_Extra_RoutesRequireAuthentication(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	otherID := uuid.NewString()
 	for _, tc := range []struct {
 		method string

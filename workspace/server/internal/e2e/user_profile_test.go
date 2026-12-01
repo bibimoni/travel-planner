@@ -43,7 +43,7 @@ type profileFlowResponse struct {
 }
 
 func TestUC_02_0002_Basic_ViewAndEditProfile(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "profile@example.com", Username: "profile.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -87,7 +87,7 @@ func TestUC_02_0002_Basic_ViewAndEditProfile(t *testing.T) {
 }
 
 func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "avatar@example.com", Username: "avatar.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -151,7 +151,7 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 }
 
 func TestUC_02_0002_Basic_AvatarOrientationAndWhiteBackground(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "avatar-pixels@example.com", Username: "avatar.pixels", Password: "Password1", TermsVersion: testTermsVersion,
@@ -189,7 +189,7 @@ func TestUC_02_0002_Basic_AvatarOrientationAndWhiteBackground(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_CancelLeavesProfileUnchanged(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "cancel-profile@example.com", Username: "cancel.profile", DisplayName: "Original Name",
@@ -205,7 +205,7 @@ func TestUC_02_0002_Exception_CancelLeavesProfileUnchanged(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_InvalidProfileFields(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "invalid-profile@example.com", Username: "invalid.profile", DisplayName: "Original Name",
@@ -243,7 +243,7 @@ func TestUC_02_0002_Exception_InvalidProfileFields(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_UsernameTakenCaseInsensitive(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "legacy@example.com", Username: "Taken.Name", Password: "Password1", TermsVersion: testTermsVersion,
@@ -267,7 +267,7 @@ func TestUC_02_0002_Exception_UsernameTakenCaseInsensitive(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_UnsupportedOrSpoofedAvatar(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "spoof@example.com", Username: "spoof.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -295,7 +295,7 @@ func TestUC_02_0002_Exception_UnsupportedOrSpoofedAvatar(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_AvatarTooLarge(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) { cfg.Storage.AvatarMaxBytes = 128 })
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Storage.AvatarMaxBytes = 128 })
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "large-avatar@example.com", Username: "large.avatar", Password: "Password1", TermsVersion: testTermsVersion,
@@ -311,7 +311,7 @@ func TestUC_02_0002_Exception_AvatarTooLarge(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_RejectsCompressedDimensionBomb(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "dimension-bomb@example.com", Username: "dimension.bomb", Password: "Password1", TermsVersion: testTermsVersion,
@@ -328,7 +328,7 @@ func TestUC_02_0002_Exception_RejectsCompressedDimensionBomb(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_ProfileSaveFailureKeepsOldData(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "profile-save@example.com", Username: "profile.save", DisplayName: "Original Name",
@@ -356,7 +356,7 @@ func TestUC_02_0002_Exception_ProfileSaveFailureKeepsOldData(t *testing.T) {
 }
 
 func TestUC_02_0002_Exception_AvatarSaveFailurePreservesOldObject(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "avatar-save@example.com", Username: "avatar.save", Password: "Password1", TermsVersion: testTermsVersion,
@@ -379,7 +379,7 @@ func TestUC_02_0002_Exception_AvatarSaveFailurePreservesOldObject(t *testing.T) 
 }
 
 func TestUC_02_0002_Exception_AvatarUploadFailurePreservesOldObject(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "avatar-upload@example.com", Username: "avatar.upload", Password: "Password1", TermsVersion: testTermsVersion,
@@ -395,7 +395,7 @@ func TestUC_02_0002_Exception_AvatarUploadFailurePreservesOldObject(t *testing.T
 }
 
 func TestUC_02_0002_Exception_Unauthenticated(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	for _, tc := range []struct{ method, path string }{
 		{http.MethodGet, "/api/v1/me"},
 		{http.MethodPatch, "/api/v1/me"},
@@ -408,7 +408,7 @@ func TestUC_02_0002_Exception_Unauthenticated(t *testing.T) {
 	}
 }
 
-func uploadAvatarBytes(t *testing.T, app *testHarness, token string, contents []byte) []byte {
+func uploadAvatarBytes(t *testing.T, app *testApp, token string, contents []byte) []byte {
 	t.Helper()
 	recorder := putAvatar(t, app, token, contents, "image/jpeg")
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
@@ -436,7 +436,7 @@ func assertPixelNear(t *testing.T, picture image.Image, x, y int, want color.NRG
 	}
 }
 
-func getProfile(t *testing.T, app *testHarness, token string) profileFlowResponse {
+func getProfile(t *testing.T, app *testApp, token string) profileFlowResponse {
 	t.Helper()
 	recorder := authorizedJSON(t, app, token, http.MethodGet, "/api/v1/me", nil)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
@@ -450,7 +450,7 @@ func decodeProfileResponse(t *testing.T, recorder *httptest.ResponseRecorder) pr
 	return response
 }
 
-func putAvatar(t *testing.T, app *testHarness, token string, contents []byte, contentType string) *httptest.ResponseRecorder {
+func putAvatar(t *testing.T, app *testApp, token string, contents []byte, contentType string) *httptest.ResponseRecorder {
 	t.Helper()
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
@@ -555,7 +555,7 @@ func objectKeyFromURL(t *testing.T, avatarURL string) string {
 	return key
 }
 
-func seedAvatar(t *testing.T, app *testHarness, userID string) (key, avatarURL string) {
+func seedAvatar(t *testing.T, app *testApp, userID string) (key, avatarURL string) {
 	t.Helper()
 	key = "avatars/" + uuid.NewString() + ".jpg"
 	avatarURL = "/storage/" + key

@@ -9,7 +9,7 @@ import (
 )
 
 func TestUC_02_0007_Basic_ListFriendsAndRequests(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "list.caller", "List Caller")
 	friend := seedFriendUser(t, app, "list.friend", "List Friend")
@@ -39,7 +39,7 @@ func TestUC_02_0007_Basic_ListFriendsAndRequests(t *testing.T) {
 }
 
 func TestUC_02_0007_Alternative_UnfriendFromList(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "list.remove.caller", "List Remove Caller")
 	friend := seedFriendUser(t, app, "list.remove.friend", "List Remove Friend")
@@ -52,7 +52,7 @@ func TestUC_02_0007_Alternative_UnfriendFromList(t *testing.T) {
 }
 
 func TestUC_02_0007_Alternative_RespondFromRequests(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "list.respond.caller", "List Respond Caller")
 	sender := seedFriendUser(t, app, "list.respond.sender", "List Respond Sender")
@@ -67,7 +67,7 @@ func TestUC_02_0007_Alternative_RespondFromRequests(t *testing.T) {
 }
 
 func TestUC_02_0007_Alternative_RevokeFromRequests(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "list.revoke.caller", "List Revoke Caller")
 	recipient := seedFriendUser(t, app, "list.revoke.recipient", "List Revoke Recipient")
@@ -81,7 +81,7 @@ func TestUC_02_0007_Alternative_RevokeFromRequests(t *testing.T) {
 }
 
 func TestUC_02_0007_Exception_EmptyAndPrivateLists(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	caller := seedFriendUser(t, app, "empty.list.caller", "Empty List Caller")
 	otherA := seedFriendUser(t, app, "empty.list.other.a", "Other A")

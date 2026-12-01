@@ -13,7 +13,7 @@ import (
 )
 
 func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 
 	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
@@ -62,7 +62,7 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_InvalidInput(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 
 	for _, tc := range []struct {
@@ -88,7 +88,7 @@ func TestUC_01_0001_Exception_InvalidInput(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_EmailTaken(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
 		"email": "used@example.com", "accepted_terms_version": testTermsVersion,
@@ -111,7 +111,7 @@ func TestUC_01_0001_Exception_EmailTaken(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_TermsOutdatedAtRegister(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	const email = "current-terms@example.com"
 	for _, version := range []string{"2026-11-30", "2027-01-01"} {
@@ -135,7 +135,7 @@ func TestUC_01_0001_Exception_TermsOutdatedAtRegister(t *testing.T) {
 }
 
 func TestUC_01_0001_Alternative_GoogleAccountAttachesPassword(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "google@example.com", Username: "google.user", GoogleSub: "google-subject-1", TermsVersion: testTermsVersion,
@@ -163,7 +163,7 @@ func TestUC_01_0001_Alternative_GoogleAccountAttachesPassword(t *testing.T) {
 }
 
 func TestUC_01_0001_Alternative_ReturnToInvitation(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	const returnTo = "/invitations/invite-token-123"
 	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
@@ -178,7 +178,7 @@ func TestUC_01_0001_Alternative_ReturnToInvitation(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_PasswordRules(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	code := requestRegistrationCode(t, app, "password@example.com")
 	for _, password := range []string{"Short1", "password1", "Password"} {
@@ -197,7 +197,7 @@ func TestUC_01_0001_Exception_PasswordRules(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_PasswordTooLong(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	email := "long-password@example.com"
 	code := requestRegistrationCode(t, app, email)
@@ -217,7 +217,7 @@ func TestUC_01_0001_Exception_PasswordTooLong(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_PasswordConfirmationMismatch(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	code := requestRegistrationCode(t, app, "confirm@example.com")
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
@@ -230,7 +230,7 @@ func TestUC_01_0001_Exception_PasswordConfirmationMismatch(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_CodeInvalid(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	email := "wrong-code@example.com"
 	code := requestRegistrationCode(t, app, email)
@@ -246,7 +246,7 @@ func TestUC_01_0001_Exception_CodeInvalid(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_AttemptsExhausted(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	email := "attempts@example.com"
 	code := requestRegistrationCode(t, app, email)
@@ -273,7 +273,7 @@ func TestUC_01_0001_Exception_AttemptsExhausted(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_CodeExpired(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) { cfg.Auth.RegistrationCodeTTL = 20 * time.Millisecond })
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.RegistrationCodeTTL = 20 * time.Millisecond })
 	seedTerms(t, app, testTermsVersion)
 	email := "expired@example.com"
 	code := requestRegistrationCode(t, app, email)
@@ -291,7 +291,7 @@ func TestUC_01_0001_Exception_CodeExpired(t *testing.T) {
 }
 
 func TestUC_01_0001_Alternative_ResendCode(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	email := "resend@example.com"
 	firstCode := requestRegistrationCode(t, app, email)
@@ -307,7 +307,7 @@ func TestUC_01_0001_Alternative_ResendCode(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_RegisterRateLimited(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) {
+	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Register.Count = 2
 		cfg.RateLimit.Register.Window = time.Minute
 	})
@@ -329,7 +329,7 @@ func TestUC_01_0001_Exception_RegisterRateLimited(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_VerifyRateLimited(t *testing.T) {
-	app := newTestHarness(t, func(cfg *config.Config) {
+	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.RegisterVerify.Count = 2
 		cfg.RateLimit.RegisterVerify.Window = time.Minute
 	})
@@ -348,7 +348,7 @@ func TestUC_01_0001_Exception_VerifyRateLimited(t *testing.T) {
 }
 
 func TestUC_01_0001_Exception_SaveFailurePreservesCode(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	email := "save-failure@example.com"
 	code := requestRegistrationCode(t, app, email)

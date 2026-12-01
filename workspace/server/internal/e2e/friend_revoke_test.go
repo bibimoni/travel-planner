@@ -9,7 +9,7 @@ import (
 )
 
 func TestUC_02_0008_Basic_Revoke(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "revoke.sender", "Revoke Sender")
 	recipient := seedFriendUser(t, app, "revoke.recipient", "Revoke Recipient")
@@ -27,7 +27,7 @@ func TestUC_02_0008_Basic_Revoke(t *testing.T) {
 }
 
 func TestUC_02_0008_Exception_CancelLeavesRequest(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "cancel.revoke.sender", "Cancel Revoke Sender")
 	recipient := seedFriendUser(t, app, "cancel.revoke.recipient", "Cancel Revoke Recipient")
@@ -39,7 +39,7 @@ func TestUC_02_0008_Exception_CancelLeavesRequest(t *testing.T) {
 }
 
 func TestUC_02_0008_Exception_AlreadyAccepted(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "revoke.accepted.sender", "Revoke Accepted Sender")
 	recipient := seedFriendUser(t, app, "revoke.accepted.recipient", "Revoke Accepted Recipient")
@@ -52,7 +52,7 @@ func TestUC_02_0008_Exception_AlreadyAccepted(t *testing.T) {
 }
 
 func TestUC_02_0008_Exception_AlreadyDeclined(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "revoke.declined.sender", "Revoke Declined Sender")
 	recipient := seedFriendUser(t, app, "revoke.declined.recipient", "Revoke Declined Recipient")

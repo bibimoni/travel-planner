@@ -46,7 +46,7 @@ type authUserFixture struct {
 	Locked       bool
 }
 
-func requestRegistrationCode(t *testing.T, app *testHarness, email string) string {
+func requestRegistrationCode(t *testing.T, app *testApp, email string) string {
 	t.Helper()
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
 		"email": email, "accepted_terms_version": testTermsVersion,
@@ -64,12 +64,12 @@ func differentCode(actual string) string {
 	return "111111"
 }
 
-func seedTerms(t *testing.T, app *testHarness, version string) {
+func seedTerms(t *testing.T, app *testApp, version string) {
 	t.Helper()
 	require.NoError(t, app.DB.Exec("INSERT INTO terms (version, content) VALUES (?, ?)", version, "test terms").Error)
 }
 
-func postJSON(t *testing.T, app *testHarness, method, path string, body any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+func postJSON(t *testing.T, app *testApp, method, path string, body any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 	t.Helper()
 	var reader *bytes.Reader
 	if body == nil {
@@ -119,7 +119,7 @@ func accessClaims(t *testing.T, token string) map[string]any {
 	return claims
 }
 
-func loginForTest(t *testing.T, app *testHarness, identifier string) (authFlowResponse, *http.Cookie) {
+func loginForTest(t *testing.T, app *testApp, identifier string) (authFlowResponse, *http.Cookie) {
 	t.Helper()
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
 		map[string]any{"identifier": identifier, "password": "Password1"})
@@ -127,7 +127,7 @@ func loginForTest(t *testing.T, app *testHarness, identifier string) (authFlowRe
 	return decodeAuthResponse(t, recorder), refreshCookie(t, recorder)
 }
 
-func authorizedJSON(t *testing.T, app *testHarness, token, method, path string, body any) *httptest.ResponseRecorder {
+func authorizedJSON(t *testing.T, app *testApp, token, method, path string, body any) *httptest.ResponseRecorder {
 	t.Helper()
 	encoded, err := json.Marshal(body)
 	require.NoError(t, err)
@@ -139,7 +139,7 @@ func authorizedJSON(t *testing.T, app *testHarness, token, method, path string, 
 	return recorder
 }
 
-func seedAuthUser(t *testing.T, app *testHarness, fixture authUserFixture) string {
+func seedAuthUser(t *testing.T, app *testApp, fixture authUserFixture) string {
 	t.Helper()
 	userID := uuid.NewString()
 	referenceID := uuid.NewString()
@@ -182,7 +182,7 @@ func mapKeys(values map[string]any) []string {
 	return keys
 }
 
-func loginWithDeviceForTest(t *testing.T, app *testHarness, identifier, password, device string) (authFlowResponse, *http.Cookie) {
+func loginWithDeviceForTest(t *testing.T, app *testApp, identifier, password, device string) (authFlowResponse, *http.Cookie) {
 	t.Helper()
 	encoded, err := json.Marshal(map[string]any{"identifier": identifier, "password": password})
 	require.NoError(t, err)
@@ -206,7 +206,7 @@ func accessClaimString(t *testing.T, token, claim string) string {
 func assertPasswordRevocationFailurePreservesHash(t *testing.T, flow string) {
 	for _, flow := range []string{flow} {
 		t.Run(flow, func(t *testing.T) {
-			app := newTestHarness(t)
+			app := newTestApp(t)
 			seedTerms(t, app, testTermsVersion)
 			email := flow + "-revocation@example.com"
 			userID := seedAuthUser(t, app, authUserFixture{

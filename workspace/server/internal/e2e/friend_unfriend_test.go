@@ -10,7 +10,7 @@ import (
 )
 
 func TestUC_02_0006_Basic_UnfriendPreservesSharedTrips(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "unfriend.sender", "Unfriend Sender")
 	recipient := seedFriendUser(t, app, "unfriend.recipient", "Unfriend Recipient")
@@ -41,7 +41,7 @@ func TestUC_02_0006_Basic_UnfriendPreservesSharedTrips(t *testing.T) {
 }
 
 func TestUC_02_0006_Exception_CancelLeavesFriendship(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	sender := seedFriendUser(t, app, "cancel.unfriend.sender", "Cancel Unfriend Sender")
 	recipient := seedFriendUser(t, app, "cancel.unfriend.recipient", "Cancel Unfriend Recipient")

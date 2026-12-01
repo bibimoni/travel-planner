@@ -10,7 +10,7 @@ import (
 )
 
 func TestUC_01_0008_Basic_ChangePassword(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "change@example.com", Username: "change.user", Password: "Password1", TermsVersion: testTermsVersion,
@@ -48,7 +48,7 @@ func TestUC_01_0008_Basic_ChangePassword(t *testing.T) {
 }
 
 func TestUC_01_0008_Alternative_GoogleOnlySetsPassword(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "set-password@example.com", Username: "set.password", Password: "Temporary1", GoogleSub: "set-password-subject", TermsVersion: testTermsVersion,
@@ -69,7 +69,7 @@ func TestUC_01_0008_Alternative_GoogleOnlySetsPassword(t *testing.T) {
 }
 
 func TestUC_01_0008_Exception_CancelLeavesPasswordAndSessions(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "cancel-change@example.com", Username: "cancel.change", Password: "Password1", TermsVersion: testTermsVersion,
@@ -90,7 +90,7 @@ func TestUC_01_0008_Exception_CancelLeavesPasswordAndSessions(t *testing.T) {
 }
 
 func TestUC_01_0008_Exception_CurrentPasswordWrong(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "wrong-current@example.com", Username: "wrong.current", Password: "Password1", TermsVersion: testTermsVersion,
@@ -110,7 +110,7 @@ func TestUC_01_0008_Exception_CurrentPasswordWrong(t *testing.T) {
 }
 
 func TestUC_01_0008_Exception_NewPasswordRules(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
 		Email: "change-rules@example.com", Username: "change.rules", Password: "Password1", TermsVersion: testTermsVersion,
@@ -133,7 +133,7 @@ func TestUC_01_0008_Exception_NewPasswordRules(t *testing.T) {
 }
 
 func TestUC_01_0008_Exception_SaveFailureKeepsPasswordAfterSessionRevocation(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
 		Email: "save-change@example.com", Username: "save.change", Password: "Password1", TermsVersion: testTermsVersion,
@@ -169,7 +169,7 @@ func TestUC_01_0008_Exception_SaveFailureKeepsPasswordAfterSessionRevocation(t *
 }
 
 func TestUC_01_0008_Exception_Unauthenticated(t *testing.T) {
-	app := newTestHarness(t)
+	app := newTestApp(t)
 	recorder := authorizedJSON(t, app, "", http.MethodPost, "/api/v1/me/password", map[string]any{
 		"current_password": "Password1", "new_password": "NewPassword2",
 	})

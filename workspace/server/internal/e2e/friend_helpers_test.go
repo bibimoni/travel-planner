@@ -63,7 +63,7 @@ type friendTestUser struct {
 	displayName string
 }
 
-func failNotificationInserts(t *testing.T, app *testHarness) {
+func failNotificationInserts(t *testing.T, app *testApp) {
 	t.Helper()
 	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_notification_insert() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN RAISE EXCEPTION 'forced notification failure'; END $$`).Error)
@@ -86,7 +86,7 @@ func assertSearchResultFields(t *testing.T, recorder *httptest.ResponseRecorder)
 	}
 }
 
-func seedFriendUser(t *testing.T, app *testHarness, username, displayName string) friendTestUser {
+func seedFriendUser(t *testing.T, app *testApp, username, displayName string) friendTestUser {
 	t.Helper()
 	email := username + "@example.com"
 	id := seedAuthUser(t, app, authUserFixture{Email: email, Username: username, DisplayName: displayName,
@@ -95,20 +95,20 @@ func seedFriendUser(t *testing.T, app *testHarness, username, displayName string
 	return friendTestUser{id: id, token: login.Data.AccessToken, email: email, username: username, displayName: displayName}
 }
 
-func sendFriendRequest(t *testing.T, app *testHarness, sender, recipient friendTestUser) {
+func sendFriendRequest(t *testing.T, app *testApp, sender, recipient friendTestUser) {
 	t.Helper()
 	recorder := authorizedJSON(t, app, sender.token, http.MethodPost, "/api/v1/friends/requests", map[string]any{"user_id": recipient.id})
 	require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
 }
 
-func makeFriends(t *testing.T, app *testHarness, sender, recipient friendTestUser) {
+func makeFriends(t *testing.T, app *testApp, sender, recipient friendTestUser) {
 	t.Helper()
 	sendFriendRequest(t, app, sender, recipient)
 	recorder := authorizedJSON(t, app, recipient.token, http.MethodPost, "/api/v1/friends/requests/"+sender.id+"/accept", nil)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 }
 
-func searchFriends(t *testing.T, app *testHarness, caller friendTestUser, query string) *httptest.ResponseRecorder {
+func searchFriends(t *testing.T, app *testApp, caller friendTestUser, query string) *httptest.ResponseRecorder {
 	t.Helper()
 	return authorizedJSON(t, app, caller.token, "QUERY", "/api/v1/users/search", map[string]any{"q": query})
 }
@@ -120,7 +120,7 @@ func decodeFriendSearch(t *testing.T, recorder *httptest.ResponseRecorder) frien
 	return envelope
 }
 
-func getFriends(t *testing.T, app *testHarness, caller friendTestUser) friendListEnvelope {
+func getFriends(t *testing.T, app *testApp, caller friendTestUser) friendListEnvelope {
 	t.Helper()
 	recorder := authorizedJSON(t, app, caller.token, http.MethodGet, "/api/v1/friends", nil)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
@@ -134,7 +134,7 @@ func decodeFriendList(t *testing.T, recorder *httptest.ResponseRecorder) friendL
 	return envelope
 }
 
-func getFriendRequests(t *testing.T, app *testHarness, caller friendTestUser) friendRequestsEnvelope {
+func getFriendRequests(t *testing.T, app *testApp, caller friendTestUser) friendRequestsEnvelope {
 	t.Helper()
 	recorder := authorizedJSON(t, app, caller.token, http.MethodGet, "/api/v1/friends/requests", nil)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
@@ -148,21 +148,21 @@ func decodeFriendJSON(t *testing.T, recorder *httptest.ResponseRecorder, target 
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), target), recorder.Body.String())
 }
 
-func notificationCountOfType(t *testing.T, app *testHarness, userID, eventType string) int64 {
+func notificationCountOfType(t *testing.T, app *testApp, userID, eventType string) int64 {
 	t.Helper()
 	var count int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM notifications WHERE user_id = ? AND type = ?", userID, eventType).Scan(&count).Error)
 	return count
 }
 
-func totalNotifications(t *testing.T, app *testHarness, userID string) int64 {
+func totalNotifications(t *testing.T, app *testApp, userID string) int64 {
 	t.Helper()
 	var count int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM notifications WHERE user_id = ?", userID).Scan(&count).Error)
 	return count
 }
 
-func seedSharedTrip(t *testing.T, app *testHarness, owner, member friendTestUser) (groupID, tripID string) {
+func seedSharedTrip(t *testing.T, app *testApp, owner, member friendTestUser) (groupID, tripID string) {
 	t.Helper()
 	created := authorizedJSON(t, app, owner.token, http.MethodPost, "/api/v1/trips", map[string]any{
 		"name": "Shared friend trip", "description": "Must survive unfriending",
@@ -182,7 +182,7 @@ func seedSharedTrip(t *testing.T, app *testHarness, owner, member friendTestUser
 	return groupID, tripID
 }
 
-func assertSharedTripPreserved(t *testing.T, app *testHarness, groupID, tripID, inviteID string) {
+func assertSharedTripPreserved(t *testing.T, app *testApp, groupID, tripID, inviteID string) {
 	t.Helper()
 	var tripName, tripStatus string
 	require.NoError(t, app.DB.Raw("SELECT name, status::text FROM trips WHERE trip_id = ?", tripID).Row().Scan(&tripName, &tripStatus))
