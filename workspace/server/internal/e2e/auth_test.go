@@ -629,7 +629,7 @@ func TestAuthRefresh_Expired(t *testing.T) {
 	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, recorder).Code)
 }
 
-func TestAuthLogout_RevokesSession(t *testing.T) {
+func TestUC_01_0005_Basic_Logout(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "logout@example.com", Username: "logout.user", Password: "Password1", TermsVersion: testTermsVersion})
