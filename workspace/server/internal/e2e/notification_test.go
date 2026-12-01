@@ -188,7 +188,7 @@ func TestUC_05_0014_Exception_ListFailureCanRetry(t *testing.T) {
 	assert.Equal(t, retained, retried.Body.String())
 }
 
-func TestNotificationFanoutExceedsInsertBatch(t *testing.T) {
+func TestUC_05_0014_Extra_FanoutExceedsInsertBatch(t *testing.T) {
 	app := newTestHarness(t, func(cfg *config.Config) { cfg.Notifications.BatchSize = 2 })
 	seedTerms(t, app, testTermsVersion)
 	users := make([]notificationTestUser, 0, 5)
@@ -212,7 +212,7 @@ func TestNotificationFanoutExceedsInsertBatch(t *testing.T) {
 	assert.Equal(t, int64(5), stored)
 }
 
-func TestUC_05_0014_SSEPublishesToEveryOpenTab(t *testing.T) {
+func TestUC_05_0014_Extra_SSEPublishesToEveryOpenTab(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)
 	user := seedNotificationUser(t, app, "live@example.com", "live")
@@ -261,7 +261,7 @@ func TestUC_05_0014_Extra_SSEHeartbeatRechecksSessionAndLock(t *testing.T) {
 	}
 }
 
-func TestNotificationEmailWorkerDeliversQueuedBatches(t *testing.T) {
+func TestUC_05_0014_Extra_EmailWorkerDeliversQueuedBatches(t *testing.T) {
 	app := newTestHarness(t, func(cfg *config.Config) {
 		cfg.Notifications.Email.BatchSize = 2
 		cfg.Notifications.Email.RatePerSec = 50
