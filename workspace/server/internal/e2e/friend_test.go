@@ -24,9 +24,12 @@ type friendBrief struct {
 }
 
 type friendSearchResult struct {
-	User     friendBrief `json:"user"`
-	Relation string      `json:"relation"`
-	Email    *string     `json:"email"`
+	User struct {
+		ID          string  `json:"id"`
+		DisplayName string  `json:"display_name"`
+		AvatarURL   *string `json:"avatar_url"`
+	} `json:"user"`
+	Relation string `json:"relation"`
 }
 
 type friendSearchEnvelope struct {
@@ -86,7 +89,6 @@ func TestUC_02_0004_Basic_SearchRelationshipsAndSend(t *testing.T) {
 	byID := make(map[string]friendSearchResult, len(results.Data))
 	for _, result := range results.Data {
 		byID[result.User.ID] = result
-		assert.Nil(t, result.Email, "a public-field match cannot reveal e-mail")
 		assert.NotEqual(t, caller.id, result.User.ID)
 	}
 	assert.Equal(t, "none", byID[none.id].Relation)
@@ -243,17 +245,28 @@ func TestUC_02_0004_SearchEmailPrivacy(t *testing.T) {
 	require.Equal(t, http.StatusOK, exact.Code, exact.Body.String())
 	exactResults := decodeFriendSearch(t, exact)
 	require.Len(t, exactResults.Data, 1)
-	require.NotNil(t, exactResults.Data[0].Email)
-	assert.Equal(t, targetEmail, *exactResults.Data[0].Email, "only an exact e-mail lookup returns the matched address")
+	assert.Equal(t, target.id, exactResults.Data[0].User.ID)
+	assert.Equal(t, target.displayName, exactResults.Data[0].User.DisplayName)
+	assertSearchResultFields(t, exact)
+	assert.NotContains(t, exact.Body.String(), targetEmail)
+	assert.NotContains(t, exact.Body.String(), target.username)
 
-	for _, query := range []string{target.username, target.displayName, "private.target@"} {
-		t.Run("no e-mail for "+query, func(t *testing.T) {
+	for _, query := range []string{strings.ToUpper(target.username), "public.tar"} {
+		t.Run("username match "+query, func(t *testing.T) {
 			recorder := searchFriends(t, app, caller, query)
 			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 			results := decodeFriendSearch(t, recorder)
 			require.Len(t, results.Data, 1)
-			assert.Nil(t, results.Data[0].Email)
+			assert.Equal(t, target.id, results.Data[0].User.ID)
 			assert.NotContains(t, recorder.Body.String(), targetEmail)
+			assert.NotContains(t, recorder.Body.String(), target.username)
+		})
+	}
+	for _, query := range []string{target.displayName, "private.target@"} {
+		t.Run("non-matching query "+query, func(t *testing.T) {
+			recorder := searchFriends(t, app, caller, query)
+			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+			assert.Empty(t, decodeFriendSearch(t, recorder).Data)
 			assert.NotContains(t, recorder.Body.String(), googleSubject)
 			assert.NotContains(t, recorder.Body.String(), "+84 912 000 111")
 			for _, privateField := range []string{"password", "google", "locked", "terms", "phone"} {
@@ -288,6 +301,21 @@ func failNotificationInserts(t *testing.T, app *testHarness) {
 		BEGIN RAISE EXCEPTION 'forced notification failure'; END $$`).Error)
 	require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_notification_insert BEFORE INSERT ON notifications
 		FOR EACH ROW EXECUTE FUNCTION fail_notification_insert()`).Error)
+}
+
+func assertSearchResultFields(t *testing.T, recorder *httptest.ResponseRecorder) {
+	t.Helper()
+	var envelope struct {
+		Data []map[string]any `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &envelope))
+	require.NotEmpty(t, envelope.Data)
+	for _, result := range envelope.Data {
+		assert.ElementsMatch(t, []string{"user", "relation"}, mapKeys(result))
+		user, ok := result["user"].(map[string]any)
+		require.True(t, ok)
+		assert.ElementsMatch(t, []string{"id", "display_name", "avatar_url"}, mapKeys(user))
+	}
 }
 
 func TestUC_02_0004_ConcurrentOppositeSendsCreateOnePendingPair(t *testing.T) {

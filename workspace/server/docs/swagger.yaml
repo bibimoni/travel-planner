@@ -70,6 +70,15 @@ definitions:
     required:
     - q
     type: object
+  controller.friendSearchUserResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+    type: object
   controller.friendSendRequest:
     properties:
       user_id:
@@ -90,12 +99,10 @@ definitions:
     type: object
   controller.friendUserSearchResponse:
     properties:
-      email:
-        type: string
       relation:
         type: string
       user:
-        $ref: '#/definitions/controller.friendUserResponse'
+        $ref: '#/definitions/controller.friendSearchUserResponse'
     type: object
   controller.loginRequest:
     properties:
@@ -1407,7 +1414,7 @@ paths:
       description: The wire method is QUERY (RFC 10008); GET is only a documentation
         stand-in because Swagger 2.0 has no QUERY method.
       parameters:
-      - description: E-mail, username or display-name search
+      - description: Exact e-mail or username search
         in: body
         name: body
         required: true

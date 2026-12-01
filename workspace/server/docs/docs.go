@@ -1745,7 +1745,7 @@ const docTemplate = `{
                 "summary": "Search traveler accounts and their relationship to the caller (wire method: QUERY)",
                 "parameters": [
                     {
-                        "description": "E-mail, username or display-name search",
+                        "description": "Exact e-mail or username search",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -1945,6 +1945,20 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.friendSearchUserResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.friendSendRequest": {
             "type": "object",
             "required": [
@@ -1976,14 +1990,11 @@ const docTemplate = `{
         "controller.friendUserSearchResponse": {
             "type": "object",
             "properties": {
-                "email": {
-                    "type": "string"
-                },
                 "relation": {
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/controller.friendUserResponse"
+                    "$ref": "#/definitions/controller.friendSearchUserResponse"
                 }
             }
         },

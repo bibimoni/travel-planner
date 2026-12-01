@@ -24,7 +24,7 @@ func NewFriendController(uc usecase.FriendUsecase) *FriendController {
 //	@Tags			friends
 //	@Accept			json
 //	@Produce		json
-//	@Param			body	body		friendSearchRequest	true	"E-mail, username or display-name search"
+//	@Param			body	body		friendSearchRequest	true	"Exact e-mail or username search"
 //	@Success		200		{object}	response.OKBody{data=[]friendUserSearchResponse}
 //	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
@@ -36,8 +36,9 @@ func (fc *FriendController) SearchUsers() gin.HandlerFunc {
 	return Invoke(toFriendSearchInput, fc.uc.SearchUsers, func(c *gin.Context, out *usecase.FriendSearchOutput) {
 		results := make([]friendUserSearchResponse, 0, len(out.Results))
 		for _, result := range out.Results {
-			results = append(results, friendUserSearchResponse{User: presentFriendUser(result.User),
-				Relation: string(result.Relation), Email: result.User.Email})
+			results = append(results, friendUserSearchResponse{User: friendSearchUserResponse{
+				ID: result.User.ID, DisplayName: result.User.DisplayName, AvatarURL: result.User.AvatarURL,
+			}, Relation: string(result.Relation)})
 		}
 		response.OK(c, results)
 	})
@@ -228,10 +229,15 @@ type friendUserResponse struct {
 	AvatarURL   *string `json:"avatar_url"`
 }
 
+type friendSearchUserResponse struct {
+	ID          string  `json:"id"`
+	DisplayName string  `json:"display_name"`
+	AvatarURL   *string `json:"avatar_url"`
+}
+
 type friendUserSearchResponse struct {
-	User     friendUserResponse `json:"user"`
-	Relation string             `json:"relation"`
-	Email    string             `json:"email,omitempty"`
+	User     friendSearchUserResponse `json:"user"`
+	Relation string                   `json:"relation"`
 }
 
 type friendResponse struct {
