@@ -10,15 +10,17 @@ import (
 type Kind string
 
 const (
-	KindMalformed       Kind = "malformed"
-	KindInvalid         Kind = "invalid"
-	KindUnauthenticated Kind = "unauthenticated"
-	KindForbidden       Kind = "forbidden"
-	KindNotFound        Kind = "not_found"
-	KindConflict        Kind = "conflict"
-	KindUnavailable     Kind = "unavailable"
-	KindRateLimited     Kind = "rate_limited"
-	KindInternal        Kind = "internal"
+	KindMalformed        Kind = "malformed"
+	KindInvalid          Kind = "invalid"
+	KindUnauthenticated  Kind = "unauthenticated"
+	KindForbidden        Kind = "forbidden"
+	KindNotFound         Kind = "not_found"
+	KindConflict         Kind = "conflict"
+	KindUnavailable      Kind = "unavailable"
+	KindRateLimited      Kind = "rate_limited"
+	KindFileTooLarge     Kind = "file_too_large"
+	KindUnsupportedMedia Kind = "unsupported_media"
+	KindInternal         Kind = "internal"
 )
 
 // Error is an error the client may see: its code and message are sent as-is.
@@ -56,18 +58,24 @@ var (
 	ErrCodeInvalid        = &Error{KindInvalid, "CODE_INVALID", "Mã xác minh không đúng"}
 	ErrCodeExpired        = &Error{KindInvalid, "CODE_EXPIRED", "Mã xác minh đã hết hạn hoặc không còn hiệu lực"}
 	ErrSessionRevoked     = &Error{KindUnauthenticated, "SESSION_REVOKED", "Phiên đăng nhập đã kết thúc"}
+
+	ErrUsernameTaken    = &Error{KindConflict, "USERNAME_TAKEN", "Tên tài khoản đã có người dùng."}
+	ErrFileTooLarge     = &Error{KindFileTooLarge, "FILE_TOO_LARGE", "Ảnh đại diện vượt quá dung lượng cho phép."}
+	ErrUnsupportedMedia = &Error{KindUnsupportedMedia, "UNSUPPORTED_MEDIA", "Ảnh đại diện phải là JPG, PNG hoặc WebP hợp lệ."}
 )
 
 var general = map[Kind]error{
-	KindMalformed:       ErrMalformed,
-	KindInvalid:         ErrInvalidInput,
-	KindUnauthenticated: ErrUnauthenticated,
-	KindForbidden:       ErrForbidden,
-	KindNotFound:        ErrNotFound,
-	KindConflict:        ErrConflict,
-	KindUnavailable:     ErrUnavailable,
-	KindRateLimited:     ErrRateLimited,
-	KindInternal:        ErrInternal,
+	KindMalformed:        ErrMalformed,
+	KindInvalid:          ErrInvalidInput,
+	KindUnauthenticated:  ErrUnauthenticated,
+	KindForbidden:        ErrForbidden,
+	KindNotFound:         ErrNotFound,
+	KindConflict:         ErrConflict,
+	KindUnavailable:      ErrUnavailable,
+	KindRateLimited:      ErrRateLimited,
+	KindFileTooLarge:     ErrFileTooLarge,
+	KindUnsupportedMedia: ErrUnsupportedMedia,
+	KindInternal:         ErrInternal,
 }
 
 // Rule is the code sent for one field in the "errors" map of a 422 response.

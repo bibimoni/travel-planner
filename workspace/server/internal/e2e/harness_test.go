@@ -123,7 +123,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	rateLimiter := platform.NewRedisRateLimiter(redisClient)
 	userRepo := repository.NewUserRepository(db)
 	sessionRepo := repository.NewLoginSessionRepository(db)
-	userService := service.NewUserService(userRepo, objectStore)
+	userService := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath)
 	authService := service.NewAuthService(service.AuthConfig{
 		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, ResetCodeTTL: cfg.Auth.ResetCodeTTL,
 		AccessTokenTTL: cfg.Auth.AccessTokenTTL, AttemptLimit: cfg.Auth.AttemptLimit,
@@ -136,6 +136,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	}, mailer, codeStore, rateLimiter)
 	sessionService := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
 	authUC := usecase.NewAuthUsecase(userService, authService, sessionService)
+	userUC := usecase.NewUserUsecase(userService)
 
 	tripRepo := repository.NewTripRepository(db)
 	tripService := service.NewTripService(tripRepo)
@@ -158,6 +159,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 		router.Controllers{
 			Health:        controller.NewHealthController(database.Pinger{DB: db}),
 			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
+			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
 			Trip:          controller.NewTripController(tripUC),
 			Notifications: controller.NewNotificationController(notificationUC),
 		},

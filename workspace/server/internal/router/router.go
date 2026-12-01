@@ -20,6 +20,7 @@ type Middlewares struct {
 type Controllers struct {
 	Health        *controller.HealthController
 	Auth          *controller.AuthController
+	User          *controller.UserController
 	Trip          *controller.TripController
 	Notifications *controller.NotificationController
 }
@@ -56,6 +57,10 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 	{
 		me := protected.Group(common.PathMe)
 		{
+			me.GET("", c.User.ViewProfile())
+			me.PATCH("", c.User.EditProfile())
+			me.PUT(common.PathAvatar, c.User.ReplaceAvatar())
+			me.DELETE(common.PathAvatar, c.User.RemoveAvatar())
 			me.POST(common.PathPassword, c.Auth.ChangePassword())
 			sessions := me.Group(common.PathSessions)
 			{

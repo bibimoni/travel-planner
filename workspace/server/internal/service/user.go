@@ -17,17 +17,21 @@ type UserService interface {
 	ByEmail(ctx context.Context, email string) (model.User, error)
 	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
+	UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error)
+	ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error)
+	RemoveAvatar(ctx context.Context, userID string) (model.User, error)
 	CurrentTermsVersion(ctx context.Context) (string, error)
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
 }
 
 type userService struct {
-	users   repository.UserRepository
-	objects ObjectStore
+	users          repository.UserRepository
+	objects        ObjectStore
+	publicBasePath string
 }
 
-func NewUserService(users repository.UserRepository, objects ObjectStore) UserService {
-	return &userService{users: users, objects: objects}
+func NewUserService(users repository.UserRepository, objects ObjectStore, publicBasePath string) UserService {
+	return &userService{users: users, objects: objects, publicBasePath: strings.TrimRight(publicBasePath, "/")}
 }
 
 func (s *userService) CreateTraveler(ctx context.Context, email, passwordHash, termsVersion string) (model.User, error) {
@@ -90,6 +94,14 @@ func (s *userService) ByIdentifier(ctx context.Context, identifier string) (mode
 
 func (s *userService) ByID(ctx context.Context, userID string) (model.User, error) {
 	return s.users.ByID(ctx, userID)
+}
+
+func (s *userService) UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error) {
+	user, err := s.users.UpdateProfile(ctx, userID, username, displayName, phone)
+	if username != nil && errors.Is(err, model.ErrConflict) {
+		return model.User{}, model.ErrUsernameTaken
+	}
+	return user, err
 }
 
 func (s *userService) CurrentTermsVersion(ctx context.Context) (string, error) {

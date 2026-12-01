@@ -53,6 +53,21 @@ func (stubAuth) ListSessions(context.Context, *usecase.SessionListInput) (*useca
 }
 func (stubAuth) EndSession(context.Context, *usecase.SessionEndInput) error { return nil }
 
+type stubUsers struct{}
+
+func (stubUsers) ViewProfile(context.Context, *usecase.UserProfileInput) (*usecase.UserProfileOutput, error) {
+	return &usecase.UserProfileOutput{}, nil
+}
+func (stubUsers) EditProfile(context.Context, *usecase.UserProfileEditInput) (*usecase.UserProfileOutput, error) {
+	return &usecase.UserProfileOutput{}, nil
+}
+func (stubUsers) ReplaceAvatar(context.Context, *usecase.UserAvatarInput) (*usecase.UserProfileOutput, error) {
+	return &usecase.UserProfileOutput{}, nil
+}
+func (stubUsers) RemoveAvatar(context.Context, *usecase.UserProfileInput) (*usecase.UserProfileOutput, error) {
+	return &usecase.UserProfileOutput{}, nil
+}
+
 type stubTrips struct{}
 
 func (stubTrips) CreateTrip(context.Context, *usecase.CreateTripInput) (*usecase.TripOutput, error) {
@@ -89,6 +104,7 @@ func get(docs router.Docs, path string) int {
 		router.Controllers{
 			Health:        controller.NewHealthController(okPinger{}),
 			Auth:          controller.NewAuthController(stubAuth{}, false),
+			User:          controller.NewUserController(stubUsers{}, 5<<20),
 			Trip:          controller.NewTripController(stubTrips{}),
 			Notifications: controller.NewNotificationController(stubNotifications{}),
 		},

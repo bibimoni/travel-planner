@@ -80,7 +80,7 @@ func main() {
 	// repository → service → usecase → controller
 	userRepo := repository.NewUserRepository(db)
 	sessionRepo := repository.NewLoginSessionRepository(db)
-	userSvc := service.NewUserService(userRepo, objectStore)
+	userSvc := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath)
 	authSvc := service.NewAuthService(service.AuthConfig{
 		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, ResetCodeTTL: cfg.Auth.ResetCodeTTL,
 		AccessTokenTTL: cfg.Auth.AccessTokenTTL, AttemptLimit: cfg.Auth.AttemptLimit,
@@ -93,6 +93,7 @@ func main() {
 	}, mailer, codeStore, rateLimiter)
 	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc)
+	userUC := usecase.NewUserUsecase(userSvc)
 
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
@@ -120,6 +121,7 @@ func main() {
 		router.Controllers{
 			Health:        controller.NewHealthController(database.Pinger{DB: db}),
 			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
+			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
 			Trip:          controller.NewTripController(tripUC),
 			Notifications: controller.NewNotificationController(notificationUC),
 		},

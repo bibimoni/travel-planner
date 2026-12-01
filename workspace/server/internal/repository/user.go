@@ -21,6 +21,8 @@ type userRow struct {
 	Locked          bool             `gorm:"column:is_locked"`
 	EmailVerifiedAt *time.Time       `gorm:"column:email_verified_at"`
 	DisplayName     string           `gorm:"->;column:display_name"`
+	Phone           *string          `gorm:"column:phone"`
+	AvatarURL       *string          `gorm:"->;column:avatar_url"`
 	GoogleSub       *string          `gorm:"column:google_sub"`
 	AdminRole       *model.AdminRole `gorm:"->;column:admin_role"`
 	TermsVersion    string           `gorm:"->;column:terms_version"`
@@ -31,7 +33,7 @@ func (userRow) TableName() string { return "users" }
 func (r userRow) toModel() model.User {
 	user := model.User{
 		ID: r.UserID, Email: r.Email, Username: r.Username, DisplayName: r.DisplayName, Locked: r.Locked,
-		AcceptedTermsVersion: r.TermsVersion, EmailVerifiedAt: r.EmailVerifiedAt,
+		Phone: r.Phone, AvatarURL: r.AvatarURL, AcceptedTermsVersion: r.TermsVersion, EmailVerifiedAt: r.EmailVerifiedAt,
 	}
 	if r.PasswordHash != nil {
 		user.PasswordHash = *r.PasswordHash
@@ -81,6 +83,8 @@ type UserRepository interface {
 	ByEmail(ctx context.Context, email string) (model.User, error)
 	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
+	UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error)
+	SetAvatarURL(ctx context.Context, userID string, avatarURL *string) (model.User, error)
 	CurrentTermsVersion(ctx context.Context) (string, error)
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
 }
@@ -167,10 +171,56 @@ func (r *userRepository) ByID(ctx context.Context, userID string) (model.User, e
 	return r.findUser(ctx, "users.user_id = ?", userID)
 }
 
+func (r *userRepository) UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error) {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		updates := map[string]any{}
+		if username != nil {
+			updates["username"] = *username
+		}
+		if phone != nil {
+			updates["phone"] = nullable(*phone)
+		}
+		if len(updates) > 0 {
+			result := tx.Table("users").Where("user_id = ?", userID).Updates(updates)
+			if result.Error != nil {
+				return fmt.Errorf("update profile: %w", mapErr(result.Error))
+			}
+			if result.RowsAffected != 1 {
+				return model.ErrNotFound
+			}
+		}
+		if displayName != nil {
+			result := tx.Table("travelers").Where("user_id = ?", userID).Update("display_name", *displayName)
+			if result.Error != nil {
+				return fmt.Errorf("update display name: %w", result.Error)
+			}
+			if result.RowsAffected != 1 {
+				return model.ErrNotFound
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return model.User{}, err
+	}
+	return r.ByID(ctx, userID)
+}
+
+func (r *userRepository) SetAvatarURL(ctx context.Context, userID string, avatarURL *string) (model.User, error) {
+	result := r.db.WithContext(ctx).Table("travelers").Where("user_id = ?", userID).Update("avatar_url", avatarURL)
+	if result.Error != nil {
+		return model.User{}, fmt.Errorf("set avatar URL: %w", result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return model.User{}, model.ErrNotFound
+	}
+	return r.ByID(ctx, userID)
+}
+
 func (r *userRepository) findUser(ctx context.Context, condition string, args ...any) (model.User, error) {
 	var row userRow
 	err := r.db.WithContext(ctx).Table("users").
-		Select(`users.*, admins.role AS admin_role, travelers.display_name AS display_name, (
+		Select(`users.*, admins.role AS admin_role, travelers.display_name AS display_name, travelers.avatar_url AS avatar_url, (
 			SELECT terms_version FROM terms_acceptances
 			WHERE user_id = users.user_id ORDER BY accepted_at DESC LIMIT 1
 		) AS terms_version`).

@@ -7,6 +7,8 @@ type User struct {
 	Email                string
 	Username             string
 	DisplayName          string
+	Phone                *string
+	AvatarURL            *string
 	PasswordHash         string
 	GoogleSub            string
 	AdminRole            AdminRole

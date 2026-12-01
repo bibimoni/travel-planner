@@ -281,7 +281,7 @@ func TestUC_02_0002_Exception_RejectsCompressedDimensionBomb(t *testing.T) {
 	login, _ := loginForTest(t, app, "dimension.bomb")
 	oldKey, oldURL := seedAvatar(t, app, userID)
 
-	// This 45-byte PNG declares 10 billion pixels; its valid header must be checked before full decode.
+	// This tiny compressed PNG declares 10 billion pixels; its valid header must be checked before full decode.
 	recorder := putAvatar(t, app, login.Data.AccessToken, pngWithDimensions(100_000, 100_000), "image/png")
 	assert.Equal(t, http.StatusUnsupportedMediaType, recorder.Code, recorder.Body.String())
 	assert.Equal(t, "UNSUPPORTED_MEDIA", decodeProfileResponse(t, recorder).Code)
@@ -437,13 +437,14 @@ func withEXIF(encoded []byte) []byte {
 
 func assertStoredJPEG(t *testing.T, encoded []byte, wantWidth, heightLimit int) {
 	t.Helper()
-	configuration, format, err := image.DecodeConfig(bytes.NewReader(encoded))
+	picture, format, err := image.Decode(bytes.NewReader(encoded))
 	require.NoError(t, err)
 	assert.Equal(t, "jpeg", format)
-	assert.Equal(t, wantWidth, configuration.Width)
-	assert.LessOrEqual(t, configuration.Width, 512)
-	assert.LessOrEqual(t, configuration.Height, 512)
-	assert.LessOrEqual(t, configuration.Height, heightLimit)
+	bounds := picture.Bounds()
+	assert.Equal(t, wantWidth, bounds.Dx())
+	assert.LessOrEqual(t, bounds.Dx(), 512)
+	assert.LessOrEqual(t, bounds.Dy(), 512)
+	assert.LessOrEqual(t, bounds.Dy(), heightLimit)
 	assert.NotContains(t, string(encoded), "Exif")
 	assert.NotContains(t, string(encoded), "GPS latitude")
 	for offset := 2; offset+4 <= len(encoded) && encoded[offset] == 0xff; {
@@ -479,19 +480,10 @@ func seedAvatar(t *testing.T, app *testHarness, userID string) (key, avatarURL s
 
 func pngWithDimensions(width, height uint32) []byte {
 	var encoded bytes.Buffer
-	encoded.Write([]byte("\x89PNG\r\n\x1a\n"))
-	binary.Write(&encoded, binary.BigEndian, uint32(13))
-	encoded.WriteString("IHDR")
-	binary.Write(&encoded, binary.BigEndian, width)
-	binary.Write(&encoded, binary.BigEndian, height)
-	encoded.Write([]byte{8, 2, 0, 0, 0})
-	checksum := crc32.NewIEEE()
-	checksum.Write(encoded.Bytes()[12:29])
-	binary.Write(&encoded, binary.BigEndian, checksum.Sum32())
-	encoded.Write([]byte{0, 0, 0, 0})
-	encoded.WriteString("IEND")
-	checksum.Reset()
-	checksum.Write([]byte("IEND"))
-	binary.Write(&encoded, binary.BigEndian, checksum.Sum32())
-	return encoded.Bytes()
+	_ = png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1)))
+	contents := encoded.Bytes()
+	binary.BigEndian.PutUint32(contents[16:20], width)
+	binary.BigEndian.PutUint32(contents[20:24], height)
+	binary.BigEndian.PutUint32(contents[29:33], crc32.ChecksumIEEE(contents[12:29]))
+	return contents
 }

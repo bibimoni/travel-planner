@@ -1,0 +1,145 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"image"
+	"image/jpeg"
+	_ "image/png"
+	"io"
+	"strings"
+
+	"github.com/google/uuid"
+	xdraw "golang.org/x/image/draw"
+	_ "golang.org/x/image/webp"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+)
+
+const (
+	avatarOutputSide = 512
+	maxAvatarAxis    = 10_000
+	maxAvatarPixels  = 25_000_000
+)
+
+func (s *userService) ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error) {
+	current, err := s.users.ByID(ctx, userID)
+	if err != nil {
+		return model.User{}, err
+	}
+	processed, err := processAvatar(encoded)
+	if err != nil {
+		return model.User{}, err
+	}
+	key := "avatars/" + uuid.NewString() + ".jpg"
+	if err := s.objects.Put(ctx, key, "image/jpeg", bytes.NewReader(processed), int64(len(processed))); err != nil {
+		return model.User{}, err
+	}
+	avatarURL := s.publicBasePath + "/" + key
+	user, err := s.users.SetAvatarURL(ctx, userID, &avatarURL)
+	if err != nil {
+		if cleanupErr := s.objects.Delete(ctx, key); cleanupErr != nil {
+			logger.Get(ctx).Error().Err(cleanupErr).Str("key", key).Msg("delete unsaved avatar")
+		}
+		return model.User{}, err
+	}
+	if oldKey := s.avatarObjectKey(current.AvatarURL); oldKey != "" {
+		if err := s.objects.Delete(ctx, oldKey); err != nil {
+			logger.Get(ctx).Error().Err(err).Str("key", oldKey).Msg("delete replaced avatar")
+		}
+	}
+	return user, nil
+}
+
+func (s *userService) RemoveAvatar(ctx context.Context, userID string) (model.User, error) {
+	current, err := s.users.ByID(ctx, userID)
+	if err != nil {
+		return model.User{}, err
+	}
+	oldKey := s.avatarObjectKey(current.AvatarURL)
+	if oldKey == "" {
+		return current, nil
+	}
+	user, err := s.users.SetAvatarURL(ctx, userID, nil)
+	if err != nil {
+		return model.User{}, err
+	}
+	if err := s.objects.Delete(ctx, oldKey); err != nil {
+		logger.Get(ctx).Error().Err(err).Str("key", oldKey).Msg("delete removed avatar")
+	}
+	return user, nil
+}
+
+func (s *userService) avatarObjectKey(avatarURL *string) string {
+	if avatarURL == nil {
+		return ""
+	}
+	key := strings.TrimPrefix(*avatarURL, s.publicBasePath+"/")
+	if key == *avatarURL || !strings.HasPrefix(key, "avatars/") {
+		return ""
+	}
+	return key
+}
+
+type avatarConfigDecoder func(io.Reader) (image.Config, string, error)
+type avatarDecoder func(io.Reader) (image.Image, string, error)
+
+func processAvatar(encoded []byte) ([]byte, error) {
+	return processAvatarWithDecoders(encoded, image.DecodeConfig, image.Decode)
+}
+
+func processAvatarWithDecoders(encoded []byte, decodeConfig avatarConfigDecoder, decode avatarDecoder) ([]byte, error) {
+	expectedFormat := avatarMagicFormat(encoded)
+	if expectedFormat == "" {
+		return nil, model.ErrUnsupportedMedia
+	}
+	configuration, format, err := decodeConfig(bytes.NewReader(encoded))
+	if err != nil || format != expectedFormat || !validAvatarDimensions(configuration.Width, configuration.Height) {
+		return nil, model.ErrUnsupportedMedia
+	}
+	picture, format, err := decode(bytes.NewReader(encoded))
+	if err != nil || format != expectedFormat {
+		return nil, model.ErrUnsupportedMedia
+	}
+	bounds := picture.Bounds()
+	if !validAvatarDimensions(bounds.Dx(), bounds.Dy()) {
+		return nil, model.ErrUnsupportedMedia
+	}
+	if max(bounds.Dx(), bounds.Dy()) > avatarOutputSide {
+		width, height := avatarOutputSize(bounds.Dx(), bounds.Dy())
+		resized := image.NewRGBA(image.Rect(0, 0, width, height))
+		xdraw.CatmullRom.Scale(resized, resized.Bounds(), picture, bounds, xdraw.Over, nil)
+		picture = resized
+	}
+	var output bytes.Buffer
+	if err := jpeg.Encode(&output, picture, &jpeg.Options{Quality: 90}); err != nil {
+		return nil, err
+	}
+	return output.Bytes(), nil
+}
+
+func avatarMagicFormat(encoded []byte) string {
+	switch {
+	case len(encoded) >= 3 && encoded[0] == 0xff && encoded[1] == 0xd8 && encoded[2] == 0xff:
+		return "jpeg"
+	case len(encoded) >= 8 && string(encoded[:8]) == "\x89PNG\r\n\x1a\n":
+		return "png"
+	case len(encoded) >= 12 && string(encoded[:4]) == "RIFF" && string(encoded[8:12]) == "WEBP":
+		return "webp"
+	default:
+		return ""
+	}
+}
+
+func validAvatarDimensions(width, height int) bool {
+	return width > 0 && height > 0 && width <= maxAvatarAxis && height <= maxAvatarAxis &&
+		int64(width)*int64(height) <= maxAvatarPixels
+}
+
+func avatarOutputSize(width, height int) (int, int) {
+	if width >= height {
+		return avatarOutputSide, max(1, height*avatarOutputSide/width)
+	}
+	return max(1, width*avatarOutputSide/height), avatarOutputSide
+}

@@ -8,15 +8,17 @@ import (
 )
 
 var statusOf = map[model.Kind]int{
-	model.KindMalformed:       http.StatusBadRequest,
-	model.KindInvalid:         http.StatusUnprocessableEntity,
-	model.KindUnauthenticated: http.StatusUnauthorized,
-	model.KindForbidden:       http.StatusForbidden,
-	model.KindNotFound:        http.StatusNotFound,
-	model.KindConflict:        http.StatusConflict,
-	model.KindUnavailable:     http.StatusServiceUnavailable,
-	model.KindRateLimited:     http.StatusTooManyRequests,
-	model.KindInternal:        http.StatusInternalServerError,
+	model.KindMalformed:        http.StatusBadRequest,
+	model.KindInvalid:          http.StatusUnprocessableEntity,
+	model.KindUnauthenticated:  http.StatusUnauthorized,
+	model.KindForbidden:        http.StatusForbidden,
+	model.KindNotFound:         http.StatusNotFound,
+	model.KindConflict:         http.StatusConflict,
+	model.KindUnavailable:      http.StatusServiceUnavailable,
+	model.KindRateLimited:      http.StatusTooManyRequests,
+	model.KindFileTooLarge:     http.StatusRequestEntityTooLarge,
+	model.KindUnsupportedMedia: http.StatusUnsupportedMediaType,
+	model.KindInternal:         http.StatusInternalServerError,
 }
 
 // clientError finds the model.Error in err's chain; anything else becomes ErrInternal.
