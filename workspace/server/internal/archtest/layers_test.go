@@ -36,7 +36,7 @@ var (
 var rules = map[string]rule{
 	"model":           {allow: nil, forbid: []string{gin, gorm, "github.com/"}},
 	"repository":      {allow: []string{"model"}, forbid: []string{gin}},
-	"service":         {allow: []string{"model", "repository"}, forbid: []string{gin, gorm}},
+	"service":         {allow: []string{"model", "repository", "logger"}, forbid: []string{gin, gorm}},
 	"platform":        {allow: []string{"service"}, forbid: []string{gin, gorm}},
 	"usecase":         {allow: []string{"model", "service"}, forbid: []string{gin, gorm}},
 	"common":          {allow: nil, forbid: []string{"github.com/", gorm}},

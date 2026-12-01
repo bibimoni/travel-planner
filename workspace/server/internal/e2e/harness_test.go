@@ -33,16 +33,17 @@ import (
 )
 
 type testHarness struct {
-	Handler     http.Handler
-	DB          *gorm.DB
-	Redis       *redis.Client
-	Mailer      *platform.MemoryMailer
-	Objects     *platform.MemoryObjectStore
-	Codes       service.CodeStore
-	RateLimiter service.RateLimiter
-	EmailQueue  service.EmailQueue
-	Publisher   service.Publisher
-	Subscriber  service.Subscriber
+	Handler       http.Handler
+	DB            *gorm.DB
+	Redis         *redis.Client
+	Mailer        *platform.MemoryMailer
+	Objects       *platform.MemoryObjectStore
+	Codes         service.CodeStore
+	RateLimiter   service.RateLimiter
+	EmailQueue    service.EmailQueue
+	Publisher     service.Publisher
+	Subscriber    service.Subscriber
+	Notifications service.NotificationService
 }
 
 func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
@@ -137,6 +138,14 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	tripService := service.NewTripService(tripRepo)
 	chatService := service.NewMatrixStub(cfg.Matrix.ServerName)
 	tripUC := usecase.NewTripUsecase(tripService, chatService)
+	notificationRepo := repository.NewNotificationRepository(db)
+	notificationService := service.NewNotificationService(notificationRepo,
+		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
+		platform.NewRedisEmailQueue(redisClient), mailer, service.NotificationConfig{
+			BatchSize: cfg.Notifications.BatchSize, EmailBatchSize: cfg.Notifications.Email.BatchSize,
+			EmailRatePerSec: cfg.Notifications.Email.RatePerSec,
+		})
+	notificationUC := usecase.NewNotificationUsecase(notificationService)
 	handler := router.New(
 		router.Middlewares{
 			RequestLogger: middleware.RequestLogger(),
@@ -144,23 +153,25 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 			Authenticate:  middleware.Authenticate(authService, sessionService, userService),
 		},
 		router.Controllers{
-			Health: controller.NewHealthController(database.Pinger{DB: db}),
-			Auth:   controller.NewAuthController(authUC, !cfg.IsDevelopment()),
-			Trip:   controller.NewTripController(tripUC),
+			Health:        controller.NewHealthController(database.Pinger{DB: db}),
+			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
+			Trip:          controller.NewTripController(tripUC),
+			Notifications: controller.NewNotificationController(notificationUC),
 		},
 		nil,
 	)
 	return &testHarness{
-		Handler:     handler,
-		DB:          db,
-		Redis:       redisClient,
-		Mailer:      mailer,
-		Objects:     objectStore,
-		Codes:       codeStore,
-		RateLimiter: platform.NewRedisRateLimiter(redisClient),
-		EmailQueue:  platform.NewRedisEmailQueue(redisClient),
-		Publisher:   platform.NewRedisPublisher(redisClient),
-		Subscriber:  platform.NewRedisSubscriber(redisClient),
+		Handler:       handler,
+		DB:            db,
+		Redis:         redisClient,
+		Mailer:        mailer,
+		Objects:       objectStore,
+		Codes:         codeStore,
+		RateLimiter:   platform.NewRedisRateLimiter(redisClient),
+		EmailQueue:    platform.NewRedisEmailQueue(redisClient),
+		Publisher:     platform.NewRedisPublisher(redisClient),
+		Subscriber:    platform.NewRedisSubscriber(redisClient),
+		Notifications: notificationService,
 	}
 }
 

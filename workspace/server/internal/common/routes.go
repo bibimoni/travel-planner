@@ -1,7 +1,8 @@
 package common
 
 const (
-	ParamTripID = "trip_id"
+	ParamTripID         = "trip_id"
+	ParamNotificationID = "notification_id"
 )
 
 const (
@@ -18,6 +19,12 @@ const (
 
 	PathTrips  = "/trips"
 	PathTripID = "/:" + ParamTripID
+
+	PathNotifications           = "/notifications"
+	PathNotificationUnreadCount = "/unread-count"
+	PathNotificationReadByLink  = "/read-by-link"
+	PathNotificationStream      = "/stream"
+	PathNotificationOpen        = "/:" + ParamNotificationID + "/open"
 )
 
 // MethodQuery is the safe, idempotent HTTP method with a body (RFC 10008); register with group.Handle.

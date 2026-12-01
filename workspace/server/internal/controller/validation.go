@@ -39,9 +39,17 @@ var tagRules = map[string]model.Rule{
 
 // inputError turns a binding error into InvalidFields (422) or ErrMalformed (400).
 func inputError(err error) error {
+	var fields model.InvalidFields
+	if errors.As(err, &fields) {
+		return err
+	}
+	var clientErr *model.Error
+	if errors.As(err, &clientErr) {
+		return err
+	}
 	var invalid validator.ValidationErrors
 	if errors.As(err, &invalid) {
-		fields := model.InvalidFields{}
+		fields = model.InvalidFields{}
 		for _, fe := range invalid {
 			rule, ok := tagRules[fe.Tag()]
 			if !ok {

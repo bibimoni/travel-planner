@@ -47,6 +47,8 @@ var (
 
 	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
 
+	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
+
 	ErrEmailTaken         = &Error{KindConflict, "EMAIL_TAKEN", "Email đã được sử dụng"}
 	ErrInvalidCredentials = &Error{KindUnauthenticated, "INVALID_CREDENTIALS", "Thông tin đăng nhập không đúng"}
 	ErrAccountLocked      = &Error{KindForbidden, "ACCOUNT_LOCKED", "Tài khoản đang bị khóa. Vui lòng liên hệ hỗ trợ."}

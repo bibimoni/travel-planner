@@ -13,6 +13,7 @@ import (
 
 	_ "github.com/bibimoni/travel-planner/workspace/server/docs"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
@@ -49,15 +50,34 @@ func (stubTrips) GetTrip(context.Context, *usecase.GetTripInput) (*usecase.TripO
 	return nil, nil
 }
 
+type stubNotifications struct{}
+
+func (stubNotifications) ListNotifications(context.Context, *usecase.NotificationListInput) (*usecase.NotificationListOutput, error) {
+	return &usecase.NotificationListOutput{}, nil
+}
+func (stubNotifications) UnreadNotificationCount(context.Context, *usecase.NotificationUserInput) (*usecase.NotificationCountOutput, error) {
+	return &usecase.NotificationCountOutput{}, nil
+}
+func (stubNotifications) OpenNotification(context.Context, *usecase.NotificationOpenInput) (*usecase.NotificationOpenOutput, error) {
+	return &usecase.NotificationOpenOutput{}, nil
+}
+func (stubNotifications) ReadNotificationsByLink(context.Context, *usecase.NotificationLinkInput) (*usecase.NotificationCountOutput, error) {
+	return &usecase.NotificationCountOutput{}, nil
+}
+func (stubNotifications) StreamNotifications(context.Context, *usecase.NotificationUserInput) (<-chan model.Notification, error) {
+	return nil, nil
+}
+
 func get(docs router.Docs, path string) int {
 	gin.SetMode(gin.TestMode)
 	noop := func(c *gin.Context) {}
 	r := router.New(
 		router.Middlewares{RequestLogger: noop, CORS: noop, Authenticate: noop},
 		router.Controllers{
-			Health: controller.NewHealthController(okPinger{}),
-			Auth:   controller.NewAuthController(stubAuth{}, false),
-			Trip:   controller.NewTripController(stubTrips{}),
+			Health:        controller.NewHealthController(okPinger{}),
+			Auth:          controller.NewAuthController(stubAuth{}, false),
+			Trip:          controller.NewTripController(stubTrips{}),
+			Notifications: controller.NewNotificationController(stubNotifications{}),
 		},
 		docs,
 	)

@@ -96,6 +96,15 @@ func main() {
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
 	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
 
+	notificationRepo := repository.NewNotificationRepository(db)
+	notificationSvc := service.NewNotificationService(notificationRepo,
+		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
+		platform.NewRedisEmailQueue(redisClient), mailer, service.NotificationConfig{
+			BatchSize: cfg.Notifications.BatchSize, EmailBatchSize: cfg.Notifications.Email.BatchSize,
+			EmailRatePerSec: cfg.Notifications.Email.RatePerSec,
+		})
+	notificationUC := usecase.NewNotificationUsecase(notificationSvc)
+
 	handler := router.New(
 		router.Middlewares{
 			RequestLogger: middleware.RequestLogger(),
@@ -106,9 +115,10 @@ func main() {
 			Authenticate: middleware.Authenticate(authSvc, sessionSvc, userSvc),
 		},
 		router.Controllers{
-			Health: controller.NewHealthController(database.Pinger{DB: db}),
-			Auth:   controller.NewAuthController(authUC, !cfg.IsDevelopment()),
-			Trip:   controller.NewTripController(tripUC),
+			Health:        controller.NewHealthController(database.Pinger{DB: db}),
+			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
+			Trip:          controller.NewTripController(tripUC),
+			Notifications: controller.NewNotificationController(notificationUC),
 		},
 		swaggerDocs(cfg),
 	)
@@ -119,24 +129,50 @@ func main() {
 		WriteTimeout: cfg.Server.WriteTimeout,
 	}
 
+	workerCtx, stopWorker := context.WithCancel(context.Background())
+	workerDone := make(chan error, 1)
+	go func() { workerDone <- notificationSvc.RunEmailWorker(workerCtx) }()
+
 	errc := make(chan error, 1)
 	go func() {
 		log.Info().Str("addr", cfg.Addr()).Str("env", cfg.Environment).Msg("HarmoTrek API listening")
 		errc <- srv.ListenAndServe()
 	}()
 
+	workerRunning := true
+	var runtimeErr error
 	select {
 	case err := <-errc:
 		if !errors.Is(err, http.ErrServerClosed) {
-			log.Fatal().Err(err).Msg("server failed")
+			runtimeErr = err
 		}
 	case <-ctx.Done():
 		log.Info().Msg("shutting down")
+	case err := <-workerDone:
+		workerRunning = false
+		if err == nil {
+			err = errors.New("notification email worker stopped unexpectedly")
+		}
+		runtimeErr = err
 	}
+	stopWorker()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.Server.ShutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Error().Err(err).Msg("graceful shutdown failed")
+	}
+	if workerRunning {
+		select {
+		case err := <-workerDone:
+			if err != nil {
+				log.Error().Err(err).Msg("notification email worker failed during shutdown")
+			}
+		case <-shutdownCtx.Done():
+			log.Error().Msg("notification email worker did not stop before shutdown deadline")
+		}
+	}
+	if runtimeErr != nil {
+		log.Fatal().Err(runtimeErr).Msg("application runtime failure")
 	}
 }
 

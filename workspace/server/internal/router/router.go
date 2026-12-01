@@ -18,9 +18,10 @@ type Middlewares struct {
 }
 
 type Controllers struct {
-	Health *controller.HealthController
-	Auth   *controller.AuthController
-	Trip   *controller.TripController
+	Health        *controller.HealthController
+	Auth          *controller.AuthController
+	Trip          *controller.TripController
+	Notifications *controller.NotificationController
 }
 
 func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
@@ -52,6 +53,14 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		{
 			trips.POST("", c.Trip.CreateTrip())
 			trips.GET(common.PathTripID, c.Trip.GetTrip())
+		}
+		notifications := protected.Group(common.PathNotifications)
+		{
+			notifications.GET("", c.Notifications.ListNotifications())
+			notifications.GET(common.PathNotificationUnreadCount, c.Notifications.UnreadNotificationCount())
+			notifications.GET(common.PathNotificationStream, c.Notifications.StreamNotifications())
+			notifications.POST(common.PathNotificationOpen, c.Notifications.OpenNotification())
+			notifications.POST(common.PathNotificationReadByLink, c.Notifications.ReadNotificationsByLink())
 		}
 	}
 
