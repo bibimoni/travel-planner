@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -23,6 +25,8 @@ type AuthUsecase interface {
 	EndSession(ctx context.Context, in *SessionEndInput) error
 	Refresh(ctx context.Context, in *RefreshInput) (*AuthOutput, error)
 	Logout(ctx context.Context, in *LogoutInput) error
+	Wait()
+	Close()
 }
 
 type RegisterInput struct {
@@ -92,13 +96,19 @@ type AuthOutput struct {
 }
 
 type authUsecase struct {
-	users    service.UserService
-	auth     service.AuthService
-	sessions service.SessionService
+	users      service.UserService
+	auth       service.AuthService
+	sessions   service.SessionService
+	background context.Context
+	stop       context.CancelFunc
+	taskMu     sync.Mutex
+	tasks      sync.WaitGroup
+	closed     bool
 }
 
 func NewAuthUsecase(users service.UserService, auth service.AuthService, sessions service.SessionService) AuthUsecase {
-	return &authUsecase{users: users, auth: auth, sessions: sessions}
+	background, stop := context.WithCancel(context.Background())
+	return &authUsecase{users: users, auth: auth, sessions: sessions, background: background, stop: stop}
 }
 
 func (u *authUsecase) Register(ctx context.Context, in *RegisterInput) error {
@@ -213,14 +223,42 @@ func (u *authUsecase) ForgotPassword(ctx context.Context, in *ForgotPasswordInpu
 	if err := u.auth.CheckForgotPasswordRate(ctx, email); err != nil {
 		return err
 	}
-	user, err := u.users.ByEmail(ctx, email)
+	u.taskMu.Lock()
+	if !u.closed {
+		u.tasks.Add(1)
+		go u.sendPasswordResetCode(email)
+	}
+	u.taskMu.Unlock()
+	return nil
+}
+
+func (u *authUsecase) sendPasswordResetCode(email string) {
+	defer u.tasks.Done()
+	// Account lookup and SMTP share an app-owned context so neither affects the uniform response.
+	user, err := u.users.ByEmail(u.background, email)
 	if errors.Is(err, model.ErrNotFound) || err == nil && user.PasswordHash == "" {
-		return nil
+		return
 	}
-	if err != nil {
-		return err
+	if err == nil {
+		err = u.auth.SendPasswordResetCode(u.background, email)
 	}
-	return u.auth.SendPasswordResetCode(ctx, email)
+	if err != nil && u.background.Err() == nil {
+		logger.Get(u.background).Error().Err(err).Msg("send password reset code asynchronously")
+	}
+}
+
+func (u *authUsecase) Wait() {
+	u.tasks.Wait()
+}
+
+func (u *authUsecase) Close() {
+	u.taskMu.Lock()
+	if !u.closed {
+		u.closed = true
+		u.stop()
+	}
+	u.taskMu.Unlock()
+	u.tasks.Wait()
 }
 
 func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput) error {

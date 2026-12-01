@@ -44,6 +44,7 @@ type testHarness struct {
 	Publisher     service.Publisher
 	Subscriber    service.Subscriber
 	Notifications service.NotificationService
+	Auth          usecase.AuthUsecase
 }
 
 func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
@@ -136,6 +137,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	}, mailer, codeStore, rateLimiter)
 	sessionService := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
 	authUC := usecase.NewAuthUsecase(userService, authService, sessionService)
+	t.Cleanup(authUC.Close)
 	userUC := usecase.NewUserUsecase(userService)
 
 	tripRepo := repository.NewTripRepository(db)
@@ -181,6 +183,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 		Publisher:     platform.NewRedisPublisher(redisClient),
 		Subscriber:    platform.NewRedisSubscriber(redisClient),
 		Notifications: notificationService,
+		Auth:          authUC,
 	}
 }
 

@@ -107,6 +107,7 @@ func (m *smtpMailer) Send(ctx context.Context, message service.EmailMessage) err
 type MemoryMailer struct {
 	mu       sync.Mutex
 	messages []service.EmailMessage
+	err      error
 }
 
 func NewMemoryMailer() *MemoryMailer {
@@ -119,8 +120,17 @@ func (m *MemoryMailer) Send(ctx context.Context, message service.EmailMessage) e
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.err != nil {
+		return m.err
+	}
 	m.messages = append(m.messages, message)
 	return nil
+}
+
+func (m *MemoryMailer) SetError(err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.err = err
 }
 
 func (m *MemoryMailer) Messages() []service.EmailMessage {

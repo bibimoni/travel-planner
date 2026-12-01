@@ -93,6 +93,7 @@ func main() {
 	}, mailer, codeStore, rateLimiter)
 	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc)
+	defer authUC.Close()
 	userUC := usecase.NewUserUsecase(userSvc)
 
 	tripRepo := repository.NewTripRepository(db)

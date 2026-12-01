@@ -39,6 +39,8 @@ func (stubAuth) Refresh(context.Context, *usecase.RefreshInput) (*usecase.AuthOu
 }
 
 func (stubAuth) Logout(context.Context, *usecase.LogoutInput) error { return nil }
+func (stubAuth) Wait()                                              {}
+func (stubAuth) Close()                                             {}
 func (stubAuth) ForgotPassword(context.Context, *usecase.ForgotPasswordInput) error {
 	return nil
 }

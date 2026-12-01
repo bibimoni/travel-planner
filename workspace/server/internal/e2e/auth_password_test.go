@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -89,6 +90,26 @@ func TestUC_01_0004_Exception_AccountWithoutPasswordGetsNoCode(t *testing.T) {
 		responses = append(responses, recorder.Body.String())
 	}
 	assert.JSONEq(t, responses[0], responses[1], "unknown and passwordless accounts are indistinguishable")
+	app.Auth.Wait()
+	assert.Empty(t, app.Mailer.Messages())
+}
+
+func TestUC_01_0004_Exception_ForgotSMTPFailureKeepsUniformResponse(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{
+		Email: "reset-smtp-failure@example.com", Username: "reset.smtp.failure", Password: "Password1", TermsVersion: testTermsVersion,
+	})
+	app.Mailer.SetError(errors.New("forced SMTP outage"))
+
+	existing := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
+		map[string]any{"email": "reset-smtp-failure@example.com"})
+	unknown := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
+		map[string]any{"email": "unknown-reset-smtp@example.com"})
+	assert.Equal(t, http.StatusOK, existing.Code, existing.Body.String())
+	assert.Equal(t, http.StatusOK, unknown.Code, unknown.Body.String())
+	assert.JSONEq(t, unknown.Body.String(), existing.Body.String())
+	app.Auth.Wait()
 	assert.Empty(t, app.Mailer.Messages())
 }
 
@@ -112,6 +133,7 @@ func TestUC_01_0004_Exception_ForgotRateLimited(t *testing.T) {
 	body := decodeAuthResponse(t, recorder)
 	assert.Equal(t, "RATE_LIMITED", body.Code)
 	assert.Equal(t, "Bạn thử lại sau vài phút", body.Message)
+	app.Auth.Wait()
 	assert.Len(t, app.Mailer.Messages(), 2, "a rate-limited request sends no code")
 }
 
@@ -609,12 +631,20 @@ func TestUC_01_0008_Exception_Unauthenticated(t *testing.T) {
 
 func requestPasswordResetCode(t *testing.T, app *testHarness, email string) string {
 	t.Helper()
+	messageCount := len(app.Mailer.Messages())
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot", map[string]any{"email": email})
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-	messages := app.Mailer.Messages()
-	require.NotEmpty(t, messages)
-	assert.Regexp(t, `^[0-9]{6}$`, messages[len(messages)-1].Body)
-	return messages[len(messages)-1].Body
+	var code string
+	require.Eventually(t, func() bool {
+		messages := app.Mailer.Messages()
+		if len(messages) == messageCount {
+			return false
+		}
+		code = messages[len(messages)-1].Body
+		return true
+	}, 3*time.Second, 5*time.Millisecond)
+	assert.Regexp(t, `^[0-9]{6}$`, code)
+	return code
 }
 
 func loginWithDeviceForTest(t *testing.T, app *testHarness, identifier, password, device string) (authFlowResponse, *http.Cookie) {
