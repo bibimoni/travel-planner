@@ -70,6 +70,7 @@ type StoredObject struct {
 type MemoryObjectStore struct {
 	mu      sync.Mutex
 	objects map[string]StoredObject
+	putErr  error
 }
 
 func NewMemoryObjectStore() *MemoryObjectStore {
@@ -82,6 +83,12 @@ func (s *MemoryObjectStore) Put(ctx context.Context, key, contentType string, bo
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	s.mu.Lock()
+	putErr := s.putErr
+	s.mu.Unlock()
+	if putErr != nil {
+		return putErr
 	}
 	encoded, err := io.ReadAll(io.LimitReader(body, size))
 	if err != nil {
@@ -112,4 +119,20 @@ func (s *MemoryObjectStore) Object(key string) (StoredObject, bool) {
 	object, ok := s.objects[key]
 	object.Body = append([]byte(nil), object.Body...)
 	return object, ok
+}
+
+func (s *MemoryObjectStore) SetPutError(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.putErr = err
+}
+
+func (s *MemoryObjectStore) Keys() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	keys := make([]string, 0, len(s.objects))
+	for key := range s.objects {
+		keys = append(keys, key)
+	}
+	return keys
 }
