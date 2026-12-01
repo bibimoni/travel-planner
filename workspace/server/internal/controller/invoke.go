@@ -11,10 +11,16 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common/response"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 )
 
 func Invoke[Input, Output any](
@@ -35,4 +41,77 @@ func Invoke[Input, Output any](
 		}
 		writeOutput(c, out)
 	}
+}
+
+type StreamOptions struct {
+	HeartbeatInterval time.Duration
+	StillAuthorized   func(context.Context) error
+}
+
+// InvokeStream runs the Input → Logic → Output channel flow and owns its SSE response.
+func InvokeStream[Input, Event any](
+	getInput func(*gin.Context) (*Input, error),
+	run func(context.Context, *Input) (<-chan Event, error),
+	present func(Event) (name string, data any),
+	options StreamOptions,
+) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		in, err := getInput(c)
+		if err != nil {
+			response.Error(c, inputError(err))
+			return
+		}
+		ctx := c.Request.Context()
+		events, err := run(ctx, in)
+		if err != nil {
+			response.Error(c, err)
+			return
+		}
+
+		heartbeat := time.NewTicker(options.HeartbeatInterval)
+		defer heartbeat.Stop()
+		c.Header(common.HeaderContentType, common.ContentTypeEventStream)
+		c.Header(common.HeaderCacheControl, common.CacheControlNoCache)
+		c.Header(common.HeaderAccelBuffering, common.AccelBufferingOff)
+		c.Writer.WriteHeader(http.StatusOK)
+		c.Writer.Flush()
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-heartbeat.C:
+				if options.StillAuthorized != nil {
+					if err := options.StillAuthorized(ctx); err != nil {
+						return
+					}
+				}
+				if !writeStream(c, ": heartbeat\n\n") {
+					return
+				}
+			case event, ok := <-events:
+				if !ok {
+					return
+				}
+				name, data := present(event)
+				encoded, err := json.Marshal(data)
+				if err != nil {
+					logger.Get(ctx).Error().Err(err).Msg("marshal event stream data")
+					return
+				}
+				if !writeStream(c, fmt.Sprintf("event: %s\ndata: %s\n\n", name, encoded)) {
+					return
+				}
+			}
+		}
+	}
+}
+
+func writeStream(c *gin.Context, text string) bool {
+	if _, err := fmt.Fprint(c.Writer, text); err != nil {
+		logger.Get(c.Request.Context()).Error().Err(err).Msg("write event stream")
+		return false
+	}
+	c.Writer.Flush()
+	return true
 }

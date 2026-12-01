@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -370,12 +371,12 @@ func openNotificationStream(t *testing.T, server *httptest.Server, token string)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/v1/notifications/stream", nil)
 	require.NoError(t, err)
-	request.Header.Set("Authorization", "Bearer "+token)
-	request.Header.Set("Accept", "text/event-stream")
+	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
+	request.Header.Set(common.HeaderAccept, common.ContentTypeEventStream)
 	response, err := server.Client().Do(request)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, response.StatusCode)
-	assert.Equal(t, "text/event-stream", response.Header.Get("Content-Type"))
+	assert.Equal(t, common.ContentTypeEventStream, response.Header.Get(common.HeaderContentType))
 	t.Cleanup(func() {
 		cancel()
 		require.NoError(t, response.Body.Close())

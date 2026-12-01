@@ -1,8 +1,29 @@
 package common
 
 const (
-	HeaderAuthorization = "Authorization"
-	HeaderContentType   = "Content-Type"
-	HeaderOrigin        = "Origin"
-	HeaderRequestID     = "X-Request-ID"
+	HeaderAccept                     = "Accept"
+	HeaderAccelBuffering             = "X-Accel-Buffering"
+	HeaderAccessControlAllowMethods  = "Access-Control-Allow-Methods"
+	HeaderAccessControlAllowOrigin   = "Access-Control-Allow-Origin"
+	HeaderAccessControlRequestMethod = "Access-Control-Request-Method"
+	HeaderAuthorization              = "Authorization"
+	HeaderCacheControl               = "Cache-Control"
+	HeaderContentDisposition         = "Content-Disposition"
+	HeaderContentType                = "Content-Type"
+	HeaderOrigin                     = "Origin"
+	HeaderRequestID                  = "X-Request-ID"
+	HeaderUserAgent                  = "User-Agent"
+)
+
+const (
+	AuthorizationSchemeBearer = "Bearer"
+	AccelBufferingOff         = "no"
+	CacheControlNoCache       = "no-cache"
+	ContentTypeEventStream    = "text/event-stream"
+	ContentTypeGIF            = "image/gif"
+	ContentTypeJPEG           = "image/jpeg"
+	ContentTypeJSON           = "application/json"
+	ContentTypeOctetStream    = "application/octet-stream"
+	ContentTypePlainText      = "text/plain"
+	ContentTypePNG            = "image/png"
 )

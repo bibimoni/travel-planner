@@ -336,14 +336,6 @@ func toSessionEndInput(c *gin.Context) (*usecase.SessionEndInput, error) {
 	return &usecase.SessionEndInput{UserID: principal.UserID, SessionID: request.SessionID}, nil
 }
 
-func authPrincipal(c *gin.Context) (model.Principal, error) {
-	principal, ok := model.PrincipalFrom(c.Request.Context())
-	if !ok {
-		return model.Principal{}, model.ErrUnauthenticated
-	}
-	return principal, nil
-}
-
 type sessionResponse struct {
 	ID         string    `json:"id"`
 	DeviceInfo string    `json:"device_info"`

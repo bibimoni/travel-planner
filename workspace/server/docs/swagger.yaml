@@ -1148,11 +1148,11 @@ paths:
   /api/v1/notifications:
     get:
       parameters:
-      - description: Page number (default 1)
+      - description: Page number
         in: query
         name: page
         type: integer
-      - description: Items per page (default 20, maximum 50)
+      - description: Items per page (defaults from config)
         in: query
         name: page_size
         type: integer

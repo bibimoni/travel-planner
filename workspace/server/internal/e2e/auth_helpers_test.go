@@ -14,6 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 )
 
 const testTermsVersion = "2026-12-01"
@@ -80,7 +82,7 @@ func postJSON(t *testing.T, app *testApp, method, path string, body any, cookies
 		reader = bytes.NewReader(encoded)
 	}
 	request := httptest.NewRequest(method, path, reader)
-	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
 	for _, cookie := range cookies {
 		request.AddCookie(cookie)
 	}
@@ -132,8 +134,8 @@ func authorizedJSON(t *testing.T, app *testApp, token, method, path string, body
 	encoded, err := json.Marshal(body)
 	require.NoError(t, err)
 	request := httptest.NewRequest(method, path, bytes.NewReader(encoded))
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", "Bearer "+token)
+	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
 	recorder := httptest.NewRecorder()
 	app.Handler.ServeHTTP(recorder, request)
 	return recorder
@@ -187,8 +189,8 @@ func loginWithDeviceForTest(t *testing.T, app *testApp, identifier, password, de
 	encoded, err := json.Marshal(map[string]any{"identifier": identifier, "password": password})
 	require.NoError(t, err)
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(string(encoded)))
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("User-Agent", device)
+	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	request.Header.Set(common.HeaderUserAgent, device)
 	recorder := httptest.NewRecorder()
 	app.Handler.ServeHTTP(recorder, request)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())

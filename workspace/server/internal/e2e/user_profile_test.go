@@ -24,6 +24,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
@@ -105,9 +106,9 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 		wantWidth       int
 		wantHeightLimit int
 	}{
-		{name: "jpeg with EXIF and lying client type", contents: jpegInput, declaredType: "text/plain", wantWidth: 512, wantHeightLimit: 512},
-		{name: "png", contents: testPNG(t, 300, 700), declaredType: "image/gif", wantWidth: 219, wantHeightLimit: 512},
-		{name: "webp", contents: webpInput, declaredType: "application/octet-stream", wantWidth: 3, wantHeightLimit: 2},
+		{name: "jpeg with EXIF and lying client type", contents: jpegInput, declaredType: common.ContentTypePlainText, wantWidth: 512, wantHeightLimit: 512},
+		{name: "png", contents: testPNG(t, 300, 700), declaredType: common.ContentTypeGIF, wantWidth: 219, wantHeightLimit: 512},
+		{name: "webp", contents: webpInput, declaredType: common.ContentTypeOctetStream, wantWidth: 3, wantHeightLimit: 2},
 	} {
 		t.Run(upload.name, func(t *testing.T) {
 			var oldKey string
@@ -127,7 +128,7 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 			}
 			stored, exists := app.Objects.Object(newKey)
 			require.True(t, exists)
-			assert.Equal(t, "image/jpeg", stored.ContentType)
+			assert.Equal(t, common.ContentTypeJPEG, stored.ContentType)
 			assertStoredJPEG(t, stored.Body, upload.wantWidth, upload.wantHeightLimit)
 			viewed := getProfile(t, app, token)
 			assert.Equal(t, *profile.Data.AvatarURL, *viewed.Data.AvatarURL)
@@ -285,7 +286,7 @@ func TestUC_02_0002_Exception_UnsupportedOrSpoofedAvatar(t *testing.T) {
 		{name: "PNG magic with corrupt decoder input", contents: []byte("\x89PNG\r\n\x1a\n corrupt")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			recorder := putAvatar(t, app, login.Data.AccessToken, tc.contents, "image/jpeg")
+			recorder := putAvatar(t, app, login.Data.AccessToken, tc.contents, common.ContentTypeJPEG)
 			assert.Equal(t, http.StatusUnsupportedMediaType, recorder.Code, recorder.Body.String())
 			assert.Equal(t, "UNSUPPORTED_MEDIA", decodeProfileResponse(t, recorder).Code)
 		})
@@ -303,7 +304,7 @@ func TestUC_02_0002_Exception_AvatarTooLarge(t *testing.T) {
 	login, _ := loginForTest(t, app, "large.avatar")
 	oldKey, oldURL := seedAvatar(t, app, userID)
 
-	recorder := putAvatar(t, app, login.Data.AccessToken, bytes.Repeat([]byte{'x'}, 129), "image/jpeg")
+	recorder := putAvatar(t, app, login.Data.AccessToken, bytes.Repeat([]byte{'x'}, 129), common.ContentTypeJPEG)
 	assert.Equal(t, http.StatusRequestEntityTooLarge, recorder.Code, recorder.Body.String())
 	assert.Equal(t, "FILE_TOO_LARGE", decodeProfileResponse(t, recorder).Code)
 	assert.Equal(t, []string{oldKey}, app.Objects.Keys())
@@ -320,7 +321,7 @@ func TestUC_02_0002_Exception_RejectsCompressedDimensionBomb(t *testing.T) {
 	oldKey, oldURL := seedAvatar(t, app, userID)
 
 	// This tiny compressed PNG declares 10 billion pixels; its valid header must be checked before full decode.
-	recorder := putAvatar(t, app, login.Data.AccessToken, pngWithDimensions(100_000, 100_000), "image/png")
+	recorder := putAvatar(t, app, login.Data.AccessToken, pngWithDimensions(100_000, 100_000), common.ContentTypePNG)
 	assert.Equal(t, http.StatusUnsupportedMediaType, recorder.Code, recorder.Body.String())
 	assert.Equal(t, "UNSUPPORTED_MEDIA", decodeProfileResponse(t, recorder).Code)
 	assert.Equal(t, []string{oldKey}, app.Objects.Keys())
@@ -371,7 +372,7 @@ func TestUC_02_0002_Exception_AvatarSaveFailurePreservesOldObject(t *testing.T) 
 	require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_avatar_save BEFORE UPDATE ON travelers
 		FOR EACH ROW EXECUTE FUNCTION fail_avatar_save()`).Error)
 
-	recorder := putAvatar(t, app, login.Data.AccessToken, testJPEG(t, 20, 20), "image/jpeg")
+	recorder := putAvatar(t, app, login.Data.AccessToken, testJPEG(t, 20, 20), common.ContentTypeJPEG)
 	assert.Equal(t, http.StatusInternalServerError, recorder.Code, recorder.Body.String())
 	assert.Equal(t, "INTERNAL_ERROR", decodeProfileResponse(t, recorder).Code)
 	assert.Equal(t, []string{oldKey}, app.Objects.Keys(), "the failed replacement is removed and the old object survives")
@@ -388,7 +389,7 @@ func TestUC_02_0002_Exception_AvatarUploadFailurePreservesOldObject(t *testing.T
 	oldKey, oldURL := seedAvatar(t, app, userID)
 	app.Objects.SetPutError(errors.New("forced object store failure"))
 
-	recorder := putAvatar(t, app, login.Data.AccessToken, testJPEG(t, 20, 20), "image/jpeg")
+	recorder := putAvatar(t, app, login.Data.AccessToken, testJPEG(t, 20, 20), common.ContentTypeJPEG)
 	assert.Equal(t, http.StatusInternalServerError, recorder.Code, recorder.Body.String())
 	assert.Equal(t, []string{oldKey}, app.Objects.Keys())
 	assert.Equal(t, oldURL, *getProfile(t, app, login.Data.AccessToken).Data.AvatarURL)
@@ -410,7 +411,7 @@ func TestUC_02_0002_Exception_Unauthenticated(t *testing.T) {
 
 func uploadAvatarBytes(t *testing.T, app *testApp, token string, contents []byte) []byte {
 	t.Helper()
-	recorder := putAvatar(t, app, token, contents, "image/jpeg")
+	recorder := putAvatar(t, app, token, contents, common.ContentTypeJPEG)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	profile := decodeProfileResponse(t, recorder)
 	require.NotNil(t, profile.Data.AvatarURL)
@@ -455,16 +456,16 @@ func putAvatar(t *testing.T, app *testApp, token string, contents []byte, conten
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	header := textproto.MIMEHeader{}
-	header.Set("Content-Disposition", `form-data; name="avatar"; filename="avatar.jpg"`)
-	header.Set("Content-Type", contentType)
+	header.Set(common.HeaderContentDisposition, `form-data; name="avatar"; filename="avatar.jpg"`)
+	header.Set(common.HeaderContentType, contentType)
 	part, err := writer.CreatePart(header)
 	require.NoError(t, err)
 	_, err = part.Write(contents)
 	require.NoError(t, err)
 	require.NoError(t, writer.Close())
 	request := httptest.NewRequest(http.MethodPut, "/api/v1/me/avatar", &body)
-	request.Header.Set("Authorization", "Bearer "+token)
-	request.Header.Set("Content-Type", writer.FormDataContentType())
+	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
+	request.Header.Set(common.HeaderContentType, writer.FormDataContentType())
 	recorder := httptest.NewRecorder()
 	app.Handler.ServeHTTP(recorder, request)
 	return recorder
@@ -559,7 +560,7 @@ func seedAvatar(t *testing.T, app *testApp, userID string) (key, avatarURL strin
 	t.Helper()
 	key = "avatars/" + uuid.NewString() + ".jpg"
 	avatarURL = "/storage/" + key
-	require.NoError(t, app.Objects.Put(context.Background(), key, "image/jpeg", strings.NewReader("old avatar"), int64(len("old avatar"))))
+	require.NoError(t, app.Objects.Put(context.Background(), key, common.ContentTypeJPEG, strings.NewReader("old avatar"), int64(len("old avatar"))))
 	require.NoError(t, app.DB.Exec("UPDATE travelers SET avatar_url = ? WHERE user_id = ?", avatarURL, userID).Error)
 	return key, avatarURL
 }

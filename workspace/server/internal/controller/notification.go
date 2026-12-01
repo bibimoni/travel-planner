@@ -2,10 +2,6 @@ package controller
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -16,23 +12,14 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
-type notificationSessionState interface {
-	Active(ctx context.Context, sessionID string) (model.LoginSession, error)
-}
-
-type notificationAccountState interface {
-	ByID(ctx context.Context, userID string) (model.User, error)
-}
-
 type NotificationController struct {
 	uc                usecase.NotificationUsecase
-	sessions          notificationSessionState
-	users             notificationAccountState
 	heartbeatInterval time.Duration
+	stillAuthorized   func(context.Context) error
 }
 
-func NewNotificationController(uc usecase.NotificationUsecase, sessions notificationSessionState, users notificationAccountState, heartbeat time.Duration) *NotificationController {
-	return &NotificationController{uc: uc, sessions: sessions, users: users, heartbeatInterval: heartbeat}
+func NewNotificationController(uc usecase.NotificationUsecase, heartbeat time.Duration, stillAuthorized func(context.Context) error) *NotificationController {
+	return &NotificationController{uc: uc, heartbeatInterval: heartbeat, stillAuthorized: stillAuthorized}
 }
 
 // ListNotifications implements UC-05-0014.
@@ -40,8 +27,8 @@ func NewNotificationController(uc usecase.NotificationUsecase, sessions notifica
 //	@Summary	List the current account's notifications, newest first
 //	@Tags		notifications
 //	@Produce	json
-//	@Param		page		query		int		false	"Page number (default 1)"
-//	@Param		page_size	query		int		false	"Items per page (default 20, maximum 50)"
+//	@Param		page		query		int		false	"Page number"
+//	@Param		page_size	query		int		false	"Items per page (defaults from config)"
 //	@Param		unread		query		bool	false	"Return only unread notifications"
 //	@Success	200			{object}	response.OKBody{data=notificationListResponse}
 //	@Failure	401			{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
@@ -121,122 +108,44 @@ func (nc *NotificationController) ReadNotificationsByLink() gin.HandlerFunc {
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/notifications/stream [get]
 func (nc *NotificationController) StreamNotifications() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		principal, err := authPrincipal(c)
-		if err != nil {
-			response.Error(c, inputError(err))
-			return
-		}
-		notifications, err := nc.uc.StreamNotifications(c.Request.Context(), &usecase.NotificationUserInput{UserID: principal.UserID})
-		if err != nil {
-			response.Error(c, err)
-			return
-		}
-		c.Header("Content-Type", "text/event-stream")
-		c.Header("Cache-Control", "no-cache")
-		c.Header("Connection", "keep-alive")
-		c.Header("X-Accel-Buffering", "no")
-		c.Writer.WriteHeader(http.StatusOK)
-		c.Writer.Flush()
-		heartbeat := time.NewTicker(nc.heartbeatInterval)
-		defer heartbeat.Stop()
-		for {
-			select {
-			case <-c.Request.Context().Done():
-				return
-			case <-heartbeat.C:
-				if !nc.streamActive(c.Request.Context(), principal) {
-					return
-				}
-				if _, err := fmt.Fprint(c.Writer, ": heartbeat\n\n"); err != nil {
-					return
-				}
-				c.Writer.Flush()
-			case notification, ok := <-notifications:
-				if !ok {
-					return
-				}
-				encoded, err := json.Marshal(presentNotification(notification))
-				if err != nil {
-					return
-				}
-				if _, err := fmt.Fprintf(c.Writer, "event: notification\ndata: %s\n\n", encoded); err != nil {
-					return
-				}
-				c.Writer.Flush()
-			}
-		}
-	}
-}
-
-func (nc *NotificationController) streamActive(ctx context.Context, principal model.Principal) bool {
-	if nc.sessions == nil || nc.users == nil {
-		return false
-	}
-	user, err := nc.users.ByID(ctx, principal.UserID)
-	if err != nil || user.Locked {
-		return false
-	}
-	session, err := nc.sessions.Active(ctx, principal.SessionID)
-	return err == nil && session.UserID == principal.UserID
-}
-
-func notificationUserID(c *gin.Context) (string, error) {
-	principal, ok := model.PrincipalFrom(c.Request.Context())
-	if !ok {
-		return "", model.ErrUnauthenticated
-	}
-	return principal.UserID, nil
+	return InvokeStream(toNotificationUserInput, nc.uc.StreamNotifications, func(notification model.Notification) (string, any) {
+		return "notification", presentNotification(notification)
+	}, StreamOptions{HeartbeatInterval: nc.heartbeatInterval, StillAuthorized: nc.stillAuthorized})
 }
 
 func toNotificationUserInput(c *gin.Context) (*usecase.NotificationUserInput, error) {
-	userID, err := notificationUserID(c)
+	principal, err := authPrincipal(c)
 	if err != nil {
 		return nil, err
 	}
-	return &usecase.NotificationUserInput{UserID: userID}, nil
+	return &usecase.NotificationUserInput{UserID: principal.UserID}, nil
+}
+
+type notificationListRequest struct {
+	Page     int  `form:"page" json:"page" binding:"omitempty,gte=0"`
+	PageSize int  `form:"page_size" json:"page_size" binding:"omitempty,gte=0"`
+	Unread   bool `form:"unread" json:"unread" binding:"omitempty"`
 }
 
 func toNotificationListInput(c *gin.Context) (*usecase.NotificationListInput, error) {
-	userID, err := notificationUserID(c)
+	principal, err := authPrincipal(c)
 	if err != nil {
 		return nil, err
 	}
-	page, err := notificationIntQuery(c, "page")
-	if err != nil {
-		return nil, err
+	var request notificationListRequest
+	if err := c.ShouldBindQuery(&request); err != nil {
+		return nil, queryInputError(c, err)
 	}
-	pageSize, err := notificationIntQuery(c, "page_size")
-	if err != nil {
-		return nil, err
-	}
-	unread := false
-	if raw := c.Query("unread"); raw != "" {
-		unread, err = strconv.ParseBool(raw)
-		if err != nil {
-			return nil, model.InvalidFields{"unread": model.RuleFormat}
-		}
-	}
-	return &usecase.NotificationListInput{UserID: userID, Page: page, PageSize: pageSize, UnreadOnly: unread}, nil
-}
-
-func notificationIntQuery(c *gin.Context, field string) (int, error) {
-	if c.Query(field) == "" {
-		return 0, nil
-	}
-	value, err := strconv.Atoi(c.Query(field))
-	if err != nil {
-		return 0, model.InvalidFields{field: model.RuleFormat}
-	}
-	return value, nil
+	return &usecase.NotificationListInput{UserID: principal.UserID, Page: request.Page,
+		PageSize: request.PageSize, UnreadOnly: request.Unread}, nil
 }
 
 func toNotificationOpenInput(c *gin.Context) (*usecase.NotificationOpenInput, error) {
-	userID, err := notificationUserID(c)
+	principal, err := authPrincipal(c)
 	if err != nil {
 		return nil, err
 	}
-	return &usecase.NotificationOpenInput{UserID: userID, NotificationID: c.Param(common.ParamNotificationID)}, nil
+	return &usecase.NotificationOpenInput{UserID: principal.UserID, NotificationID: c.Param(common.ParamNotificationID)}, nil
 }
 
 type notificationLinkRequest struct {
@@ -244,7 +153,7 @@ type notificationLinkRequest struct {
 }
 
 func toNotificationLinkInput(c *gin.Context) (*usecase.NotificationLinkInput, error) {
-	userID, err := notificationUserID(c)
+	principal, err := authPrincipal(c)
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +161,7 @@ func toNotificationLinkInput(c *gin.Context) (*usecase.NotificationLinkInput, er
 	if err := c.ShouldBindJSON(&request); err != nil {
 		return nil, err
 	}
-	return &usecase.NotificationLinkInput{UserID: userID, Link: request.Link}, nil
+	return &usecase.NotificationLinkInput{UserID: principal.UserID, Link: request.Link}, nil
 }
 
 type notificationResponse struct {

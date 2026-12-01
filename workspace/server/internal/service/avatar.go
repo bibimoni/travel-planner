@@ -15,6 +15,7 @@ import (
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -35,7 +36,7 @@ func (s *userService) ReplaceAvatar(ctx context.Context, userID string, encoded 
 		return model.User{}, err
 	}
 	key := "avatars/" + uuid.NewString() + ".jpg"
-	if err := s.objects.Put(ctx, key, "image/jpeg", bytes.NewReader(processed), int64(len(processed))); err != nil {
+	if err := s.objects.Put(ctx, key, common.ContentTypeJPEG, bytes.NewReader(processed), int64(len(processed))); err != nil {
 		return model.User{}, err
 	}
 	avatarURL := s.publicBasePath + "/" + key

@@ -1315,13 +1315,13 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "Page number (default 1)",
+                        "description": "Page number",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "description": "Items per page (default 20, maximum 50)",
+                        "description": "Items per page (defaults from config)",
                         "name": "page_size",
                         "in": "query"
                     },

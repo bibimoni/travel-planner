@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 )
 
@@ -15,11 +16,11 @@ func TestMemoryObjectStore(t *testing.T) {
 	store := platform.NewMemoryObjectStore()
 	ctx := context.Background()
 	key := "avatars/00000000-0000-0000-0000-000000000000.jpg"
-	require.NoError(t, store.Put(ctx, key, "image/jpeg", strings.NewReader("jpeg bytes"), int64(len("jpeg bytes"))))
+	require.NoError(t, store.Put(ctx, key, common.ContentTypeJPEG, strings.NewReader("jpeg bytes"), int64(len("jpeg bytes"))))
 
 	object, ok := store.Object(key)
 	require.True(t, ok)
-	assert.Equal(t, "image/jpeg", object.ContentType)
+	assert.Equal(t, common.ContentTypeJPEG, object.ContentType)
 	assert.Equal(t, []byte("jpeg bytes"), object.Body)
 	object.Body[0] = 'X'
 	stored, _ := store.Object(key)

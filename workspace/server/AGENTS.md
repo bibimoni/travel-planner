@@ -14,7 +14,7 @@
 
 - Each middleware tier is a gin group with a `{ }` block; a stricter tier nests inside a looser one, so a route's guards are its enclosing groups.
 - Paths, path params, headers and `MethodQuery` live in `internal/common`, which imports nothing so every layer can use it.
-- Answer through `common/response`: `response.OK`, `response.Accepted`, `response.Created`, `response.Error`. They write the wrapper `{"success", "data"}` or `{"success", "code", "message", "errors"}`; SSE handlers may write the event stream directly.
+- Answer through `common/response`: `response.OK`, `response.Accepted`, `response.Created`, `response.Error`. They write the wrapper `{"success", "data"}` or `{"success", "code", "message", "errors"}`; SSE endpoints use `controller.InvokeStream`; nothing else writes to the stream.
 - Follow the report's route table (`report/scripts/api_routes.py`): GET reads by id, `QUERY` (RFC 10008) carries a JSON body for searches and calculations that save nothing, POST creates or runs a command.
 
 ## Logging
