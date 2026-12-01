@@ -10,7 +10,7 @@ Chat thời gian thực chạy trên Synapse. Ứng dụng web (Next.js) dùng m
 
 Gin API là hệ thống danh tính duy nhất. Synapse bật `jwt_config` và tin JWT do Gin API ký.
 
-1. Ứng dụng web gọi `POST /api/matrix/login-token`. Gin API trả về một JWT sống khoảng 60 giây (`sub` là localpart Matrix).
+1. Ứng dụng web gọi `POST /api/v1/matrix/login-token`. Gin API trả về một JWT sống khoảng 60 giây (`sub` là localpart Matrix).
 2. Ứng dụng web gọi `POST /_matrix/client/v3/login` với `type: org.matrix.login.jwt`, `device_id` đã lưu và `refresh_token: true`. Synapse trả về access token, refresh token và một device thật.
 3. Ứng dụng web tự làm mới access token qua `POST /_matrix/client/v3/refresh` trước khi hết hạn (`refreshable_access_token_lifetime`). Nếu làm mới thất bại thì quay lại bước 1.
 4. Gin API tạo người dùng Matrix và phòng bằng Synapse Admin API. Token quản trị không bao giờ ra trình duyệt.

@@ -2,7 +2,7 @@
 //
 // Sources, later ones override earlier ones:
 //
-//  1. config.yaml           non-secret settings, committed (address, timeouts, log level, …)
+//  1. config/api/config.yaml  non-secret settings, committed; mounted by Compose, path set with -config
 //  2. .env                  secrets for local development, git-ignored (optional)
 //  3. environment variables secrets in deployed environments
 //
@@ -26,12 +26,15 @@ import (
 
 const envPrefix = "HARMOTREK_"
 
+const EnvDevelopment = "development"
+
 type Config struct {
 	Environment string   `koanf:"environment"`
 	Log         Log      `koanf:"log"`
 	Server      Server   `koanf:"server"`
 	Database    Database `koanf:"database"`
 	Matrix      Matrix   `koanf:"matrix"`
+	CORS        CORS     `koanf:"cors"`
 }
 
 type Log struct {
@@ -54,8 +57,12 @@ type Matrix struct {
 	ServerName string `koanf:"server_name"`
 }
 
+type CORS struct {
+	AllowedOrigins []string `koanf:"allowed_origins"`
+}
+
 func (c Config) Addr() string        { return fmt.Sprintf("%s:%d", c.Server.Host, c.Server.Port) }
-func (c Config) IsDevelopment() bool { return c.Environment == "development" }
+func (c Config) IsDevelopment() bool { return c.Environment == EnvDevelopment }
 
 // Load reads configPath (YAML), then envPath (.env, optional), then the process environment.
 func Load(configPath, envPath string) (Config, error) {
@@ -84,16 +91,24 @@ func Load(configPath, envPath string) (Config, error) {
 	return cfg, cfg.validate()
 }
 
+var listKeys = map[string]bool{"cors.allowed_origins": true}
+
 // envKey maps HARMOTREK_DATABASE__URL → database.url.
 func envKey(key, value string) (string, any) {
-	key = strings.TrimPrefix(key, envPrefix)
-	return strings.ReplaceAll(strings.ToLower(key), "__", "."), value
+	key = strings.ReplaceAll(strings.ToLower(strings.TrimPrefix(key, envPrefix)), "__", ".")
+	if listKeys[key] {
+		return key, strings.Split(value, ",")
+	}
+	return key, value
 }
 
 func (c Config) validate() error {
 	var errs []error
 	if c.Database.URL == "" {
 		errs = append(errs, errors.New("database.url is empty: set HARMOTREK_DATABASE__URL in .env or the environment"))
+	}
+	if !c.IsDevelopment() && len(c.CORS.AllowedOrigins) == 0 {
+		errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
 	}
 	if c.Server.Port <= 0 {
 		errs = append(errs, errors.New("server.port must be positive"))

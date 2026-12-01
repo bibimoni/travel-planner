@@ -1,10 +1,23 @@
-# Git runs hooks from the repo root; the frontend package lives in workspace/frontend
-cd workspace/frontend || exit 1
+#!/usr/bin/env sh
+# Git runs hooks from the repo root; each part runs only when its files are staged.
+staged() { git diff --cached --name-only --diff-filter=ACMR | grep -q "^$1"; }
 
-echo "🔍 Running lint-staged..."
-pnpm lint-staged
+if staged workspace/server/; then
+  echo "🔍 Running backend checks (make check)..."
+  make -C workspace/server check || exit 1
+fi
 
-echo "🔧 Running TypeScript type checking..."
-pnpm tsc --noEmit
+if staged workspace/frontend/ && [ ! -d workspace/frontend/node_modules ]; then
+  echo "⚠️  Skipping frontend checks: run 'pnpm install' in workspace/frontend."
+elif staged workspace/frontend/; then
+  cd workspace/frontend || exit 1
+
+  echo "🔍 Running lint-staged..."
+  pnpm lint-staged || exit 1
+
+  echo "🔧 Running TypeScript type checking..."
+  pnpm tsc --noEmit || exit 1
+  cd ../.. || exit 1
+fi
 
 echo "✅ Pre-commit checks completed!"

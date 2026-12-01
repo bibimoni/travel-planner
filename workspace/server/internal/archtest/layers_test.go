@@ -2,7 +2,7 @@
 // fails CI before it can grow into an import cycle.
 //
 //	controller → usecase → service → repository → model
-//	router     → controller, middleware
+//	router     → controller, middleware, common
 //	cmd/api    → anything (composition root)
 //
 // A package may import only the internal packages listed for it, and none of the
@@ -15,6 +15,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -33,37 +34,31 @@ var (
 )
 
 var rules = map[string]rule{
-	"model":      {allow: nil, forbid: []string{gin, gorm, "github.com/"}},
-	"repository": {allow: []string{"model"}, forbid: []string{gin}},
-	"service":    {allow: []string{"model", "repository"}, forbid: []string{gin, gorm}},
-	"usecase":    {allow: []string{"model", "service"}, forbid: []string{gin, gorm}},
-	"controller": {allow: []string{"model", "usecase"}, forbid: []string{gorm}},
-	"middleware": {allow: nil, forbid: []string{gorm}},
-	"router":     {allow: []string{"controller", "middleware"}, forbid: []string{gorm}},
-	"config":     {allow: nil, forbid: []string{gin, gorm}},
-	"database":   {allow: nil, forbid: []string{gin}},
-	"archtest":   {allow: nil},
+	"model":           {allow: nil, forbid: []string{gin, gorm, "github.com/"}},
+	"repository":      {allow: []string{"model"}, forbid: []string{gin}},
+	"service":         {allow: []string{"model", "repository"}, forbid: []string{gin, gorm}},
+	"usecase":         {allow: []string{"model", "service"}, forbid: []string{gin, gorm}},
+	"common":          {allow: nil, forbid: []string{"github.com/", gorm}},
+	"logger":          {allow: nil, forbid: []string{gin, gorm}},
+	"common/response": {allow: []string{"model", "common", "logger"}, forbid: []string{gorm}},
+	"controller":      {allow: []string{"model", "usecase", "common", "common/response"}, forbid: []string{gorm}},
+	"middleware":      {allow: []string{"model", "common", "common/response", "logger"}, forbid: []string{gorm}},
+	"router":          {allow: []string{"controller", "middleware", "common"}, forbid: []string{gorm}},
+	"config":          {allow: nil, forbid: []string{gin, gorm}},
+	"database":        {allow: []string{"logger"}, forbid: []string{gin}},
+	"archtest":        {allow: nil},
 }
 
 func TestLayerImports(t *testing.T) {
 	root := filepath.Join("..") // internal/
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if !e.IsDir() {
-			continue
-		}
-		pkg := e.Name()
+	for _, pkg := range packagesUnder(t, root) {
 		r, ok := rules[pkg]
 		if !ok {
 			t.Errorf("internal/%s has no layer rule: add it to rules in archtest", pkg)
 			continue
 		}
 		for _, imp := range importsOf(t, filepath.Join(root, pkg)) {
-			if strings.HasPrefix(imp, module+"/internal/") {
-				dep := strings.SplitN(strings.TrimPrefix(imp, module+"/internal/"), "/", 2)[0]
+			if dep, ok := strings.CutPrefix(imp, module+"/internal/"); ok {
 				if dep != pkg && !contains(r.allow, dep) {
 					t.Errorf("internal/%s must not import internal/%s (allowed: %v)", pkg, dep, r.allow)
 				}
@@ -78,25 +73,48 @@ func TestLayerImports(t *testing.T) {
 	}
 }
 
-// importsOf returns the imports of the non-test .go files in dir (recursively).
-func importsOf(t *testing.T, dir string) []string {
+// packagesUnder returns every directory under root holding Go files, as a slash path relative to root.
+func packagesUnder(t *testing.T, root string) []string {
 	t.Helper()
 	seen := map[string]bool{}
-	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
 			return err
+		}
+		rel, err := filepath.Rel(root, filepath.Dir(path))
+		seen[filepath.ToSlash(rel)] = true
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := make([]string, 0, len(seen))
+	for pkg := range seen {
+		out = append(out, pkg)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// importsOf returns the imports of the non-test .go files directly in dir.
+func importsOf(t *testing.T, dir string) []string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
 		}
 		f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
 		if err != nil {
-			return err
+			t.Fatal(err)
 		}
 		for _, s := range f.Imports {
 			seen[strings.Trim(s.Path.Value, `"`)] = true
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 	out := make([]string, 0, len(seen))
 	for imp := range seen {
@@ -107,10 +125,5 @@ func importsOf(t *testing.T, dir string) []string {
 }
 
 func contains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, s)
 }

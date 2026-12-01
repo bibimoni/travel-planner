@@ -6,22 +6,23 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/rs/zerolog"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 )
 
-// RequestLogger attaches a request-scoped zerolog logger to the request context
-// (read it with zerolog.Ctx(ctx)) and logs one line per request.
-func RequestLogger(base zerolog.Logger) gin.HandlerFunc {
+// RequestLogger puts a logger tagged with request_id on the request context and logs one line per request.
+func RequestLogger() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
-		reqID := c.GetHeader("X-Request-ID")
+		reqID := c.GetHeader(common.HeaderRequestID)
 		if reqID == "" {
 			reqID = uuid.NewString()
 		}
-		c.Header("X-Request-ID", reqID)
+		c.Header(common.HeaderRequestID, reqID)
 
-		log := base.With().Str("request_id", reqID).Logger()
-		c.Request = c.Request.WithContext(log.WithContext(c.Request.Context()))
+		log := logger.Get(c.Request.Context()).With().Str("request_id", reqID).Logger()
+		c.Request = c.Request.WithContext(logger.WithContext(c.Request.Context(), log))
 
 		c.Next()
 

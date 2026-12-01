@@ -1,0 +1,166 @@
+basePath: /
+definitions:
+  controller.createTripRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  controller.tripResponse:
+    properties:
+      conversation_id:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      group_id:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+    type: object
+  model.InvalidFields:
+    additionalProperties:
+      $ref: '#/definitions/model.Rule'
+    type: object
+  model.Rule:
+    enum:
+    - REQUIRED
+    - TOO_LONG
+    - TOO_SHORT
+    - INVALID_FORMAT
+    - INVALID_TYPE
+    - NOT_ALLOWED
+    - INVALID
+    type: string
+    x-enum-varnames:
+    - RuleRequired
+    - RuleTooLong
+    - RuleTooShort
+    - RuleFormat
+    - RuleType
+    - RuleNotAllowed
+    - RuleInvalid
+  response.ErrorBody:
+    properties:
+      code:
+        example: INVALID_INPUT
+        type: string
+      errors:
+        $ref: '#/definitions/model.InvalidFields'
+      message:
+        example: Some fields are not valid.
+        type: string
+      success:
+        example: false
+        type: boolean
+    type: object
+  response.OKBody:
+    properties:
+      data: {}
+      success:
+        example: true
+        type: boolean
+    type: object
+info:
+  contact: {}
+  title: HarmoTrek API
+  version: "1.0"
+paths:
+  /api/v1/trips:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Trip to create
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.createTripRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.tripResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.name: REQUIRED, TOO_LONG'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Create a trip
+      tags:
+      - trips
+  /api/v1/trips/{trip_id}:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.tripResponse'
+              type: object
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Get a trip
+      tags:
+      - trips
+  /healthz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "503":
+          description: UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Health check
+      tags:
+      - health
+swagger: "2.0"

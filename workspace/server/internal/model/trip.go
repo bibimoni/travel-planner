@@ -3,7 +3,6 @@
 package model
 
 import (
-	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -43,10 +42,10 @@ type TripDraft struct {
 func NewTripDraft(name, description string) (TripDraft, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return TripDraft{}, fmt.Errorf("%w: name is required", ErrInvalidInput)
+		return TripDraft{}, InvalidFields{"name": RuleRequired}
 	}
 	if utf8.RuneCountInString(name) > MaxTripNameLen {
-		return TripDraft{}, fmt.Errorf("%w: name is longer than %d characters", ErrInvalidInput, MaxTripNameLen)
+		return TripDraft{}, InvalidFields{"name": RuleTooLong}
 	}
 	return TripDraft{Name: name, Description: strings.TrimSpace(description)}, nil
 }

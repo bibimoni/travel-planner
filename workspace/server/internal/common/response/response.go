@@ -1,0 +1,38 @@
+// Package response writes the JSON wrapper every endpoint and middleware answers with.
+package response
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+)
+
+type OKBody struct {
+	Success bool `json:"success" example:"true"`
+	Data    any  `json:"data,omitempty"`
+}
+
+type ErrorBody struct {
+	Success bool                `json:"success" example:"false"`
+	Code    string              `json:"code" example:"INVALID_INPUT"`
+	Message string              `json:"message" example:"Some fields are not valid."`
+	Errors  model.InvalidFields `json:"errors,omitempty"`
+}
+
+func OK(c *gin.Context, data any) { c.JSON(http.StatusOK, OKBody{Success: true, Data: data}) }
+
+func Created(c *gin.Context, data any) {
+	c.JSON(http.StatusCreated, OKBody{Success: true, Data: data})
+}
+
+// Error aborts the chain with the client code and message of err; err's own text only goes to the log.
+func Error(c *gin.Context, err error) {
+	e, fields := clientError(err)
+	if e.Kind == model.KindInternal {
+		logger.Get(c.Request.Context()).Error().Err(err).Str("path", c.FullPath()).Msg("request failed")
+	}
+	c.AbortWithStatusJSON(statusOf[e.Kind], ErrorBody{Code: e.Code, Message: e.Message, Errors: fields})
+}

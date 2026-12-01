@@ -2,42 +2,44 @@
 package router
 
 import (
-	"context"
-	"net/http"
-
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 )
 
-type Pinger interface {
-	Ping(ctx context.Context) error
+// Docs serves Swagger UI when set; main sets it only in development.
+type Docs gin.HandlerFunc
+
+type Middlewares struct {
+	RequestLogger gin.HandlerFunc
+	CORS          gin.HandlerFunc
 }
 
-// Controllers groups every controller the router needs; main fills it in.
 type Controllers struct {
-	Trip *controller.TripController
+	Health *controller.HealthController
+	Trip   *controller.TripController
 }
 
-func New(log zerolog.Logger, db Pinger, c Controllers) *gin.Engine {
+func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Recovery(), middleware.RequestLogger(log))
+	r.Use(gin.Recovery(), mw.RequestLogger, mw.CORS)
 
-	r.GET("/healthz", func(ctx *gin.Context) {
-		if err := db.Ping(ctx.Request.Context()); err != nil {
-			ctx.JSON(http.StatusServiceUnavailable, gin.H{"success": false, "message": "database unavailable"})
-			return
+	r.GET(common.PathHealth, c.Health.Check())
+	if docs != nil {
+		r.GET(common.PathSwagger, gin.HandlerFunc(docs))
+	}
+
+	v1 := r.Group(common.PathAPIv1)
+
+	public := v1.Group("")
+	{
+		trips := public.Group(common.PathTrips)
+		{
+			trips.POST("", c.Trip.CreateTrip())
+			trips.GET(common.PathTripID, c.Trip.GetTrip())
 		}
-		ctx.JSON(http.StatusOK, gin.H{"success": true})
-	})
-
-	v1 := r.Group("/api/v1")
-
-	trips := v1.Group("/trips")
-	trips.POST("", c.Trip.CreateTrip())
-	trips.GET("/:trip_id", c.Trip.GetTrip())
+	}
 
 	return r
 }

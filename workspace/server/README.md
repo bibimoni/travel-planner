@@ -6,7 +6,7 @@ Gin API của HarmoTrek.
 |---|---|
 | Web | Gin |
 | CSDL | GORM trên PostgreSQL (driver pgx v5); lược đồ do `migrations/*.sql` quản lý, không dùng AutoMigrate |
-| Cấu hình | koanf: `config.yaml` + `.env` + biến môi trường |
+| Cấu hình | koanf: `config/api/config.yaml` (gốc repo) + biến môi trường |
 | Log | zerolog (console có màu khi `environment: development`, JSON ở môi trường khác) |
 | Test | testify (`assert`, `require`, `mock`) |
 
@@ -22,8 +22,7 @@ Không lồng thư mục sâu. Mỗi tầng là một package ngay dưới `inte
 ```text
 workspace/server/
 ├── cmd/api/main.go     # composition root: nơi duy nhất biết kiểu cụ thể, tiêm phụ thuộc qua constructor
-├── config.yaml         # cấu hình không bí mật (commit)
-├── .env.example        # chỉ chứa bí mật; chép thành .env (git-ignored)
+├── .env.example        # URL CSDL cho make test-integration / migrate-up; chép thành .env (git-ignored)
 ├── migrations/         # sinh từ eerd/mapping (build.sh); không sửa tay
 └── internal/
     ├── model/          # thực thể + lỗi miền; chỉ dùng thư viện chuẩn
@@ -82,7 +81,7 @@ POST /api/v1/trips
               service.TripService.Create
                 repository.TripRepository.Create      groups + conversations + trips, một transaction
     Output  writeTrip → presentTrip  201 {"success": true, "data": {...}}
-  lỗi ở bất kỳ bước nào → WriteError: ErrInvalidInput 400 · ErrNotFound 404 · ErrConflict 409 · khác 500
+  lỗi ở bất kỳ bước nào → response.Error: mã và thông báo lấy từ model.Error (model/errors.go); lỗi khác → 500 INTERNAL_ERROR
 ```
 
 Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `repository/poll.go`, `service/poll.go`, `usecase/poll.go`, `controller/poll.go`, khai báo route trong `router.go`, rồi nối các constructor trong `cmd/api/main.go`.
@@ -91,19 +90,18 @@ Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `r
 
 | Nguồn | Chứa gì | Ví dụ |
 |---|---|---|
-| `config.yaml` | Mọi thứ không bí mật | `server.port: 8080`, `log.level: debug` |
-| `.env` | Bí mật khi chạy máy cá nhân | `HARMOTREK_DATABASE__URL=postgres://…` |
-| Biến môi trường | Bí mật khi triển khai; ghi đè hai nguồn trên | `HARMOTREK_DATABASE__URL`, `HARMOTREK_SERVER__PORT=9000` |
+| `config/api/config.yaml` (gốc repo) | Mọi thứ không bí mật; Compose mount vào `/config/api/config.yaml` | `server.port: 8080`, `log.level: info` |
+| Biến môi trường | Bí mật, do `compose.yaml` lấy từ `.env` ở gốc repo; ghi đè tệp trên | `HARMOTREK_DATABASE__URL`, `HARMOTREK_SERVER__PORT=9000` |
 
-Tên biến: tiền tố `HARMOTREK_`, dùng `__` để tách cấp lồng nhau. Đường dẫn tệp đổi bằng `-config` và `-env`.
+Tên biến: tiền tố `HARMOTREK_`, dùng `__` để tách cấp lồng nhau. Đường dẫn tệp đổi bằng `-config`.
 
 ## Chạy
 
+API chạy trong Docker Compose cùng cả hệ thống, xem `config/README.md`:
+
 ```sh
-cp .env.example .env            # điền HARMOTREK_DATABASE__URL
-make migrate-up                 # cần psql và extension PostGIS
-make run
-curl -X POST localhost:8080/api/v1/trips -H 'Content-Type: application/json' -d '{"name":"Đà Lạt"}'
+docker compose up -d --build api     # ở gốc repo
+curl -X POST localhost/api/v1/trips -H 'Content-Type: application/json' -d '{"name":"Đà Lạt"}'
 ```
 
 | Lệnh | Việc |

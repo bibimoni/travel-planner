@@ -18,18 +18,27 @@ import (
 	"syscall"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+
+	_ "github.com/bibimoni/travel-planner/workspace/server/docs"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
+// @title		HarmoTrek API
+// @version	1.0
+// @BasePath	/
 func main() {
-	configPath := flag.String("config", "config.yaml", "path to the YAML config file")
+	configPath := flag.String("config", "/config/api/config.yaml", "path to the YAML config file")
 	envPath := flag.String("env", ".env", "path to the .env file with secrets (optional)")
 	flag.Parse()
 
@@ -38,7 +47,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "config:", err)
 		os.Exit(1)
 	}
-	log := config.NewLogger(cfg)
+	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
+	log := logger.Get(context.Background())
 	if !cfg.IsDevelopment() {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -46,7 +56,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	db, err := database.NewPostgres(ctx, cfg.Database.URL, log)
+	db, err := database.NewPostgres(ctx, cfg.Database.URL)
 	if err != nil {
 		log.Fatal().Err(err).Msg("connect database")
 	}
@@ -57,9 +67,20 @@ func main() {
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
 	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
 
-	handler := router.New(log, database.Pinger{DB: db}, router.Controllers{
-		Trip: controller.NewTripController(tripUC),
-	})
+	handler := router.New(
+		router.Middlewares{
+			RequestLogger: middleware.RequestLogger(),
+			CORS: middleware.CORS(middleware.CORSPolicy{
+				AllowAnyOrigin: cfg.IsDevelopment(),
+				AllowedOrigins: cfg.CORS.AllowedOrigins,
+			}),
+		},
+		router.Controllers{
+			Health: controller.NewHealthController(database.Pinger{DB: db}),
+			Trip:   controller.NewTripController(tripUC),
+		},
+		swaggerDocs(cfg),
+	)
 	srv := &http.Server{
 		Addr:         cfg.Addr(),
 		Handler:      handler,
@@ -86,4 +107,11 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Error().Err(err).Msg("graceful shutdown failed")
 	}
+}
+
+func swaggerDocs(cfg config.Config) router.Docs {
+	if !cfg.IsDevelopment() {
+		return nil
+	}
+	return router.Docs(ginSwagger.WrapHandler(swaggerFiles.Handler))
 }

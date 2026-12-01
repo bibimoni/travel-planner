@@ -1,0 +1,50 @@
+package router_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+
+	_ "github.com/bibimoni/travel-planner/workspace/server/docs"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
+)
+
+type okPinger struct{}
+
+func (okPinger) Ping(context.Context) error { return nil }
+
+type stubTrips struct{}
+
+func (stubTrips) CreateTrip(context.Context, *usecase.CreateTripInput) (*usecase.TripOutput, error) {
+	return nil, nil
+}
+
+func (stubTrips) GetTrip(context.Context, *usecase.GetTripInput) (*usecase.TripOutput, error) {
+	return nil, nil
+}
+
+func get(docs router.Docs, path string) int {
+	gin.SetMode(gin.TestMode)
+	noop := func(c *gin.Context) {}
+	r := router.New(
+		router.Middlewares{RequestLogger: noop, CORS: noop},
+		router.Controllers{Health: controller.NewHealthController(okPinger{}), Trip: controller.NewTripController(stubTrips{})},
+		docs,
+	)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	return rec.Code
+}
+
+func TestSwaggerOnlyWhenEnabled(t *testing.T) {
+	assert.Equal(t, http.StatusOK, get(router.Docs(ginSwagger.WrapHandler(swaggerFiles.Handler)), "/swagger/doc.json"))
+	assert.Equal(t, http.StatusNotFound, get(nil, "/swagger/doc.json"))
+}
