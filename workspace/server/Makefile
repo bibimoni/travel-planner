@@ -25,7 +25,7 @@ docs:
 # Fails when docs/ differs from what the annotations generate (compared with the index, so staged docs count).
 docs-check:
 	@$(SWAG_INIT)
-	@git diff --quiet -- docs || (echo "docs/ is stale: run 'make docs' and commit docs/"; git diff --stat -- docs; exit 1)
+	@unset GIT_DIR GIT_PREFIX; git diff --quiet -- docs || (echo "docs/ is stale: run 'make docs' and commit docs/"; git diff --stat -- docs; exit 1)
 
 # What the pre-commit hook and CI run.
 check: lint docs-check test
