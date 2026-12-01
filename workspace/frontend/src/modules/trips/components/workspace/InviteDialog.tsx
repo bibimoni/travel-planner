@@ -1,0 +1,517 @@
+'use client';
+
+import type { UserBrief } from '@/shared/types/domain';
+import type { InviteResult } from '@/modules/trips/types';
+
+import { useState, useEffect } from 'react';
+
+import { toast } from 'sonner';
+import {
+  CopyIcon,
+  LinkIcon,
+  CheckIcon,
+  SearchIcon,
+  Share2Icon,
+  DownloadIcon,
+} from 'lucide-react';
+
+import { cn } from '@/shared/lib/utils';
+import { ApiError } from '@/shared/lib/api';
+import { formatExpiry } from '@/shared/lib/format';
+import { Button } from '@/shared/components/ui/button';
+import { FormAlert } from '@/shared/components/FormAlert';
+import { Skeleton } from '@/shared/components/ui/skeleton';
+import { UserAvatar } from '@/shared/components/UserAvatar';
+import { tripsApi } from '@/modules/trips/services/trips.api';
+import { QrCode, qrPngFile } from '@/shared/components/QrCode';
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { useUserSearch } from '@/modules/friends/services/friends.query';
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@/shared/components/ui/tabs';
+import {
+  Select,
+  SelectItem,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+} from '@/shared/components/ui/select';
+import {
+  Dialog,
+  DialogTitle,
+  DialogHeader,
+  DialogContent,
+  DialogDescription,
+} from '@/shared/components/ui/dialog';
+import {
+  useTrips,
+  useInvite,
+  useContacts,
+  useInviteLink,
+  useTripMembers,
+  useTripInvitations,
+  useRevokeInvitation,
+  useCreateInviteLink,
+} from '@/modules/trips/services/trips.query';
+
+type Props = {
+  open: boolean;
+  tripId: string;
+  tripName: string;
+  tab: 'link' | 'people';
+  onOpenChange: (o: boolean) => void;
+  onTabChange: (t: 'link' | 'people') => void;
+};
+
+/**
+ * Invite people (UC-04-0001), share the link and QR (UC-04-0002), and revoke
+ * pending invitations (UC-04-0004). Invited people still have to accept.
+ */
+export function InviteDialog({
+  tab,
+  open,
+  tripId,
+  tripName,
+  onTabChange,
+  onOpenChange,
+}: Props) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='max-h-[92dvh] gap-0 overflow-y-auto p-0 sm:max-w-lg'>
+        <DialogHeader className='px-6 pt-5 pb-3'>
+          <DialogTitle className='text-xl'>Mời bạn vào chuyến đi</DialogTitle>
+          <DialogDescription>{tripName}</DialogDescription>
+        </DialogHeader>
+        <Tabs
+          value={tab}
+          onValueChange={v => onTabChange(v as 'link' | 'people')}
+        >
+          <TabsList className='mx-6 mb-2'>
+            <TabsTrigger value='people'>Chọn người</TabsTrigger>
+            <TabsTrigger value='link'>Liên kết và mã QR</TabsTrigger>
+          </TabsList>
+          <TabsContent value='people'>
+            {open && (
+              <PeopleTab tripId={tripId} onGoLink={() => onTabChange('link')} />
+            )}
+          </TabsContent>
+          <TabsContent value='link'>
+            {open && tab === 'link' && <LinkTab tripId={tripId} />}
+          </TabsContent>
+        </Tabs>
+        {open && <PendingList tripId={tripId} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PeopleTab({
+  tripId,
+  onGoLink,
+}: {
+  tripId: string;
+  onGoLink: () => void;
+}) {
+  const friends = useContacts('');
+  const members = useTripMembers(tripId);
+  const pending = useTripInvitations(tripId);
+  const previous = useTrips({});
+  const invite = useInvite(tripId);
+  const [q, setQ] = useState('');
+  const search = useUserSearch(q);
+  const [picked, setPicked] = useState<Record<string, UserBrief>>({});
+  const [result, setResult] = useState<null | InviteResult>(null);
+  const [error, setError] = useState<null | string>(null);
+  const [from, setFrom] = useState('');
+
+  const memberIds = new Set(members.data?.map(m => m.user.id));
+  const pendingIds = new Set(pending.data?.map(p => p.userId).filter(Boolean));
+  const stateOf = (id: string) =>
+    memberIds.has(id) ? 'member' : pendingIds.has(id) ? 'pending' : null;
+
+  const toggle = (u: UserBrief) =>
+    setPicked(p => {
+      const next = { ...p };
+      if (next[u.id]) delete next[u.id];
+      else next[u.id] = u;
+      return next;
+    });
+
+  // 2.1: pre-select who was in an earlier trip; roles there are not copied.
+  const fromTrip = async (id: string) => {
+    setFrom(id);
+    const list = await tripsApi.members(id);
+    const next: Record<string, UserBrief> = {};
+    list.forEach(m => {
+      if (!stateOf(m.user.id)) next[m.user.id] = m.user;
+    });
+    setPicked(next);
+  };
+
+  const ids = Object.keys(picked);
+  const searching = q.trim().length >= 2;
+
+  const send = () =>
+    invite.mutate(ids, {
+      onError: e => setError(ApiError.from(e).message),
+      onSuccess: r => {
+        setResult(r);
+        setPicked({});
+        setError(null);
+      },
+    });
+
+  const renderPerson = (u: UserBrief & { email?: string }, sub?: string) => {
+    const state = stateOf(u.id);
+    const on = !!picked[u.id];
+    return (
+      <li key={u.id}>
+        <button
+          type='button'
+          aria-pressed={on}
+          disabled={!!state}
+          onClick={() => toggle(u)}
+          className={cn(
+            'flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            state ? 'opacity-60' : 'hover:bg-secondary'
+          )}
+        >
+          <UserAvatar user={u} />
+          <span className='min-w-0 flex-1'>
+            <span className='block truncate font-semibold'>{u.fullName}</span>
+            <span className='block truncate text-xs text-muted-foreground'>
+              @{u.username}
+              {u.email && <> · {u.email}</>}
+            </span>
+            {(state || sub) && (
+              <span className='block text-xs text-muted-foreground'>
+                {state === 'member'
+                  ? 'Đã là thành viên'
+                  : state === 'pending'
+                    ? 'Đã mời, đang chờ trả lời'
+                    : sub}
+              </span>
+            )}
+          </span>
+          {!state && (
+            <span
+              aria-hidden
+              className={cn(
+                'grid size-5 place-items-center rounded border-2',
+                on ? 'border-primary bg-primary text-white' : 'border-input'
+              )}
+            >
+              {on && <CheckIcon className='size-3.5' />}
+            </span>
+          )}
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <div className='space-y-4 px-6 pb-4'>
+      <div className='relative'>
+        <SearchIcon className='absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground' />
+        <input
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          aria-label='Tìm theo email hoặc tên'
+          placeholder='Tìm theo email hoặc tên tài khoản'
+          className='h-10 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand'
+        />
+      </div>
+
+      {searching ? (
+        search.data && search.data.length > 0 ? (
+          <ul>
+            {search.data
+              .filter(r => r.relation !== 'self')
+              .map(r => renderPerson({ ...r.user, email: r.email }))}
+          </ul>
+        ) : search.isPending ? (
+          <Skeleton className='h-12' />
+        ) : (
+          // 2.3: no account found, suggest the link.
+          <p className='rounded-md bg-secondary px-3 py-3 text-sm'>
+            Không có tài khoản nào khớp. Hãy{' '}
+            <button
+              onClick={onGoLink}
+              className='font-bold text-primary underline'
+            >
+              chia sẻ liên kết mời
+            </button>{' '}
+            để người đó đăng ký và tham gia.
+          </p>
+        )
+      ) : (
+        <>
+          {(previous.data?.items.length ?? 0) > 1 && (
+            <Select value={from} onValueChange={fromTrip}>
+              <SelectTrigger className='w-full'>
+                <SelectValue placeholder='Mời lại người từ một chuyến đi trước' />
+              </SelectTrigger>
+              <SelectContent>
+                {previous
+                  .data!.items.filter(t => t.id !== tripId)
+                  .map(t => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          )}
+          <div>
+            <p className='mb-1 text-xs font-bold tracking-[0.05em] text-subtle-foreground uppercase'>
+              Bạn bè
+            </p>
+            {friends.isPending ? (
+              <Skeleton className='h-12' />
+            ) : friends.data?.length ? (
+              <ul>{friends.data.map(f => renderPerson(f))}</ul>
+            ) : (
+              <p className='text-sm text-muted-foreground'>
+                Bạn chưa có bạn bè nào. Tìm theo email hoặc chia sẻ liên kết
+                mời.
+              </p>
+            )}
+          </div>
+        </>
+      )}
+
+      {result && (
+        <div
+          role='status'
+          className='space-y-1 rounded-md bg-primary-tint-soft px-3 py-2 text-sm'
+        >
+          {result.invited.length > 0 && (
+            <p>
+              <strong>Đã gửi lời mời:</strong> {result.invited.join(', ')}.
+            </p>
+          )}
+          {result.skipped.map(s => (
+            <p key={s.userId} className='text-muted-foreground'>
+              {s.name}:{' '}
+              {s.reason === 'member'
+                ? 'đã là thành viên, bỏ qua'
+                : 'đã có lời mời đang chờ, không tạo thêm'}
+              .
+            </p>
+          ))}
+        </div>
+      )}
+      {error && <FormAlert>{error}</FormAlert>}
+
+      <div className='space-y-2 border-t pt-4'>
+        <Button
+          onClick={send}
+          className='w-full'
+          disabled={!ids.length || invite.isPending}
+        >
+          {invite.isPending
+            ? 'Đang gửi…'
+            : ids.length
+              ? `Gửi lời mời cho ${ids.length} người`
+              : 'Chọn người để mời'}
+        </Button>
+        <p className='text-[13px] text-muted-foreground'>
+          Chỉ mời được người đã có tài khoản HarmoTrek. Người được mời nhận
+          thông báo và chỉ vào chuyến đi khi chấp nhận.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+const QR_FILE = 'harmotrek-loi-moi.png';
+
+const saveQr = async (url: string) => {
+  try {
+    const file = await qrPngFile(url, QR_FILE);
+    const href = URL.createObjectURL(file);
+    Object.assign(document.createElement('a'), {
+      href,
+      download: QR_FILE,
+    }).click();
+    URL.revokeObjectURL(href);
+    toast.success('Đã lưu ảnh mã QR.');
+  } catch {
+    toast.error('Chưa lưu được ảnh mã QR. Hãy thử lại.');
+  }
+};
+
+/** Device share sheet with the QR image; the link alone when files cannot be shared. */
+const shareInvite = async (url: string) => {
+  const text = 'Tham gia chuyến đi trên HarmoTrek';
+  try {
+    const file = await qrPngFile(url, QR_FILE);
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ url, text, files: [file] });
+    } else if (navigator.share) {
+      await navigator.share({ url, text });
+    } else {
+      await navigator.clipboard.writeText(url);
+      toast.success('Trình duyệt chưa hỗ trợ chia sẻ. Đã sao chép liên kết.');
+    }
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError')
+      toast.error('Chưa chia sẻ được. Hãy thử lại.');
+  }
+};
+
+function LinkTab({ tripId }: { tripId: string }) {
+  const link = useInviteLink(tripId);
+  const create = useCreateInviteLink(tripId);
+  const [confirm, setConfirm] = useState(false);
+
+  // 2.1: no active link (none yet, or expired): make one.
+  const missing = link.isSuccess && !link.data;
+  useEffect(() => {
+    if (missing && !create.isPending && !create.isError) create.mutate();
+  }, [missing, create]);
+
+  const data = link.data ?? create.data;
+  if (!data) {
+    return (
+      <div className='px-6 pb-4'>
+        {create.isError ? (
+          <FormAlert>
+            Chưa tạo được liên kết mời. {ApiError.from(create.error).message}
+          </FormAlert>
+        ) : (
+          <Skeleton className='h-56 w-full' />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className='space-y-4 px-6 pb-4'>
+      <div className='mx-auto w-44'>
+        <QrCode
+          value={data.url}
+          className='border'
+          label='Mã QR liên kết mời'
+        />
+      </div>
+      <div className='grid grid-cols-2 gap-2'>
+        <Button variant='outline' onClick={() => saveQr(data.url)}>
+          <DownloadIcon /> Lưu ảnh QR
+        </Button>
+        <Button variant='outline' onClick={() => shareInvite(data.url)}>
+          <Share2Icon /> Chia sẻ
+        </Button>
+      </div>
+      <div className='flex items-center gap-2 rounded-md border bg-card p-2 pl-3'>
+        <LinkIcon className='size-4 shrink-0 text-muted-foreground' />
+        <span className='min-w-0 flex-1 truncate text-sm font-medium'>
+          {data.url.replace(/^https?:\/\//, '')}
+        </span>
+        <Button
+          size='sm'
+          variant='outline'
+          onClick={() =>
+            navigator.clipboard
+              .writeText(data.url)
+              .then(() => toast.success('Đã sao chép liên kết.'))
+          }
+        >
+          <CopyIcon /> Sao chép
+        </Button>
+      </div>
+      <p className='text-[13px] text-muted-foreground'>
+        {formatExpiry(data.expiresAt)}. Ai có liên kết đều có thể đăng nhập và
+        tham gia chuyến đi.
+      </p>
+      <Button
+        variant='outline'
+        className='w-full'
+        onClick={() => setConfirm(true)}
+      >
+        Tạo liên kết mới
+      </Button>
+      <ConfirmDialog
+        open={confirm}
+        title='Tạo liên kết mới?'
+        onOpenChange={setConfirm}
+        pending={create.isPending}
+        confirmLabel='Tạo liên kết mới'
+        onConfirm={() =>
+          create.mutate(undefined, { onSettled: () => setConfirm(false) })
+        }
+      >
+        <p>
+          Liên kết và mã QR hiện tại sẽ bị thu hồi, người mở liên kết cũ không
+          tham gia được nữa. Người đã tham gia vẫn là thành viên.
+        </p>
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+/** UC-04-0004: invitations still waiting for an answer, with revoke. */
+export function PendingList({
+  tripId,
+  className = 'border-t px-6 py-4',
+}: {
+  tripId: string;
+  className?: string;
+}) {
+  const { data } = useTripInvitations(tripId);
+  const revoke = useRevokeInvitation(tripId);
+  const [target, setTarget] = useState<null | { id: string; label: string }>(
+    null
+  );
+  if (!data?.length) return null;
+
+  return (
+    <section className={className}>
+      <h3 className='mb-2 text-sm font-bold'>
+        Lời mời đang chờ · {data.length}
+      </h3>
+      <ul className='divide-y'>
+        {data.map(i => (
+          <li key={i.id} className='flex items-center gap-3 py-2 text-sm'>
+            <span className='min-w-0 flex-1'>
+              <span className='block truncate font-semibold'>{i.label}</span>
+              <span className='text-xs text-muted-foreground'>
+                {formatExpiry(i.expiresAt)}
+                {i.usedCount ? ` · đã dùng ${i.usedCount} lần` : ''}
+              </span>
+            </span>
+            <Button
+              size='xs'
+              variant='outline'
+              onClick={() => setTarget({ id: i.id, label: i.label })}
+            >
+              Thu hồi
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <ConfirmDialog
+        open={!!target}
+        confirmLabel='Thu hồi'
+        title='Thu hồi lời mời?'
+        pending={revoke.isPending}
+        onOpenChange={o => !o && setTarget(null)}
+        onConfirm={() =>
+          revoke.mutate(target!.id, {
+            onSettled: () => setTarget(null),
+            onError: e => toast.error(ApiError.from(e).message),
+            onSuccess: () => toast.success('Đã thu hồi lời mời.'),
+          })
+        }
+      >
+        <p>
+          {target?.label} sẽ không chấp nhận được lời mời này nữa. Người đã chấp
+          nhận vẫn là thành viên.
+        </p>
+      </ConfirmDialog>
+    </section>
+  );
+}

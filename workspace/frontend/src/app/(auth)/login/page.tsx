@@ -1,19 +1,15 @@
 import { Suspense } from 'react';
 
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 
-import { Login } from '@/modules/auth/components/LoginForm';
-import GoogleSignIn from '@/shared/components/GoogleSignInForm';
+import { LoginForm } from '@/modules/auth/components/LoginForm';
 
-export const metadata: Metadata = {
-  title: 'Login',
-};
+export const metadata: Metadata = { title: 'Đăng nhập' };
 
-export default function LoginPage() {
+export default function Page() {
   return (
     <Suspense>
-      <GoogleSignIn />
-      <Login />
+      <LoginForm />
     </Suspense>
   );
 }

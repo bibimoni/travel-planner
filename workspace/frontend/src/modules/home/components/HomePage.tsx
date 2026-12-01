@@ -1,0 +1,108 @@
+'use client';
+
+import type { ReferenceTripCard } from '@/modules/community/types';
+
+import { useState, useEffect } from 'react';
+
+import { toast } from 'sonner';
+import { useRouter, useSearchParams } from 'next/navigation';
+
+import { ApiError } from '@/shared/lib/api';
+import { ROUTES } from '@/shared/constants/routes';
+import { PageLoader } from '@/shared/components/PageLoader';
+import { givenName, todayLabel } from '@/shared/lib/format';
+import { useTrips } from '@/modules/trips/services/trips.query';
+import { useHomeFeed } from '@/modules/home/services/home.query';
+import { useUseReference } from '@/modules/community/services/community.query';
+import {
+  useCurrentUser,
+  useCompleteTour,
+} from '@/modules/auth/services/auth.query';
+
+import { HomeTour } from './HomeTour';
+import { QuickCreate } from './QuickCreate';
+import { HomeDashboard } from './HomeDashboard';
+import { GettingStarted } from './GettingStarted';
+import { ReferenceTrips } from './ReferenceTrips';
+
+/** /home: first-time layout for accounts with no trips, dashboard otherwise. */
+export function HomePage() {
+  const router = useRouter();
+  // UC-09-0005: new trip with the reference itinerary kept as Phương án A.
+  const fromReference = useUseReference();
+  const params = useSearchParams();
+  const user = useCurrentUser();
+  const feed = useHomeFeed();
+  const allTrips = useTrips({});
+  const completeTour = useCompleteTour();
+
+  const [tourOpen, setTourOpen] = useState(
+    !user.tourCompleted || params.get('tour') === '1'
+  );
+
+  // `?create=1` (older links) now lives at /trips/new; clean `?tour=` once consumed.
+  useEffect(() => {
+    if (params.get('create')) router.replace(ROUTES.TRIPS.NEW);
+    else if (params.get('tour'))
+      router.replace(ROUTES.DASHBOARD, { scroll: false });
+  }, [params, router]);
+
+  if (feed.isPending || allTrips.isPending)
+    return <PageLoader className='min-h-[60vh]' />;
+  if (feed.isError || allTrips.isError) {
+    return (
+      <div className='container-app py-16 text-center'>
+        <p className='font-semibold'>Chưa tải được trang của bạn.</p>
+        <button
+          className='mt-2 text-primary underline'
+          onClick={() => {
+            feed.refetch();
+            allTrips.refetch();
+          }}
+        >
+          Thử lại
+        </button>
+      </div>
+    );
+  }
+
+  const hasTrips = allTrips.data.items.length > 0;
+
+  const finishTour = () => {
+    setTourOpen(false);
+    if (!user.tourCompleted) completeTour.mutate();
+  };
+
+  const startFromReference = (t: ReferenceTripCard) =>
+    fromReference.mutate(t.id, {
+      onError: e => toast.error(ApiError.from(e).message),
+      onSuccess: trip => router.push(ROUTES.TRIPS.DETAIL(trip.id)),
+    });
+
+  return (
+    <>
+      {hasTrips ? (
+        <HomeDashboard
+          feed={feed.data}
+          onOpenForm={() => router.push(ROUTES.TRIPS.NEW)}
+        />
+      ) : (
+        <>
+          <section className='container-app py-12 md:py-16'>
+            <p className='mb-3 text-sm font-semibold text-muted-foreground'>
+              Chào {givenName(user.fullName)} · {todayLabel()}
+            </p>
+            <QuickCreate
+              suggestions={feed.data.ideaSuggestions}
+              onOpenForm={() => router.push(ROUTES.TRIPS.NEW)}
+            />
+          </section>
+          <GettingStarted preferencesDone={user.onboarded} />
+          <ReferenceTrips onUse={startFromReference} />
+        </>
+      )}
+
+      {tourOpen && <HomeTour onFinish={finishTour} />}
+    </>
+  );
+}

@@ -1,0 +1,402 @@
+\subsubsection{Thiết kế UI/UX}
+\label{sec:thiet-ke-giao-dien}
+
+Thiết kế giao diện của HarmoTrek tập trung vào việc cả nhóm cùng lên kế hoạch cho một chuyến đi. Phần lớn thao tác diễn ra trên Màn hình chuyến đi, nơi hội thoại của nhóm nằm cạnh lịch trình, bản đồ, khai báo và chi tiêu. Bên cạnh đó, giao diện tách thông tin chỉ người xem thấy, như yêu cầu cá nhân hay kết quả gợi ý chưa giữ, khỏi thông tin chung của nhóm. Bản thiết kế được dựng cho ứng dụng web ở bề rộng 1440\,px, kèm bản responsive 390\,px cho điện thoại.
+
+Bản thiết kế gồm các màn hình chính sau:
+
+\begin{enumerate}
+    \item \textbf{Trang giới thiệu:} trang đầu tiên Khách nhìn thấy, gồm ảnh Tháp Rùa, ô nhập ý tưởng chuyến đi, địa điểm trên một bản đồ, quán ăn, gợi ý điểm đến theo mùa và chuyến đi tham khảo (Hình~\ref{fig:ui-trang-chu}).
+    \item \textbf{Đăng ký, đăng nhập và khôi phục mật khẩu:} các màn hình xác thực bằng email hoặc Google, xác minh email bằng liên kết, đăng nhập khi đến từ lời mời và đặt lại mật khẩu (Hình~\ref{fig:ui-xac-thuc}).
+    \item \textbf{Hồ sơ sở thích:} bộ câu hỏi sở thích bằng ảnh khi mới tạo tài khoản và trang hồ sơ để sửa lại sở thích (Hình~\ref{fig:ui-ho-so}).
+    \item \textbf{Trang của tôi:} chuyến đi đang diễn ra hoặc sắp tới, việc cần làm tiếp theo, ô tạo chuyến đi mới và danh sách chuyến đi (Hình~\ref{fig:ui-trang-cua-toi}).
+    \item \textbf{Nhóm của chuyến đi:} thành viên, vai trò, lời mời đang chờ và các cách mời bạn bè vào một chuyến đi (Hình~\ref{fig:ui-nhom}).
+    \item \textbf{Màn hình chuyến đi:} năm thẻ Lịch trình, Bản đồ, Khai báo, Chi tiêu, Thành viên và hội thoại của nhóm mở bên cạnh (Hình~\ref{fig:ui-chuyen-di}).
+    \item \textbf{Khám phá địa điểm:} danh sách địa điểm có bộ lọc, bản đồ và thẻ chi tiết (Hình~\ref{fig:ui-kham-pha}).
+    \item \textbf{Gợi ý và chi tiết phương án:} tham số gợi ý, kết quả gợi ý chỉ người yêu cầu thấy, chi tiết phương án theo ngày và so sánh hai phương án (Hình~\ref{fig:ui-goi-y}, \ref{fig:ui-phuong-an}, \ref{fig:ui-so-sanh}).
+    \item \textbf{Chuyến đi đang diễn ra:} điểm tiếp theo, lịch trong ngày, đề xuất điều chỉnh và các phương án thay thế khi nhóm bị trễ (Hình~\ref{fig:ui-dang-dien-ra}).
+    \item \textbf{Sổ chi tiêu (bản thiết kế):} tổng chi, số dư của từng thành viên và biểu mẫu ghi khoản chi (Hình~\ref{fig:ui-so-chi-tieu}, \ref{fig:ui-ghi-khoan-chi}).
+    \item \textbf{Thanh toán sau chuyến đi (bản thiết kế):} số dư, các khoản chuyển do hệ thống tính và trả nợ bằng mã VietQR (Hình~\ref{fig:ui-quyet-toan}).
+    \item \textbf{Cộng đồng:} lưới chuyến đi tham khảo có tìm kiếm, bộ lọc và trang chi tiết của từng chuyến (Hình~\ref{fig:ui-cong-dong}).
+    \item \textbf{Quản trị (bản thiết kế):} màn hình của Business Admin và System Admin (Hình~\ref{fig:ui-quan-tri}).
+    \item \textbf{Bố cục trên điện thoại:} các luồng dùng nhiều khi đang đi, xếp thành một cột ở bề rộng 390\,px (Hình~\ref{fig:ui-mobile-loi-moi}--\ref{fig:ui-mobile-quyet-toan}).
+\end{enumerate}
+
+\textbf{Phong cách thiết kế}
+Bảng màu lấy trực tiếp từ logo HarmoTrek: một màu xanh mang tính cấu trúc và một màu cam mang tính chuyển động, đặt trên nền xám lạnh. Tỷ lệ gợi ý là khoảng 70\% nền trung tính, 20\% màu chữ, 8\% xanh và 2\% cam; mỗi màu có vai trò cố định (Bảng~\ref{tab:ui-mau}). Để giao diện bớt nhạt, đầu mỗi trang chính là một dải ảnh của chuyến đi với lớp phủ xanh đậm, hoặc dải chuyển màu xanh khi chưa có ảnh; thẻ dùng bóng đổ mềm, và ảnh chuyến đi, điểm đến được đặt lớn ở đầu thẻ.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{3.2cm}|P{3.8cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhóm màu} & \textbf{Mã màu} & \textbf{Vai trò} \\
+        \hline
+        Xanh HarmoBlue & \texttt{\#1FABEC}; nút \texttt{\#0B72B9}, \texttt{\#075689} & Màu thương hiệu cho logo, tuyến đường và điểm mốc trên bản đồ, viền focus; sắc đậm cho nút chính, liên kết, thẻ đang chọn và số tiền dương \\
+        \hline
+        Cam HarmoOrange & \texttt{\#F5622E}; nút \texttt{\#EE5A24}, chữ \texttt{\#C2410C} & Một nút quan trọng nhất trên mỗi màn hình, số dư âm và việc gấp \\
+        \hline
+        Màu chữ & \texttt{\#0F172A}, \texttt{\#475569}, \texttt{\#64748B} & Tiêu đề, nội dung, chữ phụ, thanh điều hướng tối \\
+        \hline
+        Nền và viền & \texttt{\#F8FAFC}, \texttt{\#F1F5F9}, \texttt{\#FFFFFF}, \texttt{\#E2E8F0} & Nền trang, nền nhóm nút và chip, nền thẻ, đường viền mảnh \\
+        \hline
+        Vàng hổ phách & \texttt{\#F59E0B}, chữ \texttt{\#B45309} & Trưởng nhóm, ngân sách, trạng thái đang chờ \\
+        \hline
+        Đỏ & \texttt{\#D92D20}, chữ \texttt{\#B42318} & Chỉ dùng cho lỗi \\
+        \hline
+        Tím riêng tư & \texttt{\#6D28D9}, nền \texttt{\#F5F3FF} & Chỉ dùng cho nội dung ``Chỉ mình bạn thấy'' \\
+        \hline
+        Xanh lá & \texttt{\#10B981} & Khai báo đã xác nhận, chỉ số tốt hơn khi so sánh phương án \\
+        \hline
+        Màu trạng thái chuyến đi & cam \texttt{\#EE5A24}, xanh \texttt{\#0B72B9}, xanh ngọc \texttt{\#0F766E}, xám \texttt{\#64748B} & Lần lượt cho Đang diễn ra (kèm chấm nhấp nháy), Đang lên kế hoạch, Chưa bắt đầu và Đã kết thúc \\
+        \hline
+    \end{tabularx}
+    \caption{Vai trò của các nhóm màu trong bản thiết kế giao diện}
+    \label{tab:ui-mau}
+\end{table}
+\FloatBarrier
+
+\paragraph{Khách và tài khoản}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-1.jpg}
+        \caption{Ảnh mở đầu, ô nhập ý tưởng và địa điểm trên một bản đồ}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-2.jpg}
+        \caption{Quán ăn hợp khẩu vị và các khoảnh khắc theo giờ}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-3.jpg}
+        \caption{Cả nhóm cùng lên kế hoạch và chia tiền bằng VietQR}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-chu-4.jpg}
+        \caption{Điểm đến theo mùa và chuyến đi tham khảo}
+    \end{subfigure}
+    \caption{Trang giới thiệu dành cho Khách}
+    \label{fig:ui-trang-chu}
+\end{figure}
+\FloatBarrier
+
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-xac-thuc-1.jpg}
+        \caption{Đăng ký}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-xac-thuc-2.jpg}
+        \caption{Kiểm tra hộp thư để mở liên kết đăng ký}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-xac-thuc-3.jpg}
+        \caption{Đăng nhập khi đến từ lời mời}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-xac-thuc-4.jpg}
+        \caption{Quên mật khẩu}
+    \end{subfigure}
+    \caption{Màn hình đăng ký, xác minh email, đăng nhập và khôi phục mật khẩu}
+    \label{fig:ui-xac-thuc}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Hồ sơ, trang của tôi và nhóm của chuyến đi}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-ho-so-1.jpg}
+        \caption{Câu hỏi sở thích lần đầu bằng ảnh}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-ho-so-2.jpg}
+        \caption{Hồ sơ sở thích và biểu đồ tóm tắt}
+    \end{subfigure}
+    \caption{Thiết lập và cập nhật hồ sơ sở thích}
+    \label{fig:ui-ho-so}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-trang-cua-toi.jpg}
+    \caption{Trang của tôi: chuyến đi đang diễn ra, việc tiếp theo và danh sách chuyến đi}
+    \label{fig:ui-trang-cua-toi}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom.jpg}
+        \caption{Thành viên, vai trò và lời mời đang chờ}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom-2.jpg}
+        \caption{Mời từ danh sách bạn bè hoặc chuyến đi trước}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-nhom-3.jpg}
+        \caption{Mời bằng liên kết và mã QR}
+    \end{subfigure}
+    \caption{Nhóm của chuyến đi: thành viên, vai trò và lời mời}
+    \label{fig:ui-nhom}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Màn hình chuyến đi}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-1.jpg}
+        \caption{Thẻ Lịch trình với hội thoại của nhóm mở bên phải}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-2.jpg}
+        \caption{Thẻ Khai báo và trạng thái khai báo của nhóm}
+    \end{subfigure}
+    \par\medskip
+    \begin{subfigure}[t]{\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-3.jpg}
+        \caption{Thẻ Bản đồ, danh sách chuyến đi thu gọn thành cột ảnh nhỏ}
+    \end{subfigure}
+    \caption{Màn hình chuyến đi}
+    \label{fig:ui-chuyen-di}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Khám phá địa điểm và phương án lịch trình}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-kham-pha.jpg}
+    \caption{Khám phá địa điểm với bộ lọc, bản đồ và thẻ chi tiết}
+    \label{fig:ui-kham-pha}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-goi-y-1.jpg}
+        \caption{Xem lại tham số trước khi gợi ý}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-goi-y-2.jpg}
+        \caption{Kết quả gợi ý chỉ người yêu cầu thấy}
+    \end{subfigure}
+    \caption{Gợi ý phương án lịch trình}
+    \label{fig:ui-goi-y}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-phuong-an.jpg}
+    \caption{Chi tiết phương án: mức hợp của từng thành viên và lịch theo ngày}
+    \label{fig:ui-phuong-an}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-so-sanh-phuong-an.jpg}
+    \caption{So sánh song song hai phương án đã giữ}
+    \label{fig:ui-so-sanh}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Chuyến đi đang diễn ra}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-dang-dien-ra-1.jpg}
+        \caption{Điểm tiếp theo, đề xuất điều chỉnh và lịch trong ngày}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-dang-dien-ra-2.jpg}
+        \caption{Phương án thay thế sau khi báo trễ}
+    \end{subfigure}
+    \caption{Theo dõi chuyến đi đang diễn ra}
+    \label{fig:ui-dang-dien-ra}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Sổ chi tiêu và thanh toán}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-so-chi-tieu.jpg}
+    \caption{Sổ chi tiêu của chuyến đi}
+    \label{fig:ui-so-chi-tieu}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-ghi-khoan-chi.jpg}
+    \caption{Ghi khoản chi từ ảnh hóa đơn, chia theo món}
+    \label{fig:ui-ghi-khoan-chi}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-quyet-toan-1.jpg}
+        \caption{Số dư và các khoản cần chuyển do hệ thống tính}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-quyet-toan-2.jpg}
+        \caption{Người nợ trả bằng mã VietQR}
+    \end{subfigure}
+    \caption{Thanh toán sau chuyến đi}
+    \label{fig:ui-quyet-toan}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Cộng đồng và quản trị}
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-cong-dong-1.jpg}
+        \caption{Lưới chuyến đi tham khảo}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-cong-dong-2.jpg}
+        \caption{Chi tiết và tạo chuyến đi từ lịch trình}
+    \end{subfigure}
+    \caption{Cộng đồng và chuyến đi tham khảo}
+    \label{fig:ui-cong-dong}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-quan-tri-1.jpg}
+        \caption{Business Admin duyệt đề xuất địa điểm}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/ui/ui-quan-tri-2.jpg}
+        \caption{System Admin quản lý vai trò và khóa tài khoản}
+    \end{subfigure}
+    \caption{Phân hệ quản trị theo vai trò}
+    \label{fig:ui-quan-tri}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Bố cục trên điện thoại}
+Trên điện thoại, cùng các màn hình trên được xếp lại thành một cột ở bề rộng 390\,px. Bốn hình dưới đây trình bày các luồng dùng nhiều khi đang đi theo từng bước đánh số: nhận lời mời bằng liên kết khi chưa đăng nhập (Hình~\ref{fig:ui-mobile-loi-moi}), khai báo và nhận gợi ý phương án (Hình~\ref{fig:ui-mobile-ke-hoach}), theo dõi chuyến đi và báo trễ (Hình~\ref{fig:ui-mobile-dang-dien-ra}) và trả nợ (Hình~\ref{fig:ui-mobile-quyet-toan}, bản thiết kế). Quản trị là công cụ dùng trên máy tính nên chỉ có bố cục điện thoại tối thiểu.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-mobile-loi-moi.jpg}
+    \caption{Điện thoại: nhận lời mời bằng liên kết khi chưa đăng nhập}
+    \label{fig:ui-mobile-loi-moi}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-mobile-ke-hoach.jpg}
+    \caption{Điện thoại: mở chuyến đi, khai báo, nhận gợi ý và xem chi tiết phương án}
+    \label{fig:ui-mobile-ke-hoach}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Pictures/ui/ui-mobile-dang-dien-ra.jpg}
+    \caption{Điện thoại: theo dõi chuyến đi, báo trễ và chọn phương án thay thế}
+    \label{fig:ui-mobile-dang-dien-ra}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Pictures/ui/ui-mobile-quyet-toan.jpg}
+    \caption{Điện thoại: trả nợ bằng VietQR và xác nhận đã nhận (bản thiết kế)}
+    \label{fig:ui-mobile-quyet-toan}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Nguồn ảnh}
+Ảnh minh họa trong giao diện lấy từ Wikimedia Commons theo giấy phép ghi ở Bảng~\ref{tab:ui-nguon-anh}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\linewidth}{|P{5cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
+        \hline
+        \textbf{Ảnh} & \textbf{Tác giả} & \textbf{Giấy phép} \\
+        \hline
+        Tháp Rùa, Hồ Hoàn Kiếm & P. Hughes; Richard Mortel & CC BY 4.0; CC BY 2.0 \\
+        \hline
+        Tháp Rùa và cầu Thê Húc về đêm & Radek Kucharski; Christophe95 & CC BY 2.0; CC BY-SA 4.0 \\
+        \hline
+        Cầu Thê Húc; Đền Ngọc Sơn & Rolf Müller; P. Hughes; Jakub Hałun & CC BY-SA 3.0; CC BY 4.0 \\
+        \hline
+        Nhà hát Lớn; Nhà thờ Lớn & xiquinhosilva; Gryffindor & CC BY 2.0; CC BY-SA 3.0 \\
+        \hline
+        Nhà tù Hỏa Lò; Ô Quan Chưởng & Richard Mortel; Jorge Láscar & CC BY 2.0 \\
+        \hline
+        Múa rối nước Thăng Long; hàng ăn vỉa hè & CEphoto, Uwe Aranas & CC BY-SA 3.0 \\
+        \hline
+        Phố đường tàu; gánh hoa phố cổ & Rod Waddington; Célestine M.C. Leroy & Phạm vi công cộng; CC BY-SA 2.0 \\
+        \hline
+        Bún chả; phở; cà phê trứng; bánh mì & Valentin Orange; Codename5281; David McKelvey; Vuong Tri Binh & CC BY-SA 4.0; CC BY-SA 3.0; CC BY 2.0; CC BY-SA 4.0 \\
+        \hline
+        Hội An; Sa Pa & lumoplank; Pedro Alonso & CC0; CC BY 2.0 \\
+        \hline
+        Vịnh Hạ Long; hồ Tuyền Lâm, Đà Lạt & Không yêu cầu ghi tác giả & CC0; Phạm vi công cộng \\
+        \hline
+        Tràng An; Huế; Phú Quốc & Vyacheslav Argenberg; Elmschrat & CC BY 4.0; CC0 \\
+        \hline
+    \end{tabularx}
+    \caption{Nguồn ảnh minh họa dùng trong bản thiết kế giao diện}
+    \label{tab:ui-nguon-anh}
+\end{table}
+\FloatBarrier

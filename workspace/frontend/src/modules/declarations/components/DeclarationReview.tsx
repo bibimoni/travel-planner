@@ -1,0 +1,103 @@
+'use client';
+
+import type { Declaration, ShareableField } from '@/modules/declarations/types';
+
+import { cn } from '@/shared/lib/utils';
+import { fieldValue } from '@/modules/declarations/format';
+import { SHARE_FIELDS } from '@/modules/declarations/constants';
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@/shared/components/ui/toggle-group';
+
+type DeclarationReviewProps = {
+  /** Show the choices as plain text (already confirmed). */
+  readOnly?: boolean;
+  intro?: React.ReactNode;
+  declaration: Declaration;
+  /** Buttons under the list (Xác nhận / Sửa / Lưu nháp). */
+  actions?: React.ReactNode;
+  shared: Declaration['shared'];
+  onSharedChange: (next: Declaration['shared']) => void;
+};
+
+/**
+ * Step 5 of UC-05-0008: HarmoTrek read the request into fields; the owner
+ * chooses what to share. Everything is private unless they pick "Chia sẻ"
+ * (FR-13), and nothing is saved until they confirm.
+ */
+export function DeclarationReview({
+  intro,
+  shared,
+  actions,
+  readOnly,
+  declaration,
+  onSharedChange,
+}: DeclarationReviewProps) {
+  const rows = SHARE_FIELDS.map(f => ({
+    ...f,
+    value: fieldValue(declaration, f.key),
+  }));
+
+  const set = (key: ShareableField, on: boolean) =>
+    onSharedChange({ ...shared, [key]: on });
+
+  return (
+    <div>
+      {intro && <p className='mb-2 text-sm text-muted-foreground'>{intro}</p>}
+      <dl className='divide-y'>
+        {rows.map(r => (
+          <div key={r.key} className='flex items-center gap-3 py-2'>
+            <div className='min-w-0 flex-1'>
+              <dt className='text-xs text-muted-foreground'>{r.label}</dt>
+              <dd
+                className={cn(
+                  'text-sm font-semibold',
+                  !r.value && 'font-normal text-subtle-foreground italic'
+                )}
+              >
+                {r.value ?? 'Chưa khai'}
+              </dd>
+            </div>
+            {r.value &&
+              (readOnly ? (
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                    shared[r.key]
+                      ? 'bg-primary-tint text-primary-hover'
+                      : 'bg-private-tint text-private'
+                  )}
+                >
+                  {shared[r.key] ? 'Chia sẻ' : 'Riêng tư'}
+                </span>
+              ) : (
+                <ToggleGroup
+                  size='sm'
+                  type='single'
+                  aria-label={`Mức chia sẻ: ${r.label}`}
+                  value={shared[r.key] ? 'share' : 'private'}
+                  className='shrink-0 rounded-md bg-secondary p-0.5'
+                  onValueChange={v => v && set(r.key, v === 'share')}
+                >
+                  <ToggleGroupItem
+                    value='share'
+                    className='h-7 px-2.5 text-xs data-[state=on]:bg-primary-tint data-[state=on]:text-primary-hover'
+                  >
+                    Chia sẻ
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    value='private'
+                    className='h-7 px-2.5 text-xs data-[state=on]:bg-private-tint data-[state=on]:text-private'
+                  >
+                    Riêng tư
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              ))}
+          </div>
+        ))}
+      </dl>
+      {actions && <div className='mt-3 flex flex-wrap gap-2'>{actions}</div>}
+    </div>
+  );
+}
