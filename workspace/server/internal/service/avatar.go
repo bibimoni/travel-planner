@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"image"
+	"image/color"
 	"image/jpeg"
 	_ "image/png"
 	"io"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/rwcarlsen/goexif/exif"
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
@@ -102,6 +104,9 @@ func processAvatarWithDecoders(encoded []byte, decodeConfig avatarConfigDecoder,
 	if err != nil || format != expectedFormat {
 		return nil, model.ErrUnsupportedMedia
 	}
+	if expectedFormat == "jpeg" {
+		picture = orientAvatar(picture, avatarEXIFOrientation(encoded))
+	}
 	bounds := picture.Bounds()
 	if !validAvatarDimensions(bounds.Dx(), bounds.Dy()) {
 		return nil, model.ErrUnsupportedMedia
@@ -112,11 +117,68 @@ func processAvatarWithDecoders(encoded []byte, decodeConfig avatarConfigDecoder,
 		xdraw.CatmullRom.Scale(resized, resized.Bounds(), picture, bounds, xdraw.Over, nil)
 		picture = resized
 	}
+	bounds = picture.Bounds()
+	flattened := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
+	xdraw.Draw(flattened, flattened.Bounds(), image.NewUniform(color.White), image.Point{}, xdraw.Src)
+	xdraw.Draw(flattened, flattened.Bounds(), picture, bounds.Min, xdraw.Over)
+	picture = flattened
 	var output bytes.Buffer
 	if err := jpeg.Encode(&output, picture, &jpeg.Options{Quality: 90}); err != nil {
 		return nil, err
 	}
 	return output.Bytes(), nil
+}
+
+func avatarEXIFOrientation(encoded []byte) int {
+	metadata, err := exif.Decode(bytes.NewReader(encoded))
+	if err != nil {
+		return 1
+	}
+	tag, err := metadata.Get(exif.Orientation)
+	if err != nil {
+		return 1
+	}
+	orientation, err := tag.Int(0)
+	if err != nil || orientation < 1 || orientation > 8 {
+		return 1
+	}
+	return orientation
+}
+
+func orientAvatar(picture image.Image, orientation int) image.Image {
+	if orientation == 1 {
+		return picture
+	}
+	bounds := picture.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+	outWidth, outHeight := width, height
+	if orientation >= 5 {
+		outWidth, outHeight = height, width
+	}
+	oriented := image.NewNRGBA(image.Rect(0, 0, outWidth, outHeight))
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			var dstX, dstY int
+			switch orientation {
+			case 2:
+				dstX, dstY = width-1-x, y
+			case 3:
+				dstX, dstY = width-1-x, height-1-y
+			case 4:
+				dstX, dstY = x, height-1-y
+			case 5:
+				dstX, dstY = y, x
+			case 6:
+				dstX, dstY = height-1-y, x
+			case 7:
+				dstX, dstY = height-1-y, width-1-x
+			case 8:
+				dstX, dstY = y, width-1-x
+			}
+			oriented.Set(dstX, dstY, picture.At(bounds.Min.X+x, bounds.Min.Y+y))
+		}
+	}
+	return oriented
 }
 
 func avatarMagicFormat(encoded []byte) string {

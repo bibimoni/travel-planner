@@ -150,6 +150,44 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 	assert.Equal(t, http.StatusOK, idempotent.Code, idempotent.Body.String())
 }
 
+func TestUC_02_0002_Basic_AvatarOrientationAndWhiteBackground(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{
+		Email: "avatar-pixels@example.com", Username: "avatar.pixels", Password: "Password1", TermsVersion: testTermsVersion,
+	})
+	login, _ := loginForTest(t, app, "avatar.pixels")
+
+	t.Run("applies EXIF orientation before encoding", func(t *testing.T) {
+		source := image.NewRGBA(image.Rect(0, 0, 8, 4))
+		draw.Draw(source, image.Rect(0, 0, 4, 4), image.NewUniform(color.RGBA{R: 255, A: 255}), image.Point{}, draw.Src)
+		draw.Draw(source, image.Rect(4, 0, 8, 4), image.NewUniform(color.RGBA{B: 255, A: 255}), image.Point{}, draw.Src)
+		var encoded bytes.Buffer
+		require.NoError(t, jpeg.Encode(&encoded, source, &jpeg.Options{Quality: 100}))
+		stored := uploadAvatarBytes(t, app, login.Data.AccessToken, withEXIFOrientation(encoded.Bytes(), 6))
+		picture, _, err := image.Decode(bytes.NewReader(stored))
+		require.NoError(t, err)
+		assert.Equal(t, image.Rect(0, 0, 4, 8), picture.Bounds())
+		assertStoredJPEG(t, stored, 4, 8)
+		assertPixelNear(t, picture, 2, 1, color.NRGBA{R: 255, A: 255})
+		assertPixelNear(t, picture, 2, 6, color.NRGBA{B: 255, A: 255})
+	})
+
+	t.Run("flattens transparency onto white", func(t *testing.T) {
+		source := image.NewNRGBA(image.Rect(0, 0, 2, 1))
+		source.SetNRGBA(0, 0, color.NRGBA{R: 10, G: 20, B: 30, A: 0})
+		source.SetNRGBA(1, 0, color.NRGBA{R: 200, A: 128})
+		var encoded bytes.Buffer
+		require.NoError(t, png.Encode(&encoded, source))
+		stored := uploadAvatarBytes(t, app, login.Data.AccessToken, encoded.Bytes())
+		picture, _, err := image.Decode(bytes.NewReader(stored))
+		require.NoError(t, err)
+		assertStoredJPEG(t, stored, 2, 1)
+		assertPixelNear(t, picture, 0, 0, color.NRGBA{R: 255, G: 255, B: 255, A: 255})
+		assertPixelNear(t, picture, 1, 0, color.NRGBA{R: 227, G: 127, B: 127, A: 255})
+	})
+}
+
 func TestUC_02_0002_Exception_CancelLeavesProfileUnchanged(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)
@@ -370,6 +408,34 @@ func TestUC_02_0002_Exception_Unauthenticated(t *testing.T) {
 	}
 }
 
+func uploadAvatarBytes(t *testing.T, app *testHarness, token string, contents []byte) []byte {
+	t.Helper()
+	recorder := putAvatar(t, app, token, contents, "image/jpeg")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	profile := decodeProfileResponse(t, recorder)
+	require.NotNil(t, profile.Data.AvatarURL)
+	stored, exists := app.Objects.Object(objectKeyFromURL(t, *profile.Data.AvatarURL))
+	require.True(t, exists)
+	return stored.Body
+}
+
+func assertPixelNear(t *testing.T, picture image.Image, x, y int, want color.NRGBA) {
+	t.Helper()
+	got := color.NRGBAModel.Convert(picture.At(x, y)).(color.NRGBA)
+	const tolerance = 35
+	for _, channel := range []struct {
+		name string
+		got  uint8
+		want uint8
+	}{{"red", got.R, want.R}, {"green", got.G, want.G}, {"blue", got.B, want.B}} {
+		difference := int(channel.got) - int(channel.want)
+		if difference < 0 {
+			difference = -difference
+		}
+		assert.LessOrEqual(t, difference, tolerance, "%s at (%d,%d): got %#v want %#v", channel.name, x, y, got, want)
+	}
+}
+
 func getProfile(t *testing.T, app *testHarness, token string) profileFlowResponse {
 	t.Helper()
 	recorder := authorizedJSON(t, app, token, http.MethodGet, "/api/v1/me", nil)
@@ -424,6 +490,26 @@ func testPNG(t *testing.T, width, height int) []byte {
 	var encoded bytes.Buffer
 	require.NoError(t, png.Encode(&encoded, picture))
 	return encoded.Bytes()
+}
+
+func withEXIFOrientation(encoded []byte, orientation uint16) []byte {
+	payload := make([]byte, 6+26)
+	copy(payload, "Exif\x00\x00")
+	tiff := payload[6:]
+	copy(tiff, "II")
+	binary.LittleEndian.PutUint16(tiff[2:4], 42)
+	binary.LittleEndian.PutUint32(tiff[4:8], 8)
+	binary.LittleEndian.PutUint16(tiff[8:10], 1)
+	entry := tiff[10:22]
+	binary.LittleEndian.PutUint16(entry[0:2], 0x0112)
+	binary.LittleEndian.PutUint16(entry[2:4], 3)
+	binary.LittleEndian.PutUint32(entry[4:8], 1)
+	binary.LittleEndian.PutUint16(entry[8:10], orientation)
+	segment := []byte{0xff, 0xe1, byte((len(payload) + 2) >> 8), byte(len(payload) + 2)}
+	segment = append(segment, payload...)
+	result := append([]byte{}, encoded[:2]...)
+	result = append(result, segment...)
+	return append(result, encoded[2:]...)
 }
 
 func withEXIF(encoded []byte) []byte {
