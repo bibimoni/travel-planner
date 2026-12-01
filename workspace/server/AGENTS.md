@@ -29,6 +29,12 @@
 - Invalid data: return `model.InvalidFields{"field": model.RuleRequired}` → 422 with an `errors` map. Binding tags map to rules in `controller/validation.go`.
 - Wrap freely with `fmt.Errorf("context: %w", err)`; the client still gets the code and message, and anything that is not a `model.Error` becomes `INTERNAL_ERROR` with details only in the log.
 
+## Testing
+
+- A use case is complete only when every flow in its report specification (`report/Sections/phu-luc-use-case.tex`) has an e2e test: the basic flow, each alternative flow and each exception flow.
+- An e2e test sends real HTTP requests through the router, middlewares, usecases, services and repositories to a Postgres with `migrations/` applied. Fake only third-party platforms (SMTP, Synapse, S3).
+- E2e tests live in `internal/e2e`, one file per UC family. Name each test after its UC id and flow, e.g. `TestUC_01_0001_Exception_EmailTaken`.
+
 ## Auth and RBAC
 
 - `RequireAdmin` checks account roles; `RequireTripRole` checks the caller's nhóm role by rank. Both are in `middleware/rbac.go`, hand-rolled because the roles are fixed and hierarchical.
