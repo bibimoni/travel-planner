@@ -238,10 +238,10 @@ func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput)
 	if err != nil {
 		return err
 	}
-	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
+	if err := u.sessions.RevokeAll(ctx, user.ID); err != nil {
 		return err
 	}
-	if err := u.sessions.RevokeAll(ctx, user.ID); err != nil {
+	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
 		return err
 	}
 	return u.auth.ConsumePasswordResetCode(ctx, email)
@@ -270,10 +270,10 @@ func (u *authUsecase) ChangePassword(ctx context.Context, in *ChangePasswordInpu
 	if err != nil {
 		return err
 	}
-	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
+	if err := u.sessions.RevokeOthers(ctx, user.ID, in.SessionID); err != nil {
 		return err
 	}
-	if err := u.sessions.RevokeOthers(ctx, user.ID, in.SessionID); err != nil {
+	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
 		return err
 	}
 	return u.auth.SendPasswordChangedNotice(ctx, user.Email)

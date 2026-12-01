@@ -514,7 +514,7 @@ func TestUC_01_0008_Exception_NewPasswordRules(t *testing.T) {
 	assert.Equal(t, http.StatusOK, changed.Code, changed.Body.String())
 }
 
-func TestUC_01_0008_Exception_SaveFailureKeepsPasswordAndSessions(t *testing.T) {
+func TestUC_01_0008_Exception_SaveFailureKeepsPasswordAfterSessionRevocation(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
@@ -542,11 +542,60 @@ func TestUC_01_0008_Exception_SaveFailureKeepsPasswordAndSessions(t *testing.T) 
 	var storedHash string
 	require.NoError(t, app.DB.Raw("SELECT password_hash FROM users WHERE user_id = ?", userID).Scan(&storedHash).Error)
 	assert.Equal(t, oldHash, storedHash)
-	for _, token := range []string{current.Data.AccessToken, other.Data.AccessToken} {
-		active := authorizedJSON(t, app, token, http.MethodGet, "/api/v1/me/sessions", nil)
-		assert.Equal(t, http.StatusOK, active.Code, active.Body.String())
-	}
+	active := authorizedJSON(t, app, current.Data.AccessToken, http.MethodGet, "/api/v1/me/sessions", nil)
+	assert.Equal(t, http.StatusOK, active.Code, active.Body.String())
+	revoked := authorizedJSON(t, app, other.Data.AccessToken, http.MethodGet, "/api/v1/me/sessions", nil)
+	assert.Equal(t, http.StatusUnauthorized, revoked.Code, revoked.Body.String())
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, revoked).Code)
 	assert.Empty(t, app.Mailer.Messages())
+}
+
+func TestPasswordMutation_RevocationFailurePreservesHash(t *testing.T) {
+	for _, flow := range []string{"reset", "change"} {
+		t.Run(flow, func(t *testing.T) {
+			app := newTestHarness(t)
+			seedTerms(t, app, testTermsVersion)
+			email := flow + "-revocation@example.com"
+			userID := seedAuthUser(t, app, authUserFixture{
+				Email: email, Username: "revocation." + flow, Password: "Password1", TermsVersion: testTermsVersion,
+			})
+			current, _ := loginForTest(t, app, "revocation."+flow)
+			loginForTest(t, app, "revocation."+flow)
+			var oldHash string
+			require.NoError(t, app.DB.Raw("SELECT password_hash FROM users WHERE user_id = ?", userID).Scan(&oldHash).Error)
+			code := ""
+			if flow == "reset" {
+				code = requestPasswordResetCode(t, app, email)
+			}
+			messageCount := len(app.Mailer.Messages())
+			require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_session_revocation() RETURNS trigger LANGUAGE plpgsql AS $$
+				BEGIN
+					IF NEW.revoked_at IS DISTINCT FROM OLD.revoked_at AND NEW.revoked_at IS NOT NULL THEN
+						RAISE EXCEPTION 'forced session revocation failure';
+					END IF;
+					RETURN NEW;
+				END $$`).Error)
+			require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_session_revocation BEFORE UPDATE ON login_sessions
+				FOR EACH ROW EXECUTE FUNCTION fail_session_revocation()`).Error)
+
+			var recorder *httptest.ResponseRecorder
+			if flow == "reset" {
+				recorder = postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
+					"email": email, "code": code, "password": "NewPassword2",
+				})
+			} else {
+				recorder = authorizedJSON(t, app, current.Data.AccessToken, http.MethodPost, "/api/v1/me/password", map[string]any{
+					"current_password": "Password1", "new_password": "NewPassword2",
+				})
+			}
+			assert.Equal(t, http.StatusInternalServerError, recorder.Code, recorder.Body.String())
+			assert.Equal(t, "INTERNAL_ERROR", decodeAuthResponse(t, recorder).Code)
+			var storedHash string
+			require.NoError(t, app.DB.Raw("SELECT password_hash FROM users WHERE user_id = ?", userID).Scan(&storedHash).Error)
+			assert.Equal(t, oldHash, storedHash)
+			assert.Len(t, app.Mailer.Messages(), messageCount, "a failed mutation sends no notice")
+		})
+	}
 }
 
 func TestUC_01_0008_Exception_Unauthenticated(t *testing.T) {
