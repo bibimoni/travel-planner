@@ -28,6 +28,7 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -60,8 +61,36 @@ func main() {
 	if err != nil {
 		log.Fatal().Err(err).Msg("connect database")
 	}
+	redisClient, err := database.NewRedis(ctx, cfg.Redis.URL)
+	if err != nil {
+		log.Fatal().Err(err).Msg("connect redis")
+	}
+	defer redisClient.Close()
+	objectStore, err := platform.NewS3ObjectStore(cfg.Storage.Endpoint, cfg.Storage.AccessKey, cfg.Storage.SecretKey, cfg.Storage.Bucket)
+	if err != nil {
+		log.Fatal().Err(err).Msg("create object store")
+	}
+	mailer := platform.NewSMTPMailer(platform.SMTPConfig{
+		Host: cfg.SMTP.Host, Port: cfg.SMTP.Port, From: cfg.SMTP.From,
+		Username: cfg.SMTP.Username, Password: cfg.SMTP.Password,
+	})
+	codeStore := platform.NewRedisCodeStore(redisClient)
+	rateLimiter := platform.NewRedisRateLimiter(redisClient)
 
 	// repository → service → usecase → controller
+	userRepo := repository.NewUserRepository(db)
+	sessionRepo := repository.NewLoginSessionRepository(db)
+	userSvc := service.NewUserService(userRepo, objectStore)
+	authSvc := service.NewAuthService(service.AuthConfig{
+		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, AccessTokenTTL: cfg.Auth.AccessTokenTTL,
+		AttemptLimit: cfg.Auth.AttemptLimit, AccessTokenSecret: cfg.Auth.AccessTokenSecret,
+		RegisterRate:       service.RateRule{Count: cfg.RateLimit.Register.Count, Window: cfg.RateLimit.Register.Window},
+		RegisterVerifyRate: service.RateRule{Count: cfg.RateLimit.RegisterVerify.Count, Window: cfg.RateLimit.RegisterVerify.Window},
+		LoginRate:          service.RateRule{Count: cfg.RateLimit.Login.Count, Window: cfg.RateLimit.Login.Window},
+	}, mailer, codeStore, rateLimiter)
+	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
+	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc)
+
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
@@ -77,6 +106,7 @@ func main() {
 		},
 		router.Controllers{
 			Health: controller.NewHealthController(database.Pinger{DB: db}),
+			Auth:   controller.NewAuthController(authUC, !cfg.IsDevelopment()),
 			Trip:   controller.NewTripController(tripUC),
 		},
 		swaggerDocs(cfg),

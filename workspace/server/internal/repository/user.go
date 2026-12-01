@@ -1,0 +1,198 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+)
+
+type userRow struct {
+	UserID          string           `gorm:"column:user_id;type:uuid;primaryKey;default:gen_random_uuid()"`
+	Email           string           `gorm:"column:email"`
+	Username        string           `gorm:"column:username"`
+	PasswordHash    *string          `gorm:"column:password_hash"`
+	Type            string           `gorm:"column:type"`
+	Locked          bool             `gorm:"column:is_locked"`
+	EmailVerifiedAt *time.Time       `gorm:"column:email_verified_at"`
+	DisplayName     string           `gorm:"->;column:display_name"`
+	GoogleSub       *string          `gorm:"column:google_sub"`
+	AdminRole       *model.AdminRole `gorm:"->;column:admin_role"`
+	TermsVersion    string           `gorm:"->;column:terms_version"`
+}
+
+func (userRow) TableName() string { return "users" }
+
+func (r userRow) toModel() model.User {
+	user := model.User{
+		ID: r.UserID, Email: r.Email, Username: r.Username, DisplayName: r.DisplayName, Locked: r.Locked,
+		AcceptedTermsVersion: r.TermsVersion, EmailVerifiedAt: r.EmailVerifiedAt,
+	}
+	if r.PasswordHash != nil {
+		user.PasswordHash = *r.PasswordHash
+	}
+	if r.GoogleSub != nil {
+		user.GoogleSub = *r.GoogleSub
+	}
+	if r.AdminRole != nil {
+		user.AdminRole = *r.AdminRole
+	}
+	return user
+}
+
+type referenceObjectRow struct {
+	RefID string `gorm:"column:ref_id;type:uuid;primaryKey;default:gen_random_uuid()"`
+}
+
+func (referenceObjectRow) TableName() string { return "reference_objects" }
+
+type travelerRow struct {
+	UserID      string `gorm:"column:user_id;type:uuid;primaryKey"`
+	RefID       string `gorm:"column:ref_id;type:uuid"`
+	DisplayName string `gorm:"column:display_name"`
+}
+
+func (travelerRow) TableName() string { return "travelers" }
+
+type termsAcceptanceRow struct {
+	UserID       string    `gorm:"column:user_id;type:uuid;primaryKey"`
+	TermsVersion string    `gorm:"column:terms_version;primaryKey"`
+	AcceptedAt   time.Time `gorm:"column:accepted_at;default:now()"`
+}
+
+func (termsAcceptanceRow) TableName() string { return "terms_acceptances" }
+
+type CreateTravelerParams struct {
+	Email        string
+	Username     string
+	PasswordHash string
+	TermsVersion string
+}
+
+type UserRepository interface {
+	CreateTraveler(ctx context.Context, params CreateTravelerParams) (model.User, error)
+	AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error)
+	ByEmail(ctx context.Context, email string) (model.User, error)
+	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
+	ByID(ctx context.Context, userID string) (model.User, error)
+	CurrentTermsVersion(ctx context.Context) (string, error)
+	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
+}
+
+type userRepository struct{ db *gorm.DB }
+
+func NewUserRepository(db *gorm.DB) UserRepository { return &userRepository{db: db} }
+
+func (r *userRepository) CreateTraveler(ctx context.Context, params CreateTravelerParams) (model.User, error) {
+	var userID string
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		now := time.Now()
+		user := userRow{Email: params.Email, Username: params.Username, PasswordHash: &params.PasswordHash,
+			Type: "traveler", EmailVerifiedAt: &now}
+		if err := tx.Create(&user).Error; err != nil {
+			return fmt.Errorf("insert user: %w", mapErr(err))
+		}
+		reference := referenceObjectRow{}
+		if err := tx.Create(&reference).Error; err != nil {
+			return fmt.Errorf("insert traveler reference: %w", err)
+		}
+		traveler := travelerRow{UserID: user.UserID, RefID: reference.RefID, DisplayName: params.Username}
+		if err := tx.Create(&traveler).Error; err != nil {
+			return fmt.Errorf("insert traveler: %w", err)
+		}
+		acceptance := termsAcceptanceRow{UserID: user.UserID, TermsVersion: params.TermsVersion}
+		if err := tx.Create(&acceptance).Error; err != nil {
+			return fmt.Errorf("record terms acceptance: %w", err)
+		}
+		userID = user.UserID
+		return nil
+	})
+	if err != nil {
+		return model.User{}, err
+	}
+	return r.ByID(ctx, userID)
+}
+
+func (r *userRepository) AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error) {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Table("users").Where("user_id = ?", userID).
+			Updates(map[string]any{"password_hash": passwordHash, "email_verified_at": time.Now()})
+		if result.Error != nil {
+			return fmt.Errorf("attach password: %w", result.Error)
+		}
+		if result.RowsAffected != 1 {
+			return model.ErrNotFound
+		}
+		acceptance := termsAcceptanceRow{UserID: userID, TermsVersion: termsVersion}
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "user_id"}, {Name: "terms_version"}},
+			DoUpdates: clause.AssignmentColumns([]string{"accepted_at"}),
+		}).Create(&acceptance).Error; err != nil {
+			return fmt.Errorf("record terms acceptance: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return model.User{}, err
+	}
+	return r.ByID(ctx, userID)
+}
+
+func (r *userRepository) ByEmail(ctx context.Context, email string) (model.User, error) {
+	return r.findUser(ctx, "lower(users.email) = lower(?)", email)
+}
+
+func (r *userRepository) ByIdentifier(ctx context.Context, identifier string) (model.User, error) {
+	return r.findUser(ctx, "lower(users.email) = lower(?) OR lower(users.username) = lower(?)", identifier, identifier)
+}
+
+func (r *userRepository) ByID(ctx context.Context, userID string) (model.User, error) {
+	return r.findUser(ctx, "users.user_id = ?", userID)
+}
+
+func (r *userRepository) findUser(ctx context.Context, condition string, args ...any) (model.User, error) {
+	var row userRow
+	err := r.db.WithContext(ctx).Table("users").
+		Select(`users.*, admins.role AS admin_role, travelers.display_name AS display_name, (
+			SELECT terms_version FROM terms_acceptances
+			WHERE user_id = users.user_id ORDER BY accepted_at DESC LIMIT 1
+		) AS terms_version`).
+		Joins("LEFT JOIN admins ON admins.user_id = users.user_id").
+		Joins("LEFT JOIN travelers ON travelers.user_id = users.user_id").
+		Where(condition, args...).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return model.User{}, model.ErrNotFound
+	}
+	if err != nil {
+		return model.User{}, fmt.Errorf("find user: %w", err)
+	}
+	return row.toModel(), nil
+}
+
+func (r *userRepository) AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error) {
+	acceptance := termsAcceptanceRow{UserID: userID, TermsVersion: termsVersion}
+	if err := r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "user_id"}, {Name: "terms_version"}},
+		DoUpdates: clause.AssignmentColumns([]string{"accepted_at"}),
+	}).Create(&acceptance).Error; err != nil {
+		return model.User{}, fmt.Errorf("accept terms: %w", err)
+	}
+	return r.ByID(ctx, userID)
+}
+
+func (r *userRepository) CurrentTermsVersion(ctx context.Context) (string, error) {
+	var version string
+	err := r.db.WithContext(ctx).Table("terms").Select("version").Order("version DESC").Limit(1).Scan(&version).Error
+	if err != nil {
+		return "", fmt.Errorf("get current terms version: %w", err)
+	}
+	if version == "" {
+		return "", fmt.Errorf("get current terms version: no terms configured")
+	}
+	return version, nil
+}

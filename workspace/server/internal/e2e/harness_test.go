@@ -20,8 +20,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
@@ -43,7 +45,7 @@ type testHarness struct {
 	Subscriber  service.Subscriber
 }
 
-func newTestHarness(t *testing.T) *testHarness {
+func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	redisURL := os.Getenv("TEST_REDIS_URL")
@@ -90,18 +92,50 @@ func newTestHarness(t *testing.T) *testHarness {
 		require.NoError(t, sqlDB.Close())
 	})
 
-	redisClient := redis.NewClient(redisOptions)
-	require.NoError(t, redisClient.Ping(ctx).Err())
+	redisClient, err := database.NewRedis(ctx, redisURL)
+	require.NoError(t, err)
 	require.NoError(t, redisClient.FlushDB(ctx).Err())
 	t.Cleanup(func() {
 		require.NoError(t, redisClient.FlushDB(context.Background()).Err())
 		require.NoError(t, redisClient.Close())
 	})
 
+	t.Setenv("HARMOTREK_DATABASE__URL", isolatedDSN)
+	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "e2e-access-token-secret")
+	configPath := "../../../../config/api/config.yaml"
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		configPath = "/config/api/config.yaml"
+	}
+	cfg, err := config.Load(configPath, "missing.env")
+	require.NoError(t, err)
+	cfg.Database.URL = isolatedDSN
+	cfg.Redis.URL = redisURL
+	for _, change := range adjust {
+		change(&cfg)
+	}
+	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
+
 	// Composition mirrors cmd/api/main.go; only SMTP and S3 are faked.
+	mailer := platform.NewMemoryMailer()
+	objectStore := platform.NewMemoryObjectStore()
+	codeStore := platform.NewRedisCodeStore(redisClient)
+	rateLimiter := platform.NewRedisRateLimiter(redisClient)
+	userRepo := repository.NewUserRepository(db)
+	sessionRepo := repository.NewLoginSessionRepository(db)
+	userService := service.NewUserService(userRepo, objectStore)
+	authService := service.NewAuthService(service.AuthConfig{
+		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, AccessTokenTTL: cfg.Auth.AccessTokenTTL,
+		AttemptLimit: cfg.Auth.AttemptLimit, AccessTokenSecret: cfg.Auth.AccessTokenSecret,
+		RegisterRate:       service.RateRule{Count: cfg.RateLimit.Register.Count, Window: cfg.RateLimit.Register.Window},
+		RegisterVerifyRate: service.RateRule{Count: cfg.RateLimit.RegisterVerify.Count, Window: cfg.RateLimit.RegisterVerify.Window},
+		LoginRate:          service.RateRule{Count: cfg.RateLimit.Login.Count, Window: cfg.RateLimit.Login.Window},
+	}, mailer, codeStore, rateLimiter)
+	sessionService := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
+	authUC := usecase.NewAuthUsecase(userService, authService, sessionService)
+
 	tripRepo := repository.NewTripRepository(db)
 	tripService := service.NewTripService(tripRepo)
-	chatService := service.NewMatrixStub("harmotrek.test")
+	chatService := service.NewMatrixStub(cfg.Matrix.ServerName)
 	tripUC := usecase.NewTripUsecase(tripService, chatService)
 	handler := router.New(
 		router.Middlewares{
@@ -110,6 +144,7 @@ func newTestHarness(t *testing.T) *testHarness {
 		},
 		router.Controllers{
 			Health: controller.NewHealthController(database.Pinger{DB: db}),
+			Auth:   controller.NewAuthController(authUC, !cfg.IsDevelopment()),
 			Trip:   controller.NewTripController(tripUC),
 		},
 		nil,
@@ -118,9 +153,9 @@ func newTestHarness(t *testing.T) *testHarness {
 		Handler:     handler,
 		DB:          db,
 		Redis:       redisClient,
-		Mailer:      platform.NewMemoryMailer(),
-		Objects:     platform.NewMemoryObjectStore(),
-		Codes:       platform.NewRedisCodeStore(redisClient),
+		Mailer:      mailer,
+		Objects:     objectStore,
+		Codes:       codeStore,
 		RateLimiter: platform.NewRedisRateLimiter(redisClient),
 		EmailQueue:  platform.NewRedisEmailQueue(redisClient),
 		Publisher:   platform.NewRedisPublisher(redisClient),

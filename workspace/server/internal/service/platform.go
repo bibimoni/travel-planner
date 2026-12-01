@@ -16,6 +16,7 @@ var (
 type CodeStore interface {
 	Save(ctx context.Context, key, code string, metadata map[string]string, ttl time.Duration) error
 	Verify(ctx context.Context, key, code string, maxAttempts int) (map[string]string, error)
+	Check(ctx context.Context, key, code string, maxAttempts int) (map[string]string, error)
 	Delete(ctx context.Context, key string) error
 }
 

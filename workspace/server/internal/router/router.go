@@ -18,6 +18,7 @@ type Middlewares struct {
 
 type Controllers struct {
 	Health *controller.HealthController
+	Auth   *controller.AuthController
 	Trip   *controller.TripController
 }
 
@@ -34,6 +35,12 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 
 	public := v1.Group("")
 	{
+		auth := public.Group(common.PathAuth)
+		{
+			auth.POST(common.PathRegister, c.Auth.Register())
+			auth.POST(common.PathRegisterVerify, c.Auth.VerifyRegistration())
+			auth.POST(common.PathLogin, c.Auth.Login())
+		}
 		trips := public.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())

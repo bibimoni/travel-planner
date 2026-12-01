@@ -28,6 +28,10 @@ func Created(c *gin.Context, data any) {
 	c.JSON(http.StatusCreated, OKBody{Success: true, Data: data})
 }
 
+func Accepted(c *gin.Context, data any) {
+	c.JSON(http.StatusAccepted, OKBody{Success: true, Data: data})
+}
+
 // Error aborts the chain with the client code and message of err; err's own text only goes to the log.
 func Error(c *gin.Context, err error) {
 	e, fields := clientError(err)

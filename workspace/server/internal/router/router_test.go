@@ -21,6 +21,18 @@ type okPinger struct{}
 
 func (okPinger) Ping(context.Context) error { return nil }
 
+type stubAuth struct{}
+
+func (stubAuth) Register(context.Context, *usecase.RegisterInput) error { return nil }
+
+func (stubAuth) VerifyRegistration(context.Context, *usecase.RegisterVerifyInput) (*usecase.AuthOutput, error) {
+	return &usecase.AuthOutput{}, nil
+}
+
+func (stubAuth) Login(context.Context, *usecase.LoginInput) (*usecase.AuthOutput, error) {
+	return &usecase.AuthOutput{}, nil
+}
+
 type stubTrips struct{}
 
 func (stubTrips) CreateTrip(context.Context, *usecase.CreateTripInput) (*usecase.TripOutput, error) {
@@ -36,7 +48,11 @@ func get(docs router.Docs, path string) int {
 	noop := func(c *gin.Context) {}
 	r := router.New(
 		router.Middlewares{RequestLogger: noop, CORS: noop},
-		router.Controllers{Health: controller.NewHealthController(okPinger{}), Trip: controller.NewTripController(stubTrips{})},
+		router.Controllers{
+			Health: controller.NewHealthController(okPinger{}),
+			Auth:   controller.NewAuthController(stubAuth{}, false),
+			Trip:   controller.NewTripController(stubTrips{}),
+		},
 		docs,
 	)
 	rec := httptest.NewRecorder()

@@ -1,5 +1,16 @@
 basePath: /
 definitions:
+  controller.authResponse:
+    properties:
+      access_token:
+        type: string
+      access_token_expires_at:
+        type: string
+      return_to:
+        type: string
+      user:
+        $ref: '#/definitions/controller.userResponse'
+    type: object
   controller.createTripRequest:
     properties:
       description:
@@ -8,6 +19,47 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  controller.loginRequest:
+    properties:
+      accepted_terms_version:
+        type: string
+      identifier:
+        type: string
+      password:
+        type: string
+      return_to:
+        type: string
+    required:
+    - identifier
+    - password
+    type: object
+  controller.registerRequest:
+    properties:
+      accepted_terms_version:
+        type: string
+      email:
+        type: string
+      return_to:
+        type: string
+    required:
+    - accepted_terms_version
+    - email
+    type: object
+  controller.registerVerifyRequest:
+    properties:
+      code:
+        type: string
+      email:
+        type: string
+      password:
+        type: string
+      password_confirmation:
+        type: string
+    required:
+    - code
+    - email
+    - password
     type: object
   controller.tripResponse:
     properties:
@@ -24,6 +76,17 @@ definitions:
       name:
         type: string
       status:
+        type: string
+    type: object
+  controller.userResponse:
+    properties:
+      display_name:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      username:
         type: string
     type: object
   model.InvalidFields:
@@ -74,6 +137,147 @@ info:
   title: HarmoTrek API
   version: "1.0"
 paths:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.authResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: INVALID_CREDENTIALS
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TERMS_OUTDATED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Sign in with e-mail or username
+      tags:
+      - auth
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: E-mail and accepted terms
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: EMAIL_TAKEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Send a registration verification code
+      tags:
+      - auth
+  /api/v1/auth/register/verify:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Code and password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.registerVerifyRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.authResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: EMAIL_TAKEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT; CODE_INVALID; CODE_EXPIRED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Verify e-mail and create a password account
+      tags:
+      - auth
   /api/v1/trips:
     post:
       consumes:

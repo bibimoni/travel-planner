@@ -1,0 +1,96 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+)
+
+type UserService interface {
+	CreateTraveler(ctx context.Context, email, passwordHash, termsVersion string) (model.User, error)
+	AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error)
+	ByEmail(ctx context.Context, email string) (model.User, error)
+	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
+	ByID(ctx context.Context, userID string) (model.User, error)
+	CurrentTermsVersion(ctx context.Context) (string, error)
+	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
+}
+
+type userService struct {
+	users   repository.UserRepository
+	objects ObjectStore
+}
+
+func NewUserService(users repository.UserRepository, objects ObjectStore) UserService {
+	return &userService{users: users, objects: objects}
+}
+
+func (s *userService) CreateTraveler(ctx context.Context, email, passwordHash, termsVersion string) (model.User, error) {
+	base := usernameBase(email)
+	for sequence := 0; sequence < 10; sequence++ {
+		username := base
+		if sequence > 0 {
+			suffix := fmt.Sprint(sequence + 1)
+			username = base[:min(len(base), 30-len(suffix))] + suffix
+		}
+		user, err := s.users.CreateTraveler(ctx, repository.CreateTravelerParams{
+			Email: email, Username: username, PasswordHash: passwordHash, TermsVersion: termsVersion,
+		})
+		if err == nil {
+			return user, nil
+		}
+		if !errors.Is(err, model.ErrConflict) {
+			return model.User{}, err
+		}
+		if _, findErr := s.users.ByEmail(ctx, email); findErr == nil {
+			return model.User{}, model.ErrEmailTaken
+		}
+	}
+	return model.User{}, fmt.Errorf("generate unique username: %w", model.ErrConflict)
+}
+
+func usernameBase(email string) string {
+	local, _, _ := strings.Cut(strings.ToLower(email), "@")
+	var builder strings.Builder
+	for _, character := range local {
+		if character >= 'a' && character <= 'z' || character >= '0' && character <= '9' || character == '.' || character == '_' {
+			builder.WriteRune(character)
+		}
+	}
+	base := strings.Trim(builder.String(), ".")
+	if base == "" {
+		base = "user"
+	}
+	for len(base) < 3 {
+		base += "0"
+	}
+	return base[:min(len(base), 30)]
+}
+
+func (s *userService) AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error) {
+	return s.users.AttachPassword(ctx, userID, passwordHash, termsVersion)
+}
+
+func (s *userService) ByEmail(ctx context.Context, email string) (model.User, error) {
+	return s.users.ByEmail(ctx, email)
+}
+
+func (s *userService) ByIdentifier(ctx context.Context, identifier string) (model.User, error) {
+	return s.users.ByIdentifier(ctx, identifier)
+}
+
+func (s *userService) ByID(ctx context.Context, userID string) (model.User, error) {
+	return s.users.ByID(ctx, userID)
+}
+
+func (s *userService) CurrentTermsVersion(ctx context.Context) (string, error) {
+	return s.users.CurrentTermsVersion(ctx)
+}
+
+func (s *userService) AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error) {
+	return s.users.AcceptTerms(ctx, userID, termsVersion)
+}
