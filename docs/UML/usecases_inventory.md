@@ -2,7 +2,7 @@
 
 This replaces the earlier 67-task inventory. It follows [the contract](usecases_contract.md) and uses the terms in [`CONTEXT.md`](../../CONTEXT.md). It is a proposal until you approve it; IDs are provisional until then.
 
-**81 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
+**80 use cases in 11 families.** The count is a result, not a quota. Tính tiền (expense tracking and splitting) was deferred in the first revamp and is now family UC-11.
 
 ## Reading the tables
 
@@ -55,7 +55,7 @@ Every use case here acts on the nhóm of a chuyến đi. There is no use case fo
 | UC-03-0005 | Chuyển vai trò | Trưởng nhóm |  | FR-41, US-39 |
 | UC-03-0006 | Lưu trữ chuyến đi | Trưởng nhóm |  | FR-35, US-53, US-34 |
 
-UC-03-0001 is how the Trưởng nhóm or a Phó nhóm changes a chuyến đi's name and description (FR-34, FR-43); the name must not be empty (FR-93). Rules: a Trưởng nhóm must transfer leadership before leaving; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm. Leaving (UC-03-0003) only affects that chuyến đi. UC-03-0006 archives the chuyến đi (its nhóm and hội thoại become read-only with it) and refuses when the chuyến đi has not ended or its sổ chi tiêu is not settled.
+UC-03-0001 is how the Trưởng nhóm or a Phó nhóm changes a chuyến đi's name and description (FR-34, FR-43); the name must not be empty (FR-93). Rules: a Trưởng nhóm must transfer leadership before leaving; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm. Leaving (UC-03-0003) only affects that chuyến đi. UC-03-0006 archives the chuyến đi (its nhóm and hội thoại become read-only with it) and refuses when the chuyến đi has not ended or its sổ chi tiêu is not paid up.
 
 ## UC-04 Lời mời (U)
 
@@ -161,12 +161,12 @@ UC-06-0003 includes setting ưu tiên or bắt buộc and changing it. A chosen 
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
 | UC-09-0001 | Đề xuất địa điểm mới | Khách du lịch |  | FR-71, US-81 |
-| UC-09-0002 | Đăng chuyến đi tham khảo | Trưởng nhóm |  | FR-68, US-82 |
+| UC-09-0002 | Đăng chuyến đi tham khảo | Khách du lịch |  | FR-68, US-82 |
 | UC-09-0003 | Gỡ chuyến đi tham khảo của mình | Khách du lịch |  | FR-69, US-83 |
 | UC-09-0004 | Xem chuyến đi tham khảo | Khách du lịch |  | FR-68, US-84 |
 | UC-09-0005 | Tạo chuyến đi từ chuyến đi tham khảo | Khách du lịch |  | FR-70, US-85 |
 
-Only the itinerary (places, order, timings) and its tags are published. Only a chuyến đi that has an itinerary (any state but đang lên kế hoạch) can be published, and each chuyến đi has at most one public reference trip; UC-09-0004 filters by tag and place. There is no pre-moderation; a Business Admin can remove violations (UC-10-0004). UC-09-0005 creates a chuyến đi (own nhóm, hội thoại) with one kept phương án copied from the reference trip. UC-09-0001's form has name, map position, address, type, opening hours, cost, nguồn thông tin, notes and a required photo; the proposer sees their own proposals and statuses.
+Any member of the chuyến đi can publish it, whatever their role (changed 2026-11-20; it used to be Trưởng nhóm only). Only the itinerary (places, order, timings) and its tags are published. Only a chuyến đi that has an itinerary (any state but đang lên kế hoạch) can be published, and each chuyến đi has at most one public reference trip; UC-09-0004 filters by tag and place. There is no pre-moderation; a Business Admin can remove violations (UC-10-0004). UC-09-0005 creates a chuyến đi (own nhóm, hội thoại) with one kept phương án copied from the reference trip. UC-09-0001's form has name, map position, address, type, opening hours, cost, nguồn thông tin, notes and a required photo; the proposer sees their own proposals and statuses.
 
 ## UC-10 Quản trị (T)
 
@@ -197,15 +197,14 @@ Every change in UC-10-0002 creates a version of the place recording source, time
 | UC-11-0008 | Chỉnh sửa khoản chi | Khách du lịch |  | FR-79, US-101 |
 | UC-11-0009 | Xóa khoản chi | Khách du lịch |  | FR-79, US-102 |
 | UC-11-0010 | Xem sổ chi tiêu | Khách du lịch |  | FR-80, US-21, US-103 |
-| UC-11-0011 | Quyết toán chi tiêu | Trưởng nhóm |  | FR-14, FR-83, US-104 |
-| UC-11-0012 | Thanh toán khoản nợ bằng VietQR | Khách du lịch |  | FR-84, US-105 |
-| UC-11-0013 | Xác nhận đã nhận tiền | Khách du lịch |  | FR-85, US-106 |
+| UC-11-0011 | Thanh toán khoản nợ bằng VietQR | Khách du lịch |  | FR-84, US-105 |
+| UC-11-0012 | Xác nhận đã nhận tiền | Khách du lịch |  | FR-85, US-106 |
 
 - **HarmoTrek never holds or moves money.** Every transfer goes between members' own bank accounts; the app records it, builds the VietQR code and keeps the ledger. Holding members' money would make the app a payment intermediary, which needs a licence.
-- **Quỹ nhóm** is a ledger over the real account of one member, the người giữ quỹ. Contributions (UC-11-0003) and payments of debts (UC-11-0012) count only after the receiver confirms them (UC-11-0013), because the app cannot see bank transactions.
+- **Quỹ nhóm** is a ledger over the real account of one member, the người giữ quỹ. Contributions (UC-11-0003) and payments of debts (UC-11-0011) count only after the receiver confirms them (UC-11-0012), because the app cannot see bank transactions.
 - **UC-11-0004** covers equal, exact-amount and share-based splits and a payer that is one or several members or the quỹ nhóm. Itemised splitting (UC-11-0005), receipt photos (UC-11-0006) and places (UC-11-0007) extend it. Reading amounts and items from a receipt photo is a system step inside UC-11-0006, confirmed by the user.
 - **Sổ chi tiêu** belongs to the chuyến đi, one to one.
-- **UC-11-0011** settles the sổ of one chuyến đi and runs after the chuyến đi has ended. Debts include people who have left the chuyến đi's nhóm (FR-14). Each member's net balance is what they paid and contributed minus their shares; the người giữ quỹ also subtracts the fund balance they still hold. The system turns the balances into at most n − 1 transfers and the Trưởng nhóm closes the books, which locks every expense.
+- **No settlement step.** The old UC-11-0011 Quyết toán chi tiêu was dropped on 2026-11-20 and UC-11-0012/0013 renumbered to UC-11-0011/0012; its specification is archived in `report/Sections/luu-tru/phu-luc-use-case-quyet-toan.tex`. The system keeps every member's net balance (paid, contributed and debt payments sent, minus shares and debt payments received; the người giữ quỹ also subtracts the fund balance they hold) and turns the balances into at most n − 1 khoản nợ, recomputed whenever the sổ changes (FR-83). Debts include people who have left the chuyến đi's nhóm (FR-14). The sổ is paid up when every balance is zero and no transfer awaits confirmation; nobody locks it. Expenses stay editable until the chuyến đi is archived (UC-03-0006), which requires a paid-up sổ.
 - **Roles:** the person who recorded an expense, or the Trưởng nhóm, can edit or delete it. The người giữ quỹ and the receiving member are Khách du lịch in prose, not actors.
 
 ## Out of scope for this PR
@@ -227,4 +226,4 @@ Every change in UC-10-0002 creates a version of the place recording source, time
 
 1. You review this inventory.
 2. Then draw.io: one HarmoTrek page per family plus the UC tổng overview, in the unified UML style from the contract.
-3. Then the report: Vietnamese specifications for the 81 use cases, with the requirement tables updated first.
+3. Then the report: Vietnamese specifications for the 80 use cases, with the requirement tables updated first.
