@@ -15,6 +15,8 @@ test:
 
 test-integration:
 	TEST_DATABASE_URL="$(HARMOTREK_DATABASE__URL)" TEST_API_DATABASE_URL="$(HARMOTREK_DATABASE__URL)" go test -count=1 ./internal/repository
+	TEST_REDIS_URL="$(HARMOTREK_REDIS__URL)" go test -count=1 ./internal/platform
+	TEST_DATABASE_URL="$(MIGRATE_DATABASE_URL)" TEST_REDIS_URL="$(HARMOTREK_REDIS__URL)" go test -count=1 ./internal/e2e
 
 SWAG_INIT = go tool swag init -g cmd/api/main.go -o docs --parseInternal --outputTypes go,yaml --quiet
 

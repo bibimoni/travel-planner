@@ -1,0 +1,54 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"io"
+	"time"
+)
+
+var (
+	ErrCodeNotFound = errors.New("verification code not found")
+	ErrCodeMismatch = errors.New("verification code mismatch")
+)
+
+// CodeStore keeps one short-lived code per key and cancels it on success or too many failures.
+type CodeStore interface {
+	Save(ctx context.Context, key, code string, metadata map[string]string, ttl time.Duration) error
+	Verify(ctx context.Context, key, code string, maxAttempts int) (map[string]string, error)
+	Delete(ctx context.Context, key string) error
+}
+
+// RateLimiter allows at most limit calls for a key in each fixed window.
+type RateLimiter interface {
+	Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
+}
+
+type EmailMessage struct {
+	To      string `json:"to"`
+	Subject string `json:"subject"`
+	Body    string `json:"body"`
+}
+
+type Mailer interface {
+	Send(ctx context.Context, message EmailMessage) error
+}
+
+// EmailQueue moves notification e-mail between producers and the background sender.
+type EmailQueue interface {
+	Enqueue(ctx context.Context, messages ...EmailMessage) error
+	Dequeue(ctx context.Context, max int) ([]EmailMessage, error)
+}
+
+type Publisher interface {
+	Publish(ctx context.Context, channel string, payload []byte) error
+}
+
+type Subscriber interface {
+	Subscribe(ctx context.Context, channel string) (<-chan []byte, error)
+}
+
+type ObjectStore interface {
+	Put(ctx context.Context, key, contentType string, body io.Reader, size int64) error
+	Delete(ctx context.Context, key string) error
+}

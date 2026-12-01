@@ -1,0 +1,136 @@
+package e2e
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	migrate "github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	_ "github.com/golang-migrate/migrate/v4/source/file"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
+)
+
+type testHarness struct {
+	Handler     http.Handler
+	DB          *gorm.DB
+	Redis       *redis.Client
+	Mailer      *platform.MemoryMailer
+	Objects     *platform.MemoryObjectStore
+	Codes       service.CodeStore
+	RateLimiter service.RateLimiter
+	EmailQueue  service.EmailQueue
+	Publisher   service.Publisher
+	Subscriber  service.Subscriber
+}
+
+func newTestHarness(t *testing.T) *testHarness {
+	t.Helper()
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	redisURL := os.Getenv("TEST_REDIS_URL")
+	if dsn == "" || redisURL == "" {
+		t.Skip("TEST_DATABASE_URL and TEST_REDIS_URL must be set")
+	}
+	ctx := context.Background()
+	schema := "e2e_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	admin, err := pgx.Connect(ctx, dsn)
+	require.NoError(t, err)
+	_, err = admin.Exec(ctx, "CREATE SCHEMA "+pgx.Identifier{schema}.Sanitize())
+	require.NoError(t, err)
+	require.NoError(t, admin.Close(ctx))
+	t.Cleanup(func() {
+		admin, err := pgx.Connect(context.Background(), dsn)
+		require.NoError(t, err)
+		_, err = admin.Exec(context.Background(), "DROP SCHEMA "+pgx.Identifier{schema}.Sanitize()+" CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, admin.Close(context.Background()))
+	})
+
+	isolatedDSN := withSearchPath(t, dsn, schema+",public")
+	migrations, err := filepath.Abs("../../migrations")
+	require.NoError(t, err)
+	migration, err := migrate.New((&url.URL{Scheme: "file", Path: migrations}).String(), isolatedDSN)
+	require.NoError(t, err)
+	upErr := migration.Up()
+	sourceErr, driverErr := migration.Close()
+	if upErr != nil && !errors.Is(upErr, migrate.ErrNoChange) {
+		require.NoError(t, upErr)
+	}
+	require.NoError(t, errors.Join(sourceErr, driverErr))
+
+	db, err := database.NewPostgres(ctx, isolatedDSN)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		sqlDB, err := db.DB()
+		require.NoError(t, err)
+		require.NoError(t, sqlDB.Close())
+	})
+
+	redisOptions, err := redis.ParseURL(redisURL)
+	require.NoError(t, err)
+	redisClient := redis.NewClient(redisOptions)
+	require.NoError(t, redisClient.Ping(ctx).Err())
+	require.NoError(t, redisClient.FlushDB(ctx).Err())
+	t.Cleanup(func() {
+		require.NoError(t, redisClient.FlushDB(context.Background()).Err())
+		require.NoError(t, redisClient.Close())
+	})
+
+	// Composition mirrors cmd/api/main.go; only SMTP and S3 are faked.
+	tripRepo := repository.NewTripRepository(db)
+	tripService := service.NewTripService(tripRepo)
+	chatService := service.NewMatrixStub("harmotrek.test")
+	tripUC := usecase.NewTripUsecase(tripService, chatService)
+	handler := router.New(
+		router.Middlewares{
+			RequestLogger: middleware.RequestLogger(),
+			CORS:          middleware.CORS(middleware.CORSPolicy{AllowAnyOrigin: true}),
+		},
+		router.Controllers{
+			Health: controller.NewHealthController(database.Pinger{DB: db}),
+			Trip:   controller.NewTripController(tripUC),
+		},
+		nil,
+	)
+	return &testHarness{
+		Handler:     handler,
+		DB:          db,
+		Redis:       redisClient,
+		Mailer:      platform.NewMemoryMailer(),
+		Objects:     platform.NewMemoryObjectStore(),
+		Codes:       platform.NewRedisCodeStore(redisClient),
+		RateLimiter: platform.NewRedisRateLimiter(redisClient),
+		EmailQueue:  platform.NewRedisEmailQueue(redisClient),
+		Publisher:   platform.NewRedisPublisher(redisClient),
+		Subscriber:  platform.NewRedisSubscriber(redisClient),
+	}
+}
+
+func withSearchPath(t *testing.T, rawDSN, searchPath string) string {
+	t.Helper()
+	parsed, err := url.Parse(rawDSN)
+	require.NoError(t, err)
+	query := parsed.Query()
+	query.Set("search_path", searchPath)
+	parsed.RawQuery = query.Encode()
+	require.NotEmpty(t, parsed.Host, "database URL must use postgres:// or postgresql://")
+	return parsed.String()
+}
