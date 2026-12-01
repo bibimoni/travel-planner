@@ -136,6 +136,30 @@ func TestUC_01_0001_Exception_EmailTaken(t *testing.T) {
 	assert.Len(t, app.Mailer.Messages(), 1, "no code is sent for an existing password account")
 }
 
+func TestUC_01_0001_Exception_TermsOutdatedAtRegister(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	const email = "current-terms@example.com"
+	for _, version := range []string{"2026-11-30", "2027-01-01"} {
+		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
+			"email": email, "accepted_terms_version": version,
+		})
+		assert.Equal(t, http.StatusConflict, recorder.Code, "non-current terms must be rejected before a code is stored: %s", recorder.Body.String())
+		assert.Equal(t, "TERMS_OUTDATED", decodeAuthResponse(t, recorder).Code)
+	}
+	assert.Empty(t, app.Mailer.Messages())
+
+	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
+		"email": email, "accepted_terms_version": testTermsVersion,
+	})
+	require.Equal(t, http.StatusAccepted, registered.Code, registered.Body.String())
+	require.Len(t, app.Mailer.Messages(), 1)
+	verified := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
+		"email": email, "code": app.Mailer.Messages()[0].Body, "password": "Password1",
+	})
+	require.Equal(t, http.StatusCreated, verified.Code, verified.Body.String())
+}
+
 func TestUC_01_0001_Alternative_GoogleAccountAttachesPassword(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)

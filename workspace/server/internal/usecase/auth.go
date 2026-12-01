@@ -109,6 +109,13 @@ func (u *authUsecase) Register(ctx context.Context, in *RegisterInput) error {
 	if err := u.auth.CheckRegistrationRate(ctx, email); err != nil {
 		return err
 	}
+	currentTerms, err := u.users.CurrentTermsVersion(ctx)
+	if err != nil {
+		return err
+	}
+	if in.AcceptedTermsVersion != currentTerms {
+		return model.ErrTermsOutdated
+	}
 	existing, err := u.users.ByEmail(ctx, email)
 	if err == nil && existing.PasswordHash != "" {
 		return model.ErrEmailTaken

@@ -31,7 +31,7 @@ func NewAuthController(uc usecase.AuthUsecase, secureCookies bool) *AuthControll
 //	@Param		body	body		registerRequest	true	"E-mail and accepted terms"
 //	@Success	202		{object}	response.OKBody
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
-//	@Failure	409		{object}	response.ErrorBody	"EMAIL_TAKEN"
+//	@Failure	409		{object}	response.ErrorBody	"EMAIL_TAKEN; TERMS_OUTDATED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
