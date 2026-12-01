@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -83,6 +84,7 @@ type UserRepository interface {
 	ByEmail(ctx context.Context, email string) (model.User, error)
 	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
+	Search(ctx context.Context, callerID, query string) ([]model.User, error)
 	UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error)
 	SetAvatarURL(ctx context.Context, userID string, avatarURL *string) (model.User, error)
 	CurrentTermsVersion(ctx context.Context) (string, error)
@@ -169,6 +171,29 @@ func (r *userRepository) ByIdentifier(ctx context.Context, identifier string) (m
 
 func (r *userRepository) ByID(ctx context.Context, userID string) (model.User, error) {
 	return r.findUser(ctx, "users.user_id = ?", userID)
+}
+
+func (r *userRepository) Search(ctx context.Context, callerID, query string) ([]model.User, error) {
+	var rows []userRow
+	lowerQuery := strings.ToLower(query)
+	err := r.db.WithContext(ctx).Table("users").
+		Select(`users.user_id,
+			CASE WHEN lower(users.email) = lower(?) THEN users.email ELSE '' END AS email,
+			users.username, travelers.display_name, travelers.avatar_url`, query).
+		Joins("JOIN travelers ON travelers.user_id = users.user_id").
+		Where("users.user_id <> ? AND users.type = 'traveler'", callerID).
+		Where(`(position(lower(?) in lower(users.email)) > 0
+			OR position(lower(?) in lower(users.username)) > 0
+			OR position(lower(?) in lower(travelers.display_name)) > 0)`, lowerQuery, lowerQuery, lowerQuery).
+		Order("travelers.display_name").Order("users.username").Order("users.user_id").Limit(50).Find(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("search users: %w", err)
+	}
+	users := make([]model.User, 0, len(rows))
+	for _, row := range rows {
+		users = append(users, row.toModel())
+	}
+	return users, nil
 }
 
 func (r *userRepository) UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error) {

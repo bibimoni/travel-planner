@@ -150,6 +150,9 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 			EmailRatePerSec: cfg.Notifications.Email.RatePerSec,
 		})
 	notificationUC := usecase.NewNotificationUsecase(notificationService)
+	friendRepo := repository.NewFriendRepository(db)
+	friendService := service.NewFriendService(friendRepo)
+	friendUC := usecase.NewFriendUsecase(friendService, userService, notificationService)
 	handler := router.New(
 		router.Middlewares{
 			RequestLogger: middleware.RequestLogger(),
@@ -160,6 +163,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 			Health:        controller.NewHealthController(database.Pinger{DB: db}),
 			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
 			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
+			Friends:       controller.NewFriendController(friendUC),
 			Trip:          controller.NewTripController(tripUC),
 			Notifications: controller.NewNotificationController(notificationUC),
 		},

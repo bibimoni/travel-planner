@@ -38,6 +38,65 @@ definitions:
     required:
     - email
     type: object
+  controller.friendRequestResponse:
+    properties:
+      requested_at:
+        type: string
+      user:
+        $ref: '#/definitions/controller.friendUserResponse'
+    type: object
+  controller.friendRequestsResponse:
+    properties:
+      received:
+        items:
+          $ref: '#/definitions/controller.friendRequestResponse'
+        type: array
+      sent:
+        items:
+          $ref: '#/definitions/controller.friendRequestResponse'
+        type: array
+    type: object
+  controller.friendResponse:
+    properties:
+      since:
+        type: string
+      user:
+        $ref: '#/definitions/controller.friendUserResponse'
+    type: object
+  controller.friendSearchRequest:
+    properties:
+      q:
+        type: string
+    required:
+    - q
+    type: object
+  controller.friendSendRequest:
+    properties:
+      user_id:
+        type: string
+    required:
+    - user_id
+    type: object
+  controller.friendUserResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+      username:
+        type: string
+    type: object
+  controller.friendUserSearchResponse:
+    properties:
+      email:
+        type: string
+      relation:
+        type: string
+      user:
+        $ref: '#/definitions/controller.friendUserResponse'
+    type: object
   controller.loginRequest:
     properties:
       accepted_terms_version:
@@ -532,6 +591,284 @@ paths:
       summary: Verify e-mail and create a password account
       tags:
       - auth
+  /api/v1/friends:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.friendResponse'
+                  type: array
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List only the caller's friends, newest first
+      tags:
+      - friends
+  /api/v1/friends/{user_id}:
+    delete:
+      parameters:
+      - description: Friend account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: End a friendship without changing shared trips or memberships
+      tags:
+      - friends
+  /api/v1/friends/requests:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.friendRequestsResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List the caller's sent and received pending requests
+      tags:
+      - friends
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Recipient account
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.friendSendRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.friendRequestResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ALREADY_FRIENDS; FRIEND_REQUEST_PENDING
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Send a pending friend request and notify its recipient
+      tags:
+      - friends
+  /api/v1/friends/requests/{user_id}:
+    delete:
+      parameters:
+      - description: Recipient account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: FRIEND_REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ALREADY_FRIENDS
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Delete a sent pending friend request
+      tags:
+      - friends
+  /api/v1/friends/requests/{user_id}/accept:
+    post:
+      parameters:
+      - description: Original sender account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.friendResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: FRIEND_REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ALREADY_FRIENDS
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Accept a received friend request and notify its sender
+      tags:
+      - friends
+  /api/v1/friends/requests/{user_id}/decline:
+    post:
+      parameters:
+      - description: Original sender account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: FRIEND_REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Delete a received friend request without notifying its sender
+      tags:
+      - friends
   /api/v1/me:
     get:
       produces:
@@ -1063,6 +1400,57 @@ paths:
       summary: Get a trip
       tags:
       - trips
+  /api/v1/users/search:
+    get:
+      consumes:
+      - application/json
+      description: The wire method is QUERY (RFC 10008); GET is only a documentation
+        stand-in because Swagger 2.0 has no QUERY method.
+      parameters:
+      - description: E-mail, username or display-name search
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.friendSearchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.friendUserSearchResponse'
+                  type: array
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.q: REQUIRED, TOO_LONG'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: 'Search traveler accounts and their relationship to the caller (wire
+        method: QUERY)'
+      tags:
+      - friends
   /healthz:
     get:
       produces:

@@ -51,6 +51,10 @@ var (
 
 	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
 
+	ErrAlreadyFriends        = &Error{KindConflict, "ALREADY_FRIENDS", "Hai bạn đã là bạn bè."}
+	ErrFriendRequestPending  = &Error{KindConflict, "FRIEND_REQUEST_PENDING", "Đã có lời mời kết bạn đang chờ giữa hai tài khoản."}
+	ErrFriendRequestNotFound = &Error{KindNotFound, "FRIEND_REQUEST_NOT_FOUND", "Lời mời kết bạn không còn hiệu lực."}
+
 	ErrEmailTaken         = &Error{KindConflict, "EMAIL_TAKEN", "Email đã được sử dụng"}
 	ErrInvalidCredentials = &Error{KindUnauthenticated, "INVALID_CREDENTIALS", "Thông tin đăng nhập không đúng"}
 	ErrAccountLocked      = &Error{KindForbidden, "ACCOUNT_LOCKED", "Tài khoản đang bị khóa. Vui lòng liên hệ hỗ trợ."}

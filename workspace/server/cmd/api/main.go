@@ -108,6 +108,9 @@ func main() {
 			EmailRatePerSec: cfg.Notifications.Email.RatePerSec,
 		})
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc)
+	friendRepo := repository.NewFriendRepository(db)
+	friendSvc := service.NewFriendService(friendRepo)
+	friendUC := usecase.NewFriendUsecase(friendSvc, userSvc, notificationSvc)
 
 	handler := router.New(
 		router.Middlewares{
@@ -122,6 +125,7 @@ func main() {
 			Health:        controller.NewHealthController(database.Pinger{DB: db}),
 			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
 			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
+			Friends:       controller.NewFriendController(friendUC),
 			Trip:          controller.NewTripController(tripUC),
 			Notifications: controller.NewNotificationController(notificationUC),
 		},

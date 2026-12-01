@@ -21,6 +21,7 @@ type Controllers struct {
 	Health        *controller.HealthController
 	Auth          *controller.AuthController
 	User          *controller.UserController
+	Friends       *controller.FriendController
 	Trip          *controller.TripController
 	Notifications *controller.NotificationController
 }
@@ -66,6 +67,23 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			{
 				sessions.GET("", c.Auth.ListSessions())
 				sessions.DELETE(common.PathSessionID, c.Auth.EndSession())
+			}
+		}
+		users := protected.Group(common.PathUsers)
+		{
+			users.Handle(common.MethodQuery, common.PathSearch, c.Friends.SearchUsers())
+		}
+		friends := protected.Group(common.PathFriends)
+		{
+			friends.GET("", c.Friends.ListFriends())
+			friends.DELETE(common.PathUserID, c.Friends.Unfriend())
+			requests := friends.Group(common.PathRequests)
+			{
+				requests.GET("", c.Friends.ListFriendRequests())
+				requests.POST("", c.Friends.SendFriendRequest())
+				requests.DELETE(common.PathUserID, c.Friends.RevokeFriendRequest())
+				requests.POST(common.PathUserID+common.PathAccept, c.Friends.AcceptFriendRequest())
+				requests.POST(common.PathUserID+common.PathDecline, c.Friends.DeclineFriendRequest())
 			}
 		}
 		trips := protected.Group(common.PathTrips)

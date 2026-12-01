@@ -96,6 +96,33 @@ func (stubNotifications) StreamNotifications(context.Context, *usecase.Notificat
 	return nil, nil
 }
 
+type stubFriends struct{}
+
+func (stubFriends) SearchUsers(context.Context, *usecase.FriendSearchInput) (*usecase.FriendSearchOutput, error) {
+	return &usecase.FriendSearchOutput{}, nil
+}
+func (stubFriends) SendFriendRequest(context.Context, *usecase.FriendPairInput) (*usecase.FriendRequestOutput, error) {
+	return &usecase.FriendRequestOutput{}, nil
+}
+func (stubFriends) AcceptFriendRequest(context.Context, *usecase.FriendPairInput) (*usecase.FriendOutput, error) {
+	return &usecase.FriendOutput{}, nil
+}
+func (stubFriends) DeclineFriendRequest(context.Context, *usecase.FriendPairInput) (*usecase.FriendMutationOutput, error) {
+	return &usecase.FriendMutationOutput{}, nil
+}
+func (stubFriends) RevokeFriendRequest(context.Context, *usecase.FriendPairInput) (*usecase.FriendMutationOutput, error) {
+	return &usecase.FriendMutationOutput{}, nil
+}
+func (stubFriends) Unfriend(context.Context, *usecase.FriendPairInput) (*usecase.FriendMutationOutput, error) {
+	return &usecase.FriendMutationOutput{}, nil
+}
+func (stubFriends) ListFriends(context.Context, *usecase.FriendListInput) (*usecase.FriendListOutput, error) {
+	return &usecase.FriendListOutput{}, nil
+}
+func (stubFriends) ListFriendRequests(context.Context, *usecase.FriendListInput) (*usecase.FriendRequestsOutput, error) {
+	return &usecase.FriendRequestsOutput{}, nil
+}
+
 func get(docs router.Docs, path string) int {
 	gin.SetMode(gin.TestMode)
 	noop := func(c *gin.Context) {}
@@ -105,6 +132,7 @@ func get(docs router.Docs, path string) int {
 			Health:        controller.NewHealthController(okPinger{}),
 			Auth:          controller.NewAuthController(stubAuth{}, false),
 			User:          controller.NewUserController(stubUsers{}, 5<<20),
+			Friends:       controller.NewFriendController(stubFriends{}),
 			Trip:          controller.NewTripController(stubTrips{}),
 			Notifications: controller.NewNotificationController(stubNotifications{}),
 		},

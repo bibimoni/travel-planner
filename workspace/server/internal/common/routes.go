@@ -4,6 +4,7 @@ const (
 	ParamTripID         = "trip_id"
 	ParamNotificationID = "notification_id"
 	ParamSessionID      = "session_id"
+	ParamUserID         = "user_id"
 )
 
 const (
@@ -25,6 +26,15 @@ const (
 	PathAvatar    = "/avatar"
 	PathSessions  = "/sessions"
 	PathSessionID = "/:" + ParamSessionID
+	PathUserID    = "/:" + ParamUserID
+
+	PathUsers  = "/users"
+	PathSearch = "/search"
+
+	PathFriends  = "/friends"
+	PathRequests = "/requests"
+	PathAccept   = "/accept"
+	PathDecline  = "/decline"
 
 	PathTrips  = "/trips"
 	PathTripID = "/:" + ParamTripID

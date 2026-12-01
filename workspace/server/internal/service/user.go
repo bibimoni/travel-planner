@@ -17,6 +17,7 @@ type UserService interface {
 	ByEmail(ctx context.Context, email string) (model.User, error)
 	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
+	Search(ctx context.Context, callerID, query string) ([]model.User, error)
 	UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error)
 	ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error)
 	RemoveAvatar(ctx context.Context, userID string) (model.User, error)
@@ -94,6 +95,10 @@ func (s *userService) ByIdentifier(ctx context.Context, identifier string) (mode
 
 func (s *userService) ByID(ctx context.Context, userID string) (model.User, error) {
 	return s.users.ByID(ctx, userID)
+}
+
+func (s *userService) Search(ctx context.Context, callerID, query string) ([]model.User, error) {
+	return s.users.Search(ctx, callerID, query)
 }
 
 func (s *userService) UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error) {
