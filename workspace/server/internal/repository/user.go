@@ -187,6 +187,7 @@ func (r *userRepository) AcceptTerms(ctx context.Context, userID, termsVersion s
 
 func (r *userRepository) CurrentTermsVersion(ctx context.Context) (string, error) {
 	var version string
+	// Versions must be ISO dates, so lexicographic descending order selects the current version.
 	err := r.db.WithContext(ctx).Table("terms").Select("version").Order("version DESC").Limit(1).Scan(&version).Error
 	if err != nil {
 		return "", fmt.Errorf("get current terms version: %w", err)

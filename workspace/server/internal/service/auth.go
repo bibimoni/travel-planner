@@ -134,7 +134,11 @@ func (s *authService) HashPassword(password string) (string, error) {
 }
 
 func (s *authService) CheckPassword(hash, password string) bool {
-	return hash != "" && bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+	if hash == "" {
+		// This fixed dummy keeps unknown and Google-only identifiers on the same bcrypt path.
+		hash = "$2a$10$6SDDj1xaY4TLXT5cQdWCI.MqusimMtrACHP38GBZ9JV0pF58y31q."
+	}
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 
 func (s *authService) VerifyAccessToken(token string) (string, string, error) {

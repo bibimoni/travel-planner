@@ -198,6 +198,26 @@ func TestUC_01_0001_Exception_PasswordRules(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, recorder.Code, "rejected attempts leave the code usable")
 }
 
+func TestUC_01_0001_Exception_PasswordTooLong(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	email := "long-password@example.com"
+	code := requestRegistrationCode(t, app, email)
+	longPassword := strings.Repeat("A", 71) + "a1" // 73 bytes, with an uppercase letter and a digit.
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
+		"email": email, "code": code, "password": longPassword,
+	})
+	assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code, recorder.Body.String())
+	body := decodeAuthResponse(t, recorder)
+	assert.Equal(t, "INVALID_INPUT", body.Code)
+	assert.Equal(t, "INVALID_FORMAT", body.Errors["password"])
+
+	recorder = postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
+		"email": email, "code": code, "password": "Password1",
+	})
+	assert.Equal(t, http.StatusCreated, recorder.Code, "the rejected long password does not consume the code")
+}
+
 func TestUC_01_0001_Exception_PasswordConfirmationMismatch(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)
@@ -425,6 +445,11 @@ func TestUC_01_0002_Exception_AccountLocked(t *testing.T) {
 		Email: "locked@example.com", Username: "locked.user", Password: "Password1", TermsVersion: testTermsVersion, Locked: true,
 	})
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
+		map[string]any{"identifier": "locked.user", "password": "WrongPassword1"})
+	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
+	assert.Equal(t, "INVALID_CREDENTIALS", decodeAuthResponse(t, recorder).Code, "a wrong password reveals neither existence nor lock state")
+
+	recorder = postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
 		map[string]any{"identifier": "locked.user", "password": "Password1"})
 	assert.Equal(t, http.StatusForbidden, recorder.Code)
 	assert.Equal(t, "ACCOUNT_LOCKED", decodeAuthResponse(t, recorder).Code)

@@ -133,17 +133,15 @@ func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, e
 		return nil, err
 	}
 	user, err := u.users.ByIdentifier(ctx, identifier)
-	if errors.Is(err, model.ErrNotFound) {
-		return nil, model.ErrInvalidCredentials
-	}
-	if err != nil {
+	if err != nil && !errors.Is(err, model.ErrNotFound) {
 		return nil, err
+	}
+	passwordMatches := u.auth.CheckPassword(user.PasswordHash, in.Password)
+	if err != nil || user.PasswordHash == "" || !passwordMatches {
+		return nil, model.ErrInvalidCredentials
 	}
 	if user.Locked {
 		return nil, model.ErrAccountLocked
-	}
-	if !u.auth.CheckPassword(user.PasswordHash, in.Password) {
-		return nil, model.ErrInvalidCredentials
 	}
 	currentTerms, err := u.users.CurrentTermsVersion(ctx)
 	if err != nil {
@@ -211,7 +209,7 @@ func validPassword(password string) error {
 		upper = upper || unicode.IsUpper(character)
 		digit = digit || unicode.IsDigit(character)
 	}
-	if utf8.RuneCountInString(password) < 8 || !upper || !digit {
+	if utf8.RuneCountInString(password) < 8 || len(password) > 72 || !upper || !digit {
 		return model.InvalidFields{"password": model.RuleFormat}
 	}
 	return nil
