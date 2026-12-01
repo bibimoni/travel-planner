@@ -177,6 +177,9 @@ func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, e
 	}
 	passwordMatches := u.auth.CheckPassword(user.PasswordHash, in.Password)
 	if err != nil || user.PasswordHash == "" || !passwordMatches {
+		if recordErr := u.auth.RecordLoginFailure(ctx, identifier); recordErr != nil {
+			return nil, recordErr
+		}
 		return nil, model.ErrInvalidCredentials
 	}
 	if user.Locked {

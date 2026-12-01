@@ -20,9 +20,10 @@ type CodeStore interface {
 	Delete(ctx context.Context, key string) error
 }
 
-// RateLimiter allows at most limit calls for a key in each fixed window.
+// RateLimiter allows at most limit calls for a key in each fixed window; Check does not consume quota.
 type RateLimiter interface {
 	Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
+	Check(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
 }
 
 type EmailMessage struct {

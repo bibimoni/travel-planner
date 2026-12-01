@@ -45,6 +45,34 @@ func TestRateLimiter(t *testing.T) {
 	}
 }
 
+func TestRateLimiterCheckDoesNotConsume(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		open func(t *testing.T) service.RateLimiter
+	}{
+		{name: "memory", open: func(t *testing.T) service.RateLimiter { return platform.NewMemoryRateLimiter() }},
+		{name: "redis", open: openRedisRateLimiter},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			limiter := tc.open(t)
+			ctx := context.Background()
+			for attempt := 0; attempt < 3; attempt++ {
+				allowed, err := limiter.Check(ctx, "login:successful@example.com", 2, time.Minute)
+				require.NoError(t, err)
+				assert.True(t, allowed, "checking the current failure count does not increment it")
+			}
+			for attempt := 0; attempt < 2; attempt++ {
+				allowed, err := limiter.Allow(ctx, "login:successful@example.com", 2, time.Minute)
+				require.NoError(t, err)
+				assert.True(t, allowed)
+			}
+			allowed, err := limiter.Check(ctx, "login:successful@example.com", 2, time.Minute)
+			require.NoError(t, err)
+			assert.False(t, allowed)
+		})
+	}
+}
+
 func openRedisRateLimiter(t *testing.T) service.RateLimiter {
 	t.Helper()
 	return platform.NewRedisRateLimiter(redisClient(t))

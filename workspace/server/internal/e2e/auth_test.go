@@ -438,6 +438,31 @@ func TestUC_01_0002_Exception_LoginRateLimited(t *testing.T) {
 	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
 }
 
+func TestUC_01_0002_Exception_LoginRateLimitCountsOnlyFailures(t *testing.T) {
+	app := newTestHarness(t, func(cfg *config.Config) {
+		cfg.RateLimit.Login.Count = 2
+		cfg.RateLimit.Login.Window = time.Minute
+	})
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{
+		Email: "failure-limit@example.com", Username: "failure.limit", Password: "Password1", TermsVersion: testTermsVersion,
+	})
+	for attempt := 0; attempt < 3; attempt++ {
+		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
+			map[string]any{"identifier": "failure-limit@example.com", "password": "Password1"})
+		require.Equal(t, http.StatusOK, recorder.Code, "successful sign-ins must not consume failure quota: %s", recorder.Body.String())
+	}
+	for attempt := 0; attempt < 2; attempt++ {
+		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
+			map[string]any{"identifier": "failure-limit@example.com", "password": "WrongPassword1"})
+		require.Equal(t, http.StatusUnauthorized, recorder.Code, recorder.Body.String())
+	}
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
+		map[string]any{"identifier": "failure-limit@example.com", "password": "Password1"})
+	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "the failure limit is checked before comparing the correct password")
+	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
+}
+
 func TestUC_01_0002_Exception_AccountLocked(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)

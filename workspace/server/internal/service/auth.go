@@ -43,6 +43,7 @@ type AuthService interface {
 	CheckRegistrationRate(ctx context.Context, email string) error
 	CheckRegistrationVerifyRate(ctx context.Context, email string) error
 	CheckLoginRate(ctx context.Context, identifier string) error
+	RecordLoginFailure(ctx context.Context, identifier string) error
 	CheckForgotPasswordRate(ctx context.Context, email string) error
 	CheckResetPasswordRate(ctx context.Context, email string) error
 	SendRegistrationCode(ctx context.Context, email, termsVersion, returnTo string) error
@@ -83,6 +84,17 @@ func (s *authService) CheckRegistrationVerifyRate(ctx context.Context, email str
 }
 
 func (s *authService) CheckLoginRate(ctx context.Context, identifier string) error {
+	allowed, err := s.limits.Check(ctx, "login:"+identifier, s.config.LoginRate.Count, s.config.LoginRate.Window)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return model.ErrRateLimited
+	}
+	return nil
+}
+
+func (s *authService) RecordLoginFailure(ctx context.Context, identifier string) error {
 	return s.checkRate(ctx, "login:", identifier, s.config.LoginRate)
 }
 

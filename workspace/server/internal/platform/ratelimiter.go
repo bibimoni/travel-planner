@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -36,6 +37,20 @@ func (s *redisRateLimiter) Allow(ctx context.Context, key string, limit int, win
 	return allowed == 1, nil
 }
 
+func (s *redisRateLimiter) Check(ctx context.Context, key string, limit int, window time.Duration) (bool, error) {
+	if limit <= 0 || window <= 0 {
+		return false, fmt.Errorf("rate limit and window must be positive")
+	}
+	count, err := s.client.Get(ctx, rateLimitPrefix+key).Int()
+	if errors.Is(err, redis.Nil) {
+		return true, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("check rate limit: %w", err)
+	}
+	return count < limit, nil
+}
+
 type memoryRate struct {
 	startedAt time.Time
 	count     int
@@ -64,4 +79,14 @@ func (s *memoryRateLimiter) Allow(_ context.Context, key string, limit int, wind
 	current.count++
 	s.windows[key] = current
 	return current.count <= limit, nil
+}
+
+func (s *memoryRateLimiter) Check(_ context.Context, key string, limit int, window time.Duration) (bool, error) {
+	if limit <= 0 || window <= 0 {
+		return false, fmt.Errorf("rate limit and window must be positive")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	current := s.windows[key]
+	return current.count < limit || current.count > 0 && time.Since(current.startedAt) >= window, nil
 }
