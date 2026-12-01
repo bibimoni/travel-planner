@@ -17,6 +17,7 @@ const (
 	KindNotFound        Kind = "not_found"
 	KindConflict        Kind = "conflict"
 	KindUnavailable     Kind = "unavailable"
+	KindRateLimited     Kind = "rate_limited"
 	KindInternal        Kind = "internal"
 )
 
@@ -41,6 +42,7 @@ var (
 	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Not found."}
 	ErrConflict        = &Error{KindConflict, "CONFLICT", "This conflicts with the current state."}
 	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "The service is temporarily unavailable."}
+	ErrRateLimited     = &Error{KindRateLimited, "RATE_LIMITED", "Bạn thử lại sau vài phút"}
 	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
 
 	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
@@ -54,6 +56,7 @@ var general = map[Kind]error{
 	KindNotFound:        ErrNotFound,
 	KindConflict:        ErrConflict,
 	KindUnavailable:     ErrUnavailable,
+	KindRateLimited:     ErrRateLimited,
 	KindInternal:        ErrInternal,
 }
 
