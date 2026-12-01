@@ -29,10 +29,11 @@ type userService struct {
 	users          repository.UserRepository
 	objects        ObjectStore
 	publicBasePath string
+	avatar         AvatarConfig
 }
 
-func NewUserService(users repository.UserRepository, objects ObjectStore, publicBasePath string) UserService {
-	return &userService{users: users, objects: objects, publicBasePath: strings.TrimRight(publicBasePath, "/")}
+func NewUserService(users repository.UserRepository, objects ObjectStore, publicBasePath string, avatar AvatarConfig) UserService {
+	return &userService{users: users, objects: objects, publicBasePath: strings.TrimRight(publicBasePath, "/"), avatar: avatar}
 }
 
 func (s *userService) CreateTraveler(ctx context.Context, email, passwordHash, termsVersion string) (model.User, error) {

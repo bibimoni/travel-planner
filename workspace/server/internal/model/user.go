@@ -2,6 +2,14 @@ package model
 
 import "time"
 
+// Avatar wire signatures identify formats before decoding untrusted image data.
+const (
+	AvatarJPEGSignature = "\xff\xd8\xff"
+	AvatarPNGSignature  = "\x89PNG\r\n\x1a\n"
+	AvatarWebPContainer = "RIFF"
+	AvatarWebPFormat    = "WEBP"
+)
+
 type User struct {
 	ID                   string
 	Email                string

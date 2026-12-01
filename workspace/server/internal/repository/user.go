@@ -91,9 +91,14 @@ type UserRepository interface {
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
 }
 
-type userRepository struct{ db *gorm.DB }
+type userRepository struct {
+	db                *gorm.DB
+	searchResultLimit int
+}
 
-func NewUserRepository(db *gorm.DB) UserRepository { return &userRepository{db: db} }
+func NewUserRepository(db *gorm.DB, searchResultLimit int) UserRepository {
+	return &userRepository{db: db, searchResultLimit: searchResultLimit}
+}
 
 func (r *userRepository) CreateTraveler(ctx context.Context, params CreateTravelerParams) (model.User, error) {
 	var userID string
@@ -181,7 +186,7 @@ func (r *userRepository) Search(ctx context.Context, callerID, query string) ([]
 		Joins("JOIN travelers ON travelers.user_id = users.user_id").
 		Where("users.user_id <> ? AND users.type = 'traveler'", callerID).
 		Where(`(lower(users.email) = lower(?) OR position(lower(?) in lower(users.username)) > 0)`, query, lowerQuery).
-		Order("travelers.display_name").Order("users.username").Order("users.user_id").Limit(50).Find(&rows).Error
+		Order("travelers.display_name").Order("users.username").Order("users.user_id").Limit(r.searchResultLimit).Find(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("search users: %w", err)
 	}

@@ -35,6 +35,7 @@ type Config struct {
 	Database      Database      `koanf:"database"`
 	Redis         Redis         `koanf:"redis"`
 	Matrix        Matrix        `koanf:"matrix"`
+	Users         Users         `koanf:"users"`
 	Auth          Auth          `koanf:"auth"`
 	RateLimit     RateLimit     `koanf:"rate_limit"`
 	SMTP          SMTP          `koanf:"smtp"`
@@ -56,7 +57,8 @@ type Server struct {
 }
 
 type Database struct {
-	URL string `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
+	URL                string        `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
+	SlowQueryThreshold time.Duration `koanf:"slow_query_threshold"`
 }
 
 type Redis struct {
@@ -65,6 +67,10 @@ type Redis struct {
 
 type Matrix struct {
 	ServerName string `koanf:"server_name"`
+}
+
+type Users struct {
+	SearchResultLimit int `koanf:"search_result_limit"`
 }
 
 type Auth struct {
@@ -90,35 +96,45 @@ type RateLimitRule struct {
 }
 
 type SMTP struct {
-	Host     string `koanf:"host"`
-	Port     int    `koanf:"port"`
-	From     string `koanf:"from"`
-	Username string `koanf:"username"` // secret: set HARMOTREK_SMTP__USERNAME
-	Password string `koanf:"password"` // secret: set HARMOTREK_SMTP__PASSWORD
+	Host        string        `koanf:"host"`
+	Port        int           `koanf:"port"`
+	From        string        `koanf:"from"`
+	DialTimeout time.Duration `koanf:"dial_timeout"`
+	IOTimeout   time.Duration `koanf:"io_timeout"`
+	Username    string        `koanf:"username"` // secret: set HARMOTREK_SMTP__USERNAME
+	Password    string        `koanf:"password"` // secret: set HARMOTREK_SMTP__PASSWORD
 }
 
 type Storage struct {
-	Endpoint       string `koanf:"endpoint"`
-	Bucket         string `koanf:"bucket"`
-	PublicBasePath string `koanf:"public_base_path"`
-	AvatarMaxBytes int64  `koanf:"avatar_max_bytes"`
-	AccessKey      string `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
-	SecretKey      string `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
+	Endpoint         string `koanf:"endpoint"`
+	Bucket           string `koanf:"bucket"`
+	PublicBasePath   string `koanf:"public_base_path"`
+	AvatarMaxBytes   int64  `koanf:"avatar_max_bytes"`
+	AvatarOutputSide int    `koanf:"avatar_output_side"`
+	AvatarMaxAxis    int    `koanf:"avatar_max_axis"`
+	AvatarMaxPixels  int64  `koanf:"avatar_max_pixels"`
+	AccessKey        string `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
+	SecretKey        string `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
 }
 
 type Notifications struct {
 	BatchSize         int               `koanf:"batch_size"`
+	DefaultPageSize   int               `koanf:"default_page_size"`
+	MaxPageSize       int               `koanf:"max_page_size"`
 	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
 	Email             NotificationEmail `koanf:"email"`
 }
 
 type NotificationEmail struct {
-	BatchSize  int `koanf:"batch_size"`
-	RatePerSec int `koanf:"rate_per_sec"`
+	BatchSize      int           `koanf:"batch_size"`
+	RatePerSec     int           `koanf:"rate_per_sec"`
+	PollInterval   time.Duration `koanf:"poll_interval"`
+	RequeueTimeout time.Duration `koanf:"requeue_timeout"`
 }
 
 type CORS struct {
-	AllowedOrigins []string `koanf:"allowed_origins"`
+	AllowedOrigins []string      `koanf:"allowed_origins"`
+	MaxAge         time.Duration `koanf:"max_age"`
 }
 
 func (c Config) Addr() string        { return fmt.Sprintf("%s:%d", c.Server.Host, c.Server.Port) }
@@ -170,8 +186,36 @@ func (c Config) validate() error {
 	if !c.IsDevelopment() && len(c.CORS.AllowedOrigins) == 0 {
 		errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
 	}
-	if c.Server.Port <= 0 {
-		errs = append(errs, errors.New("server.port must be positive"))
+	for name, value := range map[string]int{
+		"server.port":                     c.Server.Port,
+		"users.search_result_limit":       c.Users.SearchResultLimit,
+		"storage.avatar_output_side":      c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":         c.Storage.AvatarMaxAxis,
+		"notifications.default_page_size": c.Notifications.DefaultPageSize,
+		"notifications.max_page_size":     c.Notifications.MaxPageSize,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	if c.Storage.AvatarMaxPixels <= 0 {
+		errs = append(errs, errors.New("storage.avatar_max_pixels must be positive"))
+	}
+	for name, value := range map[string]time.Duration{
+		"database.slow_query_threshold":       c.Database.SlowQueryThreshold,
+		"smtp.dial_timeout":                   c.SMTP.DialTimeout,
+		"smtp.io_timeout":                     c.SMTP.IOTimeout,
+		"notifications.heartbeat_interval":    c.Notifications.HeartbeatInterval,
+		"notifications.email.poll_interval":   c.Notifications.Email.PollInterval,
+		"notifications.email.requeue_timeout": c.Notifications.Email.RequeueTimeout,
+		"cors.max_age":                        c.CORS.MaxAge,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	if c.Notifications.DefaultPageSize > c.Notifications.MaxPageSize {
+		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
 	}
 	return errors.Join(errs...)
 }

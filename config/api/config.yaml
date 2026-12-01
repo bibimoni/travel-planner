@@ -13,8 +13,15 @@ server:
   write_timeout: 0s        # 0 = no limit; SSE responses stay open
   shutdown_timeout: 10s
 
+database:
+  slow_query_threshold: 200ms
+  # url comes from HARMOTREK_DATABASE__URL.
+
 matrix:
   server_name: harmotrek.local
+
+users:
+  search_result_limit: 50
 
 auth:
   registration_code_ttl: 24h
@@ -35,6 +42,8 @@ smtp:
   host: mailpit
   port: 1025
   from: no-reply@harmotrek.local
+  dial_timeout: 10s
+  io_timeout: 10s
   # username and password come from HARMOTREK_SMTP__USERNAME/PASSWORD.
 
 storage:
@@ -42,14 +51,21 @@ storage:
   bucket: harmotrek
   public_base_path: /storage
   avatar_max_bytes: 5242880
+  avatar_output_side: 512
+  avatar_max_axis: 10000
+  avatar_max_pixels: 25000000
   # access_key and secret_key come from HARMOTREK_STORAGE__ACCESS_KEY/SECRET_KEY.
 
 notifications:
   batch_size: 500
+  default_page_size: 20
+  max_page_size: 50
   heartbeat_interval: 25s
   email:
     batch_size: 50
     rate_per_sec: 10
+    poll_interval: 100ms
+    requeue_timeout: 5s
 
 # redis.url comes from HARMOTREK_REDIS__URL.
 
@@ -57,3 +73,4 @@ cors:
   # Origins of the web app; browser calls through Nginx on the same origin do not need CORS.
   allowed_origins:
     - http://localhost:3000
+  max_age: 12h

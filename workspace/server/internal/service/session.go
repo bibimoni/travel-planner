@@ -102,7 +102,7 @@ func (s *sessionService) RevokeOthers(ctx context.Context, userID, currentSessio
 }
 
 func newRefreshToken() (string, string, error) {
-	bytes := make([]byte, 32)
+	bytes := make([]byte, model.RefreshTokenBytes)
 	if _, err := rand.Read(bytes); err != nil {
 		return "", "", fmt.Errorf("generate refresh token: %w", err)
 	}
@@ -112,7 +112,7 @@ func newRefreshToken() (string, string, error) {
 
 func hashRefreshToken(token string) (string, error) {
 	bytes, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil || len(bytes) != 32 {
+	if err != nil || len(bytes) != model.RefreshTokenBytes {
 		return "", model.ErrUnauthenticated
 	}
 	sum := sha256.Sum256(bytes)

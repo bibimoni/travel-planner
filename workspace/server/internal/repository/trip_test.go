@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,7 +23,7 @@ func TestTripRepository(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, dsn)
+	db, err := database.NewPostgres(ctx, dsn, time.Second)
 	require.NoError(t, err)
 	repo := repository.NewTripRepository(db)
 

@@ -187,6 +187,7 @@ func TestEmailWorkerBatchesRatesAndStops(t *testing.T) {
 	}
 	notifications := service.NewNotificationService(new(notificationRepoStub), nil, nil, queue, mailer, service.NotificationConfig{
 		BatchSize: 10, EmailBatchSize: 2, EmailRatePerSec: 50,
+		EmailPollInterval: time.Millisecond, EmailRequeueTimeout: time.Second,
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)

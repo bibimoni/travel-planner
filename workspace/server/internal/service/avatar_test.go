@@ -17,6 +17,7 @@ func TestAvatarDimensionGuardSkipsFullDecode(t *testing.T) {
 		fullDecodeCalled := false
 		_, err := processAvatarWithDecoders(
 			[]byte("\x89PNG\r\n\x1a\n tiny compressed header"),
+			AvatarConfig{OutputSide: 512, MaxAxis: 10_000, MaxPixels: 25_000_000},
 			func(io.Reader) (image.Config, string, error) {
 				return image.Config{Width: dimensions.X, Height: dimensions.Y}, "png", nil
 			},

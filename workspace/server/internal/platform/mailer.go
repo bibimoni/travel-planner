@@ -17,11 +17,13 @@ import (
 )
 
 type SMTPConfig struct {
-	Host     string
-	Port     int
-	From     string
-	Username string
-	Password string
+	Host        string
+	Port        int
+	From        string
+	DialTimeout time.Duration
+	IOTimeout   time.Duration
+	Username    string
+	Password    string
 }
 
 type smtpMailer struct{ config SMTPConfig }
@@ -44,11 +46,11 @@ func (m *smtpMailer) Send(ctx context.Context, message service.EmailMessage) err
 	}
 
 	addr := net.JoinHostPort(m.config.Host, fmt.Sprint(m.config.Port))
-	conn, err := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "tcp", addr)
+	conn, err := (&net.Dialer{Timeout: m.config.DialTimeout}).DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("connect SMTP: %w", err)
 	}
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(m.config.IOTimeout)
 	if at, ok := ctx.Deadline(); ok && at.Before(deadline) {
 		deadline = at
 	}

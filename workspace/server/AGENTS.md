@@ -43,6 +43,7 @@
 
 ## Config
 
+- Every tunable (limit, size, count, TTL, timeout, interval, rate, batch) is a config field with its default in `config/api/config.yaml`; code holds only protocol facts and report-defined domain rules, as named constants in `model`.
 - The only config file is `config/api/config.yaml` at the repo root, mounted by Compose; secrets come from env vars set in `compose.yaml` from the root `.env`.
 - `environment: development` is dev mode: console logs, gin debug, CORS open to any origin, Swagger UI at `/swagger/index.html`. Every other environment requires `cors.allowed_origins`.
 - List settings read from env vars are comma-separated; add the key to `listKeys` in `config.go`.

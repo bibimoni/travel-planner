@@ -16,8 +16,6 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
-const defaultNotificationHeartbeat = 25 * time.Second
-
 type notificationSessionState interface {
 	Active(ctx context.Context, sessionID string) (model.LoginSession, error)
 }
@@ -33,12 +31,8 @@ type NotificationController struct {
 	heartbeatInterval time.Duration
 }
 
-func NewNotificationController(uc usecase.NotificationUsecase, sessions notificationSessionState, users notificationAccountState, heartbeat ...time.Duration) *NotificationController {
-	interval := defaultNotificationHeartbeat
-	if len(heartbeat) > 0 && heartbeat[0] > 0 {
-		interval = heartbeat[0]
-	}
-	return &NotificationController{uc: uc, sessions: sessions, users: users, heartbeatInterval: interval}
+func NewNotificationController(uc usecase.NotificationUsecase, sessions notificationSessionState, users notificationAccountState, heartbeat time.Duration) *NotificationController {
+	return &NotificationController{uc: uc, sessions: sessions, users: users, heartbeatInterval: heartbeat}
 }
 
 // ListNotifications implements UC-05-0014.

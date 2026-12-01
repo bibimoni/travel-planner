@@ -68,6 +68,20 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	})
 
 	isolatedDSN := withSearchPath(t, dsn, schema+",public")
+	t.Setenv("HARMOTREK_DATABASE__URL", isolatedDSN)
+	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "e2e-access-token-secret")
+	configPath := "../../../../config/api/config.yaml"
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		configPath = "/config/api/config.yaml"
+	}
+	cfg, err := config.Load(configPath, "missing.env")
+	require.NoError(t, err)
+	cfg.Database.URL = isolatedDSN
+	cfg.Redis.URL = redisURL
+	for _, change := range adjust {
+		change(&cfg)
+	}
+
 	migrations, err := filepath.Abs("../../migrations")
 	require.NoError(t, err)
 	migration, err := migrate.New((&url.URL{Scheme: "file", Path: migrations}).String(), isolatedDSN)
@@ -79,7 +93,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	}
 	require.NoError(t, errors.Join(sourceErr, driverErr))
 
-	db, err := database.NewPostgres(ctx, isolatedDSN)
+	db, err := database.NewPostgres(ctx, isolatedDSN, cfg.Database.SlowQueryThreshold)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		sqlDB, err := db.DB()
@@ -95,19 +109,6 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		require.NoError(t, redisClient.Close())
 	})
 
-	t.Setenv("HARMOTREK_DATABASE__URL", isolatedDSN)
-	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "e2e-access-token-secret")
-	configPath := "../../../../config/api/config.yaml"
-	if _, err := os.Stat(configPath); os.IsNotExist(err) {
-		configPath = "/config/api/config.yaml"
-	}
-	cfg, err := config.Load(configPath, "missing.env")
-	require.NoError(t, err)
-	cfg.Database.URL = isolatedDSN
-	cfg.Redis.URL = redisURL
-	for _, change := range adjust {
-		change(&cfg)
-	}
 	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
 
 	mailer := platform.NewMemoryMailer()

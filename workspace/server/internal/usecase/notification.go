@@ -49,10 +49,18 @@ type NotificationOpenOutput struct {
 	Available    bool
 }
 
-type notificationUsecase struct{ notifications service.NotificationService }
+type NotificationConfig struct {
+	DefaultPageSize int
+	MaxPageSize     int
+}
 
-func NewNotificationUsecase(notifications service.NotificationService) NotificationUsecase {
-	return &notificationUsecase{notifications: notifications}
+type notificationUsecase struct {
+	notifications service.NotificationService
+	config        NotificationConfig
+}
+
+func NewNotificationUsecase(notifications service.NotificationService, config NotificationConfig) NotificationUsecase {
+	return &notificationUsecase{notifications: notifications, config: config}
 }
 
 func (u *notificationUsecase) ListNotifications(ctx context.Context, in *NotificationListInput) (*NotificationListOutput, error) {
@@ -61,13 +69,13 @@ func (u *notificationUsecase) ListNotifications(ctx context.Context, in *Notific
 		page = 1
 	}
 	if pageSize == 0 {
-		pageSize = 20
+		pageSize = u.config.DefaultPageSize
 	}
 	fields := model.InvalidFields{}
 	if page < 1 {
 		fields["page"] = model.RuleInvalid
 	}
-	if pageSize < 1 || pageSize > 50 {
+	if pageSize < 1 || pageSize > u.config.MaxPageSize {
 		fields["page_size"] = model.RuleInvalid
 	}
 	if len(fields) > 0 {

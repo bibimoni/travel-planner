@@ -39,6 +39,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	if mailer == nil {
 		mailer = platform.NewSMTPMailer(platform.SMTPConfig{
 			Host: cfg.SMTP.Host, Port: cfg.SMTP.Port, From: cfg.SMTP.From,
+			DialTimeout: cfg.SMTP.DialTimeout, IOTimeout: cfg.SMTP.IOTimeout,
 			Username: cfg.SMTP.Username, Password: cfg.SMTP.Password,
 		})
 	}
@@ -53,9 +54,11 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	codeStore := platform.NewRedisCodeStore(redisClient)
 	rateLimiter := platform.NewRedisRateLimiter(redisClient)
-	userRepo := repository.NewUserRepository(db)
+	userRepo := repository.NewUserRepository(db, cfg.Users.SearchResultLimit)
 	sessionRepo := repository.NewLoginSessionRepository(db)
-	userSvc := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath)
+	userSvc := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
+		OutputSide: cfg.Storage.AvatarOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
+	})
 	rateRule := func(rule config.RateLimitRule) service.RateRule {
 		return service.RateRule{Count: rule.Count, Window: rule.Window}
 	}
@@ -84,9 +87,12 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
 		emailQueue, mailer, service.NotificationConfig{
 			BatchSize: cfg.Notifications.BatchSize, EmailBatchSize: cfg.Notifications.Email.BatchSize,
-			EmailRatePerSec: cfg.Notifications.Email.RatePerSec,
+			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
+			EmailPollInterval: cfg.Notifications.Email.PollInterval, EmailRequeueTimeout: cfg.Notifications.Email.RequeueTimeout,
 		})
-	notificationUC := usecase.NewNotificationUsecase(notificationSvc)
+	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
+		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
+	})
 	friendRepo := repository.NewFriendRepository(db)
 	friendSvc := service.NewFriendService(friendRepo)
 	friendUC := usecase.NewFriendUsecase(friendSvc, userSvc, notificationSvc)
@@ -97,6 +103,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			CORS: middleware.CORS(middleware.CORSPolicy{
 				AllowAnyOrigin: cfg.IsDevelopment(),
 				AllowedOrigins: cfg.CORS.AllowedOrigins,
+				MaxAge:         cfg.CORS.MaxAge,
 			}),
 			Authenticate: middleware.Authenticate(authSvc, sessionSvc, userSvc),
 		},

@@ -19,18 +19,18 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
-const (
-	avatarOutputSide = 512
-	maxAvatarAxis    = 10_000
-	maxAvatarPixels  = 25_000_000
-)
+type AvatarConfig struct {
+	OutputSide int
+	MaxAxis    int
+	MaxPixels  int64
+}
 
 func (s *userService) ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error) {
 	current, err := s.users.ByID(ctx, userID)
 	if err != nil {
 		return model.User{}, err
 	}
-	processed, err := processAvatar(encoded)
+	processed, err := processAvatar(encoded, s.avatar)
 	if err != nil {
 		return model.User{}, err
 	}
@@ -87,17 +87,17 @@ func (s *userService) avatarObjectKey(avatarURL *string) string {
 type avatarConfigDecoder func(io.Reader) (image.Config, string, error)
 type avatarDecoder func(io.Reader) (image.Image, string, error)
 
-func processAvatar(encoded []byte) ([]byte, error) {
-	return processAvatarWithDecoders(encoded, image.DecodeConfig, image.Decode)
+func processAvatar(encoded []byte, config AvatarConfig) ([]byte, error) {
+	return processAvatarWithDecoders(encoded, config, image.DecodeConfig, image.Decode)
 }
 
-func processAvatarWithDecoders(encoded []byte, decodeConfig avatarConfigDecoder, decode avatarDecoder) ([]byte, error) {
+func processAvatarWithDecoders(encoded []byte, config AvatarConfig, decodeConfig avatarConfigDecoder, decode avatarDecoder) ([]byte, error) {
 	expectedFormat := avatarMagicFormat(encoded)
 	if expectedFormat == "" {
 		return nil, model.ErrUnsupportedMedia
 	}
 	configuration, format, err := decodeConfig(bytes.NewReader(encoded))
-	if err != nil || format != expectedFormat || !validAvatarDimensions(configuration.Width, configuration.Height) {
+	if err != nil || format != expectedFormat || !validAvatarDimensions(configuration.Width, configuration.Height, config) {
 		return nil, model.ErrUnsupportedMedia
 	}
 	picture, format, err := decode(bytes.NewReader(encoded))
@@ -108,11 +108,11 @@ func processAvatarWithDecoders(encoded []byte, decodeConfig avatarConfigDecoder,
 		picture = orientAvatar(picture, avatarEXIFOrientation(encoded))
 	}
 	bounds := picture.Bounds()
-	if !validAvatarDimensions(bounds.Dx(), bounds.Dy()) {
+	if !validAvatarDimensions(bounds.Dx(), bounds.Dy(), config) {
 		return nil, model.ErrUnsupportedMedia
 	}
-	if max(bounds.Dx(), bounds.Dy()) > avatarOutputSide {
-		width, height := avatarOutputSize(bounds.Dx(), bounds.Dy())
+	if max(bounds.Dx(), bounds.Dy()) > config.OutputSide {
+		width, height := avatarOutputSize(bounds.Dx(), bounds.Dy(), config.OutputSide)
 		resized := image.NewRGBA(image.Rect(0, 0, width, height))
 		xdraw.CatmullRom.Scale(resized, resized.Bounds(), picture, bounds, xdraw.Over, nil)
 		picture = resized
@@ -183,25 +183,25 @@ func orientAvatar(picture image.Image, orientation int) image.Image {
 
 func avatarMagicFormat(encoded []byte) string {
 	switch {
-	case len(encoded) >= 3 && encoded[0] == 0xff && encoded[1] == 0xd8 && encoded[2] == 0xff:
+	case bytes.HasPrefix(encoded, []byte(model.AvatarJPEGSignature)):
 		return "jpeg"
-	case len(encoded) >= 8 && string(encoded[:8]) == "\x89PNG\r\n\x1a\n":
+	case bytes.HasPrefix(encoded, []byte(model.AvatarPNGSignature)):
 		return "png"
-	case len(encoded) >= 12 && string(encoded[:4]) == "RIFF" && string(encoded[8:12]) == "WEBP":
+	case len(encoded) >= 12 && string(encoded[:4]) == model.AvatarWebPContainer && string(encoded[8:12]) == model.AvatarWebPFormat:
 		return "webp"
 	default:
 		return ""
 	}
 }
 
-func validAvatarDimensions(width, height int) bool {
-	return width > 0 && height > 0 && width <= maxAvatarAxis && height <= maxAvatarAxis &&
-		int64(width)*int64(height) <= maxAvatarPixels
+func validAvatarDimensions(width, height int, config AvatarConfig) bool {
+	return width > 0 && height > 0 && width <= config.MaxAxis && height <= config.MaxAxis &&
+		int64(width)*int64(height) <= config.MaxPixels
 }
 
-func avatarOutputSize(width, height int) (int, int) {
+func avatarOutputSize(width, height, outputSide int) (int, int) {
 	if width >= height {
-		return avatarOutputSide, max(1, height*avatarOutputSide/width)
+		return outputSide, max(1, height*outputSide/width)
 	}
-	return max(1, width*avatarOutputSide/height), avatarOutputSide
+	return max(1, width*outputSide/height), outputSide
 }

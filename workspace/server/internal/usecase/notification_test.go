@@ -49,7 +49,7 @@ func TestNotificationListDefaultsAndPageOffset(t *testing.T) {
 	notifications := new(mockNotificationService)
 	notifications.On("List", mock.Anything, "user-1", true, 20, 0).
 		Return([]model.Notification{{ID: "one"}}, int64(1), nil).Once()
-	uc := usecase.NewNotificationUsecase(notifications)
+	uc := newNotificationUsecase(notifications)
 
 	out, err := uc.ListNotifications(context.Background(), &usecase.NotificationListInput{UserID: "user-1", UnreadOnly: true})
 	require.NoError(t, err)
@@ -62,7 +62,7 @@ func TestNotificationListDefaultsAndPageOffset(t *testing.T) {
 
 func TestNotificationListRejectsInvalidPage(t *testing.T) {
 	notifications := new(mockNotificationService)
-	uc := usecase.NewNotificationUsecase(notifications)
+	uc := newNotificationUsecase(notifications)
 
 	_, err := uc.ListNotifications(context.Background(), &usecase.NotificationListInput{UserID: "user-1", Page: 2, PageSize: 51})
 	assert.ErrorIs(t, err, model.ErrInvalidInput)
@@ -82,7 +82,7 @@ func TestOpenNotificationReportsTargetAvailability(t *testing.T) {
 			notifications := new(mockNotificationService)
 			notifications.On("Open", mock.Anything, "user-1", "notification-1").
 				Return(model.Notification{ID: "notification-1", Link: tc.link}, nil).Once()
-			uc := usecase.NewNotificationUsecase(notifications)
+			uc := newNotificationUsecase(notifications)
 
 			out, err := uc.OpenNotification(context.Background(), &usecase.NotificationOpenInput{UserID: "user-1", NotificationID: "notification-1"})
 			require.NoError(t, err)
@@ -94,7 +94,7 @@ func TestOpenNotificationReportsTargetAvailability(t *testing.T) {
 
 func TestReadNotificationsByLinkRejectsExternalLink(t *testing.T) {
 	notifications := new(mockNotificationService)
-	uc := usecase.NewNotificationUsecase(notifications)
+	uc := newNotificationUsecase(notifications)
 
 	_, err := uc.ReadNotificationsByLink(context.Background(), &usecase.NotificationLinkInput{UserID: "user-1", Link: "https://outside.example/phish"})
 	assert.ErrorIs(t, err, model.ErrInvalidInput)
@@ -102,3 +102,7 @@ func TestReadNotificationsByLinkRejectsExternalLink(t *testing.T) {
 }
 
 var _ service.NotificationService = (*mockNotificationService)(nil)
+
+func newNotificationUsecase(notifications service.NotificationService) usecase.NotificationUsecase {
+	return usecase.NewNotificationUsecase(notifications, usecase.NotificationConfig{DefaultPageSize: 20, MaxPageSize: 50})
+}

@@ -16,9 +16,11 @@ import (
 )
 
 type NotificationConfig struct {
-	BatchSize       int
-	EmailBatchSize  int
-	EmailRatePerSec int
+	BatchSize           int
+	EmailBatchSize      int
+	EmailRatePerSec     int
+	EmailPollInterval   time.Duration
+	EmailRequeueTimeout time.Duration
 }
 
 type NotificationService interface {
@@ -217,10 +219,11 @@ func (s *notificationService) Stream(ctx context.Context, userID string) (<-chan
 }
 
 func (s *notificationService) RunEmailWorker(ctx context.Context) error {
-	if s.config.EmailBatchSize <= 0 || s.config.EmailRatePerSec <= 0 {
-		return errors.New("notification email batch size and rate must be positive")
+	if s.config.EmailBatchSize <= 0 || s.config.EmailRatePerSec <= 0 ||
+		s.config.EmailPollInterval <= 0 || s.config.EmailRequeueTimeout <= 0 {
+		return errors.New("notification email batch size, rate, poll interval and requeue timeout must be positive")
 	}
-	poll := time.NewTicker(100 * time.Millisecond)
+	poll := time.NewTicker(s.config.EmailPollInterval)
 	rate := time.NewTicker(max(time.Nanosecond, time.Second/time.Duration(s.config.EmailRatePerSec)))
 	defer poll.Stop()
 	defer rate.Stop()
@@ -260,7 +263,7 @@ func (s *notificationService) restoreEmails(messages []EmailMessage) error {
 		return nil
 	}
 	// Requeueing must outlive worker cancellation so unsent messages are not lost during shutdown.
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), s.config.EmailRequeueTimeout)
 	defer cancel()
 	if err := s.queue.Enqueue(ctx, messages...); err != nil {
 		return fmt.Errorf("restore unsent notification emails: %w", err)

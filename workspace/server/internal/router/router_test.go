@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -136,7 +137,7 @@ func get(docs router.Docs, path string) int {
 			User:          controller.NewUserController(stubUsers{}, 5<<20),
 			Friends:       controller.NewFriendController(stubFriends{}),
 			Trip:          controller.NewTripController(stubTrips{}),
-			Notifications: controller.NewNotificationController(stubNotifications{}, nil, nil),
+			Notifications: controller.NewNotificationController(stubNotifications{}, nil, nil, time.Second),
 		},
 		docs,
 	)

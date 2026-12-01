@@ -16,11 +16,11 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 )
 
-func NewPostgres(ctx context.Context, url string) (*gorm.DB, error) {
+func NewPostgres(ctx context.Context, url string, slowQueryThreshold time.Duration) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{
 		TranslateError: true, // unique violation → gorm.ErrDuplicatedKey, …
 		Logger: gormlogger.New(gormWriter{}, gormlogger.Config{
-			SlowThreshold:             200 * time.Millisecond,
+			SlowThreshold:             slowQueryThreshold,
 			LogLevel:                  gormlogger.Warn,
 			IgnoreRecordNotFoundError: true,
 		}),
