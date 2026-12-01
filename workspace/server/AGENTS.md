@@ -8,13 +8,13 @@
 - One usecase struct per report UC family (UC-02 and UC-05 are split); each method is one UC id. One service per data aggregate.
 - A service touches its own repository and platform adapters. Usecases combine services; they call services, never other usecases.
 - The DAG of services → usecases is `../docs/module-dag.md`. Update it whenever you add a service, usecase, or edge.
-- `cmd/api/main.go` builds every dependency; `router` only arranges middlewares and controllers.
+- `internal/app` is the single composition root used by `cmd/api/main.go` and the e2e harness; main owns process infrastructure and lifecycle, while `router` only arranges middlewares and controllers.
 
 ## Routes
 
 - Each middleware tier is a gin group with a `{ }` block; a stricter tier nests inside a looser one, so a route's guards are its enclosing groups.
 - Paths, path params, headers and `MethodQuery` live in `internal/common`, which imports nothing so every layer can use it.
-- Answer only through `common/response`: `response.OK`, `response.Created`, `response.Error`. They write the wrapper `{"success", "data"}` or `{"success", "code", "message", "errors"}`.
+- Answer through `common/response`: `response.OK`, `response.Accepted`, `response.Created`, `response.Error`. They write the wrapper `{"success", "data"}` or `{"success", "code", "message", "errors"}`; SSE handlers may write the event stream directly.
 - Follow the report's route table (`report/scripts/api_routes.py`): GET reads by id, `QUERY` (RFC 10008) carries a JSON body for searches and calculations that save nothing, POST creates or runs a command.
 
 ## Logging

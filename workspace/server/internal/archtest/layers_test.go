@@ -3,7 +3,8 @@
 //
 //	controller → usecase → service → repository → model
 //	router     → controller, middleware, common
-//	cmd/api    → anything (composition root)
+//	app        → the service graph and router (shared composition root)
+//	cmd/api    → app and process infrastructure
 //
 // A package may import only the internal packages listed for it, and none of the
 // frameworks listed as forbidden. Every package under internal/ must have a rule,
@@ -47,6 +48,7 @@ var rules = map[string]rule{
 	"router":          {allow: []string{"controller", "middleware", "common"}, forbid: []string{gorm}},
 	"config":          {allow: nil, forbid: []string{gin, gorm}},
 	"database":        {allow: []string{"logger"}, forbid: []string{gin}},
+	"app":             {allow: []string{"config", "controller", "database", "middleware", "platform", "repository", "router", "service", "usecase"}},
 	"archtest":        {allow: nil},
 	"e2e":             {allow: nil},
 }

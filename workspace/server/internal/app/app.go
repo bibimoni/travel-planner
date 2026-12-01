@@ -1,0 +1,114 @@
+// Package app composes the API dependency graph for production and integration tests.
+package app
+
+import (
+	"fmt"
+	"net/http"
+
+	"github.com/redis/go-redis/v9"
+	"gorm.io/gorm"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
+)
+
+// Options supplies platform fakes and the optional development documentation handler.
+type Options struct {
+	Mailer      service.Mailer
+	ObjectStore service.ObjectStore
+	Docs        router.Docs
+}
+
+// Application exposes only the composed handler and handles needed by its caller.
+type Application struct {
+	Handler       http.Handler
+	Auth          usecase.AuthUsecase
+	Notifications service.NotificationService
+	EmailQueue    service.EmailQueue
+}
+
+func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
+	mailer := options.Mailer
+	if mailer == nil {
+		mailer = platform.NewSMTPMailer(platform.SMTPConfig{
+			Host: cfg.SMTP.Host, Port: cfg.SMTP.Port, From: cfg.SMTP.From,
+			Username: cfg.SMTP.Username, Password: cfg.SMTP.Password,
+		})
+	}
+	objectStore := options.ObjectStore
+	if objectStore == nil {
+		var err error
+		objectStore, err = platform.NewS3ObjectStore(cfg.Storage.Endpoint, cfg.Storage.AccessKey, cfg.Storage.SecretKey, cfg.Storage.Bucket)
+		if err != nil {
+			return nil, fmt.Errorf("create object store: %w", err)
+		}
+	}
+
+	codeStore := platform.NewRedisCodeStore(redisClient)
+	rateLimiter := platform.NewRedisRateLimiter(redisClient)
+	userRepo := repository.NewUserRepository(db)
+	sessionRepo := repository.NewLoginSessionRepository(db)
+	userSvc := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath)
+	rateRule := func(rule config.RateLimitRule) service.RateRule {
+		return service.RateRule{Count: rule.Count, Window: rule.Window}
+	}
+	authSvc := service.NewAuthService(service.AuthConfig{
+		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, ResetCodeTTL: cfg.Auth.ResetCodeTTL,
+		AccessTokenTTL: cfg.Auth.AccessTokenTTL, AttemptLimit: cfg.Auth.AttemptLimit,
+		AccessTokenSecret:  cfg.Auth.AccessTokenSecret,
+		RegisterRate:       rateRule(cfg.RateLimit.Register),
+		RegisterVerifyRate: rateRule(cfg.RateLimit.RegisterVerify),
+		LoginRate:          rateRule(cfg.RateLimit.Login),
+		ForgotRate:         rateRule(cfg.RateLimit.Forgot),
+		ResetRate:          rateRule(cfg.RateLimit.Reset),
+	}, mailer, codeStore, rateLimiter)
+	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
+	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc)
+	userUC := usecase.NewUserUsecase(userSvc)
+
+	tripRepo := repository.NewTripRepository(db)
+	tripSvc := service.NewTripService(tripRepo)
+	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
+	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
+
+	notificationRepo := repository.NewNotificationRepository(db)
+	emailQueue := platform.NewRedisEmailQueue(redisClient)
+	notificationSvc := service.NewNotificationService(notificationRepo,
+		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
+		emailQueue, mailer, service.NotificationConfig{
+			BatchSize: cfg.Notifications.BatchSize, EmailBatchSize: cfg.Notifications.Email.BatchSize,
+			EmailRatePerSec: cfg.Notifications.Email.RatePerSec,
+		})
+	notificationUC := usecase.NewNotificationUsecase(notificationSvc)
+	friendRepo := repository.NewFriendRepository(db)
+	friendSvc := service.NewFriendService(friendRepo)
+	friendUC := usecase.NewFriendUsecase(friendSvc, userSvc, notificationSvc)
+
+	handler := router.New(
+		router.Middlewares{
+			RequestLogger: middleware.RequestLogger(),
+			CORS: middleware.CORS(middleware.CORSPolicy{
+				AllowAnyOrigin: cfg.IsDevelopment(),
+				AllowedOrigins: cfg.CORS.AllowedOrigins,
+			}),
+			Authenticate: middleware.Authenticate(authSvc, sessionSvc, userSvc),
+		},
+		router.Controllers{
+			Health:        controller.NewHealthController(database.Pinger{DB: db}),
+			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
+			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
+			Friends:       controller.NewFriendController(friendUC),
+			Trip:          controller.NewTripController(tripUC),
+			Notifications: controller.NewNotificationController(notificationUC, sessionSvc, userSvc, cfg.Notifications.HeartbeatInterval),
+		},
+		options.Docs,
+	)
+	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, EmailQueue: emailQueue}, nil
+}

@@ -20,14 +20,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/app"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
@@ -38,11 +35,7 @@ type testHarness struct {
 	Redis         *redis.Client
 	Mailer        *platform.MemoryMailer
 	Objects       *platform.MemoryObjectStore
-	Codes         service.CodeStore
-	RateLimiter   service.RateLimiter
 	EmailQueue    service.EmailQueue
-	Publisher     service.Publisher
-	Subscriber    service.Subscriber
 	Notifications service.NotificationService
 	Auth          usecase.AuthUsecase
 }
@@ -117,73 +110,20 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 	}
 	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
 
-	// Composition mirrors cmd/api/main.go; only SMTP and S3 are faked.
 	mailer := platform.NewMemoryMailer()
 	objectStore := platform.NewMemoryObjectStore()
-	codeStore := platform.NewRedisCodeStore(redisClient)
-	rateLimiter := platform.NewRedisRateLimiter(redisClient)
-	userRepo := repository.NewUserRepository(db)
-	sessionRepo := repository.NewLoginSessionRepository(db)
-	userService := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath)
-	authService := service.NewAuthService(service.AuthConfig{
-		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, ResetCodeTTL: cfg.Auth.ResetCodeTTL,
-		AccessTokenTTL: cfg.Auth.AccessTokenTTL, AttemptLimit: cfg.Auth.AttemptLimit,
-		AccessTokenSecret:  cfg.Auth.AccessTokenSecret,
-		RegisterRate:       service.RateRule{Count: cfg.RateLimit.Register.Count, Window: cfg.RateLimit.Register.Window},
-		RegisterVerifyRate: service.RateRule{Count: cfg.RateLimit.RegisterVerify.Count, Window: cfg.RateLimit.RegisterVerify.Window},
-		LoginRate:          service.RateRule{Count: cfg.RateLimit.Login.Count, Window: cfg.RateLimit.Login.Window},
-		ForgotRate:         service.RateRule{Count: cfg.RateLimit.Forgot.Count, Window: cfg.RateLimit.Forgot.Window},
-		ResetRate:          service.RateRule{Count: cfg.RateLimit.Reset.Count, Window: cfg.RateLimit.Reset.Window},
-	}, mailer, codeStore, rateLimiter)
-	sessionService := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
-	authUC := usecase.NewAuthUsecase(userService, authService, sessionService)
-	t.Cleanup(authUC.Close)
-	userUC := usecase.NewUserUsecase(userService)
-
-	tripRepo := repository.NewTripRepository(db)
-	tripService := service.NewTripService(tripRepo)
-	chatService := service.NewMatrixStub(cfg.Matrix.ServerName)
-	tripUC := usecase.NewTripUsecase(tripService, chatService)
-	notificationRepo := repository.NewNotificationRepository(db)
-	notificationService := service.NewNotificationService(notificationRepo,
-		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
-		platform.NewRedisEmailQueue(redisClient), mailer, service.NotificationConfig{
-			BatchSize: cfg.Notifications.BatchSize, EmailBatchSize: cfg.Notifications.Email.BatchSize,
-			EmailRatePerSec: cfg.Notifications.Email.RatePerSec,
-		})
-	notificationUC := usecase.NewNotificationUsecase(notificationService)
-	friendRepo := repository.NewFriendRepository(db)
-	friendService := service.NewFriendService(friendRepo)
-	friendUC := usecase.NewFriendUsecase(friendService, userService, notificationService)
-	handler := router.New(
-		router.Middlewares{
-			RequestLogger: middleware.RequestLogger(),
-			CORS:          middleware.CORS(middleware.CORSPolicy{AllowAnyOrigin: true}),
-			Authenticate:  middleware.Authenticate(authService, sessionService, userService),
-		},
-		router.Controllers{
-			Health:        controller.NewHealthController(database.Pinger{DB: db}),
-			Auth:          controller.NewAuthController(authUC, !cfg.IsDevelopment()),
-			User:          controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
-			Friends:       controller.NewFriendController(friendUC),
-			Trip:          controller.NewTripController(tripUC),
-			Notifications: controller.NewNotificationController(notificationUC, sessionService, userService, cfg.Notifications.HeartbeatInterval),
-		},
-		nil,
-	)
+	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore})
+	require.NoError(t, err)
+	t.Cleanup(application.Auth.Close)
 	return &testHarness{
-		Handler:       handler,
+		Handler:       application.Handler,
 		DB:            db,
 		Redis:         redisClient,
 		Mailer:        mailer,
 		Objects:       objectStore,
-		Codes:         codeStore,
-		RateLimiter:   platform.NewRedisRateLimiter(redisClient),
-		EmailQueue:    platform.NewRedisEmailQueue(redisClient),
-		Publisher:     platform.NewRedisPublisher(redisClient),
-		Subscriber:    platform.NewRedisSubscriber(redisClient),
-		Notifications: notificationService,
-		Auth:          authUC,
+		EmailQueue:    application.EmailQueue,
+		Notifications: application.Notifications,
+		Auth:          application.Auth,
 	}
 }
 
