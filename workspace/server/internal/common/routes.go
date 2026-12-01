@@ -13,6 +13,8 @@ const (
 	PathRegister       = "/register"
 	PathRegisterVerify = "/register/verify"
 	PathLogin          = "/login"
+	PathRefresh        = "/refresh"
+	PathLogout         = "/logout"
 
 	PathTrips  = "/trips"
 	PathTripID = "/:" + ParamTripID

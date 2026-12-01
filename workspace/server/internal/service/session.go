@@ -6,9 +6,11 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
@@ -18,6 +20,9 @@ type SessionConfig struct {
 
 type SessionService interface {
 	Start(ctx context.Context, userID string) (sessionID, refreshToken string, expiresAt time.Time, err error)
+	Refresh(ctx context.Context, refreshToken string) (model.LoginSession, string, error)
+	Logout(ctx context.Context, refreshToken string) error
+	Active(ctx context.Context, sessionID string) (model.LoginSession, error)
 }
 
 type sessionService struct {
@@ -42,19 +47,54 @@ func (s *sessionService) Start(ctx context.Context, userID string) (string, stri
 	return sessionID, refreshToken, expiresAt, nil
 }
 
+func (s *sessionService) Refresh(ctx context.Context, refreshToken string) (model.LoginSession, string, error) {
+	presentedHash, err := hashRefreshToken(refreshToken)
+	if err != nil {
+		return model.LoginSession{}, "", err
+	}
+	nextToken, nextHash, err := newRefreshToken()
+	if err != nil {
+		return model.LoginSession{}, "", err
+	}
+	session, err := s.sessions.Rotate(ctx, presentedHash, nextHash)
+	if errors.Is(err, model.ErrNotFound) {
+		return model.LoginSession{}, "", model.ErrUnauthenticated
+	}
+	if err != nil {
+		return model.LoginSession{}, "", err
+	}
+	return session, nextToken, nil
+}
+
+func (s *sessionService) Logout(ctx context.Context, refreshToken string) error {
+	if refreshToken == "" {
+		return nil
+	}
+	hash, err := hashRefreshToken(refreshToken)
+	if err != nil {
+		return nil
+	}
+	return s.sessions.RevokeByHash(ctx, hash)
+}
+
+func (s *sessionService) Active(ctx context.Context, sessionID string) (model.LoginSession, error) {
+	return s.sessions.ActiveByID(ctx, sessionID)
+}
+
 func newRefreshToken() (string, string, error) {
 	bytes := make([]byte, 32)
 	if _, err := rand.Read(bytes); err != nil {
 		return "", "", fmt.Errorf("generate refresh token: %w", err)
 	}
-	return base64.RawURLEncoding.EncodeToString(bytes), hashRefreshToken(bytes), nil
+	sum := sha256.Sum256(bytes)
+	return base64.RawURLEncoding.EncodeToString(bytes), hex.EncodeToString(sum[:]), nil
 }
 
-func hashRefreshToken(token []byte) string {
-	decoded := make([]byte, base64.RawURLEncoding.DecodedLen(len(token)))
-	if count, err := base64.RawURLEncoding.Decode(decoded, token); err == nil {
-		token = decoded[:count]
+func hashRefreshToken(token string) (string, error) {
+	bytes, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil || len(bytes) != 32 {
+		return "", model.ErrUnauthenticated
 	}
-	sum := sha256.Sum256(token)
-	return hex.EncodeToString(sum[:])
+	sum := sha256.Sum256(bytes)
+	return hex.EncodeToString(sum[:]), nil
 }

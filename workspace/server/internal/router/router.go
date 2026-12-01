@@ -14,6 +14,7 @@ type Docs gin.HandlerFunc
 type Middlewares struct {
 	RequestLogger gin.HandlerFunc
 	CORS          gin.HandlerFunc
+	Authenticate  gin.HandlerFunc
 }
 
 type Controllers struct {
@@ -40,8 +41,14 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			auth.POST(common.PathRegister, c.Auth.Register())
 			auth.POST(common.PathRegisterVerify, c.Auth.VerifyRegistration())
 			auth.POST(common.PathLogin, c.Auth.Login())
+			auth.POST(common.PathRefresh, c.Auth.Refresh())
+			auth.POST(common.PathLogout, c.Auth.Logout())
 		}
-		trips := public.Group(common.PathTrips)
+	}
+
+	protected := v1.Group("", mw.Authenticate)
+	{
+		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
 			trips.GET(common.PathTripID, c.Trip.GetTrip())

@@ -103,6 +103,7 @@ func main() {
 				AllowAnyOrigin: cfg.IsDevelopment(),
 				AllowedOrigins: cfg.CORS.AllowedOrigins,
 			}),
+			Authenticate: middleware.Authenticate(authSvc, sessionSvc, userSvc),
 		},
 		router.Controllers{
 			Health: controller.NewHealthController(database.Pinger{DB: db}),

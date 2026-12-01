@@ -33,6 +33,12 @@ func (stubAuth) Login(context.Context, *usecase.LoginInput) (*usecase.AuthOutput
 	return &usecase.AuthOutput{}, nil
 }
 
+func (stubAuth) Refresh(context.Context, *usecase.RefreshInput) (*usecase.AuthOutput, error) {
+	return &usecase.AuthOutput{}, nil
+}
+
+func (stubAuth) Logout(context.Context, *usecase.LogoutInput) error { return nil }
+
 type stubTrips struct{}
 
 func (stubTrips) CreateTrip(context.Context, *usecase.CreateTripInput) (*usecase.TripOutput, error) {
@@ -47,7 +53,7 @@ func get(docs router.Docs, path string) int {
 	gin.SetMode(gin.TestMode)
 	noop := func(c *gin.Context) {}
 	r := router.New(
-		router.Middlewares{RequestLogger: noop, CORS: noop},
+		router.Middlewares{RequestLogger: noop, CORS: noop, Authenticate: noop},
 		router.Controllers{
 			Health: controller.NewHealthController(okPinger{}),
 			Auth:   controller.NewAuthController(stubAuth{}, false),

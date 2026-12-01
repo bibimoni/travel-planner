@@ -141,6 +141,7 @@ func newTestHarness(t *testing.T, adjust ...func(*config.Config)) *testHarness {
 		router.Middlewares{
 			RequestLogger: middleware.RequestLogger(),
 			CORS:          middleware.CORS(middleware.CORSPolicy{AllowAnyOrigin: true}),
+			Authenticate:  middleware.Authenticate(authService, sessionService, userService),
 		},
 		router.Controllers{
 			Health: controller.NewHealthController(database.Pinger{DB: db}),

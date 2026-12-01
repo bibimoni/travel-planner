@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
@@ -45,6 +46,7 @@ type AuthService interface {
 	HashPassword(password string) (string, error)
 	CheckPassword(hash, password string) bool
 	NewAccessToken(userID, sessionID string) (string, time.Time, error)
+	VerifyAccessToken(token string) (userID, sessionID string, err error)
 }
 
 type accessTokenClaims struct {
@@ -133,6 +135,24 @@ func (s *authService) HashPassword(password string) (string, error) {
 
 func (s *authService) CheckPassword(hash, password string) bool {
 	return hash != "" && bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+}
+
+func (s *authService) VerifyAccessToken(token string) (string, string, error) {
+	claims := &accessTokenClaims{}
+	parsed, err := jwt.NewParser(jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired()).
+		ParseWithClaims(token, claims, func(_ *jwt.Token) (any, error) {
+			return []byte(s.config.AccessTokenSecret), nil
+		})
+	if err != nil || !parsed.Valid || claims.Subject == "" || claims.SessionID == "" {
+		return "", "", model.ErrUnauthenticated
+	}
+	if _, err := uuid.Parse(claims.Subject); err != nil {
+		return "", "", model.ErrUnauthenticated
+	}
+	if _, err := uuid.Parse(claims.SessionID); err != nil {
+		return "", "", model.ErrUnauthenticated
+	}
+	return claims.Subject, claims.SessionID, nil
 }
 
 func (s *authService) NewAccessToken(userID, sessionID string) (string, time.Time, error) {

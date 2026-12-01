@@ -16,6 +16,8 @@ type AuthUsecase interface {
 	Register(ctx context.Context, in *RegisterInput) error
 	VerifyRegistration(ctx context.Context, in *RegisterVerifyInput) (*AuthOutput, error)
 	Login(ctx context.Context, in *LoginInput) (*AuthOutput, error)
+	Refresh(ctx context.Context, in *RefreshInput) (*AuthOutput, error)
+	Logout(ctx context.Context, in *LogoutInput) error
 }
 
 type RegisterInput struct {
@@ -37,6 +39,9 @@ type LoginInput struct {
 	AcceptedTermsVersion string
 	ReturnTo             string
 }
+
+type RefreshInput struct{ RefreshToken string }
+type LogoutInput struct{ RefreshToken string }
 
 type AuthOutput struct {
 	User                  model.User
@@ -154,6 +159,30 @@ func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, e
 		}
 	}
 	return u.newAuthOutput(ctx, user, in.ReturnTo)
+}
+
+func (u *authUsecase) Refresh(ctx context.Context, in *RefreshInput) (*AuthOutput, error) {
+	session, refreshToken, err := u.sessions.Refresh(ctx, in.RefreshToken)
+	if err != nil {
+		return nil, err
+	}
+	user, err := u.users.ByID(ctx, session.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if user.Locked {
+		return nil, model.ErrAccountLocked
+	}
+	accessToken, accessExpiresAt, err := u.auth.NewAccessToken(user.ID, session.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &AuthOutput{User: user, AccessToken: accessToken, AccessTokenExpiresAt: accessExpiresAt,
+		RefreshToken: refreshToken, RefreshTokenExpiresAt: session.ExpiresAt}, nil
+}
+
+func (u *authUsecase) Logout(ctx context.Context, in *LogoutInput) error {
+	return u.sessions.Logout(ctx, in.RefreshToken)
 }
 
 func (u *authUsecase) newAuthOutput(ctx context.Context, user model.User, returnTo string) (*AuthOutput, error) {

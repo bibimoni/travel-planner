@@ -60,6 +60,46 @@ func (ac *AuthController) VerifyRegistration() gin.HandlerFunc {
 	return Invoke(toRegisterVerifyInput, ac.uc.VerifyRegistration, ac.writeAuth(response.Created))
 }
 
+// Refresh rotates a session from UC-01-0002.
+//
+//	@Summary	Rotate refresh token and renew access token
+//	@Tags		auth
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody{data=authResponse}
+//	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/refresh [post]
+func (ac *AuthController) Refresh() gin.HandlerFunc {
+	return Invoke(func(c *gin.Context) (*usecase.RefreshInput, error) {
+		token, _ := c.Cookie(common.RefreshCookieName)
+		return &usecase.RefreshInput{RefreshToken: token}, nil
+	}, ac.uc.Refresh, ac.writeAuth(response.OK))
+}
+
+// Logout implements UC-01-0005.
+//
+//	@Summary	End the current login session
+//	@Tags		auth
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/logout [post]
+func (ac *AuthController) Logout() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		token, _ := c.Cookie(common.RefreshCookieName)
+		if err := ac.uc.Logout(c.Request.Context(), &usecase.LogoutInput{RefreshToken: token}); err != nil {
+			response.Error(c, err)
+			return
+		}
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name: common.RefreshCookieName, Value: "", Path: common.PathAPIv1 + common.PathAuth,
+			MaxAge: -1, Expires: time.Unix(1, 0), HttpOnly: true, Secure: ac.secureCookies, SameSite: http.SameSiteLaxMode,
+		})
+		response.OK(c, nil)
+	}
+}
+
 // Login implements UC-01-0002.
 //
 //	@Summary	Sign in with e-mail or username

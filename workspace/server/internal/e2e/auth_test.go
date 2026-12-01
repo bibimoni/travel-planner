@@ -557,6 +557,112 @@ func accessClaims(t *testing.T, token string) map[string]any {
 	return claims
 }
 
+func TestAuthRefresh_Rotation(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "refresh@example.com", Username: "refresh.user", Password: "Password1", TermsVersion: testTermsVersion})
+	loggedIn, originalCookie := loginForTest(t, app, "refresh.user")
+
+	// JWT NumericDate values have second precision; move to a new second to observe renewal.
+	time.Sleep(1100 * time.Millisecond)
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
+	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	rotated := decodeAuthResponse(t, recorder)
+	newCookie := refreshCookie(t, recorder)
+	assert.NotEqual(t, originalCookie.Value, newCookie.Value)
+	assert.NotEqual(t, loggedIn.Data.AccessToken, rotated.Data.AccessToken)
+	assert.Equal(t, accessClaims(t, loggedIn.Data.AccessToken)["sub"], accessClaims(t, rotated.Data.AccessToken)["sub"])
+	assert.Equal(t, accessClaims(t, loggedIn.Data.AccessToken)["sid"], accessClaims(t, rotated.Data.AccessToken)["sid"])
+	assert.Equal(t, originalCookie.Expires.Unix(), newCookie.Expires.Unix(), "rotation preserves the original session expiry")
+}
+
+func TestAuthRefresh_ReuseRevokesSession(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "reuse@example.com", Username: "reuse.user", Password: "Password1", TermsVersion: testTermsVersion})
+	_, originalCookie := loginForTest(t, app, "reuse.user")
+	rotatedRecorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
+	require.Equal(t, http.StatusOK, rotatedRecorder.Code, rotatedRecorder.Body.String())
+	currentCookie := refreshCookie(t, rotatedRecorder)
+
+	replayed := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
+	assert.Equal(t, http.StatusUnauthorized, replayed.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, replayed).Code)
+	current := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
+	assert.Equal(t, http.StatusUnauthorized, current.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, current).Code, "the whole session is revoked after reuse")
+}
+
+func TestAuthRefresh_Expired(t *testing.T) {
+	app := newTestHarness(t, func(cfg *config.Config) { cfg.Auth.RefreshTokenTTL = 20 * time.Millisecond })
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "refresh-expired@example.com", Username: "refresh.expired", Password: "Password1", TermsVersion: testTermsVersion})
+	_, cookie := loginForTest(t, app, "refresh.expired")
+	time.Sleep(50 * time.Millisecond)
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, cookie)
+	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, recorder).Code)
+}
+
+func TestAuthLogout_RevokesSession(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "logout@example.com", Username: "logout.user", Password: "Password1", TermsVersion: testTermsVersion})
+	loggedIn, cookie := loginForTest(t, app, "logout.user")
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/logout", nil, cookie)
+	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	var cleared bool
+	for _, cookie := range recorder.Result().Cookies() {
+		cleared = cleared || cookie.Name == "harmotrek_refresh" && cookie.Value == "" && cookie.MaxAge < 0
+	}
+	assert.True(t, cleared, "logout clears the browser refresh cookie")
+
+	refreshed := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, cookie)
+	assert.Equal(t, http.StatusUnauthorized, refreshed.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, refreshed).Code)
+	protected := authorizedJSON(t, app, loggedIn.Data.AccessToken, http.MethodPost, "/api/v1/trips", map[string]any{"name": "Revoked trip"})
+	assert.Equal(t, http.StatusUnauthorized, protected.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, protected).Code)
+}
+
+func TestAuthenticate_LockedAccount(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "middleware@example.com", Username: "middleware.user", Password: "Password1", TermsVersion: testTermsVersion})
+
+	unauthenticated := postJSON(t, app, http.MethodPost, "/api/v1/trips", map[string]any{"name": "Private trip"})
+	assert.Equal(t, http.StatusUnauthorized, unauthenticated.Code)
+	assert.Equal(t, "UNAUTHENTICATED", decodeAuthResponse(t, unauthenticated).Code)
+	loggedIn, _ := loginForTest(t, app, "middleware.user")
+	created := authorizedJSON(t, app, loggedIn.Data.AccessToken, http.MethodPost, "/api/v1/trips", map[string]any{"name": "Private trip"})
+	assert.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+	require.NoError(t, app.DB.Exec("UPDATE users SET is_locked = true WHERE user_id = ?", loggedIn.Data.User.ID).Error)
+	locked := authorizedJSON(t, app, loggedIn.Data.AccessToken, http.MethodPost, "/api/v1/trips", map[string]any{"name": "Locked trip"})
+	assert.Equal(t, http.StatusForbidden, locked.Code)
+	assert.Equal(t, "ACCOUNT_LOCKED", decodeAuthResponse(t, locked).Code)
+}
+
+func loginForTest(t *testing.T, app *testHarness, identifier string) (authFlowResponse, *http.Cookie) {
+	t.Helper()
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
+		map[string]any{"identifier": identifier, "password": "Password1"})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	return decodeAuthResponse(t, recorder), refreshCookie(t, recorder)
+}
+
+func authorizedJSON(t *testing.T, app *testHarness, token, method, path string, body any) *httptest.ResponseRecorder {
+	t.Helper()
+	encoded, err := json.Marshal(body)
+	require.NoError(t, err)
+	request := httptest.NewRequest(method, path, bytes.NewReader(encoded))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", "Bearer "+token)
+	recorder := httptest.NewRecorder()
+	app.Handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
 type authUserFixture struct {
 	Email        string
 	Username     string
