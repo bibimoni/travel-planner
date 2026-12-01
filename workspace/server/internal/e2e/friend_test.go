@@ -267,6 +267,29 @@ func TestUC_02_0004_SearchEmailPrivacy(t *testing.T) {
 	assert.Empty(t, decodeFriendSearch(t, self).Data)
 }
 
+func TestUC_02_0004_Extra_NotificationFailureKeepsCommittedRequest(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	caller := seedFriendUser(t, app, "notify.failure.sender", "Notify Failure Sender")
+	recipient := seedFriendUser(t, app, "notify.failure.recipient", "Notify Failure Recipient")
+	failNotificationInserts(t, app)
+
+	created := authorizedJSON(t, app, caller.token, http.MethodPost, "/api/v1/friends/requests", map[string]any{"user_id": recipient.id})
+	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+	var status string
+	require.NoError(t, app.DB.Raw(`SELECT status::text FROM friendships
+		WHERE requester_id = ? AND addressee_id = ?`, caller.id, recipient.id).Scan(&status).Error)
+	assert.Equal(t, "pending", status)
+}
+
+func failNotificationInserts(t *testing.T, app *testHarness) {
+	t.Helper()
+	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_notification_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN RAISE EXCEPTION 'forced notification failure'; END $$`).Error)
+	require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_notification_insert BEFORE INSERT ON notifications
+		FOR EACH ROW EXECUTE FUNCTION fail_notification_insert()`).Error)
+}
+
 func TestUC_02_0004_ConcurrentOppositeSendsCreateOnePendingPair(t *testing.T) {
 	app := newTestHarness(t)
 	seedTerms(t, app, testTermsVersion)
@@ -346,6 +369,22 @@ func TestUC_02_0005_Basic_Accept(t *testing.T) {
 	require.Len(t, getFriends(t, app, sender).Data, 1)
 	require.Len(t, getFriends(t, app, recipient).Data, 1)
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, sender.id, "friend_request.accepted"))
+}
+
+func TestUC_02_0005_Extra_NotificationFailureKeepsCommittedAcceptance(t *testing.T) {
+	app := newTestHarness(t)
+	seedTerms(t, app, testTermsVersion)
+	sender := seedFriendUser(t, app, "accept.notify.sender", "Accept Notify Sender")
+	recipient := seedFriendUser(t, app, "accept.notify.recipient", "Accept Notify Recipient")
+	sendFriendRequest(t, app, sender, recipient)
+	failNotificationInserts(t, app)
+
+	accepted := authorizedJSON(t, app, recipient.token, http.MethodPost, "/api/v1/friends/requests/"+sender.id+"/accept", nil)
+	require.Equal(t, http.StatusOK, accepted.Code, accepted.Body.String())
+	var status string
+	require.NoError(t, app.DB.Raw(`SELECT status::text FROM friendships
+		WHERE requester_id = ? AND addressee_id = ?`, sender.id, recipient.id).Scan(&status).Error)
+	assert.Equal(t, "accepted", status)
 }
 
 func TestUC_02_0005_Alternative_DeclineThenSendAgain(t *testing.T) {

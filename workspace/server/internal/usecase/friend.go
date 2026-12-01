@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -108,7 +109,7 @@ func (u *friendUsecase) SendFriendRequest(ctx context.Context, in *FriendPairInp
 		Body:  requester.DisplayName + " đã gửi cho bạn một lời mời kết bạn.",
 		Link:  "/friends/requests",
 	}, []model.NotificationChannel{model.NotifyChannelInApp}); err != nil {
-		return nil, err
+		logger.Get(ctx).Error().Err(err).Msg("notify friend request recipient")
 	}
 	return &FriendRequestOutput{Request: model.FriendRequest{User: recipient, RequestedAt: request.RequestedAt}}, nil
 }
@@ -134,7 +135,7 @@ func (u *friendUsecase) AcceptFriendRequest(ctx context.Context, in *FriendPairI
 		Body:  recipient.DisplayName + " đã chấp nhận lời mời kết bạn của bạn.",
 		Link:  "/friends",
 	}, []model.NotificationChannel{model.NotifyChannelInApp}); err != nil {
-		return nil, err
+		logger.Get(ctx).Error().Err(err).Msg("notify accepted friend request sender")
 	}
 	friend := model.Friend{User: sender}
 	if friendship.AcceptedAt != nil {
