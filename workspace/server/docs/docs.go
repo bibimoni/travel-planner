@@ -402,7 +402,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "EMAIL_TAKEN",
+                        "description": "EMAIL_TAKEN; TERMS_OUTDATED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }

@@ -48,7 +48,7 @@ func (ac *AuthController) Register() gin.HandlerFunc {
 //	@Param		body	body		registerVerifyRequest	true	"Code and password"
 //	@Success	201		{object}	response.OKBody{data=authResponse}
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
-//	@Failure	409		{object}	response.ErrorBody	"EMAIL_TAKEN"
+//	@Failure	409		{object}	response.ErrorBody	"EMAIL_TAKEN; TERMS_OUTDATED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; CODE_INVALID; CODE_EXPIRED"
 //	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"

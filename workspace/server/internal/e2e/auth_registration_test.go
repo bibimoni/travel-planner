@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -132,6 +133,31 @@ func TestUC_01_0001_Exception_TermsOutdatedAtRegister(t *testing.T) {
 		"email": email, "code": app.Mailer.Messages()[0].Body, "password": "Password1",
 	})
 	require.Equal(t, http.StatusCreated, verified.Code, verified.Body.String())
+}
+
+func TestUC_01_0001_Exception_TermsOutdatedAtVerification(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	const email = "terms-changed@example.com"
+	code := requestRegistrationCode(t, app, email)
+	seedTerms(t, app, "2027-01-01")
+
+	verify := func() *httptest.ResponseRecorder {
+		return postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
+			"email": email, "code": code, "password": "Password1",
+		})
+	}
+	recorder := verify()
+	assert.Equal(t, http.StatusConflict, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "TERMS_OUTDATED", decodeAuthResponse(t, recorder).Code)
+	var accounts int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM users WHERE email = ?", email).Scan(&accounts).Error)
+	assert.Zero(t, accounts)
+	assert.Empty(t, recorder.Result().Cookies())
+
+	require.NoError(t, app.DB.Exec("DELETE FROM terms WHERE version = ?", "2027-01-01").Error)
+	recorder = verify()
+	assert.Equal(t, http.StatusCreated, recorder.Code, "a stale-terms rejection leaves the valid code usable: %s", recorder.Body.String())
 }
 
 func TestUC_01_0001_Alternative_GoogleAccountAttachesPassword(t *testing.T) {

@@ -160,6 +160,13 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	if err != nil {
 		return nil, err
 	}
+	currentTerms, err := u.users.CurrentTermsVersion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if registration.TermsVersion != currentTerms {
+		return nil, model.ErrTermsOutdated
+	}
 	existing, findErr := u.users.ByEmail(ctx, registration.Email)
 	var user model.User
 	switch {
