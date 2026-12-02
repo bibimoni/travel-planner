@@ -12,7 +12,7 @@ import (
 
 var (
 	usernamePattern = regexp.MustCompile(`^[a-z0-9._]+$`)
-	phonePattern    = regexp.MustCompile(`^(\+?84|0)[\d ]{9,12}$`)
+	phonePattern    = regexp.MustCompile(`^(\+?84|0)\d{9,12}$`)
 )
 
 type UserUsecase interface {
@@ -78,7 +78,7 @@ func (u *userUsecase) EditProfile(ctx context.Context, in *UserProfileEditInput)
 	if in.Phone != nil {
 		trimmed := strings.TrimSpace(*in.Phone)
 		in.Phone = &trimmed
-		if trimmed != "" && !phonePattern.MatchString(trimmed) {
+		if trimmed != "" && (strings.Contains(trimmed, "  ") || !phonePattern.MatchString(strings.ReplaceAll(trimmed, " ", ""))) {
 			fields["phone"] = model.RuleFormat
 		}
 	}

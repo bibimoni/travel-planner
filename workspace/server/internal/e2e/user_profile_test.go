@@ -229,6 +229,8 @@ func TestUC_02_0002_Exception_InvalidProfileFields(t *testing.T) {
 		{name: "username punctuation", input: map[string]any{"username": "invalid-name"}, field: "username", rule: "INVALID_FORMAT"},
 		{name: "username accents", input: map[string]any{"username": "khánh"}, field: "username", rule: "INVALID_FORMAT"},
 		{name: "phone", input: map[string]any{"phone": "123-not-a-phone"}, field: "phone", rule: "INVALID_FORMAT"},
+		{name: "phone with spaces instead of digits", input: map[string]any{"phone": "0        1"}, field: "phone", rule: "INVALID_FORMAT"},
+		{name: "phone with repeated grouping spaces", input: map[string]any{"phone": "0912  345 678"}, field: "phone", rule: "INVALID_FORMAT"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			recorder := authorizedJSON(t, app, login.Data.AccessToken, http.MethodPatch, "/api/v1/me", tc.input)
