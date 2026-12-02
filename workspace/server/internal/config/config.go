@@ -75,13 +75,14 @@ type Users struct {
 }
 
 type Auth struct {
-	RegistrationCodeTTL     time.Duration `koanf:"registration_code_ttl"`
-	ResetCodeTTL            time.Duration `koanf:"reset_code_ttl"`
-	AccessTokenTTL          time.Duration `koanf:"access_token_ttl"`
-	RefreshTokenTTL         time.Duration `koanf:"refresh_token_ttl"`
-	RefreshReuseGraceWindow time.Duration `koanf:"refresh_reuse_grace_window"`
-	AttemptLimit            int           `koanf:"attempt_limit"`
-	AccessTokenSecret       string        `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
+	RegistrationCodeTTL      time.Duration `koanf:"registration_code_ttl"`
+	ResetCodeTTL             time.Duration `koanf:"reset_code_ttl"`
+	AccessTokenTTL           time.Duration `koanf:"access_token_ttl"`
+	RefreshTokenTTL          time.Duration `koanf:"refresh_token_ttl"`
+	RefreshReuseGraceWindow  time.Duration `koanf:"refresh_reuse_grace_window"`
+	AttemptLimit             int           `koanf:"attempt_limit"`
+	UsernameCollisionRetries int           `koanf:"username_collision_retries"`
+	AccessTokenSecret        string        `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
 }
 
 type RateLimit struct {
@@ -212,6 +213,7 @@ func (c Config) validate() error {
 		"server.port":                      c.Server.Port,
 		"users.search_result_limit":        c.Users.SearchResultLimit,
 		"users.search_query_max_length":    c.Users.SearchQueryMaxLength,
+		"auth.username_collision_retries":  c.Auth.UsernameCollisionRetries,
 		"storage.avatar_output_side":       c.Storage.AvatarOutputSide,
 		"storage.avatar_max_axis":          c.Storage.AvatarMaxAxis,
 		"notifications.default_page_size":  c.Notifications.DefaultPageSize,

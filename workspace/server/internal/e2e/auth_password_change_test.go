@@ -192,7 +192,7 @@ func TestUC_01_0008_Extra_StaleChangeCannotOverwriteReset(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, reset.Code, reset.Body.String())
 
-	users := service.NewUserService(repository.NewUserRepository(app.DB, 50), app.Objects, "/storage", service.AvatarConfig{})
+	users := service.NewUserService(repository.NewUserRepository(app.DB, 50), app.Objects, "/storage", service.AvatarConfig{}, 1)
 	err := users.SetPassword(context.Background(), userID, "stale-password-hash", 0, "")
 	assert.ErrorIs(t, err, model.ErrInvalidCredentials)
 	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{

@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -26,22 +28,31 @@ type UserService interface {
 }
 
 type userService struct {
-	users          repository.UserRepository
-	objects        ObjectStore
-	publicBasePath string
-	avatar         AvatarConfig
+	users           repository.UserRepository
+	objects         ObjectStore
+	publicBasePath  string
+	avatar          AvatarConfig
+	usernameRetries int
 }
 
-func NewUserService(users repository.UserRepository, objects ObjectStore, publicBasePath string, avatar AvatarConfig) UserService {
-	return &userService{users: users, objects: objects, publicBasePath: strings.TrimRight(publicBasePath, "/"), avatar: avatar}
+func NewUserService(users repository.UserRepository, objects ObjectStore, publicBasePath string, avatar AvatarConfig, usernameRetries int) UserService {
+	return &userService{users: users, objects: objects, publicBasePath: strings.TrimRight(publicBasePath, "/"), avatar: avatar, usernameRetries: usernameRetries}
 }
 
 func (s *userService) CreateTraveler(ctx context.Context, email, passwordHash, termsVersion string) (model.User, error) {
 	base := usernameBase(email)
-	for sequence := 0; sequence < 10; sequence++ {
+	for sequence := 0; sequence < 2*s.usernameRetries; sequence++ {
 		username := base
-		if sequence > 0 {
+		if sequence < s.usernameRetries && sequence > 0 {
 			suffix := fmt.Sprint(sequence + 1)
+			username = base[:min(len(base), model.UsernameMaxLength-len(suffix))] + suffix
+		}
+		if sequence >= s.usernameRetries {
+			random := make([]byte, 4)
+			if _, err := rand.Read(random); err != nil {
+				return model.User{}, fmt.Errorf("generate username suffix: %w", err)
+			}
+			suffix := "_" + hex.EncodeToString(random)
 			username = base[:min(len(base), model.UsernameMaxLength-len(suffix))] + suffix
 		}
 		user, err := s.users.CreateTraveler(ctx, repository.CreateTravelerParams{

@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -371,6 +372,24 @@ func TestUC_01_0001_Exception_VerifyRateLimited(t *testing.T) {
 		map[string]any{"email": email, "code": code, "password": "Password1"})
 	assert.Equal(t, http.StatusTooManyRequests, recorder.Code)
 	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
+}
+
+func TestUC_01_0001_Extra_GeneratesUsernamePastTenCollisions(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	usernames := make(map[string]bool, 11)
+	for index := range 11 {
+		email := fmt.Sprintf("person@%02d.example.com", index)
+		code := requestRegistrationCode(t, app, email)
+		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
+			"email": email, "code": code, "password": "Password1",
+		})
+		require.Equal(t, http.StatusCreated, recorder.Code, "account %d: %s", index+1, recorder.Body.String())
+		username := decodeAuthResponse(t, recorder).Data.User.Username
+		assert.False(t, usernames[username], "duplicate generated username %q", username)
+		usernames[username] = true
+	}
+	assert.Len(t, usernames, 11)
 }
 
 func TestUC_01_0001_Exception_SaveFailurePreservesCode(t *testing.T) {

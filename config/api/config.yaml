@@ -31,6 +31,7 @@ auth:
   refresh_token_ttl: 720h
   refresh_reuse_grace_window: 30s
   attempt_limit: 5
+  username_collision_retries: 10
   # access_token_secret comes from HARMOTREK_AUTH__ACCESS_TOKEN_SECRET.
 
 rate_limit:

@@ -29,6 +29,7 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	assert.Equal(t, 30*24*time.Hour, cfg.Auth.RefreshTokenTTL)
 	assert.Equal(t, 30*time.Second, cfg.Auth.RefreshReuseGraceWindow)
 	assert.Equal(t, 5, cfg.Auth.AttemptLimit)
+	assert.Equal(t, 10, cfg.Auth.UsernameCollisionRetries)
 	assert.Equal(t, "test-access-secret", cfg.Auth.AccessTokenSecret)
 
 	assert.Equal(t, 5, cfg.RateLimit.Register.Count)

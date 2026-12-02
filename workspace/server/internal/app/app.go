@@ -61,7 +61,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	sessionRepo := repository.NewLoginSessionRepository(db)
 	userSvc := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
 		OutputSide: cfg.Storage.AvatarOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
-	})
+	}, cfg.Auth.UsernameCollisionRetries)
 	rateRule := func(rule config.RateLimitRule) service.RateRule {
 		return service.RateRule{Count: rule.Count, Window: rule.Window}
 	}
