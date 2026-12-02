@@ -25,7 +25,7 @@ notifications:
   default_page_size: 20
   max_page_size: 50
   heartbeat_interval: 25s
-  email: {poll_interval: 100ms, max_attempts: 3}
+  email: {poll_interval: 100ms, max_attempts: 3, visibility_timeout: 30s}
 cors: {max_age: 12h}
 `
 
@@ -132,6 +132,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "smtp.io_timeout", setting: "io_timeout: 10s"},
 		{name: "notifications.email.poll_interval", setting: "poll_interval: 100ms"},
 		{name: "notifications.email.max_attempts", setting: "max_attempts: 3"},
+		{name: "notifications.email.visibility_timeout", setting: "visibility_timeout: 30s"},
 		{name: "cors.max_age", setting: "max_age: 12h"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -142,6 +143,12 @@ func TestTunableValidation(t *testing.T) {
 			assert.ErrorContains(t, err, tc.name+" must be positive")
 		})
 	}
+
+	t.Run("visibility timeout covers the whole SMTP attempt", func(t *testing.T) {
+		body := strings.Replace(validTestConfig, "visibility_timeout: 30s", "visibility_timeout: 20s", 1)
+		_, err := config.Load(writeYAML(t, body), "missing.env")
+		assert.ErrorContains(t, err, "notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout")
+	})
 
 	t.Run("default page size cannot exceed maximum", func(t *testing.T) {
 		body := strings.Replace(validTestConfig, "default_page_size: 20", "default_page_size: 51", 1)

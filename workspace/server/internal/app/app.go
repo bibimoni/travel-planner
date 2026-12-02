@@ -90,7 +90,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
-	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts)
+	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
 	notificationSvc := service.NewNotificationService(notificationRepo,
 		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
 		emailQueue, mailer, service.NotificationConfig{

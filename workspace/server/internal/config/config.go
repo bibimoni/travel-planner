@@ -143,10 +143,11 @@ type Notifications struct {
 }
 
 type NotificationEmail struct {
-	BatchSize    int           `koanf:"batch_size"`
-	RatePerSec   int           `koanf:"rate_per_sec"`
-	PollInterval time.Duration `koanf:"poll_interval"`
-	MaxAttempts  int           `koanf:"max_attempts"`
+	BatchSize         int           `koanf:"batch_size"`
+	RatePerSec        int           `koanf:"rate_per_sec"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
 }
 
 type CORS struct {
@@ -248,21 +249,25 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]time.Duration{
-		"database.slow_query_threshold":     c.Database.SlowQueryThreshold,
-		"database.conn_max_lifetime":        c.Database.ConnMaxLifetime,
-		"auth.session_cleanup_interval":     c.Auth.SessionCleanupInterval,
-		"auth.session_history_retention":    c.Auth.SessionHistoryRetention,
-		"storage.startup_timeout":           c.Storage.StartupTimeout,
-		"storage.retry_interval":            c.Storage.RetryInterval,
-		"smtp.dial_timeout":                 c.SMTP.DialTimeout,
-		"smtp.io_timeout":                   c.SMTP.IOTimeout,
-		"notifications.heartbeat_interval":  c.Notifications.HeartbeatInterval,
-		"notifications.email.poll_interval": c.Notifications.Email.PollInterval,
-		"cors.max_age":                      c.CORS.MaxAge,
+		"database.slow_query_threshold":          c.Database.SlowQueryThreshold,
+		"database.conn_max_lifetime":             c.Database.ConnMaxLifetime,
+		"auth.session_cleanup_interval":          c.Auth.SessionCleanupInterval,
+		"auth.session_history_retention":         c.Auth.SessionHistoryRetention,
+		"storage.startup_timeout":                c.Storage.StartupTimeout,
+		"storage.retry_interval":                 c.Storage.RetryInterval,
+		"smtp.dial_timeout":                      c.SMTP.DialTimeout,
+		"smtp.io_timeout":                        c.SMTP.IOTimeout,
+		"notifications.heartbeat_interval":       c.Notifications.HeartbeatInterval,
+		"notifications.email.poll_interval":      c.Notifications.Email.PollInterval,
+		"notifications.email.visibility_timeout": c.Notifications.Email.VisibilityTimeout,
+		"cors.max_age":                           c.CORS.MaxAge,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
 		}
+	}
+	if c.Notifications.Email.VisibilityTimeout > 0 && c.Notifications.Email.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
+		errs = append(errs, errors.New("notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))
 	}
 	if c.Notifications.DefaultPageSize > c.Notifications.MaxPageSize {
 		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
