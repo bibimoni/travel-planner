@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 func TestUC_01_0004_Basic_ForgotAndResetPassword(t *testing.T) {
@@ -274,6 +278,24 @@ func TestUC_01_0004_Extra_NewCodeInvalidatesPrevious(t *testing.T) {
 		"email": email, "code": secondCode, "password": "NewPassword2",
 	})
 	assert.Equal(t, http.StatusOK, recorder.Code)
+}
+
+func TestUC_01_0004_Extra_StaleLoginCannotCreateSessionAfterReset(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	userID := seedAuthUser(t, app, authUserFixture{Email: "stale-login@example.com", Username: "stale.login", Password: "Password1", TermsVersion: testTermsVersion})
+	code := requestPasswordResetCode(t, app, "stale-login@example.com")
+	reset := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
+		"email": "stale-login@example.com", "code": code, "password": "NewPassword2",
+	})
+	require.Equal(t, http.StatusOK, reset.Code, reset.Body.String())
+
+	sessions := service.NewSessionService(repository.NewLoginSessionRepository(app.DB), service.SessionConfig{RefreshTokenTTL: time.Hour})
+	_, _, _, err := sessions.Start(context.Background(), userID, "stale login", 0)
+	assert.ErrorIs(t, err, model.ErrInvalidCredentials)
+	var sessionCount int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM login_sessions WHERE user_id = ?", userID).Scan(&sessionCount).Error)
+	assert.Zero(t, sessionCount)
 }
 
 func TestUC_01_0004_Extra_ConcurrentResetCodeIsSingleUse(t *testing.T) {

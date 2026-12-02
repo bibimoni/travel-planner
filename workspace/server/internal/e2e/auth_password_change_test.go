@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -8,6 +9,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 func TestUC_01_0008_Basic_ChangePassword(t *testing.T) {
@@ -133,7 +138,7 @@ func TestUC_01_0008_Exception_NewPasswordRules(t *testing.T) {
 	assert.Equal(t, http.StatusOK, changed.Code, changed.Body.String())
 }
 
-func TestUC_01_0008_Exception_SaveFailureKeepsPasswordAfterSessionRevocation(t *testing.T) {
+func TestUC_01_0008_Exception_SaveFailureRollsBackPasswordAndSessionRevocation(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
@@ -163,9 +168,8 @@ func TestUC_01_0008_Exception_SaveFailureKeepsPasswordAfterSessionRevocation(t *
 	assert.Equal(t, oldHash, storedHash)
 	active := authorizedJSON(t, app, current.Data.AccessToken, http.MethodGet, "/api/v1/me/sessions", nil)
 	assert.Equal(t, http.StatusOK, active.Code, active.Body.String())
-	revoked := authorizedJSON(t, app, other.Data.AccessToken, http.MethodGet, "/api/v1/me/sessions", nil)
-	assert.Equal(t, http.StatusUnauthorized, revoked.Code, revoked.Body.String())
-	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, revoked).Code)
+	otherActive := authorizedJSON(t, app, other.Data.AccessToken, http.MethodGet, "/api/v1/me/sessions", nil)
+	assert.Equal(t, http.StatusOK, otherActive.Code, otherActive.Body.String())
 	assert.Empty(t, app.Mailer.Messages())
 }
 
@@ -176,6 +180,25 @@ func TestUC_01_0008_Exception_Unauthenticated(t *testing.T) {
 	})
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 	assert.Equal(t, "UNAUTHENTICATED", decodeAuthResponse(t, recorder).Code)
+}
+
+func TestUC_01_0008_Extra_StaleChangeCannotOverwriteReset(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	userID := seedAuthUser(t, app, authUserFixture{Email: "stale-change@example.com", Username: "stale.change", Password: "Password1", TermsVersion: testTermsVersion})
+	code := requestPasswordResetCode(t, app, "stale-change@example.com")
+	reset := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
+		"email": "stale-change@example.com", "code": code, "password": "ResetPassword2",
+	})
+	require.Equal(t, http.StatusOK, reset.Code, reset.Body.String())
+
+	users := service.NewUserService(repository.NewUserRepository(app.DB, 50), app.Objects, "/storage", service.AvatarConfig{})
+	err := users.SetPassword(context.Background(), userID, "stale-password-hash", 0, "")
+	assert.ErrorIs(t, err, model.ErrInvalidCredentials)
+	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
+		"identifier": "stale.change", "password": "ResetPassword2",
+	})
+	assert.Equal(t, http.StatusOK, login.Code, login.Body.String())
 }
 
 func TestUC_01_0008_Extra_NoticeFailureDoesNotUndoPasswordChange(t *testing.T) {

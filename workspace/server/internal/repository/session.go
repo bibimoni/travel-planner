@@ -42,7 +42,7 @@ type usedRefreshTokenRow struct {
 func (usedRefreshTokenRow) TableName() string { return "used_refresh_tokens" }
 
 type LoginSessionRepository interface {
-	Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time) (string, error)
+	Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time, expectedCredentialVersion int) (string, error)
 	Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, error)
 	RevokeByHash(ctx context.Context, refreshTokenHash string) error
 	ActiveByID(ctx context.Context, sessionID string) (model.LoginSession, error)
@@ -58,12 +58,28 @@ func NewLoginSessionRepository(db *gorm.DB) LoginSessionRepository {
 	return &loginSessionRepository{db: db}
 }
 
-func (r *loginSessionRepository) Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time) (string, error) {
+func (r *loginSessionRepository) Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time, expectedCredentialVersion int) (string, error) {
 	session := loginSessionRow{UserID: userID, RefreshTokenHash: refreshTokenHash, DeviceInfo: nullable(deviceInfo), ExpiresAt: expiresAt}
-	if err := r.db.WithContext(ctx).Create(&session).Error; err != nil {
-		return "", fmt.Errorf("create login session: %w", err)
-	}
-	return session.SessionID, nil
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var credentials struct {
+			CredentialVersion int `gorm:"column:credential_version"`
+		}
+		if err := tx.Table("users").Select("credential_version").Clauses(clause.Locking{Strength: "UPDATE"}).
+			First(&credentials, "user_id = ?", userID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return model.ErrInvalidCredentials
+			}
+			return fmt.Errorf("lock user credentials: %w", err)
+		}
+		if credentials.CredentialVersion != expectedCredentialVersion {
+			return model.ErrInvalidCredentials
+		}
+		if err := tx.Create(&session).Error; err != nil {
+			return fmt.Errorf("create login session: %w", err)
+		}
+		return nil
+	})
+	return session.SessionID, err
 }
 
 func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, error) {

@@ -23,4 +23,5 @@ type User struct {
 	Locked               bool
 	AcceptedTermsVersion string
 	EmailVerifiedAt      *time.Time
+	CredentialVersion    int
 }

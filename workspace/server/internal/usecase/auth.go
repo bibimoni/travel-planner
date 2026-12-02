@@ -294,10 +294,7 @@ func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput)
 	if err != nil {
 		return err
 	}
-	if err := u.sessions.RevokeAll(ctx, user.ID); err != nil {
-		return err
-	}
-	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
+	if err := u.users.SetPassword(ctx, user.ID, passwordHash, user.CredentialVersion, ""); err != nil {
 		return err
 	}
 	return nil
@@ -326,10 +323,7 @@ func (u *authUsecase) ChangePassword(ctx context.Context, in *ChangePasswordInpu
 	if err != nil {
 		return err
 	}
-	if err := u.sessions.RevokeOthers(ctx, user.ID, in.SessionID); err != nil {
-		return err
-	}
-	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
+	if err := u.users.SetPassword(ctx, user.ID, passwordHash, user.CredentialVersion, in.SessionID); err != nil {
 		return err
 	}
 	if err := u.auth.SendPasswordChangedNotice(ctx, user.Email); err != nil {
@@ -375,7 +369,7 @@ func (u *authUsecase) Logout(ctx context.Context, in *LogoutInput) error {
 }
 
 func (u *authUsecase) newAuthOutput(ctx context.Context, user model.User, returnTo, deviceInfo string) (*AuthOutput, error) {
-	sessionID, refreshToken, refreshExpiresAt, err := u.sessions.Start(ctx, user.ID, deviceInfo)
+	sessionID, refreshToken, refreshExpiresAt, err := u.sessions.Start(ctx, user.ID, deviceInfo, user.CredentialVersion)
 	if err != nil {
 		return nil, err
 	}

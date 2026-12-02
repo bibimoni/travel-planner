@@ -20,7 +20,7 @@ type SessionConfig struct {
 }
 
 type SessionService interface {
-	Start(ctx context.Context, userID, deviceInfo string) (sessionID, refreshToken string, expiresAt time.Time, err error)
+	Start(ctx context.Context, userID, deviceInfo string, expectedCredentialVersion int) (sessionID, refreshToken string, expiresAt time.Time, err error)
 	Refresh(ctx context.Context, refreshToken string) (model.LoginSession, string, error)
 	Logout(ctx context.Context, refreshToken string) error
 	Active(ctx context.Context, sessionID string) (model.LoginSession, error)
@@ -39,13 +39,13 @@ func NewSessionService(sessions repository.LoginSessionRepository, config Sessio
 	return &sessionService{sessions: sessions, config: config}
 }
 
-func (s *sessionService) Start(ctx context.Context, userID, deviceInfo string) (string, string, time.Time, error) {
+func (s *sessionService) Start(ctx context.Context, userID, deviceInfo string, expectedCredentialVersion int) (string, string, time.Time, error) {
 	refreshToken, refreshHash, err := newRefreshToken()
 	if err != nil {
 		return "", "", time.Time{}, err
 	}
 	expiresAt := time.Now().Add(s.config.RefreshTokenTTL)
-	sessionID, err := s.sessions.Create(ctx, userID, refreshHash, deviceInfo, expiresAt)
+	sessionID, err := s.sessions.Create(ctx, userID, refreshHash, deviceInfo, expiresAt, expectedCredentialVersion)
 	if err != nil {
 		return "", "", time.Time{}, err
 	}

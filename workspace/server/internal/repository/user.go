@@ -14,19 +14,20 @@ import (
 )
 
 type userRow struct {
-	UserID          string           `gorm:"column:user_id;type:uuid;primaryKey;default:gen_random_uuid()"`
-	Email           string           `gorm:"column:email"`
-	Username        string           `gorm:"column:username"`
-	PasswordHash    *string          `gorm:"column:password_hash"`
-	Type            string           `gorm:"column:type"`
-	Locked          bool             `gorm:"column:is_locked"`
-	EmailVerifiedAt *time.Time       `gorm:"column:email_verified_at"`
-	DisplayName     string           `gorm:"->;column:display_name"`
-	Phone           *string          `gorm:"column:phone"`
-	AvatarURL       *string          `gorm:"->;column:avatar_url"`
-	GoogleSub       *string          `gorm:"column:google_sub"`
-	AdminRole       *model.AdminRole `gorm:"->;column:admin_role"`
-	TermsVersion    string           `gorm:"->;column:terms_version"`
+	UserID            string           `gorm:"column:user_id;type:uuid;primaryKey;default:gen_random_uuid()"`
+	Email             string           `gorm:"column:email"`
+	Username          string           `gorm:"column:username"`
+	PasswordHash      *string          `gorm:"column:password_hash"`
+	Type              string           `gorm:"column:type"`
+	Locked            bool             `gorm:"column:is_locked"`
+	EmailVerifiedAt   *time.Time       `gorm:"column:email_verified_at"`
+	DisplayName       string           `gorm:"->;column:display_name"`
+	Phone             *string          `gorm:"column:phone"`
+	AvatarURL         *string          `gorm:"->;column:avatar_url"`
+	GoogleSub         *string          `gorm:"column:google_sub"`
+	AdminRole         *model.AdminRole `gorm:"->;column:admin_role"`
+	TermsVersion      string           `gorm:"->;column:terms_version"`
+	CredentialVersion int              `gorm:"column:credential_version"`
 }
 
 func (userRow) TableName() string { return "users" }
@@ -35,6 +36,7 @@ func (r userRow) toModel() model.User {
 	user := model.User{
 		ID: r.UserID, Email: r.Email, Username: r.Username, DisplayName: r.DisplayName, Locked: r.Locked,
 		Phone: r.Phone, AvatarURL: r.AvatarURL, AcceptedTermsVersion: r.TermsVersion, EmailVerifiedAt: r.EmailVerifiedAt,
+		CredentialVersion: r.CredentialVersion,
 	}
 	if r.PasswordHash != nil {
 		user.PasswordHash = *r.PasswordHash
@@ -80,7 +82,7 @@ type CreateTravelerParams struct {
 type UserRepository interface {
 	CreateTraveler(ctx context.Context, params CreateTravelerParams) (model.User, error)
 	AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error)
-	SetPassword(ctx context.Context, userID, passwordHash string) error
+	SetPassword(ctx context.Context, userID, passwordHash string, expectedCredentialVersion int, keepSessionID string) error
 	ByEmail(ctx context.Context, email string) (model.User, error)
 	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
@@ -155,15 +157,38 @@ func (r *userRepository) AttachPassword(ctx context.Context, userID, passwordHas
 	return r.ByID(ctx, userID)
 }
 
-func (r *userRepository) SetPassword(ctx context.Context, userID, passwordHash string) error {
-	result := r.db.WithContext(ctx).Table("users").Where("user_id = ?", userID).Update("password_hash", passwordHash)
-	if result.Error != nil {
-		return fmt.Errorf("set password: %w", result.Error)
-	}
-	if result.RowsAffected != 1 {
-		return model.ErrNotFound
-	}
-	return nil
+func (r *userRepository) SetPassword(ctx context.Context, userID, passwordHash string, expectedCredentialVersion int, keepSessionID string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var user userRow
+		if err := tx.Select("user_id", "credential_version").Clauses(clause.Locking{Strength: "UPDATE"}).
+			First(&user, "user_id = ?", userID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return model.ErrNotFound
+			}
+			return fmt.Errorf("lock user credentials: %w", err)
+		}
+		if user.CredentialVersion != expectedCredentialVersion {
+			return model.ErrInvalidCredentials
+		}
+		sessionUpdate := tx.Table("login_sessions").Where("user_id = ? AND revoked_at IS NULL", userID)
+		if keepSessionID != "" {
+			sessionUpdate = sessionUpdate.Where("session_id <> ?", keepSessionID)
+		}
+		// Revoke first inside the transaction; a failed password write rolls both changes back.
+		if err := sessionUpdate.Update("revoked_at", time.Now()).Error; err != nil {
+			return fmt.Errorf("revoke sessions before password write: %w", err)
+		}
+		result := tx.Table("users").Where("user_id = ?", userID).Updates(map[string]any{
+			"password_hash": passwordHash, "credential_version": expectedCredentialVersion + 1,
+		})
+		if result.Error != nil {
+			return fmt.Errorf("set password: %w", result.Error)
+		}
+		if result.RowsAffected != 1 {
+			return model.ErrNotFound
+		}
+		return nil
+	})
 }
 
 func (r *userRepository) ByEmail(ctx context.Context, email string) (model.User, error) {
