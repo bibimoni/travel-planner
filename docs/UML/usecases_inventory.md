@@ -32,15 +32,21 @@ Dropped: exploring the app before signing in (FR-05, US-29). Registering or sign
 
 **Account linking policy (assumed, to confirm):** registering or signing in with Google using an e-mail that already has an account links to it automatically (kept from the earlier decision). UC-01-0006 links Google to a signed-in password account; UC-01-0007 unlinks it. Unlinking is refused if it would leave no way to sign in (no password set); UC-01-0008 sets or changes the password. Registering with an e-mail that already has a Google-only account adds a password only after the e-mail is verified (FR-01). Linking a Google account whose e-mail belongs to a different account is refused.
 
-## UC-02 Hồ sơ (U)
+## UC-02 Hồ sơ và bạn bè (U)
 
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
 | UC-02-0001 | Thiết lập hồ sơ sở thích ban đầu | Khách du lịch |  | FR-07, US-01 |
 | UC-02-0002 | Chỉnh sửa thông tin cá nhân | Khách du lịch |  | FR-53, US-60 |
 | UC-02-0003 | Cập nhật hồ sơ sở thích dùng chung | Khách du lịch |  | FR-08, US-30 |
+| UC-02-0004 | Gửi lời mời kết bạn | Khách du lịch |  | FR-100 |
+| UC-02-0005 | Phản hồi lời mời kết bạn | Khách du lịch |  | FR-101 |
+| UC-02-0006 | Hủy kết bạn | Khách du lịch |  | FR-102 |
+| UC-02-0007 | Xem danh sách bạn bè | Khách du lịch |  | FR-103 |
+| UC-02-0008 | Thu hồi lời mời kết bạn | Khách du lịch |  | FR-102 |
 
-UC-02-0002 changes basic information (name, phone number). UC-02-0004 (payment setup through Link) was removed together with FR-54.
+UC-02-0002 changes basic information (display name, username, avatar, phone number). The old UC-02-0004 (payment setup through Link) was removed together with FR-54; the number now belongs to friends.
+- **Friends (UC-02-0004…0008):** bạn bè is not tied to any chuyến đi and grants no access to one. A declined request is deleted and the sender is not told; either side can unfriend alone. The friend list is a quick source of recipients for UC-04-0001.
 
 ## UC-03 Nhóm (U)
 

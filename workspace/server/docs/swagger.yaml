@@ -1,5 +1,27 @@
 basePath: /
 definitions:
+  controller.authResponse:
+    properties:
+      access_token:
+        type: string
+      access_token_expires_at:
+        type: string
+      return_to:
+        type: string
+      user:
+        $ref: '#/definitions/controller.userResponse'
+    type: object
+  controller.changePasswordRequest:
+    properties:
+      current_password:
+        type: string
+      new_password:
+        type: string
+      password_confirmation:
+        type: string
+    required:
+    - new_password
+    type: object
   controller.createTripRequest:
     properties:
       description:
@@ -8,6 +30,231 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  controller.forgotPasswordRequest:
+    properties:
+      email:
+        type: string
+    required:
+    - email
+    type: object
+  controller.friendRequestResponse:
+    properties:
+      requested_at:
+        type: string
+      user:
+        $ref: '#/definitions/controller.friendUserResponse'
+    type: object
+  controller.friendRequestsResponse:
+    properties:
+      received:
+        items:
+          $ref: '#/definitions/controller.friendRequestResponse'
+        type: array
+      sent:
+        items:
+          $ref: '#/definitions/controller.friendRequestResponse'
+        type: array
+    type: object
+  controller.friendResponse:
+    properties:
+      since:
+        type: string
+      user:
+        $ref: '#/definitions/controller.friendUserResponse'
+    type: object
+  controller.friendSearchRequest:
+    properties:
+      q:
+        type: string
+    required:
+    - q
+    type: object
+  controller.friendSearchUserResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+    type: object
+  controller.friendSendRequest:
+    properties:
+      user_id:
+        type: string
+    required:
+    - user_id
+    type: object
+  controller.friendUserResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      id:
+        type: string
+    type: object
+  controller.friendUserSearchResponse:
+    properties:
+      relation:
+        type: string
+      user:
+        $ref: '#/definitions/controller.friendSearchUserResponse'
+    type: object
+  controller.loginRequest:
+    properties:
+      accepted_terms_version:
+        type: string
+      email:
+        type: string
+      password:
+        type: string
+      return_to:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  controller.notificationCountResponse:
+    properties:
+      count:
+        type: integer
+    type: object
+  controller.notificationLinkRequest:
+    properties:
+      link:
+        type: string
+    required:
+    - link
+    type: object
+  controller.notificationListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/controller.notificationResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  controller.notificationResponse:
+    properties:
+      body:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      link:
+        type: string
+      read:
+        type: boolean
+      read_at:
+        type: string
+      title:
+        type: string
+      type:
+        type: string
+    type: object
+  controller.openNotificationResponse:
+    properties:
+      available:
+        type: boolean
+      body:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      link:
+        type: string
+      read:
+        type: boolean
+      read_at:
+        type: string
+      title:
+        type: string
+      type:
+        type: string
+    type: object
+  controller.profileEditRequest:
+    properties:
+      display_name:
+        type: string
+      phone:
+        type: string
+    type: object
+  controller.profileResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      phone:
+        type: string
+    type: object
+  controller.registerRequest:
+    properties:
+      accepted_terms_version:
+        type: string
+      email:
+        type: string
+      return_to:
+        type: string
+    required:
+    - accepted_terms_version
+    - email
+    type: object
+  controller.registerVerifyRequest:
+    properties:
+      code:
+        type: string
+      email:
+        type: string
+      password:
+        type: string
+      password_confirmation:
+        type: string
+    required:
+    - code
+    - email
+    - password
+    type: object
+  controller.resetPasswordRequest:
+    properties:
+      code:
+        type: string
+      email:
+        type: string
+      password:
+        type: string
+      password_confirmation:
+        type: string
+    required:
+    - code
+    - email
+    - password
+    type: object
+  controller.sessionResponse:
+    properties:
+      created_at:
+        type: string
+      current:
+        type: boolean
+      device_info:
+        type: string
+      expires_at:
+        type: string
+      id:
+        type: string
     type: object
   controller.tripResponse:
     properties:
@@ -24,6 +271,15 @@ definitions:
       name:
         type: string
       status:
+        type: string
+    type: object
+  controller.userResponse:
+    properties:
+      display_name:
+        type: string
+      email:
+        type: string
+      id:
         type: string
     type: object
   model.InvalidFields:
@@ -74,6 +330,1006 @@ info:
   title: HarmoTrek API
   version: "1.0"
 paths:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.authResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: INVALID_CREDENTIALS
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TERMS_OUTDATED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Sign in with e-mail and password
+      tags:
+      - auth
+  /api/v1/auth/logout:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: End the current login session
+      tags:
+      - auth
+  /api/v1/auth/password/forgot:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Account e-mail
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.forgotPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: EMAIL_NOT_REGISTERED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: PASSWORD_NOT_SET
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Send a password reset code when the account has a password
+      tags:
+      - auth
+  /api/v1/auth/password/reset:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Reset code and new password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.resetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT; CODE_INVALID; CODE_EXPIRED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Reset a password and revoke every login session
+      tags:
+      - auth
+  /api/v1/auth/refresh:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.authResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Rotate refresh token and renew access token
+      tags:
+      - auth
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: E-mail and accepted terms
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: EMAIL_TAKEN; TERMS_OUTDATED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Send a registration verification code
+      tags:
+      - auth
+  /api/v1/auth/register/verify:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Code and password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.registerVerifyRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.authResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: EMAIL_TAKEN; TERMS_OUTDATED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT; CODE_INVALID; CODE_EXPIRED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Verify e-mail and create a password account
+      tags:
+      - auth
+  /api/v1/friends:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.friendResponse'
+                  type: array
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List only the caller's friends, newest first
+      tags:
+      - friends
+  /api/v1/friends/{user_id}:
+    delete:
+      parameters:
+      - description: Friend account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: End a friendship without changing shared trips or memberships
+      tags:
+      - friends
+  /api/v1/friends/requests:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.friendRequestsResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List the caller's sent and received pending requests
+      tags:
+      - friends
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Recipient account
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.friendSendRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.friendRequestResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ALREADY_FRIENDS; FRIEND_REQUEST_PENDING
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Send a pending friend request and notify its recipient
+      tags:
+      - friends
+  /api/v1/friends/requests/{user_id}:
+    delete:
+      parameters:
+      - description: Recipient account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: FRIEND_REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ALREADY_FRIENDS
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Delete a sent pending friend request
+      tags:
+      - friends
+  /api/v1/friends/requests/{user_id}/accept:
+    post:
+      parameters:
+      - description: Original sender account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.friendResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: FRIEND_REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ALREADY_FRIENDS
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Accept a received friend request and notify its sender
+      tags:
+      - friends
+  /api/v1/friends/requests/{user_id}/decline:
+    post:
+      parameters:
+      - description: Original sender account id (UUID)
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: FRIEND_REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Delete a received friend request without notifying its sender
+      tags:
+      - friends
+  /api/v1/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.profileResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: View the caller's basic profile
+      tags:
+      - account
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Profile fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.profileEditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.profileResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Edit display name and phone
+      tags:
+      - account
+  /api/v1/me/avatar:
+    delete:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.profileResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Remove the caller's avatar
+      tags:
+      - account
+    put:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: JPG, PNG or WebP image
+        in: formData
+        name: avatar
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.profileResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "413":
+          description: FILE_TOO_LARGE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "415":
+          description: UNSUPPORTED_MEDIA
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.avatar: REQUIRED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Upload and replace the caller's avatar
+      tags:
+      - account
+  /api/v1/me/password:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Current and new password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.changePasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED; INVALID_CREDENTIALS
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Change or set a password and revoke other sessions
+      tags:
+      - account
+  /api/v1/me/sessions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.sessionResponse'
+                  type: array
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List active login sessions
+      tags:
+      - account
+  /api/v1/me/sessions/{session_id}:
+    delete:
+      parameters:
+      - description: Session ID
+        in: path
+        name: session_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: End one of the caller's login sessions
+      tags:
+      - account
+  /api/v1/notifications:
+    get:
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (defaults from config)
+        in: query
+        name: page_size
+        type: integer
+      - description: Return only unread notifications
+        in: query
+        name: unread
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.notificationListResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.page/page_size/unread: INVALID_INPUT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List the current account's notifications, newest first
+      tags:
+      - notifications
+  /api/v1/notifications/{notification_id}/open:
+    post:
+      parameters:
+      - description: Notification id (UUID)
+        in: path
+        name: notification_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.openNotificationResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: NOTIFICATION_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.notification_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Open a notification and automatically mark it read
+      tags:
+      - notifications
+  /api/v1/notifications/read-by-link:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Opened relative link
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.notificationLinkRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.notificationCountResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.link: REQUIRED, INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Automatically mark matching notifications read when their linked object
+        is opened
+      tags:
+      - notifications
+  /api/v1/notifications/stream:
+    get:
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: 'event: notification; data: notificationResponse'
+          schema:
+            type: string
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Stream new notifications to every open tab
+      tags:
+      - notifications
+  /api/v1/notifications/unread-count:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.notificationCountResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Count the current account's unread notifications
+      tags:
+      - notifications
   /api/v1/trips:
     post:
       consumes:
@@ -147,6 +1403,57 @@ paths:
       summary: Get a trip
       tags:
       - trips
+  /api/v1/users/search:
+    get:
+      consumes:
+      - application/json
+      description: The wire method is QUERY (RFC 10008); GET is only a documentation
+        stand-in because Swagger 2.0 has no QUERY method.
+      parameters:
+      - description: Exact, case-insensitive e-mail search
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.friendSearchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.friendUserSearchResponse'
+                  type: array
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.q: REQUIRED, TOO_LONG'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: 'Search traveler accounts and their relationship to the caller (wire
+        method: QUERY)'
+      tags:
+      - friends
   /healthz:
     get:
       produces:

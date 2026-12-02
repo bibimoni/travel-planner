@@ -207,8 +207,7 @@ CREATE TYPE "transfer_method" AS ENUM (
 
 CREATE TABLE "users" (
   "user_id" uuid PRIMARY KEY DEFAULT (gen_random_uuid()),
-  "email" text UNIQUE NOT NULL,
-  "username" text UNIQUE NOT NULL,
+  "email" text NOT NULL,
   "password_hash" text,
   "phone" text,
   "type" user_type NOT NULL,
@@ -219,6 +218,8 @@ CREATE TABLE "users" (
   "created_at" timestamptz NOT NULL DEFAULT (now()),
   CONSTRAINT "users_has_credential" CHECK (password_hash IS NOT NULL OR google_sub IS NOT NULL)
 );
+
+CREATE UNIQUE INDEX "users_email_lower_unique" ON "users" (lower("email"));
 
 CREATE TABLE "travelers" (
   "user_id" uuid PRIMARY KEY,

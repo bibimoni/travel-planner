@@ -59,12 +59,21 @@ services:
     volumes:
       - ./config/api:/config/api:ro
     environment:
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
       # Runtime login: harmotrek_rw rights only (no DDL). See config/postgres/initdb.
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+      HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+      HARMOTREK_AUTH__ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:?set AUTH_ACCESS_TOKEN_SECRET in .env}
+      HARMOTREK_SMTP__HOST: ${SMTP_HOST:-mailpit}
+      HARMOTREK_SMTP__USERNAME: ${SMTP_USERNAME:-}
+      HARMOTREK_SMTP__PASSWORD: ${SMTP_PASSWORD:-}
+      HARMOTREK_STORAGE__ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      HARMOTREK_STORAGE__SECRET_KEY: ${S3_SECRET_KEY:?}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      seaweedfs: { condition: service_started }
 
   migrate:
     image: migrate/migrate:v4.18.3
@@ -78,6 +87,13 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
+
+  mailpit:
+    <<: *restart
+    image: axllent/mailpit:v1.27.8
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:8025:8025"        # local development inbox
 
   synapse:
     <<: *restart

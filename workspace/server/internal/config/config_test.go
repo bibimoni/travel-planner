@@ -3,6 +3,7 @@ package config_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,27 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
+const validTestConfig = `
+environment: development
+server: {port: 8080}
+database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, conn_max_lifetime: 30m}
+users: {search_result_limit: 50, search_query_max_length: 200}
+auth:
+  session_cleanup_interval: 1h
+  session_history_retention: 24h
+  password_reset_queue: {capacity: 1000, poll_interval: 100ms, max_attempts: 3, visibility_timeout: 30s}
+rate_limit: {login: {email_count: 50}}
+smtp: {dial_timeout: 10s, io_timeout: 10s}
+storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
+notifications:
+  stream_buffer_size: 64
+  default_page_size: 20
+  max_page_size: 50
+  heartbeat_interval: 25s
+  email: {poll_interval: 100ms, max_attempts: 3, visibility_timeout: 30s}
+cors: {max_age: 12h}
+`
+
 func writeYAML(t *testing.T, body string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "config.yaml")
@@ -18,24 +40,134 @@ func writeYAML(t *testing.T, body string) string {
 	return p
 }
 
-func TestCORSOrigins(t *testing.T) {
+func setProductionSecrets(t *testing.T) {
+	t.Helper()
 	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	t.Setenv("HARMOTREK_REDIS__URL", "redis://x")
+	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "strong-token-secret")
+	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "strong-storage-key")
+	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
+}
+
+func TestAppEnvironmentOverridesYAML(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("APP_ENVIRONMENT", "production")
+	t.Setenv("HARMOTREK_CORS__ALLOWED_ORIGINS", "https://app.example")
+	cfg, err := config.Load(writeYAML(t, validTestConfig), "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, "production", cfg.Environment)
+	assert.False(t, cfg.IsDevelopment())
+}
+
+func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
+	production := strings.Replace(validTestConfig, "environment: development", "environment: production", 1)
+	production = strings.Replace(production, "cors: {max_age: 12h}", "cors: {allowed_origins: [https://app.example], max_age: 12h}", 1)
+	for _, tc := range []struct {
+		name string
+		env  string
+	}{
+		{name: "database.url", env: "HARMOTREK_DATABASE__URL"},
+		{name: "redis.url", env: "HARMOTREK_REDIS__URL"},
+		{name: "auth.access_token_secret", env: "HARMOTREK_AUTH__ACCESS_TOKEN_SECRET"},
+		{name: "storage.access_key", env: "HARMOTREK_STORAGE__ACCESS_KEY"},
+		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
+	} {
+		for _, value := range []string{"", "change-me"} {
+			t.Run(tc.name+" "+value, func(t *testing.T) {
+				setProductionSecrets(t)
+				t.Setenv(tc.env, value)
+				_, err := config.Load(writeYAML(t, production), "missing.env")
+				assert.ErrorContains(t, err, tc.name)
+			})
+		}
+	}
+}
+
+func TestCORSOrigins(t *testing.T) {
+	setProductionSecrets(t)
+	production := strings.Replace(validTestConfig, "environment: development", "environment: production", 1)
 
 	t.Run("production without origins is rejected", func(t *testing.T) {
-		_, err := config.Load(writeYAML(t, "environment: production\nserver: {port: 8080}\n"), "missing.env")
+		_, err := config.Load(writeYAML(t, production), "missing.env")
 		assert.ErrorContains(t, err, "cors.allowed_origins")
 	})
 
 	t.Run("development needs no origins", func(t *testing.T) {
-		cfg, err := config.Load(writeYAML(t, "environment: development\nserver: {port: 8080}\n"), "missing.env")
+		cfg, err := config.Load(writeYAML(t, validTestConfig), "missing.env")
 		require.NoError(t, err)
 		assert.True(t, cfg.IsDevelopment())
 	})
 
 	t.Run("environment variable splits on commas", func(t *testing.T) {
 		t.Setenv("HARMOTREK_CORS__ALLOWED_ORIGINS", "https://a.example,https://b.example")
-		cfg, err := config.Load(writeYAML(t, "environment: production\nserver: {port: 8080}\n"), "missing.env")
+		cfg, err := config.Load(writeYAML(t, production), "missing.env")
 		require.NoError(t, err)
 		assert.Equal(t, []string{"https://a.example", "https://b.example"}, cfg.CORS.AllowedOrigins)
+	})
+}
+
+func TestTunableValidation(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	for _, tc := range []struct {
+		name    string
+		setting string
+	}{
+		{name: "database.slow_query_threshold", setting: "slow_query_threshold: 200ms"},
+		{name: "database.max_open_conns", setting: "max_open_conns: 25"},
+		{name: "database.max_idle_conns", setting: "max_idle_conns: 10"},
+		{name: "database.conn_max_lifetime", setting: "conn_max_lifetime: 30m"},
+		{name: "users.search_result_limit", setting: "search_result_limit: 50"},
+		{name: "users.search_query_max_length", setting: "search_query_max_length: 200"},
+		{name: "rate_limit.login.email_count", setting: "email_count: 50"},
+		{name: "auth.session_cleanup_interval", setting: "session_cleanup_interval: 1h"},
+		{name: "auth.session_history_retention", setting: "session_history_retention: 24h"},
+		{name: "auth.password_reset_queue.capacity", setting: "capacity: 1000"},
+		{name: "auth.password_reset_queue.poll_interval", setting: "poll_interval: 100ms"},
+		{name: "auth.password_reset_queue.max_attempts", setting: "max_attempts: 3"},
+		{name: "auth.password_reset_queue.visibility_timeout", setting: "visibility_timeout: 30s"},
+		{name: "storage.avatar_max_bytes", setting: "avatar_max_bytes: 5242880"},
+		{name: "storage.avatar_multipart_overhead_bytes", setting: "avatar_multipart_overhead_bytes: 65536"},
+		{name: "storage.avatar_output_side", setting: "avatar_output_side: 512"},
+		{name: "storage.avatar_max_axis", setting: "avatar_max_axis: 10000"},
+		{name: "storage.avatar_max_pixels", setting: "avatar_max_pixels: 25000000"},
+		{name: "storage.avatar_max_concurrent_decodes", setting: "avatar_max_concurrent_decodes: 2"},
+		{name: "storage.startup_timeout", setting: "startup_timeout: 15s"},
+		{name: "storage.retry_interval", setting: "retry_interval: 100ms"},
+		{name: "notifications.stream_buffer_size", setting: "stream_buffer_size: 64"},
+		{name: "notifications.default_page_size", setting: "default_page_size: 20"},
+		{name: "notifications.max_page_size", setting: "max_page_size: 50"},
+		{name: "notifications.heartbeat_interval", setting: "heartbeat_interval: 25s"},
+		{name: "smtp.dial_timeout", setting: "dial_timeout: 10s"},
+		{name: "smtp.io_timeout", setting: "io_timeout: 10s"},
+		{name: "notifications.email.poll_interval", setting: "poll_interval: 100ms"},
+		{name: "notifications.email.max_attempts", setting: "max_attempts: 3"},
+		{name: "notifications.email.visibility_timeout", setting: "visibility_timeout: 30s"},
+		{name: "cors.max_age", setting: "max_age: 12h"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
+			position := strings.LastIndex(validTestConfig, tc.setting)
+			if strings.HasPrefix(tc.name, "auth.password_reset_queue.") {
+				position = strings.Index(validTestConfig, tc.setting)
+			}
+			require.GreaterOrEqual(t, position, 0)
+			body := validTestConfig[:position] + invalid + validTestConfig[position+len(tc.setting):]
+			_, err := config.Load(writeYAML(t, body), "missing.env")
+			assert.ErrorContains(t, err, tc.name+" must be positive")
+		})
+	}
+
+	t.Run("visibility timeout covers the whole SMTP attempt", func(t *testing.T) {
+		position := strings.LastIndex(validTestConfig, "visibility_timeout: 30s")
+		require.GreaterOrEqual(t, position, 0)
+		body := validTestConfig[:position] + "visibility_timeout: 20s" + validTestConfig[position+len("visibility_timeout: 30s"):]
+		_, err := config.Load(writeYAML(t, body), "missing.env")
+		assert.ErrorContains(t, err, "notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout")
+	})
+
+	t.Run("default page size cannot exceed maximum", func(t *testing.T) {
+		body := strings.Replace(validTestConfig, "default_page_size: 20", "default_page_size: 51", 1)
+		_, err := config.Load(writeYAML(t, body), "missing.env")
+		assert.ErrorContains(t, err, "notifications.default_page_size must not exceed notifications.max_page_size")
 	})
 }

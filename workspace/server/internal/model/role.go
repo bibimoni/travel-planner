@@ -25,6 +25,7 @@ func (r MemberRole) AtLeast(min MemberRole) bool {
 
 type Principal struct {
 	UserID    string
+	SessionID string
 	AdminRole AdminRole
 }
 

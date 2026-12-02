@@ -21,10 +21,11 @@ Không lồng thư mục sâu. Mỗi tầng là một package ngay dưới `inte
 
 ```text
 workspace/server/
-├── cmd/api/main.go     # composition root: nơi duy nhất biết kiểu cụ thể, tiêm phụ thuộc qua constructor
+├── cmd/api/main.go     # vòng đời tiến trình và hạ tầng runtime
 ├── .env.example        # URL CSDL cho make test-integration / migrate-up; chép thành .env (git-ignored)
 ├── migrations/         # sinh từ eerd/mapping (build.sh); không sửa tay
 └── internal/
+    ├── app/            # composition root dùng chung cho API và e2e test app
     ├── model/          # thực thể + lỗi miền; chỉ dùng thư viện chuẩn
     ├── repository/     # truy cập dữ liệu (GORM); struct dòng bảng là private
     ├── service/        # nghiệp vụ dùng lại được + hệ thống ngoài (Matrix, …)
@@ -84,7 +85,7 @@ POST /api/v1/trips
   lỗi ở bất kỳ bước nào → response.Error: mã và thông báo lấy từ model.Error (model/errors.go); lỗi khác → 500 INTERNAL_ERROR
 ```
 
-Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `repository/poll.go`, `service/poll.go`, `usecase/poll.go`, `controller/poll.go`, khai báo route trong `router.go`, rồi nối các constructor trong `cmd/api/main.go`.
+Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `repository/poll.go`, `service/poll.go`, `usecase/poll.go`, `controller/poll.go`, khai báo route trong `router.go`, rồi nối các constructor trong `internal/app`. E2e test app trong `internal/e2e/app_test.go` dùng lại composition root này.
 
 ## Cấu hình
 
