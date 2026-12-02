@@ -59,7 +59,7 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | migrate | `migrate/migrate:v4.18.3` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
 | mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.27.8` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
 | synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
-| postgres | build từ `docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
+| postgres | build từ `workspace/docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
 | redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
 | seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
 | alloy | `grafana/alloy:v1.9.0` | `config/alloy/config.alloy` |

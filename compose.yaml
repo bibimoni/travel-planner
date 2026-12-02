@@ -120,7 +120,7 @@ services:
   # ───────────────────────────── data ─────────────────────────────
   postgres:
     <<: *restart
-    build: ./docker/postgres          # postgres:19-trixie + PostGIS
+    build: ./workspace/docker/postgres         # postgres:19-trixie + PostGIS
     image: harmotrek/postgres:19-postgis
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
