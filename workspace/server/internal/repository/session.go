@@ -50,6 +50,7 @@ type LoginSessionRepository interface {
 	RevokeByID(ctx context.Context, userID, sessionID string) error
 	RevokeAll(ctx context.Context, userID string) error
 	RevokeOthers(ctx context.Context, userID, currentSessionID string) error
+	CleanupHistory(ctx context.Context, retention time.Duration) error
 }
 
 type loginSessionRepository struct{ db *gorm.DB }
@@ -189,6 +190,15 @@ func (r *loginSessionRepository) RevokeOthers(ctx context.Context, userID, curre
 		Update("revoked_at", time.Now()).Error
 	if err != nil {
 		return fmt.Errorf("revoke other login sessions: %w", err)
+	}
+	return nil
+}
+
+func (r *loginSessionRepository) CleanupHistory(ctx context.Context, retention time.Duration) error {
+	cutoff := time.Now().Add(-retention)
+	// The foreign key removes used-token replay rows only with their expired or retained-revoked session.
+	if err := r.db.WithContext(ctx).Exec("DELETE FROM login_sessions WHERE expires_at < ? OR revoked_at < ?", cutoff, cutoff).Error; err != nil {
+		return fmt.Errorf("delete closed login session history: %w", err)
 	}
 	return nil
 }

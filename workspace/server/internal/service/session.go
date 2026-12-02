@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
@@ -17,6 +18,8 @@ import (
 type SessionConfig struct {
 	RefreshTokenTTL         time.Duration
 	RefreshReuseGraceWindow time.Duration
+	CleanupInterval         time.Duration
+	HistoryRetention        time.Duration
 }
 
 type SessionService interface {
@@ -28,6 +31,7 @@ type SessionService interface {
 	End(ctx context.Context, userID, sessionID string) error
 	RevokeAll(ctx context.Context, userID string) error
 	RevokeOthers(ctx context.Context, userID, currentSessionID string) error
+	RunCleanup(ctx context.Context) error
 }
 
 type sessionService struct {
@@ -100,6 +104,24 @@ func (s *sessionService) RevokeAll(ctx context.Context, userID string) error {
 
 func (s *sessionService) RevokeOthers(ctx context.Context, userID, currentSessionID string) error {
 	return s.sessions.RevokeOthers(ctx, userID, currentSessionID)
+}
+
+func (s *sessionService) RunCleanup(ctx context.Context) error {
+	if s.config.CleanupInterval <= 0 || s.config.HistoryRetention <= 0 {
+		return errors.New("session cleanup interval and history retention must be positive")
+	}
+	tick := time.NewTicker(s.config.CleanupInterval)
+	defer tick.Stop()
+	for {
+		if err := s.sessions.CleanupHistory(ctx, s.config.HistoryRetention); err != nil && ctx.Err() == nil {
+			logger.Get(ctx).Error().Err(err).Msg("clean closed login session history")
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-tick.C:
+		}
+	}
 }
 
 func newRefreshToken() (string, string, error) {

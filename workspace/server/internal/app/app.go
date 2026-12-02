@@ -31,6 +31,7 @@ type Application struct {
 	Handler       http.Handler
 	Auth          usecase.AuthUsecase
 	Notifications service.NotificationService
+	Sessions      service.SessionService
 	EmailQueue    service.EmailQueue
 }
 
@@ -78,6 +79,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	}, mailer, codeStore, rateLimiter)
 	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{
 		RefreshTokenTTL: cfg.Auth.RefreshTokenTTL, RefreshReuseGraceWindow: cfg.Auth.RefreshReuseGraceWindow,
+		CleanupInterval: cfg.Auth.SessionCleanupInterval, HistoryRetention: cfg.Auth.SessionHistoryRetention,
 	})
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc)
 	userUC := usecase.NewUserUsecase(userSvc)
@@ -131,5 +133,5 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		},
 		options.Docs,
 	)
-	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, EmailQueue: emailQueue}, nil
+	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, Sessions: sessionSvc, EmailQueue: emailQueue}, nil
 }

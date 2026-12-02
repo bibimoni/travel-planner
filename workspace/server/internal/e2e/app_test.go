@@ -38,6 +38,7 @@ type testApp struct {
 	Objects       *platform.MemoryObjectStore
 	EmailQueue    service.EmailQueue
 	Notifications service.NotificationService
+	Sessions      service.SessionService
 	Auth          usecase.AuthUsecase
 }
 
@@ -128,6 +129,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		Objects:       objectStore,
 		EmailQueue:    application.EmailQueue,
 		Notifications: application.Notifications,
+		Sessions:      application.Sessions,
 		Auth:          application.Auth,
 	}
 }

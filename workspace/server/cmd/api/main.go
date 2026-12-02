@@ -80,15 +80,16 @@ func run() error {
 
 	srv := newHTTPServer(cfg, application.Handler, ctx)
 	workerCtx, stopWorker := context.WithCancel(ctx)
-	workerDone := make(chan error, 1)
+	workerDone := make(chan error, 2)
 	go func() { workerDone <- application.Notifications.RunEmailWorker(workerCtx) }()
+	go func() { workerDone <- application.Sessions.RunCleanup(workerCtx) }()
 	errc := make(chan error, 1)
 	go func() {
 		log.Info().Str("addr", cfg.Addr()).Str("env", cfg.Environment).Msg("HarmoTrek API listening")
 		errc <- srv.ListenAndServe()
 	}()
 
-	workerRunning := true
+	workersRunning := 2
 	var runtimeErr error
 	select {
 	case err := <-errc:
@@ -98,9 +99,9 @@ func run() error {
 	case <-ctx.Done():
 		log.Info().Msg("shutting down")
 	case err := <-workerDone:
-		workerRunning = false
+		workersRunning--
 		if err == nil {
-			err = errors.New("notification email worker stopped unexpectedly")
+			err = errors.New("background worker stopped unexpectedly")
 		}
 		runtimeErr = err
 	}
@@ -111,14 +112,15 @@ func run() error {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		runtimeErr = errors.Join(runtimeErr, fmt.Errorf("graceful shutdown: %w", err))
 	}
-	if workerRunning {
+	for workersRunning > 0 {
 		select {
 		case err := <-workerDone:
+			workersRunning--
 			if err != nil {
-				runtimeErr = errors.Join(runtimeErr, fmt.Errorf("stop notification email worker: %w", err))
+				runtimeErr = errors.Join(runtimeErr, fmt.Errorf("stop background worker: %w", err))
 			}
 		case <-shutdownCtx.Done():
-			runtimeErr = errors.Join(runtimeErr, errors.New("notification email worker did not stop before shutdown deadline"))
+			return errors.Join(runtimeErr, errors.New("background workers did not stop before shutdown deadline"))
 		}
 	}
 	return runtimeErr

@@ -83,6 +83,8 @@ type Auth struct {
 	AccessTokenTTL           time.Duration `koanf:"access_token_ttl"`
 	RefreshTokenTTL          time.Duration `koanf:"refresh_token_ttl"`
 	RefreshReuseGraceWindow  time.Duration `koanf:"refresh_reuse_grace_window"`
+	SessionCleanupInterval   time.Duration `koanf:"session_cleanup_interval"`
+	SessionHistoryRetention  time.Duration `koanf:"session_history_retention"`
 	AttemptLimit             int           `koanf:"attempt_limit"`
 	UsernameCollisionRetries int           `koanf:"username_collision_retries"`
 	AccessTokenSecret        string        `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
@@ -248,6 +250,8 @@ func (c Config) validate() error {
 	for name, value := range map[string]time.Duration{
 		"database.slow_query_threshold":     c.Database.SlowQueryThreshold,
 		"database.conn_max_lifetime":        c.Database.ConnMaxLifetime,
+		"auth.session_cleanup_interval":     c.Auth.SessionCleanupInterval,
+		"auth.session_history_retention":    c.Auth.SessionHistoryRetention,
 		"storage.startup_timeout":           c.Storage.StartupTimeout,
 		"storage.retry_interval":            c.Storage.RetryInterval,
 		"smtp.dial_timeout":                 c.SMTP.DialTimeout,
