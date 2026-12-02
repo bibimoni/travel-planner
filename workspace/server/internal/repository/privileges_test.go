@@ -77,7 +77,7 @@ func TestAPIRoleIsLeastPrivilege(t *testing.T) {
 		t.Skip("TEST_API_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, dsn, time.Second)
+	db, err := database.NewPostgres(ctx, dsn, time.Second, database.PoolConfig{})
 	require.NoError(t, err)
 	if err := withAPIRuntimeRoleGuard(ctx, db, nil); err != nil {
 		t.Fatalf("API runtime role guard failed before any mutation: %v", err)
@@ -122,7 +122,7 @@ func TestAPIRuntimeRoleGuardRejectsMigratorBeforeMutation(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, dsn, time.Second)
+	db, err := database.NewPostgres(ctx, dsn, time.Second, database.PoolConfig{})
 	require.NoError(t, err)
 
 	var currentUser string

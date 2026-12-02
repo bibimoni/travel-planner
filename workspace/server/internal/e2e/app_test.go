@@ -94,7 +94,10 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	}
 	require.NoError(t, errors.Join(sourceErr, driverErr))
 
-	db, err := database.NewPostgres(ctx, isolatedDSN, cfg.Database.SlowQueryThreshold)
+	db, err := database.NewPostgres(ctx, isolatedDSN, cfg.Database.SlowQueryThreshold, database.PoolConfig{
+		MaxOpenConns: cfg.Database.MaxOpenConns, MaxIdleConns: cfg.Database.MaxIdleConns,
+		ConnMaxLifetime: cfg.Database.ConnMaxLifetime,
+	})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		sqlDB, err := db.DB()

@@ -70,5 +70,8 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	assert.Equal(t, 10*time.Second, cfg.SMTP.DialTimeout)
 	assert.Equal(t, 10*time.Second, cfg.SMTP.IOTimeout)
 	assert.Equal(t, 200*time.Millisecond, cfg.Database.SlowQueryThreshold)
+	assert.Equal(t, 25, cfg.Database.MaxOpenConns)
+	assert.Equal(t, 10, cfg.Database.MaxIdleConns)
+	assert.Equal(t, 30*time.Minute, cfg.Database.ConnMaxLifetime)
 	assert.Equal(t, 12*time.Hour, cfg.CORS.MaxAge)
 }

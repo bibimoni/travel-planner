@@ -59,6 +59,9 @@ type Server struct {
 type Database struct {
 	URL                string        `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
 	SlowQueryThreshold time.Duration `koanf:"slow_query_threshold"`
+	MaxOpenConns       int           `koanf:"max_open_conns"`
+	MaxIdleConns       int           `koanf:"max_idle_conns"`
+	ConnMaxLifetime    time.Duration `koanf:"conn_max_lifetime"`
 }
 
 type Redis struct {
@@ -221,6 +224,8 @@ func (c Config) validate() error {
 		"users.search_query_max_length":     c.Users.SearchQueryMaxLength,
 		"auth.username_collision_retries":   c.Auth.UsernameCollisionRetries,
 		"rate_limit.login.identifier_count": c.RateLimit.Login.IdentifierCount,
+		"database.max_open_conns":           c.Database.MaxOpenConns,
+		"database.max_idle_conns":           c.Database.MaxIdleConns,
 		"storage.avatar_output_side":        c.Storage.AvatarOutputSide,
 		"storage.avatar_max_axis":           c.Storage.AvatarMaxAxis,
 		"notifications.default_page_size":   c.Notifications.DefaultPageSize,
@@ -242,6 +247,7 @@ func (c Config) validate() error {
 	}
 	for name, value := range map[string]time.Duration{
 		"database.slow_query_threshold":     c.Database.SlowQueryThreshold,
+		"database.conn_max_lifetime":        c.Database.ConnMaxLifetime,
 		"storage.startup_timeout":           c.Storage.StartupTimeout,
 		"storage.retry_interval":            c.Storage.RetryInterval,
 		"smtp.dial_timeout":                 c.SMTP.DialTimeout,

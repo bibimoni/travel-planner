@@ -24,7 +24,7 @@ func TestNotificationRepository(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	db, err := database.NewPostgres(ctx, dsn, time.Second)
+	db, err := database.NewPostgres(ctx, dsn, time.Second, database.PoolConfig{})
 	require.NoError(t, err)
 	repo := repository.NewNotificationRepository(db)
 	userID, otherID := uuid.NewString(), uuid.NewString()

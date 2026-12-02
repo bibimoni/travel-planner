@@ -15,7 +15,7 @@ import (
 const validTestConfig = `
 environment: development
 server: {port: 8080}
-database: {slow_query_threshold: 200ms}
+database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, conn_max_lifetime: 30m}
 users: {search_result_limit: 50, search_query_max_length: 200}
 auth: {username_collision_retries: 10}
 rate_limit: {login: {identifier_count: 50}}
@@ -109,6 +109,9 @@ func TestTunableValidation(t *testing.T) {
 		setting string
 	}{
 		{name: "database.slow_query_threshold", setting: "slow_query_threshold: 200ms"},
+		{name: "database.max_open_conns", setting: "max_open_conns: 25"},
+		{name: "database.max_idle_conns", setting: "max_idle_conns: 10"},
+		{name: "database.conn_max_lifetime", setting: "conn_max_lifetime: 30m"},
 		{name: "users.search_result_limit", setting: "search_result_limit: 50"},
 		{name: "users.search_query_max_length", setting: "search_query_max_length: 200"},
 		{name: "auth.username_collision_retries", setting: "username_collision_retries: 10"},
