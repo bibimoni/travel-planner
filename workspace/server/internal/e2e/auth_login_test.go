@@ -2,6 +2,8 @@ package e2e
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -190,7 +192,7 @@ func TestUC_01_0002_Extra_RefreshRotation(t *testing.T) {
 }
 
 func TestUC_01_0002_Extra_RefreshReuseRevokesSession(t *testing.T) {
-	app := newTestApp(t)
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.RefreshReuseGraceWindow = 0 })
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "reuse@example.com", Username: "reuse.user", Password: "Password1", TermsVersion: testTermsVersion})
 	_, originalCookie := loginForTest(t, app, "reuse.user")
@@ -204,6 +206,56 @@ func TestUC_01_0002_Extra_RefreshReuseRevokesSession(t *testing.T) {
 	current := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
 	assert.Equal(t, http.StatusUnauthorized, current.Code)
 	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, current).Code, "the whole session is revoked after reuse")
+}
+
+func TestUC_01_0002_Extra_ConcurrentRefreshWithinGraceThenReuseOutsideWindow(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "parallel-refresh@example.com", Username: "parallel.refresh", Password: "Password1", TermsVersion: testTermsVersion})
+	_, originalCookie := loginForTest(t, app, "parallel.refresh")
+
+	start := make(chan struct{})
+	recorders := make([]*httptest.ResponseRecorder, 2)
+	var wg sync.WaitGroup
+	for index := range recorders {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			recorders[index] = postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	for _, recorder := range recorders {
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	}
+	currentCookie := refreshCookie(t, recorders[1])
+	alive := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
+	require.Equal(t, http.StatusOK, alive.Code, alive.Body.String())
+	currentCookie = refreshCookie(t, alive)
+
+	require.NoError(t, app.DB.Exec("UPDATE used_refresh_tokens SET rotated_at = now() - interval '2 minutes'").Error)
+	replayed := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
+	assert.Equal(t, http.StatusUnauthorized, replayed.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, replayed).Code)
+	revoked := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
+	assert.Equal(t, http.StatusUnauthorized, revoked.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, revoked).Code)
+}
+
+func TestUC_01_0002_Extra_IdentifierPrefersEmailMatch(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "username-owner@example.com", Username: "shared@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	emailUserID := seedAuthUser(t, app, authUserFixture{Email: "shared@example.com", Username: "email.owner", Password: "Password1", TermsVersion: testTermsVersion})
+
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
+		"identifier": "shared@example.com", "password": "Password1",
+	})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, emailUserID, decodeAuthResponse(t, recorder).Data.User.ID)
 }
 
 func TestUC_01_0002_Extra_RefreshExpired(t *testing.T) {

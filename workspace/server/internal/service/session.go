@@ -15,7 +15,8 @@ import (
 )
 
 type SessionConfig struct {
-	RefreshTokenTTL time.Duration
+	RefreshTokenTTL         time.Duration
+	RefreshReuseGraceWindow time.Duration
 }
 
 type SessionService interface {
@@ -60,7 +61,7 @@ func (s *sessionService) Refresh(ctx context.Context, refreshToken string) (mode
 	if err != nil {
 		return model.LoginSession{}, "", err
 	}
-	session, err := s.sessions.Rotate(ctx, presentedHash, nextHash)
+	session, err := s.sessions.Rotate(ctx, presentedHash, nextHash, s.config.RefreshReuseGraceWindow)
 	if errors.Is(err, model.ErrNotFound) {
 		return model.LoginSession{}, "", model.ErrUnauthenticated
 	}

@@ -43,7 +43,7 @@ func (usedRefreshTokenRow) TableName() string { return "used_refresh_tokens" }
 
 type LoginSessionRepository interface {
 	Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time) (string, error)
-	Rotate(ctx context.Context, presentedHash, nextHash string) (model.LoginSession, error)
+	Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, error)
 	RevokeByHash(ctx context.Context, refreshTokenHash string) error
 	ActiveByID(ctx context.Context, sessionID string) (model.LoginSession, error)
 	ActiveByUserID(ctx context.Context, userID string) ([]model.LoginSession, error)
@@ -66,7 +66,7 @@ func (r *loginSessionRepository) Create(ctx context.Context, userID, refreshToke
 	return session.SessionID, nil
 }
 
-func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, nextHash string) (model.LoginSession, error) {
+func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, error) {
 	var session loginSessionRow
 	reused := false
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -75,7 +75,13 @@ func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, next
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			var used usedRefreshTokenRow
 			usedErr := tx.Where("refresh_token_hash = ?", presentedHash).First(&used).Error
-			if usedErr == nil {
+			if errors.Is(usedErr, gorm.ErrRecordNotFound) {
+				return model.ErrNotFound
+			}
+			if usedErr != nil {
+				return fmt.Errorf("find rotated token: %w", usedErr)
+			}
+			if time.Since(used.RotatedAt) > graceWindow {
 				if err := tx.Table("login_sessions").Where("session_id = ? AND revoked_at IS NULL", used.SessionID).
 					Update("revoked_at", time.Now()).Error; err != nil {
 					return fmt.Errorf("revoke reused session: %w", err)
@@ -83,10 +89,12 @@ func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, next
 				reused = true
 				return nil
 			}
-			if errors.Is(usedErr, gorm.ErrRecordNotFound) {
-				return model.ErrNotFound
+			// A parallel request may have won the first rotation; lock the session before rotating again.
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&session, "session_id = ?", used.SessionID).Error; err != nil {
+				return fmt.Errorf("lock concurrently rotated session: %w", err)
 			}
-			return fmt.Errorf("find rotated token: %w", usedErr)
+			presentedHash = session.RefreshTokenHash
+			err = nil
 		}
 		if err != nil {
 			return fmt.Errorf("lock login session: %w", err)

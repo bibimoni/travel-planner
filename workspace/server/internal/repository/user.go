@@ -171,7 +171,11 @@ func (r *userRepository) ByEmail(ctx context.Context, email string) (model.User,
 }
 
 func (r *userRepository) ByIdentifier(ctx context.Context, identifier string) (model.User, error) {
-	return r.findUser(ctx, "lower(users.email) = lower(?) OR lower(users.username) = lower(?)", identifier, identifier)
+	user, err := r.findUser(ctx, "lower(users.email) = lower(?)", identifier)
+	if err == nil || !errors.Is(err, model.ErrNotFound) {
+		return user, err
+	}
+	return r.findUser(ctx, "lower(users.username) = lower(?)", identifier)
 }
 
 func (r *userRepository) ByID(ctx context.Context, userID string) (model.User, error) {

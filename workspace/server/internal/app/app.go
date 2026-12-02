@@ -72,7 +72,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		ForgotRate:         rateRule(cfg.RateLimit.Forgot),
 		ResetRate:          rateRule(cfg.RateLimit.Reset),
 	}, mailer, codeStore, rateLimiter)
-	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{RefreshTokenTTL: cfg.Auth.RefreshTokenTTL})
+	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{
+		RefreshTokenTTL: cfg.Auth.RefreshTokenTTL, RefreshReuseGraceWindow: cfg.Auth.RefreshReuseGraceWindow,
+	})
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc)
 	userUC := usecase.NewUserUsecase(userSvc)
 
