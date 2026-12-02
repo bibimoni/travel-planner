@@ -43,7 +43,7 @@ func (usedRefreshTokenRow) TableName() string { return "used_refresh_tokens" }
 
 type LoginSessionRepository interface {
 	Create(ctx context.Context, userID, refreshTokenHash, deviceInfo string, expiresAt time.Time, expectedCredentialVersion int) (string, error)
-	Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, error)
+	Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, bool, error)
 	RevokeByHash(ctx context.Context, refreshTokenHash string) error
 	ActiveByID(ctx context.Context, sessionID string) (model.LoginSession, error)
 	ActiveByUserID(ctx context.Context, userID string) ([]model.LoginSession, error)
@@ -83,9 +83,10 @@ func (r *loginSessionRepository) Create(ctx context.Context, userID, refreshToke
 	return session.SessionID, err
 }
 
-func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, error) {
+func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, nextHash string, graceWindow time.Duration) (model.LoginSession, bool, error) {
 	var session loginSessionRow
 	reused := false
+	graceReplay := false
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("refresh_token_hash = ?", presentedHash).First(&session).Error
@@ -106,11 +107,11 @@ func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, next
 				reused = true
 				return nil
 			}
-			// A parallel request may have won the first rotation; lock the session before rotating again.
+			// A parallel request may have won the first rotation; lock the session before renewing access.
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&session, "session_id = ?", used.SessionID).Error; err != nil {
 				return fmt.Errorf("lock concurrently rotated session: %w", err)
 			}
-			presentedHash = session.RefreshTokenHash
+			graceReplay = true
 			err = nil
 		}
 		if err != nil {
@@ -118,6 +119,9 @@ func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, next
 		}
 		if session.RevokedAt != nil || time.Now().After(session.ExpiresAt) {
 			return model.ErrSessionRevoked
+		}
+		if graceReplay {
+			return nil
 		}
 		used := usedRefreshTokenRow{RefreshTokenHash: presentedHash, SessionID: session.SessionID}
 		if err := tx.Create(&used).Error; err != nil {
@@ -130,12 +134,12 @@ func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, next
 		return nil
 	})
 	if err != nil {
-		return model.LoginSession{}, err
+		return model.LoginSession{}, false, err
 	}
 	if reused {
-		return model.LoginSession{}, model.ErrSessionRevoked
+		return model.LoginSession{}, false, model.ErrSessionRevoked
 	}
-	return session.toModel(), nil
+	return session.toModel(), !graceReplay, nil
 }
 
 func (r *loginSessionRepository) RevokeByHash(ctx context.Context, refreshTokenHash string) error {

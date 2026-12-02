@@ -325,15 +325,29 @@ func TestUC_01_0002_Extra_ConcurrentRefreshWithinGraceThenReuseOutsideWindow(t *
 	close(start)
 	wg.Wait()
 
+	var currentCookie *http.Cookie
+	cookieResponses := 0
 	for _, recorder := range recorders {
 		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		cookies := recorder.Result().Cookies()
+		if len(cookies) == 0 {
+			continue
+		}
+		cookieResponses++
+		require.Len(t, cookies, 1)
+		require.Equal(t, common.RefreshCookieName, cookies[0].Name)
+		currentCookie = cookies[0]
 	}
-	currentCookie := refreshCookie(t, recorders[1])
-	alive := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
-	require.Equal(t, http.StatusOK, alive.Code, alive.Body.String())
-	currentCookie = refreshCookie(t, alive)
+	require.Equal(t, 1, cookieResponses, "only the winning refresh sets a cookie")
+	require.NotNil(t, currentCookie)
 
 	require.NoError(t, app.DB.Exec("UPDATE used_refresh_tokens SET rotated_at = now() - interval '2 minutes'").Error)
+	winner := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
+	require.Equal(t, http.StatusOK, winner.Code, winner.Body.String(), "the winner's token stays usable after the grace window")
+	currentCookie = refreshCookie(t, winner)
+	alive := authorizedJSON(t, app, decodeAuthResponse(t, winner).Data.AccessToken, http.MethodGet, "/api/v1/me/sessions", nil)
+	require.Equal(t, http.StatusOK, alive.Code, alive.Body.String())
+
 	replayed := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
 	assert.Equal(t, http.StatusUnauthorized, replayed.Code)
 	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, replayed).Code)

@@ -65,12 +65,15 @@ func (s *sessionService) Refresh(ctx context.Context, refreshToken string) (mode
 	if err != nil {
 		return model.LoginSession{}, "", err
 	}
-	session, err := s.sessions.Rotate(ctx, presentedHash, nextHash, s.config.RefreshReuseGraceWindow)
+	session, rotated, err := s.sessions.Rotate(ctx, presentedHash, nextHash, s.config.RefreshReuseGraceWindow)
 	if errors.Is(err, model.ErrNotFound) {
 		return model.LoginSession{}, "", model.ErrUnauthenticated
 	}
 	if err != nil {
 		return model.LoginSession{}, "", err
+	}
+	if !rotated {
+		return session, "", nil
 	}
 	return session, nextToken, nil
 }

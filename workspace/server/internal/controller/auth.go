@@ -338,7 +338,9 @@ type authResponse struct {
 
 func (ac *AuthController) writeAuth(write func(*gin.Context, any)) func(*gin.Context, *usecase.AuthOutput) {
 	return func(c *gin.Context, out *usecase.AuthOutput) {
-		setRefreshCookie(c, out.RefreshToken, out.RefreshTokenExpiresAt, ac.secureCookies)
+		if out.RefreshToken != "" {
+			setRefreshCookie(c, out.RefreshToken, out.RefreshTokenExpiresAt, ac.secureCookies)
+		}
 		write(c, authResponse{AccessToken: out.AccessToken, AccessTokenExpiresAt: out.AccessTokenExpiresAt,
 			ReturnTo: out.ReturnTo, User: presentUser(out.User)})
 	}
