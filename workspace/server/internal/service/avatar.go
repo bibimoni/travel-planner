@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -18,12 +19,14 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
 type AvatarConfig struct {
-	OutputSide int
-	MaxAxis    int
-	MaxPixels  int64
+	OutputSide           int
+	MaxAxis              int
+	MaxPixels            int64
+	MaxConcurrentDecodes int
 }
 
 func (s *userService) ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error) {
@@ -31,7 +34,7 @@ func (s *userService) ReplaceAvatar(ctx context.Context, userID string, encoded 
 	if err != nil {
 		return model.User{}, err
 	}
-	processed, err := processAvatar(encoded, s.avatar)
+	processed, err := s.processAvatar(ctx, encoded)
 	if err != nil {
 		return model.User{}, err
 	}
@@ -40,19 +43,20 @@ func (s *userService) ReplaceAvatar(ctx context.Context, userID string, encoded 
 		return model.User{}, err
 	}
 	avatarURL := s.publicBasePath + "/" + key
-	user, err := s.users.SetAvatarURL(ctx, userID, &avatarURL)
+	oldKey := s.avatarObjectKey(current.AvatarURL)
+	err = s.users.SetAvatarURL(ctx, userID, current.AvatarURL, &avatarURL)
 	if err != nil {
-		if cleanupErr := s.objects.Delete(ctx, key); cleanupErr != nil {
-			logger.Get(ctx).Error().Err(cleanupErr).Str("key", key).Msg("delete unsaved avatar")
+		if errors.Is(err, model.ErrConflict) || errors.Is(err, repository.ErrAvatarUpdateRejected) {
+			s.deleteAvatarObject(ctx, key, "delete losing or rejected avatar")
+		} else {
+			// An uncertain commit may already point at the new key, so never delete it here.
+			logger.Get(ctx).Error().Err(err).Str("key", key).Msg("retain avatar after uncertain database result")
 		}
 		return model.User{}, err
 	}
-	if oldKey := s.avatarObjectKey(current.AvatarURL); oldKey != "" {
-		if err := s.objects.Delete(ctx, oldKey); err != nil {
-			logger.Get(ctx).Error().Err(err).Str("key", oldKey).Msg("delete replaced avatar")
-		}
-	}
-	return user, nil
+	current.AvatarURL = &avatarURL
+	s.deleteAvatarObject(ctx, oldKey, "delete replaced avatar")
+	return current, nil
 }
 
 func (s *userService) RemoveAvatar(ctx context.Context, userID string) (model.User, error) {
@@ -64,14 +68,21 @@ func (s *userService) RemoveAvatar(ctx context.Context, userID string) (model.Us
 	if oldKey == "" {
 		return current, nil
 	}
-	user, err := s.users.SetAvatarURL(ctx, userID, nil)
-	if err != nil {
+	if err := s.users.SetAvatarURL(ctx, userID, current.AvatarURL, nil); err != nil {
 		return model.User{}, err
 	}
-	if err := s.objects.Delete(ctx, oldKey); err != nil {
-		logger.Get(ctx).Error().Err(err).Str("key", oldKey).Msg("delete removed avatar")
+	current.AvatarURL = nil
+	s.deleteAvatarObject(ctx, oldKey, "delete removed avatar")
+	return current, nil
+}
+
+func (s *userService) deleteAvatarObject(ctx context.Context, key, message string) {
+	if key == "" {
+		return
 	}
-	return user, nil
+	if err := s.objects.Delete(context.WithoutCancel(ctx), key); err != nil {
+		logger.Get(ctx).Error().Err(err).Str("key", key).Msg(message)
+	}
 }
 
 func (s *userService) avatarObjectKey(avatarURL *string) string {
@@ -87,6 +98,18 @@ func (s *userService) avatarObjectKey(avatarURL *string) string {
 
 type avatarConfigDecoder func(io.Reader) (image.Config, string, error)
 type avatarDecoder func(io.Reader) (image.Image, string, error)
+
+func (s *userService) processAvatar(ctx context.Context, encoded []byte) ([]byte, error) {
+	if s.avatarDecodeSlots != nil {
+		select {
+		case s.avatarDecodeSlots <- struct{}{}:
+			defer func() { <-s.avatarDecodeSlots }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	return processAvatar(encoded, s.avatar)
+}
 
 func processAvatar(encoded []byte, config AvatarConfig) ([]byte, error) {
 	return processAvatarWithDecoders(encoded, config, image.DecodeConfig, image.Decode)

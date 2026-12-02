@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -88,7 +89,7 @@ type UserRepository interface {
 	ByID(ctx context.Context, userID string) (model.User, error)
 	Search(ctx context.Context, callerID, query string) ([]model.User, error)
 	UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error)
-	SetAvatarURL(ctx context.Context, userID string, avatarURL *string) (model.User, error)
+	SetAvatarURL(ctx context.Context, userID string, expectedAvatarURL, avatarURL *string) error
 	CurrentTermsVersion(ctx context.Context) (string, error)
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
 }
@@ -261,15 +262,23 @@ func (r *userRepository) UpdateProfile(ctx context.Context, userID string, usern
 	return r.ByID(ctx, userID)
 }
 
-func (r *userRepository) SetAvatarURL(ctx context.Context, userID string, avatarURL *string) (model.User, error) {
-	result := r.db.WithContext(ctx).Table("travelers").Where("user_id = ?", userID).Update("avatar_url", avatarURL)
+var ErrAvatarUpdateRejected = errors.New("avatar update rejected before commit")
+
+func (r *userRepository) SetAvatarURL(ctx context.Context, userID string, expectedAvatarURL, avatarURL *string) error {
+	result := r.db.WithContext(ctx).Table("travelers").
+		Where("user_id = ? AND avatar_url IS NOT DISTINCT FROM ?", userID, expectedAvatarURL).
+		Update("avatar_url", avatarURL)
 	if result.Error != nil {
-		return model.User{}, fmt.Errorf("set avatar URL: %w", result.Error)
+		var postgresError *pgconn.PgError
+		if errors.As(result.Error, &postgresError) {
+			return fmt.Errorf("%w: set avatar URL: %w", ErrAvatarUpdateRejected, result.Error)
+		}
+		return fmt.Errorf("set avatar URL: %w", result.Error)
 	}
 	if result.RowsAffected != 1 {
-		return model.User{}, model.ErrNotFound
+		return model.ErrConflict
 	}
-	return r.ByID(ctx, userID)
+	return nil
 }
 
 func (r *userRepository) findUser(ctx context.Context, condition string, args ...any) (model.User, error) {

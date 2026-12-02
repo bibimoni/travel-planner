@@ -128,6 +128,7 @@ type Storage struct {
 	AvatarOutputSide             int           `koanf:"avatar_output_side"`
 	AvatarMaxAxis                int           `koanf:"avatar_max_axis"`
 	AvatarMaxPixels              int64         `koanf:"avatar_max_pixels"`
+	AvatarMaxConcurrentDecodes   int           `koanf:"avatar_max_concurrent_decodes"`
 	StartupTimeout               time.Duration `koanf:"startup_timeout"`
 	RetryInterval                time.Duration `koanf:"retry_interval"`
 	AccessKey                    string        `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
@@ -222,18 +223,19 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]int{
-		"server.port":                       c.Server.Port,
-		"users.search_result_limit":         c.Users.SearchResultLimit,
-		"users.search_query_max_length":     c.Users.SearchQueryMaxLength,
-		"auth.username_collision_retries":   c.Auth.UsernameCollisionRetries,
-		"rate_limit.login.identifier_count": c.RateLimit.Login.IdentifierCount,
-		"database.max_open_conns":           c.Database.MaxOpenConns,
-		"database.max_idle_conns":           c.Database.MaxIdleConns,
-		"storage.avatar_output_side":        c.Storage.AvatarOutputSide,
-		"storage.avatar_max_axis":           c.Storage.AvatarMaxAxis,
-		"notifications.default_page_size":   c.Notifications.DefaultPageSize,
-		"notifications.max_page_size":       c.Notifications.MaxPageSize,
-		"notifications.email.max_attempts":  c.Notifications.Email.MaxAttempts,
+		"server.port":                           c.Server.Port,
+		"users.search_result_limit":             c.Users.SearchResultLimit,
+		"users.search_query_max_length":         c.Users.SearchQueryMaxLength,
+		"auth.username_collision_retries":       c.Auth.UsernameCollisionRetries,
+		"rate_limit.login.identifier_count":     c.RateLimit.Login.IdentifierCount,
+		"database.max_open_conns":               c.Database.MaxOpenConns,
+		"database.max_idle_conns":               c.Database.MaxIdleConns,
+		"storage.avatar_output_side":            c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":               c.Storage.AvatarMaxAxis,
+		"storage.avatar_max_concurrent_decodes": c.Storage.AvatarMaxConcurrentDecodes,
+		"notifications.default_page_size":       c.Notifications.DefaultPageSize,
+		"notifications.max_page_size":           c.Notifications.MaxPageSize,
+		"notifications.email.max_attempts":      c.Notifications.Email.MaxAttempts,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))

@@ -108,9 +108,11 @@ type StoredObject struct {
 }
 
 type MemoryObjectStore struct {
-	mu      sync.Mutex
-	objects map[string]StoredObject
-	putErr  error
+	mu         sync.Mutex
+	objects    map[string]StoredObject
+	putErr     error
+	putStarted chan<- struct{}
+	putRelease <-chan struct{}
 }
 
 func NewMemoryObjectStore() *MemoryObjectStore {
@@ -125,10 +127,24 @@ func (s *MemoryObjectStore) Put(ctx context.Context, key, contentType string, bo
 		return err
 	}
 	s.mu.Lock()
-	putErr := s.putErr
+	putErr, putStarted, putRelease := s.putErr, s.putStarted, s.putRelease
 	s.mu.Unlock()
 	if putErr != nil {
 		return putErr
+	}
+	if putStarted != nil {
+		select {
+		case putStarted <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	if putRelease != nil {
+		select {
+		case <-putRelease:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 	}
 	encoded, err := io.ReadAll(io.LimitReader(body, size))
 	if err != nil {
@@ -159,6 +175,12 @@ func (s *MemoryObjectStore) Object(key string) (StoredObject, bool) {
 	object, ok := s.objects[key]
 	object.Body = append([]byte(nil), object.Body...)
 	return object, ok
+}
+
+func (s *MemoryObjectStore) SetPutBarrier(started chan<- struct{}, release <-chan struct{}) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.putStarted, s.putRelease = started, release
 }
 
 func (s *MemoryObjectStore) SetPutError(err error) {

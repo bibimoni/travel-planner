@@ -28,15 +28,20 @@ type UserService interface {
 }
 
 type userService struct {
-	users           repository.UserRepository
-	objects         ObjectStore
-	publicBasePath  string
-	avatar          AvatarConfig
-	usernameRetries int
+	users             repository.UserRepository
+	objects           ObjectStore
+	publicBasePath    string
+	avatar            AvatarConfig
+	usernameRetries   int
+	avatarDecodeSlots chan struct{}
 }
 
 func NewUserService(users repository.UserRepository, objects ObjectStore, publicBasePath string, avatar AvatarConfig, usernameRetries int) UserService {
-	return &userService{users: users, objects: objects, publicBasePath: strings.TrimRight(publicBasePath, "/"), avatar: avatar, usernameRetries: usernameRetries}
+	service := &userService{users: users, objects: objects, publicBasePath: strings.TrimRight(publicBasePath, "/"), avatar: avatar, usernameRetries: usernameRetries}
+	if avatar.MaxConcurrentDecodes > 0 {
+		service.avatarDecodeSlots = make(chan struct{}, avatar.MaxConcurrentDecodes)
+	}
+	return service
 }
 
 func (s *userService) CreateTraveler(ctx context.Context, email, passwordHash, termsVersion string) (model.User, error) {

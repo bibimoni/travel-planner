@@ -55,6 +55,7 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	assert.Equal(t, 512, cfg.Storage.AvatarOutputSide)
 	assert.Equal(t, 10_000, cfg.Storage.AvatarMaxAxis)
 	assert.Equal(t, int64(25_000_000), cfg.Storage.AvatarMaxPixels)
+	assert.Equal(t, 2, cfg.Storage.AvatarMaxConcurrentDecodes)
 	assert.Equal(t, 15*time.Second, cfg.Storage.StartupTimeout)
 	assert.Equal(t, 100*time.Millisecond, cfg.Storage.RetryInterval)
 	assert.Equal(t, "storage-key", cfg.Storage.AccessKey)

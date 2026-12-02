@@ -20,7 +20,7 @@ users: {search_result_limit: 50, search_query_max_length: 200}
 auth: {username_collision_retries: 10, session_cleanup_interval: 1h, session_history_retention: 24h}
 rate_limit: {login: {identifier_count: 50}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
-storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, startup_timeout: 15s, retry_interval: 100ms}
+storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
 notifications:
   default_page_size: 20
   max_page_size: 50
@@ -123,6 +123,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "storage.avatar_output_side", setting: "avatar_output_side: 512"},
 		{name: "storage.avatar_max_axis", setting: "avatar_max_axis: 10000"},
 		{name: "storage.avatar_max_pixels", setting: "avatar_max_pixels: 25000000"},
+		{name: "storage.avatar_max_concurrent_decodes", setting: "avatar_max_concurrent_decodes: 2"},
 		{name: "storage.startup_timeout", setting: "startup_timeout: 15s"},
 		{name: "storage.retry_interval", setting: "retry_interval: 100ms"},
 		{name: "notifications.default_page_size", setting: "default_page_size: 20"},

@@ -1,16 +1,28 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"image"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
+
+func TestAvatarDecodeSemaphoreAppliesBackpressure(t *testing.T) {
+	slots := make(chan struct{}, 1)
+	slots <- struct{}{}
+	service := userService{avatarDecodeSlots: slots}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+	_, err := service.processAvatar(ctx, []byte("not an image"))
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+}
 
 func TestAvatarDimensionGuardSkipsFullDecode(t *testing.T) {
 	for _, dimensions := range []image.Point{{X: 10_001, Y: 1}, {X: 6_000, Y: 5_000}} {

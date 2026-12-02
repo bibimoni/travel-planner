@@ -17,7 +17,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
+	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -149,6 +151,58 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 
 	idempotent := authorizedJSON(t, app, token, http.MethodDelete, "/api/v1/me/avatar", nil)
 	assert.Equal(t, http.StatusOK, idempotent.Code, idempotent.Body.String())
+}
+
+func TestUC_02_0002_Extra_ConcurrentAvatarUploadDeletesLoser(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	userID := seedAuthUser(t, app, authUserFixture{Email: "avatar-race@example.com", Username: "avatar.race", Password: "Password1", TermsVersion: testTermsVersion})
+	login, _ := loginForTest(t, app, "avatar.race")
+	seedAvatar(t, app, userID)
+	started := make(chan struct{}, 2)
+	release := make(chan struct{})
+	app.Objects.SetPutBarrier(started, release)
+
+	recorders := make([]*httptest.ResponseRecorder, 2)
+	var wg sync.WaitGroup
+	for index := range recorders {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			recorders[index] = putAvatar(t, app, login.Data.AccessToken, testJPEG(t, 20+index, 20), common.ContentTypeJPEG)
+		}()
+	}
+	<-started
+	<-started
+	close(release)
+	wg.Wait()
+
+	statuses := map[int]int{}
+	for _, recorder := range recorders {
+		statuses[recorder.Code]++
+	}
+	assert.Equal(t, 1, statuses[http.StatusOK], recorderBodies(recorders))
+	assert.Equal(t, 1, statuses[http.StatusConflict], recorderBodies(recorders))
+	current := getProfile(t, app, login.Data.AccessToken)
+	require.NotNil(t, current.Data.AvatarURL)
+	keys := app.Objects.Keys()
+	require.Len(t, keys, 1, "the replaced object and losing upload must both be removed")
+	assert.Equal(t, objectKeyFromURL(t, *current.Data.AvatarURL), keys[0], "the winning object and stored URL agree")
+}
+
+func recorderBodies(recorders []*httptest.ResponseRecorder) string {
+	bodies := make([]string, len(recorders))
+	for index, recorder := range recorders {
+		bodies[index] = recorder.Body.String()
+	}
+	return strings.Join(bodies, " | ")
+}
+
+func TestAvatarNginxBodyLimitMatchesConfiguredAvatarSize(t *testing.T) {
+	contents, err := os.ReadFile("../../../../config/nginx/conf.d/harmotrek.conf")
+	require.NoError(t, err)
+	assert.Contains(t, string(contents), "location = /api/v1/me/avatar")
+	assert.Contains(t, string(contents), "client_max_body_size 5314752;", "5 MiB avatar plus 64 KiB multipart overhead")
 }
 
 func TestUC_02_0002_Basic_AvatarOrientationAndWhiteBackground(t *testing.T) {
