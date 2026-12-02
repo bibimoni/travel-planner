@@ -22,6 +22,7 @@ rate_limit: {login: {identifier_count: 50}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
 storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
 notifications:
+  stream_buffer_size: 64
   default_page_size: 20
   max_page_size: 50
   heartbeat_interval: 25s
@@ -126,6 +127,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "storage.avatar_max_concurrent_decodes", setting: "avatar_max_concurrent_decodes: 2"},
 		{name: "storage.startup_timeout", setting: "startup_timeout: 15s"},
 		{name: "storage.retry_interval", setting: "retry_interval: 100ms"},
+		{name: "notifications.stream_buffer_size", setting: "stream_buffer_size: 64"},
 		{name: "notifications.default_page_size", setting: "default_page_size: 20"},
 		{name: "notifications.max_page_size", setting: "max_page_size: 50"},
 		{name: "notifications.heartbeat_interval", setting: "heartbeat_interval: 25s"},

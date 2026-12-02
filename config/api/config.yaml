@@ -70,6 +70,7 @@ storage:
 
 notifications:
   batch_size: 500
+  stream_buffer_size: 64
   default_page_size: 20
   max_page_size: 50
   heartbeat_interval: 25s

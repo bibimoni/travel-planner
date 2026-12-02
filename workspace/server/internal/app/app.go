@@ -95,7 +95,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	notificationSvc := service.NewNotificationService(notificationRepo,
 		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
 		emailQueue, mailer, service.NotificationConfig{
-			BatchSize: cfg.Notifications.BatchSize, EmailBatchSize: cfg.Notifications.Email.BatchSize,
+			BatchSize: cfg.Notifications.BatchSize, StreamBufferSize: cfg.Notifications.StreamBufferSize,
+			EmailBatchSize:    cfg.Notifications.Email.BatchSize,
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})

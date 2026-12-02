@@ -17,6 +17,7 @@ import (
 
 type NotificationConfig struct {
 	BatchSize         int
+	StreamBufferSize  int
 	EmailBatchSize    int
 	EmailRatePerSec   int
 	EmailPollInterval time.Duration
@@ -189,25 +190,42 @@ func newNotificationEvent(n model.Notification) notificationEvent {
 func notificationChannel(userID string) string { return "notifications:" + userID }
 
 func (s *notificationService) Stream(ctx context.Context, userID string) (<-chan model.Notification, error) {
-	messages, err := s.subscriber.Subscribe(ctx, notificationChannel(userID))
+	if s.config.StreamBufferSize <= 0 {
+		return nil, errors.New("notification stream buffer size must be positive")
+	}
+	streamCtx, cancel := context.WithCancel(ctx)
+	messages, err := s.subscriber.Subscribe(streamCtx, notificationChannel(userID))
 	if err != nil {
+		cancel()
 		return nil, err
 	}
-	notifications := make(chan model.Notification)
+	notifications := make(chan model.Notification, s.config.StreamBufferSize)
 	go func() {
 		defer close(notifications)
-		for message := range messages {
-			var event notificationEvent
-			if err := json.Unmarshal(message, &event); err != nil {
-				logger.Get(ctx).Error().Err(err).Msg("ignore malformed notification event")
-				continue
-			}
-			n := model.Notification{ID: event.ID, UserID: userID, Type: event.Type, Title: event.Title,
-				Body: event.Body, Link: event.Link, ReadAt: event.ReadAt, CreatedAt: event.CreatedAt}
+		defer cancel()
+		for {
 			select {
-			case notifications <- n:
-			case <-ctx.Done():
+			case <-streamCtx.Done():
 				return
+			case message, ok := <-messages:
+				if !ok {
+					return
+				}
+				var event notificationEvent
+				if err := json.Unmarshal(message, &event); err != nil {
+					logger.Get(ctx).Error().Err(err).Msg("ignore malformed notification event")
+					continue
+				}
+				n := model.Notification{ID: event.ID, UserID: userID, Type: event.Type, Title: event.Title,
+					Body: event.Body, Link: event.Link, ReadAt: event.ReadAt, CreatedAt: event.CreatedAt}
+				select {
+				case notifications <- n:
+				case <-streamCtx.Done():
+					return
+				default:
+					logger.Get(ctx).Warn().Str("user_id", userID).Msg("close slow notification stream: buffer full")
+					return
+				}
 			}
 		}
 	}()

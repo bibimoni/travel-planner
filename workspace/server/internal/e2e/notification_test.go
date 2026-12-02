@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,11 +13,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
@@ -293,6 +296,31 @@ func TestUC_05_0014_Extra_SSEPublishesToEveryOpenTab(t *testing.T) {
 		assert.False(t, view.Read)
 		assert.NotEmpty(t, view.ID)
 	}
+}
+
+func TestUC_05_0014_Extra_SlowStreamClosesOnBufferOverflow(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Notifications.StreamBufferSize = 1 })
+	seedTerms(t, app, testTermsVersion)
+	userID := seedAuthUser(t, app, authUserFixture{Email: "slow-stream@example.com", Username: "slow.stream", Password: "Password1", TermsVersion: testTermsVersion})
+	var logs bytes.Buffer
+	streamCtx, cancel := context.WithCancel(logger.WithContext(context.Background(), zerolog.New(&logs)))
+	defer cancel()
+	events, err := app.Notifications.Stream(streamCtx, userID)
+	require.NoError(t, err)
+	notifyForTest(t, app, []string{userID}, "test.slow", model.NotificationPayload{Title: "Buffered"})
+	notifyForTest(t, app, []string{userID}, "test.slow", model.NotificationPayload{Title: "Second"})
+	notifyForTest(t, app, []string{userID}, "test.slow", model.NotificationPayload{Title: "Overflow"})
+
+	first, ok := <-events
+	require.True(t, ok)
+	assert.Equal(t, "Buffered", first.Title)
+	select {
+	case _, ok := <-events:
+		assert.False(t, ok, "the overflowing event closes the stream instead of disappearing silently")
+	case <-time.After(time.Second):
+		t.Fatal("slow stream did not close after its bounded buffer overflowed")
+	}
+	assert.Contains(t, logs.String(), "close slow notification stream: buffer full")
 }
 
 func TestUC_05_0014_Extra_SSEHeartbeatRechecksSessionAndLock(t *testing.T) {

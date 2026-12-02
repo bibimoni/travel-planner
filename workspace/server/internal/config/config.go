@@ -137,6 +137,7 @@ type Storage struct {
 
 type Notifications struct {
 	BatchSize         int               `koanf:"batch_size"`
+	StreamBufferSize  int               `koanf:"stream_buffer_size"`
 	DefaultPageSize   int               `koanf:"default_page_size"`
 	MaxPageSize       int               `koanf:"max_page_size"`
 	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
@@ -234,6 +235,7 @@ func (c Config) validate() error {
 		"storage.avatar_max_axis":               c.Storage.AvatarMaxAxis,
 		"storage.avatar_max_concurrent_decodes": c.Storage.AvatarMaxConcurrentDecodes,
 		"notifications.default_page_size":       c.Notifications.DefaultPageSize,
+		"notifications.stream_buffer_size":      c.Notifications.StreamBufferSize,
 		"notifications.max_page_size":           c.Notifications.MaxPageSize,
 		"notifications.email.max_attempts":      c.Notifications.Email.MaxAttempts,
 	} {
