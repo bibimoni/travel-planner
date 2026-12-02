@@ -3,7 +3,9 @@ package e2e
 import (
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -272,6 +274,48 @@ func TestUC_01_0004_Extra_NewCodeInvalidatesPrevious(t *testing.T) {
 		"email": email, "code": secondCode, "password": "NewPassword2",
 	})
 	assert.Equal(t, http.StatusOK, recorder.Code)
+}
+
+func TestUC_01_0004_Extra_ConcurrentResetCodeIsSingleUse(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "single-reset@example.com", Username: "single.reset", Password: "Password1", TermsVersion: testTermsVersion})
+	email := "single-reset@example.com"
+	code := requestPasswordResetCode(t, app, email)
+	passwords := []string{"NewPassword2", "OtherPassword3"}
+
+	start := make(chan struct{})
+	recorders := make([]*httptest.ResponseRecorder, 2)
+	var wg sync.WaitGroup
+	for index := range recorders {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			recorders[index] = postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
+				"email": email, "code": code, "password": passwords[index],
+			})
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	successes := 0
+	winningPassword := ""
+	for index, recorder := range recorders {
+		if recorder.Code == http.StatusOK {
+			successes++
+			winningPassword = passwords[index]
+		} else {
+			assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code, recorder.Body.String())
+			assert.Equal(t, "CODE_EXPIRED", decodeAuthResponse(t, recorder).Code)
+		}
+	}
+	require.Equal(t, 1, successes)
+	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
+		"identifier": "single.reset", "password": winningPassword,
+	})
+	assert.Equal(t, http.StatusOK, login.Code, login.Body.String())
 }
 
 func TestUC_01_0004_Extra_RevocationFailurePreservesHash(t *testing.T) {

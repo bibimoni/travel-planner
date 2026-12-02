@@ -12,12 +12,17 @@ var (
 	ErrCodeMismatch = errors.New("verification code mismatch")
 )
 
-// CodeStore keeps one short-lived code per key and cancels it on success or too many failures.
+type CheckedCode struct {
+	Metadata map[string]string
+	TTL      time.Duration
+}
+
+// CodeStore keeps one short-lived code per key; a successful check consumes it atomically.
 type CodeStore interface {
 	Save(ctx context.Context, key, code string, metadata map[string]string, ttl time.Duration) error
-	Verify(ctx context.Context, key, code string, maxAttempts int) (map[string]string, error)
-	Check(ctx context.Context, key, code string, maxAttempts int) (map[string]string, error)
-	Delete(ctx context.Context, key string) error
+	Check(ctx context.Context, key, code string, maxAttempts int) (CheckedCode, error)
+	Restore(ctx context.Context, key, code string, metadata map[string]string, ttl time.Duration) error
+	Delete(ctx context.Context, key, code string) error
 }
 
 // RateLimiter allows at most limit calls for a key in each fixed window; Check does not consume quota.

@@ -28,6 +28,7 @@
 - `errors.Is(err, model.ErrNotFound)` also matches specific errors of that kind, such as `ErrTripNotFound`.
 - Invalid data: return `model.InvalidFields{"field": model.RuleRequired}` → 422 with an `errors` map. Binding tags map to rules in `controller/validation.go`.
 - Wrap freely with `fmt.Errorf("context: %w", err)`; the client still gets the code and message, and anything that is not a `model.Error` becomes `INTERNAL_ERROR` with details only in the log.
+- Side effects after a committed write (e-mail, notify) are logged on failure, never returned.
 
 ## Testing
 

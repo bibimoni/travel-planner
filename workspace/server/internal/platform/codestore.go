@@ -23,13 +23,21 @@ func NewRedisCodeStore(client *redis.Client) service.CodeStore {
 	return &redisCodeStore{client: client}
 }
 
+func encodeCodeMetadata(metadata map[string]string) (string, error) {
+	encoded, err := json.Marshal(metadata)
+	if err != nil {
+		return "", fmt.Errorf("encode code metadata: %w", err)
+	}
+	return string(encoded), nil
+}
+
 func (s *redisCodeStore) Save(ctx context.Context, key, code string, metadata map[string]string, ttl time.Duration) error {
 	if ttl <= 0 {
 		return fmt.Errorf("code ttl must be positive")
 	}
-	encoded, err := json.Marshal(metadata)
+	encoded, err := encodeCodeMetadata(metadata)
 	if err != nil {
-		return fmt.Errorf("encode code metadata: %w", err)
+		return err
 	}
 	_, err = s.client.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
 		pipe.HSet(ctx, codePrefix+key, "hash", hashCode(code), "metadata", encoded, "attempts", 0)
@@ -42,113 +50,87 @@ func (s *redisCodeStore) Save(ctx context.Context, key, code string, metadata ma
 	return nil
 }
 
-var verifyCode = redis.NewScript(`
-local stored = redis.call('HGET', KEYS[1], 'hash')
-if not stored then return {0, ''} end
-if stored ~= ARGV[1] then
-  local attempts = redis.call('HINCRBY', KEYS[1], 'attempts', 1)
-  if attempts >= tonumber(ARGV[2]) then
-    redis.call('DEL', KEYS[1])
-    return {3, ''}
-  end
-  return {2, ''}
-end
-local metadata = redis.call('HGET', KEYS[1], 'metadata') or '{}'
-redis.call('DEL', KEYS[1])
-return {1, metadata}
+var restoreCode = redis.NewScript(`
+if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+redis.call('HSET', KEYS[1], 'hash', ARGV[1], 'metadata', ARGV[2], 'attempts', 0)
+redis.call('PEXPIRE', KEYS[1], ARGV[3])
+return 1
 `)
 
-func (s *redisCodeStore) Verify(ctx context.Context, key, code string, maxAttempts int) (map[string]string, error) {
-	if maxAttempts <= 0 {
-		return nil, fmt.Errorf("code attempt limit must be positive")
+func (s *redisCodeStore) Restore(ctx context.Context, key, code string, metadata map[string]string, ttl time.Duration) error {
+	if ttl <= 0 {
+		return service.ErrCodeNotFound
 	}
-	raw, err := verifyCode.Run(ctx, s.client, []string{codePrefix + key}, hashCode(code), maxAttempts).Result()
+	encoded, err := encodeCodeMetadata(metadata)
 	if err != nil {
-		return nil, fmt.Errorf("verify code: %w", err)
+		return err
 	}
-	values, ok := raw.([]interface{})
-	if !ok || len(values) != 2 {
-		return nil, fmt.Errorf("verify code: unexpected Redis result")
+	if err := restoreCode.Run(ctx, s.client, []string{codePrefix + key}, hashCode(code), encoded, ttl.Milliseconds()).Err(); err != nil {
+		return fmt.Errorf("restore verification code: %w", err)
 	}
-	status, ok := values[0].(int64)
-	if !ok {
-		return nil, fmt.Errorf("verify code: unexpected Redis status")
-	}
-	switch status {
-	case 0, 3:
-		return nil, service.ErrCodeNotFound
-	case 2:
-		return nil, service.ErrCodeMismatch
-	case 1:
-		var metadata map[string]string
-		text, _ := values[1].(string)
-		if err := json.Unmarshal([]byte(text), &metadata); err != nil {
-			return nil, fmt.Errorf("decode code metadata: %w", err)
-		}
-		return metadata, nil
-	default:
-		return nil, fmt.Errorf("verify code: unknown status %d", status)
-	}
+	return nil
 }
 
 var checkCode = redis.NewScript(`
 local stored = redis.call('HGET', KEYS[1], 'hash')
-if not stored then return {0, ''} end
+if not stored then return {0, '', 0} end
 if stored ~= ARGV[1] then
   local attempts = redis.call('HINCRBY', KEYS[1], 'attempts', 1)
   if attempts >= tonumber(ARGV[2]) then
     redis.call('DEL', KEYS[1])
-    return {3, ''}
+    return {3, '', 0}
   end
-  return {2, ''}
+  return {2, '', 0}
 end
 local metadata = redis.call('HGET', KEYS[1], 'metadata') or '{}'
-return {1, metadata}
+local ttl = redis.call('PTTL', KEYS[1])
+redis.call('DEL', KEYS[1])
+return {1, metadata, ttl}
 `)
 
-func (s *redisCodeStore) Check(ctx context.Context, key, code string, maxAttempts int) (map[string]string, error) {
-	return verifyCodeWith(ctx, s, checkCode, key, code, maxAttempts)
-}
-
-func verifyCodeWith(ctx context.Context, store *redisCodeStore, script *redis.Script, key, code string, maxAttempts int) (map[string]string, error) {
+func (s *redisCodeStore) Check(ctx context.Context, key, code string, maxAttempts int) (service.CheckedCode, error) {
 	if maxAttempts <= 0 {
-		return nil, fmt.Errorf("code attempt limit must be positive")
+		return service.CheckedCode{}, fmt.Errorf("code attempt limit must be positive")
 	}
-	raw, err := script.Run(ctx, store.client, []string{codePrefix + key}, hashCode(code), maxAttempts).Result()
+	raw, err := checkCode.Run(ctx, s.client, []string{codePrefix + key}, hashCode(code), maxAttempts).Result()
 	if err != nil {
-		return nil, fmt.Errorf("verify code: %w", err)
+		return service.CheckedCode{}, fmt.Errorf("verify code: %w", err)
 	}
-	return decodeCodeResult(raw)
-}
-
-func decodeCodeResult(raw any) (map[string]string, error) {
 	values, ok := raw.([]interface{})
-	if !ok || len(values) != 2 {
-		return nil, fmt.Errorf("verify code: unexpected Redis result")
+	if !ok || len(values) != 3 {
+		return service.CheckedCode{}, fmt.Errorf("verify code: unexpected Redis result")
 	}
 	status, ok := values[0].(int64)
 	if !ok {
-		return nil, fmt.Errorf("verify code: unexpected Redis status")
+		return service.CheckedCode{}, fmt.Errorf("verify code: unexpected Redis status")
 	}
 	switch status {
 	case 0, 3:
-		return nil, service.ErrCodeNotFound
+		return service.CheckedCode{}, service.ErrCodeNotFound
 	case 2:
-		return nil, service.ErrCodeMismatch
+		return service.CheckedCode{}, service.ErrCodeMismatch
 	case 1:
 		var metadata map[string]string
 		text, _ := values[1].(string)
 		if err := json.Unmarshal([]byte(text), &metadata); err != nil {
-			return nil, fmt.Errorf("decode code metadata: %w", err)
+			return service.CheckedCode{}, fmt.Errorf("decode code metadata: %w", err)
 		}
-		return metadata, nil
+		ttl, _ := values[2].(int64)
+		return service.CheckedCode{Metadata: metadata, TTL: time.Duration(ttl) * time.Millisecond}, nil
 	default:
-		return nil, fmt.Errorf("verify code: unknown status %d", status)
+		return service.CheckedCode{}, fmt.Errorf("verify code: unknown status %d", status)
 	}
 }
 
-func (s *redisCodeStore) Delete(ctx context.Context, key string) error {
-	if err := s.client.Del(ctx, codePrefix+key).Err(); err != nil {
+var deleteCode = redis.NewScript(`
+if redis.call('HGET', KEYS[1], 'hash') == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+end
+return 0
+`)
+
+func (s *redisCodeStore) Delete(ctx context.Context, key, code string) error {
+	if err := deleteCode.Run(ctx, s.client, []string{codePrefix + key}, hashCode(code)).Err(); err != nil {
 		return fmt.Errorf("delete verification code: %w", err)
 	}
 	return nil
@@ -180,57 +162,49 @@ func (s *memoryCodeStore) Save(_ context.Context, key, code string, metadata map
 	return nil
 }
 
-func (s *memoryCodeStore) Verify(_ context.Context, key, code string, maxAttempts int) (map[string]string, error) {
+func (s *memoryCodeStore) Restore(_ context.Context, key, code string, metadata map[string]string, ttl time.Duration) error {
+	if ttl <= 0 {
+		return service.ErrCodeNotFound
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if current, ok := s.codes[key]; ok && time.Now().Before(current.expiresAt) {
+		return nil
+	}
+	s.codes[key] = memoryCode{hash: hashCode(code), metadata: cloneStrings(metadata), expiresAt: time.Now().Add(ttl)}
+	return nil
+}
+
+func (s *memoryCodeStore) Check(_ context.Context, key, code string, maxAttempts int) (service.CheckedCode, error) {
 	if maxAttempts <= 0 {
-		return nil, fmt.Errorf("code attempt limit must be positive")
+		return service.CheckedCode{}, fmt.Errorf("code attempt limit must be positive")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	stored, ok := s.codes[key]
 	if !ok || time.Now().After(stored.expiresAt) {
 		delete(s.codes, key)
-		return nil, service.ErrCodeNotFound
+		return service.CheckedCode{}, service.ErrCodeNotFound
 	}
 	if stored.hash != hashCode(code) {
 		stored.attempts++
 		if stored.attempts >= maxAttempts {
 			delete(s.codes, key)
-			return nil, service.ErrCodeNotFound
+			return service.CheckedCode{}, service.ErrCodeNotFound
 		}
 		s.codes[key] = stored
-		return nil, service.ErrCodeMismatch
+		return service.CheckedCode{}, service.ErrCodeMismatch
 	}
 	delete(s.codes, key)
-	return cloneStrings(stored.metadata), nil
+	return service.CheckedCode{Metadata: cloneStrings(stored.metadata), TTL: time.Until(stored.expiresAt)}, nil
 }
 
-func (s *memoryCodeStore) Check(_ context.Context, key, code string, maxAttempts int) (map[string]string, error) {
-	if maxAttempts <= 0 {
-		return nil, fmt.Errorf("code attempt limit must be positive")
-	}
+func (s *memoryCodeStore) Delete(_ context.Context, key, code string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	stored, ok := s.codes[key]
-	if !ok || time.Now().After(stored.expiresAt) {
+	if stored, ok := s.codes[key]; ok && stored.hash == hashCode(code) {
 		delete(s.codes, key)
-		return nil, service.ErrCodeNotFound
 	}
-	if stored.hash != hashCode(code) {
-		stored.attempts++
-		if stored.attempts >= maxAttempts {
-			delete(s.codes, key)
-			return nil, service.ErrCodeNotFound
-		}
-		s.codes[key] = stored
-		return nil, service.ErrCodeMismatch
-	}
-	return cloneStrings(stored.metadata), nil
-}
-
-func (s *memoryCodeStore) Delete(_ context.Context, key string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	delete(s.codes, key)
 	return nil
 }
 

@@ -136,7 +136,7 @@ func (u *authUsecase) Register(ctx context.Context, in *RegisterInput) error {
 	return u.auth.SendRegistrationCode(ctx, email, in.AcceptedTermsVersion, in.ReturnTo)
 }
 
-func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerifyInput) (*AuthOutput, error) {
+func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerifyInput) (output *AuthOutput, err error) {
 	email := strings.ToLower(strings.TrimSpace(in.Email))
 	if err := u.auth.CheckRegistrationVerifyRate(ctx, email); err != nil {
 		return nil, err
@@ -147,10 +147,15 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	if in.PasswordConfirmation != "" && in.Password != in.PasswordConfirmation {
 		return nil, model.InvalidFields{"password_confirmation": model.RuleInvalid}
 	}
-	registration, err := u.auth.VerifyRegistrationCode(ctx, email, in.Code)
+	registration, restore, err := u.auth.VerifyRegistrationCode(ctx, email, in.Code)
 	if err != nil {
 		return nil, err
 	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, restore(context.WithoutCancel(ctx)))
+		}
+	}()
 	passwordHash, err := u.auth.HashPassword(in.Password)
 	if err != nil {
 		return nil, err
@@ -172,9 +177,6 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	}
 	out, err := u.newAuthOutput(ctx, user, registration.ReturnTo, in.DeviceInfo)
 	if err != nil {
-		return nil, err
-	}
-	if err := u.auth.ConsumeRegistrationCode(ctx, email); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -261,7 +263,7 @@ func (u *authUsecase) Close() {
 	u.tasks.Wait()
 }
 
-func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput) error {
+func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput) (err error) {
 	email := strings.ToLower(strings.TrimSpace(in.Email))
 	if err := u.auth.CheckResetPasswordRate(ctx, email); err != nil {
 		return err
@@ -272,9 +274,15 @@ func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput)
 	if in.PasswordConfirmation != "" && in.Password != in.PasswordConfirmation {
 		return model.InvalidFields{"password_confirmation": model.RuleInvalid}
 	}
-	if err := u.auth.VerifyPasswordResetCode(ctx, email, in.Code); err != nil {
+	restore, err := u.auth.VerifyPasswordResetCode(ctx, email, in.Code)
+	if err != nil {
 		return err
 	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, restore(context.WithoutCancel(ctx)))
+		}
+	}()
 	user, err := u.users.ByEmail(ctx, email)
 	if errors.Is(err, model.ErrNotFound) || err == nil && user.PasswordHash == "" {
 		return model.ErrCodeExpired
@@ -292,7 +300,7 @@ func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput)
 	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
 		return err
 	}
-	return u.auth.ConsumePasswordResetCode(ctx, email)
+	return nil
 }
 
 func (u *authUsecase) ChangePassword(ctx context.Context, in *ChangePasswordInput) error {
@@ -324,7 +332,10 @@ func (u *authUsecase) ChangePassword(ctx context.Context, in *ChangePasswordInpu
 	if err := u.users.SetPassword(ctx, user.ID, passwordHash); err != nil {
 		return err
 	}
-	return u.auth.SendPasswordChangedNotice(ctx, user.Email)
+	if err := u.auth.SendPasswordChangedNotice(ctx, user.Email); err != nil {
+		logger.Get(ctx).Error().Err(err).Msg("send password changed notice after commit")
+	}
+	return nil
 }
 
 func (u *authUsecase) ListSessions(ctx context.Context, in *SessionListInput) (*SessionListOutput, error) {

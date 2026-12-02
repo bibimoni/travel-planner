@@ -39,6 +39,8 @@ type Registration struct {
 	ReturnTo     string
 }
 
+type RestoreCode func(context.Context) error
+
 type AuthService interface {
 	CheckRegistrationRate(ctx context.Context, email string) error
 	CheckRegistrationVerifyRate(ctx context.Context, email string) error
@@ -47,11 +49,9 @@ type AuthService interface {
 	CheckForgotPasswordRate(ctx context.Context, email string) error
 	CheckResetPasswordRate(ctx context.Context, email string) error
 	SendRegistrationCode(ctx context.Context, email, termsVersion, returnTo string) error
-	VerifyRegistrationCode(ctx context.Context, email, code string) (Registration, error)
-	ConsumeRegistrationCode(ctx context.Context, email string) error
+	VerifyRegistrationCode(ctx context.Context, email, code string) (Registration, RestoreCode, error)
 	SendPasswordResetCode(ctx context.Context, email string) error
-	VerifyPasswordResetCode(ctx context.Context, email, code string) error
-	ConsumePasswordResetCode(ctx context.Context, email string) error
+	VerifyPasswordResetCode(ctx context.Context, email, code string) (RestoreCode, error)
 	SendPasswordChangedNotice(ctx context.Context, email string) error
 	HashPassword(password string) (string, error)
 	CheckPassword(hash, password string) bool
@@ -137,45 +137,50 @@ func (s *authService) sendCode(ctx context.Context, key, email, subject string, 
 	}
 	message := EmailMessage{To: email, Subject: subject, Body: code}
 	if err := s.mailer.Send(ctx, message); err != nil {
-		_ = s.codes.Delete(context.WithoutCancel(ctx), key)
+		_ = s.codes.Delete(context.WithoutCancel(ctx), key, code)
 		return fmt.Errorf("send verification code: %w", err)
 	}
 	return nil
 }
 
-func (s *authService) VerifyRegistrationCode(ctx context.Context, email, code string) (Registration, error) {
-	metadata, err := s.checkCode(ctx, "registration:"+email, code)
+func (s *authService) VerifyRegistrationCode(ctx context.Context, email, code string) (Registration, RestoreCode, error) {
+	key := "registration:" + email
+	checked, err := s.checkCode(ctx, key, code)
 	if err != nil {
-		return Registration{}, err
+		return Registration{}, nil, err
 	}
-	return Registration{Email: email, TermsVersion: metadata["accepted_terms_version"], ReturnTo: metadata["return_to"]}, nil
+	metadata := checked.Metadata
+	registration := Registration{Email: email, TermsVersion: metadata["accepted_terms_version"], ReturnTo: metadata["return_to"]}
+	return registration, s.restoreCode(key, code, checked), nil
 }
 
-func (s *authService) VerifyPasswordResetCode(ctx context.Context, email, code string) error {
-	_, err := s.checkCode(ctx, "reset:"+email, code)
-	return err
-}
-
-func (s *authService) checkCode(ctx context.Context, key, code string) (map[string]string, error) {
-	metadata, err := s.codes.Check(ctx, key, code, s.config.AttemptLimit)
-	if errors.Is(err, ErrCodeNotFound) {
-		return nil, model.ErrCodeExpired
-	}
-	if errors.Is(err, ErrCodeMismatch) {
-		return nil, model.ErrCodeInvalid
-	}
+func (s *authService) VerifyPasswordResetCode(ctx context.Context, email, code string) (RestoreCode, error) {
+	key := "reset:" + email
+	checked, err := s.checkCode(ctx, key, code)
 	if err != nil {
 		return nil, err
 	}
-	return metadata, nil
+	return s.restoreCode(key, code, checked), nil
 }
 
-func (s *authService) ConsumeRegistrationCode(ctx context.Context, email string) error {
-	return s.codes.Delete(ctx, "registration:"+email)
+func (s *authService) checkCode(ctx context.Context, key, code string) (CheckedCode, error) {
+	checked, err := s.codes.Check(ctx, key, code, s.config.AttemptLimit)
+	if errors.Is(err, ErrCodeNotFound) {
+		return CheckedCode{}, model.ErrCodeExpired
+	}
+	if errors.Is(err, ErrCodeMismatch) {
+		return CheckedCode{}, model.ErrCodeInvalid
+	}
+	if err != nil {
+		return CheckedCode{}, err
+	}
+	return checked, nil
 }
 
-func (s *authService) ConsumePasswordResetCode(ctx context.Context, email string) error {
-	return s.codes.Delete(ctx, "reset:"+email)
+func (s *authService) restoreCode(key, code string, checked CheckedCode) RestoreCode {
+	return func(ctx context.Context) error {
+		return s.codes.Restore(ctx, key, code, checked.Metadata, checked.TTL)
+	}
 }
 
 func (s *authService) SendPasswordChangedNotice(ctx context.Context, email string) error {

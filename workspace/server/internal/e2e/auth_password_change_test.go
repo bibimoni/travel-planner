@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -175,6 +176,23 @@ func TestUC_01_0008_Exception_Unauthenticated(t *testing.T) {
 	})
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 	assert.Equal(t, "UNAUTHENTICATED", decodeAuthResponse(t, recorder).Code)
+}
+
+func TestUC_01_0008_Extra_NoticeFailureDoesNotUndoPasswordChange(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "notice-failure@example.com", Username: "notice.failure", Password: "Password1", TermsVersion: testTermsVersion})
+	current, _ := loginForTest(t, app, "notice.failure")
+	app.Mailer.SetError(errors.New("forced notice SMTP outage"))
+
+	changed := authorizedJSON(t, app, current.Data.AccessToken, http.MethodPost, "/api/v1/me/password", map[string]any{
+		"current_password": "Password1", "new_password": "NewPassword2",
+	})
+	require.Equal(t, http.StatusOK, changed.Code, changed.Body.String())
+	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
+		"identifier": "notice.failure", "password": "NewPassword2",
+	})
+	assert.Equal(t, http.StatusOK, login.Code, login.Body.String())
 }
 
 func TestUC_01_0008_Extra_RevocationFailurePreservesHash(t *testing.T) {
