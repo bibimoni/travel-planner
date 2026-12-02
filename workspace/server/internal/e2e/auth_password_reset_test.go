@@ -3,6 +3,7 @@ package e2e
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -80,8 +82,7 @@ func TestUC_01_0004_Exception_AccountWithoutPasswordGetsNoCode(t *testing.T) {
 		responses = append(responses, recorder.Body.String())
 	}
 	assert.JSONEq(t, responses[0], responses[1], "unknown and passwordless accounts are indistinguishable")
-	app.Auth.Wait()
-	assert.Empty(t, app.Mailer.Messages())
+	assert.Never(t, func() bool { return len(app.Mailer.Messages()) > 0 }, 100*time.Millisecond, 5*time.Millisecond)
 }
 
 func TestUC_01_0004_Exception_ForgotSMTPFailureKeepsUniformResponse(t *testing.T) {
@@ -99,8 +100,7 @@ func TestUC_01_0004_Exception_ForgotSMTPFailureKeepsUniformResponse(t *testing.T
 	assert.Equal(t, http.StatusOK, existing.Code, existing.Body.String())
 	assert.Equal(t, http.StatusOK, unknown.Code, unknown.Body.String())
 	assert.JSONEq(t, unknown.Body.String(), existing.Body.String())
-	app.Auth.Wait()
-	assert.Empty(t, app.Mailer.Messages())
+	assert.Never(t, func() bool { return len(app.Mailer.Messages()) > 0 }, 100*time.Millisecond, 5*time.Millisecond)
 }
 
 func TestUC_01_0004_Exception_ForgotRateLimited(t *testing.T) {
@@ -123,8 +123,8 @@ func TestUC_01_0004_Exception_ForgotRateLimited(t *testing.T) {
 	body := decodeAuthResponse(t, recorder)
 	assert.Equal(t, "RATE_LIMITED", body.Code)
 	assert.Equal(t, "Bạn thử lại sau vài phút", body.Message)
-	app.Auth.Wait()
-	assert.Len(t, app.Mailer.Messages(), 2, "a rate-limited request sends no code")
+	require.Eventually(t, func() bool { return len(app.Mailer.Messages()) == 2 }, time.Second, 5*time.Millisecond,
+		"a rate-limited request sends no code")
 }
 
 func TestUC_01_0004_Exception_PasswordRules(t *testing.T) {
@@ -338,6 +338,85 @@ func TestUC_01_0004_Extra_ConcurrentResetCodeIsSingleUse(t *testing.T) {
 		"identifier": "single.reset", "password": winningPassword,
 	})
 	assert.Equal(t, http.StatusOK, login.Code, login.Body.String())
+}
+
+func TestUC_01_0004_Extra_ForgotJobSurvivesWorkerCrash(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) {
+		cfg.Auth.PasswordResetQueue.PollInterval = 5 * time.Millisecond
+		cfg.Auth.PasswordResetQueue.VisibilityTimeout = 40 * time.Millisecond
+	})
+	app.stopAuthWorker(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "durable-reset@example.com", Username: "durable.reset", Password: "Password1", TermsVersion: testTermsVersion})
+	accepted := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot", map[string]any{"email": "durable-reset@example.com"})
+	require.Equal(t, http.StatusOK, accepted.Code, accepted.Body.String())
+
+	crashedQueue := platform.NewRedisPasswordResetQueue(app.Redis, 1000, 3, 40*time.Millisecond)
+	reserved, err := crashedQueue.Dequeue(context.Background())
+	require.NoError(t, err)
+	require.NotNil(t, reserved, "the accepted request was durable before account lookup and SMTP")
+	assert.Empty(t, app.Mailer.Messages(), "the simulated worker crashed before sending")
+	waitForTestExpiry(t, 40*time.Millisecond)
+	app.startAuthWorker(t)
+	var code string
+	require.Eventually(t, func() bool {
+		messages := app.Mailer.Messages()
+		if len(messages) == 0 {
+			return false
+		}
+		code = messages[len(messages)-1].Body
+		return true
+	}, time.Second, 5*time.Millisecond)
+	reset := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
+		"email": "durable-reset@example.com", "code": code, "password": "RecoveredPassword2",
+	})
+	assert.Equal(t, http.StatusOK, reset.Code, "the code delivered after worker recovery is usable: %s", reset.Body.String())
+}
+
+func TestUC_01_0004_Extra_SlowSMTPAppliesBoundedBackpressure(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) {
+		cfg.Auth.PasswordResetQueue.Capacity = 2
+		cfg.Auth.PasswordResetQueue.PollInterval = time.Millisecond
+		cfg.Auth.PasswordResetQueue.VisibilityTimeout = time.Second
+		cfg.RateLimit.Forgot.Count = 20
+	})
+	seedTerms(t, app, testTermsVersion)
+	for index, email := range []string{"slow-one@example.com", "slow-two@example.com", "slow-three@example.com"} {
+		seedAuthUser(t, app, authUserFixture{Email: email, Username: fmt.Sprintf("slow.%d", index), Password: "Password1", TermsVersion: testTermsVersion})
+	}
+	started := make(chan struct{}, 3)
+	release := make(chan struct{})
+	var releaseOnce sync.Once
+	releaseSMTP := func() { releaseOnce.Do(func() { close(release) }) }
+	defer releaseSMTP()
+	app.Mailer.SetSendBarrier(started, release)
+
+	forgot := func(email string) *httptest.ResponseRecorder {
+		return postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot", map[string]any{"email": email})
+	}
+	require.Equal(t, http.StatusOK, forgot("slow-one@example.com").Code)
+	<-started
+	second := forgot("slow-two@example.com")
+	require.Equal(t, http.StatusOK, second.Code, "a queued request returns without waiting for the blocked SMTP send")
+	thirdDone := make(chan *httptest.ResponseRecorder, 1)
+	go func() { thirdDone <- forgot("slow-three@example.com") }()
+	select {
+	case recorder := <-thirdDone:
+		t.Fatalf("queue accepted a third outstanding job above capacity: %s", recorder.Body.String())
+	case <-time.After(50 * time.Millisecond):
+	}
+	releaseSMTP()
+	select {
+	case third := <-thirdDone:
+		assert.Equal(t, http.StatusOK, third.Code, "backpressure releases once durable capacity returns: %s", third.Body.String())
+		assert.JSONEq(t, second.Body.String(), third.Body.String())
+	case <-time.After(time.Second):
+		t.Fatal("blocked forgot-password request did not resume")
+	}
+	require.Eventually(t, func() bool { return len(app.Mailer.Messages()) == 3 }, 3*time.Second, 5*time.Millisecond)
+	unknown := forgot("unknown-slow@example.com")
+	assert.Equal(t, http.StatusOK, unknown.Code)
+	assert.JSONEq(t, second.Body.String(), unknown.Body.String(), "registered and unknown accounts have the same queued response")
 }
 
 func TestUC_01_0004_Extra_RevocationFailurePreservesHash(t *testing.T) {

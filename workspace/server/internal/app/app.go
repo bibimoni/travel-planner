@@ -82,7 +82,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		RefreshTokenTTL: cfg.Auth.RefreshTokenTTL, RefreshReuseGraceWindow: cfg.Auth.RefreshReuseGraceWindow,
 		CleanupInterval: cfg.Auth.SessionCleanupInterval, HistoryRetention: cfg.Auth.SessionHistoryRetention,
 	})
-	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc)
+	passwordResetQueue := platform.NewRedisPasswordResetQueue(redisClient,
+		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
+	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, cfg.Auth.PasswordResetQueue.PollInterval)
 	userUC := usecase.NewUserUsecase(userSvc)
 
 	tripRepo := repository.NewTripRepository(db)

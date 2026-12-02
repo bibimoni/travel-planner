@@ -107,9 +107,11 @@ func (m *smtpMailer) Send(ctx context.Context, message service.EmailMessage) err
 
 // MemoryMailer captures messages for assertions in tests.
 type MemoryMailer struct {
-	mu       sync.Mutex
-	messages []service.EmailMessage
-	err      error
+	mu          sync.Mutex
+	messages    []service.EmailMessage
+	err         error
+	sendStarted chan<- struct{}
+	sendRelease <-chan struct{}
 }
 
 func NewMemoryMailer() *MemoryMailer {
@@ -121,12 +123,35 @@ func (m *MemoryMailer) Send(ctx context.Context, message service.EmailMessage) e
 		return err
 	}
 	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.err != nil {
-		return m.err
+	err, started, release := m.err, m.sendStarted, m.sendRelease
+	m.mu.Unlock()
+	if err != nil {
+		return err
 	}
+	if started != nil {
+		select {
+		case started <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	if release != nil {
+		select {
+		case <-release:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.messages = append(m.messages, message)
 	return nil
+}
+
+func (m *MemoryMailer) SetSendBarrier(started chan<- struct{}, release <-chan struct{}) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.sendStarted, m.sendRelease = started, release
 }
 
 func (m *MemoryMailer) SetError(err error) {

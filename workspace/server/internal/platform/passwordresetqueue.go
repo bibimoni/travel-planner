@@ -39,7 +39,7 @@ func NewRedisPasswordResetQueue(client *redis.Client, capacity, maxAttempts int,
 }
 
 var enqueuePasswordReset = redis.NewScript(`
-if redis.call('HSETNX', KEYS[4], ARGV[2], ARGV[3]) == 0 then return 1 end
+if redis.call('HSETNX', KEYS[4], ARGV[2], ARGV[3]) == 0 then return 0 end
 if redis.call('LLEN', KEYS[1]) + redis.call('LLEN', KEYS[2]) >= tonumber(ARGV[4]) then
   redis.call('HDEL', KEYS[4], ARGV[2])
   return 0

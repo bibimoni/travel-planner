@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	migrate "github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -31,15 +32,44 @@ import (
 )
 
 type testApp struct {
-	Handler       http.Handler
-	DB            *gorm.DB
-	Redis         *redis.Client
-	Mailer        *platform.MemoryMailer
-	Objects       *platform.MemoryObjectStore
-	EmailQueue    service.EmailQueue
-	Notifications service.NotificationService
-	Sessions      service.SessionService
-	Auth          usecase.AuthUsecase
+	Handler          http.Handler
+	DB               *gorm.DB
+	Redis            *redis.Client
+	Mailer           *platform.MemoryMailer
+	Objects          *platform.MemoryObjectStore
+	EmailQueue       service.EmailQueue
+	Notifications    service.NotificationService
+	Sessions         service.SessionService
+	Auth             usecase.AuthUsecase
+	authWorkerCancel context.CancelFunc
+	authWorkerDone   chan error
+}
+
+func (a *testApp) startAuthWorker(t *testing.T) {
+	t.Helper()
+	if a.authWorkerCancel != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	a.authWorkerCancel, a.authWorkerDone = cancel, done
+	go func() { done <- a.Auth.RunPasswordResetWorker(ctx) }()
+}
+
+func (a *testApp) stopAuthWorker(t *testing.T) {
+	t.Helper()
+	if a.authWorkerCancel == nil {
+		return
+	}
+	a.authWorkerCancel()
+	a.authWorkerCancel = nil
+	select {
+	case err := <-a.authWorkerDone:
+		require.NoError(t, err)
+	case <-time.After(time.Second):
+		t.Fatal("password reset worker did not stop")
+	}
+	a.authWorkerDone = nil
 }
 
 func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
@@ -121,7 +151,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
-	return &testApp{
+	composed := &testApp{
 		Handler:       application.Handler,
 		DB:            db,
 		Redis:         redisClient,
@@ -132,6 +162,9 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		Sessions:      application.Sessions,
 		Auth:          application.Auth,
 	}
+	composed.startAuthWorker(t)
+	t.Cleanup(func() { composed.stopAuthWorker(t) })
+	return composed
 }
 
 func TestAppRejectsNonDisposableRedisDatabases(t *testing.T) {

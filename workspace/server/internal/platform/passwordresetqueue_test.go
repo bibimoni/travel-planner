@@ -16,7 +16,8 @@ func TestRedisPasswordResetQueueBoundsAndDeduplicates(t *testing.T) {
 	queue := platform.NewRedisPasswordResetQueue(redisClient(t), 2, 3, time.Second)
 	ctx := context.Background()
 	require.NoError(t, queue.Enqueue(ctx, "same@example.com"))
-	require.NoError(t, queue.Enqueue(ctx, "same@example.com"), "an outstanding e-mail is an idempotent retry")
+	assert.ErrorIs(t, queue.Enqueue(ctx, "same@example.com"), service.ErrPasswordResetQueueFull,
+		"a concurrent duplicate waits for the outstanding job instead of consuming another slot")
 	require.NoError(t, queue.Enqueue(ctx, "other@example.com"))
 	assert.ErrorIs(t, queue.Enqueue(ctx, "overflow@example.com"), service.ErrPasswordResetQueueFull)
 
@@ -33,6 +34,7 @@ func TestRedisPasswordResetQueueBoundsAndDeduplicates(t *testing.T) {
 	assert.Nil(t, empty)
 	require.NoError(t, queue.Acknowledge(ctx, *first))
 	require.NoError(t, queue.Acknowledge(ctx, *second))
+	require.NoError(t, queue.Enqueue(ctx, "same@example.com"), "a later request gets a fresh job after acknowledgement")
 	require.NoError(t, queue.Enqueue(ctx, "overflow@example.com"), "acknowledged jobs release capacity")
 }
 

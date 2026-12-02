@@ -80,16 +80,17 @@ func run() error {
 
 	srv := newHTTPServer(cfg, application.Handler, ctx)
 	workerCtx, stopWorker := context.WithCancel(ctx)
-	workerDone := make(chan error, 2)
+	workerDone := make(chan error, 3)
 	go func() { workerDone <- application.Notifications.RunEmailWorker(workerCtx) }()
 	go func() { workerDone <- application.Sessions.RunCleanup(workerCtx) }()
+	go func() { workerDone <- application.Auth.RunPasswordResetWorker(workerCtx) }()
 	errc := make(chan error, 1)
 	go func() {
 		log.Info().Str("addr", cfg.Addr()).Str("env", cfg.Environment).Msg("HarmoTrek API listening")
 		errc <- srv.ListenAndServe()
 	}()
 
-	workersRunning := 2
+	workersRunning := 3
 	var runtimeErr error
 	select {
 	case err := <-errc:
