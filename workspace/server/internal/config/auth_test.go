@@ -19,7 +19,7 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "storage-key")
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "storage-secret")
 
-	cfg, err := config.Load("../../../../config/api/config.yaml", "missing.env")
+	cfg, err := config.Load("../../../config/api/config.yaml", "missing.env")
 	require.NoError(t, err)
 
 	assert.Equal(t, cfg.Redis.URL, "redis://:test@localhost:6379/0")

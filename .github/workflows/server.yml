@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - "workspace/server/**"
+      - "workspace/config/api/**"
+      - "workspace/config/nginx/**"
       - ".github/workflows/server.yml"
   push:
     branches: [main]
     paths:
       - "workspace/server/**"
+      - "workspace/config/api/**"
+      - "workspace/config/nginx/**"
       - ".github/workflows/server.yml"
 
 concurrency:

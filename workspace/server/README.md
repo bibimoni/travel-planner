@@ -6,7 +6,7 @@ Gin API của HarmoTrek.
 |---|---|
 | Web | Gin |
 | CSDL | GORM trên PostgreSQL (driver pgx v5); lược đồ do `migrations/*.sql` quản lý, không dùng AutoMigrate |
-| Cấu hình | koanf: `config/api/config.yaml` (gốc repo) + biến môi trường |
+| Cấu hình | koanf: `workspace/config/api/config.yaml` + biến môi trường |
 | Log | zerolog (console có màu khi `environment: development`, JSON ở môi trường khác) |
 | Test | testify (`assert`, `require`, `mock`) |
 
@@ -91,8 +91,8 @@ Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `r
 
 | Nguồn | Chứa gì | Ví dụ |
 |---|---|---|
-| `config/api/config.yaml` (gốc repo) | Mọi thứ không bí mật; Compose mount vào `/config/api/config.yaml` | `server.port: 8080`, `log.level: info` |
-| Biến môi trường | Bí mật, do `compose.yaml` lấy từ `.env` ở gốc repo; ghi đè tệp trên | `HARMOTREK_DATABASE__URL`, `HARMOTREK_SERVER__PORT=9000` |
+| `workspace/config/api/config.yaml` | Mọi thứ không bí mật; Compose mount vào `/config/api/config.yaml` | `server.port: 8080`, `log.level: info` |
+| Biến môi trường | Bí mật, do `compose.yaml` lấy từ `workspace/.env`; ghi đè tệp trên | `HARMOTREK_DATABASE__URL`, `HARMOTREK_SERVER__PORT=9000` |
 
 Tên biến: tiền tố `HARMOTREK_`, dùng `__` để tách cấp lồng nhau. Đường dẫn tệp đổi bằng `-config`.
 
@@ -101,7 +101,7 @@ Tên biến: tiền tố `HARMOTREK_`, dùng `__` để tách cấp lồng nhau.
 API chạy trong Docker Compose cùng cả hệ thống, xem `config/README.md`:
 
 ```sh
-docker compose up -d --build api     # ở gốc repo
+docker compose up -d --build api     # trong workspace/
 curl -X POST localhost/api/v1/trips -H 'Content-Type: application/json' -d '{"name":"Đà Lạt"}'
 ```
 

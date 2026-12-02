@@ -31,8 +31,8 @@ Still to come, per the architecture diagram:
   ([ADR 0001](../docs/adr/0001-harness-typescript-cho-llm.md)).
 
 Shared services (Nginx, PostgreSQL, Redis, SeaweedFS, Synapse, Grafana stack)
-run with Docker Compose: [`compose.yaml`](../compose.yaml), settings in
-[`config/`](../config/README.md).
+run with Docker Compose: [`compose.yaml`](compose.yaml), settings in
+[`config/`](config/README.md).
 
 ## How the frontend reaches the backend
 

@@ -1,6 +1,6 @@
 # Triển khai bằng Docker Compose
 
-Toàn bộ hệ thống chạy trên một máy, theo Mục *Triển khai và giám sát* của báo cáo. Tệp Compose là `compose.yaml` ở thư mục gốc.
+Toàn bộ hệ thống chạy trên một máy, theo Mục *Triển khai và giám sát* của báo cáo. Tệp Compose là `workspace/compose.yaml`; chạy `docker compose` trong thư mục `workspace/`.
 
 ```sh
 cp .env.example .env        # điền bí mật (openssl rand -hex 32)
@@ -16,7 +16,7 @@ Khi triển khai thật, chạy `docker compose up -d --build` **không kèm pro
 | Ở đâu | Chứa gì | Commit? |
 |---|---|---|
 | `config/<dịch vụ>/` | Mọi cấu hình không bí mật, mount read-only vào container | Có |
-| `.env` (thư mục gốc) | Chỉ bí mật: mật khẩu CSDL, khóa Synapse, khóa S3, `AUTH_SECRET`, … | Không (git-ignored) |
+| `workspace/.env` | Chỉ bí mật: mật khẩu CSDL, khóa Synapse, khóa S3, `AUTH_SECRET`, … | Không (git-ignored) |
 
 Bí mật đi vào container theo ba cách, tùy dịch vụ có đọc được biến môi trường hay không:
 
