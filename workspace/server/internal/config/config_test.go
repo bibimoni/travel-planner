@@ -23,7 +23,7 @@ notifications:
   default_page_size: 20
   max_page_size: 50
   heartbeat_interval: 25s
-  email: {poll_interval: 100ms, requeue_timeout: 5s}
+  email: {poll_interval: 100ms, max_attempts: 3}
 cors: {max_age: 12h}
 `
 
@@ -74,7 +74,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "smtp.dial_timeout", setting: "dial_timeout: 10s"},
 		{name: "smtp.io_timeout", setting: "io_timeout: 10s"},
 		{name: "notifications.email.poll_interval", setting: "poll_interval: 100ms"},
-		{name: "notifications.email.requeue_timeout", setting: "requeue_timeout: 5s"},
+		{name: "notifications.email.max_attempts", setting: "max_attempts: 3"},
 		{name: "cors.max_age", setting: "max_age: 12h"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

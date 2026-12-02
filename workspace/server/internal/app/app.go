@@ -84,13 +84,13 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
-	emailQueue := platform.NewRedisEmailQueue(redisClient)
+	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts)
 	notificationSvc := service.NewNotificationService(notificationRepo,
 		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
 		emailQueue, mailer, service.NotificationConfig{
 			BatchSize: cfg.Notifications.BatchSize, EmailBatchSize: cfg.Notifications.Email.BatchSize,
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
-			EmailPollInterval: cfg.Notifications.Email.PollInterval, EmailRequeueTimeout: cfg.Notifications.Email.RequeueTimeout,
+			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,

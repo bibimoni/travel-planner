@@ -59,7 +59,7 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	assert.Equal(t, 50, cfg.Notifications.Email.BatchSize)
 	assert.Equal(t, 10, cfg.Notifications.Email.RatePerSec)
 	assert.Equal(t, 100*time.Millisecond, cfg.Notifications.Email.PollInterval)
-	assert.Equal(t, 5*time.Second, cfg.Notifications.Email.RequeueTimeout)
+	assert.Equal(t, 3, cfg.Notifications.Email.MaxAttempts)
 	assert.Equal(t, 50, cfg.Users.SearchResultLimit)
 	assert.Equal(t, 10*time.Second, cfg.SMTP.DialTimeout)
 	assert.Equal(t, 10*time.Second, cfg.SMTP.IOTimeout)

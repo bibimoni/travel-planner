@@ -41,10 +41,19 @@ type Mailer interface {
 	Send(ctx context.Context, message EmailMessage) error
 }
 
-// EmailQueue moves notification e-mail between producers and the background sender.
+type EmailDelivery struct {
+	Message  EmailMessage
+	Attempts int
+	Token    string
+}
+
+// EmailQueue keeps processing entries durable until acknowledged; RateLimiter is fleet-wide in Redis.
 type EmailQueue interface {
+	RateLimiter
 	Enqueue(ctx context.Context, messages ...EmailMessage) error
-	Dequeue(ctx context.Context, max int) ([]EmailMessage, error)
+	Dequeue(ctx context.Context, max int) ([]EmailDelivery, error)
+	Acknowledge(ctx context.Context, delivery EmailDelivery) error
+	Release(ctx context.Context, delivery EmailDelivery, failed bool) error
 }
 
 type Publisher interface {

@@ -16,11 +16,10 @@ import (
 )
 
 type NotificationConfig struct {
-	BatchSize           int
-	EmailBatchSize      int
-	EmailRatePerSec     int
-	EmailPollInterval   time.Duration
-	EmailRequeueTimeout time.Duration
+	BatchSize         int
+	EmailBatchSize    int
+	EmailRatePerSec   int
+	EmailPollInterval time.Duration
 }
 
 type NotificationService interface {
@@ -219,19 +218,15 @@ func (s *notificationService) Stream(ctx context.Context, userID string) (<-chan
 }
 
 func (s *notificationService) RunEmailWorker(ctx context.Context) error {
-	if s.config.EmailBatchSize <= 0 || s.config.EmailRatePerSec <= 0 ||
-		s.config.EmailPollInterval <= 0 || s.config.EmailRequeueTimeout <= 0 {
-		return errors.New("notification email batch size, rate, poll interval and requeue timeout must be positive")
+	if s.config.EmailBatchSize <= 0 || s.config.EmailRatePerSec <= 0 || s.config.EmailPollInterval <= 0 {
+		return errors.New("notification email batch size, rate and poll interval must be positive")
 	}
 	poll := time.NewTicker(s.config.EmailPollInterval)
-	rate := time.NewTicker(max(time.Nanosecond, time.Second/time.Duration(s.config.EmailRatePerSec)))
 	defer poll.Stop()
-	defer rate.Stop()
 	for {
-		if err := s.sendEmailBatch(ctx, rate.C); err != nil && ctx.Err() == nil {
+		if err := s.sendEmailBatch(ctx); err != nil && ctx.Err() == nil {
 			logger.Get(ctx).Error().Err(err).Msg("notification email batch failed")
 		}
-		// The queue has no blocking batched pop; a short poll keeps it simple and shutdown responsive.
 		select {
 		case <-ctx.Done():
 			return nil
@@ -240,33 +235,52 @@ func (s *notificationService) RunEmailWorker(ctx context.Context) error {
 	}
 }
 
-func (s *notificationService) sendEmailBatch(ctx context.Context, rate <-chan time.Time) error {
-	messages, err := s.queue.Dequeue(ctx, s.config.EmailBatchSize)
+func (s *notificationService) sendEmailBatch(ctx context.Context) error {
+	deliveries, err := s.queue.Dequeue(ctx, s.config.EmailBatchSize)
 	if err != nil {
 		return err
 	}
-	for index, message := range messages {
-		select {
-		case <-ctx.Done():
-			return s.restoreEmails(messages[index:])
-		case <-rate:
+	for index, delivery := range deliveries {
+		if err := s.waitEmailRate(ctx); err != nil {
+			return errors.Join(err, s.releaseEmails(ctx, deliveries[index:], false))
 		}
-		if err := s.mailer.Send(ctx, message); err != nil {
-			return errors.Join(fmt.Errorf("send notification email: %w", err), s.restoreEmails(messages[index:]))
+		if err := s.mailer.Send(ctx, delivery.Message); err != nil {
+			return errors.Join(fmt.Errorf("send notification email: %w", err),
+				s.queue.Release(ctx, delivery, true), s.releaseEmails(ctx, deliveries[index+1:], false))
+		}
+		if err := s.queue.Acknowledge(ctx, delivery); err != nil {
+			return errors.Join(err, s.releaseEmails(ctx, deliveries[index+1:], false))
 		}
 	}
 	return nil
 }
 
-func (s *notificationService) restoreEmails(messages []EmailMessage) error {
-	if len(messages) == 0 {
-		return nil
+func (s *notificationService) waitEmailRate(ctx context.Context) error {
+	for {
+		allowed, err := s.queue.Allow(ctx, "notifications:email:global", s.config.EmailRatePerSec, time.Second)
+		if err != nil {
+			return err
+		}
+		if allowed {
+			return nil
+		}
+		timer := time.NewTimer(s.config.EmailPollInterval)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
 	}
-	// Requeueing must outlive worker cancellation so unsent messages are not lost during shutdown.
-	ctx, cancel := context.WithTimeout(context.Background(), s.config.EmailRequeueTimeout)
-	defer cancel()
-	if err := s.queue.Enqueue(ctx, messages...); err != nil {
-		return fmt.Errorf("restore unsent notification emails: %w", err)
+}
+
+func (s *notificationService) releaseEmails(ctx context.Context, deliveries []EmailDelivery, failed bool) error {
+	ctx = context.WithoutCancel(ctx)
+	var errs []error
+	for _, delivery := range deliveries {
+		if err := s.queue.Release(ctx, delivery, failed); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	return nil
+	return errors.Join(errs...)
 }

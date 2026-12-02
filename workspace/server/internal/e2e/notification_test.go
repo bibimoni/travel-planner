@@ -18,6 +18,8 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 type notificationView struct {
@@ -299,6 +301,40 @@ func TestUC_05_0014_Extra_EmailWorkerDeliversQueuedBatches(t *testing.T) {
 	queued, err := app.EmailQueue.Dequeue(context.Background(), 10)
 	require.NoError(t, err)
 	assert.Empty(t, queued)
+}
+
+func TestUC_05_0014_Extra_EmailRateIsGlobalAcrossWorkers(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	recipients := make([]string, 7)
+	for index := range recipients {
+		recipients[index] = seedAuthUser(t, app, authUserFixture{
+			Email: fmt.Sprintf("rate-%d@example.com", index), Username: fmt.Sprintf("rate.%d", index), Password: "Password1", TermsVersion: testTermsVersion,
+		})
+	}
+	notifyForTest(t, app, recipients, "password.changed", model.NotificationPayload{Title: "Rate limited", Body: "Body"}, model.NotifyChannelEmail)
+	workerConfig := service.NotificationConfig{EmailBatchSize: 1, EmailRatePerSec: 3, EmailPollInterval: 5 * time.Millisecond}
+	repository := repository.NewNotificationRepository(app.DB)
+	firstWorker := service.NewNotificationService(repository, nil, nil, app.EmailQueue, app.Mailer, workerConfig)
+	secondWorker := service.NewNotificationService(repository, nil, nil, app.EmailQueue, app.Mailer, workerConfig)
+	ctx, stopWorkers := context.WithCancel(context.Background())
+	defer stopWorkers()
+	done := make(chan error, 2)
+	started := time.Now()
+	go func() { done <- firstWorker.RunEmailWorker(ctx) }()
+	go func() { done <- secondWorker.RunEmailWorker(ctx) }()
+
+	require.Eventually(t, func() bool { return len(app.Mailer.Messages()) == len(recipients) }, 8*time.Second, 10*time.Millisecond)
+	assert.GreaterOrEqual(t, time.Since(started), 1800*time.Millisecond, "two workers share one three-per-second Redis window")
+	stopWorkers()
+	for range 2 {
+		select {
+		case err := <-done:
+			require.NoError(t, err)
+		case <-time.After(time.Second):
+			t.Fatal("email worker did not stop cleanly")
+		}
+	}
 }
 
 type notificationTestUser struct {

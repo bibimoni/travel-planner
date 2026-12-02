@@ -127,10 +127,10 @@ type Notifications struct {
 }
 
 type NotificationEmail struct {
-	BatchSize      int           `koanf:"batch_size"`
-	RatePerSec     int           `koanf:"rate_per_sec"`
-	PollInterval   time.Duration `koanf:"poll_interval"`
-	RequeueTimeout time.Duration `koanf:"requeue_timeout"`
+	BatchSize    int           `koanf:"batch_size"`
+	RatePerSec   int           `koanf:"rate_per_sec"`
+	PollInterval time.Duration `koanf:"poll_interval"`
+	MaxAttempts  int           `koanf:"max_attempts"`
 }
 
 type CORS struct {
@@ -188,12 +188,13 @@ func (c Config) validate() error {
 		errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
 	}
 	for name, value := range map[string]int{
-		"server.port":                     c.Server.Port,
-		"users.search_result_limit":       c.Users.SearchResultLimit,
-		"storage.avatar_output_side":      c.Storage.AvatarOutputSide,
-		"storage.avatar_max_axis":         c.Storage.AvatarMaxAxis,
-		"notifications.default_page_size": c.Notifications.DefaultPageSize,
-		"notifications.max_page_size":     c.Notifications.MaxPageSize,
+		"server.port":                      c.Server.Port,
+		"users.search_result_limit":        c.Users.SearchResultLimit,
+		"storage.avatar_output_side":       c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":          c.Storage.AvatarMaxAxis,
+		"notifications.default_page_size":  c.Notifications.DefaultPageSize,
+		"notifications.max_page_size":      c.Notifications.MaxPageSize,
+		"notifications.email.max_attempts": c.Notifications.Email.MaxAttempts,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -203,13 +204,12 @@ func (c Config) validate() error {
 		errs = append(errs, errors.New("storage.avatar_max_pixels must be positive"))
 	}
 	for name, value := range map[string]time.Duration{
-		"database.slow_query_threshold":       c.Database.SlowQueryThreshold,
-		"smtp.dial_timeout":                   c.SMTP.DialTimeout,
-		"smtp.io_timeout":                     c.SMTP.IOTimeout,
-		"notifications.heartbeat_interval":    c.Notifications.HeartbeatInterval,
-		"notifications.email.poll_interval":   c.Notifications.Email.PollInterval,
-		"notifications.email.requeue_timeout": c.Notifications.Email.RequeueTimeout,
-		"cors.max_age":                        c.CORS.MaxAge,
+		"database.slow_query_threshold":     c.Database.SlowQueryThreshold,
+		"smtp.dial_timeout":                 c.SMTP.DialTimeout,
+		"smtp.io_timeout":                   c.SMTP.IOTimeout,
+		"notifications.heartbeat_interval":  c.Notifications.HeartbeatInterval,
+		"notifications.email.poll_interval": c.Notifications.Email.PollInterval,
+		"cors.max_age":                      c.CORS.MaxAge,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))

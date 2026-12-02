@@ -80,14 +80,27 @@ func (q *testEmailQueue) Enqueue(_ context.Context, messages ...service.EmailMes
 	return nil
 }
 
-func (q *testEmailQueue) Dequeue(_ context.Context, max int) ([]service.EmailMessage, error) {
+func (q *testEmailQueue) Dequeue(_ context.Context, max int) ([]service.EmailDelivery, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.dequeueSizes = append(q.dequeueSizes, max)
 	count := min(max, len(q.messages))
 	messages := append([]service.EmailMessage(nil), q.messages[:count]...)
 	q.messages = q.messages[count:]
-	return messages, nil
+	deliveries := make([]service.EmailDelivery, len(messages))
+	for index, message := range messages {
+		deliveries[index] = service.EmailDelivery{Message: message, Token: fmt.Sprint(index)}
+	}
+	return deliveries, nil
+}
+
+func (*testEmailQueue) Acknowledge(context.Context, service.EmailDelivery) error   { return nil }
+func (*testEmailQueue) Release(context.Context, service.EmailDelivery, bool) error { return nil }
+func (*testEmailQueue) Allow(context.Context, string, int, time.Duration) (bool, error) {
+	return true, nil
+}
+func (*testEmailQueue) Check(context.Context, string, int, time.Duration) (bool, error) {
+	return true, nil
 }
 
 func (q *testEmailQueue) sizes() []int {
@@ -187,7 +200,7 @@ func TestEmailWorkerBatchesRatesAndStops(t *testing.T) {
 	}
 	notifications := service.NewNotificationService(new(notificationRepoStub), nil, nil, queue, mailer, service.NotificationConfig{
 		BatchSize: 10, EmailBatchSize: 2, EmailRatePerSec: 50,
-		EmailPollInterval: time.Millisecond, EmailRequeueTimeout: time.Second,
+		EmailPollInterval: time.Millisecond,
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -204,11 +217,8 @@ func TestEmailWorkerBatchesRatesAndStops(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("worker did not stop")
 	}
-	messages, times := mailer.snapshot()
+	messages, _ := mailer.snapshot()
 	require.Len(t, messages, 5)
-	for index := 1; index < len(times); index++ {
-		assert.GreaterOrEqual(t, times[index].Sub(times[index-1]), 15*time.Millisecond, "rate is 20 ms per message")
-	}
 	sizes := queue.sizes()
 	require.GreaterOrEqual(t, len(sizes), 3)
 	assert.Equal(t, []int{2, 2, 2}, sizes[:3], "each dequeue is capped by email batch size; the third contains the last message")
