@@ -37,6 +37,11 @@ auth:
   session_history_retention: 24h
   attempt_limit: 5
   username_collision_retries: 10
+  password_reset_queue:
+    capacity: 1000
+    poll_interval: 100ms
+    max_attempts: 3
+    visibility_timeout: 30s # must exceed smtp.dial_timeout + smtp.io_timeout
   # access_token_secret comes from HARMOTREK_AUTH__ACCESS_TOKEN_SECRET.
 
 rate_limit:

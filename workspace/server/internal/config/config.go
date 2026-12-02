@@ -78,16 +78,17 @@ type Users struct {
 }
 
 type Auth struct {
-	RegistrationCodeTTL      time.Duration `koanf:"registration_code_ttl"`
-	ResetCodeTTL             time.Duration `koanf:"reset_code_ttl"`
-	AccessTokenTTL           time.Duration `koanf:"access_token_ttl"`
-	RefreshTokenTTL          time.Duration `koanf:"refresh_token_ttl"`
-	RefreshReuseGraceWindow  time.Duration `koanf:"refresh_reuse_grace_window"`
-	SessionCleanupInterval   time.Duration `koanf:"session_cleanup_interval"`
-	SessionHistoryRetention  time.Duration `koanf:"session_history_retention"`
-	AttemptLimit             int           `koanf:"attempt_limit"`
-	UsernameCollisionRetries int           `koanf:"username_collision_retries"`
-	AccessTokenSecret        string        `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
+	RegistrationCodeTTL      time.Duration          `koanf:"registration_code_ttl"`
+	ResetCodeTTL             time.Duration          `koanf:"reset_code_ttl"`
+	AccessTokenTTL           time.Duration          `koanf:"access_token_ttl"`
+	RefreshTokenTTL          time.Duration          `koanf:"refresh_token_ttl"`
+	RefreshReuseGraceWindow  time.Duration          `koanf:"refresh_reuse_grace_window"`
+	SessionCleanupInterval   time.Duration          `koanf:"session_cleanup_interval"`
+	SessionHistoryRetention  time.Duration          `koanf:"session_history_retention"`
+	PasswordResetQueue       AuthPasswordResetQueue `koanf:"password_reset_queue"`
+	AttemptLimit             int                    `koanf:"attempt_limit"`
+	UsernameCollisionRetries int                    `koanf:"username_collision_retries"`
+	AccessTokenSecret        string                 `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
 }
 
 type RateLimit struct {
@@ -101,6 +102,13 @@ type RateLimit struct {
 type RateLimitRule struct {
 	Count  int           `koanf:"count"`
 	Window time.Duration `koanf:"window"`
+}
+
+type AuthPasswordResetQueue struct {
+	Capacity          int           `koanf:"capacity"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
 }
 
 type LoginRateLimitRule struct {
@@ -224,20 +232,22 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]int{
-		"server.port":                           c.Server.Port,
-		"users.search_result_limit":             c.Users.SearchResultLimit,
-		"users.search_query_max_length":         c.Users.SearchQueryMaxLength,
-		"auth.username_collision_retries":       c.Auth.UsernameCollisionRetries,
-		"rate_limit.login.identifier_count":     c.RateLimit.Login.IdentifierCount,
-		"database.max_open_conns":               c.Database.MaxOpenConns,
-		"database.max_idle_conns":               c.Database.MaxIdleConns,
-		"storage.avatar_output_side":            c.Storage.AvatarOutputSide,
-		"storage.avatar_max_axis":               c.Storage.AvatarMaxAxis,
-		"storage.avatar_max_concurrent_decodes": c.Storage.AvatarMaxConcurrentDecodes,
-		"notifications.default_page_size":       c.Notifications.DefaultPageSize,
-		"notifications.stream_buffer_size":      c.Notifications.StreamBufferSize,
-		"notifications.max_page_size":           c.Notifications.MaxPageSize,
-		"notifications.email.max_attempts":      c.Notifications.Email.MaxAttempts,
+		"server.port":                            c.Server.Port,
+		"users.search_result_limit":              c.Users.SearchResultLimit,
+		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
+		"auth.username_collision_retries":        c.Auth.UsernameCollisionRetries,
+		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
+		"auth.password_reset_queue.max_attempts": c.Auth.PasswordResetQueue.MaxAttempts,
+		"rate_limit.login.identifier_count":      c.RateLimit.Login.IdentifierCount,
+		"database.max_open_conns":                c.Database.MaxOpenConns,
+		"database.max_idle_conns":                c.Database.MaxIdleConns,
+		"storage.avatar_output_side":             c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":                c.Storage.AvatarMaxAxis,
+		"storage.avatar_max_concurrent_decodes":  c.Storage.AvatarMaxConcurrentDecodes,
+		"notifications.default_page_size":        c.Notifications.DefaultPageSize,
+		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,
+		"notifications.max_page_size":            c.Notifications.MaxPageSize,
+		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -253,22 +263,27 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]time.Duration{
-		"database.slow_query_threshold":          c.Database.SlowQueryThreshold,
-		"database.conn_max_lifetime":             c.Database.ConnMaxLifetime,
-		"auth.session_cleanup_interval":          c.Auth.SessionCleanupInterval,
-		"auth.session_history_retention":         c.Auth.SessionHistoryRetention,
-		"storage.startup_timeout":                c.Storage.StartupTimeout,
-		"storage.retry_interval":                 c.Storage.RetryInterval,
-		"smtp.dial_timeout":                      c.SMTP.DialTimeout,
-		"smtp.io_timeout":                        c.SMTP.IOTimeout,
-		"notifications.heartbeat_interval":       c.Notifications.HeartbeatInterval,
-		"notifications.email.poll_interval":      c.Notifications.Email.PollInterval,
-		"notifications.email.visibility_timeout": c.Notifications.Email.VisibilityTimeout,
-		"cors.max_age":                           c.CORS.MaxAge,
+		"database.slow_query_threshold":                c.Database.SlowQueryThreshold,
+		"database.conn_max_lifetime":                   c.Database.ConnMaxLifetime,
+		"auth.session_cleanup_interval":                c.Auth.SessionCleanupInterval,
+		"auth.session_history_retention":               c.Auth.SessionHistoryRetention,
+		"auth.password_reset_queue.poll_interval":      c.Auth.PasswordResetQueue.PollInterval,
+		"auth.password_reset_queue.visibility_timeout": c.Auth.PasswordResetQueue.VisibilityTimeout,
+		"storage.startup_timeout":                      c.Storage.StartupTimeout,
+		"storage.retry_interval":                       c.Storage.RetryInterval,
+		"smtp.dial_timeout":                            c.SMTP.DialTimeout,
+		"smtp.io_timeout":                              c.SMTP.IOTimeout,
+		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
+		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,
+		"notifications.email.visibility_timeout":       c.Notifications.Email.VisibilityTimeout,
+		"cors.max_age":                                 c.CORS.MaxAge,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
 		}
+	}
+	if c.Auth.PasswordResetQueue.VisibilityTimeout > 0 && c.Auth.PasswordResetQueue.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
+		errs = append(errs, errors.New("auth.password_reset_queue.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))
 	}
 	if c.Notifications.Email.VisibilityTimeout > 0 && c.Notifications.Email.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
 		errs = append(errs, errors.New("notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))

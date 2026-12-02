@@ -17,7 +17,11 @@ environment: development
 server: {port: 8080}
 database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, conn_max_lifetime: 30m}
 users: {search_result_limit: 50, search_query_max_length: 200}
-auth: {username_collision_retries: 10, session_cleanup_interval: 1h, session_history_retention: 24h}
+auth:
+  username_collision_retries: 10
+  session_cleanup_interval: 1h
+  session_history_retention: 24h
+  password_reset_queue: {capacity: 1000, poll_interval: 100ms, max_attempts: 3, visibility_timeout: 30s}
 rate_limit: {login: {identifier_count: 50}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
 storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
@@ -119,6 +123,10 @@ func TestTunableValidation(t *testing.T) {
 		{name: "rate_limit.login.identifier_count", setting: "identifier_count: 50"},
 		{name: "auth.session_cleanup_interval", setting: "session_cleanup_interval: 1h"},
 		{name: "auth.session_history_retention", setting: "session_history_retention: 24h"},
+		{name: "auth.password_reset_queue.capacity", setting: "capacity: 1000"},
+		{name: "auth.password_reset_queue.poll_interval", setting: "poll_interval: 100ms"},
+		{name: "auth.password_reset_queue.max_attempts", setting: "max_attempts: 3"},
+		{name: "auth.password_reset_queue.visibility_timeout", setting: "visibility_timeout: 30s"},
 		{name: "storage.avatar_max_bytes", setting: "avatar_max_bytes: 5242880"},
 		{name: "storage.avatar_multipart_overhead_bytes", setting: "avatar_multipart_overhead_bytes: 65536"},
 		{name: "storage.avatar_output_side", setting: "avatar_output_side: 512"},
@@ -140,15 +148,21 @@ func TestTunableValidation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
-			body := strings.Replace(validTestConfig, tc.setting, invalid, 1)
-			require.NotEqual(t, validTestConfig, body)
+			position := strings.LastIndex(validTestConfig, tc.setting)
+			if strings.HasPrefix(tc.name, "auth.password_reset_queue.") {
+				position = strings.Index(validTestConfig, tc.setting)
+			}
+			require.GreaterOrEqual(t, position, 0)
+			body := validTestConfig[:position] + invalid + validTestConfig[position+len(tc.setting):]
 			_, err := config.Load(writeYAML(t, body), "missing.env")
 			assert.ErrorContains(t, err, tc.name+" must be positive")
 		})
 	}
 
 	t.Run("visibility timeout covers the whole SMTP attempt", func(t *testing.T) {
-		body := strings.Replace(validTestConfig, "visibility_timeout: 30s", "visibility_timeout: 20s", 1)
+		position := strings.LastIndex(validTestConfig, "visibility_timeout: 30s")
+		require.GreaterOrEqual(t, position, 0)
+		body := validTestConfig[:position] + "visibility_timeout: 20s" + validTestConfig[position+len("visibility_timeout: 30s"):]
 		_, err := config.Load(writeYAML(t, body), "missing.env")
 		assert.ErrorContains(t, err, "notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout")
 	})

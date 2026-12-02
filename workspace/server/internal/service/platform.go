@@ -8,8 +8,9 @@ import (
 )
 
 var (
-	ErrCodeNotFound = errors.New("verification code not found")
-	ErrCodeMismatch = errors.New("verification code mismatch")
+	ErrCodeNotFound           = errors.New("verification code not found")
+	ErrCodeMismatch           = errors.New("verification code mismatch")
+	ErrPasswordResetQueueFull = errors.New("password reset queue is full")
 )
 
 type CheckedCode struct {
@@ -36,6 +37,21 @@ type LoginRateLimiter interface {
 	RateLimiter
 	AllowLogin(ctx context.Context, identifier, clientIP string, pairLimit, identifierLimit int, window time.Duration) (bool, error)
 	ReleaseLogin(ctx context.Context, identifier, clientIP string) error
+}
+
+type PasswordResetDelivery struct {
+	ID       string
+	Email    string
+	Attempts int
+	Token    string
+}
+
+// PasswordResetQueue keeps Auth-owned forgot-password jobs durable until acknowledged.
+type PasswordResetQueue interface {
+	Enqueue(ctx context.Context, email string) error
+	Dequeue(ctx context.Context) (*PasswordResetDelivery, error)
+	Acknowledge(ctx context.Context, delivery PasswordResetDelivery) error
+	Release(ctx context.Context, delivery PasswordResetDelivery, failed bool) error
 }
 
 type EmailMessage struct {
