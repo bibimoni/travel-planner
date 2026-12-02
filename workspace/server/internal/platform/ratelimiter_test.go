@@ -35,7 +35,7 @@ func TestRateLimiter(t *testing.T) {
 			assert.False(t, allowed)
 			allowed, err = limiter.Allow(ctx, "login:other@example.com", 2, 30*time.Millisecond)
 			require.NoError(t, err)
-			assert.True(t, allowed, "one identifier does not consume another's budget")
+			assert.True(t, allowed, "one email does not consume another's budget")
 
 			require.Eventually(t, func() bool {
 				allowed, err := limiter.Allow(ctx, "login:a@example.com", 2, 30*time.Millisecond)

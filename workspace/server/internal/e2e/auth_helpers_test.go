@@ -29,7 +29,6 @@ type authFlowResponse struct {
 		User                 struct {
 			ID          string `json:"id"`
 			Email       string `json:"email"`
-			Username    string `json:"username"`
 			DisplayName string `json:"display_name"`
 		} `json:"user"`
 	} `json:"data"`
@@ -40,7 +39,6 @@ type authFlowResponse struct {
 
 type authUserFixture struct {
 	Email        string
-	Username     string
 	DisplayName  string
 	Password     string
 	GoogleSub    string
@@ -132,10 +130,10 @@ func accessClaims(t *testing.T, token string) map[string]any {
 	return claims
 }
 
-func loginForTest(t *testing.T, app *testApp, identifier string) (authFlowResponse, *http.Cookie) {
+func loginForTest(t *testing.T, app *testApp, email string) (authFlowResponse, *http.Cookie) {
 	t.Helper()
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-		map[string]any{"identifier": identifier, "password": "Password1"})
+		map[string]any{"email": email, "password": "Password1"})
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	return decodeAuthResponse(t, recorder), refreshCookie(t, recorder)
 }
@@ -170,14 +168,14 @@ func seedAuthUser(t *testing.T, app *testApp, fixture authUserFixture) string {
 	}
 	displayName := fixture.DisplayName
 	if displayName == "" {
-		displayName = fixture.Username
+		displayName = fixture.Email[:strings.LastIndex(fixture.Email, "@")]
 	}
 	tx := app.DB.Begin()
 	require.NoError(t, tx.Error)
 	require.NoError(t, tx.Exec(`INSERT INTO users
-		(user_id, email, username, password_hash, type, email_verified_at, google_sub, google_linked_at, is_locked)
-		VALUES (?, ?, ?, ?, 'traveler', now(), ?, ?, ?)`,
-		userID, fixture.Email, fixture.Username, passwordHash, googleSub, googleLinkedAt, fixture.Locked).Error)
+		(user_id, email, password_hash, type, email_verified_at, google_sub, google_linked_at, is_locked)
+		VALUES (?, ?, ?, 'traveler', now(), ?, ?, ?)`,
+		userID, fixture.Email, passwordHash, googleSub, googleLinkedAt, fixture.Locked).Error)
 	require.NoError(t, tx.Exec("INSERT INTO reference_objects (ref_id) VALUES (?)", referenceID).Error)
 	require.NoError(t, tx.Exec("INSERT INTO travelers (user_id, ref_id, display_name) VALUES (?, ?, ?)", userID, referenceID, displayName).Error)
 	if fixture.TermsVersion != "" {
@@ -195,9 +193,9 @@ func mapKeys(values map[string]any) []string {
 	return keys
 }
 
-func loginWithDeviceForTest(t *testing.T, app *testApp, identifier, password, device string) (authFlowResponse, *http.Cookie) {
+func loginWithDeviceForTest(t *testing.T, app *testApp, email, password, device string) (authFlowResponse, *http.Cookie) {
 	t.Helper()
-	encoded, err := json.Marshal(map[string]any{"identifier": identifier, "password": password})
+	encoded, err := json.Marshal(map[string]any{"email": email, "password": password})
 	require.NoError(t, err)
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(string(encoded)))
 	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
@@ -223,10 +221,10 @@ func assertPasswordRevocationFailurePreservesHash(t *testing.T, flow string) {
 			seedTerms(t, app, testTermsVersion)
 			email := flow + "-revocation@example.com"
 			userID := seedAuthUser(t, app, authUserFixture{
-				Email: email, Username: "revocation." + flow, Password: "Password1", TermsVersion: testTermsVersion,
+				Email: email, Password: "Password1", TermsVersion: testTermsVersion,
 			})
-			current, _ := loginForTest(t, app, "revocation."+flow)
-			loginForTest(t, app, "revocation."+flow)
+			current, _ := loginForTest(t, app, email)
+			loginForTest(t, app, email)
 			var oldHash string
 			require.NoError(t, app.DB.Raw("SELECT password_hash FROM users WHERE user_id = ?", userID).Scan(&oldHash).Error)
 			code := ""

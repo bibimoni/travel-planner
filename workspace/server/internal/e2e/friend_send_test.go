@@ -29,22 +29,22 @@ func TestUC_02_0004_Basic_SearchRelationshipsAndSend(t *testing.T) {
 	sendFriendRequest(t, app, received, caller)
 	makeFriends(t, app, caller, friend)
 
-	recorder := searchFriends(t, app, caller, "relationship")
-	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-	results := decodeFriendSearch(t, recorder)
-	require.Len(t, results.Data, 4, "the caller is excluded in the database query")
-	byID := make(map[string]friendSearchResult, len(results.Data))
-	for _, result := range results.Data {
-		byID[result.User.ID] = result
-		assert.NotEqual(t, caller.id, result.User.ID)
+	for _, tc := range []struct {
+		target   friendTestUser
+		relation string
+	}{{none, "none"}, {sent, "request_sent"}, {received, "request_received"}, {friend, "friend"}} {
+		recorder := searchFriends(t, app, caller, tc.target.email)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		results := decodeFriendSearch(t, recorder)
+		require.Len(t, results.Data, 1)
+		assert.Equal(t, tc.target.id, results.Data[0].User.ID)
+		assert.Equal(t, tc.relation, results.Data[0].Relation)
 	}
-	assert.Equal(t, "none", byID[none.id].Relation)
-	assert.Equal(t, "request_sent", byID[sent.id].Relation)
-	assert.Equal(t, "request_received", byID[received.id].Relation)
-	assert.Equal(t, "friend", byID[friend.id].Relation)
-	assert.Equal(t, "No Relationship", byID[none.id].User.DisplayName)
-	require.NotNil(t, byID[none.id].User.AvatarURL)
-	assert.Equal(t, avatar, *byID[none.id].User.AvatarURL)
+	exact := decodeFriendSearch(t, searchFriends(t, app, caller, none.email)).Data[0]
+	assert.Equal(t, "No Relationship", exact.User.DisplayName)
+	require.NotNil(t, exact.User.AvatarURL)
+	assert.Equal(t, avatar, *exact.User.AvatarURL)
+	assertSearchResultFields(t, searchFriends(t, app, caller, none.email))
 
 	created := authorizedJSON(t, app, caller.token, http.MethodPost, "/api/v1/friends/requests", map[string]any{"user_id": none.id})
 	require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
@@ -90,7 +90,7 @@ func TestUC_02_0004_Alternative_ResponseUsesAccept(t *testing.T) {
 	sender := seedFriendUser(t, app, "respond.sender", "Original Sender")
 	sendFriendRequest(t, app, sender, caller)
 
-	results := decodeFriendSearch(t, searchFriends(t, app, caller, sender.username))
+	results := decodeFriendSearch(t, searchFriends(t, app, caller, sender.email))
 	require.Len(t, results.Data, 1)
 	require.Equal(t, "request_received", results.Data[0].Relation)
 	accepted := authorizedJSON(t, app, caller.token, http.MethodPost, "/api/v1/friends/requests/"+sender.id+"/accept", nil)
@@ -196,20 +196,8 @@ func TestUC_02_0004_Extra_SearchEmailPrivacy(t *testing.T) {
 	assert.Equal(t, target.displayName, exactResults.Data[0].User.DisplayName)
 	assertSearchResultFields(t, exact)
 	assert.NotContains(t, exact.Body.String(), targetEmail)
-	assert.NotContains(t, exact.Body.String(), target.username)
 
-	for _, query := range []string{strings.ToUpper(target.username), "public.tar"} {
-		t.Run("username match "+query, func(t *testing.T) {
-			recorder := searchFriends(t, app, caller, query)
-			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-			results := decodeFriendSearch(t, recorder)
-			require.Len(t, results.Data, 1)
-			assert.Equal(t, target.id, results.Data[0].User.ID)
-			assert.NotContains(t, recorder.Body.String(), targetEmail)
-			assert.NotContains(t, recorder.Body.String(), target.username)
-		})
-	}
-	for _, query := range []string{target.displayName, "private.target@"} {
+	for _, query := range []string{"public.target", target.displayName, "private.target@", "private.target@example"} {
 		t.Run("non-matching query "+query, func(t *testing.T) {
 			recorder := searchFriends(t, app, caller, query)
 			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
@@ -222,7 +210,7 @@ func TestUC_02_0004_Extra_SearchEmailPrivacy(t *testing.T) {
 		})
 	}
 
-	self := searchFriends(t, app, caller, caller.username)
+	self := searchFriends(t, app, caller, caller.email)
 	require.Equal(t, http.StatusOK, self.Code, self.Body.String())
 	assert.Empty(t, decodeFriendSearch(t, self).Data)
 }

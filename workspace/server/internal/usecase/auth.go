@@ -44,7 +44,7 @@ type RegisterVerifyInput struct {
 }
 
 type LoginInput struct {
-	Identifier           string
+	Email                string
 	Password             string
 	AcceptedTermsVersion string
 	ReturnTo             string
@@ -135,7 +135,7 @@ func (u *authUsecase) Register(ctx context.Context, in *RegisterInput) error {
 	if err != nil && !errors.Is(err, model.ErrNotFound) {
 		return err
 	}
-	return u.auth.SendRegistrationCode(ctx, email, in.AcceptedTermsVersion, in.ReturnTo)
+	return u.auth.SendRegistrationCode(ctx, strings.TrimSpace(in.Email), in.AcceptedTermsVersion, in.ReturnTo)
 }
 
 func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerifyInput) (output *AuthOutput, err error) {
@@ -177,7 +177,7 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	case findErr == nil:
 		err = model.ErrEmailTaken
 	case errors.Is(findErr, model.ErrNotFound):
-		user, err = u.users.CreateTraveler(ctx, registration.Email, passwordHash, registration.TermsVersion)
+		user, err = u.users.CreateTraveler(ctx, registration.Email, passwordHash, registration.TermsVersion, registration.DisplayName)
 	default:
 		err = findErr
 	}
@@ -195,19 +195,19 @@ func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, e
 	if err := validateReturnTo(in.ReturnTo, "return_to"); err != nil {
 		return nil, err
 	}
-	identifier := strings.ToLower(strings.TrimSpace(in.Identifier))
-	if err := u.auth.ReserveLogin(ctx, identifier, in.ClientIP); err != nil {
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if err := u.auth.ReserveLogin(ctx, email, in.ClientIP); err != nil {
 		return nil, err
 	}
-	user, err := u.users.ByIdentifier(ctx, identifier)
+	user, err := u.users.ByEmail(ctx, email)
 	if err != nil && !errors.Is(err, model.ErrNotFound) {
-		return nil, errors.Join(err, u.auth.ReleaseLogin(ctx, identifier, in.ClientIP))
+		return nil, errors.Join(err, u.auth.ReleaseLogin(ctx, email, in.ClientIP))
 	}
 	passwordMatches := u.auth.CheckPassword(user.PasswordHash, in.Password)
 	if err != nil || user.PasswordHash == "" || !passwordMatches {
 		return nil, model.ErrInvalidCredentials
 	}
-	if err := u.auth.ReleaseLogin(ctx, identifier, in.ClientIP); err != nil {
+	if err := u.auth.ReleaseLogin(ctx, email, in.ClientIP); err != nil {
 		return nil, err
 	}
 	if user.Locked {
@@ -233,6 +233,16 @@ func (u *authUsecase) ForgotPassword(ctx context.Context, in *ForgotPasswordInpu
 	email := strings.ToLower(strings.TrimSpace(in.Email))
 	if err := u.auth.CheckForgotPasswordRate(ctx, email); err != nil {
 		return err
+	}
+	user, err := u.users.ByEmail(ctx, email)
+	if errors.Is(err, model.ErrNotFound) {
+		return model.ErrEmailNotRegistered
+	}
+	if err != nil {
+		return err
+	}
+	if user.PasswordHash == "" {
+		return model.ErrPasswordNotSet
 	}
 	u.taskMu.Lock()
 	closed := u.closed

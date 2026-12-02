@@ -94,8 +94,6 @@ definitions:
         type: string
       id:
         type: string
-      username:
-        type: string
     type: object
   controller.friendUserSearchResponse:
     properties:
@@ -108,14 +106,14 @@ definitions:
     properties:
       accepted_terms_version:
         type: string
-      identifier:
+      email:
         type: string
       password:
         type: string
       return_to:
         type: string
     required:
-    - identifier
+    - email
     - password
     type: object
   controller.notificationCountResponse:
@@ -189,8 +187,6 @@ definitions:
         type: string
       phone:
         type: string
-      username:
-        type: string
     type: object
   controller.profileResponse:
     properties:
@@ -203,8 +199,6 @@ definitions:
       id:
         type: string
       phone:
-        type: string
-      username:
         type: string
     type: object
   controller.registerRequest:
@@ -286,8 +280,6 @@ definitions:
       email:
         type: string
       id:
-        type: string
-      username:
         type: string
     type: object
   model.InvalidFields:
@@ -389,7 +381,7 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
-      summary: Sign in with e-mail or username
+      summary: Sign in with e-mail and password
       tags:
       - auth
   /api/v1/auth/logout:
@@ -428,6 +420,14 @@ paths:
             $ref: '#/definitions/response.OKBody'
         "400":
           description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: EMAIL_NOT_REGISTERED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: PASSWORD_NOT_SET
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
@@ -939,10 +939,6 @@ paths:
           description: ACCOUNT_LOCKED
           schema:
             $ref: '#/definitions/response.ErrorBody'
-        "409":
-          description: USERNAME_TAKEN
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
         "422":
           description: INVALID_INPUT
           schema:
@@ -951,7 +947,7 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
-      summary: Edit username, display name and phone
+      summary: Edit display name and phone
       tags:
       - account
   /api/v1/me/avatar:
@@ -1414,7 +1410,7 @@ paths:
       description: The wire method is QUERY (RFC 10008); GET is only a documentation
         stand-in because Swagger 2.0 has no QUERY method.
       parameters:
-      - description: Exact e-mail or username search
+      - description: Exact, case-insensitive e-mail search
         in: body
         name: body
         required: true

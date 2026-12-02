@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -21,9 +22,9 @@ type RateRule struct {
 }
 
 type LoginRateRule struct {
-	Count           int
-	IdentifierCount int
-	Window          time.Duration
+	Count      int
+	EmailCount int
+	Window     time.Duration
 }
 
 type AuthConfig struct {
@@ -41,6 +42,7 @@ type AuthConfig struct {
 
 type Registration struct {
 	Email        string
+	DisplayName  string
 	TermsVersion string
 	ReturnTo     string
 }
@@ -50,8 +52,8 @@ type RestoreCode func(context.Context) error
 type AuthService interface {
 	CheckRegistrationRate(ctx context.Context, email string) error
 	CheckRegistrationVerifyRate(ctx context.Context, email string) error
-	ReserveLogin(ctx context.Context, identifier, clientIP string) error
-	ReleaseLogin(ctx context.Context, identifier, clientIP string) error
+	ReserveLogin(ctx context.Context, email, clientIP string) error
+	ReleaseLogin(ctx context.Context, email, clientIP string) error
 	CheckForgotPasswordRate(ctx context.Context, email string) error
 	CheckResetPasswordRate(ctx context.Context, email string) error
 	SendRegistrationCode(ctx context.Context, email, termsVersion, returnTo string) error
@@ -89,9 +91,9 @@ func (s *authService) CheckRegistrationVerifyRate(ctx context.Context, email str
 	return s.checkRate(ctx, "register-verify:", email, s.config.RegisterVerifyRate)
 }
 
-func (s *authService) ReserveLogin(ctx context.Context, identifier, clientIP string) error {
-	allowed, err := s.limits.AllowLogin(ctx, identifier, clientIP,
-		s.config.LoginRate.Count, s.config.LoginRate.IdentifierCount, s.config.LoginRate.Window)
+func (s *authService) ReserveLogin(ctx context.Context, email, clientIP string) error {
+	allowed, err := s.limits.AllowLogin(ctx, email, clientIP,
+		s.config.LoginRate.Count, s.config.LoginRate.EmailCount, s.config.LoginRate.Window)
 	if err != nil {
 		return err
 	}
@@ -101,8 +103,8 @@ func (s *authService) ReserveLogin(ctx context.Context, identifier, clientIP str
 	return nil
 }
 
-func (s *authService) ReleaseLogin(ctx context.Context, identifier, clientIP string) error {
-	return s.limits.ReleaseLogin(ctx, identifier, clientIP)
+func (s *authService) ReleaseLogin(ctx context.Context, email, clientIP string) error {
+	return s.limits.ReleaseLogin(ctx, email, clientIP)
 }
 
 func (s *authService) CheckForgotPasswordRate(ctx context.Context, email string) error {
@@ -113,8 +115,8 @@ func (s *authService) CheckResetPasswordRate(ctx context.Context, email string) 
 	return s.checkRate(ctx, "reset:", email, s.config.ResetRate)
 }
 
-func (s *authService) checkRate(ctx context.Context, scope, identifier string, rule RateRule) error {
-	allowed, err := s.limits.Allow(ctx, scope+identifier, rule.Count, rule.Window)
+func (s *authService) checkRate(ctx context.Context, scope, email string, rule RateRule) error {
+	allowed, err := s.limits.Allow(ctx, scope+email, rule.Count, rule.Window)
 	if err != nil {
 		return err
 	}
@@ -125,8 +127,10 @@ func (s *authService) checkRate(ctx context.Context, scope, identifier string, r
 }
 
 func (s *authService) SendRegistrationCode(ctx context.Context, email, termsVersion, returnTo string) error {
-	metadata := map[string]string{"accepted_terms_version": termsVersion, "return_to": returnTo}
-	return s.sendCode(ctx, "registration:"+email, email, "Mã xác minh HarmoTrek", metadata, s.config.RegistrationCodeTTL)
+	metadata := map[string]string{"accepted_terms_version": termsVersion, "return_to": returnTo,
+		"display_name": defaultDisplayName(email)}
+	normalizedEmail := strings.ToLower(strings.TrimSpace(email))
+	return s.sendCode(ctx, "registration:"+normalizedEmail, email, "Mã xác minh HarmoTrek", metadata, s.config.RegistrationCodeTTL)
 }
 
 func (s *authService) SendPasswordResetCode(ctx context.Context, email string) error {
@@ -157,7 +161,11 @@ func (s *authService) VerifyRegistrationCode(ctx context.Context, email, code st
 		return Registration{}, nil, err
 	}
 	metadata := checked.Metadata
-	registration := Registration{Email: email, TermsVersion: metadata["accepted_terms_version"], ReturnTo: metadata["return_to"]}
+	displayName := metadata["display_name"]
+	if displayName == "" {
+		displayName = defaultDisplayName(email)
+	}
+	registration := Registration{Email: email, DisplayName: displayName, TermsVersion: metadata["accepted_terms_version"], ReturnTo: metadata["return_to"]}
 	return registration, s.restoreCode(key, code, checked), nil
 }
 
@@ -208,10 +216,6 @@ func (s *authService) HashPassword(password string) (string, error) {
 }
 
 func (s *authService) CheckPassword(hash, password string) bool {
-	if hash == "" {
-		// This fixed dummy keeps unknown and Google-only identifiers on the same bcrypt path.
-		hash = "$2a$10$6SDDj1xaY4TLXT5cQdWCI.MqusimMtrACHP38GBZ9JV0pF58y31q."
-	}
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 

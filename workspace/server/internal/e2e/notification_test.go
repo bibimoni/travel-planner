@@ -60,8 +60,8 @@ type notificationOpenEnvelope struct {
 func TestUC_05_0014_Basic_ListOpenAndReadByLink(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	owner := seedNotificationUser(t, app, "owner@example.com", "owner")
-	other := seedNotificationUser(t, app, "other@example.com", "other")
+	owner := seedNotificationUser(t, app, "owner@example.com")
+	other := seedNotificationUser(t, app, "other@example.com")
 
 	notifyForTest(t, app, []string{owner.id, other.id}, "conversation.shared", model.NotificationPayload{
 		Title: "Linked", Body: "Public conversation summary", Link: "/conversations/shared",
@@ -142,7 +142,7 @@ func TestUC_05_0014_Basic_ListOpenAndReadByLink(t *testing.T) {
 func TestUC_05_0014_Alternative_UnreadFilter(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	user := seedNotificationUser(t, app, "filter@example.com", "filter")
+	user := seedNotificationUser(t, app, "filter@example.com")
 	notifyForTest(t, app, []string{user.id}, "test.read", model.NotificationPayload{Title: "Already read"})
 	notifyForTest(t, app, []string{user.id}, "test.unread", model.NotificationPayload{Title: "Still unread"})
 	opened := authorizedJSON(t, app, user.token, http.MethodPost, "/api/v1/notifications/"+notificationIDForUser(t, app, user.id, "Already read")+"/open", nil)
@@ -160,7 +160,7 @@ func TestUC_05_0014_Alternative_UnreadFilter(t *testing.T) {
 func TestUC_05_0014_Alternative_TargetUnavailable(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	user := seedNotificationUser(t, app, "unavailable@example.com", "unavailable")
+	user := seedNotificationUser(t, app, "unavailable@example.com")
 	notifyForTest(t, app, []string{user.id}, "target.deleted", model.NotificationPayload{
 		Title: "Kept content", Body: "The target was deleted",
 	})
@@ -176,7 +176,7 @@ func TestUC_05_0014_Alternative_TargetUnavailable(t *testing.T) {
 func TestUC_05_0014_Exception_ListFailureCanRetry(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	user := seedNotificationUser(t, app, "retry@example.com", "retry")
+	user := seedNotificationUser(t, app, "retry@example.com")
 	notifyForTest(t, app, []string{user.id}, "test.retry", model.NotificationPayload{Title: "Previously loaded"})
 	loaded := authorizedJSON(t, app, user.token, http.MethodGet, "/api/v1/notifications", nil)
 	require.Equal(t, http.StatusOK, loaded.Code, loaded.Body.String())
@@ -201,7 +201,7 @@ func TestUC_05_0014_Extra_FanoutExceedsInsertBatch(t *testing.T) {
 	users := make([]notificationTestUser, 0, 5)
 	recipients := make([]string, 0, 5)
 	for index := range 5 {
-		user := seedNotificationUser(t, app, fmt.Sprintf("fanout-%d@example.com", index), fmt.Sprintf("fanout.%d", index))
+		user := seedNotificationUser(t, app, fmt.Sprintf("fanout-%d@example.com", index))
 		users = append(users, user)
 		recipients = append(recipients, user.id)
 	}
@@ -225,8 +225,7 @@ func TestUC_05_0014_Extra_FanoutRollsBackAndRetriesWithoutDuplicates(t *testing.
 	recipients := make([]string, 5)
 	for index := range recipients {
 		recipients[index] = seedAuthUser(t, app, authUserFixture{
-			Email: fmt.Sprintf("atomic-fanout-%d@example.com", index), Username: fmt.Sprintf("atomic.fanout.%d", index),
-			Password: "Password1", TermsVersion: testTermsVersion,
+			Email: fmt.Sprintf("atomic-fanout-%d@example.com", index), Password: "Password1", TermsVersion: testTermsVersion,
 		})
 	}
 	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_third_atomic_notification() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -277,7 +276,7 @@ func TestUC_05_0014_Extra_FanoutRollsBackAndRetriesWithoutDuplicates(t *testing.
 func TestUC_05_0014_Extra_SSEPublishesToEveryOpenTab(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	user := seedNotificationUser(t, app, "live@example.com", "live")
+	user := seedNotificationUser(t, app, "live@example.com")
 	server := httptest.NewServer(app.Handler)
 	t.Cleanup(server.Close)
 	first := openNotificationStream(t, server, user.token)
@@ -301,7 +300,7 @@ func TestUC_05_0014_Extra_SSEPublishesToEveryOpenTab(t *testing.T) {
 func TestUC_05_0014_Extra_SlowStreamClosesOnBufferOverflow(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) { cfg.Notifications.StreamBufferSize = 1 })
 	seedTerms(t, app, testTermsVersion)
-	userID := seedAuthUser(t, app, authUserFixture{Email: "slow-stream@example.com", Username: "slow.stream", Password: "Password1", TermsVersion: testTermsVersion})
+	userID := seedAuthUser(t, app, authUserFixture{Email: "slow-stream@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 	var logs bytes.Buffer
 	streamCtx, cancel := context.WithCancel(logger.WithContext(context.Background(), zerolog.New(&logs)))
 	defer cancel()
@@ -335,7 +334,7 @@ func TestUC_05_0014_Extra_SSEHeartbeatRechecksSessionAndLock(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			app := newTestApp(t, func(cfg *config.Config) { cfg.Notifications.HeartbeatInterval = 20 * time.Millisecond })
 			seedTerms(t, app, testTermsVersion)
-			user := seedNotificationUser(t, app, strings.ReplaceAll(tc.name, " ", ".")+"@example.com", strings.ReplaceAll(tc.name, " ", "."))
+			user := seedNotificationUser(t, app, strings.ReplaceAll(tc.name, " ", ".")+"@example.com")
 			server := httptest.NewServer(app.Handler)
 			t.Cleanup(server.Close)
 			stream := openNotificationStream(t, server, user.token)
@@ -354,8 +353,8 @@ func TestUC_05_0014_Extra_EmailWorkerDeliversQueuedBatches(t *testing.T) {
 		cfg.Notifications.Email.RatePerSec = 50
 	})
 	seedTerms(t, app, testTermsVersion)
-	first := seedNotificationUser(t, app, "mail-one@example.com", "mail.one")
-	second := seedNotificationUser(t, app, "mail-two@example.com", "mail.two")
+	first := seedNotificationUser(t, app, "mail-one@example.com")
+	second := seedNotificationUser(t, app, "mail-two@example.com")
 	notifyForTest(t, app, []string{first.id, second.id}, "password.changed", model.NotificationPayload{
 		Title: "Password changed", Body: "Your password changed", Link: "/me/sessions",
 	}, model.NotifyChannelEmail)
@@ -393,7 +392,7 @@ func TestUC_05_0014_Extra_EmailRateIsGlobalAcrossWorkers(t *testing.T) {
 	recipients := make([]string, 7)
 	for index := range recipients {
 		recipients[index] = seedAuthUser(t, app, authUserFixture{
-			Email: fmt.Sprintf("rate-%d@example.com", index), Username: fmt.Sprintf("rate.%d", index), Password: "Password1", TermsVersion: testTermsVersion,
+			Email: fmt.Sprintf("rate-%d@example.com", index), Password: "Password1", TermsVersion: testTermsVersion,
 		})
 	}
 	notifyForTest(t, app, recipients, "password.changed", model.NotificationPayload{Title: "Rate limited", Body: "Body"}, model.NotifyChannelEmail)
@@ -426,10 +425,10 @@ type notificationTestUser struct {
 	token string
 }
 
-func seedNotificationUser(t *testing.T, app *testApp, email, username string) notificationTestUser {
+func seedNotificationUser(t *testing.T, app *testApp, email string) notificationTestUser {
 	t.Helper()
-	id := seedAuthUser(t, app, authUserFixture{Email: email, Username: username, Password: "Password1", TermsVersion: testTermsVersion})
-	auth, _ := loginForTest(t, app, username)
+	id := seedAuthUser(t, app, authUserFixture{Email: email, Password: "Password1", TermsVersion: testTermsVersion})
+	auth, _ := loginForTest(t, app, email)
 	return notificationTestUser{id: id, token: auth.Data.AccessToken}
 }
 

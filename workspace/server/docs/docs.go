@@ -26,7 +26,7 @@ const docTemplate = `{
                 "tags": [
                     "auth"
                 ],
-                "summary": "Sign in with e-mail or username",
+                "summary": "Sign in with e-mail and password",
                 "parameters": [
                     {
                         "description": "Credentials",
@@ -159,6 +159,18 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "EMAIL_NOT_REGISTERED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "PASSWORD_NOT_SET",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -928,7 +940,7 @@ const docTemplate = `{
                 "tags": [
                     "account"
                 ],
-                "summary": "Edit username, display name and phone",
+                "summary": "Edit display name and phone",
                 "parameters": [
                     {
                         "description": "Profile fields to change",
@@ -973,12 +985,6 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "ACCOUNT_LOCKED",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "409": {
-                        "description": "USERNAME_TAKEN",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -1745,7 +1751,7 @@ const docTemplate = `{
                 "summary": "Search traveler accounts and their relationship to the caller (wire method: QUERY)",
                 "parameters": [
                     {
-                        "description": "Exact e-mail or username search",
+                        "description": "Exact, case-insensitive e-mail search",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -1981,9 +1987,6 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
-                },
-                "username": {
-                    "type": "string"
                 }
             }
         },
@@ -2001,14 +2004,14 @@ const docTemplate = `{
         "controller.loginRequest": {
             "type": "object",
             "required": [
-                "identifier",
+                "email",
                 "password"
             ],
             "properties": {
                 "accepted_terms_version": {
                     "type": "string"
                 },
-                "identifier": {
+                "email": {
                     "type": "string"
                 },
                 "password": {
@@ -2127,9 +2130,6 @@ const docTemplate = `{
                 },
                 "phone": {
                     "type": "string"
-                },
-                "username": {
-                    "type": "string"
                 }
             }
         },
@@ -2149,9 +2149,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "phone": {
-                    "type": "string"
-                },
-                "username": {
                     "type": "string"
                 }
             }
@@ -2274,9 +2271,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
-                    "type": "string"
-                },
-                "username": {
                     "type": "string"
                 }
             }

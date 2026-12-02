@@ -10,10 +10,7 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
-var (
-	usernamePattern = regexp.MustCompile(`^[a-z0-9._]+$`)
-	phonePattern    = regexp.MustCompile(`^(\+?84|0)\d{9,12}$`)
-)
+var phonePattern = regexp.MustCompile(`^(\+?84|0)\d{9,12}$`)
 
 type UserUsecase interface {
 	ViewProfile(ctx context.Context, in *UserProfileInput) (*UserProfileOutput, error)
@@ -26,7 +23,6 @@ type UserProfileInput struct{ UserID string }
 
 type UserProfileEditInput struct {
 	UserID      string
-	Username    *string
 	DisplayName *string
 	Phone       *string
 }
@@ -54,24 +50,13 @@ func (u *userUsecase) ViewProfile(ctx context.Context, in *UserProfileInput) (*U
 
 func (u *userUsecase) EditProfile(ctx context.Context, in *UserProfileEditInput) (*UserProfileOutput, error) {
 	fields := model.InvalidFields{}
-	if in.Username != nil {
-		length := utf8.RuneCountInString(*in.Username)
-		switch {
-		case length < 3:
-			fields["username"] = model.RuleTooShort
-		case length > model.UsernameMaxLength:
-			fields["username"] = model.RuleTooLong
-		case !usernamePattern.MatchString(*in.Username):
-			fields["username"] = model.RuleFormat
-		}
-	}
 	if in.DisplayName != nil {
 		trimmed := strings.TrimSpace(*in.DisplayName)
 		in.DisplayName = &trimmed
 		switch {
 		case trimmed == "":
 			fields["display_name"] = model.RuleRequired
-		case utf8.RuneCountInString(trimmed) > 80:
+		case utf8.RuneCountInString(trimmed) > model.DisplayNameMaxLength:
 			fields["display_name"] = model.RuleTooLong
 		}
 	}
@@ -85,7 +70,7 @@ func (u *userUsecase) EditProfile(ctx context.Context, in *UserProfileEditInput)
 	if len(fields) > 0 {
 		return nil, fields
 	}
-	user, err := u.users.UpdateProfile(ctx, in.UserID, in.Username, in.DisplayName, in.Phone)
+	user, err := u.users.UpdateProfile(ctx, in.UserID, in.DisplayName, in.Phone)
 	if err != nil {
 		return nil, err
 	}

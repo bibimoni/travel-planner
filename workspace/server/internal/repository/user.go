@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -17,7 +16,6 @@ import (
 type userRow struct {
 	UserID            string           `gorm:"column:user_id;type:uuid;primaryKey;default:gen_random_uuid()"`
 	Email             string           `gorm:"column:email"`
-	Username          string           `gorm:"column:username"`
 	PasswordHash      *string          `gorm:"column:password_hash"`
 	Type              string           `gorm:"column:type"`
 	Locked            bool             `gorm:"column:is_locked"`
@@ -35,7 +33,7 @@ func (userRow) TableName() string { return "users" }
 
 func (r userRow) toModel() model.User {
 	user := model.User{
-		ID: r.UserID, Email: r.Email, Username: r.Username, DisplayName: r.DisplayName, Locked: r.Locked,
+		ID: r.UserID, Email: r.Email, DisplayName: r.DisplayName, Locked: r.Locked,
 		Phone: r.Phone, AvatarURL: r.AvatarURL, AcceptedTermsVersion: r.TermsVersion, EmailVerifiedAt: r.EmailVerifiedAt,
 		CredentialVersion: r.CredentialVersion,
 	}
@@ -75,7 +73,7 @@ func (termsAcceptanceRow) TableName() string { return "terms_acceptances" }
 
 type CreateTravelerParams struct {
 	Email        string
-	Username     string
+	DisplayName  string
 	PasswordHash string
 	TermsVersion string
 }
@@ -85,10 +83,9 @@ type UserRepository interface {
 	AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error)
 	SetPassword(ctx context.Context, userID, passwordHash string, expectedCredentialVersion int, keepSessionID string) error
 	ByEmail(ctx context.Context, email string) (model.User, error)
-	ByIdentifier(ctx context.Context, identifier string) (model.User, error)
 	ByID(ctx context.Context, userID string) (model.User, error)
 	Search(ctx context.Context, callerID, query string) ([]model.User, error)
-	UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error)
+	UpdateProfile(ctx context.Context, userID string, displayName, phone *string) (model.User, error)
 	SetAvatarURL(ctx context.Context, userID string, expectedAvatarURL, avatarURL *string) error
 	CurrentTermsVersion(ctx context.Context) (string, error)
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
@@ -107,7 +104,7 @@ func (r *userRepository) CreateTraveler(ctx context.Context, params CreateTravel
 	var userID string
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		now := time.Now()
-		user := userRow{Email: params.Email, Username: params.Username, PasswordHash: &params.PasswordHash,
+		user := userRow{Email: params.Email, PasswordHash: &params.PasswordHash,
 			Type: "traveler", EmailVerifiedAt: &now}
 		if err := tx.Create(&user).Error; err != nil {
 			return fmt.Errorf("insert user: %w", mapErr(err))
@@ -116,7 +113,7 @@ func (r *userRepository) CreateTraveler(ctx context.Context, params CreateTravel
 		if err := tx.Create(&reference).Error; err != nil {
 			return fmt.Errorf("insert traveler reference: %w", err)
 		}
-		traveler := travelerRow{UserID: user.UserID, RefID: reference.RefID, DisplayName: params.Username}
+		traveler := travelerRow{UserID: user.UserID, RefID: reference.RefID, DisplayName: params.DisplayName}
 		if err := tx.Create(&traveler).Error; err != nil {
 			return fmt.Errorf("insert traveler: %w", err)
 		}
@@ -196,27 +193,18 @@ func (r *userRepository) ByEmail(ctx context.Context, email string) (model.User,
 	return r.findUser(ctx, "lower(users.email) = lower(?)", email)
 }
 
-func (r *userRepository) ByIdentifier(ctx context.Context, identifier string) (model.User, error) {
-	user, err := r.findUser(ctx, "lower(users.email) = lower(?)", identifier)
-	if err == nil || !errors.Is(err, model.ErrNotFound) {
-		return user, err
-	}
-	return r.findUser(ctx, "lower(users.username) = lower(?)", identifier)
-}
-
 func (r *userRepository) ByID(ctx context.Context, userID string) (model.User, error) {
 	return r.findUser(ctx, "users.user_id = ?", userID)
 }
 
 func (r *userRepository) Search(ctx context.Context, callerID, query string) ([]model.User, error) {
 	var rows []userRow
-	lowerQuery := strings.ToLower(query)
 	err := r.db.WithContext(ctx).Table("users").
 		Select(`users.user_id, travelers.display_name, travelers.avatar_url`).
 		Joins("JOIN travelers ON travelers.user_id = users.user_id").
 		Where("users.user_id <> ? AND users.type = 'traveler'", callerID).
-		Where(`(lower(users.email) = lower(?) OR position(lower(?) in lower(users.username)) > 0)`, query, lowerQuery).
-		Order("travelers.display_name").Order("users.username").Order("users.user_id").Limit(r.searchResultLimit).Find(&rows).Error
+		Where("lower(users.email) = lower(?)", query).
+		Order("travelers.display_name").Order("users.user_id").Limit(r.searchResultLimit).Find(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("search users: %w", err)
 	}
@@ -227,12 +215,9 @@ func (r *userRepository) Search(ctx context.Context, callerID, query string) ([]
 	return users, nil
 }
 
-func (r *userRepository) UpdateProfile(ctx context.Context, userID string, username, displayName, phone *string) (model.User, error) {
+func (r *userRepository) UpdateProfile(ctx context.Context, userID string, displayName, phone *string) (model.User, error) {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		updates := map[string]any{}
-		if username != nil {
-			updates["username"] = *username
-		}
 		if phone != nil {
 			updates["phone"] = nullable(*phone)
 		}

@@ -35,14 +35,13 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	assert.Equal(t, 3, cfg.Auth.PasswordResetQueue.MaxAttempts)
 	assert.Equal(t, 30*time.Second, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
 	assert.Equal(t, 5, cfg.Auth.AttemptLimit)
-	assert.Equal(t, 10, cfg.Auth.UsernameCollisionRetries)
 	assert.Equal(t, "test-access-secret", cfg.Auth.AccessTokenSecret)
 
 	assert.Equal(t, 5, cfg.RateLimit.Register.Count)
 	assert.Equal(t, 15*time.Minute, cfg.RateLimit.Register.Window)
 	assert.Equal(t, 10, cfg.RateLimit.RegisterVerify.Count)
 	assert.Equal(t, 10, cfg.RateLimit.Login.Count)
-	assert.Equal(t, 50, cfg.RateLimit.Login.IdentifierCount)
+	assert.Equal(t, 50, cfg.RateLimit.Login.EmailCount)
 	assert.Equal(t, 5, cfg.RateLimit.Forgot.Count)
 	assert.Equal(t, 10, cfg.RateLimit.Reset.Count)
 

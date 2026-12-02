@@ -24,7 +24,7 @@ func NewFriendController(uc usecase.FriendUsecase) *FriendController {
 //	@Tags			friends
 //	@Accept			json
 //	@Produce		json
-//	@Param			body	body		friendSearchRequest	true	"Exact e-mail or username search"
+//	@Param			body	body		friendSearchRequest	true	"Exact, case-insensitive e-mail search"
 //	@Success		200		{object}	response.OKBody{data=[]friendUserSearchResponse}
 //	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
@@ -204,7 +204,6 @@ func toFriendListInput(c *gin.Context) (*usecase.FriendListInput, error) {
 
 type friendUserResponse struct {
 	ID          string  `json:"id"`
-	Username    string  `json:"username"`
 	DisplayName string  `json:"display_name"`
 	AvatarURL   *string `json:"avatar_url"`
 }
@@ -236,7 +235,7 @@ type friendRequestsResponse struct {
 }
 
 func presentFriendUser(user model.User) friendUserResponse {
-	return friendUserResponse{ID: user.ID, Username: user.Username, DisplayName: user.DisplayName, AvatarURL: user.AvatarURL}
+	return friendUserResponse{ID: user.ID, DisplayName: user.DisplayName, AvatarURL: user.AvatarURL}
 }
 
 func presentFriendRequests(requests []model.FriendRequest) []friendRequestResponse {

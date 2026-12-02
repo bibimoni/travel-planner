@@ -16,15 +16,15 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
-func TestUC_01_0002_Basic_LoginWithEmailAndUsername(t *testing.T) {
+func TestUC_01_0002_Basic_LoginWithEmailCaseInsensitive(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "signin@example.com", Username: "signin.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "signin@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	for _, identifier := range []string{"signin@example.com", "signin.user"} {
+	for _, email := range []string{"signin@example.com", "SIGNIN@EXAMPLE.COM", "SignIn@Example.Com"} {
 		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-			"identifier": identifier, "password": "Password1",
+			"email": email, "password": "Password1",
 		})
 		assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 		body := decodeAuthResponse(t, recorder)
@@ -39,12 +39,12 @@ func TestUC_01_0002_Exception_InvalidCredentials(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "secret@example.com", Username: "secret.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "secret@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	var codes, messages []string
 	for _, input := range []map[string]any{
-		{"identifier": "unknown@example.com", "password": "Password1"},
-		{"identifier": "secret@example.com", "password": "WrongPassword1"},
+		{"email": "unknown@example.com", "password": "Password1"},
+		{"email": "secret@example.com", "password": "WrongPassword1"},
 	} {
 		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", input)
 		assert.Equal(t, http.StatusUnauthorized, recorder.Code)
@@ -66,15 +66,15 @@ func TestUC_01_0002_Exception_LoginRateLimited(t *testing.T) {
 	})
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "login-limit@example.com", Username: "login.limit", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "login-limit@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	for attempt := 1; attempt <= 2; attempt++ {
+	for _, email := range []string{"login-limit@example.com", "LOGIN-LIMIT@EXAMPLE.COM"} {
 		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-			map[string]any{"identifier": "login-limit@example.com", "password": "WrongPassword1"})
+			map[string]any{"email": email, "password": "WrongPassword1"})
 		require.Equal(t, "INVALID_CREDENTIALS", decodeAuthResponse(t, recorder).Code)
 	}
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-		map[string]any{"identifier": "login-limit@example.com", "password": "WrongPassword1"})
+		map[string]any{"email": "login-limit@example.com", "password": "WrongPassword1"})
 	assert.Equal(t, http.StatusTooManyRequests, recorder.Code)
 	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
 }
@@ -86,20 +86,20 @@ func TestUC_01_0002_Exception_LoginRateLimitCountsOnlyFailures(t *testing.T) {
 	})
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "failure-limit@example.com", Username: "failure.limit", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "failure-limit@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	for attempt := 0; attempt < 3; attempt++ {
 		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-			map[string]any{"identifier": "failure-limit@example.com", "password": "Password1"})
+			map[string]any{"email": "failure-limit@example.com", "password": "Password1"})
 		require.Equal(t, http.StatusOK, recorder.Code, "successful sign-ins must not consume failure quota: %s", recorder.Body.String())
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-			map[string]any{"identifier": "failure-limit@example.com", "password": "WrongPassword1"})
+			map[string]any{"email": "failure-limit@example.com", "password": "WrongPassword1"})
 		require.Equal(t, http.StatusUnauthorized, recorder.Code, recorder.Body.String())
 	}
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-		map[string]any{"identifier": "failure-limit@example.com", "password": "Password1"})
+		map[string]any{"email": "failure-limit@example.com", "password": "Password1"})
 	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "the failure limit is checked before comparing the correct password")
 	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
 }
@@ -107,11 +107,11 @@ func TestUC_01_0002_Exception_LoginRateLimitCountsOnlyFailures(t *testing.T) {
 func TestUC_01_0002_Extra_LoginFailureLimitIsAtomic(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Login.Count = 3
-		cfg.RateLimit.Login.IdentifierCount = 100
+		cfg.RateLimit.Login.EmailCount = 100
 		cfg.RateLimit.Login.Window = time.Minute
 	})
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "atomic-limit@example.com", Username: "atomic.limit", Password: "Password1", TermsVersion: testTermsVersion})
+	seedAuthUser(t, app, authUserFixture{Email: "atomic-limit@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 
 	const attempts = 12
 	start := make(chan struct{})
@@ -123,7 +123,7 @@ func TestUC_01_0002_Extra_LoginFailureLimitIsAtomic(t *testing.T) {
 			defer wg.Done()
 			<-start
 			recorders[index] = postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-				"identifier": "atomic.limit", "password": "WrongPassword1",
+				"email": "atomic-limit@example.com", "password": "WrongPassword1",
 			})
 		}()
 	}
@@ -141,46 +141,46 @@ func TestUC_01_0002_Extra_LoginFailureLimitIsAtomic(t *testing.T) {
 func TestUC_01_0002_Extra_LoginLimitIsolatesClientNetworks(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Login.Count = 2
-		cfg.RateLimit.Login.IdentifierCount = 10
+		cfg.RateLimit.Login.EmailCount = 10
 		cfg.RateLimit.Login.Window = time.Minute
 	})
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "network-limit@example.com", Username: "network.limit", Password: "Password1", TermsVersion: testTermsVersion})
+	seedAuthUser(t, app, authUserFixture{Email: "network-limit@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 
 	for attempt := 0; attempt < 2; attempt++ {
-		recorder := postLoginFromIP(t, app, "203.0.113.10", "network.limit", "WrongPassword1")
+		recorder := postLoginFromIP(t, app, "203.0.113.10", "network-limit@example.com", "WrongPassword1")
 		require.Equal(t, http.StatusUnauthorized, recorder.Code, recorder.Body.String())
 	}
-	assert.Equal(t, http.StatusTooManyRequests, postLoginFromIP(t, app, "203.0.113.10", "network.limit", "Password1").Code)
-	victim := postLoginFromIP(t, app, "203.0.113.11", "network.limit", "Password1")
+	assert.Equal(t, http.StatusTooManyRequests, postLoginFromIP(t, app, "203.0.113.10", "network-limit@example.com", "Password1").Code)
+	victim := postLoginFromIP(t, app, "203.0.113.11", "network-limit@example.com", "Password1")
 	assert.Equal(t, http.StatusOK, victim.Code, "another client network retains its own reservation budget: %s", victim.Body.String())
 }
 
-func TestUC_01_0002_Exception_LoginIdentifierLimitAcrossNetworks(t *testing.T) {
+func TestUC_01_0002_Exception_LoginEmailLimitAcrossNetworks(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) {
 		cfg.RateLimit.Login.Count = 2
-		cfg.RateLimit.Login.IdentifierCount = 3
+		cfg.RateLimit.Login.EmailCount = 3
 		cfg.RateLimit.Login.Window = time.Minute
 	})
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "global-limit@example.com", Username: "global.limit", Password: "Password1", TermsVersion: testTermsVersion})
+	seedAuthUser(t, app, authUserFixture{Email: "global-limit@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 
 	for _, attempt := range []struct{ ip, password string }{
 		{"203.0.113.20", "WrongPassword1"},
 		{"203.0.113.20", "WrongPassword1"},
 		{"203.0.113.21", "WrongPassword1"},
 	} {
-		recorder := postLoginFromIP(t, app, attempt.ip, "global.limit", attempt.password)
+		recorder := postLoginFromIP(t, app, attempt.ip, "global-limit@example.com", attempt.password)
 		require.Equal(t, http.StatusUnauthorized, recorder.Code, recorder.Body.String())
 	}
-	recorder := postLoginFromIP(t, app, "203.0.113.22", "global.limit", "Password1")
-	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "the independent identifier threshold applies even from a fresh network")
+	recorder := postLoginFromIP(t, app, "203.0.113.22", "global-limit@example.com", "Password1")
+	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "the independent email threshold applies even from a fresh network")
 	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
 }
 
-func postLoginFromIP(t *testing.T, app *testApp, ip, identifier, password string) *httptest.ResponseRecorder {
+func postLoginFromIP(t *testing.T, app *testApp, ip, email, password string) *httptest.ResponseRecorder {
 	t.Helper()
-	encoded, err := json.Marshal(map[string]any{"identifier": identifier, "password": password})
+	encoded, err := json.Marshal(map[string]any{"email": email, "password": password})
 	require.NoError(t, err)
 	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(encoded))
 	request.RemoteAddr = ip + ":12345"
@@ -194,15 +194,15 @@ func TestUC_01_0002_Exception_AccountLocked(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "locked@example.com", Username: "locked.user", Password: "Password1", TermsVersion: testTermsVersion, Locked: true,
+		Email: "locked@example.com", Password: "Password1", TermsVersion: testTermsVersion, Locked: true,
 	})
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-		map[string]any{"identifier": "locked.user", "password": "WrongPassword1"})
+		map[string]any{"email": "locked@example.com", "password": "WrongPassword1"})
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 	assert.Equal(t, "INVALID_CREDENTIALS", decodeAuthResponse(t, recorder).Code, "a wrong password reveals neither existence nor lock state")
 
 	recorder = postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-		map[string]any{"identifier": "locked.user", "password": "Password1"})
+		map[string]any{"email": "locked@example.com", "password": "Password1"})
 	assert.Equal(t, http.StatusForbidden, recorder.Code)
 	assert.Equal(t, "ACCOUNT_LOCKED", decodeAuthResponse(t, recorder).Code)
 	var sessions int64
@@ -216,9 +216,9 @@ func TestUC_01_0002_Alternative_AcceptUpdatedTerms(t *testing.T) {
 	const newerTerms = "2027-01-01"
 	seedTerms(t, app, newerTerms)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "terms@example.com", Username: "terms.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "terms@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	input := map[string]any{"identifier": "terms.user", "password": "Password1"}
+	input := map[string]any{"email": "terms@example.com", "password": "Password1"}
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", input)
 	assert.Equal(t, http.StatusConflict, recorder.Code)
 	assert.Equal(t, "TERMS_OUTDATED", decodeAuthResponse(t, recorder).Code)
@@ -237,10 +237,10 @@ func TestUC_01_0002_Exception_DeclineUpdatedTerms(t *testing.T) {
 	seedTerms(t, app, testTermsVersion)
 	seedTerms(t, app, "2027-01-01")
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "decline-terms@example.com", Username: "decline.terms", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "decline-terms@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-		map[string]any{"identifier": "decline.terms", "password": "Password1"})
+		map[string]any{"email": "decline-terms@example.com", "password": "Password1"})
 	assert.Equal(t, http.StatusConflict, recorder.Code)
 	assert.Equal(t, "TERMS_OUTDATED", decodeAuthResponse(t, recorder).Code)
 	var sessions int64
@@ -252,11 +252,11 @@ func TestUC_01_0002_Alternative_ReturnToInvitation(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "invited-login@example.com", Username: "invited.login", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "invited-login@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	const returnTo = "/invitations/invite-token-456"
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login",
-		map[string]any{"identifier": "invited.login", "password": "Password1", "return_to": returnTo})
+		map[string]any{"email": "invited-login@example.com", "password": "Password1", "return_to": returnTo})
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	assert.Equal(t, returnTo, decodeAuthResponse(t, recorder).Data.ReturnTo)
 }
@@ -264,8 +264,8 @@ func TestUC_01_0002_Alternative_ReturnToInvitation(t *testing.T) {
 func TestUC_01_0002_Extra_RefreshRotation(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "refresh@example.com", Username: "refresh.user", Password: "Password1", TermsVersion: testTermsVersion})
-	loggedIn, originalCookie := loginForTest(t, app, "refresh.user")
+	seedAuthUser(t, app, authUserFixture{Email: "refresh@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	loggedIn, originalCookie := loginForTest(t, app, "refresh@example.com")
 
 	var recorder *httptest.ResponseRecorder
 	var rotated authFlowResponse
@@ -291,8 +291,8 @@ func TestUC_01_0002_Extra_RefreshRotation(t *testing.T) {
 func TestUC_01_0002_Extra_RefreshReuseRevokesSession(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.RefreshReuseGraceWindow = 0 })
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "reuse@example.com", Username: "reuse.user", Password: "Password1", TermsVersion: testTermsVersion})
-	_, originalCookie := loginForTest(t, app, "reuse.user")
+	seedAuthUser(t, app, authUserFixture{Email: "reuse@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	_, originalCookie := loginForTest(t, app, "reuse@example.com")
 	rotatedRecorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
 	require.Equal(t, http.StatusOK, rotatedRecorder.Code, rotatedRecorder.Body.String())
 	currentCookie := refreshCookie(t, rotatedRecorder)
@@ -308,8 +308,8 @@ func TestUC_01_0002_Extra_RefreshReuseRevokesSession(t *testing.T) {
 func TestUC_01_0002_Extra_ConcurrentRefreshWithinGraceThenReuseOutsideWindow(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "parallel-refresh@example.com", Username: "parallel.refresh", Password: "Password1", TermsVersion: testTermsVersion})
-	_, originalCookie := loginForTest(t, app, "parallel.refresh")
+	seedAuthUser(t, app, authUserFixture{Email: "parallel-refresh@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	_, originalCookie := loginForTest(t, app, "parallel-refresh@example.com")
 
 	start := make(chan struct{})
 	recorders := make([]*httptest.ResponseRecorder, 2)
@@ -356,24 +356,11 @@ func TestUC_01_0002_Extra_ConcurrentRefreshWithinGraceThenReuseOutsideWindow(t *
 	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, revoked).Code)
 }
 
-func TestUC_01_0002_Extra_IdentifierPrefersEmailMatch(t *testing.T) {
-	app := newTestApp(t)
-	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "username-owner@example.com", Username: "shared@example.com", Password: "Password1", TermsVersion: testTermsVersion})
-	emailUserID := seedAuthUser(t, app, authUserFixture{Email: "shared@example.com", Username: "email.owner", Password: "Password1", TermsVersion: testTermsVersion})
-
-	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "shared@example.com", "password": "Password1",
-	})
-	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-	assert.Equal(t, emailUserID, decodeAuthResponse(t, recorder).Data.User.ID)
-}
-
 func TestUC_01_0002_Extra_RefreshExpired(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.RefreshTokenTTL = 20 * time.Millisecond })
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "refresh-expired@example.com", Username: "refresh.expired", Password: "Password1", TermsVersion: testTermsVersion})
-	_, cookie := loginForTest(t, app, "refresh.expired")
+	seedAuthUser(t, app, authUserFixture{Email: "refresh-expired@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	_, cookie := loginForTest(t, app, "refresh-expired@example.com")
 	waitForTestExpiry(t, 20*time.Millisecond)
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, cookie)
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
@@ -383,12 +370,12 @@ func TestUC_01_0002_Extra_RefreshExpired(t *testing.T) {
 func TestUC_01_0002_Exception_AuthenticateLockedAccount(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "middleware@example.com", Username: "middleware.user", Password: "Password1", TermsVersion: testTermsVersion})
+	seedAuthUser(t, app, authUserFixture{Email: "middleware@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 
 	unauthenticated := postJSON(t, app, http.MethodPost, "/api/v1/trips", map[string]any{"name": "Private trip"})
 	assert.Equal(t, http.StatusUnauthorized, unauthenticated.Code)
 	assert.Equal(t, "UNAUTHENTICATED", decodeAuthResponse(t, unauthenticated).Code)
-	loggedIn, _ := loginForTest(t, app, "middleware.user")
+	loggedIn, _ := loginForTest(t, app, "middleware@example.com")
 	created := authorizedJSON(t, app, loggedIn.Data.AccessToken, http.MethodPost, "/api/v1/trips", map[string]any{"name": "Private trip"})
 	assert.Equal(t, http.StatusCreated, created.Code, created.Body.String())
 

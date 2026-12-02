@@ -3,7 +3,6 @@ package e2e
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,10 +24,10 @@ func TestUC_01_0004_Basic_ForgotAndResetPassword(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "recover@example.com", Username: "recover.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "recover@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	first, firstCookie := loginForTest(t, app, "recover.user")
-	second, secondCookie := loginForTest(t, app, "recover.user")
+	first, firstCookie := loginForTest(t, app, "recover@example.com")
+	second, secondCookie := loginForTest(t, app, "recover@example.com")
 
 	code := requestPasswordResetCode(t, app, "RECOVER@example.com")
 	assert.Regexp(t, `^[0-9]{6}$`, code)
@@ -52,11 +51,11 @@ func TestUC_01_0004_Basic_ForgotAndResetPassword(t *testing.T) {
 		assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, recorder).Code)
 	}
 	oldPassword := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "recover.user", "password": "Password1",
+		"email": "recover@example.com", "password": "Password1",
 	})
 	assert.Equal(t, http.StatusUnauthorized, oldPassword.Code)
 	newPassword := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "recover.user", "password": "NewPassword2",
+		"email": "recover@example.com", "password": "NewPassword2",
 	})
 	assert.Equal(t, http.StatusOK, newPassword.Code, newPassword.Body.String())
 	assert.Equal(t, userID, decodeAuthResponse(t, newPassword).Data.User.ID)
@@ -68,38 +67,63 @@ func TestUC_01_0004_Basic_ForgotAndResetPassword(t *testing.T) {
 	assert.Equal(t, "CODE_EXPIRED", decodeAuthResponse(t, reused).Code)
 }
 
-func TestUC_01_0004_Exception_AccountWithoutPasswordGetsNoCode(t *testing.T) {
+func TestUC_01_0004_Exception_EmailNotRegistered(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{
-		Email: "google-only@example.com", Username: "google.only", GoogleSub: "google-only-subject", TermsVersion: testTermsVersion,
-	})
 
-	var responses []string
-	for _, email := range []string{"unknown@example.com", "google-only@example.com"} {
-		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot", map[string]any{"email": email})
-		assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-		responses = append(responses, recorder.Body.String())
-	}
-	assert.JSONEq(t, responses[0], responses[1], "unknown and passwordless accounts are indistinguishable")
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
+		map[string]any{"email": "unknown@example.com"})
+	assert.Equal(t, http.StatusNotFound, recorder.Code, recorder.Body.String())
+	body := decodeAuthResponse(t, recorder)
+	assert.Equal(t, "EMAIL_NOT_REGISTERED", body.Code)
+	assert.Equal(t, "Email chưa được đăng ký.", body.Message)
 	assert.Never(t, func() bool { return len(app.Mailer.Messages()) > 0 }, 100*time.Millisecond, 5*time.Millisecond)
 }
 
-func TestUC_01_0004_Exception_ForgotSMTPFailureKeepsUniformResponse(t *testing.T) {
+func TestUC_01_0004_Exception_PasswordNotSet(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-smtp-failure@example.com", Username: "reset.smtp.failure", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "google-only@example.com", GoogleSub: "google-only-subject", TermsVersion: testTermsVersion,
+	})
+
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
+		map[string]any{"email": "GOOGLE-ONLY@example.com"})
+	assert.Equal(t, http.StatusConflict, recorder.Code, recorder.Body.String())
+	body := decodeAuthResponse(t, recorder)
+	assert.Equal(t, "PASSWORD_NOT_SET", body.Code)
+	assert.Equal(t, "Tài khoản này đăng nhập bằng Google.", body.Message)
+	assert.Never(t, func() bool { return len(app.Mailer.Messages()) > 0 }, 100*time.Millisecond, 5*time.Millisecond)
+}
+
+func TestUC_01_0004_Exception_ForgotRateLimitPrecedesAccountLookup(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) {
+		cfg.RateLimit.Forgot.Count = 1
+		cfg.RateLimit.Forgot.Window = time.Minute
+	})
+	seedTerms(t, app, testTermsVersion)
+
+	first := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
+		map[string]any{"email": "missing-rate-first@example.com"})
+	require.Equal(t, http.StatusNotFound, first.Code, first.Body.String())
+	limited := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
+		map[string]any{"email": "MISSING-RATE-FIRST@example.com"})
+	assert.Equal(t, http.StatusTooManyRequests, limited.Code, limited.Body.String())
+	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, limited).Code)
+	assert.Empty(t, app.Mailer.Messages())
+}
+
+func TestUC_01_0004_Extra_ForgotSMTPFailureKeepsQueuedResponse(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{
+		Email: "reset-smtp-failure@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	app.Mailer.SetError(errors.New("forced SMTP outage"))
 
-	existing := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
+	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
 		map[string]any{"email": "reset-smtp-failure@example.com"})
-	unknown := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
-		map[string]any{"email": "unknown-reset-smtp@example.com"})
-	assert.Equal(t, http.StatusOK, existing.Code, existing.Body.String())
-	assert.Equal(t, http.StatusOK, unknown.Code, unknown.Body.String())
-	assert.JSONEq(t, unknown.Body.String(), existing.Body.String())
+	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	assert.Never(t, func() bool { return len(app.Mailer.Messages()) > 0 }, 100*time.Millisecond, 5*time.Millisecond)
 }
 
@@ -110,7 +134,7 @@ func TestUC_01_0004_Exception_ForgotRateLimited(t *testing.T) {
 	})
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "forgot-limit@example.com", Username: "forgot.limit", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "forgot-limit@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	for attempt := 0; attempt < 2; attempt++ {
 		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot",
@@ -131,7 +155,7 @@ func TestUC_01_0004_Exception_PasswordRules(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-rules@example.com", Username: "reset.rules", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "reset-rules@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	email := "reset-rules@example.com"
 	code := requestPasswordResetCode(t, app, email)
@@ -155,7 +179,7 @@ func TestUC_01_0004_Exception_PasswordConfirmationMismatch(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-confirm@example.com", Username: "reset.confirm", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "reset-confirm@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	email := "reset-confirm@example.com"
 	code := requestPasswordResetCode(t, app, email)
@@ -176,7 +200,7 @@ func TestUC_01_0004_Exception_CodeInvalid(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-wrong-code@example.com", Username: "reset.wrong.code", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "reset-wrong-code@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	email := "reset-wrong-code@example.com"
 	code := requestPasswordResetCode(t, app, email)
@@ -195,7 +219,7 @@ func TestUC_01_0004_Exception_CodeExpired(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.ResetCodeTTL = 20 * time.Millisecond })
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-expired@example.com", Username: "reset.expired", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "reset-expired@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	email := "reset-expired@example.com"
 	code := requestPasswordResetCode(t, app, email)
@@ -216,7 +240,7 @@ func TestUC_01_0004_Exception_AttemptsExhausted(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) { cfg.Auth.AttemptLimit = 2 })
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-attempts@example.com", Username: "reset.attempts", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "reset-attempts@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	email := "reset-attempts@example.com"
 	code := requestPasswordResetCode(t, app, email)
@@ -244,7 +268,7 @@ func TestUC_01_0004_Exception_ResetRateLimited(t *testing.T) {
 	})
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-limit@example.com", Username: "reset.limit", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "reset-limit@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	email := "reset-limit@example.com"
 	code := differentCode(requestPasswordResetCode(t, app, email))
@@ -265,7 +289,7 @@ func TestUC_01_0004_Extra_NewCodeInvalidatesPrevious(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "reset-resend@example.com", Username: "reset.resend", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "reset-resend@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	email := "reset-resend@example.com"
 	firstCode := requestPasswordResetCode(t, app, email)
@@ -283,7 +307,7 @@ func TestUC_01_0004_Extra_NewCodeInvalidatesPrevious(t *testing.T) {
 func TestUC_01_0004_Extra_StaleLoginCannotCreateSessionAfterReset(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	userID := seedAuthUser(t, app, authUserFixture{Email: "stale-login@example.com", Username: "stale.login", Password: "Password1", TermsVersion: testTermsVersion})
+	userID := seedAuthUser(t, app, authUserFixture{Email: "stale-login@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 	code := requestPasswordResetCode(t, app, "stale-login@example.com")
 	reset := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
 		"email": "stale-login@example.com", "code": code, "password": "NewPassword2",
@@ -301,7 +325,7 @@ func TestUC_01_0004_Extra_StaleLoginCannotCreateSessionAfterReset(t *testing.T) 
 func TestUC_01_0004_Extra_ConcurrentResetCodeIsSingleUse(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "single-reset@example.com", Username: "single.reset", Password: "Password1", TermsVersion: testTermsVersion})
+	seedAuthUser(t, app, authUserFixture{Email: "single-reset@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 	email := "single-reset@example.com"
 	code := requestPasswordResetCode(t, app, email)
 	passwords := []string{"NewPassword2", "OtherPassword3"}
@@ -335,7 +359,7 @@ func TestUC_01_0004_Extra_ConcurrentResetCodeIsSingleUse(t *testing.T) {
 	}
 	require.Equal(t, 1, successes)
 	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "single.reset", "password": winningPassword,
+		"email": "single-reset@example.com", "password": winningPassword,
 	})
 	assert.Equal(t, http.StatusOK, login.Code, login.Body.String())
 }
@@ -347,7 +371,7 @@ func TestUC_01_0004_Extra_ForgotJobSurvivesWorkerCrash(t *testing.T) {
 	})
 	app.stopAuthWorker(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "durable-reset@example.com", Username: "durable.reset", Password: "Password1", TermsVersion: testTermsVersion})
+	seedAuthUser(t, app, authUserFixture{Email: "durable-reset@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 	accepted := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/forgot", map[string]any{"email": "durable-reset@example.com"})
 	require.Equal(t, http.StatusOK, accepted.Code, accepted.Body.String())
 
@@ -381,8 +405,8 @@ func TestUC_01_0004_Extra_SlowSMTPAppliesBoundedBackpressure(t *testing.T) {
 		cfg.RateLimit.Forgot.Count = 20
 	})
 	seedTerms(t, app, testTermsVersion)
-	for index, email := range []string{"slow-one@example.com", "slow-two@example.com", "slow-three@example.com"} {
-		seedAuthUser(t, app, authUserFixture{Email: email, Username: fmt.Sprintf("slow.%d", index), Password: "Password1", TermsVersion: testTermsVersion})
+	for _, email := range []string{"slow-one@example.com", "slow-two@example.com", "slow-three@example.com"} {
+		seedAuthUser(t, app, authUserFixture{Email: email, Password: "Password1", TermsVersion: testTermsVersion})
 	}
 	started := make(chan struct{}, 3)
 	release := make(chan struct{})
@@ -415,8 +439,8 @@ func TestUC_01_0004_Extra_SlowSMTPAppliesBoundedBackpressure(t *testing.T) {
 	}
 	require.Eventually(t, func() bool { return len(app.Mailer.Messages()) == 3 }, 3*time.Second, 5*time.Millisecond)
 	unknown := forgot("unknown-slow@example.com")
-	assert.Equal(t, http.StatusOK, unknown.Code)
-	assert.JSONEq(t, second.Body.String(), unknown.Body.String(), "registered and unknown accounts have the same queued response")
+	assert.Equal(t, http.StatusNotFound, unknown.Code)
+	assert.Equal(t, "EMAIL_NOT_REGISTERED", decodeAuthResponse(t, unknown).Code)
 }
 
 func TestUC_01_0004_Extra_RevocationFailurePreservesHash(t *testing.T) {

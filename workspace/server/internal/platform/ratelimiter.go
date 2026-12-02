@@ -53,8 +53,8 @@ func (s *redisRateLimiter) Check(ctx context.Context, key string, limit int, win
 
 var reserveLogin = redis.NewScript(`
 local pair = tonumber(redis.call('GET', KEYS[1]) or '0')
-local identifier = tonumber(redis.call('GET', KEYS[2]) or '0')
-if pair >= tonumber(ARGV[1]) or identifier >= tonumber(ARGV[2]) then return 0 end
+local email = tonumber(redis.call('GET', KEYS[2]) or '0')
+if pair >= tonumber(ARGV[1]) or email >= tonumber(ARGV[2]) then return 0 end
 if redis.call('INCR', KEYS[1]) == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[3]) end
 if redis.call('INCR', KEYS[2]) == 1 then redis.call('PEXPIRE', KEYS[2], ARGV[3]) end
 return 1
@@ -67,29 +67,29 @@ end
 return 0
 `)
 
-func (s *redisRateLimiter) AllowLogin(ctx context.Context, identifier, clientIP string, pairLimit, identifierLimit int, window time.Duration) (bool, error) {
-	if pairLimit <= 0 || identifierLimit <= 0 || window <= 0 {
+func (s *redisRateLimiter) AllowLogin(ctx context.Context, email, clientIP string, pairLimit, emailLimit int, window time.Duration) (bool, error) {
+	if pairLimit <= 0 || emailLimit <= 0 || window <= 0 {
 		return false, fmt.Errorf("login rate limits and window must be positive")
 	}
-	pairKey, identifierKey := loginRateKeys(identifier, clientIP)
-	allowed, err := reserveLogin.Run(ctx, s.client, []string{rateLimitPrefix + pairKey, rateLimitPrefix + identifierKey},
-		pairLimit, identifierLimit, window.Milliseconds()).Int()
+	pairKey, emailKey := loginRateKeys(email, clientIP)
+	allowed, err := reserveLogin.Run(ctx, s.client, []string{rateLimitPrefix + pairKey, rateLimitPrefix + emailKey},
+		pairLimit, emailLimit, window.Milliseconds()).Int()
 	if err != nil {
 		return false, fmt.Errorf("reserve login rate limit: %w", err)
 	}
 	return allowed == 1, nil
 }
 
-func (s *redisRateLimiter) ReleaseLogin(ctx context.Context, identifier, clientIP string) error {
-	pairKey, identifierKey := loginRateKeys(identifier, clientIP)
-	if err := releaseLogin.Run(ctx, s.client, []string{rateLimitPrefix + pairKey, rateLimitPrefix + identifierKey}).Err(); err != nil {
+func (s *redisRateLimiter) ReleaseLogin(ctx context.Context, email, clientIP string) error {
+	pairKey, emailKey := loginRateKeys(email, clientIP)
+	if err := releaseLogin.Run(ctx, s.client, []string{rateLimitPrefix + pairKey, rateLimitPrefix + emailKey}).Err(); err != nil {
 		return fmt.Errorf("release login rate limit: %w", err)
 	}
 	return nil
 }
 
-func loginRateKeys(identifier, clientIP string) (pair, identifierOnly string) {
-	return "login:pair:" + identifier + "\x00" + clientIP, "login:identifier:" + identifier
+func loginRateKeys(email, clientIP string) (pair, emailOnly string) {
+	return "login:pair:" + email + "\x00" + clientIP, "login:email:" + email
 }
 
 type memoryRate struct {
@@ -132,35 +132,35 @@ func (s *memoryRateLimiter) Check(_ context.Context, key string, limit int, wind
 	return current.count < limit || current.count > 0 && time.Since(current.startedAt) >= window, nil
 }
 
-func (s *memoryRateLimiter) AllowLogin(_ context.Context, identifier, clientIP string, pairLimit, identifierLimit int, window time.Duration) (bool, error) {
-	if pairLimit <= 0 || identifierLimit <= 0 || window <= 0 {
+func (s *memoryRateLimiter) AllowLogin(_ context.Context, email, clientIP string, pairLimit, emailLimit int, window time.Duration) (bool, error) {
+	if pairLimit <= 0 || emailLimit <= 0 || window <= 0 {
 		return false, fmt.Errorf("login rate limits and window must be positive")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	pairKey, identifierKey := loginRateKeys(identifier, clientIP)
+	pairKey, emailKey := loginRateKeys(email, clientIP)
 	now := time.Now()
-	pair, identifierOnly := s.windows[pairKey], s.windows[identifierKey]
+	pair, emailOnly := s.windows[pairKey], s.windows[emailKey]
 	if pair.count == 0 || now.Sub(pair.startedAt) >= window {
 		pair = memoryRate{startedAt: now}
 	}
-	if identifierOnly.count == 0 || now.Sub(identifierOnly.startedAt) >= window {
-		identifierOnly = memoryRate{startedAt: now}
+	if emailOnly.count == 0 || now.Sub(emailOnly.startedAt) >= window {
+		emailOnly = memoryRate{startedAt: now}
 	}
-	if pair.count >= pairLimit || identifierOnly.count >= identifierLimit {
+	if pair.count >= pairLimit || emailOnly.count >= emailLimit {
 		return false, nil
 	}
 	pair.count++
-	identifierOnly.count++
-	s.windows[pairKey], s.windows[identifierKey] = pair, identifierOnly
+	emailOnly.count++
+	s.windows[pairKey], s.windows[emailKey] = pair, emailOnly
 	return true, nil
 }
 
-func (s *memoryRateLimiter) ReleaseLogin(_ context.Context, identifier, clientIP string) error {
+func (s *memoryRateLimiter) ReleaseLogin(_ context.Context, email, clientIP string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	pairKey, identifierKey := loginRateKeys(identifier, clientIP)
-	for _, key := range []string{pairKey, identifierKey} {
+	pairKey, emailKey := loginRateKeys(email, clientIP)
+	for _, key := range []string{pairKey, emailKey} {
 		current := s.windows[key]
 		if current.count > 0 {
 			current.count--

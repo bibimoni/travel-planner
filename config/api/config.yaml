@@ -36,7 +36,6 @@ auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h
   attempt_limit: 5
-  username_collision_retries: 10
   password_reset_queue:
     capacity: 1000
     poll_interval: 100ms
@@ -47,7 +46,7 @@ auth:
 rate_limit:
   register:        { count: 5,  window: 15m }
   register_verify: { count: 10, window: 15m }
-  login:           { count: 10, identifier_count: 50, window: 15m }
+  login:           { count: 10, email_count: 50, window: 15m }
   forgot:          { count: 5,  window: 15m }
   reset:           { count: 10, window: 15m }
 

@@ -66,6 +66,8 @@ func (ac *AuthController) VerifyRegistration() gin.HandlerFunc {
 //	@Param		body	body		forgotPasswordRequest	true	"Account e-mail"
 //	@Success	200		{object}	response.OKBody
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	404		{object}	response.ErrorBody	"EMAIL_NOT_REGISTERED"
+//	@Failure	409		{object}	response.ErrorBody	"PASSWORD_NOT_SET"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
@@ -168,7 +170,7 @@ func (ac *AuthController) Logout() gin.HandlerFunc {
 
 // Login implements UC-01-0002.
 //
-//	@Summary	Sign in with e-mail or username
+//	@Summary	Sign in with e-mail and password
 //	@Tags		auth
 //	@Accept		json
 //	@Produce	json
@@ -187,7 +189,7 @@ func (ac *AuthController) Login() gin.HandlerFunc {
 }
 
 type loginRequest struct {
-	Identifier           string `json:"identifier" binding:"required"`
+	Email                string `json:"email" binding:"required,email"`
 	Password             string `json:"password" binding:"required"`
 	AcceptedTermsVersion string `json:"accepted_terms_version"`
 	ReturnTo             string `json:"return_to"`
@@ -198,7 +200,7 @@ func toLoginInput(c *gin.Context) (*usecase.LoginInput, error) {
 	if err := c.ShouldBindJSON(&request); err != nil {
 		return nil, err
 	}
-	return &usecase.LoginInput{Identifier: request.Identifier, Password: request.Password,
+	return &usecase.LoginInput{Email: request.Email, Password: request.Password,
 		AcceptedTermsVersion: request.AcceptedTermsVersion, ReturnTo: request.ReturnTo,
 		DeviceInfo: c.Request.UserAgent(), ClientIP: c.ClientIP()}, nil
 }
@@ -325,7 +327,6 @@ type sessionResponse struct {
 type userResponse struct {
 	ID          string `json:"id"`
 	Email       string `json:"email"`
-	Username    string `json:"username"`
 	DisplayName string `json:"display_name"`
 }
 
@@ -378,5 +379,5 @@ func writeSessionList(c *gin.Context, out *usecase.SessionListOutput) {
 }
 
 func presentUser(user model.User) userResponse {
-	return userResponse{ID: user.ID, Email: user.Email, Username: user.Username, DisplayName: user.DisplayName}
+	return userResponse{ID: user.ID, Email: user.Email, DisplayName: user.DisplayName}
 }

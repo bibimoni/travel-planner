@@ -28,7 +28,6 @@ func (r friendshipRow) toModel() model.Friendship {
 
 type friendProfileRow struct {
 	UserID      string     `gorm:"column:user_id"`
-	Username    string     `gorm:"column:username"`
 	DisplayName string     `gorm:"column:display_name"`
 	AvatarURL   *string    `gorm:"column:avatar_url"`
 	Received    bool       `gorm:"column:received"`
@@ -37,7 +36,7 @@ type friendProfileRow struct {
 }
 
 func (r friendProfileRow) user() model.User {
-	return model.User{ID: r.UserID, Username: r.Username, DisplayName: r.DisplayName, AvatarURL: r.AvatarURL}
+	return model.User{ID: r.UserID, DisplayName: r.DisplayName, AvatarURL: r.AvatarURL}
 }
 
 type FriendRepository interface {
@@ -145,7 +144,7 @@ func (r *friendRepository) Relationships(ctx context.Context, callerID string, o
 
 func (r *friendRepository) ListFriends(ctx context.Context, userID string) ([]model.Friend, error) {
 	var rows []friendProfileRow
-	err := r.db.WithContext(ctx).Raw(`SELECT u.user_id, u.username, t.display_name, t.avatar_url, f.accepted_at
+	err := r.db.WithContext(ctx).Raw(`SELECT u.user_id, t.display_name, t.avatar_url, f.accepted_at
 		FROM friendships f
 		JOIN users u ON u.user_id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
 		JOIN travelers t ON t.user_id = u.user_id
@@ -167,7 +166,7 @@ func (r *friendRepository) ListFriends(ctx context.Context, userID string) ([]mo
 
 func (r *friendRepository) ListRequests(ctx context.Context, userID string) (sent, received []model.FriendRequest, err error) {
 	var rows []friendProfileRow
-	err = r.db.WithContext(ctx).Raw(`SELECT u.user_id, u.username, t.display_name, t.avatar_url,
+	err = r.db.WithContext(ctx).Raw(`SELECT u.user_id, t.display_name, t.avatar_url,
 		f.requested_at, f.addressee_id = ? AS received
 		FROM friendships f
 		JOIN users u ON u.user_id = CASE WHEN f.addressee_id = ? THEN f.requester_id ELSE f.addressee_id END

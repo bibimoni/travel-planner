@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -19,7 +18,7 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 	seedTerms(t, app, testTermsVersion)
 
 	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
-		"email": "traveler@example.com", "accepted_terms_version": testTermsVersion,
+		"email": "Traveler@example.com", "accepted_terms_version": testTermsVersion,
 	})
 	assert.Equal(t, http.StatusAccepted, registered.Code)
 	require.Len(t, app.Mailer.Messages(), 1)
@@ -36,8 +35,7 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 	auth := decodeAuthResponse(t, verified)
 	require.True(t, auth.Success)
 	assert.Equal(t, "traveler@example.com", auth.Data.User.Email)
-	assert.Equal(t, "traveler", auth.Data.User.Username)
-	assert.Equal(t, "traveler", auth.Data.User.DisplayName)
+	assert.Equal(t, "Traveler", auth.Data.User.DisplayName, "registration keeps the local part as entered")
 	assert.NotEmpty(t, auth.Data.AccessToken)
 	assert.True(t, auth.Data.AccessTokenExpiresAt.After(time.Now()))
 	claims := accessClaims(t, auth.Data.AccessToken)
@@ -165,7 +163,7 @@ func TestUC_01_0001_Alternative_GoogleAccountAttachesPassword(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "google@example.com", Username: "google.user", GoogleSub: "google-subject-1", TermsVersion: testTermsVersion,
+		Email: "google@example.com", GoogleSub: "google-subject-1", TermsVersion: testTermsVersion,
 	})
 
 	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
@@ -179,7 +177,6 @@ func TestUC_01_0001_Alternative_GoogleAccountAttachesPassword(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, verified.Code, verified.Body.String())
 	auth := decodeAuthResponse(t, verified)
 	assert.Equal(t, userID, auth.Data.User.ID)
-	assert.Equal(t, "google.user", auth.Data.User.Username)
 	var accounts int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM users WHERE email = ?", "google@example.com").Scan(&accounts).Error)
 	assert.Equal(t, int64(1), accounts)
@@ -374,31 +371,13 @@ func TestUC_01_0001_Exception_VerifyRateLimited(t *testing.T) {
 	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
 }
 
-func TestUC_01_0001_Extra_GeneratesUsernamePastTenCollisions(t *testing.T) {
-	app := newTestApp(t)
-	seedTerms(t, app, testTermsVersion)
-	usernames := make(map[string]bool, 11)
-	for index := range 11 {
-		email := fmt.Sprintf("person@%02d.example.com", index)
-		code := requestRegistrationCode(t, app, email)
-		recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
-			"email": email, "code": code, "password": "Password1",
-		})
-		require.Equal(t, http.StatusCreated, recorder.Code, "account %d: %s", index+1, recorder.Body.String())
-		username := decodeAuthResponse(t, recorder).Data.User.Username
-		assert.False(t, usernames[username], "duplicate generated username %q", username)
-		usernames[username] = true
-	}
-	assert.Len(t, usernames, 11)
-}
-
 func TestUC_01_0001_Exception_SaveFailurePreservesCode(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	email := "save-failure@example.com"
 	code := requestRegistrationCode(t, app, email)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: email, Username: "conflicting.user", Password: "Existing1", TermsVersion: testTermsVersion,
+		Email: email, Password: "Existing1", TermsVersion: testTermsVersion,
 	})
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
 		"email": email, "code": code, "password": "Password1",

@@ -13,7 +13,6 @@ import (
 
 type friendBrief struct {
 	ID          string  `json:"id"`
-	Username    string  `json:"username"`
 	DisplayName string  `json:"display_name"`
 	AvatarURL   *string `json:"avatar_url"`
 }
@@ -59,7 +58,6 @@ type friendTestUser struct {
 	id          string
 	token       string
 	email       string
-	username    string
 	displayName string
 }
 
@@ -86,13 +84,13 @@ func assertSearchResultFields(t *testing.T, recorder *httptest.ResponseRecorder)
 	}
 }
 
-func seedFriendUser(t *testing.T, app *testApp, username, displayName string) friendTestUser {
+func seedFriendUser(t *testing.T, app *testApp, localPart, displayName string) friendTestUser {
 	t.Helper()
-	email := username + "@example.com"
-	id := seedAuthUser(t, app, authUserFixture{Email: email, Username: username, DisplayName: displayName,
+	email := localPart + "@example.com"
+	id := seedAuthUser(t, app, authUserFixture{Email: email, DisplayName: displayName,
 		Password: "Password1", TermsVersion: testTermsVersion})
-	login, _ := loginForTest(t, app, username)
-	return friendTestUser{id: id, token: login.Data.AccessToken, email: email, username: username, displayName: displayName}
+	login, _ := loginForTest(t, app, email)
+	return friendTestUser{id: id, token: login.Data.AccessToken, email: email, displayName: displayName}
 }
 
 func sendFriendRequest(t *testing.T, app *testApp, sender, recipient friendTestUser) {

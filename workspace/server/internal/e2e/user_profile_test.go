@@ -35,7 +35,6 @@ type profileFlowResponse struct {
 	Data    struct {
 		ID          string  `json:"id"`
 		Email       string  `json:"email"`
-		Username    string  `json:"username"`
 		DisplayName string  `json:"display_name"`
 		Phone       *string `json:"phone"`
 		AvatarURL   *string `json:"avatar_url"`
@@ -49,13 +48,13 @@ func TestUC_02_0002_Basic_ViewAndEditProfile(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "profile@example.com", Username: "profile.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "profile@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	phone := "+84 912 345 678"
 	require.NoError(t, app.DB.Exec("UPDATE users SET phone = ? WHERE user_id = ?", phone, userID).Error)
 	require.NoError(t, app.DB.Exec(`INSERT INTO preference_profiles (user_id, personal_limits, travel_pace)
 		VALUES (?, 'No stairs', 'relaxed')`, userID).Error)
-	login, _ := loginForTest(t, app, "profile.user")
+	login, _ := loginForTest(t, app, "profile@example.com")
 
 	viewed := authorizedJSON(t, app, login.Data.AccessToken, http.MethodGet, "/api/v1/me", nil)
 	require.Equal(t, http.StatusOK, viewed.Code, viewed.Body.String())
@@ -63,18 +62,16 @@ func TestUC_02_0002_Basic_ViewAndEditProfile(t *testing.T) {
 	assert.True(t, profile.Success)
 	assert.Equal(t, userID, profile.Data.ID)
 	assert.Equal(t, "profile@example.com", profile.Data.Email)
-	assert.Equal(t, "profile.user", profile.Data.Username)
-	assert.Equal(t, "profile.user", profile.Data.DisplayName)
+	assert.Equal(t, "profile", profile.Data.DisplayName)
 	require.NotNil(t, profile.Data.Phone)
 	assert.Equal(t, phone, *profile.Data.Phone)
 	assert.Nil(t, profile.Data.AvatarURL)
 
 	updated := authorizedJSON(t, app, login.Data.AccessToken, http.MethodPatch, "/api/v1/me", map[string]any{
-		"username": "traveler_2026.new", "display_name": "Nguyễn Khánh", "phone": "0912 345 678",
+		"display_name": "Nguyễn Khánh", "phone": "0912 345 678",
 	})
 	require.Equal(t, http.StatusOK, updated.Code, updated.Body.String())
 	profile = decodeProfileResponse(t, updated)
-	assert.Equal(t, "traveler_2026.new", profile.Data.Username)
 	assert.Equal(t, "Nguyễn Khánh", profile.Data.DisplayName)
 	require.NotNil(t, profile.Data.Phone)
 	assert.Equal(t, "0912 345 678", *profile.Data.Phone)
@@ -93,9 +90,9 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "avatar@example.com", Username: "avatar.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "avatar@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "avatar.user")
+	login, _ := loginForTest(t, app, "avatar@example.com")
 	token := login.Data.AccessToken
 
 	jpegInput := withEXIF(testJPEG(t, 900, 600))
@@ -147,7 +144,7 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 	assert.Nil(t, getProfile(t, app, token).Data.AvatarURL)
 	var displayName string
 	require.NoError(t, app.DB.Raw("SELECT display_name FROM travelers WHERE user_id = ?", userID).Scan(&displayName).Error)
-	assert.Equal(t, "avatar.user", displayName)
+	assert.Equal(t, "avatar", displayName)
 
 	idempotent := authorizedJSON(t, app, token, http.MethodDelete, "/api/v1/me/avatar", nil)
 	assert.Equal(t, http.StatusOK, idempotent.Code, idempotent.Body.String())
@@ -156,8 +153,8 @@ func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 func TestUC_02_0002_Extra_ConcurrentAvatarUploadDeletesLoser(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	userID := seedAuthUser(t, app, authUserFixture{Email: "avatar-race@example.com", Username: "avatar.race", Password: "Password1", TermsVersion: testTermsVersion})
-	login, _ := loginForTest(t, app, "avatar.race")
+	userID := seedAuthUser(t, app, authUserFixture{Email: "avatar-race@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	login, _ := loginForTest(t, app, "avatar-race@example.com")
 	seedAvatar(t, app, userID)
 	started := make(chan struct{}, 2)
 	release := make(chan struct{})
@@ -209,9 +206,9 @@ func TestUC_02_0002_Basic_AvatarOrientationAndWhiteBackground(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "avatar-pixels@example.com", Username: "avatar.pixels", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "avatar-pixels@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "avatar.pixels")
+	login, _ := loginForTest(t, app, "avatar-pixels@example.com")
 
 	t.Run("applies EXIF orientation before encoding", func(t *testing.T) {
 		source := image.NewRGBA(image.Rect(0, 0, 8, 4))
@@ -247,14 +244,13 @@ func TestUC_02_0002_Exception_CancelLeavesProfileUnchanged(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "cancel-profile@example.com", Username: "cancel.profile", DisplayName: "Original Name",
+		Email: "cancel-profile@example.com", DisplayName: "Original Name",
 		Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "cancel.profile")
+	login, _ := loginForTest(t, app, "cancel-profile@example.com")
 
 	// Closing the editor is client-side: no PATCH, PUT or DELETE request is sent.
 	profile := getProfile(t, app, login.Data.AccessToken)
-	assert.Equal(t, "cancel.profile", profile.Data.Username)
 	assert.Equal(t, "Original Name", profile.Data.DisplayName)
 	assert.Empty(t, app.Objects.Keys())
 }
@@ -263,10 +259,10 @@ func TestUC_02_0002_Exception_InvalidProfileFields(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "invalid-profile@example.com", Username: "invalid.profile", DisplayName: "Original Name",
+		Email: "invalid-profile@example.com", DisplayName: "Original Name",
 		Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "invalid.profile")
+	login, _ := loginForTest(t, app, "invalid-profile@example.com")
 
 	for _, tc := range []struct {
 		name  string
@@ -277,11 +273,6 @@ func TestUC_02_0002_Exception_InvalidProfileFields(t *testing.T) {
 		{name: "empty display name", input: map[string]any{"display_name": ""}, field: "display_name", rule: "REQUIRED"},
 		{name: "blank display name", input: map[string]any{"display_name": " \t "}, field: "display_name", rule: "REQUIRED"},
 		{name: "long display name", input: map[string]any{"display_name": strings.Repeat("a", 81)}, field: "display_name", rule: "TOO_LONG"},
-		{name: "short username", input: map[string]any{"username": "ab"}, field: "username", rule: "TOO_SHORT"},
-		{name: "long username", input: map[string]any{"username": strings.Repeat("a", 31)}, field: "username", rule: "TOO_LONG"},
-		{name: "uppercase username", input: map[string]any{"username": "Invalid.Name"}, field: "username", rule: "INVALID_FORMAT"},
-		{name: "username punctuation", input: map[string]any{"username": "invalid-name"}, field: "username", rule: "INVALID_FORMAT"},
-		{name: "username accents", input: map[string]any{"username": "khánh"}, field: "username", rule: "INVALID_FORMAT"},
 		{name: "phone", input: map[string]any{"phone": "123-not-a-phone"}, field: "phone", rule: "INVALID_FORMAT"},
 		{name: "phone with spaces instead of digits", input: map[string]any{"phone": "0        1"}, field: "phone", rule: "INVALID_FORMAT"},
 		{name: "phone with repeated grouping spaces", input: map[string]any{"phone": "0912  345 678"}, field: "phone", rule: "INVALID_FORMAT"},
@@ -295,41 +286,16 @@ func TestUC_02_0002_Exception_InvalidProfileFields(t *testing.T) {
 		})
 	}
 	unchanged := getProfile(t, app, login.Data.AccessToken)
-	assert.Equal(t, "invalid.profile", unchanged.Data.Username)
 	assert.Equal(t, "Original Name", unchanged.Data.DisplayName)
-}
-
-func TestUC_02_0002_Exception_UsernameTakenCaseInsensitive(t *testing.T) {
-	app := newTestApp(t)
-	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{
-		Email: "legacy@example.com", Username: "Taken.Name", Password: "Password1", TermsVersion: testTermsVersion,
-	})
-	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "unique@example.com", Username: "unique.user", DisplayName: "Original Name",
-		Password: "Password1", TermsVersion: testTermsVersion,
-	})
-	login, _ := loginForTest(t, app, "unique.user")
-
-	recorder := authorizedJSON(t, app, login.Data.AccessToken, http.MethodPatch, "/api/v1/me", map[string]any{
-		"username": "taken.name", "display_name": "Must Not Save",
-	})
-	assert.Equal(t, http.StatusConflict, recorder.Code, recorder.Body.String())
-	assert.Equal(t, "USERNAME_TAKEN", decodeProfileResponse(t, recorder).Code)
-	var username, displayName string
-	require.NoError(t, app.DB.Raw(`SELECT u.username, t.display_name FROM users u
-		JOIN travelers t ON t.user_id = u.user_id WHERE u.user_id = ?`, userID).Row().Scan(&username, &displayName))
-	assert.Equal(t, "unique.user", username)
-	assert.Equal(t, "Original Name", displayName, "a uniqueness conflict does not partially save other fields")
 }
 
 func TestUC_02_0002_Exception_UnsupportedOrSpoofedAvatar(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "spoof@example.com", Username: "spoof.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "spoof@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "spoof.user")
+	login, _ := loginForTest(t, app, "spoof@example.com")
 	oldKey, oldURL := seedAvatar(t, app, userID)
 
 	for _, tc := range []struct {
@@ -355,9 +321,9 @@ func TestUC_02_0002_Exception_AvatarTooLarge(t *testing.T) {
 	app := newTestApp(t, func(cfg *config.Config) { cfg.Storage.AvatarMaxBytes = 128 })
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "large-avatar@example.com", Username: "large.avatar", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "large-avatar@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "large.avatar")
+	login, _ := loginForTest(t, app, "large-avatar@example.com")
 	oldKey, oldURL := seedAvatar(t, app, userID)
 
 	recorder := putAvatar(t, app, login.Data.AccessToken, bytes.Repeat([]byte{'x'}, 129), common.ContentTypeJPEG)
@@ -371,9 +337,9 @@ func TestUC_02_0002_Exception_RejectsCompressedDimensionBomb(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "dimension-bomb@example.com", Username: "dimension.bomb", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "dimension-bomb@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "dimension.bomb")
+	login, _ := loginForTest(t, app, "dimension-bomb@example.com")
 	oldKey, oldURL := seedAvatar(t, app, userID)
 
 	// This tiny compressed PNG declares 10 billion pixels; its valid header must be checked before full decode.
@@ -388,27 +354,25 @@ func TestUC_02_0002_Exception_ProfileSaveFailureKeepsOldData(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "profile-save@example.com", Username: "profile.save", DisplayName: "Original Name",
+		Email: "profile-save@example.com", DisplayName: "Original Name",
 		Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "profile.save")
+	login, _ := loginForTest(t, app, "profile-save@example.com")
 	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_profile_save() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN
-			IF NEW.username IS DISTINCT FROM OLD.username THEN RAISE EXCEPTION 'forced profile save failure'; END IF;
+			IF NEW.display_name IS DISTINCT FROM OLD.display_name THEN RAISE EXCEPTION 'forced profile save failure'; END IF;
 			RETURN NEW;
 		END $$`).Error)
-	require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_profile_save BEFORE UPDATE ON users
+	require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_profile_save BEFORE UPDATE ON travelers
 		FOR EACH ROW EXECUTE FUNCTION fail_profile_save()`).Error)
 
 	recorder := authorizedJSON(t, app, login.Data.AccessToken, http.MethodPatch, "/api/v1/me", map[string]any{
-		"username": "new.profile", "display_name": "Must Not Save",
+		"display_name": "Must Not Save",
 	})
 	assert.Equal(t, http.StatusInternalServerError, recorder.Code, recorder.Body.String())
 	assert.Equal(t, "INTERNAL_ERROR", decodeProfileResponse(t, recorder).Code)
-	var username, displayName string
-	require.NoError(t, app.DB.Raw(`SELECT u.username, t.display_name FROM users u
-		JOIN travelers t ON t.user_id = u.user_id WHERE u.user_id = ?`, userID).Row().Scan(&username, &displayName))
-	assert.Equal(t, "profile.save", username)
+	var displayName string
+	require.NoError(t, app.DB.Raw("SELECT display_name FROM travelers WHERE user_id = ?", userID).Scan(&displayName).Error)
 	assert.Equal(t, "Original Name", displayName)
 }
 
@@ -416,9 +380,9 @@ func TestUC_02_0002_Exception_AvatarSaveFailurePreservesOldObject(t *testing.T) 
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "avatar-save@example.com", Username: "avatar.save", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "avatar-save@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "avatar.save")
+	login, _ := loginForTest(t, app, "avatar-save@example.com")
 	oldKey, oldURL := seedAvatar(t, app, userID)
 	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_avatar_save() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN
@@ -439,9 +403,9 @@ func TestUC_02_0002_Exception_AvatarUploadFailurePreservesOldObject(t *testing.T
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "avatar-upload@example.com", Username: "avatar.upload", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "avatar-upload@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	login, _ := loginForTest(t, app, "avatar.upload")
+	login, _ := loginForTest(t, app, "avatar-upload@example.com")
 	oldKey, oldURL := seedAvatar(t, app, userID)
 	app.Objects.SetPutError(errors.New("forced object store failure"))
 

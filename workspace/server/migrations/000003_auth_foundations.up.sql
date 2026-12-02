@@ -16,6 +16,4 @@ ALTER TABLE "friendships"
 ALTER TABLE "friendships" ALTER COLUMN "status" SET DEFAULT 'pending';
 DROP TYPE "friendship_status_old";
 
-CREATE UNIQUE INDEX "users_username_lower_unique" ON "users" (lower(username));
-
 COMMIT;

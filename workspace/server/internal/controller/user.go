@@ -47,7 +47,7 @@ func (uc *UserController) ViewProfile() gin.HandlerFunc {
 
 // EditProfile implements UC-02-0002.
 //
-//	@Summary	Edit username, display name and phone
+//	@Summary	Edit display name and phone
 //	@Tags		account
 //	@Accept		json
 //	@Produce	json
@@ -56,7 +56,6 @@ func (uc *UserController) ViewProfile() gin.HandlerFunc {
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
-//	@Failure	409		{object}	response.ErrorBody	"USERNAME_TAKEN"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/me [patch]
@@ -99,7 +98,6 @@ func (uc *UserController) RemoveAvatar() gin.HandlerFunc {
 }
 
 type profileEditRequest struct {
-	Username    *string `json:"username"`
 	DisplayName *string `json:"display_name"`
 	Phone       *string `json:"phone"`
 }
@@ -121,7 +119,7 @@ func toUserProfileEditInput(c *gin.Context) (*usecase.UserProfileEditInput, erro
 	if err := c.ShouldBindJSON(&request); err != nil {
 		return nil, err
 	}
-	return &usecase.UserProfileEditInput{UserID: principal.UserID, Username: request.Username,
+	return &usecase.UserProfileEditInput{UserID: principal.UserID,
 		DisplayName: request.DisplayName, Phone: request.Phone}, nil
 }
 
@@ -178,13 +176,12 @@ func avatarRequestError(err error) error {
 type profileResponse struct {
 	ID          string  `json:"id"`
 	Email       string  `json:"email"`
-	Username    string  `json:"username"`
 	DisplayName string  `json:"display_name"`
 	Phone       *string `json:"phone"`
 	AvatarURL   *string `json:"avatar_url"`
 }
 
 func writeProfile(c *gin.Context, out *usecase.UserProfileOutput) {
-	response.OK(c, profileResponse{ID: out.User.ID, Email: out.User.Email, Username: out.User.Username,
+	response.OK(c, profileResponse{ID: out.User.ID, Email: out.User.Email,
 		DisplayName: out.User.DisplayName, Phone: out.User.Phone, AvatarURL: out.User.AvatarURL})
 }

@@ -15,8 +15,8 @@ import (
 func TestUC_01_0005_Basic_Logout(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "logout@example.com", Username: "logout.user", Password: "Password1", TermsVersion: testTermsVersion})
-	loggedIn, cookie := loginForTest(t, app, "logout.user")
+	seedAuthUser(t, app, authUserFixture{Email: "logout@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	loggedIn, cookie := loginForTest(t, app, "logout@example.com")
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/logout", nil, cookie)
 	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	var cleared bool
@@ -36,8 +36,8 @@ func TestUC_01_0005_Basic_Logout(t *testing.T) {
 func TestUC_01_0005_Extra_LogoutWithRotatedTokenRevokesCurrentSession(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "logout-rotated@example.com", Username: "logout.rotated", Password: "Password1", TermsVersion: testTermsVersion})
-	_, originalCookie := loginForTest(t, app, "logout.rotated")
+	seedAuthUser(t, app, authUserFixture{Email: "logout-rotated@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	_, originalCookie := loginForTest(t, app, "logout-rotated@example.com")
 	rotated := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
 	require.Equal(t, http.StatusOK, rotated.Code, rotated.Body.String())
 	currentCookie := refreshCookie(t, rotated)
@@ -66,10 +66,10 @@ func TestUC_01_0005_Basic_ListAndEndOtherSession(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "sessions@example.com", Username: "sessions.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "sessions@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginWithDeviceForTest(t, app, "sessions.user", "Password1", "Laptop browser")
-	other, otherCookie := loginWithDeviceForTest(t, app, "sessions.user", "Password1", "Phone browser")
+	current, _ := loginWithDeviceForTest(t, app, "sessions@example.com", "Password1", "Laptop browser")
+	other, otherCookie := loginWithDeviceForTest(t, app, "sessions@example.com", "Password1", "Phone browser")
 	currentSID := accessClaimString(t, current.Data.AccessToken, "sid")
 	otherSID := accessClaimString(t, other.Data.AccessToken, "sid")
 
@@ -106,10 +106,10 @@ func TestUC_01_0005_Extra_SessionListOmitsExpired(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "active-sessions@example.com", Username: "active.sessions", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "active-sessions@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginForTest(t, app, "active.sessions")
-	expired, _ := loginForTest(t, app, "active.sessions")
+	current, _ := loginForTest(t, app, "active-sessions@example.com")
+	expired, _ := loginForTest(t, app, "active-sessions@example.com")
 	expiredSID := accessClaimString(t, expired.Data.AccessToken, "sid")
 	require.NoError(t, app.DB.Exec("UPDATE login_sessions SET expires_at = ? WHERE session_id = ?", time.Now().Add(-time.Minute), expiredSID).Error)
 
@@ -124,9 +124,9 @@ func TestUC_01_0005_Extra_EndCurrentSession(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "end-current@example.com", Username: "end.current", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "end-current@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginForTest(t, app, "end.current")
+	current, _ := loginForTest(t, app, "end-current@example.com")
 	currentSID := accessClaimString(t, current.Data.AccessToken, "sid")
 	ended := authorizedJSON(t, app, current.Data.AccessToken, http.MethodDelete, "/api/v1/me/sessions/"+currentSID, nil)
 	assert.Equal(t, http.StatusOK, ended.Code, ended.Body.String())
@@ -139,13 +139,13 @@ func TestUC_01_0005_Extra_CannotEndAnotherUsersSession(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "owner@example.com", Username: "session.owner", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "owner@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
 	seedAuthUser(t, app, authUserFixture{
-		Email: "attacker@example.com", Username: "session.attacker", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "attacker@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	owner, _ := loginForTest(t, app, "session.owner")
-	attacker, _ := loginForTest(t, app, "session.attacker")
+	owner, _ := loginForTest(t, app, "owner@example.com")
+	attacker, _ := loginForTest(t, app, "attacker@example.com")
 	ownerSID := accessClaimString(t, owner.Data.AccessToken, "sid")
 
 	ended := authorizedJSON(t, app, attacker.Data.AccessToken, http.MethodDelete, "/api/v1/me/sessions/"+ownerSID, nil)
@@ -171,12 +171,12 @@ func TestUC_01_0005_Exception_OfflineLogoutRetriesOnReconnect(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "offline-logout@example.com", Username: "offline.logout", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "offline-logout@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	_, pendingCookie := loginForTest(t, app, "offline.logout")
+	_, pendingCookie := loginForTest(t, app, "offline-logout@example.com")
 
 	// The lost request never reaches the server; the client retains only its pending revocation.
-	reconnectedLogin, _ := loginForTest(t, app, "offline.logout")
+	reconnectedLogin, _ := loginForTest(t, app, "offline-logout@example.com")
 	retried := postJSON(t, app, http.MethodPost, "/api/v1/auth/logout", nil, pendingCookie)
 	assert.Equal(t, http.StatusOK, retried.Code, retried.Body.String())
 	oldSession := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, pendingCookie)

@@ -18,7 +18,7 @@ func TestSessionCleanupDeletesOnlyRetainedClosedHistory(t *testing.T) {
 		cfg.Auth.SessionHistoryRetention = time.Hour
 	})
 	seedTerms(t, app, testTermsVersion)
-	userID := seedAuthUser(t, app, authUserFixture{Email: "cleanup@example.com", Username: "cleanup.user", Password: "Password1", TermsVersion: testTermsVersion})
+	userID := seedAuthUser(t, app, authUserFixture{Email: "cleanup@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 	now := time.Now()
 	sessions := map[string]struct {
 		id        string

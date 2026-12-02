@@ -28,11 +28,11 @@ func TestNotificationRepository(t *testing.T) {
 	require.NoError(t, err)
 	repo := repository.NewNotificationRepository(db)
 	userID, otherID := uuid.NewString(), uuid.NewString()
-	for _, user := range []struct{ id, email, username string }{
-		{userID, userID + "@example.com", "notification.user"},
-		{otherID, otherID + "@example.com", "notification.other"},
+	for _, user := range []struct{ id, email string }{
+		{userID, userID + "@example.com"},
+		{otherID, otherID + "@example.com"},
 	} {
-		require.NoError(t, db.Exec("INSERT INTO users (user_id, email, username, password_hash, type) VALUES (?, ?, ?, 'hash', 'traveler')", user.id, user.email, user.username).Error)
+		require.NoError(t, db.Exec("INSERT INTO users (user_id, email, password_hash, type) VALUES (?, ?, 'hash', 'traveler')", user.id, user.email).Error)
 	}
 	t.Cleanup(func() {
 		db.Exec("DELETE FROM notifications WHERE user_id IN ?", []string{userID, otherID})

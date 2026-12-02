@@ -1,7 +1,5 @@
 BEGIN;
 
-DROP INDEX "users_username_lower_unique";
-
 ALTER TABLE "friendships" ALTER COLUMN "status" DROP DEFAULT;
 ALTER TYPE "friendship_status" RENAME TO "friendship_status_old";
 CREATE TYPE "friendship_status" AS ENUM (

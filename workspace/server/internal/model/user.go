@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-const UsernameMaxLength = 30 // Report UC-02-0002 account-name rule.
+const DisplayNameMaxLength = 80 // Report UC-02-0002 display-name rule.
 
 // Avatar wire signatures identify formats before decoding untrusted image data.
 const (
@@ -15,7 +15,6 @@ const (
 type User struct {
 	ID                   string
 	Email                string
-	Username             string
 	DisplayName          string
 	Phone                *string
 	AvatarURL            *string

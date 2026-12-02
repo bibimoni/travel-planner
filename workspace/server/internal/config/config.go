@@ -78,17 +78,16 @@ type Users struct {
 }
 
 type Auth struct {
-	RegistrationCodeTTL      time.Duration          `koanf:"registration_code_ttl"`
-	ResetCodeTTL             time.Duration          `koanf:"reset_code_ttl"`
-	AccessTokenTTL           time.Duration          `koanf:"access_token_ttl"`
-	RefreshTokenTTL          time.Duration          `koanf:"refresh_token_ttl"`
-	RefreshReuseGraceWindow  time.Duration          `koanf:"refresh_reuse_grace_window"`
-	SessionCleanupInterval   time.Duration          `koanf:"session_cleanup_interval"`
-	SessionHistoryRetention  time.Duration          `koanf:"session_history_retention"`
-	PasswordResetQueue       AuthPasswordResetQueue `koanf:"password_reset_queue"`
-	AttemptLimit             int                    `koanf:"attempt_limit"`
-	UsernameCollisionRetries int                    `koanf:"username_collision_retries"`
-	AccessTokenSecret        string                 `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
+	RegistrationCodeTTL     time.Duration          `koanf:"registration_code_ttl"`
+	ResetCodeTTL            time.Duration          `koanf:"reset_code_ttl"`
+	AccessTokenTTL          time.Duration          `koanf:"access_token_ttl"`
+	RefreshTokenTTL         time.Duration          `koanf:"refresh_token_ttl"`
+	RefreshReuseGraceWindow time.Duration          `koanf:"refresh_reuse_grace_window"`
+	SessionCleanupInterval  time.Duration          `koanf:"session_cleanup_interval"`
+	SessionHistoryRetention time.Duration          `koanf:"session_history_retention"`
+	PasswordResetQueue      AuthPasswordResetQueue `koanf:"password_reset_queue"`
+	AttemptLimit            int                    `koanf:"attempt_limit"`
+	AccessTokenSecret       string                 `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
 }
 
 type RateLimit struct {
@@ -112,9 +111,9 @@ type AuthPasswordResetQueue struct {
 }
 
 type LoginRateLimitRule struct {
-	Count           int           `koanf:"count"`
-	IdentifierCount int           `koanf:"identifier_count"`
-	Window          time.Duration `koanf:"window"`
+	Count      int           `koanf:"count"`
+	EmailCount int           `koanf:"email_count"`
+	Window     time.Duration `koanf:"window"`
 }
 
 type SMTP struct {
@@ -235,10 +234,9 @@ func (c Config) validate() error {
 		"server.port":                            c.Server.Port,
 		"users.search_result_limit":              c.Users.SearchResultLimit,
 		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
-		"auth.username_collision_retries":        c.Auth.UsernameCollisionRetries,
 		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
 		"auth.password_reset_queue.max_attempts": c.Auth.PasswordResetQueue.MaxAttempts,
-		"rate_limit.login.identifier_count":      c.RateLimit.Login.IdentifierCount,
+		"rate_limit.login.email_count":           c.RateLimit.Login.EmailCount,
 		"database.max_open_conns":                c.Database.MaxOpenConns,
 		"database.max_idle_conns":                c.Database.MaxIdleConns,
 		"storage.avatar_output_side":             c.Storage.AvatarOutputSide,

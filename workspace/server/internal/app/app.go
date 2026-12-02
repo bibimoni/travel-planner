@@ -63,7 +63,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	userSvc := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
 		OutputSide: cfg.Storage.AvatarOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
 		MaxConcurrentDecodes: cfg.Storage.AvatarMaxConcurrentDecodes,
-	}, cfg.Auth.UsernameCollisionRetries)
+	})
 	rateRule := func(rule config.RateLimitRule) service.RateRule {
 		return service.RateRule{Count: rule.Count, Window: rule.Window}
 	}
@@ -74,7 +74,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		RegisterRate:       rateRule(cfg.RateLimit.Register),
 		RegisterVerifyRate: rateRule(cfg.RateLimit.RegisterVerify),
 		LoginRate: service.LoginRateRule{Count: cfg.RateLimit.Login.Count,
-			IdentifierCount: cfg.RateLimit.Login.IdentifierCount, Window: cfg.RateLimit.Login.Window},
+			EmailCount: cfg.RateLimit.Login.EmailCount, Window: cfg.RateLimit.Login.Window},
 		ForgotRate: rateRule(cfg.RateLimit.Forgot),
 		ResetRate:  rateRule(cfg.RateLimit.Reset),
 	}, mailer, codeStore, rateLimiter)

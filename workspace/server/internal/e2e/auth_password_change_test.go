@@ -19,10 +19,10 @@ func TestUC_01_0008_Basic_ChangePassword(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "change@example.com", Username: "change.user", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "change@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, currentCookie := loginForTest(t, app, "change.user")
-	other, otherCookie := loginForTest(t, app, "change.user")
+	current, currentCookie := loginForTest(t, app, "change@example.com")
+	other, otherCookie := loginForTest(t, app, "change@example.com")
 
 	changed := authorizedJSON(t, app, current.Data.AccessToken, http.MethodPost, "/api/v1/me/password", map[string]any{
 		"current_password": "Password1", "new_password": "NewPassword2", "password_confirmation": "NewPassword2",
@@ -44,11 +44,11 @@ func TestUC_01_0008_Basic_ChangePassword(t *testing.T) {
 	currentRefresh := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
 	assert.Equal(t, http.StatusOK, currentRefresh.Code, currentRefresh.Body.String())
 	oldPassword := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "change.user", "password": "Password1",
+		"email": "change@example.com", "password": "Password1",
 	})
 	assert.Equal(t, http.StatusUnauthorized, oldPassword.Code)
 	newPassword := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "change.user", "password": "NewPassword2",
+		"email": "change@example.com", "password": "NewPassword2",
 	})
 	assert.Equal(t, http.StatusOK, newPassword.Code, newPassword.Body.String())
 }
@@ -57,9 +57,9 @@ func TestUC_01_0008_Alternative_GoogleOnlySetsPassword(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "set-password@example.com", Username: "set.password", Password: "Temporary1", GoogleSub: "set-password-subject", TermsVersion: testTermsVersion,
+		Email: "set-password@example.com", Password: "Temporary1", GoogleSub: "set-password-subject", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginWithDeviceForTest(t, app, "set.password", "Temporary1", "Google session")
+	current, _ := loginWithDeviceForTest(t, app, "set-password@example.com", "Temporary1", "Google session")
 	require.NoError(t, app.DB.Exec("UPDATE users SET password_hash = NULL WHERE user_id = ?", userID).Error)
 
 	changed := authorizedJSON(t, app, current.Data.AccessToken, http.MethodPost, "/api/v1/me/password", map[string]any{
@@ -67,7 +67,7 @@ func TestUC_01_0008_Alternative_GoogleOnlySetsPassword(t *testing.T) {
 	})
 	assert.Equal(t, http.StatusOK, changed.Code, changed.Body.String())
 	newPassword := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "set.password", "password": "NewPassword2",
+		"email": "set-password@example.com", "password": "NewPassword2",
 	})
 	assert.Equal(t, http.StatusOK, newPassword.Code, newPassword.Body.String())
 	assert.Equal(t, userID, decodeAuthResponse(t, newPassword).Data.User.ID)
@@ -78,10 +78,10 @@ func TestUC_01_0008_Exception_CancelLeavesPasswordAndSessions(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "cancel-change@example.com", Username: "cancel.change", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "cancel-change@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginForTest(t, app, "cancel.change")
-	other, _ := loginForTest(t, app, "cancel.change")
+	current, _ := loginForTest(t, app, "cancel-change@example.com")
+	other, _ := loginForTest(t, app, "cancel-change@example.com")
 
 	// Cancellation is client-side: no mutation request is sent.
 	for _, token := range []string{current.Data.AccessToken, other.Data.AccessToken} {
@@ -89,7 +89,7 @@ func TestUC_01_0008_Exception_CancelLeavesPasswordAndSessions(t *testing.T) {
 		assert.Equal(t, http.StatusOK, active.Code)
 	}
 	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "cancel.change", "password": "Password1",
+		"email": "cancel-change@example.com", "password": "Password1",
 	})
 	assert.Equal(t, http.StatusOK, login.Code)
 	assert.Empty(t, app.Mailer.Messages())
@@ -99,10 +99,10 @@ func TestUC_01_0008_Exception_CurrentPasswordWrong(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "wrong-current@example.com", Username: "wrong.current", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "wrong-current@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginForTest(t, app, "wrong.current")
-	other, _ := loginForTest(t, app, "wrong.current")
+	current, _ := loginForTest(t, app, "wrong-current@example.com")
+	other, _ := loginForTest(t, app, "wrong-current@example.com")
 	changed := authorizedJSON(t, app, current.Data.AccessToken, http.MethodPost, "/api/v1/me/password", map[string]any{
 		"current_password": "WrongPassword2", "new_password": "NewPassword3",
 	})
@@ -119,9 +119,9 @@ func TestUC_01_0008_Exception_NewPasswordRules(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{
-		Email: "change-rules@example.com", Username: "change.rules", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "change-rules@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginForTest(t, app, "change.rules")
+	current, _ := loginForTest(t, app, "change-rules@example.com")
 	longPassword := strings.Repeat("A", 71) + "a1"
 	for _, password := range []string{"Short1", "password1", "Password", longPassword} {
 		changed := authorizedJSON(t, app, current.Data.AccessToken, http.MethodPost, "/api/v1/me/password", map[string]any{
@@ -142,10 +142,10 @@ func TestUC_01_0008_Exception_SaveFailureRollsBackPasswordAndSessionRevocation(t
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 	userID := seedAuthUser(t, app, authUserFixture{
-		Email: "save-change@example.com", Username: "save.change", Password: "Password1", TermsVersion: testTermsVersion,
+		Email: "save-change@example.com", Password: "Password1", TermsVersion: testTermsVersion,
 	})
-	current, _ := loginForTest(t, app, "save.change")
-	other, _ := loginForTest(t, app, "save.change")
+	current, _ := loginForTest(t, app, "save-change@example.com")
+	other, _ := loginForTest(t, app, "save-change@example.com")
 	var oldHash string
 	require.NoError(t, app.DB.Raw("SELECT password_hash FROM users WHERE user_id = ?", userID).Scan(&oldHash).Error)
 	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_password_change() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -185,18 +185,18 @@ func TestUC_01_0008_Exception_Unauthenticated(t *testing.T) {
 func TestUC_01_0008_Extra_StaleChangeCannotOverwriteReset(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	userID := seedAuthUser(t, app, authUserFixture{Email: "stale-change@example.com", Username: "stale.change", Password: "Password1", TermsVersion: testTermsVersion})
+	userID := seedAuthUser(t, app, authUserFixture{Email: "stale-change@example.com", Password: "Password1", TermsVersion: testTermsVersion})
 	code := requestPasswordResetCode(t, app, "stale-change@example.com")
 	reset := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
 		"email": "stale-change@example.com", "code": code, "password": "ResetPassword2",
 	})
 	require.Equal(t, http.StatusOK, reset.Code, reset.Body.String())
 
-	users := service.NewUserService(repository.NewUserRepository(app.DB, 50), app.Objects, "/storage", service.AvatarConfig{}, 1)
+	users := service.NewUserService(repository.NewUserRepository(app.DB, 50), app.Objects, "/storage", service.AvatarConfig{})
 	err := users.SetPassword(context.Background(), userID, "stale-password-hash", 0, "")
 	assert.ErrorIs(t, err, model.ErrInvalidCredentials)
 	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "stale.change", "password": "ResetPassword2",
+		"email": "stale-change@example.com", "password": "ResetPassword2",
 	})
 	assert.Equal(t, http.StatusOK, login.Code, login.Body.String())
 }
@@ -204,8 +204,8 @@ func TestUC_01_0008_Extra_StaleChangeCannotOverwriteReset(t *testing.T) {
 func TestUC_01_0008_Extra_NoticeFailureDoesNotUndoPasswordChange(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
-	seedAuthUser(t, app, authUserFixture{Email: "notice-failure@example.com", Username: "notice.failure", Password: "Password1", TermsVersion: testTermsVersion})
-	current, _ := loginForTest(t, app, "notice.failure")
+	seedAuthUser(t, app, authUserFixture{Email: "notice-failure@example.com", Password: "Password1", TermsVersion: testTermsVersion})
+	current, _ := loginForTest(t, app, "notice-failure@example.com")
 	app.Mailer.SetError(errors.New("forced notice SMTP outage"))
 
 	changed := authorizedJSON(t, app, current.Data.AccessToken, http.MethodPost, "/api/v1/me/password", map[string]any{
@@ -213,7 +213,7 @@ func TestUC_01_0008_Extra_NoticeFailureDoesNotUndoPasswordChange(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, changed.Code, changed.Body.String())
 	login := postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
-		"identifier": "notice.failure", "password": "NewPassword2",
+		"email": "notice-failure@example.com", "password": "NewPassword2",
 	})
 	assert.Equal(t, http.StatusOK, login.Code, login.Body.String())
 }
