@@ -3,6 +3,7 @@ package platform_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"testing"
@@ -99,18 +100,22 @@ func openRedisCodeStore(t *testing.T) service.CodeStore {
 	return platform.NewRedisCodeStore(redisClient(t))
 }
 
-func TestRedisClientRejectsDatabaseZero(t *testing.T) {
-	const helper = "HARMOTREK_REDIS_DB_ZERO_HELPER"
-	if os.Getenv(helper) == "1" {
-		t.Setenv("TEST_REDIS_URL", "redis://127.0.0.1:1/0")
-		redisClient(t)
-		return
+func TestRedisClientRejectsNonDisposableDatabases(t *testing.T) {
+	for _, database := range []int{0, 1, 14} {
+		t.Run(fmt.Sprint(database), func(t *testing.T) {
+			const helper = "HARMOTREK_REDIS_DB_GUARD_HELPER"
+			if os.Getenv(helper) == "1" {
+				t.Setenv("TEST_REDIS_URL", fmt.Sprintf("redis://127.0.0.1:1/%d", database))
+				redisClient(t)
+				return
+			}
+			command := exec.Command(os.Args[0], "-test.run=^TestRedisClientRejectsNonDisposableDatabases$/"+fmt.Sprint(database)+"$")
+			command.Env = append(os.Environ(), helper+"=1")
+			output, err := command.CombinedOutput()
+			require.Error(t, err)
+			assert.Contains(t, string(output), fmt.Sprintf("refusing to use Redis database %d for tests", database))
+		})
 	}
-	command := exec.Command(os.Args[0], "-test.run=^TestRedisClientRejectsDatabaseZero$")
-	command.Env = append(os.Environ(), helper+"=1")
-	output, err := command.CombinedOutput()
-	require.Error(t, err)
-	assert.Contains(t, string(output), "refusing to use Redis database 0 for tests")
 }
 
 func redisClient(t *testing.T) *redis.Client {
@@ -121,8 +126,8 @@ func redisClient(t *testing.T) *redis.Client {
 	}
 	opts, err := redis.ParseURL(url)
 	require.NoError(t, err)
-	if opts.DB == 0 {
-		t.Fatal("refusing to use Redis database 0 for tests: database 0 may contain development data; use database 15 in TEST_REDIS_URL")
+	if opts.DB != 15 {
+		t.Fatalf("refusing to use Redis database %d for tests: TEST_REDIS_URL must use disposable database 15 exactly", opts.DB)
 	}
 	client := redis.NewClient(opts)
 	require.NoError(t, client.Ping(context.Background()).Err())

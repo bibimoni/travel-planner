@@ -107,15 +107,17 @@ type SMTP struct {
 }
 
 type Storage struct {
-	Endpoint         string `koanf:"endpoint"`
-	Bucket           string `koanf:"bucket"`
-	PublicBasePath   string `koanf:"public_base_path"`
-	AvatarMaxBytes   int64  `koanf:"avatar_max_bytes"`
-	AvatarOutputSide int    `koanf:"avatar_output_side"`
-	AvatarMaxAxis    int    `koanf:"avatar_max_axis"`
-	AvatarMaxPixels  int64  `koanf:"avatar_max_pixels"`
-	AccessKey        string `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
-	SecretKey        string `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
+	Endpoint         string        `koanf:"endpoint"`
+	Bucket           string        `koanf:"bucket"`
+	PublicBasePath   string        `koanf:"public_base_path"`
+	AvatarMaxBytes   int64         `koanf:"avatar_max_bytes"`
+	AvatarOutputSide int           `koanf:"avatar_output_side"`
+	AvatarMaxAxis    int           `koanf:"avatar_max_axis"`
+	AvatarMaxPixels  int64         `koanf:"avatar_max_pixels"`
+	StartupTimeout   time.Duration `koanf:"startup_timeout"`
+	RetryInterval    time.Duration `koanf:"retry_interval"`
+	AccessKey        string        `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
+	SecretKey        string        `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
 }
 
 type Notifications struct {
@@ -165,6 +167,9 @@ func Load(configPath, envPath string) (Config, error) {
 	if err := k.UnmarshalWithConf("", &cfg, koanf.UnmarshalConf{Tag: "koanf"}); err != nil {
 		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
+	if environment := strings.TrimSpace(os.Getenv("APP_ENVIRONMENT")); environment != "" {
+		cfg.Environment = environment
+	}
 	return cfg, cfg.validate()
 }
 
@@ -184,8 +189,22 @@ func (c Config) validate() error {
 	if c.Database.URL == "" {
 		errs = append(errs, errors.New("database.url is empty: set HARMOTREK_DATABASE__URL in .env or the environment"))
 	}
-	if !c.IsDevelopment() && len(c.CORS.AllowedOrigins) == 0 {
-		errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
+	if !c.IsDevelopment() {
+		if len(c.CORS.AllowedOrigins) == 0 {
+			errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
+		}
+		for name, value := range map[string]string{
+			"database.url": c.Database.URL, "redis.url": c.Redis.URL,
+			"auth.access_token_secret": c.Auth.AccessTokenSecret,
+			"storage.access_key":       c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
+		} {
+			if secretMissing(value) {
+				errs = append(errs, fmt.Errorf("%s is missing or still uses the change-me placeholder", name))
+			}
+		}
+		if c.SMTP.Username != "" && secretMissing(c.SMTP.Password) {
+			errs = append(errs, errors.New("smtp.password is required when smtp.username is set"))
+		}
 	}
 	for name, value := range map[string]int{
 		"server.port":                      c.Server.Port,
@@ -205,6 +224,8 @@ func (c Config) validate() error {
 	}
 	for name, value := range map[string]time.Duration{
 		"database.slow_query_threshold":     c.Database.SlowQueryThreshold,
+		"storage.startup_timeout":           c.Storage.StartupTimeout,
+		"storage.retry_interval":            c.Storage.RetryInterval,
 		"smtp.dial_timeout":                 c.SMTP.DialTimeout,
 		"smtp.io_timeout":                   c.SMTP.IOTimeout,
 		"notifications.heartbeat_interval":  c.Notifications.HeartbeatInterval,
@@ -219,4 +240,9 @@ func (c Config) validate() error {
 		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
 	}
 	return errors.Join(errs...)
+}
+
+func secretMissing(value string) bool {
+	value = strings.ToLower(strings.TrimSpace(value))
+	return value == "" || value == "change-me" || value == "changeme"
 }

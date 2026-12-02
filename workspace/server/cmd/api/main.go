@@ -9,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -31,14 +32,20 @@ import (
 // @version	1.0
 // @BasePath	/
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "api:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	configPath := flag.String("config", "/config/api/config.yaml", "path to the YAML config file")
 	envPath := flag.String("env", ".env", "path to the .env file with secrets (optional)")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath, *envPath)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "config:", err)
-		os.Exit(1)
+		return fmt.Errorf("load config: %w", err)
 	}
 	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
 	log := logger.Get(context.Background())
@@ -48,32 +55,30 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-
 	db, err := database.NewPostgres(ctx, cfg.Database.URL, cfg.Database.SlowQueryThreshold)
 	if err != nil {
-		log.Fatal().Err(err).Msg("connect database")
+		return fmt.Errorf("connect database: %w", err)
 	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return fmt.Errorf("access database connection pool: %w", err)
+	}
+	defer sqlDB.Close()
 	redisClient, err := database.NewRedis(ctx, cfg.Redis.URL)
 	if err != nil {
-		log.Fatal().Err(err).Msg("connect redis")
+		return fmt.Errorf("connect redis: %w", err)
 	}
 	defer redisClient.Close()
 	application, err := app.New(cfg, db, redisClient, app.Options{Docs: swaggerDocs(cfg)})
 	if err != nil {
-		log.Fatal().Err(err).Msg("compose application")
+		return fmt.Errorf("compose application: %w", err)
 	}
 	defer application.Auth.Close()
-	srv := &http.Server{
-		Addr:         cfg.Addr(),
-		Handler:      application.Handler,
-		ReadTimeout:  cfg.Server.ReadTimeout,
-		WriteTimeout: cfg.Server.WriteTimeout,
-	}
 
-	workerCtx, stopWorker := context.WithCancel(context.Background())
+	srv := newHTTPServer(cfg, application.Handler, ctx)
+	workerCtx, stopWorker := context.WithCancel(ctx)
 	workerDone := make(chan error, 1)
 	go func() { workerDone <- application.Notifications.RunEmailWorker(workerCtx) }()
-
 	errc := make(chan error, 1)
 	go func() {
 		log.Info().Str("addr", cfg.Addr()).Str("env", cfg.Environment).Msg("HarmoTrek API listening")
@@ -96,24 +101,30 @@ func main() {
 		}
 		runtimeErr = err
 	}
+	stop()
 	stopWorker()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.Server.ShutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Error().Err(err).Msg("graceful shutdown failed")
+		runtimeErr = errors.Join(runtimeErr, fmt.Errorf("graceful shutdown: %w", err))
 	}
 	if workerRunning {
 		select {
 		case err := <-workerDone:
 			if err != nil {
-				log.Error().Err(err).Msg("notification email worker failed during shutdown")
+				runtimeErr = errors.Join(runtimeErr, fmt.Errorf("stop notification email worker: %w", err))
 			}
 		case <-shutdownCtx.Done():
-			log.Error().Msg("notification email worker did not stop before shutdown deadline")
+			runtimeErr = errors.Join(runtimeErr, errors.New("notification email worker did not stop before shutdown deadline"))
 		}
 	}
-	if runtimeErr != nil {
-		log.Fatal().Err(runtimeErr).Msg("application runtime failure")
+	return runtimeErr
+}
+
+func newHTTPServer(cfg config.Config, handler http.Handler, base context.Context) *http.Server {
+	return &http.Server{
+		Addr: cfg.Addr(), Handler: handler, ReadTimeout: cfg.Server.ReadTimeout, WriteTimeout: cfg.Server.WriteTimeout,
+		BaseContext: func(net.Listener) context.Context { return base },
 	}
 }
 

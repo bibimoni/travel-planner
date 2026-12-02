@@ -3,6 +3,7 @@ package e2e
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -49,8 +50,8 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	}
 	redisOptions, err := redis.ParseURL(redisURL)
 	require.NoError(t, err)
-	if redisOptions.DB == 0 {
-		t.Fatal("refusing to use Redis database 0 for tests: database 0 may contain development data; use database 15 in TEST_REDIS_URL")
+	if redisOptions.DB != 15 {
+		t.Fatalf("refusing to use Redis database %d for tests: TEST_REDIS_URL must use disposable database 15 exactly", redisOptions.DB)
 	}
 	ctx := context.Background()
 	schema := "e2e_" + strings.ReplaceAll(uuid.NewString(), "-", "")
@@ -128,19 +129,23 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	}
 }
 
-func TestAppRejectsRedisDatabaseZero(t *testing.T) {
-	const helper = "HARMOTREK_E2E_REDIS_DB_ZERO_HELPER"
-	if os.Getenv(helper) == "1" {
-		t.Setenv("TEST_DATABASE_URL", "postgres://127.0.0.1:1/harmotrek")
-		t.Setenv("TEST_REDIS_URL", "redis://127.0.0.1:1/0")
-		newTestApp(t)
-		return
+func TestAppRejectsNonDisposableRedisDatabases(t *testing.T) {
+	for _, database := range []int{0, 1, 14} {
+		t.Run(fmt.Sprint(database), func(t *testing.T) {
+			const helper = "HARMOTREK_E2E_REDIS_DB_GUARD_HELPER"
+			if os.Getenv(helper) == "1" {
+				t.Setenv("TEST_DATABASE_URL", "postgres://127.0.0.1:1/harmotrek")
+				t.Setenv("TEST_REDIS_URL", fmt.Sprintf("redis://127.0.0.1:1/%d", database))
+				newTestApp(t)
+				return
+			}
+			command := exec.Command(os.Args[0], "-test.run=^TestAppRejectsNonDisposableRedisDatabases$/"+fmt.Sprint(database)+"$")
+			command.Env = append(os.Environ(), helper+"=1")
+			output, err := command.CombinedOutput()
+			require.Error(t, err)
+			require.Contains(t, string(output), fmt.Sprintf("refusing to use Redis database %d for tests", database))
+		})
 	}
-	command := exec.Command(os.Args[0], "-test.run=^TestAppRejectsRedisDatabaseZero$")
-	command.Env = append(os.Environ(), helper+"=1")
-	output, err := command.CombinedOutput()
-	require.Error(t, err)
-	require.Contains(t, string(output), "refusing to use Redis database 0 for tests")
 }
 
 func withSearchPath(t *testing.T, rawDSN, searchPath string) string {

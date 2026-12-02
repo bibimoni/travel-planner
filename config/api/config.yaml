@@ -55,6 +55,8 @@ storage:
   avatar_output_side: 512
   avatar_max_axis: 10000
   avatar_max_pixels: 25000000
+  startup_timeout: 15s
+  retry_interval: 100ms
   # access_key and secret_key come from HARMOTREK_STORAGE__ACCESS_KEY/SECRET_KEY.
 
 notifications:

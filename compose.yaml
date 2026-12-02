@@ -59,6 +59,7 @@ services:
     volumes:
       - ./config/api:/config/api:ro
     environment:
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
       # Runtime login: harmotrek_rw rights only (no DDL). See config/postgres/initdb.
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
@@ -72,6 +73,7 @@ services:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+      seaweedfs: { condition: service_started }
 
   migrate:
     image: migrate/migrate:v4.18.3

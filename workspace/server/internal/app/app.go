@@ -46,7 +46,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	objectStore := options.ObjectStore
 	if objectStore == nil {
 		var err error
-		objectStore, err = platform.NewS3ObjectStore(cfg.Storage.Endpoint, cfg.Storage.AccessKey, cfg.Storage.SecretKey, cfg.Storage.Bucket)
+		objectStore, err = platform.NewS3ObjectStore(platform.S3Config{
+			Endpoint: cfg.Storage.Endpoint, AccessKey: cfg.Storage.AccessKey, SecretKey: cfg.Storage.SecretKey,
+			Bucket: cfg.Storage.Bucket, StartupTimeout: cfg.Storage.StartupTimeout, RetryInterval: cfg.Storage.RetryInterval,
+		})
 		if err != nil {
 			return nil, fmt.Errorf("create object store: %w", err)
 		}

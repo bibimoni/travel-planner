@@ -18,7 +18,7 @@ server: {port: 8080}
 database: {slow_query_threshold: 200ms}
 users: {search_result_limit: 50}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
-storage: {avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000}
+storage: {avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, startup_timeout: 15s, retry_interval: 100ms}
 notifications:
   default_page_size: 20
   max_page_size: 50
@@ -34,8 +34,51 @@ func writeYAML(t *testing.T, body string) string {
 	return p
 }
 
-func TestCORSOrigins(t *testing.T) {
+func setProductionSecrets(t *testing.T) {
+	t.Helper()
 	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	t.Setenv("HARMOTREK_REDIS__URL", "redis://x")
+	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "strong-token-secret")
+	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "strong-storage-key")
+	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
+}
+
+func TestAppEnvironmentOverridesYAML(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("APP_ENVIRONMENT", "production")
+	t.Setenv("HARMOTREK_CORS__ALLOWED_ORIGINS", "https://app.example")
+	cfg, err := config.Load(writeYAML(t, validTestConfig), "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, "production", cfg.Environment)
+	assert.False(t, cfg.IsDevelopment())
+}
+
+func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
+	production := strings.Replace(validTestConfig, "environment: development", "environment: production", 1)
+	production = strings.Replace(production, "cors: {max_age: 12h}", "cors: {allowed_origins: [https://app.example], max_age: 12h}", 1)
+	for _, tc := range []struct {
+		name string
+		env  string
+	}{
+		{name: "database.url", env: "HARMOTREK_DATABASE__URL"},
+		{name: "redis.url", env: "HARMOTREK_REDIS__URL"},
+		{name: "auth.access_token_secret", env: "HARMOTREK_AUTH__ACCESS_TOKEN_SECRET"},
+		{name: "storage.access_key", env: "HARMOTREK_STORAGE__ACCESS_KEY"},
+		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
+	} {
+		for _, value := range []string{"", "change-me"} {
+			t.Run(tc.name+" "+value, func(t *testing.T) {
+				setProductionSecrets(t)
+				t.Setenv(tc.env, value)
+				_, err := config.Load(writeYAML(t, production), "missing.env")
+				assert.ErrorContains(t, err, tc.name)
+			})
+		}
+	}
+}
+
+func TestCORSOrigins(t *testing.T) {
+	setProductionSecrets(t)
 	production := strings.Replace(validTestConfig, "environment: development", "environment: production", 1)
 
 	t.Run("production without origins is rejected", func(t *testing.T) {
@@ -68,6 +111,8 @@ func TestTunableValidation(t *testing.T) {
 		{name: "storage.avatar_output_side", setting: "avatar_output_side: 512"},
 		{name: "storage.avatar_max_axis", setting: "avatar_max_axis: 10000"},
 		{name: "storage.avatar_max_pixels", setting: "avatar_max_pixels: 25000000"},
+		{name: "storage.startup_timeout", setting: "startup_timeout: 15s"},
+		{name: "storage.retry_interval", setting: "retry_interval: 100ms"},
 		{name: "notifications.default_page_size", setting: "default_page_size: 20"},
 		{name: "notifications.max_page_size", setting: "max_page_size: 50"},
 		{name: "notifications.heartbeat_interval", setting: "heartbeat_interval: 25s"},
