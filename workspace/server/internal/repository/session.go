@@ -139,9 +139,12 @@ func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, next
 }
 
 func (r *loginSessionRepository) RevokeByHash(ctx context.Context, refreshTokenHash string) error {
-	err := r.db.WithContext(ctx).Table("login_sessions").Where(`revoked_at IS NULL AND (
-		refresh_token_hash = ? OR session_id IN (SELECT session_id FROM used_refresh_tokens WHERE refresh_token_hash = ?)
-	)`, refreshTokenHash, refreshTokenHash).Update("revoked_at", time.Now()).Error
+	err := r.db.WithContext(ctx).Exec(`UPDATE login_sessions SET revoked_at = ?
+		WHERE revoked_at IS NULL AND session_id IN (
+			SELECT session_id FROM login_sessions WHERE refresh_token_hash = ?
+			UNION
+			SELECT session_id FROM used_refresh_tokens WHERE refresh_token_hash = ?
+		)`, time.Now(), refreshTokenHash, refreshTokenHash).Error
 	if err != nil {
 		return fmt.Errorf("revoke login session: %w", err)
 	}

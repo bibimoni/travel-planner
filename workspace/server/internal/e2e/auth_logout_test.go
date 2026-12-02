@@ -33,6 +33,22 @@ func TestUC_01_0005_Basic_Logout(t *testing.T) {
 	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, protected).Code)
 }
 
+func TestUC_01_0005_Extra_LogoutWithRotatedTokenRevokesCurrentSession(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "logout-rotated@example.com", Username: "logout.rotated", Password: "Password1", TermsVersion: testTermsVersion})
+	_, originalCookie := loginForTest(t, app, "logout.rotated")
+	rotated := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
+	require.Equal(t, http.StatusOK, rotated.Code, rotated.Body.String())
+	currentCookie := refreshCookie(t, rotated)
+
+	loggedOut := postJSON(t, app, http.MethodPost, "/api/v1/auth/logout", nil, originalCookie)
+	assert.Equal(t, http.StatusOK, loggedOut.Code, loggedOut.Body.String())
+	refreshed := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, currentCookie)
+	assert.Equal(t, http.StatusUnauthorized, refreshed.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, refreshed).Code)
+}
+
 type sessionListResponse struct {
 	Success bool `json:"success"`
 	Data    []struct {
