@@ -97,7 +97,7 @@ func (r *loginSessionRepository) Rotate(ctx context.Context, presentedHash, next
 			if usedErr != nil {
 				return fmt.Errorf("find rotated token: %w", usedErr)
 			}
-			if time.Since(used.RotatedAt) > graceWindow {
+			if graceWindow <= 0 || time.Since(used.RotatedAt) > graceWindow {
 				if err := tx.Table("login_sessions").Where("session_id = ? AND revoked_at IS NULL", used.SessionID).
 					Update("revoked_at", time.Now()).Error; err != nil {
 					return fmt.Errorf("revoke reused session: %w", err)
