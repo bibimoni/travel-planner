@@ -31,6 +31,13 @@ type RateLimiter interface {
 	Check(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
 }
 
+// LoginRateLimiter reserves identifier/IP and IP-independent identifier budgets in one atomic operation.
+type LoginRateLimiter interface {
+	RateLimiter
+	AllowLogin(ctx context.Context, identifier, clientIP string, pairLimit, identifierLimit int, window time.Duration) (bool, error)
+	ReleaseLogin(ctx context.Context, identifier, clientIP string) error
+}
+
 type EmailMessage struct {
 	To      string `json:"to"`
 	Subject string `json:"subject"`

@@ -20,6 +20,12 @@ type RateRule struct {
 	Window time.Duration
 }
 
+type LoginRateRule struct {
+	Count           int
+	IdentifierCount int
+	Window          time.Duration
+}
+
 type AuthConfig struct {
 	RegistrationCodeTTL time.Duration
 	ResetCodeTTL        time.Duration
@@ -28,7 +34,7 @@ type AuthConfig struct {
 	AccessTokenSecret   string
 	RegisterRate        RateRule
 	RegisterVerifyRate  RateRule
-	LoginRate           RateRule
+	LoginRate           LoginRateRule
 	ForgotRate          RateRule
 	ResetRate           RateRule
 }
@@ -44,8 +50,8 @@ type RestoreCode func(context.Context) error
 type AuthService interface {
 	CheckRegistrationRate(ctx context.Context, email string) error
 	CheckRegistrationVerifyRate(ctx context.Context, email string) error
-	CheckLoginRate(ctx context.Context, identifier string) error
-	RecordLoginFailure(ctx context.Context, identifier string) error
+	ReserveLogin(ctx context.Context, identifier, clientIP string) error
+	ReleaseLogin(ctx context.Context, identifier, clientIP string) error
 	CheckForgotPasswordRate(ctx context.Context, email string) error
 	CheckResetPasswordRate(ctx context.Context, email string) error
 	SendRegistrationCode(ctx context.Context, email, termsVersion, returnTo string) error
@@ -68,10 +74,10 @@ type authService struct {
 	config AuthConfig
 	mailer Mailer
 	codes  CodeStore
-	limits RateLimiter
+	limits LoginRateLimiter
 }
 
-func NewAuthService(config AuthConfig, mailer Mailer, codes CodeStore, limits RateLimiter) AuthService {
+func NewAuthService(config AuthConfig, mailer Mailer, codes CodeStore, limits LoginRateLimiter) AuthService {
 	return &authService{config: config, mailer: mailer, codes: codes, limits: limits}
 }
 
@@ -83,8 +89,9 @@ func (s *authService) CheckRegistrationVerifyRate(ctx context.Context, email str
 	return s.checkRate(ctx, "register-verify:", email, s.config.RegisterVerifyRate)
 }
 
-func (s *authService) CheckLoginRate(ctx context.Context, identifier string) error {
-	allowed, err := s.limits.Check(ctx, "login:"+identifier, s.config.LoginRate.Count, s.config.LoginRate.Window)
+func (s *authService) ReserveLogin(ctx context.Context, identifier, clientIP string) error {
+	allowed, err := s.limits.AllowLogin(ctx, identifier, clientIP,
+		s.config.LoginRate.Count, s.config.LoginRate.IdentifierCount, s.config.LoginRate.Window)
 	if err != nil {
 		return err
 	}
@@ -94,8 +101,8 @@ func (s *authService) CheckLoginRate(ctx context.Context, identifier string) err
 	return nil
 }
 
-func (s *authService) RecordLoginFailure(ctx context.Context, identifier string) error {
-	return s.checkRate(ctx, "login:", identifier, s.config.LoginRate)
+func (s *authService) ReleaseLogin(ctx context.Context, identifier, clientIP string) error {
+	return s.limits.ReleaseLogin(ctx, identifier, clientIP)
 }
 
 func (s *authService) CheckForgotPasswordRate(ctx context.Context, email string) error {

@@ -37,7 +37,7 @@ auth:
 rate_limit:
   register:        { count: 5,  window: 15m }
   register_verify: { count: 10, window: 15m }
-  login:           { count: 10, window: 15m }
+  login:           { count: 10, identifier_count: 50, window: 15m }
   forgot:          { count: 5,  window: 15m }
   reset:           { count: 10, window: 15m }
 

@@ -36,6 +36,7 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	assert.Equal(t, 15*time.Minute, cfg.RateLimit.Register.Window)
 	assert.Equal(t, 10, cfg.RateLimit.RegisterVerify.Count)
 	assert.Equal(t, 10, cfg.RateLimit.Login.Count)
+	assert.Equal(t, 50, cfg.RateLimit.Login.IdentifierCount)
 	assert.Equal(t, 5, cfg.RateLimit.Forgot.Count)
 	assert.Equal(t, 10, cfg.RateLimit.Reset.Count)
 

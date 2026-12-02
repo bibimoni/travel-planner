@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -10,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
@@ -99,6 +102,92 @@ func TestUC_01_0002_Exception_LoginRateLimitCountsOnlyFailures(t *testing.T) {
 		map[string]any{"identifier": "failure-limit@example.com", "password": "Password1"})
 	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "the failure limit is checked before comparing the correct password")
 	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
+}
+
+func TestUC_01_0002_Extra_LoginFailureLimitIsAtomic(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) {
+		cfg.RateLimit.Login.Count = 3
+		cfg.RateLimit.Login.IdentifierCount = 100
+		cfg.RateLimit.Login.Window = time.Minute
+	})
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "atomic-limit@example.com", Username: "atomic.limit", Password: "Password1", TermsVersion: testTermsVersion})
+
+	const attempts = 12
+	start := make(chan struct{})
+	recorders := make([]*httptest.ResponseRecorder, attempts)
+	var wg sync.WaitGroup
+	for index := range recorders {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			recorders[index] = postJSON(t, app, http.MethodPost, "/api/v1/auth/login", map[string]any{
+				"identifier": "atomic.limit", "password": "WrongPassword1",
+			})
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	statuses := map[int]int{}
+	for _, recorder := range recorders {
+		statuses[recorder.Code]++
+	}
+	assert.Equal(t, 3, statuses[http.StatusUnauthorized], "only the configured three reservations reach password comparison: %v", statuses)
+	assert.Equal(t, attempts-3, statuses[http.StatusTooManyRequests], "all excess concurrent attempts are rejected before bcrypt: %v", statuses)
+}
+
+func TestUC_01_0002_Extra_LoginLimitIsolatesClientNetworks(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) {
+		cfg.RateLimit.Login.Count = 2
+		cfg.RateLimit.Login.IdentifierCount = 10
+		cfg.RateLimit.Login.Window = time.Minute
+	})
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "network-limit@example.com", Username: "network.limit", Password: "Password1", TermsVersion: testTermsVersion})
+
+	for attempt := 0; attempt < 2; attempt++ {
+		recorder := postLoginFromIP(t, app, "203.0.113.10", "network.limit", "WrongPassword1")
+		require.Equal(t, http.StatusUnauthorized, recorder.Code, recorder.Body.String())
+	}
+	assert.Equal(t, http.StatusTooManyRequests, postLoginFromIP(t, app, "203.0.113.10", "network.limit", "Password1").Code)
+	victim := postLoginFromIP(t, app, "203.0.113.11", "network.limit", "Password1")
+	assert.Equal(t, http.StatusOK, victim.Code, "another client network retains its own reservation budget: %s", victim.Body.String())
+}
+
+func TestUC_01_0002_Exception_LoginIdentifierLimitAcrossNetworks(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) {
+		cfg.RateLimit.Login.Count = 2
+		cfg.RateLimit.Login.IdentifierCount = 3
+		cfg.RateLimit.Login.Window = time.Minute
+	})
+	seedTerms(t, app, testTermsVersion)
+	seedAuthUser(t, app, authUserFixture{Email: "global-limit@example.com", Username: "global.limit", Password: "Password1", TermsVersion: testTermsVersion})
+
+	for _, attempt := range []struct{ ip, password string }{
+		{"203.0.113.20", "WrongPassword1"},
+		{"203.0.113.20", "WrongPassword1"},
+		{"203.0.113.21", "WrongPassword1"},
+	} {
+		recorder := postLoginFromIP(t, app, attempt.ip, "global.limit", attempt.password)
+		require.Equal(t, http.StatusUnauthorized, recorder.Code, recorder.Body.String())
+	}
+	recorder := postLoginFromIP(t, app, "203.0.113.22", "global.limit", "Password1")
+	assert.Equal(t, http.StatusTooManyRequests, recorder.Code, "the independent identifier threshold applies even from a fresh network")
+	assert.Equal(t, "RATE_LIMITED", decodeAuthResponse(t, recorder).Code)
+}
+
+func postLoginFromIP(t *testing.T, app *testApp, ip, identifier, password string) *httptest.ResponseRecorder {
+	t.Helper()
+	encoded, err := json.Marshal(map[string]any{"identifier": identifier, "password": password})
+	require.NoError(t, err)
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(encoded))
+	request.RemoteAddr = ip + ":12345"
+	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	recorder := httptest.NewRecorder()
+	app.Handler.ServeHTTP(recorder, request)
+	return recorder
 }
 
 func TestUC_01_0002_Exception_AccountLocked(t *testing.T) {

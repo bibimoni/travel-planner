@@ -49,6 +49,7 @@ type LoginInput struct {
 	AcceptedTermsVersion string
 	ReturnTo             string
 	DeviceInfo           string
+	ClientIP             string
 }
 
 type ForgotPasswordInput struct{ Email string }
@@ -194,19 +195,19 @@ func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, e
 		return nil, err
 	}
 	identifier := strings.ToLower(strings.TrimSpace(in.Identifier))
-	if err := u.auth.CheckLoginRate(ctx, identifier); err != nil {
+	if err := u.auth.ReserveLogin(ctx, identifier, in.ClientIP); err != nil {
 		return nil, err
 	}
 	user, err := u.users.ByIdentifier(ctx, identifier)
 	if err != nil && !errors.Is(err, model.ErrNotFound) {
-		return nil, err
+		return nil, errors.Join(err, u.auth.ReleaseLogin(ctx, identifier, in.ClientIP))
 	}
 	passwordMatches := u.auth.CheckPassword(user.PasswordHash, in.Password)
 	if err != nil || user.PasswordHash == "" || !passwordMatches {
-		if recordErr := u.auth.RecordLoginFailure(ctx, identifier); recordErr != nil {
-			return nil, recordErr
-		}
 		return nil, model.ErrInvalidCredentials
+	}
+	if err := u.auth.ReleaseLogin(ctx, identifier, in.ClientIP); err != nil {
+		return nil, err
 	}
 	if user.Locked {
 		return nil, model.ErrAccountLocked

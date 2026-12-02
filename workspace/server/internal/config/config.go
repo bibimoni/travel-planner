@@ -86,16 +86,22 @@ type Auth struct {
 }
 
 type RateLimit struct {
-	Register       RateLimitRule `koanf:"register"`
-	RegisterVerify RateLimitRule `koanf:"register_verify"`
-	Login          RateLimitRule `koanf:"login"`
-	Forgot         RateLimitRule `koanf:"forgot"`
-	Reset          RateLimitRule `koanf:"reset"`
+	Register       RateLimitRule      `koanf:"register"`
+	RegisterVerify RateLimitRule      `koanf:"register_verify"`
+	Login          LoginRateLimitRule `koanf:"login"`
+	Forgot         RateLimitRule      `koanf:"forgot"`
+	Reset          RateLimitRule      `koanf:"reset"`
 }
 
 type RateLimitRule struct {
 	Count  int           `koanf:"count"`
 	Window time.Duration `koanf:"window"`
+}
+
+type LoginRateLimitRule struct {
+	Count           int           `koanf:"count"`
+	IdentifierCount int           `koanf:"identifier_count"`
+	Window          time.Duration `koanf:"window"`
 }
 
 type SMTP struct {
@@ -210,15 +216,16 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]int{
-		"server.port":                      c.Server.Port,
-		"users.search_result_limit":        c.Users.SearchResultLimit,
-		"users.search_query_max_length":    c.Users.SearchQueryMaxLength,
-		"auth.username_collision_retries":  c.Auth.UsernameCollisionRetries,
-		"storage.avatar_output_side":       c.Storage.AvatarOutputSide,
-		"storage.avatar_max_axis":          c.Storage.AvatarMaxAxis,
-		"notifications.default_page_size":  c.Notifications.DefaultPageSize,
-		"notifications.max_page_size":      c.Notifications.MaxPageSize,
-		"notifications.email.max_attempts": c.Notifications.Email.MaxAttempts,
+		"server.port":                       c.Server.Port,
+		"users.search_result_limit":         c.Users.SearchResultLimit,
+		"users.search_query_max_length":     c.Users.SearchQueryMaxLength,
+		"auth.username_collision_retries":   c.Auth.UsernameCollisionRetries,
+		"rate_limit.login.identifier_count": c.RateLimit.Login.IdentifierCount,
+		"storage.avatar_output_side":        c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":           c.Storage.AvatarMaxAxis,
+		"notifications.default_page_size":   c.Notifications.DefaultPageSize,
+		"notifications.max_page_size":       c.Notifications.MaxPageSize,
+		"notifications.email.max_attempts":  c.Notifications.Email.MaxAttempts,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))

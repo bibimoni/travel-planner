@@ -200,7 +200,7 @@ func toLoginInput(c *gin.Context) (*usecase.LoginInput, error) {
 	}
 	return &usecase.LoginInput{Identifier: request.Identifier, Password: request.Password,
 		AcceptedTermsVersion: request.AcceptedTermsVersion, ReturnTo: request.ReturnTo,
-		DeviceInfo: c.Request.UserAgent()}, nil
+		DeviceInfo: c.Request.UserAgent(), ClientIP: c.ClientIP()}, nil
 }
 
 type registerRequest struct {
