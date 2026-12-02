@@ -45,7 +45,6 @@ type FriendRepository interface {
 	CreatePending(ctx context.Context, requesterID, addresseeID string) (model.Friendship, error)
 	Accept(ctx context.Context, recipientID, senderID string) (model.Friendship, error)
 	DeletePending(ctx context.Context, recipientID, senderID string) error
-	RevokePending(ctx context.Context, senderID, recipientID string) error
 	DeleteAccepted(ctx context.Context, firstUserID, secondUserID string) error
 	Relationships(ctx context.Context, callerID string, otherUserIDs []string) (map[string]model.FriendRelation, error)
 	ListFriends(ctx context.Context, userID string) ([]model.Friend, error)
@@ -97,18 +96,6 @@ func (r *friendRepository) DeletePending(ctx context.Context, recipientID, sende
 		WHERE requester_id = ? AND addressee_id = ? AND status = 'pending'`, senderID, recipientID)
 	if result.Error != nil {
 		return fmt.Errorf("decline friend request: %w", result.Error)
-	}
-	if result.RowsAffected == 0 {
-		return model.ErrNotFound
-	}
-	return nil
-}
-
-func (r *friendRepository) RevokePending(ctx context.Context, senderID, recipientID string) error {
-	result := r.db.WithContext(ctx).Exec(`DELETE FROM friendships
-		WHERE requester_id = ? AND addressee_id = ? AND status = 'pending'`, senderID, recipientID)
-	if result.Error != nil {
-		return fmt.Errorf("revoke friend request: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return model.ErrNotFound

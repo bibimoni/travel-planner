@@ -22,6 +22,7 @@ matrix:
 
 users:
   search_result_limit: 50
+  search_query_max_length: 200
 
 auth:
   registration_code_ttl: 24h
@@ -52,6 +53,7 @@ storage:
   bucket: harmotrek
   public_base_path: /storage
   avatar_max_bytes: 5242880
+  avatar_multipart_overhead_bytes: 65536
   avatar_output_side: 512
   avatar_max_axis: 10000
   avatar_max_pixels: 25000000

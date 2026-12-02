@@ -44,14 +44,19 @@ type FriendRequestsOutput struct {
 	Received []model.FriendRequest
 }
 
+type FriendConfig struct {
+	SearchQueryMaxLength int
+}
+
 type friendUsecase struct {
 	friends       service.FriendService
 	users         service.UserService
 	notifications service.NotificationService
+	config        FriendConfig
 }
 
-func NewFriendUsecase(friends service.FriendService, users service.UserService, notifications service.NotificationService) FriendUsecase {
-	return &friendUsecase{friends: friends, users: users, notifications: notifications}
+func NewFriendUsecase(friends service.FriendService, users service.UserService, notifications service.NotificationService, config FriendConfig) FriendUsecase {
+	return &friendUsecase{friends: friends, users: users, notifications: notifications, config: config}
 }
 
 func (u *friendUsecase) SearchUsers(ctx context.Context, in *FriendSearchInput) (*FriendSearchOutput, error) {
@@ -59,7 +64,7 @@ func (u *friendUsecase) SearchUsers(ctx context.Context, in *FriendSearchInput) 
 	if query == "" {
 		return nil, model.InvalidFields{"q": model.RuleRequired}
 	}
-	if len(query) > 200 {
+	if len(query) > u.config.SearchQueryMaxLength {
 		return nil, model.InvalidFields{"q": model.RuleTooLong}
 	}
 	users, err := u.users.Search(ctx, in.UserID, query)

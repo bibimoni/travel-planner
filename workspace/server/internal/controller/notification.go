@@ -18,8 +18,14 @@ type NotificationController struct {
 	stillAuthorized   func(context.Context) error
 }
 
-func NewNotificationController(uc usecase.NotificationUsecase, heartbeat time.Duration, stillAuthorized func(context.Context) error) *NotificationController {
-	return &NotificationController{uc: uc, heartbeatInterval: heartbeat, stillAuthorized: stillAuthorized}
+type NotificationControllerOptions struct {
+	Usecase           usecase.NotificationUsecase
+	HeartbeatInterval time.Duration
+	StillAuthorized   func(context.Context) error
+}
+
+func NewNotificationController(options NotificationControllerOptions) *NotificationController {
+	return &NotificationController{uc: options.Usecase, heartbeatInterval: options.HeartbeatInterval, stillAuthorized: options.StillAuthorized}
 }
 
 // ListNotifications implements UC-05-0014.
@@ -37,13 +43,7 @@ func NewNotificationController(uc usecase.NotificationUsecase, heartbeat time.Du
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/notifications [get]
 func (nc *NotificationController) ListNotifications() gin.HandlerFunc {
-	return Invoke(toNotificationListInput, nc.uc.ListNotifications, func(c *gin.Context, out *usecase.NotificationListOutput) {
-		items := make([]notificationResponse, 0, len(out.Notifications))
-		for _, notification := range out.Notifications {
-			items = append(items, presentNotification(notification))
-		}
-		response.OK(c, notificationListResponse{Items: items, Page: out.Page, PageSize: out.PageSize, Total: out.Total})
-	})
+	return Invoke(toNotificationListInput, nc.uc.ListNotifications, writeNotificationList)
 }
 
 // UnreadNotificationCount implements UC-05-0014.
@@ -74,9 +74,7 @@ func (nc *NotificationController) UnreadNotificationCount() gin.HandlerFunc {
 //	@Failure	500				{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/notifications/{notification_id}/open [post]
 func (nc *NotificationController) OpenNotification() gin.HandlerFunc {
-	return Invoke(toNotificationOpenInput, nc.uc.OpenNotification, func(c *gin.Context, out *usecase.NotificationOpenOutput) {
-		response.OK(c, openNotificationResponse{notificationResponse: presentNotification(out.Notification), Available: out.Available})
-	})
+	return Invoke(toNotificationOpenInput, nc.uc.OpenNotification, writeNotificationOpen)
 }
 
 // ReadNotificationsByLink implements UC-05-0014.
@@ -108,9 +106,8 @@ func (nc *NotificationController) ReadNotificationsByLink() gin.HandlerFunc {
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/notifications/stream [get]
 func (nc *NotificationController) StreamNotifications() gin.HandlerFunc {
-	return InvokeStream(toNotificationUserInput, nc.uc.StreamNotifications, func(notification model.Notification) (string, any) {
-		return "notification", presentNotification(notification)
-	}, StreamOptions{HeartbeatInterval: nc.heartbeatInterval, StillAuthorized: nc.stillAuthorized})
+	return InvokeStream(toNotificationUserInput, nc.uc.StreamNotifications, presentNotificationEvent,
+		StreamOptions{HeartbeatInterval: nc.heartbeatInterval, StillAuthorized: nc.stillAuthorized})
 }
 
 func toNotificationUserInput(c *gin.Context) (*usecase.NotificationUserInput, error) {
@@ -198,4 +195,20 @@ func presentNotification(n model.Notification) notificationResponse {
 
 func writeNotificationCount(c *gin.Context, out *usecase.NotificationCountOutput) {
 	response.OK(c, notificationCountResponse{Count: out.Count})
+}
+
+func writeNotificationList(c *gin.Context, out *usecase.NotificationListOutput) {
+	items := make([]notificationResponse, 0, len(out.Notifications))
+	for _, notification := range out.Notifications {
+		items = append(items, presentNotification(notification))
+	}
+	response.OK(c, notificationListResponse{Items: items, Page: out.Page, PageSize: out.PageSize, Total: out.Total})
+}
+
+func writeNotificationOpen(c *gin.Context, out *usecase.NotificationOpenOutput) {
+	response.OK(c, openNotificationResponse{notificationResponse: presentNotification(out.Notification), Available: out.Available})
+}
+
+func presentNotificationEvent(notification model.Notification) (string, any) {
+	return "notification", presentNotification(notification)
 }

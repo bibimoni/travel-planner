@@ -100,7 +100,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 	friendRepo := repository.NewFriendRepository(db)
 	friendSvc := service.NewFriendService(friendRepo)
-	friendUC := usecase.NewFriendUsecase(friendSvc, userSvc, notificationSvc)
+	friendUC := usecase.NewFriendUsecase(friendSvc, userSvc, notificationSvc, usecase.FriendConfig{
+		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
+	})
 
 	handler := router.New(
 		router.Middlewares{
@@ -113,13 +115,18 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Authenticate: middleware.Authenticate(authSvc, sessionSvc, userSvc),
 		},
 		router.Controllers{
-			Health:  controller.NewHealthController(database.Pinger{DB: db}),
-			Auth:    controller.NewAuthController(authUC, !cfg.IsDevelopment()),
-			User:    controller.NewUserController(userUC, cfg.Storage.AvatarMaxBytes),
+			Health: controller.NewHealthController(database.Pinger{DB: db}),
+			Auth:   controller.NewAuthController(authUC, !cfg.IsDevelopment()),
+			User: controller.NewUserController(controller.UserControllerOptions{
+				Usecase: userUC, AvatarMaxSize: cfg.Storage.AvatarMaxBytes,
+				AvatarMultipartOverhead: cfg.Storage.AvatarMultipartOverheadBytes,
+			}),
 			Friends: controller.NewFriendController(friendUC),
 			Trip:    controller.NewTripController(tripUC),
-			Notifications: controller.NewNotificationController(notificationUC, cfg.Notifications.HeartbeatInterval,
-				middleware.StillAuthorized(sessionSvc, userSvc)),
+			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
+				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
+				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
+			}),
 		},
 		options.Docs,
 	)

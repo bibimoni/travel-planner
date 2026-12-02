@@ -80,7 +80,7 @@ func (s *friendService) DeclineRequest(ctx context.Context, recipientID, senderI
 }
 
 func (s *friendService) RevokeRequest(ctx context.Context, senderID, recipientID string) error {
-	err := s.friends.RevokePending(ctx, senderID, recipientID)
+	err := s.friends.DeletePending(ctx, recipientID, senderID)
 	if !errors.Is(err, model.ErrNotFound) {
 		return err
 	}

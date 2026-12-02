@@ -2,6 +2,8 @@ package model
 
 import "time"
 
+const UsernameMaxLength = 30 // Report UC-02-0002 account-name rule.
+
 // Avatar wire signatures identify formats before decoding untrusted image data.
 const (
 	AvatarJPEGSignature = "\xff\xd8\xff"

@@ -57,6 +57,27 @@ func TestCodeStore(t *testing.T) {
 	}
 }
 
+func TestCodeStoreCleanupDoesNotDeleteReplacementCode(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		open func(t *testing.T) service.CodeStore
+	}{
+		{name: "memory", open: func(t *testing.T) service.CodeStore { return platform.NewMemoryCodeStore() }},
+		{name: "redis", open: openRedisCodeStore},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := tc.open(t)
+			ctx := context.Background()
+			require.NoError(t, store.Save(ctx, "reset:a@example.com", "111111", nil, time.Minute))
+			require.NoError(t, store.Save(ctx, "reset:a@example.com", "222222", nil, time.Minute))
+			require.NoError(t, store.Delete(ctx, "reset:a@example.com", "111111"))
+			checked, err := store.Check(ctx, "reset:a@example.com", "222222", 5)
+			require.NoError(t, err, "a failed earlier send must not delete the newer code")
+			assert.Positive(t, checked.TTL)
+		})
+	}
+}
+
 func TestCodeStoreExpiry(t *testing.T) {
 	for _, tc := range []struct {
 		name string

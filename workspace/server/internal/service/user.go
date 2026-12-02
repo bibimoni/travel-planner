@@ -42,7 +42,7 @@ func (s *userService) CreateTraveler(ctx context.Context, email, passwordHash, t
 		username := base
 		if sequence > 0 {
 			suffix := fmt.Sprint(sequence + 1)
-			username = base[:min(len(base), 30-len(suffix))] + suffix
+			username = base[:min(len(base), model.UsernameMaxLength-len(suffix))] + suffix
 		}
 		user, err := s.users.CreateTraveler(ctx, repository.CreateTravelerParams{
 			Email: email, Username: username, PasswordHash: passwordHash, TermsVersion: termsVersion,
@@ -75,7 +75,7 @@ func usernameBase(email string) string {
 	for len(base) < 3 {
 		base += "0"
 	}
-	return base[:min(len(base), 30)]
+	return base[:min(len(base), model.UsernameMaxLength)]
 }
 
 func (s *userService) AttachPassword(ctx context.Context, userID, passwordHash, termsVersion string) (model.User, error) {

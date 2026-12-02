@@ -112,7 +112,7 @@ func NewAuthUsecase(users service.UserService, auth service.AuthService, session
 }
 
 func (u *authUsecase) Register(ctx context.Context, in *RegisterInput) error {
-	if err := validateReturnTo(in.ReturnTo); err != nil {
+	if err := validateReturnTo(in.ReturnTo, "return_to"); err != nil {
 		return err
 	}
 	email := strings.ToLower(strings.TrimSpace(in.Email))
@@ -144,8 +144,8 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	if err := validPassword(in.Password, "password"); err != nil {
 		return nil, err
 	}
-	if in.PasswordConfirmation != "" && in.Password != in.PasswordConfirmation {
-		return nil, model.InvalidFields{"password_confirmation": model.RuleInvalid}
+	if err := validatePasswordConfirmation(in.Password, in.PasswordConfirmation); err != nil {
+		return nil, err
 	}
 	registration, restore, err := u.auth.VerifyRegistrationCode(ctx, email, in.Code)
 	if err != nil {
@@ -183,7 +183,7 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 }
 
 func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, error) {
-	if err := validateReturnTo(in.ReturnTo); err != nil {
+	if err := validateReturnTo(in.ReturnTo, "return_to"); err != nil {
 		return nil, err
 	}
 	identifier := strings.ToLower(strings.TrimSpace(in.Identifier))
@@ -271,8 +271,8 @@ func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput)
 	if err := validPassword(in.Password, "password"); err != nil {
 		return err
 	}
-	if in.PasswordConfirmation != "" && in.Password != in.PasswordConfirmation {
-		return model.InvalidFields{"password_confirmation": model.RuleInvalid}
+	if err := validatePasswordConfirmation(in.Password, in.PasswordConfirmation); err != nil {
+		return err
 	}
 	restore, err := u.auth.VerifyPasswordResetCode(ctx, email, in.Code)
 	if err != nil {
@@ -316,8 +316,8 @@ func (u *authUsecase) ChangePassword(ctx context.Context, in *ChangePasswordInpu
 	if err := validPassword(in.NewPassword, "new_password"); err != nil {
 		return err
 	}
-	if in.PasswordConfirmation != "" && in.NewPassword != in.PasswordConfirmation {
-		return model.InvalidFields{"password_confirmation": model.RuleInvalid}
+	if err := validatePasswordConfirmation(in.NewPassword, in.PasswordConfirmation); err != nil {
+		return err
 	}
 	passwordHash, err := u.auth.HashPassword(in.NewPassword)
 	if err != nil {
@@ -381,9 +381,16 @@ func (u *authUsecase) newAuthOutput(ctx context.Context, user model.User, return
 		RefreshToken: refreshToken, RefreshTokenExpiresAt: refreshExpiresAt, ReturnTo: returnTo}, nil
 }
 
-func validateReturnTo(returnTo string) error {
+func validateReturnTo(returnTo, field string) error {
 	if returnTo != "" && (!strings.HasPrefix(returnTo, "/") || strings.HasPrefix(returnTo, "//") || strings.ContainsAny(returnTo, "\\\r\n")) {
-		return model.InvalidFields{"return_to": model.RuleFormat}
+		return model.InvalidFields{field: model.RuleFormat}
+	}
+	return nil
+}
+
+func validatePasswordConfirmation(password, confirmation string) error {
+	if confirmation != "" && password != confirmation {
+		return model.InvalidFields{"password_confirmation": model.RuleInvalid}
 	}
 	return nil
 }

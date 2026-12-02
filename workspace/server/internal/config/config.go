@@ -70,7 +70,8 @@ type Matrix struct {
 }
 
 type Users struct {
-	SearchResultLimit int `koanf:"search_result_limit"`
+	SearchResultLimit    int `koanf:"search_result_limit"`
+	SearchQueryMaxLength int `koanf:"search_query_max_length"`
 }
 
 type Auth struct {
@@ -107,17 +108,18 @@ type SMTP struct {
 }
 
 type Storage struct {
-	Endpoint         string        `koanf:"endpoint"`
-	Bucket           string        `koanf:"bucket"`
-	PublicBasePath   string        `koanf:"public_base_path"`
-	AvatarMaxBytes   int64         `koanf:"avatar_max_bytes"`
-	AvatarOutputSide int           `koanf:"avatar_output_side"`
-	AvatarMaxAxis    int           `koanf:"avatar_max_axis"`
-	AvatarMaxPixels  int64         `koanf:"avatar_max_pixels"`
-	StartupTimeout   time.Duration `koanf:"startup_timeout"`
-	RetryInterval    time.Duration `koanf:"retry_interval"`
-	AccessKey        string        `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
-	SecretKey        string        `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
+	Endpoint                     string        `koanf:"endpoint"`
+	Bucket                       string        `koanf:"bucket"`
+	PublicBasePath               string        `koanf:"public_base_path"`
+	AvatarMaxBytes               int64         `koanf:"avatar_max_bytes"`
+	AvatarMultipartOverheadBytes int64         `koanf:"avatar_multipart_overhead_bytes"`
+	AvatarOutputSide             int           `koanf:"avatar_output_side"`
+	AvatarMaxAxis                int           `koanf:"avatar_max_axis"`
+	AvatarMaxPixels              int64         `koanf:"avatar_max_pixels"`
+	StartupTimeout               time.Duration `koanf:"startup_timeout"`
+	RetryInterval                time.Duration `koanf:"retry_interval"`
+	AccessKey                    string        `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
+	SecretKey                    string        `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
 }
 
 type Notifications struct {
@@ -209,6 +211,7 @@ func (c Config) validate() error {
 	for name, value := range map[string]int{
 		"server.port":                      c.Server.Port,
 		"users.search_result_limit":        c.Users.SearchResultLimit,
+		"users.search_query_max_length":    c.Users.SearchQueryMaxLength,
 		"storage.avatar_output_side":       c.Storage.AvatarOutputSide,
 		"storage.avatar_max_axis":          c.Storage.AvatarMaxAxis,
 		"notifications.default_page_size":  c.Notifications.DefaultPageSize,
@@ -219,8 +222,14 @@ func (c Config) validate() error {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
 		}
 	}
-	if c.Storage.AvatarMaxPixels <= 0 {
-		errs = append(errs, errors.New("storage.avatar_max_pixels must be positive"))
+	for name, value := range map[string]int64{
+		"storage.avatar_max_bytes":                c.Storage.AvatarMaxBytes,
+		"storage.avatar_multipart_overhead_bytes": c.Storage.AvatarMultipartOverheadBytes,
+		"storage.avatar_max_pixels":               c.Storage.AvatarMaxPixels,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
 	}
 	for name, value := range map[string]time.Duration{
 		"database.slow_query_threshold":     c.Database.SlowQueryThreshold,

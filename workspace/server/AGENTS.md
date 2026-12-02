@@ -17,6 +17,10 @@
 - Answer through `common/response`: `response.OK`, `response.Accepted`, `response.Created`, `response.Error`. They write the wrapper `{"success", "data"}` or `{"success", "code", "message", "errors"}`; SSE endpoints use `controller.InvokeStream`; nothing else writes to the stream.
 - Follow the report's route table (`report/scripts/api_routes.py`): GET reads by id, `QUERY` (RFC 10008) carries a JSON body for searches and calculations that save nothing, POST creates or runs a command.
 
+## Controllers
+
+- Every handler is one `Invoke`, `InvokeNoContent` or `InvokeStream` call; input via `toXxxInput`, output via `writeXxx`/`present…`; cookies via the cookie helpers.
+
 ## Logging
 
 - Log with `logger.Get(ctx)`: inside a request it carries `request_id`, elsewhere it is the app logger set up by `logger.Init` in main. Take a `ctx`, not a logger, in constructors and functions.

@@ -145,7 +145,7 @@ func getFriendRequests(t *testing.T, app *testApp, caller friendTestUser) friend
 
 func decodeFriendJSON(t *testing.T, recorder *httptest.ResponseRecorder, target any) {
 	t.Helper()
-	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), target), recorder.Body.String())
+	decodeTestJSON(t, recorder, target)
 }
 
 func notificationCountOfType(t *testing.T, app *testApp, userID, eventType string) int64 {

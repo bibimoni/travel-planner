@@ -59,6 +59,12 @@ func requestRegistrationCode(t *testing.T, app *testApp, email string) string {
 	return messages[len(messages)-1].Body
 }
 
+func waitForTestExpiry(t *testing.T, ttl time.Duration) {
+	t.Helper()
+	expiresAt := time.Now().Add(2 * ttl)
+	require.Eventually(t, func() bool { return !time.Now().Before(expiresAt) }, time.Second, time.Millisecond)
+}
+
 func differentCode(actual string) string {
 	if actual != "000000" {
 		return "000000"
@@ -91,10 +97,15 @@ func postJSON(t *testing.T, app *testApp, method, path string, body any, cookies
 	return recorder
 }
 
+func decodeTestJSON(t *testing.T, recorder *httptest.ResponseRecorder, target any) {
+	t.Helper()
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), target), recorder.Body.String())
+}
+
 func decodeAuthResponse(t *testing.T, recorder *httptest.ResponseRecorder) authFlowResponse {
 	t.Helper()
 	var response authFlowResponse
-	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response), recorder.Body.String())
+	decodeTestJSON(t, recorder, &response)
 	return response
 }
 

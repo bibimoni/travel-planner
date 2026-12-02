@@ -33,15 +33,7 @@ func NewFriendController(uc usecase.FriendUsecase) *FriendController {
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router			/api/v1/users/search [get]
 func (fc *FriendController) SearchUsers() gin.HandlerFunc {
-	return Invoke(toFriendSearchInput, fc.uc.SearchUsers, func(c *gin.Context, out *usecase.FriendSearchOutput) {
-		results := make([]friendUserSearchResponse, 0, len(out.Results))
-		for _, result := range out.Results {
-			results = append(results, friendUserSearchResponse{User: friendSearchUserResponse{
-				ID: result.User.ID, DisplayName: result.User.DisplayName, AvatarURL: result.User.AvatarURL,
-			}, Relation: string(result.Relation)})
-		}
-		response.OK(c, results)
-	})
+	return Invoke(toFriendSearchInput, fc.uc.SearchUsers, writeFriendSearch)
 }
 
 // SendFriendRequest implements UC-02-0004.
@@ -61,9 +53,7 @@ func (fc *FriendController) SearchUsers() gin.HandlerFunc {
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/friends/requests [post]
 func (fc *FriendController) SendFriendRequest() gin.HandlerFunc {
-	return Invoke(toFriendSendInput, fc.uc.SendFriendRequest, func(c *gin.Context, out *usecase.FriendRequestOutput) {
-		response.Created(c, friendRequestResponse{User: presentFriendUser(out.Request.User), RequestedAt: out.Request.RequestedAt})
-	})
+	return Invoke(toFriendSendInput, fc.uc.SendFriendRequest, writeFriendRequest)
 }
 
 // AcceptFriendRequest implements UC-02-0005.
@@ -81,9 +71,7 @@ func (fc *FriendController) SendFriendRequest() gin.HandlerFunc {
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/friends/requests/{user_id}/accept [post]
 func (fc *FriendController) AcceptFriendRequest() gin.HandlerFunc {
-	return Invoke(toFriendPairInput, fc.uc.AcceptFriendRequest, func(c *gin.Context, out *usecase.FriendOutput) {
-		response.OK(c, friendResponse{User: presentFriendUser(out.Friend.User), Since: out.Friend.Since})
-	})
+	return Invoke(toFriendPairInput, fc.uc.AcceptFriendRequest, writeFriend)
 }
 
 // DeclineFriendRequest implements UC-02-0005 alternative flow 2.1.
@@ -132,13 +120,7 @@ func (fc *FriendController) RevokeFriendRequest() gin.HandlerFunc {
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/friends [get]
 func (fc *FriendController) ListFriends() gin.HandlerFunc {
-	return Invoke(toFriendListInput, fc.uc.ListFriends, func(c *gin.Context, out *usecase.FriendListOutput) {
-		friends := make([]friendResponse, 0, len(out.Friends))
-		for _, friend := range out.Friends {
-			friends = append(friends, friendResponse{User: presentFriendUser(friend.User), Since: friend.Since})
-		}
-		response.OK(c, friends)
-	})
+	return Invoke(toFriendListInput, fc.uc.ListFriends, writeFriendList)
 }
 
 // ListFriendRequests implements UC-02-0007.
@@ -152,9 +134,7 @@ func (fc *FriendController) ListFriends() gin.HandlerFunc {
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/friends/requests [get]
 func (fc *FriendController) ListFriendRequests() gin.HandlerFunc {
-	return Invoke(toFriendListInput, fc.uc.ListFriendRequests, func(c *gin.Context, out *usecase.FriendRequestsOutput) {
-		response.OK(c, friendRequestsResponse{Sent: presentFriendRequests(out.Sent), Received: presentFriendRequests(out.Received)})
-	})
+	return Invoke(toFriendListInput, fc.uc.ListFriendRequests, writeFriendRequests)
 }
 
 // Unfriend implements UC-02-0006.
@@ -269,4 +249,34 @@ func presentFriendRequests(requests []model.FriendRequest) []friendRequestRespon
 
 func writeFriendMutation(c *gin.Context, _ *usecase.FriendMutationOutput) {
 	response.OK(c, nil)
+}
+
+func writeFriendSearch(c *gin.Context, out *usecase.FriendSearchOutput) {
+	results := make([]friendUserSearchResponse, 0, len(out.Results))
+	for _, result := range out.Results {
+		results = append(results, friendUserSearchResponse{User: friendSearchUserResponse{
+			ID: result.User.ID, DisplayName: result.User.DisplayName, AvatarURL: result.User.AvatarURL,
+		}, Relation: string(result.Relation)})
+	}
+	response.OK(c, results)
+}
+
+func writeFriendRequest(c *gin.Context, out *usecase.FriendRequestOutput) {
+	response.Created(c, friendRequestResponse{User: presentFriendUser(out.Request.User), RequestedAt: out.Request.RequestedAt})
+}
+
+func writeFriend(c *gin.Context, out *usecase.FriendOutput) {
+	response.OK(c, friendResponse{User: presentFriendUser(out.Friend.User), Since: out.Friend.Since})
+}
+
+func writeFriendList(c *gin.Context, out *usecase.FriendListOutput) {
+	friends := make([]friendResponse, 0, len(out.Friends))
+	for _, friend := range out.Friends {
+		friends = append(friends, friendResponse{User: presentFriendUser(friend.User), Since: friend.Since})
+	}
+	response.OK(c, friends)
+}
+
+func writeFriendRequests(c *gin.Context, out *usecase.FriendRequestsOutput) {
+	response.OK(c, friendRequestsResponse{Sent: presentFriendRequests(out.Sent), Received: presentFriendRequests(out.Received)})
 }

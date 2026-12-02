@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"context"
 	"net/http"
 	"time"
 
@@ -37,9 +36,7 @@ func NewAuthController(uc usecase.AuthUsecase, secureCookies bool) *AuthControll
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/auth/register [post]
 func (ac *AuthController) Register() gin.HandlerFunc {
-	return Invoke(toRegisterInput, func(ctx context.Context, in *usecase.RegisterInput) (*struct{}, error) {
-		return &struct{}{}, ac.uc.Register(ctx, in)
-	}, func(c *gin.Context, _ *struct{}) { response.Accepted(c, nil) })
+	return InvokeNoContent(toRegisterInput, ac.uc.Register, writeAccepted)
 }
 
 // VerifyRegistration implements UC-01-0001.
@@ -74,9 +71,7 @@ func (ac *AuthController) VerifyRegistration() gin.HandlerFunc {
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/auth/password/forgot [post]
 func (ac *AuthController) ForgotPassword() gin.HandlerFunc {
-	return Invoke(toForgotPasswordInput, func(ctx context.Context, in *usecase.ForgotPasswordInput) (*struct{}, error) {
-		return &struct{}{}, ac.uc.ForgotPassword(ctx, in)
-	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+	return InvokeNoContent(toForgotPasswordInput, ac.uc.ForgotPassword, writeNoContent)
 }
 
 // ResetPassword implements UC-01-0004.
@@ -93,9 +88,7 @@ func (ac *AuthController) ForgotPassword() gin.HandlerFunc {
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/auth/password/reset [post]
 func (ac *AuthController) ResetPassword() gin.HandlerFunc {
-	return Invoke(toResetPasswordInput, func(ctx context.Context, in *usecase.ResetPasswordInput) (*struct{}, error) {
-		return &struct{}{}, ac.uc.ResetPassword(ctx, in)
-	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+	return InvokeNoContent(toResetPasswordInput, ac.uc.ResetPassword, writeNoContent)
 }
 
 // ChangePassword implements UC-01-0008.
@@ -113,9 +106,7 @@ func (ac *AuthController) ResetPassword() gin.HandlerFunc {
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/me/password [post]
 func (ac *AuthController) ChangePassword() gin.HandlerFunc {
-	return Invoke(toChangePasswordInput, func(ctx context.Context, in *usecase.ChangePasswordInput) (*struct{}, error) {
-		return &struct{}{}, ac.uc.ChangePassword(ctx, in)
-	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+	return InvokeNoContent(toChangePasswordInput, ac.uc.ChangePassword, writeNoContent)
 }
 
 // ListSessions lists the active sessions from UC-01-0005.
@@ -129,14 +120,7 @@ func (ac *AuthController) ChangePassword() gin.HandlerFunc {
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/me/sessions [get]
 func (ac *AuthController) ListSessions() gin.HandlerFunc {
-	return Invoke(toSessionListInput, ac.uc.ListSessions, func(c *gin.Context, out *usecase.SessionListOutput) {
-		sessions := make([]sessionResponse, len(out.Sessions))
-		for i, session := range out.Sessions {
-			sessions[i] = sessionResponse{ID: session.ID, DeviceInfo: session.DeviceInfo,
-				CreatedAt: session.CreatedAt, ExpiresAt: session.ExpiresAt, Current: session.ID == out.CurrentSessionID}
-		}
-		response.OK(c, sessions)
-	})
+	return Invoke(toSessionListInput, ac.uc.ListSessions, writeSessionList)
 }
 
 // EndSession ends one session from UC-01-0005.
@@ -153,9 +137,7 @@ func (ac *AuthController) ListSessions() gin.HandlerFunc {
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/me/sessions/{session_id} [delete]
 func (ac *AuthController) EndSession() gin.HandlerFunc {
-	return Invoke(toSessionEndInput, func(ctx context.Context, in *usecase.SessionEndInput) (*struct{}, error) {
-		return &struct{}{}, ac.uc.EndSession(ctx, in)
-	}, func(c *gin.Context, _ *struct{}) { response.OK(c, nil) })
+	return InvokeNoContent(toSessionEndInput, ac.uc.EndSession, writeNoContent)
 }
 
 // Refresh rotates a session from UC-01-0002.
@@ -169,10 +151,7 @@ func (ac *AuthController) EndSession() gin.HandlerFunc {
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/auth/refresh [post]
 func (ac *AuthController) Refresh() gin.HandlerFunc {
-	return Invoke(func(c *gin.Context) (*usecase.RefreshInput, error) {
-		token, _ := c.Cookie(common.RefreshCookieName)
-		return &usecase.RefreshInput{RefreshToken: token}, nil
-	}, ac.uc.Refresh, ac.writeAuth(response.OK))
+	return Invoke(toRefreshInput, ac.uc.Refresh, ac.writeAuth(response.OK))
 }
 
 // Logout implements UC-01-0005.
@@ -184,18 +163,7 @@ func (ac *AuthController) Refresh() gin.HandlerFunc {
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/auth/logout [post]
 func (ac *AuthController) Logout() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		token, _ := c.Cookie(common.RefreshCookieName)
-		if err := ac.uc.Logout(c.Request.Context(), &usecase.LogoutInput{RefreshToken: token}); err != nil {
-			response.Error(c, err)
-			return
-		}
-		http.SetCookie(c.Writer, &http.Cookie{
-			Name: common.RefreshCookieName, Value: "", Path: common.PathAPIv1 + common.PathAuth,
-			MaxAge: -1, Expires: time.Unix(1, 0), HttpOnly: true, Secure: ac.secureCookies, SameSite: http.SameSiteLaxMode,
-		})
-		response.OK(c, nil)
-	}
+	return InvokeNoContent(toLogoutInput, ac.uc.Logout, ac.writeLogout)
 }
 
 // Login implements UC-01-0002.
@@ -314,6 +282,16 @@ func toChangePasswordInput(c *gin.Context) (*usecase.ChangePasswordInput, error)
 		PasswordConfirmation: request.PasswordConfirmation}, nil
 }
 
+func toRefreshInput(c *gin.Context) (*usecase.RefreshInput, error) {
+	token, _ := c.Cookie(common.RefreshCookieName)
+	return &usecase.RefreshInput{RefreshToken: token}, nil
+}
+
+func toLogoutInput(c *gin.Context) (*usecase.LogoutInput, error) {
+	token, _ := c.Cookie(common.RefreshCookieName)
+	return &usecase.LogoutInput{RefreshToken: token}, nil
+}
+
 func toSessionListInput(c *gin.Context) (*usecase.SessionListInput, error) {
 	principal, err := authPrincipal(c)
 	if err != nil {
@@ -360,15 +338,41 @@ type authResponse struct {
 
 func (ac *AuthController) writeAuth(write func(*gin.Context, any)) func(*gin.Context, *usecase.AuthOutput) {
 	return func(c *gin.Context, out *usecase.AuthOutput) {
-		c.SetSameSite(http.SameSiteLaxMode)
-		http.SetCookie(c.Writer, &http.Cookie{
-			Name: common.RefreshCookieName, Value: out.RefreshToken, Path: common.PathAPIv1 + common.PathAuth,
-			Expires: out.RefreshTokenExpiresAt, MaxAge: max(0, int(time.Until(out.RefreshTokenExpiresAt).Seconds())),
-			HttpOnly: true, Secure: ac.secureCookies, SameSite: http.SameSiteLaxMode,
-		})
+		setRefreshCookie(c, out.RefreshToken, out.RefreshTokenExpiresAt, ac.secureCookies)
 		write(c, authResponse{AccessToken: out.AccessToken, AccessTokenExpiresAt: out.AccessTokenExpiresAt,
 			ReturnTo: out.ReturnTo, User: presentUser(out.User)})
 	}
+}
+
+func setRefreshCookie(c *gin.Context, token string, expiresAt time.Time, secure bool) {
+	writeRefreshCookie(c, token, expiresAt, max(0, int(time.Until(expiresAt).Seconds())), secure)
+}
+
+func clearRefreshCookie(c *gin.Context, secure bool) {
+	writeRefreshCookie(c, "", time.Unix(1, 0), -1, secure)
+}
+
+func writeRefreshCookie(c *gin.Context, token string, expiresAt time.Time, maxAge int, secure bool) {
+	http.SetCookie(c.Writer, &http.Cookie{Name: common.RefreshCookieName, Value: token,
+		Path: common.PathAPIv1 + common.PathAuth, Expires: expiresAt, MaxAge: maxAge,
+		HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
+}
+
+func (ac *AuthController) writeLogout(c *gin.Context) {
+	clearRefreshCookie(c, ac.secureCookies)
+	writeNoContent(c)
+}
+
+func writeAccepted(c *gin.Context)  { response.Accepted(c, nil) }
+func writeNoContent(c *gin.Context) { response.OK(c, nil) }
+
+func writeSessionList(c *gin.Context, out *usecase.SessionListOutput) {
+	sessions := make([]sessionResponse, len(out.Sessions))
+	for i, session := range out.Sessions {
+		sessions[i] = sessionResponse{ID: session.ID, DeviceInfo: session.DeviceInfo,
+			CreatedAt: session.CreatedAt, ExpiresAt: session.ExpiresAt, Current: session.ID == out.CurrentSessionID}
+	}
+	response.OK(c, sessions)
 }
 
 func presentUser(user model.User) userResponse {

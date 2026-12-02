@@ -199,7 +199,7 @@ func TestUC_01_0004_Exception_CodeExpired(t *testing.T) {
 	})
 	email := "reset-expired@example.com"
 	code := requestPasswordResetCode(t, app, email)
-	time.Sleep(50 * time.Millisecond)
+	waitForTestExpiry(t, 20*time.Millisecond)
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
 		"email": email, "code": code, "password": "NewPassword2",
 	})

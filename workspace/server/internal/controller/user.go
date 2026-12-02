@@ -14,15 +14,21 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
-const avatarMultipartOverhead = 64 << 10
-
 type UserController struct {
-	uc            usecase.UserUsecase
-	avatarMaxSize int64
+	uc                      usecase.UserUsecase
+	avatarMaxSize           int64
+	avatarMultipartOverhead int64
 }
 
-func NewUserController(uc usecase.UserUsecase, avatarMaxSize int64) *UserController {
-	return &UserController{uc: uc, avatarMaxSize: avatarMaxSize}
+type UserControllerOptions struct {
+	Usecase                 usecase.UserUsecase
+	AvatarMaxSize           int64
+	AvatarMultipartOverhead int64
+}
+
+func NewUserController(options UserControllerOptions) *UserController {
+	return &UserController{uc: options.Usecase, avatarMaxSize: options.AvatarMaxSize,
+		avatarMultipartOverhead: options.AvatarMultipartOverhead}
 }
 
 // ViewProfile implements UC-02-0002.
@@ -124,7 +130,7 @@ func (uc *UserController) toAvatarInput(c *gin.Context) (*usecase.UserAvatarInpu
 	if err != nil {
 		return nil, err
 	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, uc.avatarMaxSize+avatarMultipartOverhead)
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, uc.avatarMaxSize+uc.avatarMultipartOverhead)
 	header, err := c.FormFile("avatar")
 	if err != nil {
 		return nil, avatarRequestError(err)

@@ -132,12 +132,16 @@ func get(docs router.Docs, path string) int {
 	r := router.New(
 		router.Middlewares{RequestLogger: noop, CORS: noop, Authenticate: noop},
 		router.Controllers{
-			Health:        controller.NewHealthController(okPinger{}),
-			Auth:          controller.NewAuthController(stubAuth{}, false),
-			User:          controller.NewUserController(stubUsers{}, 5<<20),
-			Friends:       controller.NewFriendController(stubFriends{}),
-			Trip:          controller.NewTripController(stubTrips{}),
-			Notifications: controller.NewNotificationController(stubNotifications{}, time.Second, nil),
+			Health: controller.NewHealthController(okPinger{}),
+			Auth:   controller.NewAuthController(stubAuth{}, false),
+			User: controller.NewUserController(controller.UserControllerOptions{
+				Usecase: stubUsers{}, AvatarMaxSize: 5 << 20, AvatarMultipartOverhead: 64 << 10,
+			}),
+			Friends: controller.NewFriendController(stubFriends{}),
+			Trip:    controller.NewTripController(stubTrips{}),
+			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
+				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,
+			}),
 		},
 		docs,
 	)

@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"strings"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -108,8 +107,8 @@ func (u *notificationUsecase) ReadNotificationsByLink(ctx context.Context, in *N
 	if in.Link == "" {
 		return nil, model.InvalidFields{"link": model.RuleRequired}
 	}
-	if !strings.HasPrefix(in.Link, "/") || strings.HasPrefix(in.Link, "//") || strings.ContainsAny(in.Link, "\\\r\n") {
-		return nil, model.InvalidFields{"link": model.RuleFormat}
+	if err := validateReturnTo(in.Link, "link"); err != nil {
+		return nil, err
 	}
 	count, err := u.notifications.MarkReadByLink(ctx, in.UserID, in.Link)
 	if err != nil {

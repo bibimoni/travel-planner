@@ -43,6 +43,25 @@ func Invoke[Input, Output any](
 	}
 }
 
+func InvokeNoContent[Input any](
+	getInput func(*gin.Context) (*Input, error),
+	run func(context.Context, *Input) error,
+	write func(*gin.Context),
+) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		in, err := getInput(c)
+		if err != nil {
+			response.Error(c, inputError(err))
+			return
+		}
+		if err := run(c.Request.Context(), in); err != nil {
+			response.Error(c, err)
+			return
+		}
+		write(c)
+	}
+}
+
 type StreamOptions struct {
 	HeartbeatInterval time.Duration
 	StillAuthorized   func(context.Context) error

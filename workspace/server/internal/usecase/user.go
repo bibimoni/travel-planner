@@ -59,7 +59,7 @@ func (u *userUsecase) EditProfile(ctx context.Context, in *UserProfileEditInput)
 		switch {
 		case length < 3:
 			fields["username"] = model.RuleTooShort
-		case length > 30:
+		case length > model.UsernameMaxLength:
 			fields["username"] = model.RuleTooLong
 		case !usernamePattern.MatchString(*in.Username):
 			fields["username"] = model.RuleFormat

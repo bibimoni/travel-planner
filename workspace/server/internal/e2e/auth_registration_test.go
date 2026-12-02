@@ -277,7 +277,7 @@ func TestUC_01_0001_Exception_CodeExpired(t *testing.T) {
 	seedTerms(t, app, testTermsVersion)
 	email := "expired@example.com"
 	code := requestRegistrationCode(t, app, email)
-	time.Sleep(50 * time.Millisecond)
+	waitForTestExpiry(t, 20*time.Millisecond)
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
 		"email": email, "code": code, "password": "Password1",
 	})

@@ -178,12 +178,20 @@ func TestUC_01_0002_Extra_RefreshRotation(t *testing.T) {
 	seedAuthUser(t, app, authUserFixture{Email: "refresh@example.com", Username: "refresh.user", Password: "Password1", TermsVersion: testTermsVersion})
 	loggedIn, originalCookie := loginForTest(t, app, "refresh.user")
 
-	// JWT NumericDate values have second precision; move to a new second to observe renewal.
-	time.Sleep(1100 * time.Millisecond)
-	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, originalCookie)
+	var recorder *httptest.ResponseRecorder
+	var rotated authFlowResponse
+	newCookie := originalCookie
+	// JWT NumericDate values have second precision; rotate again if the first token shares that second.
+	require.Eventually(t, func() bool {
+		recorder = postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, newCookie)
+		if recorder.Code != http.StatusOK {
+			return false
+		}
+		rotated = decodeAuthResponse(t, recorder)
+		newCookie = refreshCookie(t, recorder)
+		return rotated.Data.AccessToken != loggedIn.Data.AccessToken
+	}, 2*time.Second, 10*time.Millisecond)
 	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-	rotated := decodeAuthResponse(t, recorder)
-	newCookie := refreshCookie(t, recorder)
 	assert.NotEqual(t, originalCookie.Value, newCookie.Value)
 	assert.NotEqual(t, loggedIn.Data.AccessToken, rotated.Data.AccessToken)
 	assert.Equal(t, accessClaims(t, loggedIn.Data.AccessToken)["sub"], accessClaims(t, rotated.Data.AccessToken)["sub"])
@@ -263,7 +271,7 @@ func TestUC_01_0002_Extra_RefreshExpired(t *testing.T) {
 	seedTerms(t, app, testTermsVersion)
 	seedAuthUser(t, app, authUserFixture{Email: "refresh-expired@example.com", Username: "refresh.expired", Password: "Password1", TermsVersion: testTermsVersion})
 	_, cookie := loginForTest(t, app, "refresh.expired")
-	time.Sleep(50 * time.Millisecond)
+	waitForTestExpiry(t, 20*time.Millisecond)
 	recorder := postJSON(t, app, http.MethodPost, "/api/v1/auth/refresh", nil, cookie)
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, recorder).Code)
