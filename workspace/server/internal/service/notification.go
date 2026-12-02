@@ -91,12 +91,9 @@ func (s *notificationService) Notify(ctx context.Context, recipients []string, e
 				UserID: userID, Type: string(eventType), Title: payload.Title, Body: payload.Body, Link: payload.Link,
 			})
 		}
-		for start := 0; start < len(params); start += s.config.BatchSize {
-			batch, err := s.notifications.CreateBatch(ctx, params[start:min(start+s.config.BatchSize, len(params))])
-			if err != nil {
-				return err
-			}
-			created = append(created, batch...)
+		created, err = s.notifications.CreateFanout(ctx, params, s.config.BatchSize)
+		if err != nil {
+			return err
 		}
 	}
 	if email {

@@ -21,6 +21,18 @@ type notificationRepoStub struct {
 	batchSizes []int
 }
 
+func (r *notificationRepoStub) CreateFanout(ctx context.Context, params []repository.CreateNotificationParams, batchSize int) ([]model.Notification, error) {
+	var created []model.Notification
+	for start := 0; start < len(params); start += batchSize {
+		batch, err := r.CreateBatch(ctx, params[start:min(start+batchSize, len(params))])
+		if err != nil {
+			return nil, err
+		}
+		created = append(created, batch...)
+	}
+	return created, nil
+}
+
 func (r *notificationRepoStub) CreateBatch(_ context.Context, params []repository.CreateNotificationParams) ([]model.Notification, error) {
 	r.mu.Lock()
 	r.batchSizes = append(r.batchSizes, len(params))

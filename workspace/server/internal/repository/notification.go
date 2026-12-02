@@ -47,6 +47,7 @@ type CreateNotificationParams struct {
 }
 
 type NotificationRepository interface {
+	CreateFanout(ctx context.Context, notifications []CreateNotificationParams, batchSize int) ([]model.Notification, error)
 	CreateBatch(ctx context.Context, notifications []CreateNotificationParams) ([]model.Notification, error)
 	List(ctx context.Context, userID string, unreadOnly bool, limit, offset int) ([]model.Notification, int64, error)
 	UnreadCount(ctx context.Context, userID string) (int64, error)
@@ -59,6 +60,28 @@ type notificationRepository struct{ db *gorm.DB }
 
 func NewNotificationRepository(db *gorm.DB) NotificationRepository {
 	return &notificationRepository{db: db}
+}
+
+func (r *notificationRepository) CreateFanout(ctx context.Context, notifications []CreateNotificationParams, batchSize int) ([]model.Notification, error) {
+	if batchSize <= 0 {
+		return nil, fmt.Errorf("notifications batch size must be positive")
+	}
+	var created []model.Notification
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		transactional := &notificationRepository{db: tx}
+		for start := 0; start < len(notifications); start += batchSize {
+			batch, err := transactional.CreateBatch(ctx, notifications[start:min(start+batchSize, len(notifications))])
+			if err != nil {
+				return err
+			}
+			created = append(created, batch...)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 func (r *notificationRepository) CreateBatch(ctx context.Context, notifications []CreateNotificationParams) ([]model.Notification, error) {

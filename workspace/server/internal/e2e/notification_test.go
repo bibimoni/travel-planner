@@ -18,6 +18,7 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -213,6 +214,61 @@ func TestUC_05_0014_Extra_FanoutExceedsInsertBatch(t *testing.T) {
 	var stored int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM notifications WHERE title = ?", "Fan-out complete").Scan(&stored).Error)
 	assert.Equal(t, int64(5), stored)
+}
+
+func TestUC_05_0014_Extra_FanoutRollsBackAndRetriesWithoutDuplicates(t *testing.T) {
+	app := newTestApp(t, func(cfg *config.Config) { cfg.Notifications.BatchSize = 2 })
+	seedTerms(t, app, testTermsVersion)
+	recipients := make([]string, 5)
+	for index := range recipients {
+		recipients[index] = seedAuthUser(t, app, authUserFixture{
+			Email: fmt.Sprintf("atomic-fanout-%d@example.com", index), Username: fmt.Sprintf("atomic.fanout.%d", index),
+			Password: "Password1", TermsVersion: testTermsVersion,
+		})
+	}
+	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_third_atomic_notification() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			IF (SELECT count(*) FROM notifications WHERE title = 'Atomic fan-out') >= 2 THEN
+				RAISE EXCEPTION 'forced middle notification batch failure';
+			END IF;
+			RETURN NEW;
+		END $$`).Error)
+	require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_third_atomic_notification BEFORE INSERT ON notifications
+		FOR EACH ROW EXECUTE FUNCTION fail_third_atomic_notification()`).Error)
+
+	streamCtx, stopStream := context.WithCancel(context.Background())
+	defer stopStream()
+	streams := make([]<-chan []byte, 0, len(recipients))
+	subscriber := platform.NewRedisSubscriber(app.Redis)
+	for _, recipient := range recipients {
+		messages, err := subscriber.Subscribe(streamCtx, "notifications:"+recipient)
+		require.NoError(t, err)
+		streams = append(streams, messages)
+	}
+	err := app.Notifications.Notify(context.Background(), recipients, "test.atomic", model.NotificationPayload{Title: "Atomic fan-out"}, []model.NotificationChannel{model.NotifyChannelInApp})
+	require.Error(t, err)
+	var stored int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM notifications WHERE title = ?", "Atomic fan-out").Scan(&stored).Error)
+	assert.Zero(t, stored, "the failed middle batch rolls back earlier batches too")
+	for _, messages := range streams {
+		select {
+		case message := <-messages:
+			t.Fatalf("an uncommitted fan-out was published: %s", message)
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+
+	require.NoError(t, app.DB.Exec("DROP FUNCTION fail_third_atomic_notification() CASCADE").Error)
+	notifyForTest(t, app, recipients, "test.atomic", model.NotificationPayload{Title: "Atomic fan-out"})
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM notifications WHERE title = ?", "Atomic fan-out").Scan(&stored).Error)
+	assert.Equal(t, int64(5), stored, "retrying the failed event stores each recipient exactly once")
+	for _, messages := range streams {
+		select {
+		case <-messages:
+		case <-time.After(time.Second):
+			t.Fatal("committed notification was not published")
+		}
+	}
 }
 
 func TestUC_05_0014_Extra_SSEPublishesToEveryOpenTab(t *testing.T) {
