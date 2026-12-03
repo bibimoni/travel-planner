@@ -48,6 +48,7 @@ var (
 	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
 
 	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
+	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}
 
 	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
 
@@ -62,6 +63,15 @@ var (
 	ErrCodeInvalid        = &Error{KindInvalid, "CODE_INVALID", "Mã xác minh không đúng"}
 	ErrCodeExpired        = &Error{KindInvalid, "CODE_EXPIRED", "Mã xác minh đã hết hạn hoặc không còn hiệu lực"}
 	ErrSessionRevoked     = &Error{KindUnauthenticated, "SESSION_REVOKED", "Phiên đăng nhập đã kết thúc"}
+
+	ErrCannotAddMember = &Error{KindConflict, "CANNOT_ADD_MEMBER", "Không thêm được thành viên này vào nhóm."}
+
+	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "System request not found."}
+	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "This request has already finished."}
+	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Only a failed or cancelled request can be retried."}
+	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "The assistant is busy, please try again."}
+	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
+	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
 
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}

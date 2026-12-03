@@ -1,0 +1,380 @@
+package e2e
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestUC_05_0007_Basic_SendPrivateRequestAndStreamAnswer is the basic flow:
+// a member sends a private request, the answer streams while it is written,
+// and the request ends hoàn tất with its answer stored.
+func TestUC_05_0007_Basic_SendPrivateRequestAndStreamAnswer(t *testing.T) {
+	app, _ := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-basic", "An")
+
+	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("ignored", "Hoàn Kiếm có gì đẹp?"))
+
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "text/event-stream", recorder.Header().Get("Content-Type"))
+	assert.Contains(t, recorder.Header().Get("Cache-Control"), "no-cache")
+	types := make([]string, 0, 4)
+	for _, event := range events(t, recorder) {
+		types = append(types, event["type"].(string))
+	}
+	assert.Equal(t, []string{"RUN_STARTED", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END", "RUN_FINISHED"}, types,
+		"every AG-UI event reaches the browser as it arrives")
+
+	requestID := requestIDFromRunStarted(t, recorder)
+	assert.NotEqual(t, "ignored", requestID, "the run id is the server's own request id")
+
+	var status, body, answer, aiStatus string
+	require.NoError(t, app.DB.Raw("SELECT status::text, body FROM system_requests WHERE request_id = ?", requestID).
+		Row().Scan(&status, &body))
+	assert.Equal(t, "completed", status)
+	assert.Equal(t, "Hoàn Kiếm có gì đẹp?", body)
+	require.NoError(t, app.DB.Raw(`SELECT m.body, a.status::text FROM system_requests r
+		JOIN messages m ON m.message_id = r.result_message_id
+		JOIN ai_messages a ON a.message_id = m.message_id
+		WHERE r.request_id = ?`, requestID).Row().Scan(&answer, &aiStatus))
+	assert.Equal(t, "Xin chào, mình giúp được gì?", answer)
+	assert.Equal(t, "completed", aiStatus)
+
+	history := requestList(t, app, member)
+	require.Len(t, history.Data.Requests, 1)
+	assert.Equal(t, "completed", history.Data.Requests[0].Status)
+	assert.Equal(t, "Xin chào, mình giúp được gì?", history.Data.Requests[0].Answer,
+		"the sender reopens the chuyến đi and reads the answer again")
+}
+
+// TestUC_05_0007_Alternative_ClarifyingQuestionIsAnAnswer covers 3.1: when days, hours
+// or budget are missing the assistant asks back, and that answer is stored like any other.
+func TestUC_05_0007_Alternative_ClarifyingQuestionIsAnAnswer(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-clarify", "Bình")
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) +
+			textMessage("answer", "Bạn đi mấy ngày, từ mấy giờ đến mấy giờ và ngân sách bao nhiêu?") +
+			runFinished(ctx.RunID)
+	})
+
+	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch Hoàn Kiếm giúp mình"))
+
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	requestID := requestIDFromRunStarted(t, recorder)
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	var answer string
+	require.NoError(t, app.DB.Raw(`SELECT m.body FROM system_requests r
+		JOIN messages m ON m.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).Scan(&answer).Error)
+	assert.Contains(t, answer, "mấy ngày", "a clarifying question is an answer, not an error")
+}
+
+// TestUC_05_0007_Alternative_FAQTool covers 3.3: the assistant calls the faq tool with
+// the run token and quotes the help and policy pages, with their links.
+func TestUC_05_0007_Alternative_FAQTool(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-faq", "Chi")
+	harness.setScript(func(ctx harnessContext) string {
+		sections := callFAQTool(t, harness.app, ctx.Token, "giữ phương án")
+		return runStarted(ctx.RunID) +
+			`{"type":"TOOL_CALL_START","toolCallId":"call-1","toolCallName":"faq"}` + "\n" +
+			`{"type":"TOOL_CALL_ARGS","toolCallId":"call-1","delta":"{\"q\":\"giữ phương án\"}"}` + "\n" +
+			`{"type":"TOOL_CALL_END","toolCallId":"call-1"}` + "\n" +
+			textMessage("answer", sections) +
+			runFinished(ctx.RunID)
+	})
+
+	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Giữ phương án thế nào?"))
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	requestID := requestIDFromRunStarted(t, recorder)
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+
+	var toolName, toolStatus string
+	require.NoError(t, app.DB.Raw(`SELECT t.tool_name, t.status FROM system_requests r
+		JOIN tool_calls t ON t.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).
+		Row().Scan(&toolName, &toolStatus))
+	assert.Equal(t, "faq", toolName)
+	assert.Equal(t, "completed", toolStatus)
+}
+
+// TestUC_05_0007_Alternative_RetryStartsANewRun covers 4.2: a failed request is retried
+// on its original text, and the retry is its own run linked to the original.
+func TestUC_05_0007_Alternative_RetryStartsANewRun(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-retry", "Dung")
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + `{"type":"RUN_ERROR","message":"hết thời gian chờ"}` + "\n" + runFinished(ctx.RunID)
+	})
+	first := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Gợi ý 2 ngày Hoàn Kiếm"))
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	originalID := requestIDFromRunStarted(t, first)
+
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + textMessage("answer", "Đây là phương án 2 ngày.") + runFinished(ctx.RunID)
+	})
+	retried := authorizedJSON(t, app, member.token, http.MethodPost,
+		"/api/v1/trips/"+member.tripID+"/system-requests/"+originalID+"/retry", nil)
+
+	require.Equal(t, http.StatusOK, retried.Code, retried.Body.String())
+	retryID := requestIDFromRunStarted(t, retried)
+	assert.NotEqual(t, originalID, retryID, "each retry is its own run")
+
+	var retryOf, body string
+	require.NoError(t, app.DB.Raw("SELECT retry_of_id, body FROM system_requests WHERE request_id = ?", retryID).
+		Row().Scan(&retryOf, &body))
+	assert.Equal(t, originalID, retryOf, "the retry points at the original")
+	assert.Equal(t, "Gợi ý 2 ngày Hoàn Kiếm", body, "the retry keeps the original text")
+
+	history := requestList(t, app, member)
+	require.Len(t, history.Data.Requests, 2)
+	assert.Equal(t, originalID, history.Data.Requests[1].RetryOfID)
+}
+
+// TestUC_05_0007_Exception_RetryRefusedUnlessFailedOrCancelled keeps the retry honest.
+func TestUC_05_0007_Exception_RetryRefusedUnlessFailedOrCancelled(t *testing.T) {
+	app, _ := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-retry-refused", "Em")
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
+	requestID := requestIDFromRunStarted(t, sent)
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+
+	retried := authorizedJSON(t, app, member.token, http.MethodPost,
+		"/api/v1/trips/"+member.tripID+"/system-requests/"+requestID+"/retry", nil)
+
+	assert.Equal(t, http.StatusConflict, retried.Code, retried.Body.String())
+	assert.Equal(t, "REQUEST_NOT_RETRYABLE", decodeAuthResponse(t, retried).Code)
+}
+
+// TestUC_05_0007_Exception_SessionExpired covers the expired-session exception:
+// no request is accepted and nothing is stored.
+func TestUC_05_0007_Exception_SessionExpired(t *testing.T) {
+	app, _ := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-expired", "Phúc")
+
+	unverified := sendRequest(t, app, "not-a-token", member.tripID, runAgentInput("", "Câu hỏi"))
+	assert.Equal(t, http.StatusUnauthorized, unverified.Code)
+	assert.Equal(t, "UNAUTHENTICATED", decodeAuthResponse(t, unverified).Code)
+
+	_, _ = loginForTest(t, app, member.email)
+	loggedOut, cookie := loginForTest(t, app, member.email)
+	postJSON(t, app, http.MethodPost, "/api/v1/auth/logout", nil, cookie)
+	again := sendRequest(t, app, loggedOut.Data.AccessToken, member.tripID, runAgentInput("", "Câu hỏi"))
+	assert.Equal(t, http.StatusUnauthorized, again.Code)
+	assert.Equal(t, "SESSION_REVOKED", decodeAuthResponse(t, again).Code)
+
+	var count int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM system_requests").Scan(&count).Error)
+	assert.Zero(t, count, "a refused request leaves nothing behind")
+}
+
+// TestUC_05_0007_Exception_RemovedMemberOrReadOnlyTrip covers the other step-2 exception:
+// a removed member and an ended chuyến đi are both refused.
+func TestUC_05_0007_Exception_RemovedMemberOrReadOnlyTrip(t *testing.T) {
+	app, _ := newRequestApp(t)
+	leader := seedRequestUser(t, app, "requests-removed", "Giang")
+	removed := addTripMember(t, app, leader, "requests-removed-member", "Hà")
+	require.NoError(t, app.DB.Exec(`UPDATE group_members SET left_at = joined_at
+		WHERE group_id = ? AND user_id = ?`, leader.groupID, removed.id).Error)
+
+	refused := sendRequest(t, app, removed.token, leader.tripID, runAgentInput("", "Câu hỏi"))
+	assert.Equal(t, http.StatusNotFound, refused.Code, "a removed member no longer sees the chuyến đi")
+	assert.Equal(t, "TRIP_NOT_FOUND", decodeAuthResponse(t, refused).Code)
+
+	require.NoError(t, app.DB.Exec("UPDATE trips SET status = 'ended', ended_at = now() WHERE trip_id = ?", leader.tripID).Error)
+	ended := sendRequest(t, app, leader.token, leader.tripID, runAgentInput("", "Câu hỏi"))
+	assert.Equal(t, http.StatusConflict, ended.Code, ended.Body.String())
+	assert.Equal(t, "TRIP_ENDED", decodeAuthResponse(t, ended).Code)
+
+	var count int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM system_requests").Scan(&count).Error)
+	assert.Zero(t, count)
+}
+
+// TestUC_05_0007_Exception_NonMemberCannotSendOrRead keeps private requests private (NFR-03).
+func TestUC_05_0007_Exception_NonMemberCannotSendOrRead(t *testing.T) {
+	app, _ := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-outsider", "Inh")
+	outsider := seedRequestUser(t, app, "requests-outsider-2", "Kim")
+
+	sent := sendRequest(t, app, outsider.token, member.tripID, runAgentInput("", "Câu hỏi"))
+	assert.Equal(t, http.StatusNotFound, sent.Code)
+	assert.Equal(t, "TRIP_NOT_FOUND", decodeAuthResponse(t, sent).Code)
+
+	listed := authorizedJSON(t, app, outsider.token, http.MethodGet, "/api/v1/trips/"+member.tripID+"/system-requests", nil)
+	assert.Equal(t, http.StatusNotFound, listed.Code, "an outsider must not learn that the trip exists")
+}
+
+// TestUC_05_0007_Exception_ErrorEndsTheRequestAsFailed covers the step-3 exception:
+// a run that fails leaves the request lỗi with a readable message.
+func TestUC_05_0007_Exception_ErrorEndsTheRequestAsFailed(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-failed", "Lan")
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + `{"type":"RUN_ERROR","message":"máy chủ mô hình không trả lời"}` + "\n" + runFinished(ctx.RunID)
+	})
+
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
+	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
+	requestID := requestIDFromRunStarted(t, sent)
+
+	assert.Equal(t, "failed", waitForRequest(t, app, member, requestID))
+}
+
+// TestUC_05_0007_Exception_TimeoutEndsTheRequestAsFailed needs the Harness to stop
+// answering; the run timeout then ends the request as lỗi instead of hanging.
+func TestUC_05_0007_Exception_TimeoutEndsTheRequestAsFailed(t *testing.T) {
+	t.Skip("covered by the Harness tests: Gin only relays what the Harness sends after its run timeout")
+}
+
+// TestUC_05_0007_Exception_CancelMarksARunningRequestCancelled covers the last step-3
+// exception: the sender cancels while the run is still going, and the request ends đã hủy.
+func TestUC_05_0007_Exception_CancelMarksARunningRequestCancelled(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-cancel", "Minh")
+	release := make(chan struct{})
+	harness.setScript(func(ctx harnessContext) string {
+		<-release
+		return runStarted(ctx.RunID) + textMessage("answer", "Đã trả lời xong") + runFinished(ctx.RunID)
+	})
+
+	// The run stays open until the Harness is released, so the cancel arrives first.
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() { done <- sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi dài")) }()
+	requestID := runIDOfPending(t, app, member)
+
+	cancelled := authorizedJSON(t, app, member.token, http.MethodPost,
+		"/api/v1/trips/"+member.tripID+"/system-requests/"+requestID+"/cancel", nil)
+	require.Equal(t, http.StatusOK, cancelled.Code, cancelled.Body.String())
+	var cancelEnvelope requestEnvelope
+	decodeTestJSON(t, cancelled, &cancelEnvelope)
+	assert.Equal(t, "cancelled", cancelEnvelope.Data.Status)
+
+	again := authorizedJSON(t, app, member.token, http.MethodPost,
+		"/api/v1/trips/"+member.tripID+"/system-requests/"+requestID+"/cancel", nil)
+	assert.Equal(t, http.StatusConflict, again.Code, again.Body.String())
+	assert.Equal(t, "REQUEST_NOT_CANCELLABLE", decodeAuthResponse(t, again).Code)
+
+	close(release)
+	<-done
+
+	finished := waitForRequest(t, app, member, requestID)
+	assert.Equal(t, "cancelled", finished, "a cancel that arrived first ends the request đã hủy")
+
+	// A run that returns after its cancel must not resurrect the answer: it is not
+	// stored as a completed answer, and the request keeps the cancelled state.
+	var answers int64
+	require.NoError(t, app.DB.Raw(`SELECT count(*) FROM system_requests r
+		JOIN ai_messages a ON a.message_id = r.result_message_id
+		WHERE r.request_id = ? AND a.status = 'completed'`, requestID).Scan(&answers).Error)
+	assert.Zero(t, answers, "a cancelled run does not produce a completed answer")
+}
+
+// TestUC_05_0007_Extra_CompletedResultIsNotLostToALateCancel covers the delivery rule of
+// UC-05-0007 step 3: a result that finished before the cancel arrived is still delivered.
+func TestUC_05_0007_Extra_CompletedResultIsNotLostToALateCancel(t *testing.T) {
+	app, _ := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-late-cancel", "Nga")
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi nhanh"))
+	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
+	requestID := requestIDFromRunStarted(t, sent)
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+
+	cancelled := authorizedJSON(t, app, member.token, http.MethodPost,
+		"/api/v1/trips/"+member.tripID+"/system-requests/"+requestID+"/cancel", nil)
+	assert.Equal(t, http.StatusConflict, cancelled.Code, "a finished request cannot be cancelled")
+	assert.Equal(t, "REQUEST_NOT_CANCELLABLE", decodeAuthResponse(t, cancelled).Code)
+
+	var status, answer string
+	require.NoError(t, app.DB.Raw(`SELECT r.status::text, m.body FROM system_requests r
+		JOIN messages m ON m.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).
+		Row().Scan(&status, &answer))
+	assert.Equal(t, "completed", status, "the result stays delivered")
+	assert.Equal(t, "Xin chào, mình giúp được gì?", answer)
+}
+
+// TestUC_05_0007_Extra_HistoryOnlyCarriesTheSendersOwnRequests keeps another member's
+// private requests out of the run (NFR-04).
+func TestUC_05_0007_Extra_HistoryOnlyCarriesTheSendersOwnRequests(t *testing.T) {
+	app, harness := newRequestApp(t)
+	leader := seedRequestUser(t, app, "requests-history", "Nam")
+	member := addTripMember(t, app, leader, "requests-history-member", "Oanh")
+
+	leaderRun := sendRequest(t, app, leader.token, leader.tripID, runAgentInput("", "Bí mật của trưởng nhóm"))
+	leaderRequest := requestIDFromRunStarted(t, leaderRun)
+	require.Equal(t, "completed", waitForRequest(t, app, leader, leaderRequest))
+
+	firstRun := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi đầu của thành viên"))
+	firstRequest := requestIDFromRunStarted(t, firstRun)
+	require.Equal(t, "completed", waitForRequest(t, app, member, firstRequest))
+	sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi thứ hai"))
+
+	history := historyOf(t, harness)
+	contents := make([]string, 0, len(history))
+	for _, message := range history {
+		contents = append(contents, message["content"].(string))
+	}
+	assert.NotContains(t, contents, "Bí mật của trưởng nhóm", "the leader's private request must never reach this run")
+	assert.Contains(t, contents, "Câu hỏi đầu của thành viên", "the sender's own earlier request is remembered")
+	assert.Equal(t, "Câu hỏi thứ hai", contents[len(contents)-1])
+
+	leaderHistory := requestList(t, app, leader)
+	assert.Len(t, leaderHistory.Data.Requests, 1, "the leader still sees only their own request")
+}
+
+// TestUC_05_0007_Extra_ClientDisconnectDoesNotCancelTheRun covers the delivery rule:
+// the browser leaving does not stop the run and its result is still stored.
+func TestUC_05_0007_Extra_ClientDisconnectDoesNotCancelTheRun(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-disconnect", "Quân")
+	release := make(chan struct{})
+	harness.setScript(func(ctx harnessContext) string {
+		<-release
+		return runStarted(ctx.RunID) + textMessage("answer", "Kết quả sau khi rời trang") + runFinished(ctx.RunID)
+	})
+
+	// The browser leaves before the answer exists: the request must finish anyway.
+	go func() { _ = sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi dài")) }()
+	requestID := runIDOfPending(t, app, member)
+	close(release)
+
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	var answer string
+	require.NoError(t, app.DB.Raw(`SELECT m.body FROM system_requests r
+		JOIN messages m ON m.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).Scan(&answer).Error)
+	assert.Equal(t, "Kết quả sau khi rời trang", answer)
+}
+
+// TestUC_05_0007_Basic_AddMemberTemporarily checks the temporary member endpoint the
+// partial group needs until slice 2's lời mời lands.
+func TestUC_05_0007_Basic_AddMemberTemporarily(t *testing.T) {
+	app, _ := newRequestApp(t)
+	leader := seedRequestUser(t, app, "requests-add", "Sơn")
+	guest := seedFriendUser(t, app, "requests-add-guest", "Tâm")
+
+	added := authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
+		map[string]any{"email": guest.email})
+	require.Equal(t, http.StatusCreated, added.Code, added.Body.String())
+	var envelope requestEnvelope
+	decodeTestJSON(t, added, &envelope)
+	assert.Equal(t, guest.id, envelope.Data.UserID)
+	assert.Equal(t, "member", envelope.Data.Role)
+
+	trip := authorizedJSON(t, app, guest.token, http.MethodGet, "/api/v1/trips/"+leader.tripID, nil)
+	require.Equal(t, http.StatusOK, trip.Code, trip.Body.String())
+	var detail requestEnvelope
+	decodeTestJSON(t, trip, &detail)
+	assert.Equal(t, "member", detail.Data.Role, "the new member sees the trip and their own role")
+	assert.Len(t, detail.Data.Members, 2)
+
+	twice := authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
+		map[string]any{"email": guest.email})
+	assert.Equal(t, http.StatusConflict, twice.Code, "adding the same person twice is refused")
+	assert.Equal(t, "CANNOT_ADD_MEMBER", decodeAuthResponse(t, twice).Code)
+
+	byMember := authorizedJSON(t, app, guest.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
+		map[string]any{"user_id": guest.id})
+	assert.Equal(t, http.StatusForbidden, byMember.Code, "only the Trưởng nhóm adds members")
+}

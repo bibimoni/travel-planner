@@ -1,0 +1,138 @@
+package e2e
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// fakeHarness stands in for the Harness: it answers POST /run with a scripted AG-UI
+// SSE stream and remembers the RunAgentInput it received.
+type fakeHarness struct {
+	app    *testApp
+	server *httptest.Server
+	mutex  sync.Mutex
+	run    harnessCall
+	script func(ctx harnessContext) string
+	calls  int
+}
+
+// harnessContext is what a script may look at while answering one run.
+type harnessContext struct {
+	RunID  string
+	Token  string
+	Input  map[string]any
+	CallID int
+}
+
+type harnessCall struct {
+	RunID string
+	Token string
+	Input map[string]any
+}
+
+func newFakeHarness(t *testing.T) *fakeHarness {
+	t.Helper()
+	harness := &fakeHarness{}
+	harness.script = func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + textMessage("answer", "Xin chào, mình giúp được gì?") + runFinished(ctx.RunID)
+	}
+	harness.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		var input map[string]any
+		require.NoError(t, json.Unmarshal(body, &input))
+		runID, _ := input["runId"].(string)
+
+		harness.mutex.Lock()
+		harness.calls++
+		call := harnessCall{RunID: runID, Token: r.Header.Get("X-Run-Token"), Input: input}
+		harness.run = call
+		script, calls := harness.script, harness.calls
+		harness.mutex.Unlock()
+
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		reply := script(harnessContext{RunID: runID, Token: call.Token, Input: input, CallID: calls})
+		for _, event := range strings.Split(reply, "\n") {
+			if event == "" {
+				continue
+			}
+			if _, err := io.WriteString(w, "data: "+event+"\n\n"); err != nil {
+				return
+			}
+			w.(http.Flusher).Flush()
+		}
+	}))
+	t.Cleanup(harness.server.Close)
+	return harness
+}
+
+func (h *fakeHarness) url() string { return h.server.URL }
+
+// lastRun is the RunAgentInput the Harness received most recently.
+func (h *fakeHarness) lastRun(t *testing.T) harnessCall {
+	t.Helper()
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	return h.run
+}
+
+func (h *fakeHarness) runCount() int {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	return h.calls
+}
+
+// script changes how the Harness answers; script sees the call it is answering.
+func (h *fakeHarness) setScript(script func(ctx harnessContext) string) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.script = script
+}
+
+func runStarted(runID string) string {
+	return `{"type":"RUN_STARTED","threadId":"t","runId":"` + runID + `"}`
+}
+
+func runFinished(runID string) string {
+	return `{"type":"RUN_FINISHED","threadId":"t","runId":"` + runID + `"}`
+}
+
+// textMessage is one whole assistant answer as AG-UI deltas plus start/end.
+func textMessage(messageID, text string) string {
+	return `{"type":"TEXT_MESSAGE_START","messageId":"` + messageID + `","role":"assistant"}` + "\n" +
+		`{"type":"TEXT_MESSAGE_CONTENT","messageId":"` + messageID + `","delta":` + quote(text) + `}` + "\n" +
+		`{"type":"TEXT_MESSAGE_END","messageId":"` + messageID + `"}`
+}
+
+func quote(text string) string {
+	encoded, _ := json.Marshal(text)
+	return string(encoded)
+}
+
+// callFAQTool calls GET /api/v1/agent/faq the way the Harness tool would, with the run
+// token, and returns the sections it got back.
+func callFAQTool(t *testing.T, app *testApp, token, query string) string {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/agent/faq?q="+url.QueryEscape(query), nil)
+	request.Header.Set("Authorization", "Bearer "+token)
+	recorder := httptest.NewRecorder()
+	app.Handler.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	var envelope struct {
+		Data struct {
+			Sections []string `json:"sections"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &envelope))
+	require.NotEmpty(t, envelope.Data.Sections)
+	return strings.Join(envelope.Data.Sections, "\n\n")
+}

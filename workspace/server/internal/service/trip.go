@@ -15,8 +15,9 @@ import (
 )
 
 type TripService interface {
-	// Create stores a validated draft as a trip whose group owns the given Matrix room.
-	Create(ctx context.Context, draft model.TripDraft, conversationID string) (model.Trip, error)
+	// Create stores a validated draft as a trip whose group owns the given Matrix room and
+	// whose creator is its Trưởng nhóm.
+	Create(ctx context.Context, draft model.TripDraft, creatorID, conversationID string) (model.Trip, error)
 	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
 	Get(ctx context.Context, id string) (model.Trip, error)
 }
@@ -29,7 +30,7 @@ func NewTripService(trips repository.TripRepository) TripService {
 	return &tripService{trips: trips}
 }
 
-func (s *tripService) Create(ctx context.Context, draft model.TripDraft, conversationID string) (model.Trip, error) {
+func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creatorID, conversationID string) (model.Trip, error) {
 	if conversationID == "" {
 		return model.Trip{}, fmt.Errorf("%w: conversation id is required", model.ErrInvalidInput)
 	}
@@ -37,6 +38,7 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, convers
 		Name:           draft.Name,
 		Description:    draft.Description,
 		ConversationID: conversationID,
+		CreatorID:      creatorID,
 	})
 }
 

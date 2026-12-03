@@ -19,10 +19,11 @@ type CreateTripParams struct {
 	Name           string
 	Description    string
 	ConversationID string // Matrix room_id
+	CreatorID      string // becomes the nhóm's Trưởng nhóm
 }
 
 type TripRepository interface {
-	// Create stores the group, its conversation and the trip in one transaction.
+	// Create stores the group, its conversation, the trip and the creator's leader stint in one transaction.
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
 	// GetByID returns model.ErrNotFound when no trip has this id.
 	GetByID(ctx context.Context, id string) (model.Trip, error)
@@ -50,6 +51,9 @@ func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.
 		trip := tripRow{GroupID: group.GroupID, Name: p.Name, Description: nullable(p.Description)}
 		if err := tx.Omit("Conversation").Create(&trip).Error; err != nil {
 			return fmt.Errorf("insert trip: %w", err)
+		}
+		if err := addLeaderStint(tx, group.GroupID, p.CreatorID); err != nil {
+			return err
 		}
 		tripID = trip.TripID
 		return nil

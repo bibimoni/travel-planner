@@ -1,0 +1,222 @@
+package controller
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common/response"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
+)
+
+type SystemRequestController struct {
+	uc                usecase.SystemRequestUsecase
+	heartbeatInterval time.Duration
+}
+
+type SystemRequestControllerOptions struct {
+	Usecase           usecase.SystemRequestUsecase
+	HeartbeatInterval time.Duration
+}
+
+func NewSystemRequestController(options SystemRequestControllerOptions) *SystemRequestController {
+	return &SystemRequestController{uc: options.Usecase, heartbeatInterval: options.HeartbeatInterval}
+}
+
+// SendRequest implements UC-05-0007 (private only): the answer streams back as AG-UI events.
+//
+//	@Summary	Send a private yêu cầu hệ thống and stream the AG-UI answer
+//	@Tags		system-requests
+//	@Accept		json
+//	@Produce	text/event-stream
+//	@Param		trip_id	path		string				true	"Trip id (UUID)"
+//	@Param		body	body		object				true	"AG-UI RunAgentInput"
+//	@Success	200		{string}	string				"event: message; data: AG-UI event"
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.messages: REQUIRED, TOO_LONG, INVALID"
+//	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/trips/{trip_id}/system-requests [post]
+func (sc *SystemRequestController) SendRequest() gin.HandlerFunc {
+	return InvokeStream(toSendRequestInput, sc.uc.Send, presentRunEvent,
+		StreamOptions{HeartbeatInterval: sc.heartbeatInterval})
+}
+
+// CancelRequest implements UC-05-0007 exception: the sender cancels their own running request.
+//
+//	@Summary	Cancel a running yêu cầu hệ thống
+//	@Tags		system-requests
+//	@Produce	json
+//	@Param		trip_id		path		string	true	"Trip id (UUID)"
+//	@Param		request_id	path		string	true	"Request id (UUID)"
+//	@Success	200			{object}	response.OKBody{data=systemRequestResponse}
+//	@Failure	401			{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403			{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404			{object}	response.ErrorBody	"TRIP_NOT_FOUND; REQUEST_NOT_FOUND"
+//	@Failure	409			{object}	response.ErrorBody	"REQUEST_NOT_CANCELLABLE"
+//	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.request_id: INVALID_FORMAT"
+//	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/trips/{trip_id}/system-requests/{request_id}/cancel [post]
+func (sc *SystemRequestController) CancelRequest() gin.HandlerFunc {
+	return Invoke(toRequestInput, sc.uc.Cancel, writeCancel)
+}
+
+// RetryRequest implements UC-05-0007 alternative 4.2: a new run on the original text.
+// It reaches InvokeStream through usecase.RetryRequest, whose Output is the new run's
+// stream, so the SSE flow is identical to sending a request.
+//
+//	@Summary	Retry a failed or cancelled yêu cầu hệ thống and stream the new run
+//	@Tags		system-requests
+//	@Produce	text/event-stream
+//	@Param		trip_id		path		string				true	"Trip id (UUID)"
+//	@Param		request_id	path		string				true	"Request id (UUID)"
+//	@Success	200			{string}	string				"event: message; data: AG-UI event"
+//	@Failure	401			{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403			{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404			{object}	response.ErrorBody	"TRIP_NOT_FOUND; REQUEST_NOT_FOUND"
+//	@Failure	409			{object}	response.ErrorBody	"REQUEST_NOT_RETRYABLE; TRIP_ENDED"
+//	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.request_id: INVALID_FORMAT"
+//	@Failure	503			{object}	response.ErrorBody	"ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE"
+//	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/trips/{trip_id}/system-requests/{request_id}/retry [post]
+func (sc *SystemRequestController) RetryRequest() gin.HandlerFunc {
+	return InvokeStream(toRequestInput, retryStream(sc.uc), presentRunEvent,
+		StreamOptions{HeartbeatInterval: sc.heartbeatInterval})
+}
+
+// retryStream unwraps the retried run's events: the controller streams them, it does not
+// return the new request row in the body (AG-UI clients take the runId from RUN_STARTED).
+func retryStream(uc usecase.SystemRequestUsecase) func(ctx context.Context, in *usecase.CancelRequestInput) (<-chan []byte, error) {
+	return func(ctx context.Context, in *usecase.CancelRequestInput) (<-chan []byte, error) {
+		out, err := uc.Retry(ctx, &usecase.RetryRequestInput{
+			UserID: in.UserID, TripID: in.TripID, RequestID: in.RequestID,
+		})
+		if err != nil {
+			return nil, err
+		}
+		return out.Events, nil
+	}
+}
+
+// ListRequests implements UC-05-0007: the sender reopens the chuyến đi and reads their own requests.
+//
+//	@Summary	List the caller's own yêu cầu hệ thống in a trip
+//	@Tags		system-requests
+//	@Produce	json
+//	@Param		trip_id		path		string	true	"Trip id (UUID)"
+//	@Param		page		query		int		false	"Page number"
+//	@Param		page_size	query		int		false	"Items per page (defaults from config)"
+//	@Success	200			{object}	response.OKBody{data=systemRequestListResponse}
+//	@Failure	401			{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403			{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404			{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.page/page_size: INVALID_INPUT"
+//	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/trips/{trip_id}/system-requests [get]
+func (sc *SystemRequestController) ListRequests() gin.HandlerFunc {
+	return Invoke(toListRequestsInput, sc.uc.List, writeRequestList)
+}
+
+// ── Input: request → use-case input.
+
+func toSendRequestInput(c *gin.Context) (*usecase.SendRequestInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	body, err := io.ReadAll(c.Request.Body)
+	if err != nil {
+		return nil, model.ErrMalformed
+	}
+	return &usecase.SendRequestInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID), Body: body}, nil
+}
+
+func toRequestInput(c *gin.Context) (*usecase.CancelRequestInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	return &usecase.CancelRequestInput{
+		UserID: principal.UserID, TripID: c.Param(common.ParamTripID), RequestID: c.Param(common.ParamRequestID),
+	}, nil
+}
+
+func toListRequestsInput(c *gin.Context) (*usecase.ListRequestsInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	var query requestListQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
+		return nil, queryInputError(c, err)
+	}
+	return &usecase.ListRequestsInput{
+		UserID: principal.UserID, TripID: c.Param(common.ParamTripID), Page: query.Page, Size: query.PageSize,
+	}, nil
+}
+
+// ── Output: presenters.
+
+// presentRunEvent relays one Harness AG-UI event under one SSE event name. The payload is
+// already JSON, so it is passed as a raw message and never re-quoted.
+func presentRunEvent(event []byte) (string, any) { return "message", json.RawMessage(event) }
+
+type requestListQuery struct {
+	Page     int `form:"page" binding:"omitempty,gte=0"`
+	PageSize int `form:"page_size" binding:"omitempty,gte=0"`
+}
+
+type systemRequestResponse struct {
+	ID         string         `json:"id"`
+	RetryOfID  string         `json:"retry_of_id,omitempty"`
+	Kind       string         `json:"kind"`
+	Body       string         `json:"body"`
+	Status     string         `json:"status"`
+	Result     map[string]any `json:"result,omitempty"`
+	Answer     string         `json:"answer,omitempty"`
+	CreatedAt  time.Time      `json:"created_at"`
+	FinishedAt *time.Time     `json:"finished_at,omitempty"`
+}
+
+type systemRequestListResponse struct {
+	Requests []systemRequestResponse `json:"requests"`
+	Page     int                     `json:"page"`
+	PageSize int                     `json:"page_size"`
+}
+
+func presentRequest(request model.SystemRequest) systemRequestResponse {
+	presented := systemRequestResponse{
+		ID: request.ID, RetryOfID: request.RetryOfID, Kind: request.Kind, Body: request.Body,
+		Status: string(request.Status), CreatedAt: request.CreatedAt, FinishedAt: request.FinishedAt,
+	}
+	presented.Answer = request.Answer
+	if len(request.Result) > 0 {
+		// result is whatever the run recorded; a stored failure carries only its reason.
+		var stored map[string]any
+		if json.Unmarshal(request.Result, &stored) == nil {
+			presented.Result = stored
+		}
+	}
+	return presented
+}
+
+func writeCancel(c *gin.Context, out *usecase.CancelRequestOutput) {
+	response.OK(c, presentRequest(out.Request))
+}
+
+func writeRequestList(c *gin.Context, out *usecase.ListRequestsOutput) {
+	presented := make([]systemRequestResponse, 0, len(out.Requests))
+	for _, request := range out.Requests {
+		presented = append(presented, presentRequest(request))
+	}
+	response.OK(c, systemRequestListResponse{Requests: presented, Page: out.Page, PageSize: out.PageSize})
+}

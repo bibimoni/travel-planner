@@ -6,6 +6,7 @@ import (
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 )
 
 // Docs serves Swagger UI when set; main sets it only in development.
@@ -15,6 +16,10 @@ type Middlewares struct {
 	RequestLogger gin.HandlerFunc
 	CORS          gin.HandlerFunc
 	Authenticate  gin.HandlerFunc
+	// RequireTripRole guards the member routes of one chuyến đi; nil means no guard.
+	RequireTripRole gin.HandlerFunc
+	// RequireRunTool guards one agent tool route with the run token that allows that tool.
+	RequireRunTool func(tool string) gin.HandlerFunc
 }
 
 type Controllers struct {
@@ -23,6 +28,8 @@ type Controllers struct {
 	User          *controller.UserController
 	Friends       *controller.FriendController
 	Trip          *controller.TripController
+	Requests      *controller.SystemRequestController
+	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
 }
 
@@ -90,6 +97,24 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		{
 			trips.POST("", c.Trip.CreateTrip())
 			trips.GET(common.PathTripID, c.Trip.GetTrip())
+		}
+		memberTrips := protected.Group(common.PathTrips + common.PathTripID)
+		if mw.RequireTripRole != nil {
+			memberTrips.Use(mw.RequireTripRole)
+		}
+		{
+			memberTrips.POST(common.PathMembers, c.Trip.AddMember())
+			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
+			memberTrips.POST(common.PathSystemRequests, c.Requests.SendRequest())
+			memberTrips.POST(common.PathSystemRequests+common.PathRequestID+common.PathCancel, c.Requests.CancelRequest())
+			memberTrips.POST(common.PathSystemRequests+common.PathRequestID+common.PathRetry, c.Requests.RetryRequest())
+		}
+
+		// Agent routes take a run token only, never a user token: the middleware tier is
+		// nested inside `protected` but ignores its auth and re-reads the header itself.
+		agent := v1.Group(common.PathAgent)
+		if mw.RequireRunTool != nil {
+			agent.GET(common.PathFAQ, mw.RequireRunTool(middleware.AgentToolFAQ), c.Agent.FAQ())
 		}
 		notifications := protected.Group(common.PathNotifications)
 		{

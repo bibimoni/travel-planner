@@ -1,5 +1,12 @@
 basePath: /
 definitions:
+  controller.addMemberRequest:
+    properties:
+      email:
+        type: string
+      user_id:
+        type: string
+    type: object
   controller.authResponse:
     properties:
       access_token:
@@ -30,6 +37,13 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  controller.faqResponse:
+    properties:
+      sections:
+        items:
+          type: string
+        type: array
     type: object
   controller.forgotPasswordRequest:
     properties:
@@ -115,6 +129,19 @@ definitions:
     required:
     - email
     - password
+    type: object
+  controller.memberResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      joined_at:
+        type: string
+      role:
+        type: string
+      user_id:
+        type: string
     type: object
   controller.notificationCountResponse:
     properties:
@@ -256,6 +283,62 @@ definitions:
       id:
         type: string
     type: object
+  controller.systemRequestListResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      requests:
+        items:
+          $ref: '#/definitions/controller.systemRequestResponse'
+        type: array
+    type: object
+  controller.systemRequestResponse:
+    properties:
+      answer:
+        type: string
+      body:
+        type: string
+      created_at:
+        type: string
+      finished_at:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      result:
+        additionalProperties: {}
+        type: object
+      retry_of_id:
+        type: string
+      status:
+        type: string
+    type: object
+  controller.tripDetailResponse:
+    properties:
+      conversation_id:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      group_id:
+        type: string
+      id:
+        type: string
+      members:
+        items:
+          $ref: '#/definitions/controller.memberResponse'
+        type: array
+      name:
+        type: string
+      role:
+        type: string
+      status:
+        type: string
+    type: object
   controller.tripResponse:
     properties:
       conversation_id:
@@ -330,6 +413,44 @@ info:
   title: HarmoTrek API
   version: "1.0"
 paths:
+  /api/v1/agent/faq:
+    get:
+      parameters:
+      - description: Words to look for; empty returns every section
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.faqResponse'
+              type: object
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Read the help and policy pages for a run (run token only)
+      tags:
+      - agent
   /api/v1/auth/login:
     post:
       consumes:
@@ -1357,6 +1478,14 @@ paths:
           description: MALFORMED_REQUEST
           schema:
             $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
         "422":
           description: 'INVALID_INPUT; errors.name: REQUIRED, TOO_LONG'
           schema:
@@ -1365,7 +1494,7 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
-      summary: Create a trip
+      summary: Create a trip and become its Trưởng nhóm
       tags:
       - trips
   /api/v1/trips/{trip_id}:
@@ -1386,8 +1515,16 @@ paths:
             - $ref: '#/definitions/response.OKBody'
             - properties:
                 data:
-                  $ref: '#/definitions/controller.tripResponse'
+                  $ref: '#/definitions/controller.tripDetailResponse'
               type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
         "404":
           description: TRIP_NOT_FOUND
           schema:
@@ -1400,9 +1537,282 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
-      summary: Get a trip
+      summary: Get a trip with its members and the caller's role
       tags:
       - trips
+  /api/v1/trips/{trip_id}/members:
+    post:
+      consumes:
+      - application/json
+      description: 'Temporary: slice 2 replaces this endpoint with UC-04-0001 lời
+        mời. No lời mời row and no notification are created.'
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Person to add, by user id or e-mail
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.addMemberRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.memberResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN; ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: CANNOT_ADD_MEMBER; TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT; errors.email:
+            INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Add a member directly (temporary, replaced by lời mời)
+      tags:
+      - trips
+  /api/v1/trips/{trip_id}/system-requests:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (defaults from config)
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.systemRequestListResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.page/page_size: INVALID_INPUT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List the caller's own yêu cầu hệ thống in a trip
+      tags:
+      - system-requests
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: AG-UI RunAgentInput
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: 'event: message; data: AG-UI event'
+          schema:
+            type: string
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.messages: REQUIRED, TOO_LONG, INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Send a private yêu cầu hệ thống and stream the AG-UI answer
+      tags:
+      - system-requests
+  /api/v1/trips/{trip_id}/system-requests/{request_id}/cancel:
+    post:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Request id (UUID)
+        in: path
+        name: request_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.systemRequestResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: REQUEST_NOT_CANCELLABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.request_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Cancel a running yêu cầu hệ thống
+      tags:
+      - system-requests
+  /api/v1/trips/{trip_id}/system-requests/{request_id}/retry:
+    post:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Request id (UUID)
+        in: path
+        name: request_id
+        required: true
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: 'event: message; data: AG-UI event'
+          schema:
+            type: string
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; REQUEST_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: REQUEST_NOT_RETRYABLE; TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.request_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Retry a failed or cancelled yêu cầu hệ thống and stream the new run
+      tags:
+      - system-requests
   /api/v1/users/search:
     get:
       consumes:

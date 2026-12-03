@@ -27,10 +27,10 @@ func (m *mockTripRepo) GetByID(ctx context.Context, id string) (model.Trip, erro
 
 func TestTripService_Create(t *testing.T) {
 	repo := new(mockTripRepo)
-	repo.On("Create", mock.Anything, repository.CreateTripParams{Name: "Đà Lạt", ConversationID: "!r:x"}).
+	repo.On("Create", mock.Anything, repository.CreateTripParams{Name: "Đà Lạt", ConversationID: "!r:x", CreatorID: "creator"}).
 		Return(model.Trip{ID: "t1"}, nil).Once()
 
-	trip, err := service.NewTripService(repo).Create(context.Background(), model.TripDraft{Name: "Đà Lạt"}, "!r:x")
+	trip, err := service.NewTripService(repo).Create(context.Background(), model.TripDraft{Name: "Đà Lạt"}, "creator", "!r:x")
 
 	require.NoError(t, err)
 	assert.Equal(t, "t1", trip.ID)
@@ -40,7 +40,7 @@ func TestTripService_Create(t *testing.T) {
 func TestTripService_CreateNeedsRoom(t *testing.T) {
 	repo := new(mockTripRepo)
 
-	_, err := service.NewTripService(repo).Create(context.Background(), model.TripDraft{Name: "Đà Lạt"}, "")
+	_, err := service.NewTripService(repo).Create(context.Background(), model.TripDraft{Name: "Đà Lạt"}, "creator", "")
 
 	assert.ErrorIs(t, err, model.ErrInvalidInput)
 	repo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)

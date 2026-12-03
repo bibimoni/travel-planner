@@ -8,6 +8,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
@@ -89,8 +91,27 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
+	memberSvc := service.NewMemberService(repository.NewMemberRepository(db), tripRepo)
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
-	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc)
+
+	requestRepo := repository.NewSystemRequestRepository(db)
+	requestSvc := service.NewSystemRequestService(requestRepo)
+	harnessSvc := service.NewHarnessService(service.HarnessConfig{
+		URL: cfg.Harness.URL, RunPath: cfg.Harness.RunPath,
+		Timeout: cfg.Harness.Timeout, StreamBuffer: cfg.Harness.StreamBuffer,
+	})
+	runTokenSvc := service.NewRunTokenService(service.RunTokenConfig{
+		Secret: cfg.Agent.RunTokenSecret, TTL: cfg.Agent.RunTokenTTL,
+	}, requestSvc)
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, harnessSvc, runTokenSvc,
+		usecase.SystemRequestConfig{
+			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
+			MaxPageSize: cfg.Requests.MaxPageSize, HistorySize: cfg.Requests.HistorySize,
+			StreamBuffer: cfg.Harness.StreamBuffer,
+		})
+	faqSvc := service.NewFAQService(cfg.Requests.FAQPath)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -119,7 +140,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				AllowedOrigins: cfg.CORS.AllowedOrigins,
 				MaxAge:         cfg.CORS.MaxAge,
 			}),
-			Authenticate: middleware.Authenticate(authSvc, sessionSvc, userSvc),
+			Authenticate:    middleware.Authenticate(authSvc, sessionSvc, userSvc),
+			RequireTripRole: middleware.RequireMember(memberSvc),
+			RequireRunTool:  func(tool string) gin.HandlerFunc { return middleware.RequireRunToken(runTokenSvc, tool) },
 		},
 		router.Controllers{
 			Health: controller.NewHealthController(database.Pinger{DB: db}),
@@ -130,6 +153,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			}),
 			Friends: controller.NewFriendController(friendUC),
 			Trip:    controller.NewTripController(tripUC),
+			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
+				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
+			}),
+			Agent: controller.NewAgentController(agentUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
