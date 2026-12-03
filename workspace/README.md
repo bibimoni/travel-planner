@@ -10,7 +10,9 @@ the system architecture in `report/Pictures/kien-truc-tong-quan.png`.
 | ------------------------ | ------------------------------------------------ | ----------- |
 | [`frontend/`](frontend/) | Next.js web app (Tailwind CSS, shadcn/ui)        | Setup stage |
 | [`server/`](server/)     | Gin API (Go), migrations in `server/migrations/` | Skeleton    |
-| —                        | Rust worker, Harness (TypeScript)                | Not started |
+| [`worker/`](worker/)     | Rust worker: SPIP solver + independent checker   | Solver done |
+| [`seed/`](seed/)         | Hoàn Kiếm place data (OSM, ODbL) and provenance  | Seeded      |
+| —                        | Harness (TypeScript)                             | Not started |
 
 ### frontend/
 
@@ -24,9 +26,20 @@ clean architecture with enforced dependencies; see
 [`server/README.md`](server/README.md). The PostgreSQL migrations live in
 `server/migrations/` (000001 is generated from `eerd/mapping/schema.dbml`).
 
+### worker/
+
+**Rust worker**: takes solver jobs from the Redis queue, solves them with the SPIP
+solver copied from the research branch, checks the plan independently (feasibility
+must never come from the model), and publishes the result for Gin API. Job and result
+contract: [`worker/README.md`](worker/README.md).
+
+### seed/
+
+The curated Hoàn Kiếm places (`pilot_hoankiem_n60_d2_p4.json`, OpenStreetMap, ODbL 1.0 —
+see `seed/hoankiem/PROVENANCE.md` and `NOTICE`), loaded into `places` by `cmd/seed`.
+
 Still to come, per the architecture diagram:
 
-- **Rust worker**: solver and checker jobs from the Redis queue.
 - **Harness** (Pi, TypeScript): LLM calls inside the OpenShell sandbox
   ([ADR 0001](../docs/adr/0001-harness-typescript-cho-llm.md)).
 

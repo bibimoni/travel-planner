@@ -27,6 +27,7 @@ Bí mật đi vào container theo ba cách, tùy dịch vụ có đọc được
 | Synapse | `homeserver.yaml` có chỗ giữ `${VAR}`. `start.sh` thay giá trị lúc khởi động vào một bản sao trong `/tmp` của container; thiếu biến nào thì dừng và báo tên |
 | SeaweedFS | `start.sh` sinh tệp danh tính S3 vào `/tmp` từ `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
 | Alloy | `sys.env("…")` trong `config.alloy` |
+| Rust worker | `RUST_WORKER_REDIS_URL` (Compose dựng từ `REDIS_PASSWORD`); `config.yaml` chỉ giữ giá trị mặc định |
 
 Next.js không đọc tệp cấu hình riêng. Các giá trị `NEXT_PUBLIC_*` được biên dịch vào bundle nên là build argument trong `compose.yaml`; cấu hình lúc chạy nằm ở `config/web/web.env`.
 
@@ -41,10 +42,13 @@ Internet ──► nginx ─┬─ /            → web (Next.js :3000)
                     └─ /grafana/    → grafana (:3000), qua auth_request tới Gin API
 
 api ──► postgres (harmotrek, PostGIS) · redis · seaweedfs (S3) · synapse (Admin API)
+  ├─► worker (qua redis): đẩy tác vụ bộ giải, nhận kết quả
   └─► mailpit (SMTP, chỉ profile dev) hoặc SMTP_HOST có sẵn khi triển khai thật
+worker ◄── redis (plan:solve:queue) ──► redis (plan:solve:results) ──► api
 mailpit (giao diện thư phát triển) ◄── 127.0.0.1:8025
 synapse ──► postgres (synapse, collation C)
 migrate (chạy một lần) ──► postgres: áp dụng workspace/server/migrations bằng golang-migrate
+seed (chạy một lần) ──► postgres: nạp 61 địa điểm Hoàn Kiếm từ workspace/seed/hoankiem/ (lặp lại không sinh dòng mới)
 
 alloy ──► loki       log của mọi container (loki.source.docker)
       └─► prometheus chỉ số đo: cAdvisor, postgres, redis, synapse, seaweedfs (remote_write)
@@ -61,13 +65,15 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
 | postgres | build từ `workspace/docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
 | redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
+| worker | build từ `worker` (`rust:1.95-slim-trixie` → `debian:trixie-slim`), `deploy.replicas` = số worker | `config/worker/config.yaml` |
+| seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `config/worker/config.yaml` (`solver.money_unit_vnd`) và `workspace/seed/hoankiem/` |
 | seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
 | alloy | `grafana/alloy:v1.9.0` | `config/alloy/config.alloy` |
 | loki | `grafana/loki:3.5.0` | `config/loki/loki.yaml` |
 | prometheus | `prom/prometheus:v3.4.0` | `config/prometheus/prometheus.yml` |
 | grafana | `grafana/grafana:11.6.0` | `config/grafana/` |
 
-Chưa có trong Compose: Rust worker, Harness (Pi) và OpenShell gateway.
+Chưa có trong Compose: Harness (Pi) và OpenShell gateway.
 
 ## Vai trò PostgreSQL
 
