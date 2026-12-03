@@ -1,15 +1,22 @@
 #!/bin/sh
-# Creates the Harness sandbox once, then exits 0. Idempotent: an existing sandbox is left alone,
-# so re-running `docker compose up` does not recreate it.
+# Creates everything the Harness sandbox needs, then exits 0. Idempotent: an existing profile,
+# provider or sandbox is left alone, so re-running `docker compose up` changes nothing.
 #
-# Everything it needs comes from the Compose service environment: the gateway endpoint, the
-# policy directory (rendered by tools/render-openshell.sh in the entrypoint), and the image that
-# the `harness-image` service already built.
+# On a fresh machine there is no provider profile and no provider: both are created here from
+# the rendered llm-profile.yaml and LLM_API_KEY. The key is used only for `provider create`,
+# which stores it in the gateway; it is never written to a file and never reaches the sandbox.
 set -eu
 
 sandbox=${OPENSHELL_SANDBOX:-harmotrek-harness}
 endpoint=${OPENSHELL_GATEWAY_ENDPOINT:-http://127.0.0.1:8080}
 out=${OPENSHELL_POLICY_DIR:-/out}
+profile=${OPENSHELL_PROFILE:-harmotrek-llm}
+provider=${OPENSHELL_PROVIDER:-llm}
+
+# Both are required arguments to the commands below, so fail on an empty value rather than on
+# a confusing "missing argument" from the CLI.
+[ -n "$profile" ] || { echo "provision: OPENSHELL_PROFILE is empty" >&2; exit 1; }
+[ -n "$provider" ] || { echo "provision: OPENSHELL_PROVIDER is empty" >&2; exit 1; }
 
 # Render first: OpenShell rejects a policy holding ${PLACEHOLDER} fields.
 /tools/render-openshell.sh "$out"
@@ -23,6 +30,23 @@ until $openshell status >/dev/null 2>&1; do
   sleep 1
 done
 
+# The profile is the provider's type; without it `provider create` cannot resolve --type.
+if ! $openshell profile describe "$profile" >/dev/null 2>&1; then
+  $openshell profile import --file "$out/llm-profile.yaml"
+  echo "provision: profile $profile imported"
+fi
+
+# The key arrives in the environment only; OpenShell stores it, the sandbox gets a placeholder.
+if ! $openshell provider list 2>/dev/null | awk '{print $1}' | grep -qx "$provider"; then
+  [ -n "${LLM_API_KEY:-}" ] || {
+    echo "provision: LLM_API_KEY is empty; set it in workspace/.env to create provider $provider" >&2
+    exit 1
+  }
+  # `--credential KEY` reads the value from the environment, so it stays out of argv and logs.
+  $openshell provider create --name "$provider" --type "$profile" --credential LLM_API_KEY
+  echo "provision: provider $provider created"
+fi
+
 if $openshell sandbox get "$sandbox" >/dev/null 2>&1; then
   echo "provision: sandbox $sandbox already exists"
   exit 0
@@ -33,7 +57,7 @@ fi
 $openshell sandbox create --name "$sandbox" \
   --from "${HARNESS_IMAGE:-harmotrek/harness-stub:local}" \
   --policy "$out/policy.yaml" \
-  ${OPENSHELL_PROVIDER:+--provider "$OPENSHELL_PROVIDER"} \
+  --provider "$provider" \
   --detach --no-tty \
   --env PORT=8080 \
   --env HARNESS_LLM_URL="$HARNESS_LLM_URL" \

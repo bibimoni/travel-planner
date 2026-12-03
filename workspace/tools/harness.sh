@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# The OpenShell sandbox that hosts the Harness. OpenShell is how the Harness gets its network
-# policy, so this script is the only way to start it: `docker compose` starts the gateway,
-# this file creates the sandbox.
+# Manual control of the OpenShell sandbox that hosts the Harness. `docker compose up -d` already
+# provisions it (the one-shot `openshell-provision` service creates the profile, the provider and
+# the sandbox); use this script to inspect, delete or recreate the sandbox by hand.
 #
 #   tools/harness.sh up      create the sandbox (idempotent)
-#   tools/harness.sh down    delete it
+#   tools/harness.sh down    delete it (the next `docker compose up -d` recreates it)
 #   tools/harness.sh status  phase of the sandbox
 #   tools/harness.sh policy  write the rendered policy to .openshell/policy.yaml
 #
-# `openshell` (0.1.11) must be on PATH or named by OPENSHELL_CLI.
+# `openshell` (0.1.11) must be on PATH or named by OPENSHELL_CLI. The Compose provisioner bundles
+# its own copy, so this CLI is only needed for the manual commands above.
 set -euo pipefail
 
 workspace=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

@@ -28,17 +28,23 @@ policy.
 
 ```sh
 cp .env.example .env    # fill LLM_BASE_URL / LLM_API_KEY
-docker compose up -d    # gateway + provisioner: the sandbox is created for you
-docker compose logs openshell-provision   # "provision: sandbox harmotrek-harness created"
+docker compose up -d    # gateway + provisioner: profile, provider and sandbox are created
+docker compose logs openshell-provision   # "provision: provider llm created", "… sandbox … created"
 
 tools/openshell-smoke.sh      # policy, key isolation and the live Harness
 tools/openshell-bindings.sh   # control plane really is loopback-only
 tools/openshell-provisioned.sh # the compose-managed sandbox exists and is Ready
+tools/openshell-fresh.sh      # the same, from wiped gateway state (proves a cold machine)
 ```
 
-`tools/harness.sh` remains for the manual path: `up` also imports `llm-profile.yaml` and creates
-the provider `llm` from `LLM_API_KEY`, which a fresh machine needs before the provisioner can
-attach it. On an existing machine `docker compose up -d` alone is enough.
+The provisioner is self-sufficient on a fresh machine: it imports the rendered
+`llm-profile.yaml` when the gateway has no such profile, creates the provider `llm` from
+`LLM_API_KEY` when it is missing, and then creates the sandbox. It is idempotent, so a later
+`docker compose up -d` changes nothing. Only that one-shot service receives `LLM_API_KEY`; the
+sandbox and the dev Harness never do.
+
+`tools/harness.sh` is now only for manual control (`status`, `down`, or recreating the sandbox
+from a workstation that has the CLI). It is not required to start the stack.
 
 ## What the policy allows
 

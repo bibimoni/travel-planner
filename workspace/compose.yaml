@@ -228,9 +228,13 @@ services:
     environment:
       OPENSHELL_GATEWAY_ENDPOINT: http://host.docker.internal:8080
       OPENSHELL_SANDBOX: harmotrek-harness
+      OPENSHELL_PROFILE: harmotrek-llm
       OPENSHELL_PROVIDER: llm
       HARNESS_IMAGE: harmotrek/harness-stub:local
       LLM_BASE_URL: ${LLM_BASE_URL:-}
+      # Only this one-shot service gets the key: it creates the OpenShell provider, which stores
+      # the value in the gateway. The sandbox and the dev Harness never receive it.
+      LLM_API_KEY: ${LLM_API_KEY:-}
       HARNESS_LLM_URL: ${LLM_BASE_URL:-}/models
       # Gin's fixed Compose address: the sandbox has no Docker DNS for the service name.
       HARNESS_API_HOST: 172.28.0.20
