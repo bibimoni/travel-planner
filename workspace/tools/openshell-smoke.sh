@@ -34,6 +34,8 @@ check "LLM host reachable" 200 \
 check "Gin API reachable" 200 "$(status_of "http://$api_host:8080/healthz")"
 
 # 2. The key is a placeholder: the proxy resolves it, the sandbox never holds the value.
+# The snippet below runs inside the sandbox, where $LLM_API_KEY must stay unexpanded here.
+# shellcheck disable=SC2016
 check "LLM key is a placeholder" 1 \
   "$(run 'case "$LLM_API_KEY" in openshell:resolve:*) echo 1;; *) echo 0;; esac')"
 check "LLM key not on the sandbox filesystem" 0 \
