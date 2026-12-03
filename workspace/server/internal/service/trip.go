@@ -34,6 +34,10 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 	if conversationID == "" {
 		return model.Trip{}, fmt.Errorf("%w: conversation id is required", model.ErrInvalidInput)
 	}
+	// Every nhóm has a Trưởng nhóm from the moment it exists, so a creator is required.
+	if _, err := uuid.Parse(creatorID); err != nil {
+		return model.Trip{}, fmt.Errorf("%w: creator id is required", model.ErrInvalidInput)
+	}
 	return s.trips.Create(ctx, repository.CreateTripParams{
 		Name:           draft.Name,
 		Description:    draft.Description,
