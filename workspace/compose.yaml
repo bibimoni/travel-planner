@@ -174,13 +174,10 @@ services:
     <<: *restart
     image: quay.io/ai-openshell/gateway:0.1.11
     user: "0"                     # writes the supervisor binary and reads the Docker socket
-    command: ["--port", "8080"]  # the supervisor calls back on the published port
-    ports:
-      # Both are ports the sandbox opens on the host network, where their own services listen:
-      # the control plane (OpenShell's driver points the supervisor at 127.0.0.1:8080) and the
-      # stub Harness (tools/harness.sh serves it on 8080 inside the sandbox).
-      - "127.0.0.1:8080:8080"
-      - "127.0.0.1:17671:8080"
+    # Host networking, not a published port: sandboxes themselves use host networking, so the
+    # supervisor's callback, the sandbox's services and everything else share this namespace.
+    # OpenShell's Docker driver expects the gateway on 127.0.0.1:8080 (gateway.toml).
+    network_mode: host
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./config/openshell/gateway.toml:/etc/openshell/gateway.toml:ro
@@ -196,7 +193,7 @@ services:
     depends_on:
       openshell-init: { condition: service_completed_successfully }
     healthcheck:
-      test: ["CMD", "/usr/local/bin/openshell-gateway", "--version"]
+      test: ["CMD", "/usr/local/bin/openshell-gateway", "config", "preflight"]
       interval: 10s
       timeout: 5s
       retries: 12

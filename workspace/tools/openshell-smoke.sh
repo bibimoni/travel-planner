@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Smoke test for the OpenShell deployment shape (ticket 01). Checks the sandbox's network
-# policy from inside the sandbox, and that the sandboxed Harness answers on the host.
+# Ticket 01 acceptance, run against the real stack. Proves from inside the sandbox that the
+# OpenShell policy allows only the LLM host and the Gin API, that the LLM key never enters the
+# sandbox, and that the sandboxed Harness talks to Gin.
 #
-#   source ~/.zshrc && cp .env.example .env   # or fill workspace/.env
-#   docker compose up -d openshell-gateway
-#   tools/harness.sh up
-#   tools/openshell-smoke.sh
+#   workspace/tools/harness.sh up
+#   workspace/tools/openshell-smoke.sh
 #
 # Needs `openshell` 0.1.11 on PATH or named by OPENSHELL_CLI.
 set -uo pipefail
@@ -13,37 +12,40 @@ set -uo pipefail
 workspace=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 sandbox=${OPENSHELL_SANDBOX:-harmotrek-harness}
 cli=${OPENSHELL_CLI:-openshell}
-harness_url=${HARNESS_URL:-http://127.0.0.1:17671}
+api_host=${GIN_API_HOST:-172.28.0.20}
 fail=0
 
 check() { # name expected actual
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1 (expected $2, got $3)"; fail=1; fi
 }
 
-run() { "$cli" sandbox exec --name "$sandbox" -- sh -c "$1"; }
+run() { "$cli" sandbox exec --name "$sandbox" -- sh -c "$1" 2>/dev/null | tail -1; }
 
-# Any HTTP status means the request left the sandbox; 000 means the policy blocked it.
-status_of() { run "curl -sS -m 20 -o /dev/null -w '%{http_code}' '$1' 2>/dev/null || true" | tail -1; }
+# An HTTP status means the request left the sandbox; 000 means the policy refused it.
+status_of() { run "curl -sS -m 20 -o /dev/null -w '%{http_code}' '$1' || true"; }
 
 llm_url=$(sed -n 's/^LLM_BASE_URL=//p' "$workspace/.env" | tail -1)
-api_url=${GIN_API_URL:-http://172.28.0.20:8080}
+# A prefix is enough to find the secret on disk, and short enough not to leak it.
+key_prefix=$(sed -n 's/^LLM_API_KEY=//p' "$workspace/.env" | tail -1 | cut -c1-12)
 
-# 1. Allowed destinations.
+# 1. Allowed destinations, through the OpenShell proxy.
 check "LLM host reachable" 200 \
-  "$(run "curl -sS -m 20 -o /dev/null -H \"authorization: Bearer \$LLM_API_KEY\" -w '%{http_code}' '$llm_url/models' 2>/dev/null || true" | tail -1)"
-check "Gin API reachable" 200 "$(status_of "$api_url/health")"
+  "$(run "curl -sS -m 20 -o /dev/null -H \"authorization: Bearer \$LLM_API_KEY\" -w '%{http_code}' '$llm_url/models' || true")"
+check "Gin API reachable" 200 "$(status_of "http://$api_host:8080/healthz")"
 
-# 2. The key is a placeholder: the proxy, not the sandbox, knows the value.
+# 2. The key is a placeholder: the proxy resolves it, the sandbox never holds the value.
 check "LLM key is a placeholder" 1 \
-  "$(run 'case "$LLM_API_KEY" in openshell:resolve:*) echo 1;; *) echo 0;; esac' | tail -1)"
+  "$(run 'case "$LLM_API_KEY" in openshell:resolve:*) echo 1;; *) echo 0;; esac')"
+check "LLM key not on the sandbox filesystem" 0 \
+  "$(run "grep -rlF '${key_prefix}' /sandbox /tmp /home 2>/dev/null | wc -l | tr -d ' '")"
 
-# 3. Everything else is denied (000 = connection refused, never an HTTP status).
+# 3. Everything else is denied.
 check "example.com denied" 000 "$(status_of https://example.com/)"
 check "postgres denied" 000 "$(status_of http://postgres:5432/)"
 
-# 4. The sandboxed Harness is reachable from the host, i.e. from anything on the stack.
-check "sandboxed Harness health" 200 \
-  "$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$harness_url/health" 2>/dev/null || true)"
+# 4. The live Harness answers inside the sandbox, and reaches both allowed destinations.
+check "Harness health inside sandbox" 200 "$(status_of http://127.0.0.1:8080/health)"
+check "Harness probe reaches LLM and Gin" 200 "$(status_of http://127.0.0.1:8080/probe)"
 
-[ "$fail" -eq 0 ] && echo "openshell smoke: all checks passed" || echo "openshell smoke: FAILED"
+if [ "$fail" -eq 0 ]; then echo "openshell smoke: all checks passed"; else echo "openshell smoke: FAILED"; fi
 exit "$fail"
