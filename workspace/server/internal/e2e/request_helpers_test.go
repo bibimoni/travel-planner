@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -226,4 +227,18 @@ func newestRequestID(t *testing.T, app *testApp, user requestUser) string {
 	requests := requestList(t, app, user).Data.Requests
 	require.NotEmpty(t, requests, "the request row must exist")
 	return requests[len(requests)-1].ID
+}
+
+// sendRequestWithContext posts a run whose request context the caller owns, so a test can
+// hang up the way a closing browser does.
+func sendRequestWithContext(t *testing.T, ctx context.Context, app *testApp, token, tripID string, body any) error {
+	t.Helper()
+	encoded, err := json.Marshal(body)
+	require.NoError(t, err)
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/trips/"+tripID+"/system-requests",
+		strings.NewReader(string(encoded))).WithContext(ctx)
+	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
+	app.Handler.ServeHTTP(httptest.NewRecorder(), request)
+	return nil
 }

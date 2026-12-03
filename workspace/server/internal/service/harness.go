@@ -22,9 +22,11 @@ type RunRequest struct {
 	Body      []byte
 }
 
-// RunStream is the Harness's answer: a channel of raw AG-UI events that is closed when the run ends.
+// RunStream is the Harness's answer: a channel of raw AG-UI events that is closed when the
+// run ends, plus the way to stop the upstream request when the run is cancelled.
 type RunStream struct {
 	Events <-chan []byte
+	Cancel func()
 }
 
 // HarnessService is the HTTP client to the Harness (Pi in RPC mode behind OpenShell).
@@ -101,7 +103,7 @@ func (s *harnessService) Run(ctx context.Context, request RunRequest) (RunStream
 			events <- runErrorEvent(failure)
 		}
 	}()
-	return RunStream{Events: events}, nil
+	return RunStream{Events: events, Cancel: cancel}, nil
 }
 
 // runErrorEvent is the AG-UI RUN_ERROR Gin relays when the Harness gives up on a run.

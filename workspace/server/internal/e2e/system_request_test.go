@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -434,7 +435,11 @@ func TestUC_05_0007_Basic_AddMemberTemporarily(t *testing.T) {
 // holds. Once the browser is gone nothing drains the relay, so it must not park forever on
 // a full buffer and leave the request processing.
 func TestUC_05_0007_Extra_ClientDisconnectDrainsAMuchLargerStream(t *testing.T) {
-	app, harness := newRequestApp(t)
+	app, harness := newRequestApp(t, func(c *config.Config) {
+		// A short heartbeat keeps the stream loop responsive, so this test measures the
+		// run, not the 25 s production heartbeat.
+		c.Requests.HeartbeatInterval = 50 * time.Millisecond
+	})
 	member := seedRequestUser(t, app, "requests-disconnect-big", "Sinh")
 
 	release := make(chan struct{})
@@ -553,5 +558,67 @@ func TestUC_05_0007_Exception_HarnessBusyAndUnavailable(t *testing.T) {
 				"/api/v1/trips/"+member.tripID+"/system-requests/"+requests.Data.Requests[0].ID+"/retry", nil)
 			require.NotEqual(t, http.StatusConflict, retryable.Code, "a refused run is retryable")
 		})
+	}
+}
+
+// TestUC_05_0007_Exception_CancelStopsTheHarnessRun covers what the earlier cancel test
+// could not: cancelling wrote database state only, so the Harness kept working on a run
+// nobody wanted until it finished or timed out.
+func TestUC_05_0007_Exception_CancelStopsTheHarnessRun(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-cancel-upstream", "Yến")
+	closed := harness.watchUpstream()
+	release := make(chan struct{})
+	defer close(release)
+	harness.setScript(func(ctx harnessContext) string {
+		<-release // never answers on its own
+		return runStarted(ctx.RunID) + textMessage("answer", "unused") + runFinished(ctx.RunID)
+	})
+
+	go func() { _ = sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi dài")) }()
+	requestID := runIDOfPending(t, app, member)
+
+	cancelled := authorizedJSON(t, app, member.token, http.MethodPost,
+		"/api/v1/trips/"+member.tripID+"/system-requests/"+requestID+"/cancel", nil)
+	require.Equal(t, http.StatusOK, cancelled.Code, cancelled.Body.String())
+
+	select {
+	case runID := <-closed:
+		assert.Equal(t, requestID, runID, "the Harness sees its own run end")
+	case <-time.After(3 * time.Second):
+		t.Fatal("cancelling the request did not stop the upstream Harness run")
+	}
+	assert.Equal(t, "cancelled", waitForRequest(t, app, member, requestID))
+}
+
+// TestUC_05_0007_Extra_ClientDisconnectKeepsTheHarnessRun is the counterpart: a browser
+// leaving must never cancel the upstream run, whose answer is still wanted.
+func TestUC_05_0007_Extra_ClientDisconnectKeepsTheHarnessRun(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-disconnect-upstream", "Zung")
+	closed := harness.watchUpstream()
+	release := make(chan struct{})
+	answered := make(chan struct{})
+	harness.setScript(func(ctx harnessContext) string {
+		<-release
+		defer close(answered)
+		return runStarted(ctx.RunID) + textMessage("answer", "Kết quả vẫn được lưu") + runFinished(ctx.RunID)
+	})
+
+	// The browser's own request is cancelled, which is what a hang-up looks like to Gin.
+	browserCtx, hangUp := context.WithCancel(context.Background())
+	go func() {
+		_ = sendRequestWithContext(t, browserCtx, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
+	}()
+	requestID := runIDOfPending(t, app, member)
+	hangUp()
+
+	close(release)
+	<-answered
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	select {
+	case runID := <-closed:
+		t.Fatalf("a browser disconnect cancelled upstream run %s", runID)
+	default:
 	}
 }

@@ -80,12 +80,13 @@ type SystemRequestConfig struct {
 }
 
 type systemRequestUsecase struct {
-	requests  service.SystemRequestService
-	trips     service.TripService
-	members   service.MemberService
-	harness   service.HarnessService
-	runTokens service.RunTokenService
-	config    SystemRequestConfig
+	cancelRuns sync.Map // request id → func() stopping that run's upstream request
+	requests   service.SystemRequestService
+	trips      service.TripService
+	members    service.MemberService
+	harness    service.HarnessService
+	runTokens  service.RunTokenService
+	config     SystemRequestConfig
 }
 
 func NewSystemRequestUsecase(
@@ -146,6 +147,11 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 		u.fail(ctx, request.ID)
 		return nil, err
 	}
+	// The registry lets a cancel reach the running upstream request; it is cleared when
+	// the relay ends, so a finished run leaves nothing behind.
+	if stream.Cancel != nil {
+		u.cancelRuns.Store(request.ID, stream.Cancel)
+	}
 	events := make(chan []byte, u.config.StreamBuffer)
 	gone := make(chan struct{})
 	var once sync.Once
@@ -175,6 +181,7 @@ func (u *systemRequestUsecase) runBody(request model.SystemRequest) []byte {
 
 func (u *systemRequestUsecase) relay(ctx context.Context, request model.SystemRequest, in <-chan []byte, out chan<- []byte, gone <-chan struct{}) {
 	defer close(out)
+	defer u.cancelRuns.Delete(request.ID)
 	turn := &answerTurn{}
 	defer u.complete(ctx, request, turn)
 	for event := range in {
@@ -299,6 +306,12 @@ func (u *systemRequestUsecase) Cancel(ctx context.Context, in *CancelRequestInpu
 	}
 	if !finished {
 		return nil, model.ErrRequestNotCancellable
+	}
+	// The database decided the request is cancelled; stop the work behind it too, or the
+	// Harness keeps running a question nobody is waiting for. A browser disconnect never
+	// takes this path, so it still leaves the run alone.
+	if cancel, ok := u.cancelRuns.Load(request.ID); ok {
+		cancel.(func())()
 	}
 	request.Status = model.RequestCancelled
 	return &CancelRequestOutput{Request: request}, nil

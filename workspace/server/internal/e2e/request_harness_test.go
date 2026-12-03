@@ -25,6 +25,9 @@ type fakeHarness struct {
 	calls  int
 	// status, when set, is answered instead of a stream, to exercise a refusing Harness.
 	status int
+	// upstreamClosed receives a value when the caller ends its HTTP request, which is how
+	// a cancelled run is observed from the Harness side.
+	upstreamClosed chan string
 }
 
 // harnessContext is what a script may look at while answering one run.
@@ -62,8 +65,24 @@ func newFakeHarness(t *testing.T) *fakeHarness {
 		harness.mutex.Unlock()
 
 		harness.mutex.Lock()
-		refusal := harness.status
+		refusal, closed := harness.status, harness.upstreamClosed
 		harness.mutex.Unlock()
+		if closed != nil {
+			// A finished handler also ends r.Context(), so only a hang-up before the
+			// answer is written counts as "the caller stopped this run".
+			done := make(chan struct{})
+			go func() {
+				select {
+				case <-r.Context().Done():
+					select {
+					case closed <- runID:
+					default:
+					}
+				case <-done:
+				}
+			}()
+			defer close(done)
+		}
 		if refusal != 0 {
 			w.WriteHeader(refusal)
 			return
@@ -105,6 +124,15 @@ func (h *fakeHarness) runCount() int {
 }
 
 // script changes how the Harness answers; script sees the call it is answering.
+// watchUpstream returns a channel that receives the run id when the caller ends its
+// request, so a test can prove a cancellation reached the Harness.
+func (h *fakeHarness) watchUpstream() chan string {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.upstreamClosed = make(chan string, 4)
+	return h.upstreamClosed
+}
+
 // refuseStatus makes every run answer with this HTTP status instead of a stream.
 func (h *fakeHarness) refuseStatus(status int) {
 	h.mutex.Lock()
