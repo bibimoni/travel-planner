@@ -88,13 +88,14 @@ export const registerSchema = z.object({
   }),
 });
 
-/** Sign-up step 3, on the page the email link opens. */
-export const completeRegistrationSchema = z
-  .object({
-    password: newPassword,
-    confirmPassword: z.string(),
-    fullName: z.string().trim().min(2, 'Nhập họ và tên').max(80),
-  })
+const code = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Nhập đủ 6 chữ số');
+
+/** Sign-up step 2: code from the email, then the password. */
+export const verifyRegistrationSchema = z
+  .object({ code, password: newPassword, confirmPassword: z.string() })
   .refine(v => v.password === v.confirmPassword, {
     path: ['confirmPassword'],
     message: 'Mật khẩu nhập lại chưa khớp',
@@ -103,7 +104,7 @@ export const completeRegistrationSchema = z
 export const forgotPasswordSchema = z.object({ email });
 
 export const resetPasswordSchema = z
-  .object({ password: newPassword, confirmPassword: z.string() })
+  .object({ code, password: newPassword, confirmPassword: z.string() })
   .refine(v => v.password === v.confirmPassword, {
     path: ['confirmPassword'],
     message: 'Mật khẩu nhập lại chưa khớp',

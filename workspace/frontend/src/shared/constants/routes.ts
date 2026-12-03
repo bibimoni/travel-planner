@@ -37,12 +37,10 @@ export const ROUTES = {
     LOGIN: '/login',
     SIGNUP: '/register',
     WELCOME: '/welcome',
-    /** Sign-up step 2: "check your inbox". */
+    /** Sign-up step 2: enter the e-mailed code and set a password. */
     SIGNUP_SENT: '/register/sent',
-    RESET_PASSWORD: '/reset-password',
     FORGOT_PASSWORD: '/forgot-password',
-    /** Sign-up step 3: page the email link opens (?token=…). */
-    SIGNUP_COMPLETE: '/register/complete',
+    /** Reset step 2: enter the e-mailed code and the new password. */
     FORGOT_PASSWORD_SENT: '/forgot-password/sent',
   },
   TRIPS: {

@@ -2,7 +2,12 @@
 
 import { useState, useEffect } from 'react';
 
-export const MOCKING_ENABLED = process.env.NEXT_PUBLIC_API_MOCKING === 'on';
+/**
+ * "partial" (default in .env.example): MSW mocks only what the Gin API does
+ * not serve yet. "off": every call goes to the Gin API.
+ */
+export const MOCKING_ENABLED =
+  (process.env.NEXT_PUBLIC_API_MOCKING ?? 'off') !== 'off';
 
 /**
  * Starts MSW in the browser before rendering, so the first request already

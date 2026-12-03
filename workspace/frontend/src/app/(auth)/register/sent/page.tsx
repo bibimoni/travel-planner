@@ -2,14 +2,14 @@ import { Suspense } from 'react';
 
 import type { Metadata } from 'next';
 
-import { RegisterLinkSent } from '@/modules/auth/components/RegisterLinkSent';
+import { RegisterVerifyForm } from '@/modules/auth/components/RegisterVerifyForm';
 
-export const metadata: Metadata = { title: 'Kiểm tra hộp thư' };
+export const metadata: Metadata = { title: 'Nhập mã xác minh' };
 
 export default function Page() {
   return (
     <Suspense>
-      <RegisterLinkSent />
+      <RegisterVerifyForm />
     </Suspense>
   );
 }

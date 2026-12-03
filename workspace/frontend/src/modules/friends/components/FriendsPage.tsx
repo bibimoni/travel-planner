@@ -42,6 +42,7 @@ import {
   useSendFriendRequest,
   useCancelFriendRequest,
   useAcceptFriendRequest,
+  useDeclineFriendRequest,
 } from '@/modules/friends/services/friends.query';
 
 type Tab = 'sent' | 'friends' | 'received';
@@ -61,7 +62,7 @@ export function FriendsPage() {
       <PageHero
         title='Bạn bè'
         eyebrow='Bạn đồng hành'
-        description='Bạn bè hiện sẵn khi bạn mời người vào chuyến đi. Tìm theo email hoặc @tên tài khoản.'
+        description='Bạn bè hiện sẵn khi bạn mời người vào chuyến đi. Tìm theo email của họ.'
         actions={
           <Button
             size='lg'
@@ -233,6 +234,7 @@ function RequestList({ kind }: { kind: 'sent' | 'received' }) {
   const { data, isPending } = useFriendRequests();
   const accept = useAcceptFriendRequest();
   const cancel = useCancelFriendRequest();
+  const decline = useDeclineFriendRequest();
   const [revoke, setRevoke] = useState<null | { id: string; name: string }>(
     null
   );
@@ -280,8 +282,8 @@ function RequestList({ kind }: { kind: 'sent' | 'received' }) {
               <Button
                 size='sm'
                 variant='outline'
-                disabled={cancel.isPending}
-                onClick={() => cancel.mutate(r.id, { onError })}
+                disabled={decline.isPending}
+                onClick={() => decline.mutate(r.id, { onError })}
               >
                 Từ chối
               </Button>
@@ -359,7 +361,7 @@ function AddFriendDialog({
         <DialogHeader>
           <DialogTitle>Thêm bạn</DialogTitle>
           <DialogDescription>
-            Tìm theo email hoặc tên tài khoản.
+            Nhập chính xác email mà người đó dùng để đăng ký.
           </DialogDescription>
         </DialogHeader>
         <div className='relative'>
@@ -368,7 +370,7 @@ function AddFriendDialog({
             autoFocus
             value={q}
             aria-label='Tìm bạn'
-            placeholder='Email, @tên tài khoản hoặc tên'
+            placeholder='ban@email.com'
             onChange={e => {
               setQ(e.target.value);
               setNote(null);
@@ -403,7 +405,7 @@ function AddFriendDialog({
                       {r.user.fullName}
                     </span>
                     <span className='block truncate text-xs text-muted-foreground'>
-                      @{r.user.username} · {r.email}
+                      {r.email}
                     </span>
                   </span>
                   {r.relation === 'none' ? (

@@ -1,4 +1,4 @@
-import type { CurrentUser } from '@/modules/auth/types';
+import type { SignedIn, LoginInput, CurrentUser } from '@/modules/auth/types';
 
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ROUTES } from '@/shared/constants/routes';
 
 import { authApi } from './auth.api';
+import { writeFlags } from '../lib/localFlags';
 
 export const authKeys = {
   me: ['auth', 'me'] as const,
@@ -34,57 +35,67 @@ export const afterSignIn = (user: CurrentUser, next?: null | string) => {
   return user.onboarded ? ROUTES.DASHBOARD : ROUTES.AUTH.WELCOME;
 };
 
-export const useLogin = () => {
+/** Accept the new session: cache the user and hand back where to go next. */
+const useSignedIn = () => {
   const setUser = useSetUser();
-  return useMutation({
-    onSuccess: setUser,
-    mutationFn: authApi.login,
-    meta: { skipErrorToast: true },
-  });
+  return (signedIn: SignedIn) => {
+    setUser(signedIn.user);
+    return signedIn;
+  };
 };
 
-export const useGoogleMockLogin = () => {
-  const setUser = useSetUser();
-  return useMutation({ onSuccess: setUser, mutationFn: authApi.googleMock });
+export const useLogin = () => {
+  const onSignedIn = useSignedIn();
+  return useMutation({
+    onSuccess: onSignedIn,
+    meta: { skipErrorToast: true },
+    mutationFn: ({ next, ...input }: LoginInput & { next?: null | string }) =>
+      authApi.login(input, next),
+  });
 };
 
 export const useRegister = () =>
   useMutation({ mutationFn: authApi.register, meta: { skipErrorToast: true } });
 
-export const useRegistrationToken = (token: null | string) =>
-  useQuery({
-    retry: false,
-    enabled: !!token,
-    queryKey: ['auth', 'registration-token', token],
-    queryFn: () => authApi.registrationToken(token!),
-  });
-
-export const useCompleteRegistration = () => {
-  const setUser = useSetUser();
+export const useVerifyRegistration = () => {
+  const onSignedIn = useSignedIn();
   return useMutation({
-    onSuccess: setUser,
+    onSuccess: onSignedIn,
     meta: { skipErrorToast: true },
-    mutationFn: authApi.completeRegistration,
+    mutationFn: authApi.verifyRegistration,
   });
 };
 
-export const useResendRegistration = () =>
-  useMutation({ mutationFn: authApi.resendRegistration });
-
 export const useForgotPassword = () =>
-  useMutation({ mutationFn: authApi.forgotPassword });
+  useMutation({
+    meta: { skipErrorToast: true },
+    mutationFn: authApi.forgotPassword,
+  });
 
 export const useResetPassword = () =>
-  useMutation({ mutationFn: authApi.resetPassword });
+  useMutation({
+    meta: { skipErrorToast: true },
+    mutationFn: authApi.resetPassword,
+  });
 
+/** Gin keeps no terms-consent state yet; the web app always sends the current version. */
 export const useAcceptTerms = () => {
-  const setUser = useSetUser();
-  return useMutation({ onSuccess: setUser, mutationFn: authApi.acceptTerms });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => qc.getQueryData<CurrentUser>(authKeys.me)!,
+  });
 };
 
 export const useCompleteTour = () => {
   const setUser = useSetUser();
-  return useMutation({ onSuccess: setUser, mutationFn: authApi.completeTour });
+  const qc = useQueryClient();
+  return useMutation({
+    onSuccess: setUser,
+    mutationFn: async () => {
+      const user = qc.getQueryData<CurrentUser>(authKeys.me)!;
+      return { ...user, ...writeFlags(user.id, { tourCompleted: true }) };
+    },
+  });
 };
 
 export const useLogout = () => {

@@ -48,9 +48,13 @@ export function LoginForm() {
   });
 
   const onSubmit = (input: LoginInput) =>
-    login.mutate(input, {
-      onSuccess: user => router.push(afterSignIn(user, next)),
-    });
+    login.mutate(
+      { ...input, next },
+      {
+        onSuccess: ({ user, returnTo }) =>
+          router.push(afterSignIn(user, returnTo ?? next)),
+      }
+    );
 
   const email = useWatch({ name: 'email', control: form.control });
   const error = login.error ? ApiError.from(login.error) : null;

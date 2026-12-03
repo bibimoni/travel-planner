@@ -15,6 +15,7 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { useRegister } from '@/modules/auth/services/auth.query';
 import { ApiError, applyApiErrorsToForm } from '@/shared/lib/api';
+import { savePending } from '@/modules/auth/lib/pendingRegistration';
 import { registerSchema } from '@/modules/auth/validators/authSchemas';
 import {
   Form,
@@ -33,8 +34,8 @@ import { AuthDivider, GoogleButton } from './GoogleButton';
 type Values = Omit<RegisterInput, 'next'>;
 
 /**
- * Sign-up step 1 (UC-01-0001): email + terms. Gin emails a link; the account
- * is created only after the link is opened and a password is set.
+ * Sign-up step 1 (UC-01-0001): email + terms. Gin checks the email is free and
+ * sends a 6-digit code; the account is created only after the code matches.
  */
 export function RegisterForm() {
   const router = useRouter();
@@ -55,11 +56,9 @@ export function RegisterForm() {
       { ...input, next },
       {
         onError: error => applyApiErrorsToForm(error, form.setError),
-        onSuccess: result => {
-          const q = new URLSearchParams({
-            email: input.email,
-            masked: result.maskedEmail,
-          });
+        onSuccess: () => {
+          savePending(input.email);
+          const q = new URLSearchParams({ email: input.email });
           if (next) q.set('next', next);
           router.push(`${ROUTES.AUTH.SIGNUP_SENT}?${q}`);
         },
@@ -86,7 +85,26 @@ export function RegisterForm() {
       <AuthDivider label='hoặc đăng ký bằng email' />
 
       {error && !Object.keys(error.details).length && (
-        <FormAlert className='mb-4'>{error.message}</FormAlert>
+        <FormAlert className='mb-4'>
+          {error.message}
+          {/* UC-01-0001: a taken e-mail offers sign-in or password reset instead. */}
+          {error.is('EMAIL_TAKEN') && (
+            <span className='mt-2 flex gap-4 font-bold'>
+              <Link
+                className='underline'
+                href={`${ROUTES.AUTH.LOGIN}?email=${encodeURIComponent(form.getValues('email'))}`}
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                className='underline'
+                href={`${ROUTES.AUTH.FORGOT_PASSWORD}?email=${encodeURIComponent(form.getValues('email'))}`}
+              >
+                Quên mật khẩu?
+              </Link>
+            </span>
+          )}
+        </FormAlert>
       )}
 
       <Form {...form}>
@@ -141,7 +159,7 @@ export function RegisterForm() {
             className='w-full'
             disabled={register.isPending}
           >
-            {register.isPending ? 'Đang gửi…' : 'Gửi liên kết đăng ký'}
+            {register.isPending ? 'Đang gửi…' : 'Gửi mã xác minh'}
           </Button>
         </form>
       </Form>
