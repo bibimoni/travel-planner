@@ -40,3 +40,45 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build workspace/server
+
+  swaggerhub:
+    name: sync SwaggerHub
+    needs: [check, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Check for Swagger definition changes
+        id: swagger
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [[ "$BEFORE" == "0000000000000000000000000000000000000000" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            changed=$(git diff --name-only "$BEFORE" "$AFTER" -- workspace/server/docs/swagger.yaml)
+            if [[ -n "$changed" ]]; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - uses: actions/setup-node@v6
+        if: steps.swagger.outputs.changed == 'true'
+        with:
+          node-version: '24'
+      # Configure the repository secret and variable in Settings > Secrets and variables > Actions.
+      # SWAGGERHUB_API must be OWNER/API_NAME/VERSION for an unpublished API version.
+      - name: Update SwaggerHub
+        if: steps.swagger.outputs.changed == 'true'
+        env:
+          SWAGGERHUB_API_KEY: ${{ secrets.SWAGGERHUB_API_KEY }}
+          SWAGGERHUB_API: ${{ vars.SWAGGERHUB_API }}
+        run: |
+          : "${SWAGGERHUB_API_KEY:?Set the SWAGGERHUB_API_KEY repository secret}"
+          : "${SWAGGERHUB_API:?Set the SWAGGERHUB_API repository variable to OWNER/API_NAME/VERSION}"
+          npx --yes swaggerhub-cli@0.11.0 api:update "$SWAGGERHUB_API" \
+            --file workspace/server/docs/swagger.yaml
