@@ -16,7 +16,7 @@ use tokio::task::JoinSet;
 use tracing::{error, info, warn};
 
 use crate::config::Config;
-use crate::queue::{Leased, Queue};
+use crate::queue::{Entry, Leased, Queue};
 use crate::solve;
 
 /// Runs `worker.concurrency` take-solve-ack loops until `shutdown` resolves.
@@ -51,8 +51,30 @@ async fn run_loop(queue: Queue, config: Arc<Config>) {
 /// Solves one taken entry, publishes the output and acknowledges it; failures go back
 /// to the waiting list (or to the dead-letter list after `queue.max_attempts`).
 pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
+    let Some(entry) = &leased.entry else {
+        // Nothing can read this envelope, and it carries no attempt count to retry
+        // against: dead-letter it verbatim instead of starving the queue.
+        warn!(raw = leased.raw.as_str(), "undecodable job envelope, dead-lettering");
+        if let Err(error) = queue.release(leased, true).await {
+            error!(%error, "dead-letter failed");
+        }
+        return;
+    };
+    let job = &entry.job;
+    if job.plan_id.is_empty() {
+        // A result without a plan could not be routed back to anyone.
+        warn!("job envelope has no plan_id, dead-lettering");
+        let dead = Leased {
+            entry: Some(Entry { job: job.clone(), attempts: config.queue.max_attempts }),
+            raw: leased.raw.clone(),
+        };
+        if let Err(error) = queue.release(&dead, true).await {
+            error!(%error, "dead-letter failed");
+        }
+        return;
+    }
+
     let started = Instant::now();
-    let job = &leased.entry.job;
     let output = match solve::solve(&job.instance, &config.solver) {
         Ok(mut output) => {
             output.plan_id = job.plan_id.clone();
@@ -61,8 +83,10 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
         Err(error) => {
             // An instance the solver cannot even read will never succeed: dead-letter.
             warn!(%error, plan_id = job.plan_id, "job cannot be solved, dead-lettering");
-            let entry = crate::queue::Entry { job: job.clone(), attempts: config.queue.max_attempts };
-            let dead = Leased { entry, raw: leased.raw.clone() };
+            let dead = Leased {
+                entry: Some(Entry { job: job.clone(), attempts: config.queue.max_attempts }),
+                raw: leased.raw.clone(),
+            };
             if let Err(error) = queue.release(&dead, true).await {
                 error!(%error, "dead-letter failed");
             }
@@ -83,9 +107,18 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
     }
     info!(
         plan_id = job.plan_id,
-        attempts = leased.entry.attempts + 1,
+        attempts = entry.attempts + 1,
         status = ?output.status,
         wall_s = started.elapsed().as_secs_f64(),
         "job solved"
     );
+}
+
+/// Takes and processes at most one entry: the body of the loop, callable from tests so a
+/// poison envelope is exercised through the real queue path.
+pub async fn run_once(queue: &Queue, config: &Config) -> Result<(), String> {
+    if let Some(leased) = queue.reserve().await? {
+        process(queue, config, &leased).await;
+    }
+    Ok(())
 }

@@ -22,9 +22,13 @@ pub struct Entry {
 }
 
 /// A taken entry and the Redis value to acknowledge it with.
+///
+/// `entry` is `None` when the envelope does not decode. The raw value is kept either
+/// way: an undecodable envelope has no `attempts` field to count against, so it cannot
+/// be retried soundly and the caller dead-letters it at once.
 #[derive(Debug, Clone)]
 pub struct Leased {
-    pub entry: Entry,
+    pub entry: Option<Entry>,
     pub raw: String,
 }
 
@@ -121,7 +125,7 @@ impl Queue {
         // The lease must start before the entry is handed out: a crash after the take
         // and before the ZADD is healed by `recover`, which re-queues scoreless entries.
         let Some(raw) = value else { return Ok(None) };
-        let entry: Entry = serde_json::from_str(&raw).map_err(|e| format!("malformed job: {e}"))?;
+        let entry = serde_json::from_str(&raw).ok();
         Ok(Some(Leased { entry, raw }))
     }
 
@@ -139,17 +143,26 @@ impl Queue {
     }
 
     /// Puts a failed entry back at the end of the waiting list, or on the dead-letter
-    /// list once it reached `max_attempts`.
+    /// list once it reached `max_attempts`. An envelope that never decoded goes to the
+    /// dead-letter list unchanged: nothing could read it, so no retry can.
     pub async fn release(&self, leased: &Leased, failed: bool) -> Result<(), String> {
-        let mut entry = leased.entry.clone();
         let mut destination = self.config.name.clone();
-        if failed {
-            entry.attempts += 1;
-            if entry.attempts >= self.config.max_attempts {
+        let encoded = match &leased.entry {
+            None => {
                 destination = self.config.dead_name.clone();
+                leased.raw.clone()
             }
-        }
-        let encoded = serde_json::to_string(&entry).map_err(|e| format!("encode job: {e}"))?;
+            Some(current) => {
+                let mut entry = current.clone();
+                if failed {
+                    entry.attempts += 1;
+                    if entry.attempts >= self.config.max_attempts {
+                        destination = self.config.dead_name.clone();
+                    }
+                }
+                serde_json::to_string(&entry).map_err(|e| format!("encode job: {e}"))?
+            }
+        };
         let mut connection = self.connection.clone();
         let (_, processing, times) = self.keys();
         Script::new(RELEASE)

@@ -1,6 +1,7 @@
 //! Queue tests against a real Redis (`TEST_REDIS_URL`, database 15 only, as in Gin).
 //! Covers: take → ack, a crash between take and ack loses nothing, the dead-letter
-//! list after `max_attempts`, and that `worker.concurrency` maybe-takes are respected.
+//! list after `max_attempts`, poison envelopes (undecodable, no plan id) and that
+//! `worker.concurrency` maybe-takes are respected.
 
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -57,6 +58,10 @@ async fn reset(connection: &mut redis::aio::MultiplexedConnection) {
     redis::cmd("DEL").arg(RESULTS_NAME).query_async::<()>(connection).await.unwrap();
 }
 
+fn worker_config() -> Config {
+    Config { queue: queue_config(), ..Config::default() }
+}
+
 fn entry(plan_id: &str) -> Entry {
     let instance: serde_json::Value =
         serde_json::from_str(include_str!("data/pilot_hoankiem_n60_d2_p4.json")).unwrap();
@@ -72,7 +77,7 @@ async fn a_taken_job_is_acknowledged_and_leaves_nothing_behind() {
     queue.enqueue(&entry("p1")).await.unwrap();
 
     let leased = queue.reserve().await.unwrap().expect("a waiting job is taken");
-    assert_eq!(leased.entry.job.plan_id, "p1");
+    assert_eq!(leased.entry.as_ref().unwrap().job.plan_id, "p1");
     assert_eq!(queue.depth().await.unwrap(), (0, 1, 0), "waiting, processing, dead");
     queue.acknowledge(&leased).await.unwrap();
     assert_eq!(queue.depth().await.unwrap(), (0, 0, 0));
@@ -95,8 +100,8 @@ async fn a_worker_crash_between_take_and_ack_loses_nothing() {
     tokio::time::sleep(Duration::from_millis(1100)).await;
 
     let recovered = queue.reserve().await.unwrap().expect("the expired lease returns the job");
-    assert_eq!(recovered.entry.job.plan_id, "p-crash");
-    assert_eq!(recovered.entry.attempts, 0, "a lost lease is not a failure");
+    assert_eq!(recovered.entry.as_ref().unwrap().job.plan_id, "p-crash");
+    assert_eq!(recovered.entry.as_ref().unwrap().attempts, 0, "a lost lease is not a failure");
     queue.acknowledge(&recovered).await.unwrap();
     assert_eq!(queue.depth().await.unwrap(), (0, 0, 0));
     let _ = taken_elsewhere;
@@ -115,7 +120,7 @@ async fn an_entry_without_a_lease_score_is_requeued() {
         .unwrap();
 
     let recovered = queue.reserve().await.unwrap().expect("the unscored entry returns");
-    assert_eq!(recovered.entry.job.plan_id, "p-unscored");
+    assert_eq!(recovered.entry.as_ref().unwrap().job.plan_id, "p-unscored");
 }
 
 #[tokio::test]
@@ -153,8 +158,8 @@ async fn a_released_job_keeps_its_attempt_count_and_runs_again() {
     queue.release(&leased, true).await.unwrap();
 
     let again = queue.reserve().await.unwrap().expect("released jobs wait again");
-    assert_eq!(again.entry.attempts, 1);
-    assert_eq!(again.entry.job.plan_id, "p-retry");
+    assert_eq!(again.entry.as_ref().unwrap().attempts, 1);
+    assert_eq!(again.entry.as_ref().unwrap().job.plan_id, "p-retry");
 }
 
 #[tokio::test]
@@ -253,7 +258,7 @@ async fn another_process_finishes_a_crashed_workers_job() {
 
     surviving.enqueue(&entry("p-orphan")).await.unwrap();
     let taken = crashed.reserve().await.unwrap().expect("the doomed process takes it");
-    assert_eq!(taken.entry.job.plan_id, "p-orphan");
+    assert_eq!(taken.entry.as_ref().unwrap().job.plan_id, "p-orphan");
     drop(crashed);
 
     tokio::time::sleep(Duration::from_millis(1100)).await;
@@ -264,4 +269,40 @@ async fn another_process_finishes_a_crashed_workers_job() {
     assert_eq!(results.len(), 1);
     assert_eq!(results[0].plan_id, "p-orphan");
     assert_eq!(surviving.depth().await.unwrap(), (0, 0, 0));
+}
+
+/// An envelope Redis hands back that cannot be decoded must not stall the queue: it has
+/// no attempts field, so it is dead-lettered at once instead of being recovered and
+/// retried forever through the worker loop.
+#[tokio::test]
+async fn an_undecodable_envelope_is_dead_lettered_at_once() {
+    let (queue, mut connection, _guard) = open().await;
+    let raw = "{not json at all";
+    redis::cmd("RPUSH").arg(queue_config().name).arg(raw).query_async::<()>(&mut connection).await.unwrap();
+
+    let _ = harmotrek_worker::worker::run_once(&queue, &worker_config()).await;
+
+    assert_eq!(queue.depth().await.unwrap(), (0, 0, 1), "waiting, processing, dead");
+    let dead: Vec<String> = redis::cmd("LRANGE")
+        .arg(queue_config().dead_name)
+        .arg(0)
+        .arg(-1)
+        .query_async(&mut connection)
+        .await
+        .unwrap();
+    assert_eq!(dead, vec![raw.to_string()], "the undecodable envelope is preserved verbatim");
+    assert!(queue.collect(10).await.unwrap().is_empty());
+}
+
+/// An envelope that decodes but names no plan is poison too: Gin could never route the
+/// result, so it is dead-lettered rather than retried.
+#[tokio::test]
+async fn an_envelope_without_a_plan_id_is_dead_lettered_at_once() {
+    let (queue, mut connection, _guard) = open().await;
+    let raw = r#"{"job":{"plan_id":"","trip_id":"trip-1","instance":{}},"attempts":0}"#;
+    redis::cmd("RPUSH").arg(queue_config().name).arg(raw).query_async::<()>(&mut connection).await.unwrap();
+
+    let _ = harmotrek_worker::worker::run_once(&queue, &worker_config()).await;
+
+    assert_eq!(queue.depth().await.unwrap(), (0, 0, 1));
 }
