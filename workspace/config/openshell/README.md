@@ -34,7 +34,6 @@ docker compose logs openshell-provision   # "provision: provider llm created", "
 tools/openshell-smoke.sh      # policy, key isolation and the live Harness
 tools/openshell-bindings.sh   # control plane really is loopback-only
 tools/openshell-provisioned.sh # the compose-managed sandbox exists and is Ready
-tools/openshell-fresh.sh      # the same, from wiped gateway state (proves a cold machine)
 ```
 
 The provisioner is self-sufficient on a fresh machine: it imports the rendered
@@ -45,6 +44,17 @@ sandbox and the dev Harness never do.
 
 `tools/harness.sh` is now only for manual control (`status`, `down`, or recreating the sandbox
 from a workstation that has the CLI). It is not required to start the stack.
+
+## Fresh-machine validation (one-off, not a script)
+
+The provisioning path was validated once by hand on OrbStack for macOS: this project's
+OpenShell volumes and sandboxes were wiped, and a plain `docker compose up -d --build` then
+imported the profile, created the provider and left a Ready sandbox. There is deliberately no
+script for it. The project uses the shared Compose name `harmotrek`, so a reset that deletes
+`harmotrek*` containers or runs `docker compose down` destroys the stack of any other worktree
+using the same checkout. Treat a fresh-state run as a manual, one-machine spike that you scope
+yourself, never as a repeatable repo test. The guards above are non-destructive and are what
+CI or a developer should run.
 
 ## What the policy allows
 
