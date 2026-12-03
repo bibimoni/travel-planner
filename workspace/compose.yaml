@@ -6,7 +6,7 @@
 # .env holds secrets only; they are interpolated below as ${VAR} and never written to config/.
 # Only Nginx publishes a port to the outside. Grafana is also bound to 127.0.0.1 for local admin.
 #
-# Not included yet: Rust worker, Harness (Pi) and OpenShell gateway.
+# Not included yet: Rust worker, the real Harness (this file has its OpenShell stub).
 
 name: harmotrek
 
@@ -74,6 +74,9 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
+    networks:
+      default:
+        ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address
 
   migrate:
     image: migrate/migrate:v4.18.3
@@ -139,7 +142,7 @@ services:
 
   redis:
     <<: *restart
-    image: redis:7.4-alpine
+    image: redis:7.4.2-alpine
     command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?}"]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
@@ -162,6 +165,52 @@ services:
     volumes:
       - ./config/seaweedfs:/config/seaweedfs:ro
       - seaweedfs-data:/data
+
+  # ─────────────────────── harness (OpenShell) ───────────────────────
+  # The Harness runs inside a sandbox that this gateway creates, with a network policy that
+  # allows only the LLM host and the Gin API (config/openshell/policy.yaml). The stub image
+  # stands in for the real Harness until ticket 03.
+  openshell-gateway:
+    <<: *restart
+    image: quay.io/ai-openshell/gateway:0.1.11
+    user: "0"                     # writes the supervisor binary and reads the Docker socket
+    command: ["--port", "8080"]  # the supervisor calls back on the published port
+    ports:
+      # Both are ports the sandbox opens on the host network, where their own services listen:
+      # the control plane (OpenShell's driver points the supervisor at 127.0.0.1:8080) and the
+      # stub Harness (tools/harness.sh serves it on 8080 inside the sandbox).
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:17671:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/openshell/gateway.toml:/etc/openshell/gateway.toml:ro
+      # Same path inside and out: the gateway hands sandbox bind-mount paths to the host daemon.
+      - openshell-data:/var/lib/openshell
+    environment:
+      OPENSHELL_GATEWAY_CONFIG: /etc/openshell/gateway.toml
+      # Mints the per-sandbox JWT launch tokens; without it sandbox creation is refused.
+      OPENSHELL_LOCAL_TLS_DIR: /var/lib/openshell/tls
+      OPENSHELL_DB_URL: sqlite:/var/lib/openshell/gateway.db?mode=rwc
+      XDG_DATA_HOME: /var/lib/openshell
+      HOME: /var/lib/openshell
+    depends_on:
+      openshell-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/openshell-gateway", "--version"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  openshell-init:
+    image: quay.io/ai-openshell/gateway:0.1.11
+    user: "0"
+    restart: "no"
+    command: ["generate-certs", "--output-dir", "/var/lib/openshell/tls"]
+    environment:
+      HOME: /var/lib/openshell
+    volumes:
+      - openshell-data:/var/lib/openshell
 
   # ─────────────────────────── monitoring ───────────────────────────
   alloy:
@@ -234,3 +283,4 @@ volumes:
   prometheus-data:
   grafana-data:
   alloy-data:
+  openshell-data:
