@@ -113,10 +113,13 @@ services:
   seed:
     build: ./server
     image: harmotrek/api:local
+    # The money unit comes from the worker's config, so both convert fees the same way.
     command: ["/api-seed", "-config", "/config/api/config.yaml",
+              "-worker-config", "/config/worker/config.yaml",
               "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
     volumes:
       - ./config/api:/config/api:ro
+      - ./config/worker:/config/worker:ro
       - ./seed/hoankiem:/seed/hoankiem:ro
     environment:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable

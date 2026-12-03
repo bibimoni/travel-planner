@@ -12,6 +12,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
+	"strconv"
 
 	"gorm.io/gorm"
 )
@@ -61,8 +63,36 @@ type State struct {
 	Places     []Place
 }
 
-// MoneyUnitVND converts the instance's abstract money unit into VND (the seed uses
-// thousands of đồng, the unit the whole dataset is written in).
+// MoneyUnitVNDError reports a worker config without a usable money unit.
+var ErrMoneyUnit = errors.New("worker config has no solver.money_unit_vnd")
+
+// MoneyUnitVND reads `solver.money_unit_vnd` from config/worker/config.yaml, the one key
+// the worker and the seed both convert fees and budgets with. Read with a line scan: the
+// worker config has no other reader in Go, and a full YAML dependency for one integer is
+// not worth it.
+//
+// shortcut: a line regexp, so a commented or reordered copy of the key would be read
+// wrong; the value is a plain top-level integer of a file only the operator edits.
+// Upgrade: parse the YAML if the seed ever needs a second key from that file.
+func MoneyUnitVND(path string) (int64, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return 0, fmt.Errorf("read worker config: %w", err)
+	}
+	pattern := regexp.MustCompile(`(?m)^\s*money_unit_vnd:\s*(\d+)\s*$`)
+	match := pattern.FindSubmatch(raw)
+	if match == nil {
+		return 0, ErrMoneyUnit
+	}
+	unit, err := strconv.ParseInt(string(match[1]), 10, 64)
+	if err != nil || unit <= 0 {
+		return 0, ErrMoneyUnit
+	}
+	return unit, nil
+}
+
+// Read parses the seed instance; the money unit converts its fees and budget into VND
+// (the seed is written in thousands of đồng).
 func Read(path string, moneyUnitVND int64) (State, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
