@@ -12,6 +12,8 @@ set -uo pipefail
 workspace=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 sandbox=${OPENSHELL_SANDBOX:-harmotrek-harness}
 cli=${OPENSHELL_CLI:-openshell}
+# Fail loudly instead of reporting blank checks when the CLI is not where we look.
+command -v "$cli" >/dev/null 2>&1 || { echo "smoke: OpenShell CLI not found: $cli (set OPENSHELL_CLI)" >&2; exit 2; }
 api_host=${GIN_API_HOST:-172.28.0.20}
 fail=0
 

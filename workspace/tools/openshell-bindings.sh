@@ -11,6 +11,9 @@ config=$workspace/config/openshell/gateway.toml
 gateway_container=harmotrek-openshell-gateway-1
 fail=0
 
+# Read the file first, so a missing docker never looks like a passing check.
+command -v docker >/dev/null 2>&1 || { echo "bindings: docker not found" >&2; exit 2; }
+
 check() { # name expected actual
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1 (expected $2, got $3)"; fail=1; fi
 }

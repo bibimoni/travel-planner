@@ -11,6 +11,8 @@
 set -uo pipefail
 
 fail=0
+
+command -v docker >/dev/null 2>&1 || { echo "dev harness smoke: docker not found" >&2; exit 2; }
 check() { # name expected actual
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1 (expected $2, got $3)"; fail=1; fi
 }
