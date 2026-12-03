@@ -115,8 +115,7 @@ One list entry of `plan:solve:results`, JSON:
 | `src/solver/` | spip-rs `model`, `eval`, `search` copied from the `LLM-research` branch; origin commit and license in `README.md` there |
 | `src/contract.rs` | job in, output out |
 | `src/queue.rs` | BLMOVE queue, lease, recovery, dead-letter, result list |
-| `src/solve.rs` | instance → solver → check → contract output |
+| `src/solve.rs` | instance → solver → contract output |
 | `src/config.rs` | `config/worker/config.yaml` |
 | `tests/solver.rs` | seed instance feasible within the time limit, unsolvable and infeasible cases |
-| `tests/scope.rs` | the feasibility gate is `eval.rs`; no second checker module |
 | `tests/queue.rs` | real Redis on database 15: ack, crash recovery, dead-letter, concurrency, end to end |
