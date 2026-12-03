@@ -12,13 +12,14 @@ version = 2
 
 [openshell.gateway]
 name = "harmotrek"
-# Fixed address on the Compose network (compose.yaml: 172.28.0.20). The Harness policy pins
-# this IP, because a sandbox has no Docker DNS to resolve the service name "api".
-bind_address = "0.0.0.0:8080"
-health_bind_address = "0.0.0.0:8081"
+# Loopback only: the gateway is host-networked with TLS and authentication off (below), so a
+# wildcard address would publish an unauthenticated control plane to the network.
+# The supervisor callback still works, because it also runs on this host (see the driver below).
+bind_address = "127.0.0.1:8080"
+health_bind_address = "127.0.0.1:8081"
 compute_driver = "docker"
-# Plaintext, unauthenticated control plane bound to loopback by Compose: local development
-# only. A server deployment enables mTLS (docs/deploy.md).
+# Plaintext, unauthenticated control plane kept on loopback by the bind addresses above: local
+# development only. A server deployment enables mTLS and authenticates the CLI.
 disable_tls = true
 
 [openshell.gateway.auth]

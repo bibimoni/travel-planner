@@ -99,6 +99,18 @@ services:
     ports:
       - "127.0.0.1:8025:8025"        # local development inbox
 
+  # Local fallback Harness, `dev` profile only. OpenShell sandboxes do not listen on ports a
+  # container can reach (config/openshell/README.md), so this un-sandboxed stub is how Gin gets
+  # an HTTP/SSE Harness on a developer machine. No LLM_API_KEY: the key stays in OpenShell.
+  harness:
+    <<: *restart
+    build: ./harness
+    image: harmotrek/harness-stub:local
+    profiles: ["dev"]
+    environment:
+      HARNESS_LLM_URL: ${LLM_BASE_URL:-}/models
+      HARNESS_API_URL: http://api:8080/healthz
+
   synapse:
     <<: *restart
     image: matrixdotorg/synapse:v1.130.0
@@ -179,6 +191,9 @@ services:
     # supervisor's callback, the sandbox's services and everything else share this namespace.
     # OpenShell's Docker driver expects the gateway on 127.0.0.1:8080 (gateway.toml).
     network_mode: host
+    # The image's CMD is --bind-address 0.0.0.0, which beats gateway.toml. Repeat the loopback
+    # address here so an unauthenticated control plane never reaches the network.
+    command: ["--bind-address", "127.0.0.1", "--port", "8080"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./config/openshell/gateway.toml:/etc/openshell/gateway.toml:ro
@@ -199,6 +214,39 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+
+  # One-shot: creates the Harness sandbox, so `docker compose up -d` alone is enough. The
+  # policy is rendered from .env and the API's fixed address, then handed over as a file.
+  openshell-provision:
+    build: ./docker/openshell
+    image: harmotrek/openshell-provision:local
+    restart: "no"
+    volumes:
+      - ./config/openshell:/config/openshell:ro
+      - ./tools:/tools:ro
+      - openshell-provision-out:/out
+    environment:
+      OPENSHELL_GATEWAY_ENDPOINT: http://host.docker.internal:8080
+      OPENSHELL_SANDBOX: harmotrek-harness
+      OPENSHELL_PROVIDER: llm
+      HARNESS_IMAGE: harmotrek/harness-stub:local
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      HARNESS_LLM_URL: ${LLM_BASE_URL:-}/models
+      # Gin's fixed Compose address: the sandbox has no Docker DNS for the service name.
+      HARNESS_API_HOST: 172.28.0.20
+      HARNESS_API_URL: http://172.28.0.20:8080/healthz
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      openshell-gateway: { condition: service_healthy }
+      harness-image: { condition: service_completed_successfully }
+
+  # Builds the stub image under its Compose name so the provisioner never has to pull it.
+  harness-image:
+    build: ./harness
+    image: harmotrek/harness-stub:local
+    entrypoint: ["/usr/local/bin/node", "-e", ""]
+    restart: "no"
 
   openshell-init:
     image: quay.io/ai-openshell/gateway:0.1.11
@@ -282,3 +330,4 @@ volumes:
   grafana-data:
   alloy-data:
   openshell-data:
+  openshell-provision-out:
