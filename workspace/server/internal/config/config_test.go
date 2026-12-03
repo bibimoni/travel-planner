@@ -37,6 +37,7 @@ plans:
     travel_mode: walk
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
     lodging_vnd: 300000
+    money_unit_vnd: 1000
 harness: {url: http://harness:8090, run_path: /run, timeout: 130s, stream_buffer: 64}
 agent: {run_token_ttl: 150s}
 notifications:

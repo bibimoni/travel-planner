@@ -116,6 +116,12 @@ Enum plan_status {
   suggested [note: 'gợi ý']
   kept [note: 'đã giữ']
 }
+Enum solve_status {
+  queued
+  solved [note: 'bộ giải trả về, đã kiểm bằng eval.rs']
+  no_plan [note: 'không có phương án khả thi; reason nói cần nới gì']
+  failed [note: 'bộ giải lỗi hoặc quá hạn']
+}
 Enum plan_feasibility {
   feasible [note: 'đạt']
   invalidated [note: 'mất hiệu lực']
@@ -474,6 +480,7 @@ Table system_requests [note: 'YÊU CẦU HỆ THỐNG; gửi: KHÁCH DU LỊCH 1
   input_messages jsonb [not null, default: `'[]'::jsonb`, note: 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa']
   status request_status [not null, default: 'processing']
   result jsonb
+  itinerary_id uuid [ref: > itinerary_plans.itinerary_id, note: 'phương án yêu cầu này lập ra']
   created_at timestamptz [not null, default: `now()`]
   finished_at timestamptz
 }
@@ -748,9 +755,24 @@ Table itinerary_plans [note: 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH
   feasibility plan_feasibility [not null, default: 'feasible']
   input_snapshot jsonb
   deleted_at timestamptz
+  title text [note: 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi']
+  kept_seq int
   checks {
     `(kept_by IS NULL) = (kept_at IS NULL)` [name: 'itinerary_plans_kept_pair']
   }
+}
+
+Table plan_solves [note: 'MỘT LẦN GIẢI của bộ giải: bộ giải nền không ghi CSDL, nên Gin giữ bản sao bền của việc chờ và kết quả để nhiều bản API cùng đọc và thu hồi'] {
+  plan_id uuid [pk, ref: - itinerary_plans.itinerary_id]
+  trip_id uuid [not null, ref: > trips.trip_id]
+  request_id uuid [ref: > system_requests.request_id]
+  status solve_status [not null, default: 'queued']
+  reason text
+  output jsonb
+  failed_reason text
+  created_at timestamptz [not null, default: `now()`]
+  deadline_at timestamptz [not null]
+  finished_at timestamptz
 }
 
 Table reference_trips [note: 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N'] {
@@ -784,6 +806,8 @@ Table trips [note: 'CHUYẾN ĐI; tạo: 1 : 1 NHÓM; theo lịch: 1 : 1 PHƯƠN
   description text
   status trip_status [not null, default: 'planning']
   created_at timestamptz [not null, default: `now()`]
+  start_date date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
+  end_date date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
   confirmed_at timestamptz
   started_at timestamptz
   ended_at timestamptz

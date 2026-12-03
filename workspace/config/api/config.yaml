@@ -145,6 +145,9 @@ plans:
     # The seed's one lodging place and what a night there costs.
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820   # OSM node/335641430, the seed's base hotel
     lodging_vnd: 300000
+    # VND per instance money unit: the same key as the worker's solver.money_unit_vnd, and
+    # the unit the seed converted fees with, so a price is never converted twice.
+    money_unit_vnd: 1000
 
 harness:
   url: http://harness:8090

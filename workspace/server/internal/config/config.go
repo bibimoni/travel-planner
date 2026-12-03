@@ -206,6 +206,7 @@ type PlanDefaults struct {
 	NeutralFatigueLimit float64                   `koanf:"neutral_fatigue_limit"`
 	ValueWeights        PlanValueWeights          `koanf:"value_weights"`
 	StartBaseRefID      string                    `koanf:"start_base_ref_id"`
+	MoneyUnitVND        int64                     `koanf:"money_unit_vnd"`
 	LodgingVND          int64                     `koanf:"lodging_vnd"`
 }
 
@@ -332,6 +333,7 @@ func (c Config) validate() error {
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
+		"plans.defaults.money_unit_vnd":          int(c.Plans.Defaults.MoneyUnitVND),
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
