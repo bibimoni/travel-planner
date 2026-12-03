@@ -149,9 +149,6 @@ còn hiệu lực.
 Việc quản trị nền tảng chia cho hai vai trò, Business Admin và System Admin.
 Cả hai là dạng cụ thể của vai trò quản trị gắn với tài khoản, không gắn với
 nhóm; hai vai trò rời nhau và mỗi vai trò chỉ có quyền trên phần việc của mình.
-Hai vai trò dùng chung ứng dụng web với người dùng; Gin API kiểm
-tra vai trò ở mỗi yêu cầu. Grafana cũng nằm sau bước kiểm tra này. Riêng Sentry là dịch vụ bên ngoài, nên quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý. Không vai trò nào tham gia lập lịch trình cho từng
-chuyến đi.
 
 \begin{itemize}
     \item \textbf{Business Admin} quản lý dữ liệu dùng chung của nền tảng.
@@ -169,10 +166,6 @@ chuyến đi.
 
 \subsection{Yêu cầu chức năng}
 \label{subsec:yeu-cau-chuc-nang}
-
-Các bảng dưới đây xếp yêu cầu chức năng theo người dùng. Mã đã loại (FR-05,
-FR-36, FR-51, FR-52, FR-54) không được dùng lại; yêu cầu mới nhận mã tiếp
-theo mã lớn nhất hiện có.
 
 \subsubsection{Khách (Guest)}
 \label{subsubsec:fr-guest}
@@ -625,3 +618,8 @@ khả thi hơn là tự đối soát giao dịch: ứng dụng không đọc đ�
 hàng của thành viên, nên việc tất toán dựa vào xác nhận của người nhận
 (FR-85). Giữ tiền của nhóm trong một ví do HarmoTrek quản lý không được chọn,
 vì khi đó ứng dụng trở thành bên trung gian thanh toán và cần giấy phép riêng.
+
+%%%
+\input{Sections/yeu-cau-du-lieu.tex}
+
+\subsection{Kết chương}
