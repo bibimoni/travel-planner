@@ -73,6 +73,11 @@ var (
 	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
 	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
 
+	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
+	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}
+	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
+	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
+
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
 
@@ -120,3 +125,18 @@ func (f InvalidFields) Error() string {
 }
 
 func (InvalidFields) Is(target error) bool { return target == ErrInvalidInput }
+
+// Errors lists every client error a cause may be looked up in, for wrapping errors that
+// carry a domain code without being one.
+func Errors() []*Error {
+	return []*Error{
+		ErrMalformed, ErrInvalidInput, ErrUnauthenticated, ErrForbidden, ErrNotFound,
+		ErrConflict, ErrUnavailable, ErrRateLimited, ErrFileTooLarge, ErrUnsupportedMedia,
+		ErrTripNotFound, ErrTripEnded, ErrNotificationNotFound, ErrAlreadyFriends,
+		ErrFriendRequestPending, ErrFriendRequestNotFound, ErrEmailTaken, ErrInvalidCredentials,
+		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
+		ErrCannotAddMember, ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
+		ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
+		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
+	}
+}

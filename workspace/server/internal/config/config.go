@@ -42,6 +42,7 @@ type Config struct {
 	Storage       Storage       `koanf:"storage"`
 	Notifications Notifications `koanf:"notifications"`
 	Requests      Requests      `koanf:"requests"`
+	Plans         Plans         `koanf:"plans"`
 	Harness       Harness       `koanf:"harness"`
 	Agent         Agent         `koanf:"agent"`
 	CORS          CORS          `koanf:"cors"`
@@ -172,6 +173,56 @@ type Requests struct {
 	Tools             []string      `koanf:"tools"`
 }
 
+// Plans holds the phương án settings: the solve queue, the collection loop and the
+// defaults the instance builder fills in from the solver's research instance.
+type Plans struct {
+	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
+	Queue          PlanQueue     `koanf:"queue"`
+	Defaults       PlanDefaults  `koanf:"defaults"`
+}
+
+type PlanQueue struct {
+	Name              string        `koanf:"name"`
+	ResultsName       string        `koanf:"results_name"`
+	ProcessingName    string        `koanf:"processing_name"`
+	DeadName          string        `koanf:"dead_name"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	CollectBatch      int           `koanf:"collect_batch"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+}
+
+type PlanDefaults struct {
+	TravelMode          string                    `koanf:"travel_mode"`
+	DayStartMinute      int                       `koanf:"day_start_minute"`
+	DayEndMinute        int                       `koanf:"day_end_minute"`
+	LambdaDay           float64                   `koanf:"lambda_day"`
+	LambdaMember        float64                   `koanf:"lambda_member"`
+	CostWeightMoney     float64                   `koanf:"cost_weight_money"`
+	CostWeightTime      float64                   `koanf:"cost_weight_time"`
+	TravelModes         map[string]PlanTravelMode `koanf:"travel_modes"`
+	Buckets             [][3]float64              `koanf:"buckets"`
+	PaceFatigueLimit    map[string]float64        `koanf:"pace_fatigue_limit"`
+	NeutralFatigueLimit float64                   `koanf:"neutral_fatigue_limit"`
+	ValueWeights        PlanValueWeights          `koanf:"value_weights"`
+	StartBaseRefID      string                    `koanf:"start_base_ref_id"`
+	LodgingVND          int64                     `koanf:"lodging_vnd"`
+}
+
+type PlanTravelMode struct {
+	SpeedKMH         float64 `koanf:"speed_kmh"`
+	CostPerKM        float64 `koanf:"cost_per_km"`
+	CostKind         string  `koanf:"cost_kind"`
+	FatiguePerMinute float64 `koanf:"fatigue_per_min"`
+}
+
+type PlanValueWeights struct {
+	Base      float64 `koanf:"base"`
+	PlaceType float64 `koanf:"place_type"`
+	Activity  float64 `koanf:"activity"`
+	Avoid     float64 `koanf:"avoid"`
+}
+
 // Harness is the HTTP client to the Harness (Pi behind OpenShell).
 type Harness struct {
 	URL          string        `koanf:"url"`
@@ -278,6 +329,9 @@ func (c Config) validate() error {
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
 		"requests.history_size":                  c.Requests.HistorySize,
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
+		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
+		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
+		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -310,6 +364,9 @@ func (c Config) validate() error {
 		"requests.heartbeat_interval":                  c.Requests.HeartbeatInterval,
 		"harness.timeout":                              c.Harness.Timeout,
 		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
+		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
+		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
+		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -332,6 +389,10 @@ func (c Config) validate() error {
 	}
 	for name, value := range map[string]string{
 		"harness.url": c.Harness.URL, "harness.run_path": c.Harness.RunPath, "requests.faq_path": c.Requests.FAQPath,
+		"plans.queue.name": c.Plans.Queue.Name, "plans.queue.results_name": c.Plans.Queue.ResultsName,
+		"plans.queue.processing_name": c.Plans.Queue.ProcessingName, "plans.queue.dead_name": c.Plans.Queue.DeadName,
+		"plans.defaults.travel_mode":       c.Plans.Defaults.TravelMode,
+		"plans.defaults.start_base_ref_id": c.Plans.Defaults.StartBaseRefID,
 	} {
 		if strings.TrimSpace(value) == "" {
 			errs = append(errs, fmt.Errorf("%s is empty", name))

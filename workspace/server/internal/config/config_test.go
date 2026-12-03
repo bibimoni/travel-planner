@@ -30,6 +30,13 @@ requests:
   history_size: 40
   heartbeat_interval: 25s
   faq_path: /config/api/faq.md
+plans:
+  suggest_timeout: 60s
+  queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms}
+  defaults:
+    travel_mode: walk
+    start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
+    lodging_vnd: 300000
 harness: {url: http://harness:8090, run_path: /run, timeout: 130s, stream_buffer: 64}
 agent: {run_token_ttl: 150s}
 notifications:

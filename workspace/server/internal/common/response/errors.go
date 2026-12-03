@@ -31,5 +31,12 @@ func clientError(err error) (*model.Error, model.InvalidFields) {
 	if errors.As(err, &e) {
 		return e, nil
 	}
+	// A domain error that only wraps a cause is answered by its cause, so one code can own
+	// a family of reasons (NO_FEASIBLE_PLAN with the solver's own explanation).
+	for _, cause := range model.Errors() {
+		if errors.Is(err, cause) {
+			return cause, nil
+		}
+	}
 	return model.ErrInternal, nil
 }
