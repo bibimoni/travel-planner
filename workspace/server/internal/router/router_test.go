@@ -77,7 +77,32 @@ func (stubTrips) CreateTrip(context.Context, *usecase.CreateTripInput) (*usecase
 	return nil, nil
 }
 
-func (stubTrips) GetTrip(context.Context, *usecase.GetTripInput) (*usecase.TripOutput, error) {
+func (stubTrips) GetTrip(context.Context, *usecase.GetTripInput) (*usecase.TripDetailOutput, error) {
+	return nil, nil
+}
+
+func (stubTrips) AddMember(context.Context, *usecase.AddMemberInput) (*usecase.AddMemberOutput, error) {
+	return nil, nil
+}
+
+type stubRequests struct{}
+
+func (stubRequests) Send(context.Context, *usecase.SendRequestInput) (*usecase.RequestStream, error) {
+	return nil, nil
+}
+func (stubRequests) Cancel(context.Context, *usecase.CancelRequestInput) (*usecase.CancelRequestOutput, error) {
+	return nil, nil
+}
+func (stubRequests) Retry(context.Context, *usecase.RetryRequestInput) (*usecase.RetryRequestOutput, error) {
+	return nil, nil
+}
+func (stubRequests) List(context.Context, *usecase.ListRequestsInput) (*usecase.ListRequestsOutput, error) {
+	return nil, nil
+}
+
+type stubAgent struct{}
+
+func (stubAgent) FAQ(context.Context, *usecase.AgentFAQInput) (*usecase.AgentFAQOutput, error) {
 	return nil, nil
 }
 
@@ -137,8 +162,10 @@ func get(docs router.Docs, path string) int {
 			User: controller.NewUserController(controller.UserControllerOptions{
 				Usecase: stubUsers{}, AvatarMaxSize: 5 << 20, AvatarMultipartOverhead: 64 << 10,
 			}),
-			Friends: controller.NewFriendController(stubFriends{}),
-			Trip:    controller.NewTripController(stubTrips{}),
+			Friends:  controller.NewFriendController(stubFriends{}),
+			Trip:     controller.NewTripController(stubTrips{}),
+			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}, HeartbeatInterval: time.Second}),
+			Agent:    controller.NewAgentController(stubAgent{}),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,
 			}),

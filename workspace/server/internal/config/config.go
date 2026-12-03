@@ -41,6 +41,9 @@ type Config struct {
 	SMTP          SMTP          `koanf:"smtp"`
 	Storage       Storage       `koanf:"storage"`
 	Notifications Notifications `koanf:"notifications"`
+	Requests      Requests      `koanf:"requests"`
+	Harness       Harness       `koanf:"harness"`
+	Agent         Agent         `koanf:"agent"`
 	CORS          CORS          `koanf:"cors"`
 }
 
@@ -159,6 +162,30 @@ type NotificationEmail struct {
 	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
 }
 
+// Requests holds the limits of yêu cầu hệ thống (UC-05-0007).
+type Requests struct {
+	DefaultPageSize   int           `koanf:"default_page_size"`
+	MaxPageSize       int           `koanf:"max_page_size"`
+	HistorySize       int           `koanf:"history_size"`
+	HeartbeatInterval time.Duration `koanf:"heartbeat_interval"`
+	FAQPath           string        `koanf:"faq_path"`
+	Tools             []string      `koanf:"tools"`
+}
+
+// Harness is the HTTP client to the Harness (Pi behind OpenShell).
+type Harness struct {
+	URL          string        `koanf:"url"`
+	RunPath      string        `koanf:"run_path"`
+	Timeout      time.Duration `koanf:"timeout"`
+	StreamBuffer int           `koanf:"stream_buffer"`
+}
+
+// Agent holds the run-token settings; the secret comes from the environment.
+type Agent struct {
+	RunTokenTTL    time.Duration `koanf:"run_token_ttl"`
+	RunTokenSecret string        `koanf:"run_token_secret"` // secret: set HARMOTREK_AGENT__RUN_TOKEN_SECRET
+}
+
 type CORS struct {
 	AllowedOrigins []string      `koanf:"allowed_origins"`
 	MaxAge         time.Duration `koanf:"max_age"`
@@ -197,7 +224,7 @@ func Load(configPath, envPath string) (Config, error) {
 	return cfg, cfg.validate()
 }
 
-var listKeys = map[string]bool{"cors.allowed_origins": true}
+var listKeys = map[string]bool{"cors.allowed_origins": true, "requests.tools": true}
 
 // envKey maps HARMOTREK_DATABASE__URL → database.url.
 func envKey(key, value string) (string, any) {
@@ -220,6 +247,7 @@ func (c Config) validate() error {
 		for name, value := range map[string]string{
 			"database.url": c.Database.URL, "redis.url": c.Redis.URL,
 			"auth.access_token_secret": c.Auth.AccessTokenSecret,
+			"agent.run_token_secret":   c.Agent.RunTokenSecret,
 			"storage.access_key":       c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
 		} {
 			if secretMissing(value) {
@@ -246,6 +274,10 @@ func (c Config) validate() error {
 		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,
 		"notifications.max_page_size":            c.Notifications.MaxPageSize,
 		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
+		"requests.default_page_size":             c.Requests.DefaultPageSize,
+		"requests.max_page_size":                 c.Requests.MaxPageSize,
+		"requests.history_size":                  c.Requests.HistorySize,
+		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -275,6 +307,9 @@ func (c Config) validate() error {
 		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,
 		"notifications.email.visibility_timeout":       c.Notifications.Email.VisibilityTimeout,
 		"cors.max_age":                                 c.CORS.MaxAge,
+		"requests.heartbeat_interval":                  c.Requests.HeartbeatInterval,
+		"harness.timeout":                              c.Harness.Timeout,
+		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -288,6 +323,16 @@ func (c Config) validate() error {
 	}
 	if c.Notifications.DefaultPageSize > c.Notifications.MaxPageSize {
 		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
+	}
+	if c.Requests.DefaultPageSize > c.Requests.MaxPageSize {
+		errs = append(errs, errors.New("requests.default_page_size must not exceed requests.max_page_size"))
+	}
+	for name, value := range map[string]string{
+		"harness.url": c.Harness.URL, "harness.run_path": c.Harness.RunPath, "requests.faq_path": c.Requests.FAQPath,
+	} {
+		if strings.TrimSpace(value) == "" {
+			errs = append(errs, fmt.Errorf("%s is empty", name))
+		}
 	}
 	return errors.Join(errs...)
 }

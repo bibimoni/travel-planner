@@ -2,6 +2,7 @@ package common
 
 const (
 	ParamTripID         = "trip_id"
+	ParamRequestID      = "request_id"
 	ParamNotificationID = "notification_id"
 	ParamSessionID      = "session_id"
 	ParamUserID         = "user_id"
@@ -36,8 +37,18 @@ const (
 	PathAccept   = "/accept"
 	PathDecline  = "/decline"
 
+	PathMembers = "/members"
+
 	PathTrips  = "/trips"
 	PathTripID = "/:" + ParamTripID
+
+	PathSystemRequests = "/system-requests"
+	PathRequestID      = "/:" + ParamRequestID
+	PathCancel         = "/cancel"
+	PathRetry          = "/retry"
+
+	PathAgent = "/agent"
+	PathFAQ   = "/faq"
 
 	PathNotifications           = "/notifications"
 	PathNotificationUnreadCount = "/unread-count"

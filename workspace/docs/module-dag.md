@@ -13,6 +13,10 @@ graph LR
     InviteService
     ChatService
     MessageService
+    SystemRequestService
+    HarnessService
+    RunTokenService
+    FAQService
     NotificationService
     RequirementService
     PollService
@@ -28,12 +32,16 @@ graph LR
     Authenticate
     RequireTripRole
     RequireAdmin
+    RequireMember
+    RequireRunToken
   end
 
   AuthService --> Authenticate
   SessionService --> Authenticate
   UserService --> Authenticate
   MemberService --> RequireTripRole
+  MemberService --> RequireMember
+  RunTokenService --> RequireRunToken
 
   AuthService --> AuthUC
   SessionService --> AuthUC
@@ -61,6 +69,7 @@ graph LR
   TripService --> TripUC
   MemberService --> TripUC
   ChatService --> TripUC
+  UserService --> TripUC
 
   MessageService --> MessageUC
   ChatService --> MessageUC
@@ -74,6 +83,15 @@ graph LR
   NotificationService --> PollUC
 
   NotificationService --> NotificationUC
+
+  SystemRequestService --> SystemRequestUC
+  TripService --> SystemRequestUC
+  MemberService --> SystemRequestUC
+  HarnessService --> SystemRequestUC
+  RunTokenService --> SystemRequestUC
+
+  FAQService --> AgentToolUC
+  RunTokenService --> AgentToolUC
 
   PlaceService --> PlaceUC
   RequirementService --> PlaceUC

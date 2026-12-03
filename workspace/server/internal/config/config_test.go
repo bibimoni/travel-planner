@@ -24,6 +24,14 @@ auth:
 rate_limit: {login: {email_count: 50}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
 storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
+requests:
+  default_page_size: 20
+  max_page_size: 50
+  history_size: 40
+  heartbeat_interval: 25s
+  faq_path: /config/api/faq.md
+harness: {url: http://harness:8090, run_path: /run, timeout: 130s, stream_buffer: 64}
+agent: {run_token_ttl: 2m}
 notifications:
   stream_buffer_size: 64
   default_page_size: 20
@@ -47,6 +55,7 @@ func setProductionSecrets(t *testing.T) {
 	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "strong-token-secret")
 	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "strong-storage-key")
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
+	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "strong-run-token-secret")
 }
 
 func TestAppEnvironmentOverridesYAML(t *testing.T) {
@@ -71,6 +80,7 @@ func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
 		{name: "auth.access_token_secret", env: "HARMOTREK_AUTH__ACCESS_TOKEN_SECRET"},
 		{name: "storage.access_key", env: "HARMOTREK_STORAGE__ACCESS_KEY"},
 		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
+		{name: "agent.run_token_secret", env: "HARMOTREK_AGENT__RUN_TOKEN_SECRET"},
 	} {
 		for _, value := range []string{"", "change-me"} {
 			t.Run(tc.name+" "+value, func(t *testing.T) {
@@ -143,11 +153,19 @@ func TestTunableValidation(t *testing.T) {
 		{name: "notifications.email.max_attempts", setting: "max_attempts: 3"},
 		{name: "notifications.email.visibility_timeout", setting: "visibility_timeout: 30s"},
 		{name: "cors.max_age", setting: "max_age: 12h"},
+		{name: "requests.default_page_size", setting: "default_page_size: 20"},
+		{name: "requests.max_page_size", setting: "max_page_size: 50"},
+		{name: "requests.history_size", setting: "history_size: 40"},
+		{name: "requests.heartbeat_interval", setting: "heartbeat_interval: 25s"},
+		{name: "harness.timeout", setting: "timeout: 130s"},
+		{name: "harness.stream_buffer", setting: "stream_buffer: 64"},
+		{name: "agent.run_token_ttl", setting: "run_token_ttl: 2m"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
 			position := strings.LastIndex(validTestConfig, tc.setting)
-			if strings.HasPrefix(tc.name, "auth.password_reset_queue.") {
+			if strings.HasPrefix(tc.name, "auth.password_reset_queue.") ||
+				strings.HasPrefix(tc.name, "requests.") || strings.HasPrefix(tc.name, "harness.") || strings.HasPrefix(tc.name, "agent.") {
 				position = strings.Index(validTestConfig, tc.setting)
 			}
 			require.GreaterOrEqual(t, position, 0)
@@ -166,8 +184,15 @@ func TestTunableValidation(t *testing.T) {
 	})
 
 	t.Run("default page size cannot exceed maximum", func(t *testing.T) {
-		body := strings.Replace(validTestConfig, "default_page_size: 20", "default_page_size: 51", 1)
+		body := strings.Replace(validTestConfig, "  default_page_size: 20\n  max_page_size: 50\n  heartbeat_interval: 25s\n  email:",
+			"  default_page_size: 51\n  max_page_size: 50\n  heartbeat_interval: 25s\n  email:", 1)
 		_, err := config.Load(writeYAML(t, body), "missing.env")
 		assert.ErrorContains(t, err, "notifications.default_page_size must not exceed notifications.max_page_size")
+	})
+
+	t.Run("request page size cannot exceed its maximum", func(t *testing.T) {
+		body := strings.Replace(validTestConfig, "max_page_size: 50\n  history_size", "max_page_size: 10\n  history_size", 1)
+		_, err := config.Load(writeYAML(t, body), "missing.env")
+		assert.ErrorContains(t, err, "requests.default_page_size must not exceed requests.max_page_size")
 	})
 }

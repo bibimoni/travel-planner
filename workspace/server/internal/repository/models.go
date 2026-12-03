@@ -58,3 +58,47 @@ func nullable(s string) *string {
 	}
 	return &s
 }
+
+type messageRow struct {
+	MessageID      string    `gorm:"column:message_id;primaryKey"`
+	ConversationID string    `gorm:"column:conversation_id"`
+	Type           string    `gorm:"column:type"`
+	Body           *string   `gorm:"column:body"`
+	SentAt         time.Time `gorm:"column:sent_at"`
+}
+
+func (messageRow) TableName() string { return "messages" }
+
+type memberMessageRow struct {
+	MessageID string `gorm:"column:message_id;primaryKey"`
+	AuthorID  string `gorm:"column:author_id;type:uuid"`
+}
+
+func (memberMessageRow) TableName() string { return "member_messages" }
+
+type systemMessageRow struct {
+	MessageID string `gorm:"column:message_id;primaryKey"`
+	Type      string `gorm:"column:type"`
+}
+
+func (systemMessageRow) TableName() string { return "system_messages" }
+
+type aiMessageRow struct {
+	MessageID     string  `gorm:"column:message_id;primaryKey"`
+	AGUIMessageID string  `gorm:"column:agui_message_id"`
+	Model         *string `gorm:"column:model"`
+	Status        string  `gorm:"column:status"`
+}
+
+func (aiMessageRow) TableName() string { return "ai_messages" }
+
+type toolCallRow struct {
+	MessageID  string  `gorm:"column:message_id;primaryKey"`
+	ToolCallID string  `gorm:"column:tool_call_id;primaryKey"`
+	ToolName   string  `gorm:"column:tool_name"`
+	Args       []byte  `gorm:"column:args"`
+	Result     *string `gorm:"column:result"`
+	Status     string  `gorm:"column:status"`
+}
+
+func (toolCallRow) TableName() string { return "tool_calls" }
