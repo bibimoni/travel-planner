@@ -23,6 +23,8 @@ type fakeHarness struct {
 	run    harnessCall
 	script func(ctx harnessContext) string
 	calls  int
+	// status, when set, is answered instead of a stream, to exercise a refusing Harness.
+	status int
 }
 
 // harnessContext is what a script may look at while answering one run.
@@ -59,6 +61,13 @@ func newFakeHarness(t *testing.T) *fakeHarness {
 		script, calls := harness.script, harness.calls
 		harness.mutex.Unlock()
 
+		harness.mutex.Lock()
+		refusal := harness.status
+		harness.mutex.Unlock()
+		if refusal != 0 {
+			w.WriteHeader(refusal)
+			return
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(http.StatusOK)
 		// Flush before the script runs: a script may stall on purpose, and the caller's
@@ -96,6 +105,13 @@ func (h *fakeHarness) runCount() int {
 }
 
 // script changes how the Harness answers; script sees the call it is answering.
+// refuseStatus makes every run answer with this HTTP status instead of a stream.
+func (h *fakeHarness) refuseStatus(status int) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.status = status
+}
+
 func (h *fakeHarness) setScript(script func(ctx harnessContext) string) {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()

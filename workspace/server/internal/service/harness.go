@@ -93,14 +93,33 @@ func (s *harnessService) Run(ctx context.Context, request RunRequest) (RunStream
 		defer cancel()
 		defer response.Body.Close()
 		defer close(events)
-		relayStream(response.Body, events, runCtx)
+		// A run that dies before it says so must still end with a reason: the relay turns
+		// a deadline or a broken body into one RUN_ERROR, never a silent end.
+		if failure := relayStream(response.Body, events, runCtx); failure != "" {
+			// The deadline that ended the relay has passed, so the reason is queued by a
+			// plain send: the consumer is still reading and has room by now.
+			events <- runErrorEvent(failure)
+		}
 	}()
 	return RunStream{Events: events}, nil
 }
 
-// relayStream forwards the SSE data payloads one event at a time. A frame may carry
+// runErrorEvent is the AG-UI RUN_ERROR Gin relays when the Harness gives up on a run.
+func runErrorEvent(reason string) []byte {
+	encoded, err := json.Marshal(map[string]string{"type": "RUN_ERROR", "message": reason})
+	if err != nil {
+		return []byte(`{"type":"RUN_ERROR","message":"the assistant stopped without finishing"}`)
+	}
+	return encoded
+}
+
+// RelayTimeoutReason is what the sender is told when the run outlived its deadline.
+const RelayTimeoutReason = "The assistant ran out of time."
+
+// relayStream forwards the SSE data payloads one event at a time and returns a non-empty
+// reason when the stream ended without the Harness finishing the run. A frame may carry
 // several JSON events back to back, so the payload is split on JSON value boundaries.
-func relayStream(body io.Reader, events chan<- []byte, ctx context.Context) {
+func relayStream(body io.Reader, events chan<- []byte, ctx context.Context) string {
 	scanner := bufio.NewScanner(body)
 	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
 	var frame strings.Builder
@@ -116,7 +135,7 @@ func relayStream(body io.Reader, events chan<- []byte, ctx context.Context) {
 			select {
 			case events <- event:
 			case <-ctx.Done():
-				return
+				return RelayTimeoutReason
 			}
 		}
 		frame.Reset()
@@ -125,9 +144,16 @@ func relayStream(body io.Reader, events chan<- []byte, ctx context.Context) {
 		select {
 		case events <- event:
 		case <-ctx.Done():
-			return
+			return RelayTimeoutReason
 		}
 	}
+	if err := scanner.Err(); err != nil {
+		return "The connection to the assistant broke."
+	}
+	if ctx.Err() != nil {
+		return RelayTimeoutReason
+	}
+	return ""
 }
 
 // splitJSONEvents cuts a payload into its top-level JSON objects, keeping each byte.

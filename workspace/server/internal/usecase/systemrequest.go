@@ -255,7 +255,6 @@ func (t *answerTurn) find(toolCallID string) *service.ToolCallRecord {
 // the result only lands while the request is still processing, so a run that finished
 // before the cancel still delivers its answer.
 func (u *systemRequestUsecase) complete(ctx context.Context, request model.SystemRequest, turn *answerTurn) {
-	println("DBG complete answer_len", len(turn.answer))
 	if turn.answer != "" || len(turn.toolCalls) > 0 {
 		err := u.requests.SaveAnswer(ctx, service.AnswerTurn{
 			RequestID: request.ID, SenderID: request.SenderID, Asked: request.Body,

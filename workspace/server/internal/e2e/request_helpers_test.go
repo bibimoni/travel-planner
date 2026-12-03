@@ -56,15 +56,15 @@ type requestEnvelope struct {
 }
 
 // newRequestApp starts the app against a fake Harness and returns the Harness too.
-func newRequestApp(t *testing.T) (*testApp, *fakeHarness) {
+func newRequestApp(t *testing.T, adjust ...func(*config.Config)) (*testApp, *fakeHarness) {
 	t.Helper()
 	harness := newFakeHarness(t)
 	faqPath, err := filepath.Abs("../../../config/api/faq.md")
 	require.NoError(t, err)
-	app := newTestApp(t, func(c *config.Config) {
+	app := newTestApp(t, append([]func(*config.Config){func(c *config.Config) {
 		c.Harness.URL = harness.url()
 		c.Requests.FAQPath = faqPath
-	})
+	}}, adjust...)...)
 	// The fake Harness calls Gin's tool endpoints the way the real one does: over HTTP.
 	harness.app = app
 	seedTerms(t, app, testTermsVersion)
@@ -217,4 +217,13 @@ func waitForAnyRequest(t *testing.T, app *testApp, user requestUser) string {
 	}
 	t.Fatal("no request was created")
 	return ""
+}
+
+// newestRequestID is the sender's most recent request, read from the row rather than the
+// SSE stream, so a test can follow a run that never emitted RUN_STARTED.
+func newestRequestID(t *testing.T, app *testApp, user requestUser) string {
+	t.Helper()
+	requests := requestList(t, app, user).Data.Requests
+	require.NotEmpty(t, requests, "the request row must exist")
+	return requests[len(requests)-1].ID
 }

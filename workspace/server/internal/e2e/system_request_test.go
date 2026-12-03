@@ -4,14 +4,17 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
 // TestUC_05_0007_Basic_SendPrivateRequestAndStreamAnswer is the basic flow:
@@ -228,10 +231,29 @@ func TestUC_05_0007_Exception_ErrorEndsTheRequestAsFailed(t *testing.T) {
 	assert.Equal(t, "failed", waitForRequest(t, app, member, requestID))
 }
 
-// TestUC_05_0007_Exception_TimeoutEndsTheRequestAsFailed needs the Harness to stop
-// answering; the run timeout then ends the request as lỗi instead of hanging.
+// TestUC_05_0007_Exception_TimeoutEndsTheRequestAsFailed covers the step-3 exception for a
+// Harness that stops answering: the run's deadline must end the request as lỗi instead of
+// letting it be marked hoàn tất with no answer.
 func TestUC_05_0007_Exception_TimeoutEndsTheRequestAsFailed(t *testing.T) {
-	t.Skip("covered by the Harness tests: Gin only relays what the Harness sends after its run timeout")
+	app, harness := newRequestApp(t, func(c *config.Config) { c.Harness.Timeout = 300 * time.Millisecond })
+	member := seedRequestUser(t, app, "requests-timeout", "Tuyết")
+	// A Harness that accepts the run, writes nothing, and never closes.
+	harness.setScript(func(ctx harnessContext) string {
+		time.Sleep(3 * time.Second)
+		return runStarted(ctx.RunID) + textMessage("answer", "quá muộn") + runFinished(ctx.RunID)
+	})
+
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi chậm"))
+	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
+	// A stalled Harness emits nothing, so the run id comes from the request row.
+	requestID := newestRequestID(t, app, member)
+
+	assert.Equal(t, "failed", waitForRequest(t, app, member, requestID),
+		"a run the Harness never finished is lỗi, not hoàn tất")
+	var reason string
+	require.NoError(t, app.DB.Raw("SELECT coalesce(result->>'error', '') FROM system_requests WHERE request_id = ?", requestID).
+		Scan(&reason).Error)
+	assert.NotEmpty(t, reason, "the sender is told why the run failed")
 }
 
 // TestUC_05_0007_Exception_CancelMarksARunningRequestCancelled covers the last step-3
@@ -499,4 +521,37 @@ func sendRequestThrough(t *testing.T, app *testApp, token, tripID string, body a
 	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
 	app.Handler.ServeHTTP(client, request)
 	return nil
+}
+
+// TestUC_05_0007_Exception_HarnessBusyAndUnavailable covers a Harness that refuses to run:
+// a 503 is "busy" and any other non-200 is "unavailable", and both leave the request lỗi.
+func TestUC_05_0007_Exception_HarnessBusyAndUnavailable(t *testing.T) {
+	for _, testCase := range []struct {
+		name     string
+		status   int
+		wantCode string
+	}{
+		{name: "busy on 503", status: http.StatusServiceUnavailable, wantCode: "ASSISTANT_BUSY"},
+		{name: "unavailable on 500", status: http.StatusInternalServerError, wantCode: "ASSISTANT_UNAVAILABLE"},
+		{name: "unavailable on 401", status: http.StatusUnauthorized, wantCode: "ASSISTANT_UNAVAILABLE"},
+	} {
+		// Both codes are the unavailable kind, so the sender always sees 503 and can retry.
+		t.Run(testCase.name, func(t *testing.T) {
+			app, harness := newRequestApp(t)
+			member := seedRequestUser(t, app, "requests-refused-"+strconv.Itoa(testCase.status), "Vân")
+			harness.refuseStatus(testCase.status)
+
+			sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
+			assert.Equal(t, http.StatusServiceUnavailable, sent.Code, sent.Body.String())
+			assert.Equal(t, testCase.wantCode, decodeAuthResponse(t, sent).Code)
+
+			// A refused run still ends lỗi, so the sender can retry it on the same text.
+			requests := requestList(t, app, member)
+			require.Len(t, requests.Data.Requests, 1)
+			assert.Equal(t, "failed", requests.Data.Requests[0].Status)
+			retryable := authorizedJSON(t, app, member.token, http.MethodPost,
+				"/api/v1/trips/"+member.tripID+"/system-requests/"+requests.Data.Requests[0].ID+"/retry", nil)
+			require.NotEqual(t, http.StatusConflict, retryable.Code, "a refused run is retryable")
+		})
+	}
 }
