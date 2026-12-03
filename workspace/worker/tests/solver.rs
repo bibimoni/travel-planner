@@ -84,11 +84,23 @@ fn a_tampered_plan_is_rejected_by_the_check() {
     assert!(violations.iter().any(|v| v.constraint == "F3"), "{violations:?}");
 }
 
-/// Writes the plan as a `spip-output/1` document so the reference checker from the
-/// research branch (`python3 -m spip.check`, SPEC_CORE §7) can audit the same bytes.
+/// Writes the worker's own contract output so Gin's `service.SolveOutput` can be tested
+/// against real bytes (`internal/service/solvecontract_test.go`).
 #[test]
-#[ignore = "writes /tmp/harmotrek-solve-output.json for the reference checker"]
-fn dump_seed_output_for_the_reference_checker() {
+#[ignore = "writes /tmp/harmotrek-solve-output.json for the Go contract test"]
+fn dump_seed_output() {
+    let instance = seed_instance();
+    let mut output = solve::solve(&instance, &solver(Method::Alns, 10.0)).unwrap();
+    output.plan_id = "plan-dump".into();
+    std::fs::write("/tmp/harmotrek-solve-output.json", serde_json::to_string_pretty(&output).unwrap())
+        .unwrap();
+}
+
+/// Writes the plan as a `spip-output/1` document so the reference checker from the
+/// research branch (`python3 -m spip.check`, SPEC_CORE §7) can audit the same plan.
+#[test]
+#[ignore = "writes /tmp/harmotrek-spip-output.json for the reference checker"]
+fn dump_reference_output() {
     let instance = seed_instance();
     let output = solve::solve(&instance, &solver(Method::Alns, 10.0)).unwrap();
     let plan = &output.plans[0];
@@ -115,15 +127,5 @@ fn dump_seed_output_for_the_reference_checker() {
         "plans": [{ "schema": "spip-plan/1", "instance_id": instance["id"], "solver": "alns-rust", "seed": 1, "days": days }],
         "metadata": { "method": "alns", "seed": 1, "k": 1, "status": "ok", "diversity_satisfied": true },
     });
-    std::fs::write("/tmp/harmotrek-solve-output.json", serde_json::to_string_pretty(&document).unwrap()).unwrap();
-}
-
-#[test]
-#[ignore = "prints the re-derived objective for a manual comparison with spip.check"]
-fn print_derived_objective() {
-    let instance = seed_instance();
-    let output = solve::solve(&instance, &solver(Method::Alns, 10.0)).unwrap();
-    let derived = check::check(&instance, &output.plans[0]).unwrap();
-    println!("{derived:?}");
-    println!("{:?}", output.plans[0].objective);
+    std::fs::write("/tmp/harmotrek-spip-output.json", serde_json::to_string_pretty(&document).unwrap()).unwrap();
 }
