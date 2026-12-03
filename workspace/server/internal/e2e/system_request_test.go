@@ -1,12 +1,17 @@
 package e2e
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 )
 
 // TestUC_05_0007_Basic_SendPrivateRequestAndStreamAnswer is the basic flow:
@@ -400,4 +405,98 @@ func TestUC_05_0007_Basic_AddMemberTemporarily(t *testing.T) {
 	byMember := authorizedJSON(t, app, guest.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
 		map[string]any{"user_id": guest.id})
 	assert.Equal(t, http.StatusForbidden, byMember.Code, "only the Trưởng nhóm adds members")
+}
+
+// TestUC_05_0007_Extra_ClientDisconnectDrainsAMuchLargerStream covers the case the first
+// disconnect test could not: an answer written as far more events than the relay's buffer
+// holds. Once the browser is gone nothing drains the relay, so it must not park forever on
+// a full buffer and leave the request processing.
+func TestUC_05_0007_Extra_ClientDisconnectDrainsAMuchLargerStream(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-disconnect-big", "Sinh")
+
+	release := make(chan struct{})
+	const deltas = 400 // materially more than harness.stream_buffer (64)
+	harness.setScript(func(ctx harnessContext) string {
+		<-release
+		return runStarted(ctx.RunID) + manyDeltas("answer", deltas) + runFinished(ctx.RunID)
+	})
+
+	// The browser leaves immediately: the request must still finish on its own.
+	client := &disconnectingClient{started: make(chan struct{})}
+	var requestID string
+	go func() {
+		requestID = runIDOfPending(t, app, member)
+	}()
+	go func() {
+		_ = sendRequestThrough(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi rất dài"), client)
+	}()
+	<-client.started
+	client.disconnect()
+	for requestID == "" {
+		requestID = runIDOfPending(t, app, member)
+	}
+	close(release)
+
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	var answer string
+	require.NoError(t, app.DB.Raw(`SELECT m.body FROM system_requests r
+		JOIN messages m ON m.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).Scan(&answer).Error)
+	assert.Equal(t, deltas, strings.Count(answer, "chunk-"), "the whole answer is stored even with nobody reading")
+}
+
+// disconnectingClient is an http.ResponseWriter whose writes fail once the browser leaves.
+type disconnectingClient struct {
+	header    http.Header
+	mutex     sync.Mutex
+	gone      bool
+	status    int
+	started   chan struct{}
+	startOnce sync.Once
+}
+
+func (c *disconnectingClient) Header() http.Header {
+	if c.header == nil {
+		c.header = make(http.Header)
+	}
+	return c.header
+}
+
+func (c *disconnectingClient) WriteHeader(status int) {
+	c.mutex.Lock()
+	c.status = status
+	c.mutex.Unlock()
+}
+
+// Write reports the broken connection the way net/http does after a client hangs up.
+func (c *disconnectingClient) Write(data []byte) (int, error) {
+	// The browser is here for the first frame, then it is gone.
+	c.startOnce.Do(func() { close(c.started) })
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.gone {
+		return 0, http.ErrHandlerTimeout
+	}
+	return len(data), nil
+}
+
+func (c *disconnectingClient) Flush() {}
+
+func (c *disconnectingClient) disconnect() {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.gone = true
+}
+
+// sendRequestThrough posts a run and writes the SSE response into the given client, so a
+// test can break the connection mid-stream.
+func sendRequestThrough(t *testing.T, app *testApp, token, tripID string, body any, client *disconnectingClient) error {
+	t.Helper()
+	encoded, err := json.Marshal(body)
+	require.NoError(t, err)
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/trips/"+tripID+"/system-requests", strings.NewReader(string(encoded)))
+	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
+	app.Handler.ServeHTTP(client, request)
+	return nil
 }

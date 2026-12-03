@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -60,6 +61,9 @@ func newFakeHarness(t *testing.T) *fakeHarness {
 
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(http.StatusOK)
+		// Flush before the script runs: a script may stall on purpose, and the caller's
+		// client must still observe the stream opening.
+		w.(http.Flusher).Flush()
 		reply := script(harnessContext{RunID: runID, Token: call.Token, Input: input, CallID: calls})
 		for _, event := range strings.Split(reply, "\n") {
 			if event == "" {
@@ -152,4 +156,17 @@ func probeAgentFAQ(t *testing.T, app *testApp, token string) (int, string) {
 	}
 	_ = json.Unmarshal(recorder.Body.Bytes(), &envelope)
 	return recorder.Code, envelope.Code
+}
+
+// manyDeltas is one answer written as n separate TEXT_MESSAGE_CONTENT events, so a test
+// can produce materially more events than the relay's buffer holds.
+func manyDeltas(messageID string, n int) string {
+	events := make([]string, 0, n+2)
+	events = append(events, `{"type":"TEXT_MESSAGE_START","messageId":"`+messageID+`","role":"assistant"}`)
+	for i := 0; i < n; i++ {
+		events = append(events, `{"type":"TEXT_MESSAGE_CONTENT","messageId":"`+messageID+`","delta":`+
+			quote("chunk-"+strconv.Itoa(i)+" ")+`}`)
+	}
+	events = append(events, `{"type":"TEXT_MESSAGE_END","messageId":"`+messageID+`"}`)
+	return strings.Join(events, "\n")
 }

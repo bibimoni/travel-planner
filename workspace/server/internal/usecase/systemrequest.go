@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/google/uuid"
 
@@ -14,7 +15,7 @@ import (
 )
 
 type SystemRequestUsecase interface {
-	Send(ctx context.Context, in *SendRequestInput) (<-chan []byte, error)
+	Send(ctx context.Context, in *SendRequestInput) (*RequestStream, error)
 	Cancel(ctx context.Context, in *CancelRequestInput) (*CancelRequestOutput, error)
 	Retry(ctx context.Context, in *RetryRequestInput) (*RetryRequestOutput, error)
 	List(ctx context.Context, in *ListRequestsInput) (*ListRequestsOutput, error)
@@ -50,7 +51,7 @@ type (
 	CancelRequestOutput struct{ Request model.SystemRequest }
 
 	RetryRequestOutput struct {
-		Events  <-chan []byte
+		Stream  *RequestStream
 		Request model.SystemRequest
 	}
 
@@ -60,6 +61,13 @@ type (
 		PageSize int
 	}
 )
+
+// RequestStream is one run's live output. ClientGone tells the run the browser left, so
+// it keeps collecting the answer without waiting for a reader that will never come back.
+type RequestStream struct {
+	Events     <-chan []byte
+	ClientGone func()
+}
 
 // SystemRequestConfig keeps the limits in config, not in the code.
 type SystemRequestConfig struct {
@@ -95,7 +103,7 @@ func NewSystemRequestUsecase(
 }
 
 // Send stores the private request, calls the Harness and relays its AG-UI events.
-func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (<-chan []byte, error) {
+func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (*RequestStream, error) {
 	var body struct {
 		Messages []model.InputMessage `json:"messages"`
 	}
@@ -123,7 +131,7 @@ func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (
 	return u.run(ctx, request, in.UserID, trip)
 }
 
-func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequest, userID string, trip model.Trip) (<-chan []byte, error) {
+func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequest, userID string, trip model.Trip) (*RequestStream, error) {
 	token, err := u.runTokens.Sign(ctx, service.RunToken{
 		RequestID: request.ID, UserID: userID, TripID: trip.ID, Tools: u.config.ToolNames,
 	})
@@ -139,10 +147,12 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 		return nil, err
 	}
 	events := make(chan []byte, u.config.StreamBuffer)
+	gone := make(chan struct{})
+	var once sync.Once
 	// A detached context keeps the run alive after the browser leaves; the harness
 	// client still bounds it by the run timeout.
-	go u.relay(context.WithoutCancel(ctx), request, stream.Events, events)
-	return events, nil
+	go u.relay(context.WithoutCancel(ctx), request, stream.Events, events, gone)
+	return &RequestStream{Events: events, ClientGone: func() { once.Do(func() { close(gone) }) }}, nil
 }
 
 // runBody is the AG-UI RunAgentInput sent to the Harness: the stored history, and the
@@ -163,15 +173,17 @@ func (u *systemRequestUsecase) runBody(request model.SystemRequest) []byte {
 	return body
 }
 
-func (u *systemRequestUsecase) relay(ctx context.Context, request model.SystemRequest, in <-chan []byte, out chan<- []byte) {
+func (u *systemRequestUsecase) relay(ctx context.Context, request model.SystemRequest, in <-chan []byte, out chan<- []byte, gone <-chan struct{}) {
 	defer close(out)
 	turn := &answerTurn{}
 	defer u.complete(ctx, request, turn)
 	for event := range in {
 		turn.collect(event)
-		// Every event is delivered: a dropped one would leave the answer looking truncated.
+		// While the browser is there every event is delivered; once it has left the buffer
+		// is dropped instead of waited on, so the stored answer still completes in full.
 		select {
 		case out <- event:
+		case <-gone:
 		case <-ctx.Done():
 			return
 		}
@@ -243,6 +255,7 @@ func (t *answerTurn) find(toolCallID string) *service.ToolCallRecord {
 // the result only lands while the request is still processing, so a run that finished
 // before the cancel still delivers its answer.
 func (u *systemRequestUsecase) complete(ctx context.Context, request model.SystemRequest, turn *answerTurn) {
+	println("DBG complete answer_len", len(turn.answer))
 	if turn.answer != "" || len(turn.toolCalls) > 0 {
 		err := u.requests.SaveAnswer(ctx, service.AnswerTurn{
 			RequestID: request.ID, SenderID: request.SenderID, Asked: request.Body,
@@ -309,11 +322,11 @@ func (u *systemRequestUsecase) Retry(ctx context.Context, in *RetryRequestInput)
 	if err != nil {
 		return nil, err
 	}
-	events, err := u.run(ctx, request, in.UserID, trip)
+	stream, err := u.run(ctx, request, in.UserID, trip)
 	if err != nil {
 		return nil, err
 	}
-	return &RetryRequestOutput{Events: events, Request: request}, nil
+	return &RetryRequestOutput{Stream: stream, Request: request}, nil
 }
 
 // List returns the sender's own requests in the chuyến đi, oldest first.

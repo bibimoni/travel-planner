@@ -47,8 +47,9 @@ func NewSystemRequestController(options SystemRequestControllerOptions) *SystemR
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/trips/{trip_id}/system-requests [post]
 func (sc *SystemRequestController) SendRequest() gin.HandlerFunc {
-	return InvokeStream(toSendRequestInput, sc.uc.Send, presentRunEvent,
-		StreamOptions{HeartbeatInterval: sc.heartbeatInterval})
+	return sc.stream(toSendRequestInput, func(ctx context.Context, in *usecase.SendRequestInput) (*usecase.RequestStream, error) {
+		return sc.uc.Send(ctx, in)
+	})
 }
 
 // CancelRequest implements UC-05-0007 exception: the sender cancels their own running request.
@@ -89,22 +90,45 @@ func (sc *SystemRequestController) CancelRequest() gin.HandlerFunc {
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/trips/{trip_id}/system-requests/{request_id}/retry [post]
 func (sc *SystemRequestController) RetryRequest() gin.HandlerFunc {
-	return InvokeStream(toRequestInput, retryStream(sc.uc), presentRunEvent,
-		StreamOptions{HeartbeatInterval: sc.heartbeatInterval})
-}
-
-// retryStream unwraps the retried run's events: the controller streams them, it does not
-// return the new request row in the body (AG-UI clients take the runId from RUN_STARTED).
-func retryStream(uc usecase.SystemRequestUsecase) func(ctx context.Context, in *usecase.CancelRequestInput) (<-chan []byte, error) {
-	return func(ctx context.Context, in *usecase.CancelRequestInput) (<-chan []byte, error) {
-		out, err := uc.Retry(ctx, &usecase.RetryRequestInput{
+	return sc.stream(toRequestInput, func(ctx context.Context, in *usecase.CancelRequestInput) (*usecase.RequestStream, error) {
+		out, err := sc.uc.Retry(ctx, &usecase.RetryRequestInput{
 			UserID: in.UserID, TripID: in.TripID, RequestID: in.RequestID,
 		})
 		if err != nil {
 			return nil, err
 		}
-		return out.Events, nil
-	}
+		return out.Stream, nil
+	})
+}
+
+// stream relays one run's events. The client-gone signal belongs to that run, so it is
+// captured here rather than fixed per route; only these streams tell their run to drain.
+func (sc *SystemRequestController) stream[Input any](
+	getInput func(*gin.Context) (*Input, error),
+	start func(context.Context, *Input) (*usecase.RequestStream, error),
+) gin.HandlerFunc {
+	// The run is written before InvokeStream starts reading, and read only from the
+	// stream loop, so the pointer needs no lock between those two steps.
+	var run *usecase.RequestStream
+	return InvokeStream[Input, []byte](getInput,
+		func(ctx context.Context, in *Input) (<-chan []byte, error) {
+			stream, err := start(ctx, in)
+			if err != nil {
+				return nil, err
+			}
+			run = stream
+			return stream.Events, nil
+		},
+		presentRunEvent,
+		StreamOptions{
+			HeartbeatInterval: sc.heartbeatInterval,
+			OnClientGone: func() {
+				if run != nil {
+					run.ClientGone()
+				}
+			},
+		},
+	)
 }
 
 // ListRequests implements UC-05-0007: the sender reopens the chuyến đi and reads their own requests.

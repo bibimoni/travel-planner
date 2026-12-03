@@ -65,6 +65,9 @@ func InvokeNoContent[Input any](
 type StreamOptions struct {
 	HeartbeatInterval time.Duration
 	StillAuthorized   func(context.Context) error
+	// OnClientGone runs once when the browser leaves, before the stream gives up. A
+	// producer that keeps working after that uses it to stop waiting for a reader.
+	OnClientGone func()
 }
 
 // InvokeStream runs the Input → Logic → Output channel flow and owns its SSE response.
@@ -95,17 +98,27 @@ func InvokeStream[Input, Event any](
 		c.Writer.WriteHeader(http.StatusOK)
 		c.Writer.Flush()
 
+		// leaving tells the producer the browser is gone, so it stops waiting for a reader.
+		leaving := func() {
+			if options.OnClientGone != nil {
+				options.OnClientGone()
+			}
+		}
+
 		for {
 			select {
 			case <-ctx.Done():
+				leaving()
 				return
 			case <-heartbeat.C:
 				if options.StillAuthorized != nil {
 					if err := options.StillAuthorized(ctx); err != nil {
+						leaving()
 						return
 					}
 				}
 				if !writeStream(c, ": heartbeat\n\n") {
+					leaving()
 					return
 				}
 			case event, ok := <-events:
@@ -116,9 +129,11 @@ func InvokeStream[Input, Event any](
 				encoded, err := json.Marshal(data)
 				if err != nil {
 					logger.Get(ctx).Error().Err(err).Msg("marshal event stream data")
+					leaving()
 					return
 				}
 				if !writeStream(c, fmt.Sprintf("event: %s\ndata: %s\n\n", name, encoded)) {
+					leaving()
 					return
 				}
 			}

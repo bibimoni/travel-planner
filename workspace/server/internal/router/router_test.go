@@ -87,7 +87,7 @@ func (stubTrips) AddMember(context.Context, *usecase.AddMemberInput) (*usecase.A
 
 type stubRequests struct{}
 
-func (stubRequests) Send(context.Context, *usecase.SendRequestInput) (<-chan []byte, error) {
+func (stubRequests) Send(context.Context, *usecase.SendRequestInput) (*usecase.RequestStream, error) {
 	return nil, nil
 }
 func (stubRequests) Cancel(context.Context, *usecase.CancelRequestInput) (*usecase.CancelRequestOutput, error) {
