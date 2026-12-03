@@ -31,6 +31,8 @@ type PlanRequest struct {
 	BudgetVND int64
 	MustVisit []string
 	Avoid     []string
+	// AvoidCategories are categories the nhóm ruled out through their members' avoid lists.
+	AvoidCategories []string
 }
 
 // PlanPreference is one member's YÊU CẦU CÁ NHÂN for the trip, flattened from the
@@ -112,4 +114,28 @@ func NewPlanName(raw string) (string, error) {
 		return "", InvalidFields{"name": RuleTooLong}
 	}
 	return name, nil
+}
+
+// NewPlanRequest validates a Gợi ý phương án before anything is queued: the solver needs
+// days and a budget, and this slice never plans beyond model.MaxPlanDays.
+func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
+	if maxDays <= 0 {
+		maxDays = MaxPlanDays
+	}
+	fields := InvalidFields{}
+	if raw.Days < 1 {
+		fields["days"] = RuleRequired
+	} else if raw.Days > maxDays {
+		fields["days"] = RuleInvalid
+	}
+	if raw.BudgetVND <= 0 {
+		fields["budget_vnd"] = RuleRequired
+	}
+	if len(fields) > 0 {
+		return PlanRequest{}, fields
+	}
+	return PlanRequest{
+		Days: raw.Days, BudgetVND: raw.BudgetVND, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		AvoidCategories: raw.AvoidCategories,
+	}, nil
 }

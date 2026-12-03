@@ -49,3 +49,64 @@ type faqResponse struct {
 func writeAgentFAQ(c *gin.Context, out *usecase.AgentFAQOutput) {
 	response.OK(c, faqResponse{Sections: out.Sections})
 }
+
+// SuggestItinerary implements UC-07-0001 alternative 1.1: the Harness's planning tool gets
+// the solver's checked plan for the run's own chuyến đi.
+//
+//	@Summary	Ask the solver for an itinerary for this run's trip (run token only)
+//	@Tags		agent
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		agentSuggestRequest	true	"Days, budget and any places named for this suggestion"
+//	@Success	200		{object}	response.OKBody{data=agentSuggestResponse}
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
+//	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED"
+//	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/agent/suggest-itinerary [post]
+func (ac *AgentController) SuggestItinerary() gin.HandlerFunc {
+	return Invoke(toAgentSuggestInput, ac.uc.SuggestItinerary, writeAgentSuggest)
+}
+
+type agentSuggestRequest struct {
+	Days      int      `json:"days"`
+	BudgetVND int64    `json:"budget_vnd"`
+	StartDate string   `json:"start_date"`
+	MustVisit []string `json:"must_visit"`
+	Avoid     []string `json:"avoid"`
+}
+
+func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
+	run, ok := model.RunPrincipalFrom(c.Request.Context())
+	if !ok {
+		return nil, model.ErrAgentRunTokenInvalid
+	}
+	var req agentSuggestRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return nil, err
+	}
+	return &usecase.AgentSuggestInput{
+		Run: run, Days: req.Days, BudgetVND: req.BudgetVND, StartDate: req.StartDate,
+		MustVisit: req.MustVisit, Avoid: req.Avoid,
+	}, nil
+}
+
+type agentSuggestResponse struct {
+	PlanID       string            `json:"plan_id"`
+	Title        string            `json:"title"`
+	StartDate    string            `json:"start_date"`
+	EndDate      string            `json:"end_date"`
+	TotalCostVND int64             `json:"total_cost_vnd"`
+	Days         []planDayResponse `json:"days"`
+}
+
+func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
+	plan := presentPlan(out.Plan)
+	response.OK(c, agentSuggestResponse{
+		PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
+		TotalCostVND: plan.TotalCostVND, Days: plan.Days,
+	})
+}

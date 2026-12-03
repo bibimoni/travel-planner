@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -23,6 +24,11 @@ func (m *mockTripRepo) Create(ctx context.Context, p repository.CreateTripParams
 func (m *mockTripRepo) GetByID(ctx context.Context, id string) (model.Trip, error) {
 	args := m.Called(ctx, id)
 	return args.Get(0).(model.Trip), args.Error(1)
+}
+
+func (m *mockTripRepo) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
+	args := m.Called(ctx, tripID, start, end)
+	return args.Error(0)
 }
 
 const testCreatorID = "3f2a1c9e-7b64-4d21-9a5e-0c8b1d2e3f40"

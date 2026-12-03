@@ -244,37 +244,23 @@ func TestBuildInstanceAppliesMustVisitAndAvoid(t *testing.T) {
 // budget the solver cannot honour.
 func TestBuildInstanceRefusesUnusableInput(t *testing.T) {
 	for name, tc := range map[string]struct {
-		members  []service.PlanMember
-		request  model.PlanRequest
-		places   []service.Place
-		expected error
+		members []service.PlanMember
+		request model.PlanRequest
+		places  []service.Place
 	}{
-		"no member": {
-			request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, places: seedTestPlaces(),
-			expected: model.ErrNoFeasiblePlan,
-		},
-		"no budget": {
-			members: []service.PlanMember{{UserID: "u1"}},
-			request: model.PlanRequest{Days: 2}, places: seedTestPlaces(),
-			expected: model.ErrNoFeasiblePlan,
-		},
-		"more days than the solver allows": {
-			members: []service.PlanMember{{UserID: "u1"}},
-			request: model.PlanRequest{Days: 8, BudgetVND: 1000000}, places: seedTestPlaces(),
-			expected: model.ErrNoFeasiblePlan,
-		},
-		"no place to visit": {
-			members: []service.PlanMember{{UserID: "u1"}},
-			request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, places: seedTestPlaces()[:1],
-			expected: model.ErrNoFeasiblePlan,
-		},
+		"no member":                        {request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, places: seedTestPlaces()},
+		"no budget":                        {members: []service.PlanMember{{UserID: "u1"}}, request: model.PlanRequest{Days: 2}, places: seedTestPlaces()},
+		"more days than the solver allows": {members: []service.PlanMember{{UserID: "u1"}}, request: model.PlanRequest{Days: 8, BudgetVND: 1000000}, places: seedTestPlaces()},
+		"no place to visit":                {members: []service.PlanMember{{UserID: "u1"}}, request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, places: seedTestPlaces()[:1]},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := service.BuildInstance(service.InstanceInput{
 				InstanceID: "trip-test", Members: tc.members, Request: tc.request, Places: tc.places,
 				StartBase: "base_1", EndBaseFixed: "base_1", Defaults: testInstanceDefaults(),
 			})
-			require.ErrorIs(t, err, tc.expected)
+			var clientErr *model.Error
+			require.ErrorAs(t, err, &clientErr)
+			assert.Equal(t, "NO_FEASIBLE_PLAN", clientErr.Code, "an unusable input is refused, not queued")
 		})
 	}
 }

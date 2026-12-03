@@ -42,6 +42,13 @@ type testApp struct {
 	Sessions      service.SessionService
 	Auth          usecase.AuthUsecase
 	Requests      service.SystemRequestService
+	// SolveQueue is the worker's side of the solver queue, so a fake worker can consume the
+	// real Redis lists; Plans and SolveCollector are Gin's side.
+	SolveQueue       service.SolveQueue
+	SolveQueueConfig platform.SolveQueueConfig
+	SolveCollector   platform.SolveCollector
+	Plans            service.PlanService
+	PlanCollector    *usecase.PlanCollector
 	// TokenSecret and TokenTTL sign run tokens exactly as the app does, so a test can
 	// forge the tokens a run must refuse.
 	TokenSecret string
@@ -50,6 +57,28 @@ type testApp struct {
 	lastSenderID     string
 	authWorkerCancel context.CancelFunc
 	authWorkerDone   chan error
+}
+
+// startPlanCollector runs the result collector, which main starts for every replica.
+func (a *testApp) startPlanCollector(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		// Run logs its own failures, except the pass itself: surface those in the test.
+		for ctx.Err() == nil {
+			if err := a.PlanCollector.Step(ctx); err != nil {
+				println("DEBUG collector step failed:", err.Error())
+			} else {
+				a.PlanCollector.Wait(ctx)
+			}
+		}
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
 }
 
 func (a *testApp) startAuthWorker(t *testing.T) {
@@ -160,19 +189,25 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	composed := &testApp{
-		Handler:       application.Handler,
-		DB:            db,
-		Redis:         redisClient,
-		Mailer:        mailer,
-		Objects:       objectStore,
-		EmailQueue:    application.EmailQueue,
-		Notifications: application.Notifications,
-		Sessions:      application.Sessions,
-		Auth:          application.Auth,
-		Requests:      application.Requests,
-		TokenSecret:   cfg.Agent.RunTokenSecret,
-		TokenTTL:      cfg.Agent.RunTokenTTL,
+		Handler:          application.Handler,
+		DB:               db,
+		Redis:            redisClient,
+		Mailer:           mailer,
+		Objects:          objectStore,
+		EmailQueue:       application.EmailQueue,
+		Notifications:    application.Notifications,
+		Sessions:         application.Sessions,
+		Auth:             application.Auth,
+		Requests:         application.Requests,
+		SolveQueue:       application.SolveQueue,
+		SolveQueueConfig: application.SolveQueueConfig,
+		SolveCollector:   application.SolveCollector,
+		Plans:            application.Plans,
+		PlanCollector:    application.PlanCollector,
+		TokenSecret:      cfg.Agent.RunTokenSecret,
+		TokenTTL:         cfg.Agent.RunTokenTTL,
 	}
+	composed.startPlanCollector(t)
 	composed.startAuthWorker(t)
 	t.Cleanup(func() { composed.stopAuthWorker(t) })
 	return composed

@@ -1,0 +1,232 @@
+package e2e
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
+)
+
+// The solver runs somewhere else and answers on a Redis list, so collecting has to survive
+// the collector dying: a result is taken into a processing list under a lease and only
+// removed after the database write committed.
+
+// TestUC_07_0001_Extra_ResultSurvivesACollectorThatDied takes a result and never settles
+// it, the way a killed replica would, and proves the next pass still delivers the plan.
+func TestUC_07_0001_Extra_ResultSurvivesACollectorThatDied(t *testing.T) {
+	app, _, worker := newPlanApp(t, func(c *config.Config) {
+		c.Plans.Queue.VisibilityTimeout = 50 * time.Millisecond
+		c.Plans.SuggestTimeout = 20 * time.Second
+	})
+	member := seedRequestUser(t, app, "durable-crash", "Sinh")
+	worker.keepSilent()
+
+	// The suggestion is queued and waits; the worker takes it and publishes the answer.
+	go func() {
+		_ = suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20"})
+	}()
+	job := waitForJob(t, worker)
+	worker.respond(func(service.SolverJob) any { return nil })
+	worker.publishResult(t, job.PlanID, placePoolIDs(job, 2))
+
+	// A replica takes the result and dies before the database write: the entry stays in
+	// the processing list, under its lease.
+	taken, err := app.SolveCollector.CollectAll(context.Background(), 1)
+	require.NoError(t, err)
+	require.Len(t, taken, 1)
+	processing := app.Redis.LLen(context.Background(), app.SolveQueueConfig.ProcessingName).Val()
+	require.Equal(t, int64(1), processing, "a taken result waits in the processing list")
+
+	// The lease ends, the next pass recovers it, and the plan is delivered.
+	time.Sleep(80 * time.Millisecond)
+	plan := waitForPlan(t, app, member, job.PlanID)
+	assert.Equal(t, "suggested", plan.Data.Status)
+	assert.NotEmpty(t, plan.Data.Days)
+	assert.Zero(t, app.Redis.LLen(context.Background(), app.SolveQueueConfig.ResultsName).Val(),
+		"nothing is left waiting")
+	assert.Zero(t, app.Redis.LLen(context.Background(), app.SolveQueueConfig.ProcessingName).Val(),
+		"and nothing is left taken")
+}
+
+// TestUC_07_0001_Extra_MalformedResultIsDeadLetteredAlone keeps one unreadable entry from
+// starving the good results behind it.
+func TestUC_07_0001_Extra_MalformedResultIsDeadLetteredAlone(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "durable-malformed", "Tâm")
+	worker.keepSilent()
+	go func() {
+		_ = suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20"})
+	}()
+	job := waitForJob(t, worker)
+
+	ctx := context.Background()
+	// A result with no plan id cannot be routed, and one that is not JSON at all cannot be
+	// read; both are dead-lettered on sight.
+	require.NoError(t, app.Redis.RPush(ctx, app.SolveQueueConfig.ResultsName, `{"status":"feasible"}`).Err())
+	require.NoError(t, app.Redis.RPush(ctx, app.SolveQueueConfig.ResultsName, `not-json`).Err())
+	worker.publishResult(t, job.PlanID, placePoolIDs(job, 2))
+
+	plan := waitForPlan(t, app, member, job.PlanID)
+	assert.NotEmpty(t, plan.Data.Days, "the good result behind the bad ones is still delivered")
+	assert.Equal(t, int64(2), app.Redis.LLen(ctx, app.SolveQueueConfig.DeadName).Val(),
+		"each unreadable entry is dead-lettered alone")
+	assert.Zero(t, app.Redis.LLen(ctx, app.SolveQueueConfig.ResultsName).Val())
+}
+
+// TestUC_07_0001_Extra_AnyReplicaCollectsAnyResult is the multi-replica rule: a result is
+// bound to the plan, not to the replica that queued it, so whichever replica takes it first
+// delivers it and the waiting caller learns through the database.
+func TestUC_07_0001_Extra_AnyReplicaCollectsAnyResult(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "durable-replicas", "Uyên")
+	worker.keepSilent()
+	go func() {
+		_ = suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20"})
+	}()
+	job := waitForJob(t, worker)
+	worker.publishResult(t, job.PlanID, placePoolIDs(job, 2))
+
+	// A second collector stands in for the other replica: it takes and settles the result
+	// the first replica's caller is still waiting for, and that caller still gets the plan.
+	plan := waitForPlanWith(t, app, member, job.PlanID, func(planID string) {
+		taken, err := app.SolveCollector.CollectAll(context.Background(), 10)
+		require.NoError(t, err)
+		for _, result := range taken {
+			outcome, err := app.Plans.Collect(context.Background(), service.SolvedOutput{Output: result.Output})
+			require.NoError(t, err)
+			require.True(t, outcome.Settled)
+			require.NoError(t, app.SolveCollector.Acknowledge(context.Background(), result))
+		}
+	})
+	assert.NotEmpty(t, plan.Data.Days)
+
+	// The plan's own row is the single source of truth: a second collection finds nothing
+	// left to do, so two replicas never write one result twice.
+	again, err := app.SolveCollector.CollectAll(context.Background(), 10)
+	require.NoError(t, err)
+	assert.Empty(t, again)
+}
+
+// TestUC_05_0007_Extra_CancelledRunLeavesNoStreamingAnswer is the ticket-03 follow-up: a run
+// that ends đã hủy or lỗi never leaves its answer message `streaming`.
+func TestUC_05_0007_Extra_CancelledRunLeavesNoStreamingAnswer(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "ai-status", "Vân")
+
+	release := make(chan struct{})
+	harness.setScript(func(ctx harnessContext) string {
+		<-release
+		return runStarted(ctx.RunID) + textMessage("answer", "Kết quả tới muộn") + runFinished(ctx.RunID)
+	})
+	go func() { _ = sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi dài")) }()
+	requestID := runIDOfPending(t, app, member)
+	cancelled := authorizedJSON(t, app, member.token, http.MethodPost,
+		"/api/v1/trips/"+member.tripID+"/system-requests/"+requestID+"/cancel", nil)
+	require.Equal(t, http.StatusOK, cancelled.Code, cancelled.Body.String())
+
+	// The stored answer is whatever the run managed to write, and its status is terminal.
+	close(release)
+	require.Equal(t, "cancelled", waitForRequest(t, app, member, requestID))
+	assertAIMessageIsTerminal(t, app, requestID, "cancelled")
+
+	// A run that ends lỗi is terminal too.
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + textMessage("answer", "một phần") +
+			`{"type":"RUN_ERROR","message":"hết thời gian chờ"}` + "\n" + runFinished(ctx.RunID)
+	})
+	failed := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi lỗi"))
+	failedID := requestIDFromRunStarted(t, failed)
+	require.Equal(t, "failed", waitForRequest(t, app, member, failedID))
+	assertAIMessageIsTerminal(t, app, failedID, "failed")
+}
+
+// assertAIMessageIsTerminal checks the answer of a finished request never stays streaming:
+// either it ended in the matching terminal status, or no answer was stored at all.
+func assertAIMessageIsTerminal(t *testing.T, app *testApp, requestID, want string) {
+	t.Helper()
+	var status *string
+	require.NoError(t, app.DB.Raw(`SELECT a.status::text FROM system_requests r
+		LEFT JOIN ai_messages a ON a.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).
+		Row().Scan(&status))
+	if status == nil {
+		return
+	}
+	assert.NotEqual(t, "streaming", *status, "a finished request never leaves its answer streaming")
+	assert.Equal(t, want, *status)
+}
+
+// waitForJob waits until the fake worker took a job, and returns it.
+func waitForJob(t *testing.T, worker *fakeWorker) service.SolverJob {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if worker.tookJobs() > 0 {
+			return worker.lastJob(t)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("the worker never took a job")
+	return service.SolverJob{}
+}
+
+// waitForPlan waits until the plan row carries its days.
+func waitForPlan(t *testing.T, app *testApp, user planUser, planID string) planEnvelope {
+	t.Helper()
+	return waitForPlanWith(t, app, user, planID, nil)
+}
+
+// waitForPlanWith runs collect (when set) once, then waits for the plan to be readable.
+func waitForPlanWith(t *testing.T, app *testApp, user planUser, planID string, collect func(planID string)) planEnvelope {
+	t.Helper()
+	if collect != nil {
+		collect(planID)
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
+		recorder := authorizedJSON(t, app, user.token, http.MethodGet, "/api/v1/trips/"+user.tripID+"/plans/"+planID, nil)
+		if recorder.Code == http.StatusOK {
+			var envelope planEnvelope
+			decodeTestJSON(t, recorder, &envelope)
+			if len(envelope.Data.Days) > 0 {
+				return envelope
+			}
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("plan %s never became readable", planID)
+	return planEnvelope{}
+}
+
+// publishResult answers a waiting job the way the worker does: one entry on the results list.
+func (w *fakeWorker) publishResult(t *testing.T, planID string, placeIDs []string) {
+	t.Helper()
+	output := service.SolveOutput{
+		Schema: "harmotrek-solve-output/1", PlanID: planID, Status: service.SolverFeasible,
+		Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1},
+	}
+	days := []service.SolvedDay{
+		{Day: 1, StartBase: "base", EndBase: "base", Visits: make([]service.SolvedVisit, 0, len(placeIDs))},
+		{Day: 2, StartBase: "base", EndBase: "base"},
+	}
+	clock := 480.0
+	for _, placeID := range placeIDs {
+		arrive := clock + 15
+		days[0].Visits = append(days[0].Visits, service.SolvedVisit{
+			PlaceID: placeID, Offset: arrive - 480, Arrive: arrive, Start: arrive, Depart: arrive + 60,
+		})
+		clock = arrive + 60
+	}
+	output.Plans = []service.SolvedPlan{{Days: days, Objective: service.SolvedObjective{
+		L1: 0.5, L2: 100, Money: 900, TravelMinutes: 100, MoneyUnitVND: 1000,
+	}}}
+	encoded, err := json.Marshal(output)
+	require.NoError(t, err)
+	require.NoError(t, w.client.RPush(context.Background(), w.config.ResultsName, encoded).Err())
+}

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -151,13 +152,17 @@ type InstanceDefaults struct {
 	PaceFatigueLimit    map[string]float64
 	NeutralFatigueLimit float64
 	ValueWeights        ValueWeights
-	// LodgingVND is what the trip's base costs per night.
+	// LodgingVND is what a night at the trip's base costs.
 	LodgingVND int64
+	// StartBaseRefID is the ref id of the seed's one lodging place.
+	StartBaseRefID string
 }
 
 // InstanceInput is everything one suggestion is built from.
 type InstanceInput struct {
-	InstanceID   string
+	InstanceID string
+	// StartDate is the trip's first day; the plan's times are placed on it.
+	StartDate    time.Time
 	Members      []PlanMember
 	Request      model.PlanRequest
 	Places       []Place
@@ -199,14 +204,18 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if in.Defaults.MoneyUnitVND <= 0 {
 		return nil, noFeasible("đơn vị tiền của bộ giải chưa được cấu hình")
 	}
+	// The request's avoid list names places; a member's names categories, which is why it
+	// is folded in by the caller as keywords and matched below.
 	avoided := map[string]bool{}
 	for _, place := range in.Request.Avoid {
 		avoided[place] = true
 	}
+	avoidKeywords := append([]string(nil), in.Request.AvoidCategories...)
 	places := make([]Place, 0, len(in.Places))
 	visited := 0
 	for _, place := range in.Places {
-		if place.Kind != "base" && (len(place.Windows) == 0 || avoided[place.PlaceID]) {
+		if place.Kind != "base" && (len(place.Windows) == 0 || avoided[place.PlaceID] ||
+			matchesKeyword(place.Category, avoidKeywords)) {
 			continue
 		}
 		if place.Kind != "base" {
@@ -229,6 +238,9 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		Provenance: map[string]any{
 			"builder":        "harmotrek/internal/service instance builder",
 			"money_unit_vnd": in.Defaults.MoneyUnitVND,
+			"timezone":       TripTimeZone,
+			// The plan's times are placed on this date by the collector.
+			"start_date": in.StartDate.Format(time.DateOnly),
 		},
 		Config: solverConfig{
 			Days:            days,
@@ -365,15 +377,8 @@ func dailyWindows(windows []Window, days, dayStart int) map[string][][2]int {
 	return byDay
 }
 
-// noFeasibleError is NO_FEASIBLE_PLAN with the reason this input failed, so the sender
-// reads what to relax while the client still sees one code.
-type noFeasibleError struct{ reason string }
-
-func (e *noFeasibleError) Error() string { return "Không lập được phương án: " + e.reason }
-
-func (e *noFeasibleError) Unwrap() error { return model.ErrNoFeasiblePlan }
-
-// noFeasible is the solver's own vocabulary for "this input has no plan".
+// noFeasible is the solver's own vocabulary for "this input has no plan". The client gets
+// the NO_FEASIBLE_PLAN code and, as its message, what to relax.
 func noFeasible(format string, args ...any) error {
-	return &noFeasibleError{reason: fmt.Sprintf(format, args...) + "."}
+	return model.NoFeasiblePlan(fmt.Sprintf(format, args...) + ".")
 }

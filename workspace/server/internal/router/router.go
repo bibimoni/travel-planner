@@ -29,6 +29,7 @@ type Controllers struct {
 	Friends       *controller.FriendController
 	Trip          *controller.TripController
 	Requests      *controller.SystemRequestController
+	Plans         *controller.PlanController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
 }
@@ -108,6 +109,10 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.POST(common.PathSystemRequests, c.Requests.SendRequest())
 			memberTrips.POST(common.PathSystemRequests+common.PathRequestID+common.PathCancel, c.Requests.CancelRequest())
 			memberTrips.POST(common.PathSystemRequests+common.PathRequestID+common.PathRetry, c.Requests.RetryRequest())
+			memberTrips.POST(common.PathPlans+common.PathSuggest, c.Plans.SuggestPlan())
+			memberTrips.GET(common.PathPlans, c.Plans.ListKeptPlans())
+			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
+			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
 		}
 
 		// Agent routes take a run token only, never a user token: the middleware tier is
@@ -115,6 +120,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		agent := v1.Group(common.PathAgent)
 		if mw.RequireRunTool != nil {
 			agent.GET(common.PathFAQ, mw.RequireRunTool(middleware.AgentToolFAQ), c.Agent.FAQ())
+			agent.POST(common.PathSuggestItinerary, mw.RequireRunTool(middleware.AgentToolSuggestItinerary), c.Agent.SuggestItinerary())
 		}
 		notifications := protected.Group(common.PathNotifications)
 		{

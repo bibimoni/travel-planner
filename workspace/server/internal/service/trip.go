@@ -7,6 +7,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -20,6 +21,8 @@ type TripService interface {
 	Create(ctx context.Context, draft model.TripDraft, creatorID, conversationID string) (model.Trip, error)
 	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
 	Get(ctx context.Context, id string) (model.Trip, error)
+	// SetDates stores the days the trip was planned for.
+	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 }
 
 type tripService struct {
@@ -44,6 +47,13 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 		ConversationID: conversationID,
 		CreatorID:      creatorID,
 	})
+}
+
+func (s *tripService) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
+	if _, err := uuid.Parse(tripID); err != nil {
+		return model.InvalidFields{"trip_id": model.RuleFormat}
+	}
+	return s.trips.SetDates(ctx, tripID, start, end)
 }
 
 func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {

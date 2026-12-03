@@ -2,6 +2,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 
@@ -36,6 +37,13 @@ type Application struct {
 	Sessions      service.SessionService
 	EmailQueue    service.EmailQueue
 	Requests      service.SystemRequestService
+	Plans         service.PlanService
+	// SolveQueue and SolveCollector are the worker's side and Gin's collecting side of the
+	// same Redis lists; the e2e fake worker uses them.
+	SolveQueue       service.SolveQueue
+	SolveQueueConfig platform.SolveQueueConfig
+	SolveCollector   platform.SolveCollector
+	PlanCollector    *usecase.PlanCollector
 }
 
 func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
@@ -112,7 +120,22 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			StreamBuffer: cfg.Harness.StreamBuffer,
 		})
 	faqSvc := service.NewFAQService(cfg.Requests.FAQPath)
-	agentUC := usecase.NewAgentToolUsecase(faqSvc)
+
+	planRepo := repository.NewPlanRepository(db)
+	placeRepo := repository.NewPlaceRepository(db)
+	preferenceRepo := repository.NewPreferenceRepository(db)
+	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, tripRepo, solveQueue,
+		service.PlanConfig{
+			Defaults: instanceDefaults(cfg), SuggestTimeout: cfg.Plans.SuggestTimeout,
+			PollInterval: cfg.Plans.Queue.PollInterval,
+		})
+	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, service.MaxPlanDays)
+	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
+		planSvc, usecase.PlanCollectorConfig{
+			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
+		})
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, service.MaxPlanDays)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -158,6 +181,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
 			}),
 			Agent: controller.NewAgentController(agentUC),
+			Plans: controller.NewPlanController(planUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
@@ -166,5 +190,80 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		options.Docs,
 	)
 	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, Sessions: sessionSvc,
-		EmailQueue: emailQueue, Requests: requestSvc}, nil
+		EmailQueue: emailQueue, Requests: requestSvc, Plans: planSvc,
+		SolveQueueConfig: solveQueueConfig(cfg),
+		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
+		SolveQueue:       solveQueue, PlanCollector: planCollector}, nil
+}
+
+// SolveQueueConfig is the Redis key and bound set of the solver queue.
+func solveQueueConfig(cfg config.Config) platform.SolveQueueConfig {
+	return platform.SolveQueueConfig{
+		Name: cfg.Plans.Queue.Name, ResultsName: cfg.Plans.Queue.ResultsName,
+		ProcessingName: cfg.Plans.Queue.ProcessingName, DeadName: cfg.Plans.Queue.DeadName,
+		VisibilityTimeout: cfg.Plans.Queue.VisibilityTimeout, MaxAttempts: cfg.Plans.Queue.MaxAttempts,
+	}
+}
+
+// moneyUnitVND is the worker's own money unit, read from its config so a fee is never
+// converted twice: the seed stores đồng with this unit, and the instance goes back to it.
+func moneyUnitVND(cfg config.Config) int64 {
+	if cfg.Plans.Defaults.MoneyUnitVND > 0 {
+		return cfg.Plans.Defaults.MoneyUnitVND
+	}
+	return 1000
+}
+
+// instanceDefaults is the solver's own research defaults, from config.
+func instanceDefaults(cfg config.Config) service.InstanceDefaults {
+	defaults := cfg.Plans.Defaults
+	modes := make(map[string]service.TravelMode, len(defaults.TravelModes))
+	for name, mode := range defaults.TravelModes {
+		modes[name] = service.TravelMode{
+			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM,
+			CostKind: mode.CostKind, FatiguePerMinute: mode.FatiguePerMinute,
+		}
+	}
+	return service.InstanceDefaults{
+		Days: service.MaxPlanDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
+		MoneyUnitVND: moneyUnitVND(cfg), LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
+		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
+		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
+		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
+		ValueWeights: service.ValueWeights{
+			Base: defaults.ValueWeights.Base, PlaceType: defaults.ValueWeights.PlaceType,
+			Activity: defaults.ValueWeights.Activity, Avoid: defaults.ValueWeights.Avoid,
+		},
+		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
+	}
+}
+
+// solveResults adapts the platform's Redis collector to the use case's own view of it, so
+// the use case never imports the platform layer.
+type solveResults struct{ collector platform.SolveCollector }
+
+func (a solveResults) CollectAll(ctx context.Context, max int) ([]usecase.CollectedResult, error) {
+	results, err := a.collector.CollectAll(ctx, max)
+	if err != nil {
+		return nil, err
+	}
+	adapted := make([]usecase.CollectedResult, 0, len(results))
+	for _, result := range results {
+		adapted = append(adapted, usecase.CollectedResult{
+			Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+		})
+	}
+	return adapted, nil
+}
+
+func (a solveResults) Acknowledge(ctx context.Context, result usecase.CollectedResult) error {
+	return a.collector.Acknowledge(ctx, platform.CollectedResult{
+		Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+	})
+}
+
+func (a solveResults) Release(ctx context.Context, result usecase.CollectedResult, reason string) error {
+	return a.collector.Release(ctx, platform.CollectedResult{
+		Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+	}, reason)
 }

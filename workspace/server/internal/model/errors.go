@@ -126,6 +126,12 @@ func (f InvalidFields) Error() string {
 
 func (InvalidFields) Is(target error) bool { return target == ErrInvalidInput }
 
+// NoFeasiblePlan is NO_FEASIBLE_PLAN with the reason this input found no plan, so the
+// member learns what to relax; the code stays one, the message is the reason.
+func NoFeasiblePlan(reason string) *Error {
+	return &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án: " + reason}
+}
+
 // Errors lists every client error a cause may be looked up in, for wrapping errors that
 // carry a domain code without being one.
 func Errors() []*Error {
