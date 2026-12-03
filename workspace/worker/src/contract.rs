@@ -26,9 +26,9 @@ pub struct Output {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum OutputStatus {
-    /// Every plan below passed the feasibility check.
+    /// Every plan below was accepted by the solver's evaluator (SPEC_CORE §4 F1–F8).
     Feasible,
-    /// The solver produced nothing (or only plans the check rejected).
+    /// The solver reached no feasible plan; `reason` says what to relax.
     NoFeasiblePlan,
 }
 
@@ -50,7 +50,7 @@ pub struct PlanDay {
 pub struct Visit {
     pub place_id: String,
     /// Minutes from the day's start (day start = 0); `arrive`/`start`/`depart` are
-    /// absolute minutes of the instance epoch, which the check replays.
+    /// absolute minutes of the instance epoch.
     pub offset: f64,
     pub arrive: f64,
     pub start: f64,
@@ -76,8 +76,6 @@ pub struct Metadata {
     pub method: String,
     pub seed: u64,
     pub wall_time_s: f64,
-    /// Whether the independent feasibility check passed for every emitted plan.
-    pub feasibility_checked: bool,
 }
 
 impl Output {
@@ -111,7 +109,7 @@ mod tests {
     fn output_status_uses_snake_case_on_the_wire() {
         let out = Output::no_feasible_plan(
             "no window fits",
-            Metadata { method: "alns".into(), seed: 1, wall_time_s: 0.0, feasibility_checked: true },
+            Metadata { method: "alns".into(), seed: 1, wall_time_s: 0.0 },
         );
         let text = serde_json::to_string(&out).unwrap();
         assert!(text.contains(r#""status":"no_feasible_plan""#), "{text}");

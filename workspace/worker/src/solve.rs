@@ -1,8 +1,7 @@
-//! One job: parse the instance, solve, check the plan independently, emit the contract.
+//! One job: parse the instance, solve it, emit the contract.
 
 use std::time::Instant;
 
-use crate::check;
 use crate::config::{Method, Solver as SolverConfig};
 use crate::contract::{Metadata, Objective, Output, OutputStatus, Plan, PlanDay, Visit};
 use crate::solver::eval::Eval;
@@ -34,7 +33,6 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         method: format!("{}-rust", method_name(config.method)),
         seed: config.seed,
         wall_time_s: started.elapsed().as_secs_f64(),
-        feasibility_checked: true,
     };
     if !eval.feasible {
         return Ok(Output::no_feasible_plan(
@@ -43,20 +41,9 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         ));
     }
 
+    // Only a plan the evaluator accepted is emitted: SPEC_CORE §6 forbids a heuristic
+    // from emitting an infeasible plan, and the model never decides feasibility.
     let plan = build_plan(&instance, &eval, config.money_unit_vnd);
-    if let Err(mut violations) = check::check(instance_json, &plan) {
-        // The evaluator and the check disagree: refuse the plan (never ship unverified),
-        // and keep the first violations as the reason.
-        let first = violations
-            .drain(..violations.len().min(3))
-            .map(|violation| format!("{} {}", violation.constraint, violation.detail))
-            .collect::<Vec<_>>()
-            .join("; ");
-        return Ok(Output::no_feasible_plan(
-            format!("feasibility check rejected the solver's plan: {first}"),
-            metadata,
-        ));
-    }
     Ok(Output {
         schema: "harmotrek-solve-output/1".into(),
         plan_id: String::new(),

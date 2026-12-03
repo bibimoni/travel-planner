@@ -10,7 +10,7 @@ the system architecture in `report/Pictures/kien-truc-tong-quan.png`.
 | ------------------------ | ------------------------------------------------ | ----------- |
 | [`frontend/`](frontend/) | Next.js web app (Tailwind CSS, shadcn/ui)        | Setup stage |
 | [`server/`](server/)     | Gin API (Go), migrations in `server/migrations/` | Skeleton    |
-| [`worker/`](worker/)     | Rust worker: SPIP solver + independent checker   | Solver done |
+| [`worker/`](worker/)     | Rust worker: SPIP solver behind the Redis queue  | Solver done |
 | [`seed/`](seed/)         | Hoàn Kiếm place data (OSM, ODbL) and provenance  | Seeded      |
 | —                        | Harness (TypeScript)                             | Not started |
 
@@ -29,9 +29,9 @@ clean architecture with enforced dependencies; see
 ### worker/
 
 **Rust worker**: takes solver jobs from the Redis queue, solves them with the SPIP
-solver copied from the research branch, checks the plan independently (feasibility
-must never come from the model), and publishes the result for Gin API. Job and result
-contract: [`worker/README.md`](worker/README.md).
+solver copied from the research branch, and publishes only a plan its evaluator
+accepted (feasibility never comes from the model). Job and result contract:
+[`worker/README.md`](worker/README.md).
 
 ### seed/
 

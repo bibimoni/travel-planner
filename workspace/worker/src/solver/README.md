@@ -28,6 +28,12 @@ Source fetch: Overpass API, 2026-08-26 (see data/PROVENANCE.md).
 
 ## Changes made to the copied files
 
-Only what the worker needs: `mod.rs` and the crate root are new, `search.rs` drops the
-`indicatif` bar, and `model.rs`/`eval.rs` are untouched except for the module paths
-(`crate::model` → `crate::solver::model`). Behaviour is unchanged.
+Behaviour is unchanged; only what the worker needs is different:
+
+| file | change |
+|---|---|
+| `mod.rs` (new) | declares the three copied modules under `crate::solver` |
+| `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` now delegates to a new `Instance::load_json`, so the instance can arrive in a Redis job instead of a file. `RawInstance::validate` and every other line are as copied |
+| `eval.rs` | module path only (`crate::model` → `crate::solver::model`); it is the worker's feasibility gate, untouched |
+| `search.rs` | module paths; the `indicatif` progress bar is removed (no terminal under Compose) — `alns_solve` keeps its `progress` flag but no longer draws; and two lint cleanups that remove dead stores of `cur_ev`/`cur_aug` and a `mut` that was never needed, which never fed back into a decision |
+| `main.rs` | not copied: the worker owns the entry point (`src/main.rs`) |

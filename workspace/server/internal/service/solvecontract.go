@@ -24,9 +24,9 @@ type SolverJobEntry struct {
 type SolverStatus string
 
 const (
-	// SolverFeasible: every plan in the output passed the worker's own check.
+	// SolverFeasible: every plan in the output passed the solver's evaluator.
 	SolverFeasible SolverStatus = "feasible"
-	// SolverNoFeasiblePlan: the solver found nothing; Reason says what to relax.
+	// SolverNoFeasiblePlan: the solver reached no feasible plan; Reason says what to relax.
 	SolverNoFeasiblePlan SolverStatus = "no_feasible_plan"
 )
 
@@ -75,10 +75,9 @@ type SolvedObjective struct {
 }
 
 type SolverRunMetadata struct {
-	Method             string  `json:"method"`
-	Seed               uint64  `json:"seed"`
-	WallTimeS          float64 `json:"wall_time_s"`
-	FeasibilityChecked bool    `json:"feasibility_checked"`
+	Method    string  `json:"method"`
+	Seed      uint64  `json:"seed"`
+	WallTimeS float64 `json:"wall_time_s"`
 }
 
 // SolveQueue is the worker's side of the queue as Gin sees it.

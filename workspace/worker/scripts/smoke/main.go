@@ -88,8 +88,7 @@ func main() {
 			} `json:"days"`
 		} `json:"plans"`
 		Metadata struct {
-			WallTimeS          float64 `json:"wall_time_s"`
-			FeasibilityChecked bool    `json:"feasibility_checked"`
+			WallTimeS float64 `json:"wall_time_s"`
 		} `json:"metadata"`
 	}
 	if err := json.Unmarshal([]byte(results[0]), &output); err != nil {
@@ -101,9 +100,9 @@ func main() {
 			visits += len(day.Visits)
 		}
 	}
-	fmt.Printf("status=%s plan=%s visits=%d checked=%v wall=%.2fs\n",
-		output.Status, output.PlanID, visits, output.Metadata.FeasibilityChecked, output.Metadata.WallTimeS)
-	if output.Status != "feasible" || visits == 0 || !output.Metadata.FeasibilityChecked {
+	fmt.Printf("status=%s plan=%s visits=%d wall=%.2fs\n",
+		output.Status, output.PlanID, visits, output.Metadata.WallTimeS)
+	if output.Status != "feasible" || visits == 0 {
 		log.Fatalf("smoke failed: %s", results[0])
 	}
 }

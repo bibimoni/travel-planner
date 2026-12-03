@@ -1,13 +1,14 @@
 # Rust worker (bộ giải + bộ kiểm tra)
 
-Solves a planning request: takes a job from the Redis queue, runs the SPIP solver,
-checks the plan independently, and publishes the result for Gin API. It never calls a
-language model, so the plan does not depend on what the model said.
+Solves a planning request: takes a job from the Redis queue, runs the SPIP solver, and
+publishes the plan the solver's evaluator accepted for Gin API. It never calls a
+language model, so the plan does not depend on what the model said, and the model never
+decides feasibility.
 
 ```
 Gin API ──RPUSH plan:solve:queue──▶ worker ──RPUSH plan:solve:results──▶ Gin API
                                      │
-                                     └─ spip-rs (model/eval/search) + check.rs (F1–F8)
+                                     └─ spip-rs model/eval/search (feasibility = eval.rs)
 ```
 
 Run: `docker compose up -d --build worker` (replica count = worker count, see
@@ -78,8 +79,7 @@ One list entry of `plan:solve:results`, JSON:
                      "money": 1255.24, "travel_minutes": 136.4, "money_unit_vnd": 1000 }
     }
   ],
-  "metadata": { "method": "alns-rust", "seed": 1, "wall_time_s": 3.8,
-                "feasibility_checked": true }
+  "metadata": { "method": "alns-rust", "seed": 1, "wall_time_s": 3.8 }
 }
 ```
 
@@ -89,31 +89,34 @@ One list entry of `plan:solve:results`, JSON:
 - `money` is in money units; multiply by `money_unit_vnd` for VND.
 - `status = "no_feasible_plan"` with an empty `plans` list is a valid answer, not an
   error: Gin turns it into `NO_FEASIBLE_PLAN` with `reason` as the message.
-- `feasibility_checked` is `true` only after `src/check.rs` replayed F1–F8 on the
-  emitted plan; a plan the check rejects is replaced by `no_feasible_plan` with the
-  first violations as the reason.
+- Feasibility is the vendored evaluator's verdict (`src/solver/eval.rs`, SPEC_CORE §4
+  F1–F8): a plan is emitted only when it passes, so `status = "feasible"` means the
+  solver's own hard constraints hold. There is no second checker in the worker (the
+  spec leaves a Rust port of the independent checker out of scope).
 
 ## Feasibility and delivery guarantees
 
-- `src/check.rs` re-derives travel times, windows, budgets and fatigue from the
-  instance and the plan's own reported times. On the seed instance its L1/L2 match the
-  research branch's independent Python checker (`python3 -m spip.check`, SPEC_CORE §7)
-  to 1e-6; `cargo test dump_reference_output` writes the plan for that audit.
+- The plan is checked once, by `src/solver/eval.rs`, inside the search. For an outside
+  audit the research branch's Python checker (`python3 -m spip.check`, SPEC_CORE §7)
+  accepts the same plan: `cargo test --test solver dump_reference_output` writes it.
 - Take → acknowledge is a lease: `BLMOVE` into the processing list plus a lease score.
   A worker that dies in between loses nothing; whoever runs next returns the entry to
   the queue when the lease ends (`queue.visibility_timeout_s`).
 - A job the worker cannot even read (bad instance, too many days) is dead-lettered at
   once instead of burning attempts; other failures retry until `max_attempts`.
+- An envelope that does not decode at all carries no attempt count, so no retry could
+  ever make it readable: it is dead-lettered verbatim on sight. So is a decoded job
+  with no `plan_id`, since its result could not be routed.
 
 ## Layout
 
 | path | content |
 |---|---|
 | `src/solver/` | spip-rs `model`, `eval`, `search` copied from the `LLM-research` branch; origin commit and license in `README.md` there |
-| `src/check.rs` | independent F1–F8 replay and the re-derived objective |
 | `src/contract.rs` | job in, output out |
 | `src/queue.rs` | BLMOVE queue, lease, recovery, dead-letter, result list |
 | `src/solve.rs` | instance → solver → check → contract output |
 | `src/config.rs` | `config/worker/config.yaml` |
-| `tests/solver.rs` | seed instance feasible within the time limit, unsolvable case, tampered plan rejected |
+| `tests/solver.rs` | seed instance feasible within the time limit, unsolvable and infeasible cases |
+| `tests/scope.rs` | the feasibility gate is `eval.rs`; no second checker module |
 | `tests/queue.rs` | real Redis on database 15: ack, crash recovery, dead-letter, concurrency, end to end |
