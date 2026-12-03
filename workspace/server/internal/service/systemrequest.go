@@ -13,8 +13,9 @@ type SystemRequestService interface {
 	Create(ctx context.Context, senderID, conversationID, retryOfID, body string, history []model.InputMessage) (model.SystemRequest, error)
 	Get(ctx context.Context, requestID, senderID string) (model.SystemRequest, error)
 	ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error)
-	// Processing reports whether the request is still open; a finished run's token dies with it.
-	Processing(ctx context.Context, requestID string) (bool, error)
+	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
+	// still processing; a finished run's token dies with it.
+	OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error)
 	SaveAnswer(ctx context.Context, turn AnswerTurn) error
 	Finish(ctx context.Context, p FinishRequestParams) (bool, error)
 }
@@ -50,8 +51,8 @@ func (s *systemRequestService) ListBySender(ctx context.Context, conversationID,
 	return s.requests.ListBySender(ctx, conversationID, senderID)
 }
 
-func (s *systemRequestService) Processing(ctx context.Context, requestID string) (bool, error) {
-	return s.requests.StatusIn(ctx, requestID, model.RequestProcessing)
+func (s *systemRequestService) OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error) {
+	return s.requests.OpenFor(ctx, requestID, senderID, tripID)
 }
 
 func (s *systemRequestService) SaveAnswer(ctx context.Context, turn AnswerTurn) error {

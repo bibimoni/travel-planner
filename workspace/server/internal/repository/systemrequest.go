@@ -90,6 +90,9 @@ type SystemRequestRepository interface {
 	Get(ctx context.Context, id, senderID string) (model.SystemRequest, error)
 	// ListBySender returns the sender's own requests of one hội thoại, oldest first.
 	ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error)
+	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
+	// still processing.
+	OpenFor(ctx context.Context, id, senderID, tripID string) (bool, error)
 	// StatusIn reports whether the request still has one of the given statuses.
 	StatusIn(ctx context.Context, id string, statuses ...model.RequestStatus) (bool, error)
 	// SaveAnswer stores the exchange as member and AI messages and links it to the request.
@@ -231,6 +234,23 @@ func (r *systemRequestRepository) histories(ctx context.Context, rows []systemRe
 		histories[entry.RequestID] = messages
 	}
 	return histories, nil
+}
+
+// OpenFor reports whether this request, sent by this person, in this chuyến đi, is still
+// processing. It is one query on purpose: a run token is only as narrow as the row it is
+// checked against, so sender and trip are matched here and never taken on trust.
+func (r *systemRequestRepository) OpenFor(ctx context.Context, id, senderID, tripID string) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Table("system_requests").
+		Joins("JOIN conversations ON conversations.conversation_id = system_requests.conversation_id").
+		Joins("JOIN trips ON trips.group_id = conversations.group_id").
+		Where("system_requests.request_id = ? AND system_requests.sender_id = ? AND trips.trip_id = ? AND system_requests.status = ?",
+			id, senderID, tripID, model.RequestProcessing).
+		Count(&count).Error
+	if err != nil {
+		return false, fmt.Errorf("read open run %s: %w", id, err)
+	}
+	return count == 1, nil
 }
 
 func (r *systemRequestRepository) StatusIn(ctx context.Context, id string, statuses ...model.RequestStatus) (bool, error) {

@@ -358,8 +358,10 @@ func (u *systemRequestUsecase) history(ctx context.Context, trip model.Trip, sen
 	history := make([]model.InputMessage, 0, len(previous)*2+1)
 	for _, request := range previous {
 		history = append(history, model.InputMessage{ID: request.ID + ":asked", Role: "user", Content: request.Body})
-		if answer := answerText(request); answer != "" {
-			history = append(history, model.InputMessage{ID: request.ID + ":answer", Role: "assistant", Content: answer})
+		// Answer is the text stored in the run's AI message; a follow-up must see what the
+		// assistant already said, or it answers as if the conversation had just started.
+		if request.Answer != "" {
+			history = append(history, model.InputMessage{ID: request.ID + ":answer", Role: "assistant", Content: request.Answer})
 		}
 	}
 	history = append(history, model.InputMessage{ID: uuid.NewString(), Role: "user", Content: asked})
@@ -367,17 +369,6 @@ func (u *systemRequestUsecase) history(ctx context.Context, trip model.Trip, sen
 		history = history[len(history)-size:]
 	}
 	return history, nil
-}
-
-// answerText is the stored answer of an older turn, from the request result.
-func answerText(request model.SystemRequest) string {
-	var result struct {
-		Answer string `json:"answer"`
-	}
-	if len(request.Result) == 0 || json.Unmarshal(request.Result, &result) != nil {
-		return ""
-	}
-	return result.Answer
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

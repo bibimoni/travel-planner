@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -26,10 +27,9 @@ type RunToken struct {
 type RunTokenService interface {
 	Sign(ctx context.Context, run RunToken) (string, error)
 	Verify(ctx context.Context, token string) (RunToken, error)
-	// VerifyRunToken is Verify for the agent middleware; RequestStillProcessing ties the
-	// token to its run, so a run that ended cannot use its token any more.
-	VerifyRunToken(ctx context.Context, token string) (model.RunPrincipal, error)
-	RequestStillProcessing(ctx context.Context, requestID string) (bool, error)
+	// Open is the agent middleware's check: the token verifies, and its run is still
+	// processing for this very sender in this very chuyến đi.
+	Open(ctx context.Context, token string, tool string) (model.RunPrincipal, error)
 }
 
 type runTokenClaims struct {
@@ -51,7 +51,7 @@ type runTokenService struct {
 
 // RunStateLookup is the narrow read the token verifier needs from the request store.
 type RunStateLookup interface {
-	Processing(ctx context.Context, requestID string) (bool, error)
+	OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error)
 }
 
 func NewRunTokenService(config RunTokenConfig, requests RunStateLookup) RunTokenService {
@@ -100,16 +100,25 @@ func (s *runTokenService) Verify(_ context.Context, token string) (RunToken, err
 	}, nil
 }
 
-// VerifyRunToken is the middleware-facing view of Verify.
-func (s *runTokenService) VerifyRunToken(ctx context.Context, token string) (model.RunPrincipal, error) {
+// Open verifies the token and then binds it to the stored run. A valid signature is not
+// enough: the run must still be processing for the token's own sender and chuyến đi, so a
+// token whose claims were swapped cannot reach another person's run.
+func (s *runTokenService) Open(ctx context.Context, token, tool string) (model.RunPrincipal, error) {
 	run, err := s.Verify(ctx, token)
 	if err != nil {
 		return model.RunPrincipal{}, err
 	}
+	// The tool is decided on the verified claims, before touching the database: a token
+	// that does not allow this route is forbidden whatever state its run is in.
+	if !slices.Contains(run.Tools, tool) {
+		return model.RunPrincipal{}, model.ErrForbidden
+	}
+	open, err := s.requests.OpenFor(ctx, run.RequestID, run.UserID, run.TripID)
+	if err != nil {
+		return model.RunPrincipal{}, err
+	}
+	if !open {
+		return model.RunPrincipal{}, model.ErrAgentRunTokenInvalid
+	}
 	return model.RunPrincipal{RequestID: run.RequestID, UserID: run.UserID, TripID: run.TripID, Tools: run.Tools}, nil
-}
-
-// RequestStillProcessing ties a token to its run: a run that ended cannot use its token.
-func (s *runTokenService) RequestStillProcessing(ctx context.Context, requestID string) (bool, error) {
-	return s.requests.Processing(ctx, requestID)
 }

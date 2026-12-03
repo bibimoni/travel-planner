@@ -144,3 +144,75 @@ func tokenExpiringAt(t *testing.T, app *testApp, requestID, tripID string, expir
 	require.NotEmpty(t, uuid.MustParse(tripID))
 	return signed
 }
+
+// TestUC_05_0007_Extra_RunTokenBindsSenderAndTripDuringALiveRun is the case the earlier
+// suite missed: every token below is validly signed and names a run that really is
+// processing, so only checking the request id would let all of them through.
+func TestUC_05_0007_Extra_RunTokenBindsSenderAndTripDuringALiveRun(t *testing.T) {
+	app, harness := newRequestApp(t)
+	member := seedRequestUser(t, app, "token-live-owner", "Hạnh")
+	other := seedRequestUser(t, app, "token-live-other", "Kiên")
+
+	// The Harness probes the agent route while its run is still open, with tokens it
+	// minted by swapping the identity of the live run.
+	probing := make(chan probeResult, 4)
+	harness.setScript(func(ctx harnessContext) string {
+		ownStatus, ownCode := probeAgentFAQ(t, harness.app, ctx.Token)
+		probing <- probeResult{"own run", ownStatus, ownCode}
+
+		swappedSender := forgeRunToken(t, app, ctx.RunID, member.tripID, other.id)
+		senderStatus, senderCode := probeAgentFAQ(t, harness.app, swappedSender)
+		probing <- probeResult{"other sender", senderStatus, senderCode}
+
+		swappedTrip := forgeRunToken(t, app, ctx.RunID, other.tripID, member.id)
+		tripStatus, tripCode := probeAgentFAQ(t, harness.app, swappedTrip)
+		probing <- probeResult{"other trip", tripStatus, tripCode}
+
+		// Both wrong at once, the shape a leaked token takes when only the id is checked.
+		both := forgeRunToken(t, app, ctx.RunID, other.tripID, other.id)
+		foreignStatus, foreignCode := probeAgentFAQ(t, harness.app, both)
+		probing <- probeResult{"other sender and trip", foreignStatus, foreignCode}
+
+		return runStarted(ctx.RunID) + textMessage("answer", "ok") + runFinished(ctx.RunID)
+	})
+
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
+	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, sent)))
+	close(probing)
+
+	results := map[string]probeResult{}
+	for result := range probing {
+		results[result.name] = result
+	}
+	require.Len(t, results, 4)
+	assert.Equal(t, probeResult{"own run", http.StatusOK, ""}, results["own run"],
+		"the run's own token must still work while it is processing")
+	for _, name := range []string{"other sender", "other trip", "other sender and trip"} {
+		result := results[name]
+		assert.Equal(t, http.StatusUnauthorized, result.status, "%s must be refused, got %q", name, result.code)
+		assert.Equal(t, "RUN_TOKEN_INVALID", result.code, name)
+	}
+}
+
+// probeResult is one agent-route answer observed from inside a run.
+type probeResult struct {
+	name   string
+	status int
+	code   string
+}
+
+// forgeRunToken signs a token that claims a different sender or trip for an existing run.
+func forgeRunToken(t *testing.T, app *testApp, requestID, tripID, senderID string) string {
+	t.Helper()
+	claims := jwt.MapClaims{
+		"rid": requestID, "tid": tripID, "tools": []string{middleware.AgentToolFAQ},
+		"sub": senderID, "iat": time.Now().Add(-time.Minute).Unix(),
+		"exp": time.Now().Add(5 * time.Minute).Unix(),
+	}
+	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(app.TokenSecret))
+	require.NoError(t, err)
+	require.NotEmpty(t, uuid.MustParse(tripID))
+	require.NotEmpty(t, uuid.MustParse(senderID))
+	return signed
+}

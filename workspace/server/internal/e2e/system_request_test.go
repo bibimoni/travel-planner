@@ -302,13 +302,26 @@ func TestUC_05_0007_Extra_HistoryOnlyCarriesTheSendersOwnRequests(t *testing.T) 
 	leader := seedRequestUser(t, app, "requests-history", "Nam")
 	member := addTripMember(t, app, leader, "requests-history-member", "Oanh")
 
+	const leaderAnswer = "Câu trả lời riêng cho trưởng nhóm"
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + textMessage("answer", leaderAnswer) + runFinished(ctx.RunID)
+	})
 	leaderRun := sendRequest(t, app, leader.token, leader.tripID, runAgentInput("", "Bí mật của trưởng nhóm"))
 	leaderRequest := requestIDFromRunStarted(t, leaderRun)
 	require.Equal(t, "completed", waitForRequest(t, app, leader, leaderRequest))
 
+	// A unique answer per run, so the history check can tell which answers came along.
+	const firstAnswer = "Câu trả lời riêng của lượt đầu"
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + textMessage("answer", firstAnswer) + runFinished(ctx.RunID)
+	})
 	firstRun := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi đầu của thành viên"))
 	firstRequest := requestIDFromRunStarted(t, firstRun)
 	require.Equal(t, "completed", waitForRequest(t, app, member, firstRequest))
+
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + textMessage("answer", "Câu trả lời của lượt hai") + runFinished(ctx.RunID)
+	})
 	sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi thứ hai"))
 
 	history := historyOf(t, harness)
@@ -317,8 +330,18 @@ func TestUC_05_0007_Extra_HistoryOnlyCarriesTheSendersOwnRequests(t *testing.T) 
 		contents = append(contents, message["content"].(string))
 	}
 	assert.NotContains(t, contents, "Bí mật của trưởng nhóm", "the leader's private request must never reach this run")
+	assert.NotContains(t, contents, leaderAnswer, "nor the leader's answer")
 	assert.Contains(t, contents, "Câu hỏi đầu của thành viên", "the sender's own earlier request is remembered")
 	assert.Equal(t, "Câu hỏi thứ hai", contents[len(contents)-1])
+
+	// The assistant's own earlier answer must be replayed, or every follow-up question
+	// arrives with the model blind to what it already said.
+	roles := make(map[string]string, len(history))
+	for _, message := range history {
+		roles[message["content"].(string)] = message["role"].(string)
+	}
+	assert.Equal(t, "assistant", roles[firstAnswer], "the sender's own earlier answer is replayed as assistant")
+	assert.Equal(t, "user", roles["Câu hỏi đầu của thành viên"])
 
 	leaderHistory := requestList(t, app, leader)
 	assert.Len(t, leaderHistory.Data.Requests, 1, "the leader still sees only their own request")
