@@ -1,0 +1,233 @@
+//! Queue tests against a real Redis (`TEST_REDIS_URL`, database 15 only, as in Gin).
+//! Covers: take → ack, a crash between take and ack loses nothing, the dead-letter
+//! list after `max_attempts`, and that `worker.concurrency` maybe-takes are respected.
+
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use tokio::sync::{Mutex, MutexGuard};
+
+use harmotrek_worker::config::{Config, Queue as QueueConfig};
+use harmotrek_worker::contract::Job;
+use harmotrek_worker::queue::{Entry, Queue};
+use harmotrek_worker::RESULTS_NAME;
+
+fn redis_url() -> String {
+    let url = std::env::var("TEST_REDIS_URL").expect(
+        "TEST_REDIS_URL must point at the disposable Redis database 15 (see workspace/server/Makefile)",
+    );
+    let without_query = url.split('?').next().unwrap_or(&url);
+    let database = without_query.rsplit('/').next().unwrap_or_default();
+    assert_eq!(
+        database, "15",
+        "refusing to use Redis database {database} for tests: TEST_REDIS_URL must use database 15 exactly"
+    );
+    url
+}
+
+fn queue_config() -> QueueConfig {
+    QueueConfig {
+        name: "test:plan:solve:queue".into(),
+        processing_name: "test:plan:solve:processing".into(),
+        processing_times_name: "test:plan:solve:processing_times".into(),
+        dead_name: "test:plan:solve:dead".into(),
+        visibility_timeout_s: 60,
+        max_attempts: 3,
+        reserve_timeout_s: 1,
+    }
+}
+
+/// One test at a time: every test flushes the shared database 15.
+fn redis_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
+
+async fn open() -> (Queue, redis::aio::MultiplexedConnection, MutexGuard<'static, ()>) {
+    let guard = redis_lock().lock().await;
+    let url = redis_url();
+    let client = redis::Client::open(url.clone()).unwrap();
+    let mut connection = client.get_multiplexed_async_connection().await.unwrap();
+    reset(&mut connection).await;
+    (Queue::connect(&url, queue_config()).await.unwrap(), connection, guard)
+}
+
+async fn reset(connection: &mut redis::aio::MultiplexedConnection) {
+    redis::cmd("FLUSHDB").query_async::<()>(connection).await.unwrap();
+    redis::cmd("DEL").arg(RESULTS_NAME).query_async::<()>(connection).await.unwrap();
+}
+
+fn entry(plan_id: &str) -> Entry {
+    let instance: serde_json::Value =
+        serde_json::from_str(include_str!("data/pilot_hoankiem_n60_d2_p4.json")).unwrap();
+    Entry {
+        job: Job { plan_id: plan_id.into(), trip_id: "trip-1".into(), instance },
+        attempts: 0,
+    }
+}
+
+#[tokio::test]
+async fn a_taken_job_is_acknowledged_and_leaves_nothing_behind() {
+    let (queue, _, _guard) = open().await;
+    queue.enqueue(&entry("p1")).await.unwrap();
+
+    let leased = queue.reserve().await.unwrap().expect("a waiting job is taken");
+    assert_eq!(leased.entry.job.plan_id, "p1");
+    assert_eq!(queue.depth().await.unwrap(), (0, 1, 0), "waiting, processing, dead");
+    queue.acknowledge(&leased).await.unwrap();
+    assert_eq!(queue.depth().await.unwrap(), (0, 0, 0));
+    assert!(queue.reserve().await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_worker_crash_between_take_and_ack_loses_nothing() {
+    let _guard = redis_lock().lock().await;
+    let config = QueueConfig { visibility_timeout_s: 1, ..queue_config() };
+    let url = redis_url();
+    let queue = Queue::connect(&url, config).await.unwrap();
+    let mut connection = redis::Client::open(url).unwrap().get_multiplexed_async_connection().await.unwrap();
+    reset(&mut connection).await;
+    queue.enqueue(&entry("p-crash")).await.unwrap();
+
+    // The process dies here: the entry stays in the processing list under its lease.
+    let taken_elsewhere = queue.reserve().await.unwrap().expect("taken");
+    assert_eq!(queue.depth().await.unwrap(), (0, 1, 0));
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+
+    let recovered = queue.reserve().await.unwrap().expect("the expired lease returns the job");
+    assert_eq!(recovered.entry.job.plan_id, "p-crash");
+    assert_eq!(recovered.entry.attempts, 0, "a lost lease is not a failure");
+    queue.acknowledge(&recovered).await.unwrap();
+    assert_eq!(queue.depth().await.unwrap(), (0, 0, 0));
+    let _ = taken_elsewhere;
+}
+
+#[tokio::test]
+async fn an_entry_without_a_lease_score_is_requeued() {
+    let (queue, mut connection, _guard) = open().await;
+    // Simulate a crash between LMOVE and ZADD: the entry is in processing, unscored.
+    let raw = serde_json::to_string(&entry("p-unscored")).unwrap();
+    redis::cmd("RPUSH")
+        .arg(queue_config().processing_name)
+        .arg(&raw)
+        .query_async::<()>(&mut connection)
+        .await
+        .unwrap();
+
+    let recovered = queue.reserve().await.unwrap().expect("the unscored entry returns");
+    assert_eq!(recovered.entry.job.plan_id, "p-unscored");
+}
+
+#[tokio::test]
+async fn a_poison_job_goes_to_the_dead_letter_list_after_max_attempts() {
+    let (queue, mut connection, _guard) = open().await;
+    queue.enqueue(&entry("p-poison")).await.unwrap();
+
+    for attempt in 1..=3 {
+        let leased = queue.reserve().await.unwrap().expect("still waiting");
+        queue.release(&leased, true).await.unwrap();
+        let (waiting, processing, dead) = queue.depth().await.unwrap();
+        if attempt < 3 {
+            assert_eq!((waiting, processing, dead), (1, 0, 0), "attempt {attempt}");
+        } else {
+            assert_eq!((waiting, processing, dead), (0, 0, 1), "dead-lettered on attempt 3");
+        }
+    }
+    let dead: Vec<String> = redis::cmd("LRANGE")
+        .arg(queue_config().dead_name)
+        .arg(0)
+        .arg(-1)
+        .query_async(&mut connection)
+        .await
+        .unwrap();
+    let entry: Entry = serde_json::from_str(&dead[0]).unwrap();
+    assert_eq!(entry.attempts, 3);
+    assert_eq!(entry.job.plan_id, "p-poison");
+}
+
+#[tokio::test]
+async fn a_released_job_keeps_its_attempt_count_and_runs_again() {
+    let (queue, _, _guard) = open().await;
+    queue.enqueue(&entry("p-retry")).await.unwrap();
+    let leased = queue.reserve().await.unwrap().unwrap();
+    queue.release(&leased, true).await.unwrap();
+
+    let again = queue.reserve().await.unwrap().expect("released jobs wait again");
+    assert_eq!(again.entry.attempts, 1);
+    assert_eq!(again.entry.job.plan_id, "p-retry");
+}
+
+#[tokio::test]
+async fn concurrency_limits_how_many_takes_are_in_flight_on_one_process() {
+    let (queue, _, _guard) = open().await;
+    for index in 0..4 {
+        queue.enqueue(&entry(&format!("p{index}"))).await.unwrap();
+    }
+    let config = Config { worker: harmotrek_worker::config::Worker { concurrency: 2 }, ..Config::default() };
+
+    // Two loops take at most one job each; the other two jobs stay waiting.
+    let mut taken = Vec::new();
+    for _ in 0..config.worker.concurrency {
+        taken.push(queue.reserve().await.unwrap().expect("each loop takes one job"));
+    }
+    assert_eq!(queue.depth().await.unwrap(), (2, 2, 0));
+    for leased in &taken {
+        queue.acknowledge(leased).await.unwrap();
+    }
+    assert_eq!(queue.depth().await.unwrap(), (2, 0, 0));
+}
+
+/// The whole worker step on a real Redis: reserve → solve → publish → ack.
+#[tokio::test]
+async fn one_job_runs_end_to_end_and_publishes_a_feasible_plan() {
+    let url = redis_url();
+    let _guard = redis_lock().lock().await;
+    let mut connection = redis::Client::open(url.clone())
+        .unwrap()
+        .get_multiplexed_async_connection()
+        .await
+        .unwrap();
+    reset(&mut connection).await;
+    let mut config = Config { worker: harmotrek_worker::config::Worker { concurrency: 1 }, ..Config::default() };
+    config.queue = queue_config();
+    config.solver.time_limit_s = 2.0;
+    let queue = Queue::connect(&url, config.queue.clone()).await.unwrap();
+    queue.enqueue(&entry("p-e2e")).await.unwrap();
+
+    let leased = queue.reserve().await.unwrap().expect("job waiting");
+    harmotrek_worker::worker::process(&queue, &config, &leased).await;
+
+    assert_eq!(queue.depth().await.unwrap(), (0, 0, 0), "acknowledged, nothing dead");
+    let results = queue.collect(10).await.unwrap();
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].plan_id, "p-e2e");
+    assert_eq!(results[0].status, harmotrek_worker::contract::OutputStatus::Feasible);
+}
+
+/// An unparsable job never succeeds, so it is dead-lettered instead of retried.
+#[tokio::test]
+async fn an_unparsable_job_is_dead_lettered_at_once() {
+    let url = redis_url();
+    let _guard = redis_lock().lock().await;
+    let mut connection = redis::Client::open(url.clone())
+        .unwrap()
+        .get_multiplexed_async_connection()
+        .await
+        .unwrap();
+    reset(&mut connection).await;
+    let mut config = Config::default();
+    config.queue = queue_config();
+    let queue = Queue::connect(&url, config.queue.clone()).await.unwrap();
+    queue
+        .enqueue(&Entry {
+            job: Job { plan_id: "p-bad".into(), trip_id: "t".into(), instance: serde_json::json!({ "schema": "spip-instance/1" }) },
+            attempts: 0,
+        })
+        .await
+        .unwrap();
+
+    let leased = queue.reserve().await.unwrap().unwrap();
+    harmotrek_worker::worker::process(&queue, &config, &leased).await;
+    assert_eq!(queue.depth().await.unwrap(), (0, 0, 1));
+    assert!(queue.collect(10).await.unwrap().is_empty());
+}
