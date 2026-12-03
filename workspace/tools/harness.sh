@@ -35,14 +35,11 @@ api_host() {
     | grep . || echo 172.28.0.20
 }
 
-# OpenShell rejects an unknown field, so the files must hold real values: fill ${LLM_HOST},
-# ${API_HOST} and ${LE_LLM_HOST} here, at add time, not inside the sandbox.
-render() { # template out
-  LLM_HOST=$(llm_host) API_HOST=$(api_host) LE_LLM_HOST=$(llm_host) \
-    perl -pe 's/\$\{(\w+)\}/$ENV{$1}/g' "$1" >"$2"
+# OpenShell rejects unknown fields, so templates are rendered to real values before use.
+render() { # out-dir
+  LLM_BASE_URL=${LLM_BASE_URL:-$(env_value LLM_BASE_URL)} GIN_API_HOST=$(api_host) \
+    "$workspace/tools/render-openshell.sh" "$1"
 }
-
-render_policy() { render "$workspace/config/openshell/policy.yaml" "$1"; }
 
 require_gateway() {
   "$cli" gateway add "$gateway" --local --name "$gateway_name" >/dev/null 2>&1 || true
@@ -58,18 +55,16 @@ ensure_provider() {
   [ -n "$key" ] || die "LLM_API_KEY is missing from workspace/.env"
   mkdir -p "$workspace/.openshell"
   # A profile is per machine and outlives the provider, so import it only when it is missing.
-  local profile=$workspace/.openshell/llm-profile.yaml
-  render "$workspace/config/openshell/llm-profile.yaml" "$profile"
+  render "$workspace/.openshell"
   if ! "$cli" profile describe harmotrek-llm >/dev/null 2>&1; then
-    "$cli" profile import --file "$profile" >/dev/null
+    "$cli" profile import --file "$workspace/.openshell/llm-profile.yaml" >/dev/null
   fi
   LLM_API_KEY=$key "$cli" provider create --name llm --type harmotrek-llm --credential LLM_API_KEY >/dev/null
 }
 
 case ${1:-} in
 policy)
-  mkdir -p "$workspace/.openshell"
-  render_policy "$workspace/.openshell/policy.yaml"
+  render "$workspace/.openshell"
   echo "$workspace/.openshell/policy.yaml"
   ;;
 up)
@@ -79,9 +74,8 @@ up)
     echo "sandbox $sandbox already exists"
     exit 0
   fi
-  mkdir -p "$workspace/.openshell"
   policy=$workspace/.openshell/policy.yaml
-  render_policy "$policy"
+  render "$workspace/.openshell"
   # Build the stub under the name the sandbox asks for, so the gateway never has to pull it.
   docker build -q -t harmotrek/harness-stub:local "$workspace/harness" >/dev/null
   # The stub serves on the sandbox loopback only; reach it with `sandbox exec` (smoke script).
