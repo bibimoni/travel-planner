@@ -6,8 +6,11 @@
 # .env holds secrets only; they are interpolated below as ${VAR} and never written to config/.
 # Only Nginx publishes a port to the outside. Grafana is also bound to 127.0.0.1 for local admin.
 #
-# Not included yet: Rust worker and the real Harness (this file has the OpenShell gateway and a
+# Not included yet: the real Harness (this file has the OpenShell gateway and a
 # stub Harness image; the sandbox itself is created by tools/harness.sh).
+#
+# The Rust worker solves planning jobs; its replica count is the worker count.
+# The seed job loads the Hoàn Kiếm places once per `up` (idempotent).
 
 name: harmotrek
 
@@ -90,6 +93,44 @@ services:
       - ./server/migrations:/migrations:ro
     depends_on:
       postgres: { condition: service_healthy }
+    restart: "no"
+
+  worker:
+    <<: *restart
+    build: ./worker
+    image: harmotrek/worker:local
+    command: ["--config", "/config/worker/config.yaml"]
+    volumes:
+      - ./config/worker:/config/worker:ro
+    environment:
+      # RUST_LOG tunes the log level; the redis URL is the fallback in config.yaml.
+      RUST_LOG: ${RUST_LOG:-info}
+      RUST_WORKER_REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+    deploy:
+      replicas: 2                   # worker count; each replica runs `worker.concurrency` takes
+      resources:
+        limits:
+          cpus: "1.0"
+    depends_on:
+      redis: { condition: service_healthy }
+
+  seed:
+    build: ./server
+    image: harmotrek/api:local
+    # The money unit comes from the worker's config, so both convert fees the same way.
+    command: ["/api-seed", "-config", "/config/api/config.yaml",
+              "-worker-config", "/config/worker/config.yaml",
+              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+    volumes:
+      - ./config/api:/config/api:ro
+      - ./config/worker:/config/worker:ro
+      - ./seed/hoankiem:/seed/hoankiem:ro
+    environment:
+      HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+      HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     restart: "no"
 
   mailpit:
