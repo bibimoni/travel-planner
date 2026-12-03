@@ -24,9 +24,10 @@ status() { ask -s -m "${2:-5}" -o /dev/null -w '%{http_code}' "$1"; }
 # 1. Compose resolves the service name from the API's network namespace.
 check "harness resolvable from api" 200 "$(status http://harness:8080/health)"
 
-# 2. The API reaches the fallback Harness, and the probe through it succeeds.
+# 2. The API reaches the fallback Harness. Its /probe is 502 on purpose: the fallback holds
+#    no LLM key, so the probe reports the LLM as failed rather than pretending it is healthy.
 check "api -> harness /health" 200 "$(status http://harness:8080/health)"
-check "api -> harness /probe" 200 "$(status http://harness:8080/probe 30)"
+check "api -> harness /probe (no key: 502)" 502 "$(status http://harness:8080/probe 30)"
 
 # 3. The probe's body must report each destination's real answer, not one wrapper status.
 #    Gin must be 2xx. The LLM cannot be: the fallback holds no key on purpose (401), which is
