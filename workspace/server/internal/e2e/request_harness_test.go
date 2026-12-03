@@ -136,3 +136,20 @@ func callFAQTool(t *testing.T, app *testApp, token, query string) string {
 	require.NotEmpty(t, envelope.Data.Sections)
 	return strings.Join(envelope.Data.Sections, "\n\n")
 }
+
+// probeAgentFAQ calls the agent FAQ route as given and returns status and code, so a
+// script can replay what the Harness would see with a tampered or stale token.
+func probeAgentFAQ(t *testing.T, app *testApp, token string) (int, string) {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/agent/faq?q=giữ", nil)
+	if token != "" {
+		request.Header.Set("Authorization", "Bearer "+token)
+	}
+	recorder := httptest.NewRecorder()
+	app.Handler.ServeHTTP(recorder, request)
+	var envelope struct {
+		Code string `json:"code"`
+	}
+	_ = json.Unmarshal(recorder.Body.Bytes(), &envelope)
+	return recorder.Code, envelope.Code
+}

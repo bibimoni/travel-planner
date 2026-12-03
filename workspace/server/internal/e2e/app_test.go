@@ -32,15 +32,22 @@ import (
 )
 
 type testApp struct {
-	Handler          http.Handler
-	DB               *gorm.DB
-	Redis            *redis.Client
-	Mailer           *platform.MemoryMailer
-	Objects          *platform.MemoryObjectStore
-	EmailQueue       service.EmailQueue
-	Notifications    service.NotificationService
-	Sessions         service.SessionService
-	Auth             usecase.AuthUsecase
+	Handler       http.Handler
+	DB            *gorm.DB
+	Redis         *redis.Client
+	Mailer        *platform.MemoryMailer
+	Objects       *platform.MemoryObjectStore
+	EmailQueue    service.EmailQueue
+	Notifications service.NotificationService
+	Sessions      service.SessionService
+	Auth          usecase.AuthUsecase
+	Requests      service.SystemRequestService
+	// TokenSecret and TokenTTL sign run tokens exactly as the app does, so a test can
+	// forge the tokens a run must refuse.
+	TokenSecret string
+	TokenTTL    time.Duration
+	// lastSenderID is the person a forged token names as the run's sender.
+	lastSenderID     string
 	authWorkerCancel context.CancelFunc
 	authWorkerDone   chan error
 }
@@ -102,6 +109,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	isolatedDSN := withSearchPath(t, dsn, schema+",public")
 	t.Setenv("HARMOTREK_DATABASE__URL", isolatedDSN)
 	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "e2e-access-token-secret")
+	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "e2e-run-token-secret")
 	configPath := "../../../config/api/config.yaml"
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
 		configPath = "/config/api/config.yaml"
@@ -161,6 +169,9 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		Notifications: application.Notifications,
 		Sessions:      application.Sessions,
 		Auth:          application.Auth,
+		Requests:      application.Requests,
+		TokenSecret:   cfg.Agent.RunTokenSecret,
+		TokenTTL:      cfg.Agent.RunTokenTTL,
 	}
 	composed.startAuthWorker(t)
 	t.Cleanup(func() { composed.stopAuthWorker(t) })

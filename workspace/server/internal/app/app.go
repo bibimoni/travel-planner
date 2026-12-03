@@ -35,6 +35,7 @@ type Application struct {
 	Notifications service.NotificationService
 	Sessions      service.SessionService
 	EmailQueue    service.EmailQueue
+	Requests      service.SystemRequestService
 }
 
 func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
@@ -164,5 +165,6 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		},
 		options.Docs,
 	)
-	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, Sessions: sessionSvc, EmailQueue: emailQueue}, nil
+	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, Sessions: sessionSvc,
+		EmailQueue: emailQueue, Requests: requestSvc}, nil
 }

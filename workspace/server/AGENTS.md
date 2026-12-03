@@ -43,7 +43,8 @@
 
 ## Auth and RBAC
 
-- `RequireAdmin` checks account roles; `RequireTripRole` checks the caller's nhóm role by rank. Both are in `middleware/rbac.go`, hand-rolled because the roles are fixed and hierarchical.
+- `RequireAdmin` checks account roles; `RequireTripRole` checks the caller's nhóm role by rank; `RequireMember` admits any active member. All three are in `middleware/rbac.go`, hand-rolled because the roles are fixed and hierarchical.
+- Agent routes (`/api/v1/agent/*`) accept **run tokens only**, never user tokens. `RequireRunToken` (`middleware/runtoken.go`) takes the tool name the route serves, verifies the token with the run-token secret, refuses a token that does not list that tool (`FORBIDDEN`), and refuses a token whose run is no longer `processing`. The user and the chuyến đi always come from the token, never from the request body.
 - The JWT carries identity and `sid` only. `Authenticate` loads admin role, lock flag and session state on every request. `AuthUC` writes `login_sessions`; middleware reads it.
 
 ## Config
