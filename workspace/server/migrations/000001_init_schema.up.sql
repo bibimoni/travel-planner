@@ -219,8 +219,6 @@ CREATE TABLE "users" (
   CONSTRAINT "users_has_credential" CHECK (password_hash IS NOT NULL OR google_sub IS NOT NULL)
 );
 
-CREATE UNIQUE INDEX "users_email_lower_unique" ON "users" (lower("email"));
-
 CREATE TABLE "travelers" (
   "user_id" uuid PRIMARY KEY,
   "ref_id" uuid UNIQUE NOT NULL,
@@ -238,7 +236,7 @@ CREATE TABLE "travelers" (
 
 CREATE TABLE "preference_profiles" (
   "user_id" uuid PRIMARY KEY,
-  "responded_at" timestamptz DEFAULT NULL,
+  "responded_at" timestamptz,
   "personal_limits" text,
   "travel_pace" text,
   "updated_at" timestamptz NOT NULL DEFAULT (now())
@@ -465,6 +463,7 @@ CREATE TABLE "personal_requirements" (
   "trip_id" uuid,
   "budget_max" bigint,
   "energy_limit" text,
+  "travel_pace" text,
   "constraints" text,
   "status" requirement_status NOT NULL DEFAULT 'draft',
   "confirmed_at" timestamptz,
@@ -486,6 +485,27 @@ CREATE TABLE "personal_requirement_shared_fields" (
   "trip_id" uuid,
   "field_name" text,
   PRIMARY KEY ("user_id", "trip_id", "field_name")
+);
+
+CREATE TABLE "personal_requirement_place_types" (
+  "user_id" uuid,
+  "trip_id" uuid,
+  "place_type" text,
+  PRIMARY KEY ("user_id", "trip_id", "place_type")
+);
+
+CREATE TABLE "personal_requirement_activities" (
+  "user_id" uuid,
+  "trip_id" uuid,
+  "activity" text,
+  PRIMARY KEY ("user_id", "trip_id", "activity")
+);
+
+CREATE TABLE "personal_requirement_avoid_items" (
+  "user_id" uuid,
+  "trip_id" uuid,
+  "avoid_item" text,
+  PRIMARY KEY ("user_id", "trip_id", "avoid_item")
 );
 
 CREATE TABLE "personal_requirement_places" (
@@ -873,7 +893,11 @@ CREATE UNIQUE INDEX ON "place_sources" ("source_name", "external_id");
 
 COMMENT ON TABLE "users" IS 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU LỊCH, ADMIN)';
 
+COMMENT ON COLUMN "users"."email" IS 'duy nhất không phân biệt hoa thường (users_email_lower_unique, extras.sql)';
+
 COMMENT ON COLUMN "users"."type" IS 'thuộc tính phân biệt của d';
+
+COMMENT ON COLUMN "users"."google_sub" IS 'mã định danh Google (claim sub)';
 
 COMMENT ON TABLE "travelers" IS 'KHÁCH DU LỊCH (lớp con của NGƯỜI DÙNG; thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)';
 
@@ -987,9 +1011,17 @@ COMMENT ON COLUMN "system_requests"."result_message_id" IS 'đăng kết quả: 
 
 COMMENT ON TABLE "personal_requirements" IS 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)';
 
+COMMENT ON COLUMN "personal_requirements"."travel_pace" IS 'nạp sẵn từ HỒ SƠ SỞ THÍCH.travel_pace';
+
 COMMENT ON TABLE "personal_requirement_date_ranges" IS 'YÊU CẦU CÁ NHÂN.date_range (đa trị, phức hợp)';
 
 COMMENT ON TABLE "personal_requirement_shared_fields" IS 'YÊU CẦU CÁ NHÂN.shared_fields (đa trị); mặc định rỗng';
+
+COMMENT ON TABLE "personal_requirement_place_types" IS 'YÊU CẦU CÁ NHÂN.place_types (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH';
+
+COMMENT ON TABLE "personal_requirement_activities" IS 'YÊU CẦU CÁ NHÂN.activities (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH';
+
+COMMENT ON TABLE "personal_requirement_avoid_items" IS 'YÊU CẦU CÁ NHÂN.avoid_list (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH';
 
 COMMENT ON TABLE "personal_requirement_places" IS 'chọn: YÊU CẦU CÁ NHÂN M : N ĐỊA ĐIỂM';
 
@@ -1347,6 +1379,12 @@ ALTER TABLE "personal_requirement_shared_fields" ADD FOREIGN KEY ("user_id", "tr
 
 ALTER TABLE "personal_requirement_places" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
 
+ALTER TABLE "personal_requirement_place_types" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "personal_requirement_activities" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "personal_requirement_avoid_items" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "poll_option_references" ADD FOREIGN KEY ("poll_id", "option_no") REFERENCES "poll_options" ("poll_id", "option_no") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "votes" ADD FOREIGN KEY ("poll_id", "option_no") REFERENCES "poll_options" ("poll_id", "option_no") DEFERRABLE INITIALLY IMMEDIATE;
@@ -1354,6 +1392,9 @@ ALTER TABLE "votes" ADD FOREIGN KEY ("poll_id", "option_no") REFERENCES "poll_op
 ALTER TABLE "expense_item_assignees" ADD FOREIGN KEY ("expense_id", "item_no") REFERENCES "expense_items" ("expense_id", "item_no") DEFERRABLE INITIALLY IMMEDIATE;
 
 -- Phần cuối migration, viết tay: ràng buộc DBML không diễn đạt được (chỉ mục một phần).
+
+-- NGƯỜI DÙNG: email duy nhất không phân biệt hoa thường.
+CREATE UNIQUE INDEX "users_email_lower_unique" ON "users" (lower("email"));
 
 -- THÀNH VIÊN NHÓM: mỗi người chỉ có một lần tham gia đang hiệu lực trong một nhóm.
 CREATE UNIQUE INDEX group_members_one_active_stint

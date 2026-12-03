@@ -1,5 +1,8 @@
 -- Phần cuối migration, viết tay: ràng buộc DBML không diễn đạt được (chỉ mục một phần).
 
+-- NGƯỜI DÙNG: email duy nhất không phân biệt hoa thường.
+CREATE UNIQUE INDEX "users_email_lower_unique" ON "users" (lower("email"));
+
 -- THÀNH VIÊN NHÓM: mỗi người chỉ có một lần tham gia đang hiệu lực trong một nhóm.
 CREATE UNIQUE INDEX group_members_one_active_stint
   ON group_members (group_id, user_id) WHERE left_at IS NULL;

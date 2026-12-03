@@ -183,8 +183,7 @@ Enum transfer_method {
 
 Table users [note: 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU LỊCH, ADMIN)'] {
   user_id uuid [pk, default: `gen_random_uuid()`]
-  email text [not null, unique]
-  username text [not null, unique]
+  email text [not null, note: 'duy nhất không phân biệt hoa thường (users_email_lower_unique, extras.sql)']
   password_hash text
   phone text
   type user_type [not null, note: 'thuộc tính phân biệt của d']
@@ -483,6 +482,7 @@ Table personal_requirements [note: 'YÊU CẦU CÁ NHÂN (thực thể yếu; kh
   trip_id uuid [ref: > trips.trip_id]
   budget_max bigint
   energy_limit text
+  travel_pace text [note: 'nạp sẵn từ HỒ SƠ SỞ THÍCH.travel_pace']
   constraints text
   status requirement_status [not null, default: 'draft']
   confirmed_at timestamptz
@@ -513,6 +513,33 @@ Table personal_requirement_shared_fields [note: 'YÊU CẦU CÁ NHÂN.shared_fie
   field_name text
   indexes {
     (user_id, trip_id, field_name) [pk]
+  }
+}
+
+Table personal_requirement_place_types [note: 'YÊU CẦU CÁ NHÂN.place_types (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'] {
+  user_id uuid
+  trip_id uuid
+  place_type text
+  indexes {
+    (user_id, trip_id, place_type) [pk]
+  }
+}
+
+Table personal_requirement_activities [note: 'YÊU CẦU CÁ NHÂN.activities (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'] {
+  user_id uuid
+  trip_id uuid
+  activity text
+  indexes {
+    (user_id, trip_id, activity) [pk]
+  }
+}
+
+Table personal_requirement_avoid_items [note: 'YÊU CẦU CÁ NHÂN.avoid_list (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'] {
+  user_id uuid
+  trip_id uuid
+  avoid_item text
+  indexes {
+    (user_id, trip_id, avoid_item) [pk]
   }
 }
 
@@ -962,6 +989,9 @@ Table debt_repayments [note: 'TRẢ NỢ; trả cho: KHOẢN NỢ 1 : N'] {
 Ref: personal_requirement_date_ranges.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
 Ref: personal_requirement_shared_fields.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
 Ref: personal_requirement_places.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_place_types.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_activities.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_avoid_items.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
 Ref: poll_option_references.(poll_id, option_no) > poll_options.(poll_id, option_no)
 Ref: votes.(poll_id, option_no) > poll_options.(poll_id, option_no)
 Ref: expense_item_assignees.(expense_id, item_no) > expense_items.(expense_id, item_no)

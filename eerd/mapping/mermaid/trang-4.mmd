@@ -1,6 +1,4 @@
 ---
-config:
-  theme: default
 title: Trang 4. yêu cầu hệ thống, yêu cầu cá nhân, bình chọn, thông báo
 ---
 erDiagram
@@ -35,6 +33,7 @@ erDiagram
     uuid trip_id PK,FK
     bigint budget_max
     text energy_limit
+    text travel_pace
     text constraints
     requirement_status status
     timestamptz confirmed_at
@@ -49,6 +48,21 @@ erDiagram
     uuid user_id PK,FK
     uuid trip_id PK,FK
     text field_name PK
+  }
+  personal_requirement_place_types {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text place_type PK
+  }
+  personal_requirement_activities {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text activity PK
+  }
+  personal_requirement_avoid_items {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text avoid_item PK
   }
   personal_requirement_places {
     uuid user_id PK,FK
@@ -134,5 +148,8 @@ erDiagram
   personal_requirements ||--o{ personal_requirement_date_ranges : "user_id,trip_id"
   personal_requirements ||--o{ personal_requirement_shared_fields : "user_id,trip_id"
   personal_requirements ||--o{ personal_requirement_places : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_place_types : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_activities : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_avoid_items : "user_id,trip_id"
   poll_options ||--o{ poll_option_references : "poll_id,option_no"
   poll_options ||--o{ votes : "poll_id,option_no"
