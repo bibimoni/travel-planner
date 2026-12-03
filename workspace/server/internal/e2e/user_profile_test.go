@@ -196,7 +196,7 @@ func recorderBodies(recorders []*httptest.ResponseRecorder) string {
 }
 
 func TestAvatarNginxBodyLimitMatchesConfiguredAvatarSize(t *testing.T) {
-	contents, err := os.ReadFile("../../../../config/nginx/conf.d/harmotrek.conf")
+	contents, err := os.ReadFile("../../../config/nginx/conf.d/harmotrek.conf")
 	require.NoError(t, err)
 	assert.Contains(t, string(contents), "location = /api/v1/me/avatar")
 	assert.Contains(t, string(contents), "client_max_body_size 5314752;", "5 MiB avatar plus 64 KiB multipart overhead")

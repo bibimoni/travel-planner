@@ -12,6 +12,6 @@ Default five-role vocabulary, each label string equal to its role name. See `doc
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-### Backend
+### Code
 
-Before touching `workspace/server`, read `workspace/server/AGENTS.md`.
+Everything that builds or runs lives in `workspace/`. Before touching it, read `workspace/AGENTS.md`.

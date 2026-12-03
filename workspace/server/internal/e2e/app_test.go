@@ -102,7 +102,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	isolatedDSN := withSearchPath(t, dsn, schema+",public")
 	t.Setenv("HARMOTREK_DATABASE__URL", isolatedDSN)
 	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "e2e-access-token-secret")
-	configPath := "../../../../config/api/config.yaml"
+	configPath := "../../../config/api/config.yaml"
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
 		configPath = "/config/api/config.yaml"
 	}

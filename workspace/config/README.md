@@ -1,6 +1,6 @@
 # Triển khai bằng Docker Compose
 
-Toàn bộ hệ thống chạy trên một máy, theo Mục *Triển khai và giám sát* của báo cáo. Tệp Compose là `compose.yaml` ở thư mục gốc.
+Toàn bộ hệ thống chạy trên một máy, theo Mục *Triển khai và giám sát* của báo cáo. Tệp Compose là `workspace/compose.yaml`; chạy `docker compose` trong thư mục `workspace/`.
 
 ```sh
 cp .env.example .env        # điền bí mật (openssl rand -hex 32)
@@ -16,7 +16,7 @@ Khi triển khai thật, chạy `docker compose up -d --build` **không kèm pro
 | Ở đâu | Chứa gì | Commit? |
 |---|---|---|
 | `config/<dịch vụ>/` | Mọi cấu hình không bí mật, mount read-only vào container | Có |
-| `.env` (thư mục gốc) | Chỉ bí mật: mật khẩu CSDL, khóa Synapse, khóa S3, `AUTH_SECRET`, … | Không (git-ignored) |
+| `workspace/.env` | Chỉ bí mật: mật khẩu CSDL, khóa Synapse, khóa S3, `AUTH_SECRET`, … | Không (git-ignored) |
 
 Bí mật đi vào container theo ba cách, tùy dịch vụ có đọc được biến môi trường hay không:
 
@@ -59,7 +59,7 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | migrate | `migrate/migrate:v4.18.3` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
 | mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.27.8` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
 | synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
-| postgres | build từ `docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
+| postgres | build từ `workspace/docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
 | redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
 | seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
 | alloy | `grafana/alloy:v1.9.0` | `config/alloy/config.alloy` |

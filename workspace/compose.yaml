@@ -36,7 +36,7 @@ services:
   web:
     <<: *restart
     build:
-      context: ./workspace/frontend
+      context: ./frontend
       args:
         # NEXT_PUBLIC_* are compiled into the bundle, so they are build arguments.
         # Same-origin paths: Nginx routes them (config/nginx/conf.d/harmotrek.conf).
@@ -53,7 +53,7 @@ services:
 
   api:
     <<: *restart
-    build: ./workspace/server
+    build: ./server
     image: harmotrek/api:local
     command: ["-config", "/config/api/config.yaml"]
     volumes:
@@ -83,7 +83,7 @@ services:
       - -database=postgres://harmotrek_migrator:${HARMOTREK_MIGRATOR_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       - up
     volumes:
-      - ./workspace/server/migrations:/migrations:ro
+      - ./server/migrations:/migrations:ro
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
@@ -120,7 +120,7 @@ services:
   # ───────────────────────────── data ─────────────────────────────
   postgres:
     <<: *restart
-    build: ./docker/postgres          # postgres:19-trixie + PostGIS
+    build: ./docker/postgres         # postgres:19-trixie + PostGIS
     image: harmotrek/postgres:19-postgis
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
