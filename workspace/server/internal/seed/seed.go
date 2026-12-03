@@ -211,11 +211,11 @@ func (i *Importer) Import(ctx context.Context, state State) (changed int, err er
 					cost = EXCLUDED.cost,
 					visit_duration_min = EXCLUDED.visit_duration_min,
 					updated_at = now()
-				WHERE (places.name, places.category, places.opening_hours, places.osm_tags,
-				       places.cost, places.visit_duration_min)
+				WHERE (places.name, places.category, places.location, places.opening_hours,
+				       places.osm_tags, places.cost, places.visit_duration_min)
 				      IS DISTINCT FROM
-				      (EXCLUDED.name, EXCLUDED.category, EXCLUDED.opening_hours, EXCLUDED.osm_tags,
-				       EXCLUDED.cost, EXCLUDED.visit_duration_min)`,
+				      (EXCLUDED.name, EXCLUDED.category, EXCLUDED.location, EXCLUDED.opening_hours,
+				       EXCLUDED.osm_tags, EXCLUDED.cost, EXCLUDED.visit_duration_min)`,
 				row.RefID, row.Name, row.Category, row.Location, row.OpeningHours, row.OSMTags,
 				row.Cost, row.VisitDurationMin)
 			if result.Error != nil {

@@ -51,6 +51,10 @@ func TestSeedIsIdempotentAndMatchesTheSource(t *testing.T) {
 	require.Len(t, state.Places, placesInSeed)
 	source := sourcePlaces(t, state)
 
+	// Every assertion below is about what the import writes, so start from no rows:
+	// the tests share one database.
+	require.NoError(t, deleteSeededPlaces(t, db, state))
+
 	importer := seed.NewImporter(db)
 	changed, err := importer.Import(ctx, state)
 	require.NoError(t, err)
@@ -108,6 +112,7 @@ func TestSeedUpdatesAChangedPlaceInPlace(t *testing.T) {
 
 	state, err := seed.Read(seedFile, moneyUnitVND)
 	require.NoError(t, err)
+	require.NoError(t, deleteSeededPlaces(t, db, state))
 	importer := seed.NewImporter(db)
 	_, err = importer.Import(ctx, state)
 	require.NoError(t, err)
@@ -123,6 +128,56 @@ func TestSeedUpdatesAChangedPlaceInPlace(t *testing.T) {
 	rows := readBack(t, db, state)
 	require.Len(t, rows, placesInSeed)
 	assert.Equal(t, corrected.Places[1].Name, rows[corrected.Places[1].RefID].Name)
+}
+
+// A coordinates-only correction must reach the row: the upsert's comparison has to
+// include the location it overwrites, or the fix is silently dropped.
+func TestSeedWritesACoordinatesOnlyCorrection(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	db, err := database.NewPostgres(ctx, dsn, time.Second, database.PoolConfig{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+
+	state, err := seed.Read(seedFile, moneyUnitVND)
+	require.NoError(t, err)
+	require.NoError(t, deleteSeededPlaces(t, db, state))
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state)
+	require.NoError(t, err)
+
+	corrected := state
+	corrected.Places = append([]seed.Place(nil), state.Places...)
+	corrected.Places[1].Lat += 0.0005
+	corrected.Places[1].Lon -= 0.0005
+	changed, err := importer.Import(ctx, corrected)
+	require.NoError(t, err)
+	assert.Equal(t, 1, changed, "a moved place is written")
+
+	row := readBack(t, db, state)[corrected.Places[1].RefID]
+	assert.InDelta(t, corrected.Places[1].Lat, row.Lat, 1e-9, "latitude follows the correction")
+	assert.InDelta(t, corrected.Places[1].Lon, row.Lon, 1e-9, "longitude follows the correction")
+}
+
+// deleteSeededPlaces removes the rows this file's states describe, so a test can assert
+// a real first import.
+func deleteSeededPlaces(t *testing.T, db *gorm.DB, states ...seed.State) error {
+	t.Helper()
+	refIDs := make([]string, 0, len(states)*placesInSeed)
+	for _, state := range states {
+		for _, place := range state.Places {
+			refIDs = append(refIDs, place.RefID)
+		}
+	}
+	if err := db.Exec(`DELETE FROM places WHERE ref_id IN ?`, refIDs).Error; err != nil {
+		return err
+	}
+	return db.Exec(`DELETE FROM reference_objects WHERE ref_id IN ?`, refIDs).Error
 }
 
 func readBack(t *testing.T, db *gorm.DB, state seed.State) map[string]seededRow {
