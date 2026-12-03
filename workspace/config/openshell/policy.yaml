@@ -1,0 +1,40 @@
+# Sandbox policy for the Harness: it may reach the LLM host and Gin API, nothing else.
+#
+# OpenShell denies every destination without a rule here, and each rule lists the binaries
+# it applies to (curl for the smoke test, node for the Harness itself).
+#
+# The Gin API is addressed by its fixed Compose address, not by name: a sandbox is a plain
+# Docker container with host networking and no OpenShell-side DNS, so "api" does not resolve.
+# tools/openshell-policy.sh writes the real file with the LLM host and that address filled in.
+version: 1
+
+filesystem_policy:
+  include_workdir: false
+  # The image layout; the Harness only needs its own tree.
+  read_only: [/usr, /lib, /etc, /bin, /sbin]
+  read_write: [/tmp, /sandbox]
+
+process:
+  run_as_user: "1000"
+  run_as_group: "1000"
+
+network_policies:
+  llm:
+    endpoints:
+      - host: ${LLM_HOST}
+        port: 443
+        protocol: rest
+        access: full
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/node
+
+  api:
+    endpoints:
+      - host: ${API_HOST}
+        port: 8080
+        protocol: rest
+        access: full
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/node
