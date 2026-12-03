@@ -231,3 +231,37 @@ async fn an_unparsable_job_is_dead_lettered_at_once() {
     assert_eq!(queue.depth().await.unwrap(), (0, 0, 1));
     assert!(queue.collect(10).await.unwrap().is_empty());
 }
+
+/// A second worker process sees a crashed worker's job and finishes it: one process
+/// takes the entry and disappears, another recovers it after the lease ends.
+#[tokio::test]
+async fn another_process_finishes_a_crashed_workers_job() {
+    let url = redis_url();
+    let _guard = redis_lock().lock().await;
+    let mut connection = redis::Client::open(url.clone())
+        .unwrap()
+        .get_multiplexed_async_connection()
+        .await
+        .unwrap();
+    reset(&mut connection).await;
+    let config = queue_config();
+    let crashed = Queue::connect(&url, config.clone()).await.unwrap();
+    let surviving = Queue::connect(&url, QueueConfig { visibility_timeout_s: 1, ..config.clone() }).await.unwrap();
+    let mut worker_config = Config::default();
+    worker_config.queue = config;
+    worker_config.solver.time_limit_s = 2.0;
+
+    surviving.enqueue(&entry("p-orphan")).await.unwrap();
+    let taken = crashed.reserve().await.unwrap().expect("the doomed process takes it");
+    assert_eq!(taken.entry.job.plan_id, "p-orphan");
+    drop(crashed);
+
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let leased = surviving.reserve().await.unwrap().expect("the survivor takes over");
+    harmotrek_worker::worker::process(&surviving, &worker_config, &leased).await;
+
+    let results = surviving.collect(10).await.unwrap();
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].plan_id, "p-orphan");
+    assert_eq!(surviving.depth().await.unwrap(), (0, 0, 0));
+}
