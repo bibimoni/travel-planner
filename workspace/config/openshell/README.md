@@ -1,0 +1,89 @@
+# OpenShell (Harness sandbox)
+
+The Harness runs inside an OpenShell sandbox, pinned to **0.1.11** (see `PIN-0.1.5.md`: this
+deviates from the rules' 0.1.5 pin and is unresolved). `docker compose up -d` starts the gateway
+and a one-shot provisioner creates the sandbox.
+
+```text
+  compose ──► openshell-gateway ──creates──► sandbox (harmotrek-harness)
+              (loopback only)                  │  policy: LLM host + Gin API only
+                                               └─ provider `llm`: the LLM key, never in the sandbox
+  compose ──► openshell-provision (one-shot, exits 0)
+```
+
+## Files
+
+| File | What |
+|---|---|
+| `gateway.toml` | Gateway settings: Docker driver, loopback control plane, the callback endpoint the supervisor uses. |
+| `policy.yaml` | The sandbox policy: filesystem, process identity and the two allowed network destinations. |
+| `llm-profile.yaml` | Provider profile for the LLM gateway, so the key lives in OpenShell instead of the sandbox. |
+| `PIN-0.1.5.md` | Why this runs 0.1.11, and why that is still an open question. |
+
+All templates hold `${PLACEHOLDER}`s that `tools/render-openshell.sh` fills in from
+`workspace/.env`: OpenShell rejects unknown fields, so a variable cannot survive into a live
+policy.
+
+## Start it
+
+```sh
+cp .env.example .env    # fill LLM_BASE_URL / LLM_API_KEY
+docker compose up -d    # gateway + provisioner: profile, provider and sandbox are created
+docker compose logs openshell-provision   # "provision: provider llm created", "… sandbox … created"
+
+tools/openshell-smoke.sh      # policy, key isolation and the live Harness
+tools/openshell-bindings.sh   # control plane really is loopback-only
+tools/openshell-provisioned.sh # the compose-managed sandbox exists and is Ready
+```
+
+The provisioner is self-sufficient on a fresh machine: it imports the rendered
+`llm-profile.yaml` when the gateway has no such profile, creates the provider `llm` from
+`LLM_API_KEY` when it is missing, and then creates the sandbox. It is idempotent, so a later
+`docker compose up -d` changes nothing. Only that one-shot service receives `LLM_API_KEY`; the
+sandbox and the dev Harness never do.
+
+`tools/harness.sh` is now only for manual control (`status`, `down`, or recreating the sandbox
+from a workstation that has the CLI). It is not required to start the stack.
+
+## Fresh-machine validation (one-off, not a script)
+
+The provisioning path was validated once by hand on OrbStack for macOS: this project's
+OpenShell volumes and sandboxes were wiped, and a plain `docker compose up -d --build` then
+imported the profile, created the provider and left a Ready sandbox. There is deliberately no
+script for it. The project uses the shared Compose name `harmotrek`, so a reset that deletes
+`harmotrek*` containers or runs `docker compose down` destroys the stack of any other worktree
+using the same checkout. Treat a fresh-state run as a manual, one-machine spike that you scope
+yourself, never as a repeatable repo test. The guards above are non-destructive and are what
+CI or a developer should run.
+
+## What the policy allows
+
+- `llm`: the host of `LLM_BASE_URL` on port 443.
+- `api`: the Gin API by its fixed Compose address (`172.28.0.20:8080`), not by name — a
+  sandbox is a plain container with host networking and no Docker DNS.
+- Everything else is denied by default; the supervisor log shows
+  `DENIED … reason:policy_dns_ineligible`.
+
+## Known limitations
+
+- **The sandbox does not listen on host or Compose ports.** The workload runs behind an OpenShell
+  supervisor that owns the isolation boundary; its services are reachable with
+  `openshell sandbox exec` (see the smoke script), not by connecting to a port. **Direct ingress
+  to the sandbox is unsupported**, so Gin cannot call it over HTTP.
+- **Dev fallback for Gin.** Because of that, `docker compose --profile dev up -d harness` runs the
+  same stub un-sandboxed on `http://harness:8080`, which Gin reaches. It is the local HTTP/SSE
+  Harness path; it has no `LLM_API_KEY` (so its own `/probe` reports the LLM as not-2xx) and no
+  published port. Sandbox isolation and the fallback never apply together.
+- **The gateway needs host networking.** Sandboxes are created with host networking and their
+  supervisor calls the gateway back at `127.0.0.1:8080`, so the gateway shares the host network
+  namespace. Both listeners bind loopback (`tools/openshell-bindings.sh` guards this), and the
+  image's `--bind-address 0.0.0.0` default is overridden in Compose.
+- **`OPENSHELL_LOCAL_TLS_DIR` is required.** Without it the gateway does not mint the per
+  sandbox JWT launch tokens and `sandbox create` fails with
+  `docker sandboxes require launch-scoped gateway authentication`.
+- **The image must be usable by the sandbox identity.** `process.run_as_user: "1000"` means the
+  image's `WORKDIR` must belong to uid 1000, otherwise `sandbox create` fails with
+  `OCI WorkingDir is not usable by the sandbox identity`.
+- **Verified on OrbStack for macOS, not Docker Desktop.** Docker Desktop was not available here
+  and is untested; the Docker-driver assumptions (host networking, `host.docker.internal`) may
+  differ there.

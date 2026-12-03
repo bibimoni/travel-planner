@@ -10,6 +10,7 @@ the system architecture in `report/Pictures/kien-truc-tong-quan.png`.
 | ------------------------ | ------------------------------------------------ | ----------- |
 | [`frontend/`](frontend/) | Next.js web app (Tailwind CSS, shadcn/ui)        | Setup stage |
 | [`server/`](server/)     | Gin API (Go), migrations in `server/migrations/` | Skeleton    |
+| [`tools/`](tools/)       | OpenShell scripts for the Harness sandbox        | Spike done  |
 | —                        | Rust worker, Harness (TypeScript)                | Not started |
 
 ### frontend/

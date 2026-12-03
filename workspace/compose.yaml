@@ -6,7 +6,8 @@
 # .env holds secrets only; they are interpolated below as ${VAR} and never written to config/.
 # Only Nginx publishes a port to the outside. Grafana is also bound to 127.0.0.1 for local admin.
 #
-# Not included yet: Rust worker, Harness (Pi) and OpenShell gateway.
+# Not included yet: Rust worker and the real Harness (this file has the OpenShell gateway and a
+# stub Harness image; the sandbox itself is created by tools/harness.sh).
 
 name: harmotrek
 
@@ -74,6 +75,9 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
+    networks:
+      default:
+        ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address
 
   migrate:
     image: migrate/migrate:v4.18.3
@@ -94,6 +98,18 @@ services:
     profiles: ["dev"]
     ports:
       - "127.0.0.1:8025:8025"        # local development inbox
+
+  # Local fallback Harness, `dev` profile only. OpenShell sandboxes do not listen on ports a
+  # container can reach (config/openshell/README.md), so this un-sandboxed stub is how Gin gets
+  # an HTTP/SSE Harness on a developer machine. No LLM_API_KEY: the key stays in OpenShell.
+  harness:
+    <<: *restart
+    build: ./harness
+    image: harmotrek/harness-stub:local
+    profiles: ["dev"]
+    environment:
+      HARNESS_LLM_URL: ${LLM_BASE_URL:-}/models
+      HARNESS_API_URL: http://api:8080/healthz
 
   synapse:
     <<: *restart
@@ -139,7 +155,7 @@ services:
 
   redis:
     <<: *restart
-    image: redis:7.4-alpine
+    image: redis:7.4.2-alpine
     command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?}"]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
@@ -162,6 +178,89 @@ services:
     volumes:
       - ./config/seaweedfs:/config/seaweedfs:ro
       - seaweedfs-data:/data
+
+  # ─────────────────────── harness (OpenShell) ───────────────────────
+  # The Harness runs inside a sandbox that this gateway creates, with a network policy that
+  # allows only the LLM host and the Gin API (config/openshell/policy.yaml). The stub image
+  # stands in for the real Harness until ticket 03.
+  openshell-gateway:
+    <<: *restart
+    image: quay.io/ai-openshell/gateway:0.1.11
+    user: "0"                     # writes the supervisor binary and reads the Docker socket
+    # Host networking, not a published port: sandboxes themselves use host networking, so the
+    # supervisor's callback, the sandbox's services and everything else share this namespace.
+    # OpenShell's Docker driver expects the gateway on 127.0.0.1:8080 (gateway.toml).
+    network_mode: host
+    # The image's CMD is --bind-address 0.0.0.0, which beats gateway.toml. Repeat the loopback
+    # address here so an unauthenticated control plane never reaches the network.
+    command: ["--bind-address", "127.0.0.1", "--port", "8080"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/openshell/gateway.toml:/etc/openshell/gateway.toml:ro
+      # Same path inside and out: the gateway hands sandbox bind-mount paths to the host daemon.
+      - openshell-data:/var/lib/openshell
+    environment:
+      OPENSHELL_GATEWAY_CONFIG: /etc/openshell/gateway.toml
+      # Mints the per-sandbox JWT launch tokens; without it sandbox creation is refused.
+      OPENSHELL_LOCAL_TLS_DIR: /var/lib/openshell/tls
+      OPENSHELL_DB_URL: sqlite:/var/lib/openshell/gateway.db?mode=rwc
+      XDG_DATA_HOME: /var/lib/openshell
+      HOME: /var/lib/openshell
+    depends_on:
+      openshell-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/openshell-gateway", "config", "preflight"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # One-shot: creates the Harness sandbox, so `docker compose up -d` alone is enough. The
+  # policy is rendered from .env and the API's fixed address, then handed over as a file.
+  openshell-provision:
+    build: ./docker/openshell
+    image: harmotrek/openshell-provision:local
+    restart: "no"
+    volumes:
+      - ./config/openshell:/config/openshell:ro
+      - ./tools:/tools:ro
+      - openshell-provision-out:/out
+    environment:
+      OPENSHELL_GATEWAY_ENDPOINT: http://host.docker.internal:8080
+      OPENSHELL_SANDBOX: harmotrek-harness
+      OPENSHELL_PROFILE: harmotrek-llm
+      OPENSHELL_PROVIDER: llm
+      HARNESS_IMAGE: harmotrek/harness-stub:local
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      # Only this one-shot service gets the key: it creates the OpenShell provider, which stores
+      # the value in the gateway. The sandbox and the dev Harness never receive it.
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      HARNESS_LLM_URL: ${LLM_BASE_URL:-}/models
+      # Gin's fixed Compose address: the sandbox has no Docker DNS for the service name.
+      HARNESS_API_HOST: 172.28.0.20
+      HARNESS_API_URL: http://172.28.0.20:8080/healthz
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      openshell-gateway: { condition: service_healthy }
+      harness-image: { condition: service_completed_successfully }
+
+  # Builds the stub image under its Compose name so the provisioner never has to pull it.
+  harness-image:
+    build: ./harness
+    image: harmotrek/harness-stub:local
+    entrypoint: ["/usr/local/bin/node", "-e", ""]
+    restart: "no"
+
+  openshell-init:
+    image: quay.io/ai-openshell/gateway:0.1.11
+    user: "0"
+    restart: "no"
+    command: ["generate-certs", "--output-dir", "/var/lib/openshell/tls"]
+    environment:
+      HOME: /var/lib/openshell
+    volumes:
+      - openshell-data:/var/lib/openshell
 
   # ─────────────────────────── monitoring ───────────────────────────
   alloy:
@@ -234,3 +333,5 @@ volumes:
   prometheus-data:
   grafana-data:
   alloy-data:
+  openshell-data:
+  openshell-provision-out:
