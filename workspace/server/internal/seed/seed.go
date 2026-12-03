@@ -11,10 +11,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
-	"regexp"
-	"strconv"
 
+	"github.com/knadh/koanf/parsers/yaml"
+	"github.com/knadh/koanf/providers/file"
+	"github.com/knadh/koanf/v2"
 	"gorm.io/gorm"
 )
 
@@ -63,32 +65,26 @@ type State struct {
 	Places     []Place
 }
 
-// MoneyUnitVNDError reports a worker config without a usable money unit.
-var ErrMoneyUnit = errors.New("worker config has no solver.money_unit_vnd")
+// ErrMoneyUnit reports a worker config whose solver.money_unit_vnd is missing or unusable.
+var ErrMoneyUnit = errors.New("worker config has no usable solver.money_unit_vnd")
 
 // MoneyUnitVND reads `solver.money_unit_vnd` from config/worker/config.yaml, the one key
-// the worker and the seed both convert fees and budgets with. Read with a line scan: the
-// worker config has no other reader in Go, and a full YAML dependency for one integer is
-// not worth it.
-//
-// shortcut: a line regexp, so a commented or reordered copy of the key would be read
-// wrong; the value is a plain top-level integer of a file only the operator edits.
-// Upgrade: parse the YAML if the seed ever needs a second key from that file.
+// the worker and the seed both convert fees and budgets with, so the operator changes it
+// in one place. Parsed with the same koanf YAML reader as the API config.
 func MoneyUnitVND(path string) (int64, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
+	k := koanf.New(".")
+	if err := k.Load(file.Provider(path), yaml.Parser()); err != nil {
 		return 0, fmt.Errorf("read worker config: %w", err)
 	}
-	pattern := regexp.MustCompile(`(?m)^\s*money_unit_vnd:\s*(\d+)\s*$`)
-	match := pattern.FindSubmatch(raw)
-	if match == nil {
-		return 0, ErrMoneyUnit
+	if !k.Exists("solver.money_unit_vnd") {
+		return 0, fmt.Errorf("%w: %s", ErrMoneyUnit, path)
 	}
-	unit, err := strconv.ParseInt(string(match[1]), 10, 64)
-	if err != nil || unit <= 0 {
-		return 0, ErrMoneyUnit
+	// Int64 would truncate 1.5 to 1; the money unit is a whole number of đồng or nothing.
+	unit := k.Float64("solver.money_unit_vnd")
+	if unit < 1 || unit != math.Trunc(unit) || unit > math.MaxInt64 {
+		return 0, fmt.Errorf("%w: %s", ErrMoneyUnit, path)
 	}
-	return unit, nil
+	return int64(unit), nil
 }
 
 // Read parses the seed instance; the money unit converts its fees and budget into VND
