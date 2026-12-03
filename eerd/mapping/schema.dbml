@@ -471,6 +471,7 @@ Table system_requests [note: 'YÊU CẦU HỆ THỐNG; gửi: KHÁCH DU LỊCH 1
   visibility request_visibility [not null]
   kind text [not null]
   body text
+  input_messages jsonb [not null, default: `'[]'::jsonb`, note: 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa']
   status request_status [not null, default: 'processing']
   result jsonb
   created_at timestamptz [not null, default: `now()`]

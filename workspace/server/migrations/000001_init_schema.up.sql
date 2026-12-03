@@ -452,6 +452,7 @@ CREATE TABLE "system_requests" (
   "visibility" request_visibility NOT NULL,
   "kind" text NOT NULL,
   "body" text,
+  "input_messages" jsonb NOT NULL DEFAULT ('[]'::jsonb),
   "status" request_status NOT NULL DEFAULT 'processing',
   "result" jsonb,
   "created_at" timestamptz NOT NULL DEFAULT (now()),
@@ -1008,6 +1009,8 @@ COMMENT ON COLUMN "system_requests"."retry_of_id" IS 'thử lại: bản gốc 1
 COMMENT ON COLUMN "system_requests"."source_message_id" IS 'xuất phát từ: 1 : 1';
 
 COMMENT ON COLUMN "system_requests"."result_message_id" IS 'đăng kết quả: 1 : 1';
+
+COMMENT ON COLUMN "system_requests"."input_messages" IS 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa';
 
 COMMENT ON TABLE "personal_requirements" IS 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)';
 

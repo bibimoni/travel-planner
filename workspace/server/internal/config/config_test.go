@@ -31,7 +31,7 @@ requests:
   heartbeat_interval: 25s
   faq_path: /config/api/faq.md
 harness: {url: http://harness:8090, run_path: /run, timeout: 130s, stream_buffer: 64}
-agent: {run_token_ttl: 2m}
+agent: {run_token_ttl: 150s}
 notifications:
   stream_buffer_size: 64
   default_page_size: 20
@@ -159,7 +159,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "requests.heartbeat_interval", setting: "heartbeat_interval: 25s"},
 		{name: "harness.timeout", setting: "timeout: 130s"},
 		{name: "harness.stream_buffer", setting: "stream_buffer: 64"},
-		{name: "agent.run_token_ttl", setting: "run_token_ttl: 2m"},
+		{name: "agent.run_token_ttl", setting: "run_token_ttl: 150s"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
@@ -181,6 +181,12 @@ func TestTunableValidation(t *testing.T) {
 		body := validTestConfig[:position] + "visibility_timeout: 20s" + validTestConfig[position+len("visibility_timeout: 30s"):]
 		_, err := config.Load(writeYAML(t, body), "missing.env")
 		assert.ErrorContains(t, err, "notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout")
+	})
+
+	t.Run("run token outlives the Harness run", func(t *testing.T) {
+		body := strings.Replace(validTestConfig, "run_token_ttl: 150s", "run_token_ttl: 130s", 1)
+		_, err := config.Load(writeYAML(t, body), "missing.env")
+		assert.ErrorContains(t, err, "agent.run_token_ttl must exceed harness.timeout")
 	})
 
 	t.Run("default page size cannot exceed maximum", func(t *testing.T) {

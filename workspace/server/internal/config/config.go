@@ -321,6 +321,9 @@ func (c Config) validate() error {
 	if c.Notifications.Email.VisibilityTimeout > 0 && c.Notifications.Email.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
 		errs = append(errs, errors.New("notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))
 	}
+	if c.Agent.RunTokenTTL > 0 && c.Agent.RunTokenTTL <= c.Harness.Timeout {
+		errs = append(errs, errors.New("agent.run_token_ttl must exceed harness.timeout so a run's token outlives the run"))
+	}
 	if c.Notifications.DefaultPageSize > c.Notifications.MaxPageSize {
 		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
 	}

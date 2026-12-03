@@ -104,7 +104,8 @@ harness:
   stream_buffer: 64
 
 agent:
-  run_token_ttl: 2m
+  # Must exceed harness.timeout: a run's tool calls must not outlive its token.
+  run_token_ttl: 150s
   # run_token_secret comes from HARMOTREK_AGENT__RUN_TOKEN_SECRET.
 
 # redis.url comes from HARMOTREK_REDIS__URL.
