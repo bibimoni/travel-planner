@@ -24,6 +24,14 @@ run() { "$cli" sandbox exec --name "$sandbox" -- sh -c "$1" 2>/dev/null | tail -
 # An HTTP status means the request left the sandbox; 000 means the policy refused it.
 status_of() { run "curl -sS -m 20 -o /dev/null -w '%{http_code}' '$1' || true"; }
 
+# A freshly created sandbox can refuse the first exec while its relay opens. Wait once for
+# a working exec loop, so a cold start does not look like a policy denial (000 is a real
+# verdict once the sandbox answers at all).
+for _ in $(seq 1 20); do
+  [ "$(run 'echo ready')" = ready ] && break
+  sleep 1
+done
+
 llm_url=$(sed -n 's/^LLM_BASE_URL=//p' "$workspace/.env" | tail -1)
 # A prefix is enough to find the secret on disk, and short enough not to leak it.
 key_prefix=$(sed -n 's/^LLM_API_KEY=//p' "$workspace/.env" | tail -1 | cut -c1-12)
