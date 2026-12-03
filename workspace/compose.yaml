@@ -6,7 +6,8 @@
 # .env holds secrets only; they are interpolated below as ${VAR} and never written to config/.
 # Only Nginx publishes a port to the outside. Grafana is also bound to 127.0.0.1 for local admin.
 #
-# Not included yet: Rust worker, the real Harness (this file has its OpenShell stub).
+# Not included yet: Rust worker and the real Harness (this file has the OpenShell gateway and a
+# stub Harness image; the sandbox itself is created by tools/harness.sh).
 
 name: harmotrek
 

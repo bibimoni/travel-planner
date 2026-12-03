@@ -60,14 +60,16 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.27.8` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
 | synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
 | postgres | build từ `workspace/docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
-| redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
+| redis | `redis:7.4.2-alpine` | `config/redis/redis.conf` (AOF) |
+| openshell-gateway + openshell-init | `quay.io/ai-openshell/gateway:0.1.11` | `config/openshell/` (sandbox tạo bằng `tools/harness.sh up`) |
 | seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
 | alloy | `grafana/alloy:v1.9.0` | `config/alloy/config.alloy` |
 | loki | `grafana/loki:3.5.0` | `config/loki/loki.yaml` |
 | prometheus | `prom/prometheus:v3.4.0` | `config/prometheus/prometheus.yml` |
 | grafana | `grafana/grafana:11.6.0` | `config/grafana/` |
 
-Chưa có trong Compose: Rust worker, Harness (Pi) và OpenShell gateway.
+Chưa có trong Compose: Rust worker và Harness thật (Compose mới có OpenShell gateway cùng một
+Harness giả để chứng minh cách triển khai; xem `config/openshell/README.md`).
 
 ## Vai trò PostgreSQL
 

@@ -6,7 +6,7 @@
 #   tools/harness.sh up      create the sandbox (idempotent)
 #   tools/harness.sh down    delete it
 #   tools/harness.sh status  phase of the sandbox
-#   tools/harness.sh policy  write the rendered policy and print its path
+#   tools/harness.sh policy  write the rendered policy to .openshell/policy.yaml
 #
 # `openshell` (0.1.11) must be on PATH or named by OPENSHELL_CLI.
 set -euo pipefail
