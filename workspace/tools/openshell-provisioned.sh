@@ -12,11 +12,12 @@ check() { # name expected actual
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1 (expected $2, got $3)"; fail=1; fi
 }
 
-compose() { (cd "$workspace" && docker compose "$@"); }
-
-# 1. Compose declares the provisioner, so a plain `up` runs it.
+# 1. Compose declares the provisioner, and it waits for the gateway, so a plain `up` runs it.
 check "openshell-provision service exists" 1 \
-  "$(compose config --services 2>/dev/null | grep -cx openshell-provision)"
+  "$(grep -cx '  openshell-provision:' "$workspace/compose.yaml")"
+check "waits for the gateway and the image" 1 \
+  "$(sed -n '/^  openshell-provision:/,/^  [a-z]/p' "$workspace/compose.yaml" \
+     | grep -c 'openshell-gateway: { condition: service_healthy }')"
 
 # 2. It finished successfully on the last `up` (a one-shot, not a daemon).
 check "openshell-provision exited 0" 0 \
