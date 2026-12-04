@@ -102,6 +102,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	requestRepo := repository.NewSystemRequestRepository(db)
 	requestSvc := service.NewSystemRequestService(requestRepo)
+	eventJournal := platform.NewRedisEventJournal(redisClient, cfg.Agent.RunTokenTTL)
 	harnessSvc := service.NewHarnessService(
 		platform.NewRedisRunQueue(redisClient, cfg.Harness.QueueLease),
 		platform.NewRedisFanout(redisClient),
@@ -117,7 +118,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	if lifetime == nil {
 		lifetime = context.Background()
 	}
-	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, harnessSvc, runTokenSvc,
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, harnessSvc, eventJournal, runTokenSvc,
 		usecase.SystemRequestConfig{
 			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
 			MaxPageSize: cfg.Requests.MaxPageSize, HistorySize: cfg.Requests.HistorySize,

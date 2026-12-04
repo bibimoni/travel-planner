@@ -88,6 +88,7 @@ type SystemRequestRepository interface {
 	Create(ctx context.Context, p CreateSystemRequestParams) (model.SystemRequest, error)
 	// Get returns the sender's own request; another sender's id is model.ErrRequestNotFound.
 	Get(ctx context.Context, id, senderID string) (model.SystemRequest, error)
+	GetRun(ctx context.Context, id string) (model.SystemRequest, error)
 	// ListBySender returns the sender's own requests of one hội thoại, oldest first.
 	ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error)
 	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
@@ -136,6 +137,17 @@ func (r *systemRequestRepository) Create(ctx context.Context, p CreateSystemRequ
 
 func (r *systemRequestRepository) Get(ctx context.Context, id, senderID string) (model.SystemRequest, error) {
 	rows, err := r.find(ctx, "request_id = ? AND sender_id = ?", id, senderID)
+	if err != nil {
+		return model.SystemRequest{}, err
+	}
+	if len(rows) == 0 {
+		return model.SystemRequest{}, fmt.Errorf("request %s: %w", id, model.ErrRequestNotFound)
+	}
+	return rows[0], nil
+}
+
+func (r *systemRequestRepository) GetRun(ctx context.Context, id string) (model.SystemRequest, error) {
+	rows, err := r.find(ctx, "request_id = ?", id)
 	if err != nil {
 		return model.SystemRequest{}, err
 	}

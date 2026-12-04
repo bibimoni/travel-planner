@@ -12,6 +12,8 @@ import (
 type SystemRequestService interface {
 	Create(ctx context.Context, senderID, conversationID, retryOfID, body string, history []model.InputMessage) (model.SystemRequest, error)
 	Get(ctx context.Context, requestID, senderID string) (model.SystemRequest, error)
+	// GetRun lets a timeout recover a run without guessing its sender from a token.
+	GetRun(ctx context.Context, requestID string) (model.SystemRequest, error)
 	ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error)
 	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
 	// still processing; a finished run's token dies with it.
@@ -46,6 +48,10 @@ func (s *systemRequestService) Create(ctx context.Context, senderID, conversatio
 
 func (s *systemRequestService) Get(ctx context.Context, requestID, senderID string) (model.SystemRequest, error) {
 	return s.requests.Get(ctx, requestID, senderID)
+}
+
+func (s *systemRequestService) GetRun(ctx context.Context, requestID string) (model.SystemRequest, error) {
+	return s.requests.GetRun(ctx, requestID)
 }
 
 func (s *systemRequestService) ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error) {

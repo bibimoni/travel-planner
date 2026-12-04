@@ -42,6 +42,15 @@ type EventFanout interface {
 	Subscribe(ctx context.Context, runID string) (<-chan []byte, error)
 }
 
+// EventJournal is the shared, no-delta-in-Postgres answer buffer for every api replica.
+type EventJournal interface {
+	// Append atomically orders a batch with all other replicas. Nonterminal batches are
+	// published inside that same operation; the first terminal batch returns the whole run.
+	Append(ctx context.Context, runID string, events [][]byte, terminal bool) (accepted bool, history [][]byte, err error)
+	// Close prevents later appends and returns the buffered run to a timeout owner.
+	Close(ctx context.Context, runID string) (owned bool, history [][]byte, err error)
+}
+
 // HarnessConfig keeps the transport's tunables in config, not in the code.
 type HarnessConfig struct {
 	ClaimWait    time.Duration

@@ -109,13 +109,11 @@ type SystemRequestConfig struct {
 }
 
 type systemRequestUsecase struct {
-	// turns holds the live answer of each run this process is collecting, so a posted
-	// batch lands on the same turn whichever replica served it.
-	turns     sync.Map // request id → *answerTurn
 	requests  service.SystemRequestService
 	trips     service.TripService
 	members   service.MemberService
 	harness   service.HarnessService
+	journal   service.EventJournal
 	runTokens service.RunTokenService
 	config    SystemRequestConfig
 	// stopped cancels every background step of a run when the process shuts down.
@@ -127,6 +125,7 @@ func NewSystemRequestUsecase(
 	trips service.TripService,
 	members service.MemberService,
 	harness service.HarnessService,
+	journal service.EventJournal,
 	runTokens service.RunTokenService,
 	config SystemRequestConfig,
 	// lifetime bounds a run's background steps, so a shutdown stops them instead of
@@ -138,7 +137,7 @@ func NewSystemRequestUsecase(
 	}
 	return &systemRequestUsecase{
 		requests: requests, trips: trips, members: members,
-		harness: harness, runTokens: runTokens, config: config, stopped: lifetime,
+		harness: harness, journal: journal, runTokens: runTokens, config: config, stopped: lifetime,
 	}
 }
 
@@ -195,7 +194,6 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 		u.fail(ctx, request.ID, "")
 		return nil, model.ErrAssistantUnavailable
 	}
-	u.turns.Store(request.ID, &answerTurn{request: request})
 	events := make(chan []byte, u.config.StreamBuffer)
 	gone := make(chan struct{})
 	var once sync.Once
@@ -214,7 +212,6 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 		RunID: request.ID, RunToken: token, Input: u.runBody(request), Deadline: deadline,
 	}); err != nil {
 		logger.Get(ctx).Error().Err(err).Msg("queue system request run")
-		u.turns.Delete(request.ID)
 		stopRun()
 		u.fail(ctx, request.ID, "")
 		return nil, model.ErrAssistantUnavailable
@@ -235,7 +232,6 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 		if err := u.harness.Discard(context.WithoutCancel(ctx), request.ID); err != nil {
 			logger.Get(ctx).Error().Err(err).Msg("discard unclaimed system request")
 		}
-		u.turns.Delete(request.ID)
 		stopRun()
 		u.fail(context.WithoutCancel(ctx), request.ID, failure.Error())
 		return nil, failure
@@ -271,7 +267,6 @@ func (u *systemRequestUsecase) relay(ctx context.Context, stop context.CancelFun
 	for event := range in {
 		if isTerminal(event) {
 			// ReportEvents owns persistence; this replica may own only the browser.
-			u.turns.Delete(request.ID)
 			_ = u.harness.Release(context.WithoutCancel(ctx), request.ID)
 			if !clientGone {
 				select {
@@ -455,21 +450,33 @@ func (u *systemRequestUsecase) ReportEvents(ctx context.Context, in *EventsInput
 	if !open {
 		return model.ErrRunGone
 	}
+	terminal := false
+	for _, event := range events {
+		terminal = terminal || isTerminal(event)
+	}
+	accepted, history, err := u.journal.Append(ctx, in.RequestID, events, terminal)
+	if err != nil {
+		return err
+	}
+	if !accepted || !terminal {
+		// Nonterminal fanout happened in the journal's atomic append. A batch that lost
+		// the terminal race is already represented by the winner and must not be repeated.
+		return nil
+	}
 	turn, err := u.turn(in.Run, in.RequestID)
 	if err != nil {
 		return err
 	}
-	for _, event := range events {
+	for _, event := range history {
 		turn.collect(event)
 	}
-	if turn.finished {
-		// Finish before publishing the terminal event, so a cancel caused by seeing that
-		// event cannot steal a result that already arrived.
-		if finishing, ok := u.turns.LoadAndDelete(in.RequestID); ok {
-			u.complete(ctx, turn.request, finishing.(*answerTurn))
-		}
+	// Finish before publishing the terminal event, so a cancel caused by seeing that
+	// event cannot steal a result that already arrived.
+	if !u.complete(ctx, turn.request, turn) {
 		_ = u.harness.Release(context.WithoutCancel(ctx), in.RequestID)
+		return nil
 	}
+	_ = u.harness.Release(context.WithoutCancel(ctx), in.RequestID)
 	if err := u.harness.Deliver(ctx, in.RequestID, events); err != nil {
 		logger.Get(ctx).Error().Err(err).Msg("publish run events")
 	}
@@ -489,22 +496,16 @@ func (u *systemRequestUsecase) RunStatus(ctx context.Context, in *RunStatusInput
 	return &RunStatusOutput{Status: model.RequestProcessing}, nil
 }
 
-// turn finds the live turn of one run, rebuilding what it already answered when another
-// replica holds the browser. A run that this api never saw cannot be attached to its token.
+// turn verifies the run token before attaching the shared journal to its stored request.
 func (u *systemRequestUsecase) turn(run model.RunPrincipal, requestID string) (*answerTurn, error) {
 	if requestID != run.RequestID {
 		return nil, model.ErrAgentRunTokenInvalid
-	}
-	if existing, ok := u.turns.Load(requestID); ok {
-		return existing.(*answerTurn), nil
 	}
 	request, err := u.requests.Get(context.WithoutCancel(context.Background()), requestID, run.UserID)
 	if err != nil {
 		return nil, err
 	}
-	turn := &answerTurn{request: request}
-	actual, _ := u.turns.LoadOrStore(requestID, turn)
-	return actual.(*answerTurn), nil
+	return &answerTurn{request: request}, nil
 }
 
 // expire ends a run the Harness never finished, unless it already finished.
@@ -515,36 +516,51 @@ func (u *systemRequestUsecase) expire(requestID, reason string) {
 	if u.stopped != nil && u.stopped.Err() != nil {
 		return
 	}
-	var failureEvent []byte
-	closed := false
-	if loaded, ok := u.turns.LoadAndDelete(requestID); ok {
-		turn := loaded.(*answerTurn)
-		if turn.finished {
-			return
-		}
-		turn.failure = reason
-		closed = u.complete(ctx, turn.request, turn)
-		failureEvent, _ = json.Marshal(map[string]string{
-			"type": "RUN_ERROR", "threadId": turn.request.ConversationID, "runId": requestID, "message": reason,
-		})
-	} else {
-		// No live turn in this process: the row decides. Only the replica that still saw
-		// the run as processing tells its browsers, so the error is never sent twice.
-		finished, err := u.requests.Finish(ctx, service.FinishRequestParams{
+	owned, history, err := u.journal.Close(ctx, requestID)
+	if err != nil {
+		logger.Get(ctx).Error().Err(err).Str("request_id", requestID).Msg("close expired run journal")
+		return
+	}
+	if !owned {
+		// A terminal poster may have crashed after reserving its batch but before writing
+		// Postgres. The deadline still closes that row; if it won earlier, this is a no-op.
+		closed, err := u.requests.Finish(ctx, service.FinishRequestParams{
 			ID: requestID, Status: model.RequestFailed, AnswerStatus: model.AIMessageFailed, Failure: reason,
 		})
 		if err != nil {
-			logger.Get(ctx).Error().Err(err).Str("request_id", requestID).Msg("expire system request")
+			logger.Get(ctx).Error().Err(err).Str("request_id", requestID).Msg("expire reserved system request")
 			return
 		}
-		closed = finished
-		failureEvent, _ = json.Marshal(map[string]string{"type": "RUN_ERROR", "runId": requestID, "message": reason})
-	}
-	_ = u.harness.Release(ctx, requestID)
-	if closed && failureEvent != nil {
-		if err := u.harness.Deliver(ctx, requestID, [][]byte{failureEvent}); err != nil {
-			logger.Get(ctx).Error().Err(err).Msg("publish run failure")
+		if !closed {
+			return
 		}
+		_ = u.harness.Release(ctx, requestID)
+		failureEvent, _ := json.Marshal(map[string]string{"type": "RUN_ERROR", "runId": requestID, "message": reason})
+		if err := u.harness.Deliver(ctx, requestID, [][]byte{failureEvent}); err != nil {
+			logger.Get(ctx).Error().Err(err).Msg("publish reserved run failure")
+		}
+		return
+	}
+	request, err := u.requests.GetRun(ctx, requestID)
+	if err != nil {
+		logger.Get(ctx).Error().Err(err).Str("request_id", requestID).Msg("read expired system request")
+		return
+	}
+	turn := &answerTurn{request: request, failure: reason, finished: true}
+	for _, event := range history {
+		turn.collect(event)
+	}
+	turn.failure, turn.finished = reason, true
+	closed := u.complete(ctx, request, turn)
+	_ = u.harness.Release(ctx, requestID)
+	if !closed {
+		return
+	}
+	failureEvent, _ := json.Marshal(map[string]string{
+		"type": "RUN_ERROR", "threadId": request.ConversationID, "runId": requestID, "message": reason,
+	})
+	if err := u.harness.Deliver(ctx, requestID, [][]byte{failureEvent}); err != nil {
+		logger.Get(ctx).Error().Err(err).Msg("publish run failure")
 	}
 }
 
@@ -569,7 +585,9 @@ func (u *systemRequestUsecase) Cancel(ctx context.Context, in *CancelRequestInpu
 	// The database decided the request is cancelled; the Harness learns it from its next
 	// status poll or from a 410, and the browsers are told the stream is over. A browser
 	// disconnect never takes this path, so it still leaves the run alone.
-	u.turns.Delete(request.ID)
+	if _, _, err := u.journal.Close(ctx, request.ID); err != nil {
+		logger.Get(ctx).Error().Err(err).Msg("close cancelled run journal")
+	}
 	_ = u.harness.Release(ctx, request.ID)
 	event, err := json.Marshal(map[string]any{
 		"type": "RUN_FINISHED", "threadId": request.ConversationID,
