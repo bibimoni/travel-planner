@@ -116,6 +116,21 @@ definitions:
       user:
         $ref: '#/definitions/controller.friendSearchUserResponse'
     type: object
+  controller.harnessClaimResponse:
+    properties:
+      deadline:
+        type: string
+      run_input: {}
+      run_token:
+        type: string
+    type: object
+  controller.harnessRunStatusResponse:
+    properties:
+      run_id:
+        type: string
+      status:
+        type: string
+    type: object
   controller.loginRequest:
     properties:
       accepted_terms_version:
@@ -1880,4 +1895,110 @@ paths:
       summary: Health check
       tags:
       - health
+  /internal/harness/runs/{run_id}:
+    get:
+      parameters:
+      - description: Run id (UUID)
+        in: path
+        name: run_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.harnessRunStatusResponse'
+              type: object
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: "RUN_GONE\"\t\"the run is no longer processing"
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Read whether a run is still processing (run token only)
+      tags:
+      - harness
+  /internal/harness/runs/{run_id}/events:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Run id (UUID)
+        in: path
+        name: run_id
+        required: true
+        type: string
+      - description: AG-UI events
+        in: body
+        name: body
+        required: true
+        schema:
+          items:
+            type: object
+          type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: stored
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: "RUN_GONE\"\t\"the run is no longer processing"
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Post a batch of AG-UI events for one run (run token only)
+      tags:
+      - harness
+  /internal/harness/runs/claim:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.harnessClaimResponse'
+              type: object
+        "204":
+          description: no run arrived before the claim timed out
+        "401":
+          description: HARNESS_SERVICE_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Claim one queued run for the Harness (service token only)
+      tags:
+      - harness
 swagger: "2.0"

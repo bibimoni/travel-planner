@@ -72,7 +72,7 @@ func run() error {
 		return fmt.Errorf("connect redis: %w", err)
 	}
 	defer redisClient.Close()
-	application, err := app.New(cfg, db, redisClient, app.Options{Docs: swaggerDocs(cfg)})
+	application, err := app.New(cfg, db, redisClient, app.Options{Docs: swaggerDocs(cfg), Lifetime: ctx})
 	if err != nil {
 		return fmt.Errorf("compose application: %w", err)
 	}

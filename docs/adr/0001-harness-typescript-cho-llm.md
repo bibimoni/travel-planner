@@ -8,7 +8,7 @@ HarmoTrek dùng mô hình ngôn ngữ cho ba việc: trích xuất ràng buộc 
 
 ## Quyết định
 
-Thêm một tiến trình riêng, Harness, viết bằng TypeScript trên Pi. Gin API gọi Harness qua HTTP và nhận kết quả theo luồng SSE. Mọi tác động của Harness lên hệ thống đi qua tool của Pi. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Harness chạy trong sandbox OpenShell và chỉ kết nối tới nhà cung cấp LLM và Gin API.
+Thêm một tiến trình riêng, Harness, viết bằng TypeScript trên Pi 1.7.0, mỗi run khởi động một tiến trình Pi ở chế độ RPC với `--no-session`. Vì OpenShell không có ingress vào sandbox, Harness chủ động claim run và đăng lô sự kiện AG-UI lên Gin API bằng HTTP; Gin API không gọi vào Harness và chuyển sự kiện tới trình duyệt bằng SSE. Mọi tác động của Harness lên hệ thống đi qua tool của Pi. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Harness chạy trong sandbox OpenShell và chỉ kết nối tới nhà cung cấp LLM và Gin API.
 
 Backend vì vậy dùng ba ngôn ngữ: Go, Rust và TypeScript. Lý do chọn TypeScript: Pi viết bằng TypeScript.
 
@@ -20,5 +20,7 @@ Backend vì vậy dùng ba ngôn ngữ: Go, Rust và TypeScript. Lý do chọn T
 
 - Thêm một tiến trình phải vận hành, và thêm một ngôn ngữ.
 - Pi không hỗ trợ AG-UI sẵn. Nhóm tự viết lớp chuyển sự kiện Pi thành sự kiện AG-UI.
-- Tài liệu Pi không cam kết về độ ổn định. Pi ở phiên bản 1.3.0 và OpenShell ở phiên bản 0.1.5 (dưới 1.0). Cả hai cần được ghim phiên bản.
+- Tài liệu Pi không cam kết về độ ổn định. Pi ở phiên bản 1.7.0 và OpenShell ở phiên bản 0.1.11 (dưới 1.0). Cả hai được ghim phiên bản; 0.1.5 không có image gateway được công bố, nên 0.1.11 được chấp nhận.
+- Harness claim bằng `HARNESS_SERVICE_TOKEN`, còn events/status chỉ dùng token của đúng run. Token dịch vụ không thể đăng events hay gọi tool, token run không thể claim.
+- Quyết định transport được bổ sung 2026-12-04 do giới hạn không thể kết nối vào sandbox; cách chọn TypeScript và Pi không đổi.
 - Chưa có bằng chứng so sánh trực tiếp với gọi API thuần. Nhóm đo bằng thí nghiệm ở Bảng "Các đại lượng đo" trong báo cáo (chi phí phát triển, độ ổn định khi gây lỗi, số token). Nếu kết quả cho thấy Harness không có lợi thế, xem lại quyết định này.

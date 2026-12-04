@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+// Test double for Pi 1.7.0's stdout JSONL protocol; real process control stays with RpcClient.
+import { appendFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+
+const scenario = process.env.FAKE_PI_SCENARIO ?? "full";
+const logFile = process.env.FAKE_PI_LOG;
+const token = process.env.AGENT_RUN_TOKEN ?? "";
+const delay = Number(process.env.FAKE_PI_DELAY_MS ?? 0);
+
+function log(record) {
+  if (logFile) appendFileSync(logFile, `${JSON.stringify({ ...record, token })}\n`);
+}
+function emit(record) {
+  process.stdout.write(`${JSON.stringify(record)}\n`);
+}
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+log({ record: "start", scenario, argv: process.argv.slice(2) });
+process.on("exit", () => log({ record: "exit" }));
+process.on("SIGTERM", () => {
+  log({ record: "killed", scenario });
+  process.exit(0);
+});
+
+const reader = createInterface({ input: process.stdin, crlfDelay: Infinity });
+reader.on("line", async (line) => {
+  const command = JSON.parse(line);
+  if (command.type !== "prompt") {
+    emit({ id: command.id, type: "response", command: command.type, success: true, data: {} });
+    return;
+  }
+  log({ record: "prompt", message: command.message });
+  emit({ id: command.id, type: "response", command: "prompt", success: true, data: { disposition: scenario === "handled" ? "handled" : "started" } });
+  if (scenario === "handled") return;
+  if (delay) await sleep(delay);
+  run();
+});
+
+process.stdin.on("end", () => process.exit(0));
+
+function assistant(parts) {
+  return { role: "assistant", content: parts, stopReason: "stop", timestamp: Date.now() };
+}
+function update(value) {
+  emit({ type: "message_update", usage: {}, assistantMessageEvent: value });
+}
+function text(content) {
+  emit({ type: "message_start", message: assistant([]) });
+  update({ type: "text_start", contentIndex: 0 });
+  update({ type: "text_delta", contentIndex: 0, delta: content });
+  update({ type: "text_end", contentIndex: 0, content });
+  emit({ type: "message_end", message: assistant([{ type: "text", text: content }]) });
+}
+
+function run() {
+  emit({ type: "agent_start" });
+  emit({ type: "turn_start" });
+  if (scenario === "error") {
+    text("partial");
+    update({ type: "error", reason: "error", error: "model failed" });
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    emit({ type: "agent_end", messages: [], willRetry: false });
+    emit({ type: "agent_settled", aborted: false });
+    return;
+  }
+  if (scenario === "quiet" || scenario === "token") {
+    text(scenario === "token" ? `answer:${token}` : "still working");
+    if (scenario === "quiet") return;
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    emit({ type: "agent_end", messages: [], willRetry: false });
+    emit({ type: "agent_settled", aborted: false });
+    return;
+  }
+  text("FAQ answer");
+  update({ type: "toolcall_start", contentIndex: 1, id: "call-1", toolName: "faq" });
+  update({ type: "toolcall_delta", contentIndex: 1, delta: '{"q":"' });
+  update({ type: "toolcall_delta", contentIndex: 1, delta: 'giữ"}' });
+  update({ type: "toolcall_end", contentIndex: 1, toolCall: { id: "call-1", name: "faq", arguments: { q: "giữ" } } });
+  emit({ type: "tool_execution_start", toolCallId: "call-1", toolName: "faq", args: { q: "giữ" } });
+  emit({
+    type: "tool_execution_end",
+    toolCallId: "call-1",
+    toolName: "faq",
+    result: { content: [{ type: "text", text: "https://harmotrek.local/faq#giu" }], details: {} },
+    isError: false,
+    durationMs: 1,
+  });
+  if (scenario === "toolcap") {
+    update({ type: "toolcall_start", contentIndex: 2, id: "call-2", toolName: "faq" });
+    update({ type: "toolcall_end", contentIndex: 2, toolCall: { id: "call-2", name: "faq", arguments: {} } });
+    emit({ type: "tool_execution_start", toolCallId: "call-2", toolName: "faq", args: {} });
+  }
+  emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+  emit({ type: "agent_end", messages: [], willRetry: false });
+  emit({ type: "agent_settled", aborted: false });
+}

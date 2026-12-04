@@ -1,75 +1,50 @@
 package service
 
 import (
-	"bytes"
-	"context"
-	"io"
-	"strings"
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// The Harness writes AG-UI events as SSE. Pi emits one event per frame, but a frame may
-// carry several events back to back, so the relay must never merge or split a value.
+// The Harness and Gin exchange AG-UI events one batch per post; the only thing Gin does to
+// a batch's shape is refuse it whole, so the decoding is split out and tested here.
 
-func collect(t *testing.T, body string) []string {
-	t.Helper()
-	events := make(chan []byte)
-	// Run closes the channel; the relay only writes to it.
-	go func() {
-		defer close(events)
-		relayStream(io.NopCloser(strings.NewReader(body)), events, context.Background())
-	}()
-	collected := make([]string, 0, 16)
-	for event := range events {
-		collected = append(collected, string(event))
+func TestDecodeRunEventsKeepsEveryEventInOrder(t *testing.T) {
+	body := []byte(`[{"type":"RUN_STARTED","runId":"r1"},{"type":"TEXT_MESSAGE_CONTENT","delta":"xin chào"},{"type":"RUN_FINISHED"}]`)
+
+	events, err := DecodeRunEvents(body)
+	require.NoError(t, err)
+	require.Len(t, events, 3)
+	assert.Equal(t, []string{"RUN_STARTED", "TEXT_MESSAGE_CONTENT", "RUN_FINISHED"}, []string{
+		EventType(events[0]), EventType(events[1]), EventType(events[2]),
+	})
+	// The bytes are passed on unchanged: the browser and the stored answer read them raw.
+	assert.JSONEq(t, `{"type":"TEXT_MESSAGE_CONTENT","delta":"xin chào"}`, string(events[1]))
+}
+
+func TestDecodeRunEventsRefusesABatchItCannotRead(t *testing.T) {
+	for _, body := range []string{"", "{}", `[{"type":1}]`, `[{"type":"RUN_STARTED"},null]`, `not json`} {
+		_, err := DecodeRunEvents([]byte(body))
+		assert.Error(t, err, "a malformed batch must be refused whole: %q", body)
 	}
-	return collected
 }
 
-func TestRelayStreamKeepsOneEventPerFrame(t *testing.T) {
-	body := strings.Join([]string{
-		"data: {\"type\":\"RUN_STARTED\"}\n\n",
-		"data: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"delta\":\"xin chào\"}\n\n",
-		"data: {\"type\":\"RUN_FINISHED\"}\n\n",
-	}, "")
-
-	assert.Equal(t, []string{
-		`{"type":"RUN_STARTED"}`,
-		`{"type":"TEXT_MESSAGE_CONTENT","delta":"xin chào"}`,
-		`{"type":"RUN_FINISHED"}`,
-	}, collect(t, body))
+func TestRunEventTypeReadsTheEnvelopeOnly(t *testing.T) {
+	assert.Equal(t, "RUN_ERROR", EventType([]byte(`{"type":"RUN_ERROR","message":"hết giờ","extra":[1,2]}`)))
+	assert.Equal(t, "", EventType([]byte(`<html>`)))
 }
 
-func TestRelayStreamSplitsEventsSharingAFrame(t *testing.T) {
-	body := "data: {\"type\":\"RUN_STARTED\"}{\"type\":\"RUN_FINISHED\"}\n\n"
-
-	assert.Equal(t, []string{`{"type":"RUN_STARTED"}`, `{"type":"RUN_FINISHED"}`}, collect(t, body))
-}
-
-func TestRelayStreamIgnoresHeartbeatCommentsAndFlushesTheTail(t *testing.T) {
-	body := ": heartbeat\n\ndata: {\"type\":\"A\",\"text\":\"}\"}\n\n" +
-		"data: {\"type\":\"B\"}"
-
-	assert.Equal(t, []string{`{"type":"A","text":"}"}`, `{"type":"B"}`}, collect(t, body),
-		"a brace inside a string is data, and a final payload without a blank line still arrives")
-}
-
-func TestRelayStreamHandlesALargeDelta(t *testing.T) {
-	delta := strings.Repeat("ộ", 200_000)
-	body := "data: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"delta\":\"" + delta + "\"}\n\n"
-
-	events := collect(t, body)
-	require.Len(t, events, 1)
-	assert.True(t, strings.HasSuffix(events[0], `"}`))
-	assert.Greater(t, len(events[0]), len(delta), "the scanner buffer grows past the default 64 KiB")
-}
-
-func TestSplitJSONEventsKeepsNestedObjectsWhole(t *testing.T) {
-	payload := `{"type":"TOOL_CALL_ARGS","delta":"{\"q\":\"hoàn kiếm\"}"}`
-
-	assert.Equal(t, [][]byte{[]byte(payload)}, splitJSONEvents(payload))
-	assert.True(t, bytes.Equal([]byte(payload), splitJSONEvents(payload)[0]))
+func TestRunAgentInputRoundTripsAsTheHarnessSeesIt(t *testing.T) {
+	input := RunAgentInput{
+		ThreadID: "thread", RunID: "run",
+		Messages: json.RawMessage(`[{"id":"m","role":"user","content":"chào"}]`),
+	}
+	encoded, err := json.Marshal(input)
+	require.NoError(t, err)
+	var decoded RunAgentInput
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.Equal(t, "run", decoded.RunID)
+	assert.JSONEq(t, string(input.Messages), string(decoded.Messages))
 }

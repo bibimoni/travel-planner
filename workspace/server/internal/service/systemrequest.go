@@ -12,10 +12,13 @@ import (
 type SystemRequestService interface {
 	Create(ctx context.Context, senderID, conversationID, retryOfID, body string, history []model.InputMessage) (model.SystemRequest, error)
 	Get(ctx context.Context, requestID, senderID string) (model.SystemRequest, error)
+	// GetRun lets a timeout recover a run without guessing its sender from a token.
+	GetRun(ctx context.Context, requestID string) (model.SystemRequest, error)
 	ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error)
 	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
 	// still processing; a finished run's token dies with it.
 	OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error)
+	StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error)
 	SaveAnswer(ctx context.Context, turn AnswerTurn) error
 	Finish(ctx context.Context, p FinishRequestParams) (bool, error)
 }
@@ -47,12 +50,20 @@ func (s *systemRequestService) Get(ctx context.Context, requestID, senderID stri
 	return s.requests.Get(ctx, requestID, senderID)
 }
 
+func (s *systemRequestService) GetRun(ctx context.Context, requestID string) (model.SystemRequest, error) {
+	return s.requests.GetRun(ctx, requestID)
+}
+
 func (s *systemRequestService) ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error) {
 	return s.requests.ListBySender(ctx, conversationID, senderID)
 }
 
 func (s *systemRequestService) OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error) {
 	return s.requests.OpenFor(ctx, requestID, senderID, tripID)
+}
+
+func (s *systemRequestService) StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error) {
+	return s.requests.StatusIn(ctx, requestID, statuses...)
 }
 
 func (s *systemRequestService) SaveAnswer(ctx context.Context, turn AnswerTurn) error {
