@@ -111,7 +111,7 @@ function pendingRun(handlers: AssistantRunHandlers) {
 }
 
 describe('AssistantMockPage', () => {
-  it('sends privately, streams stage and answer, and cancels the server run', async () => {
+  it('sends, streams and cancels without surfacing the expected abort error', async () => {
     const user = userEvent.setup();
     const handlers = {} as AssistantRunHandlers;
     const { abortRun } = pendingRun(handlers);
@@ -146,6 +146,25 @@ describe('AssistantMockPage', () => {
     );
     expect(abortRun).toHaveBeenCalled();
     expect(mockedApi.requests).toHaveBeenCalledTimes(2);
+
+    act(() => handlers.onError?.('BodyStreamBuffer was aborted'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('surfaces a real run failure outside cancellation', async () => {
+    const user = userEvent.setup();
+    const handlers = {} as AssistantRunHandlers;
+    const { done } = pendingRun(handlers);
+    render(<AssistantMockPage initialTripId='trip-1' />);
+    await connect(user);
+    await user.type(screen.getByLabelText('Yêu cầu riêng tư'), 'Câu hỏi thật');
+    await user.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+
+    act(() => handlers.onError?.('Mô hình không phản hồi'));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Mô hình không phản hồi'
+    );
+    await act(async () => done.resolve(undefined));
   });
 
   it('retries a failed item in the signed-in user own history', async () => {

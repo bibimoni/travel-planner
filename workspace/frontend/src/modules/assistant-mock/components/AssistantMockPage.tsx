@@ -110,7 +110,9 @@ export function AssistantMockPage({
       tripId,
       { accessToken, text: options.text, retryOf: options.retryOf },
       {
-        onError: message => setError(message),
+        onError: message => {
+          if (!cancelRequested.current) setError(message);
+        },
         onRunStarted: id => {
           setActive(current => (current ? { ...current, id } : current));
         },
