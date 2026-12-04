@@ -256,6 +256,13 @@ definitions:
       id:
         type: string
     type: object
+  controller.termsResponse:
+    properties:
+      content:
+        type: string
+      version:
+        type: string
+    type: object
   controller.tripResponse:
     properties:
       conversation_id:
@@ -1330,6 +1337,27 @@ paths:
       summary: Count the current account's unread notifications
       tags:
       - notifications
+  /api/v1/terms/current:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.termsResponse'
+              type: object
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Get the current Terms of Use and Privacy Policy
+      tags:
+      - auth
   /api/v1/trips:
     post:
       consumes:

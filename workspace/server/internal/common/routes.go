@@ -22,6 +22,9 @@ const (
 	PathForgotPassword = "/forgot"
 	PathResetPassword  = "/reset"
 
+	PathTerms        = "/terms"
+	PathTermsCurrent = "/current"
+
 	PathMe        = "/me"
 	PathAvatar    = "/avatar"
 	PathSessions  = "/sessions"

@@ -17,8 +17,13 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 
+	// Step 2: the client shows the current terms and sends back the version it showed.
+	terms := currentTerms(t, app)
+	assert.Equal(t, testTermsVersion, terms.Version)
+	assert.Equal(t, "test terms", terms.Content)
+
 	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
-		"email": "Traveler@example.com", "accepted_terms_version": testTermsVersion,
+		"email": "Traveler@example.com", "accepted_terms_version": terms.Version,
 	})
 	assert.Equal(t, http.StatusAccepted, registered.Code)
 	require.Len(t, app.Mailer.Messages(), 1)
@@ -59,6 +64,20 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 	assert.False(t, acceptedAt.IsZero())
 	assert.NotEqual(t, "Password1", passwordHash)
 	assert.NotEmpty(t, passwordHash)
+}
+
+func TestUC_01_0001_Extra_CurrentTermsIsLatestVersion(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, "2026-11-30")
+	seedTerms(t, app, testTermsVersion)
+
+	terms := currentTerms(t, app)
+	assert.Equal(t, testTermsVersion, terms.Version, "the newest version is the one registration accepts")
+
+	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
+		"email": "latest-terms@example.com", "accepted_terms_version": terms.Version,
+	})
+	assert.Equal(t, http.StatusAccepted, registered.Code, registered.Body.String())
 }
 
 func TestUC_01_0001_Exception_InvalidInput(t *testing.T) {

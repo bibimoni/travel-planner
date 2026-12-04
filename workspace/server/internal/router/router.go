@@ -39,6 +39,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 
 	public := v1.Group("")
 	{
+		public.GET(common.PathTerms+common.PathTermsCurrent, c.Auth.CurrentTerms())
 		auth := public.Group(common.PathAuth)
 		{
 			auth.POST(common.PathRegister, c.Auth.Register())

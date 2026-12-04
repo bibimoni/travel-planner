@@ -12,6 +12,12 @@ const (
 	AvatarWebPFormat    = "WEBP"
 )
 
+// Terms is one version of the Terms of Use and Privacy Policy a traveler agrees to.
+type Terms struct {
+	Version string
+	Content string
+}
+
 type User struct {
 	ID                   string
 	Email                string
