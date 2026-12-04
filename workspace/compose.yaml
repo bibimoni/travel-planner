@@ -271,12 +271,13 @@ services:
     build: ./docker/openshell
     image: harmotrek/openshell-provision:local
     restart: "no"
+    network_mode: host
     volumes:
       - ./config/openshell:/config/openshell:ro
       - ./tools:/tools:ro
       - openshell-provision-out:/out
     environment:
-      OPENSHELL_GATEWAY_ENDPOINT: http://host.docker.internal:8080
+      OPENSHELL_GATEWAY_ENDPOINT: http://127.0.0.1:8080
       OPENSHELL_SANDBOX: harmotrek-harness
       OPENSHELL_PROFILE: harmotrek-llm
       OPENSHELL_PROVIDER: llm
