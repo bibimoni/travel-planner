@@ -22,6 +22,16 @@ definitions:
     required:
     - new_password
     type: object
+  controller.codeCheckRequest:
+    properties:
+      code:
+        type: string
+      email:
+        type: string
+    required:
+    - code
+    - email
+    type: object
   controller.createTripRequest:
     properties:
       description:
@@ -407,6 +417,43 @@ paths:
       summary: End the current login session
       tags:
       - auth
+  /api/v1/auth/password/code:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: E-mail and code
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.codeCheckRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT; CODE_INVALID; CODE_EXPIRED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Check the password reset code without using it up
+      tags:
+      - auth
   /api/v1/auth/password/forgot:
     post:
       consumes:
@@ -557,6 +604,43 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
       summary: Send a registration verification code
+      tags:
+      - auth
+  /api/v1/auth/register/code:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: E-mail and code
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.codeCheckRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.OKBody'
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT; CODE_INVALID; CODE_EXPIRED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "429":
+          description: RATE_LIMITED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Check the registration code without using it up
       tags:
       - auth
   /api/v1/auth/register/verify:

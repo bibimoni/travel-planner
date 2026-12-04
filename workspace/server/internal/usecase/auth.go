@@ -18,9 +18,11 @@ type AuthUsecase interface {
 	CurrentTerms(ctx context.Context, in *CurrentTermsInput) (*CurrentTermsOutput, error)
 	Register(ctx context.Context, in *RegisterInput) error
 	VerifyRegistration(ctx context.Context, in *RegisterVerifyInput) (*AuthOutput, error)
+	CheckRegistrationCode(ctx context.Context, in *CodeCheckInput) error
 	Login(ctx context.Context, in *LoginInput) (*AuthOutput, error)
 	ForgotPassword(ctx context.Context, in *ForgotPasswordInput) error
 	ResetPassword(ctx context.Context, in *ResetPasswordInput) error
+	CheckResetCode(ctx context.Context, in *CodeCheckInput) error
 	ChangePassword(ctx context.Context, in *ChangePasswordInput) error
 	ListSessions(ctx context.Context, in *SessionListInput) (*SessionListOutput, error)
 	EndSession(ctx context.Context, in *SessionEndInput) error
@@ -46,6 +48,12 @@ type RegisterVerifyInput struct {
 	Password             string
 	PasswordConfirmation string
 	DeviceInfo           string
+}
+
+// CodeCheckInput is the code step of a two-page flow: the page only learns whether the code is right.
+type CodeCheckInput struct {
+	Email string
+	Code  string
 }
 
 type LoginInput struct {
@@ -203,6 +211,19 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 		return nil, err
 	}
 	return out, nil
+}
+
+// CheckRegistrationCode puts the code back after a match, so the password step can still use it.
+func (u *authUsecase) CheckRegistrationCode(ctx context.Context, in *CodeCheckInput) error {
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if err := u.auth.CheckRegistrationVerifyRate(ctx, email); err != nil {
+		return err
+	}
+	_, restore, err := u.auth.VerifyRegistrationCode(ctx, email, in.Code)
+	if err != nil {
+		return err
+	}
+	return restore(context.WithoutCancel(ctx))
 }
 
 func (u *authUsecase) Login(ctx context.Context, in *LoginInput) (*AuthOutput, error) {
@@ -373,6 +394,19 @@ func (u *authUsecase) ResetPassword(ctx context.Context, in *ResetPasswordInput)
 		return err
 	}
 	return nil
+}
+
+// CheckResetCode puts the code back after a match, so the password step can still use it.
+func (u *authUsecase) CheckResetCode(ctx context.Context, in *CodeCheckInput) error {
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if err := u.auth.CheckResetCodeRate(ctx, email); err != nil {
+		return err
+	}
+	restore, err := u.auth.VerifyPasswordResetCode(ctx, email, in.Code)
+	if err != nil {
+		return err
+	}
+	return restore(context.WithoutCancel(ctx))
 }
 
 func (u *authUsecase) ChangePassword(ctx context.Context, in *ChangePasswordInput) error {

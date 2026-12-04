@@ -52,6 +52,10 @@ func (stubAuth) ForgotPassword(context.Context, *usecase.ForgotPasswordInput) er
 func (stubAuth) ResetPassword(context.Context, *usecase.ResetPasswordInput) error {
 	return nil
 }
+func (stubAuth) CheckRegistrationCode(context.Context, *usecase.CodeCheckInput) error {
+	return nil
+}
+func (stubAuth) CheckResetCode(context.Context, *usecase.CodeCheckInput) error { return nil }
 func (stubAuth) ChangePassword(context.Context, *usecase.ChangePasswordInput) error {
 	return nil
 }
