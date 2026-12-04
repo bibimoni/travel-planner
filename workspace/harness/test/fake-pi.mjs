@@ -31,7 +31,8 @@ reader.on("line", async (line) => {
     return;
   }
   log({ record: "prompt", message: command.message });
-  emit({ id: command.id, type: "response", command: "prompt", success: true, data: { disposition: "started" } });
+  emit({ id: command.id, type: "response", command: "prompt", success: true, data: { disposition: scenario === "handled" ? "handled" : "started" } });
+  if (scenario === "handled") return;
   if (delay) await sleep(delay);
   run();
 });

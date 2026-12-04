@@ -142,7 +142,7 @@ export class HarnessRunner {
       if (!this.running) requestStop({ kind: "stopped" });
       else {
         const disposition = await client.prompt(historyPrompt(run.input.messages));
-        if (disposition === "handled") settle();
+        if (disposition === "handled") requestStop({ kind: "failure", message: "The prompt did not start an assistant run." });
       }
       outcome = await Promise.race([stopped, settled.then(() => null)]);
     } catch (error) {

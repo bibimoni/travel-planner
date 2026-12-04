@@ -163,6 +163,21 @@ test("max_concurrent_runs prevents claiming a second run until the first exits",
   }
 });
 
+test("a handled prompt without an agent run still ends with RUN_ERROR", async () => {
+  process.env.FAKE_PI_SCENARIO = "handled";
+  process.env.FAKE_PI_LOG = await piLog();
+  const gin = await fakeGin([job("run-handled", "token-handled")]);
+  const runner = new HarnessRunner(await testConfig(gin.url), "service-token");
+  try {
+    await runner.start();
+    await waitFor(() => types(gin.batchesFor("run-handled")).includes(EventType.RUN_ERROR), "a handled prompt left the run open");
+    assert.ok(!types(gin.batchesFor("run-handled")).includes(EventType.RUN_FINISHED));
+  } finally {
+    await runner.stop();
+    await gin.close();
+  }
+});
+
 test("max_tool_calls stops runaway tool use with RUN_ERROR", async () => {
   process.env.FAKE_PI_SCENARIO = "toolcap";
   process.env.FAKE_PI_LOG = await piLog();
