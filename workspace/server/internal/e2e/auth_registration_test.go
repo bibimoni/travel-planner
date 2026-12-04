@@ -415,3 +415,23 @@ func TestUC_01_0001_Exception_SaveFailurePreservesCode(t *testing.T) {
 	})
 	assert.Equal(t, http.StatusCreated, recorder.Code, "the same code remains usable after the save failure clears")
 }
+
+func TestUC_01_0001_Extra_CodeCheckKeepsCodeForVerify(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	email := "register-code-check@example.com"
+	code := requestRegistrationCode(t, app, email)
+
+	wrong := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/code", map[string]any{
+		"email": email, "code": differentCode(code),
+	})
+	assert.Equal(t, http.StatusUnprocessableEntity, wrong.Code)
+	assert.Equal(t, "CODE_INVALID", decodeAuthResponse(t, wrong).Code)
+
+	ok := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/code", map[string]any{"email": email, "code": code})
+	assert.Equal(t, http.StatusOK, ok.Code)
+	verify := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
+		"email": email, "code": code, "password": "Password1", "password_confirmation": "Password1",
+	})
+	assert.Equal(t, http.StatusCreated, verify.Code, "the check did not use the code up")
+}

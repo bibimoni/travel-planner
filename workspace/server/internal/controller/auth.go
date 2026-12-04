@@ -69,6 +69,40 @@ func (ac *AuthController) VerifyRegistration() gin.HandlerFunc {
 	return Invoke(toRegisterVerifyInput, ac.uc.VerifyRegistration, ac.writeAuth(response.Created))
 }
 
+// CheckRegistrationCode implements UC-01-0001.
+//
+//	@Summary	Check the registration code without using it up
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		codeCheckRequest	true	"E-mail and code"
+//	@Success	200		{object}	response.OKBody
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; CODE_INVALID; CODE_EXPIRED"
+//	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/register/code [post]
+func (ac *AuthController) CheckRegistrationCode() gin.HandlerFunc {
+	return InvokeNoContent(toCodeCheckInput, ac.uc.CheckRegistrationCode, writeNoContent)
+}
+
+// CheckResetCode implements UC-01-0004.
+//
+//	@Summary	Check the password reset code without using it up
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		codeCheckRequest	true	"E-mail and code"
+//	@Success	200		{object}	response.OKBody
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; CODE_INVALID; CODE_EXPIRED"
+//	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/password/code [post]
+func (ac *AuthController) CheckResetCode() gin.HandlerFunc {
+	return InvokeNoContent(toCodeCheckInput, ac.uc.CheckResetCode, writeNoContent)
+}
+
 // ForgotPassword implements UC-01-0004.
 //
 //	@Summary	Send a password reset code when the account has a password
@@ -260,6 +294,19 @@ func toRegisterVerifyInput(c *gin.Context) (*usecase.RegisterVerifyInput, error)
 	return &usecase.RegisterVerifyInput{Email: request.Email, Code: request.Code,
 		Password: request.Password, PasswordConfirmation: request.PasswordConfirmation,
 		DeviceInfo: c.Request.UserAgent()}, nil
+}
+
+type codeCheckRequest struct {
+	Email string `json:"email" binding:"required,email"`
+	Code  string `json:"code" binding:"required,len=6"`
+}
+
+func toCodeCheckInput(c *gin.Context) (*usecase.CodeCheckInput, error) {
+	var request codeCheckRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.CodeCheckInput{Email: request.Email, Code: request.Code}, nil
 }
 
 type forgotPasswordRequest struct {

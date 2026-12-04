@@ -44,6 +44,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		{
 			auth.POST(common.PathRegister, c.Auth.Register())
 			auth.POST(common.PathRegisterVerify, c.Auth.VerifyRegistration())
+			auth.POST(common.PathRegisterCode, c.Auth.CheckRegistrationCode())
 			auth.POST(common.PathLogin, c.Auth.Login())
 			auth.POST(common.PathRefresh, c.Auth.Refresh())
 			auth.POST(common.PathLogout, c.Auth.Logout())
@@ -51,6 +52,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			{
 				password.POST(common.PathForgotPassword, c.Auth.ForgotPassword())
 				password.POST(common.PathResetPassword, c.Auth.ResetPassword())
+				password.POST(common.PathResetCode, c.Auth.CheckResetCode())
 			}
 		}
 	}

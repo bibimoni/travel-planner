@@ -447,6 +447,31 @@ func TestUC_01_0004_Extra_RevocationFailurePreservesHash(t *testing.T) {
 	assertPasswordRevocationFailurePreservesHash(t, "reset")
 }
 
+func TestUC_01_0004_Extra_CodeCheckKeepsCodeForReset(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	email := "reset-code-check@example.com"
+	seedAuthUser(t, app, authUserFixture{Email: email, Password: "Password1", TermsVersion: testTermsVersion})
+	code := requestPasswordResetCode(t, app, email)
+
+	wrong := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/code", map[string]any{
+		"email": email, "code": differentCode(code),
+	})
+	assert.Equal(t, http.StatusUnprocessableEntity, wrong.Code)
+	assert.Equal(t, "CODE_INVALID", decodeAuthResponse(t, wrong).Code)
+
+	for range 2 {
+		ok := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/code", map[string]any{"email": email, "code": code})
+		assert.Equal(t, http.StatusOK, ok.Code, "a right code can be checked again")
+	}
+	reset := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/reset", map[string]any{
+		"email": email, "code": code, "password": "NewPassword2",
+	})
+	assert.Equal(t, http.StatusOK, reset.Code, "the check did not use the code up")
+	used := postJSON(t, app, http.MethodPost, "/api/v1/auth/password/code", map[string]any{"email": email, "code": code})
+	assert.Equal(t, "CODE_EXPIRED", decodeAuthResponse(t, used).Code)
+}
+
 func requestPasswordResetCode(t *testing.T, app *testApp, email string) string {
 	t.Helper()
 	messageCount := len(app.Mailer.Messages())
