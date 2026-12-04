@@ -62,6 +62,10 @@ func (m *mockUsers) ByID(ctx context.Context, userID string) (model.User, error)
 }
 
 // The remaining UserService methods are not reached by the trip use case.
+func (m *mockUsers) CurrentTerms(context.Context) (model.Terms, error) {
+	return model.Terms{}, nil
+}
+
 func (m *mockUsers) CreateTraveler(context.Context, string, string, string, string) (model.User, error) {
 	return model.User{}, nil
 }

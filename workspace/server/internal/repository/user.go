@@ -88,6 +88,7 @@ type UserRepository interface {
 	UpdateProfile(ctx context.Context, userID string, displayName, phone *string) (model.User, error)
 	SetAvatarURL(ctx context.Context, userID string, expectedAvatarURL, avatarURL *string) error
 	CurrentTermsVersion(ctx context.Context) (string, error)
+	CurrentTerms(ctx context.Context) (model.Terms, error)
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
 }
 
@@ -307,4 +308,17 @@ func (r *userRepository) CurrentTermsVersion(ctx context.Context) (string, error
 		return "", fmt.Errorf("get current terms version: no terms configured")
 	}
 	return version, nil
+}
+
+func (r *userRepository) CurrentTerms(ctx context.Context) (model.Terms, error) {
+	var terms model.Terms
+	// Same ordering as CurrentTermsVersion, so the text shown is the version registration accepts.
+	err := r.db.WithContext(ctx).Table("terms").Select("version, content").Order("version DESC").Limit(1).Scan(&terms).Error
+	if err != nil {
+		return model.Terms{}, fmt.Errorf("get current terms: %w", err)
+	}
+	if terms.Version == "" {
+		return model.Terms{}, fmt.Errorf("get current terms: no terms configured")
+	}
+	return terms, nil
 }

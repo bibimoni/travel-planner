@@ -21,6 +21,18 @@ func NewAuthController(uc usecase.AuthUsecase, secureCookies bool) *AuthControll
 	return &AuthController{uc: uc, secureCookies: secureCookies}
 }
 
+// CurrentTerms implements UC-01-0001.
+//
+//	@Summary	Get the current Terms of Use and Privacy Policy
+//	@Tags		auth
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody{data=termsResponse}
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/terms/current [get]
+func (ac *AuthController) CurrentTerms() gin.HandlerFunc {
+	return Invoke(toCurrentTermsInput, ac.uc.CurrentTerms, writeTerms)
+}
+
 // Register implements UC-01-0001.
 //
 //	@Summary	Send a registration verification code
@@ -55,6 +67,40 @@ func (ac *AuthController) Register() gin.HandlerFunc {
 //	@Router		/api/v1/auth/register/verify [post]
 func (ac *AuthController) VerifyRegistration() gin.HandlerFunc {
 	return Invoke(toRegisterVerifyInput, ac.uc.VerifyRegistration, ac.writeAuth(response.Created))
+}
+
+// CheckRegistrationCode implements UC-01-0001.
+//
+//	@Summary	Check the registration code without using it up
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		codeCheckRequest	true	"E-mail and code"
+//	@Success	200		{object}	response.OKBody
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; CODE_INVALID; CODE_EXPIRED"
+//	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/register/code [post]
+func (ac *AuthController) CheckRegistrationCode() gin.HandlerFunc {
+	return InvokeNoContent(toCodeCheckInput, ac.uc.CheckRegistrationCode, writeNoContent)
+}
+
+// CheckResetCode implements UC-01-0004.
+//
+//	@Summary	Check the password reset code without using it up
+//	@Tags		auth
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		codeCheckRequest	true	"E-mail and code"
+//	@Success	200		{object}	response.OKBody
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; CODE_INVALID; CODE_EXPIRED"
+//	@Failure	429		{object}	response.ErrorBody	"RATE_LIMITED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/auth/password/code [post]
+func (ac *AuthController) CheckResetCode() gin.HandlerFunc {
+	return InvokeNoContent(toCodeCheckInput, ac.uc.CheckResetCode, writeNoContent)
 }
 
 // ForgotPassword implements UC-01-0004.
@@ -205,6 +251,20 @@ func toLoginInput(c *gin.Context) (*usecase.LoginInput, error) {
 		DeviceInfo: c.Request.UserAgent(), ClientIP: c.ClientIP()}, nil
 }
 
+func toCurrentTermsInput(*gin.Context) (*usecase.CurrentTermsInput, error) {
+	return &usecase.CurrentTermsInput{}, nil
+}
+
+// termsResponse.Version is what Register expects in accepted_terms_version.
+type termsResponse struct {
+	Version string `json:"version"`
+	Content string `json:"content"`
+}
+
+func writeTerms(c *gin.Context, out *usecase.CurrentTermsOutput) {
+	response.OK(c, termsResponse{Version: out.Terms.Version, Content: out.Terms.Content})
+}
+
 type registerRequest struct {
 	Email                string `json:"email" binding:"required,email"`
 	AcceptedTermsVersion string `json:"accepted_terms_version" binding:"required"`
@@ -234,6 +294,19 @@ func toRegisterVerifyInput(c *gin.Context) (*usecase.RegisterVerifyInput, error)
 	return &usecase.RegisterVerifyInput{Email: request.Email, Code: request.Code,
 		Password: request.Password, PasswordConfirmation: request.PasswordConfirmation,
 		DeviceInfo: c.Request.UserAgent()}, nil
+}
+
+type codeCheckRequest struct {
+	Email string `json:"email" binding:"required,email"`
+	Code  string `json:"code" binding:"required,len=6"`
+}
+
+func toCodeCheckInput(c *gin.Context) (*usecase.CodeCheckInput, error) {
+	var request codeCheckRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.CodeCheckInput{Email: request.Email, Code: request.Code}, nil
 }
 
 type forgotPasswordRequest struct {

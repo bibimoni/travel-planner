@@ -18,12 +18,17 @@ const (
 	PathAuth           = "/auth"
 	PathRegister       = "/register"
 	PathRegisterVerify = "/register/verify"
+	PathRegisterCode   = "/register/code"
 	PathLogin          = "/login"
 	PathRefresh        = "/refresh"
 	PathLogout         = "/logout"
 	PathPassword       = "/password"
 	PathForgotPassword = "/forgot"
 	PathResetPassword  = "/reset"
+	PathResetCode      = "/code"
+
+	PathTerms        = "/terms"
+	PathTermsCurrent = "/current"
 
 	PathMe        = "/me"
 	PathAvatar    = "/avatar"
