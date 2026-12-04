@@ -25,6 +25,10 @@ func (okPinger) Ping(context.Context) error { return nil }
 
 type stubAuth struct{}
 
+func (stubAuth) CurrentTerms(context.Context, *usecase.CurrentTermsInput) (*usecase.CurrentTermsOutput, error) {
+	return &usecase.CurrentTermsOutput{}, nil
+}
+
 func (stubAuth) Register(context.Context, *usecase.RegisterInput) error { return nil }
 
 func (stubAuth) VerifyRegistration(context.Context, *usecase.RegisterVerifyInput) (*usecase.AuthOutput, error) {
@@ -48,6 +52,10 @@ func (stubAuth) ForgotPassword(context.Context, *usecase.ForgotPasswordInput) er
 func (stubAuth) ResetPassword(context.Context, *usecase.ResetPasswordInput) error {
 	return nil
 }
+func (stubAuth) CheckRegistrationCode(context.Context, *usecase.CodeCheckInput) error {
+	return nil
+}
+func (stubAuth) CheckResetCode(context.Context, *usecase.CodeCheckInput) error { return nil }
 func (stubAuth) ChangePassword(context.Context, *usecase.ChangePasswordInput) error {
 	return nil
 }
