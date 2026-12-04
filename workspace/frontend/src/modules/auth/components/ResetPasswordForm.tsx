@@ -3,9 +3,8 @@
 import type { z } from 'zod';
 
 import { useForm, useWatch } from 'react-hook-form';
+import { useEffect, useSyncExternalStore } from 'react';
 
-import Link from 'next/link';
-import { toast } from 'sonner';
 import { CircleCheckIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -14,11 +13,13 @@ import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
+import { PageLoader } from '@/shared/components/PageLoader';
+import { useResetPassword } from '@/modules/auth/services/auth.query';
 import { resetPasswordSchema } from '@/modules/auth/validators/authSchemas';
 import {
-  useResetPassword,
-  useForgotPassword,
-} from '@/modules/auth/services/auth.query';
+  readAcceptedCode,
+  clearAcceptedCode,
+} from '@/modules/auth/lib/acceptedCode';
 import {
   Form,
   FormItem,
@@ -28,7 +29,6 @@ import {
   FormMessage,
 } from '@/shared/components/ui/form';
 
-import { OtpInput } from './OtpInput';
 import { AuthHeading } from './AuthShell';
 import { PasswordHint } from './PasswordHint';
 import { PasswordInput } from './PasswordInput';
@@ -36,88 +36,76 @@ import { BackToLogin } from './ForgotPasswordForm';
 
 type Values = z.infer<typeof resetPasswordSchema>;
 
-/** UC-01-0004 step 2: the e-mailed code, then the new password. */
+const noopSubscribe = () => () => {};
+
+/** UC-01-0004 step 3: the new password, only after the code page accepted the code. */
 export function ResetPasswordForm() {
   const router = useRouter();
   const email = useSearchParams().get('email') ?? '';
   const reset = useResetPassword();
-  const resend = useForgotPassword();
+  // undefined = not hydrated yet; null = no accepted code in this tab.
+  const code = useSyncExternalStore(
+    noopSubscribe,
+    () => readAcceptedCode('reset', email),
+    () => undefined
+  );
+  const codeStep = `${ROUTES.AUTH.FORGOT_PASSWORD_SENT}?email=${encodeURIComponent(email)}`;
+
+  useEffect(() => {
+    if (code === null) {
+      router.replace(email ? codeStep : ROUTES.AUTH.FORGOT_PASSWORD);
+    }
+  }, [code, codeStep, email, router]);
+
   const form = useForm<Values>({
     mode: 'onChange',
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { code: '', password: '', confirmPassword: '' },
+    defaultValues: { password: '', confirmPassword: '' },
   });
   const [password, confirm] = useWatch({
     control: form.control,
     name: ['password', 'confirmPassword'],
   });
 
-  const onSubmit = ({ code, password: pw }: Values) =>
+  const onSubmit = ({ password: pw }: Values) =>
     reset.mutate(
-      { code, email, password: pw },
+      { email, code: code!, password: pw },
       {
-        onSuccess: () => router.push(`${ROUTES.AUTH.LOGIN}?reset=1`),
+        onSuccess: () => {
+          clearAcceptedCode('reset', email);
+          router.push(`${ROUTES.AUTH.LOGIN}?reset=1`);
+        },
         onError: error => {
-          if (ApiError.from(error).is('CODE_INVALID')) {
-            form.setError('code', {
-              message: 'Mã OTP chưa đúng, hãy thử lại!',
-            });
+          // The code ran out between the two pages: ask for it again.
+          const apiError = ApiError.from(error);
+          if (apiError.is('CODE_INVALID') || apiError.is('CODE_EXPIRED')) {
+            clearAcceptedCode('reset', email);
+            router.replace(codeStep);
           }
         },
       }
     );
 
   const error = reset.error ? ApiError.from(reset.error) : null;
-  const expired = error?.is('CODE_EXPIRED');
   const shown =
-    error && !error.is('CODE_INVALID') && !Object.keys(error.details).length
-      ? error.message
-      : null;
+    error && !Object.keys(error.details).length ? error.message : null;
+
+  if (!code) return <PageLoader />;
 
   return (
     <>
       <BackToLogin />
       <AuthHeading title='Đặt mật khẩu mới'>
-        Nhập mã gồm 6 chữ số đã gửi tới{' '}
-        <strong className='text-foreground'>{email}</strong> (có hiệu lực 30
-        phút). Hãy kiểm tra cả thư mục Spam.
+        Mã đã đúng. Chọn mật khẩu mới cho tài khoản{' '}
+        <strong className='text-foreground'>{email}</strong>.
       </AuthHeading>
-      {shown && (
-        <FormAlert className='mb-5'>
-          {shown}{' '}
-          {expired && (
-            <Link
-              className='font-bold underline'
-              href={`${ROUTES.AUTH.FORGOT_PASSWORD}?email=${encodeURIComponent(email)}`}
-            >
-              Nhận mã mới
-            </Link>
-          )}
-        </FormAlert>
-      )}
+      {shown && <FormAlert className='mb-5'>{shown}</FormAlert>}
       <Form {...form}>
         <form
           noValidate
           className='space-y-5'
           onSubmit={form.handleSubmit(onSubmit)}
         >
-          <FormField
-            name='code'
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Mã xác minh</FormLabel>
-                <FormControl>
-                  <OtpInput
-                    autoFocus
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <FormField
             name='password'
             control={form.control}
@@ -128,7 +116,11 @@ export function ResetPasswordForm() {
                   <PasswordHint value={password} />
                 </div>
                 <FormControl>
-                  <PasswordInput {...field} autoComplete='new-password' />
+                  <PasswordInput
+                    {...field}
+                    autoFocus
+                    autoComplete='new-password'
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -159,25 +151,10 @@ export function ResetPasswordForm() {
             className='w-full'
             disabled={reset.isPending}
           >
-            Lưu mật khẩu mới
+            {reset.isPending ? 'Đang lưu…' : 'Lưu mật khẩu mới'}
           </Button>
         </form>
       </Form>
-      <p className='mt-5 text-center text-sm text-muted-foreground'>
-        Không thấy email?{' '}
-        <Button
-          variant='link'
-          disabled={resend.isPending || !email}
-          onClick={() =>
-            resend.mutate(
-              { email },
-              { onSuccess: () => toast.success('Đã gửi mã mới.') }
-            )
-          }
-        >
-          Gửi lại mã
-        </Button>
-      </p>
     </>
   );
 }

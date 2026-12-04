@@ -2,14 +2,14 @@ import { Suspense } from 'react';
 
 import type { Metadata } from 'next';
 
-import { ResetPasswordForm } from '@/modules/auth/components/ResetPasswordForm';
+import { ResetCodeForm } from '@/modules/auth/components/ResetCodeForm';
 
-export const metadata: Metadata = { title: 'Đặt mật khẩu mới' };
+export const metadata: Metadata = { title: 'Nhập mã xác minh' };
 
 export default function Page() {
   return (
     <Suspense>
-      <ResetPasswordForm />
+      <ResetCodeForm />
     </Suspense>
   );
 }

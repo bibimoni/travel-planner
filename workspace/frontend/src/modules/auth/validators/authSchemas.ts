@@ -93,9 +93,12 @@ const code = z
   .trim()
   .regex(/^\d{6}$/, 'Nhập đủ 6 chữ số');
 
-/** Sign-up step 2: code from the email, then the password. */
+/** Sign-up step 2 and reset step 2: its own page, the code from the email. */
+export const codeSchema = z.object({ code });
+
+/** Sign-up step 3: the password, once the code was accepted. */
 export const verifyRegistrationSchema = z
-  .object({ code, password: newPassword, confirmPassword: z.string() })
+  .object({ password: newPassword, confirmPassword: z.string() })
   .refine(v => v.password === v.confirmPassword, {
     path: ['confirmPassword'],
     message: 'Mật khẩu nhập lại chưa khớp',
@@ -104,7 +107,7 @@ export const verifyRegistrationSchema = z
 export const forgotPasswordSchema = z.object({ email });
 
 export const resetPasswordSchema = z
-  .object({ code, password: newPassword, confirmPassword: z.string() })
+  .object({ password: newPassword, confirmPassword: z.string() })
   .refine(v => v.password === v.confirmPassword, {
     path: ['confirmPassword'],
     message: 'Mật khẩu nhập lại chưa khớp',

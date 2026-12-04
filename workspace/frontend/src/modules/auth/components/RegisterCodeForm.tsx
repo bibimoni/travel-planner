@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useState, useEffect, useSyncExternalStore } from 'react';
 
 import Link from 'next/link';
@@ -17,11 +17,11 @@ import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { PageLoader } from '@/shared/components/PageLoader';
 import { formatCountdown } from '@/shared/hooks/useCountdown';
-import { verifyRegistrationSchema } from '@/modules/auth/validators/authSchemas';
+import { codeSchema } from '@/modules/auth/validators/authSchemas';
+import { saveAcceptedCode } from '@/modules/auth/lib/acceptedCode';
 import {
-  afterSignIn,
   useRegister,
-  useVerifyRegistration,
+  useCheckRegistrationCode,
 } from '@/modules/auth/services/auth.query';
 import {
   Form,
@@ -34,7 +34,6 @@ import {
 import {
   savePending,
   parsePending,
-  clearPending,
   RESEND_AFTER,
   pendingSnapshot,
   subscribePending,
@@ -42,19 +41,16 @@ import {
 
 import { OtpInput } from './OtpInput';
 import { AuthHeading } from './AuthShell';
-import { PasswordHint } from './PasswordHint';
-import { PasswordInput } from './PasswordInput';
-import { PasswordStrength } from './PasswordStrength';
 
-type Values = z.infer<typeof verifyRegistrationSchema>;
+type Values = z.infer<typeof codeSchema>;
 
-/** Sign-up step 2 (UC-01-0001): the code must match before a password can be set. */
-export function RegisterVerifyForm() {
+/** Sign-up step 2 (UC-01-0001): the code must match before the password page opens. */
+export function RegisterCodeForm() {
   const router = useRouter();
   const params = useSearchParams();
   const email = params.get('email') ?? '';
   const next = params.get('next');
-  const verify = useVerifyRegistration();
+  const check = useCheckRegistrationCode();
   const resend = useRegister();
   // undefined = not hydrated yet; null = nothing stored in this browser.
   const stored = useSyncExternalStore(
@@ -83,12 +79,8 @@ export function RegisterVerifyForm() {
   }, [pending, email, next, router]);
 
   const form = useForm<Values>({
-    resolver: zodResolver(verifyRegistrationSchema),
-    defaultValues: { code: '', password: '', confirmPassword: '' },
-  });
-  const [password, confirm] = useWatch({
-    control: form.control,
-    name: ['password', 'confirmPassword'],
+    defaultValues: { code: '' },
+    resolver: zodResolver(codeSchema),
   });
 
   const changeEmailHref = `${ROUTES.AUTH.SIGNUP}?${new URLSearchParams({
@@ -96,22 +88,25 @@ export function RegisterVerifyForm() {
     ...(next ? { next } : {}),
   })}`;
 
-  const onSubmit = ({ code, password: pw }: Values) =>
-    verify.mutate(
-      { code, email, password: pw },
+  const onSubmit = ({ code }: Values) =>
+    check.mutate(
+      { code, email },
       {
-        onSuccess: ({ user, returnTo }) => {
-          clearPending();
-          const target = returnTo ?? next;
-          router.push(target ? afterSignIn(user, target) : ROUTES.AUTH.WELCOME);
-        },
         onError: error => {
-          const apiError = ApiError.from(error);
-          if (apiError.is('CODE_INVALID')) {
+          if (ApiError.from(error).is('CODE_INVALID')) {
             form.setError('code', {
               message: 'Mã OTP chưa đúng, hãy thử lại!',
             });
           }
+        },
+        onSuccess: () => {
+          saveAcceptedCode('register', email, code);
+          router.push(
+            `${ROUTES.AUTH.SIGNUP_PASSWORD}?${new URLSearchParams({
+              email,
+              ...(next ? { next } : {}),
+            })}`
+          );
         },
       }
     );
@@ -129,7 +124,7 @@ export function RegisterVerifyForm() {
       }
     );
 
-  const error = verify.error ? ApiError.from(verify.error) : null;
+  const error = check.error ? ApiError.from(check.error) : null;
   const resendError = resend.error ? ApiError.from(resend.error) : null;
   // Expired or used up: Gin dropped the code, so a new one must be sent.
   const expired = error?.is('CODE_EXPIRED');
@@ -162,23 +157,11 @@ export function RegisterVerifyForm() {
       </Link>
       <AuthHeading title='Nhập mã xác minh'>
         Chúng tôi đã gửi mã gồm 6 chữ số tới{' '}
-        <strong className='text-foreground'>{email}</strong>. Nhập mã rồi đặt
-        mật khẩu để tạo tài khoản. Hãy kiểm tra cả thư mục Spam.
+        <strong className='text-foreground'>{email}</strong>. Hãy kiểm tra cả
+        thư mục Spam.
       </AuthHeading>
 
-      {shown && (
-        <FormAlert className='mb-4'>
-          {shown}{' '}
-          {error?.is('EMAIL_TAKEN') && (
-            <Link
-              className='font-bold underline'
-              href={`${ROUTES.AUTH.LOGIN}?email=${encodeURIComponent(email)}`}
-            >
-              Đăng nhập
-            </Link>
-          )}
-        </FormAlert>
-      )}
+      {shown && <FormAlert className='mb-4'>{shown} </FormAlert>}
 
       <Form {...form}>
         <form
@@ -203,57 +186,13 @@ export function RegisterVerifyForm() {
               </FormItem>
             )}
           />
-          {/* Hidden username field so password managers save the right account. */}
-          <input
-            hidden
-            readOnly
-            type='email'
-            value={email}
-            autoComplete='username'
-          />
-          <FormField
-            name='password'
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <div className='flex items-center gap-1.5'>
-                  <FormLabel>Mật khẩu</FormLabel>
-                  <PasswordHint value={password} />
-                </div>
-                <FormControl>
-                  <PasswordInput {...field} autoComplete='new-password' />
-                </FormControl>
-                <PasswordStrength value={password} />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='confirmPassword'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nhập lại mật khẩu</FormLabel>
-                <FormControl>
-                  <PasswordInput {...field} autoComplete='new-password' />
-                </FormControl>
-                {confirm && confirm === password ? (
-                  <p className='text-sm font-medium text-[#15803D]'>
-                    Mật khẩu trùng khớp
-                  </p>
-                ) : (
-                  <FormMessage />
-                )}
-              </FormItem>
-            )}
-          />
           <Button
             size='xl'
             type='submit'
             className='w-full'
-            disabled={verify.isPending || expired}
+            disabled={check.isPending || expired}
           >
-            {verify.isPending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
+            {check.isPending ? 'Đang kiểm tra…' : 'Xác nhận mã'}
           </Button>
         </form>
       </Form>

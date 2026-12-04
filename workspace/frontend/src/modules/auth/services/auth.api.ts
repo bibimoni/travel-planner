@@ -3,6 +3,7 @@ import type {
   LoginInput,
   CurrentUser,
   RegisterInput,
+  CodeCheckInput,
   ResetPasswordInput,
   ForgotPasswordInput,
   VerifyRegistrationInput,
@@ -61,6 +62,10 @@ export const authApi = {
   },
   forgotPassword: (input: ForgotPasswordInput) =>
     api.post<null>(ENDPOINTS.AUTH.FORGOT_PASSWORD, input),
+  checkResetCode: ({ code, email }: CodeCheckInput) =>
+    api.post<null>(ENDPOINTS.AUTH.RESET_CODE, { code, email }),
+  checkRegistrationCode: ({ code, email }: CodeCheckInput) =>
+    api.post<null>(ENDPOINTS.AUTH.REGISTER_CODE, { code, email }),
   logout: async () => {
     try {
       await api.post<null>(ENDPOINTS.AUTH.LOGOUT);

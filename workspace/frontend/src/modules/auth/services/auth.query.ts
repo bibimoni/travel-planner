@@ -72,6 +72,18 @@ export const useForgotPassword = () =>
     mutationFn: authApi.forgotPassword,
   });
 
+export const useCheckRegistrationCode = () =>
+  useMutation({
+    meta: { skipErrorToast: true },
+    mutationFn: authApi.checkRegistrationCode,
+  });
+
+export const useCheckResetCode = () =>
+  useMutation({
+    meta: { skipErrorToast: true },
+    mutationFn: authApi.checkResetCode,
+  });
+
 export const useResetPassword = () =>
   useMutation({
     meta: { skipErrorToast: true },

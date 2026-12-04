@@ -34,11 +34,15 @@ export type RegisterInput = z.infer<typeof registerSchema> & {
   next?: null | string;
 };
 
-/** Sign-up step 2: the 6-digit code from the email plus the new password. */
+/** E-mail plus the 6-digit code, as checked on the code page. */
+export type CodeCheckInput = { code: string; email: string };
+
+/** Sign-up step 3: the code accepted on step 2 plus the new password. */
 export type VerifyRegistrationInput = Omit<
   z.infer<typeof verifyRegistrationSchema>,
   'confirmPassword'
-> & { email: string };
+> &
+  CodeCheckInput;
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
@@ -46,7 +50,8 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = Omit<
   z.infer<typeof resetPasswordSchema>,
   'confirmPassword'
-> & { email: string };
+> &
+  CodeCheckInput;
 
 /** Auth payload plus the profile, as the app uses it after sign-in. */
 export type SignedIn = { returnTo?: string; user: CurrentUser };

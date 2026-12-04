@@ -45,18 +45,6 @@ export const ENDPOINTS = {
     ACCEPT: (userId: string) => `/friends/requests/${userId}/accept`,
     DECLINE: (userId: string) => `/friends/requests/${userId}/decline`,
   },
-  AUTH: {
-    LOGIN: '/auth/login',
-    LOGOUT: '/auth/logout',
-    GOOGLE: '/auth/google',
-    REFRESH: '/auth/refresh',
-    /** Step 1: email + terms version → Gin emails a 6-digit code (also resends it). */
-    REGISTER: '/auth/register',
-    RESET_PASSWORD: '/auth/password/reset',
-    FORGOT_PASSWORD: '/auth/password/forgot',
-    /** Step 2: email + code + password → account created, session set. */
-    REGISTER_VERIFY: '/auth/register/verify',
-  },
   USERS: {
     ME: '/me',
     AVATAR: '/me/avatar',
@@ -72,6 +60,21 @@ export const ENDPOINTS = {
     SESSION: (id: string) => `/me/sessions/${id}`,
     /** Records the terms version + time the user agreed to. */
     TRACKING_SETTINGS: '/users/me/tracking-settings',
+  },
+  AUTH: {
+    LOGIN: '/auth/login',
+    LOGOUT: '/auth/logout',
+    GOOGLE: '/auth/google',
+    REFRESH: '/auth/refresh',
+    /** Step 1: email + terms version → Gin emails a 6-digit code (also resends it). */
+    REGISTER: '/auth/register',
+    RESET_CODE: '/auth/password/code',
+    /** Checks the e-mailed code without using it up, so the password page can still send it. */
+    REGISTER_CODE: '/auth/register/code',
+    RESET_PASSWORD: '/auth/password/reset',
+    FORGOT_PASSWORD: '/auth/password/forgot',
+    /** Step 2: email + code + password → account created, session set. */
+    REGISTER_VERIFY: '/auth/register/verify',
   },
   TRIPS: {
     LIST: '/trips',
