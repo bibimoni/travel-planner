@@ -190,6 +190,59 @@ func TestHarnessTransport_BusyVersusUnavailable(t *testing.T) {
 	})
 }
 
+// TestHarnessTransport_ReplicasShareTheWholeAnswerTurn proves every replica appends to one
+// answer: the terminal replica has seen no text deltas, and tool args/end arrive elsewhere.
+func TestHarnessTransport_ReplicasShareTheWholeAnswerTurn(t *testing.T) {
+	browser, browserPoller := newRequestApp(t)
+	browserPoller.stop()
+	claimant := newReplicaApp(t, browser)
+	poller := newFakePoller(t, claimant)
+	middle := newReplicaApp(t, browser)
+	terminal := newReplicaApp(t, browser)
+	member := seedRequestUser(t, browser, "transport-replica-turn", "Kha")
+
+	recorder := sendRequest(t, browser, member.token, member.tripID, runAgentInput("", "Câu hỏi"), func() {
+		call := poller.next(t)
+		require.Equal(t, http.StatusOK, poller.postEvents(t, call,
+			runStarted(call.RunID),
+			`{"type":"TEXT_MESSAGE_START","messageId":"answer","role":"assistant"}`,
+			`{"type":"TEXT_MESSAGE_CONTENT","messageId":"answer","delta":"Xin "}`,
+			`{"type":"TOOL_CALL_START","toolCallId":"call-shared","toolCallName":"faq"}`))
+		require.Equal(t, http.StatusOK, (&fakePoller{app: middle}).postEvents(t, call,
+			`{"type":"TEXT_MESSAGE_CONTENT","messageId":"answer","delta":"chào"}`,
+			`{"type":"TOOL_CALL_ARGS","toolCallId":"call-shared","delta":"{\"q\":"}`,
+			`{"type":"TOOL_CALL_ARGS","toolCallId":"call-shared","delta":"\"giữ\"}"}`,
+			`{"type":"TEXT_MESSAGE_END","messageId":"answer"}`))
+		// This replica has received no text delta and did not see the tool start or args.
+		require.Equal(t, http.StatusOK, (&fakePoller{app: terminal}).postEvents(t, call,
+			`{"type":"TOOL_CALL_END","toolCallId":"call-shared"}`, runFinished(call.RunID)))
+	})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+
+	requestID := requestIDFromRunStarted(t, recorder)
+	assert.Equal(t, "completed", waitForRequest(t, browser, member, requestID))
+	var answer, args, toolStatus string
+	require.NoError(t, browser.DB.Raw(`SELECT m.body, t.args::text, t.status
+		FROM system_requests r JOIN messages m ON m.message_id = r.result_message_id
+		JOIN tool_calls t ON t.message_id = m.message_id WHERE r.request_id = ?`, requestID).
+		Row().Scan(&answer, &args, &toolStatus))
+	assert.Equal(t, "Xin chào", answer, "deltas from different replicas form one answer")
+	assert.JSONEq(t, `{"q":"giữ"}`, args, "argument deltas from another replica are not dropped")
+	assert.Equal(t, "completed", toolStatus, "the terminal replica closes the same tool call")
+
+	var answers, tools, terminalEvents int64
+	require.NoError(t, browser.DB.Raw("SELECT count(*) FROM ai_messages WHERE message_id = ?", requestID+":answer").Scan(&answers).Error)
+	require.NoError(t, browser.DB.Raw("SELECT count(*) FROM tool_calls WHERE message_id = ?", requestID+":answer").Scan(&tools).Error)
+	for _, event := range events(t, recorder) {
+		if event["type"] == "RUN_FINISHED" || event["type"] == "RUN_ERROR" {
+			terminalEvents++
+		}
+	}
+	assert.Equal(t, int64(1), answers, "one final AI answer is stored")
+	assert.Equal(t, int64(1), tools, "one final tool call is stored")
+	assert.Equal(t, int64(1), terminalEvents, "one terminal event reaches the browser")
+}
+
 // TestHarnessTransport_TwoReplicasShareOneRun proves the transport is stateless across api
 // processes: one replica queues and streams a run, another hands it to the Harness and
 // takes its events back, and the browser keeps watching on the first.
