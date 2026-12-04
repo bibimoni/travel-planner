@@ -1,19 +1,22 @@
 package e2e
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/app"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 )
 
 // requestUser is one signed-in person plus the ids the request tests need.
@@ -56,20 +59,20 @@ type requestEnvelope struct {
 	} `json:"data"`
 }
 
-// newRequestApp starts the app against a fake Harness and returns the Harness too.
-func newRequestApp(t *testing.T, adjust ...func(*config.Config)) (*testApp, *fakeHarness) {
+// newRequestApp starts the app with the Harness transport's test settings and returns a
+// poller standing in for the Harness: it claims runs and posts their events over HTTP.
+func newRequestApp(t *testing.T, adjust ...func(*config.Config)) (*testApp, *fakePoller) {
 	t.Helper()
-	harness := newFakeHarness(t)
 	faqPath, err := filepath.Abs("../../../config/api/faq.md")
 	require.NoError(t, err)
 	app := newTestApp(t, append([]func(*config.Config){func(c *config.Config) {
-		c.Harness.URL = harness.url()
 		c.Requests.FAQPath = faqPath
+		// Test-scale transport settings: the production claim wait would park every test.
+		c.Harness.ClaimWait = testClaimWait
+		c.Harness.ClaimTimeout = 2 * time.Second
 	}}, adjust...)...)
-	// The fake Harness calls Gin's tool endpoints the way the real one does: over HTTP.
-	harness.app = app
 	seedTerms(t, app, testTermsVersion)
-	return app, harness
+	return app, newFakePoller(t, app)
 }
 
 // seedRequestUser signs a person in, creates their chuyến đi and returns both ids.
@@ -103,17 +106,73 @@ func runAgentInput(runID, text string) map[string]any {
 	}
 }
 
-// sendRequest posts a run and returns the raw SSE response, headers included.
-func sendRequest(t *testing.T, app *testApp, token, tripID string, body any) *httptest.ResponseRecorder {
+// newStreamRecorder is a recorder whose body takes a whole stream without a reader, so the
+// run's relay never waits on a buffer that the test is not draining.
+func newStreamRecorder() *httptest.ResponseRecorder {
+	recorder := httptest.NewRecorder()
+	// bytes.Buffer keeps its bytes in an unexported []byte; only its capacity is raised, so
+	// every write lands in place and the recorder stays an ordinary ResponseRecorder.
+	buffer := (*struct{ buf []byte })(unsafe.Pointer(recorder.Body))
+	roomy := make([]byte, len(buffer.buf), 1<<20)
+	copy(roomy, buffer.buf)
+	buffer.buf = roomy
+	return recorder
+}
+
+// sendRequest posts a run and returns the SSE response once the run has ended, which is
+// what a browser reading the stream to its last event sees. drive is the Harness's side of
+// the run, played while the browser waits; it may be nil for a request that is refused.
+func sendRequest(t *testing.T, app *testApp, token, tripID string, body any, drive ...func()) *httptest.ResponseRecorder {
 	t.Helper()
-	encoded, err := json.Marshal(body)
+	target := "/api/v1/trips/" + tripID + "/system-requests"
+	payload, err := json.Marshal(body)
 	require.NoError(t, err)
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/trips/"+tripID+"/system-requests", strings.NewReader(string(encoded)))
-	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	if body == nil {
+		// A retry carries no body: it replays the original request's own text.
+		target = retryPath(t, app, token, tripID)
+	}
+	request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(string(payload)))
+	if body != nil {
+		request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	}
+	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
+	recorder := newStreamRecorder()
+	if len(drive) == 0 || drive[0] == nil {
+		app.Handler.ServeHTTP(recorder, request)
+		return recorder
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		app.Handler.ServeHTTP(recorder, request)
+	}()
+	drive[0]()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the run's stream never ended")
+	}
+	return recorder
+}
+
+// retryPath is the retry route of the sender's newest failed or cancelled request, so a
+// test can drive a retry through sendRequest like any other run.
+func retryPath(t *testing.T, app *testApp, token, tripID string) string {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/trips/"+tripID+"/system-requests", nil)
 	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
 	recorder := httptest.NewRecorder()
 	app.Handler.ServeHTTP(recorder, request)
-	return recorder
+	var envelope requestEnvelope
+	decodeTestJSON(t, recorder, &envelope)
+	for i := len(envelope.Data.Requests) - 1; i >= 0; i-- {
+		status := envelope.Data.Requests[i].Status
+		if status == "failed" || status == "cancelled" {
+			return "/api/v1/trips/" + tripID + "/system-requests/" + envelope.Data.Requests[i].ID + "/retry"
+		}
+	}
+	t.Fatal("no failed or cancelled request to retry")
+	return ""
 }
 
 // events decodes the SSE data lines the app relayed.
@@ -156,27 +215,10 @@ func requestList(t *testing.T, app *testApp, user requestUser) requestEnvelope {
 	return envelope
 }
 
-// waitForRequest waits until the run behind requestID reaches a final state, so a test
-// that disconnects still checks what the server persisted.
-func waitForRequest(t *testing.T, app *testApp, user requestUser, requestID string) string {
+// historyOf is the AG-UI message list the Harness received for a claimed run.
+func historyOf(t *testing.T, call harnessCall) []map[string]any {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		for _, entry := range requestList(t, app, user).Data.Requests {
-			if entry.ID == requestID && entry.Status != "processing" {
-				return entry.Status
-			}
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	t.Fatalf("request %s never reached a final state", requestID)
-	return ""
-}
-
-// historyOf is the AG-UI message list the Harness received for the last run.
-func historyOf(t *testing.T, harness *fakeHarness) []map[string]any {
-	t.Helper()
-	raw, ok := harness.lastRun(t).Input["messages"].([]any)
+	raw, ok := call.Input["messages"].([]any)
 	require.True(t, ok, "the Harness must receive a messages list")
 	messages := make([]map[string]any, 0, len(raw))
 	for _, entry := range raw {
@@ -229,16 +271,62 @@ func newestRequestID(t *testing.T, app *testApp, user requestUser) string {
 	return requests[len(requests)-1].ID
 }
 
-// sendRequestWithContext posts a run whose request context the caller owns, so a test can
-// hang up the way a closing browser does.
-func sendRequestWithContext(t *testing.T, ctx context.Context, app *testApp, token, tripID string, body any) error {
+// waitForRequest waits until the run behind requestID reaches a final state, so a test
+// that disconnects still checks what the server persisted.
+func waitForRequest(t *testing.T, app *testApp, user requestUser, requestID string) string {
 	t.Helper()
-	encoded, err := json.Marshal(body)
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		for _, entry := range requestList(t, app, user).Data.Requests {
+			if entry.ID == requestID && entry.Status != "processing" {
+				return entry.Status
+			}
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("request %s never reached a final state", requestID)
+	return ""
+}
+
+// waitForAnyRequest waits until the sender has at least one request and returns the newest.
+
+// newReplicaApp starts a second api instance on the first one's database schema and Redis,
+// so a test can prove the transport works with several api processes: whichever replica
+// claims, posts or streams, the others see the same run.
+func newReplicaApp(t *testing.T, shared *testApp, adjust ...func(*config.Config)) *testApp {
+	t.Helper()
+	configPath := "../../../config/api/config.yaml"
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		configPath = "/config/api/config.yaml"
+	}
+	cfg, err := config.Load(configPath, "missing.env")
 	require.NoError(t, err)
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/trips/"+tripID+"/system-requests",
-		strings.NewReader(string(encoded))).WithContext(ctx)
-	request.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
-	request.Header.Set(common.HeaderAuthorization, common.AuthorizationSchemeBearer+" "+token)
-	app.Handler.ServeHTTP(httptest.NewRecorder(), request)
-	return nil
+	// The same schema and Redis as the first replica: one database, two processes.
+	cfg.Database.URL = shared.dsn
+	cfg.Redis.URL = shared.redisURL
+	cfg.Agent.RunTokenSecret = shared.TokenSecret
+	cfg.Agent.RunTokenTTL = shared.TokenTTL
+	cfg.Harness = shared.config.Harness
+	cfg.Requests.FAQPath = shared.config.Requests.FAQPath
+	for _, change := range adjust {
+		change(&cfg)
+	}
+	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
+	application, err := app.New(cfg, shared.DB, shared.Redis, app.Options{
+		Mailer: shared.Mailer, ObjectStore: shared.Objects,
+	})
+	require.NoError(t, err)
+	t.Cleanup(application.Auth.Close)
+	replica := &testApp{
+		Handler: application.Handler, DB: shared.DB, Redis: shared.Redis,
+		Mailer: shared.Mailer, Objects: shared.Objects, EmailQueue: application.EmailQueue,
+		Notifications: application.Notifications, Sessions: application.Sessions,
+		Auth: application.Auth, Requests: application.Requests,
+		TokenSecret: shared.TokenSecret, TokenTTL: shared.TokenTTL,
+		ServiceToken: cfg.Harness.ServiceToken, dsn: shared.dsn, redisURL: shared.redisURL, config: cfg,
+		ctx: shared.ctx,
+	}
+	replica.startAuthWorker(t)
+	t.Cleanup(func() { replica.stopAuthWorker(t) })
+	return replica
 }

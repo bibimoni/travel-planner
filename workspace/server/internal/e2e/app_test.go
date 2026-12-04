@@ -31,6 +31,9 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
+// testClaimWait is the shortest claim long-poll a test may ask for: Redis refuses less.
+const testClaimWait = time.Second
+
 type testApp struct {
 	Handler       http.Handler
 	DB            *gorm.DB
@@ -46,6 +49,15 @@ type testApp struct {
 	// forge the tokens a run must refuse.
 	TokenSecret string
 	TokenTTL    time.Duration
+	// ServiceToken is the secret the Harness claims runs with.
+	ServiceToken string
+	// dsn and redisURL let a second replica join this app's database and Redis.
+	dsn      string
+	redisURL string
+	config   config.Config
+	// ctx lives as long as the test: background work that polls Gin carries it, so it
+	// stops before the database and Redis the test created are closed.
+	ctx context.Context
 	// lastSenderID is the person a forged token names as the run's sender.
 	lastSenderID     string
 	authWorkerCancel context.CancelFunc
@@ -110,6 +122,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	t.Setenv("HARMOTREK_DATABASE__URL", isolatedDSN)
 	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "e2e-access-token-secret")
 	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "e2e-run-token-secret")
+	t.Setenv("HARMOTREK_HARNESS__SERVICE_TOKEN", "e2e-harness-service-token")
 	configPath := "../../../config/api/config.yaml"
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
 		configPath = "/config/api/config.yaml"
@@ -118,6 +131,11 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	require.NoError(t, err)
 	cfg.Database.URL = isolatedDSN
 	cfg.Redis.URL = redisURL
+	// Production minimum for a blocking pop is one second; test timings must respect it.
+	cfg.Harness.ClaimWait = testClaimWait
+	cfg.Harness.ClaimTimeout = 3 * time.Second
+	cfg.Harness.LivenessTTL = time.Minute
+	cfg.Harness.QueueLease = time.Minute
 	for _, change := range adjust {
 		change(&cfg)
 	}
@@ -156,10 +174,13 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 
 	mailer := platform.NewMemoryMailer()
 	objectStore := platform.NewMemoryObjectStore()
-	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore})
+	appCtx, closeApp := context.WithCancel(ctx)
+	t.Cleanup(closeApp)
+	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore, Lifetime: appCtx})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	composed := &testApp{
+		ctx:           appCtx,
 		Handler:       application.Handler,
 		DB:            db,
 		Redis:         redisClient,
@@ -172,6 +193,10 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		Requests:      application.Requests,
 		TokenSecret:   cfg.Agent.RunTokenSecret,
 		TokenTTL:      cfg.Agent.RunTokenTTL,
+		ServiceToken:  cfg.Harness.ServiceToken,
+		dsn:           isolatedDSN,
+		redisURL:      redisURL,
+		config:        cfg,
 	}
 	composed.startAuthWorker(t)
 	t.Cleanup(func() { composed.stopAuthWorker(t) })

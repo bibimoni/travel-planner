@@ -20,6 +20,10 @@ type Middlewares struct {
 	RequireTripRole gin.HandlerFunc
 	// RequireRunTool guards one agent tool route with the run token that allows that tool.
 	RequireRunTool func(tool string) gin.HandlerFunc
+	// RequireHarness guards the claim route; nil means no guard.
+	RequireHarness gin.HandlerFunc
+	// RequireRun guards a run's own transport routes: events and status.
+	RequireRun gin.HandlerFunc
 }
 
 type Controllers struct {
@@ -31,6 +35,7 @@ type Controllers struct {
 	Requests      *controller.SystemRequestController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
+	Harness       *controller.HarnessController
 }
 
 func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
@@ -43,6 +48,24 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 	}
 
 	v1 := r.Group(common.PathAPIv1)
+
+	// The Harness's own routes. They sit outside /api/v1 and behind their own token tiers:
+	// the claim route takes the service token, a run's routes take its run token. Nginx
+	// never proxies /internal, so a browser cannot reach them even by accident.
+	if c.Harness != nil {
+		harness := r.Group(common.PathInternalHarness)
+		if mw.RequireHarness != nil {
+			harness.POST(common.PathRuns+common.PathClaim, mw.RequireHarness, c.Harness.ClaimRun())
+		}
+		runs := harness.Group(common.PathRuns + common.PathRunID)
+		if mw.RequireRun != nil {
+			runs.Use(mw.RequireRun)
+		}
+		{
+			runs.POST(common.PathEvents, c.Harness.ReportEvents())
+			runs.GET("", c.Harness.RunStatus())
+		}
+	}
 
 	public := v1.Group("")
 	{

@@ -99,6 +99,15 @@ func (stubRequests) Retry(context.Context, *usecase.RetryRequestInput) (*usecase
 func (stubRequests) List(context.Context, *usecase.ListRequestsInput) (*usecase.ListRequestsOutput, error) {
 	return nil, nil
 }
+func (stubRequests) Claim(context.Context) (*usecase.ClaimOutput, error) {
+	return &usecase.ClaimOutput{}, nil
+}
+func (stubRequests) ReportEvents(context.Context, *usecase.EventsInput) error {
+	return nil
+}
+func (stubRequests) RunStatus(context.Context, *usecase.RunStatusInput) (*usecase.RunStatusOutput, error) {
+	return &usecase.RunStatusOutput{}, nil
+}
 
 type stubAgent struct{}
 
@@ -166,6 +175,7 @@ func get(docs router.Docs, path string) int {
 			Trip:     controller.NewTripController(stubTrips{}),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}, HeartbeatInterval: time.Second}),
 			Agent:    controller.NewAgentController(stubAgent{}),
+			Harness:  controller.NewHarnessController(stubRequests{}),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,
 			}),

@@ -172,12 +172,26 @@ type Requests struct {
 	Tools             []string      `koanf:"tools"`
 }
 
-// Harness is the HTTP client to the Harness (Pi behind OpenShell).
+// Harness is Gin's side of the reverse transport: runs wait in a Redis queue that the
+// Harness claims and pushes events back to. Gin never dials into the sandbox.
 type Harness struct {
-	URL          string        `koanf:"url"`
-	RunPath      string        `koanf:"run_path"`
-	Timeout      time.Duration `koanf:"timeout"`
-	StreamBuffer int           `koanf:"stream_buffer"`
+	// ServiceToken authenticates the Harness on the claim route; the claim route is the
+	// only one that accepts it.
+	ServiceToken string `koanf:"service_token"` // secret: set HARMOTREK_HARNESS__SERVICE_TOKEN
+	// ClaimWait is how long one claim long-poll waits before answering nothing.
+	ClaimWait time.Duration `koanf:"claim_wait"`
+	// ClaimTimeout is how long a request may wait unclaimed before it fails.
+	ClaimTimeout time.Duration `koanf:"claim_timeout"`
+	// LivenessTTL is how recently a Harness must have polled to count as alive; it
+	// decides busy (a Harness polled) from unavailable (none did).
+	LivenessTTL time.Duration `koanf:"liveness_ttl"`
+	// QueueLease is how long a claimed run stays reserved to one Harness.
+	QueueLease   time.Duration `koanf:"queue_lease"`
+	PollInterval time.Duration `koanf:"poll_interval"`
+	// Timeout bounds a run from claim to its terminal event.
+	Timeout time.Duration `koanf:"timeout"`
+	// StreamBuffer holds relayed events between the Harness and the browser.
+	StreamBuffer int `koanf:"stream_buffer"`
 }
 
 // Agent holds the run-token settings; the secret comes from the environment.
@@ -309,6 +323,11 @@ func (c Config) validate() error {
 		"cors.max_age":                                 c.CORS.MaxAge,
 		"requests.heartbeat_interval":                  c.Requests.HeartbeatInterval,
 		"harness.timeout":                              c.Harness.Timeout,
+		"harness.claim_wait":                           c.Harness.ClaimWait,
+		"harness.claim_timeout":                        c.Harness.ClaimTimeout,
+		"harness.liveness_ttl":                         c.Harness.LivenessTTL,
+		"harness.queue_lease":                          c.Harness.QueueLease,
+		"harness.poll_interval":                        c.Harness.PollInterval,
 		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
 	} {
 		if value <= 0 {
@@ -324,18 +343,24 @@ func (c Config) validate() error {
 	if c.Agent.RunTokenTTL > 0 && c.Agent.RunTokenTTL <= c.Harness.Timeout {
 		errs = append(errs, errors.New("agent.run_token_ttl must exceed harness.timeout so a run's token outlives the run"))
 	}
+	if c.Harness.ClaimWait > 0 && c.Harness.ClaimTimeout > 0 && c.Harness.ClaimTimeout <= c.Harness.ClaimWait {
+		errs = append(errs, errors.New("harness.claim_timeout must exceed harness.claim_wait so a request is not failed while a claim is still waiting"))
+	}
+	if c.Harness.QueueLease > 0 && c.Harness.Timeout > 0 && c.Harness.QueueLease <= c.Harness.Timeout {
+		// A shorter lease would hand the same run to a second Harness while the first runs it.
+		errs = append(errs, errors.New("harness.queue_lease must exceed harness.timeout"))
+	}
 	if c.Notifications.DefaultPageSize > c.Notifications.MaxPageSize {
 		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
 	}
 	if c.Requests.DefaultPageSize > c.Requests.MaxPageSize {
 		errs = append(errs, errors.New("requests.default_page_size must not exceed requests.max_page_size"))
 	}
-	for name, value := range map[string]string{
-		"harness.url": c.Harness.URL, "harness.run_path": c.Harness.RunPath, "requests.faq_path": c.Requests.FAQPath,
-	} {
-		if strings.TrimSpace(value) == "" {
-			errs = append(errs, fmt.Errorf("%s is empty", name))
-		}
+	if strings.TrimSpace(c.Requests.FAQPath) == "" {
+		errs = append(errs, errors.New("requests.faq_path is empty"))
+	}
+	if !c.IsDevelopment() && secretMissing(c.Harness.ServiceToken) {
+		errs = append(errs, errors.New("harness.service_token is missing or still uses the change-me placeholder"))
 	}
 	return errors.Join(errs...)
 }

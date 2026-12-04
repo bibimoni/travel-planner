@@ -16,6 +16,7 @@ type SystemRequestService interface {
 	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
 	// still processing; a finished run's token dies with it.
 	OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error)
+	StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error)
 	SaveAnswer(ctx context.Context, turn AnswerTurn) error
 	Finish(ctx context.Context, p FinishRequestParams) (bool, error)
 }
@@ -53,6 +54,10 @@ func (s *systemRequestService) ListBySender(ctx context.Context, conversationID,
 
 func (s *systemRequestService) OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error) {
 	return s.requests.OpenFor(ctx, requestID, senderID, tripID)
+}
+
+func (s *systemRequestService) StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error) {
+	return s.requests.StatusIn(ctx, requestID, statuses...)
 }
 
 func (s *systemRequestService) SaveAnswer(ctx context.Context, turn AnswerTurn) error {

@@ -107,27 +107,16 @@ func (sc *SystemRequestController) stream[Input any](
 	getInput func(*gin.Context) (*Input, error),
 	start func(context.Context, *Input) (*usecase.RequestStream, error),
 ) gin.HandlerFunc {
-	// The run is written before InvokeStream starts reading, and read only from the
-	// stream loop, so the pointer needs no lock between those two steps.
-	var run *usecase.RequestStream
 	return InvokeStream[Input, []byte](getInput,
 		func(ctx context.Context, in *Input) (<-chan []byte, error) {
 			stream, err := start(ctx, in)
 			if err != nil {
 				return nil, err
 			}
-			run = stream
 			return stream.Events, nil
 		},
 		presentRunEvent,
-		StreamOptions{
-			HeartbeatInterval: sc.heartbeatInterval,
-			OnClientGone: func() {
-				if run != nil {
-					run.ClientGone()
-				}
-			},
-		},
+		StreamOptions{HeartbeatInterval: sc.heartbeatInterval},
 	)
 }
 

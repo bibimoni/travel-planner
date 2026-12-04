@@ -2,6 +2,7 @@ package common
 
 const (
 	ParamTripID         = "trip_id"
+	ParamRunID          = "run_id"
 	ParamRequestID      = "request_id"
 	ParamNotificationID = "notification_id"
 	ParamSessionID      = "session_id"
@@ -49,6 +50,13 @@ const (
 
 	PathAgent = "/agent"
 	PathFAQ   = "/faq"
+
+	// The Harness dials out to these: OpenShell gives no ingress into the sandbox.
+	PathInternalHarness = "/internal/harness"
+	PathRuns            = "/runs"
+	PathClaim           = "/claim"
+	PathRunID           = "/:" + ParamRunID
+	PathEvents          = "/events"
 
 	PathNotifications           = "/notifications"
 	PathNotificationUnreadCount = "/unread-count"

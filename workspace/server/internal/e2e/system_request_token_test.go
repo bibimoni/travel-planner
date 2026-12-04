@@ -31,13 +31,13 @@ func tokenFor(t *testing.T, app *testApp, requestID, tripID string, tools []stri
 }
 
 func TestUC_05_0007_Extra_RunTokenOnlyWorksForItsOwnRun(t *testing.T) {
-	app, _ := newRequestApp(t)
+	app, poller := newRequestApp(t)
 	member := seedRequestUser(t, app, "token-run", "Bảo")
 	other := seedRequestUser(t, app, "token-run-2", "Cường")
 
 	// A real completed run, so a valid token for it can be forged and then rejected
 	// because the run is no longer processing.
-	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"), answered(t, poller, "Xong"))
 	requestID := requestIDFromRunStarted(t, sent)
 	require.Equal(t, "completed", waitForRequest(t, app, member, requestID))
 
@@ -106,27 +106,25 @@ func TestUC_05_0007_Extra_RunTokenOnlyWorksForItsOwnRun(t *testing.T) {
 // TestUC_05_0007_Extra_RunTokenWorksDuringItsRun is the positive twin of the cases
 // above: a token works for its own run, its own trip and its own tool.
 func TestUC_05_0007_Extra_RunTokenWorksDuringItsRun(t *testing.T) {
-	app, harness := newRequestApp(t)
+	app, poller := newRequestApp(t)
 	member := seedRequestUser(t, app, "token-live", "Dũng")
-	var seen int
+
+	var claimed harnessCall
 	var status int
 	var code string
-	harness.setScript(func(ctx harnessContext) string {
-		seen++
-		status, code = probeAgentFAQ(t, harness.app, ctx.Token)
-		return runStarted(ctx.RunID) + textMessage("answer", "ok") + runFinished(ctx.RunID)
+	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"), func() {
+		claimed = poller.next(t)
+		// The tool route is what the real Harness calls, with the token it was handed.
+		status, code = probeAgentFAQ(t, app, claimed.Token)
+		assert.Equal(t, http.StatusOK, status, "the token works while its run is processing (%s)", code)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, claimed, "ok"))
 	})
-
-	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
-	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
-	require.Equal(t, 1, seen)
-	assert.Equal(t, http.StatusOK, status, "the token works while its run is processing (%s)", code)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 
 	// The same token stops working the moment the run ends.
-	token := harness.lastRun(t).Token
-	after := waitForRequest(t, app, member, requestIDFromRunStarted(t, sent))
+	after := waitForRequest(t, app, member, requestIDFromRunStarted(t, recorder))
 	require.Equal(t, "completed", after)
-	status, code = probeAgentFAQ(t, app, token)
+	status, code = probeAgentFAQ(t, app, claimed.Token)
 	assert.Equal(t, http.StatusUnauthorized, status)
 	assert.Equal(t, "RUN_TOKEN_INVALID", code)
 }
@@ -149,42 +147,28 @@ func tokenExpiringAt(t *testing.T, app *testApp, requestID, tripID string, expir
 // suite missed: every token below is validly signed and names a run that really is
 // processing, so only checking the request id would let all of them through.
 func TestUC_05_0007_Extra_RunTokenBindsSenderAndTripDuringALiveRun(t *testing.T) {
-	app, harness := newRequestApp(t)
+	app, poller := newRequestApp(t)
 	member := seedRequestUser(t, app, "token-live-owner", "Hạnh")
 	other := seedRequestUser(t, app, "token-live-other", "Kiên")
 
-	// The Harness probes the agent route while its run is still open, with tokens it
-	// minted by swapping the identity of the live run.
-	probing := make(chan probeResult, 4)
-	harness.setScript(func(ctx harnessContext) string {
-		ownStatus, ownCode := probeAgentFAQ(t, harness.app, ctx.Token)
-		probing <- probeResult{"own run", ownStatus, ownCode}
-
-		swappedSender := forgeRunToken(t, app, ctx.RunID, member.tripID, other.id)
-		senderStatus, senderCode := probeAgentFAQ(t, harness.app, swappedSender)
-		probing <- probeResult{"other sender", senderStatus, senderCode}
-
-		swappedTrip := forgeRunToken(t, app, ctx.RunID, other.tripID, member.id)
-		tripStatus, tripCode := probeAgentFAQ(t, harness.app, swappedTrip)
-		probing <- probeResult{"other trip", tripStatus, tripCode}
-
-		// Both wrong at once, the shape a leaked token takes when only the id is checked.
-		both := forgeRunToken(t, app, ctx.RunID, other.tripID, other.id)
-		foreignStatus, foreignCode := probeAgentFAQ(t, harness.app, both)
-		probing <- probeResult{"other sender and trip", foreignStatus, foreignCode}
-
-		return runStarted(ctx.RunID) + textMessage("answer", "ok") + runFinished(ctx.RunID)
-	})
-
-	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
-	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
-	require.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, sent)))
-	close(probing)
-
 	results := map[string]probeResult{}
-	for result := range probing {
-		results[result.name] = result
-	}
+	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"), func() {
+		claimed := poller.next(t)
+		// The Harness probes the agent route while its run is still open, with tokens it
+		// minted by swapping the identity of the live run.
+		ownStatus, ownCode := probeAgentFAQ(t, app, claimed.Token)
+		results["own run"] = probeResult{"own run", ownStatus, ownCode}
+		senderStatus, senderCode := probeAgentFAQ(t, app, forgeRunToken(t, app, claimed.RunID, member.tripID, other.id))
+		results["other sender"] = probeResult{"other sender", senderStatus, senderCode}
+		tripStatus, tripCode := probeAgentFAQ(t, app, forgeRunToken(t, app, claimed.RunID, other.tripID, member.id))
+		results["other trip"] = probeResult{"other trip", tripStatus, tripCode}
+		// Both wrong at once, the shape a leaked token takes when only the id is checked.
+		foreignStatus, foreignCode := probeAgentFAQ(t, app, forgeRunToken(t, app, claimed.RunID, other.tripID, other.id))
+		results["other sender and trip"] = probeResult{"other sender and trip", foreignStatus, foreignCode}
+		require.Equal(t, http.StatusOK, answerWith(t, poller, claimed, "ok"))
+	})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, recorder)))
 	require.Len(t, results, 4)
 	assert.Equal(t, probeResult{"own run", http.StatusOK, ""}, results["own run"],
 		"the run's own token must still work while it is processing")

@@ -30,7 +30,7 @@ requests:
   history_size: 40
   heartbeat_interval: 25s
   faq_path: /config/api/faq.md
-harness: {url: http://harness:8090, run_path: /run, timeout: 130s, stream_buffer: 64}
+harness: {claim_wait: 25s, claim_timeout: 60s, liveness_ttl: 60s, queue_lease: 150s, poll_interval: 100ms, timeout: 130s, stream_buffer: 64}
 agent: {run_token_ttl: 150s}
 notifications:
   stream_buffer_size: 64
@@ -56,6 +56,7 @@ func setProductionSecrets(t *testing.T) {
 	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "strong-storage-key")
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
 	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "strong-run-token-secret")
+	t.Setenv("HARMOTREK_HARNESS__SERVICE_TOKEN", "strong-harness-service-token")
 }
 
 func TestAppEnvironmentOverridesYAML(t *testing.T) {
@@ -81,6 +82,7 @@ func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
 		{name: "storage.access_key", env: "HARMOTREK_STORAGE__ACCESS_KEY"},
 		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
 		{name: "agent.run_token_secret", env: "HARMOTREK_AGENT__RUN_TOKEN_SECRET"},
+		{name: "harness.service_token", env: "HARMOTREK_HARNESS__SERVICE_TOKEN"},
 	} {
 		for _, value := range []string{"", "change-me"} {
 			t.Run(tc.name+" "+value, func(t *testing.T) {
@@ -157,6 +159,11 @@ func TestTunableValidation(t *testing.T) {
 		{name: "requests.max_page_size", setting: "max_page_size: 50"},
 		{name: "requests.history_size", setting: "history_size: 40"},
 		{name: "requests.heartbeat_interval", setting: "heartbeat_interval: 25s"},
+		{name: "harness.claim_wait", setting: "claim_wait: 25s"},
+		{name: "harness.claim_timeout", setting: "claim_timeout: 60s"},
+		{name: "harness.liveness_ttl", setting: "liveness_ttl: 60s"},
+		{name: "harness.queue_lease", setting: "queue_lease: 150s"},
+		{name: "harness.poll_interval", setting: "poll_interval: 100ms, timeout: 130s"},
 		{name: "harness.timeout", setting: "timeout: 130s"},
 		{name: "harness.stream_buffer", setting: "stream_buffer: 64"},
 		{name: "agent.run_token_ttl", setting: "run_token_ttl: 150s"},
@@ -167,6 +174,9 @@ func TestTunableValidation(t *testing.T) {
 			if strings.HasPrefix(tc.name, "auth.password_reset_queue.") ||
 				strings.HasPrefix(tc.name, "requests.") || strings.HasPrefix(tc.name, "harness.") || strings.HasPrefix(tc.name, "agent.") {
 				position = strings.Index(validTestConfig, tc.setting)
+			}
+			if strings.HasPrefix(tc.name, "harness.") && strings.Count(validTestConfig, tc.setting) > 1 {
+				position = strings.LastIndex(validTestConfig, tc.setting)
 			}
 			require.GreaterOrEqual(t, position, 0)
 			body := validTestConfig[:position] + invalid + validTestConfig[position+len(tc.setting):]

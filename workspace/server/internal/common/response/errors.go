@@ -15,6 +15,7 @@ var statusOf = map[model.Kind]int{
 	model.KindNotFound:         http.StatusNotFound,
 	model.KindConflict:         http.StatusConflict,
 	model.KindUnavailable:      http.StatusServiceUnavailable,
+	model.KindGone:             http.StatusGone,
 	model.KindRateLimited:      http.StatusTooManyRequests,
 	model.KindFileTooLarge:     http.StatusRequestEntityTooLarge,
 	model.KindUnsupportedMedia: http.StatusUnsupportedMediaType,

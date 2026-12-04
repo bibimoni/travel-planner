@@ -96,12 +96,24 @@ requests:
   tools:
     - faq
 
+# The Harness dials out to Gin (OpenShell gives no ingress into the sandbox), so Gin keeps
+# runs in a Redis queue the Harness claims and pushes events back to.
 harness:
-  url: http://harness:8090
-  run_path: /run
-  # Must exceed the Harness run timeout so Gin never gives up on a run first.
+  # Long-poll wait of one claim; a free Harness keeps claiming, a busy one stops claiming,
+  # which is what "busy" means on this transport.
+  claim_wait: 25s
+  # A request unclaimed this long fails: busy if a Harness polled within liveness_ttl,
+  # unavailable if none did. Must exceed claim_wait.
+  claim_timeout: 60s
+  liveness_ttl: 60s
+  # How long a claimed run stays reserved to one Harness. Must exceed timeout, or a slow
+  # run would be handed to a second Harness.
+  queue_lease: 150s
+  poll_interval: 100ms
+  # Bounds a run from claim to its terminal event; must stay below agent.run_token_ttl.
   timeout: 130s
   stream_buffer: 64
+  # service_token comes from HARMOTREK_HARNESS__SERVICE_TOKEN; only the claim route accepts it.
 
 agent:
   # Must exceed harness.timeout: a run's tool calls must not outlive its token.

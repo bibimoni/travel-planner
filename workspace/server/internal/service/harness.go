@@ -1,199 +1,189 @@
 package service
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
-	"strings"
 	"time"
-
-	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
-// RunRequest is one AG-UI RunAgentInput handed to the Harness.
-type RunRequest struct {
-	RequestID string
-	RunToken  string
-	Body      []byte
+// errEmptyBatch marks a posted batch that holds no event Gin can read.
+var errEmptyBatch = errors.New("a run event batch must hold at least one AG-UI event")
+
+// RunMessage is one queued run: what the Harness needs to start it, and the credential it
+// reports back with. The Harness never reads the database, so the AG-UI input travels here.
+type RunMessage struct {
+	RunID    string          `json:"run_id"`
+	RunToken string          `json:"run_token"`
+	Input    json.RawMessage `json:"run_input"`
+	Deadline time.Time       `json:"deadline"`
 }
 
-// RunStream is the Harness's answer: a channel of raw AG-UI events that is closed when the
-// run ends, plus the way to stop the upstream request when the run is cancelled.
-type RunStream struct {
-	Events <-chan []byte
-	Cancel func()
+// RunQueue is the reverse transport's inbox: runs wait here until a Harness takes them.
+type RunQueue interface {
+	Enqueue(ctx context.Context, message RunMessage) error
+	// Claim takes one run, waiting up to wait for it; false means nothing came.
+	Claim(ctx context.Context, wait time.Duration) (RunMessage, bool, error)
+	// Touch records every poll, including an empty one, for busy versus unavailable.
+	Touch(ctx context.Context, ttl time.Duration) error
+	// Claimed reports whether a Harness has reserved this run on any api replica.
+	Claimed(ctx context.Context, runID string) (bool, error)
+	// Release drops a claimed run once it is over, whatever its outcome.
+	Release(ctx context.Context, runID string) error
+	// Discard removes an unclaimed run after its claim timeout.
+	Discard(ctx context.Context, runID string) error
+	// Alive reports whether any Harness polled within the liveness window.
+	Alive(ctx context.Context) (bool, error)
 }
 
-// HarnessService is the HTTP client to the Harness (Pi in RPC mode behind OpenShell).
-type HarnessService interface {
-	Run(ctx context.Context, request RunRequest) (RunStream, error)
+// EventFanout carries one run's events to the browsers watching it, across api replicas.
+type EventFanout interface {
+	Publish(ctx context.Context, runID string, event []byte) error
+	Subscribe(ctx context.Context, runID string) (<-chan []byte, error)
 }
 
+// HarnessConfig keeps the transport's tunables in config, not in the code.
 type HarnessConfig struct {
-	URL            string
-	RunPath        string
-	Timeout        time.Duration
-	StreamBuffer   int
-	RequestTimeout time.Duration
+	ClaimWait    time.Duration
+	ClaimTimeout time.Duration
+	LivenessTTL  time.Duration
+	PollInterval time.Duration
+	Timeout      time.Duration
+	StreamBuffer int
+}
+
+// HarnessService is Gin's side of the reverse transport between the API and the Harness.
+type HarnessService interface {
+	Queue(ctx context.Context, message RunMessage) error
+	Claim(ctx context.Context) (RunMessage, bool, error)
+	// WaitClaim waits for any api replica to hand this run to a Harness.
+	WaitClaim(ctx context.Context, runID string) (bool, error)
+	Release(ctx context.Context, runID string) error
+	Discard(ctx context.Context, runID string) error
+	// Deliver publishes one batch of a run's events to its browsers.
+	Deliver(ctx context.Context, runID string, events [][]byte) error
+	// Subscribe is opened before the run is queued, so no event is missed.
+	Subscribe(ctx context.Context, runID string) (<-chan []byte, error)
+	Alive(ctx context.Context) bool
+	// Await ends a run the Harness never finished when its deadline passes.
+	Await(ctx context.Context, runID string, deadline time.Time, onExpire func(context.Context))
 }
 
 type harnessService struct {
+	queue  RunQueue
+	fanout EventFanout
 	config HarnessConfig
-	client *http.Client
 }
 
-func NewHarnessService(config HarnessConfig) HarnessService {
-	return &harnessService{
-		config: config,
-		// The run timeout bounds the whole exchange; the client must not cut a slow run first.
-		client: &http.Client{Timeout: 0},
-	}
+func NewHarnessService(queue RunQueue, fanout EventFanout, config HarnessConfig) HarnessService {
+	return &harnessService{queue: queue, fanout: fanout, config: config}
 }
 
-func (s *harnessService) Run(ctx context.Context, request RunRequest) (RunStream, error) {
-	// The run must finish even when the browser leaves, so it gets its own deadline.
-	runCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.config.Timeout)
-	httpRequest, err := http.NewRequestWithContext(runCtx, http.MethodPost,
-		strings.TrimRight(s.config.URL, "/")+s.config.RunPath, bytes.NewReader(request.Body))
-	if err != nil {
-		cancel()
-		return RunStream{}, fmt.Errorf("build harness request: %w", err)
-	}
-	httpRequest.Header.Set("Content-Type", "application/json")
-	httpRequest.Header.Set("Accept", "text/event-stream")
-	httpRequest.Header.Set("X-Run-Token", request.RunToken)
-	response, err := s.client.Do(httpRequest)
-	if err != nil {
-		cancel()
-		if errors.Is(err, context.DeadlineExceeded) {
-			return RunStream{}, model.ErrAssistantUnavailable
-		}
-		return RunStream{}, fmt.Errorf("%w: call harness: %w", model.ErrAssistantUnavailable, err)
-	}
-	if response.StatusCode == http.StatusServiceUnavailable {
-		response.Body.Close()
-		cancel()
-		return RunStream{}, model.ErrAssistantBusy
-	}
-	if response.StatusCode != http.StatusOK {
-		response.Body.Close()
-		cancel()
-		return RunStream{}, fmt.Errorf("%w: harness answered %d", model.ErrAssistantUnavailable, response.StatusCode)
-	}
-
-	buffer := s.config.StreamBuffer
-	if buffer <= 0 {
-		buffer = 16
-	}
-	events := make(chan []byte, buffer)
-	go func() {
-		defer cancel()
-		defer response.Body.Close()
-		defer close(events)
-		// A run that dies before it says so must still end with a reason: the relay turns
-		// a deadline or a broken body into one RUN_ERROR, never a silent end.
-		if failure := relayStream(response.Body, events, runCtx); failure != "" {
-			// The deadline that ended the relay has passed, so the reason is queued by a
-			// plain send: the consumer is still reading and has room by now.
-			events <- runErrorEvent(failure)
-		}
-	}()
-	return RunStream{Events: events, Cancel: cancel}, nil
+func (s *harnessService) Queue(ctx context.Context, message RunMessage) error {
+	return s.queue.Enqueue(ctx, message)
 }
 
-// runErrorEvent is the AG-UI RUN_ERROR Gin relays when the Harness gives up on a run.
-func runErrorEvent(reason string) []byte {
-	encoded, err := json.Marshal(map[string]string{"type": "RUN_ERROR", "message": reason})
-	if err != nil {
-		return []byte(`{"type":"RUN_ERROR","message":"the assistant stopped without finishing"}`)
+func (s *harnessService) Claim(ctx context.Context) (RunMessage, bool, error) {
+	// An empty long-poll still proves that a free Harness is connected.
+	if err := s.queue.Touch(ctx, s.config.LivenessTTL); err != nil {
+		return RunMessage{}, false, err
 	}
-	return encoded
+	return s.queue.Claim(ctx, s.config.ClaimWait)
 }
 
-// RelayTimeoutReason is what the sender is told when the run outlived its deadline.
-const RelayTimeoutReason = "The assistant ran out of time."
-
-// relayStream forwards the SSE data payloads one event at a time and returns a non-empty
-// reason when the stream ended without the Harness finishing the run. A frame may carry
-// several JSON events back to back, so the payload is split on JSON value boundaries.
-func relayStream(body io.Reader, events chan<- []byte, ctx context.Context) string {
-	scanner := bufio.NewScanner(body)
-	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
-	var frame strings.Builder
-	for scanner.Scan() {
-		line := scanner.Text()
-		if line != "" {
-			if data, ok := strings.CutPrefix(line, "data:"); ok {
-				frame.WriteString(strings.TrimSpace(data))
-			}
-			continue
+func (s *harnessService) WaitClaim(ctx context.Context, runID string) (bool, error) {
+	timeout := time.NewTimer(s.config.ClaimTimeout)
+	defer timeout.Stop()
+	poll := time.NewTicker(s.config.PollInterval)
+	defer poll.Stop()
+	for {
+		claimed, err := s.queue.Claimed(ctx, runID)
+		if err != nil || claimed {
+			return claimed, err
 		}
-		for _, event := range splitJSONEvents(frame.String()) {
-			select {
-			case events <- event:
-			case <-ctx.Done():
-				return RelayTimeoutReason
-			}
-		}
-		frame.Reset()
-	}
-	for _, event := range splitJSONEvents(frame.String()) {
 		select {
-		case events <- event:
+		case <-poll.C:
+		case <-timeout.C:
+			return false, nil
 		case <-ctx.Done():
-			return RelayTimeoutReason
+			return false, ctx.Err()
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return "The connection to the assistant broke."
-	}
-	if ctx.Err() != nil {
-		return RelayTimeoutReason
-	}
-	return ""
 }
 
-// splitJSONEvents cuts a payload into its top-level JSON objects, keeping each byte.
-func splitJSONEvents(payload string) [][]byte {
-	events := make([][]byte, 0, 4)
-	depth, start, inString, escaped := 0, -1, false, false
-	for i, r := range payload {
-		switch {
-		case escaped:
-			escaped = false
-		case inString && r == '\\':
-			escaped = true
-		case r == '"':
-			inString = !inString
-		case inString:
-		case r == '{':
-			if depth == 0 {
-				start = i
-			}
-			depth++
-		case r == '}':
-			depth--
-			if depth == 0 && start >= 0 {
-				// Copy: the caller keeps each event after this loop moves on.
-				events = append(events, []byte(payload[start:i+1]))
-				start = -1
-			}
+func (s *harnessService) Release(ctx context.Context, runID string) error {
+	return s.queue.Release(ctx, runID)
+}
+
+func (s *harnessService) Discard(ctx context.Context, runID string) error {
+	return s.queue.Discard(ctx, runID)
+}
+
+func (s *harnessService) Deliver(ctx context.Context, runID string, events [][]byte) error {
+	for _, event := range events {
+		if err := s.fanout.Publish(ctx, runID, event); err != nil {
+			return err
 		}
 	}
-	return events
+	return nil
 }
 
-// EventType reads the AG-UI event type of a raw event without decoding the whole payload.
+func (s *harnessService) Subscribe(ctx context.Context, runID string) (<-chan []byte, error) {
+	return s.fanout.Subscribe(ctx, runID)
+}
+
+func (s *harnessService) Alive(ctx context.Context) bool {
+	alive, err := s.queue.Alive(ctx)
+	return err == nil && alive
+}
+
+func (s *harnessService) Await(ctx context.Context, _ string, deadline time.Time, onExpire func(context.Context)) {
+	wait := time.Until(deadline)
+	if wait > 0 {
+		timer := time.NewTimer(wait)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+		case <-ctx.Done():
+			return
+		}
+	}
+	onExpire(ctx)
+}
+
+// RunAgentInput is the AG-UI body of one run, as the browser sent it.
+type RunAgentInput struct {
+	ThreadID string          `json:"threadId"`
+	RunID    string          `json:"runId"`
+	Messages json.RawMessage `json:"messages"`
+}
+
+// DecodeRunEvents reads one posted batch. A batch is refused whole if any event in it is
+// unreadable: half a delta sequence stored would be a wrong answer, not a lost event.
+func DecodeRunEvents(body []byte) ([][]byte, error) {
+	var raw []json.RawMessage
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return nil, err
+	}
+	if len(raw) == 0 {
+		return nil, errEmptyBatch
+	}
+	events := make([][]byte, 0, len(raw))
+	for _, event := range raw {
+		if !json.Valid(event) || EventType(event) == "" {
+			return nil, errEmptyBatch
+		}
+		events = append(events, event)
+	}
+	return events, nil
+}
+
+// EventType reads the AG-UI event type without decoding the whole payload.
 func EventType(event []byte) string {
 	var envelope struct {
 		Type string `json:"type"`
 	}
-	if err := json.Unmarshal(event, &envelope); err != nil {
+	if json.Unmarshal(event, &envelope) != nil {
 		return ""
 	}
 	return envelope.Type

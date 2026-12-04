@@ -13,20 +13,13 @@ import (
 )
 
 // RunToken is the narrow identity a Harness run uses to call back into Gin.
-// It carries the run, the sender, the trip and the tools that run may use, nothing else.
-type RunToken struct {
-	RequestID string
-	UserID    string
-	TripID    string
-	Tools     []string
-	ExpiresAt time.Time
-}
+type RunToken = model.RunPrincipal
 
 // RunTokenService signs and verifies run tokens. They carry no session, so a leaked
 // token is useless once its run ends or its short lifetime passes.
 type RunTokenService interface {
 	Sign(ctx context.Context, run RunToken) (string, error)
-	Verify(ctx context.Context, token string) (RunToken, error)
+	Verify(ctx context.Context, token string) (model.RunPrincipal, error)
 	// Open is the agent middleware's check: the token verifies, and its run is still
 	// processing for this very sender in this very chuyến đi.
 	Open(ctx context.Context, token string, tool string) (model.RunPrincipal, error)
@@ -80,23 +73,22 @@ func (s *runTokenService) Sign(_ context.Context, run RunToken) (string, error) 
 	return token, nil
 }
 
-func (s *runTokenService) Verify(_ context.Context, token string) (RunToken, error) {
+func (s *runTokenService) Verify(_ context.Context, token string) (model.RunPrincipal, error) {
 	claims := &runTokenClaims{}
 	parsed, err := jwt.NewParser(jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired()).
 		ParseWithClaims(token, claims, func(_ *jwt.Token) (any, error) {
 			return []byte(s.config.Secret), nil
 		})
 	if err != nil || !parsed.Valid {
-		return RunToken{}, model.ErrAgentRunTokenInvalid
+		return model.RunPrincipal{}, model.ErrAgentRunTokenInvalid
 	}
 	for _, id := range []string{claims.RequestID, claims.TripID, claims.Subject} {
 		if _, err := uuid.Parse(id); err != nil {
-			return RunToken{}, model.ErrAgentRunTokenInvalid
+			return model.RunPrincipal{}, model.ErrAgentRunTokenInvalid
 		}
 	}
-	return RunToken{
-		RequestID: claims.RequestID, UserID: claims.Subject, TripID: claims.TripID,
-		Tools: claims.Tools, ExpiresAt: claims.ExpiresAt.Time,
+	return model.RunPrincipal{
+		RequestID: claims.RequestID, UserID: claims.Subject, TripID: claims.TripID, Tools: claims.Tools,
 	}, nil
 }
 

@@ -20,6 +20,7 @@ const (
 	KindRateLimited      Kind = "rate_limited"
 	KindFileTooLarge     Kind = "file_too_large"
 	KindUnsupportedMedia Kind = "unsupported_media"
+	KindGone             Kind = "gone"
 	KindInternal         Kind = "internal"
 )
 
@@ -72,6 +73,10 @@ var (
 	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "The assistant is busy, please try again."}
 	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
 	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
+	ErrHarnessTokenInvalid   = &Error{KindUnauthenticated, "HARNESS_SERVICE_TOKEN_INVALID", "This Harness service token is not valid."}
+	// ErrRunGone is what a running Harness gets once its run stopped processing: the child
+	// that run belongs to has to be killed, so the answer is Gone rather than Unauthorized.
+	ErrRunGone = &Error{KindGone, "RUN_GONE", "This run is no longer processing."}
 
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
@@ -91,6 +96,7 @@ var general = map[Kind]error{
 	KindRateLimited:      ErrRateLimited,
 	KindFileTooLarge:     ErrFileTooLarge,
 	KindUnsupportedMedia: ErrUnsupportedMedia,
+	KindGone:             ErrRunGone,
 	KindInternal:         ErrInternal,
 }
 

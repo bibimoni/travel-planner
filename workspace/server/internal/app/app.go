@@ -2,6 +2,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 
@@ -26,6 +27,9 @@ type Options struct {
 	Mailer      service.Mailer
 	ObjectStore service.ObjectStore
 	Docs        router.Docs
+	// Lifetime bounds work that outlives one request (run deadlines); nil means the
+	// background steps live as long as the process.
+	Lifetime context.Context
 }
 
 // Application exposes only the composed handler and handles needed by its caller.
@@ -98,19 +102,27 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	requestRepo := repository.NewSystemRequestRepository(db)
 	requestSvc := service.NewSystemRequestService(requestRepo)
-	harnessSvc := service.NewHarnessService(service.HarnessConfig{
-		URL: cfg.Harness.URL, RunPath: cfg.Harness.RunPath,
-		Timeout: cfg.Harness.Timeout, StreamBuffer: cfg.Harness.StreamBuffer,
-	})
+	harnessSvc := service.NewHarnessService(
+		platform.NewRedisRunQueue(redisClient, cfg.Harness.QueueLease),
+		platform.NewRedisFanout(redisClient),
+		service.HarnessConfig{
+			ClaimWait: cfg.Harness.ClaimWait, ClaimTimeout: cfg.Harness.ClaimTimeout,
+			LivenessTTL: cfg.Harness.LivenessTTL, PollInterval: cfg.Harness.PollInterval,
+			Timeout: cfg.Harness.Timeout, StreamBuffer: cfg.Harness.StreamBuffer,
+		})
 	runTokenSvc := service.NewRunTokenService(service.RunTokenConfig{
 		Secret: cfg.Agent.RunTokenSecret, TTL: cfg.Agent.RunTokenTTL,
 	}, requestSvc)
+	lifetime := options.Lifetime
+	if lifetime == nil {
+		lifetime = context.Background()
+	}
 	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, harnessSvc, runTokenSvc,
 		usecase.SystemRequestConfig{
 			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
 			MaxPageSize: cfg.Requests.MaxPageSize, HistorySize: cfg.Requests.HistorySize,
-			StreamBuffer: cfg.Harness.StreamBuffer,
-		})
+			StreamBuffer: cfg.Harness.StreamBuffer, RunTimeout: cfg.Harness.Timeout,
+		}, lifetime)
 	faqSvc := service.NewFAQService(cfg.Requests.FAQPath)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc)
 
@@ -143,7 +155,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			}),
 			Authenticate:    middleware.Authenticate(authSvc, sessionSvc, userSvc),
 			RequireTripRole: middleware.RequireMember(memberSvc),
-			RequireRunTool:  func(tool string) gin.HandlerFunc { return middleware.RequireRunToken(runTokenSvc, tool) },
+			RequireRunTool:  func(tool string) gin.HandlerFunc { return middleware.RequireRunTool(runTokenSvc, tool) },
+			RequireHarness:  middleware.RequireServiceToken(cfg.Harness.ServiceToken),
+			RequireRun:      middleware.RequireRunToken(runTokenSvc),
 		},
 		router.Controllers{
 			Health: controller.NewHealthController(database.Pinger{DB: db}),
@@ -157,7 +171,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
 			}),
-			Agent: controller.NewAgentController(agentUC),
+			Agent:   controller.NewAgentController(agentUC),
+			Harness: controller.NewHarnessController(requestUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
