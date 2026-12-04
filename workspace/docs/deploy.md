@@ -15,6 +15,11 @@ The provisioner imports the model provider, holds the real `LLM_API_KEY` in Open
 the read-only Harness config volume, and creates the sandbox. The sandbox receives a placeholder
 key instead. It can reach only the configured LLM host and the API's fixed address.
 
+Run only one OpenShell gateway per Docker daemon. A second gateway watching the same socket
+can stop this sandbox during its supervisor check; separate test sandboxes need distinct names
+on the shared gateway, not another gateway. To check sustained process health as well as policy
+and outbound access, run `OPENSHELL_SMOKE_SECONDS=45 tools/openshell-smoke.sh`.
+
 There is no Harness listener and no Gin → Harness HTTP client:
 
 ```text

@@ -34,6 +34,7 @@ docker compose up -d    # gateway + provisioner: profile, provider and sandbox a
 docker compose logs openshell-provision   # "provision: provider llm created", "… sandbox … created"
 
 tools/openshell-smoke.sh      # policy, key isolation and the live Harness
+OPENSHELL_SMOKE_SECONDS=45 tools/openshell-smoke.sh  # also prove no exit/restart after 45s
 tools/openshell-bindings.sh   # control plane really is loopback-only
 tools/openshell-provisioned.sh # the compose-managed sandbox exists and is Ready
 ```
@@ -100,11 +101,12 @@ CI or a developer should run.
 - **The image must be usable by the sandbox identity.** `process.run_as_user: "1000"` means the
   image's `WORKDIR` must belong to uid 1000, otherwise `sandbox create` fails with
   `OCI WorkingDir is not usable by the sandbox identity`.
-- **Real-Harness runtime acceptance is not yet green.** Repeated isolated OrbStack runs loaded
-  config/models and started the poller, then logged `Sandbox boundary received termination signal`
-  and `Sandbox Protocol connection lost` before a claim or LLM run, ending in `ContainerExited`.
-  The previous stub stayed healthy with the same gateway, real provider and named volume, and
-  returned 200 from health/probe. This is a current Harness/runtime issue, not evidence that
-  OpenShell or the mount is unusable; production readiness is not claimed until it is resolved.
+- **Only one gateway may own a Docker replica.** Two OpenShell 0.1.11 gateways watching the
+  same socket stop each other's workloads after their supervisor checks time out, producing
+  `Sandbox Protocol connection lost` and `ContainerExited` in both the ticket-01 stub and real
+  Harness. With the second gateway removed, the unmodified real Harness completed a claimed run
+  and stayed `Ready` with zero restarts through sustained polling. Isolating a test means new
+  image/provider/config/sandbox **names on that one gateway**, or a separate Docker host—not a
+  second gateway on the same socket. The smoke refuses this broken two-gateway arrangement.
 - **Earlier provisioning was verified on OrbStack for macOS, not Docker Desktop.** The Docker-driver
   assumptions (host networking, `host.docker.internal`) may differ there.
