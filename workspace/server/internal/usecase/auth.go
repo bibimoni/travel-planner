@@ -15,6 +15,7 @@ import (
 )
 
 type AuthUsecase interface {
+	CurrentTerms(ctx context.Context, in *CurrentTermsInput) (*CurrentTermsOutput, error)
 	Register(ctx context.Context, in *RegisterInput) error
 	VerifyRegistration(ctx context.Context, in *RegisterVerifyInput) (*AuthOutput, error)
 	Login(ctx context.Context, in *LoginInput) (*AuthOutput, error)
@@ -28,6 +29,10 @@ type AuthUsecase interface {
 	RunPasswordResetWorker(ctx context.Context) error
 	Close()
 }
+
+type CurrentTermsInput struct{}
+
+type CurrentTermsOutput struct{ Terms model.Terms }
 
 type RegisterInput struct {
 	Email                string
@@ -111,6 +116,15 @@ type authUsecase struct {
 func NewAuthUsecase(users service.UserService, auth service.AuthService, sessions service.SessionService, resetJobs service.PasswordResetQueue, resetPoll time.Duration) AuthUsecase {
 	background, stop := context.WithCancel(context.Background())
 	return &authUsecase{users: users, auth: auth, sessions: sessions, resetJobs: resetJobs, resetPoll: resetPoll, background: background, stop: stop}
+}
+
+// CurrentTerms is UC-01-0001 step 2: the client shows these terms and sends their version back to Register.
+func (u *authUsecase) CurrentTerms(ctx context.Context, _ *CurrentTermsInput) (*CurrentTermsOutput, error) {
+	terms, err := u.users.CurrentTerms(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &CurrentTermsOutput{Terms: terms}, nil
 }
 
 func (u *authUsecase) Register(ctx context.Context, in *RegisterInput) error {

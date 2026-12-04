@@ -75,6 +75,24 @@ func seedTerms(t *testing.T, app *testApp, version string) {
 	require.NoError(t, app.DB.Exec("INSERT INTO terms (version, content) VALUES (?, ?)", version, "test terms").Error)
 }
 
+type termsBody struct {
+	Version string `json:"version"`
+	Content string `json:"content"`
+}
+
+func currentTerms(t *testing.T, app *testApp) termsBody {
+	t.Helper()
+	recorder := postJSON(t, app, http.MethodGet, "/api/v1/terms/current", nil)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	var body struct {
+		Success bool      `json:"success"`
+		Data    termsBody `json:"data"`
+	}
+	decodeTestJSON(t, recorder, &body)
+	require.True(t, body.Success)
+	return body.Data
+}
+
 func postJSON(t *testing.T, app *testApp, method, path string, body any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 	t.Helper()
 	var reader *bytes.Reader
