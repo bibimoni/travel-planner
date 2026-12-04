@@ -37,7 +37,10 @@ type fakeWorker struct {
 
 func newFakeWorker(t *testing.T, app *testApp) *fakeWorker {
 	t.Helper()
-	worker := &fakeWorker{client: app.Redis, config: app.SolveQueueConfig, batch: 4, answered: map[string]bool{}}
+	// The fake worker uses the real worker's job lease keys, not Gin's result lease keys.
+	workerConfig := app.SolveQueueConfig
+	workerConfig.ProcessingName, workerConfig.DeadName = "plan:solve:processing", "plan:solve:dead"
+	worker := &fakeWorker{client: app.Redis, config: workerConfig, batch: 4, answered: map[string]bool{}}
 	worker.respond(func(job service.SolverJob) any {
 		return service.SolveOutput{Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverFeasible}
 	})

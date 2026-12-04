@@ -218,7 +218,7 @@ func TestUC_07_0001_Exception_NoFeasiblePlan(t *testing.T) {
 	assert.Contains(t, suggested.envelope(t).Message, "ngân sách không đủ cho 2 ngày",
 		"the sender learns what to relax")
 
-	// The attempt keeps its row in `plan_solves` so the reason is auditable, but no plan
+	// The attempt keeps its itinerary_plans row so the reason is auditable, but no plan
 	// with days is stored and nothing enters the kept list.
 	var kept int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE trip_id = ? AND kept_by IS NOT NULL",
@@ -242,7 +242,7 @@ func TestUC_07_0001_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 		"/api/v1/trips/"+leader.tripID+"/plans/suggest", map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
 	require.Equal(t, http.StatusOK, removed.Code, "a member may ask while they are in the nhóm")
 
-	require.NoError(t, app.DB.Exec(`UPDATE group_members SET left_at = now()
+	require.NoError(t, app.DB.Exec(`UPDATE group_members SET left_at = greatest(joined_at, now())
 		WHERE user_id = ? AND group_id = ? AND left_at IS NULL`, member.id, leader.groupID).Error)
 	gone := authorizedJSON(t, app, member.token, http.MethodPost,
 		"/api/v1/trips/"+leader.tripID+"/plans/suggest", map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
@@ -308,11 +308,15 @@ func TestUC_07_0001_Extra_InstanceCarriesTheNhomsPreferences(t *testing.T) {
 	limits := party["fatigue_limit"].(map[string]any)
 	assert.InDelta(t, 710.4, limits[member.id], 1e-9, "the member's travel_pace reaches the solver")
 
-	// A member's avoid list removes the place for the whole nhóm, and the preferred type
-	// keeps its value for the member who named it.
+	// A member's avoid list lowers only that member's value; the preferred type raises it
+	// for the member who named it. Neither touches anybody else's place list.
 	for _, raw := range instance["places"].([]any) {
 		place := raw.(map[string]any)
-		assert.NotEqual(t, "leisure", place["category"], "an avoided place is not in the instance")
+		if place["category"] != "leisure" {
+			continue
+		}
+		values := place["values"].(map[string]any)
+		assert.InDelta(t, 0.0, values[member.id], 1e-9, "Vy ruled that place type out")
 	}
 	values := placeValuesOf(t, instance)
 	assert.True(t, hasValueAbove(values, "art", member.id, 1.0), "the art place is worth more to Vy")
@@ -321,4 +325,76 @@ func TestUC_07_0001_Extra_InstanceCarriesTheNhomsPreferences(t *testing.T) {
 	config := instance["config"].(map[string]any)
 	assert.InDelta(t, 1200.0, config["money_budget"], 1e-9)
 	assert.InDelta(t, 2, config["days"], 1e-9)
+}
+
+// TestUC_07_0001_Extra_OneMembersAvoidListIsNotTheNhoms is UC-07-0001 step 2 read plainly:
+// a member's own avoid list lowers only that member's value of a place, so the place stays
+// in the instance for the members who did not rule it out.
+func TestUC_07_0001_Extra_OneMembersAvoidListIsNotTheNhoms(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "avoid-leader", "Xuân")
+	member := addTripMember(t, app, leader, "avoid-member", "Yến")
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, travel_pace, status)
+		VALUES (?, ?, 'normal', 'confirmed')`, member.id, leader.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_avoid_items (user_id, trip_id, avoid_item)
+		VALUES (?, ?, 'leisure')`, member.id, leader.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, travel_pace, status)
+		VALUES (?, ?, 'normal', 'confirmed')`, leader.id, leader.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_place_types (user_id, trip_id, place_type)
+		VALUES (?, ?, 'leisure')`, leader.id, leader.tripID).Error)
+	worker.answerFeasible()
+
+	suggested := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20"})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+
+	instance := enqueuedInstance(t, worker)
+	leisurePlaces := 0
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		if place["category"] != "leisure" {
+			continue
+		}
+		leisurePlaces++
+		values := place["values"].(map[string]any)
+		assert.InDelta(t, 0.0, values[member.id], 1e-9,
+			"Yến ruled the place out, so it is worth nothing to her")
+		assert.Greater(t, values[leader.id].(float64), 1.0,
+			"Xuân prefers that place type and never avoided it")
+	}
+	assert.Positive(t, leisurePlaces, "Yến's avoid list must not remove the place from the whole nhóm")
+}
+
+// TestUC_07_0001_Extra_MoneyUnitIsTheWorkersOwn proves the builder converts đồng with the
+// worker's money unit rather than a copy: with a different unit in the worker's config,
+// the budget, the fees and the lodging all come out in that unit.
+func TestUC_07_0001_Extra_MoneyUnitIsTheWorkersOwn(t *testing.T) {
+	app, _, worker := newPlanApp(t, func(c *config.Config) {
+		c.Plans.WorkerMoneyUnitVND = 2000
+	})
+	member := seedRequestUser(t, app, "money-unit", "Anh")
+	worker.answerFeasible()
+
+	suggested := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+
+	instance := enqueuedInstance(t, worker)
+	config := instance["config"].(map[string]any)
+	assert.InDelta(t, 750.0, config["money_budget"], 1e-9, "1.500.000 đồng / 2000")
+
+	// The seeded places store đồng; the instance goes back to money units with the same unit.
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		if place["id"] == placeIDNamed(t, app, "Mural") {
+			fee, ok := place["fee"].(float64)
+			require.True(t, ok, "the fee is a number in money units")
+			assert.InDelta(t, 40740.0/2000, fee, 1e-9, "40.740 đồng / 2000")
+		}
+	}
+	baseID, ok := instance["start_base"].(string)
+	require.True(t, ok, "the instance names its base")
+	lodging, ok := instance["lodging_cost"].(map[string]any)[baseID].(float64)
+	require.True(t, ok, "the base has a nightly cost in money units")
+	assert.InDelta(t, 300000.0/2000, lodging, 1e-9, "300.000 đồng a night / 2000")
 }

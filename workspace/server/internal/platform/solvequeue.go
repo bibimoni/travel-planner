@@ -16,7 +16,7 @@ import (
 // SolveQueue is the Redis side of the solver queue: Gin pushes jobs, the Rust worker
 // solves them, and every api replica collects the results.
 //
-// Collection is durable: LMOVE moves a result into a processing list under a lease, and
+// Collection is durable: BLMOVE moves a result into a processing list under a lease, and
 // only a committed database write removes it. A collector that dies in between loses
 // nothing — the next sweep returns the entry once its lease ran out.
 

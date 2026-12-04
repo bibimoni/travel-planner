@@ -147,7 +147,7 @@ func TestUC_07_0002_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 	worker.answerFeasible()
 
 	plan := planToKeep(t, app, member).Data
-	require.NoError(t, app.DB.Exec(`UPDATE group_members SET left_at = now()
+	require.NoError(t, app.DB.Exec(`UPDATE group_members SET left_at = greatest(joined_at, now())
 		WHERE user_id = ? AND group_id = ? AND left_at IS NULL`, member.id, leader.groupID).Error)
 	removed := keepPlanRaw(t, app, member, plan.ID, nil)
 	assert.Equal(t, http.StatusNotFound, removed.Code, "a removed member cannot reach the chuyến đi")
@@ -237,4 +237,52 @@ func TestUC_07_0004_Basic_ViewAPlanDayByDay(t *testing.T) {
 		"/api/v1/trips/"+leader.tripID+"/plans/"+"11111111-1111-1111-1111-111111111111", nil)
 	assert.Equal(t, http.StatusNotFound, missing.Code)
 	assert.Equal(t, "PLAN_NOT_FOUND", decodeAuthResponse(t, missing).Code)
+}
+
+// TestUC_07_0002_Exception_SaveFails is UC-07-0002's save-error flow: the giữ write itself
+// fails, so the member is told, no kept plan appears, no event is posted, and the
+// suggestion is still there to try again — after the fault is gone, the retry works.
+func TestUC_07_0002_Exception_SaveFails(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "keep-save-error", "Zung")
+	worker.answerFeasible()
+	plan := planToKeep(t, app, member).Data
+
+	// A trigger on this test's own plan row is the narrowest way to fail exactly the giữ
+	// write, the way a database fault or a full disk would.
+	require.NoError(t, app.DB.Exec(`CREATE OR REPLACE FUNCTION t05_fail_keep() RETURNS trigger AS $$
+		BEGIN
+			IF NEW.kept_by IS NOT NULL THEN
+				RAISE EXCEPTION 'injected keep failure';
+			END IF;
+			RETURN NEW;
+		END $$ LANGUAGE plpgsql`).Error)
+	require.NoError(t, app.DB.Exec(`CREATE TRIGGER t05_fail_keep BEFORE UPDATE ON itinerary_plans
+		FOR EACH ROW EXECUTE FUNCTION t05_fail_keep()`).Error)
+	t.Cleanup(func() {
+		app.DB.Exec(`DROP TRIGGER IF EXISTS t05_fail_keep ON itinerary_plans`)
+		app.DB.Exec(`DROP FUNCTION IF EXISTS t05_fail_keep()`)
+	})
+
+	failed := keepPlanRaw(t, app, member, plan.ID, map[string]any{"name": "Lịch lỗi"})
+	assert.Equal(t, http.StatusInternalServerError, failed.Code, failed.Body.String())
+	assert.Equal(t, "INTERNAL_ERROR", decodeAuthResponse(t, failed).Code)
+
+	// Nothing was saved and nothing was announced.
+	var keptRows, events int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE trip_id = ? AND kept_by IS NOT NULL",
+		member.tripID).Scan(&keptRows).Error)
+	assert.Zero(t, keptRows, "a failed save keeps no plan")
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM event_messages").Scan(&events).Error)
+	assert.Zero(t, events, "a failed save posts no system message")
+
+	// The suggestion is untouched, so the member can try again.
+	var status string
+	require.NoError(t, app.DB.Raw("SELECT status::text FROM itinerary_plans WHERE itinerary_id = ?", plan.ID).
+		Row().Scan(&status))
+	assert.Equal(t, "suggested", status, "the suggestion survives a failed keep")
+
+	require.NoError(t, app.DB.Exec(`DROP TRIGGER t05_fail_keep ON itinerary_plans`).Error)
+	retried := keepPlanRaw(t, app, member, plan.ID, map[string]any{"name": "Lịch lỗi"})
+	assert.Equal(t, http.StatusOK, retried.Code, "with the fault gone, the same keep works")
 }

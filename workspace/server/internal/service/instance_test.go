@@ -286,3 +286,19 @@ func dueLodging(instance map[string]any, baseID string) float64 {
 	value, _ := lodging[baseID].(float64)
 	return value
 }
+
+// A member's avoid list lowers that member's own value of a place; it never removes the
+// place for anyone else. Only the request's avoid list (places the nhóm ruled out) removes
+// a place from the instance.
+func TestBuildInstanceKeepsAMembersAvoidedPlaceForTheOthers(t *testing.T) {
+	members := []service.PlanMember{
+		{UserID: "u1", Avoid: []string{"leisure"}},
+		{UserID: "u2", PlaceTypes: []string{"leisure"}},
+	}
+	instance := buildTestInstance(t, members, model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
+
+	values := placeValues(t, instance)
+	require.Contains(t, values, "poi_food", "u2 never avoided it, so it stays in the instance")
+	assert.InDelta(t, 0.0, values["poi_food"]["u1"], 1e-9, "u1's own value of it is nothing")
+	assert.InDelta(t, 4.0, values["poi_food"]["u2"], 1e-9, "and u2 still prefers that place type")
+}

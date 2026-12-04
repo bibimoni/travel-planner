@@ -65,6 +65,29 @@ func TestUC_07_0001_Extra_ResultSurvivesACollectorThatDied(t *testing.T) {
 		"and nothing is left taken")
 }
 
+// TestUC_07_0001_Extra_ResultCollectorLeavesWorkerJobsAlone keeps the two BLMOVE queues
+// independent: an in-flight worker job is not an unleased API result and must not be swept
+// into the API's result or dead-letter lists.
+func TestUC_07_0001_Extra_ResultCollectorLeavesWorkerJobsAlone(t *testing.T) {
+	app := newTestApp(t)
+	app.stopPlanCollector(t)
+	ctx := context.Background()
+	entry, err := json.Marshal(service.SolverJobEntry{Job: service.SolverJob{
+		PlanID: "worker-owned-job", TripID: "trip", Instance: json.RawMessage(`{}`),
+	}})
+	require.NoError(t, err)
+	const workerProcessing, workerDead = "plan:solve:processing", "plan:solve:dead"
+	require.NoError(t, app.Redis.RPush(ctx, workerProcessing, entry).Err())
+
+	taken, err := collectWithShortWait(t, app, 1)
+	require.NoError(t, err)
+	assert.Empty(t, taken, "there is no result to collect")
+	assert.Equal(t, int64(1), app.Redis.LLen(ctx, workerProcessing).Val(),
+		"the worker still owns its in-flight job")
+	assert.Zero(t, app.Redis.LLen(ctx, app.SolveQueueConfig.ResultsName).Val())
+	assert.Zero(t, app.Redis.LLen(ctx, workerDead).Val(), "the job was not mistaken for a malformed result")
+}
+
 // TestUC_07_0001_Extra_MalformedResultIsDeadLetteredAlone keeps one unreadable entry from
 // starving the good results behind it.
 func TestUC_07_0001_Extra_MalformedResultIsDeadLetteredAlone(t *testing.T) {

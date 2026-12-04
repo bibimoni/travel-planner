@@ -29,10 +29,11 @@ const MaxPlanDays = 7
 type PlanRequest struct {
 	Days      int
 	BudgetVND int64
+	// MustVisit places are mandatory for the whole nhóm; Avoid places are removed from the
+	// instance. A member's own avoid list is theirs alone: it only lowers that member's
+	// value of a place, never removing it for anyone else (UC-07-0001 step 2).
 	MustVisit []string
 	Avoid     []string
-	// AvoidCategories are categories the nhóm ruled out through their members' avoid lists.
-	AvoidCategories []string
 }
 
 // PlanPreference is one member's YÊU CẦU CÁ NHÂN for the trip, flattened from the
@@ -136,6 +137,5 @@ func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
 	}
 	return PlanRequest{
 		Days: raw.Days, BudgetVND: raw.BudgetVND, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
-		AvoidCategories: raw.AvoidCategories,
 	}, nil
 }

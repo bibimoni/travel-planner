@@ -204,18 +204,16 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if in.Defaults.MoneyUnitVND <= 0 {
 		return nil, noFeasible("đơn vị tiền của bộ giải chưa được cấu hình")
 	}
-	// The request's avoid list names places; a member's names categories, which is why it
-	// is folded in by the caller as keywords and matched below.
+	// Only the request's avoid list removes a place, and it names places. A member's avoid
+	// list is applied per member in valueFor: it never takes a place away from the nhóm.
 	avoided := map[string]bool{}
 	for _, place := range in.Request.Avoid {
 		avoided[place] = true
 	}
-	avoidKeywords := append([]string(nil), in.Request.AvoidCategories...)
 	places := make([]Place, 0, len(in.Places))
 	visited := 0
 	for _, place := range in.Places {
-		if place.Kind != "base" && (len(place.Windows) == 0 || avoided[place.PlaceID] ||
-			matchesKeyword(place.Category, avoidKeywords)) {
+		if place.Kind != "base" && (len(place.Windows) == 0 || avoided[place.PlaceID]) {
 			continue
 		}
 		if place.Kind != "base" {
@@ -256,6 +254,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			TravelMode:      in.Defaults.TravelMode,
 		},
 		Travel:       solverTravel{Modes: map[string]solverMode{}, Buckets: in.Defaults.Buckets},
+		StartBase:    in.StartBase,
 		LodgingCost:  map[string]float64{},
 		EndBaseFixed: in.EndBaseFixed,
 	}

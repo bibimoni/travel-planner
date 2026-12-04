@@ -114,7 +114,7 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) (model.Plan
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: withGroupAvoid(in.Request, members), Places: places,
+		Request: in.Request, Places: places,
 		StartBase: startBase, EndBaseFixed: startBase, Defaults: s.config.Defaults,
 	})
 	if err != nil {
@@ -358,15 +358,4 @@ func asPlanMembers(members []model.PlanMember) []PlanMember {
 		})
 	}
 	return plan
-}
-
-// withGroupAvoid folds the nhóm's avoid lists into the request: a place type any member
-// ruled out is never sent to anyone, which is the fairness rule of UC-07-0001 step 2.
-func withGroupAvoid(request model.PlanRequest, members []model.PlanMember) model.PlanRequest {
-	categories := append([]string(nil), request.AvoidCategories...)
-	for _, member := range members {
-		categories = append(categories, member.Avoid...)
-	}
-	request.AvoidCategories = categories
-	return request
 }
