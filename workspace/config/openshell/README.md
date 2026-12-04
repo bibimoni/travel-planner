@@ -77,6 +77,9 @@ CI or a developer should run.
   sandbox is a plain container with host networking and no Docker DNS.
 - Everything else is denied by default; the supervisor log shows
   `DENIED … reason:policy_dns_ineligible`.
+- `gateway.toml` enables driver config only for the approved `harness-config` named volume.
+  Compose labels it `openshell.ai/sandbox-attachable`; the provisioner mounts it read-only at
+  `/config/harness` with Docker driver config, not an SSH upload or host bind mount.
 
 ## Known limitations
 

@@ -7,7 +7,8 @@ COPY test ./test
 RUN npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:22-alpine
-RUN mkdir -p /sandbox && chown 1000:1000 /sandbox
+RUN apk add --no-cache curl \
+ && mkdir -p /sandbox && chown 1000:1000 /sandbox
 WORKDIR /sandbox
 COPY --from=build --chown=1000:1000 /sandbox/node_modules ./node_modules
 COPY --from=build --chown=1000:1000 /sandbox/dist ./dist

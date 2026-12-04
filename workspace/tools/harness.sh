@@ -79,6 +79,9 @@ up)
   render "$workspace/.openshell"
   # Build one image for both sandbox and dev; config is refreshed without rebuilding it for prompts.
   docker build -q -t harmotrek/harness:local "$workspace/harness" >/dev/null
+  docker volume inspect harmotrek_harness-config >/dev/null 2>&1 || \
+    docker volume create --label openshell.ai/sandbox-attachable=true \
+      --label openshell.ai/sandbox-attachable-workspace=default harmotrek_harness-config >/dev/null
   docker run --rm -v "$workspace/config/harness:/config/harness:ro" \
     -v harmotrek_harness-config:/out alpine:3.22 sh -c 'cp -a /config/harness/. /out/' >/dev/null
   export HARNESS_SERVICE_TOKEN=${HARNESS_SERVICE_TOKEN:-$(env_value HARNESS_SERVICE_TOKEN)}
@@ -87,9 +90,9 @@ up)
     --from harmotrek/harness:local \
     --policy "$policy" \
     --provider llm \
-    --detach --no-tty \
-    --volume harmotrek_harness-config:/config/harness:ro \
-    --env HARNESS_SERVICE_TOKEN \
+    --detach --no-tty --restart-policy always \
+    --driver-config-json '{"docker":{"mounts":[{"type":"volume","source":"harmotrek_harness-config","target":"/config/harness","read_only":true}]}}' \
+    --env-from HARNESS_SERVICE_TOKEN \
     --env HARNESS_CONFIG=/config/harness/config.yaml \
     --env LLM_BASE_URL="$(env_value LLM_BASE_URL)" \
     -- /usr/local/bin/node /sandbox/dist/src/index.js >/dev/null

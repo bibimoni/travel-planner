@@ -394,3 +394,7 @@ volumes:
   openshell-data:
   openshell-provision-out:
   harness-config:
+    labels:
+      # OpenShell resource admission accepts only explicitly approved named volumes.
+      openshell.ai/sandbox-attachable: "true"
+      openshell.ai/sandbox-attachable-workspace: "default"

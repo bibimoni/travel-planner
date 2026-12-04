@@ -26,6 +26,8 @@ disable_tls = true
 allow_unauthenticated_users = true
 
 [openshell.drivers.docker]
+# Explicit operator opt-in for the approved, read-only Harness config volume.
+allow_driver_config = true
 socket_path = "/var/run/docker.sock"
 # The supervisor container runs with host networking and calls back here, so the port must
 # be the one Compose publishes on the host loopback (8080).
