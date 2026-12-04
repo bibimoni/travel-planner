@@ -1,83 +1,245 @@
-# Deploy HarmoTrek with the reverse Harness transport
+# Single-server deployment
 
-Run Docker Compose from `workspace/` after copying `.env.example` to `.env` and filling every
-secret. `HARNESS_SERVICE_TOKEN` and `AGENT_RUN_TOKEN_SECRET` are independent random secrets.
-`LLM_BASE_URL` and `LLM_API_KEY` select the OpenAI-compatible model endpoint.
+This deployment runs the web app, Gin API, PostgreSQL, Redis, Rust solver workers, the Hoàn Kiếm
+seed job, Nginx, Synapse, monitoring, and the OpenShell-provisioned Harness on one Docker host.
+Only Nginx is public. The Harness has no listener: it claims runs and posts events to Gin outbound
+from its OpenShell sandbox.
 
-## OpenShell (production path)
+```text
+browser ── Nginx ── Gin ── Redis/PostgreSQL
+             │        ▲          │
+             │        │          └── Rust worker replicas
+             └── web   └── claim/events/status ── sandboxed Harness ── LLM
+```
+
+## Prerequisites
+
+- A Linux x86_64 or aarch64 server with Docker Engine and Compose v2 (`docker compose version`).
+  Docker Desktop on macOS also works for local deployment. The OpenShell provisioner has pinned
+  CLI checksums for those two architectures only.
+- A Docker socket at `/var/run/docker.sock`. OpenShell creates sibling Harness/supervisor
+  containers, so the gateway needs that socket; it does not run as a privileged container.
+- Enough disk for Go/Rust/Node builds and the PostgreSQL, Redis, Synapse, and monitoring volumes.
+- TCP port 80 free for Nginx. Grafana additionally binds `127.0.0.1:3000`; Mailpit, when explicitly
+  started for local smoke tests, binds `127.0.0.1:8025`.
+- Outbound access to the image registries, GitHub (the pinned OpenShell CLI download), and the LLM.
+- For the smoke script: Python 3.10+ and Docker Compose on `PATH`. No Python packages are needed.
+
+The checked-in Nginx server is HTTP-only. Put it behind the server's TLS terminator, or add a
+`listen 443 ssl` server and mount its certificate before exposing it to the Internet. Do not expose
+OpenShell's loopback-only ports 8080/8081, PostgreSQL, Redis, the API, or sandbox containers.
+
+## Environment and secrets
+
+From `workspace/`:
+
+```sh
+cp .env.example .env
+chmod 600 .env
+# Edit .env, then validate the fully interpolated Compose model without printing it.
+docker compose config --quiet
+```
+
+`.env` is ignored by Git and is the only file that receives secrets. Generate each independent
+secret with `openssl rand -hex 32`; do not reuse `change-me`, a password, or one secret in another
+setting. In particular, `AGENT_RUN_TOKEN_SECRET` and `HARNESS_SERVICE_TOKEN` have different trust
+boundaries and must differ.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `APP_ENVIRONMENT` | yes | Use `production` on a server; `development` enables Gin debug/CORS and Swagger. |
+| `AUTH_ACCESS_TOKEN_SECRET` | yes | Gin user access-token HS256 secret. |
+| `AGENT_RUN_TOKEN_SECRET` | yes | Gin's short-lived, per-run tool/event token secret. |
+| `HARNESS_SERVICE_TOKEN` | yes | Shared secret accepted only on the Harness claim route. |
+| `POSTGRES_PASSWORD` | yes | PostgreSQL superuser, used by initial provisioning. |
+| `HARMOTREK_MIGRATOR_PASSWORD` | yes | Migration role password. |
+| `HARMOTREK_API_PASSWORD` | yes | Runtime API/seed database role password. |
+| `SYNAPSE_DB_PASSWORD` | yes | Synapse database role password. |
+| `MONITOR_DB_PASSWORD` | yes | Monitoring database role password. |
+| `REDIS_PASSWORD` | yes | Redis and all queue clients. |
+| `SYNAPSE_REGISTRATION_SHARED_SECRET`, `SYNAPSE_MACAROON_SECRET_KEY`, `SYNAPSE_FORM_SECRET` | yes | Synapse secrets. |
+| `MATRIX_JWT_SECRET` | yes | HS256 secret shared by Gin and Synapse. |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | yes | SeaweedFS S3 credentials used by Gin. |
+| `GRAFANA_ADMIN_PASSWORD` | yes | Local Grafana administrator password. |
+| `AUTH_SECRET` | yes | Auth.js/Next.js secret. |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | optional | Google sign-in; leave empty to disable it. |
+| `LLM_BASE_URL`, `LLM_API_KEY` | yes | OpenAI-compatible LLM endpoint and real key. |
+| `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` | deployment-dependent | External SMTP; the default host is the local `mailpit` service. |
+
+`SMTP_HOST` may be added to `.env`; `smtp.port` and the sender address are non-secret settings in
+`config/api/config.yaml`. Local registration smoke tests use Mailpit and need no SMTP credentials.
+For local LLM credentials, the repository convention is to source `~/.zshrc` and copy
+`$BIOTURING_LLM_URL`/`$BIOTURING_LLM_TOKEN` into the two LLM entries without committing or logging
+them.
+
+The current OpenShell policy supports an HTTPS LLM on port 443 and a `/v1/**` provider path. For a
+different port or base path, change both `config/openshell/policy.yaml` and `llm-profile.yaml`, then
+recreate the sandbox as described below. Non-secret application limits stay in
+`config/<service>/config.yaml`, not in source code or `.env`.
+
+Database passwords are consumed by PostgreSQL's first-boot scripts. Changing them in `.env` does not
+rotate an existing database role; rotate roles explicitly during maintenance. Never run `down -v`
+against a deployment whose data must survive.
+
+## Cold start
+
+Run exactly one OpenShell gateway per Docker daemon. Check before the first start:
+
+```sh
+docker ps --filter ancestor=quay.io/ai-openshell/gateway:0.1.11
+```
+
+If another installation owns a gateway on this socket, coordinate with that owner: two gateways can
+stop one another's sandboxes. Separate test projects must share the existing gateway and use unique
+sandbox/provider/config-volume names rather than starting a competing gateway.
+
+Then start everything from `workspace/`:
 
 ```sh
 docker compose up -d --build
+docker compose ps -a
+docker compose logs --no-color migrate seed openshell-provision
 ```
 
-This builds the API and `harmotrek/harness:local`, starts the gateway, and runs the provisioner.
-The provisioner imports the model provider, holds the real `LLM_API_KEY` in OpenShell, populates
-the read-only Harness config volume, and creates the sandbox. The sandbox receives a placeholder
-key instead. It can reach only the configured LLM host and the API's fixed address.
+Expected steady state:
 
-Run only one OpenShell gateway per Docker daemon. A second gateway watching the same socket
-can stop this sandbox during its supervisor check; separate test sandboxes need distinct names
-on the shared gateway, not another gateway. To check sustained process health as well as policy
-and outbound access, run `OPENSHELL_SMOKE_SECONDS=45 tools/openshell-smoke.sh`.
+- long-running services are `running` (healthy where a healthcheck exists), including two `worker`
+  replicas by default;
+- `migrate`, `seed`, `harness-image`, `harness-config`, `openshell-init`, and
+  `openshell-provision` are one-shot jobs with exit code 0;
+- the provisioner has imported the LLM profile/provider and created one Ready Harness sandbox;
+- OpenShell's sandbox and supervisor are sibling Docker containers, so they also appear in
+  `docker ps`, not as ordinary long-running Compose services.
 
-There is no Harness listener and no Gin → Harness HTTP client:
+`seed` is idempotent by OSM id. The provisioner is also idempotent: an existing profile, provider,
+or sandbox is left alone. It gives the real LLM key only to OpenShell's provider store; the Harness
+receives an `openshell:resolve:*` placeholder. Its rendered policy permits only the LLM host and
+Gin's fixed private Compose address.
 
-```text
-browser ──SSE── Gin ──claim/events/status── Harness ── outbound only
-                    ▲                         │
-                    └────── run + tool tokens ┘
-OpenShell provider ── actual LLM key; Harness only sees a placeholder
+Check the sandbox and its isolation with the bundled OpenShell CLI container or an installed
+OpenShell 0.1.11 CLI. With an installed CLI:
+
+```sh
+OPENSHELL_SMOKE_SECONDS=45 tools/openshell-smoke.sh
 ```
 
-- Claim: `POST /internal/harness/runs/claim`, Bearer `HARNESS_SERVICE_TOKEN` only.
-- Events/status: `/internal/harness/runs/:run_id...`, that run's Bearer token only.
-- A claimed child is killed on completion, 410, cancellation, or its deadline.
-- `/internal` is not routed through Nginx and the API has no published host port.
+Do not start the `dev` profile for the production check: its plain Harness container is a local
+fallback and would compete for runs with the real sandbox.
 
-To edit `config/harness/config.yaml`, `SYSTEM.md`, `models.json` or a skill without rebuilding the
-Harness image, refresh the config volume and recreate **only the sandbox in the stack you own**:
+## Full-stack smoke through Nginx
+
+Use a disposable deployment with a real `LLM_API_KEY`. The smoke script starts Mailpit only when it
+is not already running, stops only a Mailpit it started, inserts a disposable terms version, then
+uses public HTTP APIs to register a unique user and create a chuyến đi. It then:
+
+1. verifies `POST /internal/harness/runs/claim` through Nginx returns **404**;
+2. asks one free question through Nginx and requires a completed, non-empty LLM answer;
+3. asks for a two-day Hoàn Kiếm plan, requires a `suggest_itinerary` tool result from the real Rust
+   worker, and prints both user/assistant transcripts;
+4. keeps that solver-produced plan and verifies it in the kept-plan list.
+
+```sh
+python3 tools/full-stack-smoke.py --self-test
+python3 tools/full-stack-smoke.py
+# For an isolated local port override:
+SMOKE_BASE_URL=http://127.0.0.1:18080 \
+SMOKE_MAILPIT_URL=http://127.0.0.1:18025 \
+python3 tools/full-stack-smoke.py
+```
+
+The script inherits `COMPOSE_PROJECT_NAME` and `COMPOSE_FILE`, so the same isolated Compose project
+and overrides used for `up` must be present in its environment. It creates persistent smoke rows;
+do not run it on a production database unless those rows are acceptable. Record `docker compose ps
+-a` afterward. A clean disposable deployment may then be removed by its owner with
+`docker compose down`; add `-v` only when its database and other volumes are intentionally
+ disposable.
+
+## Harness transport and runtime configuration
+
+There is no Gin → Harness HTTP client and no Harness port to publish:
+
+- claim: `POST /internal/harness/runs/claim`, Bearer `HARNESS_SERVICE_TOKEN` only;
+- events/status: `/internal/harness/runs/:run_id...`, that run's Bearer token only;
+- Nginx explicitly returns 404 for `/internal/harness/*`, and Gin has no published host port;
+- a claimed Pi child is killed on completion, 410, cancellation, or its deadline.
+
+Harness model, run timeout, concurrency, tool cap, retry/cancel/flush/HTTP intervals are in
+`config/harness/config.yaml`. Gin's claim wait/timeout, liveness TTL, queue lease, run timeout, and
+run-token TTL are in `config/api/config.yaml`. Keep Gin's run timeout below the token TTL, the queue
+lease above the run timeout, and the Harness HTTP timeout above Gin's claim long-poll. A solver
+wait exceeding `plans.suggest_timeout` is `ASSISTANT_UNAVAILABLE` (lỗi), not `NO_FEASIBLE_PLAN`.
+
+After changing `SYSTEM.md`, `models.json`, skills, or Harness config, refresh the named config
+volume and recreate only this deployment's sandbox. Without a host CLI, use the pinned CLI already
+in the provisioner image:
 
 ```sh
 docker compose up -d --force-recreate harness-config
-# recreate your own sandbox, then:
+docker compose run --rm --no-deps --entrypoint openshell openshell-provision \
+  --gateway-endpoint http://host.docker.internal:8080 sandbox delete harmotrek-harness
 docker compose up -d --force-recreate openshell-provision
 ```
 
-Use `tools/openshell-smoke.sh` for the policy, key isolation, mounted config, live process and
-outbound claim checks. Do not run a destructive reset of the shared `harmotrek` project from a
-ticket worktree.
+For a non-default sandbox name, replace `harmotrek-harness` everywhere. Recreating only the Compose
+provisioner does not replace an existing sandbox; that is why the delete step is necessary.
 
-## Plain container (local `dev` path)
+## Scale solver workers
 
-Use the same image and config files without creating an OpenShell sandbox:
+The default is two replicas. Each replica runs `worker.concurrency` takes and spends up to
+`solver.time_limit_s` per solve:
 
 ```sh
-docker compose --profile dev up -d --build harness
-workspace/tools/dev-harness-smoke.sh   # run from workspace/
+# Example: 4 processes × config worker.concurrency=2 = at most 8 in-flight takes.
+docker compose up -d --scale worker=4 worker
+docker compose ps worker
 ```
 
-The container binds `./config/harness` read-only, opens no host port, and claims from the API
-outbound. Prompt and skill edits therefore appear immediately on restart. This direct path may
-receive an explicit local `LLM_API_KEY`; it is just `openshell-placeholder` when no key is set.
-The smoke script checks the process, image, credentials, mount, missing host port and outbound
-claim, not an obsolete `/probe` endpoint.
+Scale back with the same command and a lower count. CPU limits, `worker.concurrency`,
+`solver.time_limit_s`, `solver.max_days`, K, money unit, and queue leases are in
+`config/worker/config.yaml`; after editing them, recreate workers and the API/seed consumers that
+read the shared money-unit file. Worker jobs use Redis `BLMOVE` leases, so an unacknowledged job
+returns after `queue.visibility_timeout_s`. Scaling workers does not increase the Harness's
+`max_concurrent_runs`; tune that independently only after considering LLM and API capacity.
 
-## Configuration and test commands
+## Upgrade the Pi or OpenShell pins
 
-Harness tunables (model, run timeout, concurrency, tool cap, flush/cancel/retry/HTTP intervals)
-are in `config/harness/config.yaml`; no durations or model IDs belong in code. Gin's claim wait,
-claim timeout, liveness TTL, queue lease, run timeout and token TTL are in `config/api/config.yaml`.
-The Gin timeout must stay below the run-token TTL and the queue lease must outlast the run.
+Both are deliberately pinned. Upgrade one at a time on a disposable deployment, review its release
+notes, run its tests and the real smoke script, and record the new versions and checksums.
+
+**Pi (currently 1.7.0):**
+
+1. Update the exact `@earendil-works/pi-coding-agent` version in `harness/package.json` and regenerate
+   `harness/package-lock.json` with npm. Do not use a floating range.
+2. Review RPC event/model compatibility; update `config/harness/models.json` and the configured model
+   only when intentionally changing the model too.
+3. Run `cd harness && npm ci --ignore-scripts && npm test`, then rebuild the Harness image and recreate
+   the sandbox. Run the free-question and planning smoke, including Giữ.
+
+**OpenShell gateway and CLI (currently 0.1.11):**
+
+1. Update both gateway image references in `compose.yaml`, `OPENSHELL_VERSION` in
+   `docker/openshell/Dockerfile`, and the release SHA256 values for **both** supported architectures.
+   Verify checksums against the intended GitHub release; never disable checksum verification.
+2. Review `gateway.toml`, provider-profile, policy, and driver-config migration notes. Re-render and
+   validate the policy rather than assuming an old v0.x configuration remains compatible.
+3. During a maintenance window, delete this deployment's sandbox, recreate the gateway/provisioner,
+   and verify one gateway is healthy. Run `OPENSHELL_SMOKE_SECONDS=45 tools/openshell-smoke.sh` and
+   the full-stack smoke before opening traffic.
+
+## Test and operations commands
 
 ```sh
 cd harness && npm ci --ignore-scripts && npm test
-# opt-in, only when real credentials are available:
+# Opt-in real-LLM unit smoke (fake Gin), not a substitute for the Nginx smoke:
 HARNESS_LLM_SMOKE=1 LLM_BASE_URL=... LLM_API_KEY=... npm run test:llm
+
+cd ../worker && cargo test
 
 cd ../server
 make check
-make test-integration  # requires real Postgres and disposable Redis DB 15
+make test-integration  # real Postgres plus disposable Redis DB 15; see Makefile env inputs
 ```
 
-The real-LLM test is skipped unless both `HARNESS_LLM_SMOKE=1` and `LLM_API_KEY` are present.
-It runs one free question through the fake Gin transport and prints the returned transcript.
+For routine inspection use `docker compose ps -a`, targeted `docker compose logs`, and Docker's
+OpenShell sibling-container status. Preserve volumes with `docker compose down`. Never use a broad
+`harmotrek*` container/volume cleanup command: it can destroy another worktree's running stack.
