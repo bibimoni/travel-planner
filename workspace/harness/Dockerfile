@@ -1,16 +1,16 @@
-# Stub Harness image: the shape the real Harness will ship in (ticket 03), inside OpenShell.
-# uid 1000 matches process.run_as_user in config/openshell/policy.yaml; OpenShell refuses a
-# sandbox whose image cannot be used by that identity (WORKDIR must be writable by it).
-FROM node:22-alpine
-
-RUN apk add --no-cache curl \
- && mkdir -p /sandbox \
- && chown 1000:1000 /sandbox
-
+FROM node:22-alpine AS build
 WORKDIR /sandbox
+COPY package.json package-lock.json tsconfig.json ./
+RUN npm ci --ignore-scripts
+COPY src ./src
+COPY test ./test
+RUN npm run build && npm prune --omit=dev --ignore-scripts
+
+FROM node:22-alpine
+RUN mkdir -p /sandbox && chown 1000:1000 /sandbox
+WORKDIR /sandbox
+COPY --from=build --chown=1000:1000 /sandbox/node_modules ./node_modules
+COPY --from=build --chown=1000:1000 /sandbox/dist ./dist
 USER 1000:1000
-
-COPY --chown=1000:1000 stub.mjs /sandbox/stub.mjs
-
-EXPOSE 8080
-CMD ["node", "/sandbox/stub.mjs"]
+# Outbound-only: no listener or published port; config/harness is mounted read-only.
+CMD ["node", "/sandbox/dist/src/index.js"]

@@ -1,0 +1,19 @@
+api_url: http://172.28.0.20:8080
+pi_cli_path: /sandbox/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js
+extension_path: /sandbox/dist/src/gin-tools.js
+agent_dir: /config/harness
+system_prompt: /config/harness/SYSTEM.md
+skills:
+  - /config/harness/skills/faq
+  - /config/harness/skills/suggest-itinerary
+cwd: /sandbox
+model: kimi-k3.1-pro
+provider: harmotrek
+run_timeout: 120s
+flush_interval: 50ms
+cancel_poll_interval: 1s
+retry_interval: 1s
+# Exceeds Gin's 25s claim long-poll.
+http_timeout: 35s
+max_concurrent_runs: 2
+max_tool_calls: 8
