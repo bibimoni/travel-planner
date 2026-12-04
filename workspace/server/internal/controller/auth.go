@@ -21,6 +21,18 @@ func NewAuthController(uc usecase.AuthUsecase, secureCookies bool) *AuthControll
 	return &AuthController{uc: uc, secureCookies: secureCookies}
 }
 
+// CurrentTerms implements UC-01-0001.
+//
+//	@Summary	Get the current Terms of Use and Privacy Policy
+//	@Tags		auth
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody{data=termsResponse}
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Router		/api/v1/terms/current [get]
+func (ac *AuthController) CurrentTerms() gin.HandlerFunc {
+	return Invoke(toCurrentTermsInput, ac.uc.CurrentTerms, writeTerms)
+}
+
 // Register implements UC-01-0001.
 //
 //	@Summary	Send a registration verification code
@@ -203,6 +215,20 @@ func toLoginInput(c *gin.Context) (*usecase.LoginInput, error) {
 	return &usecase.LoginInput{Email: request.Email, Password: request.Password,
 		AcceptedTermsVersion: request.AcceptedTermsVersion, ReturnTo: request.ReturnTo,
 		DeviceInfo: c.Request.UserAgent(), ClientIP: c.ClientIP()}, nil
+}
+
+func toCurrentTermsInput(*gin.Context) (*usecase.CurrentTermsInput, error) {
+	return &usecase.CurrentTermsInput{}, nil
+}
+
+// termsResponse.Version is what Register expects in accepted_terms_version.
+type termsResponse struct {
+	Version string `json:"version"`
+	Content string `json:"content"`
+}
+
+func writeTerms(c *gin.Context, out *usecase.CurrentTermsOutput) {
+	response.OK(c, termsResponse{Version: out.Terms.Version, Content: out.Terms.Content})
 }
 
 type registerRequest struct {

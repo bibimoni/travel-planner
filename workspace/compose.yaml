@@ -88,6 +88,23 @@ services:
       postgres: { condition: service_healthy }
     restart: "no"
 
+  # Dev-only data (e.g. a terms row so registration works). Runs after migrate,
+  # unlike config/postgres/initdb, which runs before any table exists.
+  seed-dev:
+    image: harmotrek/postgres:19-postgis   # reuses the built postgres image for psql
+    profiles: ["dev"]
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/01-terms.sql"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: harmotrek
+      PGUSER: harmotrek_migrator
+      PGPASSWORD: ${HARMOTREK_MIGRATOR_PASSWORD:?}
+    volumes:
+      - ./config/postgres/seed:/seed:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
   mailpit:
     <<: *restart
     image: axllent/mailpit:v1.27.8

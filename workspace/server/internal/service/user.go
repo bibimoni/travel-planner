@@ -20,6 +20,7 @@ type UserService interface {
 	ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error)
 	RemoveAvatar(ctx context.Context, userID string) (model.User, error)
 	CurrentTermsVersion(ctx context.Context) (string, error)
+	CurrentTerms(ctx context.Context) (model.Terms, error)
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
 }
 
@@ -81,6 +82,10 @@ func (s *userService) UpdateProfile(ctx context.Context, userID string, displayN
 
 func (s *userService) CurrentTermsVersion(ctx context.Context) (string, error) {
 	return s.users.CurrentTermsVersion(ctx)
+}
+
+func (s *userService) CurrentTerms(ctx context.Context) (model.Terms, error) {
+	return s.users.CurrentTerms(ctx)
 }
 
 func (s *userService) AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error) {
