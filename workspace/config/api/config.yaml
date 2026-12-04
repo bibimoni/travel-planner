@@ -100,7 +100,7 @@ requests:
 # Phương án lịch trình: the instance builder, the solve queue and the collection loop
 # (UC-07-0001/0002). Every limit and weight lives here, not in code.
 plans:
-  suggest_timeout: 60s        # a suggestion waits this long for the solver before NO_FEASIBLE_PLAN
+  suggest_timeout: 60s        # a silent solver ends as ASSISTANT_UNAVAILABLE (lỗi), never NO_FEASIBLE_PLAN
   queue:
     name: plan:solve:queue
     # Results the worker publishes; Gin BLMOVEs them into `processing` and only removes

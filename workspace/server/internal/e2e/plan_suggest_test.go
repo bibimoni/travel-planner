@@ -205,6 +205,36 @@ func TestUC_07_0001_Basic_SuggestByTool(t *testing.T) {
 	assert.Equal(t, int64(1), plans, "the plan is stored against the run that asked for it")
 }
 
+// TestUC_07_0001_Extra_BaseIsNotMandatory reproduces the real solver blocker: the hotel is
+// the route's start/end, not a mandatory POI; an explicitly requested place stays mandatory.
+func TestUC_07_0001_Extra_BaseIsNotMandatory(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-base-mandatory", "Mai")
+	worker.answerFeasible()
+
+	suggested := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20",
+		"must_visit": []string{placeIDNamed(t, app, "0 km")},
+	})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+
+	instance := enqueuedInstance(t, worker)
+	baseCount, requestedCount := 0, 0
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		if place["kind"] == "base" {
+			baseCount++
+			assert.Equal(t, false, place["mandatory"], "the start/end hotel is not a mandatory POI visit")
+		}
+		if place["name"] == "0 km" {
+			requestedCount++
+			assert.Equal(t, true, place["mandatory"], "the request's must_visit place remains mandatory")
+		}
+	}
+	assert.Equal(t, 1, baseCount)
+	assert.Equal(t, 1, requestedCount)
+}
+
 // TestUC_07_0001_Exception_NoFeasiblePlan is the exception flow: nothing fits, and the
 // member is told why instead of getting a half-made plan.
 func TestUC_07_0001_Exception_NoFeasiblePlan(t *testing.T) {
@@ -269,6 +299,28 @@ func TestUC_07_0001_Exception_SolverKeepsSilent(t *testing.T) {
 
 	suggested := suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
 	assert.Equal(t, http.StatusServiceUnavailable, suggested.code(), suggested.body())
+	assert.Equal(t, "ASSISTANT_UNAVAILABLE", suggested.envelope(t).Code)
+	assert.NotEqual(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
+}
+
+// TestUC_07_0001_Exception_SolverTimeoutFailsToolRun keeps the run/tool path aligned with
+// the button: a silent solver is an unavailable assistant, never a feasible-looking answer.
+func TestUC_07_0001_Exception_SolverTimeoutFailsToolRun(t *testing.T) {
+	app, poller, worker := newPlanApp(t, func(c *config.Config) { c.Plans.SuggestTimeout = 300 * time.Millisecond })
+	member := seedRequestUser(t, app, "plan-tool-silent", "Bình")
+	worker.keepSilent()
+
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Gợi ý phương án 2 ngày"), func() {
+		call := poller.next(t)
+		answer := suggestByTool(t, app, call.Token, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		assert.Equal(t, http.StatusServiceUnavailable, answer.status, answer.toolReply)
+		assert.Equal(t, "ASSISTANT_UNAVAILABLE", answer.code)
+		assert.NotEqual(t, "NO_FEASIBLE_PLAN", answer.code)
+		require.Equal(t, http.StatusOK, poller.postEvents(t, call,
+			runStarted(call.RunID), `{"type":"RUN_ERROR","message":`+quote(answer.toolReply)+`}`))
+	})
+	requestID := requestIDFromRunStarted(t, sent)
+	assert.Equal(t, "failed", waitForRequest(t, app, member, requestID))
 }
 
 // TestUC_07_0001_Exception_MissingParameters asks for what the input needs before queueing.

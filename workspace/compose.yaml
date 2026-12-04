@@ -44,7 +44,8 @@ services:
       args:
         # NEXT_PUBLIC_* are compiled into the bundle, so they are build arguments.
         # Same-origin paths: Nginx routes them (config/nginx/conf.d/harmotrek.conf).
-        NEXT_PUBLIC_API_URL: /api
+        NEXT_PUBLIC_API_URL: /api/v1
+        NEXT_PUBLIC_API_MOCKING: "off"
         NEXT_PUBLIC_MATRIX_HOMESERVER_URL: ""
         NEXT_PUBLIC_GRAFANA_URL: /grafana
     image: harmotrek/web:local
@@ -122,7 +123,8 @@ services:
     build: ./server
     image: harmotrek/api:local
     # The money unit comes from the worker's config, so both convert fees the same way.
-    command: ["/api-seed", "-config", "/config/api/config.yaml",
+    entrypoint: ["/api-seed"]
+    command: ["-config", "/config/api/config.yaml",
               "-worker-config", "/config/worker/config.yaml",
               "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
     volumes:

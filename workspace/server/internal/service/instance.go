@@ -292,7 +292,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			ID: place.PlaceID, Name: place.Name, Kind: place.Kind, Lat: place.Lat, Lon: place.Lon,
 			Duration: float64(place.VisitMinutes), Fee: float64(place.CostVND) / unit,
 			FeeKind: place.FeeKind, Capacity: place.Capacity,
-			Mandatory: mustVisit[place.PlaceID] || place.Kind == "base",
+			Mandatory: mustVisit[place.PlaceID],
 			Values:    map[string]float64{}, Fatigue: place.Fatigue, Category: place.Category,
 		}
 		if place.Kind != "base" {

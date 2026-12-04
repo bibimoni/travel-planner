@@ -11,8 +11,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/seed ./cmd/seed
 
 FROM scratch
-# CA roots for outbound HTTPS (Sentry, OpenRouter, Synapse over TLS).
+# CA roots for outbound HTTPS and tzdata for Asia/Ho_Chi_Minh plan timestamps.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=build /out/api /api
 COPY --from=build /out/seed /api-seed
 # scratch has no /etc/passwd; run as the conventional "nobody" UID/GID.
