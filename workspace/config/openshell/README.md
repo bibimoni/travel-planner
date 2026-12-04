@@ -100,6 +100,11 @@ CI or a developer should run.
 - **The image must be usable by the sandbox identity.** `process.run_as_user: "1000"` means the
   image's `WORKDIR` must belong to uid 1000, otherwise `sandbox create` fails with
   `OCI WorkingDir is not usable by the sandbox identity`.
-- **Verified on OrbStack for macOS, not Docker Desktop.** Docker Desktop was not available here
-  and is untested; the Docker-driver assumptions (host networking, `host.docker.internal`) may
-  differ there.
+- **Real-Harness runtime acceptance is not yet green.** Repeated isolated OrbStack runs loaded
+  config/models and started the poller, then logged `Sandbox boundary received termination signal`
+  and `Sandbox Protocol connection lost` before a claim or LLM run, ending in `ContainerExited`.
+  The previous stub stayed healthy with the same gateway, real provider and named volume, and
+  returned 200 from health/probe. This is a current Harness/runtime issue, not evidence that
+  OpenShell or the mount is unusable; production readiness is not claimed until it is resolved.
+- **Earlier provisioning was verified on OrbStack for macOS, not Docker Desktop.** The Docker-driver
+  assumptions (host networking, `host.docker.internal`) may differ there.
