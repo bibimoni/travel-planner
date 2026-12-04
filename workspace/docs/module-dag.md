@@ -28,6 +28,10 @@ graph LR
     AuditService
   end
 
+  subgraph adapters
+    SolveQueue
+  end
+
   subgraph middleware
     Authenticate
     RequireTripRole
@@ -95,15 +99,22 @@ graph LR
 
   FAQService --> AgentToolUC
   RunTokenService --> AgentToolUC
+  PlanUC --> AgentToolUC
 
   PlaceService --> PlaceUC
   RequirementService --> PlaceUC
 
   PlanService --> PlanUC
-  RequirementService --> PlanUC
-  PlaceService --> PlanUC
   TripService --> PlanUC
-  MessageService --> PlanUC
+  MemberService --> PlanUC
+  PlaceService --> PlanUC
+  RequirementService --> PlanUC
+  SystemRequestService --> PlanService
+  RequirementService --> PlanService
+  PlaceService --> PlanService
+  TripService --> PlanService
+  SolveQueue --> PlanService
+  PlanService --> PlanCollector
 
   TripService --> TripRunUC
   PlanService --> TripRunUC

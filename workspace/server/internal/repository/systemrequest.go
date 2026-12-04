@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -96,6 +97,9 @@ type SystemRequestRepository interface {
 	OpenFor(ctx context.Context, id, senderID, tripID string) (bool, error)
 	// StatusIn reports whether the request still has one of the given statuses.
 	StatusIn(ctx context.Context, id string, statuses ...model.RequestStatus) (bool, error)
+	// LinkPlan records the one phương án this request produced, so anyone holding the
+	// request can read the plan back.
+	LinkPlan(ctx context.Context, requestID, planID string) error
 	// SaveAnswer stores the exchange as member and AI messages and links it to the request.
 	SaveAnswer(ctx context.Context, turn AnswerTurn) error
 	// Finish sets the terminal status and answer status; the first terminal write wins.
@@ -265,6 +269,14 @@ func (r *systemRequestRepository) OpenFor(ctx context.Context, id, senderID, tri
 	return count == 1, nil
 }
 
+func (r *systemRequestRepository) LinkPlan(ctx context.Context, requestID, planID string) error {
+	if err := r.db.WithContext(ctx).Table("system_requests").Where("request_id = ?", requestID).
+		Update("itinerary_id", planID).Error; err != nil {
+		return fmt.Errorf("link plan %s to request %s: %w", planID, requestID, mapErr(err))
+	}
+	return nil
+}
+
 func (r *systemRequestRepository) StatusIn(ctx context.Context, id string, statuses ...model.RequestStatus) (bool, error) {
 	var count int64
 	err := r.db.WithContext(ctx).Table("system_requests").
@@ -281,7 +293,7 @@ func (r *systemRequestRepository) SaveAnswer(ctx context.Context, turn AnswerTur
 			ConversationID string              `gorm:"column:conversation_id"`
 			Status         model.RequestStatus `gorm:"column:status"`
 		}
-		if err := tx.Table("system_requests").Select("conversation_id, status").
+		if err := tx.Table("system_requests").Select("conversation_id, status").Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("request_id = ?", turn.RequestID).First(&row).Error; err != nil {
 			return fmt.Errorf("read request %s: %w", turn.RequestID, err)
 		}
@@ -307,8 +319,18 @@ func (r *systemRequestRepository) SaveAnswer(ctx context.Context, turn AnswerTur
 		if err := tx.Create(&systemMessageRow{MessageID: answerID, Type: "ai"}).Error; err != nil {
 			return fmt.Errorf("insert system message: %w", err)
 		}
+		// An answer written while its request is still processing streams; one that arrives
+		// after the request already ended (a cancel or a failure won the race) is born in
+		// that request's terminal state, so nothing is left `streaming` forever.
+		answerStatus, finishedAt := model.AIMessageStreaming, (*time.Time)(nil)
+		if row.Status != model.RequestProcessing {
+			answerStatus = terminalAnswerStatus(row.Status)
+			now := time.Now()
+			finishedAt = &now
+		}
 		if err := tx.Create(&aiMessageRow{
-			MessageID: answerID, AGUIMessageID: answerID, Model: nullable(turn.Model), Status: model.AIMessageStreaming,
+			MessageID: answerID, AGUIMessageID: answerID, Model: nullable(turn.Model),
+			Status: answerStatus, FinishedAt: finishedAt,
 		}).Error; err != nil {
 			return fmt.Errorf("insert ai message: %w", err)
 		}
@@ -323,6 +345,19 @@ func (r *systemRequestRepository) SaveAnswer(ctx context.Context, turn AnswerTur
 		return tx.Table("system_requests").Where("request_id = ?", turn.RequestID).
 			Update("result_message_id", answerID).Error
 	})
+}
+
+// terminalAnswerStatus is the ai_messages status that matches a request's terminal state.
+func terminalAnswerStatus(status model.RequestStatus) string {
+	switch status {
+	case model.RequestCancelled:
+		return model.AIMessageCancelled
+	case model.RequestFailed:
+		return model.AIMessageFailed
+	default:
+		// A completed request's answer is written by the run that completed it.
+		return model.AIMessageCompleted
+	}
 }
 
 func (r *systemRequestRepository) Finish(ctx context.Context, p FinishSystemRequestParams) (bool, error) {

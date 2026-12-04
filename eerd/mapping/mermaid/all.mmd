@@ -209,6 +209,7 @@ erDiagram
     jsonb input_messages
     request_status status
     jsonb result
+    uuid itinerary_id FK
     timestamptz created_at
     timestamptz finished_at
   }
@@ -395,6 +396,13 @@ erDiagram
     plan_feasibility feasibility
     jsonb input_snapshot
     timestamptz deleted_at
+    text title
+    int kept_seq
+    solve_status solve_status
+    timestamptz solve_deadline_at
+    text solve_reason
+    jsonb solve_output
+    timestamptz solve_finished_at
   }
   reference_trips {
     uuid itinerary_id PK,FK
@@ -422,6 +430,8 @@ erDiagram
     text description
     trip_status status
     timestamptz created_at
+    date start_date
+    date end_date
     timestamptz confirmed_at
     timestamptz started_at
     timestamptz ended_at
@@ -592,6 +602,7 @@ erDiagram
   system_requests ||--o{ system_requests : "retry_of_id"
   member_messages ||--o| system_requests : "source_message_id"
   system_messages ||--o| system_requests : "result_message_id"
+  itinerary_plans ||--o{ system_requests : "itinerary_id"
   travelers ||--o{ personal_requirements : "user_id"
   trips ||--o{ personal_requirements : "trip_id"
   places ||--o{ personal_requirement_places : "place_id"

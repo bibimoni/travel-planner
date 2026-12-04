@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -22,7 +23,11 @@ type CreateTripParams struct {
 	CreatorID      string // becomes the nhóm's Trưởng nhóm
 }
 
+// TripRepository reads and writes the chuyến đi and its planned dates.
 type TripRepository interface {
+	// SetDates records the days a trip was planned for; a suggestion needs them to give
+	// the solver's absolute minutes a real date.
+	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// Create stores the group, its conversation, the trip and the creator's leader stint in one transaction.
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
 	// GetByID returns model.ErrNotFound when no trip has this id.
@@ -62,6 +67,15 @@ func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.
 		return model.Trip{}, err
 	}
 	return r.GetByID(ctx, tripID)
+}
+
+func (r *tripRepository) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
+	result := r.db.WithContext(ctx).Table("trips").Where("trip_id = ?", tripID).
+		Updates(map[string]any{"start_date": start, "end_date": end})
+	if result.Error != nil {
+		return fmt.Errorf("set trip dates: %w", result.Error)
+	}
+	return nil
 }
 
 func (r *tripRepository) GetByID(ctx context.Context, id string) (model.Trip, error) {

@@ -42,6 +42,7 @@ type Config struct {
 	Storage       Storage       `koanf:"storage"`
 	Notifications Notifications `koanf:"notifications"`
 	Requests      Requests      `koanf:"requests"`
+	Plans         Plans         `koanf:"plans"`
 	Harness       Harness       `koanf:"harness"`
 	Agent         Agent         `koanf:"agent"`
 	CORS          CORS          `koanf:"cors"`
@@ -172,6 +173,63 @@ type Requests struct {
 	Tools             []string      `koanf:"tools"`
 }
 
+// Plans holds the phương án settings: the solve queue, the collection loop and the
+// defaults the instance builder fills in from the solver's research instance.
+type Plans struct {
+	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
+	Queue          PlanQueue     `koanf:"queue"`
+	Defaults       PlanDefaults  `koanf:"defaults"`
+	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
+	// only money unit in the system; this service reads it instead of keeping a copy.
+	WorkerConfigPath string `koanf:"worker_config_path"`
+	// WorkerMoneyUnitVND is that value, loaded from WorkerConfigPath during Load.
+	WorkerMoneyUnitVND int64 `koanf:"-"`
+}
+
+type PlanQueue struct {
+	Name              string        `koanf:"name"`
+	ResultsName       string        `koanf:"results_name"`
+	ProcessingName    string        `koanf:"processing_name"`
+	DeadName          string        `koanf:"dead_name"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	CollectBatch      int           `koanf:"collect_batch"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	// BlockWait is how long the collector's BLMOVE waits for a result (Redis floors it at 1s).
+	BlockWait time.Duration `koanf:"block_wait"`
+}
+
+type PlanDefaults struct {
+	TravelMode          string                    `koanf:"travel_mode"`
+	DayStartMinute      int                       `koanf:"day_start_minute"`
+	DayEndMinute        int                       `koanf:"day_end_minute"`
+	LambdaDay           float64                   `koanf:"lambda_day"`
+	LambdaMember        float64                   `koanf:"lambda_member"`
+	CostWeightMoney     float64                   `koanf:"cost_weight_money"`
+	CostWeightTime      float64                   `koanf:"cost_weight_time"`
+	TravelModes         map[string]PlanTravelMode `koanf:"travel_modes"`
+	Buckets             [][3]float64              `koanf:"buckets"`
+	PaceFatigueLimit    map[string]float64        `koanf:"pace_fatigue_limit"`
+	NeutralFatigueLimit float64                   `koanf:"neutral_fatigue_limit"`
+	ValueWeights        PlanValueWeights          `koanf:"value_weights"`
+	StartBaseRefID      string                    `koanf:"start_base_ref_id"`
+	LodgingVND          int64                     `koanf:"lodging_vnd"`
+}
+
+type PlanTravelMode struct {
+	SpeedKMH         float64 `koanf:"speed_kmh"`
+	CostPerKM        float64 `koanf:"cost_per_km"`
+	CostKind         string  `koanf:"cost_kind"`
+	FatiguePerMinute float64 `koanf:"fatigue_per_min"`
+}
+
+type PlanValueWeights struct {
+	Base      float64 `koanf:"base"`
+	PlaceType float64 `koanf:"place_type"`
+	Activity  float64 `koanf:"activity"`
+	Avoid     float64 `koanf:"avoid"`
+}
+
 // Harness is Gin's side of the reverse transport: runs wait in a Redis queue that the
 // Harness claims and pushes events back to. Gin never dials into the sandbox.
 type Harness struct {
@@ -235,6 +293,14 @@ func Load(configPath, envPath string) (Config, error) {
 	if environment := strings.TrimSpace(os.Getenv("APP_ENVIRONMENT")); environment != "" {
 		cfg.Environment = environment
 	}
+	// The money unit is the worker's, read from its own file: one key, three readers.
+	if cfg.Plans.WorkerConfigPath != "" {
+		unit, err := MoneyUnitVND(cfg.Plans.WorkerConfigPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Plans.WorkerMoneyUnitVND = unit
+	}
 	return cfg, cfg.validate()
 }
 
@@ -292,6 +358,9 @@ func (c Config) validate() error {
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
 		"requests.history_size":                  c.Requests.HistorySize,
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
+		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
+		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
+		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -329,6 +398,10 @@ func (c Config) validate() error {
 		"harness.queue_lease":                          c.Harness.QueueLease,
 		"harness.poll_interval":                        c.Harness.PollInterval,
 		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
+		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
+		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
+		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
+		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -361,6 +434,17 @@ func (c Config) validate() error {
 	}
 	if !c.IsDevelopment() && secretMissing(c.Harness.ServiceToken) {
 		errs = append(errs, errors.New("harness.service_token is missing or still uses the change-me placeholder"))
+	}
+	for name, value := range map[string]string{
+		"plans.queue.name": c.Plans.Queue.Name, "plans.queue.results_name": c.Plans.Queue.ResultsName,
+		"plans.queue.processing_name": c.Plans.Queue.ProcessingName, "plans.queue.dead_name": c.Plans.Queue.DeadName,
+		"plans.defaults.travel_mode":       c.Plans.Defaults.TravelMode,
+		"plans.defaults.start_base_ref_id": c.Plans.Defaults.StartBaseRefID,
+		"plans.worker_config_path":         c.Plans.WorkerConfigPath,
+	} {
+		if strings.TrimSpace(value) == "" {
+			errs = append(errs, fmt.Errorf("%s is empty", name))
+		}
 	}
 	return errors.Join(errs...)
 }

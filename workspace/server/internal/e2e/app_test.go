@@ -45,6 +45,15 @@ type testApp struct {
 	Sessions      service.SessionService
 	Auth          usecase.AuthUsecase
 	Requests      service.SystemRequestService
+	// SolveQueue is the worker's side of the solver queue, so a fake worker can consume the
+	// real Redis lists; Plans and SolveCollector are Gin's side.
+	SolveQueue       service.SolveQueue
+	SolveQueueConfig platform.SolveQueueConfig
+	SolveCollector   platform.SolveCollector
+	Plans            service.PlanService
+	PlanCollector    *usecase.PlanCollector
+	collectorCancel  context.CancelFunc
+	collectorDone    chan struct{}
 	// TokenSecret and TokenTTL sign run tokens exactly as the app does, so a test can
 	// forge the tokens a run must refuse.
 	TokenSecret string
@@ -62,6 +71,55 @@ type testApp struct {
 	lastSenderID     string
 	authWorkerCancel context.CancelFunc
 	authWorkerDone   chan error
+}
+
+// stopPlanCollector stops the app's collector so a test can act as the only replica. The
+// test must call resumePlanCollector itself; each test owns its own app, so a stopped
+// collector is only a problem if that test needed it again.
+func (a *testApp) stopPlanCollector(t *testing.T) {
+	t.Helper()
+	a.closePlanCollector()
+}
+
+// resumePlanCollector starts the app's collector again after stopPlanCollector.
+func (a *testApp) resumePlanCollector(t *testing.T) {
+	t.Helper()
+	if a.collectorCancel != nil {
+		return
+	}
+	a.startPlanCollector(t)
+}
+
+// startPlanCollector runs the result collector, which main starts for every replica.
+func (a *testApp) startPlanCollector(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	a.collectorCancel, a.collectorDone = cancel, done
+	go func() {
+		defer close(done)
+		// Most passes end with the error a closing app gets; only a real failure is logged.
+		for ctx.Err() == nil {
+			if err := a.PlanCollector.Step(ctx); err != nil && ctx.Err() == nil {
+				logger.Get(ctx).Error().Err(err).Msg("plan collector step")
+			} else {
+				a.PlanCollector.Wait(ctx)
+			}
+		}
+	}()
+	// Stopped by the app's own close, not by a per-start cleanup: cleanups run last-in
+	// first-out, and this one is registered after Redis, so leaving it here would stop the
+	// collector only after its Redis connection was closed under a blocking take.
+}
+
+// closePlanCollector stops the collector before the test's Redis is closed.
+func (a *testApp) closePlanCollector() {
+	if a.collectorCancel == nil {
+		return
+	}
+	a.collectorCancel()
+	<-a.collectorDone
+	a.collectorCancel = nil
 }
 
 func (a *testApp) startAuthWorker(t *testing.T) {
@@ -123,6 +181,10 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "e2e-access-token-secret")
 	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "e2e-run-token-secret")
 	t.Setenv("HARMOTREK_HARNESS__SERVICE_TOKEN", "e2e-harness-service-token")
+	// The money unit is the worker's own, so the test app reads the shipped worker config.
+	if workerConfig, err := filepath.Abs("../../../config/worker/config.yaml"); err == nil {
+		t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", workerConfig)
+	}
 	configPath := "../../../config/api/config.yaml"
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
 		configPath = "/config/api/config.yaml"
@@ -180,24 +242,32 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	composed := &testApp{
-		ctx:           appCtx,
-		Handler:       application.Handler,
-		DB:            db,
-		Redis:         redisClient,
-		Mailer:        mailer,
-		Objects:       objectStore,
-		EmailQueue:    application.EmailQueue,
-		Notifications: application.Notifications,
-		Sessions:      application.Sessions,
-		Auth:          application.Auth,
-		Requests:      application.Requests,
-		TokenSecret:   cfg.Agent.RunTokenSecret,
-		TokenTTL:      cfg.Agent.RunTokenTTL,
-		ServiceToken:  cfg.Harness.ServiceToken,
-		dsn:           isolatedDSN,
-		redisURL:      redisURL,
-		config:        cfg,
+		ctx:              appCtx,
+		Handler:          application.Handler,
+		DB:               db,
+		Redis:            redisClient,
+		Mailer:           mailer,
+		Objects:          objectStore,
+		EmailQueue:       application.EmailQueue,
+		Notifications:    application.Notifications,
+		Sessions:         application.Sessions,
+		Auth:             application.Auth,
+		Requests:         application.Requests,
+		SolveQueue:       application.SolveQueue,
+		SolveQueueConfig: application.SolveQueueConfig,
+		SolveCollector:   application.SolveCollector,
+		Plans:            application.Plans,
+		PlanCollector:    application.PlanCollector,
+		TokenSecret:      cfg.Agent.RunTokenSecret,
+		TokenTTL:         cfg.Agent.RunTokenTTL,
+		ServiceToken:     cfg.Harness.ServiceToken,
+		dsn:              isolatedDSN,
+		redisURL:         redisURL,
+		config:           cfg,
 	}
+	composed.startPlanCollector(t)
+	// Registered after the collector started, so it runs before the app's Redis cleanup.
+	t.Cleanup(composed.closePlanCollector)
 	composed.startAuthWorker(t)
 	t.Cleanup(func() { composed.stopAuthWorker(t) })
 	return composed

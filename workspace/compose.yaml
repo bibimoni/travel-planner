@@ -62,6 +62,8 @@ services:
     command: ["-config", "/config/api/config.yaml"]
     volumes:
       - ./config/api:/config/api:ro
+      # The instance builder reads solver.money_unit_vnd here: one money unit, three readers.
+      - ./config/worker:/config/worker:ro
     environment:
       APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
       # Runtime login: harmotrek_rw rights only (no DDL). See config/postgres/initdb.

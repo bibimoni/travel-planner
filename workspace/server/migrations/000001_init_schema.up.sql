@@ -131,6 +131,13 @@ CREATE TYPE "plan_status" AS ENUM (
   'kept'
 );
 
+CREATE TYPE "solve_status" AS ENUM (
+  'queued',
+  'solved',
+  'no_plan',
+  'failed'
+);
+
 CREATE TYPE "plan_feasibility" AS ENUM (
   'feasible',
   'invalidated'
@@ -455,6 +462,7 @@ CREATE TABLE "system_requests" (
   "input_messages" jsonb NOT NULL DEFAULT ('[]'::jsonb),
   "status" request_status NOT NULL DEFAULT 'processing',
   "result" jsonb,
+  "itinerary_id" uuid,
   "created_at" timestamptz NOT NULL DEFAULT (now()),
   "finished_at" timestamptz
 );
@@ -683,7 +691,15 @@ CREATE TABLE "itinerary_plans" (
   "feasibility" plan_feasibility NOT NULL DEFAULT 'feasible',
   "input_snapshot" jsonb,
   "deleted_at" timestamptz,
-  CONSTRAINT "itinerary_plans_kept_pair" CHECK ((kept_by IS NULL) = (kept_at IS NULL))
+  "title" text,
+  "kept_seq" int,
+  "solve_status" solve_status NOT NULL,
+  "solve_deadline_at" timestamptz,
+  "solve_reason" text,
+  "solve_output" jsonb,
+  "solve_finished_at" timestamptz,
+  CONSTRAINT "itinerary_plans_kept_pair" CHECK ((kept_by IS NULL) = (kept_at IS NULL)),
+  CONSTRAINT "itinerary_plans_queued_unseen" CHECK (solve_status <> 'queued' OR (kept_by IS NULL AND status = 'suggested'))
 );
 
 CREATE TABLE "reference_trips" (
@@ -715,6 +731,8 @@ CREATE TABLE "trips" (
   "description" text,
   "status" trip_status NOT NULL DEFAULT 'planning',
   "created_at" timestamptz NOT NULL DEFAULT (now()),
+  "start_date" date,
+  "end_date" date,
   "confirmed_at" timestamptz,
   "started_at" timestamptz,
   "ended_at" timestamptz,
@@ -1012,6 +1030,8 @@ COMMENT ON COLUMN "system_requests"."result_message_id" IS 'đăng kết quả: 
 
 COMMENT ON COLUMN "system_requests"."input_messages" IS 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa';
 
+COMMENT ON COLUMN "system_requests"."itinerary_id" IS 'phương án yêu cầu này lập ra';
+
 COMMENT ON TABLE "personal_requirements" IS 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)';
 
 COMMENT ON COLUMN "personal_requirements"."travel_pace" IS 'nạp sẵn từ HỒ SƠ SỞ THÍCH.travel_pace';
@@ -1068,6 +1088,16 @@ COMMENT ON TABLE "itinerary_items" IS 'MỤC LỊCH TRÌNH (thực thể yếu; 
 
 COMMENT ON TABLE "itinerary_plans" IS 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH TRÌNH; thành viên của hợp U); thuộc: CHUYẾN ĐI 1 : N; tạo ra: YÊU CẦU HỆ THỐNG 1 : N; giữ: KHÁCH DU LỊCH 1 : N';
 
+COMMENT ON COLUMN "itinerary_plans"."title" IS 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_status" IS 'bộ giải nền không ghi CSDL: API giữ trạng thái lần giải trên chính phương án; không có mặc định, mỗi nơi tạo phương án tự ghi (phương án không qua bộ giải ghi solved)';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_deadline_at" IS 'hạn chờ kết quả; quá hạn thì lần giải thành failed';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_reason" IS 'lý do không lập được phương án, hoặc lỗi';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_output" IS 'kết quả bộ giải trả về, để đối chiếu sau';
+
 COMMENT ON TABLE "reference_trips" IS 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N';
 
 COMMENT ON COLUMN "reference_trips"."source_trip_id" IS 'đăng thành';
@@ -1089,6 +1119,10 @@ COMMENT ON COLUMN "trips"."group_id" IS 'tạo';
 COMMENT ON COLUMN "trips"."schedule_id" IS 'theo lịch';
 
 COMMENT ON COLUMN "trips"."origin_id" IS 'bắt đầu từ';
+
+COMMENT ON COLUMN "trips"."start_date" IS 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này';
+
+COMMENT ON COLUMN "trips"."end_date" IS 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này';
 
 COMMENT ON TABLE "adjustments" IS 'ĐỀ XUẤT ĐIỀU CHỈNH; cho: CHUYẾN ĐI 1 : N; đề xuất: PHƯƠNG ÁN 1 : N; áp dụng: KHÁCH DU LỊCH 1 : N';
 
@@ -1237,6 +1271,8 @@ ALTER TABLE "system_requests" ADD FOREIGN KEY ("retry_of_id") REFERENCES "system
 ALTER TABLE "system_requests" ADD FOREIGN KEY ("source_message_id") REFERENCES "member_messages" ("message_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "system_requests" ADD FOREIGN KEY ("result_message_id") REFERENCES "system_messages" ("message_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "system_requests" ADD FOREIGN KEY ("itinerary_id") REFERENCES "itinerary_plans" ("itinerary_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "personal_requirements" ADD FOREIGN KEY ("user_id") REFERENCES "travelers" ("user_id") DEFERRABLE INITIALLY IMMEDIATE;
 

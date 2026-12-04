@@ -91,8 +91,10 @@ INSERT INTO itineraries (itinerary_id, type) VALUES
   ('14000000-0000-0000-0000-000000000000', 'reference_trip');
 INSERT INTO itinerary_items (itinerary_id, day_no, seq_no, place_id) VALUES
   ('12000000-0000-0000-0000-000000000000', 1, 1, 'e0000000-0000-0000-0000-000000000000');
-INSERT INTO itinerary_plans (itinerary_id, ref_id, trip_id, status) VALUES
-  ('12000000-0000-0000-0000-000000000000', 'd0000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000000', 'kept');
+INSERT INTO itinerary_plans (itinerary_id, ref_id, trip_id, status, solve_status) VALUES
+  ('12000000-0000-0000-0000-000000000000', 'd0000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000000', 'kept', 'solved');
+SELECT pg_temp.expect_fail('a queued solve is never kept',
+  $q$UPDATE itinerary_plans SET solve_status = 'queued'$q$);
 SELECT pg_temp.expect_fail('kept_by without kept_at',
   $q$UPDATE itinerary_plans SET kept_by = 'a0000000-0000-0000-0000-000000000000'$q$);
 UPDATE trips SET schedule_id = '12000000-0000-0000-0000-000000000000', status = 'not_started';

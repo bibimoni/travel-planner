@@ -19,6 +19,8 @@ type SystemRequestService interface {
 	// still processing; a finished run's token dies with it.
 	OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error)
 	StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error)
+	// LinkPlan records the plan this request produced.
+	LinkPlan(ctx context.Context, requestID, planID string) error
 	SaveAnswer(ctx context.Context, turn AnswerTurn) error
 	Finish(ctx context.Context, p FinishRequestParams) (bool, error)
 }
@@ -64,6 +66,10 @@ func (s *systemRequestService) OpenFor(ctx context.Context, requestID, senderID,
 
 func (s *systemRequestService) StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error) {
 	return s.requests.StatusIn(ctx, requestID, statuses...)
+}
+
+func (s *systemRequestService) LinkPlan(ctx context.Context, requestID, planID string) error {
+	return s.requests.LinkPlan(ctx, requestID, planID)
 }
 
 func (s *systemRequestService) SaveAnswer(ctx context.Context, turn AnswerTurn) error {

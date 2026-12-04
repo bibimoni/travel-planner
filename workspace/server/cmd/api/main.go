@@ -80,10 +80,13 @@ func run() error {
 
 	srv := newHTTPServer(cfg, application.Handler, ctx)
 	workerCtx, stopWorker := context.WithCancel(ctx)
-	workerDone := make(chan error, 3)
+	workerDone := make(chan error, 4)
 	go func() { workerDone <- application.Notifications.RunEmailWorker(workerCtx) }()
 	go func() { workerDone <- application.Sessions.RunCleanup(workerCtx) }()
 	go func() { workerDone <- application.Auth.RunPasswordResetWorker(workerCtx) }()
+	// Every api replica collects solver results; the loop logs its own failures and only
+	// ends with the process, so it never counts as a worker that stopped.
+	go func() { _ = application.PlanCollector.Run(workerCtx) }()
 	errc := make(chan error, 1)
 	go func() {
 		log.Info().Str("addr", cfg.Addr()).Str("env", cfg.Environment).Msg("HarmoTrek API listening")

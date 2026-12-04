@@ -84,6 +84,7 @@ DROP TYPE IF EXISTS "adjustment_status";
 DROP TYPE IF EXISTS "trip_status";
 DROP TYPE IF EXISTS "reference_trip_status";
 DROP TYPE IF EXISTS "plan_feasibility";
+DROP TYPE IF EXISTS "solve_status";
 DROP TYPE IF EXISTS "plan_status";
 DROP TYPE IF EXISTS "itinerary_type";
 DROP TYPE IF EXISTS "proposal_status";

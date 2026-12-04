@@ -7,6 +7,40 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.agentSuggestRequest:
+    properties:
+      avoid:
+        items:
+          type: string
+        type: array
+      budget_vnd:
+        type: integer
+      days:
+        type: integer
+      must_visit:
+        items:
+          type: string
+        type: array
+      start_date:
+        type: string
+    type: object
+  controller.agentSuggestResponse:
+    properties:
+      days:
+        items:
+          $ref: '#/definitions/controller.planDayResponse'
+        type: array
+      end_date:
+        type: string
+      plan_id:
+        type: string
+      start_date:
+        type: string
+      title:
+        type: string
+      total_cost_vnd:
+        type: integer
+    type: object
   controller.authResponse:
     properties:
       access_token:
@@ -131,6 +165,11 @@ definitions:
       status:
         type: string
     type: object
+  controller.keepPlanRequest:
+    properties:
+      name:
+        type: string
+    type: object
   controller.loginRequest:
     properties:
       accepted_terms_version:
@@ -223,6 +262,74 @@ definitions:
       type:
         type: string
     type: object
+  controller.planDayResponse:
+    properties:
+      day:
+        type: integer
+      end_base:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/controller.planItemResponse'
+        type: array
+      start_base:
+        type: string
+    type: object
+  controller.planItemResponse:
+    properties:
+      arrive_at:
+        type: string
+      category:
+        type: string
+      day:
+        type: integer
+      depart_at:
+        type: string
+      est_cost_vnd:
+        type: integer
+      place_id:
+        type: string
+      place_name:
+        type: string
+      seq:
+        type: integer
+    type: object
+  controller.planListResponse:
+    properties:
+      plans:
+        items:
+          $ref: '#/definitions/controller.planResponse'
+        type: array
+    type: object
+  controller.planResponse:
+    properties:
+      days:
+        items:
+          $ref: '#/definitions/controller.planDayResponse'
+        type: array
+      end_date:
+        type: string
+      id:
+        type: string
+      kept_at:
+        type: string
+      kept_by:
+        type: string
+      kept_by_name:
+        type: string
+      request_id:
+        type: string
+      start_date:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      total_cost_vnd:
+        type: integer
+      trip_id:
+        type: string
+    type: object
   controller.profileEditRequest:
     properties:
       display_name:
@@ -296,6 +403,23 @@ definitions:
       expires_at:
         type: string
       id:
+        type: string
+    type: object
+  controller.suggestPlanRequest:
+    properties:
+      avoid:
+        items:
+          type: string
+        type: array
+      budget_vnd:
+        type: integer
+      days:
+        type: integer
+      must_visit:
+        items:
+          type: string
+        type: array
+      start_date:
         type: string
     type: object
   controller.systemRequestListResponse:
@@ -464,6 +588,61 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
       summary: Read the help and policy pages for a run (run token only)
+      tags:
+      - agent
+  /api/v1/agent/suggest-itinerary:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Days, budget and any places named for this suggestion
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.agentSuggestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.agentSuggestResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; NO_FEASIBLE_PLAN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd:
+            REQUIRED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: ASSISTANT_UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Ask the solver for an itinerary for this run's trip (run token only)
       tags:
       - agent
   /api/v1/auth/login:
@@ -1617,6 +1796,228 @@ paths:
       summary: Add a member directly (temporary, replaced by lời mời)
       tags:
       - trips
+  /api/v1/trips/{trip_id}/plans:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Only the kept options (this slice returns kept only)
+        in: query
+        name: kept
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planListResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: List the trip's kept itinerary options
+      tags:
+      - plans
+  /api/v1/trips/{trip_id}/plans/{plan_id}:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Plan id (UUID)
+        in: path
+        name: plan_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; PLAN_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Read one itinerary option
+      tags:
+      - plans
+  /api/v1/trips/{trip_id}/plans/{plan_id}/keep:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Plan id (UUID)
+        in: path
+        name: plan_id
+        required: true
+        type: string
+      - description: Optional name; empty means \
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/controller.keepPlanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; PLAN_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; PLAN_ALREADY_KEPT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.name: TOO_LONG; errors.plan_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Keep a suggested itinerary option
+      tags:
+      - plans
+  /api/v1/trips/{trip_id}/plans/suggest:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Days, budget and any places named for this suggestion
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.suggestPlanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; NO_FEASIBLE_PLAN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd:
+            REQUIRED; errors.start_date: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: ASSISTANT_UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      summary: Ask the solver for itinerary options for the trip
+      tags:
+      - plans
   /api/v1/trips/{trip_id}/system-requests:
     get:
       parameters:

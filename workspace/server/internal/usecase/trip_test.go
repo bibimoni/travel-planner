@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -24,6 +25,11 @@ func (m *mockTripService) Create(ctx context.Context, d model.TripDraft, creator
 func (m *mockTripService) Get(ctx context.Context, id string) (model.Trip, error) {
 	args := m.Called(ctx, id)
 	return args.Get(0).(model.Trip), args.Error(1)
+}
+
+func (m *mockTripService) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
+	args := m.Called(ctx, tripID, start, end)
+	return args.Error(0)
 }
 
 type mockMembers struct{ mock.Mock }

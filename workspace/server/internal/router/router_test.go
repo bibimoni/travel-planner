@@ -115,6 +115,28 @@ func (stubAgent) FAQ(context.Context, *usecase.AgentFAQInput) (*usecase.AgentFAQ
 	return nil, nil
 }
 
+func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (*usecase.AgentSuggestOutput, error) {
+	return nil, nil
+}
+
+type stubPlans struct{}
+
+func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.PlanOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) Keep(context.Context, *usecase.KeepPlanInput) (*usecase.PlanOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) ListKept(context.Context, *usecase.ListPlansInput) (*usecase.ListPlansOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) Get(context.Context, *usecase.GetPlanInput) (*usecase.PlanOutput, error) {
+	return nil, nil
+}
+
 type stubNotifications struct{}
 
 func (stubNotifications) ListNotifications(context.Context, *usecase.NotificationListInput) (*usecase.NotificationListOutput, error) {
@@ -176,6 +198,7 @@ func get(docs router.Docs, path string) int {
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}, HeartbeatInterval: time.Second}),
 			Agent:    controller.NewAgentController(stubAgent{}),
 			Harness:  controller.NewHarnessController(stubRequests{}),
+			Plans:    controller.NewPlanController(stubPlans{}),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,
 			}),

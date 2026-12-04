@@ -31,6 +31,13 @@ erDiagram
     plan_feasibility feasibility
     jsonb input_snapshot
     timestamptz deleted_at
+    text title
+    int kept_seq
+    solve_status solve_status
+    timestamptz solve_deadline_at
+    text solve_reason
+    jsonb solve_output
+    timestamptz solve_finished_at
   }
   reference_trips {
     uuid itinerary_id PK,FK
@@ -58,6 +65,8 @@ erDiagram
     text description
     trip_status status
     timestamptz created_at
+    date start_date
+    date end_date
     timestamptz confirmed_at
     timestamptz started_at
     timestamptz ended_at

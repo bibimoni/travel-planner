@@ -84,6 +84,4 @@ type SolverRunMetadata struct {
 type SolveQueue interface {
 	// Enqueue posts a job for the Rust worker.
 	Enqueue(ctx context.Context, job SolverJob) error
-	// Collect pops up to max finished outputs, oldest first.
-	Collect(ctx context.Context, max int) ([]SolveOutput, error)
 }

@@ -11,13 +11,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"os"
 
-	"github.com/knadh/koanf/parsers/yaml"
-	"github.com/knadh/koanf/providers/file"
-	"github.com/knadh/koanf/v2"
 	"gorm.io/gorm"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
 // Provenance is copied onto every seeded place from the instance's own block.
@@ -66,26 +64,11 @@ type State struct {
 }
 
 // ErrMoneyUnit reports a worker config whose solver.money_unit_vnd is missing or unusable.
-var ErrMoneyUnit = errors.New("worker config has no usable solver.money_unit_vnd")
+var ErrMoneyUnit = config.ErrMoneyUnit
 
-// MoneyUnitVND reads `solver.money_unit_vnd` from config/worker/config.yaml, the one key
-// the worker and the seed both convert fees and budgets with, so the operator changes it
-// in one place. Parsed with the same koanf YAML reader as the API config.
-func MoneyUnitVND(path string) (int64, error) {
-	k := koanf.New(".")
-	if err := k.Load(file.Provider(path), yaml.Parser()); err != nil {
-		return 0, fmt.Errorf("read worker config: %w", err)
-	}
-	if !k.Exists("solver.money_unit_vnd") {
-		return 0, fmt.Errorf("%w: %s", ErrMoneyUnit, path)
-	}
-	// Int64 would truncate 1.5 to 1; the money unit is a whole number of đồng or nothing.
-	unit := k.Float64("solver.money_unit_vnd")
-	if unit < 1 || unit != math.Trunc(unit) || unit > math.MaxInt64 {
-		return 0, fmt.Errorf("%w: %s", ErrMoneyUnit, path)
-	}
-	return int64(unit), nil
-}
+// MoneyUnitVND reads `solver.money_unit_vnd` from the worker's config.yaml through the one
+// reader in config, so the seed, the worker and the instance builder cannot drift.
+func MoneyUnitVND(path string) (int64, error) { return config.MoneyUnitVND(path) }
 
 // Read parses the seed instance; the money unit converts its fees and budget into VND
 // (the seed is written in thousands of đồng).

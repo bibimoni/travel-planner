@@ -30,6 +30,8 @@ type tripRow struct {
 	Name        string           `gorm:"column:name"`
 	Description *string          `gorm:"column:description"`
 	Status      model.TripStatus `gorm:"column:status;default:planning"`
+	StartDate   *time.Time       `gorm:"column:start_date;type:date"`
+	EndDate     *time.Time       `gorm:"column:end_date;type:date"`
 	CreatedAt   time.Time        `gorm:"column:created_at;default:now()"`
 
 	Conversation conversationRow `gorm:"foreignKey:GroupID;references:GroupID"`
@@ -48,6 +50,12 @@ func (r tripRow) toModel() model.Trip {
 	}
 	if r.Description != nil {
 		t.Description = *r.Description
+	}
+	if r.StartDate != nil {
+		t.StartDate = *r.StartDate
+	}
+	if r.EndDate != nil {
+		t.EndDate = *r.EndDate
 	}
 	return t
 }
@@ -83,11 +91,19 @@ type systemMessageRow struct {
 
 func (systemMessageRow) TableName() string { return "system_messages" }
 
+type eventMessageRow struct {
+	MessageID string `gorm:"column:message_id;primaryKey"`
+	EventType string `gorm:"column:event_type"`
+}
+
+func (eventMessageRow) TableName() string { return "event_messages" }
+
 type aiMessageRow struct {
-	MessageID     string  `gorm:"column:message_id;primaryKey"`
-	AGUIMessageID string  `gorm:"column:agui_message_id"`
-	Model         *string `gorm:"column:model"`
-	Status        string  `gorm:"column:status"`
+	MessageID     string     `gorm:"column:message_id;primaryKey"`
+	AGUIMessageID string     `gorm:"column:agui_message_id"`
+	Model         *string    `gorm:"column:model"`
+	Status        string     `gorm:"column:status"`
+	FinishedAt    *time.Time `gorm:"column:finished_at"`
 }
 
 func (aiMessageRow) TableName() string { return "ai_messages" }

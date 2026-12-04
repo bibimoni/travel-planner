@@ -7,6 +7,7 @@ const (
 	ParamNotificationID = "notification_id"
 	ParamSessionID      = "session_id"
 	ParamUserID         = "user_id"
+	ParamPlanID         = "plan_id"
 )
 
 const (
@@ -57,6 +58,16 @@ const (
 	PathClaim           = "/claim"
 	PathRunID           = "/:" + ParamRunID
 	PathEvents          = "/events"
+
+	PathSuggestItinerary = "/suggest-itinerary"
+
+	PathPlans   = "/plans"
+	PathSuggest = "/suggest"
+	PathKeep    = "/keep"
+	PathPlanID  = "/:" + ParamPlanID
+
+	// QueryKept narrows the plan list to the kept options.
+	QueryKept = "kept"
 
 	PathNotifications           = "/notifications"
 	PathNotificationUnreadCount = "/unread-count"

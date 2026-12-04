@@ -78,6 +78,11 @@ var (
 	// that run belongs to has to be killed, so the answer is Gone rather than Unauthorized.
 	ErrRunGone = &Error{KindGone, "RUN_GONE", "This run is no longer processing."}
 
+	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
+	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}
+	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
+	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
+
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
 
@@ -126,3 +131,24 @@ func (f InvalidFields) Error() string {
 }
 
 func (InvalidFields) Is(target error) bool { return target == ErrInvalidInput }
+
+// NoFeasiblePlan is NO_FEASIBLE_PLAN with the reason this input found no plan, so the
+// member learns what to relax; the code stays one, the message is the reason.
+func NoFeasiblePlan(reason string) *Error {
+	return &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án: " + reason}
+}
+
+// Errors lists every client error a cause may be looked up in, for wrapping errors that
+// carry a domain code without being one.
+func Errors() []*Error {
+	return []*Error{
+		ErrMalformed, ErrInvalidInput, ErrUnauthenticated, ErrForbidden, ErrNotFound,
+		ErrConflict, ErrUnavailable, ErrRateLimited, ErrFileTooLarge, ErrUnsupportedMedia,
+		ErrTripNotFound, ErrTripEnded, ErrNotificationNotFound, ErrAlreadyFriends,
+		ErrFriendRequestPending, ErrFriendRequestNotFound, ErrEmailTaken, ErrInvalidCredentials,
+		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
+		ErrCannotAddMember, ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
+		ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
+		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
+	}
+}

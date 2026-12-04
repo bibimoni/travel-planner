@@ -1,0 +1,141 @@
+package model
+
+import (
+	"strconv"
+	"strings"
+	"time"
+)
+
+// PlanStatus mirrors the plan_status enum in migrations/. Keeping marks a plan giữ.
+type PlanStatus string
+
+const (
+	PlanSuggested PlanStatus = "suggested"
+	PlanKept      PlanStatus = "kept"
+)
+
+// Itinerary type values of the itineraries table; this slice writes only plans.
+const ItineraryTypePlan = "plan"
+
+// MaxPlanNameLen bounds the optional name a member gives a kept phương án.
+const MaxPlanNameLen = 120
+
+// MaxPlanDays is the longest chuyến đi the instance builder plans; the worker
+// dead-letters a longer instance, so the two limits are the same report rule.
+const MaxPlanDays = 7
+
+// PlanRequest is what a member asked for when they pressed Gợi ý phương án: the days,
+// the money budget in đồng, and any places they named for this suggestion only.
+type PlanRequest struct {
+	Days      int
+	BudgetVND int64
+	// MustVisit places are mandatory for the whole nhóm; Avoid places are removed from the
+	// instance. A member's own avoid list is theirs alone: it only lowers that member's
+	// value of a place, never removing it for anyone else (UC-07-0001 step 2).
+	MustVisit []string
+	Avoid     []string
+}
+
+// PlanPreference is one member's YÊU CẦU CÁ NHÂN for the trip, flattened from the
+// requirement row and its three multi-valued tables.
+type PlanPreference struct {
+	UserID       string
+	PlaceTypes   []string
+	Activities   []string
+	AvoidItems   []string
+	TravelPace   string
+	BudgetMaxVND int64
+}
+
+// PlanMember is one person the plan must serve: their active stint in the nhóm, plus
+// whatever preference the builder found for them (profile, then trip requirement).
+type PlanMember struct {
+	UserID      string
+	DisplayName string
+	Role        MemberRole
+	// Pace is travel_pace, used to pick the fatigue limit.
+	Pace string
+	// PlaceTypes, Activities and Avoid hold the member's preference keywords.
+	PlaceTypes []string
+	Activities []string
+	Avoid      []string
+	// MustVisit places are mandatory for this member's own suggestion.
+	MustVisit []string
+}
+
+// ItineraryItem is one stop of a phương án, with the times converted to the trip's own
+// dates in Asia/Ho_Chi_Minh.
+type ItineraryItem struct {
+	DayNo      int
+	SeqNo      int
+	PlaceID    string
+	PlaceName  string
+	Category   string
+	ArriveAt   time.Time
+	DepartAt   time.Time
+	EstCostVND int64
+}
+
+// PlanDay is one day of a phương án in display order.
+type PlanDay struct {
+	Day       int
+	StartBase string
+	EndBase   string
+	Items     []ItineraryItem
+}
+
+// Plan is a PHƯƠNG ÁN LỊCH TRÌNH: the solver's checked plan, stored per suggestion and
+// optionally kept by a member.
+type Plan struct {
+	ID           string
+	TripID       string
+	RequestID    string
+	Title        string
+	Status       PlanStatus
+	KeptBy       string
+	KeptByName   string
+	KeptAt       *time.Time
+	StartDate    time.Time
+	EndDate      time.Time
+	TotalCostVND int64
+	Days         []PlanDay
+	CreatedAt    time.Time
+}
+
+// Kept reports whether this phương án is in the chuyến đi's kept list.
+func (p Plan) Kept() bool { return p.Status == PlanKept }
+
+// DefaultPlanName is "Phương án N", numbered within the chuyến đi's kept list.
+func DefaultPlanName(number int) string { return "Phương án " + strconv.Itoa(number) }
+
+// NewPlanName validates the optional name a member gives when keeping a phương án.
+func NewPlanName(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if len([]rune(name)) > MaxPlanNameLen {
+		return "", InvalidFields{"name": RuleTooLong}
+	}
+	return name, nil
+}
+
+// NewPlanRequest validates a Gợi ý phương án before anything is queued: the solver needs
+// days and a budget, and this slice never plans beyond model.MaxPlanDays.
+func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
+	if maxDays <= 0 {
+		maxDays = MaxPlanDays
+	}
+	fields := InvalidFields{}
+	if raw.Days < 1 {
+		fields["days"] = RuleRequired
+	} else if raw.Days > maxDays {
+		fields["days"] = RuleInvalid
+	}
+	if raw.BudgetVND <= 0 {
+		fields["budget_vnd"] = RuleRequired
+	}
+	if len(fields) > 0 {
+		return PlanRequest{}, fields
+	}
+	return PlanRequest{
+		Days: raw.Days, BudgetVND: raw.BudgetVND, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+	}, nil
+}

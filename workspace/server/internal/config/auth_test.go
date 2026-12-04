@@ -19,6 +19,7 @@ func TestAuthPlatformDefaults(t *testing.T) {
 	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "storage-key")
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "storage-secret")
 
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")
 	cfg, err := config.Load("../../../config/api/config.yaml", "missing.env")
 	require.NoError(t, err)
 
