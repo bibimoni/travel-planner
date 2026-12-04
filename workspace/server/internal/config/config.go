@@ -179,6 +179,11 @@ type Plans struct {
 	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
 	Queue          PlanQueue     `koanf:"queue"`
 	Defaults       PlanDefaults  `koanf:"defaults"`
+	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
+	// only money unit in the system; this service reads it instead of keeping a copy.
+	WorkerConfigPath string `koanf:"worker_config_path"`
+	// WorkerMoneyUnitVND is that value, loaded from WorkerConfigPath during Load.
+	WorkerMoneyUnitVND int64 `koanf:"-"`
 }
 
 type PlanQueue struct {
@@ -190,6 +195,8 @@ type PlanQueue struct {
 	MaxAttempts       int           `koanf:"max_attempts"`
 	CollectBatch      int           `koanf:"collect_batch"`
 	PollInterval      time.Duration `koanf:"poll_interval"`
+	// BlockWait is how long the collector's BLMOVE waits for a result (Redis floors it at 1s).
+	BlockWait time.Duration `koanf:"block_wait"`
 }
 
 type PlanDefaults struct {
@@ -206,7 +213,6 @@ type PlanDefaults struct {
 	NeutralFatigueLimit float64                   `koanf:"neutral_fatigue_limit"`
 	ValueWeights        PlanValueWeights          `koanf:"value_weights"`
 	StartBaseRefID      string                    `koanf:"start_base_ref_id"`
-	MoneyUnitVND        int64                     `koanf:"money_unit_vnd"`
 	LodgingVND          int64                     `koanf:"lodging_vnd"`
 }
 
@@ -273,6 +279,14 @@ func Load(configPath, envPath string) (Config, error) {
 	if environment := strings.TrimSpace(os.Getenv("APP_ENVIRONMENT")); environment != "" {
 		cfg.Environment = environment
 	}
+	// The money unit is the worker's, read from its own file: one key, three readers.
+	if cfg.Plans.WorkerConfigPath != "" {
+		unit, err := MoneyUnitVND(cfg.Plans.WorkerConfigPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Plans.WorkerMoneyUnitVND = unit
+	}
 	return cfg, cfg.validate()
 }
 
@@ -333,7 +347,6 @@ func (c Config) validate() error {
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
-		"plans.defaults.money_unit_vnd":          int(c.Plans.Defaults.MoneyUnitVND),
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -369,6 +382,7 @@ func (c Config) validate() error {
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
+		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -395,6 +409,7 @@ func (c Config) validate() error {
 		"plans.queue.processing_name": c.Plans.Queue.ProcessingName, "plans.queue.dead_name": c.Plans.Queue.DeadName,
 		"plans.defaults.travel_mode":       c.Plans.Defaults.TravelMode,
 		"plans.defaults.start_base_ref_id": c.Plans.Defaults.StartBaseRefID,
+		"plans.worker_config_path":         c.Plans.WorkerConfigPath,
 	} {
 		if strings.TrimSpace(value) == "" {
 			errs = append(errs, fmt.Errorf("%s is empty", name))

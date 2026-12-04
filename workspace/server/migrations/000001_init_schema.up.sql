@@ -693,20 +693,13 @@ CREATE TABLE "itinerary_plans" (
   "deleted_at" timestamptz,
   "title" text,
   "kept_seq" int,
-  CONSTRAINT "itinerary_plans_kept_pair" CHECK ((kept_by IS NULL) = (kept_at IS NULL))
-);
-
-CREATE TABLE "plan_solves" (
-  "plan_id" uuid PRIMARY KEY,
-  "trip_id" uuid NOT NULL,
-  "request_id" uuid,
-  "status" solve_status NOT NULL DEFAULT 'queued',
-  "reason" text,
-  "output" jsonb,
-  "failed_reason" text,
-  "created_at" timestamptz NOT NULL DEFAULT (now()),
-  "deadline_at" timestamptz NOT NULL,
-  "finished_at" timestamptz
+  "solve_status" solve_status NOT NULL DEFAULT 'queued',
+  "solve_deadline_at" timestamptz,
+  "solve_reason" text,
+  "solve_output" jsonb,
+  "solve_finished_at" timestamptz,
+  CONSTRAINT "itinerary_plans_kept_pair" CHECK ((kept_by IS NULL) = (kept_at IS NULL)),
+  CONSTRAINT "itinerary_plans_queued_unseen" CHECK (solve_status <> 'queued' OR (kept_by IS NULL AND status = 'suggested'))
 );
 
 CREATE TABLE "reference_trips" (
@@ -1097,7 +1090,13 @@ COMMENT ON TABLE "itinerary_plans" IS 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con c�
 
 COMMENT ON COLUMN "itinerary_plans"."title" IS 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi';
 
-COMMENT ON TABLE "plan_solves" IS 'MỘT LẦN GIẢI của bộ giải: bộ giải nền không ghi CSDL, nên Gin giữ bản sao bền của việc chờ và kết quả để nhiều bản API cùng đọc và thu hồi';
+COMMENT ON COLUMN "itinerary_plans"."solve_status" IS 'bộ giải nền không ghi CSDL: API giữ trạng thái lần giải trên chính phương án';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_deadline_at" IS 'hạn chờ kết quả; quá hạn thì lần giải thành failed';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_reason" IS 'lý do không lập được phương án, hoặc lỗi';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_output" IS 'kết quả bộ giải trả về, để đối chiếu sau';
 
 COMMENT ON TABLE "reference_trips" IS 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N';
 
@@ -1330,12 +1329,6 @@ ALTER TABLE "itinerary_plans" ADD FOREIGN KEY ("trip_id") REFERENCES "trips" ("t
 ALTER TABLE "itinerary_plans" ADD FOREIGN KEY ("request_id") REFERENCES "system_requests" ("request_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "itinerary_plans" ADD FOREIGN KEY ("kept_by") REFERENCES "travelers" ("user_id") DEFERRABLE INITIALLY IMMEDIATE;
-
-ALTER TABLE "plan_solves" ADD FOREIGN KEY ("plan_id") REFERENCES "itinerary_plans" ("itinerary_id") DEFERRABLE INITIALLY IMMEDIATE;
-
-ALTER TABLE "plan_solves" ADD FOREIGN KEY ("trip_id") REFERENCES "trips" ("trip_id") DEFERRABLE INITIALLY IMMEDIATE;
-
-ALTER TABLE "plan_solves" ADD FOREIGN KEY ("request_id") REFERENCES "system_requests" ("request_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "reference_trips" ADD FOREIGN KEY ("itinerary_id") REFERENCES "itineraries" ("itinerary_id") DEFERRABLE INITIALLY IMMEDIATE;
 

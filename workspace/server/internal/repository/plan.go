@@ -12,8 +12,9 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
-// SolveStatus is the state of one solver run, kept in `plan_solves` so every api replica
-// reads the same pending request and result. The worker never writes the database.
+// SolveStatus is the state of one solve, kept on the plan row itself (the report adds no
+// table for it), so every api replica reads the same pending request and result. The worker
+// never writes the database.
 type SolveStatus string
 
 const (
@@ -23,34 +24,21 @@ const (
 	SolveFailed SolveStatus = "failed"
 )
 
-type solveRow struct {
-	PlanID       string      `gorm:"column:plan_id;type:uuid;primaryKey"`
-	TripID       string      `gorm:"column:trip_id;type:uuid"`
-	RequestID    *string     `gorm:"column:request_id;type:uuid"`
-	Status       SolveStatus `gorm:"column:status"`
-	Reason       *string     `gorm:"column:reason"`
-	Output       []byte      `gorm:"column:output"`
-	FailedReason *string     `gorm:"column:failed_reason"`
-	CreatedAt    time.Time   `gorm:"column:created_at"`
-	DeadlineAt   time.Time   `gorm:"column:deadline_at"`
-	FinishedAt   *time.Time  `gorm:"column:finished_at"`
-}
-
-func (solveRow) TableName() string { return "plan_solves" }
-
 type itineraryPlanRow struct {
-	ItineraryID   string           `gorm:"column:itinerary_id;type:uuid;primaryKey;default:gen_random_uuid()"`
-	RefID         string           `gorm:"column:ref_id;type:uuid"`
-	TripID        string           `gorm:"column:trip_id;type:uuid"`
-	RequestID     *string          `gorm:"column:request_id;type:uuid"`
-	KeptBy        *string          `gorm:"column:kept_by;type:uuid"`
-	KeptAt        *time.Time       `gorm:"column:kept_at"`
-	Status        model.PlanStatus `gorm:"column:status"`
-	Feasibility   string           `gorm:"column:feasibility"`
-	InputSnapshot []byte           `gorm:"column:input_snapshot"`
-	Title         *string          `gorm:"column:title"`
-	KeptSeq       *int             `gorm:"column:kept_seq"`
-	DeletedAt     *time.Time       `gorm:"column:deleted_at"`
+	ItineraryID     string           `gorm:"column:itinerary_id;type:uuid;primaryKey;default:gen_random_uuid()"`
+	RefID           string           `gorm:"column:ref_id;type:uuid"`
+	TripID          string           `gorm:"column:trip_id;type:uuid"`
+	RequestID       *string          `gorm:"column:request_id;type:uuid"`
+	KeptBy          *string          `gorm:"column:kept_by;type:uuid"`
+	KeptAt          *time.Time       `gorm:"column:kept_at"`
+	Status          model.PlanStatus `gorm:"column:status"`
+	Feasibility     string           `gorm:"column:feasibility"`
+	InputSnapshot   []byte           `gorm:"column:input_snapshot"`
+	Title           *string          `gorm:"column:title"`
+	KeptSeq         *int             `gorm:"column:kept_seq"`
+	DeletedAt       *time.Time       `gorm:"column:deleted_at"`
+	SolveStatus     SolveStatus      `gorm:"column:solve_status"`
+	SolveDeadlineAt *time.Time       `gorm:"column:solve_deadline_at"`
 }
 
 func (itineraryPlanRow) TableName() string { return "itinerary_plans" }
@@ -111,16 +99,6 @@ type Solve struct {
 	DeadlineAt   time.Time
 }
 
-// FinishSolveParams records the solver's outcome for one plan. Only a queued solve moves,
-// so two replicas collecting the same result write it once.
-type FinishSolveParams struct {
-	PlanID   string
-	Status   SolveStatus
-	Reason   string
-	Output   json.RawMessage
-	Instance json.RawMessage
-}
-
 // SavePlanParams writes the checked plan: its days, its stops and the objective.
 type SavePlanParams struct {
 	PlanID      string
@@ -161,9 +139,6 @@ type PlanRepository interface {
 	Pending(ctx context.Context, tripID string) ([]PendingSolve, error)
 	// Solve reads one plan's solver state, with the instance snapshot it was built from.
 	Solve(ctx context.Context, planID string) (Solve, error)
-	// StoreOutput records the solver's raw answer on the queued solve and returns whether
-	// this call was the one that took it out of `queued`.
-	StoreOutput(ctx context.Context, p FinishSolveParams) (bool, error)
 	// SavePlan writes the plan's days and items over its stored output, in one transaction.
 	SavePlan(ctx context.Context, p SavePlanParams) error
 	// MarkNoPlan ends a solve as "no feasible plan" with the solver's reason.
@@ -206,89 +181,79 @@ func (r *planRepository) StoreSolve(ctx context.Context, p StoreSolveParams) err
 		if err := tx.Create(&itinerary).Error; err != nil {
 			return fmt.Errorf("insert itinerary: %w", err)
 		}
+		// The solve is queued on the plan itself; a queued row is not offered to anyone
+		// (it has no kept_by and no items), so nobody sees a plan before the solver made it.
 		plan := itineraryPlanRow{
 			ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID,
 			RequestID: nullable(p.RequestID), Status: model.PlanSuggested, Feasibility: "feasible",
+			InputSnapshot: p.Instance, SolveStatus: SolveQueued, SolveDeadlineAt: &p.DeadlineAt,
 		}
 		if err := tx.Create(&plan).Error; err != nil {
 			return fmt.Errorf("insert plan: %w", err)
-		}
-		solve := solveRow{
-			PlanID: p.PlanID, TripID: p.TripID, RequestID: nullable(p.RequestID),
-			Status: SolveQueued, DeadlineAt: p.DeadlineAt, CreatedAt: time.Now(),
-		}
-		if err := tx.Create(&solve).Error; err != nil {
-			return fmt.Errorf("insert plan solve: %w", err)
-		}
-		if len(p.Instance) > 0 {
-			if err := tx.Table("itinerary_plans").Where("itinerary_id = ?", p.PlanID).
-				Update("input_snapshot", p.Instance).Error; err != nil {
-				return fmt.Errorf("store instance snapshot: %w", err)
-			}
 		}
 		return nil
 	})
 }
 
 func (r *planRepository) Solve(ctx context.Context, planID string) (Solve, error) {
-	var row solveRow
-	err := r.db.WithContext(ctx).Where("plan_id = ?", planID).Take(&row).Error
+	var row struct {
+		PlanID        string      `gorm:"column:itinerary_id"`
+		TripID        string      `gorm:"column:trip_id"`
+		RequestID     *string     `gorm:"column:request_id"`
+		Status        SolveStatus `gorm:"column:solve_status"`
+		Reason        *string     `gorm:"column:solve_reason"`
+		DeadlineAt    *time.Time  `gorm:"column:solve_deadline_at"`
+		InputSnapshot []byte      `gorm:"column:input_snapshot"`
+	}
+	err := r.db.WithContext(ctx).Table("itinerary_plans").
+		Select("itinerary_id, trip_id, request_id, solve_status, solve_reason, solve_deadline_at, input_snapshot").
+		Where("itinerary_id = ?", planID).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return Solve{}, model.ErrPlanNotFound
 	}
 	if err != nil {
 		return Solve{}, fmt.Errorf("read plan solve %s: %w", planID, err)
 	}
-	solve := Solve{PlanID: row.PlanID, TripID: row.TripID, Status: row.Status, DeadlineAt: row.DeadlineAt}
+	solve := Solve{PlanID: row.PlanID, TripID: row.TripID, Status: row.Status, Instance: row.InputSnapshot}
 	if row.RequestID != nil {
 		solve.RequestID = *row.RequestID
 	}
 	if row.Reason != nil {
-		solve.Reason = *row.Reason
+		// One reason column serves both "why no plan" and "what failed"; the status says which.
+		solve.Reason, solve.FailedReason = *row.Reason, *row.Reason
 	}
-	if row.FailedReason != nil {
-		solve.FailedReason = *row.FailedReason
+	if row.DeadlineAt != nil {
+		solve.DeadlineAt = *row.DeadlineAt
 	}
-	var snapshot struct {
-		InputSnapshot []byte `gorm:"column:input_snapshot"`
-	}
-	if err := r.db.WithContext(ctx).Table("itinerary_plans").Select("input_snapshot").
-		Where("itinerary_id = ?", planID).Take(&snapshot).Error; err != nil {
-		return Solve{}, fmt.Errorf("read plan snapshot %s: %w", planID, err)
-	}
-	solve.Instance = snapshot.InputSnapshot
 	return solve, nil
 }
 
 func (r *planRepository) Pending(ctx context.Context, tripID string) ([]PendingSolve, error) {
-	var rows []solveRow
-	if err := r.db.WithContext(ctx).Where("trip_id = ? AND status = ?", tripID, SolveQueued).
+	var rows []struct {
+		PlanID     string     `gorm:"column:itinerary_id"`
+		TripID     string     `gorm:"column:trip_id"`
+		RequestID  *string    `gorm:"column:request_id"`
+		DeadlineAt *time.Time `gorm:"column:solve_deadline_at"`
+		CreatedAt  time.Time  `gorm:"column:created_at"`
+	}
+	if err := r.db.WithContext(ctx).Table("itinerary_plans").
+		Select("itinerary_id, trip_id, request_id, solve_deadline_at, created_at").
+		Where("trip_id = ? AND solve_status = ?", tripID, SolveQueued).
 		Order("created_at").Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("list pending solves: %w", err)
 	}
 	pending := make([]PendingSolve, 0, len(rows))
 	for _, row := range rows {
-		entry := PendingSolve{PlanID: row.PlanID, TripID: row.TripID, DeadlineAt: row.DeadlineAt, CreatedAt: row.CreatedAt}
+		entry := PendingSolve{PlanID: row.PlanID, TripID: row.TripID, CreatedAt: row.CreatedAt}
 		if row.RequestID != nil {
 			entry.RequestID = *row.RequestID
+		}
+		if row.DeadlineAt != nil {
+			entry.DeadlineAt = *row.DeadlineAt
 		}
 		pending = append(pending, entry)
 	}
 	return pending, nil
-}
-
-func (r *planRepository) StoreOutput(ctx context.Context, p FinishSolveParams) (bool, error) {
-	var stored bool
-	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		result := tx.Table("plan_solves").Where("plan_id = ? AND status = ?", p.PlanID, SolveQueued).
-			Updates(map[string]any{"status": p.Status, "reason": nullable(p.Reason), "output": p.Output})
-		if result.Error != nil {
-			return fmt.Errorf("store solve output: %w", result.Error)
-		}
-		stored = result.RowsAffected == 1
-		return nil
-	})
-	return stored, err
 }
 
 func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
@@ -322,9 +287,9 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		}
 		// The solve leaves `queued` only in this transaction, so a solved row always has
 		// its plan; a second replica collecting the same result finds it settled.
-		result := tx.Table("plan_solves").
-			Where("plan_id = ? AND status = ?", p.PlanID, SolveQueued).
-			Updates(map[string]any{"status": p.SolveStatus, "output": nil, "finished_at": time.Now()})
+		result := tx.Table("itinerary_plans").
+			Where("itinerary_id = ? AND solve_status = ?", p.PlanID, SolveQueued).
+			Updates(map[string]any{"solve_status": p.SolveStatus, "solve_finished_at": time.Now()})
 		if result.Error != nil {
 			return fmt.Errorf("settle plan solve: %w", result.Error)
 		}
@@ -333,26 +298,30 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 }
 
 func (r *planRepository) MarkNoPlan(ctx context.Context, planID, reason string) error {
-	return r.db.WithContext(ctx).Table("plan_solves").
-		Where("plan_id = ? AND status = ?", planID, SolveQueued).
-		Updates(map[string]any{"status": SolveNoPlan, "reason": nullable(reason), "finished_at": time.Now()}).Error
+	return r.db.WithContext(ctx).Table("itinerary_plans").
+		Where("itinerary_id = ? AND solve_status = ?", planID, SolveQueued).
+		Updates(map[string]any{"solve_status": SolveNoPlan, "solve_reason": nullable(reason), "solve_finished_at": time.Now()}).Error
 }
 
 func (r *planRepository) MarkFailed(ctx context.Context, planID, reason string) error {
-	return r.db.WithContext(ctx).Table("plan_solves").
-		Where("plan_id = ? AND status = ?", planID, SolveQueued).
-		Updates(map[string]any{"status": SolveFailed, "failed_reason": nullable(reason), "finished_at": time.Now()}).Error
+	return r.db.WithContext(ctx).Table("itinerary_plans").
+		Where("itinerary_id = ? AND solve_status = ?", planID, SolveQueued).
+		Updates(map[string]any{"solve_status": SolveFailed, "solve_reason": nullable(reason), "solve_finished_at": time.Now()}).Error
 }
 
 func (r *planRepository) FailExpired(ctx context.Context, now time.Time) (int64, error) {
-	result := r.db.WithContext(ctx).Table("plan_solves").
-		Where("status = ? AND deadline_at < ?", SolveQueued, now).
-		Updates(map[string]any{"status": SolveFailed, "failed_reason": "the solver did not answer in time", "finished_at": now})
+	result := r.db.WithContext(ctx).Table("itinerary_plans").
+		Where("solve_status = ? AND solve_deadline_at < ?", SolveQueued, now).
+		Updates(map[string]any{"solve_status": SolveFailed, "solve_reason": "the solver did not answer in time", "solve_finished_at": now})
 	if result.Error != nil {
 		return 0, fmt.Errorf("fail expired solves: %w", result.Error)
 	}
 	return result.RowsAffected, nil
 }
+
+// visiblePlan is the rule every read of a phương án shares: a plan the solver has not
+// finished is not a plan yet, so it is never offered to a member.
+const visiblePlan = "itinerary_plans.solve_status = 'solved' AND itinerary_plans.deleted_at IS NULL"
 
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
@@ -473,7 +442,7 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error
 }
 
 func (r *planRepository) Get(ctx context.Context, planID, tripID string) (model.Plan, error) {
-	plans, err := r.findPlans(ctx, "itinerary_plans.itinerary_id = ? AND itinerary_plans.trip_id = ? AND itinerary_plans.deleted_at IS NULL",
+	plans, err := r.findPlans(ctx, "itinerary_plans.itinerary_id = ? AND itinerary_plans.trip_id = ? AND "+visiblePlan,
 		planID, tripID)
 	if err != nil {
 		return model.Plan{}, err
@@ -485,17 +454,18 @@ func (r *planRepository) Get(ctx context.Context, planID, tripID string) (model.
 }
 
 func (r *planRepository) ListKept(ctx context.Context, tripID string) ([]model.Plan, error) {
-	return r.findPlans(ctx, "itinerary_plans.trip_id = ? AND itinerary_plans.kept_by IS NOT NULL AND itinerary_plans.deleted_at IS NULL", tripID)
+	return r.findPlans(ctx, "itinerary_plans.trip_id = ? AND itinerary_plans.kept_by IS NOT NULL AND "+visiblePlan, tripID)
 }
 
 func (r *planRepository) ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error) {
-	return r.findPlans(ctx, "itinerary_plans.request_id = ? AND itinerary_plans.deleted_at IS NULL", requestID)
+	return r.findPlans(ctx, "itinerary_plans.request_id = ? AND "+visiblePlan, requestID)
 }
 
 func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		result := tx.Table("itinerary_plans").
-			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND deleted_at IS NULL", p.PlanID, p.TripID).
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL",
+				p.PlanID, p.TripID, SolveSolved).
 			Updates(map[string]any{
 				"kept_by": p.KeptBy, "kept_at": time.Now(), "status": model.PlanKept,
 				"title": p.Title, "kept_seq": p.KeptSeq,

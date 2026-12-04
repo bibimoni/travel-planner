@@ -32,12 +32,12 @@ requests:
   faq_path: /config/api/faq.md
 plans:
   suggest_timeout: 60s
-  queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms}
+  queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
     travel_mode: walk
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
     lodging_vnd: 300000
-    money_unit_vnd: 1000
+  worker_config_path: ../../../config/worker/config.yaml
 harness: {url: http://harness:8090, run_path: /run, timeout: 130s, stream_buffer: 64}
 agent: {run_token_ttl: 150s}
 notifications:
@@ -209,4 +209,34 @@ func TestTunableValidation(t *testing.T) {
 		_, err := config.Load(writeYAML(t, body), "missing.env")
 		assert.ErrorContains(t, err, "requests.default_page_size must not exceed requests.max_page_size")
 	})
+}
+
+// The instance builder must convert đồng with the worker's own money unit, so the operator
+// changes one key. A separate plans.defaults value would drift the first time somebody edits
+// only one of them, so the shipped API config carries no unit of its own and the API reads
+// the worker's file — the same one the seed and the worker convert with.
+func TestMoneyUnitComesFromTheWorkersOwnConfig(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")
+	cfg, err := config.Load("../../../config/api/config.yaml", "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, int64(1000), cfg.Plans.WorkerMoneyUnitVND,
+		"config/worker/config.yaml solver.money_unit_vnd, read through the shared reader")
+
+	// A non-default unit in the worker's file reaches the API unchanged: nothing copies it.
+	worker := writeYAML(t, "solver:\n  money_unit_vnd: 2500\n")
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", worker)
+	cfg, err = config.Load("../../../config/api/config.yaml", "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, int64(2500), cfg.Plans.WorkerMoneyUnitVND)
+}
+
+// A missing or unusable worker config stops the API from starting instead of silently
+// converting money with a guess.
+func TestMoneyUnitRefusesAnUnusableWorkerConfig(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", writeYAML(t, "solver:\n  method: alns\n"))
+	_, err := config.Load("../../../config/api/config.yaml", "missing.env")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "money_unit_vnd")
 }

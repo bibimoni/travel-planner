@@ -202,16 +202,8 @@ func solveQueueConfig(cfg config.Config) platform.SolveQueueConfig {
 		Name: cfg.Plans.Queue.Name, ResultsName: cfg.Plans.Queue.ResultsName,
 		ProcessingName: cfg.Plans.Queue.ProcessingName, DeadName: cfg.Plans.Queue.DeadName,
 		VisibilityTimeout: cfg.Plans.Queue.VisibilityTimeout, MaxAttempts: cfg.Plans.Queue.MaxAttempts,
+		BlockWait: cfg.Plans.Queue.BlockWait,
 	}
-}
-
-// moneyUnitVND is the worker's own money unit, read from its config so a fee is never
-// converted twice: the seed stores đồng with this unit, and the instance goes back to it.
-func moneyUnitVND(cfg config.Config) int64 {
-	if cfg.Plans.Defaults.MoneyUnitVND > 0 {
-		return cfg.Plans.Defaults.MoneyUnitVND
-	}
-	return 1000
 }
 
 // instanceDefaults is the solver's own research defaults, from config.
@@ -226,7 +218,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 	}
 	return service.InstanceDefaults{
 		Days: service.MaxPlanDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
-		MoneyUnitVND: moneyUnitVND(cfg), LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
+		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
 		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
 		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,

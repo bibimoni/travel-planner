@@ -99,10 +99,11 @@ type eventMessageRow struct {
 func (eventMessageRow) TableName() string { return "event_messages" }
 
 type aiMessageRow struct {
-	MessageID     string  `gorm:"column:message_id;primaryKey"`
-	AGUIMessageID string  `gorm:"column:agui_message_id"`
-	Model         *string `gorm:"column:model"`
-	Status        string  `gorm:"column:status"`
+	MessageID     string     `gorm:"column:message_id;primaryKey"`
+	AGUIMessageID string     `gorm:"column:agui_message_id"`
+	Model         *string    `gorm:"column:model"`
+	Status        string     `gorm:"column:status"`
+	FinishedAt    *time.Time `gorm:"column:finished_at"`
 }
 
 func (aiMessageRow) TableName() string { return "ai_messages" }

@@ -40,7 +40,8 @@ type PlanCollector struct {
 
 // PlanCollectorConfig is every bound of the loop, from config/plans.queue.
 type PlanCollectorConfig struct {
-	Batch        int
+	Batch int
+	// PollInterval paces the expired-lease sweep between blocking waits.
 	PollInterval time.Duration
 }
 

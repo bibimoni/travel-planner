@@ -3,6 +3,7 @@ package platform
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -34,15 +35,11 @@ end
 return 0
 `)
 
-var takeSolveResults = redis.NewScript(`
-local results = {}
-for _ = 1, tonumber(ARGV[1]) do
-  local value = redis.call('LMOVE', KEYS[1], KEYS[2], 'LEFT', 'LEFT')
-  if not value then return results end
-  redis.call('ZADD', KEYS[3], ARGV[2], value)
-  table.insert(results, value)
-end
-return results
+// Lease a taken result, so a collector that dies before acknowledging it leaves it in the
+// processing list only until this time passes.
+var leaseSolveResult = redis.NewScript(`
+redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])
+return 0
 `)
 
 var discardSolveResult = redis.NewScript(`
@@ -66,6 +63,9 @@ type SolveQueueConfig struct {
 	DeadName          string
 	VisibilityTimeout time.Duration
 	MaxAttempts       int
+	// BlockWait is how long one BLMOVE waits for a result. Redis floors a blocking wait at
+	// one second, so a smaller value here still waits a second.
+	BlockWait time.Duration
 }
 
 // CollectedResult is one result taken from the results list, with the raw entry that keeps
@@ -143,13 +143,16 @@ func (q *redisSolveQueue) CollectAll(ctx context.Context, max int) ([]CollectedR
 		time.Now().Add(-q.config.VisibilityTimeout).UnixMilli()).Err(); err != nil {
 		return nil, fmt.Errorf("recover solve results: %w", err)
 	}
-	raw, err := takeSolveResults.Run(ctx, q.client, []string{results, processing, times},
-		max, time.Now().UnixMilli()).StringSlice()
-	if err != nil {
-		return nil, fmt.Errorf("take solve results: %w", err)
-	}
-	collected := make([]CollectedResult, 0, len(raw))
-	for _, handle := range raw {
+	collected := make([]CollectedResult, 0, max)
+	for len(collected) < max {
+		handle, err := q.takeOne(ctx)
+		if err != nil {
+			return collected, err
+		}
+		if handle == "" {
+			// The wait ended with an empty list: the sweep found nothing more to take.
+			break
+		}
 		var entry solveResultEntry
 		if err := json.Unmarshal([]byte(handle), &entry); err != nil || entry.PlanID == "" {
 			// A result nobody can route has no plan to settle: dead-letter it on sight, so
@@ -163,6 +166,31 @@ func (q *redisSolveQueue) CollectAll(ctx context.Context, max int) ([]CollectedR
 		collected = append(collected, CollectedResult{Output: entry.SolveOutput, Handle: handle, Attempts: entry.Attempts})
 	}
 	return collected, nil
+}
+
+// takeOne waits up to BlockWait for one result and returns its raw entry, or "" when none
+// came. BLMOVE blocks, and Redis refuses a blocking command inside a script, so the move is
+// issued on the connection and the lease written right after it.
+func (q *redisSolveQueue) takeOne(ctx context.Context) (string, error) {
+	results, processing, times := q.keys()
+	wait := q.config.BlockWait
+	if wait <= 0 {
+		wait = time.Second
+	}
+	handle, err := q.client.BLMove(ctx, results, processing, "LEFT", "LEFT", wait).Result()
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return "", nil
+		}
+		return "", fmt.Errorf("take solve result: %w", err)
+	}
+	if handle == "" {
+		return "", nil
+	}
+	if err := leaseSolveResult.Run(ctx, q.client, []string{times}, time.Now().UnixMilli(), handle).Err(); err != nil {
+		return "", fmt.Errorf("lease solve result: %w", err)
+	}
+	return handle, nil
 }
 
 func (q *redisSolveQueue) Acknowledge(ctx context.Context, result CollectedResult) error {

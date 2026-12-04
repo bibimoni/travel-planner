@@ -117,9 +117,9 @@ Enum plan_status {
   kept [note: 'đã giữ']
 }
 Enum solve_status {
-  queued
-  solved [note: 'bộ giải trả về, đã kiểm bằng eval.rs']
-  no_plan [note: 'không có phương án khả thi; reason nói cần nới gì']
+  queued [note: 'đã xếp hàng, chưa có kết quả: một phương án như vậy chưa hiện ra cho ai']
+  solved [note: 'bộ giải trả về một phương án đã qua eval.rs']
+  no_plan [note: 'không có phương án khả thi; solve_reason nói cần nới gì']
   failed [note: 'bộ giải lỗi hoặc quá hạn']
 }
 Enum plan_feasibility {
@@ -757,23 +757,17 @@ Table itinerary_plans [note: 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH
   deleted_at timestamptz
   title text [note: 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi']
   kept_seq int
+  solve_status solve_status [not null, default: 'queued', note: 'bộ giải nền không ghi CSDL: API giữ trạng thái lần giải trên chính phương án']
+  solve_deadline_at timestamptz [note: 'hạn chờ kết quả; quá hạn thì lần giải thành failed']
+  solve_reason text [note: 'lý do không lập được phương án, hoặc lỗi']
+  solve_output jsonb [note: 'kết quả bộ giải trả về, để đối chiếu sau']
+  solve_finished_at timestamptz
   checks {
     `(kept_by IS NULL) = (kept_at IS NULL)` [name: 'itinerary_plans_kept_pair']
+    `solve_status <> 'queued' OR (kept_by IS NULL AND status = 'suggested')` [name: 'itinerary_plans_queued_unseen']
   }
 }
 
-Table plan_solves [note: 'MỘT LẦN GIẢI của bộ giải: bộ giải nền không ghi CSDL, nên Gin giữ bản sao bền của việc chờ và kết quả để nhiều bản API cùng đọc và thu hồi'] {
-  plan_id uuid [pk, ref: - itinerary_plans.itinerary_id]
-  trip_id uuid [not null, ref: > trips.trip_id]
-  request_id uuid [ref: > system_requests.request_id]
-  status solve_status [not null, default: 'queued']
-  reason text
-  output jsonb
-  failed_reason text
-  created_at timestamptz [not null, default: `now()`]
-  deadline_at timestamptz [not null]
-  finished_at timestamptz
-}
 
 Table reference_trips [note: 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N'] {
   itinerary_id uuid [pk, ref: - itineraries.itinerary_id]

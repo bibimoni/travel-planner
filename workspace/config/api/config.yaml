@@ -112,6 +112,8 @@ plans:
     max_attempts: 3           # times a result may be collected and rolled back before dead-lettering
     collect_batch: 20
     poll_interval: 200ms
+    # How long the collector's BLMOVE waits for a result; Redis floors a blocking wait at 1s.
+    block_wait: 1s
   defaults:
     # The solver's own travel model and day window, taken from the research instance so a
     # suggestion is the instance the solver was validated on.
@@ -145,9 +147,10 @@ plans:
     # The seed's one lodging place and what a night there costs.
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820   # OSM node/335641430, the seed's base hotel
     lodging_vnd: 300000
-    # VND per instance money unit: the same key as the worker's solver.money_unit_vnd, and
-    # the unit the seed converted fees with, so a price is never converted twice.
-    money_unit_vnd: 1000
+  # The Rust worker's config file: its solver.money_unit_vnd is the one money unit in the
+  # system (the worker solves with it, the seed converts fees with it, this API builds
+  # budgets with it), so it is read from there and never copied into this file.
+  worker_config_path: /config/worker/config.yaml
 
 harness:
   url: http://harness:8090

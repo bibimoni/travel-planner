@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
@@ -27,6 +28,8 @@ func TestUC_07_0001_Extra_ResultSurvivesACollectorThatDied(t *testing.T) {
 	})
 	member := seedRequestUser(t, app, "durable-crash", "Sinh")
 	worker.keepSilent()
+	// One replica only: this test's own collector, which is the one that will "die".
+	app.stopPlanCollector(t)
 
 	// The suggestion is queued and waits; the worker takes it and publishes the answer.
 	go func() {
@@ -35,17 +38,24 @@ func TestUC_07_0001_Extra_ResultSurvivesACollectorThatDied(t *testing.T) {
 	job := waitForJob(t, worker)
 	worker.respond(func(service.SolverJob) any { return nil })
 	worker.publishResult(t, job.PlanID, placePoolIDs(job, 2))
+	waitForResults(t, app, 1)
 
 	// A replica takes the result and dies before the database write: the entry stays in
-	// the processing list, under its lease.
-	taken, err := app.SolveCollector.CollectAll(context.Background(), 1)
+	// the processing list, under its lease. The wait is bounded so the test never parks.
+	taken, err := collectWithShortWait(t, app, 1)
 	require.NoError(t, err)
 	require.Len(t, taken, 1)
 	processing := app.Redis.LLen(context.Background(), app.SolveQueueConfig.ProcessingName).Val()
 	require.Equal(t, int64(1), processing, "a taken result waits in the processing list")
+	assert.Zero(t, app.Redis.LLen(context.Background(), app.SolveQueueConfig.ResultsName).Val(),
+		"and nothing is left on the results list: the entry exists only as the lease")
 
-	// The lease ends, the next pass recovers it, and the plan is delivered.
+	// The lease ends and the restarted replica's next pass recovers it: the result was
+	// never lost, only invisible to the collector that died holding it.
 	time.Sleep(80 * time.Millisecond)
+	assert.Equal(t, int64(1), app.Redis.LLen(context.Background(), app.SolveQueueConfig.ProcessingName).Val(),
+		"the dead collector's entry is still only in the processing list just before recovery")
+	app.resumePlanCollector(t)
 	plan := waitForPlan(t, app, member, job.PlanID)
 	assert.Equal(t, "suggested", plan.Data.Status)
 	assert.NotEmpty(t, plan.Data.Days)
@@ -61,6 +71,7 @@ func TestUC_07_0001_Extra_MalformedResultIsDeadLetteredAlone(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "durable-malformed", "Tâm")
 	worker.keepSilent()
+	app.stopPlanCollector(t)
 	go func() {
 		_ = suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20"})
 	}()
@@ -73,6 +84,7 @@ func TestUC_07_0001_Extra_MalformedResultIsDeadLetteredAlone(t *testing.T) {
 	require.NoError(t, app.Redis.RPush(ctx, app.SolveQueueConfig.ResultsName, `not-json`).Err())
 	worker.publishResult(t, job.PlanID, placePoolIDs(job, 2))
 
+	app.resumePlanCollector(t)
 	plan := waitForPlan(t, app, member, job.PlanID)
 	assert.NotEmpty(t, plan.Data.Days, "the good result behind the bad ones is still delivered")
 	assert.Equal(t, int64(2), app.Redis.LLen(ctx, app.SolveQueueConfig.DeadName).Val(),
@@ -87,16 +99,19 @@ func TestUC_07_0001_Extra_AnyReplicaCollectsAnyResult(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "durable-replicas", "Uyên")
 	worker.keepSilent()
+	// The waiting caller is on one replica; the collector that answers it is another.
+	app.stopPlanCollector(t)
 	go func() {
 		_ = suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20"})
 	}()
 	job := waitForJob(t, worker)
 	worker.publishResult(t, job.PlanID, placePoolIDs(job, 2))
+	waitForResults(t, app, 1)
 
 	// A second collector stands in for the other replica: it takes and settles the result
 	// the first replica's caller is still waiting for, and that caller still gets the plan.
 	plan := waitForPlanWith(t, app, member, job.PlanID, func(planID string) {
-		taken, err := app.SolveCollector.CollectAll(context.Background(), 10)
+		taken, err := collectWithShortWait(t, app, 10)
 		require.NoError(t, err)
 		for _, result := range taken {
 			outcome, err := app.Plans.Collect(context.Background(), service.SolvedOutput{Output: result.Output})
@@ -109,34 +124,22 @@ func TestUC_07_0001_Extra_AnyReplicaCollectsAnyResult(t *testing.T) {
 
 	// The plan's own row is the single source of truth: a second collection finds nothing
 	// left to do, so two replicas never write one result twice.
-	again, err := app.SolveCollector.CollectAll(context.Background(), 10)
+	again, err := collectWithShortWait(t, app, 10)
 	require.NoError(t, err)
 	assert.Empty(t, again)
 }
 
-// TestUC_05_0007_Extra_CancelledRunLeavesNoStreamingAnswer is the ticket-03 follow-up: a run
-// that ends đã hủy or lỗi never leaves its answer message `streaming`.
-func TestUC_05_0007_Extra_CancelledRunLeavesNoStreamingAnswer(t *testing.T) {
+// TestUC_05_0007_Extra_FinishedRunNeverLeavesAStreamingAnswer is ticket 03's follow-up at
+// the seam that can actually be reached through HTTP: the run writes part of an answer and
+// then fails, and the stored answer message must end in the request's terminal state rather
+// than `streaming`. (A cancel tears its upstream run down, so a cancelled run produces no
+// late answer; the persistence rule for that ordering is pinned in
+// repository.TestSaveAnswerWritesATerminalStatusWhenTheRequestAlreadyEnded.)
+func TestUC_05_0007_Extra_FinishedRunNeverLeavesAStreamingAnswer(t *testing.T) {
 	app, harness := newRequestApp(t)
 	member := seedRequestUser(t, app, "ai-status", "Vân")
 
-	release := make(chan struct{})
-	harness.setScript(func(ctx harnessContext) string {
-		<-release
-		return runStarted(ctx.RunID) + textMessage("answer", "Kết quả tới muộn") + runFinished(ctx.RunID)
-	})
-	go func() { _ = sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi dài")) }()
-	requestID := runIDOfPending(t, app, member)
-	cancelled := authorizedJSON(t, app, member.token, http.MethodPost,
-		"/api/v1/trips/"+member.tripID+"/system-requests/"+requestID+"/cancel", nil)
-	require.Equal(t, http.StatusOK, cancelled.Code, cancelled.Body.String())
-
-	// The stored answer is whatever the run managed to write, and its status is terminal.
-	close(release)
-	require.Equal(t, "cancelled", waitForRequest(t, app, member, requestID))
-	assertAIMessageIsTerminal(t, app, requestID, "cancelled")
-
-	// A run that ends lỗi is terminal too.
+	// A partial answer, then the run errors: the request is lỗi, and its answer is too.
 	harness.setScript(func(ctx harnessContext) string {
 		return runStarted(ctx.RunID) + textMessage("answer", "một phần") +
 			`{"type":"RUN_ERROR","message":"hết thời gian chờ"}` + "\n" + runFinished(ctx.RunID)
@@ -144,22 +147,33 @@ func TestUC_05_0007_Extra_CancelledRunLeavesNoStreamingAnswer(t *testing.T) {
 	failed := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi lỗi"))
 	failedID := requestIDFromRunStarted(t, failed)
 	require.Equal(t, "failed", waitForRequest(t, app, member, failedID))
-	assertAIMessageIsTerminal(t, app, failedID, "failed")
+	assertLateAnswerIsTerminal(t, app, failedID, "failed", "một phần")
+
+	// A completed run's answer ends completed.
+	harness.setScript(func(ctx harnessContext) string {
+		return runStarted(ctx.RunID) + textMessage("answer", "xong") + runFinished(ctx.RunID)
+	})
+	done := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"))
+	doneID := requestIDFromRunStarted(t, done)
+	require.Equal(t, "completed", waitForRequest(t, app, member, doneID))
+	assertLateAnswerIsTerminal(t, app, doneID, "completed", "xong")
 }
 
-// assertAIMessageIsTerminal checks the answer of a finished request never stays streaming:
-// either it ended in the matching terminal status, or no answer was stored at all.
-func assertAIMessageIsTerminal(t *testing.T, app *testApp, requestID, want string) {
+// assertLateAnswerIsTerminal is ticket 03's late-answer rule: a run whose answer arrives
+// after a cancel or a failure still stores that answer, and its ai_messages.status is the
+// terminal state of the request it belongs to — never `streaming`, never a finished_at from
+// before the request ended.
+func assertLateAnswerIsTerminal(t *testing.T, app *testApp, requestID, want, answer string) {
 	t.Helper()
-	var status *string
-	require.NoError(t, app.DB.Raw(`SELECT a.status::text FROM system_requests r
-		LEFT JOIN ai_messages a ON a.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).
-		Row().Scan(&status))
-	if status == nil {
-		return
-	}
-	assert.NotEqual(t, "streaming", *status, "a finished request never leaves its answer streaming")
-	assert.Equal(t, want, *status)
+	var status, body string
+	var finishedAt *time.Time
+	require.NoError(t, app.DB.Raw(`SELECT a.status::text, a.finished_at, m.body FROM system_requests r
+		JOIN ai_messages a ON a.message_id = r.result_message_id
+		JOIN messages m ON m.message_id = r.result_message_id WHERE r.request_id = ?`, requestID).
+		Row().Scan(&status, &finishedAt, &body), "the answer must still be stored")
+	assert.Equal(t, want, status, "a finished request never leaves its answer streaming")
+	assert.NotNil(t, finishedAt, "a terminal answer records when it ended")
+	assert.Equal(t, answer, body, "the part of the answer that arrived is kept")
 }
 
 // waitForJob waits until the fake worker took a job, and returns it.
@@ -229,4 +243,27 @@ func (w *fakeWorker) publishResult(t *testing.T, planID string, placeIDs []strin
 	encoded, err := json.Marshal(output)
 	require.NoError(t, err)
 	require.NoError(t, w.client.RPush(context.Background(), w.config.ResultsName, encoded).Err())
+}
+
+// waitForResults waits until the results list holds n entries, so a take never races the
+// worker's publish.
+func waitForResults(t *testing.T, app *testApp, n int64) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if app.Redis.LLen(context.Background(), app.SolveQueueConfig.ResultsName).Val() >= n {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("the worker never published %d result(s)", n)
+}
+
+// collectWithShortWait takes results with the production collector but a short BLMOVE wait,
+// so a test that is asserting about an empty queue does not park for the configured second.
+func collectWithShortWait(t *testing.T, app *testApp, max int) ([]platform.CollectedResult, error) {
+	t.Helper()
+	config := app.SolveQueueConfig
+	config.BlockWait = 50 * time.Millisecond
+	return platform.NewRedisSolveCollector(app.Redis, config).CollectAll(context.Background(), max)
 }

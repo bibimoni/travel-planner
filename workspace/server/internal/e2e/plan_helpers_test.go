@@ -23,20 +23,21 @@ import (
 // publishes a scripted result on the real results list, so Gin's durable collection is
 // exercised end to end without Rust.
 type fakeWorker struct {
-	client  *redis.Client
-	config  platform.SolveQueueConfig
-	mutex   sync.Mutex
-	augment func(service.SolverJob) any
-	job     service.SolverJob
-	jobs    []service.SolverJob
-	taken   int
-	cancel  context.CancelFunc
-	batch   int
+	client   *redis.Client
+	config   platform.SolveQueueConfig
+	mutex    sync.Mutex
+	augment  func(service.SolverJob) any
+	job      service.SolverJob
+	jobs     []service.SolverJob
+	taken    int
+	answered map[string]bool
+	cancel   context.CancelFunc
+	batch    int
 }
 
 func newFakeWorker(t *testing.T, app *testApp) *fakeWorker {
 	t.Helper()
-	worker := &fakeWorker{client: app.Redis, config: app.SolveQueueConfig, batch: 4}
+	worker := &fakeWorker{client: app.Redis, config: app.SolveQueueConfig, batch: 4, answered: map[string]bool{}}
 	worker.respond(func(job service.SolverJob) any {
 		return service.SolveOutput{Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverFeasible}
 	})
@@ -81,8 +82,15 @@ func (w *fakeWorker) handle(ctx context.Context, raw string) {
 	w.job = entry.Job
 	w.jobs = append(w.jobs, entry.Job)
 	augment := w.augment
+	// A job is solved once: the lease sweep can see it again, and a second answer would be
+	// a second result for a plan that already has one.
+	answered := w.answered[entry.Job.PlanID]
+	w.answered[entry.Job.PlanID] = true
 	w.mutex.Unlock()
 	w.client.LRem(ctx, w.config.ProcessingName, 1, raw)
+	if answered {
+		return
+	}
 	if reply := augment(entry.Job); reply != nil {
 		encoded, err := json.Marshal(reply)
 		if err != nil {
@@ -300,4 +308,12 @@ func hasValueAbove(values map[string]map[string]float64, category, memberID stri
 		}
 	}
 	return false
+}
+
+// placeIDNamed reads a seeded place's id by name.
+func placeIDNamed(t *testing.T, app *testApp, name string) string {
+	t.Helper()
+	var id string
+	require.NoError(t, app.DB.Raw("SELECT place_id FROM places WHERE name = ?", name).Scan(&id).Error)
+	return id
 }
