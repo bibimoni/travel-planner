@@ -131,6 +131,13 @@ CREATE TYPE "plan_status" AS ENUM (
   'kept'
 );
 
+CREATE TYPE "solve_status" AS ENUM (
+  'queued',
+  'solved',
+  'no_plan',
+  'failed'
+);
+
 CREATE TYPE "plan_feasibility" AS ENUM (
   'feasible',
   'invalidated'
@@ -219,8 +226,6 @@ CREATE TABLE "users" (
   CONSTRAINT "users_has_credential" CHECK (password_hash IS NOT NULL OR google_sub IS NOT NULL)
 );
 
-CREATE UNIQUE INDEX "users_email_lower_unique" ON "users" (lower("email"));
-
 CREATE TABLE "travelers" (
   "user_id" uuid PRIMARY KEY,
   "ref_id" uuid UNIQUE NOT NULL,
@@ -238,7 +243,7 @@ CREATE TABLE "travelers" (
 
 CREATE TABLE "preference_profiles" (
   "user_id" uuid PRIMARY KEY,
-  "responded_at" timestamptz DEFAULT NULL,
+  "responded_at" timestamptz,
   "personal_limits" text,
   "travel_pace" text,
   "updated_at" timestamptz NOT NULL DEFAULT (now())
@@ -454,8 +459,10 @@ CREATE TABLE "system_requests" (
   "visibility" request_visibility NOT NULL,
   "kind" text NOT NULL,
   "body" text,
+  "input_messages" jsonb NOT NULL DEFAULT ('[]'::jsonb),
   "status" request_status NOT NULL DEFAULT 'processing',
   "result" jsonb,
+  "itinerary_id" uuid,
   "created_at" timestamptz NOT NULL DEFAULT (now()),
   "finished_at" timestamptz
 );
@@ -465,6 +472,7 @@ CREATE TABLE "personal_requirements" (
   "trip_id" uuid,
   "budget_max" bigint,
   "energy_limit" text,
+  "travel_pace" text,
   "constraints" text,
   "status" requirement_status NOT NULL DEFAULT 'draft',
   "confirmed_at" timestamptz,
@@ -486,6 +494,27 @@ CREATE TABLE "personal_requirement_shared_fields" (
   "trip_id" uuid,
   "field_name" text,
   PRIMARY KEY ("user_id", "trip_id", "field_name")
+);
+
+CREATE TABLE "personal_requirement_place_types" (
+  "user_id" uuid,
+  "trip_id" uuid,
+  "place_type" text,
+  PRIMARY KEY ("user_id", "trip_id", "place_type")
+);
+
+CREATE TABLE "personal_requirement_activities" (
+  "user_id" uuid,
+  "trip_id" uuid,
+  "activity" text,
+  PRIMARY KEY ("user_id", "trip_id", "activity")
+);
+
+CREATE TABLE "personal_requirement_avoid_items" (
+  "user_id" uuid,
+  "trip_id" uuid,
+  "avoid_item" text,
+  PRIMARY KEY ("user_id", "trip_id", "avoid_item")
 );
 
 CREATE TABLE "personal_requirement_places" (
@@ -662,7 +691,15 @@ CREATE TABLE "itinerary_plans" (
   "feasibility" plan_feasibility NOT NULL DEFAULT 'feasible',
   "input_snapshot" jsonb,
   "deleted_at" timestamptz,
-  CONSTRAINT "itinerary_plans_kept_pair" CHECK ((kept_by IS NULL) = (kept_at IS NULL))
+  "title" text,
+  "kept_seq" int,
+  "solve_status" solve_status NOT NULL,
+  "solve_deadline_at" timestamptz,
+  "solve_reason" text,
+  "solve_output" jsonb,
+  "solve_finished_at" timestamptz,
+  CONSTRAINT "itinerary_plans_kept_pair" CHECK ((kept_by IS NULL) = (kept_at IS NULL)),
+  CONSTRAINT "itinerary_plans_queued_unseen" CHECK (solve_status <> 'queued' OR (kept_by IS NULL AND status = 'suggested'))
 );
 
 CREATE TABLE "reference_trips" (
@@ -694,6 +731,8 @@ CREATE TABLE "trips" (
   "description" text,
   "status" trip_status NOT NULL DEFAULT 'planning',
   "created_at" timestamptz NOT NULL DEFAULT (now()),
+  "start_date" date,
+  "end_date" date,
   "confirmed_at" timestamptz,
   "started_at" timestamptz,
   "ended_at" timestamptz,
@@ -873,7 +912,11 @@ CREATE UNIQUE INDEX ON "place_sources" ("source_name", "external_id");
 
 COMMENT ON TABLE "users" IS 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU LỊCH, ADMIN)';
 
+COMMENT ON COLUMN "users"."email" IS 'duy nhất không phân biệt hoa thường (users_email_lower_unique, extras.sql)';
+
 COMMENT ON COLUMN "users"."type" IS 'thuộc tính phân biệt của d';
+
+COMMENT ON COLUMN "users"."google_sub" IS 'mã định danh Google (claim sub)';
 
 COMMENT ON TABLE "travelers" IS 'KHÁCH DU LỊCH (lớp con của NGƯỜI DÙNG; thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)';
 
@@ -985,11 +1028,23 @@ COMMENT ON COLUMN "system_requests"."source_message_id" IS 'xuất phát từ: 1
 
 COMMENT ON COLUMN "system_requests"."result_message_id" IS 'đăng kết quả: 1 : 1';
 
+COMMENT ON COLUMN "system_requests"."input_messages" IS 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa';
+
+COMMENT ON COLUMN "system_requests"."itinerary_id" IS 'phương án yêu cầu này lập ra';
+
 COMMENT ON TABLE "personal_requirements" IS 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)';
+
+COMMENT ON COLUMN "personal_requirements"."travel_pace" IS 'nạp sẵn từ HỒ SƠ SỞ THÍCH.travel_pace';
 
 COMMENT ON TABLE "personal_requirement_date_ranges" IS 'YÊU CẦU CÁ NHÂN.date_range (đa trị, phức hợp)';
 
 COMMENT ON TABLE "personal_requirement_shared_fields" IS 'YÊU CẦU CÁ NHÂN.shared_fields (đa trị); mặc định rỗng';
+
+COMMENT ON TABLE "personal_requirement_place_types" IS 'YÊU CẦU CÁ NHÂN.place_types (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH';
+
+COMMENT ON TABLE "personal_requirement_activities" IS 'YÊU CẦU CÁ NHÂN.activities (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH';
+
+COMMENT ON TABLE "personal_requirement_avoid_items" IS 'YÊU CẦU CÁ NHÂN.avoid_list (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH';
 
 COMMENT ON TABLE "personal_requirement_places" IS 'chọn: YÊU CẦU CÁ NHÂN M : N ĐỊA ĐIỂM';
 
@@ -1033,6 +1088,16 @@ COMMENT ON TABLE "itinerary_items" IS 'MỤC LỊCH TRÌNH (thực thể yếu; 
 
 COMMENT ON TABLE "itinerary_plans" IS 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH TRÌNH; thành viên của hợp U); thuộc: CHUYẾN ĐI 1 : N; tạo ra: YÊU CẦU HỆ THỐNG 1 : N; giữ: KHÁCH DU LỊCH 1 : N';
 
+COMMENT ON COLUMN "itinerary_plans"."title" IS 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_status" IS 'bộ giải nền không ghi CSDL: API giữ trạng thái lần giải trên chính phương án; không có mặc định, mỗi nơi tạo phương án tự ghi (phương án không qua bộ giải ghi solved)';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_deadline_at" IS 'hạn chờ kết quả; quá hạn thì lần giải thành failed';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_reason" IS 'lý do không lập được phương án, hoặc lỗi';
+
+COMMENT ON COLUMN "itinerary_plans"."solve_output" IS 'kết quả bộ giải trả về, để đối chiếu sau';
+
 COMMENT ON TABLE "reference_trips" IS 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N';
 
 COMMENT ON COLUMN "reference_trips"."source_trip_id" IS 'đăng thành';
@@ -1054,6 +1119,10 @@ COMMENT ON COLUMN "trips"."group_id" IS 'tạo';
 COMMENT ON COLUMN "trips"."schedule_id" IS 'theo lịch';
 
 COMMENT ON COLUMN "trips"."origin_id" IS 'bắt đầu từ';
+
+COMMENT ON COLUMN "trips"."start_date" IS 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này';
+
+COMMENT ON COLUMN "trips"."end_date" IS 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này';
 
 COMMENT ON TABLE "adjustments" IS 'ĐỀ XUẤT ĐIỀU CHỈNH; cho: CHUYẾN ĐI 1 : N; đề xuất: PHƯƠNG ÁN 1 : N; áp dụng: KHÁCH DU LỊCH 1 : N';
 
@@ -1203,6 +1272,8 @@ ALTER TABLE "system_requests" ADD FOREIGN KEY ("source_message_id") REFERENCES "
 
 ALTER TABLE "system_requests" ADD FOREIGN KEY ("result_message_id") REFERENCES "system_messages" ("message_id") DEFERRABLE INITIALLY IMMEDIATE;
 
+ALTER TABLE "system_requests" ADD FOREIGN KEY ("itinerary_id") REFERENCES "itinerary_plans" ("itinerary_id") DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "personal_requirements" ADD FOREIGN KEY ("user_id") REFERENCES "travelers" ("user_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "personal_requirements" ADD FOREIGN KEY ("trip_id") REFERENCES "trips" ("trip_id") DEFERRABLE INITIALLY IMMEDIATE;
@@ -1347,6 +1418,12 @@ ALTER TABLE "personal_requirement_shared_fields" ADD FOREIGN KEY ("user_id", "tr
 
 ALTER TABLE "personal_requirement_places" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
 
+ALTER TABLE "personal_requirement_place_types" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "personal_requirement_activities" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "personal_requirement_avoid_items" ADD FOREIGN KEY ("user_id", "trip_id") REFERENCES "personal_requirements" ("user_id", "trip_id") DEFERRABLE INITIALLY IMMEDIATE;
+
 ALTER TABLE "poll_option_references" ADD FOREIGN KEY ("poll_id", "option_no") REFERENCES "poll_options" ("poll_id", "option_no") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "votes" ADD FOREIGN KEY ("poll_id", "option_no") REFERENCES "poll_options" ("poll_id", "option_no") DEFERRABLE INITIALLY IMMEDIATE;
@@ -1354,6 +1431,9 @@ ALTER TABLE "votes" ADD FOREIGN KEY ("poll_id", "option_no") REFERENCES "poll_op
 ALTER TABLE "expense_item_assignees" ADD FOREIGN KEY ("expense_id", "item_no") REFERENCES "expense_items" ("expense_id", "item_no") DEFERRABLE INITIALLY IMMEDIATE;
 
 -- Phần cuối migration, viết tay: ràng buộc DBML không diễn đạt được (chỉ mục một phần).
+
+-- NGƯỜI DÙNG: email duy nhất không phân biệt hoa thường.
+CREATE UNIQUE INDEX "users_email_lower_unique" ON "users" (lower("email"));
 
 -- THÀNH VIÊN NHÓM: mỗi người chỉ có một lần tham gia đang hiệu lực trong một nhóm.
 CREATE UNIQUE INDEX group_members_one_active_stint

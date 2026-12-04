@@ -85,6 +85,98 @@ notifications:
     max_attempts: 3
     visibility_timeout: 30s # must exceed smtp.dial_timeout + smtp.io_timeout
 
+# Yêu cầu hệ thống and the Harness (slice 4). Limits live here, not in code.
+requests:
+  default_page_size: 20
+  max_page_size: 50
+  history_size: 40          # own turns replayed to the Harness; the tail is kept
+  heartbeat_interval: 25s
+  faq_path: /config/api/faq.md
+  # Tools a run token may carry; the Harness must offer the same names.
+  tools:
+    - faq
+    - suggest_itinerary
+
+# Phương án lịch trình: the instance builder, the solve queue and the collection loop
+# (UC-07-0001/0002). Every limit and weight lives here, not in code.
+plans:
+  suggest_timeout: 60s        # a silent solver ends as ASSISTANT_UNAVAILABLE (lỗi), never NO_FEASIBLE_PLAN
+  queue:
+    name: plan:solve:queue
+    # Results the worker publishes; Gin BLMOVEs them into `processing` and only removes
+    # an entry after its database transaction commits.
+    results_name: plan:solve:results
+    # Result leases are separate from the worker's job leases on plan:solve:processing.
+    processing_name: plan:solve:results:processing
+    dead_name: plan:solve:results:dead
+    visibility_timeout: 30s   # a crashed collector's entry returns to the results list after this
+    max_attempts: 3           # times a result may be collected and rolled back before dead-lettering
+    collect_batch: 20
+    poll_interval: 200ms
+    # How long the collector's BLMOVE waits for a result; Redis floors a blocking wait at 1s.
+    block_wait: 1s
+  defaults:
+    # The solver's own travel model and day window, taken from the research instance so a
+    # suggestion is the instance the solver was validated on.
+    travel_mode: walk
+    day_start_minute: 480     # 08:00
+    day_end_minute: 1200      # 20:00
+    lambda_day: 0.5
+    lambda_member: 1.0
+    cost_weight_money: 0.002
+    cost_weight_time: 0.001
+    travel_modes:
+      walk: {speed_kmh: 4.5, cost_per_km: 0.0, cost_kind: flat, fatigue_per_min: 2.8}
+    buckets:                  # [from, to, factor] over [0, 1440), the seed's rush-hour profile
+      - [0, 510, 1.25]
+      - [510, 570, 1.0]
+      - [570, 960, 1.15]
+      - [960, 1200, 1.0]
+      - [1200, 1440, 1.05]
+    # travel_pace → the solver's per-day fatigue limit (kcal), the seed's archetype values.
+    pace_fatigue_limit:
+      relaxed: 710.4
+      normal: 1031.8
+      fast: 1571.6
+    neutral_fatigue_limit: 1031.8   # a member with no pace
+    # Preference keyword → member value of a place (the seed's value scale).
+    value_weights:
+      base: 1.0
+      place_type: 3.0
+      activity: 2.0
+      avoid: 0.0
+    # The seed's one lodging place and what a night there costs.
+    start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820   # OSM node/335641430, the seed's base hotel
+    lodging_vnd: 300000
+  # The Rust worker's config file: its solver.money_unit_vnd is the one money unit in the
+  # system (the worker solves with it, the seed converts fees with it, this API builds
+  # budgets with it), so it is read from there and never copied into this file.
+  worker_config_path: /config/worker/config.yaml
+
+# The Harness dials out to Gin (OpenShell gives no ingress into the sandbox), so Gin keeps
+# runs in a Redis queue the Harness claims and pushes events back to.
+harness:
+  # Long-poll wait of one claim; a free Harness keeps claiming, a busy one stops claiming,
+  # which is what "busy" means on this transport.
+  claim_wait: 25s
+  # A request unclaimed this long fails: busy if a Harness polled within liveness_ttl,
+  # unavailable if none did. Must exceed claim_wait.
+  claim_timeout: 60s
+  liveness_ttl: 60s
+  # How long a claimed run stays reserved to one Harness. Must exceed timeout, or a slow
+  # run would be handed to a second Harness.
+  queue_lease: 150s
+  poll_interval: 100ms
+  # Bounds a run from claim to its terminal event; must stay below agent.run_token_ttl.
+  timeout: 130s
+  stream_buffer: 64
+  # service_token comes from HARMOTREK_HARNESS__SERVICE_TOKEN; only the claim route accepts it.
+
+agent:
+  # Must exceed harness.timeout: a run's tool calls must not outlive its token.
+  run_token_ttl: 150s
+  # run_token_secret comes from HARMOTREK_AGENT__RUN_TOKEN_SECRET.
+
 # redis.url comes from HARMOTREK_REDIS__URL.
 
 cors:

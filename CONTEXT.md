@@ -48,7 +48,8 @@ One account asking another to become bạn bè. It is pending until the recipien
 ## Interacting with the system
 
 **Yêu cầu hệ thống** (system request)
-A message sent to the system, typically as a slash command. Only the sender sees it ("chỉ mình bạn thấy"). The system may reply to the sender only, or post a message to the whole hội thoại. A result posted to everyone does not copy the private request.
+A question or task a member gives the system from inside a hội thoại; the system's AI assistant answers it. It is private by default: a slash command or "chỉ mình bạn thấy", seen only by the sender. A message starting with **@HarmoTrek** makes it public: the whole nhóm sees the question and the answer. The system may reply to the sender only, or post a message to the whole hội thoại. A result posted to everyone does not copy the private request. Each request ends **hoàn tất**, **đã hủy** or **lỗi**; retrying starts a new run on the same text.
+_Avoid_: "chat with AI agent", "AI chat", "bot" for the request itself.
 
 **Yêu cầu cá nhân** (personal requirements)
 What one member needs from a chuyến đi: dates, budget, limits, chosen places. Private unless the member shares a field.

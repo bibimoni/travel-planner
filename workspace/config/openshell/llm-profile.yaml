@@ -1,0 +1,40 @@
+# Provider profile for the LLM gateway the Harness talks to (OpenAI-compatible).
+#
+# Import it once per machine and create the provider from it:
+#
+#   LE_LLM_HOST=<host of LLM_BASE_URL> \
+#     openshell profile import --file workspace/config/openshell/llm-profile.yaml
+#   LLM_API_KEY="$(grep ^LLM_API_KEY= workspace/.env | cut -d= -f2-)" \
+#     openshell provider create --name llm --type harmotrek-llm --credential LLM_API_KEY
+#
+# The gateway then hands the sandbox a placeholder, never the key: the OpenShell proxy
+# resolves `Authorization: Bearer <placeholder>` at this host only.
+id: harmotrek-llm
+display_name: HarmoTrek LLM gateway
+description: OpenAI-compatible LLM endpoint used by the Harness. The key is injected by the OpenShell proxy.
+category: inference
+inference_capable: true
+
+credentials:
+  - name: api_key
+    description: Bearer token for the LLM gateway
+    env_vars: [LLM_API_KEY]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+
+discovery:
+  credentials: [api_key]
+
+endpoints:
+  - host: ${LE_LLM_HOST}
+    port: 443
+    path: /v1/**
+    protocol: rest
+    enforcement: enforce
+    # Chat completions may carry the placeholder inside the JSON body.
+    request_body_credential_rewrite: true
+    rules:
+      - allow:
+          method: "*"
+          path: /v1/**

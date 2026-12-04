@@ -85,7 +85,63 @@ func (stubTrips) CreateTrip(context.Context, *usecase.CreateTripInput) (*usecase
 	return nil, nil
 }
 
-func (stubTrips) GetTrip(context.Context, *usecase.GetTripInput) (*usecase.TripOutput, error) {
+func (stubTrips) GetTrip(context.Context, *usecase.GetTripInput) (*usecase.TripDetailOutput, error) {
+	return nil, nil
+}
+
+func (stubTrips) AddMember(context.Context, *usecase.AddMemberInput) (*usecase.AddMemberOutput, error) {
+	return nil, nil
+}
+
+type stubRequests struct{}
+
+func (stubRequests) Send(context.Context, *usecase.SendRequestInput) (*usecase.RequestStream, error) {
+	return nil, nil
+}
+func (stubRequests) Cancel(context.Context, *usecase.CancelRequestInput) (*usecase.CancelRequestOutput, error) {
+	return nil, nil
+}
+func (stubRequests) Retry(context.Context, *usecase.RetryRequestInput) (*usecase.RetryRequestOutput, error) {
+	return nil, nil
+}
+func (stubRequests) List(context.Context, *usecase.ListRequestsInput) (*usecase.ListRequestsOutput, error) {
+	return nil, nil
+}
+func (stubRequests) Claim(context.Context) (*usecase.ClaimOutput, error) {
+	return &usecase.ClaimOutput{}, nil
+}
+func (stubRequests) ReportEvents(context.Context, *usecase.EventsInput) error {
+	return nil
+}
+func (stubRequests) RunStatus(context.Context, *usecase.RunStatusInput) (*usecase.RunStatusOutput, error) {
+	return &usecase.RunStatusOutput{}, nil
+}
+
+type stubAgent struct{}
+
+func (stubAgent) FAQ(context.Context, *usecase.AgentFAQInput) (*usecase.AgentFAQOutput, error) {
+	return nil, nil
+}
+
+func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (*usecase.AgentSuggestOutput, error) {
+	return nil, nil
+}
+
+type stubPlans struct{}
+
+func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.PlanOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) Keep(context.Context, *usecase.KeepPlanInput) (*usecase.PlanOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) ListKept(context.Context, *usecase.ListPlansInput) (*usecase.ListPlansOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) Get(context.Context, *usecase.GetPlanInput) (*usecase.PlanOutput, error) {
 	return nil, nil
 }
 
@@ -145,8 +201,12 @@ func get(docs router.Docs, path string) int {
 			User: controller.NewUserController(controller.UserControllerOptions{
 				Usecase: stubUsers{}, AvatarMaxSize: 5 << 20, AvatarMultipartOverhead: 64 << 10,
 			}),
-			Friends: controller.NewFriendController(stubFriends{}),
-			Trip:    controller.NewTripController(stubTrips{}),
+			Friends:  controller.NewFriendController(stubFriends{}),
+			Trip:     controller.NewTripController(stubTrips{}),
+			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}, HeartbeatInterval: time.Second}),
+			Agent:    controller.NewAgentController(stubAgent{}),
+			Harness:  controller.NewHarnessController(stubRequests{}),
+			Plans:    controller.NewPlanController(stubPlans{}),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,
 			}),

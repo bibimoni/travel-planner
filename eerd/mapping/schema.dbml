@@ -116,6 +116,12 @@ Enum plan_status {
   suggested [note: 'gợi ý']
   kept [note: 'đã giữ']
 }
+Enum solve_status {
+  queued [note: 'đã xếp hàng, chưa có kết quả: một phương án như vậy chưa hiện ra cho ai']
+  solved [note: 'bộ giải trả về một phương án đã qua eval.rs']
+  no_plan [note: 'không có phương án khả thi; solve_reason nói cần nới gì']
+  failed [note: 'bộ giải lỗi hoặc quá hạn']
+}
 Enum plan_feasibility {
   feasible [note: 'đạt']
   invalidated [note: 'mất hiệu lực']
@@ -183,8 +189,7 @@ Enum transfer_method {
 
 Table users [note: 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU LỊCH, ADMIN)'] {
   user_id uuid [pk, default: `gen_random_uuid()`]
-  email text [not null, unique]
-  username text [not null, unique]
+  email text [not null, note: 'duy nhất không phân biệt hoa thường (users_email_lower_unique, extras.sql)']
   password_hash text
   phone text
   type user_type [not null, note: 'thuộc tính phân biệt của d']
@@ -472,8 +477,10 @@ Table system_requests [note: 'YÊU CẦU HỆ THỐNG; gửi: KHÁCH DU LỊCH 1
   visibility request_visibility [not null]
   kind text [not null]
   body text
+  input_messages jsonb [not null, default: `'[]'::jsonb`, note: 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa']
   status request_status [not null, default: 'processing']
   result jsonb
+  itinerary_id uuid [ref: > itinerary_plans.itinerary_id, note: 'phương án yêu cầu này lập ra']
   created_at timestamptz [not null, default: `now()`]
   finished_at timestamptz
 }
@@ -483,6 +490,7 @@ Table personal_requirements [note: 'YÊU CẦU CÁ NHÂN (thực thể yếu; kh
   trip_id uuid [ref: > trips.trip_id]
   budget_max bigint
   energy_limit text
+  travel_pace text [note: 'nạp sẵn từ HỒ SƠ SỞ THÍCH.travel_pace']
   constraints text
   status requirement_status [not null, default: 'draft']
   confirmed_at timestamptz
@@ -513,6 +521,33 @@ Table personal_requirement_shared_fields [note: 'YÊU CẦU CÁ NHÂN.shared_fie
   field_name text
   indexes {
     (user_id, trip_id, field_name) [pk]
+  }
+}
+
+Table personal_requirement_place_types [note: 'YÊU CẦU CÁ NHÂN.place_types (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'] {
+  user_id uuid
+  trip_id uuid
+  place_type text
+  indexes {
+    (user_id, trip_id, place_type) [pk]
+  }
+}
+
+Table personal_requirement_activities [note: 'YÊU CẦU CÁ NHÂN.activities (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'] {
+  user_id uuid
+  trip_id uuid
+  activity text
+  indexes {
+    (user_id, trip_id, activity) [pk]
+  }
+}
+
+Table personal_requirement_avoid_items [note: 'YÊU CẦU CÁ NHÂN.avoid_list (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'] {
+  user_id uuid
+  trip_id uuid
+  avoid_item text
+  indexes {
+    (user_id, trip_id, avoid_item) [pk]
   }
 }
 
@@ -720,10 +755,19 @@ Table itinerary_plans [note: 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH
   feasibility plan_feasibility [not null, default: 'feasible']
   input_snapshot jsonb
   deleted_at timestamptz
+  title text [note: 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi']
+  kept_seq int
+  solve_status solve_status [not null, note: 'bộ giải nền không ghi CSDL: API giữ trạng thái lần giải trên chính phương án; không có mặc định, mỗi nơi tạo phương án tự ghi (phương án không qua bộ giải ghi solved)']
+  solve_deadline_at timestamptz [note: 'hạn chờ kết quả; quá hạn thì lần giải thành failed']
+  solve_reason text [note: 'lý do không lập được phương án, hoặc lỗi']
+  solve_output jsonb [note: 'kết quả bộ giải trả về, để đối chiếu sau']
+  solve_finished_at timestamptz
   checks {
     `(kept_by IS NULL) = (kept_at IS NULL)` [name: 'itinerary_plans_kept_pair']
+    `solve_status <> 'queued' OR (kept_by IS NULL AND status = 'suggested')` [name: 'itinerary_plans_queued_unseen']
   }
 }
+
 
 Table reference_trips [note: 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N'] {
   itinerary_id uuid [pk, ref: - itineraries.itinerary_id]
@@ -756,6 +800,8 @@ Table trips [note: 'CHUYẾN ĐI; tạo: 1 : 1 NHÓM; theo lịch: 1 : 1 PHƯƠN
   description text
   status trip_status [not null, default: 'planning']
   created_at timestamptz [not null, default: `now()`]
+  start_date date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
+  end_date date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
   confirmed_at timestamptz
   started_at timestamptz
   ended_at timestamptz
@@ -962,6 +1008,9 @@ Table debt_repayments [note: 'TRẢ NỢ; trả cho: KHOẢN NỢ 1 : N'] {
 Ref: personal_requirement_date_ranges.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
 Ref: personal_requirement_shared_fields.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
 Ref: personal_requirement_places.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_place_types.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_activities.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_avoid_items.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
 Ref: poll_option_references.(poll_id, option_no) > poll_options.(poll_id, option_no)
 Ref: votes.(poll_id, option_no) > poll_options.(poll_id, option_no)
 Ref: expense_item_assignees.(expense_id, item_no) > expense_items.(expense_id, item_no)

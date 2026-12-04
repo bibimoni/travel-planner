@@ -13,6 +13,10 @@ graph LR
     InviteService
     ChatService
     MessageService
+    SystemRequestService
+    HarnessService
+    RunTokenService
+    FAQService
     NotificationService
     RequirementService
     PollService
@@ -24,16 +28,27 @@ graph LR
     AuditService
   end
 
+  subgraph adapters
+    SolveQueue
+  end
+
   subgraph middleware
     Authenticate
     RequireTripRole
     RequireAdmin
+    RequireMember
+    RequireServiceToken
+    RequireRunToken
+    RequireRunTool
   end
 
   AuthService --> Authenticate
   SessionService --> Authenticate
   UserService --> Authenticate
   MemberService --> RequireTripRole
+  MemberService --> RequireMember
+  RunTokenService --> RequireRunToken
+  RunTokenService --> RequireRunTool
 
   AuthService --> AuthUC
   SessionService --> AuthUC
@@ -61,6 +76,7 @@ graph LR
   TripService --> TripUC
   MemberService --> TripUC
   ChatService --> TripUC
+  UserService --> TripUC
 
   MessageService --> MessageUC
   ChatService --> MessageUC
@@ -75,14 +91,30 @@ graph LR
 
   NotificationService --> NotificationUC
 
+  SystemRequestService --> SystemRequestUC
+  TripService --> SystemRequestUC
+  MemberService --> SystemRequestUC
+  HarnessService --> SystemRequestUC
+  RunTokenService --> SystemRequestUC
+
+  FAQService --> AgentToolUC
+  RunTokenService --> AgentToolUC
+  PlanUC --> AgentToolUC
+
   PlaceService --> PlaceUC
   RequirementService --> PlaceUC
 
   PlanService --> PlanUC
-  RequirementService --> PlanUC
-  PlaceService --> PlanUC
   TripService --> PlanUC
-  MessageService --> PlanUC
+  MemberService --> PlanUC
+  PlaceService --> PlanUC
+  RequirementService --> PlanUC
+  SystemRequestService --> PlanService
+  RequirementService --> PlanService
+  PlaceService --> PlanService
+  TripService --> PlanService
+  SolveQueue --> PlanService
+  PlanService --> PlanCollector
 
   TripService --> TripRunUC
   PlanService --> TripRunUC
@@ -105,3 +137,8 @@ graph LR
   PlaceService --> LedgerUC
   NotificationService --> LedgerUC
 ```
+
+`HarnessService` is the reverse transport, not an HTTP client into the sandbox: `SystemRequestUC`
+enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/claim`, and
+`RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never
+dials in.

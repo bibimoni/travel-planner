@@ -1,6 +1,4 @@
 ---
-config:
-  theme: default
 title: Trang 4. yêu cầu hệ thống, yêu cầu cá nhân, bình chọn, thông báo
 ---
 erDiagram
@@ -25,8 +23,10 @@ erDiagram
     request_visibility visibility
     text kind
     text body
+    jsonb input_messages
     request_status status
     jsonb result
+    uuid itinerary_id FK
     timestamptz created_at
     timestamptz finished_at
   }
@@ -35,6 +35,7 @@ erDiagram
     uuid trip_id PK,FK
     bigint budget_max
     text energy_limit
+    text travel_pace
     text constraints
     requirement_status status
     timestamptz confirmed_at
@@ -49,6 +50,21 @@ erDiagram
     uuid user_id PK,FK
     uuid trip_id PK,FK
     text field_name PK
+  }
+  personal_requirement_place_types {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text place_type PK
+  }
+  personal_requirement_activities {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text activity PK
+  }
+  personal_requirement_avoid_items {
+    uuid user_id PK,FK
+    uuid trip_id PK,FK
+    text avoid_item PK
   }
   personal_requirement_places {
     uuid user_id PK,FK
@@ -93,6 +109,9 @@ erDiagram
   conversations {
     text conversation_id PK
   }
+  itinerary_plans {
+    uuid itinerary_id PK,FK
+  }
   member_messages {
     text message_id PK,FK
   }
@@ -120,6 +139,7 @@ erDiagram
   system_requests ||--o{ system_requests : "retry_of_id"
   member_messages ||--o| system_requests : "source_message_id"
   system_messages ||--o| system_requests : "result_message_id"
+  itinerary_plans ||--o{ system_requests : "itinerary_id"
   travelers ||--o{ personal_requirements : "user_id"
   trips ||--o{ personal_requirements : "trip_id"
   places ||--o{ personal_requirement_places : "place_id"
@@ -134,5 +154,8 @@ erDiagram
   personal_requirements ||--o{ personal_requirement_date_ranges : "user_id,trip_id"
   personal_requirements ||--o{ personal_requirement_shared_fields : "user_id,trip_id"
   personal_requirements ||--o{ personal_requirement_places : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_place_types : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_activities : "user_id,trip_id"
+  personal_requirements ||--o{ personal_requirement_avoid_items : "user_id,trip_id"
   poll_options ||--o{ poll_option_references : "poll_id,option_no"
   poll_options ||--o{ votes : "poll_id,option_no"

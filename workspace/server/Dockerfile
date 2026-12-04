@@ -7,11 +7,15 @@ COPY . .
 # Regenerate Swagger docs so the image always matches the annotations.
 RUN go tool swag init -g cmd/api/main.go -o docs --parseInternal --outputTypes go,yaml --quiet
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
+# The one-shot `seed` Compose job reuses this image.
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/seed ./cmd/seed
 
 FROM scratch
-# CA roots for outbound HTTPS (Sentry, OpenRouter, Synapse over TLS).
+# CA roots for outbound HTTPS and tzdata for Asia/Ho_Chi_Minh plan timestamps.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=build /out/api /api
+COPY --from=build /out/seed /api-seed
 # scratch has no /etc/passwd; run as the conventional "nobody" UID/GID.
 USER 65534:65534
 EXPOSE 8080

@@ -1,0 +1,81 @@
+package service
+
+import (
+	"context"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+)
+
+// SystemRequestService owns the yêu cầu hệ thống records and the messages they produce.
+// It is one aggregate: the request, its stored answer and its tool calls land together.
+type SystemRequestService interface {
+	Create(ctx context.Context, senderID, conversationID, retryOfID, body string, history []model.InputMessage) (model.SystemRequest, error)
+	Get(ctx context.Context, requestID, senderID string) (model.SystemRequest, error)
+	// GetRun lets a timeout recover a run without guessing its sender from a token.
+	GetRun(ctx context.Context, requestID string) (model.SystemRequest, error)
+	ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error)
+	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
+	// still processing; a finished run's token dies with it.
+	OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error)
+	StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error)
+	// LinkPlan records the plan this request produced.
+	LinkPlan(ctx context.Context, requestID, planID string) error
+	SaveAnswer(ctx context.Context, turn AnswerTurn) error
+	Finish(ctx context.Context, p FinishRequestParams) (bool, error)
+}
+
+// AnswerTurn, ToolCallRecord and FinishRequestParams are the request aggregate's write shapes.
+type (
+	AnswerTurn          = repository.AnswerTurn
+	ToolCallRecord      = repository.ToolCallRecord
+	FinishRequestParams = repository.FinishSystemRequestParams
+)
+
+type systemRequestService struct {
+	requests repository.SystemRequestRepository
+}
+
+func NewSystemRequestService(requests repository.SystemRequestRepository) SystemRequestService {
+	return &systemRequestService{requests: requests}
+}
+
+func (s *systemRequestService) Create(ctx context.Context, senderID, conversationID, retryOfID, body string, history []model.InputMessage) (model.SystemRequest, error) {
+	return s.requests.Create(ctx, repository.CreateSystemRequestParams{
+		SenderID: senderID, ConversationID: conversationID, RetryOfID: retryOfID,
+		Visibility: model.RequestVisibilityPrivate, Kind: model.RequestKindQuestion,
+		Body: body, Input: history,
+	})
+}
+
+func (s *systemRequestService) Get(ctx context.Context, requestID, senderID string) (model.SystemRequest, error) {
+	return s.requests.Get(ctx, requestID, senderID)
+}
+
+func (s *systemRequestService) GetRun(ctx context.Context, requestID string) (model.SystemRequest, error) {
+	return s.requests.GetRun(ctx, requestID)
+}
+
+func (s *systemRequestService) ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error) {
+	return s.requests.ListBySender(ctx, conversationID, senderID)
+}
+
+func (s *systemRequestService) OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error) {
+	return s.requests.OpenFor(ctx, requestID, senderID, tripID)
+}
+
+func (s *systemRequestService) StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error) {
+	return s.requests.StatusIn(ctx, requestID, statuses...)
+}
+
+func (s *systemRequestService) LinkPlan(ctx context.Context, requestID, planID string) error {
+	return s.requests.LinkPlan(ctx, requestID, planID)
+}
+
+func (s *systemRequestService) SaveAnswer(ctx context.Context, turn AnswerTurn) error {
+	return s.requests.SaveAnswer(ctx, turn)
+}
+
+func (s *systemRequestService) Finish(ctx context.Context, p FinishRequestParams) (bool, error) {
+	return s.requests.Finish(ctx, p)
+}
