@@ -108,9 +108,29 @@ async fn a_worker_crash_between_take_and_ack_loses_nothing() {
 }
 
 #[tokio::test]
-async fn an_entry_without_a_lease_score_is_requeued() {
-    let (queue, mut connection, _guard) = open().await;
-    // Simulate a crash between LMOVE and ZADD: the entry is in processing, unscored.
+async fn an_idle_take_blocks_for_the_reserve_timeout() {
+    // BLMOVE inside a Lua script never blocks, which turned the idle loop into a spin of
+    // hundreds of thousands of Redis calls a second; an empty take must really wait.
+    let (queue, _, _guard) = open().await;
+    let started = std::time::Instant::now();
+    assert!(queue.reserve().await.unwrap().is_none());
+    assert!(
+        started.elapsed() >= Duration::from_millis(900),
+        "an empty take returned after {:?}, not after reserve_timeout_s",
+        started.elapsed()
+    );
+}
+
+#[tokio::test]
+async fn an_entry_without_a_lease_is_adopted_and_requeued_only_after_the_visibility_timeout() {
+    let _guard = redis_lock().lock().await;
+    let config = QueueConfig { visibility_timeout_s: 1, ..queue_config() };
+    let url = redis_url();
+    let queue = Queue::connect(&url, config).await.unwrap();
+    let mut connection = redis::Client::open(url).unwrap().get_multiplexed_async_connection().await.unwrap();
+    reset(&mut connection).await;
+    // A take whose lease is not written yet: another worker may be between its BLMOVE and
+    // its ZADD, so recovery must not hand the job to a second worker straight away.
     let raw = serde_json::to_string(&entry("p-unscored")).unwrap();
     redis::cmd("RPUSH")
         .arg(queue_config().processing_name)
@@ -119,7 +139,9 @@ async fn an_entry_without_a_lease_score_is_requeued() {
         .await
         .unwrap();
 
-    let recovered = queue.reserve().await.unwrap().expect("the unscored entry returns");
+    assert!(queue.reserve().await.unwrap().is_none(), "a fresh unleased take is not stolen");
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let recovered = queue.reserve().await.unwrap().expect("a crashed take returns after the timeout");
     assert_eq!(recovered.entry.as_ref().unwrap().job.plan_id, "p-unscored");
 }
 

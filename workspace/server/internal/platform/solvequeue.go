@@ -20,6 +20,9 @@ import (
 // only a committed database write removes it. A collector that dies in between loses
 // nothing — the next sweep returns the entry once its lease ran out.
 
+// recoverSolveResults returns results whose lease expired. A result with no lease yet is
+// adopted with a fresh one, not re-queued: its collector may be between BLMOVE and the
+// lease write (which then overwrites this one); if it died, the adopted lease expires.
 var recoverSolveResults = redis.NewScript(`
 for _, value in ipairs(redis.call('ZRANGEBYSCORE', KEYS[2], '-inf', ARGV[1])) do
   if redis.call('LREM', KEYS[1], 1, value) == 1 then
@@ -28,8 +31,8 @@ for _, value in ipairs(redis.call('ZRANGEBYSCORE', KEYS[2], '-inf', ARGV[1])) do
   end
 end
 for _, value in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
-  if not redis.call('ZSCORE', KEYS[2], value) and redis.call('LREM', KEYS[1], 1, value) == 1 then
-    redis.call('RPUSH', KEYS[3], value)
+  if not redis.call('ZSCORE', KEYS[2], value) then
+    redis.call('ZADD', KEYS[2], ARGV[2], value)
   end
 end
 return 0
@@ -125,7 +128,7 @@ func (q *redisSolveQueue) CollectAll(ctx context.Context, max int) ([]CollectedR
 	}
 	results, processing, times := q.keys()
 	if err := recoverSolveResults.Run(ctx, q.client, []string{processing, times, results},
-		time.Now().Add(-q.config.VisibilityTimeout).UnixMilli()).Err(); err != nil {
+		time.Now().Add(-q.config.VisibilityTimeout).UnixMilli(), time.Now().UnixMilli()).Err(); err != nil {
 		return nil, fmt.Errorf("recover solve results: %w", err)
 	}
 	collected := make([]CollectedResult, 0, max)

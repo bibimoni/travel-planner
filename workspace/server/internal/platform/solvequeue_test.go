@@ -104,3 +104,31 @@ func TestSolveCollectorRecoversAnExpiredLease(t *testing.T) {
 	assert.Equal(t, "plan-crash", recovered[0].Output.PlanID)
 	require.NoError(t, collector.Acknowledge(ctx, recovered[0]))
 }
+
+// A collector on another replica may be between its BLMOVE and its lease write: recovery
+// adopts that unleased result instead of handing it to a second collector at once, and
+// returns it only when the adopted lease expires (the collector really died).
+func TestSolveCollectorAdoptsAnUnleasedResultBeforeRequeueing(t *testing.T) {
+	client := redisClient(t)
+	ctx := context.Background()
+	config := platform.SolveQueueConfig{
+		Name: "plan:solve:queue", ResultsName: "plan:solve:results",
+		ProcessingName: "plan:solve:results:processing", DeadName: "plan:solve:results:dead",
+		VisibilityTimeout: 1500 * time.Millisecond, MaxAttempts: 3, BlockWait: time.Second,
+	}
+	collector := platform.NewRedisSolveCollector(client, config)
+	encoded, err := json.Marshal(service.SolveOutput{PlanID: "plan-mid-take", Status: service.SolverFeasible})
+	require.NoError(t, err)
+	require.NoError(t, client.RPush(ctx, config.ProcessingName, encoded).Err())
+
+	stolen, err := collector.CollectAll(ctx, 1)
+	require.NoError(t, err)
+	assert.Empty(t, stolen, "a result another collector is still leasing is not taken twice")
+
+	time.Sleep(1600 * time.Millisecond)
+	recovered, err := collector.CollectAll(ctx, 1)
+	require.NoError(t, err)
+	require.Len(t, recovered, 1, "once the adopted lease expires the result comes back")
+	assert.Equal(t, "plan-mid-take", recovered[0].Output.PlanID)
+	require.NoError(t, collector.Acknowledge(ctx, recovered[0]))
+}

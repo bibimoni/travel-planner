@@ -5,11 +5,13 @@
 //! Same shape as the e-mail queue in Gin (`internal/platform/emailqueue.go`), so the
 //! whole system has one queue idiom with two implementations.
 
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use redis::Script;
 use redis::aio::MultiplexedConnection;
 use serde::{Deserialize, Serialize};
+use tokio::sync::Mutex;
 
 use crate::config::Queue as QueueConfig;
 
@@ -35,11 +37,16 @@ pub struct Leased {
 #[derive(Clone)]
 pub struct Queue {
     connection: MultiplexedConnection,
+    /// The blocking take gets its own connection: a BLMOVE waiting on the shared one would
+    /// hold up every ack and release queued behind it for up to `reserve_timeout_s`.
+    blocking: Arc<Mutex<MultiplexedConnection>>,
     config: QueueConfig,
 }
 
-/// Moves every entry whose lease expired back to the waiting list, and re-queues
-/// entries that lost their lease score (a crash between `LMOVE` and `ZADD`).
+/// Moves every entry whose lease expired back to the waiting list. An entry with no lease
+/// yet is adopted with a fresh one instead of re-queued: its worker may be between its
+/// BLMOVE and its ZADD (which then overwrites this lease); if that worker crashed, the
+/// adopted lease expires and the first loop returns the entry.
 const RECOVER: &str = r#"
 for _, value in ipairs(redis.call('ZRANGEBYSCORE', KEYS[2], '-inf', ARGV[1])) do
   if redis.call('LREM', KEYS[1], 1, value) == 1 then
@@ -48,19 +55,11 @@ for _, value in ipairs(redis.call('ZRANGEBYSCORE', KEYS[2], '-inf', ARGV[1])) do
   end
 end
 for _, value in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
-  if not redis.call('ZSCORE', KEYS[2], value) and redis.call('LREM', KEYS[1], 1, value) == 1 then
-    redis.call('RPUSH', KEYS[3], value)
+  if not redis.call('ZSCORE', KEYS[2], value) then
+    redis.call('ZADD', KEYS[2], ARGV[2], value)
   end
 end
 return 0
-"#;
-
-/// Takes one entry (or none within the reserve timeout) and writes its lease.
-const RESERVE: &str = r#"
-local value = redis.call('BLMOVE', KEYS[1], KEYS[2], 'LEFT', 'LEFT', ARGV[1])
-if not value then return false end
-redis.call('ZADD', KEYS[3], ARGV[2], value)
-return value
 "#;
 
 const ACK: &str = r#"
@@ -84,7 +83,11 @@ impl Queue {
             .get_multiplexed_async_connection()
             .await
             .map_err(|e| format!("redis connect: {e}"))?;
-        Ok(Queue { connection, config })
+        let blocking = client
+            .get_multiplexed_async_connection()
+            .await
+            .map_err(|e| format!("redis connect: {e}"))?;
+        Ok(Queue { connection, blocking: Arc::new(Mutex::new(blocking)), config })
     }
 
     fn keys(&self) -> (String, String, String) {
@@ -104,27 +107,40 @@ impl Queue {
             .key(self.config.processing_times_name.clone())
             .key(self.config.name.clone())
             .arg(stale_before)
+            .arg(now_ms() as i64)
             .invoke_async::<()>(&mut connection)
             .await
             .map_err(|e| format!("recover expired solve jobs: {e}"))
     }
 
     /// Takes at most one entry; `None` when the reserve timeout passed with an empty list.
+    ///
+    /// BLMOVE is issued as a plain command: inside a Lua script Redis never blocks, and an
+    /// idle loop would spin. The lease is written right after; a crash in between is healed
+    /// by `recover`, which adopts the unleased entry and returns it once that lease expires.
     pub async fn reserve(&self) -> Result<Option<Leased>, String> {
         self.recover().await?;
-        let mut connection = self.connection.clone();
-        let value: Option<String> = Script::new(RESERVE)
-            .key(self.config.name.clone())
-            .key(self.config.processing_name.clone())
-            .key(self.config.processing_times_name.clone())
-            .arg(self.config.reserve_timeout_s)
-            .arg(now_ms() as i64)
-            .invoke_async(&mut connection)
-            .await
-            .map_err(|e| format!("reserve solve job: {e}"))?;
-        // The lease must start before the entry is handed out: a crash after the take
-        // and before the ZADD is healed by `recover`, which re-queues scoreless entries.
+        let value: Option<String> = {
+            let mut blocking = self.blocking.lock().await;
+            redis::cmd("BLMOVE")
+                .arg(&self.config.name)
+                .arg(&self.config.processing_name)
+                .arg("LEFT")
+                .arg("LEFT")
+                .arg(self.config.reserve_timeout_s)
+                .query_async(&mut *blocking)
+                .await
+                .map_err(|e| format!("reserve solve job: {e}"))?
+        };
         let Some(raw) = value else { return Ok(None) };
+        let mut connection = self.connection.clone();
+        redis::cmd("ZADD")
+            .arg(&self.config.processing_times_name)
+            .arg(now_ms() as i64)
+            .arg(&raw)
+            .query_async::<()>(&mut connection)
+            .await
+            .map_err(|e| format!("lease solve job: {e}"))?;
         let entry = serde_json::from_str(&raw).ok();
         Ok(Some(Leased { entry, raw }))
     }
