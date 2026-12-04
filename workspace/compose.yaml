@@ -6,8 +6,8 @@
 # .env holds secrets only; they are interpolated below as ${VAR} and never written to config/.
 # Only Nginx publishes a port to the outside. Grafana is also bound to 127.0.0.1 for local admin.
 #
-# Not included yet: the real Harness (this file has the OpenShell gateway and a
-# stub Harness image; the sandbox itself is created by tools/harness.sh).
+# The Harness dials out to Gin from its OpenShell sandbox; the dev profile runs the same
+# image as a plain container. The OpenShell provisioner creates the sandbox on `up`.
 #
 # The Rust worker solves planning jobs; its replica count is the worker count.
 # The seed job loads the Hoàn Kiếm places once per `up` (idempotent).
@@ -69,6 +69,7 @@ services:
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
       HARMOTREK_AUTH__ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:?set AUTH_ACCESS_TOKEN_SECRET in .env}
       HARMOTREK_AGENT__RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?set AGENT_RUN_TOKEN_SECRET in .env}
+      HARMOTREK_HARNESS__SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       HARMOTREK_SMTP__HOST: ${SMTP_HOST:-mailpit}
       HARMOTREK_SMTP__USERNAME: ${SMTP_USERNAME:-}
       HARMOTREK_SMTP__PASSWORD: ${SMTP_PASSWORD:-}
@@ -141,17 +142,22 @@ services:
     ports:
       - "127.0.0.1:8025:8025"        # local development inbox
 
-  # Local fallback Harness, `dev` profile only. OpenShell sandboxes do not listen on ports a
-  # container can reach (config/openshell/README.md), so this un-sandboxed stub is how Gin gets
-  # an HTTP/SSE Harness on a developer machine. No LLM_API_KEY: the key stays in OpenShell.
+  # Local fallback Harness: the same outbound-only image, with live read-only config mounts.
+  # The sandbox holds a placeholder; a developer may provide a real key for this direct path.
   harness:
     <<: *restart
     build: ./harness
-    image: harmotrek/harness-stub:local
+    image: harmotrek/harness:local
     profiles: ["dev"]
+    volumes:
+      - ./config/harness:/config/harness:ro
     environment:
-      HARNESS_LLM_URL: ${LLM_BASE_URL:-}/models
-      HARNESS_API_URL: http://api:8080/healthz
+      HARNESS_CONFIG: /config/harness/config.yaml
+      HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-openshell-placeholder}
+    depends_on:
+      api: { condition: service_started }
 
   synapse:
     <<: *restart
@@ -222,9 +228,7 @@ services:
       - seaweedfs-data:/data
 
   # ─────────────────────── harness (OpenShell) ───────────────────────
-  # The Harness runs inside a sandbox that this gateway creates, with a network policy that
-  # allows only the LLM host and the Gin API (config/openshell/policy.yaml). The stub image
-  # stands in for the real Harness until ticket 03.
+  # The Harness runs inside a sandbox with an egress-only policy for the LLM host and Gin API.
   openshell-gateway:
     <<: *restart
     image: quay.io/ai-openshell/gateway:0.1.11
@@ -272,12 +276,13 @@ services:
       OPENSHELL_SANDBOX: harmotrek-harness
       OPENSHELL_PROFILE: harmotrek-llm
       OPENSHELL_PROVIDER: llm
-      HARNESS_IMAGE: harmotrek/harness-stub:local
+      HARNESS_IMAGE: harmotrek/harness:local
+      HARNESS_CONFIG_VOLUME: ${COMPOSE_PROJECT_NAME:-harmotrek}_harness-config
+      HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       # Only this one-shot service gets the key: it creates the OpenShell provider, which stores
       # the value in the gateway. The sandbox and the dev Harness never receive it.
       LLM_API_KEY: ${LLM_API_KEY:-}
-      HARNESS_LLM_URL: ${LLM_BASE_URL:-}/models
       # Gin's fixed Compose address: the sandbox has no Docker DNS for the service name.
       HARNESS_API_HOST: 172.28.0.20
       HARNESS_API_URL: http://172.28.0.20:8080/healthz
@@ -286,13 +291,24 @@ services:
     depends_on:
       openshell-gateway: { condition: service_healthy }
       harness-image: { condition: service_completed_successfully }
+      harness-config: { condition: service_completed_successfully }
 
-  # Builds the stub image under its Compose name so the provisioner never has to pull it.
+  # Builds one image shared by the OpenShell sandbox and the dev-profile container.
   harness-image:
     build: ./harness
-    image: harmotrek/harness-stub:local
+    image: harmotrek/harness:local
     entrypoint: ["/usr/local/bin/node", "-e", ""]
     restart: "no"
+
+  # Refreshes the named config volume without rebuilding the Harness image. Recreate this
+  # one-shot service and the sandbox after editing prompts or skills on a running deployment.
+  harness-config:
+    image: alpine:3.22
+    command: ["sh", "-c", "cp -a /config/harness/. /out/"]
+    restart: "no"
+    volumes:
+      - ./config/harness:/config/harness:ro
+      - harness-config:/out
 
   openshell-init:
     image: quay.io/ai-openshell/gateway:0.1.11
@@ -377,3 +393,4 @@ volumes:
   alloy-data:
   openshell-data:
   openshell-provision-out:
+  harness-config:

@@ -77,18 +77,22 @@ up)
   fi
   policy=$workspace/.openshell/policy.yaml
   render "$workspace/.openshell"
-  # Build the stub under the name the sandbox asks for, so the gateway never has to pull it.
-  docker build -q -t harmotrek/harness-stub:local "$workspace/harness" >/dev/null
-  # The stub serves on the sandbox loopback only; reach it with `sandbox exec` (smoke script).
+  # Build one image for both sandbox and dev; config is refreshed without rebuilding it for prompts.
+  docker build -q -t harmotrek/harness:local "$workspace/harness" >/dev/null
+  docker run --rm -v "$workspace/config/harness:/config/harness:ro" \
+    -v harmotrek_harness-config:/out alpine:3.22 sh -c 'cp -a /config/harness/. /out/' >/dev/null
+  export HARNESS_SERVICE_TOKEN=${HARNESS_SERVICE_TOKEN:-$(env_value HARNESS_SERVICE_TOKEN)}
+  [ -n "$HARNESS_SERVICE_TOKEN" ] || die "HARNESS_SERVICE_TOKEN is missing from workspace/.env"
   "$cli" sandbox create --name "$sandbox" \
-    --from harmotrek/harness-stub:local \
+    --from harmotrek/harness:local \
     --policy "$policy" \
     --provider llm \
     --detach --no-tty \
-    --env PORT=8080 \
-    --env HARNESS_LLM_URL="$(env_value LLM_BASE_URL)/models" \
-    --env HARNESS_API_URL="http://$(api_host):8080/healthz" \
-    -- /usr/local/bin/node /sandbox/stub.mjs >/dev/null
+    --volume harmotrek_harness-config:/config/harness:ro \
+    --env HARNESS_SERVICE_TOKEN \
+    --env HARNESS_CONFIG=/config/harness/config.yaml \
+    --env LLM_BASE_URL="$(env_value LLM_BASE_URL)" \
+    -- /usr/local/bin/node /sandbox/dist/src/index.js >/dev/null
   echo "sandbox $sandbox created (it reaches Gin at $(api_host):8080)"
   ;;
 down)

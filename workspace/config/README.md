@@ -23,6 +23,7 @@ Bí mật đi vào container theo ba cách, tùy dịch vụ có đọc được
 | Dịch vụ | Cách nhận bí mật |
 |---|---|
 | Gin API | Các biến `HARMOTREK_*`, gồm `HARMOTREK_AUTH__ACCESS_TOKEN_SECRET` (từ `AUTH_ACCESS_TOKEN_SECRET`), koanf ghi đè lên `config/api/config.yaml` |
+| Harness | `HARNESS_SERVICE_TOKEN` chỉ để claim; run token riêng từng run cho events/status/tool; `LLM_API_KEY` chỉ đi qua provider OpenShell, hoặc được khai báo tùy chọn cho đường dev trực tiếp |
 | Next.js, Grafana, Redis, PostgreSQL | Biến môi trường mà image hỗ trợ sẵn |
 | Synapse | `homeserver.yaml` có chỗ giữ `${VAR}`. `start.sh` thay giá trị lúc khởi động vào một bản sao trong `/tmp` của container; thiếu biến nào thì dừng và báo tên |
 | SeaweedFS | `start.sh` sinh tệp danh tính S3 vào `/tmp` từ `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
@@ -66,7 +67,7 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | postgres | build từ `workspace/docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
 | redis | `redis:7.4.2-alpine` | `config/redis/redis.conf` (AOF) |
 | openshell-gateway + openshell-init + openshell-provision | `quay.io/ai-openshell/gateway:0.1.11` (CLI provisioner: `docker/openshell/`) | `config/openshell/`; provisioner tạo sandbox cho `docker compose up -d` |
-| harness (chỉ profile `dev`) | build từ `workspace/harness` | dự phòng HTTP/SSE khi sandbox không mở cổng cho container |
+| harness (chỉ profile `dev`) | build từ `workspace/harness`, cùng image với sandbox Pi 1.7.0 | `config/harness/`; poller outbound, không mở cổng |
 | worker | build từ `worker` (`rust:1.95-slim-trixie` → `debian:trixie-slim`), `deploy.replicas` = số worker | `config/worker/config.yaml` |
 | seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `config/worker/config.yaml` (`solver.money_unit_vnd`) và `workspace/seed/hoankiem/` |
 | seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
@@ -75,8 +76,9 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | prometheus | `prom/prometheus:v3.4.0` | `config/prometheus/prometheus.yml` |
 | grafana | `grafana/grafana:11.6.0` | `config/grafana/` |
 
-Chưa có trong Compose: Harness thật (Compose mới có OpenShell gateway cùng một Harness giả để
-chứng minh cách triển khai; xem `config/openshell/README.md`).
+OpenShell provisioner tạo Harness thật (Pi 1.7.0 RPC) khi `docker compose up`. Harness claim run
+và đăng events/status outbound; không có Gin → Harness ingress. Xem `docs/deploy.md` cho lệnh
+production/dev và cách cập nhật prompt mà không build lại image.
 
 ## Vai trò PostgreSQL
 

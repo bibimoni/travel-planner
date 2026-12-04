@@ -33,7 +33,9 @@ graph LR
     RequireTripRole
     RequireAdmin
     RequireMember
+    RequireServiceToken
     RequireRunToken
+    RequireRunTool
   end
 
   AuthService --> Authenticate
@@ -42,6 +44,7 @@ graph LR
   MemberService --> RequireTripRole
   MemberService --> RequireMember
   RunTokenService --> RequireRunToken
+  RunTokenService --> RequireRunTool
 
   AuthService --> AuthUC
   SessionService --> AuthUC
@@ -123,3 +126,8 @@ graph LR
   PlaceService --> LedgerUC
   NotificationService --> LedgerUC
 ```
+
+`HarnessService` is the reverse transport, not an HTTP client into the sandbox: `SystemRequestUC`
+enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/claim`, and
+`RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never
+dials in.

@@ -12,7 +12,7 @@ version: 1
 filesystem_policy:
   include_workdir: false
   # The image layout; the Harness only needs its own tree.
-  read_only: [/usr, /lib, /etc, /bin, /sbin]
+  read_only: [/usr, /lib, /etc, /bin, /sbin, /config]
   read_write: [/tmp, /sandbox]
 
 process:

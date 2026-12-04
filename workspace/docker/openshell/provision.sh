@@ -17,6 +17,7 @@ provider=${OPENSHELL_PROVIDER:-llm}
 # a confusing "missing argument" from the CLI.
 [ -n "$profile" ] || { echo "provision: OPENSHELL_PROFILE is empty" >&2; exit 1; }
 [ -n "$provider" ] || { echo "provision: OPENSHELL_PROVIDER is empty" >&2; exit 1; }
+[ -n "${HARNESS_SERVICE_TOKEN:-}" ] || { echo "provision: HARNESS_SERVICE_TOKEN is empty" >&2; exit 1; }
 
 # Render first: OpenShell rejects a policy holding ${PLACEHOLDER} fields.
 /tools/render-openshell.sh "$out"
@@ -55,13 +56,14 @@ fi
 # The gateway pulls by reference and this container has no Docker socket, so the image has to
 # exist already: the `harness-image` service builds it and this service waits for that.
 $openshell sandbox create --name "$sandbox" \
-  --from "${HARNESS_IMAGE:-harmotrek/harness-stub:local}" \
+  --from "${HARNESS_IMAGE:-harmotrek/harness:local}" \
   --policy "$out/policy.yaml" \
   --provider "$provider" \
   --detach --no-tty \
-  --env PORT=8080 \
-  --env HARNESS_LLM_URL="$HARNESS_LLM_URL" \
-  --env HARNESS_API_URL="$HARNESS_API_URL" \
-  -- /usr/local/bin/node /sandbox/stub.mjs
+  --volume "${HARNESS_CONFIG_VOLUME:-harmotrek_harness-config}:/config/harness:ro" \
+  --env HARNESS_SERVICE_TOKEN \
+  --env HARNESS_CONFIG=/config/harness/config.yaml \
+  --env LLM_BASE_URL="$LLM_BASE_URL" \
+  -- /usr/local/bin/node /sandbox/dist/src/index.js
 
 echo "provision: sandbox $sandbox created"

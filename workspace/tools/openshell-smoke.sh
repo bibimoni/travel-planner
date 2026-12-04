@@ -55,9 +55,12 @@ check "LLM key not on the sandbox filesystem" 0 \
 check "example.com denied" 000 "$(status_of https://example.com/)"
 check "postgres denied" 000 "$(status_of http://postgres:5432/)"
 
-# 4. The live Harness answers inside the sandbox, and reaches both allowed destinations.
-check "Harness health inside sandbox" 200 "$(status_of http://127.0.0.1:8080/health)"
-check "Harness probe reaches LLM and Gin" 200 "$(status_of http://127.0.0.1:8080/probe)"
+# 4. The real Harness is an outbound poller, with read-only prompts and a service token.
+check "Harness poller process is running" 0 "$(run 'kill -0 1 2>/dev/null; echo $?')"
+check "Harness config is mounted read-only" 0 "$(run 'test -r /config/harness/SYSTEM.md && ! touch /config/harness/SYSTEM.md 2>/dev/null; echo $?')"
+check "Harness service token is present" 1 "$(run 'test -n "$HARNESS_SERVICE_TOKEN" && echo 1 || echo 0')"
+check "Harness can claim outbound from Gin" 204 \
+  "$(run "curl -sS -m 30 -o /dev/null -X POST -H \"authorization: Bearer \$HARNESS_SERVICE_TOKEN\" -w '%{http_code}' 'http://$api_host:8080/internal/harness/runs/claim' || true")"
 
 if [ "$fail" -eq 0 ]; then echo "openshell smoke: all checks passed"; else echo "openshell smoke: FAILED"; fi
 exit "$fail"
