@@ -27,11 +27,8 @@ Sơ đồ use case tổng quan và mô tả các tác nhân của hệ thống �
 
 Khách tạo tài khoản bằng email. Khách xác minh email trước, sau đó mới đặt mật khẩu. Khách phải đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư thì mới đăng ký được.
 
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0001 \\
     \hline
@@ -45,7 +42,7 @@ Khách tạo tài khoản bằng email. Khách xác minh email trước, sau đ�
     \hline
     \textbf{Trigger} & Khách chọn Đăng ký ở màn hình bắt đầu hoặc khi mở liên kết mời vào chuyến đi (UC-04-0003). \\
     \hline
-    \textbf{Basic Flow} & 1. Khách chọn Đăng ký. \newline 2. Hệ thống hiển thị ô nhập email và ô đồng ý \emph{Điều khoản sử dụng} và \emph{Chính sách quyền riêng tư} (mỗi tên là liên kết tới trang tương ứng). \newline 3. Khách nhập email, đánh dấu đồng ý và gửi. \newline 4. Hệ thống gửi một mã xác minh gồm 6 chữ số có thời hạn tới email đó, báo Khách kiểm tra hộp thư và hiển thị trang nhập mã riêng. \newline 5. Khách nhập mã mà hệ thống đã gửi qua email đăng ký và gửi. \newline 6. Hệ thống kiểm tra mã; khi mã đúng, hệ thống chuyển Khách sang trang đặt mật khẩu, có ô mật khẩu và ô nhập lại mật khẩu. \newline 7. Khách nhập mật khẩu, nhập lại mật khẩu để xác nhận và gửi. \newline 8. Hệ thống tạo tài khoản với tên hiển thị mặc định là phần đứng trước ký tự @ cuối cùng của email, lưu phiên bản điều khoản đã đồng ý, đăng nhập cho Khách và mở phần thiết lập hồ sơ sở thích (UC-02-0001). \\
+    \textbf{Basic Flow} & 1. Khách chọn Đăng ký. \newline 2. Hệ thống hiển thị ô nhập email và ô đồng ý \emph{Điều khoản sử dụng} và \emph{Chính sách quyền riêng tư} (mỗi tên là liên kết tới trang tương ứng). \newline 3. Khách nhập email, đánh dấu đồng ý và gửi. \newline 4. Hệ thống gửi một mã xác minh gồm 6 chữ số có thời hạn tới email đó, báo Khách kiểm tra hộp thư và hiển thị trang nhập mã riêng. \newline 5. Khách nhập mã mà hệ thống đã gửi qua email đăng ký và gửi. \newline 6. Hệ thống kiểm tra mã; khi mã đúng, hệ thống chuyển Khách sang trang đặt mật khẩu, có ô mật khẩu và ô nhập lại mật khẩu. \newline 7. Khách nhập mật khẩu, nhập lại mật khẩu để xác nhận và gửi. \newline 8. Hệ thống tạo tài khoản với tên hiển thị mặc định là phần đứng trước ký tự @ cuối cùng của email, lưu phiên bản điều khoản đã đồng ý, trả về phiên đăng nhập cho Khách. \\
     \hline
     \textbf{Alternative Flow} & 2.1. Khách chọn Đăng ký bằng Google: use case chuyển sang UC-01-0003. \newline 8.1. Email này đã dùng để đăng nhập bằng Google trước đó: hệ thống thêm mật khẩu vừa đặt vào tài khoản đó thay vì tạo tài khoản mới; use case kết thúc. \newline 8.2. Khách đến từ liên kết mời vào chuyến đi: sau khi đăng nhập, hệ thống đưa Khách tới trang xác nhận lời mời (UC-04-0003); use case kết thúc. \\
     \hline
@@ -55,9 +52,7 @@ Khách tạo tài khoản bằng email. Khách xác minh email trước, sau đ�
     \hline
     \textbf{Special Requirement} & Mã xác minh có hiệu lực 24 giờ (cấu hình được), chỉ dùng được một lần và bị hủy sau 5 lần nhập sai. Hệ thống giới hạn số lần đăng ký theo địa chỉ IP và theo email. Mật khẩu phải có tối thiểu 8 ký tự, bao gồm ít nhất một chữ số và một chữ cái in hoa. Dữ liệu xác thực chỉ được truyền qua HTTPS/TLS (NFR-01); mật khẩu chỉ được lưu trữ dưới dạng bản băm (NFR-02).\\
     \hline
-  \end{tabularx}}
-\end{table}
-\FloatBarrier
+\end{xltabular}}
 
 \subsubsection{Đăng nhập}
 \label{subsubsec:uc-01-0002}
