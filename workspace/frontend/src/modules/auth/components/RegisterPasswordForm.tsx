@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 
 import { useForm, useWatch } from 'react-hook-form';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 
 import Link from 'next/link';
 import { ArrowLeftIcon } from 'lucide-react';
@@ -50,6 +50,8 @@ export function RegisterPasswordForm() {
   const email = params.get('email') ?? '';
   const next = params.get('next');
   const verify = useVerifyRegistration();
+  // Set once the account exists: clearing the code must not bounce back to the code page.
+  const [done, setDone] = useState(false);
   // undefined = not hydrated yet; null = no accepted code in this tab.
   const code = useSyncExternalStore(
     noopSubscribe,
@@ -63,8 +65,10 @@ export function RegisterPasswordForm() {
   })}`;
 
   useEffect(() => {
-    if (code === null) router.replace(email ? codeStep : ROUTES.AUTH.SIGNUP);
-  }, [code, codeStep, email, router]);
+    if (code === null && !done) {
+      router.replace(email ? codeStep : ROUTES.AUTH.SIGNUP);
+    }
+  }, [code, codeStep, done, email, router]);
 
   const form = useForm<Values>({
     resolver: zodResolver(verifyRegistrationSchema),
@@ -80,10 +84,11 @@ export function RegisterPasswordForm() {
       { email, code: code!, password: pw },
       {
         onSuccess: ({ user, returnTo }) => {
+          setDone(true);
           clearPending();
           clearAcceptedCode('register', email);
           const target = returnTo ?? next;
-          router.push(target ? afterSignIn(user, target) : ROUTES.AUTH.WELCOME);
+          router.push(afterSignIn(user, target));
         },
         onError: error => {
           // The code ran out between the two pages: ask for it again.

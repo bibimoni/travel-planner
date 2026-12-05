@@ -36,7 +36,6 @@ export const ROUTES = {
   AUTH: {
     LOGIN: '/login',
     SIGNUP: '/register',
-    WELCOME: '/welcome',
     /** Sign-up step 2: enter the e-mailed code. */
     SIGNUP_SENT: '/register/sent',
     FORGOT_PASSWORD: '/forgot-password',
@@ -73,7 +72,6 @@ export const PROTECTED_PREFIXES = [
   '/profile',
   '/onboarding',
   '/invitations',
-  '/welcome',
   '/terms',
   '/explore',
   '/community',

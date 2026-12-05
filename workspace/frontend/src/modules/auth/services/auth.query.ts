@@ -1,6 +1,5 @@
 import type { SignedIn, LoginInput, CurrentUser } from '@/modules/auth/types';
 
-import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/shared/constants/routes';
@@ -23,7 +22,7 @@ const useSetUser = () => {
   return (user: CurrentUser) => qc.setQueryData(authKeys.me, user);
 };
 
-/** Where to go after sign-in: `?next=` wins, then onboarding for new users. */
+/** Where to go after sign-in: `?next=` wins, then the preference questions until they are saved or skipped. */
 export const afterSignIn = (user: CurrentUser, next?: null | string) => {
   const safeNext =
     next && next.startsWith('/') && !next.startsWith('//') ? next : null;
@@ -32,7 +31,7 @@ export const afterSignIn = (user: CurrentUser, next?: null | string) => {
     return `${ROUTES.TERMS_CONSENT}${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ''}`;
   }
   if (safeNext) return safeNext;
-  return user.onboarded ? ROUTES.DASHBOARD : ROUTES.AUTH.WELCOME;
+  return user.onboarded ? ROUTES.DASHBOARD : ROUTES.ONBOARDING.STEP(1);
 };
 
 /** Accept the new session: cache the user and hand back where to go next. */
@@ -110,14 +109,10 @@ export const useCompleteTour = () => {
   });
 };
 
-export const useLogout = () => {
-  const qc = useQueryClient();
-  const router = useRouter();
-  return useMutation({
+export const useLogout = () =>
+  useMutation({
     mutationFn: authApi.logout,
-    onSettled: () => {
-      qc.clear();
-      router.replace(ROUTES.HOME);
-    },
+    // A full page load drops every cached query. Clearing the cache while the
+    // signed-in pages are still mounted leaves `useCurrentUser()` undefined and they crash.
+    onSettled: () => window.location.replace(ROUTES.HOME),
   });
-};

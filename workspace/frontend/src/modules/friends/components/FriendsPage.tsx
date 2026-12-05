@@ -48,10 +48,10 @@ import {
 type Tab = 'sent' | 'friends' | 'received';
 
 /** UC-02-0004…0007: friends, received and sent requests, and add-friend search. */
-export function FriendsPage() {
+export function FriendsPage({ initialTab = 'friends' }: { initialTab?: Tab }) {
   const friends = useFriends();
   const requests = useFriendRequests();
-  const [tab, setTab] = useState<Tab>('friends');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [adding, setAdding] = useState(false);
 
   const received = requests.data?.received ?? [];
@@ -330,7 +330,7 @@ const RELATION_LABEL: Partial<Record<Relation, string>> = {
   request_sent: 'Đã gửi lời mời',
 };
 
-function AddFriendDialog({
+export function AddFriendDialog({
   open,
   onOpenChange,
   onGoReceived,

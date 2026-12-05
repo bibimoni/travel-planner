@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 
 import { useForm, useWatch } from 'react-hook-form';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 
 import { CircleCheckIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -43,6 +43,8 @@ export function ResetPasswordForm() {
   const router = useRouter();
   const email = useSearchParams().get('email') ?? '';
   const reset = useResetPassword();
+  // Set once the password is saved: clearing the code must not bounce back to the code page.
+  const [done, setDone] = useState(false);
   // undefined = not hydrated yet; null = no accepted code in this tab.
   const code = useSyncExternalStore(
     noopSubscribe,
@@ -52,10 +54,10 @@ export function ResetPasswordForm() {
   const codeStep = `${ROUTES.AUTH.FORGOT_PASSWORD_SENT}?email=${encodeURIComponent(email)}`;
 
   useEffect(() => {
-    if (code === null) {
+    if (code === null && !done) {
       router.replace(email ? codeStep : ROUTES.AUTH.FORGOT_PASSWORD);
     }
-  }, [code, codeStep, email, router]);
+  }, [code, codeStep, done, email, router]);
 
   const form = useForm<Values>({
     mode: 'onChange',
@@ -72,6 +74,7 @@ export function ResetPasswordForm() {
       { email, code: code!, password: pw },
       {
         onSuccess: () => {
+          setDone(true);
           clearAcceptedCode('reset', email);
           router.push(`${ROUTES.AUTH.LOGIN}?reset=1`);
         },

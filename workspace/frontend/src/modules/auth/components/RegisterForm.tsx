@@ -87,9 +87,8 @@ export function RegisterForm() {
       {error && !Object.keys(error.details).length && (
         <FormAlert className='mb-4'>
           {error.message}
-          {/* UC-01-0001: a taken e-mail offers sign-in or password reset instead. */}
           {error.is('EMAIL_TAKEN') && (
-            <span className='mt-2 flex gap-4 font-bold'>
+            <span className='ml-2 inline-flex gap-4 font-bold'>
               <Link
                 className='underline'
                 href={`${ROUTES.AUTH.LOGIN}?email=${encodeURIComponent(form.getValues('email'))}`}
