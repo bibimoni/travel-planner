@@ -3,7 +3,8 @@
 //
 //	controller → usecase → service → repository → model
 //	router     → controller, middleware, common
-//	cmd/api    → anything (composition root)
+//	app        → the service graph and router (shared composition root)
+//	cmd/api    → app and process infrastructure
 //
 // A package may import only the internal packages listed for it, and none of the
 // frameworks listed as forbidden. Every package under internal/ must have a rule,
@@ -36,17 +37,20 @@ var (
 var rules = map[string]rule{
 	"model":           {allow: nil, forbid: []string{gin, gorm, "github.com/"}},
 	"repository":      {allow: []string{"model"}, forbid: []string{gin}},
-	"service":         {allow: []string{"model", "repository"}, forbid: []string{gin, gorm}},
-	"usecase":         {allow: []string{"model", "service"}, forbid: []string{gin, gorm}},
+	"service":         {allow: []string{"model", "repository", "logger", "common"}, forbid: []string{gin, gorm}},
+	"platform":        {allow: []string{"service", "logger"}, forbid: []string{gin, gorm}},
+	"usecase":         {allow: []string{"model", "service", "logger"}, forbid: []string{gin, gorm}},
 	"common":          {allow: nil, forbid: []string{"github.com/", gorm}},
 	"logger":          {allow: nil, forbid: []string{gin, gorm}},
 	"common/response": {allow: []string{"model", "common", "logger"}, forbid: []string{gorm}},
-	"controller":      {allow: []string{"model", "usecase", "common", "common/response"}, forbid: []string{gorm}},
+	"controller":      {allow: []string{"model", "usecase", "common", "common/response", "logger"}, forbid: []string{gorm}},
 	"middleware":      {allow: []string{"model", "common", "common/response", "logger"}, forbid: []string{gorm}},
 	"router":          {allow: []string{"controller", "middleware", "common"}, forbid: []string{gorm}},
 	"config":          {allow: nil, forbid: []string{gin, gorm}},
 	"database":        {allow: []string{"logger"}, forbid: []string{gin}},
+	"app":             {allow: []string{"config", "controller", "database", "middleware", "platform", "repository", "router", "service", "usecase"}},
 	"archtest":        {allow: nil},
+	"e2e":             {allow: nil},
 }
 
 func TestLayerImports(t *testing.T) {

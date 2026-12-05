@@ -29,12 +29,19 @@ const envPrefix = "HARMOTREK_"
 const EnvDevelopment = "development"
 
 type Config struct {
-	Environment string   `koanf:"environment"`
-	Log         Log      `koanf:"log"`
-	Server      Server   `koanf:"server"`
-	Database    Database `koanf:"database"`
-	Matrix      Matrix   `koanf:"matrix"`
-	CORS        CORS     `koanf:"cors"`
+	Environment   string        `koanf:"environment"`
+	Log           Log           `koanf:"log"`
+	Server        Server        `koanf:"server"`
+	Database      Database      `koanf:"database"`
+	Redis         Redis         `koanf:"redis"`
+	Matrix        Matrix        `koanf:"matrix"`
+	Users         Users         `koanf:"users"`
+	Auth          Auth          `koanf:"auth"`
+	RateLimit     RateLimit     `koanf:"rate_limit"`
+	SMTP          SMTP          `koanf:"smtp"`
+	Storage       Storage       `koanf:"storage"`
+	Notifications Notifications `koanf:"notifications"`
+	CORS          CORS          `koanf:"cors"`
 }
 
 type Log struct {
@@ -50,15 +57,111 @@ type Server struct {
 }
 
 type Database struct {
-	URL string `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
+	URL                string        `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
+	SlowQueryThreshold time.Duration `koanf:"slow_query_threshold"`
+	MaxOpenConns       int           `koanf:"max_open_conns"`
+	MaxIdleConns       int           `koanf:"max_idle_conns"`
+	ConnMaxLifetime    time.Duration `koanf:"conn_max_lifetime"`
+}
+
+type Redis struct {
+	URL string `koanf:"url"` // secret: set HARMOTREK_REDIS__URL
 }
 
 type Matrix struct {
 	ServerName string `koanf:"server_name"`
 }
 
+type Users struct {
+	SearchResultLimit    int `koanf:"search_result_limit"`
+	SearchQueryMaxLength int `koanf:"search_query_max_length"`
+}
+
+type Auth struct {
+	RegistrationCodeTTL     time.Duration          `koanf:"registration_code_ttl"`
+	ResetCodeTTL            time.Duration          `koanf:"reset_code_ttl"`
+	AccessTokenTTL          time.Duration          `koanf:"access_token_ttl"`
+	RefreshTokenTTL         time.Duration          `koanf:"refresh_token_ttl"`
+	RefreshReuseGraceWindow time.Duration          `koanf:"refresh_reuse_grace_window"`
+	SessionCleanupInterval  time.Duration          `koanf:"session_cleanup_interval"`
+	SessionHistoryRetention time.Duration          `koanf:"session_history_retention"`
+	PasswordResetQueue      AuthPasswordResetQueue `koanf:"password_reset_queue"`
+	AttemptLimit            int                    `koanf:"attempt_limit"`
+	AccessTokenSecret       string                 `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
+}
+
+type RateLimit struct {
+	Register       RateLimitRule      `koanf:"register"`
+	RegisterVerify RateLimitRule      `koanf:"register_verify"`
+	Login          LoginRateLimitRule `koanf:"login"`
+	Forgot         RateLimitRule      `koanf:"forgot"`
+	Reset          RateLimitRule      `koanf:"reset"`
+}
+
+type RateLimitRule struct {
+	Count  int           `koanf:"count"`
+	Window time.Duration `koanf:"window"`
+}
+
+type AuthPasswordResetQueue struct {
+	Capacity          int           `koanf:"capacity"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+}
+
+type LoginRateLimitRule struct {
+	Count      int           `koanf:"count"`
+	EmailCount int           `koanf:"email_count"`
+	Window     time.Duration `koanf:"window"`
+}
+
+type SMTP struct {
+	Host        string        `koanf:"host"`
+	Port        int           `koanf:"port"`
+	From        string        `koanf:"from"`
+	DialTimeout time.Duration `koanf:"dial_timeout"`
+	IOTimeout   time.Duration `koanf:"io_timeout"`
+	Username    string        `koanf:"username"` // secret: set HARMOTREK_SMTP__USERNAME
+	Password    string        `koanf:"password"` // secret: set HARMOTREK_SMTP__PASSWORD
+}
+
+type Storage struct {
+	Endpoint                     string        `koanf:"endpoint"`
+	Bucket                       string        `koanf:"bucket"`
+	PublicBasePath               string        `koanf:"public_base_path"`
+	AvatarMaxBytes               int64         `koanf:"avatar_max_bytes"`
+	AvatarMultipartOverheadBytes int64         `koanf:"avatar_multipart_overhead_bytes"`
+	AvatarOutputSide             int           `koanf:"avatar_output_side"`
+	AvatarMaxAxis                int           `koanf:"avatar_max_axis"`
+	AvatarMaxPixels              int64         `koanf:"avatar_max_pixels"`
+	AvatarMaxConcurrentDecodes   int           `koanf:"avatar_max_concurrent_decodes"`
+	StartupTimeout               time.Duration `koanf:"startup_timeout"`
+	RetryInterval                time.Duration `koanf:"retry_interval"`
+	AccessKey                    string        `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
+	SecretKey                    string        `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
+}
+
+type Notifications struct {
+	BatchSize         int               `koanf:"batch_size"`
+	StreamBufferSize  int               `koanf:"stream_buffer_size"`
+	DefaultPageSize   int               `koanf:"default_page_size"`
+	MaxPageSize       int               `koanf:"max_page_size"`
+	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
+	Email             NotificationEmail `koanf:"email"`
+}
+
+type NotificationEmail struct {
+	BatchSize         int           `koanf:"batch_size"`
+	RatePerSec        int           `koanf:"rate_per_sec"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+}
+
 type CORS struct {
-	AllowedOrigins []string `koanf:"allowed_origins"`
+	AllowedOrigins []string      `koanf:"allowed_origins"`
+	MaxAge         time.Duration `koanf:"max_age"`
 }
 
 func (c Config) Addr() string        { return fmt.Sprintf("%s:%d", c.Server.Host, c.Server.Port) }
@@ -88,6 +191,9 @@ func Load(configPath, envPath string) (Config, error) {
 	if err := k.UnmarshalWithConf("", &cfg, koanf.UnmarshalConf{Tag: "koanf"}); err != nil {
 		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
+	if environment := strings.TrimSpace(os.Getenv("APP_ENVIRONMENT")); environment != "" {
+		cfg.Environment = environment
+	}
 	return cfg, cfg.validate()
 }
 
@@ -107,11 +213,86 @@ func (c Config) validate() error {
 	if c.Database.URL == "" {
 		errs = append(errs, errors.New("database.url is empty: set HARMOTREK_DATABASE__URL in .env or the environment"))
 	}
-	if !c.IsDevelopment() && len(c.CORS.AllowedOrigins) == 0 {
-		errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
+	if !c.IsDevelopment() {
+		if len(c.CORS.AllowedOrigins) == 0 {
+			errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
+		}
+		for name, value := range map[string]string{
+			"database.url": c.Database.URL, "redis.url": c.Redis.URL,
+			"auth.access_token_secret": c.Auth.AccessTokenSecret,
+			"storage.access_key":       c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
+		} {
+			if secretMissing(value) {
+				errs = append(errs, fmt.Errorf("%s is missing or still uses the change-me placeholder", name))
+			}
+		}
+		if c.SMTP.Username != "" && secretMissing(c.SMTP.Password) {
+			errs = append(errs, errors.New("smtp.password is required when smtp.username is set"))
+		}
 	}
-	if c.Server.Port <= 0 {
-		errs = append(errs, errors.New("server.port must be positive"))
+	for name, value := range map[string]int{
+		"server.port":                            c.Server.Port,
+		"users.search_result_limit":              c.Users.SearchResultLimit,
+		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
+		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
+		"auth.password_reset_queue.max_attempts": c.Auth.PasswordResetQueue.MaxAttempts,
+		"rate_limit.login.email_count":           c.RateLimit.Login.EmailCount,
+		"database.max_open_conns":                c.Database.MaxOpenConns,
+		"database.max_idle_conns":                c.Database.MaxIdleConns,
+		"storage.avatar_output_side":             c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":                c.Storage.AvatarMaxAxis,
+		"storage.avatar_max_concurrent_decodes":  c.Storage.AvatarMaxConcurrentDecodes,
+		"notifications.default_page_size":        c.Notifications.DefaultPageSize,
+		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,
+		"notifications.max_page_size":            c.Notifications.MaxPageSize,
+		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	for name, value := range map[string]int64{
+		"storage.avatar_max_bytes":                c.Storage.AvatarMaxBytes,
+		"storage.avatar_multipart_overhead_bytes": c.Storage.AvatarMultipartOverheadBytes,
+		"storage.avatar_max_pixels":               c.Storage.AvatarMaxPixels,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	for name, value := range map[string]time.Duration{
+		"database.slow_query_threshold":                c.Database.SlowQueryThreshold,
+		"database.conn_max_lifetime":                   c.Database.ConnMaxLifetime,
+		"auth.session_cleanup_interval":                c.Auth.SessionCleanupInterval,
+		"auth.session_history_retention":               c.Auth.SessionHistoryRetention,
+		"auth.password_reset_queue.poll_interval":      c.Auth.PasswordResetQueue.PollInterval,
+		"auth.password_reset_queue.visibility_timeout": c.Auth.PasswordResetQueue.VisibilityTimeout,
+		"storage.startup_timeout":                      c.Storage.StartupTimeout,
+		"storage.retry_interval":                       c.Storage.RetryInterval,
+		"smtp.dial_timeout":                            c.SMTP.DialTimeout,
+		"smtp.io_timeout":                              c.SMTP.IOTimeout,
+		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
+		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,
+		"notifications.email.visibility_timeout":       c.Notifications.Email.VisibilityTimeout,
+		"cors.max_age":                                 c.CORS.MaxAge,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	if c.Auth.PasswordResetQueue.VisibilityTimeout > 0 && c.Auth.PasswordResetQueue.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
+		errs = append(errs, errors.New("auth.password_reset_queue.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))
+	}
+	if c.Notifications.Email.VisibilityTimeout > 0 && c.Notifications.Email.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
+		errs = append(errs, errors.New("notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))
+	}
+	if c.Notifications.DefaultPageSize > c.Notifications.MaxPageSize {
+		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
 	}
 	return errors.Join(errs...)
+}
+
+func secretMissing(value string) bool {
+	value = strings.ToLower(strings.TrimSpace(value))
+	return value == "" || value == "change-me" || value == "changeme"
 }

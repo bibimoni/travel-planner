@@ -1,4 +1,4 @@
-import type { Paginated, ApiResponse } from '@/shared/types/api';
+import type { ApiPage, Paginated, ApiResponse } from '@/shared/types/api';
 
 import axios, { type AxiosRequestConfig } from 'axios';
 
@@ -6,6 +6,12 @@ import { ApiError } from './api-error';
 import { ROUTES } from '../constants/routes';
 import { ENDPOINTS } from '../constants/endpoints';
 import { toCamelCase, toSnakeCase } from './utils';
+import {
+  markSignedIn,
+  clearSession,
+  setAccessToken,
+  getAccessToken,
+} from './session';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -19,8 +25,8 @@ declare module 'axios' {
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1';
 
 /**
- * Session lives in httpOnly cookies set by Gin (access + refresh token),
- * so the browser sends them with `withCredentials` and JS never reads them.
+ * Access token: in memory, sent as a Bearer header. Refresh token: httpOnly
+ * cookie on /auth, sent by the browser with `withCredentials`.
  */
 export const http = axios.create({
   timeout: 20_000,
@@ -36,6 +42,8 @@ const requestId = () =>
 
 http.interceptors.request.use(config => {
   config.headers.set('X-Request-ID', requestId());
+  const token = getAccessToken();
+  if (token) config.headers.set('Authorization', `Bearer ${token}`);
 
   if (config.data && !(config.data instanceof FormData)) {
     config.data = toSnakeCase(config.data);
@@ -49,10 +57,32 @@ http.interceptors.request.use(config => {
 // One refresh at a time; concurrent 401s wait for the same promise.
 let refreshing: null | Promise<void> = null;
 
-const refreshSession = () => {
+/** Auth payload of login / register verify / refresh. */
+export type AuthPayload = {
+  returnTo?: string;
+  accessToken: string;
+  user: { id: string; email: string; displayName: string };
+};
+
+/** Keep the token in memory and tell the route guard a session exists. */
+export const startSession = (payload: AuthPayload) => {
+  setAccessToken(payload.accessToken);
+  markSignedIn();
+  return payload;
+};
+
+export const refreshSession = () => {
   refreshing ??= http
-    .post(ENDPOINTS.AUTH.REFRESH, undefined, { skipAuthRedirect: true })
-    .then(() => undefined)
+    .post<ApiResponse<AuthPayload>>(ENDPOINTS.AUTH.REFRESH, undefined, {
+      skipAuthRedirect: true,
+    })
+    .then(({ data }) => {
+      startSession(data.data);
+    })
+    .catch(error => {
+      clearSession();
+      throw error;
+    })
     .finally(() => {
       refreshing = null;
     });
@@ -62,8 +92,11 @@ const refreshSession = () => {
 const NO_REFRESH = [
   ENDPOINTS.AUTH.LOGIN,
   ENDPOINTS.AUTH.REFRESH,
+  ENDPOINTS.AUTH.LOGOUT,
   ENDPOINTS.AUTH.REGISTER,
-  ENDPOINTS.AUTH.REGISTER_COMPLETE,
+  ENDPOINTS.AUTH.REGISTER_VERIFY,
+  ENDPOINTS.AUTH.FORGOT_PASSWORD,
+  ENDPOINTS.AUTH.RESET_PASSWORD,
 ] as string[];
 
 const redirectToLogin = () => {
@@ -122,26 +155,41 @@ export const api = {
     config?: AxiosRequestConfig
   ) => (await http.post<ApiResponse<T>>(url, body, config)).data.data,
 
+  /** Gin's QUERY method: a search that carries a JSON body and saves nothing. */
+  query: async <T, B = unknown>(
+    url: string,
+    body: B,
+    config?: AxiosRequestConfig
+  ) =>
+    (
+      await http.request<ApiResponse<T>>({
+        ...config,
+        url,
+        data: body,
+        method: 'QUERY',
+      })
+    ).data.data,
+
   patch: async <T, B = unknown>(
     url: string,
     body?: B,
     config?: AxiosRequestConfig
   ) => (await http.patch<ApiResponse<T>>(url, body, config)).data.data,
 
-  /** For list endpoints that return `{ data: T[], meta }`. */
+  /** For list endpoints that return `{ data: { items, page, pageSize, total } }`. */
   getPage: async <T>(
     url: string,
     config?: AxiosRequestConfig
   ): Promise<Paginated<T>> => {
-    const { data: body } = await http.get<ApiResponse<T[]>>(url, config);
-    const items = body.data ?? [];
+    const { data: body } = await http.get<ApiResponse<ApiPage<T>>>(url, config);
+    const { page = 1, total = 0, items = [], pageSize = 0 } = body.data ?? {};
     return {
       items,
-      meta: body.meta ?? {
-        page: 1,
-        totalPage: 1,
-        total: items.length,
-        pageSize: items.length,
+      meta: {
+        page,
+        total,
+        pageSize,
+        totalPage: pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1,
       },
     };
   },

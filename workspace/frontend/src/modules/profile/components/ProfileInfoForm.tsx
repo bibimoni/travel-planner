@@ -2,18 +2,23 @@
 
 import type { ProfileInfoInput } from '@/modules/profile/types';
 
+import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { toast } from 'sonner';
 import { zodResolver } from '@hookform/resolvers/zod';
 
+import { ApiError } from '@/shared/lib/api';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
-import { applyApiErrorsToForm } from '@/shared/lib/api';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { profileInfoSchema } from '@/modules/profile/validators';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
-import { useUpdateProfile } from '@/modules/profile/services/profile.query';
+import {
+  useRemoveAvatar,
+  useUpdateProfile,
+  useReplaceAvatar,
+} from '@/modules/profile/services/profile.query';
 import {
   Form,
   FormItem,
@@ -26,12 +31,25 @@ import {
 
 /**
  * UC-02-0002: display name, tên tài khoản and phone are editable. The email
- * is the sign-in identity. (The mockup has "Đổi ảnh đại diện"; the use case does
- * not, so there is no avatar upload here.)
+ * is the sign-in identity. Gin stores the display name and phone; the username
+ * is derived from the email for now. The avatar goes to PUT /me/avatar.
  */
 export function ProfileInfoForm() {
   const user = useCurrentUser();
   const update = useUpdateProfile();
+  const avatar = useReplaceAvatar();
+  const removeAvatar = useRemoveAvatar();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const onPickAvatar = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    avatar.mutate(file, {
+      onSuccess: () => toast.success('Đã cập nhật ảnh đại diện.'),
+      onError: error => toast.error(ApiError.from(error).message),
+    });
+  };
 
   const form = useForm<ProfileInfoInput>({
     resolver: zodResolver(profileInfoSchema),
@@ -44,7 +62,6 @@ export function ProfileInfoForm() {
 
   const onSubmit = (input: ProfileInfoInput) =>
     update.mutate(input, {
-      onError: error => applyApiErrorsToForm(error, form.setError),
       onSuccess: saved => {
         form.reset({
           phone: saved.phone ?? '',
@@ -52,6 +69,17 @@ export function ProfileInfoForm() {
           username: saved.username,
         });
         toast.success('Đã lưu thông tin cá nhân.');
+      },
+      onError: error => {
+        // Gin names the field display_name; the form calls it fullName.
+        const { details } = ApiError.from(error);
+        if (details.displayName) {
+          form.setError('fullName', { message: details.displayName[0] });
+        } else if (details.phone) {
+          form.setError('phone', { message: details.phone[0] });
+        } else {
+          toast.error(ApiError.from(error).message);
+        }
       },
     });
 
@@ -62,9 +90,41 @@ export function ProfileInfoForm() {
       </h1>
       <div className='mb-6 flex items-center gap-4'>
         <UserAvatar size='xl' user={user} />
-        <p className='text-sm text-muted-foreground'>
-          Tên hiển thị này được các thành viên cùng chuyến đi nhìn thấy.
-        </p>
+        <div className='space-y-2'>
+          <div className='flex gap-2'>
+            <Button
+              size='sm'
+              type='button'
+              variant='outline'
+              disabled={avatar.isPending}
+              onClick={() => fileInput.current?.click()}
+            >
+              Đổi ảnh
+            </Button>
+            {user.avatarUrl && (
+              <Button
+                size='sm'
+                type='button'
+                variant='ghost'
+                disabled={removeAvatar.isPending}
+                onClick={() => removeAvatar.mutate()}
+              >
+                Xóa ảnh
+              </Button>
+            )}
+          </div>
+          <input
+            hidden
+            type='file'
+            ref={fileInput}
+            onChange={onPickAvatar}
+            accept='image/jpeg,image/png,image/webp'
+          />
+          <p className='text-sm text-muted-foreground'>
+            JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh và tên hiển thị được các thành
+            viên cùng chuyến đi nhìn thấy.
+          </p>
+        </div>
       </div>
 
       <Form {...form}>
@@ -97,6 +157,7 @@ export function ProfileInfoForm() {
                     <span className='pl-3.5 text-muted-foreground'>@</span>
                     <input
                       {...field}
+                      readOnly
                       maxLength={30}
                       spellCheck={false}
                       autoCapitalize='none'
@@ -109,8 +170,7 @@ export function ProfileInfoForm() {
                   </div>
                 </FormControl>
                 <FormDescription>
-                  Người khác tìm và mời bạn bằng tên này. Duy nhất, 3–30 ký tự:
-                  chữ thường không dấu, số, dấu chấm hoặc gạch dưới.
+                  Tạo từ email của bạn, chưa đổi được.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

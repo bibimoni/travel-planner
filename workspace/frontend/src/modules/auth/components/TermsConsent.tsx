@@ -66,7 +66,9 @@ export function TermsConsent() {
               onSuccess: user =>
                 router.replace(
                   safeNext ??
-                    (user.onboarded ? ROUTES.DASHBOARD : ROUTES.AUTH.WELCOME)
+                    (user.onboarded
+                      ? ROUTES.DASHBOARD
+                      : ROUTES.ONBOARDING.STEP(1))
                 ),
             })
           }

@@ -12,6 +12,7 @@ import (
 type CORSPolicy struct {
 	AllowAnyOrigin bool
 	AllowedOrigins []string
+	MaxAge         time.Duration
 }
 
 func CORS(p CORSPolicy) gin.HandlerFunc {
@@ -20,7 +21,7 @@ func CORS(p CORSPolicy) gin.HandlerFunc {
 		AllowHeaders:     []string{common.HeaderOrigin, common.HeaderContentType, common.HeaderAuthorization, common.HeaderRequestID},
 		ExposeHeaders:    []string{common.HeaderRequestID},
 		AllowCredentials: true,
-		MaxAge:           12 * time.Hour,
+		MaxAge:           p.MaxAge,
 	}
 	if p.AllowAnyOrigin {
 		cfg.AllowOriginFunc = func(string) bool { return true }

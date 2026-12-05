@@ -1,0 +1,94 @@
+# Gin API configuration inside Docker Compose (mounted at /config/api/config.yaml).
+# The only Gin API config file. Secrets come from the environment: HARMOTREK_DATABASE__URL is set in compose.yaml from .env.
+
+environment: development # console logs, gin debug, CORS open, Swagger UI at /swagger/index.html; use production for a real deployment
+
+log:
+  level: info
+
+server:
+  host: 0.0.0.0
+  port: 8080
+  read_timeout: 15s
+  write_timeout: 0s        # 0 = no limit; SSE responses stay open
+  shutdown_timeout: 10s
+
+database:
+  slow_query_threshold: 200ms
+  max_open_conns: 25
+  max_idle_conns: 10
+  conn_max_lifetime: 30m
+  # url comes from HARMOTREK_DATABASE__URL.
+
+matrix:
+  server_name: harmotrek.local
+
+users:
+  search_result_limit: 50
+  search_query_max_length: 200
+
+auth:
+  registration_code_ttl: 24h
+  reset_code_ttl: 30m
+  access_token_ttl: 15m
+  refresh_token_ttl: 720h
+  refresh_reuse_grace_window: 30s
+  session_cleanup_interval: 1h
+  session_history_retention: 24h
+  attempt_limit: 5
+  password_reset_queue:
+    capacity: 1000
+    poll_interval: 100ms
+    max_attempts: 3
+    visibility_timeout: 30s # must exceed smtp.dial_timeout + smtp.io_timeout
+  # access_token_secret comes from HARMOTREK_AUTH__ACCESS_TOKEN_SECRET.
+
+rate_limit:
+  register:        { count: 5,  window: 15m }
+  register_verify: { count: 10, window: 15m }
+  login:           { count: 10, email_count: 50, window: 15m }
+  forgot:          { count: 5,  window: 15m }
+  reset:           { count: 10, window: 15m }
+
+smtp:
+  host: mailpit
+  port: 1025
+  from: no-reply@harmotrek.local
+  dial_timeout: 10s
+  io_timeout: 10s
+  # username and password come from HARMOTREK_SMTP__USERNAME/PASSWORD.
+
+storage:
+  endpoint: http://seaweedfs:8333
+  bucket: harmotrek
+  public_base_path: /storage
+  avatar_max_bytes: 5242880
+  avatar_multipart_overhead_bytes: 65536
+  avatar_output_side: 512
+  avatar_max_axis: 10000
+  avatar_max_pixels: 25000000
+  avatar_max_concurrent_decodes: 2
+  startup_timeout: 15s
+  retry_interval: 100ms
+  # access_key and secret_key come from HARMOTREK_STORAGE__ACCESS_KEY/SECRET_KEY.
+
+notifications:
+  batch_size: 500
+  stream_buffer_size: 64
+  default_page_size: 20
+  max_page_size: 50
+  heartbeat_interval: 25s
+  email:
+    batch_size: 50
+    rate_per_sec: 10
+    poll_interval: 100ms
+    max_attempts: 3
+    visibility_timeout: 30s # must exceed smtp.dial_timeout + smtp.io_timeout
+
+# redis.url comes from HARMOTREK_REDIS__URL.
+
+cors:
+  # Origins of the web app; browser calls through Nginx on the same origin do not need CORS.
+  allowed_origins:
+    - http://localhost:3000
+  max_age: 12h

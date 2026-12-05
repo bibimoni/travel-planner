@@ -3,6 +3,7 @@ package response
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,7 +13,7 @@ import (
 
 func TestEveryKindHasAStatus(t *testing.T) {
 	kinds := []model.Kind{model.KindMalformed, model.KindInvalid, model.KindUnauthenticated, model.KindForbidden,
-		model.KindNotFound, model.KindConflict, model.KindUnavailable, model.KindInternal}
+		model.KindNotFound, model.KindConflict, model.KindUnavailable, model.KindRateLimited, model.KindInternal}
 	for _, k := range kinds {
 		assert.Contains(t, statusOf, k)
 	}
@@ -29,4 +30,9 @@ func TestClientError(t *testing.T) {
 
 	e, _ = clientError(errors.New("db down"))
 	assert.Equal(t, model.ErrInternal, e)
+
+	e, _ = clientError(model.ErrRateLimited)
+	assert.Equal(t, "RATE_LIMITED", e.Code)
+	assert.Equal(t, "Bạn thử lại sau vài phút", e.Message)
+	assert.Equal(t, http.StatusTooManyRequests, statusOf[e.Kind])
 }

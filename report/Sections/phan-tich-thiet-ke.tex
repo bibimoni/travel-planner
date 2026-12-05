@@ -635,7 +635,7 @@ Redis là kho dữ liệu lưu trong bộ nhớ. Redis hỗ trợ nhiều cấu 
     \item \textbf{Cache.} Redis giữ dữ liệu đọc nhiều, như danh sách địa điểm trong một vùng.
     \item \textbf{Pub/sub.} Redis chuyển sự kiện thời gian thực giữa các tiến trình Gin API (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
     \item \textbf{Hàng đợi.} Gin API đẩy tác vụ bộ giải vào một Redis Stream. Rust worker đọc tác vụ qua consumer group~\cite{redis-readme} và chỉ xác nhận tác vụ sau khi xử lý xong (Mục~\ref{sec:gpcn-rust}). Gin API ghi ngữ cảnh trace (trace context) vào mỗi tác vụ, để trace của một yêu cầu nối tiếp qua Rust worker. Mỗi tác vụ có một mã công việc. Giao diện dùng mã này để hiển thị trạng thái chờ, nên yêu cầu không bị khóa.
-    \item \textbf{Token xác minh tạm thời.} Liên kết xác minh email khi đăng ký (UC-01-0001) và liên kết đặt lại mật khẩu (UC-01-0004) mang một token ngẫu nhiên. Gin API lưu bản băm của token trong Redis, kèm email và, với đăng ký, phiên bản điều khoản người dùng đã đồng ý. Khóa có thời hạn (TTL): 24 giờ cho liên kết đăng ký, 30 phút cho liên kết đặt lại mật khẩu; hết hạn thì Redis tự xóa khóa. Khi liên kết được dùng, Gin API xóa khóa ngay, nên mỗi liên kết chỉ dùng được một lần. Khi người dùng yêu cầu gửi lại, token cũ bị xóa. Token là dữ liệu tạm, không còn giá trị sau khi dùng, nên không có thực thể tương ứng trong EERD và không lưu trong PostgreSQL.
+    \item \textbf{Mã xác minh tạm thời.} Đăng ký (UC-01-0001) và đặt lại mật khẩu (UC-01-0004) dùng một mã ngẫu nhiên gồm 6 chữ số gửi qua email. Gin API lưu bản băm của mã trong Redis theo email, kèm số lần nhập sai và, với đăng ký, phiên bản điều khoản người dùng đã đồng ý. Khóa có thời hạn (TTL) cấu hình được: mặc định 24 giờ cho mã đăng ký, 30 phút cho mã đặt lại mật khẩu; hết hạn thì Redis tự xóa khóa. Phần nhập mã gọi bước kiểm tra: khi mã đúng, Gin API lấy khóa ra rồi ghi lại với đúng phần thời hạn còn lại (số lần nhập sai đặt về 0). Khi mã được dùng để đặt mật khẩu hoặc bị nhập sai quá 5 lần, Gin API xóa khóa ngay, nên mỗi mã chỉ đặt được mật khẩu một lần. Khi người dùng yêu cầu gửi lại, mã cũ bị xóa. Mã là dữ liệu tạm, không còn giá trị sau khi dùng, nên không có thực thể tương ứng trong EERD và không lưu trong PostgreSQL.
 \end{itemize}
 
 \subparagraph{Ưu điểm}
@@ -1009,7 +1009,7 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         Đăng nhập & Đăng nhập bằng email và mật khẩu hoặc bằng Google (UC-01-0002, UC-01-0003). \\
         \hline
-        Quên mật khẩu & Gửi liên kết đặt lại mật khẩu tới email (UC-01-0004). \\
+        Quên mật khẩu & Gửi mã đặt lại mật khẩu tới email (UC-01-0004). \\
         \hline
         Đặt mật khẩu mới & Đặt mật khẩu mới từ liên kết trong email. \\
         \hline

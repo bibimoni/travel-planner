@@ -16,11 +16,17 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 )
 
-func NewPostgres(ctx context.Context, url string) (*gorm.DB, error) {
+type PoolConfig struct {
+	MaxOpenConns    int
+	MaxIdleConns    int
+	ConnMaxLifetime time.Duration
+}
+
+func NewPostgres(ctx context.Context, url string, slowQueryThreshold time.Duration, pool PoolConfig) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{
 		TranslateError: true, // unique violation → gorm.ErrDuplicatedKey, …
 		Logger: gormlogger.New(gormWriter{}, gormlogger.Config{
-			SlowThreshold:             200 * time.Millisecond,
+			SlowThreshold:             slowQueryThreshold,
 			LogLevel:                  gormlogger.Warn,
 			IgnoreRecordNotFoundError: true,
 		}),
@@ -32,6 +38,9 @@ func NewPostgres(ctx context.Context, url string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("get sql.DB: %w", err)
 	}
+	sqlDB.SetMaxOpenConns(pool.MaxOpenConns)
+	sqlDB.SetMaxIdleConns(pool.MaxIdleConns)
+	sqlDB.SetConnMaxLifetime(pool.ConnMaxLifetime)
 	if err := sqlDB.PingContext(ctx); err != nil {
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("ping postgres: %w", err)

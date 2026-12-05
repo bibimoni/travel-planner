@@ -36,6 +36,13 @@ A member's suggestion to change the effective itinerary. It reaches the whole nh
 
 **Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
 
+**Bạn bè** (friends)
+Two accounts that both agreed to be friends. It is not tied to any chuyến đi and grants no access to a chuyến đi the other person is not in; its use is picking people quickly when inviting. Each side can end it alone (**hủy kết bạn**); shared chuyến đi are unaffected. Only the owner sees their friend list.
+_Avoid_: "follow", "contact".
+
+**Lời mời kết bạn** (friend request)
+One account asking another to become bạn bè. It is pending until the recipient accepts (they become bạn bè) or declines (the request disappears and the sender is not told). The sender may revoke it while pending. At most one pending request exists between two people, and none once they are bạn bè.
+
 **Khách** — someone not signed in. Platform administration is split into two roles: **System Admin** — monitors errors, logs, metrics and traces (Sentry, Grafana); grants and revokes the admin roles (creates System Admins and Business Admins); locks and unlocks accounts; does not edit business data; **Business Admin** — manages shared place data, place proposals and published reference trips. Admin roles belong to the account, unlike group roles. The first System Admin account is seeded when the system is set up and always exists; every other admin is created by a System Admin, and the seeded account cannot be granted, revoked, locked or deleted through the app. Both use the same Next.js app. Grafana sits behind Gin API's role check (Nginx `auth_request`); Sentry is hosted (sentry.io) and access to it is managed by hand in the Sentry organisation. **Người được mời** and **Thành viên** are roles seen in prose, not separate actors.
 
 ## Interacting with the system

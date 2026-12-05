@@ -14,11 +14,16 @@ type Docs gin.HandlerFunc
 type Middlewares struct {
 	RequestLogger gin.HandlerFunc
 	CORS          gin.HandlerFunc
+	Authenticate  gin.HandlerFunc
 }
 
 type Controllers struct {
-	Health *controller.HealthController
-	Trip   *controller.TripController
+	Health        *controller.HealthController
+	Auth          *controller.AuthController
+	User          *controller.UserController
+	Friends       *controller.FriendController
+	Trip          *controller.TripController
+	Notifications *controller.NotificationController
 }
 
 func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
@@ -34,10 +39,68 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 
 	public := v1.Group("")
 	{
-		trips := public.Group(common.PathTrips)
+		public.GET(common.PathTerms+common.PathTermsCurrent, c.Auth.CurrentTerms())
+		auth := public.Group(common.PathAuth)
+		{
+			auth.POST(common.PathRegister, c.Auth.Register())
+			auth.POST(common.PathRegisterVerify, c.Auth.VerifyRegistration())
+			auth.POST(common.PathRegisterCode, c.Auth.CheckRegistrationCode())
+			auth.POST(common.PathLogin, c.Auth.Login())
+			auth.POST(common.PathRefresh, c.Auth.Refresh())
+			auth.POST(common.PathLogout, c.Auth.Logout())
+			password := auth.Group(common.PathPassword)
+			{
+				password.POST(common.PathForgotPassword, c.Auth.ForgotPassword())
+				password.POST(common.PathResetPassword, c.Auth.ResetPassword())
+				password.POST(common.PathResetCode, c.Auth.CheckResetCode())
+			}
+		}
+	}
+
+	protected := v1.Group("", mw.Authenticate)
+	{
+		me := protected.Group(common.PathMe)
+		{
+			me.GET("", c.User.ViewProfile())
+			me.PATCH("", c.User.EditProfile())
+			me.PUT(common.PathAvatar, c.User.ReplaceAvatar())
+			me.DELETE(common.PathAvatar, c.User.RemoveAvatar())
+			me.POST(common.PathPassword, c.Auth.ChangePassword())
+			sessions := me.Group(common.PathSessions)
+			{
+				sessions.GET("", c.Auth.ListSessions())
+				sessions.DELETE(common.PathSessionID, c.Auth.EndSession())
+			}
+		}
+		users := protected.Group(common.PathUsers)
+		{
+			users.Handle(common.MethodQuery, common.PathSearch, c.Friends.SearchUsers())
+		}
+		friends := protected.Group(common.PathFriends)
+		{
+			friends.GET("", c.Friends.ListFriends())
+			friends.DELETE(common.PathUserID, c.Friends.Unfriend())
+			requests := friends.Group(common.PathRequests)
+			{
+				requests.GET("", c.Friends.ListFriendRequests())
+				requests.POST("", c.Friends.SendFriendRequest())
+				requests.DELETE(common.PathUserID, c.Friends.RevokeFriendRequest())
+				requests.POST(common.PathUserID+common.PathAccept, c.Friends.AcceptFriendRequest())
+				requests.POST(common.PathUserID+common.PathDecline, c.Friends.DeclineFriendRequest())
+			}
+		}
+		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
 			trips.GET(common.PathTripID, c.Trip.GetTrip())
+		}
+		notifications := protected.Group(common.PathNotifications)
+		{
+			notifications.GET("", c.Notifications.ListNotifications())
+			notifications.GET(common.PathNotificationUnreadCount, c.Notifications.UnreadNotificationCount())
+			notifications.GET(common.PathNotificationStream, c.Notifications.StreamNotifications())
+			notifications.POST(common.PathNotificationOpen, c.Notifications.OpenNotification())
+			notifications.POST(common.PathNotificationReadByLink, c.Notifications.ReadNotificationsByLink())
 		}
 	}
 

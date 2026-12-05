@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
 
@@ -35,13 +37,36 @@ var tagRules = map[string]model.Rule{
 	"url":      model.RuleFormat,
 	"datetime": model.RuleFormat,
 	"oneof":    model.RuleNotAllowed,
+	"gte":      model.RuleInvalid,
+}
+
+func queryInputError(c *gin.Context, err error) error {
+	var parseErr *strconv.NumError
+	if errors.As(err, &parseErr) {
+		for field, values := range c.Request.URL.Query() {
+			for _, value := range values {
+				if strings.TrimSpace(value) == parseErr.Num {
+					return model.InvalidFields{field: model.RuleFormat}
+				}
+			}
+		}
+	}
+	return err
 }
 
 // inputError turns a binding error into InvalidFields (422) or ErrMalformed (400).
 func inputError(err error) error {
+	var fields model.InvalidFields
+	if errors.As(err, &fields) {
+		return err
+	}
+	var clientErr *model.Error
+	if errors.As(err, &clientErr) {
+		return err
+	}
 	var invalid validator.ValidationErrors
 	if errors.As(err, &invalid) {
-		fields := model.InvalidFields{}
+		fields = model.InvalidFields{}
 		for _, fe := range invalid {
 			rule, ok := tagRules[fe.Tag()]
 			if !ok {
