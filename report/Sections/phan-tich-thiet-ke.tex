@@ -3,6 +3,71 @@
 
 \subsection{Phân tích}
 \label{subsec:phan-tich}
+\subsubsection{Mô hình hoá quy trình nghiệp vụ}
+\label{subsec:quy-trinh-nghiep-vu}
+
+Mục này mô hình hoá 5 quy trình nghiệp vụ tiêu biểu của HarmoTrek bằng sơ đồ hoạt động (activity diagram). Các quy trình được chọn trải theo hành trình của người dùng, từ đăng ký tài khoản, khai báo yêu cầu, lập và chốt lịch trình, cùng một quy trình quản trị dữ liệu địa điểm. Mỗi sơ đồ chia thành các làn (swimlane) theo bên thực hiện, gồm tác nhân, Hệ thống HarmoTrek và riêng những quy trình có AI tham gia có thêm làn Hệ thống AI, bao gồm bộ giải và bộ kiểm tra lịch trình cùng mô hình ngôn ngữ chạy qua Harness. Sơ đồ thể hiện luồng chính và các nhánh ngoại lệ quan trọng, còn toàn bộ luồng thay thế và ngoại lệ nằm trong bảng đặc tả của từng use case ở Phụ lục~\ref{app:use-case}.
+
+\subsubsubsection{Quy trình đăng ký tài khoản}
+\label{subsec:qt-dang-ky}
+
+Quy trình này mô tả cách Khách tạo tài khoản bằng email và mật khẩu (UC-01-0001, Mục~\ref{subsubsec:uc-01-0001}). Tài khoản chỉ được tạo sau khi Khách chứng minh mình sở hữu email đã nhập.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-01-0001.png}
+    \caption{Activity diagram: Quy trình đăng ký tài khoản}
+    \label{fig:activity-uc-01-0001}
+\end{figure}
+
+\subsubsubsection{Quy trình khai báo yêu cầu cá nhân}
+\label{subsec:qt-khai-bao}
+
+Quy trình này cho thấy cách mô hình ngôn ngữ chuyển lời mô tả tự do của Khách du lịch thành yêu cầu có cấu trúc trước khi yêu cầu được lưu cho chuyến đi (UC-05-0008, Mục~\ref{subsubsec:uc-05-0008}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-05-0008.png}
+    \caption{Activity diagram: Quy trình khai báo yêu cầu cá nhân}
+    \label{fig:activity-uc-05-0008}
+\end{figure}
+
+\subsubsubsection{Quy trình gợi ý phương án lịch trình}
+\label{subsec:qt-goi-y-phuong-an}
+
+Quy trình này mô tả sự phối hợp giữa Khách du lịch, Hệ thống HarmoTrek và Hệ thống AI để lập các phương án lịch trình đã qua kiểm tra (UC-07-0001, Mục~\ref{subsubsec:uc-07-0001}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-07-0001.png}
+    \caption{Activity diagram: Quy trình gợi ý phương án lịch trình}
+    \label{fig:activity-uc-07-0001}
+\end{figure}
+
+\subsubsubsection{Quy trình chốt phương án}
+\label{subsec:qt-chot-phuong-an}
+
+Quy trình này biến một phương án đã giữ thành lịch trình đang có hiệu lực của chuyến đi, và chỉ Trưởng nhóm thực hiện được (UC-07-0006, Mục~\ref{subsubsec:uc-07-0006}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-07-0006.png}
+    \caption{Activity diagram: Quy trình chốt phương án}
+    \label{fig:activity-uc-07-0006}
+\end{figure}
+
+\subsubsubsection{Quy trình duyệt đề xuất địa điểm}
+\label{subsec:qt-duyet-de-xuat}
+
+Quy trình này mô tả cách Business Admin xử lý đề xuất địa điểm mới do người dùng gửi trước khi địa điểm được đưa vào dữ liệu chung (UC-10-0003, Mục~\ref{subsubsec:uc-10-0003}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{Pictures/activity/activity-uc-10-0003.png}
+    \caption{Activity diagram: Quy trình duyệt đề xuất địa điểm}
+    \label{fig:activity-uc-10-0003}
+\end{figure}
+\FloatBarrier
 
 \subsubsection{Mô hình hoá tương tác}
 \label{subsec:use-case-tom-tat}
