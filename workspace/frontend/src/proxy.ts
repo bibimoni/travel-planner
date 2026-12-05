@@ -1,18 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { SESSION_FLAG } from '@/shared/lib/session';
 import {
   ROUTES,
   PROTECTED_PREFIXES,
   GUEST_ONLY_PREFIXES,
 } from '@/shared/constants/routes';
 
-export const SESSION_COOKIE = 'accessToken';
+export const SESSION_COOKIE = SESSION_FLAG;
 
 const matches = (pathname: string, prefixes: string[]) =>
   prefixes.some(p => pathname === p || pathname.startsWith(`${p}/`));
 
 /**
- * Optimistic check only: the cookie may be expired. Gin is the source of
+ * Optimistic check only: the flag cookie (set by the API client after sign-in)
+ * may outlive the real session. Gin is the source of
  * truth and the API client refreshes or redirects on 401.
  */
 export default function proxy(request: NextRequest) {

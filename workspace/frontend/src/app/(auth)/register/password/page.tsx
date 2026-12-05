@@ -2,14 +2,14 @@ import { Suspense } from 'react';
 
 import type { Metadata } from 'next';
 
-import { CompleteRegistrationForm } from '@/modules/auth/components/CompleteRegistrationForm';
+import { RegisterPasswordForm } from '@/modules/auth/components/RegisterPasswordForm';
 
 export const metadata: Metadata = { title: 'Đặt mật khẩu' };
 
 export default function Page() {
   return (
     <Suspense>
-      <CompleteRegistrationForm />
+      <RegisterPasswordForm />
     </Suspense>
   );
 }

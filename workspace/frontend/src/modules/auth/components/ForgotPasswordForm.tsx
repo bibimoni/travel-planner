@@ -47,8 +47,8 @@ export function ForgotPasswordForm() {
     <>
       <BackToLogin />
       <AuthHeading title='Quên mật khẩu?'>
-        Nhập email bạn đã dùng để đăng ký. Chúng tôi sẽ gửi liên kết đặt lại mật
-        khẩu, có hiệu lực trong 30 phút.
+        Nhập email bạn đã dùng để đăng ký. Chúng tôi sẽ gửi mã xác minh gồm 6
+        chữ số, có hiệu lực trong 30 phút.
       </AuthHeading>
       <Form {...form}>
         <form

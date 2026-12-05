@@ -9,10 +9,8 @@ import { toast } from 'sonner';
 import { KeyRoundIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { MOCKING_ENABLED } from '@/app/mock-provider';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
-import { authApi } from '@/modules/auth/services/auth.api';
 import { GoogleIcon } from '@/shared/components/GoogleIcon';
 import { ApiError, applyApiErrorsToForm } from '@/shared/lib/api';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
@@ -22,11 +20,6 @@ import { PasswordInput } from '@/modules/auth/components/PasswordInput';
 import { changePasswordSchema } from '@/modules/auth/validators/authSchemas';
 import { PasswordStrength } from '@/modules/auth/components/PasswordStrength';
 import {
-  useSetPassword,
-  useUnlinkGoogle,
-  useLinkGoogleMock,
-} from '@/modules/profile/services/profile.query';
-import {
   Form,
   FormItem,
   FormLabel,
@@ -34,6 +27,12 @@ import {
   FormControl,
   FormMessage,
 } from '@/shared/components/ui/form';
+import {
+  useSessions,
+  useEndSession,
+  useSetPassword,
+  useUnlinkGoogle,
+} from '@/modules/profile/services/profile.query';
 
 type PasswordValues = z.infer<typeof changePasswordSchema>;
 
@@ -46,6 +45,7 @@ export function SecuritySettings() {
       </h1>
       <GoogleIdentity />
       <PasswordCard />
+      <SessionsCard />
     </section>
   );
 }
@@ -59,7 +59,6 @@ function Card({ children }: { children: React.ReactNode }) {
 function GoogleIdentity() {
   const user = useCurrentUser();
   const unlink = useUnlinkGoogle();
-  const link = useLinkGoogleMock();
   const [confirm, setConfirm] = useState(false);
   const [refused, setRefused] = useState(false);
 
@@ -75,16 +74,8 @@ function GoogleIdentity() {
     setConfirm(true);
   };
 
-  const onLink = () => {
-    if (!MOCKING_ENABLED) {
-      window.location.assign(authApi.googleUrl('/profile/security'));
-      return;
-    }
-    link.mutate(undefined, {
-      onError: e => toast.error(ApiError.from(e).message),
-      onSuccess: () => toast.success('Đã liên kết tài khoản Google.'),
-    });
-  };
+  // Gin has no Google linking yet (UC-01-0006).
+  const onLink = () => toast.info('Liên kết Google chưa được hỗ trợ.');
 
   return (
     <Card>
@@ -105,7 +96,7 @@ function GoogleIdentity() {
             Hủy liên kết
           </Button>
         ) : (
-          <Button onClick={onLink} variant='outline' disabled={link.isPending}>
+          <Button onClick={onLink} variant='outline'>
             Liên kết
           </Button>
         )}
@@ -289,6 +280,50 @@ function PasswordCard() {
           </form>
         </Form>
       )}
+    </Card>
+  );
+}
+
+function SessionsCard() {
+  const sessions = useSessions();
+  const end = useEndSession();
+
+  return (
+    <Card>
+      <p className='font-bold'>Thiết bị đang đăng nhập</p>
+      <ul className='mt-3 divide-y'>
+        {(sessions.data ?? []).map(s => (
+          <li key={s.id} className='flex items-center gap-3 py-3'>
+            <div className='min-w-0 flex-1'>
+              <p className='truncate text-sm font-semibold'>
+                {s.deviceInfo || 'Thiết bị không xác định'}
+                {s.current && (
+                  <span className='ml-2 text-xs font-medium text-primary'>
+                    Thiết bị này
+                  </span>
+                )}
+              </p>
+              <p className='text-xs text-muted-foreground'>
+                Đăng nhập lúc {new Date(s.createdAt).toLocaleString('vi-VN')}
+              </p>
+            </div>
+            {!s.current && (
+              <Button
+                size='sm'
+                variant='outline'
+                disabled={end.isPending}
+                onClick={() =>
+                  end.mutate(s.id, {
+                    onSuccess: () => toast.success('Đã đăng xuất thiết bị.'),
+                  })
+                }
+              >
+                Đăng xuất
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

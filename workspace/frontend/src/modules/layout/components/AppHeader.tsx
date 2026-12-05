@@ -20,6 +20,7 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { FriendsPopover } from '@/modules/friends/components/FriendsPopover';
 import { useLogout, useCurrentUser } from '@/modules/auth/services/auth.query';
 import { NotificationBell } from '@/modules/notifications/components/NotificationBell';
 import {
@@ -40,7 +41,6 @@ import {
 const NAV = [
   { href: ROUTES.DASHBOARD, label: 'Trang của tôi', match: [ROUTES.DASHBOARD] },
   { match: ['/trips'], label: 'Chuyến đi', href: ROUTES.TRIPS.LIST },
-  { label: 'Bạn bè', match: ['/friends'], href: ROUTES.FRIENDS },
   { label: 'Khám phá', match: ['/explore'], href: ROUTES.EXPLORE },
   { label: 'Cộng đồng', match: ['/community'], href: ROUTES.COMMUNITY },
 ];
@@ -158,6 +158,7 @@ export function AppHeader() {
               <CircleHelpIcon className='size-5' />
             </Link>
           </Button>
+          <FriendsPopover />
           <span data-tour='bell'>
             <NotificationBell />
           </span>
