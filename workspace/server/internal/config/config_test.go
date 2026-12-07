@@ -38,7 +38,7 @@ plans:
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
     lodging_vnd: 300000
   worker_config_path: ../../../config/worker/config.yaml
-harness: {claim_wait: 25s, claim_timeout: 60s, liveness_ttl: 60s, queue_lease: 150s, poll_interval: 100ms, timeout: 130s, stream_buffer: 64}
+harness: {config_path: ../../../config/harness/config.yaml, claim_wait: 25s, claim_timeout: 60s, liveness_ttl: 60s, queue_lease: 150s, poll_interval: 100ms, timeout: 130s, stream_buffer: 64}
 agent:
   run_token_ttl: 150s
   context:
@@ -46,6 +46,7 @@ agent:
     compact_at_tokens: 400
     keep_recent_tokens: 100
     summary_max_tokens: 50
+    min_turns_per_run: 3
     raw_tool_results: 2
     system_prompt_path: ../../../config/harness/SYSTEM.md
     models_path: ../../../config/harness/models.json
@@ -187,6 +188,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "agent.context.compact_at_tokens", setting: "compact_at_tokens: 400"},
 		{name: "agent.context.keep_recent_tokens", setting: "keep_recent_tokens: 100"},
 		{name: "agent.context.summary_max_tokens", setting: "summary_max_tokens: 50"},
+		{name: "agent.context.min_turns_per_run", setting: "min_turns_per_run: 3"},
 		{name: "plans.max_days", setting: "max_days: 7"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -232,6 +234,22 @@ func TestTunableValidation(t *testing.T) {
 		_, err := config.Load(writeYAML(t, body), "missing.env")
 		assert.ErrorContains(t, err, "requests.default_page_size must not exceed requests.max_page_size")
 	})
+}
+
+func TestShippedAgentContextSizingFitsHarnessRunBudget(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")
+	t.Setenv("HARMOTREK_HARNESS__CONFIG_PATH", "../../../config/harness/config.yaml")
+	t.Setenv("HARMOTREK_AGENT__CONTEXT__SYSTEM_PROMPT_PATH", "../../../config/harness/SYSTEM.md")
+	t.Setenv("HARMOTREK_AGENT__CONTEXT__MODELS_PATH", "../../../config/harness/models.json")
+	cfg, err := config.Load("../../../config/api/config.yaml", "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, 48000, cfg.Agent.Context.MaxInputTokens)
+	assert.Equal(t, 32000, cfg.Agent.Context.CompactAtTokens)
+	assert.Equal(t, 8000, cfg.Agent.Context.KeepRecentTokens)
+	assert.Equal(t, 4096, cfg.Agent.Context.SummaryMaxTokens)
+	assert.Equal(t, 3, cfg.Agent.Context.MinTurnsPerRun)
+	require.NoError(t, cfg.LoadAgentContext())
 }
 
 // The instance builder must convert đồng with the worker's own money unit, so the operator

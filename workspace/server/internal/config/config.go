@@ -233,6 +233,8 @@ type PlanValueWeights struct {
 // Harness is Gin's side of the reverse transport: runs wait in a Redis queue that the
 // Harness claims and pushes events back to. Gin never dials into the sandbox.
 type Harness struct {
+	// ConfigPath locates the mounted Harness config so its run budget has one source.
+	ConfigPath string `koanf:"config_path"`
 	// ServiceToken authenticates the Harness on the claim route; the claim route is the
 	// only one that accepts it.
 	ServiceToken string `koanf:"service_token"` // secret: set HARMOTREK_HARNESS__SERVICE_TOKEN
@@ -265,6 +267,7 @@ type AgentContext struct {
 	CompactAtTokens  int    `koanf:"compact_at_tokens"`
 	KeepRecentTokens int    `koanf:"keep_recent_tokens"`
 	SummaryMaxTokens int    `koanf:"summary_max_tokens"`
+	MinTurnsPerRun   int    `koanf:"min_turns_per_run"`
 	RawToolResults   int    `koanf:"raw_tool_results"`
 	SystemPromptPath string `koanf:"system_prompt_path"`
 	ModelsPath       string `koanf:"models_path"`
@@ -455,6 +458,7 @@ func (c Config) validate() error {
 		"plans.defaults.travel_mode":       c.Plans.Defaults.TravelMode,
 		"plans.defaults.start_base_ref_id": c.Plans.Defaults.StartBaseRefID,
 		"plans.worker_config_path":         c.Plans.WorkerConfigPath,
+		"harness.config_path":              c.Harness.ConfigPath,
 	} {
 		if strings.TrimSpace(value) == "" {
 			errs = append(errs, fmt.Errorf("%s is empty", name))

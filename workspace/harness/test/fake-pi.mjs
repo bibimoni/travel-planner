@@ -46,6 +46,7 @@ function update(value) {
   emit({ type: "message_update", usage: {}, assistantMessageEvent: value });
 }
 function text(content, usage) {
+  log({ record: "assistant_usage", usage });
   emit({ type: "message_start", message: assistant([], usage) });
   update({ type: "text_start", contentIndex: 0 });
   update({ type: "text_delta", contentIndex: 0, delta: content });
@@ -67,6 +68,37 @@ function run() {
   if (scenario === "usage_cap") {
     text("first usage turn", { input: 60, output: 40 });
     text("second usage turn", { input: 1, output: 1 });
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    emit({ type: "agent_end", messages: [], willRetry: false });
+    emit({ type: "agent_settled", aborted: false });
+    return;
+  }
+  if (scenario === "check_solve_usage") {
+    const usage = {
+      input: Number(process.env.FAKE_PI_USAGE_INPUT),
+      output: Number(process.env.FAKE_PI_USAGE_OUTPUT),
+    };
+    const suggest = (id, check) => {
+      const args = { check };
+      update({ type: "toolcall_start", contentIndex: 1, id, toolName: "suggest_itinerary" });
+      update({ type: "toolcall_delta", contentIndex: 1, delta: JSON.stringify(args) });
+      update({ type: "toolcall_end", contentIndex: 1, toolCall: { id, name: "suggest_itinerary", arguments: args } });
+      emit({ type: "tool_execution_start", toolCallId: id, toolName: "suggest_itinerary", args });
+      emit({
+        type: "tool_execution_end", toolCallId: id, toolName: "suggest_itinerary",
+        result: { content: [{ type: "text", text: "solver-plan" }], details: {} },
+        isError: false, durationMs: 1,
+      });
+    };
+    text("Checking the itinerary.", usage);
+    suggest("check-1", true);
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    emit({ type: "turn_start" });
+    text("Solving the itinerary.", usage);
+    suggest("solve-1", false);
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    emit({ type: "turn_start" });
+    text("The checked itinerary is ready.", usage);
     emit({ type: "turn_end", message: assistant([]), toolResults: [] });
     emit({ type: "agent_end", messages: [], willRetry: false });
     emit({ type: "agent_settled", aborted: false });

@@ -20,12 +20,15 @@ func loadContextConfig(t *testing.T, mutate func(*config.Config)) config.Config 
 	dir := t.TempDir()
 	models := filepath.Join(dir, "models.json")
 	prompt := filepath.Join(dir, "SYSTEM.md")
+	harness := filepath.Join(dir, "config.yaml")
 	require.NoError(t, os.WriteFile(models, []byte(contextTestModels), 0o600))
 	require.NoError(t, os.WriteFile(prompt, []byte("system prompt"), 0o600))
+	require.NoError(t, os.WriteFile(harness, []byte("max_run_tokens: 2000\n"), 0o600))
 	cfg, err := config.Load(writeYAML(t, validTestConfig), "missing.env")
 	require.NoError(t, err)
 	cfg.Agent.Context.ModelsPath = models
 	cfg.Agent.Context.SystemPromptPath = prompt
+	cfg.Harness.ConfigPath = harness
 	if mutate != nil {
 		mutate(&cfg)
 	}
@@ -51,6 +54,7 @@ func TestAgentContextBootRejectsInvalidInequalities(t *testing.T) {
 		{name: "compaction at ceiling", mutate: func(cfg *config.Config) { cfg.Agent.Context.CompactAtTokens = cfg.Agent.Context.MaxInputTokens }, want: "compact_at_tokens < max_input_tokens"},
 		{name: "model reserve", mutate: func(cfg *config.Config) { cfg.Agent.Context.MaxInputTokens = 800 }, want: "max_input_tokens < contextWindow - maxTokens"},
 		{name: "recent window", mutate: func(cfg *config.Config) { cfg.Agent.Context.KeepRecentTokens = cfg.Agent.Context.CompactAtTokens }, want: "keep_recent_tokens < compact_at_tokens"},
+		{name: "repeated turn budget", mutate: func(cfg *config.Config) { cfg.Agent.Context.MinTurnsPerRun = 4 }, want: "max_input_tokens * min_turns_per_run + summary_max_tokens <= harness max_run_tokens"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := loadContextConfig(t, tc.mutate)

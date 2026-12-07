@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { EventType } from "@ag-ui/core";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import test from "node:test";
+import { parse } from "yaml";
 import { serializeCompactionTranscript, summarizeWithPi, type CompactionRequest, type SummaryResult } from "../src/compaction.js";
 import { HarnessRunner } from "../src/runner.js";
 import { fakeGin, readLog, testConfig, waitFor, type TestJob } from "./helpers.js";
@@ -157,6 +160,48 @@ test("fixed blocks over max_input_tokens never start an over-budget agent prompt
     await waitFor(() => gin.batchesFor("run-fixed-overflow").some((event) => event.type === EventType.RUN_ERROR), "fixed overflow did not fail");
     assert.match(gin.batchesFor("run-fixed-overflow").find((event) => event.type === EventType.RUN_ERROR)?.message ?? "", /max_input_tokens/);
     assert.ok(!gin.batchesFor("run-fixed-overflow").some((event) => event.type === EventType.RUN_FINISHED));
+  } finally {
+    await runner.stop();
+    await gin.close();
+  }
+});
+
+test("a compacted check/solve run charges three repeated full inputs within max_run_tokens", async (t) => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const api = parse(await readFile(resolve(root, "../config/api/config.yaml"), "utf8")) as any;
+  const harness = parse(await readFile(resolve(root, "../config/harness/config.yaml"), "utf8")) as any;
+  const maxInputTokens = api.agent.context.max_input_tokens as number;
+  const summaryMaxTokens = api.agent.context.summary_max_tokens as number;
+  process.env.FAKE_PI_SCENARIO = "check_solve_usage";
+  process.env.FAKE_PI_USAGE_INPUT = String(maxInputTokens);
+  process.env.FAKE_PI_USAGE_OUTPUT = "128";
+  process.env.FAKE_PI_LOG = `${await mkdtemp("/tmp/t10-three-turn-")}/log`;
+  t.after(() => {
+    delete process.env.FAKE_PI_USAGE_INPUT;
+    delete process.env.FAKE_PI_USAGE_OUTPUT;
+  });
+  const job = compactJob("run-three-turn-sizing", maxInputTokens);
+  job.context!.summary_max_tokens = summaryMaxTokens;
+  const gin = await fakeGin([job]);
+  const runner = new HarnessRunner(await testConfig(gin.url, { maxRunTokens: harness.max_run_tokens }), "service-token", async (request) => ({
+    text: "new iterative summary", stopReason: "stop", usage: { input: 0, output: request.summaryMaxTokens },
+  }));
+  try {
+    await runner.start();
+    await waitFor(
+      () => gin.batchesFor(job.id).some((event) => event.type === EventType.RUN_FINISHED || event.type === EventType.RUN_ERROR),
+      "three-turn run did not reach a terminal event",
+    );
+    const events = gin.batchesFor(job.id);
+    assert.ok(!events.some((event) => event.type === EventType.RUN_ERROR), JSON.stringify(events));
+    assert.ok(events.some((event) => event.type === EventType.RUN_FINISHED), JSON.stringify(events));
+    assert.deepEqual(
+      events.filter((event) => event.type === EventType.TOOL_CALL_ARGS).map((event) => event.delta),
+      ['{"check":true}', '{"check":false}'],
+    );
+    const assistantUsage = (await readLog(process.env.FAKE_PI_LOG!)).filter((entry) => entry.record === "assistant_usage");
+    assert.equal(assistantUsage.length, 3);
+    assert.deepEqual(assistantUsage.map((entry) => entry.usage.input), [maxInputTokens, maxInputTokens, maxInputTokens]);
   } finally {
     await runner.stop();
     await gin.close();

@@ -6,6 +6,10 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/knadh/koanf/parsers/yaml"
+	"github.com/knadh/koanf/providers/file"
+	"github.com/knadh/koanf/v2"
 )
 
 // LoadAgentContext reads the actual Pi prompt and model limits at API boot. Keeping this
@@ -56,6 +60,18 @@ func (c *Config) LoadAgentContext() error {
 	if modelCount == 0 {
 		return errors.New("agent.context.models_path declares no models")
 	}
+	harness := koanf.New(".")
+	if err := harness.Load(file.Provider(c.Harness.ConfigPath), yaml.Parser()); err != nil {
+		return fmt.Errorf("load harness.config_path: %w", err)
+	}
+	maxRunTokens := harness.Int("max_run_tokens")
+	if maxRunTokens <= 0 {
+		return errors.New("harness max_run_tokens must be positive")
+	}
+	reserved := c.Agent.Context.MaxInputTokens*c.Agent.Context.MinTurnsPerRun + c.Agent.Context.SummaryMaxTokens
+	if reserved > maxRunTokens {
+		return fmt.Errorf("agent.context.max_input_tokens * min_turns_per_run + summary_max_tokens <= harness max_run_tokens is required (%d > %d)", reserved, maxRunTokens)
+	}
 	return nil
 }
 
@@ -66,6 +82,7 @@ func validateAgentContext(context AgentContext) error {
 		"agent.context.compact_at_tokens":  context.CompactAtTokens,
 		"agent.context.keep_recent_tokens": context.KeepRecentTokens,
 		"agent.context.summary_max_tokens": context.SummaryMaxTokens,
+		"agent.context.min_turns_per_run":  context.MinTurnsPerRun,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))

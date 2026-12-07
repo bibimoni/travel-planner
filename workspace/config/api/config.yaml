@@ -157,6 +157,8 @@ plans:
 # The Harness dials out to Gin (OpenShell gives no ingress into the sandbox), so Gin keeps
 # runs in a Redis queue the Harness claims and pushes events back to.
 harness:
+  # Mounted Harness config; boot reads max_run_tokens here rather than copying its value.
+  config_path: /config/harness/config.yaml
   # Long-poll wait of one claim; a free Harness keeps claiming, a busy one stops claiming,
   # which is what "busy" means on this transport.
   claim_wait: 25s
@@ -178,13 +180,15 @@ agent:
   run_token_ttl: 150s
   context:
     # Ceiling for SYSTEM + trip + summary + recent + new turn, estimated as UTF-16 chars / 4.
-    max_input_tokens: 180000
+    max_input_tokens: 48000
     # Above this estimate Gin asks for compaction; must stay below max_input_tokens.
-    compact_at_tokens: 160000
+    compact_at_tokens: 32000
     # Approximate token budget of raw turns retained while older turns are folded; below compact_at_tokens.
-    keep_recent_tokens: 24000
+    keep_recent_tokens: 8000
     # One no-tools COMPACT.md completion may emit at most this many tokens.
     summary_max_tokens: 4096
+    # Repeated full-input assistant turns plus one summary must fit Harness max_run_tokens.
+    min_turns_per_run: 3
     # Only this many newest turns retain full tool output; older output becomes one conclusion line.
     raw_tool_results: 3
     # Read at boot so the actual first block is counted; mounted from config/harness.
