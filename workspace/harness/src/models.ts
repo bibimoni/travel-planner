@@ -20,5 +20,6 @@ export async function materializeAgentDir(sourceDir: string, env = process.env):
   }
   const destination = await mkdtemp(join(tmpdir(), "harmotrek-harness-models-"));
   await writeFile(join(destination, "models.json"), JSON.stringify(modelConfig), { mode: 0o600, flag: "wx" });
+  await writeFile(join(destination, "settings.json"), JSON.stringify({ compaction: { enabled: false } }), { mode: 0o600, flag: "wx" });
   return destination;
 }

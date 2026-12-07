@@ -7,6 +7,7 @@ export interface HarnessConfig {
   extensionPath: string;
   agentDir: string;
   systemPromptPath: string;
+  compactPromptPath: string;
   skillPaths: string[];
   cwd: string;
   model: string;
@@ -18,6 +19,7 @@ export interface HarnessConfig {
   httpTimeoutMs: number;
   maxConcurrentRuns: number;
   maxToolCalls: number;
+  maxRunTokens: number;
   askUserMaxQuestions: number;
 }
 
@@ -28,7 +30,8 @@ const durationKeys: Record<Durations, string> = {
 };
 const stringKeys = {
   apiUrl: "api_url", piCliPath: "pi_cli_path", extensionPath: "extension_path", agentDir: "agent_dir",
-  systemPromptPath: "system_prompt", cwd: "cwd", model: "model", provider: "provider",
+  systemPromptPath: "system_prompt", compactPromptPath: "compact_prompt",
+  cwd: "cwd", model: "model", provider: "provider",
 } as const;
 
 export async function loadConfig(path: string): Promise<HarnessConfig> {
@@ -44,6 +47,7 @@ export async function loadConfig(path: string): Promise<HarnessConfig> {
   result.skillPaths = stringList(raw.skills, "skills");
   result.maxConcurrentRuns = positiveInteger(raw.max_concurrent_runs, "max_concurrent_runs");
   result.maxToolCalls = positiveInteger(raw.max_tool_calls, "max_tool_calls");
+  result.maxRunTokens = positiveInteger(raw.max_run_tokens, "max_run_tokens");
   const agent = raw.agent as Record<string, unknown> | undefined;
   const askUser = agent?.ask_user as Record<string, unknown> | undefined;
   result.askUserMaxQuestions = positiveInteger(askUser?.max_questions, "agent.ask_user.max_questions");

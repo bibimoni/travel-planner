@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ export type TestJob = {
   id: string;
   token: string;
   messages?: unknown[];
+  context?: Record<string, unknown>;
   deadline?: string;
 };
 
@@ -42,6 +43,7 @@ export async function fakeGin(jobs: TestJob[], options: {
           runId: job.id,
           messages: job.messages ?? [{ id: `latest-${job.id}`, role: "user", content: `question-${job.id}` }],
           tools: ["faq"], context: [], forwardedProps: {},
+          ...job.context,
         },
         run_token: job.token,
         deadline: job.deadline ?? new Date(Date.now() + 5_000).toISOString(),
@@ -91,11 +93,16 @@ export const fakePI = fileURLToPath(new URL("../../test/fake-pi.mjs", import.met
 
 export async function testConfig(apiUrl: string, overrides: Partial<HarnessConfig> = {}): Promise<HarnessConfig> {
   const cwd = await mkdtemp(join(tmpdir(), "harmotrek-harness-test-"));
+  const systemPromptPath = join(cwd, "SYSTEM.md");
+  const compactPromptPath = join(cwd, "COMPACT.md");
+  await writeFile(systemPromptPath, "system");
+  await writeFile(compactPromptPath, "compact");
   return {
     apiUrl, piCliPath: fakePI, extensionPath: "unused", agentDir: cwd,
-    systemPromptPath: "unused", skillPaths: [], cwd,
+    systemPromptPath, skillPaths: [], cwd,
     model: "fake", provider: "fake", runTimeoutMs: 2_000,
     flushIntervalMs: 10, cancelPollIntervalMs: 25, retryIntervalMs: 10,
+    compactPromptPath, maxRunTokens: 100_000,
     httpTimeoutMs: 1_000, maxConcurrentRuns: 2, maxToolCalls: 8, askUserMaxQuestions: 3,
     ...overrides,
   };

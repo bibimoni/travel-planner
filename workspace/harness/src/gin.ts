@@ -7,8 +7,20 @@ export class HTTPStatusError extends Error {
   }
 }
 
+export interface HarnessRunInput extends RunAgentInput {
+  trip_context?: string;
+  context_summary?: string;
+  context_summary_revision?: number;
+  previous_summary?: string;
+  fold?: RunAgentInput["messages"];
+  recent?: RunAgentInput["messages"];
+  last_folded_request_id?: string;
+  summary_max_tokens?: number;
+  max_input_tokens?: number;
+}
+
 export interface ClaimedRun {
-  input: RunAgentInput;
+  input: HarnessRunInput;
   token: string;
   deadline: Date;
 }
@@ -21,7 +33,7 @@ export class GinTransport {
     if (response.status === 204) return null;
     const envelope = await dataEnvelope(response, "/internal/harness/runs/claim");
     const data = envelope as {
-      run_input?: RunAgentInput; run_token?: string; deadline?: string;
+      run_input?: HarnessRunInput; run_token?: string; deadline?: string;
     };
     if (!data.run_input || typeof data.run_input.runId !== "string" || data.run_input.runId === "" ||
         typeof data.run_token !== "string" || data.run_token === "" ||

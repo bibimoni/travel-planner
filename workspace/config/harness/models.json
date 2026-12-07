@@ -11,7 +11,9 @@
           "id": "kimi-k3.1-pro",
           "name": "Kimi K3.1 Pro",
           "input": ["text"],
-          "reasoning": false
+          "reasoning": false,
+          "contextWindow": 262144,
+          "maxTokens": 32768
         }
       ]
     }

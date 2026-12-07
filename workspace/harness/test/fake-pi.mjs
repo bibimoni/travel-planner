@@ -39,18 +39,18 @@ reader.on("line", async (line) => {
 
 process.stdin.on("end", () => process.exit(0));
 
-function assistant(parts) {
-  return { role: "assistant", content: parts, stopReason: "stop", timestamp: Date.now() };
+function assistant(parts, usage = { input: 0, output: 0 }) {
+  return { role: "assistant", content: parts, stopReason: "stop", usage, timestamp: Date.now() };
 }
 function update(value) {
   emit({ type: "message_update", usage: {}, assistantMessageEvent: value });
 }
-function text(content) {
-  emit({ type: "message_start", message: assistant([]) });
+function text(content, usage) {
+  emit({ type: "message_start", message: assistant([], usage) });
   update({ type: "text_start", contentIndex: 0 });
   update({ type: "text_delta", contentIndex: 0, delta: content });
   update({ type: "text_end", contentIndex: 0, content });
-  emit({ type: "message_end", message: assistant([{ type: "text", text: content }]) });
+  emit({ type: "message_end", message: assistant([{ type: "text", text: content }], usage) });
 }
 
 function run() {
@@ -59,6 +59,14 @@ function run() {
   if (scenario === "error") {
     text("partial");
     update({ type: "error", reason: "error", error: "model failed" });
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    emit({ type: "agent_end", messages: [], willRetry: false });
+    emit({ type: "agent_settled", aborted: false });
+    return;
+  }
+  if (scenario === "usage_cap") {
+    text("first usage turn", { input: 60, output: 40 });
+    text("second usage turn", { input: 1, output: 1 });
     emit({ type: "turn_end", message: assistant([]), toolResults: [] });
     emit({ type: "agent_end", messages: [], willRetry: false });
     emit({ type: "agent_settled", aborted: false });
@@ -82,6 +90,23 @@ function run() {
       type: "tool_execution_end", toolCallId: "question-1", toolName: "ask_user",
       result: { content: [{ type: "text", text: '{"status":"pending"}' }], details: { status: "pending" } },
       isError: false, durationMs: 1,
+    });
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    update({ type: "error", reason: "error", error: "Request aborted" });
+    emit({ type: "message_end", message: { ...assistant([]), stopReason: "error", errorMessage: "Request aborted" } });
+    emit({ type: "agent_end", messages: [], willRetry: false });
+    emit({ type: "agent_settled", aborted: true });
+    return;
+  }
+  if (scenario === "ask_user_rejected_cancel") {
+    const args = { questions: [{ id: "days", prompt: "Số ngày?", type: "integer" }] };
+    update({ type: "toolcall_start", contentIndex: 1, id: "rejected-question", toolName: "ask_user" });
+    update({ type: "toolcall_end", contentIndex: 1, toolCall: { id: "rejected-question", name: "ask_user", arguments: args } });
+    emit({ type: "tool_execution_start", toolCallId: "rejected-question", toolName: "ask_user", args });
+    emit({
+      type: "tool_execution_end", toolCallId: "rejected-question", toolName: "ask_user",
+      result: { content: [{ type: "text", text: '{"status":"error","message":"rejected"}' }], details: { status: "error" } },
+      isError: true, durationMs: 1,
     });
     emit({ type: "turn_end", message: assistant([]), toolResults: [] });
     update({ type: "error", reason: "error", error: "Request aborted" });

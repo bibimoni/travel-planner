@@ -45,6 +45,10 @@ export class EventTranslator {
         return [];
       case "tool_execution_end": {
         const content = contentToText(event.result.content);
+        const details = event.result.details as { status?: unknown } | undefined;
+        if (event.toolName === "ask_user" && !event.isError && details?.status === "pending") {
+          this.waitingForAnswer = true;
+        }
         return [{
           type: EventType.TOOL_CALL_RESULT,
           messageId: `${this.ids.runId}:tool:${event.toolCallId}`,
@@ -100,7 +104,6 @@ export class EventTranslator {
         const call = this.tools.get(event.contentIndex);
         if (!call || !call.open) return [];
         call.open = false;
-        if (call.name === "ask_user") this.waitingForAnswer = true;
         return [{ type: EventType.TOOL_CALL_END, toolCallId: call.id }];
       }
       case "error": {
@@ -121,7 +124,6 @@ export class EventTranslator {
     for (const call of this.tools.values()) {
       if (call.open) {
         output.push({ type: EventType.TOOL_CALL_END, toolCallId: call.id });
-        if (call.name === "ask_user") this.waitingForAnswer = true;
       }
       call.open = false;
     }

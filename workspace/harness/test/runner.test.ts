@@ -198,6 +198,23 @@ test("ask_user emits its form call and its expected abort finishes cleanly", asy
   }
 });
 
+test("a rejected ask_user never hides a later real cancel as RUN_FINISHED", async () => {
+  process.env.FAKE_PI_SCENARIO = "ask_user_rejected_cancel";
+  process.env.FAKE_PI_LOG = await piLog();
+  const gin = await fakeGin([job("run-rejected-question", "token-rejected-question")]);
+  const runner = new HarnessRunner(await testConfig(gin.url), "service-token");
+  try {
+    await runner.start();
+    await waitFor(() => types(gin.batchesFor("run-rejected-question")).includes(EventType.RUN_ERROR), "the real cancel was hidden");
+    const events = gin.batchesFor("run-rejected-question");
+    assert.ok(!types(events).includes(EventType.RUN_FINISHED), JSON.stringify(events));
+    assert.equal(events.find((event) => event.type === EventType.RUN_ERROR)?.message, "Request aborted");
+  } finally {
+    await runner.stop();
+    await gin.close();
+  }
+});
+
 test("max_tool_calls stops runaway tool use with RUN_ERROR", async () => {
   process.env.FAKE_PI_SCENARIO = "toolcap";
   process.env.FAKE_PI_LOG = await piLog();
