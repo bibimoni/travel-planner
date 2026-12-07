@@ -12,7 +12,7 @@ const optedIn = process.env.HARNESS_LLM_SMOKE === "1" && Boolean(process.env.LLM
 test("real LLM free question runs end to end through Gin", { skip: !optedIn, timeout: 150_000 }, async () => {
   const root = resolve(new URL("..", import.meta.url).pathname, "..");
   const config = await loadConfig(resolve(root, "../config/harness/config.yaml"));
-  const gin = await fakeGin([{ id: "real-llm-run", token: "real-llm-run-token", messages: [
+  const gin = await fakeGin([{ id: "real-llm-run", token: "real-llm-run-token", deadline: new Date(Date.now() + 140_000).toISOString(), messages: [
     { id: "question", role: "user", content: "Chào HarmoTrek. Trả lời đúng một câu: Bạn giúp gì khi lên kế hoạch chuyến đi?" },
   ] }]);
   config.apiUrl = gin.url;
@@ -41,7 +41,7 @@ test("real LLM free question runs end to end through Gin", { skip: !optedIn, tim
 test("real LLM lên lịch 2 ngày asks only for the missing budget", { skip: !optedIn, timeout: 150_000 }, async () => {
   const root = resolve(new URL("..", import.meta.url).pathname, "..");
   const config = await loadConfig(resolve(root, "../config/harness/config.yaml"));
-  const gin = await fakeGin([{ id: "real-llm-budget-run", token: "real-llm-budget-token", messages: [
+  const gin = await fakeGin([{ id: "real-llm-budget-run", token: "real-llm-budget-token", deadline: new Date(Date.now() + 140_000).toISOString(), messages: [
     { id: "question", role: "user", content: "lên lịch 2 ngày" },
   ] }], {
     // The dated-trip fixture defaults start_date, so budget is the only missing field.
