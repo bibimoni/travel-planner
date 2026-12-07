@@ -23,11 +23,11 @@ func NewAgentController(uc usecase.AgentToolUsecase) *AgentController {
 //	@Summary	Read the help and policy pages for a run (run token only)
 //	@Tags		agent
 //	@Produce	json
-//	@Param		q	query		string	false	"Words to look for; empty returns every section"
+//	@Param		q	query		string	false	"Words to look for"
 //	@Success	200	{object}	response.OKBody{data=faqResponse}
 //	@Failure	401	{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
 //	@Failure	403	{object}	response.ErrorBody	"FORBIDDEN"
-//	@Failure	404	{object}	response.ErrorBody	"NOT_FOUND"
+//	@Failure	410	{object}	response.ErrorBody	"RUN_GONE"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/agent/faq [get]
 func (ac *AgentController) FAQ() gin.HandlerFunc {
@@ -42,12 +42,38 @@ func toAgentFAQInput(c *gin.Context) (*usecase.AgentFAQInput, error) {
 	return &usecase.AgentFAQInput{Run: run, Query: c.Query("q")}, nil
 }
 
+type agentMissingFieldResponse struct {
+	Field    string   `json:"field"`
+	Question string   `json:"question"`
+	Type     string   `json:"type"`
+	Min      any      `json:"min,omitempty"`
+	Max      any      `json:"max,omitempty"`
+	Options  []string `json:"options,omitempty"`
+}
+
 type faqResponse struct {
-	Sections []string `json:"sections"`
+	Status  string                      `json:"status"`
+	Missing []agentMissingFieldResponse `json:"missing,omitempty"`
+	Entries []string                    `json:"entries"`
 }
 
 func writeAgentFAQ(c *gin.Context, out *usecase.AgentFAQOutput) {
-	response.OK(c, faqResponse{Sections: out.Sections})
+	entries := out.Entries
+	if entries == nil {
+		entries = []string{}
+	}
+	response.OK(c, faqResponse{Status: out.Status, Missing: presentMissingFields(out.Missing), Entries: entries})
+}
+
+func presentMissingFields(fields []usecase.AgentMissingField) []agentMissingFieldResponse {
+	presented := make([]agentMissingFieldResponse, 0, len(fields))
+	for _, field := range fields {
+		presented = append(presented, agentMissingFieldResponse{
+			Field: field.Field, Question: field.Question, Type: field.Type,
+			Min: field.Min, Max: field.Max, Options: field.Options,
+		})
+	}
+	return presented
 }
 
 // SuggestItinerary implements UC-07-0001 alternative 1.1: the Harness's planning tool gets
@@ -57,13 +83,13 @@ func writeAgentFAQ(c *gin.Context, out *usecase.AgentFAQOutput) {
 //	@Tags		agent
 //	@Accept		json
 //	@Produce	json
-//	@Param		body	body		agentSuggestRequest	true	"Days, budget and any places named for this suggestion"
+//	@Param		body	body		agentSuggestRequest	true	"Planning fields; check=true validates without queueing"
 //	@Success	200		{object}	response.OKBody{data=agentSuggestResponse}
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure	401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN"
-//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED"
+//	@Failure	410		{object}	response.ErrorBody	"RUN_GONE"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/agent/suggest-itinerary [post]
@@ -72,11 +98,12 @@ func (ac *AgentController) SuggestItinerary() gin.HandlerFunc {
 }
 
 type agentSuggestRequest struct {
-	Days      int      `json:"days"`
-	BudgetVND int64    `json:"budget_vnd"`
+	Days      *int     `json:"days"`
+	BudgetVND *int64   `json:"budget_vnd"`
 	StartDate string   `json:"start_date"`
 	MustVisit []string `json:"must_visit"`
 	Avoid     []string `json:"avoid"`
+	Check     bool     `json:"check"`
 }
 
 func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
@@ -90,23 +117,68 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 	}
 	return &usecase.AgentSuggestInput{
 		Run: run, Days: req.Days, BudgetVND: req.BudgetVND, StartDate: req.StartDate,
-		MustVisit: req.MustVisit, Avoid: req.Avoid,
+		MustVisit: req.MustVisit, Avoid: req.Avoid, Check: req.Check,
 	}, nil
 }
 
+type agentFieldErrorResponse struct {
+	Field       string   `json:"field"`
+	Rule        string   `json:"rule"`
+	Message     string   `json:"message"`
+	Got         any      `json:"got"`
+	Suggestions []string `json:"suggestions,omitempty"`
+}
+
+type agentReadyInputResponse struct {
+	Days      int      `json:"days"`
+	BudgetVND int64    `json:"budget_vnd"`
+	StartDate string   `json:"start_date"`
+	MustVisit []string `json:"must_visit"`
+	Avoid     []string `json:"avoid"`
+}
+
 type agentSuggestResponse struct {
-	PlanID       string            `json:"plan_id"`
-	Title        string            `json:"title"`
-	StartDate    string            `json:"start_date"`
-	EndDate      string            `json:"end_date"`
-	TotalCostVND int64             `json:"total_cost_vnd"`
-	Days         []planDayResponse `json:"days"`
+	Status       string                      `json:"status"`
+	Missing      []agentMissingFieldResponse `json:"missing,omitempty"`
+	Known        map[string]any              `json:"known,omitempty"`
+	Errors       []agentFieldErrorResponse   `json:"errors,omitempty"`
+	Input        *agentReadyInputResponse    `json:"input,omitempty"`
+	Reason       string                      `json:"reason,omitempty"`
+	Detail       string                      `json:"detail,omitempty"`
+	Relax        []model.PlanRelaxation      `json:"relax,omitempty"`
+	PlanID       string                      `json:"plan_id,omitempty"`
+	Title        string                      `json:"title,omitempty"`
+	StartDate    string                      `json:"start_date,omitempty"`
+	EndDate      string                      `json:"end_date,omitempty"`
+	TotalCostVND int64                       `json:"total_cost_vnd,omitempty"`
+	Days         []planDayResponse           `json:"days,omitempty"`
 }
 
 func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
-	plan := presentPlan(out.Plan)
-	response.OK(c, agentSuggestResponse{
-		PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
-		TotalCostVND: plan.TotalCostVND, Days: plan.Days,
-	})
+	presented := agentSuggestResponse{
+		Status: out.Status, Missing: presentMissingFields(out.Missing), Known: out.Known,
+		Reason: out.Reason, Detail: out.Detail, Relax: out.Relax,
+	}
+	for _, issue := range out.Errors {
+		presented.Errors = append(presented.Errors, agentFieldErrorResponse{
+			Field: issue.Field, Rule: issue.Rule, Message: issue.Message, Got: issue.Got,
+			Suggestions: issue.Suggestions,
+		})
+	}
+	if out.Input != nil {
+		presented.Input = &agentReadyInputResponse{
+			Days: out.Input.Days, BudgetVND: out.Input.BudgetVND, StartDate: out.Input.StartDate,
+			MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
+		}
+	}
+	if out.Status == "ok" {
+		plan := presentPlan(out.Plan)
+		presented.PlanID = plan.ID
+		presented.Title = plan.Title
+		presented.StartDate = plan.StartDate
+		presented.EndDate = plan.EndDate
+		presented.TotalCostVND = plan.TotalCostVND
+		presented.Days = plan.Days
+	}
+	response.OK(c, presented)
 }

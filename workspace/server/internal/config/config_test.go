@@ -31,6 +31,7 @@ requests:
   heartbeat_interval: 25s
   faq_path: /config/api/faq.md
 plans:
+  max_days: 7
   suggest_timeout: 60s
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
@@ -175,6 +176,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "harness.timeout", setting: "timeout: 130s"},
 		{name: "harness.stream_buffer", setting: "stream_buffer: 64"},
 		{name: "agent.run_token_ttl", setting: "run_token_ttl: 150s"},
+		{name: "plans.max_days", setting: "max_days: 7"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"

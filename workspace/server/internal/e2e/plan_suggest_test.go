@@ -162,6 +162,18 @@ func suggestByTool(t *testing.T, app *testApp, token, body string) *planResponse
 	return callAgentSuggest(t, app, token, body)
 }
 
+// callSuggestDuringRun makes one real tool HTTP call while its run is processing.
+func callSuggestDuringRun(t *testing.T, app *testApp, poller *fakePoller, member planUser, body string) *planResponse {
+	t.Helper()
+	var answer *planResponse
+	sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch giúp tôi"), func() {
+		call := poller.next(t)
+		answer = suggestByTool(t, app, call.Token, body)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+	})
+	return answer
+}
+
 // TestUC_07_0001_Basic_SuggestByButton covers the basic flow: a member presses Gợi ý
 // phương án and gets the solver's checked plan.
 func TestUC_07_0001_Basic_SuggestByButton(t *testing.T) {
@@ -449,4 +461,138 @@ func TestUC_07_0001_Extra_MoneyUnitIsTheWorkersOwn(t *testing.T) {
 	lodging, ok := instance["lodging_cost"].(map[string]any)[baseID].(float64)
 	require.True(t, ok, "the base has a nightly cost in money units")
 	assert.InDelta(t, 300000.0/2000, lodging, 1e-9, "300.000 đồng a night / 2000")
+}
+
+func TestUC_07_0001_Extra_AgentCheckNeedsDays(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-needs-days", "An")
+	worker.answerFeasible()
+
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "needs_input", outcome.Status)
+	require.Len(t, outcome.Missing, 1)
+	assert.Equal(t, "days", outcome.Missing[0].Field)
+	assert.Equal(t, "Chuyến đi kéo dài mấy ngày?", outcome.Missing[0].Question)
+	assert.Equal(t, "integer", outcome.Missing[0].Type)
+	assert.Equal(t, float64(1), outcome.Missing[0].Min)
+	assert.Equal(t, float64(7), outcome.Missing[0].Max)
+	assert.Equal(t, "2026-12-20", outcome.Known["start_date"])
+	assert.Zero(t, worker.tookJobs(), "check must not queue a solve")
+}
+
+func TestUC_07_0001_Extra_AgentCheckNeedsBudgetAndStartDate(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-needs-budget", "Bình")
+	worker.answerFeasible()
+
+	answer := callSuggestDuringRun(t, app, poller, member, `{"check":true,"days":2}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "needs_input", outcome.Status)
+	require.Len(t, outcome.Missing, 2)
+	assert.Equal(t, "budget_vnd", outcome.Missing[0].Field)
+	assert.Equal(t, "vnd", outcome.Missing[0].Type)
+	assert.Contains(t, outcome.Missing[0].Question, "Ngân sách")
+	assert.Equal(t, "start_date", outcome.Missing[1].Field)
+	assert.Equal(t, "date", outcome.Missing[1].Type)
+	assert.Equal(t, float64(2), outcome.Known["days"])
+	assert.Zero(t, worker.tookJobs())
+
+	require.NoError(t, app.DB.Exec("UPDATE trips SET start_date = '2026-12-20', end_date = '2026-12-21' WHERE trip_id = ?", member.tripID).Error)
+	answer = callSuggestDuringRun(t, app, poller, member, `{"check":true,"days":2}`)
+	outcome = answer.outcome(t)
+	assert.Equal(t, "needs_input", outcome.Status)
+	require.Len(t, outcome.Missing, 1, "a dated trip must ask only for the missing budget")
+	assert.Equal(t, "budget_vnd", outcome.Missing[0].Field)
+	assert.Equal(t, "2026-12-20", outcome.Known["start_date"])
+}
+
+func TestUC_07_0001_Extra_AgentCheckRejectsDatesAndUnknownPlaces(t *testing.T) {
+	for name, tc := range map[string]struct {
+		body, field, rule string
+	}{
+		"bad format":    {`{"check":true,"days":2,"budget_vnd":900000,"start_date":"20-12-2026"}`, "start_date", "INVALID_FORMAT"},
+		"before trip":   {`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-01"}`, "start_date", "BEFORE_TRIP"},
+		"beyond trip":   {`{"check":true,"days":4,"budget_vnd":900000,"start_date":"2026-12-20"}`, "start_date", "AFTER_TRIP"},
+		"unknown place": {`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Nha hat Ho Guom 2"]}`, "must_visit", "UNKNOWN_PLACE"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, poller, worker := newPlanApp(t)
+			member := seedRequestUser(t, app, "agent-invalid-"+tc.field, "Chi")
+			require.NoError(t, app.DB.Exec("UPDATE trips SET start_date = '2026-12-15', end_date = '2026-12-22' WHERE trip_id = ?", member.tripID).Error)
+			worker.answerFeasible()
+
+			answer := callSuggestDuringRun(t, app, poller, member, tc.body)
+			require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+			outcome := answer.outcome(t)
+			assert.Equal(t, "invalid", outcome.Status)
+			require.Len(t, outcome.Errors, 1)
+			assert.Equal(t, tc.field, outcome.Errors[0].Field)
+			assert.Equal(t, tc.rule, outcome.Errors[0].Rule)
+			assert.NotEmpty(t, outcome.Errors[0].Message)
+			if tc.rule == "UNKNOWN_PLACE" {
+				require.NotEmpty(t, outcome.Errors[0].Suggestions)
+				assert.Equal(t, "Nhà hát Hồ Gươm", outcome.Errors[0].Suggestions[0])
+				assert.LessOrEqual(t, len(outcome.Errors[0].Suggestions), 3)
+			}
+			assert.Zero(t, worker.tookJobs())
+		})
+	}
+}
+
+func TestUC_07_0001_Extra_AgentCheckReadyResolvesPlaceNamesWithoutQueueing(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-ready", "Danh")
+	worker.answerFeasible()
+
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["nHa hAt hO gUoM"]}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "ready", outcome.Status)
+	assert.Equal(t, 2, outcome.Input.Days)
+	assert.Equal(t, int64(900000), outcome.Input.BudgetVND)
+	assert.Equal(t, "2026-12-20", outcome.Input.StartDate)
+	require.Equal(t, []string{placeIDNamed(t, app, "Nhà hát Hồ Gươm")}, outcome.Input.MustVisit)
+	assert.Zero(t, worker.tookJobs(), "ready is validation only")
+}
+
+func TestUC_07_0001_Extra_AgentInfeasibleReturnsRelaxation(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-infeasible", "Ha")
+	worker.respond(func(job service.SolverJob) any {
+		reason := "budget prevents every mandatory route"
+		return map[string]any{
+			"schema": "harmotrek-solve-output/1", "plan_id": job.PlanID, "status": "no_feasible_plan",
+			"reason": reason, "constraint": "budget",
+			"relax": []map[string]any{{"field": "budget_vnd", "to": 620000}},
+			"plans": []any{}, "metadata": map[string]any{"method": "fake", "seed": 1},
+		}
+	})
+
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":20000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "infeasible", outcome.Status)
+	assert.Equal(t, "BUDGET_TOO_LOW", outcome.Reason)
+	assert.Contains(t, outcome.Detail, "620.000")
+	require.Equal(t, []agentRelax{{Field: "budget_vnd", To: 620000}}, outcome.Relax)
+	assert.Equal(t, 1, worker.tookJobs(), "the real call did ask the solver")
+}
+
+func TestUC_07_0001_Extra_AgentOKHasTypedOutcome(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-ok", "Linh")
+	worker.answerFeasible()
+
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "ok", outcome.Status)
+	assert.Equal(t, 1, worker.tookJobs())
 }

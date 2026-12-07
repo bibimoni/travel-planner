@@ -142,6 +142,29 @@ func TestUC_05_0007_Alternative_FAQTool(t *testing.T) {
 	assert.NotEmpty(t, answer, "the quoted pages reach the sender")
 }
 
+func TestUC_05_0007_Extra_FAQOutcomes(t *testing.T) {
+	app, poller := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-faq-outcomes", "Mai")
+
+	for _, query := range []string{"", "?q=", "?q=%20%20"} {
+		answer := callFAQDuringRun(t, app, poller, member, query)
+		require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+		outcome := answer.outcome(t)
+		assert.Equal(t, "needs_input", outcome.Status)
+		require.Len(t, outcome.Missing, 1)
+		assert.Equal(t, "q", outcome.Missing[0].Field)
+		assert.Equal(t, "text", outcome.Missing[0].Type)
+		assert.NotEmpty(t, outcome.Missing[0].Question)
+	}
+
+	answer := callFAQDuringRun(t, app, poller, member, "?q=khong-co-muc-nay")
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "ok", outcome.Status)
+	assert.NotNil(t, outcome.Entries)
+	assert.Empty(t, outcome.Entries, "no match is an empty result, not HTTP 404")
+}
+
 // TestUC_05_0007_Alternative_RetryStartsANewRun covers 4.2: a failed request is retried
 // on its original text, and the retry is its own run linked to the original.
 func TestUC_05_0007_Alternative_RetryStartsANewRun(t *testing.T) {

@@ -158,6 +158,55 @@ type planResponse struct {
 	toolReply string
 }
 
+type agentOutcome struct {
+	Status  string         `json:"status"`
+	Missing []agentMissing `json:"missing"`
+	Known   map[string]any `json:"known"`
+	Errors  []agentError   `json:"errors"`
+	Input   struct {
+		Days      int      `json:"days"`
+		BudgetVND int64    `json:"budget_vnd"`
+		StartDate string   `json:"start_date"`
+		MustVisit []string `json:"must_visit"`
+		Avoid     []string `json:"avoid"`
+	} `json:"input"`
+	Reason  string       `json:"reason"`
+	Detail  string       `json:"detail"`
+	Relax   []agentRelax `json:"relax"`
+	Entries []string     `json:"entries"`
+}
+
+type agentMissing struct {
+	Field    string `json:"field"`
+	Question string `json:"question"`
+	Type     string `json:"type"`
+	Min      any    `json:"min"`
+	Max      any    `json:"max"`
+}
+
+type agentError struct {
+	Field       string   `json:"field"`
+	Rule        string   `json:"rule"`
+	Message     string   `json:"message"`
+	Got         any      `json:"got"`
+	Suggestions []string `json:"suggestions"`
+}
+
+type agentRelax struct {
+	Field string `json:"field"`
+	To    int64  `json:"to"`
+	Drop  string `json:"drop"`
+}
+
+func (p *planResponse) outcome(t *testing.T) agentOutcome {
+	t.Helper()
+	var envelope struct {
+		Data agentOutcome `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(p.toolReply), &envelope), p.toolReply)
+	return envelope.Data
+}
+
 // callAgentSuggest calls POST /api/v1/agent/suggest-itinerary the way the Harness's tool
 // does, with the run token, and reports what the tool would show the model.
 func callAgentSuggest(t *testing.T, app *testApp, token, body string) *planResponse {

@@ -100,6 +100,9 @@ graph LR
   FAQService --> AgentToolUC
   RunTokenService --> AgentToolUC
   PlanUC --> AgentToolUC
+  PlaceService --> AgentToolUC
+  TripService --> AgentToolUC
+  MemberService --> AgentToolUC
 
   PlaceService --> PlaceUC
   RequirementService --> PlaceUC

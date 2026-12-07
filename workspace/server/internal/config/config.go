@@ -176,6 +176,7 @@ type Requests struct {
 // Plans holds the phương án settings: the solve queue, the collection loop and the
 // defaults the instance builder fills in from the solver's research instance.
 type Plans struct {
+	MaxDays        int           `koanf:"max_days"`
 	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
 	Queue          PlanQueue     `koanf:"queue"`
 	Defaults       PlanDefaults  `koanf:"defaults"`
@@ -358,6 +359,7 @@ func (c Config) validate() error {
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
 		"requests.history_size":                  c.Requests.HistorySize,
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
+		"plans.max_days":                         c.Plans.MaxDays,
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),

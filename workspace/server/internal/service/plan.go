@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -166,7 +168,13 @@ func (s *planService) awaitSolve(ctx context.Context, planID, tripID string) (mo
 
 func (s *planService) settled(ctx context.Context, solve repository.Solve, planID, tripID string) (model.Plan, error) {
 	if solve.Status == repository.SolveNoPlan {
-		return model.Plan{}, noFeasible("%s", solve.Reason)
+		output := SolveOutput{}
+		if len(solve.Output) > 0 {
+			if err := json.Unmarshal(solve.Output, &output); err != nil {
+				return model.Plan{}, fmt.Errorf("decode no-plan output: %w", err)
+			}
+		}
+		return model.Plan{}, infeasibleOutcome(output, solve.Reason)
 	}
 	if solve.Status != repository.SolveSolved {
 		return model.Plan{}, fmt.Errorf("%w: %s", model.ErrAssistantUnavailable, solve.FailedReason)
@@ -181,11 +189,12 @@ func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (Collect
 	output := solved.Output
 	switch output.Status {
 	case SolverNoFeasiblePlan:
-		reason := ""
-		if output.Reason != nil {
-			reason = *output.Reason
+		outcome := infeasibleOutcome(output, "")
+		encoded, err := json.Marshal(output)
+		if err != nil {
+			return CollectOutcome{Reason: err.Error()}, err
 		}
-		if err := s.plans.MarkNoPlan(ctx, output.PlanID, reason); err != nil {
+		if err := s.plans.MarkNoPlan(ctx, output.PlanID, outcome.Detail, encoded); err != nil {
 			return CollectOutcome{Reason: err.Error()}, err
 		}
 		return CollectOutcome{Settled: true}, nil
@@ -311,6 +320,62 @@ func (s *planService) Keep(ctx context.Context, in KeepParams) (model.Plan, erro
 		}
 	}
 	return s.plans.Get(ctx, in.PlanID, in.TripID)
+}
+
+// infeasibleOutcome maps the worker's diagnosis once for every API replica and both routes.
+func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePlan {
+	outcome := &model.InfeasiblePlan{Reason: model.ErrNoFeasiblePlan.Code,
+		Detail: fallback, Relax: output.Relax}
+	if outcome.Relax == nil {
+		outcome.Relax = []model.PlanRelaxation{}
+	}
+	if output.Reason != nil && outcome.Detail == "" {
+		outcome.Detail = *output.Reason
+	}
+	if output.Constraint == nil {
+		return outcome
+	}
+	switch *output.Constraint {
+	case "budget":
+		outcome.Reason = "BUDGET_TOO_LOW"
+		outcome.Detail = "Ngân sách không đủ cho các địa điểm bắt buộc."
+		for _, relax := range output.Relax {
+			if relax.Field == "budget_vnd" && relax.To != nil {
+				outcome.Detail = "Cần ít nhất " + formatVND(*relax.To) + " VND cho các địa điểm bắt buộc."
+			}
+		}
+	case "time":
+		outcome.Reason = "TIME_TOO_SHORT"
+		outcome.Detail = "Thời gian chuyến đi không đủ cho các địa điểm bắt buộc."
+		for _, relax := range output.Relax {
+			if relax.Field == "days" && relax.To != nil {
+				outcome.Detail = "Cần ít nhất " + strconv.FormatInt(*relax.To, 10) + " ngày cho các địa điểm bắt buộc."
+			}
+		}
+	case "must_visit":
+		outcome.Reason = "MUST_VISIT_UNSCHEDULABLE"
+		outcome.Detail = "Không xếp được các địa điểm bắt buộc vào lịch trình."
+		for _, relax := range output.Relax {
+			if relax.Field == "must_visit" && relax.Drop != "" {
+				outcome.Detail = "Có thể bỏ '" + relax.Drop + "' khỏi các địa điểm bắt buộc."
+			}
+		}
+	}
+	if output.Detail != nil && *output.Detail != "" {
+		outcome.Detail = *output.Detail
+	}
+	return outcome
+}
+
+func formatVND(amount int64) string {
+	digits := strconv.FormatInt(amount, 10)
+	groups := make([]string, 0, (len(digits)+2)/3)
+	for len(digits) > 3 {
+		groups = append([]string{digits[len(digits)-3:]}, groups...)
+		digits = digits[:len(digits)-3]
+	}
+	groups = append([]string{digits}, groups...)
+	return strings.Join(groups, ".")
 }
 
 // vndOf turns the solver's money, in its money unit, into đồng.

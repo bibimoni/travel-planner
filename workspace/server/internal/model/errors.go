@@ -138,6 +138,25 @@ func NoFeasiblePlan(reason string) *Error {
 	return &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án: " + reason}
 }
 
+// PlanRelaxation is one solver-computed change that may make a plan feasible.
+type PlanRelaxation struct {
+	Field string `json:"field"`
+	To    *int64 `json:"to,omitempty"`
+	Drop  string `json:"drop,omitempty"`
+}
+
+// InfeasiblePlan carries the agent's typed outcome while remaining NO_FEASIBLE_PLAN for the UI.
+type InfeasiblePlan struct {
+	Reason string
+	Detail string
+	Relax  []PlanRelaxation
+}
+
+func (e *InfeasiblePlan) Error() string { return NoFeasiblePlan(e.Detail).Error() }
+func (e *InfeasiblePlan) Is(target error) bool {
+	return target == ErrNoFeasiblePlan
+}
+
 // Errors lists every client error a cause may be looked up in, for wrapping errors that
 // carry a domain code without being one.
 func Errors() []*Error {

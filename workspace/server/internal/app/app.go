@@ -142,12 +142,13 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Defaults: instanceDefaults(cfg), SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, service.MaxPlanDays)
+	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, cfg.Plans.MaxDays)
 	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
 		planSvc, usecase.PlanCollectorConfig{
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
-	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, service.MaxPlanDays)
+	placeSvc := service.NewPlaceService(placeRepo)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -232,7 +233,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		}
 	}
 	return service.InstanceDefaults{
-		Days: service.MaxPlanDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
+		Days: cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
 		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
 		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,

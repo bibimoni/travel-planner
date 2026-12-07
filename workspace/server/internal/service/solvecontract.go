@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"encoding/json"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 // Solver job contract with the Rust worker (workspace/worker/README.md is the source
@@ -33,12 +35,15 @@ const (
 // SolveOutput is one entry of the worker's result list; Gin collects it and fills the
 // plan row from it.
 type SolveOutput struct {
-	Schema   string            `json:"schema"`
-	PlanID   string            `json:"plan_id"`
-	Status   SolverStatus      `json:"status"`
-	Reason   *string           `json:"reason"`
-	Plans    []SolvedPlan      `json:"plans"`
-	Metadata SolverRunMetadata `json:"metadata"`
+	Schema     string                 `json:"schema"`
+	PlanID     string                 `json:"plan_id"`
+	Status     SolverStatus           `json:"status"`
+	Reason     *string                `json:"reason"`
+	Constraint *string                `json:"constraint,omitempty"`
+	Detail     *string                `json:"detail,omitempty"`
+	Relax      []model.PlanRelaxation `json:"relax,omitempty"`
+	Plans      []SolvedPlan           `json:"plans"`
+	Metadata   SolverRunMetadata      `json:"metadata"`
 }
 
 type SolvedPlan struct {

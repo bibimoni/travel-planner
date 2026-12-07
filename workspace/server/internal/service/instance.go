@@ -192,8 +192,8 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if days <= 0 {
 		days = model.MaxPlanDays
 	}
-	if days > model.MaxPlanDays {
-		return nil, noFeasible("tối đa %d ngày", model.MaxPlanDays)
+	if days > in.Defaults.Days {
+		return nil, noFeasible("tối đa %d ngày", in.Defaults.Days)
 	}
 	if in.Request.BudgetVND <= 0 {
 		return nil, noFeasible("cần có ngân sách cho chuyến đi")

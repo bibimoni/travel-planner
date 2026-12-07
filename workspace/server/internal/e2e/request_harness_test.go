@@ -36,19 +36,32 @@ func quote(text string) string {
 // token, and returns the sections it got back.
 func callFAQTool(t *testing.T, app *testApp, token, query string) string {
 	t.Helper()
-	request := httptest.NewRequest(http.MethodGet, "/api/v1/agent/faq?q="+url.QueryEscape(query), nil)
+	answer := requestFAQTool(t, app, token, "?q="+url.QueryEscape(query))
+	outcome := answer.outcome(t)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	require.NotEmpty(t, outcome.Entries)
+	return strings.Join(outcome.Entries, "\n\n")
+}
+
+// requestFAQTool calls the FAQ endpoint with an explicitly shaped query string.
+func requestFAQTool(t *testing.T, app *testApp, token, query string) *planResponse {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/agent/faq"+query, nil)
 	request.Header.Set("Authorization", "Bearer "+token)
 	recorder := httptest.NewRecorder()
 	app.Handler.ServeHTTP(recorder, request)
-	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-	var envelope struct {
-		Data struct {
-			Sections []string `json:"sections"`
-		} `json:"data"`
-	}
-	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &envelope))
-	require.NotEmpty(t, envelope.Data.Sections)
-	return strings.Join(envelope.Data.Sections, "\n\n")
+	return &planResponse{status: recorder.Code, toolReply: recorder.Body.String()}
+}
+
+func callFAQDuringRun(t *testing.T, app *testApp, poller *fakePoller, member requestUser, query string) *planResponse {
+	t.Helper()
+	var answer *planResponse
+	sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Hỏi FAQ"), func() {
+		call := poller.next(t)
+		answer = requestFAQTool(t, app, call.Token, query)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+	})
+	return answer
 }
 
 // probeAgentFAQ calls the agent FAQ route as given and returns status and code, so a

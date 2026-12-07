@@ -96,6 +96,7 @@ type Solve struct {
 	Reason       string
 	FailedReason string
 	Instance     json.RawMessage
+	Output       json.RawMessage
 	DeadlineAt   time.Time
 }
 
@@ -141,8 +142,8 @@ type PlanRepository interface {
 	Solve(ctx context.Context, planID string) (Solve, error)
 	// SavePlan writes the plan's days and items over its stored output, in one transaction.
 	SavePlan(ctx context.Context, p SavePlanParams) error
-	// MarkNoPlan ends a solve as "no feasible plan" with the solver's reason.
-	MarkNoPlan(ctx context.Context, planID, reason string) error
+	// MarkNoPlan ends a solve as "no feasible plan" with the solver's reason and output.
+	MarkNoPlan(ctx context.Context, planID, reason string, output json.RawMessage) error
 	// MarkFailed ends a solve as failed.
 	MarkFailed(ctx context.Context, planID, reason string) error
 	// FailExpired ends every queued solve past its deadline and returns how many it ended.
@@ -204,9 +205,10 @@ func (r *planRepository) Solve(ctx context.Context, planID string) (Solve, error
 		Reason        *string     `gorm:"column:solve_reason"`
 		DeadlineAt    *time.Time  `gorm:"column:solve_deadline_at"`
 		InputSnapshot []byte      `gorm:"column:input_snapshot"`
+		Output        []byte      `gorm:"column:solve_output"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_plans").
-		Select("itinerary_id, trip_id, request_id, solve_status, solve_reason, solve_deadline_at, input_snapshot").
+		Select("itinerary_id, trip_id, request_id, solve_status, solve_reason, solve_deadline_at, input_snapshot, solve_output").
 		Where("itinerary_id = ?", planID).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return Solve{}, model.ErrPlanNotFound
@@ -214,7 +216,7 @@ func (r *planRepository) Solve(ctx context.Context, planID string) (Solve, error
 	if err != nil {
 		return Solve{}, fmt.Errorf("read plan solve %s: %w", planID, err)
 	}
-	solve := Solve{PlanID: row.PlanID, TripID: row.TripID, Status: row.Status, Instance: row.InputSnapshot}
+	solve := Solve{PlanID: row.PlanID, TripID: row.TripID, Status: row.Status, Instance: row.InputSnapshot, Output: row.Output}
 	if row.RequestID != nil {
 		solve.RequestID = *row.RequestID
 	}
@@ -297,10 +299,13 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 	})
 }
 
-func (r *planRepository) MarkNoPlan(ctx context.Context, planID, reason string) error {
+func (r *planRepository) MarkNoPlan(ctx context.Context, planID, reason string, output json.RawMessage) error {
 	return r.db.WithContext(ctx).Table("itinerary_plans").
 		Where("itinerary_id = ? AND solve_status = ?", planID, SolveQueued).
-		Updates(map[string]any{"solve_status": SolveNoPlan, "solve_reason": nullable(reason), "solve_finished_at": time.Now()}).Error
+		Updates(map[string]any{
+			"solve_status": SolveNoPlan, "solve_reason": nullable(reason), "solve_output": output,
+			"solve_finished_at": time.Now(),
+		}).Error
 }
 
 func (r *planRepository) MarkFailed(ctx context.Context, planID, reason string) error {

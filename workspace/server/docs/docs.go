@@ -27,7 +27,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Words to look for; empty returns every section",
+                        "description": "Words to look for",
                         "name": "q",
                         "in": "query"
                     }
@@ -63,8 +63,8 @@ const docTemplate = `{
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
-                    "404": {
-                        "description": "NOT_FOUND",
+                    "410": {
+                        "description": "RUN_GONE",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -92,7 +92,7 @@ const docTemplate = `{
                 "summary": "Ask the solver for an itinerary for this run's trip (run token only)",
                 "parameters": [
                     {
-                        "description": "Days, budget and any places named for this suggestion",
+                        "description": "Planning fields; check=true validates without queueing",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -139,13 +139,13 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN",
+                        "description": "TRIP_ENDED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
-                    "422": {
-                        "description": "INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED",
+                    "410": {
+                        "description": "RUN_GONE",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3125,7 +3125,50 @@ const docTemplate = `{
                 }
             }
         },
-        "controller.agentSuggestRequest": {
+        "controller.agentFieldErrorResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string"
+                },
+                "got": {},
+                "message": {
+                    "type": "string"
+                },
+                "rule": {
+                    "type": "string"
+                },
+                "suggestions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "controller.agentMissingFieldResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string"
+                },
+                "max": {},
+                "min": {},
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "question": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.agentReadyInputResponse": {
             "type": "object",
             "properties": {
                 "avoid": {
@@ -3151,6 +3194,35 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.agentSuggestRequest": {
+            "type": "object",
+            "properties": {
+                "avoid": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "check": {
+                    "type": "boolean"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "must_visit": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "start_date": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.agentSuggestResponse": {
             "type": "object",
             "properties": {
@@ -3160,13 +3232,47 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planDayResponse"
                     }
                 },
+                "detail": {
+                    "type": "string"
+                },
                 "end_date": {
                     "type": "string"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentFieldErrorResponse"
+                    }
+                },
+                "input": {
+                    "$ref": "#/definitions/controller.agentReadyInputResponse"
+                },
+                "known": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentMissingFieldResponse"
+                    }
                 },
                 "plan_id": {
                     "type": "string"
                 },
+                "reason": {
+                    "type": "string"
+                },
+                "relax": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.PlanRelaxation"
+                    }
+                },
                 "start_date": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 },
                 "title": {
@@ -3243,11 +3349,20 @@ const docTemplate = `{
         "controller.faqResponse": {
             "type": "object",
             "properties": {
-                "sections": {
+                "entries": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "missing": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentMissingFieldResponse"
+                    }
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },
@@ -3917,6 +4032,20 @@ const docTemplate = `{
             "type": "object",
             "additionalProperties": {
                 "$ref": "#/definitions/model.Rule"
+            }
+        },
+        "model.PlanRelaxation": {
+            "type": "object",
+            "properties": {
+                "drop": {
+                    "type": "string"
+                },
+                "field": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "integer"
+                }
             }
         },
         "model.Rule": {

@@ -24,6 +24,10 @@ var statusOf = map[model.Kind]int{
 
 // clientError finds the model.Error in err's chain; anything else becomes ErrInternal.
 func clientError(err error) (*model.Error, model.InvalidFields) {
+	var infeasible *model.InfeasiblePlan
+	if errors.As(err, &infeasible) {
+		return model.NoFeasiblePlan(infeasible.Detail), nil
+	}
 	var fields model.InvalidFields
 	if errors.As(err, &fields) {
 		return model.ErrInvalidInput, fields

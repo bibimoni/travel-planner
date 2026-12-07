@@ -7,7 +7,36 @@ definitions:
       user_id:
         type: string
     type: object
-  controller.agentSuggestRequest:
+  controller.agentFieldErrorResponse:
+    properties:
+      field:
+        type: string
+      got: {}
+      message:
+        type: string
+      rule:
+        type: string
+      suggestions:
+        items:
+          type: string
+        type: array
+    type: object
+  controller.agentMissingFieldResponse:
+    properties:
+      field:
+        type: string
+      max: {}
+      min: {}
+      options:
+        items:
+          type: string
+        type: array
+      question:
+        type: string
+      type:
+        type: string
+    type: object
+  controller.agentReadyInputResponse:
     properties:
       avoid:
         items:
@@ -24,17 +53,59 @@ definitions:
       start_date:
         type: string
     type: object
+  controller.agentSuggestRequest:
+    properties:
+      avoid:
+        items:
+          type: string
+        type: array
+      budget_vnd:
+        type: integer
+      check:
+        type: boolean
+      days:
+        type: integer
+      must_visit:
+        items:
+          type: string
+        type: array
+      start_date:
+        type: string
+    type: object
   controller.agentSuggestResponse:
     properties:
       days:
         items:
           $ref: '#/definitions/controller.planDayResponse'
         type: array
+      detail:
+        type: string
       end_date:
         type: string
+      errors:
+        items:
+          $ref: '#/definitions/controller.agentFieldErrorResponse'
+        type: array
+      input:
+        $ref: '#/definitions/controller.agentReadyInputResponse'
+      known:
+        additionalProperties: {}
+        type: object
+      missing:
+        items:
+          $ref: '#/definitions/controller.agentMissingFieldResponse'
+        type: array
       plan_id:
         type: string
+      reason:
+        type: string
+      relax:
+        items:
+          $ref: '#/definitions/model.PlanRelaxation'
+        type: array
       start_date:
+        type: string
+      status:
         type: string
       title:
         type: string
@@ -84,10 +155,16 @@ definitions:
     type: object
   controller.faqResponse:
     properties:
-      sections:
+      entries:
         items:
           type: string
         type: array
+      missing:
+        items:
+          $ref: '#/definitions/controller.agentMissingFieldResponse'
+        type: array
+      status:
+        type: string
     type: object
   controller.forgotPasswordRequest:
     properties:
@@ -525,6 +602,15 @@ definitions:
     additionalProperties:
       $ref: '#/definitions/model.Rule'
     type: object
+  model.PlanRelaxation:
+    properties:
+      drop:
+        type: string
+      field:
+        type: string
+      to:
+        type: integer
+    type: object
   model.Rule:
     enum:
     - REQUIRED
@@ -572,7 +658,7 @@ paths:
   /api/v1/agent/faq:
     get:
       parameters:
-      - description: Words to look for; empty returns every section
+      - description: Words to look for
         in: query
         name: q
         type: string
@@ -596,8 +682,8 @@ paths:
           description: FORBIDDEN
           schema:
             $ref: '#/definitions/response.ErrorBody'
-        "404":
-          description: NOT_FOUND
+        "410":
+          description: RUN_GONE
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
@@ -612,7 +698,7 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: Days, budget and any places named for this suggestion
+      - description: Planning fields; check=true validates without queueing
         in: body
         name: body
         required: true
@@ -643,12 +729,11 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_ENDED; NO_FEASIBLE_PLAN
+          description: TRIP_ENDED
           schema:
             $ref: '#/definitions/response.ErrorBody'
-        "422":
-          description: 'INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd:
-            REQUIRED'
+        "410":
+          description: RUN_GONE
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
