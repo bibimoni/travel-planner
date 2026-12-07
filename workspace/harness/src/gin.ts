@@ -68,7 +68,7 @@ export async function callGinTool(
   parentSignal?: AbortSignal,
 ): Promise<unknown> {
   const path = name === "faq"
-    ? `/api/v1/agent/faq?q=${encodeURIComponent(requiredQuery(args.q))}`
+    ? `/api/v1/agent/faq?q=${encodeURIComponent(typeof args.q === "string" ? args.q : "")}`
     : "/api/v1/agent/suggest-itinerary";
   const signals = [AbortSignal.timeout(timeoutMs)];
   if (parentSignal) signals.push(parentSignal);
@@ -78,7 +78,25 @@ export async function callGinTool(
     ...(name === "faq" ? {} : { body: JSON.stringify(args) }),
     signal: AbortSignal.any(signals),
   });
+  if (response.status === 410) throw new HTTPStatusError(response.status, path);
+  if (!response.ok) return toolErrorEnvelope(response, path);
   return dataEnvelope(response, path);
+}
+
+async function toolErrorEnvelope(response: Response, path: string): Promise<unknown> {
+  const text = await response.text();
+  let body: { code?: unknown; message?: unknown; errors?: unknown } = {};
+  try {
+    body = JSON.parse(text) as typeof body;
+  } catch {
+    // A non-JSON proxy failure still becomes a result the model can report honestly.
+  }
+  return {
+    status: "error",
+    code: typeof body.code === "string" ? body.code : `HTTP_${response.status}`,
+    message: typeof body.message === "string" ? body.message : (text || `Gin answered ${response.status} for ${path}`),
+    ...(body.errors === undefined ? {} : { errors: body.errors }),
+  };
 }
 
 async function dataEnvelope(response: Response, path: string): Promise<unknown> {
@@ -86,9 +104,4 @@ async function dataEnvelope(response: Response, path: string): Promise<unknown> 
   const body = await response.json() as { success?: boolean; data?: unknown };
   if (body.success !== true || !("data" in body)) throw new Error(`Gin's response for ${path} has no data`);
   return body.data;
-}
-
-function requiredQuery(value: unknown): string {
-  if (typeof value !== "string" || value.trim() === "") throw new Error("faq requires a non-empty q");
-  return value;
 }

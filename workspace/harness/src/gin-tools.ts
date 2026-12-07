@@ -23,7 +23,7 @@ export default function ginTools(pi: ExtensionAPI) {
     name: "faq",
     label: "HarmoTrek FAQ and policies",
     description: "Read HarmoTrek's own FAQ, terms, and privacy pages, including links to cite.",
-    parameters: Type.Object({ q: Type.String({ description: "Question or keywords to look up" }) }),
+    parameters: Type.Object({ q: Type.Optional(Type.String({ description: "Question or keywords to look up" })) }),
     async execute(_toolCallId, params, signal) {
       const config = runConfig();
       reserveCall(config.maxToolCalls);
@@ -35,14 +35,14 @@ export default function ginTools(pi: ExtensionAPI) {
   pi.registerTool({
     name: "suggest_itinerary",
     label: "Suggest a solver-checked itinerary",
-    description: "Build and solve an itinerary; never invent feasibility or itinerary details yourself.",
+    description: "Check planning fields, then build and solve an itinerary; never invent feasibility or itinerary details yourself.",
     parameters: Type.Object({
-      days: Type.Optional(Type.Number({ description: "Trip duration in days" })),
-      day_start: Type.Optional(Type.String({ description: "Daily opening time, HH:mm" })),
-      day_end: Type.Optional(Type.String({ description: "Daily closing time, HH:mm" })),
-      budget_vnd: Type.Optional(Type.Number({ description: "Total budget in VND" })),
-      must_visit: Type.Optional(Type.Array(Type.String())),
-      avoid: Type.Optional(Type.Array(Type.String())),
+      check: Type.Optional(Type.Boolean({ description: "Validate only; always use true before the real solve" })),
+      days: Type.Optional(Type.Integer({ description: "Trip duration in days" })),
+      start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD" })),
+      budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND" })),
+      must_visit: Type.Optional(Type.Array(Type.String(), { description: "Place names that must be visited" })),
+      avoid: Type.Optional(Type.Array(Type.String(), { description: "Place names to exclude" })),
     }),
     async execute(_toolCallId, params, signal) {
       const config = runConfig();

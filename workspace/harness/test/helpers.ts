@@ -15,7 +15,11 @@ export type TestJob = {
 
 export type PostedBatch = { runID: string; token: string; events: any[] };
 
-export async function fakeGin(jobs: TestJob[], options: { events410?: boolean; status410?: boolean } = {}) {
+export async function fakeGin(jobs: TestJob[], options: {
+  events410?: boolean;
+  status410?: boolean;
+  suggestOutcome?: (body: string) => { status: number; body: unknown };
+} = {}) {
   const queued = [...jobs];
   const claims: string[] = [];
   const batches: PostedBatch[] = [];
@@ -65,6 +69,10 @@ export async function fakeGin(jobs: TestJob[], options: { events410?: boolean; s
     }
     if (url.pathname === "/api/v1/agent/suggest-itinerary") {
       tools.push({ name: "suggest_itinerary", token, query: "", body });
+      if (options.suggestOutcome) {
+        const outcome = options.suggestOutcome(body);
+        return reply(response, outcome.status, outcome.body);
+      }
       return reply(response, 200, { success: true, data: { plans: ["solver-plan"] } });
     }
     reply(response, 404, { success: false });

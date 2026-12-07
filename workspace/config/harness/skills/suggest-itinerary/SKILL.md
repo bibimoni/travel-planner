@@ -1,10 +1,17 @@
 ---
 name: suggest-itinerary
-description: Tạo phương án lịch trình thông qua solver của HarmoTrek khi người dùng cung cấp đủ số ngày, khung giờ và ngân sách; không dùng cho câu hỏi thông thường.
+description: Kiểm tra dữ liệu bằng Gin rồi tạo phương án lịch trình qua solver; dùng kết quả có kiểu để hỏi lại hoặc trình bày, không tự quyết định tính khả thi.
 ---
 
 # Gợi ý phương án lịch trình
 
-Đối chiếu yêu cầu với số ngày, giờ bắt đầu và kết thúc mỗi ngày, cùng ngân sách. Hỏi lại đúng phần còn thiếu. Giữ nguyên địa điểm bắt buộc và danh sách muốn tránh trong tham số công cụ khi người dùng nêu chúng.
+Luôn bắt đầu bằng `suggest_itinerary` với `check: true` và mọi trường đã biết. Không hỏi trước khi kiểm tra và không tự điền dữ liệu còn thiếu.
 
-Gọi `suggest_itinerary`, rồi trình bày kết quả theo ngày với địa điểm, thứ tự, khung giờ và chi phí ước tính từ công cụ. Tuyệt đối không tự tạo lịch trình, thêm địa điểm hay thay đổi kết luận khả thi. Khi không có phương án khả thi, nêu ràng buộc gây ra lỗi từ công cụ và đề xuất nới ràng buộc đó.
+- `needs_input`: hỏi bằng văn bản thuần đúng `question` của các trường trong `missing`, không hỏi lại `known` và không thêm yêu cầu nào khác. Nhận câu trả lời rồi kiểm tra lại.
+- `invalid`: nêu đúng `message` và `suggestions` được trả về, hỏi người dùng sửa trường đó rồi kiểm tra lại. Không tự chọn gợi ý.
+- `ready`: gọi thật với `check: false` và đúng `input` đã chuẩn hóa.
+- `ok`: trình bày từng ngày với địa điểm, thứ tự, thời gian và chi phí đúng dữ liệu trả về.
+- `infeasible`: trình bày đúng `detail` và các lựa chọn `relax`. Không tự nêu nguyên nhân, ràng buộc hoặc cách nới mà công cụ không trả về.
+- `error`: thông báo đúng `message`; đây không phải kết luận không khả thi.
+
+Giữ nguyên địa điểm bắt buộc và danh sách muốn tránh khi người dùng nêu chúng. Tuyệt đối không tự tạo lịch trình, thêm địa điểm hoặc thay đổi kết luận khả thi.
