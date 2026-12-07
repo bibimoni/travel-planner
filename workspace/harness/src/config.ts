@@ -18,6 +18,7 @@ export interface HarnessConfig {
   httpTimeoutMs: number;
   maxConcurrentRuns: number;
   maxToolCalls: number;
+  askUserMaxQuestions: number;
 }
 
 type Durations = "runTimeoutMs" | "flushIntervalMs" | "cancelPollIntervalMs" | "retryIntervalMs" | "httpTimeoutMs";
@@ -43,6 +44,9 @@ export async function loadConfig(path: string): Promise<HarnessConfig> {
   result.skillPaths = stringList(raw.skills, "skills");
   result.maxConcurrentRuns = positiveInteger(raw.max_concurrent_runs, "max_concurrent_runs");
   result.maxToolCalls = positiveInteger(raw.max_tool_calls, "max_tool_calls");
+  const agent = raw.agent as Record<string, unknown> | undefined;
+  const askUser = agent?.ask_user as Record<string, unknown> | undefined;
+  result.askUserMaxQuestions = positiveInteger(askUser?.max_questions, "agent.ask_user.max_questions");
   return result as HarnessConfig;
 }
 

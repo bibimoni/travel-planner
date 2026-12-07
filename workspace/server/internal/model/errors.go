@@ -70,6 +70,7 @@ var (
 	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "System request not found."}
 	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "This request has already finished."}
 	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Only a failed or cancelled request can be retried."}
+	ErrQuestionClosed        = &Error{KindConflict, "QUESTION_CLOSED", "This question has already been answered or skipped."}
 	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "The assistant is busy, please try again."}
 	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
 	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
@@ -167,7 +168,7 @@ func Errors() []*Error {
 		ErrFriendRequestPending, ErrFriendRequestNotFound, ErrEmailTaken, ErrInvalidCredentials,
 		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
 		ErrCannotAddMember, ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
-		ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
+		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
 		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
 	}
 }

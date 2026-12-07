@@ -18,8 +18,9 @@ export class EventTranslator {
   private assistant = 0;
   private turn = 0;
   private calls = 0;
+  private waitingForAnswer = false;
   private readonly texts = new Set<string>();
-  private readonly tools = new Map<number, { id: string; open: boolean }>();
+  private readonly tools = new Map<number, { id: string; name: string; open: boolean }>();
 
   constructor(private readonly ids: { threadId: string; runId: string }, readonly maxToolCalls: number) {}
 
@@ -60,7 +61,7 @@ export class EventTranslator {
           return [];
         }
         this.terminal = true;
-        if (event.aborted) return this.error("The assistant run was cancelled.", "RUN_CANCELLED", true);
+        if (event.aborted && !this.waitingForAnswer) return this.error("The assistant run was cancelled.", "RUN_CANCELLED", true);
         return [...this.runStarted(), { type: EventType.RUN_FINISHED, threadId: this.ids.threadId, runId: this.ids.runId }];
       default:
         return [];
@@ -87,7 +88,7 @@ export class EventTranslator {
         return [{ type: EventType.TEXT_MESSAGE_END, messageId: id }];
       }
       case "toolcall_start":
-        this.tools.set(event.contentIndex, { id: event.id, open: true });
+        this.tools.set(event.contentIndex, { id: event.id, name: event.toolName, open: true });
         return [...this.runStarted(), {
           type: EventType.TOOL_CALL_START, toolCallId: event.id, toolCallName: event.toolName,
         }];
@@ -99,10 +100,14 @@ export class EventTranslator {
         const call = this.tools.get(event.contentIndex);
         if (!call || !call.open) return [];
         call.open = false;
+        if (call.name === "ask_user") this.waitingForAnswer = true;
         return [{ type: EventType.TOOL_CALL_END, toolCallId: call.id }];
       }
-      case "error":
-        return this.error(typeof event.error === "string" ? event.error : "The model stream failed.");
+      case "error": {
+        const message: string = typeof event.error === "string" ? event.error : "The model stream failed.";
+        if (this.waitingForAnswer && message === "Request aborted") return [];
+        return this.error(message);
+      }
       default:
         return [];
     }
@@ -114,10 +119,14 @@ export class EventTranslator {
     for (const id of this.texts) output.push({ type: EventType.TEXT_MESSAGE_END, messageId: id });
     this.texts.clear();
     for (const call of this.tools.values()) {
-      if (call.open) output.push({ type: EventType.TOOL_CALL_END, toolCallId: call.id });
+      if (call.open) {
+        output.push({ type: EventType.TOOL_CALL_END, toolCallId: call.id });
+        if (call.name === "ask_user") this.waitingForAnswer = true;
+      }
       call.open = false;
     }
-    if (message.role === "assistant" && (message.stopReason === "error" || message.errorMessage)) {
+    if (message.role === "assistant" && (message.stopReason === "error" || message.errorMessage) &&
+      !(this.waitingForAnswer && message.errorMessage === "Request aborted")) {
       output.push(...this.error(message.errorMessage || "The model failed."));
     }
     return output;

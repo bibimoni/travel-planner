@@ -47,11 +47,18 @@ type requestEnvelope struct {
 			Role        string `json:"role"`
 		} `json:"members"`
 		Requests []struct {
-			ID        string `json:"id"`
-			RetryOfID string `json:"retry_of_id"`
-			Status    string `json:"status"`
-			Body      string `json:"body"`
-			Answer    string `json:"answer"`
+			ID        string          `json:"id"`
+			RetryOfID string          `json:"retry_of_id"`
+			Status    string          `json:"status"`
+			Body      string          `json:"body"`
+			Answer    string          `json:"answer"`
+			Result    json.RawMessage `json:"result"`
+			ToolCalls []struct {
+				ToolCallID string          `json:"tool_call_id"`
+				ToolName   string          `json:"tool_name"`
+				Args       json.RawMessage `json:"args"`
+				Result     string          `json:"result"`
+			} `json:"tool_calls"`
 		} `json:"requests"`
 		Page     int      `json:"page"`
 		PageSize int      `json:"page_size"`

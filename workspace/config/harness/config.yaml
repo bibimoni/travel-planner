@@ -17,3 +17,6 @@ retry_interval: 1s
 http_timeout: 35s
 max_concurrent_runs: 2
 max_tool_calls: 8
+agent:
+  ask_user:
+    max_questions: 3

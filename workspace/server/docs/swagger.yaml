@@ -541,6 +541,22 @@ definitions:
         type: string
       status:
         type: string
+      tool_calls:
+        items:
+          $ref: '#/definitions/controller.systemToolCallResponse'
+        type: array
+    type: object
+  controller.systemToolCallResponse:
+    properties:
+      args: {}
+      result:
+        type: string
+      status:
+        type: string
+      tool_call_id:
+        type: string
+      tool_name:
+        type: string
     type: object
   controller.termsResponse:
     properties:
@@ -2275,7 +2291,8 @@ paths:
         name: trip_id
         required: true
         type: string
-      - description: AG-UI RunAgentInput
+      - description: AG-UI RunAgentInput, or {answer:{tool_call_id,answers}} for an
+          open ask_user form
         in: body
         name: body
         required: true
@@ -2305,11 +2322,12 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_ENDED
+          description: TRIP_ENDED; QUESTION_CLOSED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
-          description: 'INVALID_INPUT; errors.messages: REQUIRED, TOO_LONG, INVALID'
+          description: 'INVALID_INPUT; errors.messages/answers.*: REQUIRED, NOT_ALLOWED,
+            INVALID_TYPE, INVALID_FORMAT, INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":

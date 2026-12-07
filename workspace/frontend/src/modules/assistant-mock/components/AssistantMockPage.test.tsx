@@ -3,7 +3,7 @@ import type { AssistantRunHandlers } from '../services/assistant.runner';
 
 import userEvent from '@testing-library/user-event';
 import { it, vi, expect, describe, beforeEach } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, within, waitFor } from '@testing-library/react';
 
 import { AssistantMockPage } from './AssistantMockPage';
 import { assistantApi } from '../services/assistant.api';
@@ -66,6 +66,51 @@ const failedRequest: SystemRequest = {
   createdAt: '2026-12-20T08:00:00+07:00',
   result: { error: 'hết thời gian chờ' },
 };
+
+const pendingRequest = {
+  ...failedRequest,
+  id: 'request-question',
+  body: 'Lên lịch giúp mình',
+  status: 'completed' as const,
+  result: { pendingQuestion: 'question-all' },
+  toolCalls: [
+    {
+      status: 'completed',
+      toolName: 'ask_user',
+      toolCallId: 'question-all',
+      args: {
+        reason: 'Cần thêm thông tin',
+        questions: [
+          { id: 'note', type: 'text', required: true, prompt: 'Ghi chú' },
+          { min: 1, max: 7, id: 'days', type: 'integer', prompt: 'Số ngày' },
+          { min: 1, type: 'vnd', id: 'budget', prompt: 'Ngân sách' },
+          { id: 'date', type: 'date', prompt: 'Ngày đi' },
+          { id: 'time', type: 'time', prompt: 'Giờ đi' },
+          {
+            id: 'relax',
+            type: 'choice',
+            prompt: 'Nới điều kiện',
+            options: [
+              { value: 'raise', label: 'Tăng ngân sách' },
+              { value: 'drop', label: 'Bỏ địa điểm' },
+            ],
+          },
+          {
+            id: 'avoid',
+            type: 'multi_choice',
+            prompt: 'Tránh hoạt động',
+            options: [
+              { value: 'a', label: 'Hoạt động A' },
+              { value: 'b', label: 'Hoạt động B' },
+            ],
+          },
+          { id: 'ok', type: 'confirm', prompt: 'Đồng ý?' },
+          { id: 'place', type: 'place', prompt: 'Địa điểm' },
+        ],
+      },
+    },
+  ],
+} satisfies SystemRequest;
 
 const mockedApi = vi.mocked(assistantApi);
 const mockedRun = vi.mocked(runAssistantRequest);
@@ -281,6 +326,70 @@ describe('AssistantMockPage', () => {
       'Phương án đã được giữ.'
     );
     expect(screen.getByRole('button', { name: 'Giữ phương án' })).toBeEnabled();
+  });
+
+  it('reloads, renders and submits every ask_user question type', async () => {
+    const user = userEvent.setup();
+    mockedApi.requests.mockResolvedValue({
+      page: 1,
+      pageSize: 50,
+      requests: [pendingRequest],
+    });
+    const handlers = {} as AssistantRunHandlers;
+    const { done } = pendingRun(handlers);
+    render(<AssistantMockPage initialTripId='trip-1' />);
+    await connect(user);
+
+    expect(await screen.findByText('Cần thêm thông tin')).toBeInTheDocument();
+    const form = within(
+      await screen.findByRole('form', { name: 'Câu hỏi của trợ lý' })
+    );
+    expect(form.getByLabelText('Số ngày')).toHaveAttribute('type', 'number');
+    expect(form.getByLabelText('Ngân sách')).toHaveAttribute('type', 'number');
+    expect(form.getByLabelText('Ngày đi')).toHaveAttribute('type', 'date');
+    expect(form.getByLabelText('Giờ đi')).toHaveAttribute('type', 'time');
+    await user.type(form.getByLabelText('Ghi chú'), 'Ăn chay');
+    await user.type(form.getByLabelText('Số ngày'), '2');
+    await user.type(form.getByLabelText('Ngân sách'), '2000000');
+    await user.type(form.getByLabelText('Ngày đi'), '2026-12-20');
+    await user.type(form.getByLabelText('Giờ đi'), '08:30');
+    await user.click(form.getByRole('radio', { name: 'Bỏ địa điểm' }));
+    await user.click(form.getByRole('checkbox', { name: 'Hoạt động A' }));
+    await user.click(form.getByRole('checkbox', { name: 'Hoạt động B' }));
+    await user.click(form.getByRole('checkbox', { name: 'Đồng ý?' }));
+    await user.type(form.getByLabelText('Địa điểm'), 'Hồ Hoàn Kiếm');
+    await user.click(form.getByRole('button', { name: 'Gửi câu trả lời' }));
+
+    expect(mockedRun).toHaveBeenCalledWith(
+      'trip-1',
+      {
+        accessToken: 'test-token',
+        answer: {
+          toolCallId: 'question-all',
+          answers: {
+            days: 2,
+            ok: true,
+            time: '08:30',
+            relax: 'drop',
+            note: 'Ăn chay',
+            budget: 2000000,
+            avoid: ['a', 'b'],
+            date: '2026-12-20',
+            place: 'Hồ Hoàn Kiếm',
+          },
+        },
+      },
+      expect.any(Object)
+    );
+    act(() => handlers.onError?.('Câu trả lời chưa hợp lệ'));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Câu trả lời chưa hợp lệ'
+    );
+    expect(form.getByLabelText('Ngân sách')).toHaveValue(2000000);
+    await act(async () => done.resolve(undefined));
+    expect(
+      screen.getByRole('form', { name: 'Câu hỏi của trợ lý' })
+    ).toBeInTheDocument();
   });
 
   it('shows day, place, time and cost cards and keeps a suggestion', async () => {

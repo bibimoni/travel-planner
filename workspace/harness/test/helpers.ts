@@ -82,6 +82,7 @@ export async function fakeGin(jobs: TestJob[], options: {
   return {
     url: `http://127.0.0.1:${address(server).port}`,
     claims, batches, statuses, tools, pending, batchesFor,
+    enqueue: (job: TestJob) => { queued.push(job); },
     close: () => new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())),
   };
 }
@@ -95,7 +96,7 @@ export async function testConfig(apiUrl: string, overrides: Partial<HarnessConfi
     systemPromptPath: "unused", skillPaths: [], cwd,
     model: "fake", provider: "fake", runTimeoutMs: 2_000,
     flushIntervalMs: 10, cancelPollIntervalMs: 25, retryIntervalMs: 10,
-    httpTimeoutMs: 1_000, maxConcurrentRuns: 2, maxToolCalls: 8,
+    httpTimeoutMs: 1_000, maxConcurrentRuns: 2, maxToolCalls: 8, askUserMaxQuestions: 3,
     ...overrides,
   };
 }

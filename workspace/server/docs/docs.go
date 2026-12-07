@@ -2610,7 +2610,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "AG-UI RunAgentInput",
+                        "description": "AG-UI RunAgentInput, or {answer:{tool_call_id,answers}} for an open ask_user form",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -2651,13 +2651,13 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED",
+                        "description": "TRIP_ENDED; QUESTION_CLOSED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.messages: REQUIRED, TOO_LONG, INVALID",
+                        "description": "INVALID_INPUT; errors.messages/answers.*: REQUIRED, NOT_ALLOWED, INVALID_TYPE, INVALID_FORMAT, INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3938,6 +3938,30 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
+                    "type": "string"
+                },
+                "tool_calls": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.systemToolCallResponse"
+                    }
+                }
+            }
+        },
+        "controller.systemToolCallResponse": {
+            "type": "object",
+            "properties": {
+                "args": {},
+                "result": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "tool_call_id": {
+                    "type": "string"
+                },
+                "tool_name": {
                     "type": "string"
                 }
             }

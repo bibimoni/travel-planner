@@ -69,6 +69,45 @@ test("a server fault keeps Gin's code and message", async (t) => {
   });
 });
 
+test("ask_user is a non-blocking form tool that aborts after reporting the call", async () => {
+  process.env.HARNESS_API_URL = "http://127.0.0.1:1";
+  process.env.AGENT_RUN_TOKEN = "run-token";
+  process.env.HARNESS_TOOL_TIMEOUT_MS = "1000";
+  process.env.HARNESS_MAX_TOOL_CALLS = "1";
+  process.env.HARNESS_ASK_USER_MAX_QUESTIONS = "1";
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const tool = tools.get("ask_user");
+  let aborts = 0;
+  const result = await tool.execute("question-1", {
+    questions: [{ id: "budget", prompt: "Ngân sách?", type: "vnd", required: true }],
+  }, undefined, undefined, {
+    abort: () => { aborts += 1; },
+    ui: { input: () => { throw new Error("blocking dialogs are forbidden"); } },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(aborts, 1);
+  assert.equal(result.details.status, "pending");
+  await assert.rejects(tool.execute("question-2", { questions: [
+    { id: "days", prompt: "Số ngày?", type: "integer" },
+    { id: "budget", prompt: "Ngân sách?", type: "vnd" },
+  ] }, undefined, undefined, { abort: () => {} }), /tool calls|limit/i);
+});
+
+test("ask_user rejects more than the configured number of questions", async () => {
+  process.env.HARNESS_API_URL = "http://127.0.0.1:1";
+  process.env.AGENT_RUN_TOKEN = "run-token";
+  process.env.HARNESS_TOOL_TIMEOUT_MS = "1000";
+  process.env.HARNESS_MAX_TOOL_CALLS = "8";
+  process.env.HARNESS_ASK_USER_MAX_QUESTIONS = "1";
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  await assert.rejects(tools.get("ask_user").execute("question-1", { questions: [
+    { id: "days", prompt: "Số ngày?", type: "integer" },
+    { id: "budget", prompt: "Ngân sách?", type: "vnd" },
+  ] }, undefined, undefined, { abort: () => {} }), /at most 1 question/i);
+});
+
 test("410 remains terminal instead of becoming a model tool result", async (t) => {
   await assert.rejects(toolResult(t, { success: false, code: "RUN_GONE", message: "gone" }, 410), (error) => {
     assert.ok(error instanceof HTTPStatusError);

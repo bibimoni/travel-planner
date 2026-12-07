@@ -13,6 +13,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
 
 import { PlanCard } from './PlanCard';
+import { AskUserForm } from './AskUserForm';
 import { assistantApi } from '../services/assistant.api';
 import { runAssistantRequest } from '../services/assistant.runner';
 
@@ -101,6 +102,10 @@ export function AssistantMockPage({
     body: string;
     text?: string;
     retryOf?: string;
+    answer?: {
+      toolCallId: string;
+      answers: Record<string, number | string | boolean | string[]>;
+    };
   }) => {
     if (!tripId || !accessToken || active) return;
     setError('');
@@ -108,7 +113,12 @@ export function AssistantMockPage({
     setActive({ answer: '', body: options.body, stage: 'Đang khởi tạo' });
     const run = runAssistantRequest(
       tripId,
-      { accessToken, text: options.text, retryOf: options.retryOf },
+      {
+        accessToken,
+        text: options.text,
+        answer: options.answer,
+        retryOf: options.retryOf,
+      },
       {
         onError: message => {
           if (!cancelRequested.current) setError(message);
@@ -393,6 +403,18 @@ export function AssistantMockPage({
                         <p className='mt-3 text-sm whitespace-pre-wrap'>
                           {request.answer}
                         </p>
+                      )}
+                      {request.result?.pendingQuestion && (
+                        <AskUserForm
+                          request={request}
+                          disabled={Boolean(active)}
+                          onSubmit={(toolCallId, answers) =>
+                            startRun({
+                              answer: { answers, toolCallId },
+                              body: 'Trả lời câu hỏi của trợ lý',
+                            })
+                          }
+                        />
                       )}
                       {request.result?.error && (
                         <p className='mt-2 text-sm text-destructive'>

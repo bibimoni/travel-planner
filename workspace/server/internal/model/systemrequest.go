@@ -33,17 +33,23 @@ const (
 
 // InputMessage is one AG-UI message of the replayed history, stored with its request.
 type InputMessage struct {
-	ID        string          `json:"id"`
-	Role      string          `json:"role"`
-	Content   string          `json:"content"`
-	ToolCalls []InputToolCall `json:"tool_calls,omitempty"`
+	ID         string          `json:"id"`
+	Role       string          `json:"role"`
+	Content    string          `json:"content"`
+	ToolCalls  []InputToolCall `json:"toolCalls,omitempty"`
+	ToolCallID string          `json:"toolCallId,omitempty"`
 }
 
-// InputToolCall is the tool-call part of an assistant message in the history.
+// InputToolCall is AG-UI's function-shaped tool call inside an assistant message.
 type InputToolCall struct {
-	ID   string          `json:"tool_call_id"`
-	Name string          `json:"name"`
-	Args json.RawMessage `json:"args,omitempty"`
+	ID       string                `json:"id"`
+	Type     string                `json:"type"`
+	Function InputToolCallFunction `json:"function"`
+}
+
+type InputToolCallFunction struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
 }
 
 // SystemRequest is a YÊU CẦU HỆ THỐNG. ID is the AG-UI runId.
@@ -59,10 +65,20 @@ type SystemRequest struct {
 	Status          RequestStatus
 	// Answer is the stored answer text of a completed run, read back from its AI message.
 	Answer     string
+	ToolCalls  []StoredToolCall
 	Result     json.RawMessage
 	Input      []InputMessage
 	CreatedAt  time.Time
 	FinishedAt *time.Time
+}
+
+// StoredToolCall is the persisted AG-UI call and, when available, its tool answer.
+type StoredToolCall struct {
+	ID     string
+	Name   string
+	Args   json.RawMessage
+	Result string
+	Status string
 }
 
 // NewSystemRequestDraft takes the last user message as the request text, the way

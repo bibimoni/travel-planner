@@ -73,7 +73,23 @@ test("the mounted Harness config parses all durations and limits", async () => {
   assert.equal(config.httpTimeoutMs, 35_000);
   assert.equal(config.maxConcurrentRuns, 2);
   assert.equal(config.maxToolCalls, 8);
+  assert.equal((config as typeof config & { askUserMaxQuestions?: number }).askUserMaxQuestions, 3);
   assert.equal(config.skillPaths.length, 2);
+});
+
+test("history preserves assistant tool calls and their typed tool answers", () => {
+  const prompt = historyPrompt([
+    { id: "u1", role: "user", content: "lên lịch 2 ngày" },
+    {
+      id: "a1", role: "assistant", content: "",
+      toolCalls: [{ id: "question-1", type: "function", function: { name: "ask_user", arguments: '{"questions":[{"id":"budget","type":"vnd"}]}' } }],
+    },
+    { id: "t1", role: "tool", toolCallId: "question-1", content: '{"answers":{"budget":2000000},"skipped":[]}' },
+  ]);
+  assert.match(prompt, /question-1/);
+  assert.match(prompt, /ask_user/);
+  assert.match(prompt, /"budget":2000000/);
+  assert.match(prompt, /Công cụ/);
 });
 
 test("Gin tools use only this run token and return the service data", async () => {

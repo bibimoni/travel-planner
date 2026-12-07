@@ -1,5 +1,32 @@
 export type RequestStatus = 'failed' | 'cancelled' | 'completed' | 'processing';
 
+export type AskUserQuestion = {
+  id: string;
+  min?: number;
+  max?: number;
+  prompt: string;
+  required?: boolean;
+  options?: { value: string; label: string }[];
+  type:
+    | 'vnd'
+    | 'text'
+    | 'date'
+    | 'time'
+    | 'place'
+    | 'choice'
+    | 'integer'
+    | 'confirm'
+    | 'multi_choice';
+};
+
+export type SystemToolCall = {
+  status: string;
+  result?: string;
+  toolName: string;
+  toolCallId: string;
+  args: { reason?: string; questions?: AskUserQuestion[] };
+};
+
 export type SystemRequest = {
   id: string;
   body: string;
@@ -8,7 +35,8 @@ export type SystemRequest = {
   retryOfId?: string;
   status: RequestStatus;
   finishedAt?: null | string;
-  result?: { error?: string };
+  toolCalls?: SystemToolCall[];
+  result?: { error?: string; pendingQuestion?: string };
 };
 
 export type SystemRequestList = {

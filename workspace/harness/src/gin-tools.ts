@@ -20,6 +20,37 @@ export default function ginTools(pi: ExtensionAPI) {
     if (calls > limit) throw new Error(`The assistant exceeded the limit of ${limit} tool calls.`);
   };
   pi.registerTool({
+    name: "ask_user",
+    label: "Ask the sender for typed answers",
+    description: "Ask for clarification, choices, or confirmation in one browser form. Use this instead of a prose question whenever the answer is typed or has fixed options.",
+    parameters: Type.Object({
+      questions: Type.Array(Type.Object({
+        id: Type.String({ minLength: 1 }),
+        prompt: Type.String({ minLength: 1 }),
+        type: Type.Union([
+          Type.Literal("text"), Type.Literal("integer"), Type.Literal("vnd"),
+          Type.Literal("date"), Type.Literal("time"), Type.Literal("choice"),
+          Type.Literal("multi_choice"), Type.Literal("confirm"), Type.Literal("place"),
+        ]),
+        required: Type.Optional(Type.Boolean()),
+        options: Type.Optional(Type.Array(Type.Object({ value: Type.String(), label: Type.String() }))),
+        min: Type.Optional(Type.Number()), max: Type.Optional(Type.Number()),
+      }), { minItems: 1 }),
+      reason: Type.Optional(Type.String()),
+    }),
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      const config = runConfig();
+      reserveCall(config.maxToolCalls);
+      const limit = Number(process.env.HARNESS_ASK_USER_MAX_QUESTIONS);
+      if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error("This run is missing its ask_user question limit");
+      if (params.questions.length > limit) throw new Error(`ask_user accepts at most ${limit} question${limit === 1 ? "" : "s"} per call.`);
+      setImmediate(() => ctx.abort());
+      const details = { status: "pending" };
+      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+    },
+  });
+
+  pi.registerTool({
     name: "faq",
     label: "HarmoTrek FAQ and policies",
     description: "Read HarmoTrek's own FAQ, terms, and privacy pages, including links to cite.",

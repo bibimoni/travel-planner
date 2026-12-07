@@ -35,14 +35,14 @@ func NewSystemRequestController(options SystemRequestControllerOptions) *SystemR
 //	@Accept		json
 //	@Produce	text/event-stream
 //	@Param		trip_id	path		string				true	"Trip id (UUID)"
-//	@Param		body	body		object				true	"AG-UI RunAgentInput"
+//	@Param		body	body		object				true	"AG-UI RunAgentInput, or {answer:{tool_call_id,answers}} for an open ask_user form"
 //	@Success	200		{string}	string				"event: message; data: AG-UI event"
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED"
-//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.messages: REQUIRED, TOO_LONG, INVALID"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; QUESTION_CLOSED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.messages/answers.*: REQUIRED, NOT_ALLOWED, INVALID_TYPE, INVALID_FORMAT, INVALID"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Router		/api/v1/trips/{trip_id}/system-requests [post]
@@ -188,16 +188,25 @@ type requestListQuery struct {
 	PageSize int `form:"page_size" binding:"omitempty,gte=0"`
 }
 
+type systemToolCallResponse struct {
+	ToolCallID string `json:"tool_call_id"`
+	ToolName   string `json:"tool_name"`
+	Args       any    `json:"args"`
+	Result     string `json:"result,omitempty"`
+	Status     string `json:"status"`
+}
+
 type systemRequestResponse struct {
-	ID         string         `json:"id"`
-	RetryOfID  string         `json:"retry_of_id,omitempty"`
-	Kind       string         `json:"kind"`
-	Body       string         `json:"body"`
-	Status     string         `json:"status"`
-	Result     map[string]any `json:"result,omitempty"`
-	Answer     string         `json:"answer,omitempty"`
-	CreatedAt  time.Time      `json:"created_at"`
-	FinishedAt *time.Time     `json:"finished_at,omitempty"`
+	ID         string                   `json:"id"`
+	RetryOfID  string                   `json:"retry_of_id,omitempty"`
+	Kind       string                   `json:"kind"`
+	Body       string                   `json:"body"`
+	Status     string                   `json:"status"`
+	Result     map[string]any           `json:"result,omitempty"`
+	Answer     string                   `json:"answer,omitempty"`
+	ToolCalls  []systemToolCallResponse `json:"tool_calls,omitempty"`
+	CreatedAt  time.Time                `json:"created_at"`
+	FinishedAt *time.Time               `json:"finished_at,omitempty"`
 }
 
 type systemRequestListResponse struct {
@@ -212,6 +221,11 @@ func presentRequest(request model.SystemRequest) systemRequestResponse {
 		Status: string(request.Status), CreatedAt: request.CreatedAt, FinishedAt: request.FinishedAt,
 	}
 	presented.Answer = request.Answer
+	for _, call := range request.ToolCalls {
+		presented.ToolCalls = append(presented.ToolCalls, systemToolCallResponse{
+			ToolCallID: call.ID, ToolName: call.Name, Args: call.Args, Result: call.Result, Status: call.Status,
+		})
+	}
 	if len(request.Result) > 0 {
 		// result is whatever the run recorded; a stored failure carries only its reason.
 		var stored map[string]any

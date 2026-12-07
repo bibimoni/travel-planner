@@ -74,6 +74,36 @@ describe('runAssistantRequest', () => {
     expect(events).toHaveBeenCalledWith('Hoàn tất');
   });
 
+  it('posts typed answers in the same system-request SSE run', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      response([
+        { threadId: 'trip-1', runId: 'answer-run', type: 'RUN_STARTED' },
+        { threadId: 'trip-1', runId: 'answer-run', type: 'RUN_FINISHED' },
+      ])
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const run = runAssistantRequest(
+      'trip-1',
+      {
+        accessToken: 'gin-access-token',
+        answer: { toolCallId: 'question-1', answers: { budget: 2000000 } },
+      },
+      {
+        onPlan: vi.fn(),
+        onStage: vi.fn(),
+        onAnswer: vi.fn(),
+        onRunStarted: vi.fn(),
+      }
+    );
+    await run.finished;
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      messages: [],
+      answer: { tool_call_id: 'question-1', answers: { budget: 2000000 } },
+    });
+  });
+
   it('streams retries through the retry endpoint on the original request', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       response([

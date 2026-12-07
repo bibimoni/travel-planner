@@ -178,6 +178,26 @@ test("a handled prompt without an agent run still ends with RUN_ERROR", async ()
   }
 });
 
+test("ask_user emits its form call and its expected abort finishes cleanly", async () => {
+  process.env.FAKE_PI_SCENARIO = "ask_user";
+  process.env.FAKE_PI_LOG = await piLog();
+  const gin = await fakeGin([job("run-question", "token-question")]);
+  const runner = new HarnessRunner(await testConfig(gin.url), "service-token");
+  try {
+    await runner.start();
+    await waitFor(() => types(gin.batchesFor("run-question")).includes(EventType.RUN_FINISHED), "ask_user did not finish cleanly");
+    const events = gin.batchesFor("run-question");
+    assert.ok(!types(events).includes(EventType.RUN_ERROR), JSON.stringify(events));
+    assert.equal(events.find((event) => event.type === EventType.TOOL_CALL_START)?.toolCallName, "ask_user");
+    assert.equal(events.find((event) => event.type === EventType.TOOL_CALL_ARGS)?.delta, '{"questions":[{"id":"budget","prompt":"Ngân sách?","type":"vnd","required":true}]}');
+    assert.ok(types(events).includes(EventType.TOOL_CALL_END));
+    assert.ok(!types(events).includes("ui_prompt_start"), "ask_user must not open a blocking Pi dialog");
+  } finally {
+    await runner.stop();
+    await gin.close();
+  }
+});
+
 test("max_tool_calls stops runaway tool use with RUN_ERROR", async () => {
   process.env.FAKE_PI_SCENARIO = "toolcap";
   process.env.FAKE_PI_LOG = await piLog();

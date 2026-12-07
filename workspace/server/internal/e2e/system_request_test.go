@@ -635,3 +635,231 @@ func answerWith(t *testing.T, poller *fakePoller, call harnessCall, text string)
 		`{"type":"TEXT_MESSAGE_END","messageId":"answer"}`,
 		runFinished(call.RunID))
 }
+
+const allQuestionTypes = `{"questions":[
+	{"id":"note","prompt":"Ghi chú","type":"text","required":true},
+	{"id":"days","prompt":"Số ngày","type":"integer","required":true,"min":1,"max":7},
+	{"id":"budget","prompt":"Ngân sách","type":"vnd","required":true,"min":1},
+	{"id":"date","prompt":"Ngày đi","type":"date","required":true},
+	{"id":"time","prompt":"Giờ đi","type":"time","required":true},
+	{"id":"relax","prompt":"Nới điều kiện","type":"choice","required":true,"options":[{"value":"raise","label":"Tăng ngân sách"},{"value":"drop","label":"Bỏ địa điểm"}]},
+	{"id":"avoid","prompt":"Tránh hoạt động","type":"multi_choice","required":true,"options":[{"value":"a","label":"A"},{"value":"b","label":"B"},{"value":"c","label":"C"}]},
+	{"id":"ok","prompt":"Đồng ý?","type":"confirm","required":true},
+	{"id":"place","prompt":"Địa điểm","type":"place","required":true}
+],"reason":"Kiểm tra mọi loại câu hỏi"}`
+
+const budgetQuestion = `{"questions":[{"id":"budget","prompt":"Ngân sách?","type":"vnd","required":true}]}`
+
+func validQuestionAnswers() map[string]any {
+	return map[string]any{
+		"note": "Ăn chay", "days": 2, "budget": 2_000_000,
+		"date": "2026-12-20", "time": "08:30", "relax": "drop",
+		"avoid": []string{"a", "b"}, "ok": true, "place": "Hồ Hoàn Kiếm",
+	}
+}
+
+func askUserWith(t *testing.T, poller *fakePoller, call harnessCall, id, args string) int {
+	t.Helper()
+	return poller.postEvents(t, call,
+		runStarted(call.RunID),
+		`{"type":"TOOL_CALL_START","toolCallId":`+quote(id)+`,"toolCallName":"ask_user"}`,
+		`{"type":"TOOL_CALL_ARGS","toolCallId":`+quote(id)+`,"delta":`+quote(args)+`}`,
+		`{"type":"TOOL_CALL_END","toolCallId":`+quote(id)+`}`,
+		`{"type":"TOOL_CALL_RESULT","toolCallId":`+quote(id)+`,"messageId":"pending","role":"tool","content":"{\"status\":\"pending\"}"}`,
+		runFinished(call.RunID))
+}
+
+func answerInput(toolCallID string, answers map[string]any) map[string]any {
+	return map[string]any{"answer": map[string]any{"tool_call_id": toolCallID, "answers": answers}}
+}
+
+func pendingQuestionOf(t *testing.T, entry struct {
+	ID        string          `json:"id"`
+	RetryOfID string          `json:"retry_of_id"`
+	Status    string          `json:"status"`
+	Body      string          `json:"body"`
+	Answer    string          `json:"answer"`
+	Result    json.RawMessage `json:"result"`
+	ToolCalls []struct {
+		ToolCallID string          `json:"tool_call_id"`
+		ToolName   string          `json:"tool_name"`
+		Args       json.RawMessage `json:"args"`
+		Result     string          `json:"result"`
+	} `json:"tool_calls"`
+}) string {
+	t.Helper()
+	if len(entry.Result) == 0 {
+		return ""
+	}
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(entry.Result, &result))
+	id, _ := result["pending_question"].(string)
+	return id
+}
+
+func TestUC_05_0007_Alternative_AskUserValidatesAnswersAndReplaysToolTurn(t *testing.T) {
+	app, poller := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-question", "Quỳnh")
+
+	first := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch giúp mình"), func() {
+		call := poller.next(t)
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "question-all", allQuestionTypes))
+	})
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	requestID := requestIDFromRunStarted(t, first)
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	stored := requestList(t, app, member)
+	require.Len(t, stored.Data.Requests, 1)
+	assert.Equal(t, "question-all", pendingQuestionOf(t, stored.Data.Requests[0]))
+	require.Len(t, stored.Data.Requests[0].ToolCalls, 1)
+	assert.Equal(t, "ask_user", stored.Data.Requests[0].ToolCalls[0].ToolName)
+	assert.JSONEq(t, allQuestionTypes, string(stored.Data.Requests[0].ToolCalls[0].Args))
+
+	invalid := []map[string]any{
+		{},
+		{"note": 7},
+		{"days": 2.5},
+		{"days": 8},
+		{"budget": "2000000"},
+		{"date": "20-12-2026"},
+		{"time": "25:00"},
+		{"relax": "unknown"},
+		{"avoid": []string{"a", "unknown"}},
+		{"avoid": "a"},
+		{"ok": "yes"},
+		{"place": 12},
+		{"unknown": "value"},
+	}
+	for _, change := range invalid {
+		answers := validQuestionAnswers()
+		for field, value := range change {
+			answers[field] = value
+		}
+		if len(change) == 0 {
+			answers = map[string]any{}
+		}
+		recorder := sendRequest(t, app, member.token, member.tripID, answerInput("question-all", answers))
+		assert.Equal(t, http.StatusUnprocessableEntity, recorder.Code, recorder.Body.String())
+		assert.Equal(t, "INVALID_INPUT", decodeAuthResponse(t, recorder).Code)
+	}
+	assert.Len(t, requestList(t, app, member).Data.Requests, 1, "an invalid answer starts no run and closes nothing")
+
+	var answered harnessCall
+	second := sendRequest(t, app, member.token, member.tripID, answerInput("question-all", validQuestionAnswers()), func() {
+		answered = poller.next(t)
+		history := historyOf(t, answered)
+		require.Len(t, history, 3)
+		assert.Equal(t, "user", history[0]["role"])
+		assert.Equal(t, "assistant", history[1]["role"])
+		calls, ok := history[1]["toolCalls"].([]any)
+		require.True(t, ok, "assistant history must carry standard AG-UI toolCalls: %#v", history[1])
+		require.Len(t, calls, 1)
+		call := calls[0].(map[string]any)
+		assert.Equal(t, "question-all", call["id"])
+		function := call["function"].(map[string]any)
+		assert.Equal(t, "ask_user", function["name"])
+		assert.JSONEq(t, allQuestionTypes, function["arguments"].(string))
+		assert.Equal(t, "tool", history[2]["role"])
+		assert.Equal(t, "question-all", history[2]["toolCallId"])
+		assert.JSONEq(t, `{"answers":{"note":"Ăn chay","days":2,"budget":2000000,"date":"2026-12-20","time":"08:30","relax":"drop","avoid":["a","b"],"ok":true,"place":"Hồ Hoàn Kiếm"},"skipped":[]}`, history[2]["content"].(string))
+		require.Equal(t, http.StatusOK, answerWith(t, poller, answered, "Đã ghi nhận đầy đủ thông tin."))
+	})
+	require.Equal(t, http.StatusOK, second.Code, second.Body.String())
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, second)))
+
+	stale := sendRequest(t, app, member.token, member.tripID, answerInput("question-all", validQuestionAnswers()))
+	assert.Equal(t, http.StatusConflict, stale.Code, stale.Body.String())
+	assert.Equal(t, "QUESTION_CLOSED", decodeAuthResponse(t, stale).Code)
+
+	history := requestList(t, app, member)
+	require.Len(t, history.Data.Requests, 2)
+	assert.Empty(t, pendingQuestionOf(t, history.Data.Requests[0]))
+	require.Len(t, history.Data.Requests[0].ToolCalls, 1)
+	assert.JSONEq(t, `{"answers":{"note":"Ăn chay","days":2,"budget":2000000,"date":"2026-12-20","time":"08:30","relax":"drop","avoid":["a","b"],"ok":true,"place":"Hồ Hoàn Kiếm"},"skipped":[]}`, history.Data.Requests[0].ToolCalls[0].Result)
+	assert.Equal(t, "Đã ghi nhận đầy đủ thông tin.", history.Data.Requests[1].Answer)
+}
+
+func TestUC_05_0007_Alternative_TypingSkipsTheWholeOpenQuestion(t *testing.T) {
+	app, poller := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-question-skip", "Tâm")
+	args := `{"questions":[{"id":"budget","prompt":"Ngân sách?","type":"vnd","required":true},{"id":"ok","prompt":"Đồng ý?","type":"confirm"}]}`
+
+	sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch 2 ngày"), func() {
+		call := poller.next(t)
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "question-skip", args))
+	})
+
+	const typed = "Bỏ qua câu hỏi, mình sẽ nhập ngân sách sau."
+	sendRequest(t, app, member.token, member.tripID, runAgentInput("", typed), func() {
+		call := poller.next(t)
+		history := historyOf(t, call)
+		require.Len(t, history, 4)
+		assert.Equal(t, "tool", history[2]["role"])
+		assert.JSONEq(t, `{"answers":{},"skipped":["budget","ok"]}`, history[2]["content"].(string))
+		assert.Equal(t, typed, history[3]["content"])
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, "Đã bỏ qua câu hỏi."))
+	})
+
+	stale := sendRequest(t, app, member.token, member.tripID, answerInput("question-skip", map[string]any{"budget": 1}))
+	assert.Equal(t, http.StatusConflict, stale.Code, stale.Body.String())
+	assert.Equal(t, "QUESTION_CLOSED", decodeAuthResponse(t, stale).Code)
+	assert.Empty(t, pendingQuestionOf(t, requestList(t, app, member).Data.Requests[0]))
+}
+
+func TestUC_05_0007_Extra_AskUserLatestQuestionIsPrivateToItsSender(t *testing.T) {
+	app, poller := newRequestApp(t)
+	leader := seedRequestUser(t, app, "requests-question-owner", "Chủ")
+	member := addTripMember(t, app, leader, "requests-question-other", "Khách")
+
+	sendRequest(t, app, leader.token, leader.tripID, runAgentInput("", "Câu hỏi riêng"), func() {
+		call := poller.next(t)
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "leader-question", budgetQuestion))
+	})
+	sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi của khách"), func() {
+		call := poller.next(t)
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "member-question", budgetQuestion))
+	})
+
+	wrongSender := sendRequest(t, app, member.token, member.tripID, answerInput("leader-question", map[string]any{"budget": 1}))
+	assert.Equal(t, http.StatusConflict, wrongSender.Code, wrongSender.Body.String())
+	assert.Equal(t, "QUESTION_CLOSED", decodeAuthResponse(t, wrongSender).Code)
+	assert.Equal(t, "leader-question", pendingQuestionOf(t, requestList(t, app, leader).Data.Requests[0]), "another sender cannot close this question")
+
+	sendRequest(t, app, member.token, member.tripID, answerInput("member-question", map[string]any{"budget": 900_000}), func() {
+		call := poller.next(t)
+		history := historyOf(t, call)
+		for _, message := range history {
+			assert.NotEqual(t, "Câu hỏi riêng", message["content"])
+			assert.NotContains(t, message["content"], "leader-question")
+		}
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, "Xong"))
+	})
+}
+
+func TestUC_05_0007_Extra_AskUserConcurrentAnswerClosesOnlyOnce(t *testing.T) {
+	app, poller := newRequestApp(t)
+	member := seedRequestUser(t, app, "requests-question-race", "Song")
+	sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"), func() {
+		call := poller.next(t)
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "race-question", budgetQuestion))
+	})
+
+	responses := make(chan *httptest.ResponseRecorder, 2)
+	payload, err := json.Marshal(answerInput("race-question", map[string]any{"budget": 1_000_000}))
+	require.NoError(t, err)
+	for range 2 {
+		go func() {
+			request := httptest.NewRequest(http.MethodPost, "/api/v1/trips/"+member.tripID+"/system-requests", strings.NewReader(string(payload)))
+			request.Header.Set("Content-Type", "application/json")
+			request.Header.Set("Authorization", "Bearer "+member.token)
+			recorder := newStreamRecorder()
+			app.Handler.ServeHTTP(recorder, request)
+			responses <- recorder
+		}()
+	}
+	claimed := poller.next(t)
+	require.Equal(t, http.StatusOK, answerWith(t, poller, claimed, "Một câu trả lời"))
+	codes := []int{(<-responses).Code, (<-responses).Code}
+	assert.ElementsMatch(t, []int{http.StatusOK, http.StatusConflict}, codes)
+	assert.Len(t, requestList(t, app, member).Data.Requests, 2, "only the winning answer creates a run")
+}

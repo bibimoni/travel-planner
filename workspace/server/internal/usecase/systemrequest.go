@@ -1,10 +1,12 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"sync"
 	"time"
 
@@ -153,25 +155,67 @@ func (u *systemRequestUsecase) WithLifetime(ctx context.Context) SystemRequestUs
 func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (*RequestStream, error) {
 	var body struct {
 		Messages []model.InputMessage `json:"messages"`
+		Answer   *struct {
+			ToolCallID string         `json:"tool_call_id"`
+			Answers    map[string]any `json:"answers"`
+		} `json:"answer"`
 	}
-	if err := json.Unmarshal(in.Body, &body); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(in.Body))
+	decoder.UseNumber()
+	if err := decoder.Decode(&body); err != nil {
 		return nil, fmt.Errorf("%w: %w", model.ErrMalformed, err)
 	}
-	asked, err := model.NewSystemRequestDraft(body.Messages)
-	if err != nil {
-		return nil, err
+	if decoder.Decode(&struct{}{}) != io.EOF {
+		return nil, model.ErrMalformed
+	}
+	if body.Answer != nil && len(body.Messages) > 0 {
+		return nil, model.InvalidFields{"messages": model.RuleNotAllowed}
+	}
+	asked := ""
+	if body.Answer == nil {
+		var err error
+		asked, err = model.NewSystemRequestDraft(body.Messages)
+		if err != nil {
+			return nil, err
+		}
 	}
 	trip, err := u.writableTrip(ctx, in.TripID, in.UserID)
 	if err != nil {
 		return nil, err
 	}
-	// The sender's own history is rebuilt here, never taken from the client: another
-	// member's private requests must never reach this run.
-	history, err := u.history(ctx, trip, in.UserID, asked)
+	previous, err := u.requests.ListBySender(ctx, trip.ConversationID, in.UserID)
 	if err != nil {
 		return nil, err
 	}
-	request, err := u.requests.Create(ctx, in.UserID, trip.ConversationID, "", asked, history)
+
+	var closed *questionCompletion
+	if body.Answer != nil {
+		if body.Answer.ToolCallID == "" {
+			return nil, model.InvalidFields{"answer.tool_call_id": model.RuleRequired}
+		}
+		closed, err = answeredQuestion(previous, body.Answer.ToolCallID, body.Answer.Answers)
+		if err != nil {
+			return nil, err
+		}
+		asked = closed.resultJSON()
+	} else if request, toolCallID, open := latestOpenQuestion(previous); open {
+		closed, err = skippedQuestion(request, toolCallID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	// The sender's own history is rebuilt here, never taken from the client: another
+	// member's private requests must never reach this run.
+	history := u.trimHistory(rebuildHistory(previous, asked, body.Answer == nil, closed))
+	var request model.SystemRequest
+	if closed != nil {
+		request, err = u.requests.CreateAnswer(ctx, in.UserID, trip.ConversationID, asked, history, service.CloseQuestionParams{
+			RequestID: closed.requestID, ToolCallID: closed.toolCallID,
+			Result: closed.resultJSON(), Status: closed.status,
+		})
+	} else {
+		request, err = u.requests.Create(ctx, in.UserID, trip.ConversationID, "", asked, history)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -304,11 +348,12 @@ func isTerminal(event []byte) bool {
 
 // answerTurn accumulates one run's answer text, tool calls and failure as its events arrive.
 type answerTurn struct {
-	request   model.SystemRequest
-	answer    string
-	failure   string
-	finished  bool
-	toolCalls []service.ToolCallRecord
+	request         model.SystemRequest
+	answer          string
+	failure         string
+	finished        bool
+	pendingQuestion string
+	toolCalls       []service.ToolCallRecord
 }
 
 func (t *answerTurn) collect(event []byte) {
@@ -355,6 +400,18 @@ func (t *answerTurn) collect(event []byte) {
 		_ = json.Unmarshal(event, &payload)
 		if call := t.find(payload.ToolCallID); call != nil && call.Status == "started" {
 			call.Status = "completed"
+			if call.Name == "ask_user" {
+				t.pendingQuestion = call.ID
+			}
+		}
+	case "TOOL_CALL_RESULT":
+		var payload struct {
+			ToolCallID string `json:"toolCallId"`
+			Content    string `json:"content"`
+		}
+		_ = json.Unmarshal(event, &payload)
+		if call := t.find(payload.ToolCallID); call != nil {
+			call.Result = payload.Content
 		}
 	}
 }
@@ -384,12 +441,15 @@ func (u *systemRequestUsecase) complete(ctx context.Context, request model.Syste
 	}
 	status, answerStatus := model.RequestCompleted, model.AIMessageCompleted
 	failure := turn.failure
+	pendingQuestion := turn.pendingQuestion
 	if failure != "" {
 		// A run error leaves the request lỗi, with the reason the sender may see.
 		status, answerStatus, failure = model.RequestFailed, model.AIMessageFailed, turn.failure
+		pendingQuestion = ""
 	}
 	finished, err := u.requests.Finish(ctx, service.FinishRequestParams{
 		ID: request.ID, Status: status, AnswerStatus: answerStatus, Failure: failure,
+		PendingQuestion: pendingQuestion,
 	})
 	if err != nil {
 		logger.Get(ctx).Error().Err(err).Msg("finish system request")
@@ -659,26 +719,118 @@ func (u *systemRequestUsecase) List(ctx context.Context, in *ListRequestsInput) 
 	return &ListRequestsOutput{Requests: requests[start:end], Page: page, PageSize: size}, nil
 }
 
-// history is the sender's own turns of this chuyến đi, in order, ending with the new text.
-func (u *systemRequestUsecase) history(ctx context.Context, trip model.Trip, senderID, asked string) ([]model.InputMessage, error) {
-	previous, err := u.requests.ListBySender(ctx, trip.ConversationID, senderID)
-	if err != nil {
-		return nil, err
-	}
-	history := make([]model.InputMessage, 0, len(previous)*2+1)
-	for _, request := range previous {
-		history = append(history, model.InputMessage{ID: request.ID + ":asked", Role: "user", Content: request.Body})
-		// Answer is the text stored in the run's AI message; a follow-up must see what the
-		// assistant already said, or it answers as if the conversation had just started.
-		if request.Answer != "" {
-			history = append(history, model.InputMessage{ID: request.ID + ":answer", Role: "assistant", Content: request.Answer})
+type questionCompletion struct {
+	requestID  string
+	toolCallID string
+	result     model.AskUserResult
+	status     string
+}
+
+func (q *questionCompletion) resultJSON() string {
+	encoded, _ := json.Marshal(q.result)
+	return string(encoded)
+}
+
+func latestOpenQuestion(previous []model.SystemRequest) (model.SystemRequest, string, bool) {
+	for i := len(previous) - 1; i >= 0; i-- {
+		var result struct {
+			Pending string `json:"pending_question"`
+		}
+		if json.Unmarshal(previous[i].Result, &result) == nil && result.Pending != "" {
+			return previous[i], result.Pending, true
 		}
 	}
-	history = append(history, model.InputMessage{ID: uuid.NewString(), Role: "user", Content: asked})
-	if size := u.config.HistorySize; size > 0 && len(history) > size {
-		history = history[len(history)-size:]
+	return model.SystemRequest{}, "", false
+}
+
+func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers map[string]any) (*questionCompletion, error) {
+	request, openID, open := latestOpenQuestion(previous)
+	if !open || openID != toolCallID {
+		return nil, model.ErrQuestionClosed
 	}
-	return history, nil
+	for _, call := range request.ToolCalls {
+		if call.ID != toolCallID || call.Name != "ask_user" {
+			continue
+		}
+		parsed, err := model.ParseAskUser(call.Args)
+		if err != nil {
+			return nil, model.InvalidFields{"answer": model.RuleInvalid}
+		}
+		result, err := model.AnswerAskUser(parsed, answers)
+		if err != nil {
+			return nil, err
+		}
+		status := "answered"
+		if len(result.Answers) == 0 {
+			status = "skipped"
+		}
+		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status}, nil
+	}
+	return nil, model.ErrQuestionClosed
+}
+
+func skippedQuestion(request model.SystemRequest, toolCallID string) (*questionCompletion, error) {
+	for _, call := range request.ToolCalls {
+		if call.ID != toolCallID || call.Name != "ask_user" {
+			continue
+		}
+		parsed, err := model.ParseAskUser(call.Args)
+		if err != nil {
+			return nil, fmt.Errorf("parse stored ask_user call: %w", err)
+		}
+		return &questionCompletion{
+			requestID: request.ID, toolCallID: toolCallID,
+			result: model.SkipAskUser(parsed), status: "skipped",
+		}, nil
+	}
+	return nil, model.ErrQuestionClosed
+}
+
+// rebuildHistory replays stored assistant calls and tool answers as standard AG-UI turns.
+func rebuildHistory(previous []model.SystemRequest, asked string, appendUser bool, closed *questionCompletion) []model.InputMessage {
+	history := make([]model.InputMessage, 0, len(previous)*2+1)
+	for _, request := range previous {
+		answerRun := len(request.Input) > 0 && request.Input[len(request.Input)-1].Role == "tool"
+		if !answerRun {
+			history = append(history, model.InputMessage{ID: request.ID + ":asked", Role: "user", Content: request.Body})
+		}
+		if request.Answer != "" || len(request.ToolCalls) > 0 {
+			assistant := model.InputMessage{ID: request.ID + ":answer", Role: "assistant", Content: request.Answer}
+			toolAnswers := make([]model.InputMessage, 0, len(request.ToolCalls))
+			for _, call := range request.ToolCalls {
+				args := string(call.Args)
+				if args == "" {
+					args = "{}"
+				}
+				assistant.ToolCalls = append(assistant.ToolCalls, model.InputToolCall{
+					ID: call.ID, Type: "function",
+					Function: model.InputToolCallFunction{Name: call.Name, Arguments: args},
+				})
+				result := call.Result
+				if closed != nil && closed.requestID == request.ID && closed.toolCallID == call.ID {
+					result = closed.resultJSON()
+				}
+				if result != "" {
+					toolAnswers = append(toolAnswers, model.InputMessage{
+						ID: request.ID + ":tool:" + call.ID, Role: "tool", ToolCallID: call.ID, Content: result,
+					})
+				}
+			}
+			history = append(history, assistant)
+			history = append(history, toolAnswers...)
+		}
+	}
+	if appendUser {
+		history = append(history, model.InputMessage{ID: uuid.NewString(), Role: "user", Content: asked})
+	}
+	return history
+}
+
+func (u *systemRequestUsecase) trimHistory(history []model.InputMessage) []model.InputMessage {
+	if size := u.config.HistorySize; size > 0 && len(history) > size {
+		return history[len(history)-size:]
+	}
+	return history
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

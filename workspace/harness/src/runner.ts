@@ -123,6 +123,7 @@ export class HarnessRunner {
         HARNESS_API_URL: this.config.apiUrl,
         HARNESS_TOOL_TIMEOUT_MS: String(this.config.httpTimeoutMs),
         HARNESS_MAX_TOOL_CALLS: String(this.config.maxToolCalls),
+        HARNESS_ASK_USER_MAX_QUESTIONS: String(this.config.askUserMaxQuestions),
       },
     });
     let outcome: StopOutcome | null = null;

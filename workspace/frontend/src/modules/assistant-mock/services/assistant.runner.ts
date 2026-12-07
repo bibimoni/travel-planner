@@ -34,7 +34,15 @@ const planIdFromToolResult = (event: ToolCallResultEvent) => {
 /** Gin owns both SSE routes; only the transport URL differs for a retry. */
 export function runAssistantRequest(
   tripId: string,
-  options: { text?: string; retryOf?: string; accessToken: string },
+  options: {
+    text?: string;
+    retryOf?: string;
+    accessToken: string;
+    answer?: {
+      toolCallId: string;
+      answers: Record<string, number | string | boolean | string[]>;
+    };
+  },
   handlers: AssistantRunHandlers
 ) {
   const path = options.retryOf
@@ -44,7 +52,6 @@ export function runAssistantRequest(
     threadId: tripId,
     url: `${API_URL}${path}`,
     headers: { Authorization: `Bearer ${options.accessToken}` },
-    fetch: (url, init) => fetch(url, { ...init, credentials: 'include' }),
     initialMessages: options.text
       ? [
           {
@@ -54,6 +61,17 @@ export function runAssistantRequest(
           },
         ]
       : [],
+    fetch: (url, init) => {
+      if (options.answer && typeof init?.body === 'string') {
+        const body = JSON.parse(init.body) as Record<string, unknown>;
+        body.answer = {
+          answers: options.answer.answers,
+          tool_call_id: options.answer.toolCallId,
+        };
+        init = { ...init, body: JSON.stringify(body) };
+      }
+      return fetch(url, { ...init, credentials: 'include' });
+    },
   });
   const tools = new Map<string, string>();
 

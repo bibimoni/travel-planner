@@ -55,7 +55,16 @@ type CreateSystemRequestParams struct {
 	Kind           string
 	Body           string
 	// Input is the AG-UI history to replay on a retry; it is stored with the request.
-	Input []model.InputMessage
+	Input         []model.InputMessage
+	CloseQuestion *CloseQuestionParams
+}
+
+// CloseQuestionParams makes consuming the sender's latest open question atomic with its next run.
+type CloseQuestionParams struct {
+	RequestID  string
+	ToolCallID string
+	Result     string
+	Status     string
 }
 
 type ToolCallRecord struct {
@@ -82,7 +91,8 @@ type FinishSystemRequestParams struct {
 	// AnswerStatus is written to the answer message; empty leaves it streaming.
 	AnswerStatus string
 	// Failure is the reason stored in result for a run that ended lỗi.
-	Failure string
+	Failure         string
+	PendingQuestion string
 }
 
 type SystemRequestRepository interface {
@@ -122,21 +132,73 @@ func (r *systemRequestRepository) Create(ctx context.Context, p CreateSystemRequ
 	if p.RetryOfID != "" {
 		row.RetryOfID = &p.RetryOfID
 	}
-	// input_messages is not in the generated schema; the repository adds it so a retry
-	// can replay the original history without trusting the client again.
-	if err := r.db.WithContext(ctx).Omit("input_messages").Create(&row).Error; err != nil {
-		return model.SystemRequest{}, fmt.Errorf("insert system request: %w", err)
-	}
-	if err := r.db.WithContext(ctx).Exec(
-		"UPDATE system_requests SET input_messages = ?::jsonb WHERE request_id = ?",
-		encodeInput(p.Input), row.RequestID).Error; err != nil {
-		return model.SystemRequest{}, fmt.Errorf("store input history: %w", err)
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if p.CloseQuestion != nil {
+			if err := closeLatestQuestion(tx, p); err != nil {
+				return err
+			}
+		}
+		// input_messages is not in the generated schema; the repository adds it so a retry
+		// can replay the original history without trusting the client again.
+		if err := tx.Omit("input_messages").Create(&row).Error; err != nil {
+			return fmt.Errorf("insert system request: %w", err)
+		}
+		if err := tx.Exec(
+			"UPDATE system_requests SET input_messages = ?::jsonb WHERE request_id = ?",
+			encodeInput(p.Input), row.RequestID).Error; err != nil {
+			return fmt.Errorf("store input history: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return model.SystemRequest{}, err
 	}
 	return model.SystemRequest{
 		ID: row.RequestID, SenderID: row.SenderID, ConversationID: row.ConversationID,
 		RetryOfID: p.RetryOfID, Visibility: p.Visibility, Kind: p.Kind, Body: p.Body,
 		Status: model.RequestProcessing, Input: p.Input, CreatedAt: time.Now(),
 	}, nil
+}
+
+// closeLatestQuestion locks the one latest open row so only one answer or typed skip wins.
+func closeLatestQuestion(tx *gorm.DB, p CreateSystemRequestParams) error {
+	close := p.CloseQuestion
+	var open struct {
+		RequestID       string `gorm:"column:request_id"`
+		ResultMessageID string `gorm:"column:result_message_id"`
+	}
+	err := tx.Table("system_requests").Select("request_id, result_message_id").
+		Where("sender_id = ? AND conversation_id = ? AND status = ? AND result->>'pending_question' IS NOT NULL",
+			p.SenderID, p.ConversationID, model.RequestCompleted).
+		Order("created_at DESC").Order("request_id DESC").Limit(1).
+		Clauses(clause.Locking{Strength: "UPDATE"}).Take(&open).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return model.ErrQuestionClosed
+		}
+		return fmt.Errorf("lock latest open question: %w", err)
+	}
+	if open.RequestID != close.RequestID {
+		return model.ErrQuestionClosed
+	}
+	result := tx.Exec(`UPDATE system_requests SET result = result - 'pending_question'
+		WHERE request_id = ? AND result->>'pending_question' = ?`, close.RequestID, close.ToolCallID)
+	if result.Error != nil {
+		return fmt.Errorf("close question %s: %w", close.ToolCallID, result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return model.ErrQuestionClosed
+	}
+	answer := tx.Table("tool_calls").Where(
+		"message_id = ? AND tool_call_id = ? AND tool_name = 'ask_user'", open.ResultMessageID, close.ToolCallID).
+		Updates(map[string]any{"result": close.Result, "status": close.Status})
+	if answer.Error != nil {
+		return fmt.Errorf("store question answer %s: %w", close.ToolCallID, answer.Error)
+	}
+	if answer.RowsAffected != 1 {
+		return model.ErrQuestionClosed
+	}
+	return nil
 }
 
 func (r *systemRequestRepository) Get(ctx context.Context, id, senderID string) (model.SystemRequest, error) {
@@ -181,11 +243,16 @@ func (r *systemRequestRepository) find(ctx context.Context, condition string, ar
 	if err != nil {
 		return nil, err
 	}
+	tools, err := r.toolCalls(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
 	requests := make([]model.SystemRequest, 0, len(rows))
 	for _, row := range rows {
 		request := row.toModel(histories[row.RequestID])
 		// The answer text lives in its AI message, not in a copy on the request.
 		request.Answer = answers[row.RequestID]
+		request.ToolCalls = tools[row.RequestID]
 		requests = append(requests, request)
 	}
 	return requests, nil
@@ -220,6 +287,43 @@ func (r *systemRequestRepository) answers(ctx context.Context, rows []systemRequ
 		}
 	}
 	return texts, nil
+}
+
+func (r *systemRequestRepository) toolCalls(ctx context.Context, rows []systemRequestRow) (map[string][]model.StoredToolCall, error) {
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row.ResultMessage != nil {
+			ids = append(ids, row.RequestID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var stored []struct {
+		RequestID string  `gorm:"column:request_id"`
+		ID        string  `gorm:"column:tool_call_id"`
+		Name      string  `gorm:"column:tool_name"`
+		Args      []byte  `gorm:"column:args"`
+		Result    *string `gorm:"column:result"`
+		Status    string  `gorm:"column:status"`
+	}
+	err := r.db.WithContext(ctx).Table("system_requests").
+		Select("system_requests.request_id, tool_calls.tool_call_id, tool_calls.tool_name, tool_calls.args, tool_calls.result, tool_calls.status").
+		Joins("JOIN tool_calls ON tool_calls.message_id = system_requests.result_message_id").
+		Where("system_requests.request_id IN ?", ids).
+		Order("tool_calls.tool_call_id").Find(&stored).Error
+	if err != nil {
+		return nil, fmt.Errorf("read request tool calls: %w", err)
+	}
+	calls := map[string][]model.StoredToolCall{}
+	for _, call := range stored {
+		item := model.StoredToolCall{ID: call.ID, Name: call.Name, Args: call.Args, Status: call.Status}
+		if call.Result != nil {
+			item.Result = *call.Result
+		}
+		calls[call.RequestID] = append(calls[call.RequestID], item)
+	}
+	return calls, nil
 }
 
 // histories reads the replayed histories of the given requests, keyed by request id.
@@ -371,6 +475,12 @@ func (r *systemRequestRepository) Finish(ctx context.Context, p FinishSystemRequ
 				return fmt.Errorf("encode failure of %s: %w", p.ID, err)
 			}
 			updates["result"] = failure
+		} else if p.PendingQuestion != "" {
+			pending, err := json.Marshal(map[string]string{"pending_question": p.PendingQuestion})
+			if err != nil {
+				return fmt.Errorf("encode pending question of %s: %w", p.ID, err)
+			}
+			updates["result"] = pending
 		}
 		result := tx.Table("system_requests").
 			Where("request_id = ? AND status = ?", p.ID, model.RequestProcessing).Updates(updates)

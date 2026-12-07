@@ -72,6 +72,24 @@ function run() {
     emit({ type: "agent_settled", aborted: false });
     return;
   }
+  if (scenario === "ask_user") {
+    const args = { questions: [{ id: "budget", prompt: "Ngân sách?", type: "vnd", required: true }] };
+    update({ type: "toolcall_start", contentIndex: 1, id: "question-1", toolName: "ask_user" });
+    update({ type: "toolcall_delta", contentIndex: 1, delta: JSON.stringify(args) });
+    update({ type: "toolcall_end", contentIndex: 1, toolCall: { id: "question-1", name: "ask_user", arguments: args } });
+    emit({ type: "tool_execution_start", toolCallId: "question-1", toolName: "ask_user", args });
+    emit({
+      type: "tool_execution_end", toolCallId: "question-1", toolName: "ask_user",
+      result: { content: [{ type: "text", text: '{"status":"pending"}' }], details: { status: "pending" } },
+      isError: false, durationMs: 1,
+    });
+    emit({ type: "turn_end", message: assistant([]), toolResults: [] });
+    update({ type: "error", reason: "error", error: "Request aborted" });
+    emit({ type: "message_end", message: { ...assistant([]), stopReason: "error", errorMessage: "Request aborted" } });
+    emit({ type: "agent_end", messages: [], willRetry: false });
+    emit({ type: "agent_settled", aborted: true });
+    return;
+  }
   text("FAQ answer");
   update({ type: "toolcall_start", contentIndex: 1, id: "call-1", toolName: "faq" });
   update({ type: "toolcall_delta", contentIndex: 1, delta: '{"q":"' });
@@ -87,9 +105,9 @@ function run() {
     durationMs: 1,
   });
   if (scenario === "toolcap") {
-    update({ type: "toolcall_start", contentIndex: 2, id: "call-2", toolName: "faq" });
-    update({ type: "toolcall_end", contentIndex: 2, toolCall: { id: "call-2", name: "faq", arguments: {} } });
-    emit({ type: "tool_execution_start", toolCallId: "call-2", toolName: "faq", args: {} });
+    update({ type: "toolcall_start", contentIndex: 2, id: "call-2", toolName: "ask_user" });
+    update({ type: "toolcall_end", contentIndex: 2, toolCall: { id: "call-2", name: "ask_user", arguments: { questions: [] } } });
+    emit({ type: "tool_execution_start", toolCallId: "call-2", toolName: "ask_user", args: { questions: [] } });
   }
   emit({ type: "turn_end", message: assistant([]), toolResults: [] });
   emit({ type: "agent_end", messages: [], willRetry: false });

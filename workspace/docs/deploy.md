@@ -163,6 +163,14 @@ There is no Gin → Harness HTTP client and no Harness port to publish:
 - Nginx explicitly returns 404 for `/internal/harness/*`, and Gin has no published host port;
 - a claimed Pi child is killed on completion, 410, cancellation, or its deadline.
 
+A general `ask_user` tool handles clarification, fixed choices, and confirmations without a blocking Pi dialog. Its run still ends `completed`; `result.pending_question` and the persisted `tool_calls` in `GET /api/v1/trips/{trip_id}/system-requests` let a browser rebuild the form after reload. The form answers through the same streaming endpoint:
+
+```json
+{"answer":{"tool_call_id":"call-id","answers":{"budget_vnd":2000000}}}
+```
+
+Gin validates every answer against the stored question (`text`, `integer`, `vnd`, `date`, `time`, `choice`, `multi_choice`, `confirm`, or `place`), replays the assistant call and tool result, and returns `409 QUESTION_CLOSED` for stale, duplicate, or another sender's question. Typing a normal request instead closes the form with every question in `skipped`. Form state lives in existing request/tool rows, not in a new request status or table. The maximum questions per call is `agent.ask_user.max_questions` in `config/harness/config.yaml`.
+
 Harness model, run timeout, concurrency, tool cap, retry/cancel/flush/HTTP intervals are in
 `config/harness/config.yaml`. Gin's claim wait/timeout, liveness TTL, queue lease, run timeout, and
 run-token TTL are in `config/api/config.yaml`. Keep Gin's run timeout below the token TTL, the queue

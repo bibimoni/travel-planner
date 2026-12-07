@@ -11,6 +11,7 @@ import (
 // It is one aggregate: the request, its stored answer and its tool calls land together.
 type SystemRequestService interface {
 	Create(ctx context.Context, senderID, conversationID, retryOfID, body string, history []model.InputMessage) (model.SystemRequest, error)
+	CreateAnswer(ctx context.Context, senderID, conversationID, body string, history []model.InputMessage, close CloseQuestionParams) (model.SystemRequest, error)
 	Get(ctx context.Context, requestID, senderID string) (model.SystemRequest, error)
 	// GetRun lets a timeout recover a run without guessing its sender from a token.
 	GetRun(ctx context.Context, requestID string) (model.SystemRequest, error)
@@ -29,6 +30,7 @@ type SystemRequestService interface {
 type (
 	AnswerTurn          = repository.AnswerTurn
 	ToolCallRecord      = repository.ToolCallRecord
+	CloseQuestionParams = repository.CloseQuestionParams
 	FinishRequestParams = repository.FinishSystemRequestParams
 )
 
@@ -45,6 +47,14 @@ func (s *systemRequestService) Create(ctx context.Context, senderID, conversatio
 		SenderID: senderID, ConversationID: conversationID, RetryOfID: retryOfID,
 		Visibility: model.RequestVisibilityPrivate, Kind: model.RequestKindQuestion,
 		Body: body, Input: history,
+	})
+}
+
+func (s *systemRequestService) CreateAnswer(ctx context.Context, senderID, conversationID, body string, history []model.InputMessage, close CloseQuestionParams) (model.SystemRequest, error) {
+	return s.requests.Create(ctx, repository.CreateSystemRequestParams{
+		SenderID: senderID, ConversationID: conversationID,
+		Visibility: model.RequestVisibilityPrivate, Kind: model.RequestKindQuestion,
+		Body: body, Input: history, CloseQuestion: &close,
 	})
 }
 
