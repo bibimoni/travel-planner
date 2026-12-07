@@ -177,7 +177,13 @@ run-token TTL are in `config/api/config.yaml`. Keep Gin's run timeout below the 
 lease above the run timeout, and the Harness HTTP timeout above Gin's claim long-poll. A solver
 wait exceeding `plans.suggest_timeout` is `ASSISTANT_UNAVAILABLE` (lỗi), not `NO_FEASIBLE_PLAN`.
 
-After changing `SYSTEM.md`, `models.json`, skills, or Harness config, refresh the named config
+Gin's `agent.context` block controls the five-block input ceiling, compaction threshold, recent/raw-tool
+windows, and summary cap. At API boot Gin reads `SYSTEM.md` and `models.json` through its read-only
+Harness config mount and requires `compact_at_tokens < max_input_tokens < contextWindow - maxTokens`
+and `keep_recent_tokens < compact_at_tokens`. Harness `max_run_tokens` caps summed input/output usage;
+summaries use the same model but no tools and the standalone `COMPACT.md` prompt.
+
+After changing `SYSTEM.md`, `COMPACT.md`, `models.json`, skills, or Harness config, refresh the named config
 volume and recreate only this deployment's sandbox. Without a host CLI, use the pinned CLI already
 in the provisioner image:
 

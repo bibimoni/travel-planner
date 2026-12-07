@@ -24,11 +24,20 @@ erDiagram
     text kind
     text body
     jsonb input_messages
+    jsonb run_context
     request_status status
     jsonb result
     uuid itinerary_id FK
     timestamptz created_at
     timestamptz finished_at
+  }
+  context_summaries {
+    text conversation_id PK,FK
+    uuid sender_id PK,FK
+    text summary
+    bigint revision
+    uuid last_folded_request_id FK
+    timestamptz updated_at
   }
   personal_requirements {
     uuid user_id PK,FK
@@ -140,6 +149,9 @@ erDiagram
   member_messages ||--o| system_requests : "source_message_id"
   system_messages ||--o| system_requests : "result_message_id"
   itinerary_plans ||--o{ system_requests : "itinerary_id"
+  conversations ||--o{ context_summaries : "conversation_id"
+  travelers ||--o{ context_summaries : "sender_id"
+  system_requests ||--o{ context_summaries : "last_folded_request_id"
   travelers ||--o{ personal_requirements : "user_id"
   trips ||--o{ personal_requirements : "trip_id"
   places ||--o{ personal_requirement_places : "place_id"

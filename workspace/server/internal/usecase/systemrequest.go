@@ -104,16 +104,18 @@ type SystemRequestConfig struct {
 	ToolNames   []string
 	DefaultPage int
 	MaxPageSize int
-	HistorySize int
 	// StreamBuffer holds relayed events between the Harness and the browser.
 	StreamBuffer int
 	RunTimeout   time.Duration
+	Context      ContextConfig
+	SystemPrompt string
 }
 
 type systemRequestUsecase struct {
 	requests  service.SystemRequestService
 	trips     service.TripService
 	members   service.MemberService
+	plans     service.PlanService
 	harness   service.HarnessService
 	journal   service.EventJournal
 	runTokens service.RunTokenService
@@ -126,6 +128,7 @@ func NewSystemRequestUsecase(
 	requests service.SystemRequestService,
 	trips service.TripService,
 	members service.MemberService,
+	plans service.PlanService,
 	harness service.HarnessService,
 	journal service.EventJournal,
 	runTokens service.RunTokenService,
@@ -138,7 +141,7 @@ func NewSystemRequestUsecase(
 		lifetime = context.Background()
 	}
 	return &systemRequestUsecase{
-		requests: requests, trips: trips, members: members,
+		requests: requests, trips: trips, members: members, plans: plans,
 		harness: harness, journal: journal, runTokens: runTokens, config: config, stopped: lifetime,
 	}
 }
@@ -205,24 +208,36 @@ func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (
 		}
 	}
 	// The sender's own history is rebuilt here, never taken from the client: another
-	// member's private requests must never reach this run.
-	history := u.trimHistory(rebuildHistory(previous, asked, body.Answer == nil, closed))
+	// member's private requests and fields must never reach this run.
+	previous = ownHistory(previous, in.UserID)
+	summary, err := u.requests.ContextSummary(ctx, trip.ConversationID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	tripBlock, err := u.tripBlock(ctx, trip, in.UserID, previous)
+	if err != nil {
+		return nil, err
+	}
+	built := buildRequestContext(u.config.SystemPrompt, tripBlock, previous, closed, asked, body.Answer == nil, summary, u.config.Context)
+	if built.OverLimit {
+		return nil, model.InvalidFields{"messages": model.RuleTooLong}
+	}
 	var request model.SystemRequest
 	if closed != nil {
-		request, err = u.requests.CreateAnswer(ctx, in.UserID, trip.ConversationID, asked, history, service.CloseQuestionParams{
+		request, err = u.requests.CreateAnswer(ctx, in.UserID, trip.ConversationID, asked, built.Input, built.Run, service.CloseQuestionParams{
 			RequestID: closed.requestID, ToolCallID: closed.toolCallID,
 			Result: closed.resultJSON(), Status: closed.status,
 		})
 	} else {
-		request, err = u.requests.Create(ctx, in.UserID, trip.ConversationID, "", asked, history)
+		request, err = u.requests.Create(ctx, in.UserID, trip.ConversationID, "", asked, built.Input, built.Run)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return u.run(ctx, request, in.UserID, trip)
+	return u.run(ctx, request, in.UserID, trip, tripBlock)
 }
 
-func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequest, userID string, trip model.Trip) (*RequestStream, error) {
+func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequest, userID string, trip model.Trip, tripBlock string) (*RequestStream, error) {
 	token, err := u.runTokens.Sign(ctx, service.RunToken{
 		RequestID: request.ID, UserID: userID, TripID: trip.ID, Tools: u.config.ToolNames,
 	})
@@ -253,7 +268,7 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 
 	deadline := time.Now().Add(u.config.RunTimeout)
 	if err := u.harness.Queue(runCtx, service.RunMessage{
-		RunID: request.ID, RunToken: token, Input: u.runBody(request), Deadline: deadline,
+		RunID: request.ID, RunToken: token, Input: u.runBody(request, tripBlock), Deadline: deadline,
 	}); err != nil {
 		logger.Get(ctx).Error().Err(err).Msg("queue system request run")
 		stopRun()
@@ -285,16 +300,27 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 
 // runBody is the AG-UI RunAgentInput the Harness receives: the stored history, and the
 // run and thread ids the client already used.
-func (u *systemRequestUsecase) runBody(request model.SystemRequest) []byte {
-	body, err := json.Marshal(map[string]any{
-		"threadId":       request.ConversationID,
-		"runId":          request.ID,
-		"state":          map[string]any{},
-		"messages":       request.Input,
-		"tools":          u.config.ToolNames,
-		"context":        []any{},
-		"forwardedProps": map[string]any{},
-	})
+func (u *systemRequestUsecase) runBody(request model.SystemRequest, tripBlock string) []byte {
+	messages := append([]model.InputMessage{}, request.RunContext.Recent...)
+	messages = append(messages, request.RunContext.NewTurn...)
+	payload := map[string]any{
+		"threadId": request.ConversationID, "runId": request.ID, "state": map[string]any{},
+		"messages": messages, "tools": u.config.ToolNames, "context": []any{},
+		"forwardedProps": map[string]any{}, "trip_context": tripBlock,
+		"max_input_tokens": u.config.Context.MaxInputTokens,
+	}
+	if request.RunContext.Summary != "" {
+		payload["context_summary"] = request.RunContext.Summary
+	}
+	if len(request.RunContext.Fold) > 0 {
+		payload["previous_summary"] = request.RunContext.Summary
+		payload["context_summary_revision"] = request.RunContext.SummaryRevision
+		payload["fold"] = request.RunContext.Fold
+		payload["recent"] = request.RunContext.Recent
+		payload["last_folded_request_id"] = request.RunContext.LastFoldedRequestID
+		payload["summary_max_tokens"] = u.config.Context.SummaryMaxTokens
+	}
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return []byte("{}")
 	}
@@ -518,7 +544,17 @@ func (u *systemRequestUsecase) ReportEvents(ctx context.Context, in *EventsInput
 	if err != nil {
 		return err
 	}
-	if !accepted || !terminal {
+	if !accepted {
+		return nil
+	}
+	for _, event := range events {
+		if service.EventType(event) == "CUSTOM" {
+			if err := u.storeContextSummary(ctx, in, event); err != nil {
+				return err
+			}
+		}
+	}
+	if !terminal {
 		// Nonterminal fanout happened in the journal's atomic append. A batch that lost
 		// the terminal race is already represented by the winner and must not be repeated.
 		return nil
@@ -541,6 +577,36 @@ func (u *systemRequestUsecase) ReportEvents(ctx context.Context, in *EventsInput
 		logger.Get(ctx).Error().Err(err).Msg("publish run events")
 	}
 	return nil
+}
+
+func (u *systemRequestUsecase) storeContextSummary(ctx context.Context, in *EventsInput, event []byte) error {
+	var custom struct {
+		Name  string `json:"name"`
+		Value struct {
+			Summary             string `json:"summary"`
+			LastFoldedRequestID string `json:"last_folded_request_id"`
+			BaseRevision        int64  `json:"base_revision"`
+		} `json:"value"`
+	}
+	if err := json.Unmarshal(event, &custom); err != nil || custom.Name != "context_summary" {
+		return nil
+	}
+	request, err := u.requests.Get(ctx, in.RequestID, in.Run.UserID)
+	if err != nil {
+		return err
+	}
+	if custom.Value.Summary == "" || custom.Value.LastFoldedRequestID == "" ||
+		len(request.RunContext.Fold) == 0 ||
+		custom.Value.LastFoldedRequestID != request.RunContext.LastFoldedRequestID ||
+		custom.Value.BaseRevision != request.RunContext.SummaryRevision {
+		return fmt.Errorf("context_summary does not match run %s", in.RequestID)
+	}
+	_, err = u.requests.StoreContextSummary(ctx, service.StoreContextSummaryParams{
+		ConversationID: request.ConversationID, SenderID: request.SenderID,
+		Summary: custom.Value.Summary, BaseRevision: custom.Value.BaseRevision,
+		LastFoldedRequestID: custom.Value.LastFoldedRequestID,
+	})
+	return err
 }
 
 // RunStatus answers the Harness's cancel poll: only "still processing" keeps a child alive.
@@ -675,11 +741,19 @@ func (u *systemRequestUsecase) Retry(ctx context.Context, in *RetryRequestInput)
 	if original.Status != model.RequestFailed && original.Status != model.RequestCancelled {
 		return nil, model.ErrRequestNotRetryable
 	}
-	request, err := u.requests.Create(ctx, in.UserID, trip.ConversationID, original.ID, original.Body, original.Input)
+	previous, err := u.requests.ListBySender(ctx, trip.ConversationID, in.UserID)
 	if err != nil {
 		return nil, err
 	}
-	stream, err := u.run(ctx, request, in.UserID, trip)
+	tripBlock, err := u.tripBlock(ctx, trip, in.UserID, ownHistory(previous, in.UserID))
+	if err != nil {
+		return nil, err
+	}
+	request, err := u.requests.Create(ctx, in.UserID, trip.ConversationID, original.ID, original.Body, original.Input, original.RunContext)
+	if err != nil {
+		return nil, err
+	}
+	stream, err := u.run(ctx, request, in.UserID, trip, tripBlock)
 	if err != nil {
 		return nil, err
 	}
@@ -786,51 +860,16 @@ func skippedQuestion(request model.SystemRequest, toolCallID string) (*questionC
 	return nil, model.ErrQuestionClosed
 }
 
-// rebuildHistory replays stored assistant calls and tool answers as standard AG-UI turns.
-func rebuildHistory(previous []model.SystemRequest, asked string, appendUser bool, closed *questionCompletion) []model.InputMessage {
-	history := make([]model.InputMessage, 0, len(previous)*2+1)
-	for _, request := range previous {
-		answerRun := len(request.Input) > 0 && request.Input[len(request.Input)-1].Role == "tool"
-		if !answerRun {
-			history = append(history, model.InputMessage{ID: request.ID + ":asked", Role: "user", Content: request.Body})
-		}
-		if request.Answer != "" || len(request.ToolCalls) > 0 {
-			assistant := model.InputMessage{ID: request.ID + ":answer", Role: "assistant", Content: request.Answer}
-			toolAnswers := make([]model.InputMessage, 0, len(request.ToolCalls))
-			for _, call := range request.ToolCalls {
-				args := string(call.Args)
-				if args == "" {
-					args = "{}"
-				}
-				assistant.ToolCalls = append(assistant.ToolCalls, model.InputToolCall{
-					ID: call.ID, Type: "function",
-					Function: model.InputToolCallFunction{Name: call.Name, Arguments: args},
-				})
-				result := call.Result
-				if closed != nil && closed.requestID == request.ID && closed.toolCallID == call.ID {
-					result = closed.resultJSON()
-				}
-				if result != "" {
-					toolAnswers = append(toolAnswers, model.InputMessage{
-						ID: request.ID + ":tool:" + call.ID, Role: "tool", ToolCallID: call.ID, Content: result,
-					})
-				}
-			}
-			history = append(history, assistant)
-			history = append(history, toolAnswers...)
-		}
+func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, senderID string, previous []model.SystemRequest) (string, error) {
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return "", err
 	}
-	if appendUser {
-		history = append(history, model.InputMessage{ID: uuid.NewString(), Role: "user", Content: asked})
+	kept, err := u.plans.ListKept(ctx, trip.ID)
+	if err != nil {
+		return "", err
 	}
-	return history
-}
-
-func (u *systemRequestUsecase) trimHistory(history []model.InputMessage) []model.InputMessage {
-	if size := u.config.HistorySize; size > 0 && len(history) > size {
-		return history[len(history)-size:]
-	}
-	return history
+	return buildTripBlock(trip, len(members), kept, previous, senderID), nil
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

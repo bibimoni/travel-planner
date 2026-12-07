@@ -42,6 +42,7 @@ DROP TABLE IF EXISTS "personal_requirement_place_types" CASCADE;
 DROP TABLE IF EXISTS "personal_requirement_shared_fields" CASCADE;
 DROP TABLE IF EXISTS "personal_requirement_date_ranges" CASCADE;
 DROP TABLE IF EXISTS "personal_requirements" CASCADE;
+DROP TABLE IF EXISTS "context_summaries" CASCADE;
 DROP TABLE IF EXISTS "system_requests" CASCADE;
 DROP TABLE IF EXISTS "notifications" CASCADE;
 DROP TABLE IF EXISTS "message_references" CASCADE;

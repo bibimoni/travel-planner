@@ -50,6 +50,9 @@ type Application struct {
 }
 
 func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
+	if err := cfg.LoadAgentContext(); err != nil {
+		return nil, err
+	}
 	mailer := options.Mailer
 	if mailer == nil {
 		mailer = platform.NewSMTPMailer(platform.SMTPConfig{
@@ -125,12 +128,6 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	if lifetime == nil {
 		lifetime = context.Background()
 	}
-	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, harnessSvc, eventJournal, runTokenSvc,
-		usecase.SystemRequestConfig{
-			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
-			MaxPageSize: cfg.Requests.MaxPageSize, HistorySize: cfg.Requests.HistorySize,
-			StreamBuffer: cfg.Harness.StreamBuffer, RunTimeout: cfg.Harness.Timeout,
-		}, lifetime)
 	faqSvc := service.NewFAQService(cfg.Requests.FAQPath)
 
 	planRepo := repository.NewPlanRepository(db)
@@ -142,6 +139,18 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Defaults: instanceDefaults(cfg), SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
 		})
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
+		usecase.SystemRequestConfig{
+			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
+			MaxPageSize:  cfg.Requests.MaxPageSize,
+			StreamBuffer: cfg.Harness.StreamBuffer, RunTimeout: cfg.Harness.Timeout,
+			SystemPrompt: cfg.Agent.Context.SystemPrompt,
+			Context: usecase.ContextConfig{
+				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
+				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
+				RawToolResults: cfg.Agent.Context.RawToolResults,
+			},
+		}, lifetime)
 	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, cfg.Plans.MaxDays)
 	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
 		planSvc, usecase.PlanCollectorConfig{

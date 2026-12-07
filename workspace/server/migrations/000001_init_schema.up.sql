@@ -460,11 +460,23 @@ CREATE TABLE "system_requests" (
   "kind" text NOT NULL,
   "body" text,
   "input_messages" jsonb NOT NULL DEFAULT ('[]'::jsonb),
+  "run_context" jsonb NOT NULL DEFAULT ('{}'::jsonb),
   "status" request_status NOT NULL DEFAULT 'processing',
   "result" jsonb,
   "itinerary_id" uuid,
   "created_at" timestamptz NOT NULL DEFAULT (now()),
   "finished_at" timestamptz
+);
+
+CREATE TABLE "context_summaries" (
+  "conversation_id" text,
+  "sender_id" uuid,
+  "summary" text NOT NULL,
+  "revision" bigint NOT NULL DEFAULT 1,
+  "last_folded_request_id" uuid NOT NULL,
+  "updated_at" timestamptz NOT NULL DEFAULT (now()),
+  CONSTRAINT "context_summaries_revision_positive" CHECK (revision > 0),
+  PRIMARY KEY ("conversation_id", "sender_id")
 );
 
 CREATE TABLE "personal_requirements" (
@@ -1030,7 +1042,15 @@ COMMENT ON COLUMN "system_requests"."result_message_id" IS 'đăng kết quả: 
 
 COMMENT ON COLUMN "system_requests"."input_messages" IS 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa';
 
+COMMENT ON COLUMN "system_requests"."run_context" IS 'snapshot summary/fold/recent của run; retry dùng lại đúng summary của run gốc';
+
 COMMENT ON COLUMN "system_requests"."itinerary_id" IS 'phương án yêu cầu này lập ra';
+
+COMMENT ON TABLE "context_summaries" IS 'TÓM TẮT NGỮ CẢNH bằng Pi; mỗi KHÁCH DU LỊCH trong mỗi HỘI THOẠI có một checkpoint';
+
+COMMENT ON COLUMN "context_summaries"."revision" IS 'chỉ chấp nhận cập nhật nối tiếp đúng revision đã gửi cho run';
+
+COMMENT ON COLUMN "context_summaries"."last_folded_request_id" IS 'request cuối đã đưa vào bản tóm tắt';
 
 COMMENT ON TABLE "personal_requirements" IS 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)';
 
@@ -1273,6 +1293,12 @@ ALTER TABLE "system_requests" ADD FOREIGN KEY ("source_message_id") REFERENCES "
 ALTER TABLE "system_requests" ADD FOREIGN KEY ("result_message_id") REFERENCES "system_messages" ("message_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "system_requests" ADD FOREIGN KEY ("itinerary_id") REFERENCES "itinerary_plans" ("itinerary_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "context_summaries" ADD FOREIGN KEY ("conversation_id") REFERENCES "conversations" ("conversation_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "context_summaries" ADD FOREIGN KEY ("sender_id") REFERENCES "travelers" ("user_id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "context_summaries" ADD FOREIGN KEY ("last_folded_request_id") REFERENCES "system_requests" ("request_id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "personal_requirements" ADD FOREIGN KEY ("user_id") REFERENCES "travelers" ("user_id") DEFERRABLE INITIALLY IMMEDIATE;
 

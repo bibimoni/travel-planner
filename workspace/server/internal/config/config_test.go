@@ -27,7 +27,6 @@ storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, ava
 requests:
   default_page_size: 20
   max_page_size: 50
-  history_size: 40
   heartbeat_interval: 25s
   faq_path: /config/api/faq.md
 plans:
@@ -40,7 +39,16 @@ plans:
     lodging_vnd: 300000
   worker_config_path: ../../../config/worker/config.yaml
 harness: {claim_wait: 25s, claim_timeout: 60s, liveness_ttl: 60s, queue_lease: 150s, poll_interval: 100ms, timeout: 130s, stream_buffer: 64}
-agent: {run_token_ttl: 150s}
+agent:
+  run_token_ttl: 150s
+  context:
+    max_input_tokens: 600
+    compact_at_tokens: 400
+    keep_recent_tokens: 100
+    summary_max_tokens: 50
+    raw_tool_results: 2
+    system_prompt_path: ../../../config/harness/SYSTEM.md
+    models_path: ../../../config/harness/models.json
 notifications:
   stream_buffer_size: 64
   default_page_size: 20
@@ -166,7 +174,6 @@ func TestTunableValidation(t *testing.T) {
 		{name: "cors.max_age", setting: "max_age: 12h"},
 		{name: "requests.default_page_size", setting: "default_page_size: 20"},
 		{name: "requests.max_page_size", setting: "max_page_size: 50"},
-		{name: "requests.history_size", setting: "history_size: 40"},
 		{name: "requests.heartbeat_interval", setting: "heartbeat_interval: 25s"},
 		{name: "harness.claim_wait", setting: "claim_wait: 25s"},
 		{name: "harness.claim_timeout", setting: "claim_timeout: 60s"},
@@ -176,6 +183,10 @@ func TestTunableValidation(t *testing.T) {
 		{name: "harness.timeout", setting: "timeout: 130s"},
 		{name: "harness.stream_buffer", setting: "stream_buffer: 64"},
 		{name: "agent.run_token_ttl", setting: "run_token_ttl: 150s"},
+		{name: "agent.context.max_input_tokens", setting: "max_input_tokens: 600"},
+		{name: "agent.context.compact_at_tokens", setting: "compact_at_tokens: 400"},
+		{name: "agent.context.keep_recent_tokens", setting: "keep_recent_tokens: 100"},
+		{name: "agent.context.summary_max_tokens", setting: "summary_max_tokens: 50"},
 		{name: "plans.max_days", setting: "max_days: 7"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -217,7 +228,7 @@ func TestTunableValidation(t *testing.T) {
 	})
 
 	t.Run("request page size cannot exceed its maximum", func(t *testing.T) {
-		body := strings.Replace(validTestConfig, "max_page_size: 50\n  history_size", "max_page_size: 10\n  history_size", 1)
+		body := strings.Replace(validTestConfig, "max_page_size: 50\n  heartbeat_interval: 25s\n  faq_path", "max_page_size: 10\n  heartbeat_interval: 25s\n  faq_path", 1)
 		_, err := config.Load(writeYAML(t, body), "missing.env")
 		assert.ErrorContains(t, err, "requests.default_page_size must not exceed requests.max_page_size")
 	})

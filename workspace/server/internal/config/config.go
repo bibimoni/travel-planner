@@ -167,7 +167,6 @@ type NotificationEmail struct {
 type Requests struct {
 	DefaultPageSize   int           `koanf:"default_page_size"`
 	MaxPageSize       int           `koanf:"max_page_size"`
-	HistorySize       int           `koanf:"history_size"`
 	HeartbeatInterval time.Duration `koanf:"heartbeat_interval"`
 	FAQPath           string        `koanf:"faq_path"`
 	Tools             []string      `koanf:"tools"`
@@ -257,6 +256,19 @@ type Harness struct {
 type Agent struct {
 	RunTokenTTL    time.Duration `koanf:"run_token_ttl"`
 	RunTokenSecret string        `koanf:"run_token_secret"` // secret: set HARMOTREK_AGENT__RUN_TOKEN_SECRET
+	Context        AgentContext  `koanf:"context"`
+}
+
+// AgentContext bounds one fresh run against the selected Pi model's real limits.
+type AgentContext struct {
+	MaxInputTokens   int    `koanf:"max_input_tokens"`
+	CompactAtTokens  int    `koanf:"compact_at_tokens"`
+	KeepRecentTokens int    `koanf:"keep_recent_tokens"`
+	SummaryMaxTokens int    `koanf:"summary_max_tokens"`
+	RawToolResults   int    `koanf:"raw_tool_results"`
+	SystemPromptPath string `koanf:"system_prompt_path"`
+	ModelsPath       string `koanf:"models_path"`
+	SystemPrompt     string `koanf:"-"`
 }
 
 type CORS struct {
@@ -318,6 +330,7 @@ func envKey(key, value string) (string, any) {
 
 func (c Config) validate() error {
 	var errs []error
+	errs = append(errs, validateAgentContext(c.Agent.Context))
 	if c.Database.URL == "" {
 		errs = append(errs, errors.New("database.url is empty: set HARMOTREK_DATABASE__URL in .env or the environment"))
 	}
@@ -357,7 +370,6 @@ func (c Config) validate() error {
 		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
 		"requests.default_page_size":             c.Requests.DefaultPageSize,
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
-		"requests.history_size":                  c.Requests.HistorySize,
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 		"plans.max_days":                         c.Plans.MaxDays,
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,

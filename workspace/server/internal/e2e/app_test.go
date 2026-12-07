@@ -198,8 +198,14 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	cfg.Harness.ClaimTimeout = 3 * time.Second
 	cfg.Harness.LivenessTTL = time.Minute
 	cfg.Harness.QueueLease = time.Minute
+	// Tests which intentionally leave a retry unanswered must not wait the production deadline.
+	cfg.Harness.Timeout = 5 * time.Second
 	for _, change := range adjust {
 		change(&cfg)
+	}
+	if harnessConfig, err := filepath.Abs("../../../config/harness"); err == nil {
+		cfg.Agent.Context.SystemPromptPath = filepath.Join(harnessConfig, "SYSTEM.md")
+		cfg.Agent.Context.ModelsPath = filepath.Join(harnessConfig, "models.json")
 	}
 
 	migrations, err := filepath.Abs("../../migrations")

@@ -68,6 +68,7 @@ type SystemRequest struct {
 	ToolCalls  []StoredToolCall
 	Result     json.RawMessage
 	Input      []InputMessage
+	RunContext RequestRunContext
 	CreatedAt  time.Time
 	FinishedAt *time.Time
 }

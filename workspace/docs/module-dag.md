@@ -96,6 +96,7 @@ graph LR
   MemberService --> SystemRequestUC
   HarnessService --> SystemRequestUC
   RunTokenService --> SystemRequestUC
+  PlanService --> SystemRequestUC
 
   FAQService --> AgentToolUC
   RunTokenService --> AgentToolUC

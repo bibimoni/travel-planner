@@ -313,6 +313,7 @@ func newReplicaApp(t *testing.T, shared *testApp, adjust ...func(*config.Config)
 	cfg.Redis.URL = shared.redisURL
 	cfg.Agent.RunTokenSecret = shared.TokenSecret
 	cfg.Agent.RunTokenTTL = shared.TokenTTL
+	cfg.Agent.Context = shared.config.Agent.Context
 	cfg.Harness = shared.config.Harness
 	cfg.Requests.FAQPath = shared.config.Requests.FAQPath
 	for _, change := range adjust {

@@ -23,6 +23,7 @@ type systemRequestRow struct {
 	Body           *string             `gorm:"column:body"`
 	Status         model.RequestStatus `gorm:"column:status"`
 	Result         []byte              `gorm:"column:result"`
+	RunContext     string              `gorm:"column:run_context"`
 	CreatedAt      time.Time           `gorm:"column:created_at;default:now()"`
 	FinishedAt     *time.Time          `gorm:"column:finished_at"`
 }
@@ -34,6 +35,10 @@ func (r systemRequestRow) toModel(messages []model.InputMessage) model.SystemReq
 		ID: r.RequestID, SenderID: r.SenderID, ConversationID: r.ConversationID, Visibility: r.Visibility,
 		Kind: r.Kind, Status: r.Status, Result: r.Result, Input: messages,
 		CreatedAt: r.CreatedAt, FinishedAt: r.FinishedAt,
+	}
+	_ = json.Unmarshal([]byte(r.RunContext), &request.RunContext)
+	if len(request.RunContext.Recent) == 0 && len(request.RunContext.NewTurn) == 0 {
+		request.RunContext.Recent = messages
 	}
 	if r.Body != nil {
 		request.Body = *r.Body
@@ -56,6 +61,7 @@ type CreateSystemRequestParams struct {
 	Body           string
 	// Input is the AG-UI history to replay on a retry; it is stored with the request.
 	Input         []model.InputMessage
+	RunContext    model.RequestRunContext
 	CloseQuestion *CloseQuestionParams
 }
 
@@ -65,6 +71,14 @@ type CloseQuestionParams struct {
 	ToolCallID string
 	Result     string
 	Status     string
+}
+
+type StoreContextSummaryParams struct {
+	ConversationID      string
+	SenderID            string
+	BaseRevision        int64
+	Summary             string
+	LastFoldedRequestID string
 }
 
 type ToolCallRecord struct {
@@ -102,6 +116,9 @@ type SystemRequestRepository interface {
 	GetRun(ctx context.Context, id string) (model.SystemRequest, error)
 	// ListBySender returns the sender's own requests of one hội thoại, oldest first.
 	ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error)
+	ContextSummary(ctx context.Context, conversationID, senderID string) (model.ContextSummary, error)
+	// StoreContextSummary accepts only the next revision of the snapshot this run used.
+	StoreContextSummary(ctx context.Context, p StoreContextSummaryParams) (bool, error)
 	// OpenFor reports whether this request, sent by this person, in this chuyến đi, is
 	// still processing.
 	OpenFor(ctx context.Context, id, senderID, tripID string) (bool, error)
@@ -128,6 +145,7 @@ func (r *systemRequestRepository) Create(ctx context.Context, p CreateSystemRequ
 	row := systemRequestRow{
 		SenderID: p.SenderID, ConversationID: p.ConversationID, Visibility: p.Visibility,
 		Kind: p.Kind, Body: nullable(p.Body), Status: model.RequestProcessing,
+		RunContext: encodeRunContext(p.RunContext),
 	}
 	if p.RetryOfID != "" {
 		row.RetryOfID = &p.RetryOfID
@@ -156,7 +174,7 @@ func (r *systemRequestRepository) Create(ctx context.Context, p CreateSystemRequ
 	return model.SystemRequest{
 		ID: row.RequestID, SenderID: row.SenderID, ConversationID: row.ConversationID,
 		RetryOfID: p.RetryOfID, Visibility: p.Visibility, Kind: p.Kind, Body: p.Body,
-		Status: model.RequestProcessing, Input: p.Input, CreatedAt: time.Now(),
+		Status: model.RequestProcessing, Input: p.Input, RunContext: p.RunContext, CreatedAt: time.Now(),
 	}, nil
 }
 
@@ -225,6 +243,38 @@ func (r *systemRequestRepository) GetRun(ctx context.Context, id string) (model.
 
 func (r *systemRequestRepository) ListBySender(ctx context.Context, conversationID, senderID string) ([]model.SystemRequest, error) {
 	return r.find(ctx, "conversation_id = ? AND sender_id = ?", conversationID, senderID)
+}
+
+func (r *systemRequestRepository) ContextSummary(ctx context.Context, conversationID, senderID string) (model.ContextSummary, error) {
+	var row struct {
+		Summary             string `gorm:"column:summary"`
+		Revision            int64  `gorm:"column:revision"`
+		LastFoldedRequestID string `gorm:"column:last_folded_request_id"`
+	}
+	err := r.db.WithContext(ctx).Table("context_summaries").
+		Where("conversation_id = ? AND sender_id = ?", conversationID, senderID).Take(&row).Error
+	if err == gorm.ErrRecordNotFound {
+		return model.ContextSummary{}, nil
+	}
+	if err != nil {
+		return model.ContextSummary{}, fmt.Errorf("read context summary: %w", err)
+	}
+	return model.ContextSummary{Text: row.Summary, Revision: row.Revision, LastFoldedRequestID: row.LastFoldedRequestID}, nil
+}
+
+func (r *systemRequestRepository) StoreContextSummary(ctx context.Context, p StoreContextSummaryParams) (bool, error) {
+	result := r.db.WithContext(ctx).Exec(`INSERT INTO context_summaries
+		(conversation_id, sender_id, summary, revision, last_folded_request_id, updated_at)
+		VALUES (?, ?, ?, ?, ?, now())
+		ON CONFLICT (conversation_id, sender_id) DO UPDATE SET
+		summary = EXCLUDED.summary, revision = EXCLUDED.revision,
+		last_folded_request_id = EXCLUDED.last_folded_request_id, updated_at = now()
+		WHERE context_summaries.revision = ?`,
+		p.ConversationID, p.SenderID, p.Summary, p.BaseRevision+1, p.LastFoldedRequestID, p.BaseRevision)
+	if result.Error != nil {
+		return false, fmt.Errorf("store context summary: %w", result.Error)
+	}
+	return result.RowsAffected == 1, nil
 }
 
 // find reads requests together with the history column the migration added.
@@ -498,6 +548,14 @@ func (r *systemRequestRepository) Finish(ctx context.Context, p FinishSystemRequ
 			Updates(map[string]any{"status": p.AnswerStatus, "finished_at": time.Now()}).Error
 	})
 	return finished, err
+}
+
+func encodeRunContext(run model.RequestRunContext) string {
+	encoded, err := json.Marshal(run)
+	if err != nil {
+		return "{}"
+	}
+	return string(encoded)
 }
 
 // encodeInput stores the replayed history as jsonb.

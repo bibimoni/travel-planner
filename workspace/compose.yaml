@@ -63,6 +63,8 @@ services:
     command: ["-config", "/config/api/config.yaml"]
     volumes:
       - ./config/api:/config/api:ro
+      # API counts the actual SYSTEM prompt and validates the deployed model limits at boot.
+      - ./config/harness:/config/harness:ro
       # The instance builder reads solver.money_unit_vnd here: one money unit, three readers.
       - ./config/worker:/config/worker:ro
     environment:
@@ -129,6 +131,7 @@ services:
               "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
     volumes:
       - ./config/api:/config/api:ro
+      - ./config/harness:/config/harness:ro
       - ./config/worker:/config/worker:ro
       - ./seed/hoankiem:/seed/hoankiem:ro
     environment:

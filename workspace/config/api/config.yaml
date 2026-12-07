@@ -89,7 +89,6 @@ notifications:
 requests:
   default_page_size: 20
   max_page_size: 50
-  history_size: 40          # own turns replayed to the Harness; the tail is kept
   heartbeat_interval: 25s
   faq_path: /config/api/faq.md
   # Tools a run token may carry; the Harness must offer the same names.
@@ -177,6 +176,21 @@ harness:
 agent:
   # Must exceed harness.timeout: a run's tool calls must not outlive its token.
   run_token_ttl: 150s
+  context:
+    # Ceiling for SYSTEM + trip + summary + recent + new turn, estimated as UTF-16 chars / 4.
+    max_input_tokens: 180000
+    # Above this estimate Gin asks for compaction; must stay below max_input_tokens.
+    compact_at_tokens: 160000
+    # Approximate token budget of raw turns retained while older turns are folded; below compact_at_tokens.
+    keep_recent_tokens: 24000
+    # One no-tools COMPACT.md completion may emit at most this many tokens.
+    summary_max_tokens: 4096
+    # Only this many newest turns retain full tool output; older output becomes one conclusion line.
+    raw_tool_results: 3
+    # Read at boot so the actual first block is counted; mounted from config/harness.
+    system_prompt_path: /config/harness/SYSTEM.md
+    # Boot requires max_input_tokens < contextWindow - maxTokens for every deployed model here.
+    models_path: /config/harness/models.json
   # run_token_secret comes from HARMOTREK_AGENT__RUN_TOKEN_SECRET.
 
 # redis.url comes from HARMOTREK_REDIS__URL.

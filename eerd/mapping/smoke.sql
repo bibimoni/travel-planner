@@ -78,8 +78,14 @@ INSERT INTO system_messages (message_id, type) VALUES ('$e2', 'ai');
 INSERT INTO ai_messages (message_id, agui_message_id) VALUES ('$e2', 'msg-1');
 INSERT INTO tool_calls (message_id, tool_call_id, tool_name, status) VALUES ('$e2', 'call-1', 'search_places', 'done');
 INSERT INTO message_references (message_id, ref_id) VALUES ('$e1', 'b0000000-0000-0000-0000-000000000001');
-INSERT INTO system_requests (sender_id, conversation_id, visibility, kind, source_message_id, result_message_id) VALUES
-  ('a0000000-0000-0000-0000-000000000000', '!room:harmotrek', 'public', 'gợi ý phương án', '$e1', '$e2');
+INSERT INTO system_requests (request_id, sender_id, conversation_id, visibility, kind, source_message_id, result_message_id) VALUES
+  ('1a000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', '!room:harmotrek', 'public', 'gợi ý phương án', '$e1', '$e2');
+INSERT INTO context_summaries (conversation_id, sender_id, summary, last_folded_request_id) VALUES
+  ('!room:harmotrek', 'a0000000-0000-0000-0000-000000000000', '## Mục tiêu\n- Lên lịch 2 ngày', '1a000000-0000-0000-0000-000000000000');
+SELECT pg_temp.expect_fail('context summary revision must stay positive',
+  $q$UPDATE context_summaries SET revision = 0 WHERE conversation_id = '!room:harmotrek'$q$);
+SELECT pg_temp.expect_fail('one context summary per sender and hội thoại',
+  $q$INSERT INTO context_summaries (conversation_id, sender_id, summary, last_folded_request_id) VALUES ('!room:harmotrek', 'a0000000-0000-0000-0000-000000000000', 'duplicate', '1a000000-0000-0000-0000-000000000000')$q$);
 
 -- ── Pages 5–6: place, plan as the trip schedule, reference trip ──
 INSERT INTO places (place_id, ref_id, name, location) VALUES
