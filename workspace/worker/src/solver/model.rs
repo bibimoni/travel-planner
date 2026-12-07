@@ -137,6 +137,7 @@ pub struct RawPlace {
 fn per_person_kind() -> String { "per_person".into() }
 fn inf_cap() -> f64 { f64::INFINITY }
 
+#[derive(Clone)]
 pub struct Instance {
     pub iid: String,
     pub places: Vec<RawPlace>,      // index = internal idx

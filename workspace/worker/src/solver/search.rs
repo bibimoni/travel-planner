@@ -679,7 +679,7 @@ pub fn alns_solve(
     max_iter: Option<usize>,
     time_limit_s: Option<f64>,
     progress: bool,
-) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
     let n = s.poi_idx.len().max(1);
@@ -715,10 +715,12 @@ pub fn alns_solve(
     let cooling = (1e-3f64).powf(1.0 / max_iter as f64);
     let t_start = std::time::Instant::now();
     let pstep = (max_iter / 100).max(1);
+    let mut timed_out = false;
 
     for it in 0..max_iter {
         if let Some(limit) = time_limit_s {
             if t_start.elapsed().as_secs_f64() > limit {
+                timed_out = true;
                 break;
             }
         }
@@ -799,5 +801,5 @@ pub fn alns_solve(
 
     // strict final evaluation (mandatory coverage + night pins enforced)
     let final_ev = s.evaluate(inst, &best_routes, &best_bases);
-    (best_routes, best_bases, final_ev)
+    (best_routes, best_bases, final_ev, timed_out)
 }

@@ -19,8 +19,27 @@ pub struct Output {
     pub status: OutputStatus,
     /// The solver's reason when `status` is not `feasible`.
     pub reason: Option<String>,
+    pub constraint: Option<InfeasibleConstraint>,
+    pub relax: Vec<Relaxation>,
     pub plans: Vec<Plan>,
     pub metadata: Metadata,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum InfeasibleConstraint {
+    Budget,
+    Time,
+    MustVisit,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Relaxation {
+    pub field: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drop: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -85,6 +104,8 @@ impl Output {
             plan_id: String::new(),
             status: OutputStatus::NoFeasiblePlan,
             reason: Some(reason.into()),
+            constraint: None,
+            relax: Vec::new(),
             plans: Vec::new(),
             metadata,
         }
@@ -97,7 +118,8 @@ mod tests {
 
     #[test]
     fn job_round_trips_through_the_messages_gin_writes() {
-        let raw = r#"{"plan_id":"p-1","trip_id":"t-1","instance":{"schema":"spip-instance/1","id":"i"}}"#;
+        let raw =
+            r#"{"plan_id":"p-1","trip_id":"t-1","instance":{"schema":"spip-instance/1","id":"i"}}"#;
         let job: Job = serde_json::from_str(raw).unwrap();
         assert_eq!(job.plan_id, "p-1");
         assert_eq!(job.instance["id"], "i");
@@ -109,7 +131,11 @@ mod tests {
     fn output_status_uses_snake_case_on_the_wire() {
         let out = Output::no_feasible_plan(
             "no window fits",
-            Metadata { method: "alns".into(), seed: 1, wall_time_s: 0.0 },
+            Metadata {
+                method: "alns".into(),
+                seed: 1,
+                wall_time_s: 0.0,
+            },
         );
         let text = serde_json::to_string(&out).unwrap();
         assert!(text.contains(r#""status":"no_feasible_plan""#), "{text}");

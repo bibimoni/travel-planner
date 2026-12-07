@@ -67,6 +67,8 @@ One list entry of `plan:solve:results`, JSON:
   "plan_id": "the job's plan_id",
   "status": "feasible" | "no_feasible_plan",
   "reason": "null, or why no plan could be shown (relax budget / days / must-visits)",
+  "constraint": "null, or budget | time | must_visit",
+  "relax": [{ "field": "budget_vnd", "to": 620000 }],
   "plans": [                                   // exactly one while solver.k = 1
     {
       "days": [
@@ -88,7 +90,11 @@ One list entry of `plan:solve:results`, JSON:
   need once the trip's own dates are known.
 - `money` is in money units; multiply by `money_unit_vnd` for VND.
 - `status = "no_feasible_plan"` with an empty `plans` list is a valid answer, not an
-  error: Gin turns it into `NO_FEASIBLE_PLAN` with `reason` as the message.
+  error: Gin maps `constraint` to a typed reason and presents `relax` to the agent. The worker
+  retains only relaxations whose relaxed instance passes the evaluator; budget removes optional
+  stops before computing the mandatory cost, days are increased one at a time, and must-visits
+  are dropped one at a time.
+- An ALNS time limit exhausted without a feasible plan is a job error, not `no_feasible_plan`.
 - Feasibility is the vendored evaluator's verdict (`src/solver/eval.rs`, SPEC_CORE §4
   F1–F8): a plan is emitted only when it passes, so `status = "feasible"` means the
   solver's own hard constraints hold. There is no second checker in the worker (the
