@@ -24,6 +24,7 @@ import {
 import {
   useNotifications,
   useOpenNotification,
+  useNotificationStream,
 } from '@/modules/notifications/services/notifications.query';
 
 /**
@@ -35,6 +36,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const list = useNotifications();
+  useNotificationStream();
 
   const items = list.data ?? [];
   const unread = items.filter(n => !n.read).length;

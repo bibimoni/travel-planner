@@ -28,11 +28,14 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Environment variables
 
-| Variable                            | Purpose                                             |
-| ----------------------------------- | --------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`               | Gin API base URL                                    |
-| `NEXT_PUBLIC_MATRIX_HOMESERVER_URL` | Synapse URL; empty = same origin (Nginx `/_matrix`) |
-| `NEXT_PUBLIC_GRAFANA_URL`           | Grafana root; defaults to `/grafana`                |
+| Variable                            | Purpose                                                    |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`               | Gin API base URL (`/api/v1`, same origin via Nginx)        |
+| `NEXT_PUBLIC_API_MOCKING`           | `partial` mocks only routes Gin lacks; `off` mocks nothing |
+| `NEXT_PUBLIC_TERMS_VERSION`         | Sent as `accepted_terms_version` (match the DB)            |
+| `API_PROXY_TARGET`                  | `pnpm dev` forwards `/api` here (e.g. `http://localhost`)  |
+| `NEXT_PUBLIC_MATRIX_HOMESERVER_URL` | Synapse URL; empty = same origin (Nginx `/_matrix`)        |
+| `NEXT_PUBLIC_GRAFANA_URL`           | Grafana root; defaults to `/grafana`                       |
 
 ## Scripts
 

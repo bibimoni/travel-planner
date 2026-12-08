@@ -9,6 +9,25 @@ const FALLBACK_MESSAGE = 'Đã có lỗi xảy ra. Bạn thử lại sau nhé.';
 const NETWORK_MESSAGE =
   'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
 
+const RULE_MESSAGES: Record<string, string> = {
+  TOO_LONG: 'Nội dung quá dài',
+  INVALID: 'Giá trị chưa hợp lệ',
+  TOO_SHORT: 'Nội dung quá ngắn',
+  REQUIRED: 'Không được để trống',
+  INVALID_TYPE: 'Sai kiểu dữ liệu',
+  INVALID_FORMAT: 'Chưa đúng định dạng',
+  NOT_ALLOWED: 'Giá trị này không được phép',
+};
+
+/** Gin sends one rule per field; forms show one message per field. */
+const ruleDetails = (errors?: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(errors ?? {}).map(([field, rule]) => [
+      field,
+      [RULE_MESSAGES[rule] ?? rule],
+    ])
+  );
+
 /** One error type for every failed API call. `status` 0 means no response. */
 export class ApiError extends Error {
   readonly code?: string;
@@ -36,6 +55,11 @@ export class ApiError extends Error {
     return this.status === 400 || this.status === 422;
   }
 
+  /** True when the server rejected the request for this machine-readable code. */
+  is(code: string) {
+    return this.code === code;
+  }
+
   static from(error: unknown): ApiError {
     if (error instanceof ApiError) return error;
 
@@ -46,7 +70,7 @@ export class ApiError extends Error {
         error.response.status,
         body.message || FALLBACK_MESSAGE,
         body.code,
-        body.details ?? {}
+        ruleDetails(body.errors)
       );
     }
 

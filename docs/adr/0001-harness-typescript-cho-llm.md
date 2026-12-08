@@ -15,6 +15,7 @@ Backend vì vậy dùng ba ngôn ngữ: Go, Rust và TypeScript. Lý do chọn T
 ## Phương án đã cân nhắc
 
 - **Gin API gọi API nhà cung cấp trực tiếp bằng Go.** Ít thành phần hơn và hai ngôn ngữ. Gin API phải tự viết vòng lặp gọi tool, quản lý ngữ cảnh, thử lại khi lỗi và xử lý API riêng của từng nhà cung cấp. Không có sandbox.
+- **Dify (1.19.0).** Dify chỉ thay được Harness: nhóm, hội thoại, bộ giải và sổ chi tiêu không dùng mô hình, nên dù dùng Dify từ đầu vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Có sẵn vòng lặp agent và xử lý lỗi. Dify là ứng dụng hoàn chỉnh, có người dùng, bộ nhớ hội thoại, cơ sở dữ liệu và giao diện quản trị riêng; cấu hình mặc định chạy 16 dịch vụ. HarmoTrek đã có các phần này ở Gin API, Synapse và PostgreSQL, nên dùng Dify là chạy hai ứng dụng song song. Tool của Dify chỉ gọi được Gin API sau khi mở SSRF proxy cho địa chỉ nội bộ. Logic AI nằm trong cơ sở dữ liệu của Dify, không nằm trong Git. Ba việc AI của HarmoTrek không dùng RAG hay workflow trực quan, hai tính năng chính của Dify.
 
 ## Hệ quả
 

@@ -1,9 +1,10 @@
 'use client';
 
-import { useForm, useWatch } from 'react-hook-form';
+import type { z } from 'zod';
 
-import { z } from 'zod';
-import Link from 'next/link';
+import { useForm, useWatch } from 'react-hook-form';
+import { useState, useEffect, useSyncExternalStore } from 'react';
+
 import { CircleCheckIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,8 +13,13 @@ import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
+import { PageLoader } from '@/shared/components/PageLoader';
 import { useResetPassword } from '@/modules/auth/services/auth.query';
 import { resetPasswordSchema } from '@/modules/auth/validators/authSchemas';
+import {
+  readAcceptedCode,
+  clearAcceptedCode,
+} from '@/modules/auth/lib/acceptedCode';
 import {
   Form,
   FormItem,
@@ -26,14 +32,33 @@ import {
 import { AuthHeading } from './AuthShell';
 import { PasswordHint } from './PasswordHint';
 import { PasswordInput } from './PasswordInput';
+import { BackToLogin } from './ForgotPasswordForm';
 
 type Values = z.infer<typeof resetPasswordSchema>;
 
-/** Frame auth-newpw. */
+const noopSubscribe = () => () => {};
+
+/** UC-01-0004 step 3: the new password, only after the code page accepted the code. */
 export function ResetPasswordForm() {
   const router = useRouter();
-  const token = useSearchParams().get('token');
+  const email = useSearchParams().get('email') ?? '';
   const reset = useResetPassword();
+  // Set once the password is saved: clearing the code must not bounce back to the code page.
+  const [done, setDone] = useState(false);
+  // undefined = not hydrated yet; null = no accepted code in this tab.
+  const code = useSyncExternalStore(
+    noopSubscribe,
+    () => readAcceptedCode('reset', email),
+    () => undefined
+  );
+  const codeStep = `${ROUTES.AUTH.FORGOT_PASSWORD_SENT}?email=${encodeURIComponent(email)}`;
+
+  useEffect(() => {
+    if (code === null && !done) {
+      router.replace(email ? codeStep : ROUTES.AUTH.FORGOT_PASSWORD);
+    }
+  }, [code, codeStep, done, email, router]);
+
   const form = useForm<Values>({
     mode: 'onChange',
     resolver: zodResolver(resetPasswordSchema),
@@ -44,38 +69,40 @@ export function ResetPasswordForm() {
     name: ['password', 'confirmPassword'],
   });
 
-  if (!token) {
-    return (
-      <FormAlert>
-        Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên
-        kết mới.
-      </FormAlert>
-    );
-  }
-
-  const onSubmit = (v: Values) =>
+  const onSubmit = ({ password: pw }: Values) =>
     reset.mutate(
-      { token, ...v },
-      { onSuccess: () => router.push(`${ROUTES.AUTH.LOGIN}?reset=1`) }
+      { email, code: code!, password: pw },
+      {
+        onSuccess: () => {
+          setDone(true);
+          clearAcceptedCode('reset', email);
+          router.push(`${ROUTES.AUTH.LOGIN}?reset=1`);
+        },
+        onError: error => {
+          // The code ran out between the two pages: ask for it again.
+          const apiError = ApiError.from(error);
+          if (apiError.is('CODE_INVALID') || apiError.is('CODE_EXPIRED')) {
+            clearAcceptedCode('reset', email);
+            router.replace(codeStep);
+          }
+        },
+      }
     );
 
-  // UC-01-0004: expired or used link, ask for a new one (a weak password keeps the link).
-  const expired = reset.isError && ApiError.from(reset.error).status === 410;
+  const error = reset.error ? ApiError.from(reset.error) : null;
+  const shown =
+    error && !Object.keys(error.details).length ? error.message : null;
+
+  if (!code) return <PageLoader />;
 
   return (
     <>
-      <AuthHeading title='Đặt mật khẩu mới' />
-      {expired && (
-        <FormAlert className='mb-5'>
-          Liên kết đặt lại mật khẩu không còn hiệu lực.{' '}
-          <Link
-            className='font-bold underline'
-            href={ROUTES.AUTH.FORGOT_PASSWORD}
-          >
-            Yêu cầu liên kết mới
-          </Link>
-        </FormAlert>
-      )}
+      <BackToLogin />
+      <AuthHeading title='Đặt mật khẩu mới'>
+        Mã đã đúng. Chọn mật khẩu mới cho tài khoản{' '}
+        <strong className='text-foreground'>{email}</strong>.
+      </AuthHeading>
+      {shown && <FormAlert className='mb-5'>{shown}</FormAlert>}
       <Form {...form}>
         <form
           noValidate
@@ -113,7 +140,7 @@ export function ResetPasswordForm() {
                 </FormControl>
                 {confirm && confirm === password ? (
                   <p className='flex items-center gap-1.5 text-sm font-medium text-[#15803D]'>
-                    <CircleCheckIcon className='size-4' /> Mật khẩu đã khớp
+                    <CircleCheckIcon className='size-4' /> Mật khẩu trùng khớp
                   </p>
                 ) : (
                   <FormMessage />
@@ -127,7 +154,7 @@ export function ResetPasswordForm() {
             className='w-full'
             disabled={reset.isPending}
           >
-            Lưu mật khẩu mới
+            {reset.isPending ? 'Đang lưu…' : 'Lưu mật khẩu mới'}
           </Button>
         </form>
       </Form>

@@ -1,6 +1,5 @@
 import type { Contact } from '@/modules/trips/types';
 import type { BankAccount } from '@/modules/profile/types';
-import type { ProfileInfoInput } from '@/modules/profile/types';
 import type { TravelPreferences } from '@/modules/preferences/types';
 
 import { http } from 'msw';
@@ -13,56 +12,7 @@ import { db, BANKS, persist, toBrief, findUser, publicUser } from '../db';
 
 const me = () => findUser(session.userId());
 
-const USERNAME_RE = /^[a-z0-9._]{3,30}$/;
-
 export const userHandlers = [
-  http.get(api(ENDPOINTS.USERS.ME), async () => {
-    const user = me();
-    return user ? ok(publicUser(user)) : unauthorized();
-  }),
-
-  http.patch(api(ENDPOINTS.USERS.ME), async ({ request }) => {
-    const user = me();
-    if (!user) return unauthorized();
-    const input = await body<ProfileInfoInput>(request);
-    const username = input.username?.trim().toLowerCase();
-    if (username !== undefined && username !== user.username) {
-      if (!USERNAME_RE.test(username)) {
-        return fail(400, 'Tên tài khoản chưa đúng quy tắc.', 'VALIDATION', {
-          username: [
-            'Chỉ gồm chữ thường không dấu, số, dấu chấm hoặc gạch dưới, dài 3–30 ký tự',
-          ],
-        });
-      }
-      if (db.users.some(u => u.id !== user.id && u.username === username)) {
-        return fail(409, 'Tên tài khoản đã có người dùng.', 'USERNAME_TAKEN', {
-          username: ['Tên tài khoản này đã có người dùng. Hãy chọn tên khác'],
-        });
-      }
-      user.username = username;
-    }
-    user.fullName = input.fullName;
-    user.phone = input.phone || null;
-    persist();
-    return ok(publicUser(user));
-  }),
-
-  http.post(api(ENDPOINTS.USERS.TOUR_DONE), async () => {
-    const user = me();
-    if (!user) return unauthorized();
-    user.tourCompleted = true;
-    persist();
-    return ok(publicUser(user));
-  }),
-
-  http.post(api(ENDPOINTS.USERS.TERMS_CONSENT), async () => {
-    const user = me();
-    if (!user) return unauthorized();
-    user.termsAccepted = true;
-    persist();
-    return ok(publicUser(user));
-  }),
-
   http.get(api(ENDPOINTS.USERS.PREFERENCES), async () => {
     const user = me();
     if (!user) return unauthorized();
@@ -80,25 +30,6 @@ export const userHandlers = [
     user.onboarded = true;
     persist();
     return ok(prefs);
-  }),
-
-  // UC-01-0008: the current password is required unless the account has none.
-  http.put(api(ENDPOINTS.USERS.PASSWORD), async ({ request }) => {
-    const user = me();
-    if (!user) return unauthorized();
-    const { password, currentPassword } = await body<{
-      password: string;
-      currentPassword?: string;
-    }>(request);
-    if (user.hasPassword && currentPassword !== user.password) {
-      return fail(400, 'Mật khẩu hiện tại không đúng.', 'WRONG_PASSWORD', {
-        currentPassword: ['Mật khẩu hiện tại không đúng'],
-      });
-    }
-    user.password = password;
-    user.hasPassword = true;
-    persist();
-    return ok(publicUser(user));
   }),
 
   // UC-01-0006. The real flow is a redirect through Google and Gin.

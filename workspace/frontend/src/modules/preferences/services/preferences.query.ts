@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/shared/lib/api';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
+import { writeFlags } from '@/modules/auth/lib/localFlags';
 import { authKeys } from '@/modules/auth/services/auth.query';
 
 export const preferencesApi = {
@@ -24,10 +25,12 @@ export const useSavePreferences = () => {
     mutationFn: preferencesApi.save,
     onSuccess: prefs => {
       qc.setQueryData(preferenceKeys.mine, prefs);
-      qc.setQueryData<CurrentUser>(
-        authKeys.me,
-        u => u && { ...u, onboarded: true }
-      );
+      // Gin has no onboarding flag yet; remember it per user in this browser.
+      qc.setQueryData<CurrentUser>(authKeys.me, u => {
+        if (!u) return u;
+        writeFlags(u.id, { onboarded: true });
+        return { ...u, onboarded: true };
+      });
     },
   });
 };

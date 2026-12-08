@@ -45,7 +45,9 @@ services:
         # NEXT_PUBLIC_* are compiled into the bundle, so they are build arguments.
         # Same-origin paths: Nginx routes them (config/nginx/conf.d/harmotrek.conf).
         NEXT_PUBLIC_API_URL: /api/v1
-        NEXT_PUBLIC_API_MOCKING: "off"
+        # partial: MSW mocks only routes the Gin API lacks; off: nothing is mocked.
+        NEXT_PUBLIC_API_MOCKING: ${WEB_API_MOCKING:-partial}
+        NEXT_PUBLIC_TERMS_VERSION: ${WEB_TERMS_VERSION:-2026-01-01}
         NEXT_PUBLIC_MATRIX_HOMESERVER_URL: ""
         NEXT_PUBLIC_GRAFANA_URL: /grafana
     image: harmotrek/web:local
@@ -76,6 +78,8 @@ services:
       HARMOTREK_AGENT__RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?set AGENT_RUN_TOKEN_SECRET in .env}
       HARMOTREK_HARNESS__SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       HARMOTREK_SMTP__HOST: ${SMTP_HOST:-mailpit}
+      HARMOTREK_SMTP__PORT: ${SMTP_PORT:-1025}
+      HARMOTREK_SMTP__FROM: ${SMTP_FROM:-no-reply@harmotrek.local}
       HARMOTREK_SMTP__USERNAME: ${SMTP_USERNAME:-}
       HARMOTREK_SMTP__PASSWORD: ${SMTP_PASSWORD:-}
       HARMOTREK_STORAGE__ACCESS_KEY: ${S3_ACCESS_KEY:?}
