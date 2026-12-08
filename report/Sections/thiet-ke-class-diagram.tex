@@ -1,0 +1,20 @@
+Lược đồ lớp ở Hình~\ref{fig:class-diagram} thể hiện cấu trúc tĩnh của HarmoTrek, gồm các lớp, thuộc tính, thao tác và quan hệ giữa chúng.
+
+\begin{itemize}
+    \item \textbf{Tài khoản và phân quyền:} Lớp trừu tượng \texttt{User} giữ thông tin đăng nhập như \texttt{email}, \texttt{username}, \texttt{passwordHash} và trạng thái khoá tài khoản. Hai lớp \texttt{Traveler} và \texttt{Admin} kế thừa \texttt{User}, trong đó \texttt{Admin} tiếp tục được chuyên biệt hoá thành \texttt{BusinessAdmin} và \texttt{SystemAdmin}. Mỗi \texttt{Traveler} có một \texttt{PreferenceProfile} và các quan hệ \texttt{Friendship} với người dùng khác, còn hành động của mọi người dùng được ghi vào \texttt{AuditLog} để quản trị viên tra cứu.
+
+    \item \textbf{Chuyến đi và nhóm:} Lớp \texttt{Trip} hợp thành đúng một \texttt{Group}, và \texttt{Group} hợp thành đúng một \texttt{Conversation}, nên nhóm và hội thoại ra đời cùng chuyến đi. Mỗi lần một người tham gia nhóm được ghi thành một đối tượng \texttt{Member} riêng với vai trò, thời điểm vào và thời điểm rời. Lời mời được biểu diễn bằng \texttt{Invitation} do nhóm phát ra, cùng một \texttt{InvitationRecipient} cho từng người nhận.
+
+    \item \textbf{Lập kế hoạch và địa điểm:} Lớp trừu tượng \texttt{Itinerary} chứa các \texttt{ItineraryItem} và có hai lớp con là \texttt{ItineraryOption} (phương án của chuyến đi) và \texttt{ReferenceTrip} (chuyến đi tham khảo được công bố). Chuyến đi giữ các \texttt{PersonalRequirement} của thành viên, các phương án đã giữ, phương án đang có hiệu lực và các \texttt{AdjustmentProposal}. Bên cạnh đó, \texttt{Place} lưu lịch sử chỉnh sửa trong \texttt{PlaceVersion}, nguồn dữ liệu trong \texttt{DataSource} và bản tóm tắt đánh giá trong \texttt{ReviewSummary}; một \texttt{PlaceProposal} được duyệt sẽ trở thành một \texttt{Place}.
+
+    \item \textbf{Hội thoại:} Lớp trừu tượng \texttt{Message} có hai lớp con là \texttt{MemberMessage} do thành viên viết và \texttt{SystemMessage} do hệ thống đăng. Tin nhắn hệ thống được chia tiếp thành \texttt{EventMessage} và \texttt{AIMessage}, trong đó mỗi \texttt{AIMessage} chứa các \texttt{ToolCall} mà mô hình đã gọi. Kết quả của một \texttt{SystemRequest} được đăng thành tin nhắn hệ thống, còn bình chọn được biểu diễn bằng \texttt{Poll}, \texttt{PollOption} và \texttt{Vote}.
+
+    \item \textbf{Chi tiêu nhóm:} Mỗi chuyến đi có một \texttt{ExpenseLedger} chứa các \texttt{Expense}, và mỗi khoản chi có các \texttt{Share}, \texttt{ExpensePayer}, \texttt{ReceiptPhoto} cùng lịch sử \texttt{ExpenseHistory}. Lớp con \texttt{ItemizedExpense} biểu diễn khoản chi chia theo món với các \texttt{ExpenseItem}. Tiền chuyển giữa thành viên được ghi bằng lớp trừu tượng \texttt{Transfer} cùng ba lớp con \texttt{FundContribution}, \texttt{FundHandover} và \texttt{DebtPayment}, còn \texttt{Debt} được sổ tính lại từ số dư của các thành viên.
+\end{itemize}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/eerd/class-diagram.png}
+  \caption{Sơ đồ class diagram của HarmoTrek}
+  \label{fig:class-diagram}
+\end{figure}
