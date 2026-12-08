@@ -1,0 +1,308 @@
+\section{Mô tả chi tiết thiết kế test case}
+\label{app:test-case}
+
+Phụ lục này trình bày chi tiết các test case đã liệt kê ở Bảng~\ref{tab:test-case-summary} (Mục~\ref{sec:thiet-ke-test-case}), nhóm theo tính năng được kiểm thử. Mỗi test case gồm mã, tên, mục đích, tiền điều kiện, kỹ thuật thiết kế và use case liên quan, sau đó là chuỗi bước thực hiện; mỗi bước nêu thao tác của người kiểm thử và kết quả mong đợi để đối chiếu khi chạy thử.
+
+% Độ rộng cột: bảng rộng \linewidth+3cm như bảng đặc tả use case ở Phụ lục~\ref{app:use-case}.
+\newlength{\tcColA}\setlength{\tcColA}{2.6cm}
+\newlength{\tcColB}\setlength{\tcColB}{\dimexpr(\linewidth+3cm-\tcColA-6\tabcolsep-4\arrayrulewidth)/2\relax}
+\newlength{\tcSpan}\setlength{\tcSpan}{\dimexpr2\tcColB+2\tabcolsep+\arrayrulewidth\relax}
+\newcommand{\tcRow}[2]{\textbf{#1} & \multicolumn{2}{>{\raggedright\arraybackslash}p{\tcSpan}|}{#2} \\ \hline}
+
+\subsection{Test case tính năng 01 -- Đăng ký tài khoản}
+\label{app:tc-01}
+
+Bảng~\ref{tab:tc-detail-01} mô tả 8 test case của tính năng đăng ký tài khoản, được xây dựng từ đặc tả \hyperref[subsubsec:uc-01-0001]{UC-01-0001}.
+
+{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{\tcColA}|P{\tcColB}|P{\tcColB}|}
+    \caption{Chi tiết test case -- Đăng ký tài khoản}
+    \label{tab:tc-detail-01} \\
+    \hline
+    \endfirsthead
+    \caption[]{Chi tiết test case -- Đăng ký tài khoản (tiếp theo)} \\
+    \hline
+    \endhead
+    \tcRow{Mã test case}{\textbf{TC-01-001}}
+    \tcRow{Tên test case}{Đăng ký tài khoản với thông tin hợp lệ}
+    \tcRow{Mô tả}{Kiểm tra luồng đăng ký bằng email và thiết lập tài khoản.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập; có hộp thư nhận được email.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị biểu mẫu nhập email và ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
+    \hline
+    Bước 2 & Nhập email chưa đăng ký, đánh dấu ô đồng ý và nhấn Tiếp tục. & Hệ thống gửi mã OTP đến địa chỉ email đã nhập và chuyển hướng người dùng đến trang nhập mã OTP. \\
+    \hline
+    Bước 3 & Kiểm tra hộp thư, nhập mã OTP hợp lệ còn hiệu lực và nhấn xác minh. & Hệ thống xác minh mã OTP thành công và chuyển hướng người dùng đến trang đặt mật khẩu và xác nhận mật khẩu. \\
+    \hline
+    Bước 4 & Nhập mật khẩu Abcd1234 và xác nhận mật khẩu Abcd1234, sau đó gửi biểu mẫu. & Tài khoản được tạo với email đã xác minh, tên mặc định được sinh từ email và phiên bản điều khoản được lưu. Người dùng được đăng nhập tự động và chuyển đến trang Thiết lập sở thích lần đầu \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-01-002}}
+    \tcRow{Tên test case}{Đăng ký với email sai định dạng}
+    \tcRow{Mô tả}{Kiểm tra dữ liệu email không hợp lệ.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập; có hộp thư nhận được email.}
+    \tcRow{Kỹ thuật}{ECP}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
+    \hline
+    Bước 2 & Nhập email abc@, đánh dấu đồng ý và gửi. & Hiển thị lỗi định dạng email; không gửi mã OTP; vẫn ở trang Đăng ký. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-01-003}}
+    \tcRow{Tên test case}{Đăng ký với email đã tồn tại}
+    \tcRow{Mô tả}{Kiểm tra email thuộc tài khoản đã có mật khẩu.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập; có hộp thư thử nghiệm nhận được email. Email existing@example.test thuộc tài khoản có mật khẩu.}
+    \tcRow{Kỹ thuật}{ECP}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}; không áp dụng tài khoản chỉ dùng Google.}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
+    \hline
+    Bước 2 & Nhập existing@example.test, đánh dấu đồng ý và gửi. & Hiển thị ``Email đã được sử dụng'' cùng lựa chọn Đăng nhập hoặc Quên mật khẩu; không gửi mã OTP. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-01-004}}
+    \tcRow{Tên test case}{Mật khẩu không đáp ứng yêu cầu}
+    \tcRow{Mô tả}{Kiểm tra mật khẩu thiếu chữ hoa hoặc chữ số.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập; có hộp thư nhận được email.}
+    \tcRow{Kỹ thuật}{ECP}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
+    \hline
+    Bước 2 & Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi. & Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP. \\
+    \hline
+    Bước 3 & Nhập mã OTP trong vòng 30 phút. & Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu. \\
+    \hline
+    Bước 4 & Nhập abcd1234 ở cả hai ô và thử gửi. & Hiển thị lỗi thiếu chữ hoa; không tạo tài khoản. \\
+    \hline
+    Bước 5 & Thay cả hai ô bằng Abcdefgh và thử gửi. & Hiển thị lỗi thiếu chữ số; không tạo tài khoản; vẫn ở biểu mẫu đặt mật khẩu. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-01-005}}
+    \tcRow{Tên test case}{Mật khẩu dưới độ dài tối thiểu}
+    \tcRow{Mô tả}{Kiểm tra giá trị ngay dưới ngưỡng 8 ký tự.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập; có hộp thư nhận được email.}
+    \tcRow{Kỹ thuật}{BVA}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
+    \hline
+    Bước 2 & Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi. & Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP. \\
+    \hline
+    Bước 3 & Nhập mã OTP trong vòng 30 phút. & Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu. \\
+    \hline
+    Bước 4 & Nhập Abc1234 (7 ký tự) ở cả hai ô và thử gửi. & Hiển thị lỗi độ dài tối thiểu; không tạo tài khoản. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-01-006}}
+    \tcRow{Tên test case}{Mật khẩu bằng độ dài tối thiểu}
+    \tcRow{Mô tả}{Kiểm tra giá trị tại ngưỡng 8 ký tự.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập; có hộp thư nhận được email.}
+    \tcRow{Kỹ thuật}{BVA}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
+    \hline
+    Bước 2 & Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi. & Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP. \\
+    \hline
+    Bước 3 & Nhập mã OTP trong vòng 30 phút. & Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu. \\
+    \hline
+    Bước 4 & Nhập Abcd1234 (8 ký tự) ở cả hai ô và gửi. & Mật khẩu được chấp nhận; tài khoản được tạo; Khách được đăng nhập và chuyển đến Thiết lập sở thích lần đầu. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-01-007}}
+    \tcRow{Tên test case}{Xác minh bằng mã OTP đã hết hạn}
+    \tcRow{Mô tả}{Kiểm tra khả năng xử lý khi người dùng nhập mã OTP đã hết thời hạn hiệu lực.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập, đang ở trang nhập mã OTP và đã nhận được mã OTP hết hạn qua email.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Nhập mã OTP đã hết hạn và thực hiện xác minh. & Hiển thị thông báo mã OTP đã hết hạn. Không chuyển đến trang đặt mật khẩu. \\
+    \hline
+    Bước 2 & Chọn gửi lại mã OTP. & Hệ thống gửi mã OTP mới đến địa chỉ email đã nhập. \\
+    \hline
+    Bước 3 & Kiểm tra hộp thư, nhập mã OTP mới còn hiệu lực và thực hiện xác minh. & Xác minh mã OTP thành công và chuyển đến trang đặt mật khẩu và xác nhận mật khẩu. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-01-008}}
+    \tcRow{Tên test case}{Xác minh bằng mã OTP đã được sử dụng}
+    \tcRow{Mô tả}{Kiểm tra mã OTP chỉ được sử dụng một lần để xác minh email.}
+    \tcRow{Tiền điều kiện}{Khách chưa đăng nhập; có mã OTP đã được xác minh thành công nhưng vẫn còn trong thời hạn hiệu lực.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-01-0001]{UC-01-0001}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Truy cập lại trang nhập mã OTP. & Hiển thị biểu mẫu nhập mã OTP nếu phiên đăng ký vẫn còn hiệu lực. \\
+    \hline
+    Bước 2 & Nhập lại mã OTP đã được sử dụng và thực hiện xác minh. & Hệ thống từ chối mã OTP và hiển thị thông báo lỗi. Không chuyển đến trang đặt mật khẩu. \\
+    \hline
+\end{longtable}}
+
+\subsection{Test case tính năng 02 -- Chọn địa điểm cho chuyến đi}
+\label{app:tc-02}
+
+Bảng~\ref{tab:tc-detail-02} mô tả 8 test case của tính năng chọn địa điểm cho chuyến đi, được xây dựng từ đặc tả \hyperref[subsubsec:uc-06-0003]{UC-06-0003}, \hyperref[subsubsec:uc-06-0004]{UC-06-0004}.
+
+{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|P{\tcColA}|P{\tcColB}|P{\tcColB}|}
+    \caption{Chi tiết test case -- Chọn địa điểm cho chuyến đi}
+    \label{tab:tc-detail-02} \\
+    \hline
+    \endfirsthead
+    \caption[]{Chi tiết test case -- Chọn địa điểm cho chuyến đi (tiếp theo)} \\
+    \hline
+    \endhead
+    \tcRow{Mã test case}{\textbf{TC-02-001}}
+    \tcRow{Tên test case}{Chọn địa điểm cho chuyến đi}
+    \tcRow{Mô tả}{Kiểm tra thêm địa điểm vào yêu cầu cá nhân.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. Địa điểm P đang hoạt động và chưa được A chọn.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0003]{UC-06-0003}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Bản đồ. & Hiển thị các địa điểm của chuyến đi. \\
+    \hline
+    Bước 2 & Chọn P trong danh sách và chọn đưa vào yêu cầu cá nhân. & Hệ thống hỏi mức ưu tiên hoặc bắt buộc. \\
+    \hline
+    Bước 3 & Chọn mức Ưu tiên và xác nhận. & P được thêm vào yêu cầu cá nhân của A với mức Ưu tiên; giữ nguyên mức chia sẻ. Hệ thống xác nhận riêng và nêu rõ không bảo đảm P được xếp vào lịch trình. \\
+    \hline
+    Bước 4 & Mở tab Khai báo và xem danh sách đã chọn. & P xuất hiện với mức Ưu tiên; lịch trình đang có hiệu lực (nếu có) không thay đổi. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-02-002}}
+    \tcRow{Tên test case}{Chọn địa điểm đã được chọn trước đó}
+    \tcRow{Mô tả}{Kiểm tra đổi mức của địa điểm đã chọn.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. P đang hoạt động và đã được A chọn ở mức Ưu tiên.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0003]{UC-06-0003}, luồng 1.1}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Khai báo. & Hiển thị yêu cầu cá nhân của A và danh sách địa điểm đã chọn. \\
+    \hline
+    Bước 2 & Chọn đổi mức của P. & Hiển thị lựa chọn mức ưu tiên hoặc bắt buộc. \\
+    \hline
+    Bước 3 & Chọn Bắt buộc và xác nhận. & Mức của P được cập nhật thành Bắt buộc; không sinh bản ghi trùng; giữ nguyên mức chia sẻ. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-02-003}}
+    \tcRow{Tên test case}{Chọn địa điểm không còn tồn tại}
+    \tcRow{Mô tả}{Kiểm tra địa điểm bị đánh dấu ngừng hoạt động trước khi xác nhận.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. P đang hoạt động tại thời điểm mở danh sách; có tài khoản quản trị thử nghiệm.}
+    \tcRow{Kỹ thuật}{ECP}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0003]{UC-06-0003}; đặc tả nói ngừng hoạt động, không phải xóa vật lý.}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Bản đồ. & Hiển thị các địa điểm của chuyến đi. \\
+    \hline
+    Bước 2 & Chọn P để đưa vào yêu cầu cá nhân. & Hiển thị lựa chọn mức. \\
+    \hline
+    Bước 3 & Ở phiên quản trị khác, đánh dấu P ngừng hoạt động. & P không còn khả dụng trong dữ liệu hệ thống. \\
+    \hline
+    Bước 4 & Quay lại phiên A, chọn Ưu tiên và xác nhận. & Hệ thống báo địa điểm không còn khả dụng; không thêm P và giữ nguyên yêu cầu trước đó. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-02-004}}
+    \tcRow{Tên test case}{Chọn địa điểm khi không thuộc chuyến đi}
+    \tcRow{Mô tả}{Kiểm tra quyền khi thành viên vừa bị loại khỏi chuyến đi.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. Trưởng nhóm B có quyền loại A.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0003]{UC-06-0003}; tình huống phiên cũ.}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Bản đồ. & Hiển thị các địa điểm của chuyến đi. \\
+    \hline
+    Bước 2 & Ở phiên B, loại A khỏi T; giữ nguyên màn hình cũ ở phiên A. & A không còn là thành viên T. \\
+    \hline
+    Bước 3 & Ở phiên A, thử chọn P đưa vào yêu cầu cá nhân. & Hệ thống từ chối xử lý; không thêm P vào yêu cầu. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-02-005}}
+    \tcRow{Tên test case}{Bỏ địa điểm đã chọn}
+    \tcRow{Mô tả}{Kiểm tra bỏ địa điểm khỏi yêu cầu cá nhân.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. A đã chọn P ở mức Bắt buộc.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0004]{UC-06-0004}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Khai báo. & Hiển thị yêu cầu cá nhân của A và danh sách địa điểm đã chọn. \\
+    \hline
+    Bước 2 & Chọn bỏ P và xác nhận. & P được bỏ khỏi yêu cầu cá nhân của A. Hệ thống xác nhận riêng và nêu thay đổi chỉ áp dụng cho lần lập lịch tiếp theo. \\
+    \hline
+    Bước 3 & Mở lại danh sách địa điểm đã chọn. & P không còn trong danh sách; yêu cầu của thành viên khác và lịch trình đang có hiệu lực không đổi. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-02-006}}
+    \tcRow{Tên test case}{Bỏ địa điểm không có trong danh sách đã chọn}
+    \tcRow{Mô tả}{Kiểm tra địa điểm đã bị bỏ ở phiên khác.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. A đã chọn P; A đăng nhập ở hai phiên.}
+    \tcRow{Kỹ thuật}{ECP}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0004]{UC-06-0004}; dữ liệu cũ giữa hai phiên.}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Khai báo. & Hiển thị yêu cầu cá nhân của A và danh sách địa điểm đã chọn. \\
+    \hline
+    Bước 2 & Ở phiên thứ hai của A, bỏ P và xác nhận. & P được bỏ khỏi yêu cầu cá nhân. \\
+    \hline
+    Bước 3 & Tại phiên thứ nhất chưa tải lại, chọn bỏ P và xác nhận. & Hệ thống báo P đã được bỏ và giữ nguyên yêu cầu hiện tại; không tác động địa điểm khác. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-02-007}}
+    \tcRow{Tên test case}{Chọn địa điểm khi chuyến đi đã kết thúc}
+    \tcRow{Mô tả}{Kiểm tra giới hạn thao tác theo trạng thái chuyến đi.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. Trưởng nhóm B có thể kết thúc T.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0003]{UC-06-0003}; chuẩn bị T đủ điều kiện kết thúc.}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Bản đồ. & Hiển thị các địa điểm của chuyến đi. \\
+    \hline
+    Bước 2 & Ở phiên B, kết thúc chuyến đi T theo UC-08-0006. & T chuyển sang trạng thái đã kết thúc. \\
+    \hline
+    Bước 3 & Ở phiên A đang mở Bản đồ, thử chọn P đưa vào yêu cầu cá nhân. & Hệ thống từ chối xử lý; không thêm địa điểm. \\
+    \hline
+    Bước 4 & Mở lại T từ Chuyến đi (Trang của tôi). & Chuyến đi được xem ở chế độ chỉ đọc. \\
+    \hline
+    \noalign{\vskip 6pt}
+    \hline
+    \tcRow{Mã test case}{\textbf{TC-02-008}}
+    \tcRow{Tên test case}{Kiểm tra danh sách địa điểm sau khi thay đổi}
+    \tcRow{Mô tả}{Kiểm tra tính nhất quán của yêu cầu cá nhân sau khi chọn, đổi mức và bỏ địa điểm.}
+    \tcRow{Tiền điều kiện}{Người dùng A đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. P và Q đang hoạt động; A đã chọn Q; thành viên B đã chọn P; T có lịch trình đang hiệu lực.}
+    \tcRow{Kỹ thuật}{Use-case}
+    \tcRow{Tham chiếu}{\hyperref[subsubsec:uc-06-0003]{UC-06-0003}, \hyperref[subsubsec:uc-06-0004]{UC-06-0004}}
+    \textbf{Bước} & \textbf{Thao tác} & \textbf{Kết quả mong đợi} \\
+    \hline
+    Bước 1 & Từ Chuyến đi (Trang của tôi), mở T và chọn tab Bản đồ. & Hiển thị các địa điểm của chuyến đi. \\
+    \hline
+    Bước 2 & Chọn P ở mức Ưu tiên và xác nhận. & P được thêm vào yêu cầu của A. \\
+    \hline
+    Bước 3 & Mở Khai báo, đổi P thành Bắt buộc và xác nhận. & P có mức Bắt buộc; Q không thay đổi. \\
+    \hline
+    Bước 4 & Bỏ P và xác nhận, sau đó mở lại Khai báo. & Danh sách của A không còn P, vẫn có Q. \\
+    \hline
+    Bước 5 & Ở phiên B, mở Khai báo; đối chiếu Lịch trình với trước khi thao tác. & Yêu cầu của B vẫn có P; lịch trình đang có hiệu lực không thay đổi. \\
+    \hline
+\end{longtable}}
