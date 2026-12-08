@@ -3,7 +3,7 @@
 import type { HttpAgent } from '@ag-ui/client';
 import type { Plan, RequestStatus, SystemRequest } from '../types';
 
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useCallback } from 'react';
 
 import { ApiError } from '@/shared/lib/api';
 import { formatVnd } from '@/shared/lib/format';
@@ -71,25 +71,26 @@ export function AssistantMockPage({
     setKeptPlans(result.plans);
   }, []);
 
-  useEffect(() => {
-    if (!tripId || !accessToken) return;
-    let current = true;
-    setLoading(true);
-    setError('');
-    void Promise.all([
-      refreshRequests(tripId, accessToken),
-      refreshKeptPlans(tripId, accessToken),
-    ])
-      .catch(reason => {
-        if (current) setError(errorMessage(reason));
-      })
-      .finally(() => {
-        if (current) setLoading(false);
-      });
-    return () => {
-      current = false;
-    };
-  }, [accessToken, refreshKeptPlans, refreshRequests, tripId]);
+  // Only the latest load may report: an older trip's answer must not clear a newer one's state.
+  const loadSeq = useRef(0);
+  const load = useCallback(
+    (id: string, token: string) => {
+      const seq = ++loadSeq.current;
+      setLoading(true);
+      setError('');
+      void Promise.all([
+        refreshRequests(id, token),
+        refreshKeptPlans(id, token),
+      ])
+        .catch(reason => {
+          if (seq === loadSeq.current) setError(errorMessage(reason));
+        })
+        .finally(() => {
+          if (seq === loadSeq.current) setLoading(false);
+        });
+    },
+    [refreshKeptPlans, refreshRequests]
+  );
 
   const addSuggestion = useCallback((plan: Plan) => {
     setSuggestions(current => [
@@ -257,12 +258,7 @@ export function AssistantMockPage({
           setTokenInput('');
           setAccessToken(token);
           setTripId(id);
-          if (id === tripId && token === accessToken) {
-            void Promise.all([
-              refreshRequests(id, token),
-              refreshKeptPlans(id, token),
-            ]).catch(reason => setError(errorMessage(reason)));
-          }
+          load(id, token);
         }}
       >
         <div className='space-y-1.5'>
