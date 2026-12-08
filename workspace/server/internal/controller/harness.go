@@ -34,6 +34,7 @@ func NewHarnessController(uc usecase.SystemRequestUsecase) *HarnessController {
 //	@Success	204	"no run arrived before the claim timed out"
 //	@Failure	401	{object}	response.ErrorBody	"HARNESS_SERVICE_TOKEN_INVALID"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/internal/harness/runs/claim [post]
 func (hc *HarnessController) ClaimRun() gin.HandlerFunc {
 	return Invoke(func(*gin.Context) (*claimInput, error) { return &claimInput{}, nil },
@@ -67,6 +68,7 @@ func (hc *HarnessController) ClaimRun() gin.HandlerFunc {
 //	@Failure	401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
 //	@Failure	410		{object}	response.ErrorBody	"RUN_GONE"	"the run is no longer processing"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/internal/harness/runs/{run_id}/events [post]
 func (hc *HarnessController) ReportEvents() gin.HandlerFunc {
 	return Invoke(toHarnessEventsInput, func(ctx context.Context, in *usecase.EventsInput) (*storedOutput, error) {
@@ -87,6 +89,7 @@ func (hc *HarnessController) ReportEvents() gin.HandlerFunc {
 //	@Failure	401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
 //	@Failure	410		{object}	response.ErrorBody	"RUN_GONE"	"the run is no longer processing"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/internal/harness/runs/{run_id} [get]
 func (hc *HarnessController) RunStatus() gin.HandlerFunc {
 	return Invoke(toHarnessRunInput, func(ctx context.Context, in *usecase.RunStatusInput) (*harnessRunStatusResponse, error) {

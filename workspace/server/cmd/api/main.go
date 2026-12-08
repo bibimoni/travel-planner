@@ -28,9 +28,14 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
 )
 
-// @title		HarmoTrek API
-// @version	1.0
-// @BasePath	/
+// @title						HarmoTrek API
+// @version					1.0
+// @BasePath					/
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in							header
+// @name						Authorization
+// @description				Type "Bearer " then the token: access_token for /api/v1, the run token for /api/v1/agent, the Harness tokens for /internal.
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "api:", err)

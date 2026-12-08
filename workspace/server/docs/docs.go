@@ -17,6 +17,11 @@ const docTemplate = `{
     "paths": {
         "/api/v1/agent/faq": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -80,6 +85,11 @@ const docTemplate = `{
         },
         "/api/v1/agent/suggest-itinerary": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -706,6 +716,11 @@ const docTemplate = `{
         },
         "/api/v1/friends": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -758,6 +773,11 @@ const docTemplate = `{
         },
         "/api/v1/friends/requests": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -805,6 +825,11 @@ const docTemplate = `{
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -892,6 +917,11 @@ const docTemplate = `{
         },
         "/api/v1/friends/requests/{user_id}": {
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -956,6 +986,11 @@ const docTemplate = `{
         },
         "/api/v1/friends/requests/{user_id}/accept": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1032,6 +1067,11 @@ const docTemplate = `{
         },
         "/api/v1/friends/requests/{user_id}/decline": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1090,6 +1130,11 @@ const docTemplate = `{
         },
         "/api/v1/friends/{user_id}": {
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1148,6 +1193,11 @@ const docTemplate = `{
         },
         "/api/v1/me": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1195,6 +1245,11 @@ const docTemplate = `{
                 }
             },
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -1270,6 +1325,11 @@ const docTemplate = `{
         },
         "/api/v1/me/avatar": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -1353,6 +1413,11 @@ const docTemplate = `{
                 }
             },
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1402,6 +1467,11 @@ const docTemplate = `{
         },
         "/api/v1/me/password": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -1465,6 +1535,11 @@ const docTemplate = `{
         },
         "/api/v1/me/sessions": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1517,6 +1592,11 @@ const docTemplate = `{
         },
         "/api/v1/me/sessions/{session_id}": {
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1575,6 +1655,11 @@ const docTemplate = `{
         },
         "/api/v1/notifications": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1650,6 +1735,11 @@ const docTemplate = `{
         },
         "/api/v1/notifications/read-by-link": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -1725,6 +1815,11 @@ const docTemplate = `{
         },
         "/api/v1/notifications/stream": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "text/event-stream"
                 ],
@@ -1762,6 +1857,11 @@ const docTemplate = `{
         },
         "/api/v1/notifications/unread-count": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1811,6 +1911,11 @@ const docTemplate = `{
         },
         "/api/v1/notifications/{notification_id}/open": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1918,6 +2023,11 @@ const docTemplate = `{
         },
         "/api/v1/trips": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -1993,6 +2103,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2063,6 +2178,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/members": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "Temporary: slice 2 replaces this endpoint with UC-04-0001 lời mời. No lời mời row and no notification are created.",
                 "consumes": [
                     "application/json"
@@ -2158,6 +2278,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/plans": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2234,6 +2359,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/plans/suggest": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -2334,6 +2464,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/plans/{plan_id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2411,6 +2546,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/plans/{plan_id}/keep": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -2511,6 +2651,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/system-requests": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2591,6 +2736,11 @@ const docTemplate = `{
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -2679,6 +2829,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/system-requests/{request_id}/cancel": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2762,6 +2917,11 @@ const docTemplate = `{
         },
         "/api/v1/trips/{trip_id}/system-requests/{request_id}/retry": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "text/event-stream"
                 ],
@@ -2839,6 +2999,11 @@ const docTemplate = `{
         },
         "/api/v1/users/search": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method.",
                 "consumes": [
                     "application/json"
@@ -2943,6 +3108,11 @@ const docTemplate = `{
         },
         "/internal/harness/runs/claim": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2989,6 +3159,11 @@ const docTemplate = `{
         },
         "/internal/harness/runs/{run_id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -3047,6 +3222,11 @@ const docTemplate = `{
         },
         "/internal/harness/runs/{run_id}/events": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "consumes": [
                     "application/json"
                 ],
@@ -4122,6 +4302,14 @@ const docTemplate = `{
                     "example": true
                 }
             }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Type \"Bearer \" then the token: access_token for /api/v1, the run token for /api/v1/agent, the Harness tokens for /internal.",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
         }
     }
 }`

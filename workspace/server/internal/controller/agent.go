@@ -29,6 +29,7 @@ func NewAgentController(uc usecase.AgentToolUsecase) *AgentController {
 //	@Failure	403	{object}	response.ErrorBody	"FORBIDDEN"
 //	@Failure	410	{object}	response.ErrorBody	"RUN_GONE"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/agent/faq [get]
 func (ac *AgentController) FAQ() gin.HandlerFunc {
 	return Invoke(toAgentFAQInput, ac.uc.FAQ, writeAgentFAQ)
@@ -92,6 +93,7 @@ func presentMissingFields(fields []usecase.AgentMissingField) []agentMissingFiel
 //	@Failure	410		{object}	response.ErrorBody	"RUN_GONE"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/agent/suggest-itinerary [post]
 func (ac *AgentController) SuggestItinerary() gin.HandlerFunc {
 	return Invoke(toAgentSuggestInput, ac.uc.SuggestItinerary, writeAgentSuggest)

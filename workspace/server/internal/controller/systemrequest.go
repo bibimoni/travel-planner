@@ -45,6 +45,7 @@ func NewSystemRequestController(options SystemRequestControllerOptions) *SystemR
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.messages/answers.*: REQUIRED, NOT_ALLOWED, INVALID_TYPE, INVALID_FORMAT, INVALID"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/system-requests [post]
 func (sc *SystemRequestController) SendRequest() gin.HandlerFunc {
 	return sc.stream(toSendRequestInput, func(ctx context.Context, in *usecase.SendRequestInput) (*usecase.RequestStream, error) {
@@ -66,6 +67,7 @@ func (sc *SystemRequestController) SendRequest() gin.HandlerFunc {
 //	@Failure	409			{object}	response.ErrorBody	"REQUEST_NOT_CANCELLABLE"
 //	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.request_id: INVALID_FORMAT"
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/system-requests/{request_id}/cancel [post]
 func (sc *SystemRequestController) CancelRequest() gin.HandlerFunc {
 	return Invoke(toRequestInput, sc.uc.Cancel, writeCancel)
@@ -88,6 +90,7 @@ func (sc *SystemRequestController) CancelRequest() gin.HandlerFunc {
 //	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.request_id: INVALID_FORMAT"
 //	@Failure	503			{object}	response.ErrorBody	"ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE"
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/system-requests/{request_id}/retry [post]
 func (sc *SystemRequestController) RetryRequest() gin.HandlerFunc {
 	return sc.stream(toRequestInput, func(ctx context.Context, in *usecase.CancelRequestInput) (*usecase.RequestStream, error) {
@@ -134,6 +137,7 @@ func (sc *SystemRequestController) stream[Input any](
 //	@Failure	404			{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.page/page_size: INVALID_INPUT"
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/system-requests [get]
 func (sc *SystemRequestController) ListRequests() gin.HandlerFunc {
 	return Invoke(toListRequestsInput, sc.uc.List, writeRequestList)

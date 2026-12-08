@@ -32,6 +32,7 @@ func NewTripController(uc usecase.TripUsecase) *TripController {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips [post]
 func (tc *TripController) CreateTrip() gin.HandlerFunc {
 	return Invoke(toCreateTripInput, tc.uc.CreateTrip, writeTrip(response.Created))
@@ -49,6 +50,7 @@ func (tc *TripController) CreateTrip() gin.HandlerFunc {
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id} [get]
 func (tc *TripController) GetTrip() gin.HandlerFunc {
 	return Invoke(toGetTripInput, tc.uc.GetTrip, writeTripDetail)
@@ -72,6 +74,7 @@ func (tc *TripController) GetTrip() gin.HandlerFunc {
 //	@Failure		409		{object}	response.ErrorBody	"CANNOT_ADD_MEMBER; TRIP_ENDED"
 //	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT; errors.email: INVALID"
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
 //	@Router			/api/v1/trips/{trip_id}/members [post]
 func (tc *TripController) AddMember() gin.HandlerFunc {
 	return Invoke(toAddMemberInput, tc.uc.AddMember, writeMember)

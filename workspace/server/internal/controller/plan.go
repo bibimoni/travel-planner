@@ -38,6 +38,7 @@ func NewPlanController(uc usecase.PlanUsecase) *PlanController {
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/plans/suggest [post]
 func (pc *PlanController) SuggestPlan() gin.HandlerFunc {
 	return Invoke(toSuggestPlanInput, pc.uc.Suggest, writePlan)
@@ -60,6 +61,7 @@ func (pc *PlanController) SuggestPlan() gin.HandlerFunc {
 //	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; PLAN_ALREADY_KEPT"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: TOO_LONG; errors.plan_id: INVALID_FORMAT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/plans/{plan_id}/keep [post]
 func (pc *PlanController) KeepPlan() gin.HandlerFunc {
 	return Invoke(toKeepPlanInput, pc.uc.Keep, writePlan)
@@ -79,6 +81,7 @@ func (pc *PlanController) KeepPlan() gin.HandlerFunc {
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/plans [get]
 func (pc *PlanController) ListKeptPlans() gin.HandlerFunc {
 	return Invoke(toListPlansInput, pc.uc.ListKept, writePlanList)
@@ -97,6 +100,7 @@ func (pc *PlanController) ListKeptPlans() gin.HandlerFunc {
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; PLAN_NOT_FOUND"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.plan_id: INVALID_FORMAT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/plans/{plan_id} [get]
 func (pc *PlanController) GetPlan() gin.HandlerFunc {
 	return Invoke(toGetPlanInput, pc.uc.Get, writePlan)

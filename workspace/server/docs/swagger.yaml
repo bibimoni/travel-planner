@@ -706,6 +706,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Read the help and policy pages for a run (run token only)
       tags:
       - agent
@@ -760,6 +762,8 @@ paths:
           description: ASSISTANT_UNAVAILABLE
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Ask the solver for an itinerary for this run's trip (run token only)
       tags:
       - agent
@@ -1133,6 +1137,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: List only the caller's friends, newest first
       tags:
       - friends
@@ -1171,6 +1177,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: End a friendship without changing shared trips or memberships
       tags:
       - friends
@@ -1200,6 +1208,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: List the caller's sent and received pending requests
       tags:
       - friends
@@ -1253,6 +1263,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Send a pending friend request and notify its recipient
       tags:
       - friends
@@ -1295,6 +1307,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Delete a sent pending friend request
       tags:
       - friends
@@ -1342,6 +1356,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Accept a received friend request and notify its sender
       tags:
       - friends
@@ -1380,6 +1396,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Delete a received friend request without notifying its sender
       tags:
       - friends
@@ -1409,6 +1427,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: View the caller's basic profile
       tags:
       - account
@@ -1454,6 +1474,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Edit display name and phone
       tags:
       - account
@@ -1483,6 +1505,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Remove the caller's avatar
       tags:
       - account
@@ -1535,6 +1559,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Upload and replace the caller's avatar
       tags:
       - account
@@ -1576,6 +1602,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Change or set a password and revoke other sessions
       tags:
       - account
@@ -1607,6 +1635,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: List active login sessions
       tags:
       - account
@@ -1645,6 +1675,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: End one of the caller's login sessions
       tags:
       - account
@@ -1691,6 +1723,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: List the current account's notifications, newest first
       tags:
       - notifications
@@ -1734,6 +1768,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Open a notification and automatically mark it read
       tags:
       - notifications
@@ -1780,6 +1816,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Automatically mark matching notifications read when their linked object
         is opened
       tags:
@@ -1805,6 +1843,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Stream new notifications to every open tab
       tags:
       - notifications
@@ -1834,6 +1874,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Count the current account's unread notifications
       tags:
       - notifications
@@ -1901,6 +1943,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Create a trip and become its Trưởng nhóm
       tags:
       - trips
@@ -1944,6 +1988,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Get a trip with its members and the caller's role
       tags:
       - trips
@@ -2006,6 +2052,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Add a member directly (temporary, replaced by lời mời)
       tags:
       - trips
@@ -2053,6 +2101,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: List the trip's kept itinerary options
       tags:
       - plans
@@ -2101,6 +2151,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Read one itinerary option
       tags:
       - plans
@@ -2164,6 +2216,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Keep a suggested itinerary option
       tags:
       - plans
@@ -2228,6 +2282,8 @@ paths:
           description: ASSISTANT_UNAVAILABLE
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Ask the solver for itinerary options for the trip
       tags:
       - plans
@@ -2279,6 +2335,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: List the caller's own yêu cầu hệ thống in a trip
       tags:
       - system-requests
@@ -2338,6 +2396,8 @@ paths:
           description: ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Send a private yêu cầu hệ thống and stream the AG-UI answer
       tags:
       - system-requests
@@ -2390,6 +2450,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Cancel a running yêu cầu hệ thống
       tags:
       - system-requests
@@ -2441,6 +2503,8 @@ paths:
           description: ASSISTANT_BUSY; ASSISTANT_UNAVAILABLE
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Retry a failed or cancelled yêu cầu hệ thống and stream the new run
       tags:
       - system-requests
@@ -2491,6 +2555,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: 'Search traveler accounts and their relationship to the caller (wire
         method: QUERY)'
       tags:
@@ -2543,6 +2609,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Read whether a run is still processing (run token only)
       tags:
       - harness
@@ -2587,6 +2655,8 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Post a batch of AG-UI events for one run (run token only)
       tags:
       - harness
@@ -2614,7 +2684,16 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
       summary: Claim one queued run for the Harness (service token only)
       tags:
       - harness
+securityDefinitions:
+  BearerAuth:
+    description: 'Type "Bearer " then the token: access_token for /api/v1, the run
+      token for /api/v1/agent, the Harness tokens for /internal.'
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"
