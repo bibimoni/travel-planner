@@ -40,6 +40,7 @@ func NewUserController(options UserControllerOptions) *UserController {
 //	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/me [get]
 func (uc *UserController) ViewProfile() gin.HandlerFunc {
 	return Invoke(toUserProfileInput, uc.uc.ViewProfile, writeProfile)
@@ -58,6 +59,7 @@ func (uc *UserController) ViewProfile() gin.HandlerFunc {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/me [patch]
 func (uc *UserController) EditProfile() gin.HandlerFunc {
 	return Invoke(toUserProfileEditInput, uc.uc.EditProfile, writeProfile)
@@ -78,6 +80,7 @@ func (uc *UserController) EditProfile() gin.HandlerFunc {
 //	@Failure	415		{object}	response.ErrorBody	"UNSUPPORTED_MEDIA"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.avatar: REQUIRED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/me/avatar [put]
 func (uc *UserController) ReplaceAvatar() gin.HandlerFunc {
 	return Invoke(uc.toAvatarInput, uc.uc.ReplaceAvatar, writeProfile)
@@ -92,6 +95,7 @@ func (uc *UserController) ReplaceAvatar() gin.HandlerFunc {
 //	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/me/avatar [delete]
 func (uc *UserController) RemoveAvatar() gin.HandlerFunc {
 	return Invoke(toUserProfileInput, uc.uc.RemoveAvatar, writeProfile)

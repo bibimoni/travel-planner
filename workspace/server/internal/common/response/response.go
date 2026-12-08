@@ -32,6 +32,9 @@ func Accepted(c *gin.Context, data any) {
 	c.JSON(http.StatusAccepted, OKBody{Success: true, Data: data})
 }
 
+// NoContent answers nothing to claim or nothing more to send, so the caller simply asks again.
+func NoContent(c *gin.Context) { c.Status(http.StatusNoContent) }
+
 // Error aborts the chain with the client code and message of err; err's own text only goes to the log.
 func Error(c *gin.Context, err error) {
 	e, fields := clientError(err)

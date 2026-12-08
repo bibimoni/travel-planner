@@ -1,0 +1,158 @@
+//! `config/worker/config.yaml`. Every tunable lives here (rules: no hard-coded
+//! tunables); code holds only defaults for a missing file section.
+
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    pub redis_url: String,
+    pub queue: Queue,
+    pub worker: Worker,
+    pub solver: Solver,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct Queue {
+    /// Waiting jobs, taken from the left.
+    pub name: String,
+    /// Leased jobs; the visibility sweeper returns them when the lease ends.
+    pub processing_name: String,
+    /// Lease expiry per job id (milliseconds).
+    pub processing_times_name: String,
+    /// Jobs that failed `max_attempts` times.
+    pub dead_name: String,
+    pub visibility_timeout_s: u64,
+    pub max_attempts: u32,
+    /// How long a blocking take waits before the loop re-checks for shutdown.
+    pub reserve_timeout_s: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct Worker {
+    /// The worker's concurrency, i.e. how many `BLMOVE` takes may be in flight.
+    /// Compose runs this many processes by `deploy.replicas`, not threads.
+    pub concurrency: usize,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct Solver {
+    pub method: Method,
+    pub seed: u64,
+    pub k: usize,
+    pub min_diversity: f64,
+    pub time_limit_s: f64,
+    pub max_days: usize,
+    pub money_unit_vnd: u64,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Method {
+    Greedy,
+    Alns,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            redis_url: "redis://localhost:6379/0".into(),
+            queue: Queue::default(),
+            worker: Worker::default(),
+            solver: Solver::default(),
+        }
+    }
+}
+
+impl Default for Queue {
+    fn default() -> Self {
+        Queue {
+            name: "plan:solve:queue".into(),
+            processing_name: "plan:solve:processing".into(),
+            processing_times_name: "plan:solve:processing_times".into(),
+            dead_name: "plan:solve:dead".into(),
+            visibility_timeout_s: 120,
+            max_attempts: 3,
+            reserve_timeout_s: 2,
+        }
+    }
+}
+
+impl Default for Worker {
+    fn default() -> Self {
+        Worker { concurrency: 2 }
+    }
+}
+
+impl Default for Solver {
+    fn default() -> Self {
+        Solver {
+            method: Method::Alns,
+            seed: 1,
+            k: 1,
+            min_diversity: 0.0,
+            time_limit_s: 10.0,
+            max_days: 7,
+            money_unit_vnd: 1000,
+        }
+    }
+}
+
+impl Config {
+    pub fn load(path: &str) -> Result<Config, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;
+        let config: Config =
+            serde_yaml::from_str(&text).map_err(|e| format!("parse {path}: {e}"))?;
+        config.validate()?;
+        Ok(config)
+    }
+
+    /// Refuses settings the queue or the solver cannot honour.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.worker.concurrency == 0 {
+            return Err("worker.concurrency must be positive".into());
+        }
+        if self.queue.visibility_timeout_s == 0 || self.queue.max_attempts == 0 {
+            return Err("queue.visibility_timeout_s and queue.max_attempts must be positive".into());
+        }
+        if self.solver.k != 1 {
+            return Err(format!(
+                "solver.k = {}: this worker emits one plan per job (single-day-pin instances)",
+                self.solver.k
+            ));
+        }
+        if self.solver.time_limit_s <= 0.0 || self.solver.max_days == 0 {
+            return Err("solver.time_limit_s and solver.max_days must be positive".into());
+        }
+        if self.solver.money_unit_vnd == 0 {
+            return Err("solver.money_unit_vnd must be positive".into());
+        }
+        if self.redis_url.is_empty() {
+            return Err("redis_url is empty: set it or RUST_WORKER_REDIS_URL".into());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shipped_config_parses_and_validates() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../config/worker/config.yaml");
+        let config = Config::load(path).expect("the Compose config must parse");
+        assert_eq!(config.worker.concurrency, 2);
+        assert_eq!(config.solver.money_unit_vnd, 1000);
+    }
+
+    #[test]
+    fn k_above_one_is_refused_until_multi_plan_output_exists() {
+        let mut config = Config::default();
+        config.solver.k = 2;
+        assert!(config.validate().unwrap_err().contains("solver.k"));
+    }
+}

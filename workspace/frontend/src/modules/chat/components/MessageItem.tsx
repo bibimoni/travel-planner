@@ -50,16 +50,17 @@ type MessageItemProps = {
 };
 
 /** Icon for a system update, from what it is about. */
-const eventIcon = (text: string) =>
-  /chốt|áp dụng/i.test(text)
-    ? CircleCheckIcon
-    : /tham gia|mời|rời|loại/i.test(text)
-      ? UsersIcon
-      : /kết thúc|lưu trữ/i.test(text)
-        ? FlagIcon
-        : /phương án|đề xuất/i.test(text)
-          ? RouteIcon
-          : InfoIcon;
+function EventIcon({ text }: { text: string }) {
+  const className = 'mt-px size-3.5 shrink-0 text-primary';
+  if (/chốt|áp dụng/i.test(text))
+    return <CircleCheckIcon className={className} />;
+  if (/tham gia|mời|rời|loại/i.test(text))
+    return <UsersIcon className={className} />;
+  if (/kết thúc|lưu trữ/i.test(text)) return <FlagIcon className={className} />;
+  if (/phương án|đề xuất/i.test(text))
+    return <RouteIcon className={className} />;
+  return <InfoIcon className={className} />;
+}
 
 /** One entry of the conversation, by kind (UC-05-0006). */
 export function MessageItem(props: MessageItemProps) {
@@ -67,12 +68,11 @@ export function MessageItem(props: MessageItemProps) {
   switch (m.kind) {
     case 'text':
       return <TextBubble {...props} message={m} />;
-    case 'event': {
-      const Icon = eventIcon(m.text);
+    case 'event':
       return (
         <div className='group/msg flex items-center justify-center gap-1.5'>
           <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
-            <Icon className='mt-px size-3.5 shrink-0 text-primary' />
+            <EventIcon text={m.text} />
             <span>{m.text}</span>
           </p>
           {!props.readOnly && (
@@ -86,7 +86,6 @@ export function MessageItem(props: MessageItemProps) {
           )}
         </div>
       );
-    }
     case 'poll':
       return (
         <div className='max-w-xl'>

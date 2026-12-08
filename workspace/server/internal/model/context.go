@@ -1,0 +1,19 @@
+package model
+
+// RequestRunContext is the immutable context snapshot of one run. In particular, a retry
+// uses the summary and fold selected by its original run, not a newer checkpoint.
+type RequestRunContext struct {
+	Summary             string         `json:"summary"`
+	SummaryRevision     int64          `json:"summary_revision"`
+	Recent              []InputMessage `json:"recent"`
+	NewTurn             []InputMessage `json:"new_turn"`
+	Fold                []InputMessage `json:"fold,omitempty"`
+	LastFoldedRequestID string         `json:"last_folded_request_id,omitempty"`
+}
+
+// ContextSummary is the latest iterative checkpoint for one sender in one hội thoại.
+type ContextSummary struct {
+	Text                string
+	Revision            int64
+	LastFoldedRequestID string
+}

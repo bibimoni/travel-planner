@@ -1,0 +1,127 @@
+# Rust worker (bộ giải + bộ kiểm tra)
+
+Solves a planning request: takes a job from the Redis queue, runs the SPIP solver, and
+publishes the plan the solver's evaluator accepted for Gin API. It never calls a
+language model, so the plan does not depend on what the model said, and the model never
+decides feasibility.
+
+```
+Gin API ──RPUSH plan:solve:queue──▶ worker ──RPUSH plan:solve:results──▶ Gin API
+                                     │
+                                     └─ spip-rs model/eval/search (feasibility = eval.rs)
+```
+
+Run: `docker compose up -d --build worker` (replica count = worker count, see
+`compose.yaml`). Locally: `cargo test` (queue tests need `TEST_REDIS_URL` on database 15,
+like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end.
+
+## Configuration — `workspace/config/worker/config.yaml`
+
+| key | default | meaning |
+|---|---|---|
+| `redis_url` | `redis://localhost:6379/0` | fallback; Compose sets `RUST_WORKER_REDIS_URL` |
+| `queue.name` | `plan:solve:queue` | jobs waiting |
+| `queue.processing_name` | `plan:solve:processing` | jobs taken, under a lease |
+| `queue.processing_times_name` | `plan:solve:processing_times` | lease expiry per entry |
+| `queue.dead_name` | `plan:solve:dead` | poison jobs after `max_attempts` |
+| `queue.visibility_timeout_s` | `120` | a crashed worker's job returns after this |
+| `queue.max_attempts` | `3` | failures before dead-lettering (also the lease limit for an unreadable job) |
+| `queue.reserve_timeout_s` | `2` | how long one take waits before re-checking shutdown |
+| `worker.concurrency` | `2` | parallel takes per process |
+| `solver.method` | `alns` | `alns` (anytime) or `greedy` (deterministic) |
+| `solver.seed` | `1` | solver RNG seed; the same instance and seed give the same plan |
+| `solver.k` | `1` | plans per job; only `1` is supported (refused at startup otherwise) |
+| `solver.min_diversity` | `0.0` | F9 floor between plans; unused while `k = 1` |
+| `solver.time_limit_s` | `10` | wall-clock budget per job |
+| `solver.max_days` | `7` | longer instances are dead-lettered |
+| `solver.money_unit_vnd` | `1000` | VND per instance money unit (fees, budget, lodging) |
+
+## Job contract (in)
+
+One list entry of `queue.name`, JSON (Go twin: `internal/service/solvecontract.go`,
+Rust twin: `src/contract.rs`):
+
+```jsonc
+{
+  "job": {
+    "plan_id": "uuid of itinerary_plans row",
+    "trip_id": "uuid of the chuyến đi",
+    "instance": { "schema": "spip-instance/1", ... }   // solver instance, SPEC_CORE §1
+  },
+  "attempts": 0
+}
+```
+
+The instance already carries everything the solver needs: party members with equal
+weights, per-member values and fatigue limits derived from their yêu cầu cá nhân, the
+Hoàn Kiếm places, the base hotel, day start/budget and the money budget in money units.
+Gin owns the instance builder; the worker only solves.
+
+## Result contract (out)
+
+One list entry of `plan:solve:results`, JSON:
+
+```jsonc
+{
+  "schema": "harmotrek-solve-output/1",
+  "plan_id": "the job's plan_id",
+  "status": "feasible" | "no_feasible_plan",
+  "reason": "null, or why no plan could be shown (relax budget / days / must-visits)",
+  "constraint": "null, or budget | time | must_visit",
+  "relax": [{ "field": "budget_vnd", "to": 620000 }],
+  "plans": [                                   // exactly one while solver.k = 1
+    {
+      "days": [
+        { "day": 1, "start_base": "base_335641430", "end_base": "base_335641430",
+          "visits": [ { "place_id": "poi_node_5755485433",
+                        "offset": 512.0,      // minutes after the day's start
+                        "arrive": 992.0, "start": 992.0, "depart": 1052.0 } ] }
+      ],
+      "objective": { "L1": 0.56, "L2": 1391.6, "mu": 0.12, "nu": 0.25,
+                     "money": 1255.24, "travel_minutes": 136.4, "money_unit_vnd": 1000 }
+    }
+  ],
+  "metadata": { "method": "alns-rust", "seed": 1, "wall_time_s": 3.8 }
+}
+```
+
+- `arrive`/`start`/`depart` are absolute minutes of the instance epoch (`day_start_abs`);
+  `offset` is `start` minus the day's start, which is what `itinerary_items` timestamps
+  need once the trip's own dates are known.
+- `money` is in money units; multiply by `money_unit_vnd` for VND.
+- `status = "no_feasible_plan"` with an empty `plans` list is a valid answer, not an
+  error: Gin maps `constraint` to a typed reason and presents `relax` to the agent. The worker
+  retains only relaxations whose relaxed instance passes the evaluator; budget removes optional
+  stops before computing the mandatory cost, days are increased one at a time, and must-visits
+  are dropped one at a time.
+- An ALNS time limit exhausted without a feasible plan is a job error, not `no_feasible_plan`.
+- Feasibility is the vendored evaluator's verdict (`src/solver/eval.rs`, SPEC_CORE §4
+  F1–F8): a plan is emitted only when it passes, so `status = "feasible"` means the
+  solver's own hard constraints hold. There is no second checker in the worker (the
+  spec leaves a Rust port of the independent checker out of scope).
+
+## Feasibility and delivery guarantees
+
+- The plan is checked once, by `src/solver/eval.rs`, inside the search. For an outside
+  audit the research branch's Python checker (`python3 -m spip.check`, SPEC_CORE §7)
+  accepts the same plan: `cargo test --test solver dump_reference_output` writes it.
+- Take → acknowledge is a lease: `BLMOVE` into the processing list plus a lease score.
+  A worker that dies in between loses nothing; whoever runs next returns the entry to
+  the queue when the lease ends (`queue.visibility_timeout_s`).
+- A job the worker cannot even read (bad instance, too many days) is dead-lettered at
+  once instead of burning attempts; other failures retry until `max_attempts`.
+- An envelope that does not decode at all carries no attempt count, so no retry could
+  ever make it readable: it is dead-lettered verbatim on sight. So is a decoded job
+  with no `plan_id`, since its result could not be routed.
+
+## Layout
+
+| path | content |
+|---|---|
+| `src/solver/` | spip-rs `model`, `eval`, `search` copied from the `LLM-research` branch; origin commit and license in `README.md` there |
+| `src/contract.rs` | job in, output out |
+| `src/queue.rs` | BLMOVE queue, lease, recovery, dead-letter, result list |
+| `src/solve.rs` | instance → solver → contract output |
+| `src/config.rs` | `config/worker/config.yaml` |
+| `tests/solver.rs` | seed instance feasible within the time limit, unsolvable and infeasible cases |
+| `tests/queue.rs` | real Redis on database 15: ack, crash recovery, dead-letter, concurrency, end to end |

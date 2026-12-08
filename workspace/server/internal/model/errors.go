@@ -20,6 +20,7 @@ const (
 	KindRateLimited      Kind = "rate_limited"
 	KindFileTooLarge     Kind = "file_too_large"
 	KindUnsupportedMedia Kind = "unsupported_media"
+	KindGone             Kind = "gone"
 	KindInternal         Kind = "internal"
 )
 
@@ -48,6 +49,7 @@ var (
 	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
 
 	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
+	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}
 
 	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
 
@@ -62,6 +64,25 @@ var (
 	ErrCodeInvalid        = &Error{KindInvalid, "CODE_INVALID", "Mã xác minh không đúng"}
 	ErrCodeExpired        = &Error{KindInvalid, "CODE_EXPIRED", "Mã xác minh đã hết hạn hoặc không còn hiệu lực"}
 	ErrSessionRevoked     = &Error{KindUnauthenticated, "SESSION_REVOKED", "Phiên đăng nhập đã kết thúc"}
+
+	ErrCannotAddMember = &Error{KindConflict, "CANNOT_ADD_MEMBER", "Không thêm được thành viên này vào nhóm."}
+
+	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "System request not found."}
+	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "This request has already finished."}
+	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Only a failed or cancelled request can be retried."}
+	ErrQuestionClosed        = &Error{KindConflict, "QUESTION_CLOSED", "This question has already been answered or skipped."}
+	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "The assistant is busy, please try again."}
+	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
+	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
+	ErrHarnessTokenInvalid   = &Error{KindUnauthenticated, "HARNESS_SERVICE_TOKEN_INVALID", "This Harness service token is not valid."}
+	// ErrRunGone is what a running Harness gets once its run stopped processing: the child
+	// that run belongs to has to be killed, so the answer is Gone rather than Unauthorized.
+	ErrRunGone = &Error{KindGone, "RUN_GONE", "This run is no longer processing."}
+
+	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
+	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}
+	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
+	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
 
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
@@ -81,6 +102,7 @@ var general = map[Kind]error{
 	KindRateLimited:      ErrRateLimited,
 	KindFileTooLarge:     ErrFileTooLarge,
 	KindUnsupportedMedia: ErrUnsupportedMedia,
+	KindGone:             ErrRunGone,
 	KindInternal:         ErrInternal,
 }
 
@@ -110,3 +132,43 @@ func (f InvalidFields) Error() string {
 }
 
 func (InvalidFields) Is(target error) bool { return target == ErrInvalidInput }
+
+// NoFeasiblePlan is NO_FEASIBLE_PLAN with the reason this input found no plan, so the
+// member learns what to relax; the code stays one, the message is the reason.
+func NoFeasiblePlan(reason string) *Error {
+	return &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án: " + reason}
+}
+
+// PlanRelaxation is one solver-computed change that may make a plan feasible.
+type PlanRelaxation struct {
+	Field string `json:"field"`
+	To    *int64 `json:"to,omitempty"`
+	Drop  string `json:"drop,omitempty"`
+}
+
+// InfeasiblePlan carries the agent's typed outcome while remaining NO_FEASIBLE_PLAN for the UI.
+type InfeasiblePlan struct {
+	Reason string
+	Detail string
+	Relax  []PlanRelaxation
+}
+
+func (e *InfeasiblePlan) Error() string { return NoFeasiblePlan(e.Detail).Error() }
+func (e *InfeasiblePlan) Is(target error) bool {
+	return target == ErrNoFeasiblePlan
+}
+
+// Errors lists every client error a cause may be looked up in, for wrapping errors that
+// carry a domain code without being one.
+func Errors() []*Error {
+	return []*Error{
+		ErrMalformed, ErrInvalidInput, ErrUnauthenticated, ErrForbidden, ErrNotFound,
+		ErrConflict, ErrUnavailable, ErrRateLimited, ErrFileTooLarge, ErrUnsupportedMedia,
+		ErrTripNotFound, ErrTripEnded, ErrNotificationNotFound, ErrAlreadyFriends,
+		ErrFriendRequestPending, ErrFriendRequestNotFound, ErrEmailTaken, ErrInvalidCredentials,
+		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
+		ErrCannotAddMember, ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
+		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
+		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
+	}
+}

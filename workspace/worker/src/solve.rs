@@ -1,0 +1,243 @@
+//! One job: parse the instance, solve it, emit the contract.
+
+use std::time::Instant;
+
+use crate::config::{Method, Solver as SolverConfig};
+use crate::contract::{
+    InfeasibleConstraint, Metadata, Objective, Output, OutputStatus, Plan, PlanDay, Relaxation,
+    Visit,
+};
+use crate::solver::eval::Eval;
+use crate::solver::model::{EPS, Instance};
+use crate::solver::search::{self, Searcher};
+
+/// Runs the configured solver on one `spip-instance/1` JSON and answers the job.
+///
+/// `Ok` means the caller may store the output; `Err` is a job the solver cannot answer
+/// at all (bad instance, too many days) and is the caller's signal to dead-letter it
+/// instead of retrying: retrying an unparsable instance only burns the attempts.
+pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result<Output, String> {
+    let started = Instant::now();
+    let text = serde_json::to_string(instance_json).map_err(|e| format!("encode instance: {e}"))?;
+    let instance = Instance::load_json(&text)?;
+    if instance.config.days > config.max_days {
+        return Err(format!(
+            "instance needs {} days, solver.max_days is {}",
+            instance.config.days, config.max_days
+        ));
+    }
+
+    let time_limit = Some(config.time_limit_s);
+    let (_, _, eval, timed_out) = match config.method {
+        Method::Greedy => {
+            let (routes, bases, eval) = search::greedy_solve(&instance, config.seed);
+            (routes, bases, eval, false)
+        }
+        Method::Alns => search::alns_solve(&instance, config.seed, None, time_limit, false),
+    };
+    let metadata = Metadata {
+        method: format!("{}-rust", method_name(config.method)),
+        seed: config.seed,
+        wall_time_s: started.elapsed().as_secs_f64(),
+    };
+    if timed_out && !eval.feasible {
+        return Err(format!(
+            "solver time limit of {}s elapsed without a feasible plan",
+            config.time_limit_s
+        ));
+    }
+    if !eval.feasible {
+        let mut output = Output::no_feasible_plan(
+            "the solver found no plan meeting every constraint of the nhóm's preferences",
+            metadata,
+        );
+        let diagnosis = diagnose(&instance, config);
+        output.constraint = Some(diagnosis.constraint);
+        output.relax = diagnosis.relax;
+        return Ok(output);
+    }
+
+    // Only a plan the evaluator accepted is emitted: SPEC_CORE §6 forbids a heuristic
+    // from emitting an infeasible plan, and the model never decides feasibility.
+    let plan = build_plan(&instance, &eval, config.money_unit_vnd);
+    Ok(Output {
+        schema: "harmotrek-solve-output/1".into(),
+        plan_id: String::new(),
+        status: OutputStatus::Feasible,
+        reason: None,
+        constraint: None,
+        relax: Vec::new(),
+        plans: vec![plan],
+        metadata,
+    })
+}
+
+struct Diagnosis {
+    constraint: InfeasibleConstraint,
+    relax: Vec<Relaxation>,
+}
+
+// Each suggestion is accepted only when the same evaluator finds a feasible relaxed plan.
+fn diagnose(instance: &Instance, config: &SolverConfig) -> Diagnosis {
+    if let Some(required) = budget_relaxation(instance, config) {
+        return Diagnosis {
+            constraint: InfeasibleConstraint::Budget,
+            relax: vec![Relaxation {
+                field: "budget_vnd".into(),
+                to: Some(required),
+                drop: None,
+            }],
+        };
+    }
+    if let Some(required) = days_relaxation(instance, config) {
+        return Diagnosis {
+            constraint: InfeasibleConstraint::Time,
+            relax: vec![Relaxation {
+                field: "days".into(),
+                to: Some(required),
+                drop: None,
+            }],
+        };
+    }
+    if let Some(drop) = must_visit_relaxation(instance, config.seed) {
+        return Diagnosis {
+            constraint: InfeasibleConstraint::MustVisit,
+            relax: vec![Relaxation {
+                field: "must_visit".into(),
+                to: None,
+                drop: Some(drop),
+            }],
+        };
+    }
+    let constraint = if instance.places.iter().any(|place| place.mandatory) {
+        InfeasibleConstraint::MustVisit
+    } else {
+        InfeasibleConstraint::Budget
+    };
+    Diagnosis {
+        constraint,
+        relax: Vec::new(),
+    }
+}
+
+fn budget_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> {
+    let mut relaxed = instance.clone();
+    relaxed.config.money_budget = f64::INFINITY;
+    let (mut routes, bases, eval) = search::greedy_solve(&relaxed, config.seed);
+    if !eval.feasible {
+        return None;
+    }
+    // Do not charge optional stops to the budget needed by the mandatory request.
+    for route in &mut routes {
+        route.retain(|&index| relaxed.places[index].mandatory);
+    }
+    let mandatory = Searcher::new(&relaxed).evaluate(&relaxed, &routes, &bases);
+    if !mandatory.feasible || mandatory.money <= instance.config.money_budget + EPS {
+        return None;
+    }
+    Some((mandatory.money * config.money_unit_vnd as f64).ceil() as i64)
+}
+
+fn days_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> {
+    for days in instance.config.days + 1..=config.max_days {
+        let mut relaxed = instance.clone();
+        extend_to_days(&mut relaxed, days);
+        let (_, _, eval) = search::greedy_solve(&relaxed, config.seed);
+        if eval.feasible {
+            return Some(days as i64);
+        }
+    }
+    None
+}
+
+fn extend_to_days(instance: &mut Instance, days: usize) {
+    let original_days = instance.config.days;
+    for day in original_days + 1..=days {
+        let source = (day - 1) % original_days + 1;
+        let offset = ((day - source) * 1440) as f64;
+        let start = *instance.config.day_start_abs.last().unwrap() + 1440.0;
+        instance.config.day_start_abs.push(start);
+        instance
+            .config
+            .day_budget
+            .push(instance.config.day_budget[source - 1]);
+        for place in &mut instance.places {
+            let windows = place
+                .windows
+                .as_ref()
+                .and_then(|windows| windows.get(&source.to_string()))
+                .cloned();
+            if let (Some(windows), Some(all)) = (windows, place.windows.as_mut()) {
+                let shifted = windows
+                    .into_iter()
+                    .map(|[open, close]| [open + offset, close + offset])
+                    .collect();
+                all.insert(day.to_string(), shifted);
+            }
+        }
+    }
+    instance.config.days = days;
+}
+
+fn must_visit_relaxation(instance: &Instance, seed: u64) -> Option<String> {
+    let mut mandatory = instance
+        .places
+        .iter()
+        .enumerate()
+        .filter(|(_, place)| place.mandatory)
+        .map(|(index, place)| (index, place.name.clone()))
+        .collect::<Vec<_>>();
+    mandatory.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+    for (index, name) in mandatory {
+        let mut relaxed = instance.clone();
+        relaxed.places[index].mandatory = false;
+        let (_, _, eval) = search::greedy_solve(&relaxed, seed);
+        if eval.feasible {
+            return Some(name);
+        }
+    }
+    None
+}
+
+fn method_name(method: Method) -> &'static str {
+    match method {
+        Method::Greedy => "greedy",
+        Method::Alns => "alns",
+    }
+}
+
+fn build_plan(instance: &Instance, eval: &Eval, money_unit_vnd: u64) -> Plan {
+    let days = eval
+        .days
+        .iter()
+        .enumerate()
+        .map(|(index, day)| PlanDay {
+            day: index as u32 + 1,
+            start_base: instance.places[day.start_base].id.clone(),
+            end_base: instance.places[day.end_base].id.clone(),
+            visits: day
+                .visits
+                .iter()
+                .map(|visit| Visit {
+                    place_id: instance.places[visit.place].id.clone(),
+                    offset: visit.start,
+                    arrive: visit.arrive,
+                    start: visit.start,
+                    depart: visit.depart,
+                })
+                .collect(),
+        })
+        .collect();
+    Plan {
+        days,
+        objective: Objective {
+            l1: eval.l1,
+            l2: eval.l2,
+            mu: eval.mu,
+            nu: eval.nu,
+            money: eval.money,
+            travel_minutes: eval.travel_minutes,
+            money_unit_vnd,
+        },
+    }
+}

@@ -12,6 +12,7 @@ const (
 	HeaderContentType                = "Content-Type"
 	HeaderOrigin                     = "Origin"
 	HeaderRequestID                  = "X-Request-ID"
+	HeaderRunToken                   = "X-Run-Token"
 	HeaderUserAgent                  = "User-Agent"
 )
 

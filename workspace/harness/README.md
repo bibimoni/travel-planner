@@ -1,0 +1,22 @@
+# HarmoTrek Harness
+
+TypeScript Harness for one Pi **1.7.0 RPC child per private system-request run**. The Harness never accepts a connection from Gin: it claims work and posts AG-UI batches outbound. The same loop runs in OpenShell and in the plain `dev` container.
+
+```sh
+npm ci --ignore-scripts
+npm test               # build + fake-Pi JSONL behavioral suite
+```
+
+`HARNESS_SERVICE_TOKEN` authenticates claims; each claimed `run_token` is supplied only to that run's child as `AGENT_RUN_TOKEN` and is never shared between children. `src/gin-tools.ts` is the sole extension and exposes `faq`, `suggest_itinerary`, and the general `ask_user` clarification/choice/confirmation form tool. `ask_user` never opens a blocking `ctx.ui` dialog: it reports its call, aborts only that expected Pi turn, and the Harness translates that abort into a clean `RUN_FINISHED`. Pi gets `--no-session`; `RunAgentInput.messages` is rebuilt into each run's prompt, including standard assistant `toolCalls` and tool answers.
+
+Production settings and Pi resources live outside the image under `config/harness/`: `config.yaml`, `models.json`, `SYSTEM.md`, `COMPACT.md`, and `skills/`. `agent.ask_user.max_questions` bounds each form call independently of `max_tool_calls`. LLM credentials resolve from `LLM_BASE_URL` / `LLM_API_KEY`. Pi 1.7.0 does not interpolate `baseUrl`, so startup writes only that resolved field into a fresh mode-0700 temp directory and uses it as the agent directory; the API key remains environment-resolved and is never written to that file. The same temporary directory contains `settings.json` with `compaction.enabled: false`, so Pi cannot bypass Gin's cross-run budget. In OpenShell the provider resolves the key; the sandbox receives only a placeholder.
+
+Gin includes `previous_summary`, `fold`, and `recent` only when its token estimate crosses `agent.context.compact_at_tokens`. The Harness then makes one no-tools completion with `COMPACT.md` and `summary_max_tokens`, emits `CUSTOM/context_summary`, and uses the result. A length-cut result is discarded; the old summary plus hard-trimmed recent history runs instead. `max_run_tokens` sums input and output from every usage event (including compaction); exceeding it ends lỗi with `Trợ lý đã dùng hết giới hạn cho yêu cầu này.`
+
+The opt-in smoke test uses the actual Pi CLI and LLM but a throwaway fake Gin, and prints a verified transcript. Its planning case performs two runs: a missing budget produces one `vnd` form, then the replayed tool answer must reach the real solver call. A separate 30-turn case repeatedly compacts, changes the budget at turn 19, and requires the final answer to retain the new budget and kept `!id`.
+
+```sh
+HARNESS_LLM_SMOKE=1 LLM_BASE_URL=... LLM_API_KEY=... npm run test:llm
+```
+
+Without `HARNESS_LLM_SMOKE=1`, `LLM_API_KEY`, or (for the 30-turn case) `LLM_BASE_URL`, the corresponding test is skipped.

@@ -28,9 +28,14 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
 )
 
-// @title		HarmoTrek API
-// @version	1.0
-// @BasePath	/
+// @title						HarmoTrek API
+// @version					1.0
+// @BasePath					/
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in							header
+// @name						Authorization
+// @description				Type "Bearer " then the token: access_token for /api/v1, the run token for /api/v1/agent, the Harness tokens for /internal.
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "api:", err)
@@ -72,7 +77,7 @@ func run() error {
 		return fmt.Errorf("connect redis: %w", err)
 	}
 	defer redisClient.Close()
-	application, err := app.New(cfg, db, redisClient, app.Options{Docs: swaggerDocs(cfg)})
+	application, err := app.New(cfg, db, redisClient, app.Options{Docs: swaggerDocs(cfg), Lifetime: ctx})
 	if err != nil {
 		return fmt.Errorf("compose application: %w", err)
 	}
@@ -80,10 +85,13 @@ func run() error {
 
 	srv := newHTTPServer(cfg, application.Handler, ctx)
 	workerCtx, stopWorker := context.WithCancel(ctx)
-	workerDone := make(chan error, 3)
+	workerDone := make(chan error, 4)
 	go func() { workerDone <- application.Notifications.RunEmailWorker(workerCtx) }()
 	go func() { workerDone <- application.Sessions.RunCleanup(workerCtx) }()
 	go func() { workerDone <- application.Auth.RunPasswordResetWorker(workerCtx) }()
+	// Every api replica collects solver results; the loop logs its own failures and only
+	// ends with the process, so it never counts as a worker that stopped.
+	go func() { _ = application.PlanCollector.Run(workerCtx) }()
 	errc := make(chan error, 1)
 	go func() {
 		log.Info().Str("addr", cfg.Addr()).Str("env", cfg.Environment).Msg("HarmoTrek API listening")

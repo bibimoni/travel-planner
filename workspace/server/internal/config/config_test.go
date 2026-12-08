@@ -24,6 +24,32 @@ auth:
 rate_limit: {login: {email_count: 50}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
 storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
+requests:
+  default_page_size: 20
+  max_page_size: 50
+  heartbeat_interval: 25s
+  faq_path: /config/api/faq.md
+plans:
+  max_days: 7
+  suggest_timeout: 60s
+  queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
+  defaults:
+    travel_mode: walk
+    start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
+    lodging_vnd: 300000
+  worker_config_path: ../../../config/worker/config.yaml
+harness: {config_path: ../../../config/harness/config.yaml, claim_wait: 25s, claim_timeout: 60s, liveness_ttl: 60s, queue_lease: 150s, poll_interval: 100ms, timeout: 130s, stream_buffer: 64}
+agent:
+  run_token_ttl: 150s
+  context:
+    max_input_tokens: 600
+    compact_at_tokens: 400
+    keep_recent_tokens: 100
+    summary_max_tokens: 50
+    min_turns_per_run: 3
+    raw_tool_results: 2
+    system_prompt_path: ../../../config/harness/SYSTEM.md
+    models_path: ../../../config/harness/models.json
 notifications:
   stream_buffer_size: 64
   default_page_size: 20
@@ -47,6 +73,8 @@ func setProductionSecrets(t *testing.T) {
 	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "strong-token-secret")
 	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "strong-storage-key")
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
+	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "strong-run-token-secret")
+	t.Setenv("HARMOTREK_HARNESS__SERVICE_TOKEN", "strong-harness-service-token")
 }
 
 func TestAppEnvironmentOverridesYAML(t *testing.T) {
@@ -71,6 +99,8 @@ func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
 		{name: "auth.access_token_secret", env: "HARMOTREK_AUTH__ACCESS_TOKEN_SECRET"},
 		{name: "storage.access_key", env: "HARMOTREK_STORAGE__ACCESS_KEY"},
 		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
+		{name: "agent.run_token_secret", env: "HARMOTREK_AGENT__RUN_TOKEN_SECRET"},
+		{name: "harness.service_token", env: "HARMOTREK_HARNESS__SERVICE_TOKEN"},
 	} {
 		for _, value := range []string{"", "change-me"} {
 			t.Run(tc.name+" "+value, func(t *testing.T) {
@@ -143,12 +173,33 @@ func TestTunableValidation(t *testing.T) {
 		{name: "notifications.email.max_attempts", setting: "max_attempts: 3"},
 		{name: "notifications.email.visibility_timeout", setting: "visibility_timeout: 30s"},
 		{name: "cors.max_age", setting: "max_age: 12h"},
+		{name: "requests.default_page_size", setting: "default_page_size: 20"},
+		{name: "requests.max_page_size", setting: "max_page_size: 50"},
+		{name: "requests.heartbeat_interval", setting: "heartbeat_interval: 25s"},
+		{name: "harness.claim_wait", setting: "claim_wait: 25s"},
+		{name: "harness.claim_timeout", setting: "claim_timeout: 60s"},
+		{name: "harness.liveness_ttl", setting: "liveness_ttl: 60s"},
+		{name: "harness.queue_lease", setting: "queue_lease: 150s"},
+		{name: "harness.poll_interval", setting: "poll_interval: 100ms, timeout: 130s"},
+		{name: "harness.timeout", setting: "timeout: 130s"},
+		{name: "harness.stream_buffer", setting: "stream_buffer: 64"},
+		{name: "agent.run_token_ttl", setting: "run_token_ttl: 150s"},
+		{name: "agent.context.max_input_tokens", setting: "max_input_tokens: 600"},
+		{name: "agent.context.compact_at_tokens", setting: "compact_at_tokens: 400"},
+		{name: "agent.context.keep_recent_tokens", setting: "keep_recent_tokens: 100"},
+		{name: "agent.context.summary_max_tokens", setting: "summary_max_tokens: 50"},
+		{name: "agent.context.min_turns_per_run", setting: "min_turns_per_run: 3"},
+		{name: "plans.max_days", setting: "max_days: 7"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
 			position := strings.LastIndex(validTestConfig, tc.setting)
-			if strings.HasPrefix(tc.name, "auth.password_reset_queue.") {
+			if strings.HasPrefix(tc.name, "auth.password_reset_queue.") ||
+				strings.HasPrefix(tc.name, "requests.") || strings.HasPrefix(tc.name, "harness.") || strings.HasPrefix(tc.name, "agent.") {
 				position = strings.Index(validTestConfig, tc.setting)
+			}
+			if strings.HasPrefix(tc.name, "harness.") && strings.Count(validTestConfig, tc.setting) > 1 {
+				position = strings.LastIndex(validTestConfig, tc.setting)
 			}
 			require.GreaterOrEqual(t, position, 0)
 			body := validTestConfig[:position] + invalid + validTestConfig[position+len(tc.setting):]
@@ -165,9 +216,68 @@ func TestTunableValidation(t *testing.T) {
 		assert.ErrorContains(t, err, "notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout")
 	})
 
+	t.Run("run token outlives the Harness run", func(t *testing.T) {
+		body := strings.Replace(validTestConfig, "run_token_ttl: 150s", "run_token_ttl: 130s", 1)
+		_, err := config.Load(writeYAML(t, body), "missing.env")
+		assert.ErrorContains(t, err, "agent.run_token_ttl must exceed harness.timeout")
+	})
+
 	t.Run("default page size cannot exceed maximum", func(t *testing.T) {
-		body := strings.Replace(validTestConfig, "default_page_size: 20", "default_page_size: 51", 1)
+		body := strings.Replace(validTestConfig, "  default_page_size: 20\n  max_page_size: 50\n  heartbeat_interval: 25s\n  email:",
+			"  default_page_size: 51\n  max_page_size: 50\n  heartbeat_interval: 25s\n  email:", 1)
 		_, err := config.Load(writeYAML(t, body), "missing.env")
 		assert.ErrorContains(t, err, "notifications.default_page_size must not exceed notifications.max_page_size")
 	})
+
+	t.Run("request page size cannot exceed its maximum", func(t *testing.T) {
+		body := strings.Replace(validTestConfig, "max_page_size: 50\n  heartbeat_interval: 25s\n  faq_path", "max_page_size: 10\n  heartbeat_interval: 25s\n  faq_path", 1)
+		_, err := config.Load(writeYAML(t, body), "missing.env")
+		assert.ErrorContains(t, err, "requests.default_page_size must not exceed requests.max_page_size")
+	})
+}
+
+func TestShippedAgentContextSizingFitsHarnessRunBudget(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")
+	t.Setenv("HARMOTREK_HARNESS__CONFIG_PATH", "../../../config/harness/config.yaml")
+	t.Setenv("HARMOTREK_AGENT__CONTEXT__SYSTEM_PROMPT_PATH", "../../../config/harness/SYSTEM.md")
+	t.Setenv("HARMOTREK_AGENT__CONTEXT__MODELS_PATH", "../../../config/harness/models.json")
+	cfg, err := config.Load("../../../config/api/config.yaml", "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, 48000, cfg.Agent.Context.MaxInputTokens)
+	assert.Equal(t, 32000, cfg.Agent.Context.CompactAtTokens)
+	assert.Equal(t, 8000, cfg.Agent.Context.KeepRecentTokens)
+	assert.Equal(t, 4096, cfg.Agent.Context.SummaryMaxTokens)
+	assert.Equal(t, 3, cfg.Agent.Context.MinTurnsPerRun)
+	require.NoError(t, cfg.LoadAgentContext())
+}
+
+// The instance builder must convert đồng with the worker's own money unit, so the operator
+// changes one key. A separate plans.defaults value would drift the first time somebody edits
+// only one of them, so the shipped API config carries no unit of its own and the API reads
+// the worker's file — the same one the seed and the worker convert with.
+func TestMoneyUnitComesFromTheWorkersOwnConfig(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")
+	cfg, err := config.Load("../../../config/api/config.yaml", "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, int64(1000), cfg.Plans.WorkerMoneyUnitVND,
+		"config/worker/config.yaml solver.money_unit_vnd, read through the shared reader")
+
+	// A non-default unit in the worker's file reaches the API unchanged: nothing copies it.
+	worker := writeYAML(t, "solver:\n  money_unit_vnd: 2500\n")
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", worker)
+	cfg, err = config.Load("../../../config/api/config.yaml", "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, int64(2500), cfg.Plans.WorkerMoneyUnitVND)
+}
+
+// A missing or unusable worker config stops the API from starting instead of silently
+// converting money with a guess.
+func TestMoneyUnitRefusesAnUnusableWorkerConfig(t *testing.T) {
+	setProductionSecrets(t)
+	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", writeYAML(t, "solver:\n  method: alns\n"))
+	_, err := config.Load("../../../config/api/config.yaml", "missing.env")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "money_unit_vnd")
 }

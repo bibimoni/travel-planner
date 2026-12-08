@@ -174,9 +174,10 @@ func seedSharedTrip(t *testing.T, app *testApp, owner, member friendTestUser) (g
 	}
 	decodeFriendJSON(t, created, &envelope)
 	groupID, tripID = envelope.Data.GroupID, envelope.Data.ID
+	// The creator is already the nhóm's Trưởng nhóm (POST /trips adds the leader stint).
 	joinedAt := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	require.NoError(t, app.DB.Exec(`INSERT INTO group_members (group_id, user_id, joined_at, role) VALUES
-		(?, ?, ?, 'leader'), (?, ?, ?, 'member')`, groupID, owner.id, joinedAt, groupID, member.id, joinedAt).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO group_members (group_id, user_id, joined_at, role)
+		VALUES (?, ?, ?, 'member')`, groupID, member.id, joinedAt).Error)
 	return groupID, tripID
 }
 

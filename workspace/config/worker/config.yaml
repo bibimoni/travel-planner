@@ -1,0 +1,41 @@
+# Rust worker — solver jobs from the Redis queue (report §Triển khai và giám sát).
+# Mounted read-only at /config/worker/config.yaml. Secrets are not here:
+# the Redis URL comes from RUST_WORKER_REDIS_URL (compose.yaml, from .env).
+# Worker count = compose.yaml `deploy.replicas`, not a setting in this file.
+
+# Fallback only; Compose always sets RUST_WORKER_REDIS_URL.
+redis_url: redis://localhost:6379/0
+
+queue:
+  # Gin API (SolveQueueService) pushes here; one list entry = contract::Entry.
+  name: plan:solve:queue
+  # Taken jobs wait here under a lease until acknowledged.
+  processing_name: plan:solve:processing
+  processing_times_name: plan:solve:processing_times
+  # Jobs that failed max_attempts times.
+  dead_name: plan:solve:dead
+  # A crashed worker's job returns to the queue after this long (report: "Khi worker
+  # chết, tác vụ quay lại hàng đợi sau khi hết hạn thuê").
+  visibility_timeout_s: 120
+  max_attempts: 3
+  # How long one take waits on the list before the loop re-checks for shutdown.
+  reserve_timeout_s: 2
+
+worker:
+  # In-flight takes per process. One process = one BLMOVE-blocked thread, so the
+  # replica count is what raises total throughput.
+  concurrency: 2
+
+solver:
+  # alns (anytime, honours time_limit_s) or greedy (deterministic, instant).
+  method: alns
+  seed: 1
+  # One phương án per request in this slice; >1 is refused at startup.
+  k: 1
+  min_diversity: 0.0
+  # Wall-clock budget per job; a job solved faster keeps its best plan.
+  time_limit_s: 10
+  # Longer requests are dead-lettered (the instance builder never plans beyond a week).
+  max_days: 7
+  # Instance money unit → VND; the seed's fees, budget and lodging use it.
+  money_unit_vnd: 1000

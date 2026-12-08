@@ -1,0 +1,92 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+)
+
+// Solver job contract with the Rust worker (workspace/worker/README.md is the source
+// of truth; workspace/worker/src/contract.rs is the Rust twin of these types).
+
+// SolverJob is one Redis list entry: the solver instance Gin built, plus the plan row
+// it will fill. Entry JSON: {"job": {...}, "attempts": 0}.
+type SolverJob struct {
+	PlanID   string          `json:"plan_id"`
+	TripID   string          `json:"trip_id"`
+	Instance json.RawMessage `json:"instance"` // spip-instance/1
+}
+
+type SolverJobEntry struct {
+	Job      SolverJob `json:"job"`
+	Attempts int       `json:"attempts"`
+}
+
+type SolverStatus string
+
+const (
+	// SolverFeasible: every plan in the output passed the solver's evaluator.
+	SolverFeasible SolverStatus = "feasible"
+	// SolverNoFeasiblePlan: the solver reached no feasible plan; Reason says what to relax.
+	SolverNoFeasiblePlan SolverStatus = "no_feasible_plan"
+)
+
+// SolveOutput is one entry of the worker's result list; Gin collects it and fills the
+// plan row from it.
+type SolveOutput struct {
+	Schema     string                 `json:"schema"`
+	PlanID     string                 `json:"plan_id"`
+	Status     SolverStatus           `json:"status"`
+	Reason     *string                `json:"reason"`
+	Constraint *string                `json:"constraint,omitempty"`
+	Detail     *string                `json:"detail,omitempty"`
+	Relax      []model.PlanRelaxation `json:"relax,omitempty"`
+	Plans      []SolvedPlan           `json:"plans"`
+	Metadata   SolverRunMetadata      `json:"metadata"`
+}
+
+type SolvedPlan struct {
+	Days      []SolvedDay     `json:"days"`
+	Objective SolvedObjective `json:"objective"`
+}
+
+type SolvedDay struct {
+	Day       uint32        `json:"day"`
+	StartBase string        `json:"start_base"`
+	EndBase   string        `json:"end_base"`
+	Visits    []SolvedVisit `json:"visits"`
+}
+
+// SolvedVisit carries absolute minutes of the instance epoch (arrive/start/depart) and
+// `offset`, minutes after the day's own start, which is what a timestamp on the trip's
+// dates needs.
+type SolvedVisit struct {
+	PlaceID string  `json:"place_id"`
+	Offset  float64 `json:"offset"`
+	Arrive  float64 `json:"arrive"`
+	Start   float64 `json:"start"`
+	Depart  float64 `json:"depart"`
+}
+
+type SolvedObjective struct {
+	L1            float64 `json:"L1"`
+	L2            float64 `json:"L2"`
+	Mu            float64 `json:"mu"`
+	Nu            float64 `json:"nu"`
+	Money         float64 `json:"money"`
+	TravelMinutes float64 `json:"travel_minutes"`
+	MoneyUnitVND  uint64  `json:"money_unit_vnd"`
+}
+
+type SolverRunMetadata struct {
+	Method    string  `json:"method"`
+	Seed      uint64  `json:"seed"`
+	WallTimeS float64 `json:"wall_time_s"`
+}
+
+// SolveQueue is the worker's side of the queue as Gin sees it.
+type SolveQueue interface {
+	// Enqueue posts a job for the Rust worker.
+	Enqueue(ctx context.Context, job SolverJob) error
+}

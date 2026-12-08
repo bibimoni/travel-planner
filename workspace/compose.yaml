@@ -6,7 +6,11 @@
 # .env holds secrets only; they are interpolated below as ${VAR} and never written to config/.
 # Only Nginx publishes a port to the outside. Grafana is also bound to 127.0.0.1 for local admin.
 #
-# Not included yet: Rust worker, Harness (Pi) and OpenShell gateway.
+# The Harness dials out to Gin from its OpenShell sandbox; the dev profile runs the same
+# image as a plain container. The OpenShell provisioner creates the sandbox on `up`.
+#
+# The Rust worker solves planning jobs; its replica count is the worker count.
+# The seed job loads the Hoàn Kiếm places once per `up` (idempotent).
 
 name: harmotrek
 
@@ -61,12 +65,18 @@ services:
     command: ["-config", "/config/api/config.yaml"]
     volumes:
       - ./config/api:/config/api:ro
+      # API counts the actual SYSTEM prompt and validates the deployed model limits at boot.
+      - ./config/harness:/config/harness:ro
+      # The instance builder reads solver.money_unit_vnd here: one money unit, three readers.
+      - ./config/worker:/config/worker:ro
     environment:
       APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
       # Runtime login: harmotrek_rw rights only (no DDL). See config/postgres/initdb.
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
       HARMOTREK_AUTH__ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:?set AUTH_ACCESS_TOKEN_SECRET in .env}
+      HARMOTREK_AGENT__RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?set AGENT_RUN_TOKEN_SECRET in .env}
+      HARMOTREK_HARNESS__SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       HARMOTREK_SMTP__HOST: ${SMTP_HOST:-mailpit}
       HARMOTREK_SMTP__PORT: ${SMTP_PORT:-1025}
       HARMOTREK_SMTP__FROM: ${SMTP_FROM:-no-reply@harmotrek.local}
@@ -79,6 +89,9 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
+    networks:
+      default:
+        ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address
 
   migrate:
     image: migrate/migrate:v4.18.3
@@ -91,6 +104,46 @@ services:
       - ./server/migrations:/migrations:ro
     depends_on:
       postgres: { condition: service_healthy }
+    restart: "no"
+
+  worker:
+    <<: *restart
+    build: ./worker
+    image: harmotrek/worker:local
+    command: ["--config", "/config/worker/config.yaml"]
+    volumes:
+      - ./config/worker:/config/worker:ro
+    environment:
+      # RUST_LOG tunes the log level; the redis URL is the fallback in config.yaml.
+      RUST_LOG: ${RUST_LOG:-info}
+      RUST_WORKER_REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+    deploy:
+      replicas: 2                   # worker count; each replica runs `worker.concurrency` takes
+      resources:
+        limits:
+          cpus: "1.0"
+    depends_on:
+      redis: { condition: service_healthy }
+
+  seed:
+    build: ./server
+    image: harmotrek/api:local
+    # The money unit comes from the worker's config, so both convert fees the same way.
+    entrypoint: ["/api-seed"]
+    command: ["-config", "/config/api/config.yaml",
+              "-worker-config", "/config/worker/config.yaml",
+              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+    volumes:
+      - ./config/api:/config/api:ro
+      - ./config/harness:/config/harness:ro
+      - ./config/worker:/config/worker:ro
+      - ./seed/hoankiem:/seed/hoankiem:ro
+    environment:
+      HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+      HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     restart: "no"
 
   # Dev-only data (e.g. a terms row so registration works). Runs after migrate,
@@ -116,6 +169,23 @@ services:
     profiles: ["dev"]
     ports:
       - "127.0.0.1:8025:8025"        # local development inbox
+
+  # Local fallback Harness: the same outbound-only image, with live read-only config mounts.
+  # The sandbox holds a placeholder; a developer may provide a real key for this direct path.
+  harness:
+    <<: *restart
+    build: ./harness
+    image: harmotrek/harness:local
+    profiles: ["dev"]
+    volumes:
+      - ./config/harness:/config/harness:ro
+    environment:
+      HARNESS_CONFIG: /config/harness/config.yaml
+      HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-openshell-placeholder}
+    depends_on:
+      api: { condition: service_started }
 
   synapse:
     <<: *restart
@@ -161,7 +231,7 @@ services:
 
   redis:
     <<: *restart
-    image: redis:7.4-alpine
+    image: redis:7.4.2-alpine
     command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?}"]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
@@ -184,6 +254,100 @@ services:
     volumes:
       - ./config/seaweedfs:/config/seaweedfs:ro
       - seaweedfs-data:/data
+
+  # ─────────────────────── harness (OpenShell) ───────────────────────
+  # The Harness runs inside a sandbox with an egress-only policy for the LLM host and Gin API.
+  openshell-gateway:
+    <<: *restart
+    image: quay.io/ai-openshell/gateway:0.1.11
+    user: "0"                     # writes the supervisor binary and reads the Docker socket
+    # Host networking, not a published port: sandboxes themselves use host networking, so the
+    # supervisor's callback, the sandbox's services and everything else share this namespace.
+    # OpenShell's Docker driver expects the gateway on 127.0.0.1:8080 (gateway.toml).
+    network_mode: host
+    # The image's CMD is --bind-address 0.0.0.0, which beats gateway.toml. Repeat the loopback
+    # address here so an unauthenticated control plane never reaches the network.
+    command: ["--bind-address", "127.0.0.1", "--port", "8080"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/openshell/gateway.toml:/etc/openshell/gateway.toml:ro
+      # Same path inside and out: the gateway hands sandbox bind-mount paths to the host daemon.
+      - openshell-data:/var/lib/openshell
+    environment:
+      OPENSHELL_GATEWAY_CONFIG: /etc/openshell/gateway.toml
+      # Mints the per-sandbox JWT launch tokens; without it sandbox creation is refused.
+      OPENSHELL_LOCAL_TLS_DIR: /var/lib/openshell/tls
+      OPENSHELL_DB_URL: sqlite:/var/lib/openshell/gateway.db?mode=rwc
+      XDG_DATA_HOME: /var/lib/openshell
+      HOME: /var/lib/openshell
+    depends_on:
+      openshell-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/openshell-gateway", "config", "preflight"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # One-shot: creates the Harness sandbox, so `docker compose up -d` alone is enough. The
+  # policy is rendered from .env and the API's fixed address, then handed over as a file.
+  openshell-provision:
+    build: ./docker/openshell
+    image: harmotrek/openshell-provision:local
+    restart: "no"
+    network_mode: host
+    volumes:
+      - ./config/openshell:/config/openshell:ro
+      - ./tools:/tools:ro
+      - openshell-provision-out:/out
+    environment:
+      OPENSHELL_GATEWAY_ENDPOINT: http://127.0.0.1:8080
+      OPENSHELL_SANDBOX: harmotrek-harness
+      OPENSHELL_PROFILE: harmotrek-llm
+      OPENSHELL_PROVIDER: llm
+      HARNESS_IMAGE: harmotrek/harness:local
+      HARNESS_CONFIG_VOLUME: ${COMPOSE_PROJECT_NAME:-harmotrek}_harness-config
+      HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      # Only this one-shot service gets the key: it creates the OpenShell provider, which stores
+      # the value in the gateway. The sandbox and the dev Harness never receive it.
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      # Gin's fixed Compose address: the sandbox has no Docker DNS for the service name.
+      HARNESS_API_HOST: 172.28.0.20
+      HARNESS_API_URL: http://172.28.0.20:8080/healthz
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      openshell-gateway: { condition: service_healthy }
+      harness-image: { condition: service_completed_successfully }
+      harness-config: { condition: service_completed_successfully }
+
+  # Builds one image shared by the OpenShell sandbox and the dev-profile container.
+  harness-image:
+    build: ./harness
+    image: harmotrek/harness:local
+    entrypoint: ["/usr/local/bin/node", "-e", ""]
+    restart: "no"
+
+  # Refreshes the named config volume without rebuilding the Harness image. Recreate this
+  # one-shot service and the sandbox after editing prompts or skills on a running deployment.
+  harness-config:
+    image: alpine:3.22
+    command: ["sh", "-c", "cp -a /config/harness/. /out/"]
+    restart: "no"
+    volumes:
+      - ./config/harness:/config/harness:ro
+      - harness-config:/out
+
+  openshell-init:
+    image: quay.io/ai-openshell/gateway:0.1.11
+    user: "0"
+    restart: "no"
+    command: ["generate-certs", "--output-dir", "/var/lib/openshell/tls"]
+    environment:
+      HOME: /var/lib/openshell
+    volumes:
+      - openshell-data:/var/lib/openshell
 
   # ─────────────────────────── monitoring ───────────────────────────
   alloy:
@@ -256,3 +420,10 @@ volumes:
   prometheus-data:
   grafana-data:
   alloy-data:
+  openshell-data:
+  openshell-provision-out:
+  harness-config:
+    labels:
+      # OpenShell resource admission accepts only explicitly approved named volumes.
+      openshell.ai/sandbox-attachable: "true"
+      openshell.ai/sandbox-attachable-workspace: "default"

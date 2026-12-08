@@ -2,11 +2,14 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
+
+	"github.com/gin-gonic/gin"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
@@ -24,6 +27,9 @@ type Options struct {
 	Mailer      service.Mailer
 	ObjectStore service.ObjectStore
 	Docs        router.Docs
+	// Lifetime bounds work that outlives one request (run deadlines); nil means the
+	// background steps live as long as the process.
+	Lifetime context.Context
 }
 
 // Application exposes only the composed handler and handles needed by its caller.
@@ -33,9 +39,20 @@ type Application struct {
 	Notifications service.NotificationService
 	Sessions      service.SessionService
 	EmailQueue    service.EmailQueue
+	Requests      service.SystemRequestService
+	Plans         service.PlanService
+	// SolveQueue and SolveCollector are the worker's side and Gin's collecting side of the
+	// same Redis lists; the e2e fake worker uses them.
+	SolveQueue       service.SolveQueue
+	SolveQueueConfig platform.SolveQueueConfig
+	SolveCollector   platform.SolveCollector
+	PlanCollector    *usecase.PlanCollector
 }
 
 func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
+	if err := cfg.LoadAgentContext(); err != nil {
+		return nil, err
+	}
 	mailer := options.Mailer
 	if mailer == nil {
 		mailer = platform.NewSMTPMailer(platform.SMTPConfig{
@@ -89,8 +106,58 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
+	memberSvc := service.NewMemberService(repository.NewMemberRepository(db), tripRepo)
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
-	tripUC := usecase.NewTripUsecase(tripSvc, chatSvc)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc)
+
+	requestRepo := repository.NewSystemRequestRepository(db)
+	requestSvc := service.NewSystemRequestService(requestRepo)
+	eventJournal := platform.NewRedisEventJournal(redisClient, cfg.Agent.RunTokenTTL)
+	harnessSvc := service.NewHarnessService(
+		platform.NewRedisRunQueue(redisClient, cfg.Harness.QueueLease),
+		platform.NewRedisFanout(redisClient),
+		service.HarnessConfig{
+			ClaimWait: cfg.Harness.ClaimWait, ClaimTimeout: cfg.Harness.ClaimTimeout,
+			LivenessTTL: cfg.Harness.LivenessTTL, PollInterval: cfg.Harness.PollInterval,
+			Timeout: cfg.Harness.Timeout, StreamBuffer: cfg.Harness.StreamBuffer,
+		})
+	runTokenSvc := service.NewRunTokenService(service.RunTokenConfig{
+		Secret: cfg.Agent.RunTokenSecret, TTL: cfg.Agent.RunTokenTTL,
+	}, requestSvc)
+	lifetime := options.Lifetime
+	if lifetime == nil {
+		lifetime = context.Background()
+	}
+	faqSvc := service.NewFAQService(cfg.Requests.FAQPath)
+
+	planRepo := repository.NewPlanRepository(db)
+	placeRepo := repository.NewPlaceRepository(db)
+	preferenceRepo := repository.NewPreferenceRepository(db)
+	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, tripRepo, solveQueue,
+		service.PlanConfig{
+			Defaults: instanceDefaults(cfg), SuggestTimeout: cfg.Plans.SuggestTimeout,
+			PollInterval: cfg.Plans.Queue.PollInterval,
+		})
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
+		usecase.SystemRequestConfig{
+			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
+			MaxPageSize:  cfg.Requests.MaxPageSize,
+			StreamBuffer: cfg.Harness.StreamBuffer, RunTimeout: cfg.Harness.Timeout,
+			SystemPrompt: cfg.Agent.Context.SystemPrompt,
+			Context: usecase.ContextConfig{
+				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
+				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
+				RawToolResults: cfg.Agent.Context.RawToolResults,
+			},
+		}, lifetime)
+	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, cfg.Plans.MaxDays)
+	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
+		planSvc, usecase.PlanCollectorConfig{
+			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
+		})
+	placeSvc := service.NewPlaceService(placeRepo)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -119,7 +186,11 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				AllowedOrigins: cfg.CORS.AllowedOrigins,
 				MaxAge:         cfg.CORS.MaxAge,
 			}),
-			Authenticate: middleware.Authenticate(authSvc, sessionSvc, userSvc),
+			Authenticate:    middleware.Authenticate(authSvc, sessionSvc, userSvc),
+			RequireTripRole: middleware.RequireMember(memberSvc),
+			RequireRunTool:  func(tool string) gin.HandlerFunc { return middleware.RequireRunTool(runTokenSvc, tool) },
+			RequireHarness:  middleware.RequireServiceToken(cfg.Harness.ServiceToken),
+			RequireRun:      middleware.RequireRunToken(runTokenSvc),
 		},
 		router.Controllers{
 			Health: controller.NewHealthController(database.Pinger{DB: db}),
@@ -130,6 +201,12 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			}),
 			Friends: controller.NewFriendController(friendUC),
 			Trip:    controller.NewTripController(tripUC),
+			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
+				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
+			}),
+			Agent:   controller.NewAgentController(agentUC),
+			Harness: controller.NewHarnessController(requestUC),
+			Plans:   controller.NewPlanController(planUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
@@ -137,5 +214,73 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		},
 		options.Docs,
 	)
-	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, Sessions: sessionSvc, EmailQueue: emailQueue}, nil
+	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, Sessions: sessionSvc,
+		EmailQueue: emailQueue, Requests: requestSvc, Plans: planSvc,
+		SolveQueueConfig: solveQueueConfig(cfg),
+		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
+		SolveQueue:       solveQueue, PlanCollector: planCollector}, nil
+}
+
+// SolveQueueConfig is the Redis key and bound set of the solver queue.
+func solveQueueConfig(cfg config.Config) platform.SolveQueueConfig {
+	return platform.SolveQueueConfig{
+		Name: cfg.Plans.Queue.Name, ResultsName: cfg.Plans.Queue.ResultsName,
+		ProcessingName: cfg.Plans.Queue.ProcessingName, DeadName: cfg.Plans.Queue.DeadName,
+		VisibilityTimeout: cfg.Plans.Queue.VisibilityTimeout, MaxAttempts: cfg.Plans.Queue.MaxAttempts,
+		BlockWait: cfg.Plans.Queue.BlockWait,
+	}
+}
+
+// instanceDefaults is the solver's own research defaults, from config.
+func instanceDefaults(cfg config.Config) service.InstanceDefaults {
+	defaults := cfg.Plans.Defaults
+	modes := make(map[string]service.TravelMode, len(defaults.TravelModes))
+	for name, mode := range defaults.TravelModes {
+		modes[name] = service.TravelMode{
+			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM,
+			CostKind: mode.CostKind, FatiguePerMinute: mode.FatiguePerMinute,
+		}
+	}
+	return service.InstanceDefaults{
+		Days: cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
+		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
+		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
+		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
+		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
+		ValueWeights: service.ValueWeights{
+			Base: defaults.ValueWeights.Base, PlaceType: defaults.ValueWeights.PlaceType,
+			Activity: defaults.ValueWeights.Activity, Avoid: defaults.ValueWeights.Avoid,
+		},
+		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
+	}
+}
+
+// solveResults adapts the platform's Redis collector to the use case's own view of it, so
+// the use case never imports the platform layer.
+type solveResults struct{ collector platform.SolveCollector }
+
+func (a solveResults) CollectAll(ctx context.Context, max int) ([]usecase.CollectedResult, error) {
+	results, err := a.collector.CollectAll(ctx, max)
+	if err != nil {
+		return nil, err
+	}
+	adapted := make([]usecase.CollectedResult, 0, len(results))
+	for _, result := range results {
+		adapted = append(adapted, usecase.CollectedResult{
+			Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+		})
+	}
+	return adapted, nil
+}
+
+func (a solveResults) Acknowledge(ctx context.Context, result usecase.CollectedResult) error {
+	return a.collector.Acknowledge(ctx, platform.CollectedResult{
+		Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+	})
+}
+
+func (a solveResults) Release(ctx context.Context, result usecase.CollectedResult, reason string) error {
+	return a.collector.Release(ctx, platform.CollectedResult{
+		Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+	}, reason)
 }

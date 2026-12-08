@@ -19,11 +19,11 @@ END $$ LANGUAGE plpgsql;
 INSERT INTO reference_objects (ref_id) VALUES
   ('a0000000-0000-0000-0000-000000000001'), ('b0000000-0000-0000-0000-000000000001'),
   ('c0000000-0000-0000-0000-000000000001'), ('d0000000-0000-0000-0000-000000000001');
-INSERT INTO users (user_id, email, username, type, password_hash, google_sub, google_linked_at) VALUES
-  ('a0000000-0000-0000-0000-000000000000', 'an@example.com',   'an',   'traveler', 'hash', NULL,         NULL),
-  ('b0000000-0000-0000-0000-000000000000', 'binh@example.com', 'binh', 'traveler', NULL,   'google-binh', now()),  -- Google-only
-  ('50000000-0000-0000-0000-000000000000', 'sys@example.com',  'sys',  'admin',    'hash', NULL,         NULL),
-  ('5b000000-0000-0000-0000-000000000000', 'biz@example.com',  'biz',  'admin',    'hash', NULL,         NULL);
+INSERT INTO users (user_id, email, type, password_hash, google_sub, google_linked_at) VALUES
+  ('a0000000-0000-0000-0000-000000000000', 'an@example.com',      'traveler', 'hash', NULL,         NULL),
+  ('b0000000-0000-0000-0000-000000000000', 'binh@example.com',  'traveler', NULL,   'google-binh', now()),  -- Google-only
+  ('50000000-0000-0000-0000-000000000000', 'sys@example.com',    'admin',    'hash', NULL,         NULL),
+  ('5b000000-0000-0000-0000-000000000000', 'biz@example.com',    'admin',    'hash', NULL,         NULL);
 INSERT INTO travelers (user_id, ref_id, display_name) VALUES
   ('a0000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000001', 'An'),
   ('b0000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000001', 'Bình');
@@ -34,12 +34,12 @@ INSERT INTO admins (user_id, role, created_by) VALUES
   ('5b000000-0000-0000-0000-000000000000', 'business', '50000000-0000-0000-0000-000000000000');
 INSERT INTO business_admins (user_id) VALUES ('5b000000-0000-0000-0000-000000000000');
 
-SELECT pg_temp.expect_fail('duplicate email',
-  $q$INSERT INTO users (email, username, type, password_hash) VALUES ('an@example.com', 'an2', 'traveler', 'hash')$q$);
+SELECT pg_temp.expect_fail('duplicate email (case-insensitive)',
+  $q$INSERT INTO users (email, type, password_hash) VALUES ('AN@example.com', 'traveler', 'hash')$q$);
 SELECT pg_temp.expect_fail('neither password nor Google identity',
-  $q$INSERT INTO users (email, username, type) VALUES ('cuong@example.com', 'cuong', 'traveler')$q$);
+  $q$INSERT INTO users (email, type) VALUES ('cuong@example.com', 'traveler')$q$);
 SELECT pg_temp.expect_fail('duplicate google_sub',
-  $q$INSERT INTO users (email, username, type, google_sub) VALUES ('dung@example.com', 'dung', 'traveler', 'google-binh')$q$);
+  $q$INSERT INTO users (email, type, google_sub) VALUES ('dung@example.com', 'traveler', 'google-binh')$q$);
 SELECT pg_temp.expect_fail('tạo bởi must point to a SYSTEM ADMIN',
   $q$UPDATE admins SET created_by = '5b000000-0000-0000-0000-000000000000' WHERE user_id = '5b000000-0000-0000-0000-000000000000'$q$);
 SELECT pg_temp.expect_fail('kết bạn with oneself',
@@ -78,8 +78,14 @@ INSERT INTO system_messages (message_id, type) VALUES ('$e2', 'ai');
 INSERT INTO ai_messages (message_id, agui_message_id) VALUES ('$e2', 'msg-1');
 INSERT INTO tool_calls (message_id, tool_call_id, tool_name, status) VALUES ('$e2', 'call-1', 'search_places', 'done');
 INSERT INTO message_references (message_id, ref_id) VALUES ('$e1', 'b0000000-0000-0000-0000-000000000001');
-INSERT INTO system_requests (sender_id, conversation_id, visibility, kind, source_message_id, result_message_id) VALUES
-  ('a0000000-0000-0000-0000-000000000000', '!room:harmotrek', 'public', 'gợi ý phương án', '$e1', '$e2');
+INSERT INTO system_requests (request_id, sender_id, conversation_id, visibility, kind, source_message_id, result_message_id) VALUES
+  ('1a000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', '!room:harmotrek', 'public', 'gợi ý phương án', '$e1', '$e2');
+INSERT INTO context_summaries (conversation_id, sender_id, summary, last_folded_request_id) VALUES
+  ('!room:harmotrek', 'a0000000-0000-0000-0000-000000000000', '## Mục tiêu\n- Lên lịch 2 ngày', '1a000000-0000-0000-0000-000000000000');
+SELECT pg_temp.expect_fail('context summary revision must stay positive',
+  $q$UPDATE context_summaries SET revision = 0 WHERE conversation_id = '!room:harmotrek'$q$);
+SELECT pg_temp.expect_fail('one context summary per sender and hội thoại',
+  $q$INSERT INTO context_summaries (conversation_id, sender_id, summary, last_folded_request_id) VALUES ('!room:harmotrek', 'a0000000-0000-0000-0000-000000000000', 'duplicate', '1a000000-0000-0000-0000-000000000000')$q$);
 
 -- ── Pages 5–6: place, plan as the trip schedule, reference trip ──
 INSERT INTO places (place_id, ref_id, name, location) VALUES
@@ -91,8 +97,10 @@ INSERT INTO itineraries (itinerary_id, type) VALUES
   ('14000000-0000-0000-0000-000000000000', 'reference_trip');
 INSERT INTO itinerary_items (itinerary_id, day_no, seq_no, place_id) VALUES
   ('12000000-0000-0000-0000-000000000000', 1, 1, 'e0000000-0000-0000-0000-000000000000');
-INSERT INTO itinerary_plans (itinerary_id, ref_id, trip_id, status) VALUES
-  ('12000000-0000-0000-0000-000000000000', 'd0000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000000', 'kept');
+INSERT INTO itinerary_plans (itinerary_id, ref_id, trip_id, status, solve_status) VALUES
+  ('12000000-0000-0000-0000-000000000000', 'd0000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000000', 'kept', 'solved');
+SELECT pg_temp.expect_fail('a queued solve is never kept',
+  $q$UPDATE itinerary_plans SET solve_status = 'queued'$q$);
 SELECT pg_temp.expect_fail('kept_by without kept_at',
   $q$UPDATE itinerary_plans SET kept_by = 'a0000000-0000-0000-0000-000000000000'$q$);
 UPDATE trips SET schedule_id = '12000000-0000-0000-0000-000000000000', status = 'not_started';

@@ -1,0 +1,34 @@
+# OpenShell gateway (0.1.11) — the control plane that creates the Harness sandbox.
+#
+# Our Compose file sets the pieces that cannot live here: OPENSHELL_DB_URL (blocked in the
+# file on purpose), OPENSHELL_LOCAL_TLS_DIR (mints the sandbox JWT launch tokens) and the
+# `--port` flag. Everything else is below.
+#
+# Compute driver `docker`: sandboxes are sibling containers on the host daemon, reached
+# through the mounted socket (Docker-outside-of-Docker, no --privileged needed).
+
+[openshell]
+version = 2
+
+[openshell.gateway]
+name = "harmotrek"
+# Loopback only: the gateway is host-networked with TLS and authentication off (below), so a
+# wildcard address would publish an unauthenticated control plane to the network.
+# The supervisor callback still works, because it also runs on this host (see the driver below).
+bind_address = "127.0.0.1:8080"
+health_bind_address = "127.0.0.1:8081"
+compute_driver = "docker"
+# Plaintext, unauthenticated control plane kept on loopback by the bind addresses above: local
+# development only. A server deployment enables mTLS and authenticates the CLI.
+disable_tls = true
+
+[openshell.gateway.auth]
+allow_unauthenticated_users = true
+
+[openshell.drivers.docker]
+# Explicit operator opt-in for the approved, read-only Harness config volume.
+allow_driver_config = true
+socket_path = "/var/run/docker.sock"
+# The supervisor container runs with host networking and calls back here, so the port must
+# be the one Compose publishes on the host loopback (8080).
+grpc_endpoint = "http://127.0.0.1:8080"

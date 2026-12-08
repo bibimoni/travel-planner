@@ -31,6 +31,7 @@ func NewFriendController(uc usecase.FriendUsecase) *FriendController {
 //	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.q: REQUIRED, TOO_LONG"
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
 //	@Router			/api/v1/users/search [get]
 func (fc *FriendController) SearchUsers() gin.HandlerFunc {
 	return Invoke(toFriendSearchInput, fc.uc.SearchUsers, writeFriendSearch)
@@ -51,6 +52,7 @@ func (fc *FriendController) SearchUsers() gin.HandlerFunc {
 //	@Failure	409		{object}	response.ErrorBody	"ALREADY_FRIENDS; FRIEND_REQUEST_PENDING"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/friends/requests [post]
 func (fc *FriendController) SendFriendRequest() gin.HandlerFunc {
 	return Invoke(toFriendSendInput, fc.uc.SendFriendRequest, writeFriendRequest)
@@ -69,6 +71,7 @@ func (fc *FriendController) SendFriendRequest() gin.HandlerFunc {
 //	@Failure	409		{object}	response.ErrorBody	"ALREADY_FRIENDS"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/friends/requests/{user_id}/accept [post]
 func (fc *FriendController) AcceptFriendRequest() gin.HandlerFunc {
 	return Invoke(toFriendPairInput, fc.uc.AcceptFriendRequest, writeFriend)
@@ -86,6 +89,7 @@ func (fc *FriendController) AcceptFriendRequest() gin.HandlerFunc {
 //	@Failure	404		{object}	response.ErrorBody	"FRIEND_REQUEST_NOT_FOUND"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/friends/requests/{user_id}/decline [post]
 func (fc *FriendController) DeclineFriendRequest() gin.HandlerFunc {
 	return Invoke(toFriendPairInput, fc.uc.DeclineFriendRequest, writeFriendMutation)
@@ -104,6 +108,7 @@ func (fc *FriendController) DeclineFriendRequest() gin.HandlerFunc {
 //	@Failure	409		{object}	response.ErrorBody	"ALREADY_FRIENDS"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/friends/requests/{user_id} [delete]
 func (fc *FriendController) RevokeFriendRequest() gin.HandlerFunc {
 	return Invoke(toFriendPairInput, fc.uc.RevokeFriendRequest, writeFriendMutation)
@@ -118,6 +123,7 @@ func (fc *FriendController) RevokeFriendRequest() gin.HandlerFunc {
 //	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/friends [get]
 func (fc *FriendController) ListFriends() gin.HandlerFunc {
 	return Invoke(toFriendListInput, fc.uc.ListFriends, writeFriendList)
@@ -132,6 +138,7 @@ func (fc *FriendController) ListFriends() gin.HandlerFunc {
 //	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/friends/requests [get]
 func (fc *FriendController) ListFriendRequests() gin.HandlerFunc {
 	return Invoke(toFriendListInput, fc.uc.ListFriendRequests, writeFriendRequests)
@@ -149,6 +156,7 @@ func (fc *FriendController) ListFriendRequests() gin.HandlerFunc {
 //	@Failure	404		{object}	response.ErrorBody	"NOT_FOUND"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: INVALID_FORMAT, NOT_ALLOWED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/friends/{user_id} [delete]
 func (fc *FriendController) Unfriend() gin.HandlerFunc {
 	return Invoke(toFriendPairInput, fc.uc.Unfriend, writeFriendMutation)
