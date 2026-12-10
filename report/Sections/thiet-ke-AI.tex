@@ -1,0 +1,114 @@
+\subsubsection{Thiết kế mô hình AI}
+\label{sec:thiet-ke-mo-hinh-ai}
+
+\subsubsubsection{Vai trò của mô hình ngôn ngữ}
+\label{sec:vai-tro-llm}
+Trong hệ thống, mô hình ngôn ngữ lớn (LLM) xử lý trao đổi với thành viên và lựa chọn tool cần gọi. Yêu cầu bằng ngôn ngữ tự nhiên được chuyển thành các trường dữ liệu để Backend kiểm tra trước khi chuyển cho bộ giải. Việc chọn địa điểm, xếp thứ tự và tính thời gian, chi phí thuộc về bộ giải. Việc kết luận khả thi dựa trên bộ kiểm tra độc lập. Cách phân bổ này giữ cho nội dung mô hình trả lời có căn cứ từ kết quả tính toán, thay vì dùng lời giải thích của LLM làm bằng chứng kiểm chứng.
+
+Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng xử lý khi một thành viên yêu cầu gợi ý phương án lịch trình.
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[every node/.style={draw, rounded corners, align=center, text width=10.5cm, inner sep=5pt, font=\small}]
+        \node (user) at (0,0) {Thành viên: yêu cầu và câu trả lời bổ sung};
+        \node (llm) at (0,-1.3) {Harness và LLM qua OpenRouter\\Đọc ngữ cảnh, gọi tool theo prompt};
+        \node (backend) at (0,-2.8) {Backend: kiểm tra, chuẩn hóa dữ liệu\\Thiếu hoặc sai dữ liệu: trả thông tin để hỏi lại};
+        \node (solver) at (0,-4.3) {Rust worker: bộ giải và bộ kiểm tra độc lập\\Trả phương án đã kiểm tra hoặc trạng thái xử lý};
+        \node (answer) at (0,-5.8) {LLM trình bày kết quả của tool cho thành viên};
+        \draw[->] (user) -- (llm);
+        \draw[->] (llm) -- (backend);
+        \draw[->] (backend) -- (solver);
+        \draw[->] (solver) -- (answer);
+    \end{tikzpicture}
+    \caption{Phân công giữa LLM, Gin API và bộ giải trong yêu cầu lập lịch}
+    \label{fig:luong-llm-bo-giai}
+\end{figure}
+\FloatBarrier
+
+Các yêu cầu của thành viên trong nhóm du lịch được chuẩn hoá trước khi chuyển tới bộ giải. Nếu dữ liệu thiếu hoặc không hợp lệ, AI Agent sẽ yêu cầu bổ sung trước khi tiếp tục, đồng thời các giá trị chưa được xác nhận sẽ không được suy đoán để hoàn tất yêu cầu đúng.
+
+Ngoài luồng lập lịch, câu hỏi bất kỳ về hệ thống sẽ được trả lời từ nguồn FAQ (Frequently Asked Questions) và chính sách của ứng dụng HarmoTrek. Trong một context window, lịch sử hội thoại đó sẽ được tóm tắt khi cần rút gọn ngữ cảnh (context compaction), đồng thời giữ các ràng buộc còn hiệu lực và và những thông tin đang chờ người dùng xác nhận nhằm đảm bảo tính liên tục và nhất quán của cuộc hội thoại.
+
+\subsubsubsection{Lựa chọn mô hình qua OpenRouter}
+\label{sec:lua-chon-mo-hinh-ai}
+Nhóm chọn sử dụng mô hình có sẵn qua API thay cho tự huấn luyện mô hình cho đồ án. Các luật nghiệp vụ nằm trong Backend, còn ràng buộc lịch trình được xử lý bằng bộ giải và bộ kiểm tra độc lập. Vì vậy, nhiệm vụ của LLM tập trung vào hiểu yêu cầu, thu thập thông tin và trình bày kết quả tính toán. Với cách phân công này, thiết kế tập trung vào tổ chức ngữ cảnh và kiểm soát tương tác giữa mô hình với các thành phần nghiệp vụ.
+
+Thiết kế dùng Auto Router của OpenRouter để lựa chọn mô hình theo yêu cầu, thay vì cố định một mô hình trong kiến trúc hệ thống. Việc lựa chọn cần đáp ứng các tiêu chí về khả năng xử lý tiếng Việt, hỗ trợ gọi công cụ (tool calling) với dữ liệu có cấu trúc, đồng thời xử lý lịch sử hội thoại và kết quả trả về từ công cụ.
+
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.7cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Cách lựa chọn} & \textbf{Cơ chế} & \textbf{Hệ quả} \\
+        \hline
+        Cố định mô hình & Yêu cầu chỉ định mô hình, OpenRouter định tuyến tới nhà cung cấp phục vụ mô hình đó. & Kiểm soát được tên mô hình, nhóm tự quyết định khi đổi mô hình. \\
+        \hline
+        Auto Router & Thích ứng với từng yêu cầu, lựa chọn các mô hình tối ưu về chi phí và điều chỉnh mức độ nỗ lực suy luận. & Tách lựa chọn mô hình khỏi mã nghiệp vụ; cần ghi nhận mô hình thực tế trong mỗi lần đánh giá. \\
+        \hline
+    \end{tabularx}
+    \caption{So sánh hai cách lựa chọn mô hình qua OpenRouter}
+    \label{tab:lua-chon-mo-hinh-ai}
+\end{table}
+\FloatBarrier
+
+\subsubsubsection{Kiến trúc prompt}
+\label{sec:kien-truc-prompt}
+Tiêu chí của việc thiết kế Prompt cần hạn chế việc mô hình tự tạo lịch trình, tự điền dữ liệu chưa được cung cấp hoặc đặt câu hỏi không liên quan tới các trường còn thiếu. Bên cạnh đó, lịch sử hội thoại kéo dài làm tăng lượng thông tin trong context window, khiến mô hình có thể bỏ sót yêu cầu hoặc nhầm lẫn giữa thông tin cũ và mới. Từ các vấn đề này, nhóm đặt yêu cầu phân biệt chỉ dẫn với dữ liệu, chỉ trả lời theo nguồn của tool và duy trì các thông tin còn hiệu lực của hội thoại.
+
+Bảng~\ref{tab:so-sanh-ky-thuat-prompt} đối chiếu các kỹ thuật theo cách cung cấp chỉ dẫn và quan hệ với việc kiểm chứng lịch trình.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Kỹ thuật} & \textbf{Nguyên lý thực hiện} & \textbf{Phạm vi và giới hạn trong thiết kế} \\
+        \hline
+        Zero-shot prompting & Giao tác vụ và chỉ dẫn, không kèm ví dụ đầu vào - đầu ra & Không thực thi phép kiểm tra lịch trình. \\
+        \hline
+        Few-shot prompting & Bổ sung một số ví dụ đầu vào - đầu ra để minh họa cách thực hiện tác vụ. & Ví dụ mô tả hành vi mong muốn; kết quả tính toán vẫn cần lấy từ tool. \\
+        \hline
+        Chain-of-Thought (CoT) prompting & Hướng dẫn mô hình chia bài toán thành các bước suy luận trung gian. & Các bước suy luận không thay thế kết quả từ bộ giải và bộ kiểm tra. \\
+        \hline
+        Structured prompting & Phân tách vai trò, chỉ dẫn, ngữ cảnh, ràng buộc và định dạng đầu ra thành các phần rõ ràng. & Làm rõ nhiệm vụ và phạm vi xử lý, nhưng không thay thế cơ chế kiểm tra dữ liệu bằng lược đồ (schema). \\
+        \hline
+        ReAct & Kết hợp suy luận và hành động để xác định và thực hiện các bước xử lý tiếp theo. & Hỗ trợ xử lý yêu cầu qua nhiều bước, nhưng không bảo đảm tính đúng đắn của từng hành động. \\
+        Automatic reasoning and tool-use & Kết hợp suy luận với việc gọi công cụ bên ngoài và sử dụng kết quả trả về để xử lý yêu cầu. & Cho phép sử dụng kết quả từ bộ giải và bộ kiểm tra; phụ thuộc vào việc lựa chọn công cụ và truyền tham số phù hợp. \\
+        \hline
+    \end{tabularx}
+    \caption{Đối chiếu định tính các kỹ thuật prompt cho HarmoTrek}
+    \label{tab:so-sanh-ky-thuat-prompt}
+\end{table}
+\FloatBarrier
+
+Nhóm sử dụng Structured prompting kết hợp cơ chế gọi công cụ (tool calling), với vòng tương tác theo hướng ReAct: mô hình lựa chọn công cụ, tiếp nhận kết quả và xác định hành động tiếp theo theo trạng thái nghiệp vụ do Backend trả về. Nội dung prompt được chia thành phần dùng chung và phần dành riêng cho từng tác vụ. Phần dùng chung xác định vai trò, phạm vi thông tin và nguyên tắc phản hồi; phần theo tác vụ quy định nguồn dữ liệu, công cụ được phép sử dụng và điều kiện chuyển bước. Cách tổ chức này giúp áp dụng nhất quán các quy tắc về quyền riêng tư và nguồn thông tin giữa các tác vụ. Tham số gọi công cụ được biểu diễn dưới dạng dữ liệu có cấu trúc để Backend kiểm tra trước khi thực thi.
+
+Quy trình lập lịch được tổ chức theo các trạng thái nghiệp vụ, bao gồm thiếu dữ liệu, dữ liệu không hợp lệ, đủ điều kiện lập lịch, có kết quả, không khả thi và lỗi xử lý. Dựa trên trạng thái và kết quả trả về từ công cụ, LLM xác định hành động tiếp theo như hỏi bổ sung thông tin, yêu cầu điều chỉnh dữ liệu hoặc trình bày kết quả. Việc phân biệt trạng thái không khả thi với lỗi xử lý giúp tránh diễn giải sự cố hệ thống thành kết luận về tính khả thi của yêu cầu. Như vậy, LLM đảm nhiệm việc xử lý ngôn ngữ, gọi công cụ và diễn giải kết quả, trong khi tính hợp lệ của dữ liệu và tính khả thi của lịch trình vẫn do các thành phần nghiệp vụ kiểm tra.
+
+\subsubsubsection{Thiết kế prompt theo tác vụ}
+\label{sec:prompt-theo-tac-vu}
+Mỗi nhóm chỉ dẫn được thiết kế theo ba khối: vai trò và quy tắc, ngữ cảnh, tác vụ và đầu ra. Khối thứ nhất xác định phạm vi trách nhiệm của mô hình; khối thứ hai giới hạn thông tin được sử dụng; khối cuối quy định hành động và yêu cầu đối với kết quả. Việc tách các khối giúp đối chiếu chỉ dẫn với yêu cầu nghiệp vụ. Toàn văn các prompt được ghi ở Phụ lục~\ref{app:prompt-ai}.
+
+\textbf{Chỉ dẫn chung cho AI Agent:} Vai trò của mô hình là tiếp nhận yêu cầu bằng tiếng Việt và điều phối tác vụ trong phạm vi thông tin mà thành viên được phép sử dụng. Ngữ cảnh gồm lịch sử được cung cấp, các thông tin thành viên đã xác nhận và kết quả xử lý trước đó. Đầu ra phải phù hợp với yêu cầu hiện tại, giữ nguyên các kết luận từ thành phần nghiệp vụ và không suy đoán dữ liệu riêng tư của thành viên khác. Các quy tắc này được dùng chung cho những tác vụ dưới đây để duy trì nhất quán phạm vi trách nhiệm của AI Agent.
+
+\textbf{Thu thập yêu cầu và gợi ý phương án lịch trình:} Vai trò của LLM là làm rõ nhu cầu và chuyển thông tin cho bộ giải thông qua Backend. Ngữ cảnh gồm số ngày, ngày bắt đầu, ngân sách, địa điểm bắt buộc, địa điểm muốn tránh và kết quả kiểm tra dữ liệu. Quy trình được chia thành kiểm tra yêu cầu và lập lịch, chỉ yêu cầu đã đủ dữ liệu và được chuẩn hóa mới chuyển sang bước tính toán. Khi cần hỏi bổ sung, AI Agent nhóm các nội dung liên quan trong một biểu mẫu, giữ lại thông tin đã biết và không tự chọn giá trị thay cho thành viên.
+
+Đầu ra của tác vụ lập lịch phải giữ nguyên địa điểm, thứ tự, thời gian và chi phí do bộ giải trả về sau kiểm tra. Nếu yêu cầu không khả thi, AI Agent trình bày nguyên nhân và các lựa chọn nới ràng buộc từ kết quả xử lý. Mọi thay đổi đối với yêu cầu cần có xác nhận của thành viên trước khi lập lịch lại. Khi xử lý gặp lỗi, câu trả lời nêu tình trạng đó và không kết luận về tính khả thi của yêu cầu.
+
+\textbf{Tra cứu FAQ và chính sách:} Vai trò của mô hình là giải thích cách sử dụng, điều khoản và quyền riêng tư từ các trang chính thức của HarmoTrek. Ngữ cảnh gồm câu hỏi của thành viên và các mục tài liệu liên quan do hệ thống tra cứu cung cấp. Câu trả lời chỉ sử dụng nội dung có trong nguồn và kèm liên kết để thành viên kiểm tra. Khi chưa xác định được nội dung cần tra cứu, AI Agent hỏi làm rõ; khi nguồn không có thông tin phù hợp, kết quả phải nêu rõ giới hạn này.
+
+\textbf{Duy trì ngữ cảnh hội thoại:} Vai trò của mô hình là tạo bản tóm tắt phục vụ lượt tương tác tiếp theo. Ngữ cảnh gồm hội thoại và bản tóm tắt trước đó nếu có; thông tin thay đổi được cập nhật theo giá trị mới, còn con số, tên địa điểm và mã định danh phải được giữ chính xác. Đầu ra được tổ chức thành Mục tiêu, Thông tin đã biết, Sở thích và ràng buộc, Đã làm, Đang chờ và Bước tiếp theo. Cấu trúc này ưu tiên thông tin cần để tiếp tục tác vụ, nhất là ràng buộc còn hiệu lực và câu hỏi chưa được trả lời, đồng thời loại bỏ nội dung trao đổi không còn liên quan.
+
+\textbf{Kiểm soát tương tác và tài nguyên:} Giao tiếp giữa LLM với các thành phần nghiệp vụ được thiết kế bằng lược đồ dữ liệu để tách yêu cầu của mô hình khỏi thao tác thực thi. Bên cạnh việc kiểm tra dữ liệu, hệ thống cần giới hạn số lần gọi công cụ, số câu hỏi trong một biểu mẫu, lượng token và thời gian xử lý của mỗi yêu cầu. Các giới hạn này nhằm kiểm soát vòng lặp tương tác và tài nguyên sử dụng; chúng không chứng minh chất lượng của câu trả lời.
+
+
+\subsubsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}
+\label{sec:rang-buoc-lich-trinh}
+Thiết kế đặt tính khả thi của lịch trình trước mức độ hài lòng của thành viên. Tám ràng buộc cứng F1--F8 kiểm soát việc ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển và khung mở cửa, khung ngày, ngân sách nhóm, sức chứa và khả năng tham gia, giới hạn năng lượng của từng người, cùng các điểm bắt buộc và cặp điểm không thể đi chung. Khi cần nhiều phương án, ràng buộc cứng F9 yêu cầu các phương án khác nhau về tập cặp (địa điểm, ngày). Chỉ những lịch trình vượt qua bộ kiểm tra độc lập mới được so sánh theo tiện ích chung, mức hài lòng của thành viên thấp nhất và giá trị của ngày thấp nhất. Ký hiệu, ràng buộc và cách tính chi tiết được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.
+
+\subsubsubsection{Phương pháp giải bài toán lập lịch trình}
+\label{sec:phuong-phap-giai}
+Bộ giải đề xuất lịch trình bằng ba phương pháp: chèn tham lam, tìm kiếm cục bộ và tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS). Với bài toán cỡ nhỏ, bộ liệt kê chính xác được dùng để đối chứng trong phạm vi lịch trình chính tắc. Trước khi trả về, mỗi lịch trình được bộ kiểm tra độc lập tính lại từ dữ liệu đầu vào. Thuật toán, giả thiết và giới hạn của chứng nhận chính xác được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.

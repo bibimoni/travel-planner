@@ -367,7 +367,9 @@ HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, l�
 \subparagraph{Giới thiệu}
 Harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool. Harness gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.7.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
 
-HarmoTrek dùng mô hình ngôn ngữ cho bốn việc: trích xuất ràng buộc từ yêu cầu của thành viên, trả lời câu hỏi tự do của thành viên, gồm câu hỏi về chức năng của ứng dụng (mô hình đọc trang FAQ qua một tool), tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Mô hình không sinh lịch trình và không quyết định tính khả thi. Harness chạy thành một tiến trình riêng. Vì OpenShell không cho phép kết nối từ ngoài vào sandbox, Harness chủ động claim yêu cầu từ Gin API qua HTTP long-poll và đăng các lô sự kiện AG-UI trở lại Gin API; Gin API không gọi vào Harness. Mỗi run có một tiến trình Pi riêng, chạy ở chế độ RPC với \texttt{--no-session}. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
+HarmoTrek dùng mô hình ngôn ngữ để tiếp nhận yêu cầu bằng tiếng Việt, thu thập ràng buộc và điều phối việc gọi bộ giải. Với câu hỏi về chức năng, điều khoản hoặc quyền riêng tư của ứng dụng, mô hình đọc nội dung qua tool FAQ rồi trả lời kèm liên kết nguồn. Mô hình không sinh lịch trình và không quyết định tính khả thi. Tóm tắt đánh giá địa điểm và diễn giải thay đổi thuộc hướng phát triển ở Mục~\ref{sec:huong-phat-trien-ai}.
+
+Harness chạy thành một tiến trình riêng. Vì OpenShell không cho phép kết nối từ ngoài vào sandbox, Harness chủ động claim yêu cầu từ Gin API qua HTTP long-poll và đăng các lô sự kiện AG-UI trở lại Gin API; Gin API không gọi vào Harness. Mỗi run có một tiến trình Pi riêng, chạy ở chế độ RPC với \texttt{--no-session}. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
 
 Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua chế độ RPC dưới dạng JSONL (mỗi dòng là một đối tượng JSON)~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm phát triển tự viết lớp chuyển này với kiểu dữ liệu của \texttt{@ag-ui/core}. Harness đăng các lô JSON lên Gin API; Gin API lưu sự kiện, phát chúng qua Redis pub/sub giữa các replica, rồi chuyển thành SSE cho trình duyệt ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
 
@@ -415,7 +417,7 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án. P
 \subparagraph{Lý do chọn Pi}
 Gọi API trực tiếp không thêm thành phần nào. Đổi lại, Gin API phải tự viết vòng lặp, quản lý ngữ cảnh và thử lại khi lỗi.
 
-Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình chỉ làm bốn việc nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
+Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình đảm nhiệm việc tiếp nhận yêu cầu và điều phối tool nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
 
 Ở vị trí của Harness, Dify có sẵn các thành phần này. Tuy vậy, Dify là một ứng dụng hoàn chỉnh. Dify có người dùng, bộ nhớ hội thoại, cơ sở dữ liệu và giao diện quản trị riêng (Bảng~\ref{tab:so-sanh-harness}). HarmoTrek đã có các phần này ở Gin API, Synapse và PostgreSQL. Nếu dùng Dify, HarmoTrek phải duy trì hai ứng dụng song song. Gin API vẫn phải xác thực, phân quyền và dựng ngữ cảnh từ Synapse. Tool của Dify chỉ gọi được Gin API sau khi mở SSRF proxy cho địa chỉ nội bộ. Các tính năng chính của Dify là RAG pipeline và workflow trực quan. Trong khi đó HarmoTrek lại không dùng hai tính năng này.
 
@@ -452,6 +454,8 @@ Nhóm phát triển dự kiến cài đặt cùng một việc, trích xuất r�
 
 \subparagraph{Giới thiệu}
 OpenRouter là một API chung, tương thích OpenAI, cho nhiều mô hình của nhiều nhà cung cấp. OpenRouter tính phí theo giá niêm yết của nhà cung cấp. Khi mua credit, người dùng trả thêm một khoản phí. OpenRouter tự chuyển sang nhà cung cấp khác khi một nhà cung cấp lỗi~\cite{openrouter-faq}. Pi hỗ trợ OpenRouter~\cite{pi-providers}. HarmoTrek chọn OpenRouter, và Harness dùng một khóa API duy nhất.
+
+Trong thiết kế của HarmoTrek, việc chọn mô hình được giao cho Auto Router qua định danh \texttt{openrouter/auto}. Theo tài liệu OpenRouter, cơ chế này chọn mô hình theo yêu cầu; sau đó, bước định tuyến nhà cung cấp chọn nơi phục vụ mô hình đó. Hai quyết định này khác nhau: đổi nhà cung cấp khi lỗi không đồng nghĩa với đổi mô hình.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -1115,29 +1119,7 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
 \subsubsection{Thiết kế lược đồ lớp}
 \input{Sections/thiet-ke-csdl.tex}
 
-\subsubsection{Thiết kế mô hình AI}
-\label{sec:thiet-ke-mo-hinh-ai}
-
-\subsubsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}
-\label{sec:rang-buoc-lich-trinh}
-Thiết kế đặt tính khả thi của lịch trình trước mức độ hài lòng của thành viên. Tám ràng buộc cứng F1--F8 kiểm soát việc ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển và khung mở cửa, khung ngày, ngân sách nhóm, sức chứa và khả năng tham gia, giới hạn năng lượng của từng người, cùng các điểm bắt buộc và cặp điểm không thể đi chung. Khi cần nhiều phương án, ràng buộc cứng F9 yêu cầu các phương án khác nhau về tập cặp (địa điểm, ngày). Chỉ những lịch trình vượt qua bộ kiểm tra độc lập mới được so sánh theo tiện ích chung, mức hài lòng của thành viên thấp nhất và giá trị của ngày thấp nhất. Ký hiệu, ràng buộc và cách tính chi tiết được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.
-
-\subsubsubsection{Phương pháp giải bài toán lập lịch trình}
-\label{sec:phuong-phap-giai}
-Bộ giải đề xuất lịch trình bằng ba phương pháp: chèn tham lam, tìm kiếm cục bộ và tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS). Với bài toán cỡ nhỏ, bộ liệt kê chính xác được dùng để đối chứng trong phạm vi lịch trình chính tắc. Trước khi trả về, mỗi lịch trình được bộ kiểm tra độc lập tính lại từ dữ liệu đầu vào. Thuật toán, giả thiết và giới hạn của chứng nhận chính xác được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.
-
-\subsubsubsection{Trình bày thông tin đánh giá bằng AI}
-\label{sec:ai-review}
-Thay vì hiển thị toàn bộ bài đánh giá gốc, HarmoTrek dùng LLM tóm tắt tập đánh giá được phép dùng thành ba thẻ:
-\begin{itemize}
-    \item \textbf{Điểm nổi bật (Highlights).} Thẻ này nêu các trải nghiệm và đặc điểm được nhắc tới trong tập đánh giá. Phạm vi dữ liệu và nguồn được ghi kèm để người dùng kiểm tra lại.
-    \item \textbf{Ưu và nhược điểm (Pros \& Cons).} Thẻ này nêu các nhận xét tích cực và các hạn chế, kể cả ý kiến trái chiều. Một nhận xét đơn lẻ không được trình bày thành kết luận chung.
-    \item \textbf{Lời khuyên (AI Tips).} Thẻ này đưa ra gợi ý phù hợp với hồ sơ của nhóm, ví dụ nhịp độ tham quan hoặc điều cần kiểm tra trước khi đi. Mỗi gợi ý ghi rõ căn cứ đến từ bài đánh giá, từ dữ liệu có cấu trúc hay từ suy luận của AI.
-\end{itemize}
-
-Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trùng, gắn định danh nguồn cho từng bài đánh giá, tóm tắt theo cấu trúc ba thẻ, rồi đối chiếu các nhận định với dữ liệu đầu vào. Trong quy trình này, nội dung bài đánh giá được xem là dữ liệu, không phải chỉ dẫn cho mô hình. Đầu ra hiển thị số bài đánh giá được dùng, khoảng thời gian của chúng và cảnh báo khi mẫu ít hoặc ý kiến mâu thuẫn. Nếu không đủ căn cứ, thẻ ghi ``chưa đủ dữ liệu'' thay vì tạo nhận xét tích cực mặc định. Kết quả tóm tắt được lưu trong thực thể TÓM TẮT ĐÁNH GIÁ (Hình~\ref{fig:eerd-dia-diem}).
-
-Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
+\input{Sections/thiet-ke-AI.tex}
 
 \subsubsection{Thiết kế API}
 
