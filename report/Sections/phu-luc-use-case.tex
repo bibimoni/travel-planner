@@ -1801,24 +1801,22 @@ thay đổi use case.
 \end{figure}
 \FloatBarrier
 
-Họ này bao gồm việc xem các địa điểm hệ thống gợi ý, xem chi tiết một địa
-điểm và đưa hoặc bỏ địa điểm trong yêu cầu của thành viên. Địa điểm được chọn
-là một phần trong yêu cầu cá nhân của chính thành viên cho chuyến đi
-(UC-05-0008, UC-05-0009): thành viên tự chọn và tự đổi mức, không có bước
-đề xuất chờ duyệt. Gợi ý, chọn và bỏ địa điểm làm ở cột phải của màn hình
-chuyến đi (tab Bản đồ và Khai báo); hỏi hệ thống trong hội thoại của chuyến đi
-(UC-05-0007) là luồng thay thế, không phải quan hệ giữa các use case. Các use
-case này không tự lập hay sửa phương án lịch trình, phần đó thuộc UC-07.
+Họ này gồm bốn use case về địa điểm: xem gợi ý, xem chi tiết, chọn và bỏ địa
+điểm trong yêu cầu của thành viên. Địa điểm được chọn là một phần trong yêu cầu
+cá nhân của chính thành viên cho chuyến đi (UC-05-0008, UC-05-0009), vì vậy
+thành viên tự chọn và tự đổi mức mà không có bước đề xuất chờ duyệt. Các thao
+tác này nằm ở cột phải của màn hình chuyến đi, tại tab Bản đồ và tab Khai báo;
+hỏi hệ thống trong hội thoại của chuyến đi (UC-05-0007) là luồng thay thế cho
+cùng kết quả, không phải quan hệ giữa các use case. Họ này không tạo hay sửa
+phương án lịch trình, phần việc đó thuộc UC-07.
 
 \subsubsection{Xem gợi ý địa điểm}
 \label{subsubsec:uc-06-0001}
 
-Thành viên xem gợi ý địa điểm ở tab Bản đồ của chuyến đi, hoặc hỏi hệ thống
-trong hội thoại của chuyến đi (UC-05-0007). Mỗi lần xin gợi ý, từ giao diện hay
-từ hội thoại, được ghi thành một yêu cầu hệ thống riêng của người xin, và danh
-sách gợi ý được lưu trong kết quả của yêu cầu đó để người xin xem lại. Kết quả
-chỉ là đầu vào tham khảo cho yêu cầu của thành viên; muốn có lịch hợp lệ thì
-dùng UC-07-0001.
+Mỗi lần thành viên xin gợi ý, từ giao diện hay từ hội thoại, hệ thống ghi thành
+một yêu cầu hệ thống riêng của người xin và lưu danh sách gợi ý trong kết quả
+của yêu cầu đó để người xin xem lại. Danh sách chỉ là đầu vào tham khảo cho yêu
+cầu cá nhân; muốn có lịch trình hợp lệ, thành viên dùng UC-07-0001.
 
 \begin{table}[H]
   \centering
@@ -1830,7 +1828,7 @@ dùng UC-07-0001.
     \hline
     \textbf{Use Case Name} & Xem gợi ý địa điểm \\
     \hline
-    \textbf{Description} & Khách du lịch muốn xem gợi ý địa điểm xếp theo mức phù hợp, để tìm điểm tham quan đáng thêm vào yêu cầu trước khi lập lịch. \\
+    \textbf{Description} & Khách du lịch muốn xem các địa điểm được gợi ý và xếp theo mức phù hợp, để chọn điểm tham quan đưa vào yêu cầu cá nhân trước khi lập lịch. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
@@ -1838,15 +1836,15 @@ dùng UC-07-0001.
     \hline
     \textbf{Trigger} & Khách du lịch chọn xem gợi ý địa điểm ở tab Bản đồ của chuyến đi, hoặc gửi yêu cầu xin gợi ý trong hội thoại của chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn xem gợi ý địa điểm ở tab Bản đồ của chuyến đi. \newline 2. Hệ thống xác định đầu vào để xếp hạng: hồ sơ sở thích dùng chung và các ràng buộc đã khai của nhóm, hoặc yêu cầu cá nhân của chính Khách du lịch nếu nhóm chỉ có một thành viên. \newline 3. Hệ thống lấy địa điểm từ dữ liệu có nguồn gốc, tính mức phù hợp của từng địa điểm và xếp danh sách theo mức đó. \newline 4. Hệ thống hiển thị kết quả cho riêng Khách du lịch, mỗi địa điểm kèm lý do xếp hạng và nguồn dữ liệu, và lưu danh sách trong kết quả của yêu cầu để Khách du lịch xem lại. \newline 5. Hệ thống ghi rõ gợi ý chỉ là đầu vào tham khảo và cho Khách du lịch xem chi tiết (UC-06-0002) hoặc chọn địa điểm vào yêu cầu cá nhân (UC-06-0003). \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn xem gợi ý địa điểm ở tab Bản đồ của chuyến đi. \newline 2. Hệ thống xác định đầu vào xếp hạng từ hồ sơ sở thích dùng chung và các yêu cầu cá nhân đã xác nhận của thành viên, trong phạm vi những trường đã được chia sẻ. \newline 3. Hệ thống lấy các địa điểm còn hoạt động từ dữ liệu có nguồn gốc, tính mức phù hợp của từng địa điểm và xếp danh sách theo mức đó. \newline 4. Hệ thống lưu danh sách vào kết quả của yêu cầu hệ thống và hiển thị riêng cho Khách du lịch, mỗi địa điểm kèm mức phù hợp, lý do xếp hạng và nguồn dữ liệu. \newline 5. Hệ thống ghi rõ danh sách chỉ để tham khảo; Khách du lịch xem chi tiết một địa điểm (UC-06-0002) hoặc chọn địa điểm vào yêu cầu cá nhân (UC-06-0003). \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Khách du lịch xin gợi ý bằng yêu cầu hệ thống trong hội thoại của chuyến đi (UC-05-0007): hệ thống dùng cùng đầu vào và trả cùng kết quả trong phần hiển thị riêng của Khách du lịch; use case tiếp tục bước 2. \newline 2.1. Khách du lịch nêu thêm ràng buộc (khu vực, loại hình, thời gian mở cửa): hệ thống dùng ràng buộc đó cùng với đầu vào đã có và tiếp tục bước 3. \newline 2.2. Khách du lịch muốn xếp theo yêu cầu chung của cả chuyến đi: hệ thống dùng toàn bộ yêu cầu đã xác nhận của các thành viên trong phạm vi được chia sẻ, theo cách xếp của FR-20, rồi tiếp tục bước 3. \\
+    \textbf{Alternative Flow} & 1.1. Khách du lịch xin gợi ý bằng yêu cầu hệ thống trong hội thoại của chuyến đi (UC-05-0007): hệ thống dùng cùng đầu vào và trả kết quả trong phần hiển thị riêng của Khách du lịch; use case tiếp tục bước 2. \newline 2.1. Khách du lịch nêu thêm ràng buộc như khu vực, loại hình hoặc giờ mở cửa: hệ thống dùng ràng buộc đó cùng với đầu vào đã có; use case tiếp tục bước 3. \newline 2.2. Khách du lịch chọn xếp riêng theo yêu cầu của mình: hệ thống chỉ dùng hồ sơ sở thích và yêu cầu cá nhân của Khách du lịch, xem như một nhóm một thành viên; use case tiếp tục bước 3. \\
     \hline
     \textbf{Post-Condition} & Khách du lịch nhận được danh sách địa điểm gợi ý đã xếp hạng, kèm lý do và nguồn dữ liệu; yêu cầu cá nhân, phương án lịch trình và lịch trình đang có hiệu lực không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: chuyến đi chưa có hồ sơ sở thích nào và Khách du lịch cũng chưa khai yêu cầu cá nhân, hệ thống không gợi ý mà mời Khách du lịch khai báo trước (UC-05-0008); use case dừng lại. \newline Tại bước 3: dữ liệu địa điểm không có bản ghi nào khớp ràng buộc, hệ thống báo không tìm được gợi ý phù hợp và không xếp danh sách; use case dừng lại. \newline Tại bước 4: xử lý bị lỗi, hệ thống báo lỗi riêng cho Khách du lịch và không hiển thị danh sách dở dang; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: chưa có hồ sơ sở thích nào và chưa có yêu cầu cá nhân nào để xếp hạng, hệ thống không gợi ý mà mời Khách du lịch khai báo trước (UC-05-0008); use case dừng lại. \newline Tại bước 3: không có địa điểm nào khớp ràng buộc, hệ thống báo không tìm được gợi ý phù hợp và không hiển thị danh sách; use case dừng lại. \newline Tại bước 4: xử lý bị lỗi hoặc hết thời gian chờ, hệ thống báo riêng cho Khách du lịch, không hiển thị danh sách dở dang và cho thử lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Gợi ý lấy từ dữ liệu có nguồn gốc và được xếp theo hồ sơ sở thích cùng ràng buộc đã khai, chỉ là đầu vào tham khảo chứ không được trình bày như một lịch hợp lệ (FR-20). Mỗi gợi ý hiển thị nguồn và thời điểm dữ liệu đang dùng (NFR-15). Kết quả chỉ hiển thị với người yêu cầu (FR-19), và người ngoài chuyến đi không thấy nội dung này (NFR-03). \\
+    \textbf{Special Requirement} & Gợi ý chỉ hiển thị với người yêu cầu; người ngoài chuyến đi không xem được (NFR-03, NFR-04). Mỗi địa điểm hiển thị nguồn và thời điểm cập nhật của dữ liệu (NFR-15), và địa điểm chưa xác minh mang nhãn ``chưa xác minh'' (NFR-16). Khi xử lý quá mười giây, giao diện hiển thị giai đoạn đang thực hiện và cho người yêu cầu hủy (NFR-12, NFR-13). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1865,7 +1863,7 @@ dùng UC-07-0001.
     \hline
     \textbf{Use Case Name} & Xem chi tiết địa điểm \\
     \hline
-    \textbf{Description} & Khách du lịch muốn xem chi tiết một địa điểm, để đánh giá địa điểm có phù hợp và liên hệ được với nhà cung cấp khi cần. \\
+    \textbf{Description} & Khách du lịch muốn xem chi tiết một địa điểm, để đánh giá địa điểm có phù hợp hay không và liên hệ với nhà cung cấp khi cần. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
@@ -1873,15 +1871,15 @@ dùng UC-07-0001.
     \hline
     \textbf{Trigger} & Khách du lịch chọn một địa điểm trong danh sách gợi ý, kết quả tìm kiếm, yêu cầu cá nhân, lịch trình hoặc chuyến đi tham khảo để xem chi tiết. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn địa điểm cần xem. \newline 2. Hệ thống hiển thị ảnh đặc trưng, vị trí, giờ hoạt động, chi phí và mức tin cậy của dữ liệu. \newline 3. Hệ thống hiển thị thông tin liên hệ, liên kết và tóm tắt đánh giá ở những mục đã có dữ liệu. \newline 4. Hệ thống hiển thị trạng thái xác minh của địa điểm, cùng nguồn và thời điểm cập nhật của từng trường lấy từ lịch sử phiên bản của địa điểm. \newline 5. Khách du lịch quay lại danh sách đang xem. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn địa điểm cần xem. \newline 2. Hệ thống hiển thị ảnh đặc trưng, vị trí, giờ hoạt động, chi phí và mức tin cậy của dữ liệu. \newline 3. Hệ thống hiển thị thông tin liên hệ, liên kết và tóm tắt đánh giá ở những mục đã có dữ liệu. \newline 4. Hệ thống hiển thị trạng thái xác minh của địa điểm, cùng nguồn và thời điểm cập nhật của từng trường, lấy từ lịch sử phiên bản của địa điểm. \newline 5. Khách du lịch quay lại danh sách đang xem. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống hiển thị thông tin kèm nhãn ngừng hoạt động và không cho đưa địa điểm vào yêu cầu cá nhân; use case tiếp tục bước 3. \newline 2.2. Khách du lịch đang xem trong một chuyến đi mình là thành viên: hệ thống hiển thị thêm mức phù hợp với nhóm và cho đưa địa điểm vào yêu cầu cá nhân (UC-06-0003); use case tiếp tục bước 3. \newline 3.1. Địa điểm chưa có thông tin liên hệ hay đánh giá: hệ thống bỏ trống mục đó và ghi rõ là chưa có dữ liệu; use case tiếp tục bước 4. \newline 4.1. Địa điểm chưa được xác minh: hệ thống gắn nhãn chưa xác minh cho cả địa điểm; use case tiếp tục bước 5. \newline 5.1. Địa điểm đã nằm trong yêu cầu cá nhân của Khách du lịch cho chuyến đi đang xem: hệ thống hiện mức hiện tại và cho đổi mức hoặc bỏ địa điểm (UC-06-0003, UC-06-0004); use case kết thúc. \\
+    \textbf{Alternative Flow} & 2.1. Địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống hiển thị thông tin kèm nhãn ngừng hoạt động và không cho đưa địa điểm vào yêu cầu cá nhân; use case tiếp tục bước 3. \newline 2.2. Khách du lịch đang xem trong một chuyến đi mà mình là thành viên: hệ thống hiển thị thêm mức phù hợp với nhóm; nếu địa điểm chưa nằm trong yêu cầu cá nhân thì cho chọn (UC-06-0003), nếu đã nằm trong đó thì hiện mức đang chọn và cho đổi mức hoặc bỏ (UC-06-0003, UC-06-0004); use case tiếp tục bước 3. \newline 3.1. Địa điểm chưa có thông tin liên hệ hoặc đánh giá: hệ thống bỏ trống mục đó và ghi rõ là chưa có dữ liệu; use case tiếp tục bước 4. \newline 4.1. Địa điểm chưa được xác minh: hệ thống gắn nhãn chưa xác minh cho cả địa điểm; use case tiếp tục bước 5. \\
     \hline
-    \textbf{Post-Condition} & Khách du lịch thấy đầy đủ thông tin của địa điểm, kèm nguồn, thời điểm cập nhật, nhãn cho những trường thiếu và nhãn chưa xác minh nếu địa điểm chưa được xác minh; không dữ liệu nào bị thay đổi. \\
+    \textbf{Post-Condition} & Khách du lịch thấy đầy đủ thông tin của địa điểm kèm nguồn và thời điểm cập nhật, nhãn cho các trường thiếu và nhãn chưa xác minh khi địa điểm chưa được xác minh; không dữ liệu nào bị thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: lỗi khi tải dữ liệu địa điểm, hệ thống báo lỗi và cho tải lại; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: tải dữ liệu địa điểm bị lỗi, hệ thống báo lỗi và cho tải lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chi tiết gồm vị trí, giờ hoạt động, chi phí, mức phù hợp và mức tin cậy, cùng thông tin liên hệ, liên kết và tóm tắt đánh giá khi có dữ liệu (FR-21). Mọi địa điểm truy được nguồn và thời điểm cập nhật (NFR-15); trường thiếu hoặc địa điểm chưa xác minh không được hiển thị như đã xác minh (NFR-16). Mức phù hợp với nhóm và yêu cầu cá nhân chỉ hiện với thành viên của chuyến đi (NFR-03, NFR-04). \\
+    \textbf{Special Requirement} & Mọi trường của địa điểm truy được nguồn và thời điểm cập nhật (NFR-15). Trường thiếu được ghi ``không có dữ liệu'' và địa điểm chưa xác minh mang nhãn ``chưa xác minh'', không hiển thị như đã xác minh (NFR-16). Mức phù hợp với nhóm và địa điểm trong yêu cầu cá nhân chỉ hiện với thành viên của chuyến đi (NFR-03, NFR-04). Các nhãn trạng thái có chữ hoặc biểu tượng đi kèm, không chỉ phân biệt bằng màu (NFR-17). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1890,11 +1888,11 @@ dùng UC-07-0001.
 \subsubsection{Chọn địa điểm cho chuyến đi}
 \label{subsubsec:uc-06-0003}
 
-Địa điểm được chọn nằm trong yêu cầu cá nhân của chính thành viên, nên use
-case này chỉ cập nhật yêu cầu của người thực hiện, không có bước đề xuất chờ
-Trưởng nhóm hay Phó nhóm duyệt. Thành viên chọn ở tab Bản đồ hoặc Khai báo của
-chuyến đi; gõ yêu cầu trong hội thoại là luồng thay thế. Thành viên khác chỉ
-thấy địa điểm này khi trường yêu cầu tương ứng được chọn chia sẻ.
+Địa điểm được chọn nằm trong yêu cầu cá nhân của chính thành viên, nên use case
+này chỉ cập nhật yêu cầu của người thực hiện và không có bước đề xuất chờ duyệt.
+Thành viên chọn ở tab Bản đồ hoặc tab Khai báo của chuyến đi; gõ yêu cầu trong
+hội thoại là luồng thay thế. Thành viên khác chỉ thấy địa điểm này khi trường
+yêu cầu tương ứng được chọn chia sẻ.
 
 \begin{table}[H]
   \centering
@@ -1906,7 +1904,7 @@ thấy địa điểm này khi trường yêu cầu tương ứng được chọ
     \hline
     \textbf{Use Case Name} & Chọn địa điểm cho chuyến đi \\
     \hline
-    \textbf{Description} & Khách du lịch muốn chọn một địa điểm cho chuyến đi với mức ưu tiên hoặc bắt buộc, và đổi mức đó khi cần, để lần lập lịch sau tính đến điểm mình muốn đến. \\
+    \textbf{Description} & Khách du lịch muốn chọn một địa điểm cho chuyến đi với mức ưu tiên hoặc bắt buộc và đổi mức đó khi cần, để lần lập lịch sau tính đến điểm mình muốn đến. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
@@ -1914,15 +1912,15 @@ thấy địa điểm này khi trường yêu cầu tương ứng được chọ
     \hline
     \textbf{Trigger} & Khách du lịch chọn đưa một địa điểm vào yêu cầu cá nhân, hoặc chọn đổi mức của một địa điểm đã chọn. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn một địa điểm trong danh sách đang xem và chọn đưa vào yêu cầu của mình. \newline 2. Hệ thống hỏi mức ưu tiên hoặc bắt buộc cho địa điểm. \newline 3. Khách du lịch chọn mức và xác nhận. \newline 4. Hệ thống kiểm tra địa điểm còn hoạt động và thêm địa điểm với mức đã chọn vào yêu cầu cá nhân của Khách du lịch cho chuyến đi, giữ nguyên mức chia sẻ đang có của trường đó. \newline 5. Hệ thống xác nhận việc chọn cho riêng Khách du lịch và ghi rõ việc chọn không bảo đảm địa điểm được xếp vào phương án lịch trình. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn một địa điểm trong danh sách đang xem và chọn đưa vào yêu cầu của mình. \newline 2. Hệ thống hỏi mức ưu tiên hoặc bắt buộc cho địa điểm. \newline 3. Khách du lịch chọn mức và xác nhận. \newline 4. Hệ thống kiểm tra địa điểm còn hoạt động, rồi lưu địa điểm với mức đã chọn vào yêu cầu cá nhân của Khách du lịch cho chuyến đi (tạo yêu cầu cá nhân nếu chưa có), giữ nguyên lựa chọn chia sẻ hiện có của trường đó. \newline 5. Hệ thống xác nhận cho riêng Khách du lịch và ghi rõ việc chọn không bảo đảm địa điểm được xếp vào phương án lịch trình. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Khách du lịch đổi mức của một địa điểm đã có trong yêu cầu cá nhân: use case tiếp tục bước 2 với địa điểm đó. \newline 1.2. Khách du lịch gõ yêu cầu chọn địa điểm trong hội thoại của chuyến đi (UC-05-0007): hệ thống diễn giải địa điểm và mức, cho Khách du lịch xác nhận riêng, rồi tiếp tục bước 4 với cùng bản ghi. \newline 2.1. Khách du lịch muốn xem lại chi tiết địa điểm trước khi chọn mức: use case chuyển sang UC-06-0002 rồi quay lại bước 2. \\
+    \textbf{Alternative Flow} & 1.1. Khách du lịch đổi mức của một địa điểm đã có trong yêu cầu cá nhân: use case tiếp tục bước 2 với địa điểm đó. \newline 1.2. Khách du lịch gõ yêu cầu chọn địa điểm trong hội thoại của chuyến đi (UC-05-0007): hệ thống diễn giải địa điểm và mức, cho Khách du lịch xác nhận riêng, rồi tiếp tục bước 4 với cùng kết quả. \newline 2.1. Khách du lịch muốn xem lại chi tiết địa điểm trước khi chọn mức: use case chuyển sang UC-06-0002 rồi quay lại bước 2. \\
     \hline
     \textbf{Post-Condition} & Địa điểm nằm trong yêu cầu cá nhân của Khách du lịch cho chuyến đi với mức ưu tiên hoặc bắt buộc đã chọn; thành viên khác chỉ thấy địa điểm này khi trường yêu cầu tương ứng đã được chia sẻ; phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại hoặc chuyến đi vừa kết thúc, hệ thống từ chối xử lý và không thêm địa điểm nào; use case dừng lại. \newline Tại bước 4: địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002), hệ thống báo địa điểm không còn khả dụng, không thêm vào yêu cầu và giữ nguyên lựa chọn đang có; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại khỏi nhóm hoặc chuyến đi vừa kết thúc, hệ thống từ chối xử lý và không thêm địa điểm nào; use case dừng lại. \newline Tại bước 4: địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002), hệ thống báo địa điểm không còn khả dụng, không thêm vào yêu cầu và giữ nguyên các lựa chọn đang có; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Thành viên tự chọn địa điểm với mức ưu tiên hoặc bắt buộc, tự đổi mức đã chọn, và việc chọn chỉ hiện với người khác khi trường đó được chia sẻ (FR-22, FR-24). Yêu cầu cá nhân chỉ được lưu khi chính chủ xác nhận, và trường giữ riêng tư chỉ chủ sở hữu thấy (FR-15, NFR-04). Việc chọn không bảo đảm địa điểm được xếp, và lịch trình đang có hiệu lực không tự thay đổi (FR-22, NFR-10). \\
+    \textbf{Special Requirement} & Yêu cầu cá nhân chỉ được lưu khi chính chủ xác nhận, và trường chủ sở hữu giữ riêng tư chỉ chính chủ thấy (NFR-04). Người ngoài chuyến đi không chọn được địa điểm (NFR-03). Phương án lịch trình đang có hiệu lực không tự thay đổi sau khi chọn (NFR-10). Giao diện báo đã nhận thao tác trong một giây (NFR-11). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1949,19 +1947,19 @@ thế.
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập, là thành viên của chuyến đi và có ít nhất một địa điểm đã chọn trong yêu cầu cá nhân cho chuyến đi đó. \\
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập, là thành viên của chuyến đi, chuyến đi chưa kết thúc và yêu cầu cá nhân của Khách du lịch cho chuyến đi có ít nhất một địa điểm đã chọn. \\
     \hline
     \textbf{Trigger} & Khách du lịch chọn bỏ một địa điểm đã chọn trong yêu cầu của mình. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch mở danh sách địa điểm đã chọn trong yêu cầu cá nhân của mình. \newline 2. Khách du lịch chọn bỏ một địa điểm, bất kể mức ưu tiên hay bắt buộc của nó, và xác nhận. \newline 3. Hệ thống bỏ địa điểm khỏi yêu cầu cá nhân của Khách du lịch cho chuyến đi. \newline 4. Hệ thống xác nhận cho riêng Khách du lịch và ghi rõ thay đổi áp dụng cho lần lập lịch tiếp theo, không sửa phương án lịch trình đang có hiệu lực. \\
+    \textbf{Basic Flow} & 1. Khách du lịch mở danh sách địa điểm đã chọn trong yêu cầu cá nhân của mình. \newline 2. Khách du lịch chọn bỏ một địa điểm, bất kể mức ưu tiên hay bắt buộc, và xác nhận. \newline 3. Hệ thống bỏ địa điểm khỏi yêu cầu cá nhân của Khách du lịch cho chuyến đi. \newline 4. Hệ thống xác nhận cho riêng Khách du lịch và ghi rõ thay đổi áp dụng cho lần lập lịch tiếp theo, không sửa phương án lịch trình đang có hiệu lực. \\
     \hline
     \textbf{Alternative Flow} & 2.1. Khách du lịch gõ yêu cầu bỏ địa điểm trong hội thoại của chuyến đi (UC-05-0007): hệ thống diễn giải địa điểm cần bỏ, cho Khách du lịch xác nhận riêng, rồi tiếp tục bước 3. \newline 4.1. Khách du lịch bỏ nhầm: use case chuyển sang UC-06-0003 để chọn lại địa điểm đó với mức vừa bỏ. \\
     \hline
     \textbf{Post-Condition} & Địa điểm không còn trong yêu cầu cá nhân của Khách du lịch cho chuyến đi; yêu cầu cá nhân của các thành viên khác và phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại hoặc chuyến đi vừa kết thúc, hệ thống không mở danh sách để sửa và báo lý do; use case dừng lại. \newline Tại bước 3: địa điểm đã được bỏ từ một phiên khác, hệ thống báo và giữ nguyên yêu cầu; use case dừng lại. \newline Tại bước 3: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại khỏi nhóm hoặc chuyến đi vừa kết thúc, hệ thống không mở danh sách để sửa và báo lý do; use case dừng lại. \newline Tại bước 3: địa điểm đã được bỏ từ một phiên khác, hệ thống báo và giữ nguyên yêu cầu; use case dừng lại. \newline Tại bước 3: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Thành viên bỏ được địa điểm đã chọn trong yêu cầu cá nhân của chính mình, và thay đổi chỉ áp dụng cho lần lập lịch tiếp theo (FR-23). Việc bỏ chỉ tác động lên yêu cầu của chính chủ (FR-16, NFR-04), và lịch trình đang có hiệu lực không tự thay đổi (NFR-10). \\
+    \textbf{Special Requirement} & Việc bỏ chỉ tác động lên yêu cầu của chính chủ, và người ngoài chuyến đi không thực hiện được (NFR-03, NFR-04). Phương án lịch trình đang có hiệu lực không tự thay đổi (NFR-10). Giao diện báo đã nhận thao tác trong một giây (NFR-11). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2230,24 +2228,24 @@ thực hiện được thao tác này, và chỉ với phương án đã giữ c
 \end{figure}
 \FloatBarrier
 
-Chuyến đi có từ lúc được tạo (UC-05-0001, UC-05-0002) và có lịch trình đang có
-hiệu lực khi Trưởng nhóm chốt phương án (UC-07-0006). Họ này gồm các việc thành
-viên làm khi chuyến đi đã có lịch trình và đang diễn ra: theo dõi
-tiến độ theo thời gian và vị trí của thiết bị, tự cấu hình cách theo dõi cho
-riêng mình, đề xuất điều chỉnh lịch trình đang có hiệu lực và xuất hay chia sẻ
-lịch trình. Chỉ Trưởng nhóm áp dụng được một đề xuất điều chỉnh và kết thúc
-chuyến đi; chuyến đi đã kết thúc chuyển vào lịch sử. Hệ thống tự chuyển chuyến đi chưa bắt đầu sang đang diễn ra vào
-ngày bắt đầu của lịch trình (FR-37). Nhắc nhở theo giờ của sự kiện do hệ thống
-tự gửi; cả hai đều không phải use case; vị trí của thành viên không được chia sẻ cho người khác trừ khi chính
-thành viên cho phép.
+Họ này gồm các việc thành viên làm khi chuyến đi đã có lịch trình đang có hiệu
+lực: theo dõi tiến độ theo thời gian và vị trí của thiết bị, tự cấu hình cách
+theo dõi, đề xuất điều chỉnh lịch trình và xuất lịch trình. Chuyến đi có từ lúc
+được tạo (UC-05-0001, UC-05-0002), còn lịch trình đang có hiệu lực có từ khi
+Trưởng nhóm chốt phương án (UC-07-0006). Chỉ Trưởng nhóm áp dụng được đề xuất
+điều chỉnh và kết thúc chuyến đi; chuyến đi đã kết thúc chuyển vào lịch sử.
+Hệ thống tự làm hai việc và không coi chúng là use case: chuyển chuyến đi chưa
+bắt đầu sang đang diễn ra vào ngày bắt đầu của lịch trình, và gửi nhắc nhở theo
+giờ của sự kiện. Vị trí của thành viên không được chia sẻ cho người khác trừ khi
+chính thành viên cho phép.
 
 \subsubsection{Theo dõi tiến độ chuyến đi}
 \label{subsubsec:uc-08-0001}
 
 Trong lúc đi, ứng dụng so sánh thời gian hiện tại và vị trí của thiết bị với
-lịch trình đang có hiệu lực để cho biết nhóm đang ở điểm nào. Khi thành viên
-không ở đúng sự kiện theo lịch, hệ thống đề nghị tìm phương án khác, qua giao
-diện chuyến đi (UC-08-0003) hoặc qua hội thoại (UC-05-0007).
+lịch trình đang có hiệu lực để cho biết thành viên đang ở đâu so với kế hoạch.
+Khi thành viên không ở đúng sự kiện theo lịch, hệ thống đề nghị tìm phương án
+khác qua giao diện chuyến đi (UC-08-0003) hoặc qua hội thoại (UC-05-0007).
 
 \begin{table}[H]
   \centering
@@ -2259,23 +2257,23 @@ diện chuyến đi (UC-08-0003) hoặc qua hội thoại (UC-05-0007).
     \hline
     \textbf{Use Case Name} & Theo dõi tiến độ chuyến đi \\
     \hline
-    \textbf{Description} & Khách du lịch muốn theo dõi tiến độ chuyến đi, gồm điểm kế tiếp và mức sớm hay trễ tính từ thời gian và vị trí của thiết bị, để bám kế hoạch mà không phải báo cáo thủ công. \\
+    \textbf{Description} & Khách du lịch muốn theo dõi tiến độ chuyến đi, gồm điểm kế tiếp và mức sớm hay trễ tính từ thời gian và vị trí của thiết bị, để bám sát kế hoạch mà không phải báo cáo thủ công. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
     \textbf{Pre-Condition} & Khách du lịch đã đăng nhập và là thành viên của chuyến đi; chuyến đi ở trạng thái đang diễn ra. \\
     \hline
-    \textbf{Trigger} & Khách du lịch mở phần theo dõi chuyến đi, hoặc vị trí của thiết bị thay đổi đủ để tiến độ có thể khác đi. \\
+    \textbf{Trigger} & Khách du lịch mở phần theo dõi chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch mở phần theo dõi chuyến đi. \newline 2. Hệ thống hiển thị lịch trình đang có hiệu lực của ngày hiện tại trên bản đồ, kèm điểm kế tiếp, giờ dự kiến và các chặng từ điểm hiện tại tới điểm kế tiếp. \newline 3. Hệ thống xác định vị trí hiện tại của thiết bị theo cấu hình theo dõi của Khách du lịch (UC-08-0002) và so sánh với giờ dự kiến của sự kiện đang diễn ra. \newline 4. Hệ thống hiển thị mức sớm hay trễ và cập nhật tiến độ mỗi khi thời gian trôi hoặc vị trí thay đổi. \newline 5. Khách du lịch mở đường dẫn bản đồ hoặc dịch vụ di chuyển cho chặng tiếp theo. \\
+    \textbf{Basic Flow} & 1. Khách du lịch mở phần theo dõi chuyến đi. \newline 2. Hệ thống hiển thị lịch trình đang có hiệu lực của ngày hiện tại trên bản đồ, kèm điểm kế tiếp, giờ dự kiến và các chặng từ điểm hiện tại tới điểm kế tiếp. \newline 3. Hệ thống so sánh giờ dự kiến của sự kiện đang diễn ra với thời gian hiện tại và, khi GPS đang bật theo cấu hình theo dõi của Khách du lịch (UC-08-0002), với vị trí của thiết bị. \newline 4. Hệ thống hiển thị mức sớm hay trễ và tự cập nhật tiến độ khi thời gian trôi hoặc vị trí thay đổi. \newline 5. Khách du lịch mở đường dẫn bản đồ hoặc dịch vụ di chuyển cho chặng tiếp theo. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Khách du lịch mở từ một thông báo về chuyến đi: use case tiếp tục bước 2 với chuyến đi trong thông báo. \newline 3.1. Tín hiệu vị trí không đủ tin cậy: hệ thống hỏi Khách du lịch xác nhận một lần đã đến hay chưa, dùng câu trả lời đó cho tới khi có tín hiệu mới; use case tiếp tục bước 4. \newline 3.2. Khách du lịch đã tắt GPS trong cấu hình theo dõi, hoặc thiết bị chưa cấp quyền vị trí: hệ thống chỉ tính tiến độ theo thời gian, chỉ cách bật lại quyền khi cần và tiếp tục bước 4. \newline 4.1. Khách du lịch không ở đúng sự kiện theo lịch: hệ thống đề nghị tìm phương án khác; nếu Khách du lịch đồng ý, use case chuyển sang gửi đề xuất điều chỉnh trên giao diện chuyến đi (UC-08-0003), hoặc Khách du lịch hỏi hệ thống trong hội thoại của chuyến đi (UC-05-0007). \\
+    \textbf{Alternative Flow} & 1.1. Khách du lịch mở từ một thông báo về chuyến đi: use case tiếp tục bước 2 với chuyến đi trong thông báo. \newline 3.1. Tín hiệu vị trí không đủ tin cậy: hệ thống hỏi Khách du lịch xác nhận một lần đã đến điểm đó hay chưa và dùng câu trả lời cho tới khi có tín hiệu mới; use case tiếp tục bước 4. \newline 3.2. GPS đang tắt (mặc định) hoặc thiết bị chưa cấp quyền vị trí: hệ thống chỉ tính tiến độ theo thời gian và hướng dẫn cách bật lại khi Khách du lịch cần; use case tiếp tục bước 4. \newline 4.1. Khách du lịch không ở đúng sự kiện theo lịch: hệ thống đề nghị tìm phương án khác; nếu Khách du lịch đồng ý, use case chuyển sang UC-08-0003, hoặc Khách du lịch hỏi hệ thống trong hội thoại của chuyến đi (UC-05-0007). \\
     \hline
-    \textbf{Post-Condition} & Khách du lịch đã thấy điểm kế tiếp và mức sớm hay trễ của chuyến đi; lịch trình đang có hiệu lực và dữ liệu của các thành viên khác không thay đổi. \\
+    \textbf{Post-Condition} & Khách du lịch thấy điểm kế tiếp và mức sớm hay trễ của chuyến đi; lịch trình đang có hiệu lực và dữ liệu của các thành viên khác không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: chuyến đi vừa bị Trưởng nhóm kết thúc (UC-08-0006), hệ thống chuyển sang chế độ xem lại và báo chuyến đi đã kết thúc; use case dừng lại. \newline Tại bước 4: yêu cầu tìm phương án khác bị lỗi hoặc hết thời gian chờ, hệ thống báo cho riêng Khách du lịch và giữ nguyên tiến độ đang hiển thị; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: chuyến đi vừa bị Trưởng nhóm kết thúc (UC-08-0006), hệ thống chuyển sang chế độ xem lại và báo chuyến đi đã kết thúc; use case dừng lại. \newline Tại bước 4: không cập nhật được tiến độ do lỗi, hệ thống giữ tiến độ đang hiển thị, ghi thời điểm cập nhật gần nhất và thử lại khi có tín hiệu; use case quay lại bước 3. \\
     \hline
-    \textbf{Special Requirement} & Tiến độ, điểm kế tiếp và mức sớm hay trễ được hiển thị và tự cập nhật theo thời gian và vị trí của thiết bị, có hỏi lại một lần khi tín hiệu không đáng tin, mở được đường dẫn bản đồ và dịch vụ di chuyển, và khi thành viên không ở đúng sự kiện thì đề nghị tìm phương án khác qua giao diện hoặc hội thoại (FR-30). Vị trí chỉ dùng cho chính Khách du lịch trừ khi họ cho phép chia sẻ (FR-67, NFR-04). Giao diện dùng được trên điện thoại (NFR-14), và lịch trình đang có hiệu lực không tự thay đổi (NFR-10). \\
+    \textbf{Special Requirement} & Vị trí của thiết bị chỉ dùng cho chính Khách du lịch và không hiển thị với thành viên khác, trừ khi người đó cho phép (NFR-04). Người ngoài chuyến đi không xem được tiến độ (NFR-03). Giao diện hiển thị và thao tác đầy đủ trên trình duyệt điện thoại, nơi thành viên dùng khi đang đi (NFR-14). Trạng thái sớm hay trễ có nhãn chữ hoặc biểu tượng, không chỉ phân biệt bằng màu (NFR-17). Theo dõi không làm thay đổi lịch trình đang có hiệu lực (NFR-10). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2284,10 +2282,10 @@ diện chuyến đi (UC-08-0003) hoặc qua hội thoại (UC-05-0007).
 \subsubsection{Cấu hình theo dõi chuyến đi}
 \label{subsubsec:uc-08-0002}
 
-Cấu hình theo dõi là của riêng từng người: nó quyết định ứng dụng dùng vị trí
-thiết bị hay không, có hiện gợi ý hay không, nhắc trước bao lâu và chấp nhận
-lệch bao xa. Vị trí không được chia sẻ cho người khác trừ khi người dùng cho
-phép rõ ràng.
+Cấu hình theo dõi là của riêng từng người dùng và áp dụng cho mọi chuyến đi của
+họ: bật hay tắt GPS, hiện hay ẩn gợi ý, nhắc trước sự kiện bao lâu và chấp nhận
+lệch bao xa. GPS mặc định tắt, và vị trí không được chia sẻ cho người khác trừ
+khi người dùng cho phép rõ ràng.
 
 \begin{table}[H]
   \centering
@@ -2307,15 +2305,15 @@ phép rõ ràng.
     \hline
     \textbf{Trigger} & Khách du lịch mở phần cấu hình theo dõi chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch mở phần cấu hình theo dõi chuyến đi. \newline 2. Hệ thống hiển thị cấu hình hiện tại: bật hay tắt GPS, hiển thị hay ẩn gợi ý, thời gian nhắc trước sự kiện, bán kính chấp nhận được, cùng trạng thái quyền vị trí của thiết bị. \newline 3. Khách du lịch thay đổi các giá trị muốn đổi. \newline 4. Hệ thống kiểm tra giá trị hợp lệ và lưu cấu hình cho riêng Khách du lịch. \newline 5. Hệ thống áp dụng cấu hình từ lần theo dõi tiếp theo theo UC-08-0001. \\
+    \textbf{Basic Flow} & 1. Khách du lịch mở phần cấu hình theo dõi chuyến đi. \newline 2. Hệ thống hiển thị cấu hình hiện tại gồm bật hay tắt GPS, hiển thị hay ẩn gợi ý, thời gian nhắc trước sự kiện, bán kính chấp nhận được và trạng thái quyền vị trí của thiết bị. \newline 3. Khách du lịch thay đổi các giá trị muốn đổi. \newline 4. Hệ thống kiểm tra giá trị hợp lệ và lưu cấu hình cho riêng Khách du lịch. \newline 5. Hệ thống áp dụng cấu hình từ lần theo dõi tiếp theo (UC-08-0001). \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Khách du lịch bật GPS mà thiết bị chưa cấp quyền vị trí: hệ thống yêu cầu quyền vị trí của thiết bị, rồi tiếp tục bước 4 khi Khách du lịch cấp quyền. \newline 3.2. Khách du lịch từ chối quyền vị trí của thiết bị: hệ thống lưu cấu hình với GPS tắt, nêu rằng tiến độ sẽ chỉ tính theo thời gian, rồi tiếp tục bước 5. \newline 4.1. Khách du lịch muốn dùng lại cấu hình mặc định: hệ thống đặt lại các giá trị mặc định sau khi Khách du lịch xác nhận, rồi quay lại bước 2. \\
+    \textbf{Alternative Flow} & 3.1. Khách du lịch bật GPS khi thiết bị chưa cấp quyền vị trí: hệ thống xin quyền vị trí của thiết bị, rồi tiếp tục bước 4 khi Khách du lịch cấp quyền. \newline 3.2. Khách du lịch từ chối quyền vị trí của thiết bị: hệ thống lưu cấu hình với GPS tắt và nêu rằng tiến độ chỉ tính theo thời gian; use case tiếp tục bước 5. \newline 4.1. Khách du lịch muốn dùng lại cấu hình mặc định: hệ thống đặt lại các giá trị mặc định sau khi Khách du lịch xác nhận, rồi quay lại bước 2. \\
     \hline
     \textbf{Post-Condition} & Cấu hình theo dõi mới áp dụng cho riêng Khách du lịch; cấu hình của thành viên khác không thay đổi và vị trí vẫn chỉ mình Khách du lịch thấy. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch đóng phần cấu hình mà không đổi gì, cấu hình giữ nguyên; use case dừng lại. \newline Tại bước 4: một giá trị nằm ngoài khoảng cho phép, hệ thống báo giá trị không hợp lệ, giữ nguyên cấu hình đã lưu và yêu cầu nhập lại; use case quay lại bước 3. \newline Tại bước 4: lưu cấu hình bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên cấu hình trước đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mỗi Khách du lịch cấu hình theo dõi cho riêng mình gồm GPS, gợi ý, thời gian nhắc trước và bán kính; hệ thống xin quyền vị trí khi cần, và vị trí chỉ được chia sẻ khi Khách du lịch cho phép rõ ràng (FR-67). Cấu hình và vị trí của Khách du lịch không hiển thị với thành viên khác (NFR-04). Giao diện dùng được trên điện thoại (NFR-14). \\
+    \textbf{Special Requirement} & Cấu hình và vị trí của Khách du lịch không hiển thị với thành viên khác (NFR-04). Giao diện báo đã nhận thao tác trong một giây (NFR-11) và dùng được đầy đủ trên trình duyệt điện thoại (NFR-14). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2325,9 +2323,9 @@ phép rõ ràng.
 \label{subsubsec:uc-08-0003}
 
 Thành viên gửi đề xuất điều chỉnh từ màn hình chuyến đi; gõ yêu cầu trong hội
-thoại của chuyến đi (UC-05-0007) là luồng thay thế. Kết thúc xử lý, hệ thống
-vẫn đăng đề xuất cho cả nhóm bằng tin nhắn hệ thống kèm lối mở đề xuất để
-Trưởng nhóm áp dụng; đề xuất không tự thay đổi lịch trình đang có hiệu lực.
+thoại của chuyến đi (UC-05-0007) là luồng thay thế. Sau khi người gửi xác nhận,
+hệ thống đăng đề xuất cho cả nhóm bằng tin nhắn hệ thống kèm lối mở để Trưởng
+nhóm áp dụng. Đề xuất không tự thay đổi lịch trình đang có hiệu lực.
 
 \begin{table}[H]
   \centering
@@ -2343,19 +2341,19 @@ Trưởng nhóm áp dụng; đề xuất không tự thay đổi lịch trình �
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập, là thành viên của chuyến đi và chuyến đi đang diễn ra với lịch trình đang có hiệu lực. \\
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập, là thành viên của chuyến đi; chuyến đi đang diễn ra với lịch trình đang có hiệu lực. \\
     \hline
     \textbf{Trigger} & Khách du lịch chọn gửi đề xuất điều chỉnh trên màn hình chuyến đi, ví dụ khi cả nhóm đang trễ hoặc một địa điểm đã đóng cửa. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn gửi đề xuất điều chỉnh trên màn hình chuyến đi. \newline 2. Hệ thống mở phần nhập đề xuất với thời điểm hiện tại và sự kiện đang diễn ra của lịch trình đang có hiệu lực đã điền sẵn. \newline 3. Khách du lịch nêu lý do và điều muốn đổi, rồi gửi. \newline 4. Hệ thống xác định phạm vi ảnh hưởng trong phần chặng còn lại, lập và kiểm tra phương án điều chỉnh cho phần đó. \newline 5. Hệ thống cho người gửi xem riêng phương án điều chỉnh cùng khác biệt so với lịch hiện hành. \newline 6. Hệ thống lưu đề xuất ở trạng thái chờ áp dụng và đăng vào hội thoại của chuyến đi một tin nhắn hệ thống tóm tắt đề xuất, kèm lối mở đề xuất cho Trưởng nhóm (UC-08-0004). \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn gửi đề xuất điều chỉnh trên màn hình chuyến đi. \newline 2. Hệ thống mở phần nhập đề xuất, điền sẵn thời điểm hiện tại và sự kiện đang diễn ra của lịch trình đang có hiệu lực. \newline 3. Khách du lịch nêu lý do và điều muốn đổi, rồi gửi. \newline 4. Hệ thống xác định phạm vi ảnh hưởng trong phần chặng còn lại, lập và kiểm tra phương án điều chỉnh cho phần đó. \newline 5. Hệ thống cho riêng người gửi xem phương án điều chỉnh cùng khác biệt so với lịch hiện hành; người gửi xác nhận gửi đề xuất cho nhóm. \newline 6. Hệ thống lưu đề xuất ở trạng thái chờ áp dụng, kèm phương án điều chỉnh, lý do và tóm tắt khác biệt, rồi đăng vào hội thoại của chuyến đi một tin nhắn hệ thống tóm tắt đề xuất, kèm lối mở cho Trưởng nhóm (UC-08-0004). \\
     \hline
     \textbf{Alternative Flow} & 1.1. Khách du lịch gửi đề xuất bằng yêu cầu hệ thống trong hội thoại của chuyến đi (UC-05-0007): hệ thống lấy thời điểm hiện tại và sự kiện đang diễn ra như bước 2; use case tiếp tục bước 4. \newline 3.1. Khách du lịch chưa rõ nên đổi gì: hệ thống hỏi lại riêng chỗ chưa rõ; use case quay lại bước 3. \\
     \hline
     \textbf{Post-Condition} & Đề xuất điều chỉnh ở trạng thái chờ áp dụng đã được đăng cho cả nhóm kèm lối mở cho Trưởng nhóm; lịch trình đang có hiệu lực chưa thay đổi và đề xuất sẵn sàng cho UC-08-0004. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 4: không lập được phương án điều chỉnh cho phần chặng còn lại, hệ thống báo cho riêng người gửi và giải thích điều kiện xung đột; use case dừng lại. \newline Tại bước 4: yêu cầu bị lỗi hoặc hết thời gian chờ, hệ thống báo cho riêng người gửi, không đăng đề xuất cho cả nhóm và giữ nguyên lịch trình đang có hiệu lực; use case dừng lại. \newline Tại bước 5: người gửi hủy trước khi đề xuất được đăng, hệ thống không lưu đề xuất, không đăng tin nhắn nào cho cả nhóm và lịch trình giữ nguyên; use case dừng lại. \newline Tại bước 6: đăng tin nhắn hệ thống bị lỗi, hệ thống báo người gửi rằng đề xuất chưa tới được nhóm và cho phép đăng lại; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 4: không lập được phương án điều chỉnh cho phần chặng còn lại, hệ thống báo riêng người gửi và giải thích điều kiện xung đột; use case dừng lại. \newline Tại bước 4: xử lý bị lỗi hoặc hết thời gian chờ, hệ thống báo riêng người gửi, không đăng đề xuất cho nhóm và giữ nguyên lịch trình đang có hiệu lực; use case dừng lại. \newline Tại bước 5: người gửi hủy trước khi xác nhận, hệ thống không lưu đề xuất, không đăng tin nhắn nào cho nhóm và giữ nguyên lịch trình; use case dừng lại. \newline Tại bước 6: đăng tin nhắn hệ thống bị lỗi, hệ thống báo người gửi rằng đề xuất chưa tới được nhóm và cho phép đăng lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Đề xuất được gửi từ màn hình chuyến đi hoặc từ hội thoại của chuyến đi; hệ thống xác định phạm vi ảnh hưởng, kiểm tra phương án điều chỉnh cho phần chặng còn lại và đăng đề xuất kèm lối mở cho Trưởng nhóm (FR-33). Tin nhắn hệ thống không sao chép nội dung yêu cầu riêng hay trường chưa chia sẻ (FR-19, NFR-04), và đề xuất không tự thay đổi lịch trình đang có hiệu lực (NFR-10). Yêu cầu kéo dài hiện giai đoạn đang xử lý, người gửi hủy được (NFR-12, NFR-13). \\
+    \textbf{Special Requirement} & Tin nhắn hệ thống không sao chép nội dung yêu cầu riêng hay trường chưa được chia sẻ (NFR-04). Đề xuất không tự thay đổi lịch trình đang có hiệu lực, kể cả khi xử lý gặp lỗi hoặc hết thời gian chờ (NFR-10). Khi xử lý quá mười giây, giao diện hiển thị giai đoạn đang thực hiện (NFR-12) và người gửi hủy được yêu cầu đang xử lý (NFR-13). Người ngoài chuyến đi không gửi được đề xuất (NFR-03). Giao diện dùng được đầy đủ trên trình duyệt điện thoại (NFR-14). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2365,11 +2363,11 @@ Trưởng nhóm áp dụng; đề xuất không tự thay đổi lịch trình �
 \label{subsubsec:uc-08-0004}
 
 Chỉ Trưởng nhóm áp dụng được đề xuất điều chỉnh đã kiểm tra, và đó là cách duy
-nhất để lịch trình đang có hiệu lực thay đổi trong chuyến đi. Không có thao tác
-từ chối: đề xuất mà Trưởng nhóm không áp dụng cứ ở trạng thái chờ áp dụng. Hệ
-thống tự chuyển đề xuất đang chờ sang hết hiệu lực khi một đề xuất khác của
-cùng chuyến đi được áp dụng, vì phương án của nó lập từ lịch cũ, hoặc khi
-chuyến đi kết thúc.
+nhất để lịch trình đang có hiệu lực thay đổi khi chuyến đi đang diễn ra. Hệ
+thống không có thao tác từ chối: đề xuất mà Trưởng nhóm không áp dụng giữ trạng
+thái chờ áp dụng. Đề xuất tự chuyển sang hết hiệu lực khi một đề xuất khác của
+cùng chuyến đi được áp dụng, vì phương án của nó lập từ lịch cũ, hoặc khi chuyến
+đi kết thúc.
 
 \begin{table}[H]
   \centering
@@ -2381,23 +2379,23 @@ chuyến đi kết thúc.
     \hline
     \textbf{Use Case Name} & Áp dụng đề xuất điều chỉnh \\
     \hline
-    \textbf{Description} & Trưởng nhóm muốn áp dụng một đề xuất điều chỉnh đã đăng, để lịch trình đang có hiệu lực phản ánh thực tế. \\
+    \textbf{Description} & Trưởng nhóm muốn áp dụng một đề xuất điều chỉnh đã đăng, để lịch trình đang có hiệu lực phản ánh đúng thực tế. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
     \hline
-    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong nhóm của chuyến đi; chuyến đi đang diễn ra và có ít nhất một đề xuất điều chỉnh đã đăng (UC-08-0003). \\
+    \textbf{Pre-Condition} & Trưởng nhóm đã đăng nhập và giữ vai trò Trưởng nhóm trong nhóm của chuyến đi; chuyến đi đang diễn ra và có ít nhất một đề xuất điều chỉnh đang chờ áp dụng (UC-08-0003). \\
     \hline
     \textbf{Trigger} & Trưởng nhóm mở một đề xuất điều chỉnh từ tin nhắn hệ thống của đề xuất đó. \\
     \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm mở đề xuất điều chỉnh từ tin nhắn hệ thống của nó. \newline 2. Hệ thống hiển thị đề xuất trên màn hình chuyến đi, gồm lý do, phạm vi ảnh hưởng và khác biệt với lịch trình hiện hành. \newline 3. Hệ thống kiểm tra đề xuất còn ở trạng thái chờ áp dụng, rồi kiểm tra lại phương án điều chỉnh theo dữ liệu và giờ hiện tại. \newline 4. Trưởng nhóm xác nhận áp dụng. \newline 5. Hệ thống thay phần chặng còn lại của lịch trình bằng phương án điều chỉnh, chuyển đề xuất sang đã áp dụng, chuyển các đề xuất khác còn chờ của chuyến đi sang hết hiệu lực, ghi người thực hiện và thời điểm, rồi đăng tin nhắn hệ thống vào hội thoại của chuyến đi. \\
+    \textbf{Basic Flow} & 1. Trưởng nhóm mở đề xuất điều chỉnh từ tin nhắn hệ thống của đề xuất. \newline 2. Hệ thống hiển thị đề xuất trên màn hình chuyến đi, gồm lý do, phạm vi ảnh hưởng và khác biệt so với lịch trình hiện hành. \newline 3. Hệ thống kiểm tra đề xuất còn ở trạng thái chờ áp dụng, rồi kiểm tra lại phương án điều chỉnh theo dữ liệu và giờ hiện tại. \newline 4. Trưởng nhóm xác nhận áp dụng. \newline 5. Hệ thống thay phần chặng còn lại của lịch trình đang có hiệu lực bằng phương án điều chỉnh, chuyển đề xuất sang đã áp dụng kèm người thực hiện và thời điểm, chuyển các đề xuất còn chờ khác của chuyến đi sang hết hiệu lực, rồi đăng tin nhắn hệ thống vào hội thoại của chuyến đi. \\
     \hline
     \textbf{Alternative Flow} & Không có. \\
     \hline
-    \textbf{Post-Condition} & Lịch trình đang có hiệu lực gồm phần chặng còn lại theo phương án điều chỉnh; đề xuất ở trạng thái đã áp dụng và các đề xuất khác còn chờ của chuyến đi ở trạng thái hết hiệu lực; mọi thành viên thấy tin nhắn hệ thống và tiến độ theo dõi (UC-08-0001) tính trên lịch mới. \\
+    \textbf{Post-Condition} & Lịch trình đang có hiệu lực gồm phần chặng còn lại theo phương án điều chỉnh; đề xuất ở trạng thái đã áp dụng và các đề xuất còn chờ khác của chuyến đi ở trạng thái hết hiệu lực; mọi thành viên thấy tin nhắn hệ thống và tiến độ theo dõi (UC-08-0001) được tính trên lịch trình mới. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: phương án điều chỉnh không còn hợp lệ, ví dụ một địa điểm vừa đóng cửa, hệ thống nêu lý do, không áp dụng và giữ nguyên lịch trình; use case dừng lại. \newline Tại bước 3: đề xuất đã hết hiệu lực, vì một đề xuất khác đã được áp dụng sau khi đề xuất này được lập hoặc vì chuyến đi đã kết thúc (UC-08-0006), hệ thống báo đề xuất hết hiệu lực, không áp dụng và gợi ý gửi đề xuất mới (UC-08-0003); use case dừng lại. \newline Tại bước 4: Trưởng nhóm không áp dụng, hệ thống giữ nguyên lịch trình đang có hiệu lực, đề xuất vẫn ở trạng thái chờ áp dụng và không đăng tin nhắn nào; use case dừng lại. \newline Tại bước 5: lưu thay đổi bị lỗi, hệ thống giữ nguyên lịch trình cũ, không đăng tin nhắn và báo cho Trưởng nhóm; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 3: phương án điều chỉnh không còn hợp lệ, ví dụ một địa điểm vừa đóng cửa, hệ thống nêu lý do, không áp dụng và giữ nguyên lịch trình; use case dừng lại. \newline Tại bước 3: đề xuất đã hết hiệu lực vì một đề xuất khác đã được áp dụng sau khi đề xuất này được lập, hoặc vì chuyến đi đã kết thúc (UC-08-0006), hệ thống báo đề xuất hết hiệu lực, không áp dụng và gợi ý gửi đề xuất mới (UC-08-0003); use case dừng lại. \newline Tại bước 4: Trưởng nhóm không áp dụng, hệ thống giữ nguyên lịch trình đang có hiệu lực, đề xuất vẫn ở trạng thái chờ áp dụng và không đăng tin nhắn nào; use case dừng lại. \newline Tại bước 5: lưu thay đổi bị lỗi, hệ thống giữ nguyên lịch trình cũ, không đăng tin nhắn và báo cho Trưởng nhóm; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm áp dụng phương án điều chỉnh đã kiểm tra cho phần chặng còn lại; mỗi lần áp dụng ghi người thực hiện và thời điểm (FR-48). Đề xuất ở một trong ba trạng thái: chờ áp dụng, đã áp dụng và hết hiệu lực; không có thao tác từ chối, và đề xuất hết hiệu lực không áp dụng được. Quyền áp dụng được kiểm tra theo vai trò trong nhóm của chuyến đi (NFR-03). Lịch trình đang có hiệu lực chỉ đổi khi áp dụng thành công (NFR-10). \\
+    \textbf{Special Requirement} & Chỉ Trưởng nhóm áp dụng được đề xuất điều chỉnh; Phó nhóm và thành viên thường bị từ chối (NFR-06). Người ngoài chuyến đi bị từ chối và không nhận được dữ liệu của đề xuất (NFR-03). Lịch trình đang có hiệu lực chỉ đổi khi việc áp dụng thành công; khi lưu bị lỗi, lịch trình cũ được giữ nguyên (NFR-10). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2406,8 +2404,9 @@ chuyến đi kết thúc.
 \subsubsection{Xuất và chia sẻ lịch trình}
 \label{subsubsec:uc-08-0005}
 
-Xuất lịch trình lấy lịch trình đang có hiệu lực của chuyến đi và không đổi gì trong chuyến đi;
-kết quả là một tệp iCalendar mà thành viên dùng được ở lịch hay ứng dụng khác.
+Xuất lịch trình lấy lịch trình đang có hiệu lực của chuyến đi và không làm thay
+đổi chuyến đi. Kết quả là một tệp iCalendar mà thành viên dùng được trong ứng
+dụng lịch hoặc ứng dụng khác.
 
 \begin{table}[H]
   \centering
@@ -2419,23 +2418,23 @@ kết quả là một tệp iCalendar mà thành viên dùng được ở lịch
     \hline
     \textbf{Use Case Name} & Xuất và chia sẻ lịch trình \\
     \hline
-    \textbf{Description} & Khách du lịch muốn xuất và chia sẻ lịch trình đang có hiệu lực dưới dạng iCalendar, để dùng nó trong lịch hay ứng dụng khác. \\
+    \textbf{Description} & Khách du lịch muốn xuất lịch trình đang có hiệu lực thành tệp iCalendar và chia sẻ tệp đó, để dùng lịch trình trong ứng dụng lịch hoặc ứng dụng khác. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
     \textbf{Pre-Condition} & Khách du lịch đã đăng nhập và là thành viên của chuyến đi; chuyến đi có lịch trình đang có hiệu lực. \\
     \hline
-    \textbf{Trigger} & Khách du lịch chọn xuất hoặc chia sẻ lịch trình. \\
+    \textbf{Trigger} & Khách du lịch chọn xuất hoặc chia sẻ lịch trình trên màn hình chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn xuất hoặc chia sẻ lịch trình trên màn hình chuyến đi. \newline 2. Hệ thống hỏi Khách du lịch muốn tải tệp về hay chia sẻ qua ứng dụng khác. \newline 3. Khách du lịch chọn tải tệp về. \newline 4. Hệ thống tạo tệp iCalendar từ lịch trình đang có hiệu lực và chuyển cho thiết bị của Khách du lịch. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn xuất lịch trình trên màn hình chuyến đi. \newline 2. Hệ thống tạo tệp iCalendar từ lịch trình đang có hiệu lực, mỗi sự kiện gồm địa điểm, giờ đến và giờ rời. \newline 3. Hệ thống chuyển tệp về thiết bị của Khách du lịch. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Khách du lịch chọn chia sẻ: hệ thống tạo tệp và mở phần chia sẻ của thiết bị với tệp đó; Khách du lịch tự chọn nơi nhận; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Khách du lịch chọn chia sẻ thay vì tải về: hệ thống tạo tệp rồi mở phần chia sẻ của thiết bị với tệp đó, Khách du lịch tự chọn nơi nhận; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Khách du lịch đã có tệp iCalendar của lịch trình; lịch trình của chuyến đi không thay đổi. \\
+    \textbf{Post-Condition} & Khách du lịch có tệp iCalendar của lịch trình; lịch trình của chuyến đi không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 4: tạo tệp bị lỗi, hệ thống báo Khách du lịch và không để lại tệp dở; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: tạo tệp bị lỗi, hệ thống báo Khách du lịch và không để lại tệp dở; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Lịch đang có hiệu lực xuất được theo định dạng iCalendar để thành viên xem, chia sẻ hoặc dùng ở ứng dụng khác (FR-31). Người ngoài chuyến đi không xuất được lịch trình (NFR-03). \\
+    \textbf{Special Requirement} & Người ngoài chuyến đi không xuất được lịch trình (NFR-03). Tệp chỉ gồm lịch trình, không gồm tin nhắn hay trường mà chủ sở hữu giữ riêng tư (NFR-04). Giao diện dùng được đầy đủ trên trình duyệt điện thoại (NFR-14). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2444,10 +2443,11 @@ kết quả là một tệp iCalendar mà thành viên dùng được ở lịch
 \subsubsection{Kết thúc chuyến đi}
 \label{subsubsec:uc-08-0006}
 
-Kết thúc chuyến đi chuyển trạng thái của nó sang đã kết thúc, dừng theo dõi
-cho mọi thành viên và đưa chuyến đi vào lịch sử. Trưởng nhóm làm việc này trực
-tiếp; thành viên không cần xác nhận, chỉ nhận thông báo. Trưởng nhóm cũng kết
-thúc được chuyến đi còn đang lên kế hoạch khi nhóm không đi nữa.
+Kết thúc chuyến đi chuyển trạng thái của chuyến đi sang đã kết thúc, dừng theo
+dõi cho mọi thành viên và đưa chuyến đi vào lịch sử. Trưởng nhóm thực hiện trực
+tiếp, thành viên không cần xác nhận mà chỉ nhận thông báo. Trưởng nhóm cũng kết
+thúc được chuyến đi còn đang lên kế hoạch hoặc đang đi giữa chừng khi nhóm
+không đi nữa.
 
 \begin{table}[H]
   \centering
@@ -2459,7 +2459,7 @@ thúc được chuyến đi còn đang lên kế hoạch khi nhóm không đi n�
     \hline
     \textbf{Use Case Name} & Kết thúc chuyến đi \\
     \hline
-    \textbf{Description} & Trưởng nhóm muốn kết thúc chuyến đi khi nhóm đã đi xong, muốn dừng giữa chừng hoặc không đi nữa, để chuyến đi chuyển sang trạng thái đã kết thúc, vào lịch sử, và mọi thành viên được thông báo. \\
+    \textbf{Description} & Trưởng nhóm muốn kết thúc chuyến đi khi nhóm đã đi xong, muốn dừng giữa chừng hoặc không đi nữa, để chuyến đi chuyển sang đã kết thúc, vào lịch sử và mọi thành viên được thông báo. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
     \hline
@@ -2467,15 +2467,15 @@ thúc được chuyến đi còn đang lên kế hoạch khi nhóm không đi n�
     \hline
     \textbf{Trigger} & Trưởng nhóm chọn kết thúc chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm chọn kết thúc chuyến đi. \newline 2. Hệ thống kiểm tra trạng thái chuyến đi và yêu cầu xác nhận. \newline 3. Trưởng nhóm xác nhận. \newline 4. Hệ thống chuyển chuyến đi sang đã kết thúc, dừng theo dõi tiến độ nếu có, và chuyển các đề xuất điều chỉnh còn chờ sang hết hiệu lực. \newline 5. Hệ thống thông báo cho mọi thành viên và đăng tin nhắn hệ thống vào hội thoại của chuyến đi. \\
+    \textbf{Basic Flow} & 1. Trưởng nhóm chọn kết thúc chuyến đi. \newline 2. Hệ thống kiểm tra trạng thái chuyến đi và yêu cầu xác nhận. \newline 3. Trưởng nhóm xác nhận. \newline 4. Hệ thống chuyển chuyến đi sang đã kết thúc và ghi thời điểm kết thúc, dừng theo dõi tiến độ, rồi chuyển các đề xuất điều chỉnh còn chờ sang hết hiệu lực. \newline 5. Hệ thống thông báo cho mọi thành viên và đăng tin nhắn hệ thống vào hội thoại của chuyến đi. \\
     \hline
     \textbf{Alternative Flow} & 5.1. Gửi thông báo bị lỗi: hệ thống vẫn ghi nhận chuyến đi đã kết thúc, hiển thị trạng thái mới cho mọi thành viên và gửi lại thông báo; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Chuyến đi ở trạng thái đã kết thúc và nằm trong lịch sử, mọi thành viên đã nhận thông báo; nhóm, hội thoại và lịch trình xem lại được ở chế độ chỉ đọc. Sổ chi tiêu vẫn mở để thành viên trả nợ và xác nhận đã nhận tiền (UC-11-0011, UC-11-0012) cho tới khi chuyến đi được lưu trữ; nếu chuyến đi đã có lịch trình, nó sẵn sàng cho đăng chuyến đi tham khảo (UC-09-0002). \\
+    \textbf{Post-Condition} & Chuyến đi ở trạng thái đã kết thúc và nằm trong lịch sử, mọi thành viên đã nhận thông báo; nhóm, hội thoại và lịch trình xem lại được ở chế độ chỉ đọc. Sổ chi tiêu vẫn mở để thành viên trả nợ và xác nhận đã nhận tiền (UC-11-0011, UC-11-0012) cho tới khi chuyến đi được lưu trữ; nếu chuyến đi đã có lịch trình, nó sẵn sàng cho việc đăng chuyến đi tham khảo (UC-09-0002). \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi vừa được kết thúc từ một phiên khác, hệ thống báo chuyến đi đã kết thúc; use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy ở bước xác nhận, chuyến đi giữ nguyên trạng thái; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Hệ thống phân biệt bốn trạng thái đang lên kế hoạch, chưa bắt đầu, đang diễn ra và đã kết thúc; chỉ Trưởng nhóm kết thúc trực tiếp được chuyến đi chưa kết thúc, kể cả giữa chừng, và mọi thành viên được thông báo mà không cần xác nhận (FR-37). Chuyến đi đã kết thúc chỉ còn xem lại được, trừ việc ghi, sửa và thanh toán trong sổ chi tiêu (FR-83). Quyền kết thúc được kiểm tra theo vai trò (NFR-03). \\
+    \textbf{Special Requirement} & Chỉ Trưởng nhóm kết thúc được chuyến đi; Phó nhóm và thành viên thường bị từ chối và trạng thái chuyến đi không đổi (NFR-06). Lịch trình của chuyến đi đã kết thúc được giữ nguyên và mọi thao tác sửa lịch trình đó bị từ chối (NFR-10). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2493,23 +2493,23 @@ thúc được chuyến đi còn đang lên kế hoạch khi nhóm không đi n�
 \end{figure}
 \FloatBarrier
 
-Họ này gồm cách người dùng làm giàu dữ liệu địa điểm của nền tảng và chia sẻ
-kinh nghiệm đi thực tế. Khách du lịch đề xuất một địa điểm mới để Business
-Admin duyệt; bất kỳ thành viên nào của một chuyến đi đã có lịch trình cũng đăng
-được chuyến đi đó thành chuyến đi tham khảo, và tác giả gỡ lại được bất cứ lúc nào; Khách du lịch xem các chuyến
-đi tham khảo và tạo chuyến đi của mình từ một trong đó. Chuyến đi tham khảo chỉ
-công bố địa điểm, thứ tự và thời gian, không công bố thành viên, tin nhắn hay
-yêu cầu cá nhân. Nội dung được đăng ngay, không qua kiểm duyệt trước; Business
-Admin chỉ can thiệp để gỡ nội dung vi phạm (UC-10-0004).
+Họ này gồm các cách người dùng làm giàu dữ liệu của nền tảng và chia sẻ kinh
+nghiệm đi thực tế. Khách du lịch đề xuất một địa điểm mới để Business Admin
+duyệt (UC-10-0003). Thành viên bất kỳ của một chuyến đi đã có lịch trình đăng
+được lịch trình đó thành chuyến đi tham khảo, và tác giả gỡ lại được bất cứ lúc
+nào. Khách du lịch khác xem các chuyến đi tham khảo và tạo chuyến đi của mình từ
+một trong số đó. Chuyến đi tham khảo chỉ công bố địa điểm, thứ tự và thời gian,
+không công bố thành viên, tin nhắn hay yêu cầu cá nhân. Nội dung được đăng ngay
+mà không qua kiểm duyệt trước; Business Admin chỉ can thiệp để gỡ nội dung vi
+phạm (UC-10-0004).
 
 \subsubsection{Đề xuất địa điểm mới}
 \label{subsubsec:uc-09-0001}
 
-Địa điểm đề xuất được lưu ở trạng thái chờ duyệt và không dùng để lập lịch
-cho tới khi Business Admin duyệt. Quyết định của Business Admin là một use case
-riêng (UC-10-0003); người đề xuất xem được danh sách đề xuất của mình cùng trạng
-thái. Mỗi đề xuất kèm một ảnh của địa điểm; nếu được duyệt, ảnh này trở thành
-ảnh đặc trưng của địa điểm.
+Địa điểm đề xuất được lưu ở trạng thái chờ duyệt và chưa dùng để lập lịch cho
+tới khi Business Admin duyệt (UC-10-0003). Mỗi đề xuất kèm đúng một ảnh của địa
+điểm; nếu được duyệt, ảnh này trở thành ảnh đặc trưng của địa điểm. Người đề
+xuất xem được danh sách đề xuất của mình cùng trạng thái.
 
 \begin{table}[H]
   \centering
@@ -2521,7 +2521,7 @@ thái. Mỗi đề xuất kèm một ảnh của địa điểm; nếu được 
     \hline
     \textbf{Use Case Name} & Đề xuất địa điểm mới \\
     \hline
-    \textbf{Description} & Khách du lịch muốn đề xuất một địa điểm mới mà hệ thống chưa có, để dữ liệu địa điểm của ứng dụng ngày càng đầy đủ. \\
+    \textbf{Description} & Khách du lịch muốn đề xuất một địa điểm mới mà hệ thống chưa có, để dữ liệu địa điểm của ứng dụng đầy đủ hơn. \\
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
@@ -2529,15 +2529,15 @@ thái. Mỗi đề xuất kèm một ảnh của địa điểm; nếu được 
     \hline
     \textbf{Trigger} & Khách du lịch chọn đề xuất địa điểm mới, từ kết quả tìm kiếm địa điểm hoặc từ chi tiết một địa điểm đã có. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn đề xuất địa điểm mới. \newline 2. Hệ thống hiển thị biểu mẫu gồm tên, vị trí trên bản đồ, địa chỉ, loại địa điểm, giờ mở cửa, chi phí, nguồn thông tin, ghi chú và ảnh của địa điểm; các trường không bắt buộc được ghi rõ, còn ảnh là bắt buộc. \newline 3. Khách du lịch điền thông tin, gắn vị trí trên bản đồ, tải ảnh lên và gửi đề xuất. \newline 4. Hệ thống kiểm tra các trường bắt buộc và ảnh, lưu đề xuất ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, rồi cho biết đề xuất đã được ghi nhận. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn đề xuất địa điểm mới. \newline 2. Hệ thống hiển thị biểu mẫu gồm tên, vị trí trên bản đồ, địa chỉ, loại địa điểm, giờ mở cửa, chi phí, nguồn thông tin, ghi chú và ảnh; các trường bắt buộc được đánh dấu, trong đó có ảnh. \newline 3. Khách du lịch điền thông tin, gắn vị trí trên bản đồ, tải ảnh lên và gửi đề xuất. \newline 4. Hệ thống kiểm tra các trường bắt buộc và ảnh, lưu đề xuất ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, rồi báo đề xuất đã được ghi nhận. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Khách du lịch chưa chắc chắn về giờ mở cửa, chi phí hoặc nguồn thông tin: hệ thống cho để trống các trường này và ghi nhận đề xuất thiếu dữ liệu; use case tiếp tục bước 4. \newline 4.1. Khách du lịch mở danh sách đề xuất của mình: hệ thống hiển thị các đề xuất đã gửi cùng trạng thái chờ duyệt, cần bổ sung, đã duyệt hoặc bị từ chối, kèm lý do nếu có; use case kết thúc. \newline 4.2. Một đề xuất của Khách du lịch đang ở trạng thái cần bổ sung (UC-10-0003): Khách du lịch mở đề xuất, sửa theo lý do Business Admin đã nêu và gửi lại; hệ thống kiểm tra như bước 4 và đưa đề xuất về trạng thái chờ duyệt; use case kết thúc. \\
+    \textbf{Alternative Flow} & 3.1. Khách du lịch chưa chắc chắn về giờ mở cửa, chi phí hoặc nguồn thông tin: hệ thống cho để trống các trường này và ghi nhận đề xuất thiếu dữ liệu; use case tiếp tục bước 4. \newline 4.1. Khách du lịch mở danh sách đề xuất của mình: hệ thống hiển thị các đề xuất đã gửi cùng trạng thái chờ duyệt, cần bổ sung, đã chấp nhận hoặc đã từ chối, kèm lý do nếu có; use case kết thúc. \newline 4.2. Một đề xuất của Khách du lịch đang ở trạng thái cần bổ sung (UC-10-0003): Khách du lịch mở đề xuất, sửa theo lý do Business Admin đã nêu và gửi lại; hệ thống kiểm tra như bước 4 rồi đưa đề xuất về trạng thái chờ duyệt; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chưa dùng để lập lịch; đề xuất sẵn sàng cho UC-10-0003, và Khách du lịch theo dõi được trạng thái của nó. \\
+    \textbf{Post-Condition} & Đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chưa dùng để lập lịch; đề xuất sẵn sàng cho UC-10-0003 và Khách du lịch theo dõi được trạng thái của nó. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 4: thiếu trường bắt buộc, thiếu ảnh hoặc vị trí không xác định được, hệ thống báo lỗi tại trường tương ứng và giữ nội dung đã nhập; use case quay lại bước 3. \newline Tại bước 4: ảnh sai định dạng hoặc quá dung lượng cho phép, hệ thống báo lỗi và giữ các trường đã nhập; use case quay lại bước 3. \newline Tại bước 4: đề xuất trùng với một đề xuất đang chờ duyệt, hệ thống không lưu đề xuất mới và chỉ tới đề xuất đó; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 4: thiếu trường bắt buộc, thiếu ảnh hoặc không xác định được vị trí, hệ thống báo lỗi tại trường tương ứng và giữ nội dung đã nhập; use case quay lại bước 3. \newline Tại bước 4: ảnh sai định dạng hoặc vượt dung lượng cho phép, hệ thống báo lỗi và giữ các trường đã nhập; use case quay lại bước 3. \newline Tại bước 4: đề xuất trùng với một đề xuất đang chờ duyệt, hệ thống không lưu đề xuất mới và chỉ tới đề xuất đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Đề xuất thiếu trường bắt buộc bị từ chối kèm lỗi tại trường, đề xuất trùng một đề xuất đang chờ duyệt không được lưu, đề xuất chưa được chấp nhận không dùng để lập lịch, và người đề xuất theo dõi được trạng thái của mình (FR-71). Mỗi đề xuất kèm đúng một ảnh; người đề xuất cấp cho HarmoTrek quyền hiển thị ảnh này theo Điều khoản sử dụng. Thông tin địa điểm đề xuất ghi kèm nguồn và trường chưa xác minh được đánh dấu rõ (NFR-15, NFR-16). \\
+    \textbf{Special Requirement} & Thông tin trong đề xuất ghi kèm người đề xuất làm nguồn (NFR-15). Trường chưa có dữ liệu hiển thị là ``không có dữ liệu'' và địa điểm mới mang nhãn ``chưa xác minh'' cho tới khi Business Admin xác minh (NFR-16). Giao diện dùng được đầy đủ trên trình duyệt điện thoại (NFR-14). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2546,13 +2546,12 @@ thái. Mỗi đề xuất kèm một ảnh của địa điểm; nếu được 
 \subsubsection{Đăng chuyến đi tham khảo}
 \label{subsubsec:uc-09-0002}
 
-Đăng chuyến đi tham khảo chỉ công bố lịch trình của một chuyến đi đã được chốt
-phương án: địa điểm, thứ tự và thời gian.
-Họ tên thành viên, tin nhắn và yêu cầu cá nhân không được công bố. Bất kỳ thành
-viên nào của chuyến đi cũng đăng được, không cần là Trưởng nhóm; người đăng là
-tác giả của chuyến đi tham khảo và gắn chủ đề cho chuyến đi tham khảo để người khác lọc. Mỗi chuyến đi có tối đa
-một chuyến đi tham khảo đang công khai. Chuyến đi tham khảo được đăng ngay,
-không qua kiểm duyệt trước.
+Đăng chuyến đi tham khảo công bố lịch trình của một chuyến đi đã chốt phương án,
+gồm địa điểm, thứ tự và thời gian; họ tên thành viên, tin nhắn và yêu cầu cá
+nhân không được công bố. Thành viên nào của chuyến đi cũng đăng được, không cần
+là Trưởng nhóm. Người đăng là tác giả và gắn chủ đề cho chuyến đi tham khảo để
+người khác lọc. Mỗi chuyến đi có tối đa một chuyến đi tham khảo đang công khai,
+và bản đăng không qua kiểm duyệt trước.
 
 \begin{table}[H]
   \centering
@@ -2568,19 +2567,19 @@ không qua kiểm duyệt trước.
     \hline
     \textbf{Actor} & Khách du lịch. \\
     \hline
-    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập và là thành viên của chuyến đi, với bất kỳ vai trò nào; chuyến đi đã được chốt phương án (UC-07-0006), nên đã có lịch trình. \\
+    \textbf{Pre-Condition} & Khách du lịch đã đăng nhập và là thành viên của chuyến đi, với bất kỳ vai trò nào; chuyến đi đã chốt phương án (UC-07-0006) nên có lịch trình, kể cả khi đã kết thúc. \\
     \hline
     \textbf{Trigger} & Khách du lịch chọn đăng chuyến đi tham khảo trong trang của chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn đăng chuyến đi tham khảo. \newline 2. Hệ thống kiểm tra chuyến đi chưa có chuyến đi tham khảo đang công khai, rồi hiển thị bản xem trước gồm tên, mô tả ngắn, các địa điểm theo thứ tự và thời gian dự kiến, kèm phần thông tin cá nhân bị loại trừ và danh sách chủ đề để gắn. \newline 3. Khách du lịch nhập tên và mô tả, chọn chủ đề cho chuyến đi tham khảo rồi xác nhận đăng. \newline 4. Hệ thống tạo chuyến đi tham khảo gắn với chuyến đi gốc và Khách du lịch là tác giả, đăng nó vào danh sách công khai và thông báo cho các thành viên của chuyến đi. \newline 5. Hệ thống ghi nhận chuyến đi gốc đang có một chuyến đi tham khảo công khai để không đăng lặp lại. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn đăng chuyến đi tham khảo. \newline 2. Hệ thống kiểm tra chuyến đi chưa có chuyến đi tham khảo đang công khai, rồi hiển thị bản xem trước gồm tên, mô tả, các địa điểm theo thứ tự cùng thời gian dự kiến, phần thông tin cá nhân bị loại trừ và danh sách chủ đề để gắn. \newline 3. Khách du lịch nhập tên và mô tả, chọn chủ đề rồi xác nhận đăng. \newline 4. Hệ thống tạo chuyến đi tham khảo gắn với chuyến đi gốc, là bản chụp lịch trình đang có hiệu lực tại thời điểm đăng, với Khách du lịch là tác giả, và đưa vào danh sách công khai. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Khách du lịch để trống mô tả: hệ thống chỉ dùng tên chuyến đi tham khảo; use case tiếp tục bước 4. \newline 4.1. Chuyến đi đã từng được đăng rồi gỡ (UC-09-0003): hệ thống tạo một lượt đăng mới từ lịch trình của chuyến đi; use case tiếp tục bước 5. \\
+    \textbf{Alternative Flow} & 2.1. Chuyến đi đã từng được đăng rồi gỡ (UC-09-0003): hệ thống cho đăng lại như lần đầu và tạo một chuyến đi tham khảo mới; use case tiếp tục bước 3. \newline 3.1. Khách du lịch để trống mô tả: hệ thống chỉ dùng tên; use case tiếp tục bước 4. \\
     \hline
-    \textbf{Post-Condition} & Chuyến đi tham khảo xuất hiện trong danh sách công khai, chỉ gồm tên, mô tả, chủ đề, địa điểm, thứ tự và thời gian; chuyến đi gốc, nhóm, hội thoại và dữ liệu của các thành viên không thay đổi. \\
+    \textbf{Post-Condition} & Chuyến đi tham khảo xuất hiện trong danh sách công khai, chỉ gồm tên, mô tả, chủ đề, địa điểm, thứ tự và thời gian; điều chỉnh lịch trình sau đó không tự cập nhật vào bản đã đăng; chuyến đi gốc, nhóm, hội thoại và dữ liệu của các thành viên không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: chuyến đi đã có một chuyến đi tham khảo đang công khai, do Khách du lịch hay một thành viên khác đăng, hệ thống không tạo bản thứ hai và chỉ tới bản đang công khai; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy ở bước xác nhận, không chuyến đi tham khảo nào được tạo; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống báo lỗi, không công bố chuyến đi tham khảo và giữ nguyên trạng thái chuyến đi gốc; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 2: chuyến đi đã có một chuyến đi tham khảo đang công khai, do Khách du lịch hay một thành viên khác đăng, hệ thống không tạo bản thứ hai và chỉ tới bản đang công khai; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy ở bước xác nhận, không chuyến đi tham khảo nào được tạo; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo lỗi, không công bố chuyến đi tham khảo và giữ nguyên chuyến đi gốc; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mọi thành viên của chuyến đi đều đăng được chuyến đi tham khảo, không phụ thuộc vai trò trong nhóm; chỉ chuyến đi đã có lịch trình mới đăng được, và mỗi chuyến đi có tối đa một chuyến đi tham khảo đang công khai (FR-68); quyền đăng được kiểm tra theo tư cách thành viên của chuyến đi (NFR-03); bản công bố chỉ gồm tên, mô tả, chủ đề, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, kể cả trường mà chủ sở hữu giữ riêng tư (FR-68, NFR-04); bản công bố là ảnh chụp lịch trình tại thời điểm đăng, điều chỉnh sau đó không tự cập nhật vào bản công bố (FR-68); lịch trình của chuyến đi gốc không bị sửa (NFR-10). \\
+    \textbf{Special Requirement} & Người ngoài chuyến đi không đăng được chuyến đi tham khảo (NFR-03). Bản đăng không gồm thành viên, tin nhắn hay yêu cầu cá nhân, kể cả trường mà chủ sở hữu giữ riêng tư (NFR-04). Lịch trình của chuyến đi gốc không bị sửa khi đăng (NFR-10). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2589,8 +2588,8 @@ không qua kiểm duyệt trước.
 \subsubsection{Gỡ chuyến đi tham khảo của mình}
 \label{subsubsec:uc-09-0003}
 
-Gỡ chuyến đi tham khảo đưa nó ra khỏi danh sách công khai ngay lập tức. Gỡ
-không ảnh hưởng tới chuyến đi gốc và không thu hồi được chuyến đi mà người
+Gỡ chuyến đi tham khảo đưa nó ra khỏi danh sách công khai ngay lập tức. Việc gỡ
+không ảnh hưởng tới chuyến đi gốc và không thu hồi được các chuyến đi mà người
 khác đã tạo từ chuyến đi tham khảo đó.
 
 \begin{table}[H]
@@ -2611,15 +2610,15 @@ khác đã tạo từ chuyến đi tham khảo đó.
     \hline
     \textbf{Trigger} & Tác giả chọn gỡ một chuyến đi tham khảo mình đã đăng. \\
     \hline
-    \textbf{Basic Flow} & 1. Tác giả mở chuyến đi tham khảo của mình và chọn gỡ. \newline 2. Hệ thống hiển thị lời nhắc cho biết chuyến đi tham khảo sẽ rời khỏi danh sách công khai nhưng chuyến đi gốc giữ nguyên. \newline 3. Tác giả xác nhận gỡ. \newline 4. Hệ thống đánh dấu chuyến đi tham khảo là đã gỡ, ghi thời điểm gỡ cùng người gỡ, và chuyến đi tham khảo biến khỏi danh sách công khai. \\
+    \textbf{Basic Flow} & 1. Tác giả mở chuyến đi tham khảo của mình và chọn gỡ. \newline 2. Hệ thống hiển thị lời nhắc cho biết chuyến đi tham khảo sẽ rời khỏi danh sách công khai và chuyến đi gốc giữ nguyên. \newline 3. Tác giả xác nhận gỡ. \newline 4. Hệ thống chuyển chuyến đi tham khảo sang trạng thái tác giả đã gỡ, ghi thời điểm gỡ và loại nó khỏi danh sách công khai. \\
     \hline
-    \textbf{Alternative Flow} & 4.1. Tác giả gỡ khi đang xem từ phần chi tiết chuyến đi tham khảo: hệ thống đưa tác giả về danh sách chuyến đi tham khảo của mình sau bước 4; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Tác giả chọn gỡ từ danh sách chuyến đi tham khảo của mình thay vì từ trang chi tiết: use case tiếp tục bước 2. \\
     \hline
     \textbf{Post-Condition} & Chuyến đi tham khảo không còn trong danh sách công khai và không tạo được chuyến đi mới từ đó; chuyến đi gốc và các chuyến đi đã tạo từ nó không thay đổi. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 3: tác giả hủy ở bước xác nhận, chuyến đi tham khảo vẫn công khai; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống báo lỗi và giữ nguyên trạng thái công khai để thực hiện lại; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 3: tác giả hủy ở bước xác nhận, chuyến đi tham khảo vẫn công khai; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo lỗi và giữ nguyên trạng thái công khai để tác giả thực hiện lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ tác giả được gỡ chuyến đi tham khảo của mình; gỡ có hiệu lực ngay với danh sách công khai, không tạo được chuyến đi mới từ đó, và chuyến đi gốc giữ nguyên (FR-69, NFR-10). \\
+    \textbf{Special Requirement} & Việc gỡ không làm thay đổi lịch trình của chuyến đi gốc hay của các chuyến đi đã tạo từ chuyến đi tham khảo (NFR-10). Giao diện báo đã nhận thao tác trong một giây (NFR-11). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2628,10 +2627,10 @@ khác đã tạo từ chuyến đi tham khảo đó.
 \subsubsection{Xem chuyến đi tham khảo}
 \label{subsubsec:uc-09-0004}
 
-Chuyến đi tham khảo hiển thị như một lịch trình mẫu: các địa điểm theo thứ tự
+Chuyến đi tham khảo hiển thị như một lịch trình mẫu gồm các địa điểm theo thứ tự
 và thời gian, không có thành viên, tin nhắn hay yêu cầu cá nhân của người đăng.
-Danh sách lọc được theo chủ đề và địa điểm. Xem không tạo chuyến đi nào; người
-xem chỉ tạo chuyến đi khi chủ động (UC-09-0005).
+Danh sách lọc được theo chủ đề và địa điểm. Việc xem không tạo chuyến đi nào;
+người xem chỉ tạo chuyến đi khi chủ động chọn (UC-09-0005).
 
 \begin{table}[H]
   \centering
@@ -2651,15 +2650,15 @@ xem chỉ tạo chuyến đi khi chủ động (UC-09-0005).
     \hline
     \textbf{Trigger} & Khách du lịch mở mục chuyến đi tham khảo hoặc chọn một chuyến đi tham khảo trong danh sách. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch mở mục chuyến đi tham khảo. \newline 2. Hệ thống hiển thị danh sách các chuyến đi tham khảo đang công khai với tên, mô tả ngắn, chủ đề, số ngày và các địa điểm chính. \newline 3. Khách du lịch lọc danh sách theo chủ đề hoặc địa điểm, hoặc tìm theo từ khóa. \newline 4. Hệ thống áp dụng bộ lọc và hiển thị lại danh sách. \newline 5. Khách du lịch chọn một chuyến đi tham khảo. \newline 6. Hệ thống hiển thị lịch trình theo từng ngày: địa điểm, thứ tự và thời gian. \\
+    \textbf{Basic Flow} & 1. Khách du lịch mở mục chuyến đi tham khảo. \newline 2. Hệ thống hiển thị danh sách các chuyến đi tham khảo đang công khai, mỗi chuyến gồm tên, mô tả ngắn, chủ đề, số ngày và các địa điểm chính. \newline 3. Khách du lịch lọc danh sách theo chủ đề hoặc địa điểm. \newline 4. Hệ thống áp dụng bộ lọc và hiển thị lại danh sách. \newline 5. Khách du lịch chọn một chuyến đi tham khảo. \newline 6. Hệ thống hiển thị lịch trình theo từng ngày, gồm địa điểm, thứ tự và thời gian. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Khách du lịch không lọc: use case tiếp tục bước 5. \newline 4.1. Không có chuyến đi tham khảo nào khớp bộ lọc: hệ thống báo danh sách trống và gợi ý bỏ bộ lọc; use case quay lại bước 3. \newline 6.1. Khách du lịch chọn một địa điểm trong lịch trình: use case chuyển sang xem chi tiết địa điểm (UC-06-0002) rồi quay lại bước 6. \newline 6.2. Khách du lịch muốn lập kế hoạch từ chuyến đi đang xem: use case chuyển sang UC-09-0005. \\
+    \textbf{Alternative Flow} & 2.1. Khách du lịch không lọc: use case tiếp tục bước 5. \newline 4.1. Không có chuyến đi tham khảo nào khớp bộ lọc: hệ thống báo danh sách trống và gợi ý bỏ bộ lọc; use case quay lại bước 3. \newline 6.1. Khách du lịch chọn một địa điểm trong lịch trình: use case chuyển sang UC-06-0002 rồi quay lại bước 6. \newline 6.2. Khách du lịch muốn lập kế hoạch từ chuyến đi đang xem: use case chuyển sang UC-09-0005. \\
     \hline
     \textbf{Post-Condition} & Khách du lịch đã xem lịch trình của chuyến đi tham khảo; không chuyến đi hay dữ liệu nào được tạo. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 5: chuyến đi tham khảo vừa bị gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và đưa Khách du lịch về danh sách; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 5: chuyến đi tham khảo vừa bị tác giả gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và đưa Khách du lịch về danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chuyến đi tham khảo chỉ hiển thị địa điểm, thứ tự và thời gian, không hiển thị thành viên, tin nhắn hay yêu cầu cá nhân của người đăng (FR-68, NFR-04); dữ liệu địa điểm thiếu hoặc chưa xác minh được ghi rõ (NFR-16). Danh sách lọc được theo chủ đề và địa điểm. \\
+    \textbf{Special Requirement} & Chuyến đi tham khảo chỉ hiển thị địa điểm, thứ tự và thời gian, không hiển thị thành viên, tin nhắn hay yêu cầu cá nhân của người đăng (NFR-04). Địa điểm thiếu dữ liệu hoặc chưa xác minh được ghi rõ (NFR-16). Giao diện hiển thị và thao tác đầy đủ trên trình duyệt điện thoại (NFR-14). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2668,10 +2667,10 @@ xem chỉ tạo chuyến đi khi chủ động (UC-09-0005).
 \subsubsection{Tạo chuyến đi từ chuyến đi tham khảo}
 \label{subsubsec:uc-09-0005}
 
-Chuyến đi mới, cùng nhóm riêng và hội thoại của nó, nhận một phương án đã giữ
-chép từ địa điểm, thứ tự và thời gian của chuyến đi tham khảo, không lấy thành
-viên hay yêu cầu cá nhân của người đăng. Phương án này chỉ là mốc khởi đầu; nhóm có thể yêu cầu phương án mới theo
-yêu cầu của chính các thành viên.
+Chuyến đi mới nhận một phương án đã giữ, chép địa điểm, thứ tự và thời gian từ
+chuyến đi tham khảo, cùng một nhóm riêng và hội thoại riêng. Chuyến đi không lấy
+thành viên hay yêu cầu cá nhân của người đăng. Phương án chép về chỉ là mốc khởi
+đầu; nhóm yêu cầu phương án mới từ yêu cầu của chính các thành viên.
 
 \begin{table}[H]
   \centering
@@ -2691,15 +2690,15 @@ yêu cầu của chính các thành viên.
     \hline
     \textbf{Trigger} & Khách du lịch chọn tạo chuyến đi từ chuyến đi tham khảo đang xem. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn tạo chuyến đi từ chuyến đi tham khảo. \newline 2. Hệ thống tạo chuyến đi mới ở trạng thái đang lên kế hoạch, cùng nhóm riêng và hội thoại của nhóm đó, với Khách du lịch là Trưởng nhóm, và ghi nhận chuyến đi tham khảo là nguồn. \newline 3. Hệ thống tạo một phương án đã giữ của chuyến đi từ địa điểm, thứ tự và thời gian của chuyến đi tham khảo, với Khách du lịch là chủ sở hữu. \newline 4. Hệ thống đăng vào hội thoại của chuyến đi một tin nhắn hệ thống về phương án này và mở chuyến đi cho Khách du lịch. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn tạo chuyến đi từ chuyến đi tham khảo. \newline 2. Hệ thống tạo chuyến đi mới ở trạng thái đang lên kế hoạch, đặt tên theo chuyến đi tham khảo và ghi nhận chuyến đi tham khảo là nguồn, cùng một nhóm riêng và hội thoại của nhóm đó, với Khách du lịch là Trưởng nhóm. \newline 3. Hệ thống tạo một phương án đã giữ của chuyến đi từ địa điểm, thứ tự và thời gian của chuyến đi tham khảo, với Khách du lịch là người giữ. \newline 4. Hệ thống đăng vào hội thoại của chuyến đi một tin nhắn hệ thống về phương án này và mở chuyến đi cho Khách du lịch. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Khách du lịch chọn mời lại người từ một chuyến đi trước: hệ thống gửi lời mời cho những người được chọn (UC-04-0001), không chép vai trò ở chuyến đi đó; use case tiếp tục bước 3. \newline 3.1. Một địa điểm của chuyến đi tham khảo đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống bỏ địa điểm đó khỏi phương án và ghi rõ trong tin nhắn hệ thống; use case tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & 3.1. Một địa điểm của chuyến đi tham khảo đã bị đánh dấu ngừng hoạt động (UC-10-0002): hệ thống bỏ địa điểm đó khỏi phương án và ghi rõ trong tin nhắn hệ thống; use case tiếp tục bước 4. \newline 4.1. Khách du lịch muốn mời người cùng đi, kể cả chọn lại người từ một chuyến đi trước: use case chuyển sang UC-04-0001, không chép vai trò từ chuyến đi trước; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Chuyến đi mới ở trạng thái đang lên kế hoạch tồn tại, nhóm riêng có Khách du lịch là Trưởng nhóm, và chuyến đi có một phương án đã giữ chép từ chuyến đi tham khảo; chuyến đi tham khảo không thay đổi. Chuyến đi sẵn sàng cho UC-04-0001, UC-07-0001 và UC-07-0006. \\
+    \textbf{Post-Condition} & Chuyến đi mới ở trạng thái đang lên kế hoạch tồn tại, nhóm riêng có Khách du lịch là Trưởng nhóm và chuyến đi có một phương án đã giữ chép từ chuyến đi tham khảo; chuyến đi tham khảo không thay đổi. Chuyến đi sẵn sàng cho UC-04-0001, UC-07-0001 và UC-07-0006. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và không tạo chuyến đi; use case dừng lại. \newline Tại bước 2: lỗi khi tạo chuyến đi, hệ thống báo không tạo được, không để lại chuyến đi, nhóm hay hội thoại dở dang và giữ Khách du lịch ở chuyến đi tham khảo; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị tác giả gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và không tạo chuyến đi; use case dừng lại. \newline Tại bước 2 hoặc bước 3: tạo bị lỗi, hệ thống báo không tạo được, không để lại chuyến đi, nhóm hay hội thoại dở dang và giữ Khách du lịch ở chuyến đi tham khảo; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chuyến đi mới nhận một phương án đã giữ gồm địa điểm, thứ tự và thời gian của chuyến đi tham khảo, không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng; người tạo là Trưởng nhóm của nhóm riêng của chuyến đi đó (FR-70, NFR-04). Phương án đã giữ không bị sửa hay ghi đè (NFR-09). \\
+    \textbf{Special Requirement} & Chuyến đi mới không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng (NFR-04). Phương án đã giữ chép về không bị sửa hay ghi đè (NFR-09). Giao diện báo đã nhận thao tác trong một giây (NFR-11). \\
     \hline
   \end{tabularx}
 \end{table}
