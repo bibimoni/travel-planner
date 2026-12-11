@@ -338,7 +338,7 @@ Khách du lịch đã đăng nhập và tham gia chuyến đi là người sử 
   \hline
   FR-70 & Cho khách du lịch đã đăng nhập tạo một chuyến đi mới từ một chuyến đi tham khảo đang công khai: hệ thống tạo chuyến đi ở trạng thái đang lên kế hoạch cùng nhóm riêng và hội thoại, với người tạo là Trưởng nhóm; chuyến đi nhận một phương án đã giữ chép địa điểm, thứ tự và thời gian của chuyến đi tham khảo, với người tạo là chủ sở hữu, nhưng không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng, và các phương án tiếp theo được lập từ yêu cầu của chính các thành viên. \\
   \hline
-  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí trên bản đồ, địa chỉ, loại, giờ hoạt động, chi phí, nguồn thông tin, ghi chú và một ảnh (bắt buộc); thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; theo Điều khoản sử dụng, người đề xuất cấp quyền cho HarmoTrek hiển thị ảnh gửi kèm; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Business Admin xử lý đề xuất (FR-72), đề xuất chưa được chấp nhận không dùng để lập lịch, và người đề xuất xem được danh sách đề xuất của mình cùng trạng thái; hệ thống không lưu đề xuất trùng với một đề xuất đang chờ duyệt mà chỉ tới đề xuất đó. \\
+  FR-71 & Cho khách du lịch đề xuất một địa điểm mới với tên, vị trí trên bản đồ, địa chỉ, loại, giờ hoạt động, chi phí, nguồn thông tin, ghi chú và một ảnh (bắt buộc); thiếu trường bắt buộc hoặc vị trí không xác định được thì bị từ chối kèm lỗi tại trường; theo Điều khoản sử dụng, người đề xuất cấp quyền cho HarmoTrek hiển thị ảnh gửi kèm; đề xuất được lưu ở trạng thái chờ duyệt kèm người đề xuất và thời điểm, chỉ Business Admin xử lý đề xuất (FR-72), đề xuất chưa được chấp nhận không dùng để lập lịch, và người đề xuất xem được danh sách đề xuất của mình cùng trạng thái; khi đề xuất ở trạng thái cần bổ sung (FR-72), người đề xuất sửa theo lý do đã nêu và gửi lại để đề xuất trở về chờ duyệt; hệ thống không lưu đề xuất trùng với một đề xuất đang chờ duyệt mà chỉ tới đề xuất đó. \\
   \hline
 \end{longtable}
 \endgroup
@@ -522,7 +522,7 @@ Các vai trò quản trị gắn với tài khoản và không tham gia lập l�
 
 Bảng~\ref{tab:yeu-cau-phi-chuc-nang} liệt kê các yêu cầu phi chức năng
 xuất phát từ nhu cầu của người dùng và nghiệp vụ. Mỗi dòng ghi một yêu cầu,
-được xếp vào một phân loại chất lượng và đi kèm cách kiểm tra cùng tiêu chí
+được xếp vào một đặc tính chất lượng và đặc tính con theo mô hình chất lượng sản phẩm của ISO/IEC 25010:2023, và đi kèm cách kiểm tra cùng tiêu chí
 đạt có thể đo được. Cột \textit{Ưu tiên} dùng thang Cao -- Trung bình --
 Thấp: mức Cao thuộc giai đoạn 1 và là điều kiện để phát hành; mức Trung
 bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải thiện dần.
@@ -545,66 +545,66 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \endhead
   \hline
   \endfoot
-  NFR-01 & Bảo mật thông tin & Thông tin chuyến đi và thông tin cá nhân được mã hóa khi truyền giữa ứng dụng và máy chủ (HTTPS/TLS). & Bắt gói tin và gửi yêu cầu qua HTTP thường. Đạt khi 100\% yêu cầu dùng HTTPS, yêu cầu HTTP bị chuyển hướng sang HTTPS và không đọc được nội dung từ gói tin bắt được. & Cao \\
+  NFR-01 & Bảo mật -- Tính bí mật & Thông tin chuyến đi và thông tin cá nhân được mã hóa khi truyền giữa ứng dụng và máy chủ (HTTPS/TLS). & Bắt gói tin và gửi yêu cầu qua HTTP thường. Đạt khi 100\% yêu cầu dùng HTTPS, yêu cầu HTTP bị chuyển hướng sang HTTPS và không đọc được nội dung từ gói tin bắt được. & Cao \\
   \hline
-  NFR-02 & Bảo mật thông tin & Mật khẩu và các trường cá nhân nhạy cảm được bảo vệ khi lưu trữ: mật khẩu chỉ lưu dạng băm, trường nhạy cảm được mã hóa. & Kiểm tra trực tiếp cơ sở dữ liệu. Đạt khi không có mật khẩu dạng rõ và không đọc được giá trị trường nhạy cảm nếu không có khóa. & Cao \\
+  NFR-02 & Bảo mật -- Tính bí mật & Mật khẩu và các trường cá nhân nhạy cảm được bảo vệ khi lưu trữ: mật khẩu chỉ lưu dạng băm, trường nhạy cảm được mã hóa. & Kiểm tra trực tiếp cơ sở dữ liệu. Đạt khi không có mật khẩu dạng rõ và không đọc được giá trị trường nhạy cảm nếu không có khóa. & Cao \\
   \hline
-  NFR-03 & Phân quyền & Người không thuộc nhóm của một chuyến đi không xem và không thao tác được trên chuyến đi, nhóm hay hội thoại của chuyến đi đó. & Gọi mọi chức năng đọc/ghi bằng tài khoản ngoài nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và không trả về dữ liệu. & Cao \\
+  NFR-03 & Bảo mật -- Tính bí mật & Người không thuộc nhóm của một chuyến đi không xem và không thao tác được trên chuyến đi, nhóm hay hội thoại của chuyến đi đó. & Gọi mọi chức năng đọc/ghi bằng tài khoản ngoài nhóm và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và không trả về dữ liệu. & Cao \\
   \hline
-  NFR-04 & Quyền riêng tư & Trường cá nhân mà chủ sở hữu chọn giữ riêng tư chỉ hiển thị cho chính chủ. & Đọc danh sách thành viên, chuyến đi, hội thoại và kết quả lập lịch bằng thành viên khác. Đạt khi không có giá trị riêng tư nào xuất hiện (so khớp tự động). & Cao \\
+  NFR-04 & Bảo mật -- Tính bí mật & Trường cá nhân mà chủ sở hữu chọn giữ riêng tư chỉ hiển thị cho chính chủ. & Đọc danh sách thành viên, chuyến đi, hội thoại và kết quả lập lịch bằng thành viên khác. Đạt khi không có giá trị riêng tư nào xuất hiện (so khớp tự động). & Cao \\
   \hline
-  NFR-05 & Phân quyền & Phó nhóm được chỉnh sửa nhóm và chuyến đi, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm, xóa bất kỳ phương án đã giữ nào của chuyến đi và đóng bất kỳ bình chọn nào trong hội thoại của nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
+  NFR-05 & Bảo mật -- Tính toàn vẹn & Phó nhóm được chỉnh sửa nhóm và chuyến đi, mời và thu hồi lời mời, loại thành viên trừ Phó nhóm khác và Trưởng nhóm, xóa bất kỳ phương án đã giữ nào của chuyến đi và đóng bất kỳ bình chọn nào trong hội thoại của nhóm. & Kiểm thử theo ma trận vai trò $\times$ thao tác. Đạt khi kết quả cho phép/từ chối khớp 100\% ma trận phân quyền. & Cao \\
   \hline
-  NFR-06 & Phân quyền & Chốt phương án, kết thúc chuyến đi và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và trạng thái của chuyến đi và nhóm không đổi. & Cao \\
+  NFR-06 & Bảo mật -- Tính toàn vẹn & Chốt phương án, áp dụng đề xuất điều chỉnh, kết thúc chuyến đi và chuyển quyền vai trò chỉ thuộc Trưởng nhóm. & Thực hiện từng thao tác bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và trạng thái của chuyến đi và nhóm không đổi. & Cao \\
   \hline
-  NFR-07 & Phân quyền & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
+  NFR-07 & Bảo mật -- Tính toàn vẹn & Với nhóm, Trưởng nhóm và Phó nhóm được chỉnh sửa nhóm và mời thành viên. & Kiểm thử theo ma trận vai trò $\times$ thao tác trên nhóm. Đạt khi khớp 100\%. & Cao \\
   \hline
-  NFR-08 & Phân quyền & Chỉ Trưởng nhóm được lưu trữ chuyến đi. & Thử lưu trữ chuyến đi bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và chuyến đi vẫn hoạt động. & Cao \\
+  NFR-08 & Bảo mật -- Tính toàn vẹn & Chỉ Trưởng nhóm được lưu trữ chuyến đi. & Thử lưu trữ chuyến đi bằng Phó nhóm và thành viên thường. Đạt khi 100\% bị từ chối và chuyến đi vẫn hoạt động. & Cao \\
   \hline
-  NFR-09 & Toàn vẹn dữ liệu & Phương án lịch trình đã giữ trong chuyến đi không bị sửa hay ghi đè; chỉ xóa được theo quyền ở FR-65. & Giữ $N$ phương án, rồi thực hiện thêm các lần lập lịch, điều chỉnh và thử sửa hoặc ghi đè phương án đã giữ. Đạt khi nội dung mỗi phương án đã giữ trùng với lúc giữ (so sánh mã băm) và mọi thao tác sửa hoặc ghi đè bị từ chối. & Cao \\
+  NFR-09 & Bảo mật -- Tính toàn vẹn & Phương án lịch trình đã giữ trong chuyến đi không bị sửa hay ghi đè; chỉ xóa được theo quyền ở FR-65. & Giữ $N$ phương án, rồi thực hiện thêm các lần lập lịch, điều chỉnh và thử sửa hoặc ghi đè phương án đã giữ. Đạt khi nội dung mỗi phương án đã giữ trùng với lúc giữ (so sánh mã băm) và mọi thao tác sửa hoặc ghi đè bị từ chối. & Cao \\
   \hline
-  NFR-10 & Toàn vẹn dữ liệu & Lịch trình nhóm đang dùng và lịch của các chuyến đi đã kết thúc được giữ nguyên, không tự thay đổi khi có yêu cầu lập lịch mới, kể cả khi yêu cầu đó gặp sự cố. & Gây sự cố (lỗi, hết thời gian xử lý) cho ít nhất 20 yêu cầu lập lịch; thử sửa lịch của chuyến đi đã kết thúc. Đạt khi 100\% lịch trước và sau giống hệt và mọi thao tác sửa chuyến đi đã kết thúc bị từ chối. & Cao \\
+  NFR-10 & Bảo mật -- Tính toàn vẹn & Lịch trình nhóm đang dùng và lịch của các chuyến đi đã kết thúc được giữ nguyên, không tự thay đổi khi có yêu cầu lập lịch mới, kể cả khi yêu cầu đó gặp sự cố. & Gây sự cố (lỗi, hết thời gian xử lý) cho ít nhất 20 yêu cầu lập lịch; thử sửa lịch của chuyến đi đã kết thúc. Đạt khi 100\% lịch trước và sau giống hệt và mọi thao tác sửa chuyến đi đã kết thúc bị từ chối. & Cao \\
   \hline
-  NFR-11 & Khả năng phản hồi & Giao diện báo đã nhận thao tác trong một giây. & Đo tự động trên trình duyệt từ lúc thao tác đến khi hiện phản hồi xác nhận. Đạt khi trung vị (p50) $\le$ 1 giây. & Trung bình \\
+  NFR-11 & Hiệu năng -- Hành vi thời gian & Giao diện báo đã nhận thao tác trong một giây. & Đo tự động trên trình duyệt từ lúc thao tác đến khi hiện phản hồi xác nhận. Đạt khi trung vị (p50) $\le$ 1 giây. & Trung bình \\
   \hline
-  NFR-12 & Khả năng phản hồi & Khi xử lý quá mười giây, người dùng thấy giai đoạn đang thực hiện. & Chạy yêu cầu với nhiều cỡ bài toán, ghi riêng lỗi và hết thời gian xử lý. Đạt khi 100\% yêu cầu kéo dài quá 10 giây đều hiển thị giai đoạn hiện tại cho đến khi xong. & Trung bình \\
+  NFR-12 & Khả năng tương tác -- Tính tự mô tả & Khi xử lý quá mười giây, người dùng thấy giai đoạn đang thực hiện. & Chạy yêu cầu với nhiều cỡ bài toán, ghi riêng lỗi và hết thời gian xử lý. Đạt khi 100\% yêu cầu kéo dài quá 10 giây đều hiển thị giai đoạn hiện tại cho đến khi xong. & Trung bình \\
   \hline
-  NFR-13 & Khả năng phản hồi & Người dùng hủy được yêu cầu đang xử lý. & Hủy yêu cầu ở từng giai đoạn xử lý. Đạt khi 100\% lần hủy dừng xử lý và không có kết quả nào được đăng sau đó. & Trung bình \\
+  NFR-13 & Khả năng tương tác -- Khả năng vận hành & Người dùng hủy được yêu cầu đang xử lý. & Hủy yêu cầu ở từng giai đoạn xử lý. Đạt khi 100\% lần hủy dừng xử lý và không có kết quả nào được đăng sau đó. & Trung bình \\
   \hline
-  NFR-14 & Tính khả dụng & Giao diện hiển thị và thao tác được đầy đủ khi người dùng mở ứng dụng web trên điện thoại. & Thực hiện các luồng xem lịch, đề xuất và chốt phương án trên trình duyệt điện thoại. Đạt khi hoàn thành mọi luồng và nội dung không bị tràn hay che khuất. & Cao \\
+  NFR-14 & Tính linh hoạt -- Khả năng thích ứng & Giao diện hiển thị và thao tác được đầy đủ khi người dùng mở ứng dụng web trên điện thoại. & Thực hiện các luồng xem lịch, đề xuất và chốt phương án trên trình duyệt điện thoại. Đạt khi hoàn thành mọi luồng và nội dung không bị tràn hay che khuất. & Cao \\
   \hline
-  NFR-15 & Chất lượng dữ liệu & Thông tin địa điểm truy được nguồn và thời điểm cập nhật của từng trường qua lịch sử phiên bản của địa điểm. & Truy vấn dữ liệu địa điểm dùng trong lịch. Đạt khi 100\% trường có nguồn và thời điểm cập nhật trong lịch sử phiên bản, và giao diện hiển thị được hai thông tin này. & Cao \\
+  NFR-15 & Khả năng tương tác -- Tính tự mô tả & Thông tin địa điểm truy được nguồn và thời điểm cập nhật của từng trường qua lịch sử phiên bản của địa điểm. & Truy vấn dữ liệu địa điểm dùng trong lịch. Đạt khi 100\% trường có nguồn và thời điểm cập nhật trong lịch sử phiên bản, và giao diện hiển thị được hai thông tin này. & Cao \\
   \hline
-  NFR-16 & Chất lượng dữ liệu & Địa điểm chưa xác minh và trường thiếu dữ liệu không được hiển thị như đã xác minh. & Dùng bộ dữ liệu có địa điểm chưa xác minh và trường thiếu. Đạt khi 100\% địa điểm chưa xác minh được gắn nhãn ``chưa xác minh'' và 100\% trường thiếu được ghi ``không có dữ liệu''. & Cao \\
+  NFR-16 & Khả năng tương tác -- Tính tự mô tả & Địa điểm chưa xác minh và trường thiếu dữ liệu không được hiển thị như đã xác minh. & Dùng bộ dữ liệu có địa điểm chưa xác minh và trường thiếu. Đạt khi 100\% địa điểm chưa xác minh được gắn nhãn ``chưa xác minh'' và 100\% trường thiếu được ghi ``không có dữ liệu''. & Cao \\
   \hline
-  NFR-17 & Khả năng tiếp cận & Thông tin quan trọng không chỉ được phân biệt bằng màu sắc. & Xem các màn hình chính ở chế độ thang xám và mô phỏng mù màu. Đạt khi mọi trạng thái quan trọng có nhãn chữ hoặc biểu tượng đi kèm. & Thấp \\
+  NFR-17 & Khả năng tương tác -- Tính bao trùm & Thông tin quan trọng không chỉ được phân biệt bằng màu sắc. & Xem các màn hình chính ở chế độ thang xám và mô phỏng mù màu. Đạt khi mọi trạng thái quan trọng có nhãn chữ hoặc biểu tượng đi kèm. & Thấp \\
   \hline
-  NFR-18 & Phân quyền & Chỉ tài khoản Business Admin rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm, Trưởng nhóm và System Admin không thực hiện được các thao tác này. & Gọi từng chức năng quản trị dữ liệu bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm, System Admin và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
+  NFR-18 & Bảo mật -- Tính toàn vẹn & Chỉ tài khoản Business Admin rà soát, cập nhật, duyệt dữ liệu địa điểm và gỡ chuyến đi tham khảo; khách du lịch, Phó nhóm, Trưởng nhóm và System Admin không thực hiện được các thao tác này. & Gọi từng chức năng quản trị dữ liệu bằng tài khoản khách du lịch, Phó nhóm, Trưởng nhóm, System Admin và khi chưa đăng nhập. Đạt khi 100\% yêu cầu bị từ chối và dữ liệu địa điểm không đổi. & Cao \\
   \hline
-  NFR-19 & Toàn vẹn dữ liệu & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; tổng số dư ròng của nhóm luôn bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi của chuyến đi đã lưu trữ không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi lưu trữ chuyến đi và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau khi lưu trữ bị từ chối. & Cao \\
+  NFR-19 & Phù hợp chức năng -- Tính đúng đắn chức năng & Với mọi khoản chi, tổng các phần chia bằng đúng số tiền khoản chi; tổng số dư ròng của nhóm luôn bằng không; mỗi khoản chuyển chỉ được tính một lần; khoản chi của chuyến đi đã lưu trữ không bị sửa hay xóa. & Sinh ngẫu nhiên khoản chi với mọi cách chia, nhiều người trả, chi từ quỹ và số tiền lẻ, xác nhận lặp một khoản chuyển, rồi lưu trữ chuyến đi và thử sửa khoản chi đã khóa. Đạt khi 100\% khoản chi khớp tổng đến từng đồng, tổng số dư ròng bằng không, không khoản chuyển nào bị tính hai lần và 100\% thao tác sửa sau khi lưu trữ bị từ chối. & Cao \\
   \hline
-  NFR-20 & Quyền riêng tư & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của chuyến đi xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài chuyến đi và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
+  NFR-20 & Bảo mật -- Tính bí mật & Số tài khoản ngân hàng của thành viên chỉ hiển thị, qua mã VietQR, cho người đang có khoản góp hoặc khoản nợ phải chuyển cho chủ tài khoản; ảnh hóa đơn chỉ thành viên của chuyến đi xem được. & Đọc sổ chi tiêu, danh sách khoản nợ, mã VietQR và ảnh hóa đơn bằng thành viên không nợ, người ngoài chuyến đi và khi chưa đăng nhập. Đạt khi không lần nào lộ số tài khoản hay ảnh hóa đơn. & Cao \\
   \hline
-  NFR-21 & Phân quyền & Chỉ tài khoản có vai trò System Admin mở được bảng điều khiển giám sát qua \texttt{/grafana}, cấp hoặc thu hồi được vai trò quản trị và khóa hoặc mở khóa được tài khoản. & Mở \texttt{/grafana}, gọi chức năng giao vai trò và chức năng khóa tài khoản bằng tài khoản khách du lịch, Trưởng nhóm, Business Admin và khi chưa đăng nhập; gửi yêu cầu thẳng tới Grafana kèm header danh tính giả từ một địa chỉ khác Nginx. Đạt khi 100\% truy cập ngoài quyền bị từ chối, vai trò và trạng thái khóa của mọi tài khoản không đổi. & Cao \\
+  NFR-21 & Bảo mật -- Tính bí mật & Chỉ tài khoản có vai trò System Admin mở được bảng điều khiển giám sát qua \texttt{/grafana}, cấp hoặc thu hồi được vai trò quản trị và khóa hoặc mở khóa được tài khoản. & Mở \texttt{/grafana}, gọi chức năng giao vai trò và chức năng khóa tài khoản bằng tài khoản khách du lịch, Trưởng nhóm, Business Admin và khi chưa đăng nhập; gửi yêu cầu thẳng tới Grafana kèm header danh tính giả từ một địa chỉ khác Nginx. Đạt khi 100\% truy cập ngoài quyền bị từ chối, vai trò và trạng thái khóa của mọi tài khoản không đổi. & Cao \\
   \hline
 \end{longtable}
 \endgroup
 \FloatBarrier
 
-\textbf{Phân tích độ ưu tiên và thứ tự thực hiện.} Các yêu cầu về bảo mật thông tin, phân quyền, quyền riêng tư và toàn vẹn
-dữ liệu (NFR-01--NFR-10) được xếp ưu tiên Cao vì vi phạm chúng làm lộ dữ
-liệu cá nhân hoặc làm nhóm mất lịch trình đã thống nhất. Toàn vẹn sổ chi
-tiêu (NFR-19) và quyền riêng tư của số tài khoản ngân hàng (NFR-20) cũng ở
+\textbf{Phân tích độ ưu tiên và thứ tự thực hiện.} Các yêu cầu thuộc đặc tính Bảo mật, gồm tính bí mật và tính toàn vẹn
+(NFR-01--NFR-10) được xếp ưu tiên Cao vì vi phạm chúng làm lộ dữ
+liệu cá nhân hoặc làm nhóm mất lịch trình đã thống nhất. Tính đúng đắn của sổ chi
+tiêu (NFR-19) và tính bí mật của số tài khoản ngân hàng (NFR-20) cũng ở
 mức Cao vì sai một đồng hay lộ số tài khoản đều làm mất lòng tin của nhóm
-vào việc chia tiền. Phân quyền quản trị (NFR-18, NFR-21) ở mức Cao vì
+vào việc chia tiền. Kiểm soát truy cập quản trị (NFR-18, NFR-21) ở mức Cao vì
 tài khoản sai quyền có thể sửa dữ liệu dùng chung, xem log của hệ thống hoặc
-tự giao vai trò quản trị. Tính khả dụng trên
+tự giao vai trò quản trị. Khả năng thích ứng với
 điện thoại (NFR-14) cũng ở mức Cao vì người dùng chủ yếu xem và thực hiện
-lịch trình trên điện thoại trong chuyến đi. Chất lượng dữ liệu địa điểm
+lịch trình trên điện thoại trong chuyến đi. Việc hiển thị nguồn và trạng thái xác minh của dữ liệu địa điểm
 (NFR-15--NFR-16) ảnh hưởng trực tiếp đến tính khả thi của lịch nên cũng
-thuộc giai đoạn 1. Các yêu cầu về khả năng phản hồi (NFR-11--NFR-13) cải
+thuộc giai đoạn 1. Các yêu cầu về hiệu năng và tính tự mô tả (NFR-11--NFR-13) cải
 thiện trải nghiệm nhưng không làm sai kết quả, nên được đưa vào giai đoạn 2
-cùng với khả năng tiếp cận (NFR-17).
+cùng với tính bao trùm (NFR-17).
 
 \textbf{Phân tích tính khả thi.} Mã hóa khi truyền (NFR-01) và băm mật khẩu khả thi cao vì được nền tảng
 triển khai và thư viện xác thực hỗ trợ sẵn; riêng mã hóa các trường cá nhân
