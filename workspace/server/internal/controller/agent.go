@@ -101,6 +101,7 @@ func (ac *AgentController) SuggestItinerary() gin.HandlerFunc {
 
 type agentSuggestRequest struct {
 	Days          *int     `json:"days"`
+	PlanCount     *int     `json:"plan_count"`
 	BudgetVND     *int64   `json:"budget_vnd"`
 	MaxLegMinutes *float64 `json:"max_leg_minutes"`
 	StartDate     string   `json:"start_date"`
@@ -119,7 +120,7 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 		return nil, err
 	}
 	return &usecase.AgentSuggestInput{
-		Run: run, Days: req.Days, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
+		Run: run, Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
 		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid, Check: req.Check,
 	}, nil
 }
@@ -134,6 +135,7 @@ type agentFieldErrorResponse struct {
 
 type agentReadyInputResponse struct {
 	Days          int      `json:"days"`
+	PlanCount     int      `json:"plan_count"`
 	BudgetVND     int64    `json:"budget_vnd"`
 	MaxLegMinutes *float64 `json:"max_leg_minutes,omitempty"`
 	StartDate     string   `json:"start_date"`
@@ -156,6 +158,20 @@ type agentSuggestResponse struct {
 	EndDate      string                      `json:"end_date,omitempty"`
 	TotalCostVND int64                       `json:"total_cost_vnd,omitempty"`
 	Days         []planDayResponse           `json:"days,omitempty"`
+	Requested    int                         `json:"requested,omitempty"`
+	Found        int                         `json:"found,omitempty"`
+	// A pointer keeps the shortfall's false visible while other outcomes omit it.
+	DiversitySatisfied *bool               `json:"diversity_satisfied,omitempty"`
+	Plans              []agentPlanResponse `json:"plans,omitempty"`
+}
+
+type agentPlanResponse struct {
+	PlanID       string            `json:"plan_id"`
+	Title        string            `json:"title"`
+	StartDate    string            `json:"start_date"`
+	EndDate      string            `json:"end_date"`
+	TotalCostVND int64             `json:"total_cost_vnd"`
+	Days         []planDayResponse `json:"days"`
 }
 
 func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
@@ -171,7 +187,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 	}
 	if out.Input != nil {
 		presented.Input = &agentReadyInputResponse{
-			Days: out.Input.Days, BudgetVND: out.Input.BudgetVND, MaxLegMinutes: out.Input.MaxLegMinutes,
+			Days: out.Input.Days, PlanCount: out.Input.PlanCount, BudgetVND: out.Input.BudgetVND, MaxLegMinutes: out.Input.MaxLegMinutes,
 			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
 		}
 	}
@@ -183,6 +199,15 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.EndDate = plan.EndDate
 		presented.TotalCostVND = plan.TotalCostVND
 		presented.Days = plan.Days
+		presented.Requested, presented.Found = out.Requested, out.Found
+		presented.DiversitySatisfied = &out.DiversitySatisfied
+		for _, alternative := range out.Plans {
+			plan := presentPlan(alternative)
+			presented.Plans = append(presented.Plans, agentPlanResponse{
+				PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
+				TotalCostVND: plan.TotalCostVND, Days: plan.Days,
+			})
+		}
 	}
 	response.OK(c, presented)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -39,6 +40,7 @@ type (
 	AgentSuggestInput struct {
 		Run           model.RunPrincipal
 		Days          *int
+		PlanCount     *int
 		BudgetVND     *int64
 		MaxLegMinutes *float64
 		StartDate     string
@@ -49,6 +51,7 @@ type (
 
 	AgentReadyInput struct {
 		Days          int
+		PlanCount     int
 		BudgetVND     int64
 		MaxLegMinutes *float64
 		StartDate     string
@@ -57,15 +60,19 @@ type (
 	}
 
 	AgentSuggestOutput struct {
-		Status  string
-		Missing []AgentMissingField
-		Known   map[string]any
-		Errors  []AgentFieldError
-		Input   *AgentReadyInput
-		Reason  string
-		Detail  string
-		Relax   []model.PlanRelaxation
-		Plan    model.Plan
+		Status             string
+		Missing            []AgentMissingField
+		Known              map[string]any
+		Errors             []AgentFieldError
+		Input              *AgentReadyInput
+		Reason             string
+		Detail             string
+		Relax              []model.PlanRelaxation
+		Plan               model.Plan
+		Plans              []model.Plan
+		Requested          int
+		Found              int
+		DiversitySatisfied bool
 	}
 
 	AgentMissingField struct {
@@ -103,7 +110,7 @@ func faqFieldTable() []agentFieldDefinition {
 	}}
 }
 
-func suggestFieldTable(maxDays int) []agentFieldDefinition {
+func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 	return []agentFieldDefinition{
 		{field: "days", question: "Chuyến đi kéo dài mấy ngày?", valueType: "integer", min: 1, max: maxDays,
 			messages: map[string]string{"OUT_OF_RANGE": fmt.Sprintf("Số ngày phải từ 1 đến %d.", maxDays)}},
@@ -119,6 +126,8 @@ func suggestFieldTable(maxDays int) []agentFieldDefinition {
 			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'."}},
 		{field: "avoid", valueType: "place",
 			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'."}},
+		{field: "plan_count", question: "Bạn muốn mấy phương án?", valueType: "integer", min: 1, max: maxPlanCount,
+			messages: map[string]string{"OUT_OF_RANGE": fmt.Sprintf("Số phương án phải từ 1 đến %d.", maxPlanCount)}},
 	}
 }
 
@@ -152,10 +161,10 @@ func NewAgentToolUsecase(
 	trips service.TripService,
 	members service.MemberService,
 	places service.PlaceService,
-	maxDays int,
+	maxDays, maxPlanCount int,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, trips: trips, members: members, places: places,
-		fields: suggestFieldTable(maxDays)}
+		fields: suggestFieldTable(maxDays, maxPlanCount)}
 }
 
 // FAQ answers UC-05-0007 alternative 3.3 from the help and policy pages.
@@ -187,13 +196,24 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if err != nil {
 		return nil, err
 	}
-	prepared := &AgentReadyInput{StartDate: strings.TrimSpace(in.StartDate), MaxLegMinutes: in.MaxLegMinutes}
+	prepared := &AgentReadyInput{StartDate: strings.TrimSpace(in.StartDate), MaxLegMinutes: in.MaxLegMinutes, PlanCount: service.DefaultPlanCount}
 	known := map[string]any{}
 	if in.MaxLegMinutes != nil {
 		known["max_leg_minutes"] = *in.MaxLegMinutes
 	}
 	missing := []AgentMissingField{}
 	invalid := []AgentFieldError{}
+	if in.PlanCount == nil {
+		known["plan_count"] = prepared.PlanCount
+	} else if *in.PlanCount < 1 || *in.PlanCount > u.fields[5].max.(int) {
+		issue := fieldError(u.fields[5], "OUT_OF_RANGE", *in.PlanCount)
+		if *in.PlanCount > u.fields[5].max.(int) {
+			issue.Suggestions = []string{strconv.Itoa(u.fields[5].max.(int))}
+		}
+		invalid = append(invalid, issue)
+	} else {
+		prepared.PlanCount, known["plan_count"] = *in.PlanCount, *in.PlanCount
+	}
 	if in.Days == nil {
 		missing = append(missing, missingField(u.fields[0]))
 	} else if *in.Days < 1 || *in.Days > u.fields[0].max.(int) {
@@ -264,7 +284,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 
 	out, err := u.plans.Suggest(ctx, &SuggestPlanInput{
 		UserID: in.Run.UserID, TripID: in.Run.TripID, RequestID: in.Run.RequestID,
-		Days: prepared.Days, BudgetVND: prepared.BudgetVND, MaxLegMinutes: prepared.MaxLegMinutes,
+		Days: prepared.Days, PlanCount: &prepared.PlanCount, BudgetVND: prepared.BudgetVND, MaxLegMinutes: prepared.MaxLegMinutes,
 		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
 	})
 	if err != nil {
@@ -273,7 +293,8 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return nil, err
 	}
-	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan}, nil
+	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
+		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
 }
 
 func (u *agentToolUsecase) agentTrip(ctx context.Context, run model.RunPrincipal) (model.Trip, error) {

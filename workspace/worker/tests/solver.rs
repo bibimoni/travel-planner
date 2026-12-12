@@ -10,6 +10,7 @@ use harmotrek_worker::solve;
 use harmotrek_worker::solver::eval::Eval;
 use harmotrek_worker::solver::model::Instance;
 use harmotrek_worker::solver::search::{self, Searcher};
+use harmotrek_worker::diversity;
 
 fn seed_instance() -> serde_json::Value {
     let text = include_str!("data/pilot_hoankiem_n60_d2_p4.json");
@@ -22,6 +23,8 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         seed: 1,
         k: 1,
         min_diversity: 0.0,
+        diversity_max_attempts: 8,
+        diversity_top_jitter: 3,
         time_limit_s,
         max_days: 7,
         money_unit_vnd: 1000,
@@ -67,6 +70,45 @@ fn seed_instance_solves_feasibly_within_the_time_limit() {
     assert!(objective.travel_minutes >= 0.0);
     assert!((objective.l2 - (objective.money + objective.travel_minutes)).abs() < 1e-9);
     assert!(objective.l1 > 0.0);
+}
+
+#[test]
+fn seed_instance_with_k_two_returns_two_diverse_plans() {
+    let mut instance = seed_instance();
+    instance["config"]["k_alternatives"] = serde_json::json!(2);
+    instance["config"]["min_diversity"] = serde_json::json!(0.05);
+    let output = solve::solve(&instance, &solver(Method::Alns, 10.0)).unwrap();
+
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_eq!(output.requested, 2);
+    assert_eq!(output.found, 2);
+    assert!(output.diversity_satisfied);
+    assert_eq!(output.plans.len(), 2);
+    assert!(diversity::min_pairwise_distance(&output.plans) >= 0.05 - 1e-9);
+}
+
+#[test]
+fn impossible_diversity_floor_returns_fewer_plans_with_shortfall_flag() {
+    let mut instance = seed_instance();
+    let mut kept_mandatory = false;
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["kind"] == "poi" {
+            place["mandatory"] = serde_json::json!(!kept_mandatory);
+            kept_mandatory = true;
+        }
+    }
+    instance["places"].as_array_mut().unwrap().retain(|place| {
+        place["kind"] == "base" || place["mandatory"] == true
+    });
+    instance["config"]["k_alternatives"] = serde_json::json!(2);
+    instance["config"]["min_diversity"] = serde_json::json!(1.0);
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_eq!(output.requested, 2);
+    assert_eq!(output.found, 1);
+    assert_eq!(output.plans.len(), 1);
+    assert!(!output.diversity_satisfied);
 }
 
 #[test]

@@ -96,12 +96,33 @@ func (w *fakeWorker) answerFeasible(plans ...suggestedPlan) {
 			ids := placePoolIDs(job, 2)
 			plans = []suggestedPlan{{placeIDs: ids, visitMin: 60}}
 		}
+		requested := requestedPlanCount(job)
+		for index := range plans {
+			if plans[index].placeIDs == nil {
+				ids := placePoolIDs(job, len(plans))
+				plans[index].placeIDs = []string{ids[index]}
+			}
+			if plans[index].visitMin == 0 {
+				plans[index].visitMin = 60
+			}
+		}
 		return service.SolveOutput{
 			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverFeasible,
-			Plans:    []service.SolvedPlan{solvedPlansOf(job, plans)},
-			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 0.1},
+			Plans: solvedPlansOf(job, plans), Requested: requested, Found: len(plans),
+			DiversitySatisfied: len(plans) == requested,
+			Metadata:           service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 0.1},
 		}
 	})
+}
+
+func requestedPlanCount(job service.SolverJob) int {
+	var instance struct {
+		Config struct {
+			KAlternatives int `json:"k_alternatives"`
+		} `json:"config"`
+	}
+	_ = json.Unmarshal(job.Instance, &instance)
+	return max(instance.Config.KAlternatives, 1)
 }
 
 // answerNoPlan is the solver's honest "nothing fits", with the reason the sender reads.
@@ -211,6 +232,8 @@ func TestUC_07_0001_Basic_SuggestByTool(t *testing.T) {
 	assert.Equal(t, "spip-instance/1", instance["schema"])
 	config := instance["config"].(map[string]any)
 	require.InDelta(t, 900.0, config["money_budget"], 1e-9, "the tool's budget reaches the solver in money units")
+	assert.Equal(t, 1.0, config["k_alternatives"], "a missing plan_count defaults to one")
+	assert.Equal(t, 0.05, config["min_diversity"], "Gin forwards the worker's diversity floor")
 
 	var plans int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE request_id = ?", requestID).Scan(&plans).Error)
@@ -246,6 +269,133 @@ func TestUC_07_0001_Alternative_ToolInstanceCarriesMaxLegMinutes(t *testing.T) {
 
 	party := enqueuedInstance(t, worker)["party"].(map[string]any)
 	assert.InDelta(t, 12.5, party["max_leg_minutes"], 1e-9)
+}
+
+func TestUC_07_0001_Alternative_ThreePlansUseOneSolveJob(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-three", "Lam")
+	worker.answerFeasible(suggestedPlan{}, suggestedPlan{}, suggestedPlan{})
+
+	var answer *planResponse
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho tôi 3 phương án"), func() {
+		call := poller.next(t)
+		answer = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+	})
+	requestID := requestIDFromRunStarted(t, sent)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "ok", outcome.Status)
+	assert.Equal(t, 3, outcome.Requested)
+	assert.Equal(t, 3, outcome.Found)
+	assert.True(t, outcome.DiversitySatisfied)
+	require.Len(t, outcome.Plans, 3)
+	assert.NotEqual(t, outcome.Plans[0].PlanID, outcome.Plans[1].PlanID)
+	assert.NotEqual(t, outcome.Plans[1].PlanID, outcome.Plans[2].PlanID)
+	assert.Equal(t, 1, worker.tookJobs(), "all alternatives come from one solve job")
+	job := worker.lastJob(t)
+	assert.Equal(t, job.PlanID, outcome.PlanID, "the top-level plan is the queued solve's primary")
+
+	instance := enqueuedInstance(t, worker)
+	config := instance["config"].(map[string]any)
+	assert.Equal(t, 3.0, config["k_alternatives"])
+	assert.Equal(t, 0.05, config["min_diversity"])
+	var ids []string
+	require.NoError(t, app.DB.Raw(`SELECT p.itinerary_id FROM itinerary_plans p
+		JOIN itineraries i ON i.itinerary_id = p.itinerary_id
+		WHERE p.request_id = ? ORDER BY i.created_at, p.itinerary_id`, requestID).Scan(&ids).Error)
+	require.Len(t, ids, 3, "each alternative is its own phương án sharing the request id")
+	assert.Equal(t, job.PlanID, ids[0], "the primary itinerary predates its alternatives")
+	assert.Equal(t, ids, outcome.planIDs(), "the primary and alternatives keep their insertion order")
+	var solved int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE request_id = ? AND solve_status = 'solved'", requestID).Scan(&solved).Error)
+	assert.Equal(t, int64(3), solved)
+}
+
+func TestUC_07_0001_Extra_SequentialSolvesOnlyReturnTheirOwnPlans(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-isolation", "Linh")
+	var first, second *planResponse
+	var firstJob, secondJob service.SolverJob
+
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho tôi thêm phương án"), func() {
+		call := poller.next(t)
+		worker.answerFeasible()
+		first = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":1,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		firstJob = worker.lastJob(t)
+		worker.answerFeasible(suggestedPlan{}, suggestedPlan{})
+		second = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		secondJob = worker.lastJob(t)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, second.toolReply))
+	})
+	requestID := requestIDFromRunStarted(t, sent)
+	require.NotEqual(t, firstJob.PlanID, secondJob.PlanID)
+	require.Equal(t, http.StatusOK, first.status, first.toolReply)
+	require.Equal(t, http.StatusOK, second.status, second.toolReply)
+
+	firstOutcome := first.outcome(t)
+	assert.Equal(t, 1, firstOutcome.Found)
+	assert.Equal(t, firstJob.PlanID, firstOutcome.PlanID)
+	secondOutcome := second.outcome(t)
+	assert.Equal(t, "ok", secondOutcome.Status)
+	assert.Equal(t, 3, secondOutcome.Requested)
+	assert.Equal(t, 2, secondOutcome.Found)
+	assert.False(t, secondOutcome.DiversitySatisfied)
+	assert.Equal(t, secondJob.PlanID, secondOutcome.PlanID)
+
+	var currentIDs []string
+	require.NoError(t, app.DB.Raw(`SELECT p.itinerary_id FROM itinerary_plans p
+		JOIN itineraries i ON i.itinerary_id = p.itinerary_id
+		WHERE p.input_snapshot->>'id' = ? ORDER BY i.created_at, p.itinerary_id`, secondJob.PlanID).Scan(&currentIDs).Error)
+	require.Len(t, currentIDs, 2)
+	assert.Equal(t, secondJob.PlanID, currentIDs[0])
+	assert.Equal(t, currentIDs, secondOutcome.planIDs(), "a reused request id never leaks an earlier solve")
+	assert.NotContains(t, secondOutcome.planIDs(), firstOutcome.PlanID)
+	assert.Equal(t, 2, worker.tookJobs())
+	var stored int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE request_id = ?", requestID).Scan(&stored).Error)
+	assert.Equal(t, int64(3), stored, "both sequential solves share the run's request id")
+}
+
+func TestUC_07_0001_Exception_PlanCountAboveCapSuggestsTheCap(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-cap", " Hà")
+	worker.answerFeasible()
+
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"plan_count":4,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "invalid", outcome.Status)
+	require.Len(t, outcome.Errors, 1)
+	assert.Equal(t, "plan_count", outcome.Errors[0].Field)
+	assert.Equal(t, []string{"3"}, outcome.Errors[0].Suggestions)
+	assert.Zero(t, worker.tookJobs(), "an invalid count is never silently cut or queued")
+
+	direct := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "plan_count": 4, "budget_vnd": 900000, "start_date": "2026-12-20",
+	})
+	assert.Equal(t, http.StatusUnprocessableEntity, direct.code())
+}
+
+func TestUC_07_0001_Alternative_DiversityShortfallIsReported(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-shortfall", "Yến")
+	worker.answerFeasible(suggestedPlan{}, suggestedPlan{})
+
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "ok", outcome.Status, "a shortfall is not infeasible while any plan exists")
+	assert.Equal(t, 3, outcome.Requested)
+	assert.Equal(t, 2, outcome.Found)
+	assert.False(t, outcome.DiversitySatisfied)
+	assert.Len(t, outcome.Plans, 2)
+	assert.Equal(t, 1, worker.tookJobs())
+	var stored int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE trip_id = ?", member.tripID).Scan(&stored).Error)
+	assert.Equal(t, int64(2), stored)
 }
 
 // TestUC_07_0001_Extra_BaseIsNotMandatory reproduces the real solver blocker: the hotel is
@@ -585,6 +735,7 @@ func TestUC_07_0001_Extra_AgentCheckReadyResolvesPlaceNamesWithoutQueueing(t *te
 	outcome := answer.outcome(t)
 	assert.Equal(t, "ready", outcome.Status)
 	assert.Equal(t, 2, outcome.Input.Days)
+	assert.Equal(t, 1, outcome.Input.PlanCount)
 	assert.Equal(t, int64(900000), outcome.Input.BudgetVND)
 	assert.Equal(t, "2026-12-20", outcome.Input.StartDate)
 	require.Equal(t, []string{placeIDNamed(t, app, "Nhà hát Hồ Gươm")}, outcome.Input.MustVisit)
@@ -625,5 +776,9 @@ func TestUC_07_0001_Extra_AgentOKHasTypedOutcome(t *testing.T) {
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "ok", outcome.Status)
+	assert.Equal(t, 1, outcome.Requested)
+	assert.Equal(t, 1, outcome.Found)
+	assert.True(t, outcome.DiversitySatisfied)
+	assert.Len(t, outcome.Plans, 1)
 	assert.Equal(t, 1, worker.tookJobs())
 }

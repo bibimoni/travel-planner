@@ -151,13 +151,11 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				RawToolResults: cfg.Agent.Context.RawToolResults,
 			},
 		}, lifetime)
-	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, cfg.Plans.MaxDays)
 	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
 		planSvc, usecase.PlanCollectorConfig{
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	placeSvc := service.NewPlaceService(placeRepo)
-	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -169,6 +167,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
+	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})
@@ -243,7 +243,8 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 	}
 	return service.InstanceDefaults{
 		Days: cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
-		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
+		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
+		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
 		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
 		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,

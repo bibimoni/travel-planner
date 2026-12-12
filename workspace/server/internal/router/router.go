@@ -139,6 +139,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.GET(common.PathPlans, c.Plans.ListKeptPlans())
 			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
+			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
 		}
 
 		// Agent routes take a run token only, never a user token: the middleware tier is

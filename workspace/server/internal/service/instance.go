@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
@@ -25,6 +26,9 @@ const solverInstanceSchema = "spip-instance/1"
 // account: the seed's own archetype weights, so a member without a yêu cầu cá nhân still
 // gets a sane plan.
 const neutralMemberValue = 1.0
+
+// DefaultPlanCount re-exports common's request default without letting the usecase layer invert the DAG.
+const DefaultPlanCount = common.DefaultPlanCount
 
 type solverInstance struct {
 	Schema       string             `json:"schema"`
@@ -143,6 +147,7 @@ type InstanceDefaults struct {
 	DayStartMinute      int
 	DayEndMinute        int
 	MoneyUnitVND        int64
+	MinDiversity        float64
 	LambdaDay           float64
 	LambdaMember        float64
 	CostWeightMoney     float64
@@ -206,6 +211,10 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if in.Defaults.MoneyUnitVND <= 0 {
 		return nil, noFeasible("đơn vị tiền của bộ giải chưa được cấu hình")
 	}
+	planCount := in.Request.PlanCount
+	if planCount == 0 {
+		planCount = common.DefaultPlanCount
+	}
 	// Only the request's avoid list removes a place, and it names places. A member's avoid
 	// list is applied per member in valueFor: it never takes a place away from the nhóm.
 	avoided := map[string]bool{}
@@ -247,8 +256,8 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			DayStartAbs:     make([]float64, 0, days),
 			DayBudget:       make([]float64, 0, days),
 			MoneyBudget:     float64(in.Request.BudgetVND) / unit,
-			KAlternatives:   1,
-			MinDiversity:    0.0,
+			KAlternatives:   planCount,
+			MinDiversity:    in.Defaults.MinDiversity,
 			LambdaDay:       in.Defaults.LambdaDay,
 			LambdaMember:    in.Defaults.LambdaMember,
 			CostWeightMoney: in.Defaults.CostWeightMoney,

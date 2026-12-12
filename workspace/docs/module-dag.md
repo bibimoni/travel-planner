@@ -111,6 +111,7 @@ graph LR
   PlanService --> PlanUC
   TripService --> PlanUC
   MemberService --> PlanUC
+  NotificationService --> PlanUC
   PlaceService --> PlanUC
   RequirementService --> PlanUC
   SystemRequestService --> PlanService

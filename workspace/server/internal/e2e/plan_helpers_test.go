@@ -165,15 +165,28 @@ type agentOutcome struct {
 	Errors  []agentError   `json:"errors"`
 	Input   struct {
 		Days      int      `json:"days"`
+		PlanCount int      `json:"plan_count"`
 		BudgetVND int64    `json:"budget_vnd"`
 		StartDate string   `json:"start_date"`
 		MustVisit []string `json:"must_visit"`
 		Avoid     []string `json:"avoid"`
 	} `json:"input"`
-	Reason  string       `json:"reason"`
-	Detail  string       `json:"detail"`
-	Relax   []agentRelax `json:"relax"`
-	Entries []string     `json:"entries"`
+	Reason             string       `json:"reason"`
+	Detail             string       `json:"detail"`
+	Relax              []agentRelax `json:"relax"`
+	Entries            []string     `json:"entries"`
+	Requested          int          `json:"requested"`
+	Found              int          `json:"found"`
+	DiversitySatisfied bool         `json:"diversity_satisfied"`
+	PlanID             string       `json:"plan_id"`
+	Plans              []struct {
+		PlanID string `json:"plan_id"`
+		Days   []struct {
+			Items []struct {
+				PlaceID string `json:"place_id"`
+			} `json:"items"`
+		} `json:"days"`
+	} `json:"plans"`
 }
 
 type agentMissing struct {
@@ -205,6 +218,14 @@ func (p *planResponse) outcome(t *testing.T) agentOutcome {
 	}
 	require.NoError(t, json.Unmarshal([]byte(p.toolReply), &envelope), p.toolReply)
 	return envelope.Data
+}
+
+func (o agentOutcome) planIDs() []string {
+	ids := make([]string, 0, len(o.Plans))
+	for _, plan := range o.Plans {
+		ids = append(ids, plan.PlanID)
+	}
+	return ids
 }
 
 // callAgentSuggest calls POST /api/v1/agent/suggest-itinerary the way the Harness's tool
@@ -290,30 +311,34 @@ func offsetSeconds(moment time.Time) int {
 	return seconds
 }
 
-// solvedPlansOf shapes one scripted plan: the given places in order on day 1, and an empty
+// solvedPlansOf shapes each scripted plan independently: its places on day 1 and an empty
 // day 2, with the solver's absolute-minute convention (day d starts at (d-1)·1440 + 08:00).
-func solvedPlansOf(job service.SolverJob, plans []suggestedPlan) service.SolvedPlan {
+func solvedPlansOf(job service.SolverJob, plans []suggestedPlan) []service.SolvedPlan {
 	var instance struct {
 		StartBase string `json:"start_base"`
 	}
 	_ = json.Unmarshal(job.Instance, &instance)
-	days := make([]service.SolvedDay, 0, 2)
-	first := plans[0]
-	visits := make([]service.SolvedVisit, 0, len(first.placeIDs))
-	// The canonical schedule leaves the base at the day start.
-	clock := 480.0
-	for _, placeID := range first.placeIDs {
-		arrive := clock + 15
-		visits = append(visits, service.SolvedVisit{
-			PlaceID: placeID, Offset: arrive - 480, Arrive: arrive, Start: arrive, Depart: arrive + first.visitMin,
-		})
-		clock = arrive + first.visitMin
+	solved := make([]service.SolvedPlan, 0, len(plans))
+	for _, suggested := range plans {
+		visits := make([]service.SolvedVisit, 0, len(suggested.placeIDs))
+		// The canonical schedule leaves the base at the day start.
+		clock := 480.0
+		for _, placeID := range suggested.placeIDs {
+			arrive := clock + 15
+			visits = append(visits, service.SolvedVisit{
+				PlaceID: placeID, Offset: arrive - 480, Arrive: arrive, Start: arrive, Depart: arrive + suggested.visitMin,
+			})
+			clock = arrive + suggested.visitMin
+		}
+		days := []service.SolvedDay{
+			{Day: 1, StartBase: instance.StartBase, EndBase: instance.StartBase, Visits: visits},
+			{Day: 2, StartBase: instance.StartBase, EndBase: instance.StartBase},
+		}
+		solved = append(solved, service.SolvedPlan{Days: days, Objective: service.SolvedObjective{
+			L1: 0.5, L2: 100, Money: 900, TravelMinutes: 100, MoneyUnitVND: 1000,
+		}})
 	}
-	days = append(days, service.SolvedDay{Day: 1, StartBase: instance.StartBase, EndBase: instance.StartBase, Visits: visits})
-	days = append(days, service.SolvedDay{Day: 2, StartBase: instance.StartBase, EndBase: instance.StartBase})
-	return service.SolvedPlan{Days: days, Objective: service.SolvedObjective{
-		L1: 0.5, L2: 100, Money: 900, TravelMinutes: 100, MoneyUnitVND: 1000,
-	}}
+	return solved
 }
 
 // placePoolIDs takes the first n visitable place ids of a job's instance.

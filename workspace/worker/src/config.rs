@@ -44,6 +44,8 @@ pub struct Solver {
     pub seed: u64,
     pub k: usize,
     pub min_diversity: f64,
+    pub diversity_max_attempts: usize,
+    pub diversity_top_jitter: usize,
     pub time_limit_s: f64,
     pub max_days: usize,
     pub money_unit_vnd: u64,
@@ -94,6 +96,8 @@ impl Default for Solver {
             seed: 1,
             k: 1,
             min_diversity: 0.0,
+            diversity_max_attempts: 8,
+            diversity_top_jitter: 3,
             time_limit_s: 10.0,
             max_days: 7,
             money_unit_vnd: 1000,
@@ -118,11 +122,16 @@ impl Config {
         if self.queue.visibility_timeout_s == 0 || self.queue.max_attempts == 0 {
             return Err("queue.visibility_timeout_s and queue.max_attempts must be positive".into());
         }
-        if self.solver.k != 1 {
-            return Err(format!(
-                "solver.k = {}: this worker emits one plan per job (single-day-pin instances)",
-                self.solver.k
-            ));
+        if self.solver.k == 0 {
+            return Err("solver.k must be positive".into());
+        }
+        if !self.solver.min_diversity.is_finite()
+            || !(0.0..=1.0).contains(&self.solver.min_diversity)
+        {
+            return Err("solver.min_diversity must be between 0 and 1".into());
+        }
+        if self.solver.diversity_max_attempts == 0 || self.solver.diversity_top_jitter == 0 {
+            return Err("solver.diversity_max_attempts and solver.diversity_top_jitter must be positive".into());
         }
         if self.solver.time_limit_s <= 0.0 || self.solver.max_days == 0 {
             return Err("solver.time_limit_s and solver.max_days must be positive".into());
@@ -150,9 +159,19 @@ mod tests {
     }
 
     #[test]
-    fn k_above_one_is_refused_until_multi_plan_output_exists() {
+    fn k_above_one_is_allowed_for_sequential_multi_plan_output() {
         let mut config = Config::default();
         config.solver.k = 2;
-        assert!(config.validate().unwrap_err().contains("solver.k"));
+        assert!(config.validate().is_ok());
+    }
+
+    #[test]
+    fn diversity_settings_are_bounded() {
+        let mut config = Config::default();
+        config.solver.min_diversity = 1.1;
+        assert!(config.validate().unwrap_err().contains("solver.min_diversity"));
+        config.solver.min_diversity = 0.5;
+        config.solver.diversity_max_attempts = 0;
+        assert!(config.validate().unwrap_err().contains("solver.diversity_max_attempts"));
     }
 }

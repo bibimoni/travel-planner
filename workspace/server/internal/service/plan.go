@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -20,7 +21,7 @@ import (
 type PlanService interface {
 	// Suggest is UC-07-0001: build the instance, store the plan row, queue the job and
 	// wait for the solver until the configured deadline.
-	Suggest(ctx context.Context, in SuggestParams) (model.Plan, error)
+	Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error)
 	// Collect settles one result a replica took from the Redis results list.
 	Collect(ctx context.Context, solved SolvedOutput) (CollectOutcome, error)
 	// Expire fails every solve past its deadline and reports how many it ended.
@@ -29,6 +30,7 @@ type PlanService interface {
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
+	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
 }
 
 // SuggestParams is one suggestion: which trip, which request asked for it, and on what
@@ -62,6 +64,18 @@ type KeepParams struct {
 	PlanID         string
 	UserID         string
 	Name           string
+}
+
+type DeletePlanParams struct {
+	PlanID      string
+	TripID      string
+	UserID      string
+	CanModerate bool
+}
+
+type DeletePlanResult struct {
+	KeptBy string
+	Title  string
 }
 
 // MaxPlanDays is the longest chuyến đi the builder plans; the worker dead-letters a longer
@@ -104,14 +118,14 @@ func NewPlanService(
 	}
 }
 
-func (s *planService) Suggest(ctx context.Context, in SuggestParams) (model.Plan, error) {
+func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
 	members, err := s.preferences.ForTrip(ctx, in.TripID)
 	if err != nil {
-		return model.Plan{}, err
+		return nil, err
 	}
 	places, startBase, err := s.placesFor(ctx)
 	if err != nil {
-		return model.Plan{}, err
+		return nil, err
 	}
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
@@ -120,66 +134,66 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) (model.Plan
 		StartBase: startBase, EndBaseFixed: startBase, Defaults: s.config.Defaults,
 	})
 	if err != nil {
-		return model.Plan{}, err
+		return nil, err
 	}
 	// The plan and its solve land together, so a queued job always has a row.
 	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
 		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID,
 		Instance: instance, DeadlineAt: time.Now().Add(s.config.SuggestTimeout),
 	}); err != nil {
-		return model.Plan{}, err
+		return nil, err
 	}
 	if in.RequestID != "" {
 		// The request owns its plan from creation, so a reader of the request finds it
 		// while the solver is still working.
 		if err := s.requests.LinkPlan(ctx, in.RequestID, planID); err != nil {
-			return model.Plan{}, err
+			return nil, err
 		}
 	}
 	if err := s.queue.Enqueue(ctx, SolverJob{PlanID: planID, TripID: in.TripID, Instance: instance}); err != nil {
 		_ = s.plans.MarkFailed(ctx, planID, err.Error())
-		return model.Plan{}, fmt.Errorf("queue suggestion: %w", model.ErrAssistantUnavailable)
+		return nil, fmt.Errorf("queue suggestion: %w", model.ErrAssistantUnavailable)
 	}
-	return s.awaitSolve(ctx, planID, in.TripID)
+	return s.awaitSolve(ctx, planID)
 }
 
 // awaitSolve waits for this plan's solve to leave `queued`. The collector may run on any
 // replica, so the caller reads the row instead of holding the result itself.
-func (s *planService) awaitSolve(ctx context.Context, planID, tripID string) (model.Plan, error) {
+func (s *planService) awaitSolve(ctx context.Context, planID string) ([]model.Plan, error) {
 	interval := s.config.PollInterval
 	deadline := time.Now().Add(s.config.SuggestTimeout)
 	for {
 		solve, err := s.plans.Solve(ctx, planID)
 		if err == nil && solve.Status != repository.SolveQueued {
-			return s.settled(ctx, solve, planID, tripID)
+			return s.settled(ctx, solve, planID)
 		}
 		if time.Now().After(deadline) {
 			// A late result still lands in the row; the member is simply told it took too long.
 			_ = s.plans.MarkFailed(ctx, planID, "the solver did not answer in time")
-			return model.Plan{}, fmt.Errorf("%w: the solver did not answer in time", model.ErrAssistantUnavailable)
+			return nil, fmt.Errorf("%w: the solver did not answer in time", model.ErrAssistantUnavailable)
 		}
 		select {
 		case <-ctx.Done():
-			return model.Plan{}, ctx.Err()
+			return nil, ctx.Err()
 		case <-time.After(interval):
 		}
 	}
 }
 
-func (s *planService) settled(ctx context.Context, solve repository.Solve, planID, tripID string) (model.Plan, error) {
+func (s *planService) settled(ctx context.Context, solve repository.Solve, planID string) ([]model.Plan, error) {
 	if solve.Status == repository.SolveNoPlan {
 		output := SolveOutput{}
 		if len(solve.Output) > 0 {
 			if err := json.Unmarshal(solve.Output, &output); err != nil {
-				return model.Plan{}, fmt.Errorf("decode no-plan output: %w", err)
+				return nil, fmt.Errorf("decode no-plan output: %w", err)
 			}
 		}
-		return model.Plan{}, infeasibleOutcome(output, solve.Reason)
+		return nil, infeasibleOutcome(output, solve.Reason)
 	}
 	if solve.Status != repository.SolveSolved {
-		return model.Plan{}, fmt.Errorf("%w: %s", model.ErrAssistantUnavailable, solve.FailedReason)
+		return nil, fmt.Errorf("%w: %s", model.ErrAssistantUnavailable, solve.FailedReason)
 	}
-	return s.plans.Get(ctx, planID, tripID)
+	return s.plans.ListByInstance(ctx, planID)
 }
 
 // Collect applies one result. A feasible plan is written in one transaction, and only
@@ -199,7 +213,7 @@ func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (Collect
 		}
 		return CollectOutcome{Settled: true}, nil
 	case SolverFeasible:
-		if len(output.Plans) == 0 || len(output.Plans[0].Days) == 0 {
+		if len(output.Plans) == 0 || slices.ContainsFunc(output.Plans, func(plan SolvedPlan) bool { return len(plan.Days) == 0 }) {
 			_ = s.plans.MarkFailed(ctx, output.PlanID, "the solver answered without a plan")
 			return CollectOutcome{Discard: true, Reason: "feasible answer without a plan"}, nil
 		}
@@ -213,31 +227,47 @@ func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (Collect
 	}
 }
 
-// apply writes one feasible plan and marks its solve solved in the same step: the row only
-// leaves `queued` once the plan behind it is complete, so a waiting member never reads a
-// solved solve whose plan is missing.
+// apply writes every found alternative and marks the primary solve solved in one transaction,
+// so the waiting member never sees a partial result. Re-collecting an acknowledged result is a no-op.
 func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 	solve, err := s.plans.Solve(ctx, output.PlanID)
 	if err != nil {
 		return err
 	}
+	if solve.Status == repository.SolveSolved {
+		return nil
+	}
 	instance, err := decodeInstance(instanceSnapshot(solve))
 	if err != nil {
 		return err
 	}
-	days, err := timestamps(instance.StartDate, output.Plans)
+	encoded, err := json.Marshal(output)
 	if err != nil {
 		return err
 	}
-	if err := s.placesByName(ctx, days); err != nil {
-		return err
+	var primary repository.SavePlanParams
+	for index, solved := range output.Plans {
+		days, err := timestamps(instance.StartDate, []SolvedPlan{solved})
+		if err != nil {
+			return err
+		}
+		if err := s.placesByName(ctx, days); err != nil {
+			return err
+		}
+		params := repository.SavePlanParams{
+			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
+			StartDate: instance.StartDate, EndDate: instance.StartDate.AddDate(0, 0, len(days)-1),
+			TotalCost: vndOf(solved.Objective), Instance: instanceSnapshot(solve), Itinerary: days,
+			Output: encoded, SolveStatus: repository.SolveSolved,
+		}
+		if index == 0 {
+			primary = params
+		} else {
+			params.PlanID = uuid.NewString()
+			primary.Alternatives = append(primary.Alternatives, params)
+		}
 	}
-	return s.plans.SavePlan(ctx, repository.SavePlanParams{
-		PlanID: output.PlanID, StartDate: instance.StartDate,
-		EndDate:   instance.StartDate.AddDate(0, 0, len(days)-1),
-		TotalCost: vndOf(output.Plans[0].Objective), Instance: instanceSnapshot(solve), Itinerary: days,
-		SolveStatus: repository.SolveSolved,
-	})
+	return s.plans.SavePlan(ctx, primary)
 }
 
 // placesByName fills in the names and costs the member reads, from the stored places.
@@ -320,6 +350,13 @@ func (s *planService) Keep(ctx context.Context, in KeepParams) (model.Plan, erro
 		}
 	}
 	return s.plans.Get(ctx, in.PlanID, in.TripID)
+}
+
+func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error) {
+	deleted, err := s.plans.Delete(ctx, repository.DeletePlanParams{
+		PlanID: in.PlanID, TripID: in.TripID, UserID: in.UserID, CanModerate: in.CanModerate,
+	})
+	return DeletePlanResult{KeptBy: deleted.KeptBy, Title: deleted.Title}, err
 }
 
 // infeasibleOutcome maps the worker's diagnosis once for every API replica and both routes.
