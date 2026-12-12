@@ -5,7 +5,7 @@ description: Kiểm tra dữ liệu bằng Gin rồi tạo phương án lịch t
 
 # Gợi ý phương án lịch trình
 
-Luôn bắt đầu bằng `suggest_itinerary` với `check: true` và mọi trường đã biết. Khi ngưởi gửi nêu số phương án, truyền đúng số đó trong `plan_count`, không tự đổi hay cắt. Không hỏi trước khi kiểm tra và không tự điền dữ liệu còn thiếu.
+Luôn bắt đầu bằng `suggest_itinerary` với `check: true` và mọi trường đã biết. Khi người gửi nêu số phương án, truyền đúng số đó trong `plan_count`, không tự đổi hay cắt. Không hỏi trước khi kiểm tra và không tự điền dữ liệu còn thiếu.
 
 - `needs_input`: gọi ĐÚNG MỘT `ask_user` chứa tất cả trường trong `missing`, với `id = field`, `prompt = question`, giữ nguyên `type`, `min`, `max` và đặt `required: true`. Không hỏi lại `known`, không thêm câu khác và không viết câu hỏi bằng văn bản thuần.
 - `invalid`: gom mọi trường lỗi vào ĐÚNG MỘT `ask_user`; dùng đúng `message` làm `prompt` hoặc `reason`, giữ kiểu dữ liệu và biến `suggestions` thành `options` có `value`/`label` đúng từng gợi ý. Không tự chọn gợi ý hay tự sửa dữ liệu.
