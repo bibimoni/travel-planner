@@ -55,6 +55,8 @@ pub struct RawParty {
     pub normalizers: Option<HashMap<String, f64>>,
     #[serde(default)]
     pub fatigue_limit: Option<HashMap<String, f64>>,
+    #[serde(default)]
+    pub max_leg_minutes: Option<f64>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -145,6 +147,7 @@ pub struct Instance {
     pub members: Vec<RawMember>,
     pub normalizers: Vec<f64>,      // member-order
     pub fatigue_limit: Vec<Option<f64>>, // member-order
+    pub max_leg_minutes: Option<f64>,
     pub config: RawConfig,
     pub mode: RawMode,
     pub buckets: Vec<[f64; 3]>,
@@ -298,6 +301,7 @@ impl RawInstance {
                 lodging[i] = c;
             }
         }
+        let max_leg_minutes = self.party.max_leg_minutes;
         let norms = self.party.normalizers.unwrap_or_default();
         let fats = self.party.fatigue_limit.unwrap_or_default();
         let normalizers: Vec<f64> = self
@@ -333,6 +337,7 @@ impl RawInstance {
             members: self.party.members,
             normalizers,
             fatigue_limit,
+            max_leg_minutes,
             config: self.config,
             mode,
             buckets: self.travel.buckets,

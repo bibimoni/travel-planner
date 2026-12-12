@@ -31,6 +31,7 @@ pub enum InfeasibleConstraint {
     Budget,
     Time,
     MustVisit,
+    MaxLegMinutes,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

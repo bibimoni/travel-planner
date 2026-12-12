@@ -174,6 +174,9 @@ impl Evaluator {
         for &idx in seq {
             let p = &inst.places[idx];
             let leg = inst.travel_min(cur, idx, t);
+            if inst.max_leg_minutes.is_some_and(|max| leg > max + EPS) {
+                de.feasible = false;
+            }
             de.travel_minutes += leg;
             de.travel_cost += inst.arc_cost(cur, idx);
             let arrive = t + leg;
@@ -201,6 +204,9 @@ impl Evaluator {
         }
         if de.feasible {
             let leg_end = inst.travel_min(cur, end_base, t);
+            if inst.max_leg_minutes.is_some_and(|max| leg_end > max + EPS) {
+                de.feasible = false;
+            }
             de.travel_minutes += leg_end;
             de.travel_cost += inst.arc_cost(cur, end_base);
             let arrive_end = t + leg_end;
