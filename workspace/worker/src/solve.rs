@@ -1,5 +1,6 @@
 //! One job: parse the instance, solve it, emit the contract.
 
+use std::hash::{Hash, Hasher};
 use std::time::Instant;
 
 use crate::config::{Method, Solver as SolverConfig};
@@ -7,6 +8,7 @@ use crate::contract::{
     InfeasibleConstraint, Metadata, Objective, Output, OutputStatus, Plan, PlanDay, Relaxation,
     Visit,
 };
+use crate::diversity;
 use crate::solver::eval::Eval;
 use crate::solver::model::{EPS, Instance};
 use crate::solver::search::{self, Searcher};
@@ -27,39 +29,90 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         ));
     }
 
-    let time_limit = Some(config.time_limit_s);
-    let (_, _, eval, timed_out) = match config.method {
-        Method::Greedy => {
-            let (routes, bases, eval) = search::greedy_solve(&instance, config.seed);
-            (routes, bases, eval, false)
-        }
-        Method::Alns => search::alns_solve(&instance, config.seed, None, time_limit, false),
-    };
-    let metadata = Metadata {
-        method: format!("{}-rust", method_name(config.method)),
-        seed: config.seed,
-        wall_time_s: started.elapsed().as_secs_f64(),
-    };
-    if timed_out && !eval.feasible {
-        return Err(format!(
-            "solver time limit of {}s elapsed without a feasible plan",
-            config.time_limit_s
-        ));
+    let requested = instance.config.k_alternatives.unwrap_or(config.k);
+    if requested == 0 {
+        return Err("instance config.k_alternatives must be positive".into());
     }
-    if !eval.feasible {
-        let mut output = Output::no_feasible_plan(
-            "the solver found no plan meeting every constraint of the nhóm's preferences",
-            metadata,
-        );
-        let diagnosis = diagnose(&instance, config);
-        output.constraint = Some(diagnosis.constraint);
-        output.relax = diagnosis.relax;
-        return Ok(output);
+    let min_diversity = instance.config.min_diversity.unwrap_or(config.min_diversity);
+    if !min_diversity.is_finite() || !(0.0..=1.0).contains(&min_diversity) {
+        return Err("instance config.min_diversity must be between 0 and 1".into());
     }
 
-    // Only a plan the evaluator accepted is emitted: SPEC_CORE §6 forbids a heuristic
-    // from emitting an infeasible plan, and the model never decides feasibility.
-    let plan = build_plan(&instance, &eval, config.money_unit_vnd);
+    let mut plans = Vec::with_capacity(requested);
+    'alternatives: for alternative in 0..requested {
+        let attempts = if requested == 1 { 1 } else { config.diversity_max_attempts };
+        for attempt in 0..attempts {
+            let alternatives_left = requested - plans.len();
+            let attempts_left = attempts - attempt;
+            let remaining = (config.time_limit_s - started.elapsed().as_secs_f64())
+                / alternatives_left as f64
+                / attempts_left as f64;
+            if remaining <= 0.0 {
+                if plans.is_empty() {
+                    return Err(format!(
+                        "solver time limit of {}s elapsed without a feasible plan",
+                        config.time_limit_s
+                    ));
+                }
+                break;
+            }
+            let seed = if alternative == 0 && attempt == 0 {
+                config.seed
+            } else {
+                derive_seed(config.seed, alternative, attempt, config.method)
+            };
+            let jitter = if alternative == 0 && attempt == 0 { 0 } else { config.diversity_top_jitter };
+            let (_, _, eval, timed_out) = match config.method {
+                Method::Greedy => {
+                    let (routes, bases, eval) = search::greedy_solve_with_jitter(&instance, seed, jitter);
+                    (routes, bases, eval, false)
+                }
+                Method::Alns => search::alns_solve_with_jitter(
+                    &instance, seed, None, Some(remaining), false, jitter,
+                ),
+            };
+            if timed_out && !eval.feasible {
+                if plans.is_empty() {
+                    return Err(format!(
+                        "solver time limit of {}s elapsed without a feasible plan",
+                        config.time_limit_s
+                    ));
+                }
+                break;
+            }
+            if !eval.feasible {
+                if plans.is_empty() {
+                    let metadata = Metadata {
+                        method: format!("{}-rust", method_name(config.method)),
+                        seed: config.seed,
+                        wall_time_s: started.elapsed().as_secs_f64(),
+                    };
+                    let mut output = Output::no_feasible_plan(
+                        "the solver found no plan meeting every constraint of the nhóm's preferences",
+                        metadata,
+                    );
+                    output.requested = requested;
+                    let diagnosis = diagnose(&instance, config);
+                    output.constraint = Some(diagnosis.constraint);
+                    output.relax = diagnosis.relax;
+                    return Ok(output);
+                }
+                break;
+            }
+
+            // A candidate becomes an alternative only when it clears F9 against every earlier plan.
+            let plan = build_plan(&instance, &eval, config.money_unit_vnd);
+            let mut candidates = plans.clone();
+            candidates.push(plan.clone());
+            if diversity::pairwise_ok(&candidates, min_diversity) {
+                plans.push(plan);
+                continue 'alternatives;
+            }
+        }
+        break;
+    }
+
+    let found = plans.len();
     Ok(Output {
         schema: "harmotrek-solve-output/1".into(),
         plan_id: String::new(),
@@ -67,9 +120,25 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         reason: None,
         constraint: None,
         relax: Vec::new(),
-        plans: vec![plan],
-        metadata,
+        requested,
+        found,
+        diversity_satisfied: found == requested,
+        plans,
+        metadata: Metadata {
+            method: format!("{}-rust", method_name(config.method)),
+            seed: config.seed,
+            wall_time_s: started.elapsed().as_secs_f64(),
+        },
     })
+}
+
+fn derive_seed(master: u64, alternative: usize, attempt: usize, method: Method) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    master.hash(&mut hasher);
+    alternative.hash(&mut hasher);
+    attempt.hash(&mut hasher);
+    method_name(method).hash(&mut hasher);
+    hasher.finish()
 }
 
 struct Diagnosis {

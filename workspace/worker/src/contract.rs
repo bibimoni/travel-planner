@@ -22,6 +22,9 @@ pub struct Output {
     pub constraint: Option<InfeasibleConstraint>,
     pub relax: Vec<Relaxation>,
     pub plans: Vec<Plan>,
+    pub requested: usize,
+    pub found: usize,
+    pub diversity_satisfied: bool,
     pub metadata: Metadata,
 }
 
@@ -107,6 +110,9 @@ impl Output {
             constraint: None,
             relax: Vec::new(),
             plans: Vec::new(),
+            requested: 1,
+            found: 0,
+            diversity_satisfied: false,
             metadata,
         }
     }

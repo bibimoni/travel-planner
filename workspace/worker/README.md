@@ -30,9 +30,11 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `worker.concurrency` | `2` | parallel takes per process |
 | `solver.method` | `alns` | `alns` (anytime) or `greedy` (deterministic) |
 | `solver.seed` | `1` | solver RNG seed; the same instance and seed give the same plan |
-| `solver.k` | `1` | plans per job; only `1` is supported (refused at startup otherwise) |
-| `solver.min_diversity` | `0.0` | F9 floor between plans; unused while `k = 1` |
-| `solver.time_limit_s` | `10` | wall-clock budget per job |
+| `solver.k` | `1` | fallback plan count for a legacy instance without `config.k_alternatives` |
+| `solver.min_diversity` | `0.05` | fallback F9 floor for an instance without `config.min_diversity`; Gin reads this file and sends the value |
+| `solver.diversity_max_attempts` | `8` | fresh-seed attempts per alternative before honestly returning a shortfall |
+| `solver.diversity_top_jitter` | `3` | greedy insertion fan-out used by later alternatives/retries |
+| `solver.time_limit_s` | `10` | wall-clock budget for the whole sequential-K job, shared by alternatives/retries |
 | `solver.max_days` | `7` | longer instances are dead-lettered |
 | `solver.money_unit_vnd` | `1000` | VND per instance money unit (fees, budget, lodging) |
 
@@ -69,7 +71,10 @@ One list entry of `plan:solve:results`, JSON:
   "reason": "null, or why no plan could be shown (relax budget / days / must-visits)",
   "constraint": "null, or budget | time | must_visit",
   "relax": [{ "field": "budget_vnd", "to": 620000 }],
-  "plans": [                                   // exactly one while solver.k = 1
+  "requested": 2,
+  "found": 2,
+  "diversity_satisfied": true,
+  "plans": [                                   // up to config.k_alternatives
     {
       "days": [
         { "day": 1, "start_base": "base_335641430", "end_base": "base_335641430",
@@ -95,10 +100,12 @@ One list entry of `plan:solve:results`, JSON:
   stops before computing the mandatory cost, days are increased one at a time, and must-visits
   are dropped one at a time.
 - An ALNS time limit exhausted without a feasible plan is a job error, not `no_feasible_plan`.
-- Feasibility is the vendored evaluator's verdict (`src/solver/eval.rs`, SPEC_CORE §4
-  F1–F8): a plan is emitted only when it passes, so `status = "feasible"` means the
-  solver's own hard constraints hold. There is no second checker in the worker (the
-  spec leaves a Rust port of the independent checker out of scope).
+- Feasibility is the evaluator's verdict (`src/solver/eval.rs`, SPEC_CORE §4 F1–F8):
+  a plan is emitted only when it passes. Sequential alternatives additionally pass F9 in
+  `src/diversity.rs`: Jaccard distance is computed over `(place_id, day)` pairs, and every
+  pair must clear `min_diversity`. Failure to fill the request returns the plans found with
+  `diversity_satisfied: false`; `no_feasible_plan` is reserved for zero plans. There is no
+  second checker in the worker (the spec leaves a Rust port of the independent checker out of scope).
 
 ## Feasibility and delivery guarantees
 
@@ -121,7 +128,8 @@ One list entry of `plan:solve:results`, JSON:
 | `src/solver/` | spip-rs `model`, `eval`, `search` copied from the `LLM-research` branch; origin commit and license in `README.md` there |
 | `src/contract.rs` | job in, output out |
 | `src/queue.rs` | BLMOVE queue, lease, recovery, dead-letter, result list |
-| `src/solve.rs` | instance → solver → contract output |
+| `src/solve.rs` | instance → sequential-K solver → contract output |
+| `src/diversity.rs` | F9 assignment pairs, Jaccard distance and pairwise floor |
 | `src/config.rs` | `config/worker/config.yaml` |
 | `tests/solver.rs` | seed instance feasible within the time limit, unsolvable and infeasible cases |
 | `tests/queue.rs` | real Redis on database 15: ack, crash recovery, dead-letter, concurrency, end to end |

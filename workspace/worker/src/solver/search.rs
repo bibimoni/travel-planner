@@ -269,8 +269,8 @@ impl Searcher {
         eb: &[usize],
         candidates: &[usize],
         k: usize,
-        rng: Option<&mut Rng>,
-        _top_jitter: usize,
+        mut rng: Option<&mut Rng>,
+        top_jitter: usize,
     ) -> Option<(f64, Vec<Vec<usize>>, Eval)> {
         let base_ev = self.evaluate_partial(inst, routes, eb);
         let mut best_choice: Option<((f64, f64, f64), (f64, Vec<Vec<usize>>, Eval))> = None;
@@ -292,8 +292,12 @@ impl Searcher {
             if opts.len() == 1 {
                 regret += 10.0; // only one feasible spot: very urgent
             }
-            let _ = rng; // diversity jitter intentionally unused (no sequential-K here)
-            let chosen = opts.swap_remove(0); // deterministic best
+            let chosen = match rng.as_deref_mut() {
+                Some(r) if top_jitter > 1 && opts.len() > 1 => {
+                    opts.swap_remove(r.randrange(top_jitter.min(opts.len())))
+                }
+                _ => opts.swap_remove(0),
+            };
             let key = (regret, chosen.1, chosen.0);
             if best_choice.as_ref().map(|(bk, _)| key > *bk).unwrap_or(true) {
                 best_choice = Some((key, (chosen.0, chosen.2, chosen.3)));
@@ -306,6 +310,14 @@ impl Searcher {
 // ------------------------------------------------------------------- greedy
 
 pub fn greedy_solve(inst: &Instance, seed: u64) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
+    greedy_solve_with_jitter(inst, seed, 0)
+}
+
+pub fn greedy_solve_with_jitter(
+    inst: &Instance,
+    seed: u64,
+    top_jitter: usize,
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
     let (mut routes, end_bases) = s.empty_plan(inst);
@@ -342,7 +354,7 @@ pub fn greedy_solve(inst: &Instance, seed: u64) -> (Vec<Vec<usize>>, Vec<usize>,
         if remaining.is_empty() {
             break;
         }
-        match s.regret_insertion(inst, &routes, &end_bases, &remaining, 2, Some(&mut rng), 0) {
+        match s.regret_insertion(inst, &routes, &end_bases, &remaining, 2, Some(&mut rng), top_jitter) {
             None => break,
             Some((d_l1, nr, _ev)) => {
                 if d_l1 <= 1e-12 {
@@ -680,6 +692,17 @@ pub fn alns_solve(
     time_limit_s: Option<f64>,
     progress: bool,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
+    alns_solve_with_jitter(inst, seed, max_iter, time_limit_s, progress, 0)
+}
+
+pub fn alns_solve_with_jitter(
+    inst: &Instance,
+    seed: u64,
+    max_iter: Option<usize>,
+    time_limit_s: Option<f64>,
+    progress: bool,
+    initial_jitter: usize,
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
     let n = s.poi_idx.len().max(1);
@@ -687,7 +710,7 @@ pub fn alns_solve(
     let max_iter =
         max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
 
-    let (routes0, end_bases, _) = greedy_solve(inst, seed);
+    let (routes0, end_bases, _) = greedy_solve_with_jitter(inst, seed, initial_jitter);
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
     let mut cur_routes = routes0.clone();

@@ -28,6 +28,8 @@ pub struct RawConfig {
     pub day_start_abs: Vec<f64>,
     pub day_budget: Vec<f64>,
     pub money_budget: f64,
+    pub k_alternatives: Option<usize>,
+    pub min_diversity: Option<f64>,
     pub lambda_day: f64,
     pub lambda_member: f64,
     pub cost_weight_money: f64,
