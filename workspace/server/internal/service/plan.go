@@ -154,18 +154,18 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 		_ = s.plans.MarkFailed(ctx, planID, err.Error())
 		return nil, fmt.Errorf("queue suggestion: %w", model.ErrAssistantUnavailable)
 	}
-	return s.awaitSolve(ctx, planID, in.RequestID)
+	return s.awaitSolve(ctx, planID)
 }
 
 // awaitSolve waits for this plan's solve to leave `queued`. The collector may run on any
 // replica, so the caller reads the row instead of holding the result itself.
-func (s *planService) awaitSolve(ctx context.Context, planID, requestID string) ([]model.Plan, error) {
+func (s *planService) awaitSolve(ctx context.Context, planID string) ([]model.Plan, error) {
 	interval := s.config.PollInterval
 	deadline := time.Now().Add(s.config.SuggestTimeout)
 	for {
 		solve, err := s.plans.Solve(ctx, planID)
 		if err == nil && solve.Status != repository.SolveQueued {
-			return s.settled(ctx, solve, planID, requestID)
+			return s.settled(ctx, solve, planID)
 		}
 		if time.Now().After(deadline) {
 			// A late result still lands in the row; the member is simply told it took too long.
@@ -180,7 +180,7 @@ func (s *planService) awaitSolve(ctx context.Context, planID, requestID string) 
 	}
 }
 
-func (s *planService) settled(ctx context.Context, solve repository.Solve, planID, requestID string) ([]model.Plan, error) {
+func (s *planService) settled(ctx context.Context, solve repository.Solve, planID string) ([]model.Plan, error) {
 	if solve.Status == repository.SolveNoPlan {
 		output := SolveOutput{}
 		if len(solve.Output) > 0 {
@@ -192,9 +192,6 @@ func (s *planService) settled(ctx context.Context, solve repository.Solve, planI
 	}
 	if solve.Status != repository.SolveSolved {
 		return nil, fmt.Errorf("%w: %s", model.ErrAssistantUnavailable, solve.FailedReason)
-	}
-	if requestID != "" {
-		return s.plans.ListByRequest(ctx, requestID)
 	}
 	return s.plans.ListByInstance(ctx, planID)
 }

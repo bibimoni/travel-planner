@@ -174,7 +174,7 @@ type PlanRepository interface {
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
 	// ListByRequest returns the plans one request produced.
 	ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error)
-	// ListByInstance returns the alternatives of a button suggestion without a request id.
+	// ListByInstance returns only the alternatives produced by one solve instance.
 	ListByInstance(ctx context.Context, instanceID string) ([]model.Plan, error)
 	// Keep marks a suggested plan kept by this member; PLAN_ALREADY_KEPT when it already is.
 	Keep(ctx context.Context, p KeepPlanParams) error
@@ -410,7 +410,7 @@ func (r *planRepository) findPlans(ctx context.Context, condition string, args .
 		Joins("JOIN itineraries ON itineraries.itinerary_id = itinerary_plans.itinerary_id").
 		Joins("LEFT JOIN travelers ON travelers.user_id = itinerary_plans.kept_by").
 		Where(condition, args...).Order("itinerary_plans.kept_at NULLS LAST").Order("itinerary_plans.kept_seq").
-		Find(&rows).Error
+		Order("itineraries.created_at").Order("itinerary_plans.itinerary_id").Find(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("read plans: %w", err)
 	}

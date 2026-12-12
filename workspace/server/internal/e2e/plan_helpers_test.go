@@ -178,6 +178,7 @@ type agentOutcome struct {
 	Requested          int          `json:"requested"`
 	Found              int          `json:"found"`
 	DiversitySatisfied bool         `json:"diversity_satisfied"`
+	PlanID             string       `json:"plan_id"`
 	Plans              []struct {
 		PlanID string `json:"plan_id"`
 		Days   []struct {
@@ -217,6 +218,14 @@ func (p *planResponse) outcome(t *testing.T) agentOutcome {
 	}
 	require.NoError(t, json.Unmarshal([]byte(p.toolReply), &envelope), p.toolReply)
 	return envelope.Data
+}
+
+func (o agentOutcome) planIDs() []string {
+	ids := make([]string, 0, len(o.Plans))
+	for _, plan := range o.Plans {
+		ids = append(ids, plan.PlanID)
+	}
+	return ids
 }
 
 // callAgentSuggest calls POST /api/v1/agent/suggest-itinerary the way the Harness's tool
