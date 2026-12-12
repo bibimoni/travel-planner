@@ -217,6 +217,37 @@ func TestUC_07_0001_Basic_SuggestByTool(t *testing.T) {
 	assert.Equal(t, int64(1), plans, "the plan is stored against the run that asked for it")
 }
 
+// TestUC_07_0001_Extra_InstanceCarriesMaxLegMinutes proves the button's resolved group cap
+// reaches the worker's party, rather than stopping in Gin's request model.
+func TestUC_07_0001_Extra_InstanceCarriesMaxLegMinutes(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-max-leg", "Lê")
+	worker.answerFeasible()
+
+	suggested := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20", "max_leg_minutes": 15.0,
+	})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+
+	party := enqueuedInstance(t, worker)["party"].(map[string]any)
+	assert.InDelta(t, 15.0, party["max_leg_minutes"], 1e-9)
+}
+
+// TestUC_07_0001_Alternative_ToolInstanceCarriesMaxLegMinutes covers flow 1.1 for the
+// same worker-input contract through the run-token tool.
+func TestUC_07_0001_Alternative_ToolInstanceCarriesMaxLegMinutes(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-tool-max-leg", "Nam")
+	worker.answerFeasible()
+
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20","max_leg_minutes":12.5}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+
+	party := enqueuedInstance(t, worker)["party"].(map[string]any)
+	assert.InDelta(t, 12.5, party["max_leg_minutes"], 1e-9)
+}
+
 // TestUC_07_0001_Extra_BaseIsNotMandatory reproduces the real solver blocker: the hotel is
 // the route's start/end, not a mandatory POI; an explicitly requested place stays mandatory.
 func TestUC_07_0001_Extra_BaseIsNotMandatory(t *testing.T) {

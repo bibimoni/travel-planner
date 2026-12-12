@@ -27,8 +27,9 @@ const MaxPlanDays = 7
 // PlanRequest is what a member asked for when they pressed Gợi ý phương án: the days,
 // the money budget in đồng, and any places they named for this suggestion only.
 type PlanRequest struct {
-	Days      int
-	BudgetVND int64
+	Days          int
+	BudgetVND     int64
+	MaxLegMinutes *float64
 	// MustVisit places are mandatory for the whole nhóm; Avoid places are removed from the
 	// instance. A member's own avoid list is theirs alone: it only lowers that member's
 	// value of a place, never removing it for anyone else (UC-07-0001 step 2).
@@ -136,6 +137,7 @@ func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
 		return PlanRequest{}, fields
 	}
 	return PlanRequest{
-		Days: raw.Days, BudgetVND: raw.BudgetVND, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		Days: raw.Days, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
+		MustVisit: raw.MustVisit, Avoid: raw.Avoid,
 	}, nil
 }

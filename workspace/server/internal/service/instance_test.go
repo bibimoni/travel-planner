@@ -161,6 +161,30 @@ func TestBuildInstanceMapsTravelPaceToFatigueLimit(t *testing.T) {
 		"a member with no pace keeps the neutral limit")
 }
 
+// The group shares every leg, so the strictest member cap wins; no cap keeps the field absent.
+func TestBuildInstanceUsesStrictestMaxLegMinutes(t *testing.T) {
+	twenty, twelve, eighteen, eight := 20.0, 12.0, 18.0, 8.0
+	members := []service.PlanMember{
+		{UserID: "u1", MaxLegMinutes: &twenty},
+		{UserID: "u2", MaxLegMinutes: &twelve},
+		{UserID: "u3"},
+	}
+	instance := buildTestInstance(t, members,
+		model.PlanRequest{Days: 2, BudgetVND: 1000000, MaxLegMinutes: &eighteen}, seedTestPlaces())
+	party := instance["party"].(map[string]any)
+	assert.InDelta(t, twelve, party["max_leg_minutes"], 1e-9)
+
+	instance = buildTestInstance(t, members,
+		model.PlanRequest{Days: 2, BudgetVND: 1000000, MaxLegMinutes: &eight}, seedTestPlaces())
+	party = instance["party"].(map[string]any)
+	assert.InDelta(t, eight, party["max_leg_minutes"], 1e-9)
+
+	instance = buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
+		model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
+	party = instance["party"].(map[string]any)
+	assert.NotContains(t, party, "max_leg_minutes", "an absent cap means no limit")
+}
+
 // The seed gives one daily schedule; the instance repeats it as a window on each of the
 // trip's days, shifted to that day's absolute minutes, and drops a place closed all day.
 func TestBuildInstanceRepeatsWindowsOnEveryTripDay(t *testing.T) {

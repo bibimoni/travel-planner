@@ -23,14 +23,15 @@ type PlanUsecase interface {
 type (
 	// SuggestPlanInput is one Gợi ý phương án; the dates come from the trip or the body.
 	SuggestPlanInput struct {
-		UserID    string
-		TripID    string
-		RequestID string
-		Days      int
-		BudgetVND int64
-		StartDate string
-		MustVisit []string
-		Avoid     []string
+		UserID        string
+		TripID        string
+		RequestID     string
+		Days          int
+		BudgetVND     int64
+		MaxLegMinutes *float64
+		StartDate     string
+		MustVisit     []string
+		Avoid         []string
 	}
 
 	KeepPlanInput struct {
@@ -92,7 +93,8 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 		days = int(trip.EndDate.Sub(startDate).Hours()/24) + 1
 	}
 	request, err := model.NewPlanRequest(model.PlanRequest{
-		Days: days, BudgetVND: in.BudgetVND, MustVisit: in.MustVisit, Avoid: in.Avoid,
+		Days: days, BudgetVND: in.BudgetVND, MaxLegMinutes: in.MaxLegMinutes,
+		MustVisit: in.MustVisit, Avoid: in.Avoid,
 	}, u.maxDays)
 	if err != nil {
 		return nil, err
