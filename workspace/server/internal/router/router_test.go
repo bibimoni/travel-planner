@@ -78,6 +78,12 @@ func (stubUsers) ReplaceAvatar(context.Context, *usecase.UserAvatarInput) (*usec
 func (stubUsers) RemoveAvatar(context.Context, *usecase.UserProfileInput) (*usecase.UserProfileOutput, error) {
 	return &usecase.UserProfileOutput{}, nil
 }
+func (stubUsers) SavePreferences(context.Context, *usecase.PreferenceInput) (*usecase.PreferenceOutput, error) {
+	return &usecase.PreferenceOutput{}, nil
+}
+func (stubUsers) SaveSettings(context.Context, *usecase.SettingsInput) (*usecase.SettingsOutput, error) {
+	return &usecase.SettingsOutput{}, nil
+}
 
 type stubTrips struct{}
 

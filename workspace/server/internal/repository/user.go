@@ -86,6 +86,7 @@ type UserRepository interface {
 	ByID(ctx context.Context, userID string) (model.User, error)
 	Search(ctx context.Context, callerID, query string) ([]model.User, error)
 	UpdateProfile(ctx context.Context, userID string, displayName, phone *string) (model.User, error)
+	SetConfirmPlanParameters(ctx context.Context, userID string, enabled bool) error
 	SetAvatarURL(ctx context.Context, userID string, expectedAvatarURL, avatarURL *string) error
 	CurrentTermsVersion(ctx context.Context) (string, error)
 	CurrentTerms(ctx context.Context) (model.Terms, error)
@@ -246,6 +247,18 @@ func (r *userRepository) UpdateProfile(ctx context.Context, userID string, displ
 		return model.User{}, err
 	}
 	return r.ByID(ctx, userID)
+}
+
+func (r *userRepository) SetConfirmPlanParameters(ctx context.Context, userID string, enabled bool) error {
+	result := r.db.WithContext(ctx).Table("travelers").Where("user_id = ?", userID).
+		Update("confirm_plan_parameters", enabled)
+	if result.Error != nil {
+		return fmt.Errorf("save plan confirmation setting: %w", result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return model.ErrNotFound
+	}
+	return nil
 }
 
 var ErrAvatarUpdateRejected = errors.New("avatar update rejected before commit")

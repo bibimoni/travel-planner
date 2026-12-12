@@ -185,8 +185,11 @@ func (r *preferenceRepository) requirement(ctx context.Context, userID, tripID s
 		TravelPace *string `gorm:"column:travel_pace"`
 	}
 	err = r.db.WithContext(ctx).Table("personal_requirements").
-		Select("travel_pace").Where("user_id = ? AND trip_id = ?", userID, tripID).Take(&row).Error
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		Select("travel_pace").Where("user_id = ? AND trip_id = ? AND status = 'confirmed'", userID, tripID).Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil, nil, "", nil
+	}
+	if err != nil {
 		return nil, nil, nil, "", fmt.Errorf("read personal requirement: %w", err)
 	}
 	if row.TravelPace != nil {

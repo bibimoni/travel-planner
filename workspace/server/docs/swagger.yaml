@@ -153,6 +153,99 @@ definitions:
     required:
     - name
     type: object
+  controller.declarationDateRequest:
+    properties:
+      end_date:
+        type: string
+      start_date:
+        type: string
+    type: object
+  controller.declarationDateResponse:
+    properties:
+      end_date:
+        example: "2027-01-15"
+        type: string
+      start_date:
+        example: "2027-01-10"
+        type: string
+    type: object
+  controller.declarationRequest:
+    properties:
+      budget_max:
+        type: integer
+      condition:
+        type: string
+      constraints:
+        type: string
+      dates:
+        items:
+          $ref: '#/definitions/controller.declarationDateRequest'
+        type: array
+      preferred_place_ids:
+        items:
+          type: string
+        type: array
+      required_place_ids:
+        items:
+          type: string
+        type: array
+      shared_fields:
+        items:
+          type: string
+        type: array
+      status:
+        enum:
+        - draft
+        - confirmed
+        type: string
+    type: object
+  controller.declarationResponse:
+    properties:
+      activities:
+        items:
+          type: string
+        type: array
+      avoid:
+        items:
+          type: string
+        type: array
+      budget_max:
+        type: integer
+      condition:
+        type: string
+      confirmed_at:
+        type: string
+      constraints:
+        type: string
+      dates:
+        items:
+          $ref: '#/definitions/controller.declarationDateResponse'
+        type: array
+      place_types:
+        items:
+          type: string
+        type: array
+      preferred_place_ids:
+        items:
+          type: string
+        type: array
+      required_place_ids:
+        items:
+          type: string
+        type: array
+      shared_fields:
+        items:
+          type: string
+        type: array
+      status:
+        $ref: '#/definitions/model.RequirementStatus'
+      travel_pace:
+        type: string
+      trip_id:
+        type: string
+      user_id:
+        type: string
+    type: object
   controller.faqResponse:
     properties:
       entries:
@@ -417,6 +510,50 @@ definitions:
       trip_id:
         type: string
     type: object
+  controller.preferenceRequest:
+    properties:
+      activities:
+        items:
+          type: string
+        type: array
+      avoid:
+        items:
+          type: string
+        type: array
+      free_text:
+        type: string
+      place_types:
+        items:
+          type: string
+        type: array
+      travel_pace:
+        enum:
+        - relaxed
+        - normal
+        - fast
+        type: string
+    type: object
+  controller.preferenceResponse:
+    properties:
+      activities:
+        items:
+          type: string
+        type: array
+      avoid:
+        items:
+          type: string
+        type: array
+      free_text:
+        type: string
+      place_types:
+        items:
+          type: string
+        type: array
+      responded_at:
+        type: string
+      travel_pace:
+        type: string
+    type: object
   controller.profileEditRequest:
     properties:
       display_name:
@@ -491,6 +628,18 @@ definitions:
         type: string
       id:
         type: string
+    type: object
+  controller.settingsRequest:
+    properties:
+      confirm_plan_parameters:
+        type: boolean
+    required:
+    - confirm_plan_parameters
+    type: object
+  controller.settingsResponse:
+    properties:
+      confirm_plan_parameters:
+        type: boolean
     type: object
   controller.suggestPlanRequest:
     properties:
@@ -627,6 +776,14 @@ definitions:
       to:
         type: integer
     type: object
+  model.RequirementStatus:
+    enum:
+    - draft
+    - confirmed
+    type: string
+    x-enum-varnames:
+    - RequirementDraft
+    - RequirementConfirmed
   model.Rule:
     enum:
     - REQUIRED
@@ -1607,6 +1764,54 @@ paths:
       summary: Change or set a password and revoke other sessions
       tags:
       - account
+  /api/v1/me/preferences:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Preference fields; omitted fields are preserved
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.preferenceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.preferenceResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Save the caller's global sở thích
+      tags:
+      - account
   /api/v1/me/sessions:
     get:
       produces:
@@ -1678,6 +1883,54 @@ paths:
       security:
       - BearerAuth: []
       summary: End one of the caller's login sessions
+      tags:
+      - account
+  /api/v1/me/settings:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Plan suggestion settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.settingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.settingsResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.confirm_plan_parameters: REQUIRED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Set whether suggestion parameters require confirmation
       tags:
       - account
   /api/v1/notifications:
@@ -2287,6 +2540,67 @@ paths:
       summary: Ask the solver for itinerary options for the trip
       tags:
       - plans
+  /api/v1/trips/{trip_id}/requirements/me:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Fields to save; omitted fields are preserved
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.declarationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Declare or update the caller's requirements for one chuyến đi
+      tags:
+      - trips
   /api/v1/trips/{trip_id}/system-requests:
     get:
       parameters:

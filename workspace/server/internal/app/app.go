@@ -24,9 +24,10 @@ import (
 
 // Options supplies platform fakes and the optional development documentation handler.
 type Options struct {
-	Mailer      service.Mailer
-	ObjectStore service.ObjectStore
-	Docs        router.Docs
+	Mailer         service.Mailer
+	ObjectStore    service.ObjectStore
+	EmbeddingQueue service.EmbeddingQueue
+	Docs           router.Docs
 	// Lifetime bounds work that outlives one request (run deadlines); nil means the
 	// background steps live as long as the process.
 	Lifetime context.Context
@@ -73,6 +74,11 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		}
 	}
 
+	embeddingQueue := options.EmbeddingQueue
+	if embeddingQueue == nil {
+		embeddingQueue = service.NoopEmbeddingQueue()
+	}
+
 	codeStore := platform.NewRedisCodeStore(redisClient)
 	rateLimiter := platform.NewRedisRateLimiter(redisClient)
 	userRepo := repository.NewUserRepository(db, cfg.Users.SearchResultLimit)
@@ -102,7 +108,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	passwordResetQueue := platform.NewRedisPasswordResetQueue(redisClient,
 		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, cfg.Auth.PasswordResetQueue.PollInterval)
-	userUC := usecase.NewUserUsecase(userSvc)
+	preferenceSvc := service.NewPreferenceService(repository.NewPreferenceProfileRepository(db), embeddingQueue)
+	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
 
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
@@ -157,6 +164,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	placeSvc := service.NewPlaceService(placeRepo)
+	requirementUC := usecase.NewRequirementUsecase(tripSvc,
+		service.NewRequirementService(repository.NewRequirementRepository(db), embeddingQueue), preferenceSvc, placeSvc)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays)
 
 	notificationRepo := repository.NewNotificationRepository(db)
@@ -199,8 +208,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				Usecase: userUC, AvatarMaxSize: cfg.Storage.AvatarMaxBytes,
 				AvatarMultipartOverhead: cfg.Storage.AvatarMultipartOverheadBytes,
 			}),
-			Friends: controller.NewFriendController(friendUC),
-			Trip:    controller.NewTripController(tripUC),
+			Friends:      controller.NewFriendController(friendUC),
+			Trip:         controller.NewTripController(tripUC),
+			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
 			}),
