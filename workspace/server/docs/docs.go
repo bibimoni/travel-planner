@@ -2442,7 +2442,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT",
+                        "description": "INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -2525,6 +2525,77 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Delete a kept itinerary option",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan id (UUID)",
+                        "name": "plan_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED; FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; PLAN_SCHEDULED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3348,6 +3419,32 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.agentPlanResponse": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planDayResponse"
+                    }
+                },
+                "end_date": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "total_cost_vnd": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.agentReadyInputResponse": {
             "type": "object",
             "properties": {
@@ -3368,6 +3465,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "plan_count": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
@@ -3398,6 +3498,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "plan_count": {
+                    "type": "integer"
+                },
                 "start_date": {
                     "type": "string"
                 }
@@ -3415,6 +3518,10 @@ const docTemplate = `{
                 "detail": {
                     "type": "string"
                 },
+                "diversity_satisfied": {
+                    "description": "A pointer keeps the shortfall's false visible while other outcomes omit it.",
+                    "type": "boolean"
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -3423,6 +3530,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.agentFieldErrorResponse"
                     }
+                },
+                "found": {
+                    "type": "integer"
                 },
                 "input": {
                     "$ref": "#/definitions/controller.agentReadyInputResponse"
@@ -3440,6 +3550,12 @@ const docTemplate = `{
                 "plan_id": {
                     "type": "string"
                 },
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentPlanResponse"
+                    }
+                },
                 "reason": {
                     "type": "string"
                 },
@@ -3448,6 +3564,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/model.PlanRelaxation"
                     }
+                },
+                "requested": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
@@ -3898,8 +4017,15 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planDayResponse"
                     }
                 },
+                "diversity_satisfied": {
+                    "description": "A pointer keeps the shortfall's false visible while non-suggest responses omit it.",
+                    "type": "boolean"
+                },
                 "end_date": {
                     "type": "string"
+                },
+                "found": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "string"
@@ -3913,8 +4039,17 @@ const docTemplate = `{
                 "kept_by_name": {
                     "type": "string"
                 },
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planResponse"
+                    }
+                },
                 "request_id": {
                     "type": "string"
+                },
+                "requested": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
@@ -4066,6 +4201,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "plan_count": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"

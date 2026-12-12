@@ -101,6 +101,7 @@ requests:
 # (UC-07-0001/0002). Every limit and weight lives here, not in code.
 plans:
   max_days: 7                  # also the tool's days upper bound; never a default for a missing value
+  max_plan_count: 3            # plan_count above this is invalid with this value as the suggestion
   suggest_timeout: 60s        # a silent solver ends as ASSISTANT_UNAVAILABLE (lỗi), never NO_FEASIBLE_PLAN
   queue:
     name: plan:solve:queue
@@ -149,9 +150,8 @@ plans:
     # The seed's one lodging place and what a night there costs.
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820   # OSM node/335641430, the seed's base hotel
     lodging_vnd: 300000
-  # The Rust worker's config file: its solver.money_unit_vnd is the one money unit in the
-  # system (the worker solves with it, the seed converts fees with it, this API builds
-  # budgets with it), so it is read from there and never copied into this file.
+  # The Rust worker's config file: solver.money_unit_vnd and solver.min_diversity are read
+  # from there and never copied into this file. k_alternatives comes from each request.
   worker_config_path: /config/worker/config.yaml
 
 # The Harness dials out to Gin (OpenShell gives no ingress into the sandbox), so Gin keeps

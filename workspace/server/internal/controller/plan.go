@@ -35,7 +35,7 @@ func NewPlanController(uc usecase.PlanUsecase) *PlanController {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN"
-//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
@@ -106,10 +106,31 @@ func (pc *PlanController) GetPlan() gin.HandlerFunc {
 	return Invoke(toGetPlanInput, pc.uc.Get, writePlan)
 }
 
+// DeletePlan implements UC-07-0003: soft-delete one kept phương án without touching alternatives.
+//
+//	@Summary	Delete a kept itinerary option
+//	@Tags		plans
+//	@Produce	json
+//	@Param		trip_id	path	string	true	"Trip id (UUID)"
+//	@Param		plan_id	path	string	true	"Plan id (UUID)"
+//	@Success	204
+//	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED; FORBIDDEN"
+//	@Failure	404	{object}	response.ErrorBody	"TRIP_NOT_FOUND; PLAN_NOT_FOUND"
+//	@Failure	409	{object}	response.ErrorBody	"TRIP_ENDED; PLAN_SCHEDULED"
+//	@Failure	422	{object}	response.ErrorBody	"INVALID_INPUT; errors.plan_id: INVALID_FORMAT"
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/plans/{plan_id} [delete]
+func (pc *PlanController) DeletePlan() gin.HandlerFunc {
+	return InvokeNoContent(toGetPlanInput, pc.uc.Delete, response.NoContent)
+}
+
 // ── Input: request → use-case input.
 
 type suggestPlanRequest struct {
 	Days      int      `json:"days"`
+	PlanCount *int     `json:"plan_count"`
 	BudgetVND int64    `json:"budget_vnd"`
 	StartDate string   `json:"start_date"`
 	MustVisit []string `json:"must_visit"`
@@ -134,7 +155,7 @@ func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
 	}
 	return &usecase.SuggestPlanInput{
 		UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
-		Days: req.Days, BudgetVND: req.BudgetVND, StartDate: req.StartDate,
+		Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, StartDate: req.StartDate,
 		MustVisit: req.MustVisit, Avoid: req.Avoid,
 	}, nil
 }
@@ -211,6 +232,11 @@ type planResponse struct {
 	EndDate      string            `json:"end_date"`
 	TotalCostVND int64             `json:"total_cost_vnd"`
 	Days         []planDayResponse `json:"days"`
+	Requested    int               `json:"requested,omitempty"`
+	Found        int               `json:"found,omitempty"`
+	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
+	DiversitySatisfied *bool          `json:"diversity_satisfied,omitempty"`
+	Plans              []planResponse `json:"plans,omitempty"`
 }
 
 type planListResponse struct {
@@ -245,7 +271,15 @@ func presentPlan(plan model.Plan) planResponse {
 }
 
 func writePlan(c *gin.Context, out *usecase.PlanOutput) {
-	response.OK(c, presentPlan(out.Plan))
+	presented := presentPlan(out.Plan)
+	if len(out.Plans) > 0 {
+		presented.Requested, presented.Found = out.Requested, out.Found
+		presented.DiversitySatisfied = &out.DiversitySatisfied
+		for _, plan := range out.Plans {
+			presented.Plans = append(presented.Plans, presentPlan(plan))
+		}
+	}
+	response.OK(c, presented)
 }
 
 func writePlanList(c *gin.Context, out *usecase.ListPlansOutput) {

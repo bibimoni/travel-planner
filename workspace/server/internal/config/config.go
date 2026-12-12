@@ -176,14 +176,16 @@ type Requests struct {
 // defaults the instance builder fills in from the solver's research instance.
 type Plans struct {
 	MaxDays        int           `koanf:"max_days"`
+	MaxPlanCount   int           `koanf:"max_plan_count"`
 	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
 	Queue          PlanQueue     `koanf:"queue"`
 	Defaults       PlanDefaults  `koanf:"defaults"`
 	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
 	// only money unit in the system; this service reads it instead of keeping a copy.
 	WorkerConfigPath string `koanf:"worker_config_path"`
-	// WorkerMoneyUnitVND is that value, loaded from WorkerConfigPath during Load.
-	WorkerMoneyUnitVND int64 `koanf:"-"`
+	// WorkerMoneyUnitVND and WorkerMinDiversity are loaded from WorkerConfigPath during Load.
+	WorkerMoneyUnitVND int64   `koanf:"-"`
+	WorkerMinDiversity float64 `koanf:"-"`
 }
 
 type PlanQueue struct {
@@ -316,6 +318,11 @@ func Load(configPath, envPath string) (Config, error) {
 			return Config{}, err
 		}
 		cfg.Plans.WorkerMoneyUnitVND = unit
+		diversity, err := MinDiversity(cfg.Plans.WorkerConfigPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Plans.WorkerMinDiversity = diversity
 	}
 	return cfg, cfg.validate()
 }
@@ -375,6 +382,7 @@ func (c Config) validate() error {
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 		"plans.max_days":                         c.Plans.MaxDays,
+		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),

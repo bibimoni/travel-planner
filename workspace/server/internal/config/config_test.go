@@ -31,6 +31,7 @@ requests:
   faq_path: /config/api/faq.md
 plans:
   max_days: 7
+  max_plan_count: 3
   suggest_timeout: 60s
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
@@ -190,6 +191,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "agent.context.summary_max_tokens", setting: "summary_max_tokens: 50"},
 		{name: "agent.context.min_turns_per_run", setting: "min_turns_per_run: 3"},
 		{name: "plans.max_days", setting: "max_days: 7"},
+		{name: "plans.max_plan_count", setting: "max_plan_count: 3"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
@@ -263,13 +265,16 @@ func TestMoneyUnitComesFromTheWorkersOwnConfig(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(1000), cfg.Plans.WorkerMoneyUnitVND,
 		"config/worker/config.yaml solver.money_unit_vnd, read through the shared reader")
+	assert.Equal(t, 0.05, cfg.Plans.WorkerMinDiversity,
+		"config/worker/config.yaml solver.min_diversity, read through the shared reader")
 
 	// A non-default unit in the worker's file reaches the API unchanged: nothing copies it.
-	worker := writeYAML(t, "solver:\n  money_unit_vnd: 2500\n")
+	worker := writeYAML(t, "solver:\n  money_unit_vnd: 2500\n  min_diversity: 0.2\n")
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", worker)
 	cfg, err = config.Load("../../../config/api/config.yaml", "missing.env")
 	require.NoError(t, err)
 	assert.Equal(t, int64(2500), cfg.Plans.WorkerMoneyUnitVND)
+	assert.Equal(t, 0.2, cfg.Plans.WorkerMinDiversity)
 }
 
 // A missing or unusable worker config stops the API from starting instead of silently

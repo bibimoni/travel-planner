@@ -28,6 +28,7 @@ const MaxPlanDays = 7
 // the money budget in đồng, and any places they named for this suggestion only.
 type PlanRequest struct {
 	Days      int
+	PlanCount int
 	BudgetVND int64
 	// MustVisit places are mandatory for the whole nhóm; Avoid places are removed from the
 	// instance. A member's own avoid list is theirs alone: it only lowers that member's
@@ -119,7 +120,7 @@ func NewPlanName(raw string) (string, error) {
 
 // NewPlanRequest validates a Gợi ý phương án before anything is queued: the solver needs
 // days and a budget, and this slice never plans beyond model.MaxPlanDays.
-func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
+func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, error) {
 	if maxDays <= 0 {
 		maxDays = MaxPlanDays
 	}
@@ -129,6 +130,9 @@ func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
 	} else if raw.Days > maxDays {
 		fields["days"] = RuleInvalid
 	}
+	if raw.PlanCount < 1 || raw.PlanCount > maxPlanCount {
+		fields["plan_count"] = RuleInvalid
+	}
 	if raw.BudgetVND <= 0 {
 		fields["budget_vnd"] = RuleRequired
 	}
@@ -136,6 +140,6 @@ func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
 		return PlanRequest{}, fields
 	}
 	return PlanRequest{
-		Days: raw.Days, BudgetVND: raw.BudgetVND, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
 	}, nil
 }

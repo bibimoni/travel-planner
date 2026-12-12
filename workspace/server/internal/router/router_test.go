@@ -129,6 +129,8 @@ func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (
 
 type stubPlans struct{}
 
+func (stubPlans) Delete(context.Context, *usecase.GetPlanInput) error { return nil }
+
 func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.PlanOutput, error) {
 	return nil, nil
 }

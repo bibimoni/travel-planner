@@ -36,6 +36,23 @@ definitions:
       type:
         type: string
     type: object
+  controller.agentPlanResponse:
+    properties:
+      days:
+        items:
+          $ref: '#/definitions/controller.planDayResponse'
+        type: array
+      end_date:
+        type: string
+      plan_id:
+        type: string
+      start_date:
+        type: string
+      title:
+        type: string
+      total_cost_vnd:
+        type: integer
+    type: object
   controller.agentReadyInputResponse:
     properties:
       avoid:
@@ -50,6 +67,8 @@ definitions:
         items:
           type: string
         type: array
+      plan_count:
+        type: integer
       start_date:
         type: string
     type: object
@@ -69,6 +88,8 @@ definitions:
         items:
           type: string
         type: array
+      plan_count:
+        type: integer
       start_date:
         type: string
     type: object
@@ -80,12 +101,18 @@ definitions:
         type: array
       detail:
         type: string
+      diversity_satisfied:
+        description: A pointer keeps the shortfall's false visible while other outcomes
+          omit it.
+        type: boolean
       end_date:
         type: string
       errors:
         items:
           $ref: '#/definitions/controller.agentFieldErrorResponse'
         type: array
+      found:
+        type: integer
       input:
         $ref: '#/definitions/controller.agentReadyInputResponse'
       known:
@@ -97,12 +124,18 @@ definitions:
         type: array
       plan_id:
         type: string
+      plans:
+        items:
+          $ref: '#/definitions/controller.agentPlanResponse'
+        type: array
       reason:
         type: string
       relax:
         items:
           $ref: '#/definitions/model.PlanRelaxation'
         type: array
+      requested:
+        type: integer
       start_date:
         type: string
       status:
@@ -394,8 +427,14 @@ definitions:
         items:
           $ref: '#/definitions/controller.planDayResponse'
         type: array
+      diversity_satisfied:
+        description: A pointer keeps the shortfall's false visible while non-suggest
+          responses omit it.
+        type: boolean
       end_date:
         type: string
+      found:
+        type: integer
       id:
         type: string
       kept_at:
@@ -404,8 +443,14 @@ definitions:
         type: string
       kept_by_name:
         type: string
+      plans:
+        items:
+          $ref: '#/definitions/controller.planResponse'
+        type: array
       request_id:
         type: string
+      requested:
+        type: integer
       start_date:
         type: string
       status:
@@ -506,6 +551,8 @@ definitions:
         items:
           type: string
         type: array
+      plan_count:
+        type: integer
       start_date:
         type: string
     type: object
@@ -2107,6 +2154,52 @@ paths:
       tags:
       - plans
   /api/v1/trips/{trip_id}/plans/{plan_id}:
+    delete:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Plan id (UUID)
+        in: path
+        name: plan_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED; FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; PLAN_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; PLAN_SCHEDULED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Delete a kept itinerary option
+      tags:
+      - plans
     get:
       parameters:
       - description: Trip id (UUID)
@@ -2271,7 +2364,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
         "422":
           description: 'INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd:
-            REQUIRED; errors.start_date: INVALID_FORMAT'
+            REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":

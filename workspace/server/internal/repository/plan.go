@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -39,6 +40,8 @@ type itineraryPlanRow struct {
 	DeletedAt       *time.Time       `gorm:"column:deleted_at"`
 	SolveStatus     SolveStatus      `gorm:"column:solve_status"`
 	SolveDeadlineAt *time.Time       `gorm:"column:solve_deadline_at"`
+	SolveOutput     []byte           `gorm:"column:solve_output"`
+	SolveFinishedAt *time.Time       `gorm:"column:solve_finished_at"`
 }
 
 func (itineraryPlanRow) TableName() string { return "itinerary_plans" }
@@ -103,13 +106,18 @@ type Solve struct {
 // SavePlanParams writes the checked plan: its days, its stops and the objective.
 type SavePlanParams struct {
 	PlanID      string
+	TripID      string
+	RequestID   string
 	StartDate   time.Time
 	EndDate     time.Time
 	TotalCost   int64
 	Instance    json.RawMessage
 	Itinerary   []model.PlanDay
 	Title       string
+	Output      json.RawMessage
 	SolveStatus SolveStatus
+	// Alternatives are new plan rows written with the primary row in the same transaction.
+	Alternatives []SavePlanParams
 }
 
 // KeepPlanParams marks a phương án kept; the caller decides the sequence number.
@@ -123,6 +131,18 @@ type KeepPlanParams struct {
 
 // KeepEventParams is the "đã giữ" event: a system event message in the trip's hội thoại,
 // carrying the plan reference and never the private request's text.
+type DeletePlanParams struct {
+	PlanID      string
+	TripID      string
+	UserID      string
+	CanModerate bool
+}
+
+type DeletePlanResult struct {
+	KeptBy string
+	Title  string
+}
+
 type KeepEventParams struct {
 	MessageID      string
 	ConversationID string
@@ -154,8 +174,12 @@ type PlanRepository interface {
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
 	// ListByRequest returns the plans one request produced.
 	ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error)
+	// ListByInstance returns the alternatives of a button suggestion without a request id.
+	ListByInstance(ctx context.Context, instanceID string) ([]model.Plan, error)
 	// Keep marks a suggested plan kept by this member; PLAN_ALREADY_KEPT when it already is.
 	Keep(ctx context.Context, p KeepPlanParams) error
+	// Delete soft-deletes one kept plan, for its owner or a deputy/leader.
+	Delete(ctx context.Context, p DeletePlanParams) (DeletePlanResult, error)
 	// KeptCount counts the trip's kept plans, for the default "Phương án N".
 	KeptCount(ctx context.Context, tripID string) (int, error)
 	// RecordKeepEvent posts the "đã giữ" event into the trip's hội thoại.
@@ -268,22 +292,11 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		if err := tx.Where("itinerary_id = ?", p.PlanID).Delete(&itineraryItemRow{}).Error; err != nil {
 			return fmt.Errorf("clear itinerary items: %w", err)
 		}
-		mode := "walk"
-		for _, day := range p.Itinerary {
-			for _, item := range day.Items {
-				arrive, depart := item.ArriveAt, item.DepartAt
-				cost := item.EstCostVND
-				row := itineraryItemRow{
-					ItineraryID: p.PlanID, DayNo: item.DayNo, SeqNo: item.SeqNo, PlaceID: item.PlaceID,
-					ArriveAt: &arrive, DepartAt: &depart, TravelMode: &mode, EstCost: &cost,
-				}
-				if err := tx.Create(&row).Error; err != nil {
-					return fmt.Errorf("insert itinerary item: %w", err)
-				}
-			}
+		if err := insertPlanItems(tx, p); err != nil {
+			return err
 		}
 		if err := tx.Table("itinerary_plans").Where("itinerary_id = ?", p.PlanID).Updates(map[string]any{
-			"input_snapshot": p.Instance,
+			"input_snapshot": p.Instance, "solve_output": p.Output,
 		}).Error; err != nil {
 			return fmt.Errorf("store plan snapshot: %w", err)
 		}
@@ -295,8 +308,53 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		if result.Error != nil {
 			return fmt.Errorf("settle plan solve: %w", result.Error)
 		}
+		for _, alternative := range p.Alternatives {
+			if err := insertAlternative(tx, alternative); err != nil {
+				return err
+			}
+		}
 		return nil
 	})
+}
+
+func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
+	var refID string
+	if err := tx.Raw(`INSERT INTO reference_objects DEFAULT VALUES RETURNING ref_id`).Scan(&refID).Error; err != nil {
+		return fmt.Errorf("insert alternative reference object: %w", err)
+	}
+	finished := time.Now()
+	itinerary := itineraryRow{ItineraryID: p.PlanID, Type: model.ItineraryTypePlan,
+		StartDate: &p.StartDate, EndDate: &p.EndDate, CreatedAt: finished}
+	if err := tx.Create(&itinerary).Error; err != nil {
+		return fmt.Errorf("insert alternative itinerary: %w", err)
+	}
+	plan := itineraryPlanRow{
+		ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID, RequestID: nullable(p.RequestID),
+		Status: model.PlanSuggested, Feasibility: "feasible", InputSnapshot: p.Instance,
+		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished,
+	}
+	if err := tx.Create(&plan).Error; err != nil {
+		return fmt.Errorf("insert alternative plan: %w", err)
+	}
+	return insertPlanItems(tx, p)
+}
+
+func insertPlanItems(tx *gorm.DB, p SavePlanParams) error {
+	mode := "walk"
+	for _, day := range p.Itinerary {
+		for _, item := range day.Items {
+			arrive, depart := item.ArriveAt, item.DepartAt
+			cost := item.EstCostVND
+			row := itineraryItemRow{
+				ItineraryID: p.PlanID, DayNo: item.DayNo, SeqNo: item.SeqNo, PlaceID: item.PlaceID,
+				ArriveAt: &arrive, DepartAt: &depart, TravelMode: &mode, EstCost: &cost,
+			}
+			if err := tx.Create(&row).Error; err != nil {
+				return fmt.Errorf("insert itinerary item: %w", err)
+			}
+		}
+	}
+	return nil
 }
 
 func (r *planRepository) MarkNoPlan(ctx context.Context, planID, reason string, output json.RawMessage) error {
@@ -466,6 +524,10 @@ func (r *planRepository) ListByRequest(ctx context.Context, requestID string) ([
 	return r.findPlans(ctx, "itinerary_plans.request_id = ? AND "+visiblePlan, requestID)
 }
 
+func (r *planRepository) ListByInstance(ctx context.Context, instanceID string) ([]model.Plan, error) {
+	return r.findPlans(ctx, "itinerary_plans.input_snapshot->>'id' = ? AND "+visiblePlan, instanceID)
+}
+
 func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		result := tx.Table("itinerary_plans").
@@ -498,6 +560,49 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
 		}
 		return model.ErrPlanAlreadyKept
 	})
+}
+
+func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (DeletePlanResult, error) {
+	var result DeletePlanResult
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var row struct {
+			KeptBy     string  `gorm:"column:kept_by"`
+			ScheduleID *string `gorm:"column:schedule_id"`
+			Title      *string `gorm:"column:title"`
+		}
+		err := tx.Table("itinerary_plans").
+			Select("itinerary_plans.kept_by, itinerary_plans.title, trips.schedule_id").
+			Joins("JOIN trips ON trips.trip_id = itinerary_plans.trip_id").
+			Where("itinerary_plans.itinerary_id = ? AND itinerary_plans.trip_id = ? AND itinerary_plans.kept_by IS NOT NULL AND itinerary_plans.deleted_at IS NULL", p.PlanID, p.TripID).
+			Clauses(clause.Locking{Strength: "UPDATE"}).Take(&row).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return model.ErrPlanNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("read plan to delete: %w", err)
+		}
+		if row.ScheduleID != nil && *row.ScheduleID == p.PlanID {
+			return model.ErrPlanScheduled
+		}
+		if !p.CanModerate && row.KeptBy != p.UserID {
+			return model.ErrForbidden
+		}
+		updated := tx.Table("itinerary_plans").
+			Where("itinerary_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", p.PlanID).
+			Update("deleted_at", time.Now())
+		if updated.Error != nil {
+			return fmt.Errorf("soft-delete plan: %w", updated.Error)
+		}
+		if updated.RowsAffected != 1 {
+			return model.ErrPlanNotFound
+		}
+		result.KeptBy = row.KeptBy
+		if row.Title != nil {
+			result.Title = *row.Title
+		}
+		return nil
+	})
+	return result, err
 }
 
 func (r *planRepository) KeptCount(ctx context.Context, tripID string) (int, error) {
