@@ -32,6 +32,7 @@ type Controllers struct {
 	User          *controller.UserController
 	Friends       *controller.FriendController
 	Trip          *controller.TripController
+	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
 	Plans         *controller.PlanController
 	Agent         *controller.AgentController
@@ -96,6 +97,8 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			me.PATCH("", c.User.EditProfile())
 			me.PUT(common.PathAvatar, c.User.ReplaceAvatar())
 			me.DELETE(common.PathAvatar, c.User.RemoveAvatar())
+			me.PUT(common.PathPreferences, c.User.SavePreferences())
+			me.PUT(common.PathSettings, c.User.SaveSettings())
 			me.POST(common.PathPassword, c.Auth.ChangePassword())
 			sessions := me.Group(common.PathSessions)
 			{
@@ -131,6 +134,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		}
 		{
 			memberTrips.POST(common.PathMembers, c.Trip.AddMember())
+			if c.Requirements != nil {
+				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
+			}
 			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
 			memberTrips.POST(common.PathSystemRequests, c.Requests.SendRequest())
 			memberTrips.POST(common.PathSystemRequests+common.PathRequestID+common.PathCancel, c.Requests.CancelRequest())

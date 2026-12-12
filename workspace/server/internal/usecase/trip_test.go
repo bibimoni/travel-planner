@@ -77,6 +77,7 @@ func (m *mockUsers) Search(context.Context, string, string) ([]model.User, error
 func (m *mockUsers) UpdateProfile(context.Context, string, *string, *string) (model.User, error) {
 	return model.User{}, nil
 }
+func (m *mockUsers) SetConfirmPlanParameters(context.Context, string, bool) error { return nil }
 func (m *mockUsers) ReplaceAvatar(context.Context, string, []byte) (model.User, error) {
 	return model.User{}, nil
 }
