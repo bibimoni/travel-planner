@@ -163,11 +163,12 @@ const visitMinutesAtLeastOne = 1
 
 // Importer owns the `places` rows the seed inserts.
 type Importer struct {
-	db *gorm.DB
+	db       *gorm.DB
+	onCommit []func(context.Context, string)
 }
 
-func NewImporter(db *gorm.DB) *Importer {
-	return &Importer{db: db}
+func NewImporter(db *gorm.DB, onCommit ...func(context.Context, string)) *Importer {
+	return &Importer{db: db, onCommit: onCommit}
 }
 
 type placeRow struct {
@@ -187,6 +188,7 @@ func (placeRow) TableName() string { return "places" }
 // Import upserts every place by OSM id and reports how many rows changed. A second run
 // over the same file writes the same values, so nothing changes.
 func (i *Importer) Import(ctx context.Context, state State) (changed int, err error) {
+	changedIDs := []string{}
 	err = i.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, place := range state.Places {
 			tagMap := map[string]any{
@@ -224,7 +226,8 @@ func (i *Importer) Import(ctx context.Context, state State) (changed int, err er
 				row.RefID).Error; err != nil {
 				return fmt.Errorf("insert reference object of %s: %w", place.Name, err)
 			}
-			result := tx.Exec(`
+			var placeID string
+			result := tx.Raw(`
 				INSERT INTO places (ref_id, name, category, location, opening_hours, osm_tags, cost, visit_duration_min)
 				VALUES (?, ?, ?, ST_GeogFromText(?), ?::jsonb, ?::jsonb, ?, ?)
 				ON CONFLICT (ref_id) DO UPDATE SET
@@ -240,16 +243,28 @@ func (i *Importer) Import(ctx context.Context, state State) (changed int, err er
 				       places.osm_tags, places.cost, places.visit_duration_min)
 				      IS DISTINCT FROM
 				      (EXCLUDED.name, EXCLUDED.category, EXCLUDED.location, EXCLUDED.opening_hours,
-				       EXCLUDED.osm_tags, EXCLUDED.cost, EXCLUDED.visit_duration_min)`,
+				       EXCLUDED.osm_tags, EXCLUDED.cost, EXCLUDED.visit_duration_min)
+				RETURNING place_id`,
 				row.RefID, row.Name, row.Category, row.Location, row.OpeningHours, row.OSMTags,
-				row.Cost, row.VisitDurationMin)
+				row.Cost, row.VisitDurationMin).Scan(&placeID)
 			if result.Error != nil {
 				return fmt.Errorf("upsert place %s: %w", place.Name, result.Error)
 			}
-			changed += int(result.RowsAffected)
+			if placeID != "" {
+				changed++
+				changedIDs = append(changedIDs, placeID)
+			}
 		}
 		return nil
 	})
+	if err == nil {
+		// Hooks run only after the transaction commits, matching declaration post-commit semantics.
+		for _, placeID := range changedIDs {
+			for _, hook := range i.onCommit {
+				hook(ctx, placeID)
+			}
+		}
+	}
 	return changed, err
 }
 

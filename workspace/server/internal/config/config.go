@@ -43,6 +43,7 @@ type Config struct {
 	Notifications Notifications `koanf:"notifications"`
 	Requests      Requests      `koanf:"requests"`
 	Plans         Plans         `koanf:"plans"`
+	Embedding     Embedding     `koanf:"embedding"`
 	Harness       Harness       `koanf:"harness"`
 	Agent         Agent         `koanf:"agent"`
 	CORS          CORS          `koanf:"cors"`
@@ -237,6 +238,40 @@ type PlanPlaceTagRule struct {
 	OSMTags    map[string][]string `koanf:"osm_tags"`
 }
 
+// Embedding holds the self-hosted vector model, free-text interpreter and job queue.
+type Embedding struct {
+	BaseURL          string            `koanf:"base_url"`
+	Model            string            `koanf:"model"`
+	Dimensions       int               `koanf:"dimensions"`
+	APIKey           string            `koanf:"api_key"` // secret: set HARMOTREK_EMBEDDING__API_KEY when required
+	RequestTimeout   time.Duration     `koanf:"request_timeout"`
+	MaxResponseBytes int64             `koanf:"max_response_bytes"`
+	Interpreter      TagInterpreter    `koanf:"interpreter"`
+	Queue            EmbeddingJobQueue `koanf:"queue"`
+}
+
+type TagInterpreter struct {
+	BaseURL          string        `koanf:"base_url"`
+	Model            string        `koanf:"model"`
+	APIKey           string        `koanf:"api_key"` // secret: set HARMOTREK_EMBEDDING__INTERPRETER__API_KEY
+	Timeout          time.Duration `koanf:"timeout"`
+	MaxTokens        int           `koanf:"max_tokens"`
+	MaxResponseBytes int64         `koanf:"max_response_bytes"`
+	MinTagWeight     float64       `koanf:"min_tag_weight"`
+	MaxTagWeight     float64       `koanf:"max_tag_weight"`
+}
+
+type EmbeddingJobQueue struct {
+	Name              string        `koanf:"name"`
+	ProcessingName    string        `koanf:"processing_name"`
+	DeadName          string        `koanf:"dead_name"`
+	Capacity          int           `koanf:"capacity"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+	BatchSize         int           `koanf:"batch_size"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+}
+
 // Harness is Gin's side of the reverse transport: runs wait in a Redis queue that the
 // Harness claims and pushes events back to. Gin never dials into the sandbox.
 type Harness struct {
@@ -358,6 +393,7 @@ func (c Config) validate() error {
 			"auth.access_token_secret": c.Auth.AccessTokenSecret,
 			"agent.run_token_secret":   c.Agent.RunTokenSecret,
 			"storage.access_key":       c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
+			"embedding.interpreter.api_key": c.Embedding.Interpreter.APIKey,
 		} {
 			if secretMissing(value) {
 				errs = append(errs, fmt.Errorf("%s is missing or still uses the change-me placeholder", name))
@@ -391,15 +427,22 @@ func (c Config) validate() error {
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
+		"embedding.dimensions":                   c.Embedding.Dimensions,
+		"embedding.interpreter.max_tokens":       c.Embedding.Interpreter.MaxTokens,
+		"embedding.queue.capacity":               c.Embedding.Queue.Capacity,
+		"embedding.queue.max_attempts":           c.Embedding.Queue.MaxAttempts,
+		"embedding.queue.batch_size":             c.Embedding.Queue.BatchSize,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
 		}
 	}
 	for name, value := range map[string]int64{
-		"storage.avatar_max_bytes":                c.Storage.AvatarMaxBytes,
-		"storage.avatar_multipart_overhead_bytes": c.Storage.AvatarMultipartOverheadBytes,
-		"storage.avatar_max_pixels":               c.Storage.AvatarMaxPixels,
+		"storage.avatar_max_bytes":                 c.Storage.AvatarMaxBytes,
+		"storage.avatar_multipart_overhead_bytes":  c.Storage.AvatarMultipartOverheadBytes,
+		"storage.avatar_max_pixels":                c.Storage.AvatarMaxPixels,
+		"embedding.max_response_bytes":             c.Embedding.MaxResponseBytes,
+		"embedding.interpreter.max_response_bytes": c.Embedding.Interpreter.MaxResponseBytes,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -432,6 +475,10 @@ func (c Config) validate() error {
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
 		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,
+		"embedding.request_timeout":                    c.Embedding.RequestTimeout,
+		"embedding.interpreter.timeout":                c.Embedding.Interpreter.Timeout,
+		"embedding.queue.visibility_timeout":           c.Embedding.Queue.VisibilityTimeout,
+		"embedding.queue.poll_interval":                c.Embedding.Queue.PollInterval,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -462,8 +509,24 @@ func (c Config) validate() error {
 	if strings.TrimSpace(c.Requests.FAQPath) == "" {
 		errs = append(errs, errors.New("requests.faq_path is empty"))
 	}
+	// pgvector's column width is a schema fact; changing dimensions requires a new migration.
+	if c.Embedding.Dimensions != 0 && c.Embedding.Dimensions != 1024 {
+		errs = append(errs, errors.New("embedding.dimensions must be 1024 to match migration 000011"))
+	}
+	if c.Embedding.Interpreter.MinTagWeight <= 0 || c.Embedding.Interpreter.MaxTagWeight < c.Embedding.Interpreter.MinTagWeight {
+		errs = append(errs, errors.New("embedding.interpreter tag weights must satisfy 0 < min_tag_weight <= max_tag_weight"))
+	}
+	if c.Embedding.Queue.BatchSize > c.Embedding.Queue.Capacity {
+		errs = append(errs, errors.New("embedding.queue.batch_size must not exceed embedding.queue.capacity"))
+	}
+	if c.Embedding.Queue.VisibilityTimeout > 0 && c.Embedding.Queue.VisibilityTimeout <= c.Embedding.RequestTimeout+c.Embedding.Interpreter.Timeout {
+		errs = append(errs, errors.New("embedding.queue.visibility_timeout must exceed embedding.request_timeout + embedding.interpreter.timeout"))
+	}
 	if !c.IsDevelopment() && secretMissing(c.Harness.ServiceToken) {
 		errs = append(errs, errors.New("harness.service_token is missing or still uses the change-me placeholder"))
+	}
+	if !c.IsDevelopment() && secretMissing(c.Embedding.APIKey) && c.Embedding.APIKey != "" {
+		errs = append(errs, errors.New("embedding.api_key uses the change-me placeholder"))
 	}
 	for name, value := range map[string]string{
 		"plans.queue.name": c.Plans.Queue.Name, "plans.queue.results_name": c.Plans.Queue.ResultsName,
@@ -472,6 +535,13 @@ func (c Config) validate() error {
 		"plans.defaults.start_base_ref_id": c.Plans.Defaults.StartBaseRefID,
 		"plans.worker_config_path":         c.Plans.WorkerConfigPath,
 		"harness.config_path":              c.Harness.ConfigPath,
+		"embedding.base_url":               c.Embedding.BaseURL,
+		"embedding.model":                  c.Embedding.Model,
+		"embedding.interpreter.base_url":   c.Embedding.Interpreter.BaseURL,
+		"embedding.interpreter.model":      c.Embedding.Interpreter.Model,
+		"embedding.queue.name":             c.Embedding.Queue.Name,
+		"embedding.queue.processing_name":  c.Embedding.Queue.ProcessingName,
+		"embedding.queue.dead_name":        c.Embedding.Queue.DeadName,
 	} {
 		if strings.TrimSpace(value) == "" {
 			errs = append(errs, fmt.Errorf("%s is empty", name))

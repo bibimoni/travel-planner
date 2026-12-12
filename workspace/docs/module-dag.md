@@ -7,6 +7,7 @@ graph LR
     AuthService
     SessionService
     PreferenceService
+    EmbeddingService
     FriendService
     TripService
     MemberService
@@ -89,6 +90,7 @@ graph LR
   MessageService --> RequirementUC
   EmbeddingQueue --> PreferenceService
   EmbeddingQueue --> RequirementService
+  EmbeddingQueue --> EmbeddingService
 
   PollService --> PollUC
   MessageService --> PollUC

@@ -13,6 +13,7 @@ import (
 	"flag"
 	"log"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/app"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/seed"
@@ -40,11 +41,22 @@ func main() {
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
+	redisClient, err := database.NewRedis(ctx, cfg.Redis.URL)
+	if err != nil {
+		log.Fatalf("redis: %v", err)
+	}
+	defer redisClient.Close()
+	_, embeddings := app.NewEmbeddingJobs(cfg, db, redisClient)
 	state, err := seed.Read(*file, moneyUnitVND)
 	if err != nil {
 		log.Fatalf("read seed: %v", err)
 	}
-	changed, err := seed.NewImporter(db).Import(ctx, state)
+	afterCommit := func(hookCtx context.Context, placeID string) {
+		if err := embeddings.EnqueuePlace(hookCtx, placeID); err != nil {
+			log.Printf("enqueue place %s embedding: %v", placeID, err)
+		}
+	}
+	changed, err := seed.NewImporter(db, afterCommit).Import(ctx, state)
 	if err != nil {
 		log.Fatalf("import: %v", err)
 	}

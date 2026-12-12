@@ -10,24 +10,31 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 type embeddingEvent struct {
-	Kind   string
-	UserID string
-	TripID string
+	Kind    string
+	UserID  string
+	TripID  string
+	PlaceID string
 }
 
 // recordingEmbeddingQueue observes ticket 05's seam while ticket 08 owns the real job.
 type recordingEmbeddingQueue struct {
-	mu     sync.Mutex
-	called []embeddingEvent
+	mu       sync.Mutex
+	called   []embeddingEvent
+	delegate service.EmbeddingQueue
 }
 
 func (q *recordingEmbeddingQueue) EnqueuePreference(_ context.Context, userID string) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.called = append(q.called, embeddingEvent{Kind: "preference", UserID: userID})
+	if q.delegate != nil {
+		return q.delegate.EnqueuePreference(context.Background(), userID)
+	}
 	return nil
 }
 
@@ -35,6 +42,19 @@ func (q *recordingEmbeddingQueue) EnqueueRequirement(_ context.Context, userID, 
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.called = append(q.called, embeddingEvent{Kind: "requirement", UserID: userID, TripID: tripID})
+	if q.delegate != nil {
+		return q.delegate.EnqueueRequirement(context.Background(), userID, tripID)
+	}
+	return nil
+}
+
+func (q *recordingEmbeddingQueue) EnqueuePlace(_ context.Context, placeID string) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.called = append(q.called, embeddingEvent{Kind: "place", PlaceID: placeID})
+	if q.delegate != nil {
+		return q.delegate.EnqueuePlace(context.Background(), placeID)
+	}
 	return nil
 }
 

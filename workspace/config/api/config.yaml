@@ -171,6 +171,34 @@ plans:
   # from there and never copied into this file. k_alternatives comes from each request.
   worker_config_path: /config/worker/config.yaml
 
+# Pre-computed tags and vectors; no embedding or interpretation runs in a suggestion request.
+embedding:
+  base_url: http://embedding:11434/v1
+  model: bge-m3 # Ollama's package of the pre-trained BAAI/bge-m3 model
+  dimensions: 1024          # must match migration 000011's vector(1024) columns
+  request_timeout: 60s
+  max_response_bytes: 4194304
+  # api_key comes from HARMOTREK_EMBEDDING__API_KEY only when the endpoint requires one.
+  interpreter:
+    # Compose overrides this from LLM_BASE_URL; local tests always use a fake server.
+    base_url: https://llm.bioturing.com/v1
+    model: kimi-k3.1-pro
+    timeout: 45s
+    max_tokens: 512
+    max_response_bytes: 1048576
+    min_tag_weight: 0.1
+    max_tag_weight: 1.0
+    # api_key comes from HARMOTREK_EMBEDDING__INTERPRETER__API_KEY (LLM_API_KEY in Compose).
+  queue:
+    name: embedding:queue
+    processing_name: embedding:processing
+    dead_name: embedding:dead
+    capacity: 1000
+    max_attempts: 3
+    visibility_timeout: 150s # exceeds one interpreter + embeddings attempt
+    batch_size: 10
+    poll_interval: 200ms
+
 # The Harness dials out to Gin (OpenShell gives no ingress into the sandbox), so Gin keeps
 # runs in a Redis queue the Harness claims and pushes events back to.
 harness:
