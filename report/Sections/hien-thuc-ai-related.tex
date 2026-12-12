@@ -1,0 +1,181 @@
+\subsubsection{Hiện thực hệ thống AI}
+\label{sec:hien-thuc-tro-ly-ai}
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
+
+Backend và bộ giải ở Mục~\ref{sec:thiet-ke-mo-hinh-ai} được hiện thực lần lượt bằng Gin API và Rust worker. Mỗi yêu cầu hệ thống của thành viên tạo một \emph{lượt chạy} (run): từ lúc Harness nhận yêu cầu đến khi trợ lý trả lời xong hoặc dừng để chờ biểu mẫu.
+
+\subsubsubsection{Tiếp nhận và thực thi yêu cầu hệ thống}
+Gin API kiểm tra quyền truy cập chuyến đi, dựng ngữ cảnh và đưa lượt chạy vào hàng đợi. Harness gọi \texttt{POST /internal/harness/runs/claim} để nhận lượt chạy kèm ngữ cảnh, token riêng của lượt và hạn chót, rồi khởi động một tiến trình Pi ở chế độ RPC. Trong lúc chạy, Harness hỏi trạng thái lượt mỗi giây để dừng khi thành viên hủy yêu cầu. Tên mô hình, các prompt và giới hạn ở Bảng~\ref{tab:hien-thuc-gioi-han-ai} được nạp từ tệp cấu hình. Nội dung prompt ở Phụ lục~\ref{app:prompt-ai}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Giới hạn xử lý của trợ lý AI}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{2.0cm}|P{5.0cm}|}
+        \hline
+        \textbf{Giới hạn} & \textbf{Giá trị} & \textbf{Khóa cấu hình} \\
+        \hline
+        Số lần gọi công cụ trong một lượt & 8 & Harness: \texttt{max\_tool\_calls} \\
+        \hline
+        Số câu hỏi trong một biểu mẫu & 3 & Harness: \texttt{ask\_user.max\_questions} \\
+        \hline
+        Thời gian của một lượt & 120 giây & Harness: \texttt{run\_timeout} \\
+        \hline
+        Token vào và ra của một lượt & 200\,000 & Harness: \texttt{max\_run\_tokens} \\
+        \hline
+        Ngưỡng bắt đầu tóm tắt ngữ cảnh & 32\,000 token & Gin API: \texttt{compact\_at\_tokens} \\
+        \hline
+        Phần lịch sử gần nhất giữ nguyên & 8\,000 token & Gin API: \texttt{keep\_recent\_tokens} \\
+        \hline
+        Số lượt gần nhất giữ đủ kết quả công cụ & 3 & Gin API: \texttt{raw\_tool\_results} \\
+        \hline
+    \end{tabularx}
+    \label{tab:hien-thuc-gioi-han-ai}
+\end{table}
+\FloatBarrier
+
+\subsubsubsection{Chuyển sự kiện AG-UI và truyền phản hồi qua SSE}
+\label{sec:hien-thuc-agui-sse}
+Harness chuyển sự kiện RPC của Pi thành đối tượng AG-UI theo các kiểu của \texttt{@ag-ui/core} (Bảng~\ref{tab:hien-thuc-su-kien-agui}), rồi gửi theo lô JSON đến \texttt{/internal/harness/runs/:run\_id/events} của Gin API, giữ nguyên thứ tự phát sinh.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các nhóm sự kiện AG-UI trong một lượt chạy}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|P{5.0cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhóm} & \textbf{Giá trị của \texttt{type}} & \textbf{Dữ liệu và cách sử dụng} \\
+        \hline
+        Lượt chạy & \texttt{RUN\_STARTED}, \texttt{RUN\_FINISHED}, \texttt{RUN\_ERROR} & Báo bắt đầu, hoàn tất hoặc lỗi để giao diện cập nhật trạng thái yêu cầu. \\
+        \hline
+        Bước suy luận & \texttt{STEP\_STARTED}, \texttt{STEP\_FINISHED} & Đánh dấu mỗi lần mô hình suy luận (\texttt{thinking:<số thứ tự>}) để giao diện hiện trạng thái đang xử lý. \\
+        \hline
+        Nội dung trả lời & \texttt{TEXT\_MESSAGE\_START}, \texttt{TEXT\_MESSAGE\_CONTENT}, \texttt{TEXT\_MESSAGE\_END} & Giao diện ghép các đoạn \texttt{delta} theo \texttt{messageId} để hiển thị câu trả lời khi đang sinh. \\
+        \hline
+        Gọi công cụ & \texttt{TOOL\_CALL\_START}, \texttt{TOOL\_CALL\_ARGS}, \texttt{TOOL\_CALL\_END}, \texttt{TOOL\_CALL\_RESULT} & Dùng chung \texttt{toolCallId} để liên kết tên công cụ, tham số và kết quả. \texttt{TOOL\_CALL\_RESULT} của \texttt{ask\_user} mang \texttt{status: "pending"} để giao diện hiển thị biểu mẫu. \\
+        \hline
+    \end{tabularx}
+    \label{tab:hien-thuc-su-kien-agui}
+\end{table}
+\FloatBarrier
+
+Gin API ghi sự kiện vào nhật ký của lượt chạy trong Redis và dùng Redis pub/sub để chuyển đến tiến trình đang giữ kết nối với giao diện (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Mỗi sự kiện được gửi thành một khung SSE tên \texttt{message}, mang đối tượng JSON trong trường \texttt{data}. Giao diện web dùng \texttt{HttpAgent} của \texttt{@ag-ui/client} để đọc luồng, ví dụ:
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+event: message
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"answer","delta":"2 ngày."}
+
+\end{lstlisting}
+
+\subsubsubsection{Đăng ký công cụ}
+Harness đăng ký ba công cụ của Bảng~\ref{tab:cong-cu-tro-ly-ai} qua một tiện ích mở rộng của Pi, với lược đồ tham số khai báo bằng TypeBox:
+\begin{itemize}
+    \item \texttt{suggest\_itinerary}: gọi \texttt{POST /api/v1/agent/suggest-itinerary} với các trường tùy chọn \texttt{check}, \texttt{days}, \texttt{start\_date}, \texttt{budget\_vnd}, \texttt{must\_visit} và \texttt{avoid}.
+    \item \texttt{faq}: trường \texttt{q}; Gin API tách tệp Markdown FAQ thành các mục và trả tối đa năm mục chứa từ khóa, không phân biệt hoa thường.
+    \item \texttt{ask\_user}: mảng \texttt{questions}, mỗi câu có \texttt{id}, \texttt{prompt}, \texttt{type} (\texttt{text}, \texttt{integer}, \texttt{vnd}, \texttt{date}, \texttt{time}, \texttt{choice}, \texttt{multi\_choice}, \texttt{confirm}, \texttt{place}) và có thể kèm \texttt{options}, \texttt{min}, \texttt{max}. Công cụ không gọi Gin API mà kết thúc lượt hiện tại.
+\end{itemize}
+Hai công cụ gọi Gin API dùng token của lượt chạy; Gin API xác định người gửi và chuyến đi từ token. Khi thành viên gửi biểu mẫu, Gin API kiểm tra câu trả lời và đưa vào lượt chạy mới dưới dạng kết quả của lời gọi \texttt{ask\_user}.
+
+\subsubsubsection{Vòng lặp gọi công cụ lập lịch}
+Hình~\ref{fig:hien-thuc-vong-lap-tool} minh họa hai cách tiếp tục sau lần gọi kiểm tra. Khi nhận \texttt{ready}, mô hình gọi lập lịch ngay trong lượt hiện tại. Khi cần thành viên trả lời biểu mẫu, lượt hiện tại kết thúc. Sau khi nhận câu trả lời, lượt chạy mới bắt đầu và mô hình kiểm tra lại yêu cầu.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        stepbox/.style={draw=black!60, fill=black!4, rounded corners=4pt,
+            align=center, text width=5.0cm, minimum height=1.5cm,
+            inner sep=6pt, font=\small, line width=0.6pt},
+        flow/.style={-stealth, line width=0.9pt, draw=black!80},
+        newturn/.style={flow, dashed},
+        state/.style={font=\footnotesize, inner sep=4pt}
+    ]
+        \node[stepbox] (check) at (-4.4,0)
+            {\textbf{Kiểm tra dữ liệu}\\
+            \texttt{suggest\_itinerary}\\\texttt{check: true}};
+        \node[stepbox] (solve) at (-4.4,-2.7)
+            {\textbf{Yêu cầu lập lịch}\\
+            \texttt{suggest\_itinerary}\\\texttt{check: false}};
+        \node[stepbox] (result) at (-4.4,-5.4)
+            {\textbf{Xử lý kết quả}\\Trình bày phương án, đề nghị nới ràng buộc hoặc báo lỗi};
+        \node[stepbox] (ask) at (4.4,0)
+            {\textbf{Hiển thị biểu mẫu}\\
+            \texttt{ask\_user} kết thúc lượt hiện tại};
+        \node[stepbox] (resume) at (4.4,-2.7)
+            {\textbf{Bắt đầu lượt mới}\\Gin API đưa câu trả lời vào ngữ cảnh};
+
+        % Đi tiếp trong cùng lượt
+        \draw[flow] (check) -- node[state,right] {\texttt{ready}} (solve);
+        \draw[flow] (solve) -- node[state,right]
+            {\texttt{ok}, \texttt{infeasible}, \texttt{error}} (result);
+
+        % Hỏi bổ sung rồi kiểm tra lại ở lượt mới
+        \draw[flow] ([yshift=0.3cm]check.east) -- node[state,above,align=center]
+            {\texttt{needs\_input}\\hoặc \texttt{invalid}} ([yshift=0.3cm]ask.west);
+        \draw[flow] (ask) -- node[state,right] {Thành viên trả lời} (resume);
+        \draw[newturn] (resume.west) -- (0,0 |- resume.west)
+            -- (0,-0.3) -- ([yshift=-0.3cm]check.east);
+    \end{tikzpicture}
+    \caption{Vòng lặp kiểm tra, hỏi bổ sung và gọi bộ giải}
+    \label{fig:hien-thuc-vong-lap-tool}
+\end{figure}
+\FloatBarrier
+
+\subsubsubsection{Dữ liệu trao đổi với công cụ lập lịch}
+Harness chuyển đối tượng \texttt{data} trong phản hồi của Gin API cho mô hình. Cách xử lý từng trạng thái đã nêu ở Bảng~\ref{tab:trang-thai-cong-cu-lap-lich}. Bảng~\ref{tab:hien-thuc-trang-thai-tool} chỉ ra các trường JSON tương ứng.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.5cm}|P{4.4cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Trạng thái} & \textbf{Trường JSON chính} & \textbf{Ghi chú} \\
+        \hline
+        \texttt{needs\_input} & \texttt{missing}, \texttt{known} & Mỗi trường thiếu có mô tả và kiểu để tạo câu hỏi. \\
+        \hline
+        \texttt{invalid} & \texttt{errors}, \texttt{known} & Lỗi có thể kèm \texttt{suggestions}. \\
+        \hline
+        \texttt{ready} & \texttt{input} & Đầu vào đã chuẩn hóa để gửi lại. \\
+        \hline
+        \texttt{ok} & \texttt{plan\_id}, \texttt{days}, \texttt{total\_cost\_vnd} & Mỗi phần tử của \texttt{days} chứa các điểm ghé theo thứ tự trong \texttt{items}. \\
+        \hline
+        \texttt{infeasible} & \texttt{reason}, \texttt{detail}, \texttt{relax} & \texttt{relax} chỉ có khi tồn tại cách nới ràng buộc. \\
+        \hline
+        \texttt{error} & \texttt{code}, \texttt{message} & Harness tạo kết quả này khi lời gọi HTTP đến Gin API lỗi. \\
+        \hline
+    \end{tabularx}
+    \caption{Trường JSON của kết quả công cụ lập lịch}
+    \label{tab:hien-thuc-trang-thai-tool}
+\end{table}
+\FloatBarrier
+
+Ví dụ phản hồi \texttt{ready} ở chế độ kiểm tra, lấy từ dữ liệu kiểm thử của công cụ (hai danh sách địa điểm để trống):
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+{
+  "status": "ready",
+  "input": {
+    "days": 2,
+    "budget_vnd": 900000,
+    "start_date": "2026-12-20",
+    "must_visit": [],
+    "avoid": []
+  },
+  "known": {
+    "days": 2,
+    "budget_vnd": 900000,
+    "start_date": "2026-12-20"
+  }
+}
+\end{lstlisting}
+
+\subsubsubsection{Chuyển dữ liệu cho bộ giải}
+Ở chế độ lập lịch, Gin API kiểm tra lại yêu cầu rồi dựng JSON theo lược đồ \texttt{spip-instance/1} với các khối \texttt{config} (ngân sách, khung ngày), \texttt{party} (thành viên), \texttt{places} (địa điểm ứng viên) và \texttt{travel} (di chuyển). Gin API lưu đầu vào và bản ghi tác vụ vào PostgreSQL, rồi đưa công việc vào hàng đợi Redis. Rust worker chạy chèn tham lam hoặc ALNS theo cấu hình và chỉ xuất phương án được bộ đánh giá chấp nhận. Gin API lưu kết quả và trả về cho Harness qua công cụ.
+
+\subsubsubsection{Dựng và rút gọn ngữ cảnh}
+Gin API lấy lịch sử yêu cầu hệ thống theo hội thoại và người gửi. Khi ngữ cảnh vượt ngưỡng ở Bảng~\ref{tab:hien-thuc-gioi-han-ai}, Gin API tách các lượt cũ khỏi phần gần nhất. Harness gửi phần cũ cùng bản tóm tắt trước đó đến mô hình trong một lần gọi riêng, không cấp công cụ, và Gin API lưu bản tóm tắt mới. Chỉ ba lượt gần nhất giữ đủ kết quả công cụ. Ở các lượt cũ hơn, một phương án lập được chỉ còn mã, số ngày và tổng chi phí; chi tiết phương án chỉ lưu trong PostgreSQL.
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{\number\value{tocdepth}}}

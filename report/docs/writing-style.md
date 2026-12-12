@@ -146,3 +146,11 @@ Không dùng "dịch vụ Gin", "dịch vụ Rust" hoặc "dịch vụ tính to�
 **Sau:** ba câu.
 
 > Trên thực tế, việc lập kế hoạch thường diễn ra theo một khuôn mẫu quen thuộc. Một thành viên đứng ra tổng hợp, lần lượt mở ứng dụng bản đồ để ước lượng đường đi, trang đánh giá để chọn quán ăn và bảng tính để ghi các khoản chi. Người này còn phải đọc lại vài trăm tin nhắn trong nhóm chat để gom mong muốn của từng người, rồi tự ghép các thông tin rời rạc đó thành một lịch trình.
+
+## 11. Phần thiết kế và hiện thực AI
+
+- Tham khảo cách tổ chức của báo cáo mẫu HK251-DAGD1-332. Dẫn người đọc từ vai trò của thành phần đến luồng xử lý, rồi minh họa cấu trúc dữ liệu ở những chỗ cần đối chiếu.
+- Trong phần **Thiết kế AI**, giải thích phần việc của LLM, Backend và bộ giải, lý do chọn cách tổ chức prompt và cách các thành phần phối hợp. Có thể nêu tên công cụ như `suggest_itinerary`, `ask_user` và `faq` để mô tả giao diện. Tóm tắt mục đích, ngữ cảnh và đầu ra của bốn nhóm chỉ dẫn, rồi dẫn sang phụ lục để đọc toàn văn.
+- Trong phần **Hiện thực AI**, mô tả từ mã nguồn và cấu hình đang dùng. Dùng sơ đồ cho vòng lặp gọi công cụ, bảng cho trạng thái và trường JSON, cùng một đoạn dữ liệu mẫu khi cần cho thấy cấu trúc thực tế. Nêu rõ điểm kết thúc lượt khi hiển thị biểu mẫu và cách lượt tiếp theo nhận câu trả lời. Phân biệt đầu vào do LLM gửi với bài toán có cấu trúc mà Backend dựng cho Rust worker.
+- Khi trình bày AG-UI và SSE, mô tả sự kiện mà Harness tạo, cách Gin API truyền sự kiện và cách giao diện cập nhật nội dung. Viết đầy đủ thuật ngữ ở lần xuất hiện đầu tiên trong báo cáo. Ở các mục sau, dùng tên viết tắt và tham chiếu về mục giải thích nếu cần.
+- Ghi rõ phạm vi của từng khẳng định về cấu hình đang dùng, phương án thiết kế và kiểm chứng nghiên cứu. Với JSON minh họa, lấy tên trường từ lược đồ và giá trị mẫu từ dữ liệu kiểm thử khi có. Diễn giải `ready` là đủ điều kiện để gọi lập lịch và `ok` là đã nhận phương án.
