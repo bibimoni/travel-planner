@@ -1,6 +1,6 @@
 # spip-rs (vendored)
 
-`solver/` is copied verbatim from the research repository on branch `LLM-research`:
+`solver/` is vendored from the research repository on branch `LLM-research`:
 
 - branch: `LLM-research`
 - commit: `b2c1181` (`update report`), the tip of `LLM-research` when this was copied
@@ -28,12 +28,12 @@ Source fetch: Overpass API, 2026-08-26 (see data/PROVENANCE.md).
 
 ## Changes made to the copied files
 
-Behaviour is unchanged; only what the worker needs is different:
+Worker integration and ticket-local extensions to the copied core:
 
 | file | change |
 |---|---|
 | `mod.rs` (new) | declares the three copied modules under `crate::solver` |
-| `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` now delegates to a new `Instance::load_json`, so the instance can arrive in a Redis job instead of a file. `RawInstance::validate` and every other line are as copied |
-| `eval.rs` | module path only (`crate::model` → `crate::solver::model`); it is the worker's feasibility gate, untouched |
+| `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` delegates to `Instance::load_json`, so the instance can arrive in a Redis job; adds optional `party.max_leg_minutes` for ticket 02 |
+| `eval.rs` | module path (`crate::model` → `crate::solver::model`); also rejects outbound, inter-stop, return-to-base and relocation legs above `max_leg_minutes`; insertion inherits this feasibility rule |
 | `search.rs` | module paths; the `indicatif` progress bar is removed (no terminal under Compose) — `alns_solve` keeps its `progress` flag but no longer draws; and two lint cleanups that remove dead stores of `cur_ev`/`cur_aug` and a `mut` that was never needed, which never fed back into a decision |
 | `main.rs` | not copied: the worker owns the entry point (`src/main.rs`) |

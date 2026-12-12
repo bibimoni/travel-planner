@@ -100,12 +100,13 @@ func (ac *AgentController) SuggestItinerary() gin.HandlerFunc {
 }
 
 type agentSuggestRequest struct {
-	Days      *int     `json:"days"`
-	BudgetVND *int64   `json:"budget_vnd"`
-	StartDate string   `json:"start_date"`
-	MustVisit []string `json:"must_visit"`
-	Avoid     []string `json:"avoid"`
-	Check     bool     `json:"check"`
+	Days          *int     `json:"days"`
+	BudgetVND     *int64   `json:"budget_vnd"`
+	MaxLegMinutes *float64 `json:"max_leg_minutes"`
+	StartDate     string   `json:"start_date"`
+	MustVisit     []string `json:"must_visit"`
+	Avoid         []string `json:"avoid"`
+	Check         bool     `json:"check"`
 }
 
 func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
@@ -118,8 +119,8 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 		return nil, err
 	}
 	return &usecase.AgentSuggestInput{
-		Run: run, Days: req.Days, BudgetVND: req.BudgetVND, StartDate: req.StartDate,
-		MustVisit: req.MustVisit, Avoid: req.Avoid, Check: req.Check,
+		Run: run, Days: req.Days, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
+		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid, Check: req.Check,
 	}, nil
 }
 
@@ -132,11 +133,12 @@ type agentFieldErrorResponse struct {
 }
 
 type agentReadyInputResponse struct {
-	Days      int      `json:"days"`
-	BudgetVND int64    `json:"budget_vnd"`
-	StartDate string   `json:"start_date"`
-	MustVisit []string `json:"must_visit"`
-	Avoid     []string `json:"avoid"`
+	Days          int      `json:"days"`
+	BudgetVND     int64    `json:"budget_vnd"`
+	MaxLegMinutes *float64 `json:"max_leg_minutes,omitempty"`
+	StartDate     string   `json:"start_date"`
+	MustVisit     []string `json:"must_visit"`
+	Avoid         []string `json:"avoid"`
 }
 
 type agentSuggestResponse struct {
@@ -169,8 +171,8 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 	}
 	if out.Input != nil {
 		presented.Input = &agentReadyInputResponse{
-			Days: out.Input.Days, BudgetVND: out.Input.BudgetVND, StartDate: out.Input.StartDate,
-			MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
+			Days: out.Input.Days, BudgetVND: out.Input.BudgetVND, MaxLegMinutes: out.Input.MaxLegMinutes,
+			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
 		}
 	}
 	if out.Status == "ok" {

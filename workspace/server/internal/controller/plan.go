@@ -109,11 +109,12 @@ func (pc *PlanController) GetPlan() gin.HandlerFunc {
 // ── Input: request → use-case input.
 
 type suggestPlanRequest struct {
-	Days      int      `json:"days"`
-	BudgetVND int64    `json:"budget_vnd"`
-	StartDate string   `json:"start_date"`
-	MustVisit []string `json:"must_visit"`
-	Avoid     []string `json:"avoid"`
+	Days          int      `json:"days"`
+	BudgetVND     int64    `json:"budget_vnd"`
+	MaxLegMinutes *float64 `json:"max_leg_minutes"`
+	StartDate     string   `json:"start_date"`
+	MustVisit     []string `json:"must_visit"`
+	Avoid         []string `json:"avoid"`
 }
 
 type keepPlanRequest struct {
@@ -134,8 +135,8 @@ func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
 	}
 	return &usecase.SuggestPlanInput{
 		UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
-		Days: req.Days, BudgetVND: req.BudgetVND, StartDate: req.StartDate,
-		MustVisit: req.MustVisit, Avoid: req.Avoid,
+		Days: req.Days, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
+		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 	}, nil
 }
 

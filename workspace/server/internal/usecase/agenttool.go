@@ -37,21 +37,23 @@ type (
 	}
 
 	AgentSuggestInput struct {
-		Run       model.RunPrincipal
-		Days      *int
-		BudgetVND *int64
-		StartDate string
-		MustVisit []string
-		Avoid     []string
-		Check     bool
+		Run           model.RunPrincipal
+		Days          *int
+		BudgetVND     *int64
+		MaxLegMinutes *float64
+		StartDate     string
+		MustVisit     []string
+		Avoid         []string
+		Check         bool
 	}
 
 	AgentReadyInput struct {
-		Days      int
-		BudgetVND int64
-		StartDate string
-		MustVisit []string
-		Avoid     []string
+		Days          int
+		BudgetVND     int64
+		MaxLegMinutes *float64
+		StartDate     string
+		MustVisit     []string
+		Avoid         []string
 	}
 
 	AgentSuggestOutput struct {
@@ -185,8 +187,11 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if err != nil {
 		return nil, err
 	}
-	prepared := &AgentReadyInput{StartDate: strings.TrimSpace(in.StartDate)}
+	prepared := &AgentReadyInput{StartDate: strings.TrimSpace(in.StartDate), MaxLegMinutes: in.MaxLegMinutes}
 	known := map[string]any{}
+	if in.MaxLegMinutes != nil {
+		known["max_leg_minutes"] = *in.MaxLegMinutes
+	}
 	missing := []AgentMissingField{}
 	invalid := []AgentFieldError{}
 	if in.Days == nil {
@@ -259,8 +264,8 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 
 	out, err := u.plans.Suggest(ctx, &SuggestPlanInput{
 		UserID: in.Run.UserID, TripID: in.Run.TripID, RequestID: in.Run.RequestID,
-		Days: prepared.Days, BudgetVND: prepared.BudgetVND, StartDate: prepared.StartDate,
-		MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
+		Days: prepared.Days, BudgetVND: prepared.BudgetVND, MaxLegMinutes: prepared.MaxLegMinutes,
+		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
 	})
 	if err != nil {
 		if outcome, ok := agentPlanOutcome(err); ok {

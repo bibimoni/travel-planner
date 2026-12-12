@@ -54,9 +54,10 @@ type solverConfig struct {
 }
 
 type solverParty struct {
-	Members      []solverMember     `json:"members"`
-	Normalizers  map[string]float64 `json:"normalizers"`
-	FatigueLimit map[string]float64 `json:"fatigue_limit"`
+	Members       []solverMember     `json:"members"`
+	Normalizers   map[string]float64 `json:"normalizers"`
+	FatigueLimit  map[string]float64 `json:"fatigue_limit"`
+	MaxLegMinutes *float64           `json:"max_leg_minutes,omitempty"`
 }
 
 type solverMember struct {
@@ -174,11 +175,12 @@ type InstanceInput struct {
 // PlanMember is one person the plan serves, with the preferences the builder resolved
 // for them (trip yêu cầu cá nhân first, then their profile).
 type PlanMember struct {
-	UserID     string
-	Pace       string
-	PlaceTypes []string
-	Activities []string
-	Avoid      []string
+	UserID        string
+	Pace          string
+	MaxLegMinutes *float64
+	PlaceTypes    []string
+	Activities    []string
+	Avoid         []string
 }
 
 // BuildInstance turns the nhóm's members and the seeded places into the solver's
@@ -277,10 +279,16 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	for _, place := range in.Request.MustVisit {
 		mustVisit[place] = true
 	}
-	instance.Party = solverParty{Normalizers: map[string]float64{}, FatigueLimit: map[string]float64{}}
+	instance.Party = solverParty{
+		Normalizers: map[string]float64{}, FatigueLimit: map[string]float64{}, MaxLegMinutes: in.Request.MaxLegMinutes,
+	}
 	for _, member := range in.Members {
 		instance.Party.Members = append(instance.Party.Members, solverMember{ID: member.UserID, Weight: weight})
 		instance.Party.FatigueLimit[member.UserID] = in.Defaults.fatigueLimit(member.Pace)
+		if member.MaxLegMinutes != nil &&
+			(instance.Party.MaxLegMinutes == nil || *member.MaxLegMinutes < *instance.Party.MaxLegMinutes) {
+			instance.Party.MaxLegMinutes = member.MaxLegMinutes
+		}
 	}
 
 	instance.Places = make([]solverPlace, 0, len(places))

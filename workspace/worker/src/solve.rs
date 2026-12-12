@@ -52,6 +52,9 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             metadata,
         );
         let diagnosis = diagnose(&instance, config);
+        if diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
+            output.reason = Some("nới giới hạn quãng di chuyển".into());
+        }
         output.constraint = Some(diagnosis.constraint);
         output.relax = diagnosis.relax;
         return Ok(output);
@@ -94,6 +97,16 @@ fn diagnose(instance: &Instance, config: &SolverConfig) -> Diagnosis {
             constraint: InfeasibleConstraint::Time,
             relax: vec![Relaxation {
                 field: "days".into(),
+                to: Some(required),
+                drop: None,
+            }],
+        };
+    }
+    if let Some(required) = max_leg_relaxation(instance, config.seed) {
+        return Diagnosis {
+            constraint: InfeasibleConstraint::MaxLegMinutes,
+            relax: vec![Relaxation {
+                field: "max_leg_minutes".into(),
                 to: Some(required),
                 drop: None,
             }],
@@ -177,6 +190,26 @@ fn extend_to_days(instance: &mut Instance, days: usize) {
         }
     }
     instance.config.days = days;
+}
+
+fn max_leg_relaxation(instance: &Instance, seed: u64) -> Option<i64> {
+    instance.max_leg_minutes?;
+    let mut relaxed = instance.clone();
+    relaxed.max_leg_minutes = None;
+    let (_, _, eval) = search::greedy_solve(&relaxed, seed);
+    if !eval.feasible {
+        return None;
+    }
+    let longest = eval.days.iter().enumerate().fold(0.0_f64, |longest, (index, day)| {
+        let mut previous = relaxed.config.day_start_abs[index];
+        let mut day_longest = longest;
+        for visit in &day.visits {
+            day_longest = day_longest.max(visit.arrive - previous);
+            previous = visit.depart;
+        }
+        day_longest.max(day.arrive_end - previous)
+    });
+    Some(longest.ceil() as i64)
 }
 
 fn must_visit_relaxation(instance: &Instance, seed: u64) -> Option<String> {

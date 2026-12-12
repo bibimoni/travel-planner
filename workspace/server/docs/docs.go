@@ -3363,6 +3363,9 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "max_leg_minutes": {
+                    "type": "number"
+                },
                 "must_visit": {
                     "type": "array",
                     "items": {
@@ -3391,6 +3394,9 @@ const docTemplate = `{
                 },
                 "days": {
                     "type": "integer"
+                },
+                "max_leg_minutes": {
+                    "type": "number"
                 },
                 "must_visit": {
                     "type": "array",
@@ -4060,6 +4066,9 @@ const docTemplate = `{
                 },
                 "days": {
                     "type": "integer"
+                },
+                "max_leg_minutes": {
+                    "type": "number"
                 },
                 "must_visit": {
                     "type": "array",
