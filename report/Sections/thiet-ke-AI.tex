@@ -75,6 +75,71 @@ Thiết kế dùng Auto Router của OpenRouter để lựa chọn mô hình the
 \end{table}
 \FloatBarrier
 
+\subsubsubsection{Khảo sát và chọn mô hình ứng viên}
+\label{sec:khao-sat-mo-hinh}
+Auto Router không công bố danh sách mô hình cố định. Tài liệu của OpenRouter chỉ nêu rằng một mô hình quyết định nhanh đánh giá yêu cầu, sau đó chính sách định tuyến cân đối đánh giá này với giá, trạng thái bộ đệm và điểm chuẩn để chọn mô hình cùng mức độ suy luận~\cite{openrouter-auto}. Vì vậy, nhóm không để Auto Router chọn trong toàn bộ danh mục. Nhóm giới hạn tập mô hình được phép bằng tùy chọn \texttt{allowed\_models} của plugin \texttt{auto-router}; danh sách này là ràng buộc cứng, và nếu không còn mô hình hợp lệ thì yêu cầu trả mã 404~\cite{openrouter-auto}. Do đó, việc cần quyết định là danh sách được phép, mô hình ưu tiên và các mô hình dự phòng.
+
+Cách chọn theo hai bước, như nhóm HK251 đã làm khi chọn mô hình AI cho TravelEZ: suy ra tiêu chí bắt buộc từ dữ liệu đầu vào của hệ thống, rồi đối chiếu thông số của từng mô hình với các tiêu chí đó. Khác với TravelEZ, HarmoTrek không cần cửa sổ ngữ cảnh trên 500.000 token hay xử lý video gốc. Bộ giải, không phải mô hình, chọn địa điểm và sắp thứ tự, nên mô hình không nhận danh sách hàng trăm điểm tham quan. Theo cấu hình Harness hiện tại, một lượt chạy gọi tối đa 8 lần công cụ và tổng token đầu vào cùng đầu ra không vượt 200.000. Từ đó nhóm xác lập bốn tiêu chí bắt buộc.
+\begin{enumerate}
+    \item \textbf{Hỗ trợ gọi công cụ và đầu ra có cấu trúc.} Harness có ba công cụ (\texttt{ask\_user}, \texttt{faq}, \texttt{suggest\_itinerary}) với lược đồ tham số cố định. Mô hình phải khai báo hỗ trợ \texttt{tools} và \texttt{structured\_outputs} trên OpenRouter.
+    \item \textbf{Cửa sổ ngữ cảnh từ 200.000 token trở lên.} Ngưỡng này bằng giới hạn token của một lượt chạy, nên mọi yêu cầu đơn lẻ đều nằm trong ngữ cảnh.
+    \item \textbf{Có chế độ suy luận cấu hình được.} Mô hình cần tuân thủ quy trình nhiều bước trong chỉ dẫn hệ thống, như gọi \texttt{suggest\_itinerary} trước rồi mới hỏi các trường còn thiếu.
+    \item \textbf{Chi phí cho một lượt chạy xấu nhất thấp.} Giả định lượt chạy dùng hết 200.000 token, trong đó 90\% là đầu vào và 10\% là đầu ra. Giả định này là giả định của nhóm, chưa đo từ lưu lượng thực.
+\end{enumerate}
+
+Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} đối chiếu các mô hình ứng viên theo bốn tiêu chí này. Thông số lấy từ API danh mục mô hình của OpenRouter ngày 12 tháng 12 năm 2026~\cite{openrouter-models}. Mô hình \texttt{kimi-k3.1-pro} có mặt vì là cấu hình đang chạy ở môi trường phát triển. Claude Sonnet 5.5 được thêm làm mốc mô hình mạnh để so chi phí. Các mô hình còn lại là bản nhỏ hoặc bản nhanh của nhiều nhà cung cấp khác nhau.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Đối chiếu mô hình ứng viên theo thông số niêm yết trên OpenRouter}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|c|c|c|c|}
+        \hline
+        \textbf{Mô hình} & \textbf{Ngữ cảnh} & \textbf{Tools, cấu trúc, suy luận} & \textbf{Giá vào/ra} & \textbf{Chi phí lượt xấu nhất} \\
+        \hline
+        DeepSeek V4.1 Flash & 1.048.576 & Có & 0,05 / 0,48 & 0,019 \\
+        \hline
+        GLM 5.3 Flash & 1.048.576 & Có & 0,074 / 0,24 & 0,018 \\
+        \hline
+        Claude Haiku 5.5 & 1.000.000 & Có & 0,10 / 0,50 & 0,028 \\
+        \hline
+        Qwen3.8 Flash & 1.000.000 & Có & 0,15 / 0,47 & 0,036 \\
+        \hline
+        GPT-5.6 Luna & 1.050.000 & Có & 0,20 / 1,20 & 0,060 \\
+        \hline
+        Kimi K3.1 Pro & 1.048.576 & Có & 0,253 / 8,10 & 0,208 \\
+        \hline
+        Gemini 3.8 Flash & 1.048.576 & Có & 0,825 / 4,125 & 0,231 \\
+        \hline
+        Claude Sonnet 5.5 (mốc) & 1.000.000 & Có & 2,00 / 10,00 & 0,560 \\
+        \hline
+    \end{tabularx}
+    \label{tab:so-sanh-mo-hinh-ung-vien}
+\end{table}
+\FloatBarrier
+
+Giá tính bằng đô la Mỹ cho một triệu token; chi phí lượt xấu nhất tính bằng đô la theo giả định ở tiêu chí thứ tư. Giá của Claude Haiku 5.5 và GPT-5.6 Luna tăng khi đầu vào vượt ngưỡng 100.000 và 272.000 token; bảng dùng giá thấp vì ngữ cảnh thực tế của một yêu cầu nhỏ hơn nhiều so với giới hạn cả lượt.
+
+Cả tám mô hình đều đạt hai tiêu chí về ngữ cảnh và tính năng, nên hai tiêu chí này không phân biệt được ứng viên; chúng chỉ loại các mô hình cũ có ngữ cảnh nhỏ hoặc không hỗ trợ công cụ. Điểm phân biệt còn lại là chi phí và chất lượng. Về chi phí, nhóm bốn mô hình nhỏ (DeepSeek V4.1 Flash, GLM 5.3 Flash, Claude Haiku 5.5 và Qwen3.8 Flash) rẻ hơn Kimi K3.1 Pro và Gemini 3.8 Flash khoảng sáu đến mười hai lần mỗi lượt, và rẻ hơn mốc Sonnet 5.5 khoảng mười lăm đến ba mươi lần. Hầu hết token của một lượt là đầu vào, nên chênh lệch giữa các mô hình chủ yếu đến từ đơn giá cả hai chiều: Kimi K3.1 Pro có giá đầu vào thấp nhưng giá đầu ra cao hơn giá đầu ra của Claude Haiku 5.5 khoảng mười sáu lần.
+
+Về chất lượng, các thông số niêm yết không cho biết mô hình trả lời tiếng Việt tốt đến đâu, gọi đúng công cụ với tham số đúng đến đâu, hay có tuân thủ quy trình trong chỉ dẫn hệ thống không. Nhóm chưa đo các điểm này, nên chưa đưa kết luận về chất lượng vào bảng. Việc chốt mô hình dựa trên kế hoạch đo ở cuối mục.
+
+\subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
+\label{sec:quyet-dinh-mo-hinh}
+Từ Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien}, nhóm đề xuất tập mô hình được phép cho Auto Router gồm bốn mô hình: Claude Haiku 5.5, GPT-5.6 Luna, DeepSeek V4.1 Flash và Qwen3.8 Flash. GLM 5.3 Flash cùng nhóm chi phí thấp nhưng chưa vào tập đo để giữ số mô hình cần kiểm thử ở mức nhỏ; nhóm có thể bổ sung sau. Kimi K3.1 Pro và Gemini 3.8 Flash bị loại khỏi tập này vì chi phí mỗi lượt cao gấp khoảng ba đến mười ba lần mà thông số niêm yết không cho thấy lợi thế đủ lớn. Hai mô hình này vẫn là đối chứng khi đo, vì Kimi K3.1 Pro là mô hình đang chạy ở môi trường phát triển. Sonnet 5.5 chỉ dùng làm mốc chất lượng trong lần đo, không đưa vào tập được phép vì chi phí.
+
+Nhóm chọn thêm cấu hình dự phòng khi chính Auto Router lỗi. Tài liệu của OpenRouter cho biết tham số \texttt{models} thử lần lượt từng mô hình theo thứ tự khi mô hình trước trả lỗi, gồm lỗi vượt ngữ cảnh, giới hạn tần suất và ngừng dịch vụ~\cite{openrouter-fallbacks}. Tài liệu Auto Router lại khuyến cáo không gộp \texttt{openrouter/auto} với bộ định tuyến khác trong cùng một yêu cầu~\cite{openrouter-auto}. Vì vậy, nhóm không đặt Auto Router vào danh sách dự phòng. Khi yêu cầu qua Auto Router thất bại, Harness gửi lại yêu cầu với danh sách mô hình cố định theo thứ tự dưới đây. Nhóm chọn thứ tự theo hai nguyên tắc: các mô hình thuộc nhà cung cấp khác nhau, để một sự cố của một nhà cung cấp không làm hỏng cả chuỗi; mô hình rẻ nhất đứng cuối, để chuỗi dự phòng không phát sinh chi phí đột biến.
+\begin{enumerate}
+    \item \textbf{Mô hình ưu tiên:} Claude Haiku 5.5, có chi phí lượt xấu nhất thuộc nhóm thấp nhất (0,028 đô la) và có đủ ba tính năng bắt buộc.
+    \item \textbf{Dự phòng thứ nhất:} GPT-5.6 Luna, thuộc nhà cung cấp khác và có chi phí lượt xấu nhất bằng khoảng một phần ba của Kimi K3.1 Pro.
+    \item \textbf{Dự phòng thứ hai:} DeepSeek V4.1 Flash, có chi phí lượt xấu nhất thấp (0,019 đô la), nên vẫn dùng được khi hai mô hình trước cùng lỗi.
+\end{enumerate}
+Thứ tự này là đề xuất dựa trên chi phí và sự phân tán nhà cung cấp, chưa dựa trên chất lượng đo được. Thiết kế yêu cầu ghi mô hình thực tế vào mỗi lần chạy, lấy từ trường \texttt{model} trong phản hồi~\cite{openrouter-auto}, để việc đo bên dưới truy ngược được mô hình đã trả lời.
+
+\paragraph{Kế hoạch đo để chốt mô hình (chưa thực hiện)}
+Nhóm dự kiến chạy cùng một bộ hội thoại mẫu bằng tiếng Việt trên Claude Haiku 5.5, GPT-5.6 Luna, DeepSeek V4.1 Flash, Qwen3.8 Flash, cùng hai đối chứng Kimi K3.1 Pro và Gemini 3.8 Flash. Mỗi hội thoại có kết quả đúng đã biết: công cụ cần gọi, tham số cần điền và trường còn thiếu cần hỏi. Bốn đại lượng dự kiến đo gồm tỉ lệ gọi đúng công cụ với tham số hợp lệ theo lược đồ, tỉ lệ tuân thủ quy trình trong chỉ dẫn hệ thống (như không tự điền trường còn thiếu), độ trễ đến token đầu tiên, và số token thực tế của mỗi lượt. Mô hình nào không đạt ngưỡng tỉ lệ gọi đúng công cụ mà nhóm đặt trước khi đo bị loại khỏi \texttt{allowed\_models}. Kết quả chưa có. Khi có, nhóm cập nhật thứ tự ưu tiên và dự phòng nếu kết quả khác với đề xuất trên.
+
 \subsubsubsection{Kiến trúc prompt}
 \label{sec:kien-truc-prompt}
 Tiêu chí của việc thiết kế Prompt cần hạn chế việc mô hình tự tạo lịch trình, tự điền dữ liệu chưa được cung cấp hoặc đặt câu hỏi không liên quan tới các trường còn thiếu. Bên cạnh đó, lịch sử hội thoại kéo dài làm tăng lượng thông tin trong context window, khiến mô hình có thể bỏ sót yêu cầu hoặc nhầm lẫn giữa thông tin cũ và mới. Từ các vấn đề này, nhóm đặt yêu cầu phân biệt chỉ dẫn với dữ liệu, chỉ trả lời theo nguồn của tool và duy trì các thông tin còn hiệu lực của hội thoại.
