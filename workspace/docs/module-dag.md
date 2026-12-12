@@ -30,6 +30,7 @@ graph LR
 
   subgraph adapters
     SolveQueue
+    EmbeddingQueue
   end
 
   subgraph middleware
@@ -82,8 +83,12 @@ graph LR
   ChatService --> MessageUC
 
   RequirementService --> RequirementUC
+  TripService --> RequirementUC
+  PreferenceService --> RequirementUC
   PlaceService --> RequirementUC
   MessageService --> RequirementUC
+  EmbeddingQueue --> PreferenceService
+  EmbeddingQueue --> RequirementService
 
   PollService --> PollUC
   MessageService --> PollUC
