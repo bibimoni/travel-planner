@@ -99,6 +99,46 @@ func TestUC_05_0008_Alternative_DraftDoesNotFeedPlanning(t *testing.T) {
 	}
 }
 
+// TestUC_05_0008_Alternative_DraftPlaceChoicesDoNotFeedPlanning proves both new place-choice
+// paths obey the same confirmed-only rule as the rest of a declaration, through real Gin routes.
+func TestUC_05_0008_Alternative_DraftPlaceChoicesDoNotFeedPlanning(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "declare-draft-choices", "Nháp")
+	requiredID := placeIDNamed(t, app, "0 km")
+	preferredID := placeIDNamed(t, app, "Mural")
+	putDeclaration(t, app, member, map[string]any{
+		"status": "draft", "required_place_ids": []string{requiredID}, "preferred_place_ids": []string{preferredID},
+	})
+	worker.answerFeasible()
+
+	assertChoices := func(mandatory bool, preferredValue float64) {
+		t.Helper()
+		suggested := suggestByButton(t, app, member, map[string]any{
+			"days": 2, "budget_vnd": 1_200_000, "start_date": "2026-12-20",
+		})
+		require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+		foundRequired, foundPreferred := false, false
+		for _, raw := range enqueuedInstance(t, worker)["places"].([]any) {
+			place := raw.(map[string]any)
+			switch place["id"] {
+			case requiredID:
+				foundRequired = true
+				assert.Equal(t, mandatory, place["mandatory"], "only a confirmed required choice is group-mandatory")
+			case preferredID:
+				foundPreferred = true
+				assert.InDelta(t, preferredValue, place["values"].(map[string]any)[member.id], 1e-9,
+					"only a confirmed preferred choice gets preferred_factor")
+			}
+		}
+		require.True(t, foundRequired)
+		require.True(t, foundPreferred)
+	}
+
+	assertChoices(false, 1.0)
+	putDeclaration(t, app, member, map[string]any{"status": "confirmed"})
+	assertChoices(true, 2.0)
+}
+
 // TestUC_05_0008_Alternative_CommandAndFormShareOneDeclaration covers 1.1: both clients write
 // the same owner/trip key rather than separate tab and /khai-bao records.
 func TestUC_05_0008_Alternative_CommandAndFormShareOneDeclaration(t *testing.T) {

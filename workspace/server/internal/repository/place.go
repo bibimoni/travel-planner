@@ -211,15 +211,19 @@ func (r *preferenceRepository) requirement(ctx context.Context, userID, tripID s
 	return placeTypes, activities, avoid, pace, err
 }
 
-// placeChoices reads required and preferred place ids from the trip declaration.
+// placeChoices reads required and preferred place ids only from a confirmed trip declaration.
 func (r *preferenceRepository) placeChoices(ctx context.Context, userID, tripID string) (required, preferred []string, err error) {
 	var rows []struct {
 		PlaceID string `gorm:"column:place_id"`
 		Level   string `gorm:"column:level"`
 	}
 	err = r.db.WithContext(ctx).Table("personal_requirement_places").
-		Select("place_id, level").Where("user_id = ? AND trip_id = ?", userID, tripID).
-		Order("place_id").Scan(&rows).Error
+		Select("personal_requirement_places.place_id, personal_requirement_places.level").
+		Joins(`JOIN personal_requirements ON personal_requirements.user_id = personal_requirement_places.user_id
+			AND personal_requirements.trip_id = personal_requirement_places.trip_id
+			AND personal_requirements.status = 'confirmed'`).
+		Where("personal_requirement_places.user_id = ? AND personal_requirement_places.trip_id = ?", userID, tripID).
+		Order("personal_requirement_places.place_id").Scan(&rows).Error
 	if err != nil {
 		return nil, nil, fmt.Errorf("read personal requirement places: %w", err)
 	}
