@@ -61,6 +61,7 @@ type (
 
 	AgentSuggestOutput struct {
 		Status             string
+		Parameters         *service.PlanParameters
 		Missing            []AgentMissingField
 		Known              map[string]any
 		Errors             []AgentFieldError
@@ -147,23 +148,25 @@ func fieldError(def agentFieldDefinition, rule string, got any, args ...any) Age
 }
 
 type agentToolUsecase struct {
-	faq     service.FAQService
-	plans   PlanUsecase
-	trips   service.TripService
-	members service.MemberService
-	places  service.PlaceService
-	fields  []agentFieldDefinition
+	faq        service.FAQService
+	plans      PlanUsecase
+	parameters service.PlanParameterService
+	trips      service.TripService
+	members    service.MemberService
+	places     service.PlaceService
+	fields     []agentFieldDefinition
 }
 
 func NewAgentToolUsecase(
 	faq service.FAQService,
 	plans PlanUsecase,
+	parameters service.PlanParameterService,
 	trips service.TripService,
 	members service.MemberService,
 	places service.PlaceService,
 	maxDays, maxPlanCount int,
 ) AgentToolUsecase {
-	return &agentToolUsecase{faq: faq, plans: plans, trips: trips, members: members, places: places,
+	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
 		fields: suggestFieldTable(maxDays, maxPlanCount)}
 }
 
@@ -196,75 +199,68 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if err != nil {
 		return nil, err
 	}
-	prepared := &AgentReadyInput{StartDate: strings.TrimSpace(in.StartDate), MaxLegMinutes: in.MaxLegMinutes, PlanCount: service.DefaultPlanCount}
-	known := map[string]any{}
-	if in.MaxLegMinutes != nil {
-		known["max_leg_minutes"] = *in.MaxLegMinutes
+	sender := service.PlanParameterInput{
+		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
+		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
 	}
-	missing := []AgentMissingField{}
+	parameters, err := u.parameters.Build(ctx, trip, sender)
+	if err != nil {
+		return nil, err
+	}
+	known := knownParameters(parameters)
 	invalid := []AgentFieldError{}
-	if in.PlanCount == nil {
-		known["plan_count"] = prepared.PlanCount
-	} else if *in.PlanCount < 1 || *in.PlanCount > u.fields[5].max.(int) {
+	if in.PlanCount != nil && (*in.PlanCount < 1 || *in.PlanCount > u.fields[5].max.(int)) {
 		issue := fieldError(u.fields[5], "OUT_OF_RANGE", *in.PlanCount)
 		if *in.PlanCount > u.fields[5].max.(int) {
 			issue.Suggestions = []string{strconv.Itoa(u.fields[5].max.(int))}
 		}
 		invalid = append(invalid, issue)
-	} else {
-		prepared.PlanCount, known["plan_count"] = *in.PlanCount, *in.PlanCount
+		delete(known, "plan_count")
 	}
-	if in.Days == nil {
-		missing = append(missing, missingField(u.fields[0]))
-	} else if *in.Days < 1 || *in.Days > u.fields[0].max.(int) {
-		invalid = append(invalid, fieldError(u.fields[0], "OUT_OF_RANGE", *in.Days))
-	} else {
-		prepared.Days, known["days"] = *in.Days, *in.Days
-	}
-	if in.BudgetVND == nil {
-		missing = append(missing, missingField(u.fields[1]))
-	} else if *in.BudgetVND <= 0 {
-		invalid = append(invalid, fieldError(u.fields[1], "OUT_OF_RANGE", *in.BudgetVND))
-	} else {
-		prepared.BudgetVND, known["budget_vnd"] = *in.BudgetVND, *in.BudgetVND
-	}
-
-	if prepared.StartDate == "" {
-		if trip.StartDate.IsZero() {
-			missing = append(missing, missingField(u.fields[2]))
-		} else {
-			prepared.StartDate = calendarDate(trip.StartDate).Format(time.DateOnly)
-			known["start_date"] = prepared.StartDate
+	days := 0
+	if value, ok := parameters.Fields["days"].Value.(int); ok {
+		days = value
+		if value < 1 || value > u.fields[0].max.(int) {
+			invalid = append(invalid, fieldError(u.fields[0], "OUT_OF_RANGE", value))
+			delete(known, "days")
 		}
-	} else {
-		parsed, parseErr := time.ParseInLocation(time.DateOnly, prepared.StartDate, tripLocation())
+	}
+	if budget, ok := parameters.Fields["budget_vnd"].Value.(int64); ok && budget <= 0 {
+		invalid = append(invalid, fieldError(u.fields[1], "OUT_OF_RANGE", budget))
+		delete(known, "budget_vnd")
+	}
+	if sender.StartDate != "" {
+		parsed, parseErr := time.ParseInLocation(time.DateOnly, sender.StartDate, tripLocation())
 		if parseErr != nil {
 			invalid = append(invalid, fieldError(u.fields[2], "INVALID_FORMAT", in.StartDate))
-		} else {
-			known["start_date"] = prepared.StartDate
-			if !trip.StartDate.IsZero() && parsed.Before(calendarDate(trip.StartDate)) {
-				invalid = append(invalid, fieldError(u.fields[2], "BEFORE_TRIP", in.StartDate,
-					calendarDate(trip.StartDate).Format(time.DateOnly)))
-			} else if prepared.Days > 0 && !trip.EndDate.IsZero() &&
-				parsed.AddDate(0, 0, prepared.Days-1).After(calendarDate(trip.EndDate)) {
-				invalid = append(invalid, fieldError(u.fields[2], "AFTER_TRIP", in.StartDate,
-					calendarDate(trip.EndDate).Format(time.DateOnly)))
-			}
+			delete(known, "start_date")
+		} else if !trip.StartDate.IsZero() && parsed.Before(calendarDate(trip.StartDate)) {
+			invalid = append(invalid, fieldError(u.fields[2], "BEFORE_TRIP", in.StartDate,
+				calendarDate(trip.StartDate).Format(time.DateOnly)))
+		} else if days > 0 && !trip.EndDate.IsZero() &&
+			parsed.AddDate(0, 0, days-1).After(calendarDate(trip.EndDate)) {
+			invalid = append(invalid, fieldError(u.fields[2], "AFTER_TRIP", in.StartDate,
+				calendarDate(trip.EndDate).Format(time.DateOnly)))
 		}
 	}
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
-	if len(missing) > 0 {
-		return &AgentSuggestOutput{Status: "needs_input", Missing: missing, Known: known}, nil
+	if len(parameters.MissingFields) > 0 {
+		missing := make([]AgentMissingField, 0, len(parameters.MissingFields))
+		for _, field := range parameters.MissingFields {
+			missing = append(missing, missingField(u.field(field)))
+		}
+		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsInput,
+			Parameters: &parameters, Missing: missing, Known: known}, nil
 	}
 
-	prepared.MustVisit, invalid, err = u.resolvePlaces(ctx, "must_visit", in.MustVisit)
+	sender.MustVisit, invalid, err = u.resolvePlaces(ctx, "must_visit", in.MustVisit)
 	if err != nil {
 		return nil, err
 	}
 	var avoidErrors []AgentFieldError
-	prepared.Avoid, avoidErrors, err = u.resolvePlaces(ctx, "avoid", in.Avoid)
+	sender.Avoid, avoidErrors, err = u.resolvePlaces(ctx, "avoid", in.Avoid)
 	if err != nil {
 		return nil, err
 	}
@@ -272,14 +268,20 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
-	if prepared.MustVisit == nil {
-		prepared.MustVisit = []string{}
+	if in.MustVisit == nil {
+		sender.MustVisit = nil
 	}
-	if prepared.Avoid == nil {
-		prepared.Avoid = []string{}
+	if in.Avoid == nil {
+		sender.Avoid = nil
 	}
+	parameters, err = u.parameters.Build(ctx, trip, sender)
+	if err != nil {
+		return nil, err
+	}
+	prepared := readyParameters(parameters)
+	known = knownParameters(parameters)
 	if in.Check {
-		return &AgentSuggestOutput{Status: "ready", Input: prepared, Known: known}, nil
+		return &AgentSuggestOutput{Status: parameters.Status, Parameters: &parameters, Input: prepared, Known: known}, nil
 	}
 
 	out, err := u.plans.Suggest(ctx, &SuggestPlanInput{
@@ -295,6 +297,39 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
+}
+
+func (u *agentToolUsecase) field(name string) agentFieldDefinition {
+	for _, definition := range u.fields {
+		if definition.field == name {
+			return definition
+		}
+	}
+	return agentFieldDefinition{field: name}
+}
+
+func knownParameters(parameters service.PlanParameters) map[string]any {
+	known := map[string]any{"plan_count": parameters.Fields["plan_count"].Value}
+	for _, field := range []string{"days", "budget_vnd", "start_date", "max_leg_minutes"} {
+		if value := parameters.Fields[field].Value; value != nil {
+			known[field] = value
+		}
+	}
+	return known
+}
+
+func readyParameters(parameters service.PlanParameters) *AgentReadyInput {
+	prepared := &AgentReadyInput{
+		Days: parameters.Fields["days"].Value.(int), PlanCount: parameters.Fields["plan_count"].Value.(int),
+		BudgetVND: parameters.Fields["budget_vnd"].Value.(int64), StartDate: parameters.Fields["start_date"].Value.(string),
+		MustVisit: append([]string{}, parameters.Fields["must_visit"].Value.([]string)...),
+		Avoid:     append([]string{}, parameters.Fields["avoid"].Value.([]string)...),
+	}
+	if value := parameters.Fields["max_leg_minutes"].Value; value != nil {
+		minutes := value.(float64)
+		prepared.MaxLegMinutes = &minutes
+	}
+	return prepared
 }
 
 func (u *agentToolUsecase) agentTrip(ctx context.Context, run model.RunPrincipal) (model.Trip, error) {

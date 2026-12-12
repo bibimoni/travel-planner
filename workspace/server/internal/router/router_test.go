@@ -141,6 +141,10 @@ func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.P
 	return nil, nil
 }
 
+func (stubPlans) Parameters(context.Context, *usecase.PlanParametersInput) (*usecase.PlanParametersOutput, error) {
+	return &usecase.PlanParametersOutput{}, nil
+}
+
 func (stubPlans) Keep(context.Context, *usecase.KeepPlanInput) (*usecase.PlanOutput, error) {
 	return nil, nil
 }

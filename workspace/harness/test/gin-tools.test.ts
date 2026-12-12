@@ -129,6 +129,13 @@ test("planning instructions preserve plan_count and report N/M on a shortfall", 
   }
 });
 
+test("planning instructions handle the merged parameter review outcome", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const skill = await readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8");
+  assert.match(skill, /needs_review/);
+  assert.match(skill, /check: false/);
+});
+
 test("410 remains terminal instead of becoming a model tool result", async (t) => {
   await assert.rejects(toolResult(t, { success: false, code: "RUN_GONE", message: "gone" }, 410), (error) => {
     assert.ok(error instanceof HTTPStatusError);

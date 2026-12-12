@@ -44,6 +44,25 @@ func (pc *PlanController) SuggestPlan() gin.HandlerFunc {
 	return Invoke(toSuggestPlanInput, pc.uc.Suggest, writePlan)
 }
 
+// PlanParameters implements UC-05-0010 and UC-07-0001 step 2: the group's current declaration
+// status and merged suggestion parameters without starting a solve.
+//
+//	@Summary	Read the trip's current suggestion parameters
+//	@Tags		plans
+//	@Produce	json
+//	@Param		trip_id	path		string	true	"Trip id (UUID)"
+//	@Success	200		{object}	response.OKBody{data=planParametersResponse}
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/plan-parameters [get]
+func (pc *PlanController) PlanParameters() gin.HandlerFunc {
+	return Invoke(toPlanParametersInput, pc.uc.Parameters, writePlanParameters)
+}
+
 // KeepPlan implements UC-07-0002: the plan joins the chuyến đi's kept list.
 //
 //	@Summary	Keep a suggested itinerary option
@@ -142,6 +161,14 @@ type keepPlanRequest struct {
 	Name string `json:"name"`
 }
 
+func toPlanParametersInput(c *gin.Context) (*usecase.PlanParametersInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	return &usecase.PlanParametersInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID)}, nil
+}
+
 func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
 	principal, err := authPrincipal(c)
 	if err != nil {
@@ -201,6 +228,82 @@ func toGetPlanInput(c *gin.Context) (*usecase.GetPlanInput, error) {
 }
 
 // ── Output: presenter.
+
+type planParameterValueResponse struct {
+	Value  any    `json:"value"`
+	Source string `json:"source"`
+}
+
+type planParameterNoteResponse struct {
+	Field  string `json:"field"`
+	Value  string `json:"value"`
+	Source string `json:"source"`
+}
+
+type planParameterMemberResponse struct {
+	UserID            string                                `json:"user_id"`
+	Name              string                                `json:"name"`
+	Role              string                                `json:"role"`
+	DeclarationStatus string                                `json:"declaration_status"`
+	Source            string                                `json:"source"`
+	Fields            map[string]planParameterValueResponse `json:"fields"`
+	Notes             []planParameterNoteResponse           `json:"notes"`
+}
+
+type planParameterPlaceResponse struct {
+	PlaceID string `json:"place_id"`
+	Name    string `json:"name"`
+	Source  string `json:"source"`
+}
+
+type planParametersResponse struct {
+	Status          string                                `json:"status"`
+	Members         []planParameterMemberResponse         `json:"members"`
+	Fields          map[string]planParameterValueResponse `json:"fields"`
+	RequiredPlaces  []planParameterPlaceResponse          `json:"required_places"`
+	PreferredPlaces []planParameterPlaceResponse          `json:"preferred_places"`
+	MissingFields   []string                              `json:"missing_fields"`
+}
+
+func presentPlanParameters(parameters *usecase.PlanParametersOutput) planParametersResponse {
+	presented := planParametersResponse{
+		Members: []planParameterMemberResponse{}, Fields: map[string]planParameterValueResponse{},
+		RequiredPlaces: []planParameterPlaceResponse{}, PreferredPlaces: []planParameterPlaceResponse{}, MissingFields: []string{},
+	}
+	if parameters == nil {
+		return presented
+	}
+	presented.Status = parameters.Status
+	presented.MissingFields = append(presented.MissingFields, parameters.MissingFields...)
+	for name, field := range parameters.Fields {
+		presented.Fields[name] = planParameterValueResponse{Value: field.Value, Source: field.Source}
+	}
+	for _, member := range parameters.Members {
+		view := planParameterMemberResponse{
+			UserID: member.UserID, Name: member.Name, Role: string(member.Role),
+			DeclarationStatus: member.DeclarationStatus, Source: member.Source,
+			Fields: map[string]planParameterValueResponse{}, Notes: []planParameterNoteResponse{},
+		}
+		for name, field := range member.Fields {
+			view.Fields[name] = planParameterValueResponse{Value: field.Value, Source: field.Source}
+		}
+		for _, note := range member.Notes {
+			view.Notes = append(view.Notes, planParameterNoteResponse{Field: note.Field, Value: note.Value, Source: note.Source})
+		}
+		presented.Members = append(presented.Members, view)
+	}
+	for _, place := range parameters.RequiredPlaces {
+		presented.RequiredPlaces = append(presented.RequiredPlaces, planParameterPlaceResponse{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source})
+	}
+	for _, place := range parameters.PreferredPlaces {
+		presented.PreferredPlaces = append(presented.PreferredPlaces, planParameterPlaceResponse{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source})
+	}
+	return presented
+}
+
+func writePlanParameters(c *gin.Context, out *usecase.PlanParametersOutput) {
+	response.OK(c, presentPlanParameters(out))
+}
 
 type planItemResponse struct {
 	Day        int       `json:"day"`

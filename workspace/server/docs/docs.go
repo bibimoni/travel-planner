@@ -2436,6 +2436,81 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plan-parameters": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Read the trip's current suggestion parameters",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.planParametersResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plans": {
             "get": {
                 "security": [
@@ -3796,6 +3871,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.agentFieldErrorResponse"
                     }
                 },
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/controller.planParameterValueResponse"
+                    }
+                },
                 "found": {
                     "type": "integer"
                 },
@@ -3806,10 +3887,22 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": {}
                 },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMemberResponse"
+                    }
+                },
                 "missing": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.agentMissingFieldResponse"
+                    }
+                },
+                "missing_fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
                     }
                 },
                 "plan_id": {
@@ -3819,6 +3912,12 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.agentPlanResponse"
+                    }
+                },
+                "preferred_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
                     }
                 },
                 "reason": {
@@ -3832,6 +3931,12 @@ const docTemplate = `{
                 },
                 "requested": {
                     "type": "integer"
+                },
+                "required_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
+                    }
                 },
                 "start_date": {
                     "type": "string"
@@ -4410,6 +4515,113 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.planResponse"
                     }
+                }
+            }
+        },
+        "controller.planParameterMemberResponse": {
+            "type": "object",
+            "properties": {
+                "declaration_status": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/controller.planParameterValueResponse"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterNoteResponse"
+                    }
+                },
+                "role": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planParameterNoteResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planParameterPlaceResponse": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planParameterValueResponse": {
+            "type": "object",
+            "properties": {
+                "source": {
+                    "type": "string"
+                },
+                "value": {}
+            }
+        },
+        "controller.planParametersResponse": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/controller.planParameterValueResponse"
+                    }
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMemberResponse"
+                    }
+                },
+                "missing_fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "preferred_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
+                    }
+                },
+                "required_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
+                    }
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },

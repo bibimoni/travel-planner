@@ -22,6 +22,7 @@ graph LR
     PollService
     PlaceService
     PlanService
+    PlanParameterService
     AdjustmentService
     ReferenceTripService
     LedgerService
@@ -106,6 +107,7 @@ graph LR
   FAQService --> AgentToolUC
   RunTokenService --> AgentToolUC
   PlanUC --> AgentToolUC
+  PlanParameterService --> AgentToolUC
   PlaceService --> AgentToolUC
   TripService --> AgentToolUC
   MemberService --> AgentToolUC
@@ -114,6 +116,7 @@ graph LR
   RequirementService --> PlaceUC
 
   PlanService --> PlanUC
+  PlanParameterService --> PlanUC
   TripService --> PlanUC
   MemberService --> PlanUC
   NotificationService --> PlanUC

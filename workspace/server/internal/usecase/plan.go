@@ -16,6 +16,7 @@ import (
 // (UC-07-0002) and Xem chi tiết phương án (UC-07-0004, the view part).
 type PlanUsecase interface {
 	Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanOutput, error)
+	Parameters(ctx context.Context, in *PlanParametersInput) (*PlanParametersOutput, error)
 	Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput, error)
 	ListKept(ctx context.Context, in *ListPlansInput) (*ListPlansOutput, error)
 	Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, error)
@@ -56,6 +57,14 @@ type (
 		PlanID string
 	}
 
+	PlanParametersInput struct {
+		UserID string
+		TripID string
+		Sender service.PlanParameterInput
+	}
+
+	PlanParametersOutput = service.PlanParameters
+
 	PlanOutput struct {
 		Plan               model.Plan
 		Plans              []model.Plan
@@ -71,6 +80,7 @@ type (
 
 type planUsecase struct {
 	plans         service.PlanService
+	parameters    service.PlanParameterService
 	trips         service.TripService
 	members       service.MemberService
 	notifications service.NotificationService
@@ -78,9 +88,22 @@ type planUsecase struct {
 	maxPlanCount  int
 }
 
-func NewPlanUsecase(plans service.PlanService, trips service.TripService, members service.MemberService, notifications service.NotificationService, maxDays, maxPlanCount int) PlanUsecase {
-	return &planUsecase{plans: plans, trips: trips, members: members, notifications: notifications,
+func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, notifications service.NotificationService, maxDays, maxPlanCount int) PlanUsecase {
+	return &planUsecase{plans: plans, parameters: parameters, trips: trips, members: members, notifications: notifications,
 		maxDays: maxDays, maxPlanCount: maxPlanCount}
+}
+
+// Parameters is UC-05-0010's declaration-status view and UC-07-0001's parameter review.
+func (u *planUsecase) Parameters(ctx context.Context, in *PlanParametersInput) (*PlanParametersOutput, error) {
+	trip, err := u.member(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	parameters, err := u.parameters.Build(ctx, trip, in.Sender)
+	if err != nil {
+		return nil, err
+	}
+	return &parameters, nil
 }
 
 // Suggest is UC-07-0001: the member is in an active chuyến đi, so the solver is asked for
