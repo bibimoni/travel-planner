@@ -144,6 +144,7 @@ type agentReadyInputResponse struct {
 }
 
 type agentSuggestResponse struct {
+	*planParametersResponse
 	Status       string                      `json:"status"`
 	Missing      []agentMissingFieldResponse `json:"missing,omitempty"`
 	Known        map[string]any              `json:"known,omitempty"`
@@ -178,6 +179,10 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 	presented := agentSuggestResponse{
 		Status: out.Status, Missing: presentMissingFields(out.Missing), Known: out.Known,
 		Reason: out.Reason, Detail: out.Detail, Relax: out.Relax,
+	}
+	if out.Parameters != nil {
+		parameters := presentPlanParameters(out.Parameters)
+		presented.planParametersResponse = &parameters
 	}
 	for _, issue := range out.Errors {
 		presented.Errors = append(presented.Errors, agentFieldErrorResponse{

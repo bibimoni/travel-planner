@@ -115,6 +115,10 @@ definitions:
         items:
           $ref: '#/definitions/controller.agentFieldErrorResponse'
         type: array
+      fields:
+        additionalProperties:
+          $ref: '#/definitions/controller.planParameterValueResponse'
+        type: object
       found:
         type: integer
       input:
@@ -122,15 +126,27 @@ definitions:
       known:
         additionalProperties: {}
         type: object
+      members:
+        items:
+          $ref: '#/definitions/controller.planParameterMemberResponse'
+        type: array
       missing:
         items:
           $ref: '#/definitions/controller.agentMissingFieldResponse'
+        type: array
+      missing_fields:
+        items:
+          type: string
         type: array
       plan_id:
         type: string
       plans:
         items:
           $ref: '#/definitions/controller.agentPlanResponse'
+        type: array
+      preferred_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
         type: array
       reason:
         type: string
@@ -140,6 +156,10 @@ definitions:
         type: array
       requested:
         type: integer
+      required_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
+        type: array
       start_date:
         type: string
       status:
@@ -517,6 +537,76 @@ definitions:
         items:
           $ref: '#/definitions/controller.planResponse'
         type: array
+    type: object
+  controller.planParameterMemberResponse:
+    properties:
+      declaration_status:
+        type: string
+      fields:
+        additionalProperties:
+          $ref: '#/definitions/controller.planParameterValueResponse'
+        type: object
+      name:
+        type: string
+      notes:
+        items:
+          $ref: '#/definitions/controller.planParameterNoteResponse'
+        type: array
+      role:
+        type: string
+      source:
+        type: string
+      user_id:
+        type: string
+    type: object
+  controller.planParameterNoteResponse:
+    properties:
+      field:
+        type: string
+      source:
+        type: string
+      value:
+        type: string
+    type: object
+  controller.planParameterPlaceResponse:
+    properties:
+      name:
+        type: string
+      place_id:
+        type: string
+      source:
+        type: string
+    type: object
+  controller.planParameterValueResponse:
+    properties:
+      source:
+        type: string
+      value: {}
+    type: object
+  controller.planParametersResponse:
+    properties:
+      fields:
+        additionalProperties:
+          $ref: '#/definitions/controller.planParameterValueResponse'
+        type: object
+      members:
+        items:
+          $ref: '#/definitions/controller.planParameterMemberResponse'
+        type: array
+      missing_fields:
+        items:
+          type: string
+        type: array
+      preferred_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
+        type: array
+      required_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
+        type: array
+      status:
+        type: string
     type: object
   controller.planResponse:
     properties:
@@ -2363,6 +2453,51 @@ paths:
       summary: Add a member directly (temporary, replaced by lời mời)
       tags:
       - trips
+  /api/v1/trips/{trip_id}/plan-parameters:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planParametersResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Read the trip's current suggestion parameters
+      tags:
+      - plans
   /api/v1/trips/{trip_id}/plans:
     get:
       parameters:

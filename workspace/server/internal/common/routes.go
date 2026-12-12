@@ -69,10 +69,11 @@ const (
 
 	PathSuggestItinerary = "/suggest-itinerary"
 
-	PathPlans   = "/plans"
-	PathSuggest = "/suggest"
-	PathKeep    = "/keep"
-	PathPlanID  = "/:" + ParamPlanID
+	PathPlans          = "/plans"
+	PathPlanParameters = "/plan-parameters"
+	PathSuggest        = "/suggest"
+	PathKeep           = "/keep"
+	PathPlanID         = "/:" + ParamPlanID
 
 	// QueryKept narrows the plan list to the kept options.
 	QueryKept = "kept"

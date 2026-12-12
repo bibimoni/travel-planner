@@ -108,12 +108,14 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	passwordResetQueue := platform.NewRedisPasswordResetQueue(redisClient,
 		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, cfg.Auth.PasswordResetQueue.PollInterval)
-	preferenceSvc := service.NewPreferenceService(repository.NewPreferenceProfileRepository(db), embeddingQueue)
+	profileRepo := repository.NewPreferenceProfileRepository(db)
+	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
 	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
 
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
-	memberSvc := service.NewMemberService(repository.NewMemberRepository(db), tripRepo)
+	memberRepo := repository.NewMemberRepository(db)
+	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
 	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc)
 
@@ -140,6 +142,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	planRepo := repository.NewPlanRepository(db)
 	placeRepo := repository.NewPlaceRepository(db)
 	preferenceRepo := repository.NewPreferenceRepository(db)
+	requirementRepo := repository.NewRequirementRepository(db)
+	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo)
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
 	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, tripRepo, solveQueue,
 		service.PlanConfig{
@@ -164,7 +168,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		})
 	placeSvc := service.NewPlaceService(placeRepo)
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
-		service.NewRequirementService(repository.NewRequirementRepository(db), embeddingQueue), preferenceSvc, placeSvc)
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -176,8 +180,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
-	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})
