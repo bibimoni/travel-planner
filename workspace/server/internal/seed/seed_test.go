@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -31,6 +32,20 @@ type seededRow struct {
 	VisitMin     *int
 	Lat          float64
 	Lon          float64
+}
+
+// The importer needs the source's real predicates, not just its synthetic category.
+func TestReadKeepsOSMPredicates(t *testing.T) {
+	state, err := seed.Read(seedFile, moneyUnitVND)
+	require.NoError(t, err)
+	for _, place := range state.Places {
+		if place.Name == "Cầu Thê Húc" {
+			assert.Equal(t, "attraction", place.OSMTags["tourism"])
+			assert.Equal(t, "yes", place.OSMTags["wheelchair"])
+			return
+		}
+	}
+	t.Fatal("Cầu Thê Húc is missing from the seed")
 }
 
 // Integration test on the migrated database (TEST_DATABASE_URL), like internal/repository.
@@ -92,6 +107,12 @@ func TestSeedIsIdempotentAndMatchesTheSource(t *testing.T) {
 		require.NoError(t, json.Unmarshal([]byte(row.OSMTags), &tags))
 		assert.Equal(t, original.Meta.OSMType, tags["osm_type"], original.Name)
 		assert.Equal(t, float64(original.Meta.OSMID), tags["osm_id"], original.Name)
+		if key, value, ok := strings.Cut(original.Meta.CategoryRaw, "="); ok {
+			assert.Equal(t, value, tags[key], original.Name)
+		}
+		if original.Meta.OSMWheelchair != "" {
+			assert.Equal(t, original.Meta.OSMWheelchair, tags["wheelchair"], original.Name)
+		}
 		assert.Equal(t, state.Provenance.License, place.ODbLLicense)
 		assert.Equal(t, "https://opendatacommons.org/licenses/odbl/1-0/", place.ODbLLicenseURL)
 	}
@@ -203,8 +224,10 @@ type sourcePlace struct {
 	Lon      float64            `json:"lon"`
 	Windows  map[string][][]int `json:"windows"`
 	Meta     struct {
-		OSMType string `json:"osm_type"`
-		OSMID   int64  `json:"osm_id"`
+		OSMType       string `json:"osm_type"`
+		OSMID         int64  `json:"osm_id"`
+		CategoryRaw   string `json:"category_raw"`
+		OSMWheelchair string `json:"osm_wheelchair"`
 	} `json:"meta"`
 }
 

@@ -526,9 +526,10 @@ func TestUC_07_0001_Exception_MissingParameters(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, suggested.code())
 }
 
-// TestUC_07_0001_Extra_InstanceCarriesTheNhomsPreferences asserts the enqueued instance:
-// equal member weights, the preferences of every member, the trip's own budget and days.
-func TestUC_07_0001_Extra_InstanceCarriesTheNhomsPreferences(t *testing.T) {
+// TestUC_07_0001_Extra_InstanceUsesNeutralValuesAndPlaceChoices proves the enqueued
+// values: category/activity/avoid keywords add no bonus, preferred gets the configured
+// multiplier for its member only, and a personal required place remains mandatory.
+func TestUC_07_0001_Extra_InstanceUsesNeutralValuesAndPlaceChoices(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	leader := seedRequestUser(t, app, "plan-instance", "Tú")
 	member := addTripMember(t, app, leader, "plan-instance-2", "Vy")
@@ -536,8 +537,15 @@ func TestUC_07_0001_Extra_InstanceCarriesTheNhomsPreferences(t *testing.T) {
 		VALUES (?, ?, 800000, 'relaxed', 'confirmed')`, member.id, leader.tripID).Error)
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_place_types (user_id, trip_id, place_type)
 		VALUES (?, ?, 'art')`, member.id, leader.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_activities (user_id, trip_id, activity)
+		VALUES (?, ?, 'history')`, member.id, leader.tripID).Error)
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_avoid_items (user_id, trip_id, avoid_item)
 		VALUES (?, ?, 'leisure')`, member.id, leader.tripID).Error)
+	preferredID := placeIDNamed(t, app, "Mural")
+	requiredID := placeIDNamed(t, app, "0 km")
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
+		VALUES (?, ?, ?, 'preferred'), (?, ?, ?, 'required')`,
+		member.id, leader.tripID, preferredID, member.id, leader.tripID, requiredID).Error)
 	worker.answerFeasible()
 
 	suggested := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 1200000, "start_date": "2026-12-20"})
@@ -549,64 +557,30 @@ func TestUC_07_0001_Extra_InstanceCarriesTheNhomsPreferences(t *testing.T) {
 	require.Len(t, members, 2, "one party member per active nhóm member")
 	assert.InDelta(t, 0.5, members[0].(map[string]any)["weight"], 1e-9)
 	assert.InDelta(t, 0.5, members[1].(map[string]any)["weight"], 1e-9)
+	assert.InDelta(t, 710.4, party["fatigue_limit"].(map[string]any)[member.id], 1e-9)
 
-	limits := party["fatigue_limit"].(map[string]any)
-	assert.InDelta(t, 710.4, limits[member.id], 1e-9, "the member's travel_pace reaches the solver")
-
-	// A member's avoid list lowers only that member's value; the preferred type raises it
-	// for the member who named it. Neither touches anybody else's place list.
+	poiCount := 0
 	for _, raw := range instance["places"].([]any) {
 		place := raw.(map[string]any)
-		if place["category"] != "leisure" {
+		if place["kind"] == "base" {
 			continue
 		}
+		poiCount++
 		values := place["values"].(map[string]any)
-		assert.InDelta(t, 0.0, values[member.id], 1e-9, "Vy ruled that place type out")
+		assert.InDelta(t, 1.0, values[leader.id], 1e-9, "every POI is neutral for Tú")
+		expected := 1.0
+		if place["id"] == preferredID {
+			expected = 2.0 // plans.defaults.value_weights.preferred_factor
+		}
+		assert.InDelta(t, expected, values[member.id], 1e-9,
+			"only Vy's explicit preferred place is boosted; keyword lists have no effect")
+		assert.Equal(t, place["id"] == requiredID, place["mandatory"], "required stays mandatory")
 	}
-	values := placeValuesOf(t, instance)
-	assert.True(t, hasValueAbove(values, "art", member.id, 1.0), "the art place is worth more to Vy")
-	assert.False(t, hasValueAbove(values, "art", leader.id, 1.0), "and no more to Tú, who named nothing")
+	assert.Positive(t, poiCount)
 
 	config := instance["config"].(map[string]any)
 	assert.InDelta(t, 1200.0, config["money_budget"], 1e-9)
 	assert.InDelta(t, 2, config["days"], 1e-9)
-}
-
-// TestUC_07_0001_Extra_OneMembersAvoidListIsNotTheNhoms is UC-07-0001 step 2 read plainly:
-// a member's own avoid list lowers only that member's value of a place, so the place stays
-// in the instance for the members who did not rule it out.
-func TestUC_07_0001_Extra_OneMembersAvoidListIsNotTheNhoms(t *testing.T) {
-	app, _, worker := newPlanApp(t)
-	leader := seedRequestUser(t, app, "avoid-leader", "Xuân")
-	member := addTripMember(t, app, leader, "avoid-member", "Yến")
-	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, travel_pace, status)
-		VALUES (?, ?, 'normal', 'confirmed')`, member.id, leader.tripID).Error)
-	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_avoid_items (user_id, trip_id, avoid_item)
-		VALUES (?, ?, 'leisure')`, member.id, leader.tripID).Error)
-	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, travel_pace, status)
-		VALUES (?, ?, 'normal', 'confirmed')`, leader.id, leader.tripID).Error)
-	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_place_types (user_id, trip_id, place_type)
-		VALUES (?, ?, 'leisure')`, leader.id, leader.tripID).Error)
-	worker.answerFeasible()
-
-	suggested := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20"})
-	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
-
-	instance := enqueuedInstance(t, worker)
-	leisurePlaces := 0
-	for _, raw := range instance["places"].([]any) {
-		place := raw.(map[string]any)
-		if place["category"] != "leisure" {
-			continue
-		}
-		leisurePlaces++
-		values := place["values"].(map[string]any)
-		assert.InDelta(t, 0.0, values[member.id], 1e-9,
-			"Yến ruled the place out, so it is worth nothing to her")
-		assert.Greater(t, values[leader.id].(float64), 1.0,
-			"Xuân prefers that place type and never avoided it")
-	}
-	assert.Positive(t, leisurePlaces, "Yến's avoid list must not remove the place from the whole nhóm")
 }
 
 // TestUC_07_0001_Extra_MoneyUnitIsTheWorkersOwn proves the builder converts đồng with the
