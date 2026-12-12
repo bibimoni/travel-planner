@@ -29,9 +29,8 @@ const MaxPlanDays = 7
 type PlanRequest struct {
 	Days      int
 	BudgetVND int64
-	// MustVisit places are mandatory for the whole nhóm; Avoid places are removed from the
-	// instance. A member's own avoid list is theirs alone: it only lowers that member's
-	// value of a place, never removing it for anyone else (UC-07-0001 step 2).
+	// MustVisit places are mandatory for the whole nhóm; Avoid place ids are removed from
+	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
 	Avoid     []string
 }
@@ -55,12 +54,13 @@ type PlanMember struct {
 	Role        MemberRole
 	// Pace is travel_pace, used to pick the fatigue limit.
 	Pace string
-	// PlaceTypes, Activities and Avoid hold the member's preference keywords.
+	// PlaceTypes, Activities and Avoid hold the member's declared preference keywords.
 	PlaceTypes []string
 	Activities []string
 	Avoid      []string
-	// MustVisit places are mandatory for this member's own suggestion.
+	// MustVisit and Preferred are this member's explicit place choices for the trip.
 	MustVisit []string
+	Preferred []string
 }
 
 // ItineraryItem is one stop of a phương án, with the times converted to the trip's own

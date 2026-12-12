@@ -212,6 +212,7 @@ type PlanDefaults struct {
 	PaceFatigueLimit    map[string]float64        `koanf:"pace_fatigue_limit"`
 	NeutralFatigueLimit float64                   `koanf:"neutral_fatigue_limit"`
 	ValueWeights        PlanValueWeights          `koanf:"value_weights"`
+	PlaceTags           []PlanPlaceTagRule        `koanf:"place_tags"`
 	StartBaseRefID      string                    `koanf:"start_base_ref_id"`
 	LodgingVND          int64                     `koanf:"lodging_vnd"`
 }
@@ -224,10 +225,14 @@ type PlanTravelMode struct {
 }
 
 type PlanValueWeights struct {
-	Base      float64 `koanf:"base"`
-	PlaceType float64 `koanf:"place_type"`
-	Activity  float64 `koanf:"activity"`
-	Avoid     float64 `koanf:"avoid"`
+	Base            float64 `koanf:"base"`
+	PreferredFactor float64 `koanf:"preferred_factor"`
+}
+
+type PlanPlaceTagRule struct {
+	Tag        string              `koanf:"tag"`
+	Categories []string            `koanf:"categories"`
+	OSMTags    map[string][]string `koanf:"osm_tags"`
 }
 
 // Harness is Gin's side of the reverse transport: runs wait in a Redis queue that the

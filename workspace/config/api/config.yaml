@@ -140,12 +140,29 @@ plans:
       normal: 1031.8
       fast: 1571.6
     neutral_fatigue_limit: 1031.8   # a member with no pace
-    # Preference keyword → member value of a place (the seed's value scale).
+    # Every POI starts equal; only an explicit preferred place changes value in this slice.
     value_weights:
       base: 1.0
-      place_type: 3.0
-      activity: 2.0
-      avoid: 0.0
+      preferred_factor: 2.0
+    # Whitelisted instance tags. A rule matches when any listed category or exact OSM
+    # key/value matches; unknown place data adds no tag. The initial outdoor/crowded
+    # mappings are heuristics operators can tune here without a code change.
+    place_tags:
+      - tag: outdoor
+        categories: [leisure, history]
+        osm_tags:
+          tourism: [attraction, artwork]
+          historic: [monument, memorial]
+      - tag: steep
+        osm_tags: {highway: [steps]}
+      - tag: no_wheelchair
+        osm_tags: {wheelchair: [no]}
+      - tag: crowded
+        osm_tags: {tourism: [attraction]}
+      - tag: water
+        osm_tags:
+          natural: [water]
+          waterway: [river, canal]
     # The seed's one lodging place and what a night there costs.
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820   # OSM node/335641430, the seed's base hotel
     lodging_vnd: 300000

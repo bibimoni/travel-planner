@@ -15,9 +15,12 @@ import (
 // these tests read it the way workspace/worker/src/solver/model.rs does (same JSON keys,
 // same day numbering), so a key rename fails here instead of in the Rust worker.
 
-// requiredPlace is one place the trip must visit; avoidItem is a category the solver must skip.
-func buildTestInstance(t *testing.T, members []service.PlanMember, request model.PlanRequest, places []service.Place) map[string]any {
+func buildTestInstance(t *testing.T, members []service.PlanMember, request model.PlanRequest, places []service.Place, adjust ...func(*service.InstanceDefaults)) map[string]any {
 	t.Helper()
+	defaults := testInstanceDefaults()
+	for _, change := range adjust {
+		change(&defaults)
+	}
 	instance, err := service.BuildInstance(service.InstanceInput{
 		InstanceID:   "trip-test",
 		Members:      members,
@@ -25,7 +28,7 @@ func buildTestInstance(t *testing.T, members []service.PlanMember, request model
 		Places:       places,
 		StartBase:    "base_1",
 		EndBaseFixed: "base_1",
-		Defaults:     testInstanceDefaults(),
+		Defaults:     defaults,
 	})
 	require.NoError(t, err)
 	var decoded map[string]any
@@ -48,7 +51,7 @@ func testInstanceDefaults() service.InstanceDefaults {
 			"relaxed": 710.4, "normal": 1031.8, "fast": 1571.6,
 		},
 		NeutralFatigueLimit: 1031.8,
-		ValueWeights:        service.ValueWeights{Base: 1.0, PlaceType: 3.0, Activity: 2.0, Avoid: 0.0},
+		ValueWeights:        service.ValueWeights{Base: 1.0, PreferredFactor: 1.5},
 		LodgingVND:          300000, // the seed's one night at the base hotel
 	}
 }
@@ -100,39 +103,34 @@ func TestBuildInstanceCarriesEveryMemberWithEqualWeights(t *testing.T) {
 	}
 }
 
-// Preferences become per-member values: a preferred place type or activity raises a
-// place above the base value, and an avoid item removes it for that member alone.
-func TestBuildInstanceTurnsPreferencesIntoValues(t *testing.T) {
+// Every POI has the same base value until scoring and condition factors arrive; only
+// an explicitly preferred place receives the configured multiplier for that member.
+func TestBuildInstanceUsesNeutralValuesAndPreferredFactor(t *testing.T) {
 	members := []service.PlanMember{
-		{UserID: "u1", PlaceTypes: []string{"art"}, Avoid: []string{"leisure"}},
-		{UserID: "u2", Activities: []string{"history"}},
+		{UserID: "u1", Preferred: []string{"poi_art"}},
+		{UserID: "u2"},
 	}
 	instance := buildTestInstance(t, members, model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
 
 	values := placeValues(t, instance)
-	// base 1 + place type 3 (art) raised u1's art place above the base value.
-	assert.InDelta(t, 4.0, values["poi_art"]["u1"], 1e-9)
-	// An avoid item drops the place for the member who named it, and only for them.
-	assert.InDelta(t, 0.0, values["poi_food"]["u1"], 1e-9)
-	assert.InDelta(t, 1.0, values["poi_food"]["u2"], 1e-9, "u2 never avoided food")
-	// Activity match: base 1 + activity 2.
-	assert.InDelta(t, 3.0, values["poi_history"]["u2"], 1e-9)
+	assert.InDelta(t, 1.5, values["poi_art"]["u1"], 1e-9)
 	assert.InDelta(t, 1.0, values["poi_history"]["u1"], 1e-9)
-	// A place nobody named keeps the base value.
-	assert.InDelta(t, 1.0, values["poi_art"]["u2"], 1e-9)
+	assert.InDelta(t, 1.0, values["poi_food"]["u1"], 1e-9)
+	for _, placeID := range []string{"poi_art", "poi_history", "poi_food"} {
+		assert.InDelta(t, 1.0, values[placeID]["u2"], 1e-9)
+	}
+	assert.InDelta(t, 0.0, values["base_1"]["u1"], 1e-9, "the lodging base has no visit value")
 }
 
 // The normalizer is what turns values into a [0,1] satisfaction, so it must be the sum
 // of that member's own top values, never a shared constant.
 func TestBuildInstanceNormalizesByEachMembersTopValues(t *testing.T) {
-	members := []service.PlanMember{{UserID: "u1", PlaceTypes: []string{"art"}}, {UserID: "u2"}}
+	members := []service.PlanMember{{UserID: "u1"}, {UserID: "u2"}}
 	instance := buildTestInstance(t, members, model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
 
 	normalizers := instance["party"].(map[string]any)["normalizers"].(map[string]any)
 	values := placeValues(t, instance)
-	// u1's values are 4, 1, 1, 0 → their top values sum to 6.
-	assert.InDelta(t, 6.0, normalizers["u1"], 1e-9)
-	// u2 has neutral values 1, 1, 1 → 3.
+	assert.InDelta(t, 3.0, normalizers["u1"], 1e-9)
 	assert.InDelta(t, 3.0, normalizers["u2"], 1e-9)
 	for _, member := range []string{"u1", "u2"} {
 		total := 0.0
@@ -143,6 +141,38 @@ func TestBuildInstanceNormalizesByEachMembersTopValues(t *testing.T) {
 		assert.InDelta(t, total, normalizers[member].(float64), 1e-9,
 			"the normalizer is the sum of that member's own values")
 	}
+}
+
+// Category and raw OSM predicates add only their configured whitelist tags. Unknown
+// categories, keys, values and value types add nothing.
+func TestBuildInstanceDerivesWhitelistedPlaceTags(t *testing.T) {
+	places := seedTestPlaces()
+	places[1].OSMTags = map[string]any{"wheelchair": "no"}
+	places[2].OSMTags = map[string]any{"historic": "memorial", "highway": "steps"}
+	places[3].OSMTags = map[string]any{"amenity": "restaurant", "wheelchair": true}
+	instance := buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
+		model.PlanRequest{Days: 2, BudgetVND: 1000000}, places, func(defaults *service.InstanceDefaults) {
+			defaults.PlaceTagRules = []service.PlaceTagRule{
+				{Tag: "outdoor", Categories: []string{"art"}, OSMTags: map[string][]string{"historic": {"memorial"}}},
+				{Tag: "steep", OSMTags: map[string][]string{"highway": {"steps"}}},
+				{Tag: "no_wheelchair", OSMTags: map[string][]string{"wheelchair": {"no"}}},
+			}
+		})
+
+	tags := map[string][]string{}
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		for _, tag := range place["tags"].([]any) {
+			tags[place["id"].(string)] = append(tags[place["id"].(string)], tag.(string))
+		}
+		if _, ok := tags[place["id"].(string)]; !ok {
+			tags[place["id"].(string)] = []string{}
+		}
+	}
+	assert.Equal(t, []string{"no_wheelchair", "outdoor"}, tags["poi_art"])
+	assert.Equal(t, []string{"outdoor", "steep"}, tags["poi_history"])
+	assert.Empty(t, tags["poi_food"])
+	assert.Empty(t, tags["base_1"])
 }
 
 // travel_pace maps to the solver's fatigue_limit through config, not a hard-coded table.
@@ -223,7 +253,7 @@ func TestBuildInstanceConvertsBudgetToMoneyUnits(t *testing.T) {
 // must_visit becomes mandatory, and an avoid item removes the place from the instance
 // entirely: no member can be sent somewhere the nhóm ruled out.
 func TestBuildInstanceAppliesMustVisitAndAvoid(t *testing.T) {
-	members := []service.PlanMember{{UserID: "u1", Avoid: []string{"leisure"}}}
+	members := []service.PlanMember{{UserID: "u1", MustVisit: []string{"poi_art"}}}
 	request := model.PlanRequest{
 		Days: 2, BudgetVND: 1000000,
 		MustVisit: []string{"poi_history"}, Avoid: []string{"poi_food"},
@@ -235,8 +265,8 @@ func TestBuildInstanceAppliesMustVisitAndAvoid(t *testing.T) {
 		place := raw.(map[string]any)
 		mandatory[place["id"].(string)] = place["mandatory"] == true
 	}
-	assert.True(t, mandatory["poi_history"], "a must-visit place is mandatory")
-	assert.False(t, mandatory["poi_art"])
+	assert.True(t, mandatory["poi_history"], "a request must-visit place is mandatory")
+	assert.True(t, mandatory["poi_art"], "a member's required place stays mandatory")
 	assert.NotContains(t, mandatory, "poi_food", "an avoided place is not in the instance at all")
 }
 
@@ -285,20 +315,4 @@ func dueLodging(instance map[string]any, baseID string) float64 {
 	lodging, _ := instance["lodging_cost"].(map[string]any)
 	value, _ := lodging[baseID].(float64)
 	return value
-}
-
-// A member's avoid list lowers that member's own value of a place; it never removes the
-// place for anyone else. Only the request's avoid list (places the nhóm ruled out) removes
-// a place from the instance.
-func TestBuildInstanceKeepsAMembersAvoidedPlaceForTheOthers(t *testing.T) {
-	members := []service.PlanMember{
-		{UserID: "u1", Avoid: []string{"leisure"}},
-		{UserID: "u2", PlaceTypes: []string{"leisure"}},
-	}
-	instance := buildTestInstance(t, members, model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
-
-	values := placeValues(t, instance)
-	require.Contains(t, values, "poi_food", "u2 never avoided it, so it stays in the instance")
-	assert.InDelta(t, 0.0, values["poi_food"]["u1"], 1e-9, "u1's own value of it is nothing")
-	assert.InDelta(t, 4.0, values["poi_food"]["u2"], 1e-9, "and u2 still prefers that place type")
 }

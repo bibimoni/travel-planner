@@ -334,34 +334,6 @@ func placePoolIDs(job service.SolverJob, n int) []string {
 	return ids
 }
 
-// placeValuesOf reads each place's per-member value from an enqueued instance.
-func placeValuesOf(t *testing.T, instance map[string]any) map[string]map[string]float64 {
-	t.Helper()
-	values := map[string]map[string]float64{}
-	for _, raw := range instance["places"].([]any) {
-		place := raw.(map[string]any)
-		byMember := map[string]float64{}
-		if rawValues, ok := place["values"].(map[string]any); ok {
-			for member, value := range rawValues {
-				byMember[member] = value.(float64)
-			}
-		}
-		values[place["category"].(string)+"/"+place["id"].(string)] = byMember
-	}
-	return values
-}
-
-// hasValueAbove reports whether any place of this category is worth more than threshold
-// to the member.
-func hasValueAbove(values map[string]map[string]float64, category, memberID string, threshold float64) bool {
-	for key, byMember := range values {
-		if strings.HasPrefix(key, category+"/") && byMember[memberID] > threshold {
-			return true
-		}
-	}
-	return false
-}
-
 // placeIDNamed reads a seeded place's id by name.
 func placeIDNamed(t *testing.T, app *testApp, name string) string {
 	t.Helper()

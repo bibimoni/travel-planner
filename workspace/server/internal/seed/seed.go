@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -32,6 +33,7 @@ type Place struct {
 	RefID            string // uuid of the place row (places.ref_id)
 	OSMType          string
 	OSMID            int64
+	OSMTags          map[string]string
 	Name             string
 	Category         string // OSM tourism/historic key as the instance built it
 	Lat              float64
@@ -93,8 +95,10 @@ func Read(path string, moneyUnitVND int64) (State, error) {
 			Capacity *int               `json:"capacity"`
 			Category string             `json:"category"`
 			Meta     struct {
-				OSMType string `json:"osm_type"`
-				OSMID   int64  `json:"osm_id"`
+				OSMType       string `json:"osm_type"`
+				OSMID         int64  `json:"osm_id"`
+				CategoryRaw   string `json:"category_raw"`
+				OSMWheelchair string `json:"osm_wheelchair"`
 			} `json:"meta"`
 		} `json:"places"`
 	}
@@ -121,10 +125,18 @@ func Read(path string, moneyUnitVND int64) (State, error) {
 		if place.Kind != "base" && len(spans) == 0 {
 			return State{}, fmt.Errorf("place %s has no day-1 window to seed a schedule from", place.ID)
 		}
+		osmTags := map[string]string{}
+		if key, value, ok := strings.Cut(place.Meta.CategoryRaw, "="); ok && key != "" && value != "" {
+			osmTags[key] = value
+		}
+		if place.Meta.OSMWheelchair != "" {
+			osmTags["wheelchair"] = place.Meta.OSMWheelchair
+		}
 		state.Places = append(state.Places, Place{
 			RefID:            placeRefID(place.Meta.OSMType, place.Meta.OSMID),
 			OSMType:          place.Meta.OSMType,
 			OSMID:            place.Meta.OSMID,
+			OSMTags:          osmTags,
 			Name:             place.Name,
 			Category:         place.Category,
 			Lat:              place.Lat,
@@ -177,7 +189,7 @@ func (placeRow) TableName() string { return "places" }
 func (i *Importer) Import(ctx context.Context, state State) (changed int, err error) {
 	err = i.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, place := range state.Places {
-			osmTags, err := json.Marshal(map[string]any{
+			tagMap := map[string]any{
 				"osm_type":           place.OSMType,
 				"osm_id":             place.OSMID,
 				"is_base":            place.IsBase,
@@ -185,7 +197,11 @@ func (i *Importer) Import(ctx context.Context, state State) (changed int, err er
 				"source_visit_min":   place.SourceVisitMin,
 				"capacity":           place.Capacity,
 				"source_instance_id": place.SourceInstanceID,
-			})
+			}
+			for key, value := range place.OSMTags {
+				tagMap[key] = value
+			}
+			osmTags, err := json.Marshal(tagMap)
 			if err != nil {
 				return fmt.Errorf("encode osm tags of %s: %w", place.Name, err)
 			}

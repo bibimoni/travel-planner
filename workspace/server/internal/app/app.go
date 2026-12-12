@@ -241,6 +241,12 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 			CostKind: mode.CostKind, FatiguePerMinute: mode.FatiguePerMinute,
 		}
 	}
+	tagRules := make([]service.PlaceTagRule, 0, len(defaults.PlaceTags))
+	for _, rule := range defaults.PlaceTags {
+		tagRules = append(tagRules, service.PlaceTagRule{
+			Tag: rule.Tag, Categories: rule.Categories, OSMTags: rule.OSMTags,
+		})
+	}
 	return service.InstanceDefaults{
 		Days: cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
 		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
@@ -248,9 +254,9 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
 		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
-			Base: defaults.ValueWeights.Base, PlaceType: defaults.ValueWeights.PlaceType,
-			Activity: defaults.ValueWeights.Activity, Avoid: defaults.ValueWeights.Avoid,
+			Base: defaults.ValueWeights.Base, PreferredFactor: defaults.ValueWeights.PreferredFactor,
 		},
+		PlaceTagRules:  tagRules,
 		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
 	}
 }

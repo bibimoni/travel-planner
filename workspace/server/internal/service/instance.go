@@ -92,6 +92,7 @@ type solverPlace struct {
 	Values    map[string]float64  `json:"values"`
 	Fatigue   float64             `json:"fatigue"`
 	Category  string              `json:"category"`
+	Tags      []string            `json:"tags"`
 }
 
 // Place is one ĐỊA ĐIỂM the builder may put in an instance: a seeded place, its daily
@@ -111,6 +112,7 @@ type Place struct {
 	Windows  []Window
 	Fatigue  float64
 	Capacity *int
+	OSMTags  map[string]any
 }
 
 // Window is one opening span of a place, in minutes after the day's midnight.
@@ -129,10 +131,15 @@ type TravelMode struct {
 
 // ValueWeights are the per-member value weights (config, never in code).
 type ValueWeights struct {
-	Base      float64 // a place the member said nothing about
-	PlaceType float64 // bonus when the category matches a preferred place type
-	Activity  float64 // bonus when the category matches a preferred activity
-	Avoid     float64 // value the member's own avoid list leaves the place at
+	Base            float64
+	PreferredFactor float64
+}
+
+// PlaceTagRule adds Tag when any configured category or exact OSM key/value matches.
+type PlaceTagRule struct {
+	Tag        string
+	Categories []string
+	OSMTags    map[string][]string
 }
 
 // InstanceDefaults is every tunable the builder needs, read from config.
@@ -152,6 +159,7 @@ type InstanceDefaults struct {
 	PaceFatigueLimit    map[string]float64
 	NeutralFatigueLimit float64
 	ValueWeights        ValueWeights
+	PlaceTagRules       []PlaceTagRule
 	// LodgingVND is what a night at the trip's base costs.
 	LodgingVND int64
 	// StartBaseRefID is the ref id of the seed's one lodging place.
@@ -174,11 +182,10 @@ type InstanceInput struct {
 // PlanMember is one person the plan serves, with the preferences the builder resolved
 // for them (trip yêu cầu cá nhân first, then their profile).
 type PlanMember struct {
-	UserID     string
-	Pace       string
-	PlaceTypes []string
-	Activities []string
-	Avoid      []string
+	UserID    string
+	Pace      string
+	MustVisit []string
+	Preferred []string
 }
 
 // BuildInstance turns the nhóm's members and the seeded places into the solver's
@@ -204,16 +211,15 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if in.Defaults.MoneyUnitVND <= 0 {
 		return nil, noFeasible("đơn vị tiền của bộ giải chưa được cấu hình")
 	}
-	// Only the request's avoid list removes a place, and it names places. A member's avoid
-	// list is applied per member in valueFor: it never takes a place away from the nhóm.
-	avoided := map[string]bool{}
+	// Request avoid ids are exclusions; condition exclusions join this set in their slice.
+	excluded := map[string]bool{}
 	for _, place := range in.Request.Avoid {
-		avoided[place] = true
+		excluded[place] = true
 	}
 	places := make([]Place, 0, len(in.Places))
 	visited := 0
 	for _, place := range in.Places {
-		if place.Kind != "base" && (len(place.Windows) == 0 || avoided[place.PlaceID]) {
+		if place.Kind != "base" && (len(place.Windows) == 0 || excluded[place.PlaceID]) {
 			continue
 		}
 		if place.Kind != "base" {
@@ -277,6 +283,11 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	for _, place := range in.Request.MustVisit {
 		mustVisit[place] = true
 	}
+	for _, member := range in.Members {
+		for _, place := range member.MustVisit {
+			mustVisit[place] = true
+		}
+	}
 	instance.Party = solverParty{Normalizers: map[string]float64{}, FatigueLimit: map[string]float64{}}
 	for _, member := range in.Members {
 		instance.Party.Members = append(instance.Party.Members, solverMember{ID: member.UserID, Weight: weight})
@@ -294,6 +305,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			FeeKind: place.FeeKind, Capacity: place.Capacity,
 			Mandatory: mustVisit[place.PlaceID],
 			Values:    map[string]float64{}, Fatigue: place.Fatigue, Category: place.Category,
+			Tags: derivePlaceTags(place, in.Defaults.PlaceTagRules),
 		}
 		if place.Kind != "base" {
 			converted.Windows = dailyWindows(place.Windows, days, open)
@@ -318,33 +330,44 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	return encoded, nil
 }
 
-// valueFor is one member's value of one place: a base value, a bonus for a preferred
-// place type or activity, and their own avoid list leaving it at nothing.
+// valueFor is base × score × preferred_factor × value_factor. Score and the condition
+// factor are neutral here, so only an explicit preferred flag changes the base value.
 func (w ValueWeights) valueFor(member PlanMember, place Place) float64 {
 	if place.Kind == "base" {
 		return 0
 	}
-	if matchesKeyword(place.Category, member.Avoid) {
-		return w.Avoid
-	}
 	value := w.Base
-	if matchesKeyword(place.Category, member.PlaceTypes) {
-		value += w.PlaceType
-	}
-	if matchesKeyword(place.Category, member.Activities) {
-		value += w.Activity
+	if slices.Contains(member.Preferred, place.PlaceID) {
+		value *= w.PreferredFactor
 	}
 	return value
 }
 
-// matchesKeyword compares case-insensitively so "Museum" and "museum" agree.
-func matchesKeyword(category string, keywords []string) bool {
-	for _, keyword := range keywords {
-		if keyword != "" && strings.EqualFold(strings.TrimSpace(keyword), category) {
-			return true
+// derivePlaceTags keeps the solver vocabulary closed: only configured exact matches add
+// a tag, and sorting makes the instance deterministic regardless of YAML/map order.
+func derivePlaceTags(place Place, rules []PlaceTagRule) []string {
+	found := map[string]bool{}
+	for _, rule := range rules {
+		matches := slices.Contains(rule.Categories, place.Category)
+		if !matches {
+			for key, accepted := range rule.OSMTags {
+				value, ok := place.OSMTags[key].(string)
+				if ok && slices.Contains(accepted, value) {
+					matches = true
+					break
+				}
+			}
+		}
+		if matches && rule.Tag != "" {
+			found[rule.Tag] = true
 		}
 	}
-	return false
+	tags := make([]string, 0, len(found))
+	for tag := range found {
+		tags = append(tags, tag)
+	}
+	slices.Sort(tags)
+	return tags
 }
 
 func (d InstanceDefaults) fatigueLimit(pace string) float64 {

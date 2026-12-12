@@ -401,7 +401,7 @@ func (s *planService) placesFor(ctx context.Context) ([]Place, string, error) {
 		place := Place{
 			PlaceID: row.PlaceID, RefID: row.RefID, Name: row.Name, Category: row.Category,
 			Kind: "poi", Lat: row.Lat, Lon: row.Lon, CostVND: row.CostVND,
-			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind,
+			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind, OSMTags: row.OSMTagMap,
 		}
 		if row.IsBase {
 			place.Kind = "base"
@@ -418,8 +418,8 @@ func asPlanMembers(members []model.PlanMember) []PlanMember {
 	plan := make([]PlanMember, 0, len(members))
 	for _, member := range members {
 		plan = append(plan, PlanMember{
-			UserID: member.UserID, Pace: member.Pace, PlaceTypes: member.PlaceTypes,
-			Activities: member.Activities, Avoid: member.Avoid,
+			UserID: member.UserID, Pace: member.Pace,
+			MustVisit: member.MustVisit, Preferred: member.Preferred,
 		})
 	}
 	return plan
