@@ -54,6 +54,16 @@ _Avoid_: "chat with AI agent", "AI chat", "bot" for the request itself.
 **Yêu cầu cá nhân** (personal requirements)
 What one member needs from a chuyến đi: dates, budget, limits, chosen places. Private unless the member shares a field.
 
+**Tình trạng** (current condition)
+A member's physical or comfort state for one chuyến đi, in their own words: a sore knee, poor heat tolerance, a wheelchair. It belongs to that chuyến đi only and never falls back to the member's sở thích, because a sprained ankle is not a preference.
+_Avoid_: "sở thích", "giới hạn cá nhân" for it.
+
+**Sở thích** (preferences)
+What a user lastingly likes and dislikes, set after registering and editable in settings. A chuyến đi's yêu cầu cá nhân overrides it for that chuyến đi.
+
+**Tham số gợi ý** (suggestion parameters)
+Everything one gợi ý phương án is solved with: days, dates, budget, number of phương án, required and preferred places, and each member's tình trạng and sở thích, each with where it came from. The sender confirms or edits them before solving unless they turned confirmation off.
+
 **Bình chọn** (poll)
 A question put to the members of a hội thoại on any topic. It is advisory: the Trưởng nhóm decides.
 
