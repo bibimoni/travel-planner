@@ -70,6 +70,7 @@ export default function ginTools(pi: ExtensionAPI) {
     parameters: Type.Object({
       check: Type.Optional(Type.Boolean({ description: "Validate only; always use true before the real solve" })),
       days: Type.Optional(Type.Integer({ description: "Trip duration in days" })),
+      plan_count: Type.Optional(Type.Integer({ description: "Number of distinct itinerary options requested by the sender; omit for one" })),
       start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD" })),
       budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND" })),
       must_visit: Type.Optional(Type.Array(Type.String(), { description: "Place names that must be visited" })),

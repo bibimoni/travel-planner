@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { resolve } from "node:path";
 import test from "node:test";
 import ginTools from "../src/gin-tools.js";
 import { HTTPStatusError } from "../src/gin.js";
@@ -106,6 +108,25 @@ test("ask_user rejects more than the configured number of questions", async () =
     { id: "days", prompt: "Số ngày?", type: "integer" },
     { id: "budget", prompt: "Ngân sách?", type: "vnd" },
   ] }, undefined, undefined, { abort: () => {} }), /at most 1 question/i);
+});
+
+test("suggest_itinerary exposes the requested plan count", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const schema = tools.get("suggest_itinerary").parameters;
+  assert.equal(schema.properties.plan_count.type, "integer");
+});
+
+test("planning instructions preserve plan_count and report N/M on a shortfall", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const [system, skill] = await Promise.all([
+    readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
+    readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8"),
+  ]);
+  for (const text of [system, skill]) {
+    assert.match(text, /plan_count/);
+    assert.match(text, /tìm được N\/M/);
+  }
 });
 
 test("410 remains terminal instead of becoming a model tool result", async (t) => {
