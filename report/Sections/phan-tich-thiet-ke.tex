@@ -455,7 +455,7 @@ Nhóm phát triển dự kiến cài đặt cùng một việc, trích xuất r�
 \subparagraph{Giới thiệu}
 OpenRouter là một API chung, tương thích OpenAI, cho nhiều mô hình của nhiều nhà cung cấp. OpenRouter tính phí theo giá niêm yết của nhà cung cấp. Khi mua credit, người dùng trả thêm một khoản phí. OpenRouter tự chuyển sang nhà cung cấp khác khi một nhà cung cấp lỗi~\cite{openrouter-faq}. Pi hỗ trợ OpenRouter~\cite{pi-providers}. HarmoTrek chọn OpenRouter, và Harness dùng một khóa API duy nhất.
 
-Trong thiết kế của HarmoTrek, việc chọn mô hình được giao cho Auto Router qua định danh \texttt{openrouter/auto}. Theo tài liệu OpenRouter, cơ chế này chọn mô hình theo yêu cầu; sau đó, bước định tuyến nhà cung cấp chọn nơi phục vụ mô hình đó. Hai quyết định này khác nhau: đổi nhà cung cấp khi lỗi không đồng nghĩa với đổi mô hình.
+HarmoTrek dùng OpenRouter để gọi mô hình chính và chuyển sang mô hình dự phòng khi cần. Mục~\ref{sec:lua-chon-mo-hinh-ai} trình bày tiêu chí lựa chọn và thứ tự đề xuất.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}

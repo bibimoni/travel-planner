@@ -3,142 +3,167 @@
 
 \subsubsubsection{Vai trò của mô hình ngôn ngữ}
 \label{sec:vai-tro-llm}
-Trong hệ thống, mô hình ngôn ngữ lớn (LLM) xử lý trao đổi với thành viên và lựa chọn tool cần gọi. Yêu cầu bằng ngôn ngữ tự nhiên được chuyển thành các trường dữ liệu để Backend kiểm tra trước khi chuyển cho bộ giải. Việc chọn địa điểm, xếp thứ tự và tính thời gian, chi phí thuộc về bộ giải. Bộ giải chỉ trả phương án đã được bộ đánh giá của nó chấp nhận. Cách phân bổ này giữ cho nội dung mô hình trả lời có căn cứ từ kết quả tính toán, thay vì dùng lời giải thích của LLM làm bằng chứng kiểm chứng.
+Trong hệ thống Harmotrek, mô hình ngôn ngữ lớn (LLM) đóng vai trò đọc ngữ cảnh, chọn công cụ và quyết định bước tiếp theo dựa trên kết quả công cụ. Harness vận hành vòng lặp này bằng cách gọi mô hình, thực thi công cụ mà mô hình yêu cầu và gửi kết quả về mô hình. Backend tiếp nhận yêu cầu, dựng ngữ cảnh, kiểm tra dữ liệu nghiệp vụ và chuyển tác vụ lập lịch đến bộ giải. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận. LLM dùng kết quả đó để trình bày lịch trình cho thành viên.
 
-Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng xử lý khi một thành viên yêu cầu gợi ý phương án lịch trình.
+Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng xử lý khi thành viên yêu cầu gợi ý lịch trình và dữ liệu đã đủ để lập lịch.
 \begin{figure}[htbp]
     \centering
     \begin{tikzpicture}[
-        component/.style={draw=black!60, fill=black!4, rounded corners=4pt,
-            align=center, inner sep=6pt, font=\small, line width=0.6pt},
-        request/.style={-stealth, line width=0.9pt, draw=black!80},
-        response/.style={stealth-, line width=0.9pt, draw=black!80, dashed},
-        flowlabel/.style={font=\footnotesize, inner sep=4pt},
-        labelleft/.style={flowlabel, left, align=right},
-        labelright/.style={flowlabel, right, align=left}
+        participant/.style={draw=black!60, fill=black!5, rounded corners=3pt,
+            minimum width=2.55cm, minimum height=1.05cm, align=center, font=\small},
+        lifeline/.style={draw=black!30, densely dashed},
+        call/.style={-stealth, draw=black!85, line width=0.7pt},
+        result/.style={call, dashed},
+        message/.style={midway, above, align=center, fill=white,
+            font=\footnotesize, inner xsep=2pt, inner ysep=1pt}
     ]
-        \node[component, minimum width=14.6cm, minimum height=0.95cm] (member) at (0,0)
-            {\textbf{Thành viên}};
-        \node[component, minimum width=14.6cm, minimum height=1.4cm] (api) at (0,-2.7)
-            {\textbf{Backend}\\Kiểm tra dữ liệu và điều phối yêu cầu};
-        \node[component, minimum width=6.4cm, minimum height=1.4cm] (harness) at (-4.1,-5.6)
-            {\textbf{Harness và LLM}\\Đọc ngữ cảnh và gọi công cụ};
-        \node[component, minimum width=6.4cm, minimum height=1.4cm] (worker) at (4.1,-5.6)
-            {\textbf{Bộ giải}\\Tìm và đánh giá phương án};
+        \node[participant] (member)  at (-6.5,0)  {\textbf{Thành viên}\\qua giao diện};
+        \node[participant] (api)     at (-3.25,0) {\textbf{Backend}\\Gin API};
+        \node[participant] (harness) at (0,0)     {\textbf{Harness}};
+        \node[participant] (llm)     at (3.25,0)  {\textbf{LLM}\\qua OpenRouter};
+        \node[participant] (solver)  at (6.5,0)   {\textbf{Bộ giải}\\Rust worker};
 
-        % Thành viên <-> Backend (nét liền: yêu cầu; nét đứt: phản hồi)
-        \draw[request] (-0.5,0 |- member.south) -- node[labelleft]
-            {Yêu cầu hoặc\\câu trả lời bổ sung} (-0.5,0 |- api.north);
-        \draw[response] (0.5,0 |- member.south) -- node[labelright]
-            {Biểu mẫu hoặc\\kết quả trả lời} (0.5,0 |- api.north);
+        \coordinate (end) at (0,-13.6);
+        \foreach \actor in {member,api,harness,llm,solver} {
+            \draw[lifeline] (\actor.south) -- (\actor |- end);
+        }
 
-        % Backend <-> Harness và LLM
-        \draw[request] (-4.3,0 |- api.south) -- node[labelleft]
-            {Ngữ cảnh và\\kết quả công cụ} (-4.3,0 |- harness.north);
-        \draw[response] (-3.3,0 |- api.south) -- node[labelright]
-            {Lời gọi công cụ\\và sự kiện} (-3.3,0 |- harness.north);
-
-        % Backend <-> Bộ giải
-        \draw[request] (3.6,0 |- api.south) -- node[labelleft]
-            {Đầu vào\\bộ giải} (3.6,0 |- worker.north);
-        \draw[response] (4.6,0 |- api.south) -- node[labelright]
-            {Kết quả\\lập lịch} (4.6,0 |- worker.north);
+        \foreach \sender/\receiver/\messageY/\kind/\messageText in {
+            member/api/-1.35/call/{Yêu cầu gợi ý lịch trình},
+            harness/api/-2.10/call/{Xin nhận lượt chạy},
+            api/harness/-2.85/result/{Ngữ cảnh của lượt},
+            harness/llm/-3.60/call/{Ngữ cảnh và công cụ},
+            llm/harness/-4.35/result/{Chọn kiểm tra đầu vào},
+            harness/api/-5.10/call/{Kiểm tra dữ liệu},
+            api/harness/-5.85/result/{Dữ liệu chuẩn hóa},
+            harness/llm/-6.60/call/{Kết quả kiểm tra},
+            llm/harness/-7.35/result/{Chọn tạo phương án},
+            harness/api/-8.10/call/{Gửi dữ liệu lập lịch},
+            api/solver/-8.85/call/{Giao tác vụ lập lịch},
+            solver/api/-9.60/result/{Phương án đã kiểm tra},
+            api/harness/-10.35/result/{Kết quả công cụ},
+            harness/llm/-11.10/call/{Phương án lịch trình},
+            llm/harness/-11.85/result/{Nội dung trả lời},
+            harness/api/-12.60/call/{Sự kiện trả lời},
+            api/member/-13.35/result/{Phản hồi qua giao diện}
+        } {
+            \coordinate (message-level) at (0,\messageY);
+            \draw[\kind] (\sender |- message-level) -- node[message] {\messageText}
+                (\receiver |- message-level);
+        }
     \end{tikzpicture}
-    \caption{Phân bổ giữa LLM, Backend và bộ giải trong yêu cầu lập lịch}
+    \caption{Trình tự xử lý yêu cầu gợi ý lịch trình khi đã đủ dữ liệu}
     \label{fig:luong-llm-bo-giai}
 \end{figure}
 \FloatBarrier
 
-Backend chuyển đầu vào đã kiểm tra cho bộ giải. Nếu cần bổ sung hoặc sửa dữ liệu, LLM gọi công cụ tạo biểu mẫu và Backend chuyển biểu mẫu đến giao diện. Câu trả lời của thành viên được đưa vào ngữ cảnh của lượt tiếp theo. Kết quả từ bộ giải quay về LLM qua Backend.
+Nếu kết quả kiểm tra cho thấy cần bổ sung hoặc sửa dữ liệu, LLM yêu cầu công cụ tạo biểu mẫu. Harness tạo biểu mẫu và gửi sự kiện cho Backend để chuyển đến giao diện. Khi thành viên trả lời, Backend đưa thông tin bổ sung vào ngữ cảnh của lượt mới.
+
+\subsubsubsection{Quản lý ngữ cảnh và giới hạn xử lý}
+Backend dựng ngữ cảnh từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lượt gần đây và lượt mới. Khi lượng ngữ cảnh vượt ngưỡng cấu hình và có lịch sử cũ cần rút gọn, Harness gọi mô hình ở một lượt tóm tắt riêng, không cấp công cụ. Backend lưu bản tóm tắt để dùng cho các lượt sau. Chi tiết đầy đủ của phương án lịch trình được lưu trong cơ sở dữ liệu.
+
+Một lượt chạy bắt đầu khi Harness nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ người dùng điền biểu mẫu. Mỗi lượt có thể gọi mô hình nhiều lần.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Giới hạn xử lý của trợ lý AI}
+    \label{tab:hien-thuc-gioi-han-ai}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{2.0cm}|P{5.0cm}|}
+        \hline
+        \textbf{Giới hạn} & \textbf{Giá trị} & \textbf{Khóa cấu hình} \\
+        \hline
+        Số lần gọi công cụ trong một lượt & 8 & Harness: \texttt{max\_tool\_calls} \\
+        \hline
+        Số câu hỏi trong một biểu mẫu & 3 & Harness: \texttt{ask\_user.max\_questions} \\
+        \hline
+        Thời gian của một lượt & 120 giây & Harness: \texttt{run\_timeout} \\
+        \hline
+        Tổng token đầu vào và đầu ra trong một lượt & 200\,000 token & Harness: \texttt{max\_run\_tokens} \\
+        \hline
+        Giới hạn ngữ cảnh đầu vào mỗi lần gọi mô hình & 48\,000 token & Gin API: \texttt{max\_input\_tokens} \\
+        \hline
+        Ngưỡng bắt đầu tóm tắt ngữ cảnh & 32\,000 token & Gin API: \texttt{compact\_at\_tokens} \\
+        \hline
+        Độ dài tối đa của bản tóm tắt & 4\,096 token & Gin API: \texttt{summary\_max\_tokens} \\
+        \hline
+        Phần lịch sử gần nhất giữ nguyên & 8\,000 token & Gin API: \texttt{keep\_recent\_tokens} \\
+        \hline
+        Số lượt gần nhất giữ đủ kết quả công cụ & 3 & Gin API: \texttt{raw\_tool\_results} \\
+        \hline
+    \end{tabularx}
+\end{table}
+\FloatBarrier
+
+\textbf{Chọn ngưỡng bắt đầu tóm tắt}
+Phần ngữ cảnh cố định, bản tóm tắt và lịch sử gần nhất chiếm khoảng 14\,600 token, hoặc khoảng 18\,300 token nếu lịch sử giữ thêm một phương án, theo cách ước lượng ở Mục~\ref{sec:hien-thuc-tro-ly-ai}. Nhóm đặt ngưỡng tóm tắt ban đầu ở 32\,000 token để chừa khoảng 13\,700 token cho hội thoại phát triển sau kịch bản 18\,300 token. Ngưỡng là tham số cấu hình và phải nằm giữa mức giữ lịch sử gần nhất và trần đầu vào mỗi lần gọi.
+
+Để hiệu chỉnh ngưỡng, nhóm dự kiến chạy lại cùng bộ hội thoại nhiều lượt ở các ngưỡng thấp hơn và cao hơn 32\,000 token trong khoảng cho phép. Bộ hội thoại cần có các lượt sửa phương án và nhắc lại ràng buộc đã nêu. Với mỗi ngưỡng, nhóm sẽ ghi độ dài ngữ cảnh trước khi tóm tắt, số lần tóm tắt hoặc cắt lịch sử, chi phí token, độ trễ và khả năng giữ đúng các ràng buộc khi trả lời. Nhóm sẽ chọn ngưỡng có chi phí thấp trong số các ngưỡng đạt yêu cầu về giữ thông tin và độ trễ.
+
+\textbf{Căn cứ chọn ngân sách token mỗi lượt}
+Harness gửi lại ngữ cảnh ở mỗi lần gọi mô hình, nên tổng token của một lượt có thể lớn hơn giới hạn đầu vào 48\,000 token của từng lần gọi. Khi yêu cầu đã đủ dữ liệu, luồng lập lịch thành công dùng ba lần gọi mô hình vì mỗi bước kế tiếp cần kết quả của bước trước.
+\begin{enumerate}
+    \item Mô hình dùng tool gợi ý phương án để yêu cầu Backend kiểm tra và chuẩn hóa đầu vào.
+    \item Khi Backend xác nhận đã đủ dữ liệu, mô hình gọi lại tool với đầu vào đã chuẩn hóa để Backend chuyển yêu cầu đến bộ giải.
+    \item Khi bộ giải trả phương án, mô hình đọc kết quả và trình bày lịch trình cho thành viên.
+\end{enumerate}
+Nếu thiếu số ngày, ngân sách hoặc ngày bắt đầu, mô hình có thể dùng tool tạo biểu mẫu để hỏi các trường còn thiếu cùng lúc. Lượt hiện tại kết thúc khi trợ lý gửi biểu mẫu. Câu trả lời của thành viên khởi tạo lượt mới.
+
+Để tính ngân sách cho luồng lập lịch sau khi đủ dữ liệu, nhóm xét trường hợp cả ba lần đều dùng đủ 48\,000 token đầu vào và dành thêm 4\,096 token cho bản tóm tắt. Phần này cần $3 \times 48\,000 + 4\,096 = 148\,096$ token.
+
+Nhóm cũng xét lượt dùng hết 8 lần gọi công cụ, mỗi lần qua một yêu cầu riêng gửi đến mô hình, rồi gọi mô hình thêm một lần để trả lời. Từ kích thước các thành phần ngữ cảnh ước tính ở trên, nhóm lấy khoảng 15\,000 đến 20\,000 token đầu vào mỗi lần. Kịch bản này cần tới $9 \times 20\,000 = 180\,000$ token đầu vào.
+
+Ở mốc 180\,000 token, riêng đầu vào đã dùng hết ngân sách theo kịch bản đó. Nhóm chọn 200\,000 token làm mức ban đầu để chừa khoảng 20\,000 token cho đầu ra và các lần gọi có đầu vào dài hơn ước tính. Mức cao hơn cho phép lượt dùng thêm token và làm tăng chi phí khi dùng hết ngân sách. Nhóm sẽ dùng số liệu đo ở Mục~\ref{sec:quyet-dinh-mo-hinh} để hiệu chỉnh ngân sách mỗi lượt.
 
 \subsubsubsection{Lựa chọn mô hình ngôn ngữ}
 \label{sec:lua-chon-mo-hinh-ai}
-Nhóm tích hợp mô hình có sẵn qua API thay cho tự huấn luyện mô hình. Mô hình cần xử lý yêu cầu bằng tiếng Việt, gọi công cụ với tham số có cấu trúc và diễn giải kết quả từ Backend trong ngữ cảnh hội thoại.
+Theo kiến trúc ở Hình~\ref{fig:kien-truc-tong-quan}, Harness gọi mô hình qua OpenRouter. HarmoTrek cần mô hình xử lý yêu cầu bằng tiếng Việt, đọc lịch sử hội thoại và sử dụng kết quả công cụ. Thiết kế dùng một mô hình chính và một danh sách dự phòng.
 
-Thiết kế dùng Auto Router của OpenRouter để lựa chọn mô hình theo yêu cầu, thay vì cố định một mô hình trong kiến trúc hệ thống. Việc lựa chọn cần đáp ứng các tiêu chí về khả năng xử lý tiếng Việt, hỗ trợ gọi công cụ (tool calling) với dữ liệu có cấu trúc, đồng thời xử lý lịch sử hội thoại và kết quả trả về từ công cụ.
-
-\begin{table}[htbp]
-    \centering
-    \caption{So sánh hai cách lựa chọn mô hình qua OpenRouter}
-    \small
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|P{2.7cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Cách lựa chọn} & \textbf{Cơ chế} & \textbf{Hệ quả} \\
-        \hline
-        Cố định mô hình & Yêu cầu chỉ định mô hình, OpenRouter định tuyến tới nhà cung cấp phục vụ mô hình đó. & Kiểm soát được tên mô hình, nhóm tự quyết định khi đổi mô hình. \\
-        \hline
-        Auto Router & Thích ứng với từng yêu cầu, lựa chọn các mô hình tối ưu về chi phí và điều chỉnh mức độ nỗ lực suy luận. & Tách lựa chọn mô hình khỏi mã nghiệp vụ; cần ghi nhận mô hình thực tế trong mỗi lần đánh giá. \\
-        \hline
-    \end{tabularx}
-    \label{tab:lua-chon-mo-hinh-ai}
-\end{table}
-\FloatBarrier
+Từ các giới hạn thiết kế trên, nhóm dùng các tiêu chí sau để sàng lọc và so sánh ứng viên.
+\begin{enumerate}
+    \item \textbf{Hỗ trợ gọi công cụ và đầu ra có cấu trúc.} Harness cung cấp ba công cụ để tạo biểu mẫu, tra cứu thông tin trợ giúp và gợi ý phương án lịch trình. Mỗi công cụ nhận tham số theo một lược đồ cố định. Nhóm sàng lọc các mô hình được OpenRouter công bố hỗ trợ cả hai khả năng này.
+    \item \textbf{Cửa sổ ngữ cảnh đủ cho một lần gọi.} Sau khi dành chỗ cho giới hạn đầu ra của từng mô hình, cửa sổ ngữ cảnh phải còn đủ cho 48\,000 token đầu vào theo Bảng~\ref{tab:hien-thuc-gioi-han-ai}.
+    \item \textbf{Có chế độ suy luận cấu hình được.} Mô hình cần tuân thủ quy trình nhiều bước trong chỉ dẫn hệ thống, như gọi tool gợi ý phương án trước rồi mới hỏi các trường còn thiếu.
+    \item \textbf{Chi phí ước tính mỗi lượt thấp.} Để so sánh đơn giá trên cùng một kịch bản, nhóm giả định lượt chạy dùng hết 200.000 token, trong đó 90\% là đầu vào và 10\% là đầu ra.
+\end{enumerate}
 
 \subsubsubsection{Khảo sát và chọn mô hình ứng viên}
 \label{sec:khao-sat-mo-hinh}
-Auto Router không công bố danh sách mô hình cố định. Tài liệu của OpenRouter chỉ nêu rằng một mô hình quyết định nhanh đánh giá yêu cầu, sau đó chính sách định tuyến cân đối đánh giá này với giá, trạng thái bộ đệm và điểm chuẩn để chọn mô hình cùng mức độ suy luận~\cite{openrouter-auto}. Vì vậy, nhóm không để Auto Router chọn trong toàn bộ danh mục. Nhóm giới hạn tập mô hình được phép bằng tùy chọn \texttt{allowed\_models} của plugin \texttt{auto-router}; danh sách này là ràng buộc cứng, và nếu không còn mô hình hợp lệ thì yêu cầu trả mã 404~\cite{openrouter-auto}. Do đó, việc cần quyết định là danh sách được phép, mô hình ưu tiên và các mô hình dự phòng.
-
-Cách chọn theo hai bước, như nhóm HK251 đã làm khi chọn mô hình AI cho TravelEZ: suy ra tiêu chí bắt buộc từ dữ liệu đầu vào của hệ thống, rồi đối chiếu thông số của từng mô hình với các tiêu chí đó. Khác với TravelEZ, HarmoTrek không cần cửa sổ ngữ cảnh trên 500.000 token hay xử lý video gốc. Bộ giải, không phải mô hình, chọn địa điểm và sắp thứ tự, nên mô hình không nhận danh sách hàng trăm điểm tham quan. Theo cấu hình Harness hiện tại, một lượt chạy gọi tối đa 8 lần công cụ và tổng token đầu vào cùng đầu ra không vượt 200.000. Từ đó nhóm xác lập bốn tiêu chí bắt buộc.
-\begin{enumerate}
-    \item \textbf{Hỗ trợ gọi công cụ và đầu ra có cấu trúc.} Harness có ba công cụ (\texttt{ask\_user}, \texttt{faq}, \texttt{suggest\_itinerary}) với lược đồ tham số cố định. Mô hình phải khai báo hỗ trợ \texttt{tools} và \texttt{structured\_outputs} trên OpenRouter.
-    \item \textbf{Cửa sổ ngữ cảnh từ 200.000 token trở lên.} Ngưỡng này bằng giới hạn token của một lượt chạy, nên mọi yêu cầu đơn lẻ đều nằm trong ngữ cảnh.
-    \item \textbf{Có chế độ suy luận cấu hình được.} Mô hình cần tuân thủ quy trình nhiều bước trong chỉ dẫn hệ thống, như gọi \texttt{suggest\_itinerary} trước rồi mới hỏi các trường còn thiếu.
-    \item \textbf{Chi phí cho một lượt chạy xấu nhất thấp.} Giả định lượt chạy dùng hết 200.000 token, trong đó 90\% là đầu vào và 10\% là đầu ra. Giả định này là giả định của nhóm, chưa đo từ lưu lượng thực.
-\end{enumerate}
-
-Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} đối chiếu các mô hình ứng viên theo bốn tiêu chí này. Thông số lấy từ API danh mục mô hình của OpenRouter ngày 12 tháng 12 năm 2026~\cite{openrouter-models}. Mô hình \texttt{kimi-k3.1-pro} có mặt vì là cấu hình đang chạy ở môi trường phát triển. Claude Sonnet 5.5 được thêm làm mốc mô hình mạnh để so chi phí. Các mô hình còn lại là bản nhỏ hoặc bản nhanh của nhiều nhà cung cấp khác nhau.
+Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày bốn ứng viên được đưa vào kế hoạch đánh giá. Theo thông số trên API danh mục mô hình của OpenRouter ngày 12 tháng 12 năm 2026, cả bốn đáp ứng ngưỡng ngữ cảnh, hỗ trợ gọi công cụ và đầu ra có cấu trúc, đồng thời có chế độ suy luận cấu hình được~\cite{openrouter-models}. Hai cột đơn giá tính theo một triệu token. Cột cuối ước tính chi phí cho cả lượt chạy theo kịch bản đã nêu, có thể gồm nhiều lần gọi mô hình.
 
 \begin{table}[htbp]
     \centering
-    \caption{Đối chiếu mô hình ứng viên theo thông số niêm yết trên OpenRouter}
+    \caption{Ngữ cảnh và chi phí của các mô hình ứng viên trên OpenRouter}
+    \label{tab:so-sanh-mo-hinh-ung-vien}
     \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|c|c|c|c|}
+    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{2.3cm}|P{2.3cm}|P{2.3cm}|P{2.9cm}|}
         \hline
-        \textbf{Mô hình} & \textbf{Ngữ cảnh} & \textbf{Tools, cấu trúc, suy luận} & \textbf{Giá vào/ra} & \textbf{Chi phí lượt xấu nhất} \\
+        \textbf{Mô hình} & \textbf{Cửa sổ ngữ cảnh}\newline (token) & \textbf{Đơn giá đầu vào}\newline (USD/triệu token) & \textbf{Đơn giá đầu ra}\newline (USD/triệu token) & \textbf{Chi phí ước tính}\newline (USD/lượt) \\
         \hline
-        DeepSeek V4.1 Flash & 1.048.576 & Có & 0,05 / 0,48 & 0,019 \\
+        Claude Haiku 5.5 & 1.000.000 & 0,10 & 0,50 & 0,028 \\
         \hline
-        GLM 5.3 Flash & 1.048.576 & Có & 0,074 / 0,24 & 0,018 \\
+        GPT-5.6 Luna & 1.050.000 & 0,20 & 1,20 & 0,060 \\
         \hline
-        Claude Haiku 5.5 & 1.000.000 & Có & 0,10 / 0,50 & 0,028 \\
+        DeepSeek V4.1 Flash & 1.048.576 & 0,05 & 0,48 & 0,019 \\
         \hline
-        Qwen3.8 Flash & 1.000.000 & Có & 0,15 / 0,47 & 0,036 \\
-        \hline
-        GPT-5.6 Luna & 1.050.000 & Có & 0,20 / 1,20 & 0,060 \\
-        \hline
-        Kimi K3.1 Pro & 1.048.576 & Có & 0,253 / 8,10 & 0,208 \\
-        \hline
-        Gemini 3.8 Flash & 1.048.576 & Có & 0,825 / 4,125 & 0,231 \\
-        \hline
-        Claude Sonnet 5.5 (mốc) & 1.000.000 & Có & 2,00 / 10,00 & 0,560 \\
+        Qwen3.8 Flash & 1.000.000 & 0,15 & 0,47 & 0,036 \\
         \hline
     \end{tabularx}
-    \label{tab:so-sanh-mo-hinh-ung-vien}
 \end{table}
 \FloatBarrier
 
-Giá tính bằng đô la Mỹ cho một triệu token; chi phí lượt xấu nhất tính bằng đô la theo giả định ở tiêu chí thứ tư. Giá của Claude Haiku 5.5 và GPT-5.6 Luna tăng khi đầu vào vượt ngưỡng 100.000 và 272.000 token; bảng dùng giá thấp vì ngữ cảnh thực tế của một yêu cầu nhỏ hơn nhiều so với giới hạn cả lượt.
-
-Cả tám mô hình đều đạt hai tiêu chí về ngữ cảnh và tính năng, nên hai tiêu chí này không phân biệt được ứng viên; chúng chỉ loại các mô hình cũ có ngữ cảnh nhỏ hoặc không hỗ trợ công cụ. Điểm phân biệt còn lại là chi phí và chất lượng. Về chi phí, nhóm bốn mô hình nhỏ (DeepSeek V4.1 Flash, GLM 5.3 Flash, Claude Haiku 5.5 và Qwen3.8 Flash) rẻ hơn Kimi K3.1 Pro và Gemini 3.8 Flash khoảng sáu đến mười hai lần mỗi lượt, và rẻ hơn mốc Sonnet 5.5 khoảng mười lăm đến ba mươi lần. Hầu hết token của một lượt là đầu vào, nên chênh lệch giữa các mô hình chủ yếu đến từ đơn giá cả hai chiều: Kimi K3.1 Pro có giá đầu vào thấp nhưng giá đầu ra cao hơn giá đầu ra của Claude Haiku 5.5 khoảng mười sáu lần.
-
-Về chất lượng, các thông số niêm yết không cho biết mô hình trả lời tiếng Việt tốt đến đâu, gọi đúng công cụ với tham số đúng đến đâu, hay có tuân thủ quy trình trong chỉ dẫn hệ thống không. Nhóm chưa đo các điểm này, nên chưa đưa kết luận về chất lượng vào bảng. Việc chốt mô hình dựa trên kế hoạch đo ở cuối mục.
+Chi phí mỗi lượt bằng tổng chi phí token đầu vào và đầu ra. Ví dụ, chi phí của Claude Haiku 5.5 là \((200\,000 / 1\,000\,000) \times (90\% \times 0{,}10 + 10\% \times 0{,}50) = 0{,}028\) USD. Bảng dùng mức giá dưới ngưỡng cho Claude Haiku 5.5 và GPT-5.6 Luna vì giới hạn đầu vào mỗi lần gọi trong Bảng~\ref{tab:hien-thuc-gioi-han-ai} thấp hơn các ngưỡng tăng giá tương ứng là 100.000 và 272.000 token.
 
 \subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
 \label{sec:quyet-dinh-mo-hinh}
-Từ Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien}, nhóm đề xuất tập mô hình được phép cho Auto Router gồm bốn mô hình: Claude Haiku 5.5, GPT-5.6 Luna, DeepSeek V4.1 Flash và Qwen3.8 Flash. GLM 5.3 Flash cùng nhóm chi phí thấp nhưng chưa vào tập đo để giữ số mô hình cần kiểm thử ở mức nhỏ; nhóm có thể bổ sung sau. Kimi K3.1 Pro và Gemini 3.8 Flash bị loại khỏi tập này vì chi phí mỗi lượt cao gấp khoảng ba đến mười ba lần mà thông số niêm yết không cho thấy lợi thế đủ lớn. Hai mô hình này vẫn là đối chứng khi đo, vì Kimi K3.1 Pro là mô hình đang chạy ở môi trường phát triển. Sonnet 5.5 chỉ dùng làm mốc chất lượng trong lần đo, không đưa vào tập được phép vì chi phí.
-
-Nhóm chọn thêm cấu hình dự phòng khi chính Auto Router lỗi. Tài liệu của OpenRouter cho biết tham số \texttt{models} thử lần lượt từng mô hình theo thứ tự khi mô hình trước trả lỗi, gồm lỗi vượt ngữ cảnh, giới hạn tần suất và ngừng dịch vụ~\cite{openrouter-fallbacks}. Tài liệu Auto Router lại khuyến cáo không gộp \texttt{openrouter/auto} với bộ định tuyến khác trong cùng một yêu cầu~\cite{openrouter-auto}. Vì vậy, nhóm không đặt Auto Router vào danh sách dự phòng. Khi yêu cầu qua Auto Router thất bại, Harness gửi lại yêu cầu với danh sách mô hình cố định theo thứ tự dưới đây. Nhóm chọn thứ tự theo hai nguyên tắc: các mô hình thuộc nhà cung cấp khác nhau, để một sự cố của một nhà cung cấp không làm hỏng cả chuỗi; mô hình rẻ nhất đứng cuối, để chuỗi dự phòng không phát sinh chi phí đột biến.
+Theo thiết kế, cấu hình gửi tới OpenRouter dùng tham số \texttt{models} để chỉ định mô hình chính ở đầu danh sách và các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Nhóm đề xuất thứ tự sau dựa trên chi phí ước tính và chọn các mô hình từ những nhà phát triển khác nhau.
 \begin{enumerate}
-    \item \textbf{Mô hình ưu tiên:} Claude Haiku 5.5, có chi phí lượt xấu nhất thuộc nhóm thấp nhất (0,028 đô la) và có đủ ba tính năng bắt buộc.
-    \item \textbf{Dự phòng thứ nhất:} GPT-5.6 Luna, thuộc nhà cung cấp khác và có chi phí lượt xấu nhất bằng khoảng một phần ba của Kimi K3.1 Pro.
-    \item \textbf{Dự phòng thứ hai:} DeepSeek V4.1 Flash, có chi phí lượt xấu nhất thấp (0,019 đô la), nên vẫn dùng được khi hai mô hình trước cùng lỗi.
+    \item Claude Haiku 5.5 là mô hình chính đề xuất. Mô hình đáp ứng các yêu cầu kỹ thuật trong bảng và có chi phí ước tính 0,028 đô la cho một lượt dùng hết giới hạn token.
+    \item GPT-5.6 Luna là mô hình dự phòng thứ nhất, với chi phí ước tính 0,060 đô la cho một lượt dùng hết giới hạn token.
+    \item DeepSeek V4.1 Flash là mô hình dự phòng thứ hai, với chi phí ước tính 0,019 đô la cho một lượt dùng hết giới hạn token.
 \end{enumerate}
-Thứ tự này là đề xuất dựa trên chi phí và sự phân tán nhà cung cấp, chưa dựa trên chất lượng đo được. Thiết kế yêu cầu ghi mô hình thực tế vào mỗi lần chạy, lấy từ trường \texttt{model} trong phản hồi~\cite{openrouter-auto}, để việc đo bên dưới truy ngược được mô hình đã trả lời.
-
-\paragraph{Kế hoạch đo để chốt mô hình (chưa thực hiện)}
-Nhóm dự kiến chạy cùng một bộ hội thoại mẫu bằng tiếng Việt trên Claude Haiku 5.5, GPT-5.6 Luna, DeepSeek V4.1 Flash, Qwen3.8 Flash, cùng hai đối chứng Kimi K3.1 Pro và Gemini 3.8 Flash. Mỗi hội thoại có kết quả đúng đã biết: công cụ cần gọi, tham số cần điền và trường còn thiếu cần hỏi. Bốn đại lượng dự kiến đo gồm tỉ lệ gọi đúng công cụ với tham số hợp lệ theo lược đồ, tỉ lệ tuân thủ quy trình trong chỉ dẫn hệ thống (như không tự điền trường còn thiếu), độ trễ đến token đầu tiên, và số token thực tế của mỗi lượt. Mô hình nào không đạt ngưỡng tỉ lệ gọi đúng công cụ mà nhóm đặt trước khi đo bị loại khỏi \texttt{allowed\_models}. Kết quả chưa có. Khi có, nhóm cập nhật thứ tự ưu tiên và dự phòng nếu kết quả khác với đề xuất trên.
 
 \subsubsubsection{Kiến trúc prompt}
 \label{sec:kien-truc-prompt}
@@ -202,11 +227,6 @@ Hệ thống có một prompt hệ thống, hai bộ chỉ dẫn theo tác vụ 
     \item \textbf{Tra cứu FAQ và chính sách:} Bộ chỉ dẫn yêu cầu dùng công cụ tra cứu cho câu hỏi về cách sử dụng, điều khoản hoặc quyền riêng tư. Câu trả lời dựa trên các mục tìm được và kèm liên kết có trong nguồn.
     \item \textbf{Tóm tắt ngữ cảnh hội thoại:} Prompt dùng lịch sử cũ và bản tóm tắt trước đó để tạo bản tóm tắt mới. Bản tóm tắt giữ thông tin đã xác nhận, ràng buộc còn hiệu lực, câu hỏi đang chờ và bước tiếp theo.
 \end{enumerate}
-
-\subsubsubsection{Quản lý ngữ cảnh và giới hạn xử lý}
-Backend dựng ngữ cảnh từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lượt gần đây và lượt mới. Khi lượng ngữ cảnh vượt ngưỡng cấu hình và có lịch sử cũ cần rút gọn, Harness gọi mô hình ở một lượt tóm tắt riêng, không cấp công cụ. Backend lưu bản tóm tắt để dùng cho các lượt sau. Chi tiết đầy đủ của phương án lịch trình được lưu trong cơ sở dữ liệu.
-
-Harness giới hạn số lần gọi công cụ, số câu hỏi trong mỗi biểu mẫu, lượng token và thời gian của mỗi lượt chạy. Lược đồ tham số quy định kiểu dữ liệu mà từng công cụ nhận. Backend kiểm tra dữ liệu nghiệp vụ trước khi chuyển yêu cầu lập lịch cho bộ giải.
 
 \subsubsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}
 \label{sec:rang-buoc-lich-trinh}

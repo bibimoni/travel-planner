@@ -8,33 +8,30 @@ Backend và bộ giải ở Mục~\ref{sec:thiet-ke-mo-hinh-ai} được hiện 
 \subsubsubsection{Tiếp nhận và thực thi yêu cầu hệ thống}
 Gin API kiểm tra quyền truy cập chuyến đi, dựng ngữ cảnh và đưa lượt chạy vào hàng đợi. Harness gọi \texttt{POST /internal/harness/runs/claim} để nhận lượt chạy kèm ngữ cảnh, token riêng của lượt và hạn chót, rồi khởi động một tiến trình Pi ở chế độ RPC. Trong lúc chạy, Harness hỏi trạng thái lượt mỗi giây để dừng khi thành viên hủy yêu cầu. Tên mô hình, các prompt và giới hạn ở Bảng~\ref{tab:hien-thuc-gioi-han-ai} được nạp từ tệp cấu hình. Nội dung prompt ở Phụ lục~\ref{app:prompt-ai}.
 
-\begin{table}[htbp]
-    \centering
-    \caption{Giới hạn xử lý của trợ lý AI}
-    \footnotesize
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{2.0cm}|P{5.0cm}|}
-        \hline
-        \textbf{Giới hạn} & \textbf{Giá trị} & \textbf{Khóa cấu hình} \\
-        \hline
-        Số lần gọi công cụ trong một lượt & 8 & Harness: \texttt{max\_tool\_calls} \\
-        \hline
-        Số câu hỏi trong một biểu mẫu & 3 & Harness: \texttt{ask\_user.max\_questions} \\
-        \hline
-        Thời gian của một lượt & 120 giây & Harness: \texttt{run\_timeout} \\
-        \hline
-        Token vào và ra của một lượt & 200\,000 & Harness: \texttt{max\_run\_tokens} \\
-        \hline
-        Ngưỡng bắt đầu tóm tắt ngữ cảnh & 32\,000 token & Gin API: \texttt{compact\_at\_tokens} \\
-        \hline
-        Phần lịch sử gần nhất giữ nguyên & 8\,000 token & Gin API: \texttt{keep\_recent\_tokens} \\
-        \hline
-        Số lượt gần nhất giữ đủ kết quả công cụ & 3 & Gin API: \texttt{raw\_tool\_results} \\
-        \hline
-    \end{tabularx}
-    \label{tab:hien-thuc-gioi-han-ai}
-\end{table}
-\FloatBarrier
+\paragraph{Ước lượng ngữ cảnh và áp dụng giới hạn}
+Gin API dùng cùng cách ước lượng với Pi 1.7.0, lấy số đơn vị mã UTF-16 chia cho 4 rồi làm tròn lên. Phần ngữ cảnh cố định chiếm khoảng 2\,500 token, gồm chỉ dẫn hệ thống (khoảng 810 token), hai skill (khoảng 560 token) và định nghĩa ba công cụ (dưới 1\,100 token theo mã nguồn). Khối thông tin chuyến đi thường dưới 200 token.
+
+Kết quả lập lịch thành công (\texttt{ok}) từ \texttt{suggest\_itinerary} có thể chiếm nhiều token hơn các khối trên. Với chuyến đi tối đa 7 ngày theo \texttt{max\_days}, một phương án có 6 điểm ghé mỗi ngày chiếm khoảng 2\,800 token, còn phương án có 8 điểm ghé mỗi ngày chiếm khoảng 3\,700 token. Nhóm dùng số điểm ghé này để ước lượng vì bộ giải có thể trả về số điểm khác nhau.
+
+\textbf{Phần lịch sử gần nhất giữ nguyên (8\,000 token).} Khi tóm tắt, Gin API giữ nguyên từng lượt để lời gọi công cụ đi cùng kết quả. API cộng dần từ lượt mới nhất đến khi đạt 8\,000 token, nên phần lịch sử giữ lại ở bước này có thể vượt ngưỡng. Mỗi lần lập lịch thành công hiện trả về một phương án (\texttt{k\_alternatives} bằng 1). Khi thành viên muốn chỉnh một ngày, mô hình cần đọc lại chi tiết phương án vừa trả. Hai kết quả liên tiếp, tính theo phương án 8 điểm ghé mỗi ngày, chiếm khoảng $2 \times 3\,700 = 7\,400$ token. Mốc 8\,000 token vì vậy chừa thêm chỗ cho phần văn bản của hai lượt. Nếu sau này mỗi lần gọi trả về $k$ phương án cùng cỡ, riêng hai kết quả đã cần khoảng $2 \times k \times 3\,700$ token, với khoảng $k \times 3\,700$ token cho mỗi kết quả.
+
+Gin API chỉ rút gọn ngữ cảnh gửi tới mô hình. Giao diện đọc yêu cầu, câu trả lời và kết quả công cụ từ các bản ghi đầy đủ trong cơ sở dữ liệu. Gin API lưu bản tóm tắt riêng để dùng khi dựng ngữ cảnh cho lượt sau.
+
+\textbf{Số lượt giữ đủ kết quả công cụ (3).} Khi thiếu dữ liệu, lượt đầu kiểm tra yêu cầu rồi mở biểu mẫu \texttt{ask\_user}. Lượt tiếp theo nhận câu trả lời và tạo phương án. Lượt thứ ba xử lý phản hồi của thành viên về phương án. Giữ đầy đủ kết quả công cụ của ba lượt gần nhất giúp mô hình theo dõi cả quy trình này. Với các lượt cũ hơn, Gin API rút kết quả công cụ thành một dòng trong ngữ cảnh gửi tới mô hình.
+
+\textbf{Độ dài tối đa của bản tóm tắt (4\,096 token).} Bản tóm tắt giữ thông tin đã xác nhận, ràng buộc còn hiệu lực, câu hỏi đang chờ và bước tiếp theo. Với giới hạn này, phần cố định, bản tóm tắt và lịch sử gần nhất chiếm khoảng $2\,500 + 4\,096 + 8\,000 \approx 14\,600$ token. Nếu phần lịch sử giữ lại vượt mốc 8\,000 token thêm một phương án khoảng 3\,700 token, tổng ước tính của ba phần là 18\,300 token.
+
+\textbf{Ngưỡng bắt đầu tóm tắt (cấu hình ban đầu 32\,000 token).} Khi ngữ cảnh vượt ngưỡng cấu hình và có lượt cũ để rút gọn, Harness gọi mô hình riêng để tóm tắt. Nhóm cũng tính đến kết quả nghiên cứu cho thấy mô hình xử lý kém hơn khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Khi khởi động, Gin API kiểm tra thứ tự tăng dần của \texttt{keep\_recent\_tokens}, \texttt{compact\_at\_tokens} và \texttt{max\_input\_tokens}.
+
+\textbf{Giới hạn ngữ cảnh đầu vào (48\,000 token).} Khoảng cách 16\,000 token từ ngưỡng tóm tắt tương đương kích thước của khoảng bốn phương án cỡ 3\,700 token. Khoảng dư này dành cho trường hợp lượt mới hoặc lịch sử gần nhất có kích thước lớn. Nếu đầu vào vượt 48\,000 token, Gin API lần lượt bỏ các lượt cũ nhất khỏi phần lịch sử giữ lại. Nếu vẫn vượt giới hạn sau khi đã bỏ hết phần này, Gin API báo nội dung quá dài. Khi khởi động, Gin API kiểm tra giới hạn đầu vào nhỏ hơn phần cửa sổ ngữ cảnh còn lại sau khi dành chỗ cho đầu ra tối đa của từng mô hình. Ở môi trường phát triển, phần còn lại là $262\,144 - 32\,768 = 229\,376$ token. Mốc 48\,000 token chiếm khoảng một phần năm dung lượng này.
+
+\textbf{Tổng token đầu vào và đầu ra trong một lượt (200\,000).} Khi khởi động, Gin API kiểm tra rằng ngân sách cấu hình đủ cho ba lần gọi ở mức đầu vào tối đa và một bản tóm tắt. Với các giá trị ở Bảng~\ref{tab:hien-thuc-gioi-han-ai}, phép kiểm tra cho $148\,096 \le 200\,000$, còn khoảng 52\,000 token cho đầu ra và các lần gọi thêm trong kịch bản này.
+
+\textbf{Số lần gọi công cụ trong một lượt (8).} Trong luồng lập lịch, mô hình có thể cần 3 lần gọi công cụ để kiểm tra đầu vào, chạy bộ giải, rồi mở biểu mẫu chọn cách nới ràng buộc nếu bộ giải báo không khả thi. Câu hỏi về chức năng cần tối đa 2 lần, lần lượt qua \texttt{faq} và \texttt{ask\_user}. Giới hạn 8 lần chừa chỗ để mô hình sửa tham số rồi gọi lại khi Gin API từ chối yêu cầu, đồng thời chặn vòng lặp gọi công cụ.
+
+\textbf{Số câu hỏi trong một biểu mẫu (3).} Để lập lịch, \texttt{suggest\_itinerary} cần số ngày, ngân sách và ngày bắt đầu. Nếu thiếu cả ba thông tin, mô hình có thể hỏi đủ trong một biểu mẫu theo chỉ dẫn hệ thống.
+
+\textbf{Thời gian của một lượt (120 giây).} Rust worker giới hạn thời gian chạy bộ giải ở 10 giây (\texttt{time\_limit\_s}). Phần thời gian còn lại trong lượt là khoảng 110 giây, tương đương trung bình khoảng 12 giây mỗi lần nếu gọi mô hình 9 lần. Harness dừng lượt sau 120 giây, còn Gin API chờ tối đa 130 giây. Hàng đợi giữ lượt cho Harness đã nhận trong 150 giây, và token của lượt cũng có hiệu lực 150 giây. Hai thời hạn dài hơn giúp giữ lượt cho cùng một Harness và giữ token hợp lệ trong lúc công cụ chạy.
 
 \subsubsubsection{Chuyển sự kiện AG-UI và truyền phản hồi qua SSE}
 \label{sec:hien-thuc-agui-sse}
