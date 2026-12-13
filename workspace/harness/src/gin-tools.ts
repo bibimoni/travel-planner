@@ -113,19 +113,19 @@ export default function ginTools(pi: ExtensionAPI) {
   pi.registerTool({
     name: "suggest_itinerary",
     label: "Suggest a solver-checked itinerary",
-    description: "Check planning fields, then build and solve an itinerary; never invent feasibility or itinerary details yourself.",
+    description: "Plan a trip itinerary whenever a member wants one, however they phrase it (they never name this tool). First call with check: true and everything the member already said; Gin replies with what is missing or a review form. Never invent feasibility or itinerary details yourself.",
     parameters: Type.Object({
       check: Type.Optional(Type.Boolean({ description: "Validate only; always use true before the real solve" })),
       confirmed: Type.Optional(Type.Boolean({ description: "True only when replaying a plan_parameters form the sender just answered" })),
-      days: Type.Optional(Type.Integer({ description: "Trip duration in days" })),
+      days: Type.Optional(Type.Integer({ description: "Trip duration in days: \"3 ngày 2 đêm\" → 3; a single named date or \"đi trong ngày\" → 1" })),
       plan_count: Type.Optional(Type.Integer({ description: "Number of distinct itinerary options requested by the sender; omit for one" })),
-      start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD" })),
-      budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND" })),
+      start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD; resolve relative dates (ngày mai, cuối tuần này, tuần sau) from today's date in the trip context" })),
+      budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND: \"1tr5\"/\"1,5 triệu\" → 1500000, \"500k\" → 500000" })),
       max_leg_minutes: Type.Optional(Type.Number({ description: "Longest travel leg in minutes" })),
       inferred: Type.Optional(inferredConditions),
       external_factors: Type.Optional(Type.Record(Type.String(), Type.Any())),
-      must_visit: Type.Optional(Type.Array(Type.String(), { description: "Place names that must be visited" })),
-      avoid: Type.Optional(Type.Array(Type.String(), { description: "Place names to exclude" })),
+      must_visit: Type.Optional(Type.Array(Type.String(), { description: "Names of specific places the member insists on visiting (e.g. \"Nhà tù Hỏa Lò\"). Never the planning area, a district/city, \"phố cổ\", or a category like \"bảo tàng\"" })),
+      avoid: Type.Optional(Type.Array(Type.String(), { description: "Names of specific places the member wants left out. Never an area or a category like \"bảo tàng\"" })),
     }),
     async execute(_toolCallId, params, signal) {
       const config = runConfig();
