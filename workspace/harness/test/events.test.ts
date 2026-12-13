@@ -67,12 +67,12 @@ test("history preserves all earlier user and assistant turns in the Pi prompt", 
 test("the mounted Harness config parses all durations and limits", async () => {
   const config = await loadConfig(fileURLToPath(new URL("../../../config/harness/config.yaml", import.meta.url)));
   assert.equal(config.model, "kimi-k3.1-pro");
-  assert.equal(config.runTimeoutMs, 120_000);
+  assert.equal(config.runTimeoutMs, 300_000);
   assert.equal(config.flushIntervalMs, 50);
   assert.equal(config.cancelPollIntervalMs, 1_000);
-  assert.equal(config.httpTimeoutMs, 35_000);
-  assert.equal(config.maxConcurrentRuns, 2);
-  assert.equal(config.maxToolCalls, 8);
+  assert.equal(config.httpTimeoutMs, 70_000);
+  assert.equal(config.maxConcurrentRuns, 10);
+  assert.equal(config.maxToolCalls, 20);
   assert.equal((config as typeof config & { askUserMaxQuestions?: number }).askUserMaxQuestions, 64);
   assert.equal(config.skillPaths.length, 2);
 });

@@ -240,16 +240,16 @@ harness:
   liveness_ttl: 60s
   # How long a claimed run stays reserved to one Harness. Must exceed timeout, or a slow
   # run would be handed to a second Harness.
-  queue_lease: 150s
+  queue_lease: 330s
   poll_interval: 100ms
   # Bounds a run from claim to its terminal event; must stay below agent.run_token_ttl.
-  timeout: 130s
+  timeout: 310s
   stream_buffer: 64
   # service_token comes from HARMOTREK_HARNESS__SERVICE_TOKEN; only the claim route accepts it.
 
 agent:
   # Must exceed harness.timeout: a run's tool calls must not outlive its token.
-  run_token_ttl: 150s
+  run_token_ttl: 330s
   context:
     # Ceiling for SYSTEM + trip + summary + recent + new turn, estimated as UTF-16 chars / 4.
     max_input_tokens: 48000
