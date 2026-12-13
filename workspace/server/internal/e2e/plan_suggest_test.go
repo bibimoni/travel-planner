@@ -197,7 +197,8 @@ func callSuggestDuringRun(t *testing.T, app *testApp, poller *fakePoller, member
 	return answer
 }
 
-// sendConfirmedSuggest relays Gin's review form before driving the same tool in its answer run.
+// sendConfirmedSuggest pauses a run on Gin's review form, then drives the same tool in the
+// run that answers it.
 func sendConfirmedSuggest(t *testing.T, app *testApp, poller *fakePoller, member planUser, body string,
 	drive func(call harnessCall, body string)) *httptest.ResponseRecorder {
 	t.Helper()
@@ -208,7 +209,7 @@ func sendConfirmedSuggest(t *testing.T, app *testApp, poller *fakePoller, member
 	encodedCheck, err := json.Marshal(input)
 	require.NoError(t, err)
 	answers := map[string]any{}
-	const questionID = "confirm-parameters"
+	const questionID = "review-form"
 	reviewRun := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch giúp tôi"), func() {
 		call := poller.next(t)
 		reviewed := suggestByTool(t, app, call.Token, string(encodedCheck))
@@ -222,9 +223,7 @@ func sendConfirmedSuggest(t *testing.T, app *testApp, poller *fakePoller, member
 				answers[question.ID] = question.Value
 			}
 		}
-		encodedForm, err := json.Marshal(outcome.Form)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, questionID, string(encodedForm)))
+		require.Equal(t, http.StatusOK, suggestPausedWith(t, poller, call, "review", string(encodedCheck), reviewed.toolReply))
 	})
 	require.Equal(t, http.StatusOK, reviewRun.Code, reviewRun.Body.String())
 	require.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, reviewRun)))
@@ -1206,18 +1205,25 @@ func TestUC_07_0001_Alternative_ConfirmationFormIsCompleteAndSingular(t *testing
 		levelQuestion.Options[0].Value, levelQuestion.Options[1].Value, levelQuestion.Options[2].Value,
 	})
 
-	encodedForm, err := json.Marshal(outcome.Form)
-	require.NoError(t, err)
 	var requestID string
+	var issued json.RawMessage
 	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho mình xem lại tham số"), func() {
 		call := poller.next(t)
-		answer := suggestByTool(t, app, call.Token, conditionToolBody(t, member.id, true, []map[string]any{
+		args := conditionToolBody(t, member.id, true, []map[string]any{
 			{"kind": "fatigue_scale", "level": "nhẹ", "value": 0.7},
-		}, nil))
+		}, nil)
+		answer := suggestByTool(t, app, call.Token, args)
 		require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 		require.NotNil(t, answer.outcome(t).Form)
+		var envelope struct {
+			Data struct {
+				Form json.RawMessage `json:"form"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(answer.toolReply), &envelope))
+		issued = envelope.Data.Form
 		requestID = call.RunID
-		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "confirm-parameters", string(encodedForm)))
+		require.Equal(t, http.StatusOK, suggestPausedWith(t, poller, call, "confirm-parameters", args, answer.toolReply))
 	})
 	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
 	assert.Equal(t, "completed", waitForRequest(t, app, member, requestID))
@@ -1225,9 +1231,11 @@ func TestUC_07_0001_Alternative_ConfirmationFormIsCompleteAndSingular(t *testing
 	require.NotEmpty(t, requests)
 	stored := requests[len(requests)-1]
 	assert.Equal(t, requestID, stored.ID)
-	require.Len(t, stored.ToolCalls, 1, "one check produces exactly one structured form")
-	assert.Equal(t, "ask_user", stored.ToolCalls[0].ToolName)
-	assert.JSONEq(t, string(encodedForm), string(stored.ToolCalls[0].Args))
+	require.Len(t, stored.ToolCalls, 2, "one check produces exactly one structured form")
+	assert.Equal(t, "suggest_itinerary", stored.ToolCalls[0].ToolName)
+	assert.Equal(t, "ask_user", stored.ToolCalls[1].ToolName, "Gin asks its own form; the model relays nothing")
+	assert.Equal(t, "confirm-parameters-form", pendingQuestionOf(t, stored))
+	assert.JSONEq(t, string(issued), string(stored.ToolCalls[1].Args), "the stored question is Gin's form verbatim")
 	assert.Zero(t, worker.tookJobs(), "review never queues a solve")
 }
 
@@ -1290,14 +1298,12 @@ func TestUC_07_0001_Alternative_MissingParameterFormReplaySolvesOnce(t *testing.
 		assert.InDelta(t, 0.7, *value, 1e-9, "Gin fills the condition midpoint before the form")
 		assert.Zero(t, worker.tookJobs())
 
-		form, err := json.Marshal(outcome.Form)
-		require.NoError(t, err)
-		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "missing-parameters", string(form)))
+		require.Equal(t, http.StatusOK, suggestPausedWith(t, poller, call, "missing-parameters", string(encoded), checked.toolReply))
 	})
 	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
 	assert.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, first)))
 
-	answered := sendRequest(t, app, member.token, member.tripID, answerInput("missing-parameters", answers), func() {
+	answered := sendRequest(t, app, member.token, member.tripID, answerInput("missing-parameters-form", answers), func() {
 		call := poller.next(t)
 		for field, value := range answers {
 			replay[field] = value
@@ -1405,7 +1411,7 @@ func TestUC_07_0001_Alternative_ChatEditRechecksUpdatedConfirmation(t *testing.T
 		`{"check":false,"days":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	assert.Equal(t, "needs_review", bypass.outcome(t).Status, bypass.toolReply)
 	assert.NotNil(t, bypass.outcome(t).Form)
-	assert.Contains(t, bypass.toolReply, "ask_user", "the bypass says to relay the review form")
+	assert.Contains(t, bypass.toolReply, "đã gửi form", "the bypass says Gin already showed the review form")
 	assert.Contains(t, bypass.toolReply, "Gin", "the bypass names Gin as the confirmation owner")
 	assert.NotContains(t, bypass.toolReply, "confirmed: true", "the model is never told to confirm itself")
 	assert.Zero(t, worker.tookJobs(), "a chat edit cannot reuse an older confirmation")

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import test from "node:test";
-import ginTools from "../src/gin-tools.js";
+import ginTools, { asksForm } from "../src/gin-tools.js";
 import { HTTPStatusError } from "../src/gin.js";
 
 const bodies = {
@@ -189,13 +189,11 @@ test("plan review forms preserve prefills, sources, notices and decimal leg limi
   for (const field of ["kind", "places", "warnings", "unapplied", "conflicts"]) {
     assert.ok(ask[field], `ask_user ${field}`);
   }
-  const confirmed = tools.get("suggest_itinerary").parameters.properties.confirmed;
-  assert.ok(confirmed, "old callers may still send confirmed");
-  assert.match(confirmed.description, /ignored/i);
-  assert.match(confirmed.description, /Gin/);
+  assert.equal(tools.get("suggest_itinerary").parameters.properties.confirmed, undefined,
+    "Gin alone confirms; the model has no flag for it");
 });
 
-test("planning instructions replay the Gin form and let Gin confirm its answered values", async () => {
+test("planning instructions leave the form to Gin and let Gin confirm its answered values", async () => {
   const root = resolve(new URL("..", import.meta.url).pathname, "..");
   const [system, skill] = await Promise.all([
     readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
@@ -207,7 +205,8 @@ test("planning instructions replay the Gin form and let Gin confirm its answered
     assert.doesNotMatch(text, /confirmed: true/);
     assert.match(text, /Gin.*xác nhận/i);
     assert.match(text, /check: false/);
-    assert.match(text, /ĐÚNG MỘT/);
+    assert.match(text, /Gin tự gửi form/);
+    assert.doesNotMatch(text, /chuyển nguyên form|ĐÚNG MỘT `ask_user` với nguyên object/);
     assert.match(text, /value/);
   }
 });
@@ -218,4 +217,11 @@ test("410 remains terminal instead of becoming a model tool result", async (t) =
     assert.equal(error.status, 410);
     return true;
   });
+});
+
+test("a suggest_itinerary form pauses the run; a result without one does not", () => {
+  assert.equal(asksForm({ status: "needs_review", form: { kind: "plan_parameters", questions: [] } }), true);
+  assert.equal(asksForm({ status: "ready", input: {} }), false);
+  assert.equal(asksForm({ status: "ready", form: null }), false);
+  assert.equal(asksForm(undefined), false);
 });

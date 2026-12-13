@@ -145,6 +145,9 @@ def run_case(base: str, token: str, case: dict) -> dict:
                     parsed = {}
                 plans = parsed.get("plans") or []
                 plan = parsed.get("plan_id") or (plans[0].get("plan_id") if plans else None) or plan
+                if isinstance(parsed.get("form"), dict):
+                    # Gin asks its own review form under this id; the run pauses there.
+                    form = (f"{call_id}-form", parsed["form"])
             if name == "ask_user" and isinstance(args, dict):
                 form = (call_id, args)
         if plan:

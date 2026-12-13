@@ -52,6 +52,19 @@ test("run errors start the run when necessary and suppress RUN_FINISHED", () => 
   assert.equal(output[1]?.message, "provider down");
 });
 
+test("a suggest_itinerary review form ends the paused run as finished, not cancelled", () => {
+  const settle = (details: unknown) => {
+    const translator = new EventTranslator(ids, 8);
+    translator.translate({
+      type: "tool_execution_end", toolCallId: "s1", toolName: "suggest_itinerary", isError: false,
+      result: { content: [{ type: "text", text: JSON.stringify(details) }], details },
+    } as any);
+    return translator.translate({ type: "agent_settled", aborted: true } as any).at(-1)?.type;
+  };
+  assert.equal(settle({ status: "needs_review", form: { kind: "plan_parameters", questions: [] } }), EventType.RUN_FINISHED);
+  assert.equal(settle({ status: "ready", input: {} }), EventType.RUN_ERROR);
+});
+
 test("history preserves all earlier user and assistant turns in the Pi prompt", () => {
   const prompt = historyPrompt([
     { id: "u1", role: "user", content: "Câu hỏi cũ" },

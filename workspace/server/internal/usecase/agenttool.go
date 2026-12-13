@@ -355,16 +355,16 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsReview,
 			Parameters: &parameters, Input: prepared, Known: known}, nil
 	}
-	confirmed := false
-	if !in.Check {
-		runRequest, requestErr := u.requests.GetRun(ctx, in.Run.RequestID)
-		if requestErr != nil {
-			return nil, requestErr
-		}
-		confirmed = runRequest.RunContext.PlanParametersAnswered
+	runRequest, err := u.requests.GetRun(ctx, in.Run.RequestID)
+	if err != nil {
+		return nil, err
 	}
-	reviewRequired := user.ConfirmPlanParameters || (in.Inferred != nil && !confirmed)
-	if in.Check || (reviewRequired && !confirmed) {
+	// Only a run answering Gin's plan_parameters form is confirmed; that run never gets the
+	// form again, or the Harness would pause it on the same form forever.
+	answered := runRequest.RunContext.PlanParametersAnswered
+	confirmed := answered && !in.Check
+	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil)
+	if in.Check || reviewRequired {
 		status := service.PlanParameterStatusReady
 		var form *model.AskUserCall
 		if reviewRequired {
@@ -376,8 +376,6 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		out := &AgentSuggestOutput{Status: status, Form: form, Parameters: &parameters, Input: prepared, Known: known}
 		if !in.Check {
-			// A solve call without confirmed otherwise gets the same form back and the model
-			// retries it unchanged until the run's tool budget is gone.
 			out.Detail = unconfirmedSolveDetail
 		}
 		return out, nil
@@ -404,10 +402,9 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
 }
 
-// unconfirmedSolveDetail tells the model how to leave the review gate instead of retrying.
-const unconfirmedSolveDetail = "Chưa lập phương án: phương án cần người gửi xác nhận. " +
-	"Chuyển nguyên form này bằng ĐÚNG MỘT ask_user; Gin xác nhận sau khi thành viên trả lời. " +
-	"Không tự xác nhận thay thành viên."
+// unconfirmedSolveDetail tells the model the sender has the form, so it waits instead of retrying.
+const unconfirmedSolveDetail = "Chưa lập phương án: Gin đã gửi form này cho người gửi để xác nhận. " +
+	"Chờ họ trả lời; không hỏi lại form bằng ask_user."
 
 func reuseConfirmedInput(sender service.PlanParameterInput, confirmed AgentReadyInput) service.PlanParameterInput {
 	if sender.Days == nil {

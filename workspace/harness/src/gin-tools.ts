@@ -113,10 +113,9 @@ export default function ginTools(pi: ExtensionAPI) {
   pi.registerTool({
     name: "suggest_itinerary",
     label: "Suggest a solver-checked itinerary",
-    description: "Plan a trip itinerary whenever a member wants one, however they phrase it (they never name this tool). First call with check: true and everything the member already said; Gin replies with what is missing or a review form. Never invent feasibility or itinerary details yourself.",
+    description: "Plan a trip itinerary whenever a member wants one, however they phrase it (they never name this tool). First call with check: true and everything the member already said. When Gin needs input or a review, it shows its own form to the member and the run pauses for their answer. Never invent feasibility or itinerary details yourself.",
     parameters: Type.Object({
       check: Type.Optional(Type.Boolean({ description: "Validate only; always use true before the real solve" })),
-      confirmed: Type.Optional(Type.Boolean({ description: "Deprecated compatibility field; ignored. Gin confirms only a run answering a plan_parameters form." })),
       days: Type.Optional(Type.Integer({ description: "Trip duration in days: \"3 ngày 2 đêm\" → 3; a single named date or \"đi trong ngày\" → 1" })),
       plan_count: Type.Optional(Type.Integer({ description: "Number of distinct itinerary options requested by the sender; omit for one" })),
       start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD; resolve relative dates (ngày mai, cuối tuần này, tuần sau) from today's date in the trip context" })),
@@ -127,11 +126,19 @@ export default function ginTools(pi: ExtensionAPI) {
       must_visit: Type.Optional(Type.Array(Type.String(), { description: "Names of specific places the member insists on visiting (e.g. \"Nhà tù Hỏa Lò\"). Never the planning area, a district/city, \"phố cổ\", or a category like \"bảo tàng\"" })),
       avoid: Type.Optional(Type.Array(Type.String(), { description: "Names of specific places the member wants left out. Never an area or a category like \"bảo tàng\"" })),
     }),
-    async execute(_toolCallId, params, signal) {
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const config = runConfig();
       reserveCall(config.maxToolCalls);
       const data = await callGinTool(config.apiUrl, config.token, "suggest_itinerary", params, config.timeoutMs, signal);
+      // Gin shows its review form to the sender itself; the run waits for the answer.
+      if (asksForm(data)) setImmediate(() => ctx.abort());
       return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
     },
   });
+}
+
+/** A suggest_itinerary result carrying a form pauses the run until the sender answers it. */
+export function asksForm(details: unknown): boolean {
+  const form = (details as { form?: unknown } | undefined)?.form;
+  return form !== undefined && form !== null;
 }
