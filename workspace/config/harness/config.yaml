@@ -17,7 +17,7 @@ cancel_poll_interval: 1s
 retry_interval: 1s
 # Exceeds Gin's 25s claim long-poll.
 http_timeout: 35s
-max_concurrent_runs: 2
+max_concurrent_runs: 10
 max_tool_calls: 8
 # Total Pi input + output usage for summarization and every assistant turn of one run.
 max_run_tokens: 200000

@@ -19,6 +19,9 @@ import importlib.util
 import json
 import os
 import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 import uuid
 import zoneinfo
 from pathlib import Path
@@ -178,6 +181,8 @@ def main() -> None:
     parser.add_argument("--mailpit-url", default=os.getenv("SMOKE_MAILPIT_URL", "http://127.0.0.1:8025"))
     parser.add_argument("--only", type=int, action="append")
     parser.add_argument("--repeat", type=int, default=1)
+    # Keep at or below the Harness max_concurrent_runs, or extra runs wait in Gin's claim queue.
+    parser.add_argument("--parallel", type=int, default=1)
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
     smoke.compose("exec", "-T", "postgres", "psql", "--username", "postgres", "--dbname", "harmotrek", "--set",
@@ -189,30 +194,43 @@ def main() -> None:
     token = smoke.api("POST", base, "/api/v1/auth/register/verify", {
         "email": email, "code": code, "password": password, "password_confirmation": password}, expected=201)["access_token"]
     selected = [(i, c) for i, c in enumerate(CASES, 1) if not args.only or i in args.only]
-    passed = total = 0
-    for _ in range(args.repeat):
-        for index, case in selected:
-            total += 1
-            # Access tokens are short-lived; a fresh login per case keeps long evals authenticated.
-            token = smoke.api("POST", base, "/api/v1/auth/login", {"email": email, "password": password})["access_token"]
-            try:
-                result = run_case(base, token, case)
-            except (AssertionError, TypeError, ValueError, KeyError) as error:
-                result = {"text": case["text"], "problems": [str(error)], "first": None, "asked": [], "answer": ""}
-            ok = not result["problems"]
-            passed += ok
-            print(f"\n[{'PASS' if ok else 'FAIL'}] {index}. {case['text']}")
-            first = {k: v for k, v in (result["first"] or {}).items() if k not in ("check",)}
-            print(f"   extracted: {json.dumps(first, ensure_ascii=False)}")
-            for line in result["asked"]:
-                print(f"   form: {line}")
-            for problem in result["problems"]:
-                print(f"   ✗ {problem}")
-            if not ok:
-                for line in result.get("trace", []):
-                    print(f"   · {line}")
-            if ok:
-                print(f"   answer: {result['answer']!r}")
+    # Gin allows few logins per window, so cases share one token, renewed before it expires.
+    session = {"token": token, "at": time.monotonic()}
+    lock = threading.Lock()
+
+    def fresh_token() -> str:
+        with lock:
+            if time.monotonic() - session["at"] > 600:
+                session["token"] = smoke.api("POST", base, "/api/v1/auth/login",
+                                             {"email": email, "password": password})["access_token"]
+                session["at"] = time.monotonic()
+            return session["token"]
+
+    def evaluate(case: dict) -> dict:
+        try:
+            return run_case(base, fresh_token(), case)
+        except (AssertionError, TypeError, ValueError, KeyError) as error:
+            return {"text": case["text"], "problems": [str(error)], "first": None, "asked": [], "answer": ""}
+
+    jobs = [(index, case) for _ in range(args.repeat) for index, case in selected]
+    with ThreadPoolExecutor(max_workers=args.parallel) as pool:
+        results = list(pool.map(lambda job: evaluate(job[1]), jobs))
+    passed, total = 0, len(jobs)
+    for (index, case), result in zip(jobs, results):
+        ok = not result["problems"]
+        passed += ok
+        print(f"\n[{'PASS' if ok else 'FAIL'}] {index}. {case['text']}")
+        first = {k: v for k, v in (result["first"] or {}).items() if k not in ("check",)}
+        print(f"   extracted: {json.dumps(first, ensure_ascii=False)}")
+        for line in result["asked"]:
+            print(f"   form: {line}")
+        for problem in result["problems"]:
+            print(f"   ✗ {problem}")
+        if not ok:
+            for line in result.get("trace", []):
+                print(f"   · {line}")
+        if ok:
+            print(f"   answer: {result['answer']!r}")
     print(f"\nassistant eval: {passed}/{total} passed (today {TODAY})")
     sys.exit(0 if passed == total else 1)
 
