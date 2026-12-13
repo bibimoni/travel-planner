@@ -204,6 +204,10 @@ func TestUC_07_0001_Extra_NotReadyVectorsAreNeutralAndNoted(t *testing.T) {
 	}
 	for _, member := range members {
 		notes := noteFields(memberParameters(t, review, member.user.id))
+		if member.user.id == missing.id {
+			assert.NotContains(t, notes, "preference_processing", "a member who saved nothing has nothing processing")
+			continue
+		}
 		require.Contains(t, notes, "preference_processing", "member %s has no processing note", member.user.id)
 		assert.Equal(t, fmt.Sprintf("sở thích của @%s đang được xử lý", member.name), notes["preference_processing"].Value)
 	}

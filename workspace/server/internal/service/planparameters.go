@@ -197,8 +197,9 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 				})
 			}
 		}
-		// Only saved preferences can be processing: a member with none has nothing to embed.
-		hasPreferences := confirmed || profile.RespondedAt != nil
+		// Only saved preferences or a declaration (even a draft) can be pending; a member
+		// with neither has nothing to process and plans on neutral defaults.
+		hasPreferences := requirementErr == nil || profile.RespondedAt != nil
 		if hasPreferences && !ready[member.UserID] {
 			view.Notes = append(view.Notes, PlanParameterNote{
 				Field: "preference_processing", Value: "sở thích của @" + member.DisplayName + " đang được xử lý", Source: view.Source,
