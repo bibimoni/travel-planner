@@ -17,9 +17,11 @@ const (
 	PlanParameterSourceMemberRequirement = "member_requirement"
 	PlanParameterSourcePreference        = "preference"
 	PlanParameterSourceDefault           = "default"
+	PlanParameterSourceInferred          = "inferred"
 	PlanParameterStatusNeedsReview       = "needs_review"
 	PlanParameterStatusNeedsInput        = "needs_input"
 	PlanParameterStatusReady             = "ready"
+	PlanParameterStatusConflict          = "conflict"
 	PlanParameterDeclarationNone         = "none"
 )
 
@@ -56,19 +58,28 @@ type PlanParameters struct {
 	Fields          map[string]PlanParameterValue
 	RequiredPlaces  []PlanParameterPlace
 	PreferredPlaces []PlanParameterPlace
+	Conditions      []PlanCondition
+	Warnings        []PlanParameterMessage
+	Unapplied       []PlanParameterMessage
+	Conflicts       []PlanParameterMessage
 	MissingFields   []string
+	// Inferred is the normalized input the Harness replays for the actual solve.
+	Inferred        *ConditionSet
+	ExternalFactors map[string]any
 }
 
 // PlanParameterInput contains only values explicitly supplied by this request. A nil scalar
 // or slice means the sender omitted it; an empty, non-nil slice is an explicit empty value.
 type PlanParameterInput struct {
-	Days          *int
-	PlanCount     *int
-	BudgetVND     *int64
-	MaxLegMinutes *float64
-	StartDate     string
-	MustVisit     []string
-	Avoid         []string
+	Days            *int
+	PlanCount       *int
+	BudgetVND       *int64
+	MaxLegMinutes   *float64
+	StartDate       string
+	MustVisit       []string
+	Avoid           []string
+	Inferred        *ConditionSet
+	ExternalFactors map[string]any
 }
 
 // PlanParameterService builds the same read model for the member view and the planning tool.
@@ -81,6 +92,8 @@ type planParameterService struct {
 	requirements repository.RequirementRepository
 	profiles     repository.PreferenceProfileRepository
 	places       repository.PlaceRepository
+	conditions   ConditionLimits
+	tagRules     []PlaceTagRule
 }
 
 func NewPlanParameterService(
@@ -88,8 +101,11 @@ func NewPlanParameterService(
 	requirements repository.RequirementRepository,
 	profiles repository.PreferenceProfileRepository,
 	places repository.PlaceRepository,
+	conditions ConditionLimits,
+	tagRules []PlaceTagRule,
 ) PlanParameterService {
-	return &planParameterService{members: members, requirements: requirements, profiles: profiles, places: places}
+	return &planParameterService{members: members, requirements: requirements, profiles: profiles, places: places,
+		conditions: conditions, tagRules: tagRules}
 }
 
 func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input PlanParameterInput) (PlanParameters, error) {
@@ -99,7 +115,9 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	}
 	parameters := PlanParameters{
 		Members: make([]PlanParameterMember, 0, len(members)), Fields: map[string]PlanParameterValue{},
-		RequiredPlaces: []PlanParameterPlace{}, PreferredPlaces: []PlanParameterPlace{}, MissingFields: []string{},
+		RequiredPlaces: []PlanParameterPlace{}, PreferredPlaces: []PlanParameterPlace{},
+		Conditions: []PlanCondition{}, Warnings: []PlanParameterMessage{}, Unapplied: []PlanParameterMessage{},
+		Conflicts: []PlanParameterMessage{}, MissingFields: []string{}, ExternalFactors: input.ExternalFactors,
 	}
 	for _, field := range []string{"days", "start_date", "end_date", "budget_vnd"} {
 		parameters.Fields[field] = PlanParameterValue{Source: PlanParameterSourceDefault}
@@ -242,12 +260,42 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 		}
 	}
 
-	names, err := s.placeNames(ctx)
+	rows, err := s.places.List(ctx)
 	if err != nil {
 		return PlanParameters{}, err
 	}
+	names := make(map[string]string, len(rows))
+	for _, row := range rows {
+		names[row.PlaceID] = row.Name
+	}
 	parameters.RequiredPlaces = sourcedPlaces(required, names)
 	parameters.PreferredPlaces = sourcedPlaces(preferred, names)
+	memberNames := make(map[string]string, len(parameters.Members))
+	for _, member := range parameters.Members {
+		memberNames[member.UserID] = member.Name
+	}
+	requiredIDs := make(map[string]bool, len(required))
+	for id := range required {
+		requiredIDs[id] = true
+	}
+	resolved, err := resolveConditions(conditionInput{
+		inferred: input.Inferred, externalFactors: input.ExternalFactors, members: memberNames,
+		required: requiredIDs, places: placesFromRows(rows), limits: s.conditions, tagRules: s.tagRules,
+	})
+	if err != nil {
+		return PlanParameters{}, err
+	}
+	parameters.Conditions, parameters.Warnings = resolved.conditions, resolved.warnings
+	parameters.Unapplied, parameters.Conflicts = resolved.unapplied, resolved.conflicts
+	if input.Inferred != nil {
+		parameters.Inferred = &resolved.normalized
+		if parameters.Status == PlanParameterStatusReady {
+			parameters.Status = PlanParameterStatusNeedsReview
+		}
+	}
+	if len(parameters.Conflicts) > 0 {
+		parameters.Status = PlanParameterStatusConflict
+	}
 	return parameters, nil
 }
 
@@ -300,18 +348,6 @@ func collectPlaces(places map[string]string, ids []string, source string) {
 			places[id] = source
 		}
 	}
-}
-
-func (s *planParameterService) placeNames(ctx context.Context) (map[string]string, error) {
-	rows, err := s.places.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	names := make(map[string]string, len(rows))
-	for _, row := range rows {
-		names[row.PlaceID] = row.Name
-	}
-	return names, nil
 }
 
 func sourcedPlaces(places map[string]string, names map[string]string) []PlanParameterPlace {

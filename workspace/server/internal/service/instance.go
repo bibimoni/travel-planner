@@ -166,6 +166,7 @@ type InstanceDefaults struct {
 	NeutralFatigueLimit float64
 	ValueWeights        ValueWeights
 	PlaceTagRules       []PlaceTagRule
+	Conditions          ConditionLimits
 	// LodgingVND is what a night at the trip's base costs.
 	LodgingVND int64
 	// StartBaseRefID is the ref id of the seed's one lodging place.
@@ -176,13 +177,15 @@ type InstanceDefaults struct {
 type InstanceInput struct {
 	InstanceID string
 	// StartDate is the trip's first day; the plan's times are placed on it.
-	StartDate    time.Time
-	Members      []PlanMember
-	Request      model.PlanRequest
-	Places       []Place
-	StartBase    string
-	EndBaseFixed string
-	Defaults     InstanceDefaults
+	StartDate       time.Time
+	Members         []PlanMember
+	Request         model.PlanRequest
+	Places          []Place
+	Inferred        *ConditionSet
+	ExternalFactors map[string]any
+	StartBase       string
+	EndBaseFixed    string
+	Defaults        InstanceDefaults
 }
 
 // PlanMember is one person the plan serves, with the preferences the builder resolved
@@ -222,14 +225,43 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if planCount == 0 {
 		planCount = common.DefaultPlanCount
 	}
-	// Request avoid ids are exclusions; condition exclusions join this set in their slice.
+	mustVisit := map[string]bool{}
+	memberNames := make(map[string]string, len(in.Members))
+	for _, place := range in.Request.MustVisit {
+		mustVisit[place] = true
+	}
+	for _, member := range in.Members {
+		memberNames[member.UserID] = member.UserID
+		for _, place := range member.MustVisit {
+			mustVisit[place] = true
+		}
+	}
+	conditions, err := resolveConditions(conditionInput{
+		inferred: in.Inferred, externalFactors: in.ExternalFactors, members: memberNames,
+		required: mustVisit, places: in.Places, limits: in.Defaults.Conditions, tagRules: in.Defaults.PlaceTagRules,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(conditions.conflicts) > 0 {
+		return nil, noFeasible("địa điểm bắt buộc đang bị loại do tình trạng")
+	}
+	// Request avoid ids and capped condition exclusions combine for the whole nhóm.
 	excluded := map[string]bool{}
+	for place := range conditions.excluded {
+		excluded[place] = true
+	}
 	for _, place := range in.Request.Avoid {
 		excluded[place] = true
 	}
 	places := make([]Place, 0, len(in.Places))
 	visited := 0
 	for _, place := range in.Places {
+		for _, avoid := range conditions.avoidHours {
+			if place.Kind != "base" && tagsMatch(avoid.tags, derivePlaceTags(place, in.Defaults.PlaceTagRules)) {
+				place.Windows = cutWindows(place.Windows, avoid.from, avoid.to)
+			}
+		}
 		if place.Kind != "base" && (len(place.Windows) == 0 || excluded[place.PlaceID]) {
 			continue
 		}
@@ -290,24 +322,22 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	}
 	instance.LodgingCost[in.StartBase] = float64(in.Defaults.LodgingVND) / unit
 
-	mustVisit := map[string]bool{}
-	for _, place := range in.Request.MustVisit {
-		mustVisit[place] = true
-	}
-	for _, member := range in.Members {
-		for _, place := range member.MustVisit {
-			mustVisit[place] = true
-		}
-	}
 	instance.Party = solverParty{
 		Normalizers: map[string]float64{}, FatigueLimit: map[string]float64{}, MaxLegMinutes: in.Request.MaxLegMinutes,
 	}
 	for _, member := range in.Members {
 		instance.Party.Members = append(instance.Party.Members, solverMember{ID: member.UserID, Weight: weight})
-		instance.Party.FatigueLimit[member.UserID] = in.Defaults.fatigueLimit(member.Pace)
-		if member.MaxLegMinutes != nil &&
-			(instance.Party.MaxLegMinutes == nil || *member.MaxLegMinutes < *instance.Party.MaxLegMinutes) {
-			instance.Party.MaxLegMinutes = member.MaxLegMinutes
+		fatigueScale := conditions.fatigue[member.UserID]
+		if fatigueScale == 0 {
+			fatigueScale = 1
+		}
+		instance.Party.FatigueLimit[member.UserID] = in.Defaults.fatigueLimit(member.Pace) * fatigueScale
+		legCap := member.MaxLegMinutes
+		if conditionCap, ok := conditions.maxLegMinutes[member.UserID]; ok && (legCap == nil || conditionCap < *legCap) {
+			legCap = &conditionCap
+		}
+		if legCap != nil && (instance.Party.MaxLegMinutes == nil || *legCap < *instance.Party.MaxLegMinutes) {
+			instance.Party.MaxLegMinutes = legCap
 		}
 	}
 
@@ -328,7 +358,8 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			converted.Windows = dailyWindows(place.Windows, days, open)
 		}
 		for _, member := range in.Members {
-			value := in.Defaults.ValueWeights.valueFor(member, place)
+			value := in.Defaults.ValueWeights.valueFor(member, place, converted.Tags, conditions.valueFactors[member.UserID],
+				in.Defaults.Conditions.Effects["value_factor"].Absolute)
 			converted.Values[member.UserID] = value
 			topPerMember[member.UserID] += value
 		}
@@ -347,9 +378,8 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	return encoded, nil
 }
 
-// valueFor is base × score × preferred_factor × value_factor. Score and the condition
-// factor are neutral here, so only an explicit preferred flag changes the base value.
-func (w ValueWeights) valueFor(member PlanMember, place Place) float64 {
+// valueFor is base × score × preferred_factor × every matching condition factor.
+func (w ValueWeights) valueFor(member PlanMember, place Place, placeTags []string, factors []conditionValueFactor, absolute [2]float64) float64 {
 	if place.Kind == "base" {
 		return 0
 	}
@@ -357,7 +387,15 @@ func (w ValueWeights) valueFor(member PlanMember, place Place) float64 {
 	if slices.Contains(member.Preferred, place.PlaceID) {
 		value *= w.PreferredFactor
 	}
-	return value
+	if len(factors) == 0 {
+		return value
+	}
+	for _, factor := range factors {
+		if tagsMatch(factor.tags, placeTags) {
+			value *= factor.value
+		}
+	}
+	return min(max(value, absolute[0]), absolute[1])
 }
 
 // derivePlaceTags keeps the solver vocabulary closed: only configured exact matches add

@@ -36,10 +36,12 @@ type PlanService interface {
 // SuggestParams is one suggestion: which trip, which request asked for it, and on what
 // parameters. Dates come from the trip, never from the body.
 type SuggestParams struct {
-	TripID    string
-	RequestID string
-	Request   model.PlanRequest
-	StartDate time.Time
+	TripID          string
+	RequestID       string
+	Request         model.PlanRequest
+	StartDate       time.Time
+	Inferred        *ConditionSet
+	ExternalFactors map[string]any
 }
 
 // SolvedOutput is one collected result with how many times Gin already tried it.
@@ -130,7 +132,7 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: in.Request, Places: places,
+		Request: in.Request, Places: places, Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 		StartBase: startBase, EndBaseFixed: startBase, Defaults: s.config.Defaults,
 	})
 	if err != nil {
@@ -433,6 +435,10 @@ func (s *planService) placesFor(ctx context.Context) ([]Place, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	return placesFromRows(rows), base.PlaceID, nil
+}
+
+func placesFromRows(rows []repository.PlaceRow) []Place {
 	places := make([]Place, 0, len(rows))
 	for _, row := range rows {
 		place := Place{
@@ -448,7 +454,7 @@ func (s *planService) placesFor(ctx context.Context) ([]Place, string, error) {
 		}
 		places = append(places, place)
 	}
-	return places, base.PlaceID, nil
+	return places
 }
 
 func asPlanMembers(members []model.PlanMember) []PlanMember {

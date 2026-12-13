@@ -36,12 +36,37 @@ type planParameterMemberBody struct {
 	Notes             []planParameterNoteBody           `json:"notes"`
 }
 
+type planConditionEffectBody struct {
+	Kind  string `json:"kind"`
+	Level string `json:"level"`
+	Text  string `json:"text"`
+}
+
+type planConditionBody struct {
+	MemberID   string                    `json:"member_id"`
+	MemberName string                    `json:"member_name"`
+	Quote      string                    `json:"quote"`
+	Label      string                    `json:"label"`
+	Effects    []planConditionEffectBody `json:"effects"`
+}
+
+type planParameterMessageBody struct {
+	Text     string `json:"text"`
+	Quote    string `json:"quote"`
+	MemberID string `json:"member_id"`
+	PlaceID  string `json:"place_id"`
+}
+
 type planParametersBody struct {
 	Status          string                            `json:"status"`
 	Members         []planParameterMemberBody         `json:"members"`
 	Fields          map[string]planParameterValueBody `json:"fields"`
 	RequiredPlaces  []planParameterPlaceBody          `json:"required_places"`
 	PreferredPlaces []planParameterPlaceBody          `json:"preferred_places"`
+	Conditions      []planConditionBody               `json:"conditions"`
+	Warnings        []planParameterMessageBody        `json:"warnings"`
+	Unapplied       []planParameterMessageBody        `json:"unapplied"`
+	Conflicts       []planParameterMessageBody        `json:"conflicts"`
 	MissingFields   []string                          `json:"missing_fields"`
 }
 

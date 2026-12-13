@@ -256,19 +256,47 @@ type planParameterPlaceResponse struct {
 	Source  string `json:"source"`
 }
 
+type planConditionEffectResponse struct {
+	Kind  string `json:"kind"`
+	Level string `json:"level"`
+	Text  string `json:"text"`
+}
+
+type planConditionResponse struct {
+	MemberID   string                        `json:"member_id"`
+	MemberName string                        `json:"member_name"`
+	Quote      string                        `json:"quote"`
+	Label      string                        `json:"label"`
+	Source     string                        `json:"source"`
+	Effects    []planConditionEffectResponse `json:"effects"`
+}
+
+type planParameterMessageResponse struct {
+	Text     string `json:"text"`
+	Quote    string `json:"quote,omitempty"`
+	MemberID string `json:"member_id,omitempty"`
+	PlaceID  string `json:"place_id,omitempty"`
+}
+
 type planParametersResponse struct {
 	Status          string                                `json:"status"`
 	Members         []planParameterMemberResponse         `json:"members"`
 	Fields          map[string]planParameterValueResponse `json:"fields"`
 	RequiredPlaces  []planParameterPlaceResponse          `json:"required_places"`
 	PreferredPlaces []planParameterPlaceResponse          `json:"preferred_places"`
+	Conditions      []planConditionResponse               `json:"conditions"`
+	Warnings        []planParameterMessageResponse        `json:"warnings"`
+	Unapplied       []planParameterMessageResponse        `json:"unapplied"`
+	Conflicts       []planParameterMessageResponse        `json:"conflicts"`
 	MissingFields   []string                              `json:"missing_fields"`
 }
 
 func presentPlanParameters(parameters *usecase.PlanParametersOutput) planParametersResponse {
 	presented := planParametersResponse{
 		Members: []planParameterMemberResponse{}, Fields: map[string]planParameterValueResponse{},
-		RequiredPlaces: []planParameterPlaceResponse{}, PreferredPlaces: []planParameterPlaceResponse{}, MissingFields: []string{},
+		RequiredPlaces: []planParameterPlaceResponse{}, PreferredPlaces: []planParameterPlaceResponse{},
+		Conditions: []planConditionResponse{}, Warnings: []planParameterMessageResponse{},
+		Unapplied: []planParameterMessageResponse{}, Conflicts: []planParameterMessageResponse{}, MissingFields: []string{},
 	}
 	if parameters == nil {
 		return presented
@@ -292,11 +320,31 @@ func presentPlanParameters(parameters *usecase.PlanParametersOutput) planParamet
 		}
 		presented.Members = append(presented.Members, view)
 	}
+	for _, condition := range parameters.Conditions {
+		view := planConditionResponse{MemberID: condition.MemberID, MemberName: condition.MemberName,
+			Quote: condition.Quote, Label: condition.Label, Source: condition.Source, Effects: []planConditionEffectResponse{}}
+		for _, effect := range condition.Effects {
+			view.Effects = append(view.Effects, planConditionEffectResponse{Kind: effect.Kind, Level: effect.Level, Text: effect.Text})
+		}
+		presented.Conditions = append(presented.Conditions, view)
+	}
+	presented.Warnings = presentParameterMessages(parameters.Warnings)
+	presented.Unapplied = presentParameterMessages(parameters.Unapplied)
+	presented.Conflicts = presentParameterMessages(parameters.Conflicts)
 	for _, place := range parameters.RequiredPlaces {
 		presented.RequiredPlaces = append(presented.RequiredPlaces, planParameterPlaceResponse{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source})
 	}
 	for _, place := range parameters.PreferredPlaces {
 		presented.PreferredPlaces = append(presented.PreferredPlaces, planParameterPlaceResponse{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source})
+	}
+	return presented
+}
+
+func presentParameterMessages(messages []usecase.PlanParameterMessage) []planParameterMessageResponse {
+	presented := make([]planParameterMessageResponse, 0, len(messages))
+	for _, message := range messages {
+		presented = append(presented, planParameterMessageResponse{Text: message.Text, Quote: message.Quote,
+			MemberID: message.MemberID, PlaceID: message.PlaceID})
 	}
 	return presented
 }

@@ -340,3 +340,92 @@ func dueLodging(instance map[string]any, baseID string) float64 {
 	value, _ := lodging[baseID].(float64)
 	return value
 }
+
+func testConditionLimits() service.ConditionLimits {
+	levels := func(light, medium, heavy [2]float64) map[string][2]float64 {
+		return map[string][2]float64{"nhẹ": light, "vừa": medium, "nặng": heavy}
+	}
+	return service.ConditionLimits{
+		Effects: map[string]service.ConditionEffectBounds{
+			"fatigue_scale":   {Absolute: [2]float64{0.05, 1}, Levels: levels([2]float64{0.85, 1}, [2]float64{0.55, 0.85}, [2]float64{0.05, 0.55})},
+			"value_factor":    {Absolute: [2]float64{0, 1}, Levels: levels([2]float64{0.75, 1}, [2]float64{0.4, 0.75}, [2]float64{0, 0.4})},
+			"max_leg_minutes": {Absolute: [2]float64{5, 120}, Levels: levels([2]float64{45, 120}, [2]float64{20, 45}, [2]float64{5, 20})},
+		},
+		MinFatigueFactor: 0.25,
+		MaxExcludedShare: 0.25,
+	}
+}
+
+func conditionNumber(value float64) *float64 { return &value }
+
+func conditionInstanceInput(places []service.Place, inferred *service.ConditionSet) service.InstanceInput {
+	defaults := testInstanceDefaults()
+	defaults.Conditions = testConditionLimits()
+	defaults.Conditions.MaxExcludedShare = 0.5
+	defaults.PlaceTagRules = []service.PlaceTagRule{
+		{Tag: "steep", Categories: []string{"art"}, OSMTags: map[string][]string{"highway": {"steps"}}},
+		{Tag: "no_wheelchair", OSMTags: map[string][]string{"wheelchair": {"no"}}},
+		{Tag: "outdoor", Categories: []string{"art"}},
+	}
+	return service.InstanceInput{InstanceID: "trip-test", Members: []service.PlanMember{{UserID: "u1"}, {UserID: "u2"}},
+		Request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, Places: places, Inferred: inferred,
+		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: defaults}
+}
+
+func buildConditionInstance(t *testing.T, places []service.Place, inferred *service.ConditionSet) map[string]any {
+	t.Helper()
+	raw, err := service.BuildInstance(conditionInstanceInput(places, inferred))
+	require.NoError(t, err)
+	var instance map[string]any
+	require.NoError(t, json.Unmarshal(raw, &instance))
+	return instance
+}
+
+// Conditions from multiple notes and members combine once per member/place: minimum fatigue,
+// multiplied values, strictest group leg cap, and the union of inaccessible places.
+func TestBuildInstanceCombinesConditionEffects(t *testing.T) {
+	places := seedTestPlaces()
+	places[1].OSMTags = map[string]any{"highway": "steps"}
+	places[2].OSMTags = map[string]any{"highway": "steps", "wheelchair": "no"}
+	inferred := &service.ConditionSet{Members: []service.ConditionMember{
+		{Member: "u1", Conditions: []service.MemberCondition{{Quote: "đau gối", Effects: []service.ConditionEffect{
+			{Kind: "fatigue_scale", Level: "nhẹ", Value: conditionNumber(0.8)},
+			{Kind: "fatigue_scale", Level: "vừa", Value: conditionNumber(0.6)},
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "vừa", Value: conditionNumber(0.5)},
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "nặng", Value: conditionNumber(0.25)},
+			{Kind: "max_leg_minutes", Level: "nặng", Value: conditionNumber(15)},
+			{Kind: "max_leg_minutes", Level: "nặng", Value: conditionNumber(12)},
+		}}}},
+		{Member: "u2", Conditions: []service.MemberCondition{{Quote: "xe lăn", Effects: []service.ConditionEffect{
+			{Kind: "exclude", Match: &service.ConditionMatch{TagsAny: []string{"no_wheelchair"}}},
+			{Kind: "max_leg_minutes", Level: "nặng", Value: conditionNumber(18)},
+		}}}},
+	}}
+	instance := buildConditionInstance(t, places, inferred)
+
+	party := instance["party"].(map[string]any)
+	assert.InDelta(t, 1031.8*0.6, party["fatigue_limit"].(map[string]any)["u1"], 1e-9)
+	assert.InDelta(t, 12, party["max_leg_minutes"], 1e-9)
+	values := placeValues(t, instance)
+	assert.InDelta(t, 0.125, values["poi_art"]["u1"], 1e-9)
+	assert.InDelta(t, 1, values["poi_art"]["u2"], 1e-9)
+	assert.NotContains(t, values, "poi_history")
+}
+
+func TestBuildInstanceAvoidHoursCanCloseAPlaceAndRejectsUnknownKind(t *testing.T) {
+	places := seedTestPlaces()
+	places[1].Windows = []service.Window{{Open: 660, Close: 960}}
+	inferred := &service.ConditionSet{Members: []service.ConditionMember{{Member: "u1", Conditions: []service.MemberCondition{{
+		Quote: "chịu nóng kém", Effects: []service.ConditionEffect{{Kind: "avoid_hours",
+			Match: &service.ConditionMatch{TagsAny: []string{"outdoor"}}, Hours: []int{11, 16}}},
+	}}}}}
+	instance := buildConditionInstance(t, places, inferred)
+	assert.NotContains(t, placeValues(t, instance), "poi_art")
+
+	inferred.Members[0].Conditions[0].Effects[0] = service.ConditionEffect{Kind: "unknown"}
+	_, err := service.BuildInstance(conditionInstanceInput(places, inferred))
+	var validation *service.ConditionValidationError
+	require.ErrorAs(t, err, &validation)
+	require.Len(t, validation.Issues, 1)
+	assert.Equal(t, "UNSUPPORTED_KIND", validation.Issues[0].Rule)
+}

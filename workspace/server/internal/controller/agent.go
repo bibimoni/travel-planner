@@ -100,14 +100,16 @@ func (ac *AgentController) SuggestItinerary() gin.HandlerFunc {
 }
 
 type agentSuggestRequest struct {
-	Days          *int     `json:"days"`
-	PlanCount     *int     `json:"plan_count"`
-	BudgetVND     *int64   `json:"budget_vnd"`
-	MaxLegMinutes *float64 `json:"max_leg_minutes"`
-	StartDate     string   `json:"start_date"`
-	MustVisit     []string `json:"must_visit"`
-	Avoid         []string `json:"avoid"`
-	Check         bool     `json:"check"`
+	Days            *int                   `json:"days"`
+	PlanCount       *int                   `json:"plan_count"`
+	BudgetVND       *int64                 `json:"budget_vnd"`
+	MaxLegMinutes   *float64               `json:"max_leg_minutes"`
+	StartDate       string                 `json:"start_date"`
+	MustVisit       []string               `json:"must_visit"`
+	Avoid           []string               `json:"avoid"`
+	Inferred        *usecase.AgentInferred `json:"inferred"`
+	ExternalFactors map[string]any         `json:"external_factors"`
+	Check           bool                   `json:"check"`
 }
 
 func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
@@ -121,7 +123,8 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 	}
 	return &usecase.AgentSuggestInput{
 		Run: run, Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
-		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid, Check: req.Check,
+		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
+		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check,
 	}, nil
 }
 
@@ -134,13 +137,15 @@ type agentFieldErrorResponse struct {
 }
 
 type agentReadyInputResponse struct {
-	Days          int      `json:"days"`
-	PlanCount     int      `json:"plan_count"`
-	BudgetVND     int64    `json:"budget_vnd"`
-	MaxLegMinutes *float64 `json:"max_leg_minutes,omitempty"`
-	StartDate     string   `json:"start_date"`
-	MustVisit     []string `json:"must_visit"`
-	Avoid         []string `json:"avoid"`
+	Days            int                    `json:"days"`
+	PlanCount       int                    `json:"plan_count"`
+	BudgetVND       int64                  `json:"budget_vnd"`
+	MaxLegMinutes   *float64               `json:"max_leg_minutes,omitempty"`
+	StartDate       string                 `json:"start_date"`
+	MustVisit       []string               `json:"must_visit"`
+	Avoid           []string               `json:"avoid"`
+	Inferred        *usecase.AgentInferred `json:"inferred,omitempty"`
+	ExternalFactors map[string]any         `json:"external_factors,omitempty"`
 }
 
 type agentSuggestResponse struct {
@@ -194,6 +199,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.Input = &agentReadyInputResponse{
 			Days: out.Input.Days, PlanCount: out.Input.PlanCount, BudgetVND: out.Input.BudgetVND, MaxLegMinutes: out.Input.MaxLegMinutes,
 			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
+			Inferred: out.Input.Inferred, ExternalFactors: out.Input.ExternalFactors,
 		}
 	}
 	if out.Status == "ok" {
