@@ -73,6 +73,7 @@ export default function ginTools(pi: ExtensionAPI) {
       }))),
       warnings: Type.Optional(Type.Array(Type.Object({ text: Type.String(), quote: Type.Optional(Type.String()) }))),
       unapplied: Type.Optional(Type.Array(Type.Object({ text: Type.String(), quote: Type.Optional(Type.String()) }))),
+      conflicts: Type.Optional(Type.Array(Type.Object({ text: Type.String(), quote: Type.Optional(Type.String()) }))),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const config = runConfig();

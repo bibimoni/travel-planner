@@ -5203,6 +5203,12 @@ const docTemplate = `{
         "model.AskUserCall": {
             "type": "object",
             "properties": {
+                "conflicts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserNotice"
+                    }
+                },
                 "kind": {
                     "type": "string"
                 },

@@ -85,6 +85,7 @@ export type SystemToolCall = {
     questions?: AskUserQuestion[];
     warnings?: PlanParameterMessage[];
     unapplied?: PlanParameterMessage[];
+    conflicts?: PlanParameterMessage[];
     places?: {
       name: string;
       source: string;

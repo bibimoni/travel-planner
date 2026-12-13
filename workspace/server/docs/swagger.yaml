@@ -991,6 +991,10 @@ definitions:
     type: object
   model.AskUserCall:
     properties:
+      conflicts:
+        items:
+          $ref: '#/definitions/model.AskUserNotice'
+        type: array
       kind:
         type: string
       places:

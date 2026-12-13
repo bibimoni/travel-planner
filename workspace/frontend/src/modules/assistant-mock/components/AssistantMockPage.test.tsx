@@ -466,6 +466,9 @@ describe('AssistantMockPage', () => {
               args: {
                 kind: 'plan_parameters',
                 reason: 'Kiểm tra tham số trước khi gợi ý',
+                conflicts: [
+                  { text: 'Rose vừa là địa điểm bắt buộc vừa bị loại.' },
+                ],
                 warnings: [
                   { text: 'Mức tác động cần được xem lại trước khi giải.' },
                 ],
@@ -559,6 +562,9 @@ describe('AssistantMockPage', () => {
       form.getByText('Mức tác động cần được xem lại trước khi giải.')
     ).toBeInTheDocument();
     expect(form.getByText(/đau gối, chịu nóng kém/)).toBeInTheDocument();
+    expect(
+      form.getByText('Rose vừa là địa điểm bắt buộc vừa bị loại.')
+    ).toBeInTheDocument();
     expect(form.getByRole('radio', { name: 'Nhẹ' })).toBeChecked();
     expect(form.getByText('Ngày kết thúc')).toBeInTheDocument();
     expect(form.queryByLabelText('Ngày kết thúc')).not.toBeInTheDocument();

@@ -1131,7 +1131,7 @@ func TestUC_07_0001_Alternative_ConfirmationFormIsCompleteAndSingular(t *testing
 	require.NotNil(t, reviewQuestion(outcome.Form, "plan_count"))
 	assert.Equal(t, float64(1), reviewQuestion(outcome.Form, "plan_count").Value)
 	assert.Equal(t, "Mặc định", reviewQuestion(outcome.Form, "plan_count").SourceLabel)
-	for _, id := range []string{"days", "plan_count", "budget_vnd", "start_date", "end_date", "max_leg_minutes", "must_visit", "avoid"} {
+	for _, id := range []string{"days", "plan_count", "budget_vnd", "start_date", "end_date", "max_leg_minutes", "must_visit", "avoid", "members.0.fields.travel_pace"} {
 		assert.NotNil(t, reviewQuestion(outcome.Form, id), "prefilled form includes %s", id)
 	}
 	require.Len(t, outcome.Form.Places, 1)
@@ -1229,6 +1229,7 @@ func TestUC_07_0001_Alternative_ConfirmationDisabledStillGuardsExceptions(t *tes
 		conflict := callSuggestDuringRun(t, app, poller, member, string(encoded))
 		assert.Equal(t, "conflict", conflict.outcome(t).Status, conflict.toolReply)
 		assert.NotNil(t, conflict.outcome(t).Form)
+		assert.Len(t, conflict.outcome(t).Form.Conflicts, 1)
 		assert.Zero(t, worker.tookJobs())
 	})
 }

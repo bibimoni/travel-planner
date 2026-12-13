@@ -434,7 +434,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 	}
 	form := &model.AskUserCall{Kind: "plan_parameters", Reason: "Kiểm tra và chỉnh sửa tham số trước khi hệ thống lập phương án.",
 		Questions: []model.AskUserQuestion{}, Places: []model.AskUserPlace{},
-		Warnings: reviewNotices(parameters.Warnings), Unapplied: reviewNotices(parameters.Unapplied)}
+		Warnings: reviewNotices(parameters.Warnings), Unapplied: reviewNotices(parameters.Unapplied),
+		Conflicts: reviewNotices(parameters.Conflicts)}
 	for _, definition := range []struct {
 		id, prompt, valueType string
 		required, readOnly    bool
@@ -460,6 +461,30 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 			question.Min, question.Max = reviewBound(fieldDefinition.min), reviewBound(fieldDefinition.max)
 		}
 		form.Questions = append(form.Questions, question)
+	}
+	for memberIndex, member := range parameters.Members {
+		for _, definition := range []struct{ id, label string }{
+			{id: "place_types", label: "Loại địa điểm"}, {id: "activities", label: "Hoạt động"},
+			{id: "avoid", label: "Điều cần tránh"}, {id: "travel_pace", label: "Nhịp di chuyển"},
+		} {
+			field, present := member.Fields[definition.id]
+			if !present {
+				continue
+			}
+			form.Questions = append(form.Questions, model.AskUserQuestion{
+				ID:     fmt.Sprintf("members.%d.fields.%s", memberIndex, definition.id),
+				Prompt: member.Name + " — " + definition.label, Type: "text", ReadOnly: true,
+				Value: memberParameterValue(definition.id, field.Value), Source: field.Source,
+				SourceLabel: planParameterSourceLabel(field.Source),
+			})
+		}
+		for noteIndex, note := range member.Notes {
+			form.Questions = append(form.Questions, model.AskUserQuestion{
+				ID:     fmt.Sprintf("members.%d.notes.%d", memberIndex, noteIndex),
+				Prompt: member.Name + " — Ghi chú", Type: "text", ReadOnly: true, Value: note.Value,
+				Source: note.Source, SourceLabel: planParameterSourceLabel(note.Source),
+			})
+		}
 	}
 	places := map[string]int{}
 	for _, place := range append(append([]service.PlanParameterPlace{}, parameters.RequiredPlaces...), parameters.PreferredPlaces...) {
@@ -494,6 +519,20 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		}
 	}
 	return form, nil
+}
+
+func memberParameterValue(field string, value any) any {
+	if field == "travel_pace" {
+		switch value {
+		case "relaxed":
+			return "Nhẹ nhàng"
+		case "normal":
+			return "Vừa phải"
+		case "fast":
+			return "Nhanh"
+		}
+	}
+	return value
 }
 
 func reviewBound(value any) *float64 {

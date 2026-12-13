@@ -207,6 +207,7 @@ type agentReviewForm struct {
 	} `json:"places"`
 	Warnings  []planParameterMessageBody `json:"warnings"`
 	Unapplied []planParameterMessageBody `json:"unapplied"`
+	Conflicts []planParameterMessageBody `json:"conflicts"`
 }
 
 type agentReviewQuestion struct {

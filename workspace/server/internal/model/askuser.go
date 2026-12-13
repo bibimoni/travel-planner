@@ -15,6 +15,7 @@ type AskUserCall struct {
 	Places    []AskUserPlace    `json:"places,omitempty"`
 	Warnings  []AskUserNotice   `json:"warnings,omitempty"`
 	Unapplied []AskUserNotice   `json:"unapplied,omitempty"`
+	Conflicts []AskUserNotice   `json:"conflicts,omitempty"`
 }
 
 type AskUserQuestion struct {

@@ -175,7 +175,7 @@ test("plan review forms preserve prefills, sources, notices and decimal leg limi
     assert.ok(question[field], `ask_user question ${field}`);
   }
   assert.ok(question.type.anyOf.some((type: any) => type.const === "number"));
-  for (const field of ["kind", "places", "warnings", "unapplied"]) {
+  for (const field of ["kind", "places", "warnings", "unapplied", "conflicts"]) {
     assert.ok(ask[field], `ask_user ${field}`);
   }
   assert.ok(tools.get("suggest_itinerary").parameters.properties.confirmed);

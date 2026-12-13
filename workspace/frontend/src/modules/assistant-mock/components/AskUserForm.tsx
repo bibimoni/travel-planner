@@ -218,6 +218,7 @@ export function AskUserForm({
         [
           ['Lưu ý trước khi gợi ý', call.args.warnings],
           ['Ghi chú chưa được áp dụng', call.args.unapplied],
+          ['Xung đột cần xử lý', call.args.conflicts],
         ] as const
       ).map(([title, messages]) =>
         messages?.length ? (
