@@ -365,7 +365,13 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 				return nil, err
 			}
 		}
-		return &AgentSuggestOutput{Status: status, Form: form, Parameters: &parameters, Input: prepared, Known: known}, nil
+		out := &AgentSuggestOutput{Status: status, Form: form, Parameters: &parameters, Input: prepared, Known: known}
+		if !in.Check {
+			// A solve call without confirmed otherwise gets the same form back and the model
+			// retries it unchanged until the run's tool budget is gone.
+			out.Detail = unconfirmedSolveDetail
+		}
+		return out, nil
 	}
 	if in.Confirmed {
 		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, parameters.NotesFingerprint); err != nil {
@@ -388,6 +394,11 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
 }
+
+// unconfirmedSolveDetail tells the model how to leave the review gate instead of retrying.
+const unconfirmedSolveDetail = "Chưa lập phương án: phương án cần người gửi xác nhận. " +
+	"Nếu người gửi vừa trả lời form plan_parameters, gọi lại đúng tham số đó kèm confirmed: true và check: false. " +
+	"Nếu họ chưa thấy form, chuyển nguyên form này bằng một ask_user."
 
 func reuseConfirmedInput(sender service.PlanParameterInput, confirmed AgentReadyInput) service.PlanParameterInput {
 	if sender.Days == nil {

@@ -1343,6 +1343,7 @@ func TestUC_07_0001_Alternative_ChatEditRechecksUpdatedConfirmation(t *testing.T
 		`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	assert.Equal(t, "needs_review", first.outcome(t).Status, first.toolReply)
 	require.NotNil(t, first.outcome(t).Form)
+	assert.NotContains(t, first.toolReply, "confirmed: true", "a check is not a refused solve")
 	assert.Equal(t, float64(2), reviewQuestion(first.outcome(t).Form, "days").Value)
 
 	edited := callSuggestDuringRun(t, app, poller, member,
@@ -1355,6 +1356,7 @@ func TestUC_07_0001_Alternative_ChatEditRechecksUpdatedConfirmation(t *testing.T
 		`{"check":false,"days":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	assert.Equal(t, "needs_review", bypass.outcome(t).Status, bypass.toolReply)
 	assert.NotNil(t, bypass.outcome(t).Form)
+	assert.Contains(t, bypass.toolReply, "confirmed: true", "the bypass says how to confirm instead of inviting a retry")
 	assert.Zero(t, worker.tookJobs(), "a chat edit cannot reuse an older confirmation")
 
 	confirmed := callSuggestDuringRun(t, app, poller, member,
