@@ -166,6 +166,37 @@ test("planning instructions read notes once and keep internal effects out of pro
   }
 });
 
+test("plan review forms preserve prefills, sources, notices and decimal leg limits", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const ask = tools.get("ask_user").parameters.properties;
+  const question = ask.questions.items.properties;
+  for (const field of ["value", "source", "source_label", "read_only"]) {
+    assert.ok(question[field], `ask_user question ${field}`);
+  }
+  assert.ok(question.type.anyOf.some((type: any) => type.const === "number"));
+  for (const field of ["kind", "places", "warnings", "unapplied"]) {
+    assert.ok(ask[field], `ask_user ${field}`);
+  }
+  assert.ok(tools.get("suggest_itinerary").parameters.properties.confirmed);
+});
+
+test("planning instructions replay the Gin form and only confirm its answered values", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const [system, skill] = await Promise.all([
+    readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
+    readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8"),
+  ]);
+  for (const text of [system, skill]) {
+    assert.match(text, /plan_parameters/);
+    assert.match(text, /form/);
+    assert.match(text, /confirmed: true/);
+    assert.match(text, /check: false/);
+    assert.match(text, /ĐÚNG MỘT/);
+    assert.match(text, /value/);
+  }
+});
+
 test("410 remains terminal instead of becoming a model tool result", async (t) => {
   await assert.rejects(toolResult(t, { success: false, code: "RUN_GONE", message: "gone" }, 410), (error) => {
     assert.ok(error instanceof HTTPStatusError);

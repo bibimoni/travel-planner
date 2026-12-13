@@ -73,7 +73,7 @@ test("the mounted Harness config parses all durations and limits", async () => {
   assert.equal(config.httpTimeoutMs, 35_000);
   assert.equal(config.maxConcurrentRuns, 2);
   assert.equal(config.maxToolCalls, 8);
-  assert.equal((config as typeof config & { askUserMaxQuestions?: number }).askUserMaxQuestions, 3);
+  assert.equal((config as typeof config & { askUserMaxQuestions?: number }).askUserMaxQuestions, 64);
   assert.equal(config.skillPaths.length, 2);
 });
 

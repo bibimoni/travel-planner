@@ -23,4 +23,5 @@ max_tool_calls: 8
 max_run_tokens: 200000
 agent:
   ask_user:
-    max_questions: 3
+    # One plan review carries every scalar plus its condition level pickers.
+    max_questions: 64

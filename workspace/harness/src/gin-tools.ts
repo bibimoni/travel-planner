@@ -53,15 +53,26 @@ export default function ginTools(pi: ExtensionAPI) {
         id: Type.String({ minLength: 1 }),
         prompt: Type.String({ minLength: 1 }),
         type: Type.Union([
-          Type.Literal("text"), Type.Literal("integer"), Type.Literal("vnd"),
+          Type.Literal("text"), Type.Literal("integer"), Type.Literal("vnd"), Type.Literal("number"),
           Type.Literal("date"), Type.Literal("time"), Type.Literal("choice"),
           Type.Literal("multi_choice"), Type.Literal("confirm"), Type.Literal("place"),
         ]),
         required: Type.Optional(Type.Boolean()),
         options: Type.Optional(Type.Array(Type.Object({ value: Type.String(), label: Type.String() }))),
         min: Type.Optional(Type.Number()), max: Type.Optional(Type.Number()),
+        value: Type.Optional(Type.Any()),
+        source: Type.Optional(Type.String()),
+        source_label: Type.Optional(Type.String()),
+        read_only: Type.Optional(Type.Boolean()),
       }), { minItems: 1 }),
       reason: Type.Optional(Type.String()),
+      kind: Type.Optional(Type.String()),
+      places: Type.Optional(Type.Array(Type.Object({
+        place_id: Type.String(), name: Type.String(), source: Type.String(), source_label: Type.String(),
+        required: Type.Optional(Type.Boolean()), preferred: Type.Optional(Type.Boolean()),
+      }))),
+      warnings: Type.Optional(Type.Array(Type.Object({ text: Type.String(), quote: Type.Optional(Type.String()) }))),
+      unapplied: Type.Optional(Type.Array(Type.Object({ text: Type.String(), quote: Type.Optional(Type.String()) }))),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const config = runConfig();
@@ -94,6 +105,7 @@ export default function ginTools(pi: ExtensionAPI) {
     description: "Check planning fields, then build and solve an itinerary; never invent feasibility or itinerary details yourself.",
     parameters: Type.Object({
       check: Type.Optional(Type.Boolean({ description: "Validate only; always use true before the real solve" })),
+      confirmed: Type.Optional(Type.Boolean({ description: "True only when replaying a plan_parameters form the sender just answered" })),
       days: Type.Optional(Type.Integer({ description: "Trip duration in days" })),
       plan_count: Type.Optional(Type.Integer({ description: "Number of distinct itinerary options requested by the sender; omit for one" })),
       start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD" })),
