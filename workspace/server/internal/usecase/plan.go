@@ -23,19 +23,23 @@ type PlanUsecase interface {
 	Delete(ctx context.Context, in *GetPlanInput) error
 }
 
+type PlanParameterMessage = service.PlanParameterMessage
+
 type (
 	// SuggestPlanInput is one Gợi ý phương án; the dates come from the trip or the body.
 	SuggestPlanInput struct {
-		UserID        string
-		TripID        string
-		RequestID     string
-		Days          int
-		PlanCount     *int
-		BudgetVND     int64
-		MaxLegMinutes *float64
-		StartDate     string
-		MustVisit     []string
-		Avoid         []string
+		UserID          string
+		TripID          string
+		RequestID       string
+		Days            int
+		PlanCount       *int
+		BudgetVND       int64
+		MaxLegMinutes   *float64
+		StartDate       string
+		MustVisit       []string
+		Avoid           []string
+		Inferred        *service.ConditionSet
+		ExternalFactors map[string]any
 	}
 
 	KeepPlanInput struct {
@@ -137,6 +141,7 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	}
 	plans, err := u.plans.Suggest(ctx, service.SuggestParams{
 		TripID: trip.ID, RequestID: in.RequestID, Request: request, StartDate: startDate,
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 	})
 	if err != nil {
 		return nil, err

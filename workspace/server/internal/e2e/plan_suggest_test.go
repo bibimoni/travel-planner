@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -820,4 +821,282 @@ func TestUC_07_0001_Alternative_AgentSolveUsesMergedDefaults(t *testing.T) {
 	assert.InDelta(t, 2, config["days"], 1e-9)
 	assert.InDelta(t, 800, config["money_budget"], 1e-9)
 	assert.Equal(t, 1, worker.tookJobs())
+}
+
+func conditionToolBody(t *testing.T, memberID string, check bool, effects []map[string]any, unapplied []map[string]any) string {
+	t.Helper()
+	if unapplied == nil {
+		unapplied = []map[string]any{}
+	}
+	body := map[string]any{
+		"check": check, "days": 2, "budget_vnd": 900000, "start_date": "2026-12-20",
+		"inferred": map[string]any{
+			"members": []map[string]any{{"member": memberID, "conditions": []map[string]any{{
+				"quote": "đau gối, chịu nóng kém", "label": "Đau gối và sợ nóng", "effects": effects,
+			}}}},
+			"unapplied": unapplied,
+		},
+	}
+	encoded, err := json.Marshal(body)
+	require.NoError(t, err)
+	return string(encoded)
+}
+
+func replayConditionInput(t *testing.T, app *testApp, poller *fakePoller, member planUser, checked *planResponse) *planResponse {
+	t.Helper()
+	var envelope struct {
+		Data struct {
+			Input map[string]any `json:"input"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(checked.toolReply), &envelope), checked.toolReply)
+	require.NotEmpty(t, envelope.Data.Input, "Gin returns the normalized solve input")
+	envelope.Data.Input["check"] = false
+	body, err := json.Marshal(envelope.Data.Input)
+	require.NoError(t, err)
+	return callSuggestDuringRun(t, app, poller, member, string(body))
+}
+
+func conditionInstancePlace(t *testing.T, instance map[string]any, placeID string) map[string]any {
+	t.Helper()
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		if place["id"] == placeID {
+			return place
+		}
+	}
+	t.Fatalf("place %s is absent from the enqueued instance", placeID)
+	return nil
+}
+
+func assertPlainConditionText(t *testing.T, review planParametersBody) {
+	t.Helper()
+	for _, condition := range review.Conditions {
+		for _, effect := range condition.Effects {
+			assert.NotContains(t, effect.Text, effect.Kind, "the sentence is plain language, not an internal field name")
+			assert.NotRegexp(t, `[0-9]`, effect.Text, "effect numbers stay out of the user-facing sentence")
+		}
+	}
+	for _, messages := range [][]planParameterMessageBody{review.Warnings, review.Unapplied, review.Conflicts} {
+		for _, message := range messages {
+			assert.NotEmpty(t, message.Text)
+			for _, internal := range []string{"fatigue_scale", "value_factor", "avoid_hours", "max_leg_minutes", "tags_any"} {
+				assert.NotContains(t, message.Text, internal)
+			}
+		}
+	}
+}
+
+// TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance is the scripted-LLM
+// acceptance path for all five kinds: check once, replay Gin's own input, then inspect the real job.
+func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "conditions-all", "Khánh")
+	valued := placeIDNamed(t, app, "Mural")
+	excluded := placeIDNamed(t, app, "Rose")
+	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"highway":"steps"}'::jsonb WHERE place_id = ?`, valued).Error)
+	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb WHERE place_id = ?`, excluded).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, budget_max, travel_pace, status)
+		VALUES (?, ?, 900000, 'normal', 'confirmed')`, member.id, member.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level) VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, valued).Error)
+	worker.answerFeasible()
+
+	body := conditionToolBody(t, member.id, true, []map[string]any{
+		{"kind": "fatigue_scale", "level": "vừa", "value": 0.7, "why": "Đi lại nhẹ nhàng hơn."},
+		{"kind": "value_factor", "match": map[string]any{"tags_any": []string{"steep"}}, "level": "nhẹ", "value": 0.75, "why": "Hạn chế nơi nhiều bậc."},
+		{"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}}, "why": "Không đi nơi không thể tiếp cận."},
+		{"kind": "avoid_hours", "match": map[string]any{"tags_any": []string{"outdoor"}}, "hours": []int{11, 16}, "when": map[string]any{"factor": "heat"}, "why": "Tránh nắng giữa trưa."},
+		{"kind": "max_leg_minutes", "level": "nặng", "value": 15, "why": "Mỗi chặng cần ngắn."},
+	}, nil)
+	var raw map[string]any
+	require.NoError(t, json.Unmarshal([]byte(body), &raw))
+	raw["max_leg_minutes"] = 20.0
+	bodyBytes, err := json.Marshal(raw)
+	require.NoError(t, err)
+	checked := callSuggestDuringRun(t, app, poller, member, string(bodyBytes))
+	require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+	review := toolPlanParameters(t, checked)
+	assert.Equal(t, "needs_review", review.Status, "inferred conditions are visible before solving")
+	require.Len(t, review.Conditions, 1)
+	assert.Equal(t, "đau gối, chịu nóng kém", review.Conditions[0].Quote)
+	assert.Equal(t, "Đau gối và sợ nóng", review.Conditions[0].Label)
+	require.Len(t, review.Conditions[0].Effects, 5)
+	assert.Empty(t, review.Warnings)
+	assertPlainConditionText(t, review)
+	assert.Zero(t, worker.tookJobs())
+
+	solved := replayConditionInput(t, app, poller, member, checked)
+	require.Equal(t, http.StatusOK, solved.status, solved.toolReply)
+	assert.Equal(t, "ok", solved.outcome(t).Status)
+	instance := enqueuedInstance(t, worker)
+	party := instance["party"].(map[string]any)
+	assert.InDelta(t, 1031.8*0.7, party["fatigue_limit"].(map[string]any)[member.id], 1e-9)
+	assert.InDelta(t, 15, party["max_leg_minutes"], 1e-9, "the condition beats the looser request cap")
+	place := conditionInstancePlace(t, instance, valued)
+	assert.InDelta(t, 1.5, place["values"].(map[string]any)[member.id], 1e-9, "the preferred factor survives the condition product clamp")
+	windows := place["windows"].(map[string]any)
+	assert.Equal(t, []any{[]any{611.0, 660.0}, []any{960.0, 1244.0}}, windows["1"], "the hot hours split day one's window")
+	assert.Equal(t, []any{[]any{2051.0, 2100.0}, []any{2400.0, 2684.0}}, windows["2"], "the same cut is shifted onto day two")
+	for _, raw := range instance["places"].([]any) {
+		assert.NotEqual(t, excluded, raw.(map[string]any)["id"], "an inaccessible place is absent for the whole group")
+	}
+}
+
+// TestUC_07_0001_Alternative_ConditionRangesValidateAndDefault proves midpoint filling,
+// level warnings and absolute refusal for every quantified effect, without queueing a job.
+func TestUC_07_0001_Alternative_ConditionRangesValidateAndDefault(t *testing.T) {
+	for name, tc := range map[string]struct {
+		kind  string
+		level string
+		want  float64
+	}{
+		"fatigue midpoint": {"fatigue_scale", "vừa", 0.7},
+		"value midpoint":   {"value_factor", "vừa", 0.575},
+		"leg midpoint":     {"max_leg_minutes", "vừa", 32.5},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, poller, worker := newPlanApp(t)
+			member := seedRequestUser(t, app, "condition-midpoint", "Giữa mức")
+			effect := map[string]any{"kind": tc.kind, "level": tc.level}
+			if tc.kind == "value_factor" {
+				effect["match"] = map[string]any{"tags_any": []string{"steep"}}
+			}
+			checked := callSuggestDuringRun(t, app, poller, member, conditionToolBody(t, member.id, true, []map[string]any{effect}, nil))
+			require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+			var inferred struct {
+				Members []struct {
+					Conditions []struct {
+						Effects []struct {
+							Value *float64 `json:"value"`
+						} `json:"effects"`
+					} `json:"conditions"`
+				} `json:"members"`
+			}
+			require.NoError(t, json.Unmarshal(checked.outcome(t).Input.Inferred, &inferred), checked.toolReply)
+			require.NotNil(t, inferred.Members[0].Conditions[0].Effects[0].Value)
+			assert.InDelta(t, tc.want, *inferred.Members[0].Conditions[0].Effects[0].Value, 1e-9)
+			assert.Zero(t, worker.tookJobs())
+		})
+	}
+
+	for name, tc := range map[string]struct {
+		effect map[string]any
+		valid  bool
+	}{
+		"outside level warns":      {map[string]any{"kind": "fatigue_scale", "level": "nhẹ", "value": 0.7}, true},
+		"fatigue outside absolute": {map[string]any{"kind": "fatigue_scale", "level": "nặng", "value": 0.01}, false},
+		"value outside absolute":   {map[string]any{"kind": "value_factor", "match": map[string]any{"tags_any": []string{"steep"}}, "level": "nặng", "value": 1.2}, false},
+		"leg cap outside absolute": {map[string]any{"kind": "max_leg_minutes", "level": "nặng", "value": 2}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, poller, worker := newPlanApp(t)
+			member := seedRequestUser(t, app, "condition-range", "Biên mức")
+			checked := callSuggestDuringRun(t, app, poller, member, conditionToolBody(t, member.id, true, []map[string]any{tc.effect}, nil))
+			require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+			review := toolPlanParameters(t, checked)
+			if tc.valid {
+				assert.Equal(t, "needs_review", review.Status)
+				require.Len(t, review.Warnings, 1)
+				assert.Contains(t, review.Warnings[0].Text, "nhẹ")
+				assertPlainConditionText(t, review)
+			} else {
+				outcome := checked.outcome(t)
+				assert.Equal(t, "invalid", outcome.Status)
+				require.Len(t, outcome.Errors, 1)
+				assert.Equal(t, "inferred", outcome.Errors[0].Field)
+				assert.NotRegexp(t, `fatigue_scale|value_factor|max_leg_minutes`, outcome.Errors[0].Message)
+			}
+			assert.Zero(t, worker.tookJobs())
+		})
+	}
+}
+
+// TestUC_07_0001_Alternative_UnknownConditionTagBecomesUnapplied proves an unknown tag is
+// neither guessed nor silently applied, while the sender's raw unapplied note is preserved.
+func TestUC_07_0001_Alternative_UnknownConditionTagBecomesUnapplied(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "condition-unknown-tag", "Rõ ghi chú")
+	worker.answerFeasible()
+	unapplied := []map[string]any{{"quote": "thích không gian thiền", "why": "Chưa có cách áp dụng ghi chú này."}}
+	checked := callSuggestDuringRun(t, app, poller, member, conditionToolBody(t, member.id, true, []map[string]any{{
+		"kind": "value_factor", "match": map[string]any{"tags_any": []string{"not_a_place_tag"}}, "level": "vừa", "value": 0.5,
+	}}, unapplied))
+	require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+	review := toolPlanParameters(t, checked)
+	assert.Equal(t, "needs_review", review.Status)
+	require.Len(t, review.Unapplied, 2)
+	assert.Contains(t, review.Unapplied[0].Text+review.Unapplied[1].Text, "thích không gian thiền")
+	assert.Contains(t, review.Unapplied[0].Text+review.Unapplied[1].Text, "đau gối, chịu nóng kém")
+	assertPlainConditionText(t, review)
+
+	solved := replayConditionInput(t, app, poller, member, checked)
+	assert.Equal(t, "ok", solved.outcome(t).Status, solved.toolReply)
+	instance := enqueuedInstance(t, worker)
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		if place["kind"] == "base" {
+			continue
+		}
+		values := place["values"].(map[string]any)
+		assert.InDelta(t, 1.0, values[member.id], 1e-9, "the unknown tag has no effect")
+	}
+}
+
+// TestUC_07_0001_Exception_ExcludedRequiredPlaceIsAVisibleConflict rejects both check and
+// solve before a worker job exists, and names the place in ordinary language.
+func TestUC_07_0001_Exception_ExcludedRequiredPlaceIsAVisibleConflict(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "condition-conflict", "Xung đột")
+	required := placeIDNamed(t, app, "Rose")
+	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb WHERE place_id = ?`, required).Error)
+	body := conditionToolBody(t, member.id, true, []map[string]any{{
+		"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}},
+	}}, nil)
+	var raw map[string]any
+	require.NoError(t, json.Unmarshal([]byte(body), &raw))
+	raw["must_visit"] = []string{"Rose"}
+	encoded, err := json.Marshal(raw)
+	require.NoError(t, err)
+	checked := callSuggestDuringRun(t, app, poller, member, string(encoded))
+	require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+	review := toolPlanParameters(t, checked)
+	assert.Equal(t, "conflict", review.Status)
+	require.Len(t, review.Conflicts, 1)
+	assert.Equal(t, required, review.Conflicts[0].PlaceID)
+	assert.Contains(t, review.Conflicts[0].Text, "Rose")
+	assertPlainConditionText(t, review)
+
+	blocked := callSuggestDuringRun(t, app, poller, member, strings.Replace(string(encoded), `"check":true`, `"check":false`, 1))
+	assert.Equal(t, "conflict", blocked.outcome(t).Status, blocked.toolReply)
+	assert.Zero(t, worker.tookJobs())
+}
+
+// TestUC_07_0001_Alternative_ConditionCapsWarnAndStillSolve enforces both configured safety
+// caps on the actual job: fatigue cannot fall below the floor and exclusions cannot take over.
+func TestUC_07_0001_Alternative_ConditionCapsWarnAndStillSolve(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "condition-caps", "An toàn")
+	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb
+		WHERE osm_tags->>'is_base' IS DISTINCT FROM 'true'`).Error)
+	worker.answerFeasible()
+	checked := callSuggestDuringRun(t, app, poller, member, conditionToolBody(t, member.id, true, []map[string]any{
+		{"kind": "fatigue_scale", "level": "nặng", "value": 0.1},
+		{"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}}},
+	}, nil))
+	review := toolPlanParameters(t, checked)
+	assert.GreaterOrEqual(t, len(review.Warnings), 2, "one warning for each cap")
+	assertPlainConditionText(t, review)
+
+	solved := replayConditionInput(t, app, poller, member, checked)
+	assert.Equal(t, "ok", solved.outcome(t).Status, solved.toolReply)
+	instance := enqueuedInstance(t, worker)
+	party := instance["party"].(map[string]any)
+	assert.InDelta(t, 1031.8*0.25, party["fatigue_limit"].(map[string]any)[member.id], 1e-9)
+	remaining := 0
+	for _, raw := range instance["places"].([]any) {
+		if raw.(map[string]any)["kind"] != "base" {
+			remaining++
+		}
+	}
+	assert.Equal(t, 45, remaining, "only one quarter of the sixty seeded places may be excluded")
 }

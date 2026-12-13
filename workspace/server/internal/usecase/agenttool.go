@@ -25,6 +25,8 @@ type AgentToolUsecase interface {
 	SuggestItinerary(ctx context.Context, in *AgentSuggestInput) (*AgentSuggestOutput, error)
 }
 
+type AgentInferred = service.ConditionSet
+
 type (
 	AgentFAQInput struct {
 		Run   model.RunPrincipal
@@ -38,25 +40,29 @@ type (
 	}
 
 	AgentSuggestInput struct {
-		Run           model.RunPrincipal
-		Days          *int
-		PlanCount     *int
-		BudgetVND     *int64
-		MaxLegMinutes *float64
-		StartDate     string
-		MustVisit     []string
-		Avoid         []string
-		Check         bool
+		Run             model.RunPrincipal
+		Days            *int
+		PlanCount       *int
+		BudgetVND       *int64
+		MaxLegMinutes   *float64
+		StartDate       string
+		MustVisit       []string
+		Avoid           []string
+		Inferred        *service.ConditionSet
+		ExternalFactors map[string]any
+		Check           bool
 	}
 
 	AgentReadyInput struct {
-		Days          int
-		PlanCount     int
-		BudgetVND     int64
-		MaxLegMinutes *float64
-		StartDate     string
-		MustVisit     []string
-		Avoid         []string
+		Days            int
+		PlanCount       int
+		BudgetVND       int64
+		MaxLegMinutes   *float64
+		StartDate       string
+		MustVisit       []string
+		Avoid           []string
+		Inferred        *service.ConditionSet
+		ExternalFactors map[string]any
 	}
 
 	AgentSuggestOutput struct {
@@ -202,9 +208,13 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	sender := service.PlanParameterInput{
 		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
 		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 	}
 	parameters, err := u.parameters.Build(ctx, trip, sender)
 	if err != nil {
+		if issues, ok := agentConditionErrors(err); ok {
+			return &AgentSuggestOutput{Status: "invalid", Errors: issues, Known: map[string]any{}}, nil
+		}
 		return nil, err
 	}
 	known := knownParameters(parameters)
@@ -276,6 +286,9 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	parameters, err = u.parameters.Build(ctx, trip, sender)
 	if err != nil {
+		if issues, ok := agentConditionErrors(err); ok {
+			return &AgentSuggestOutput{Status: "invalid", Errors: issues, Known: known}, nil
+		}
 		return nil, err
 	}
 	prepared := readyParameters(parameters)
@@ -283,11 +296,15 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if in.Check {
 		return &AgentSuggestOutput{Status: parameters.Status, Parameters: &parameters, Input: prepared, Known: known}, nil
 	}
+	if parameters.Status == service.PlanParameterStatusConflict {
+		return &AgentSuggestOutput{Status: service.PlanParameterStatusConflict, Parameters: &parameters, Input: prepared, Known: known}, nil
+	}
 
 	out, err := u.plans.Suggest(ctx, &SuggestPlanInput{
 		UserID: in.Run.UserID, TripID: in.Run.TripID, RequestID: in.Run.RequestID,
 		Days: prepared.Days, PlanCount: &prepared.PlanCount, BudgetVND: prepared.BudgetVND, MaxLegMinutes: prepared.MaxLegMinutes,
 		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
+		Inferred: prepared.Inferred, ExternalFactors: prepared.ExternalFactors,
 	})
 	if err != nil {
 		if outcome, ok := agentPlanOutcome(err); ok {
@@ -297,6 +314,18 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
+}
+
+func agentConditionErrors(err error) ([]AgentFieldError, bool) {
+	var validation *service.ConditionValidationError
+	if !errors.As(err, &validation) {
+		return nil, false
+	}
+	issues := make([]AgentFieldError, 0, len(validation.Issues))
+	for _, issue := range validation.Issues {
+		issues = append(issues, AgentFieldError{Field: issue.Field, Rule: issue.Rule, Message: issue.Message, Got: issue.Got})
+	}
+	return issues, true
 }
 
 func (u *agentToolUsecase) field(name string) agentFieldDefinition {
@@ -324,6 +353,7 @@ func readyParameters(parameters service.PlanParameters) *AgentReadyInput {
 		BudgetVND: parameters.Fields["budget_vnd"].Value.(int64), StartDate: parameters.Fields["start_date"].Value.(string),
 		MustVisit: append([]string{}, parameters.Fields["must_visit"].Value.([]string)...),
 		Avoid:     append([]string{}, parameters.Fields["avoid"].Value.([]string)...),
+		Inferred:  parameters.Inferred, ExternalFactors: parameters.ExternalFactors,
 	}
 	if value := parameters.Fields["max_leg_minutes"].Value; value != nil {
 		minutes := value.(float64)

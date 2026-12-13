@@ -143,11 +143,13 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	placeRepo := repository.NewPlaceRepository(db)
 	preferenceRepo := repository.NewPreferenceRepository(db)
 	requirementRepo := repository.NewRequirementRepository(db)
-	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo)
+	builderDefaults := instanceDefaults(cfg)
+	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
+		builderDefaults.Conditions, builderDefaults.PlaceTagRules)
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
 	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, tripRepo, solveQueue,
 		service.PlanConfig{
-			Defaults: instanceDefaults(cfg), SuggestTimeout: cfg.Plans.SuggestTimeout,
+			Defaults: builderDefaults, SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
@@ -261,6 +263,10 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 			Tag: rule.Tag, Categories: rule.Categories, OSMTags: rule.OSMTags,
 		})
 	}
+	effectBounds := make(map[string]service.ConditionEffectBounds, len(cfg.Plans.Conditions.Effects))
+	for kind, bounds := range cfg.Plans.Conditions.Effects {
+		effectBounds[kind] = service.ConditionEffectBounds{Absolute: bounds.Absolute, Levels: bounds.Levels}
+	}
 	return service.InstanceDefaults{
 		Days: cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
 		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
@@ -271,7 +277,9 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		ValueWeights: service.ValueWeights{
 			Base: defaults.ValueWeights.Base, PreferredFactor: defaults.ValueWeights.PreferredFactor,
 		},
-		PlaceTagRules:  tagRules,
+		PlaceTagRules: tagRules,
+		Conditions: service.ConditionLimits{Effects: effectBounds, MinFatigueFactor: cfg.Plans.Conditions.MinFatigueFactor,
+			MaxExcludedShare: cfg.Plans.Conditions.MaxExcludedShare},
 		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
 	}
 }
