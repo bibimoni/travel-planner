@@ -197,7 +197,9 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 				})
 			}
 		}
-		if !ready[member.UserID] {
+		// Only saved preferences can be processing: a member with none has nothing to embed.
+		hasPreferences := confirmed || profile.RespondedAt != nil
+		if hasPreferences && !ready[member.UserID] {
 			view.Notes = append(view.Notes, PlanParameterNote{
 				Field: "preference_processing", Value: "sở thích của @" + member.DisplayName + " đang được xử lý", Source: view.Source,
 			})
