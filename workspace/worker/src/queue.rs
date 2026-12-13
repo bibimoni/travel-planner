@@ -8,6 +8,7 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use redis::AsyncConnectionConfig;
 use redis::Script;
 use redis::aio::MultiplexedConnection;
 use serde::{Deserialize, Serialize};
@@ -79,12 +80,15 @@ return 0
 impl Queue {
     pub async fn connect(url: &str, config: QueueConfig) -> Result<Queue, String> {
         let client = redis::Client::open(url).map_err(|e| format!("redis url: {e}"))?;
+        // redis 1.x times out every response after 500ms by default; BLMOVE legitimately
+        // waits `reserve_timeout_s`, so both connections keep the pre-1.0 "no timeout".
+        let no_response_timeout = AsyncConnectionConfig::new().set_response_timeout(None);
         let connection = client
-            .get_multiplexed_async_connection()
+            .get_multiplexed_async_connection_with_config(&no_response_timeout)
             .await
             .map_err(|e| format!("redis connect: {e}"))?;
         let blocking = client
-            .get_multiplexed_async_connection()
+            .get_multiplexed_async_connection_with_config(&no_response_timeout)
             .await
             .map_err(|e| format!("redis connect: {e}"))?;
         Ok(Queue { connection, blocking: Arc::new(Mutex::new(blocking)), config })
