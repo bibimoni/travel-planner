@@ -10,7 +10,9 @@ import { api } from '@/shared/lib/api';
 
 const requestsPath = (tripId: string) => `/trips/${tripId}/system-requests`;
 const plansPath = (tripId: string) => `/trips/${tripId}/plans`;
+// A dev page: a stale token shows an error here instead of leaving for /login.
 const auth = (accessToken: string) => ({
+  skipAuthRedirect: true,
   headers: { Authorization: `Bearer ${accessToken}` },
 });
 

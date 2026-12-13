@@ -25,6 +25,21 @@ vi.mock('../services/assistant.runner', () => ({
   runAssistantRequest: vi.fn(),
 }));
 
+const signedIn = vi.hoisted(() => ({ token: null as null | string }));
+
+vi.mock('@/shared/lib/session', async importActual => ({
+  ...(await importActual<object>()),
+  getAccessToken: () => signedIn.token,
+}));
+
+vi.mock('@/shared/lib/api', async importActual => ({
+  ...(await importActual<object>()),
+  refreshSession: vi.fn(async () => {
+    if (!signedIn.token) throw new Error('no session');
+    signedIn.token = 'fresh-session-token';
+  }),
+}));
+
 const plan: Plan = {
   id: 'plan-1',
   tripId: 'trip-1',
@@ -158,6 +173,40 @@ function pendingRun(handlers: AssistantRunHandlers) {
 }
 
 describe('AssistantMockPage', () => {
+  it('uses the app session when no token is pasted and renews it before each run', async () => {
+    signedIn.token = 'session-token';
+    const user = userEvent.setup();
+    pendingRun({} as AssistantRunHandlers);
+    render(<AssistantMockPage initialTripId='trip-1' />);
+    await user.click(screen.getByRole('button', { name: 'Mở chuyến đi' }));
+
+    expect(mockedApi.requests).toHaveBeenCalledWith('trip-1', 'session-token');
+
+    await user.type(screen.getByLabelText('Yêu cầu riêng tư'), 'Đi đâu?');
+    await user.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+
+    await waitFor(() =>
+      expect(mockedRun).toHaveBeenCalledWith(
+        'trip-1',
+        { text: 'Đi đâu?', accessToken: 'fresh-session-token' },
+        expect.any(Object)
+      )
+    );
+    signedIn.token = null;
+  });
+
+  it('asks to sign in instead of redirecting when there is no session or token', async () => {
+    signedIn.token = null;
+    const user = userEvent.setup();
+    render(<AssistantMockPage initialTripId='trip-1' />);
+    await user.click(screen.getByRole('button', { name: 'Mở chuyến đi' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Chưa đăng nhập'
+    );
+    expect(mockedApi.requests).not.toHaveBeenCalled();
+  });
+
   it('sends, streams and cancels without surfacing the expected abort error', async () => {
     const user = userEvent.setup();
     const handlers = {} as AssistantRunHandlers;

@@ -10,12 +10,13 @@ import type {
 
 import { useRef, useState, useCallback } from 'react';
 
-import { ApiError } from '@/shared/lib/api';
 import { formatVnd } from '@/shared/lib/format';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { getAccessToken } from '@/shared/lib/session';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
+import { ApiError, refreshSession } from '@/shared/lib/api';
 
 import { PlanCard } from './PlanCard';
 import { AskUserForm } from './AskUserForm';
@@ -39,6 +40,8 @@ type ActiveRequest = {
 
 const errorMessage = (error: unknown) => {
   const apiError = ApiError.from(error);
+  if (apiError.status === 401)
+    return 'Phiên đăng nhập hết hạn hoặc token không hợp lệ: đăng nhập lại rồi bấm "Mở chuyến đi", hoặc dán access token mới.';
   if (apiError.status !== -1) return apiError.message;
   return error instanceof Error ? error.message : 'Đã có lỗi xảy ra.';
 };
@@ -52,6 +55,8 @@ export function AssistantMockPage({
   const [tripId, setTripId] = useState(initialTripId);
   const [tokenInput, setTokenInput] = useState('');
   const [accessToken, setAccessToken] = useState('');
+  // True when the page borrows the app's signed-in session instead of a pasted token.
+  const [useSession, setUseSession] = useState(false);
   const [requests, setRequests] = useState<SystemRequest[]>([]);
   const [keptPlans, setKeptPlans] = useState<Plan[]>([]);
   const [parameters, setParameters] = useState<null | PlanParameters>(null);
@@ -124,6 +129,27 @@ export function AssistantMockPage({
     setError('');
     cancelRequested.current = false;
     setActive({ answer: '', body: options.body, stage: 'Đang khởi tạo' });
+    // The SSE stream bypasses the API client's 401 refresh, so renew first.
+    void (
+      useSession
+        ? refreshSession().then(() => getAccessToken() ?? accessToken)
+        : Promise.resolve(accessToken)
+    ).then(
+      token => {
+        setAccessToken(token);
+        streamRun(options, token);
+      },
+      reason => {
+        setActive(null);
+        setError(errorMessage(reason));
+      }
+    );
+  };
+
+  const streamRun = (
+    options: Parameters<typeof startRun>[0],
+    accessToken: string
+  ) => {
     const run = runAssistantRequest(
       tripId,
       {
@@ -254,18 +280,33 @@ export function AssistantMockPage({
         </h1>
         <p className='mt-2 max-w-3xl text-sm text-muted-foreground'>
           Trang tham chiếu cho đội frontend, không phải trang chuyến đi
-          production. Auth frontend và Gin chưa nối với nhau, nên bản mock dùng
-          token Gin chỉ để phát triển; token chỉ nằm trong bộ nhớ trang.
+          production. Dùng phiên đăng nhập của app; chỉ dán token Gin khi cần
+          thử bằng tài khoản khác. Token chỉ nằm trong bộ nhớ trang.
         </p>
       </header>
 
       <form
         className='grid gap-3 rounded-xl border bg-card p-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end'
-        onSubmit={event => {
+        onSubmit={async event => {
           event.preventDefault();
           const id = tripInput.trim();
-          const token = tokenInput.trim() || accessToken;
-          if (!id || !token || Boolean(active)) return;
+          if (!id || Boolean(active)) return;
+          const pasted = tokenInput.trim();
+          let token = pasted;
+          if (!token) {
+            // No pasted token: use the session from the app's normal login.
+            token =
+              getAccessToken() ??
+              (await refreshSession().then(getAccessToken, () => null)) ??
+              '';
+          }
+          if (!token) {
+            setError(
+              'Chưa đăng nhập: đăng nhập ở /login (ví dụ /login?next=/mock/trip) rồi quay lại, hoặc dán access token.'
+            );
+            return;
+          }
+          setUseSession(!pasted);
           setSuggestions([]);
           setParameters(null);
           setTokenInput('');
@@ -290,12 +331,12 @@ export function AssistantMockPage({
             autoComplete='off'
             value={tokenInput}
             id='mock-gin-token'
-            required={!accessToken}
+
             onChange={event => setTokenInput(event.target.value)}
             placeholder={
               accessToken
                 ? 'Đã nhận token cho phiên này'
-                : 'access_token từ phản hồi đăng nhập Gin'
+                : 'Để trống nếu đã đăng nhập trên app'
             }
           />
           <p className='text-xs text-muted-foreground'>
