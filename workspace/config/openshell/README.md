@@ -1,6 +1,6 @@
 # OpenShell (Harness sandbox)
 
-The Harness runs inside an OpenShell sandbox, pinned to **0.1.11** (accepted 2026-12-04;
+The Harness runs inside an OpenShell sandbox, pinned to **0.1.12** (accepted 2026-12-04;
 see `PIN-0.1.5.md` for the image evidence). `docker compose up -d` starts the gateway and a
 one-shot provisioner creates the sandbox. Gin never dials in: the Harness claims runs and posts
 events outbound with `HARNESS_SERVICE_TOKEN` and per-run tokens.
@@ -19,7 +19,7 @@ events outbound with `HARNESS_SERVICE_TOKEN` and per-run tokens.
 | `gateway.toml` | Gateway settings: Docker driver, loopback control plane, the callback endpoint the supervisor uses. |
 | `policy.yaml` | The sandbox policy: filesystem, process identity and the two allowed network destinations. |
 | `llm-profile.yaml` | Provider profile for the LLM gateway, so the key lives in OpenShell instead of the sandbox. |
-| `PIN-0.1.5.md` | The unavailable 0.1.5 images and the accepted 0.1.11 pin. |
+| `PIN-0.1.5.md` | The unavailable 0.1.5 images and the accepted 0.1.12 pin. |
 | `../harness/` | Mounted model, timeout/concurrency settings, system prompt and skill Markdown. |
 
 All templates hold `${PLACEHOLDER}`s that `tools/render-openshell.sh` fills in from
@@ -101,7 +101,7 @@ CI or a developer should run.
 - **The image must be usable by the sandbox identity.** `process.run_as_user: "1000"` means the
   image's `WORKDIR` must belong to uid 1000, otherwise `sandbox create` fails with
   `OCI WorkingDir is not usable by the sandbox identity`.
-- **Only one gateway may own a Docker replica.** Two OpenShell 0.1.11 gateways watching the
+- **Only one gateway may own a Docker replica.** Two OpenShell 0.1.12 gateways watching the
   same socket stop each other's workloads after their supervisor checks time out, producing
   `Sandbox Protocol connection lost` and `ContainerExited` in both the ticket-01 stub and real
   Harness. With the second gateway removed, the unmodified real Harness completed a claimed run

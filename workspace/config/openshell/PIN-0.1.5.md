@@ -13,7 +13,7 @@ published gateway image. The stack consistently pins that release; no deviation 
 | `quay.io/nvidia/openshell/gateway:0.1.5` | absent |
 | GitHub release `v0.1.5` assets | gateway **binaries only**; no OCI image asset |
 
-Every image in `compose.yaml` and `docker/openshell/Dockerfile` therefore pins `0.1.11`
+Every image in `compose.yaml` and `docker/openshell/Dockerfile` therefore pins `0.1.12` (bumped from 0.1.11 on 2026-12-13)
 (gateway, init and the checksum-verified CLI), matching the sandbox supervisor/runtime supplied
 by that gateway. Building a separate 0.1.5 image would add an unnecessary build subsystem and
 would require a fresh policy and network verification.

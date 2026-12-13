@@ -1,4 +1,4 @@
-# OpenShell gateway (0.1.11) — the control plane that creates the Harness sandbox.
+# OpenShell gateway (0.1.12) — the control plane that creates the Harness sandbox.
 #
 # Our Compose file sets the pieces that cannot live here: OPENSHELL_DB_URL (blocked in the
 # file on purpose), OPENSHELL_LOCAL_TLS_DIR (mints the sandbox JWT launch tokens) and the

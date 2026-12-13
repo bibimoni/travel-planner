@@ -93,7 +93,7 @@ first-boot scripts do not rerun there. For externally managed Postgres, a superu
 Run exactly one OpenShell gateway per Docker daemon. Check before the first start:
 
 ```sh
-docker ps --filter ancestor=quay.io/ai-openshell/gateway:0.1.11
+docker ps --filter ancestor=quay.io/ai-openshell/gateway:0.1.12
 ```
 
 If another installation owns a gateway on this socket, coordinate with that owner: two gateways can
@@ -124,7 +124,7 @@ receives an `openshell:resolve:*` placeholder. Its rendered policy permits only 
 Gin's fixed private Compose address.
 
 Check the sandbox and its isolation with the bundled OpenShell CLI container or an installed
-OpenShell 0.1.11 CLI. With an installed CLI:
+OpenShell 0.1.12 CLI. With an installed CLI:
 
 ```sh
 OPENSHELL_SMOKE_SECONDS=45 tools/openshell-smoke.sh
@@ -212,7 +212,7 @@ table publishes `cpu-arm64-1.10.0` for CPU/aarch64, and its GHCR manifest was in
 contains a `linux/arm64` image and documents OpenAI-compatible endpoints. The older `cpu-1.8`/`1.8`
 manifests are amd64-only. Nevertheless, both the normal build and a build with an isolated empty
 `DOCKER_CONFIG` failed fetching that TEI image from GHCR with `denied`. By contrast,
-`docker pull --platform linux/arm64 ollama/ollama:0.12.6` succeeded at digest
+`docker pull --platform linux/arm64 ollama/ollama:0.40.22` succeeded at digest
 `sha256:a61a8fd395dbb931cc8cb1b5da7a2510746575c87113fdc45b647ee59ef7f808`, and the image's
 `ollama --version` executed and reported client 0.12.6. Ollama is therefore the ticket's documented
 fallback, not a claim that TEI lacks an arm64 build.
@@ -283,7 +283,7 @@ returns after `queue.visibility_timeout_s`. Scaling workers does not increase th
 Both are deliberately pinned. Upgrade one at a time on a disposable deployment, review its release
 notes, run its tests and the real smoke script, and record the new versions and checksums.
 
-**Pi (currently 1.7.0):**
+**Pi (currently 1.10.0):**
 
 1. Update the exact `@earendil-works/pi-coding-agent` version in `harness/package.json` and regenerate
    `harness/package-lock.json` with npm. Do not use a floating range.
@@ -292,7 +292,7 @@ notes, run its tests and the real smoke script, and record the new versions and 
 3. Run `cd harness && npm ci --ignore-scripts && npm test`, then rebuild the Harness image and recreate
    the sandbox. Run the free-question and planning smoke, including Giữ.
 
-**OpenShell gateway and CLI (currently 0.1.11):**
+**OpenShell gateway and CLI (currently 0.1.12):**
 
 1. Update both gateway image references in `compose.yaml`, `OPENSHELL_VERSION` in
    `docker/openshell/Dockerfile`, and the release SHA256 values for **both** supported architectures.

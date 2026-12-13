@@ -8,7 +8,7 @@
 #   tools/harness.sh status  phase of the sandbox
 #   tools/harness.sh policy  write the rendered policy to .openshell/policy.yaml
 #
-# `openshell` (0.1.11) must be on PATH or named by OPENSHELL_CLI. The Compose provisioner bundles
+# `openshell` (0.1.12) must be on PATH or named by OPENSHELL_CLI. The Compose provisioner bundles
 # its own copy, so this CLI is only needed for the manual commands above.
 set -euo pipefail
 
@@ -83,7 +83,7 @@ up)
     docker volume create --label openshell.ai/sandbox-attachable=true \
       --label openshell.ai/sandbox-attachable-workspace=default harmotrek_harness-config >/dev/null
   docker run --rm -v "$workspace/config/harness:/config/harness:ro" \
-    -v harmotrek_harness-config:/out alpine:3.22 sh -c 'cp -a /config/harness/. /out/' >/dev/null
+    -v harmotrek_harness-config:/out alpine:3.25 sh -c 'cp -a /config/harness/. /out/' >/dev/null
   export HARNESS_SERVICE_TOKEN=${HARNESS_SERVICE_TOKEN:-$(env_value HARNESS_SERVICE_TOKEN)}
   [ -n "$HARNESS_SERVICE_TOKEN" ] || die "HARNESS_SERVICE_TOKEN is missing from workspace/.env"
   "$cli" sandbox create --name "$sandbox" \

@@ -58,25 +58,25 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 
 | Dịch vụ | Image | Cấu hình |
 |---|---|---|
-| nginx | `nginx:1.28.0-alpine` | `config/nginx/` |
+| nginx | `nginx:1.30.9-alpine` | `config/nginx/` |
 | web | build từ `workspace/frontend` | `config/web/web.env` |
-| api | build từ `server` (`golang:1.27.4-trixie` → `scratch`) | `config/api/config.yaml` |
-| migrate | `migrate/migrate:v4.18.3` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
-| mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.27.8` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
-| synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
+| api | build từ `server` (`golang:1.27.5-trixie` → `scratch`) | `config/api/config.yaml` |
+| migrate | `migrate/migrate:v4.20.1` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
+| mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.35.1` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
+| synapse | `matrixdotorg/synapse:v1.167.0` | `config/synapse/` |
 | postgres | build từ `workspace/docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
-| redis | `redis:7.4.2-alpine` | `config/redis/redis.conf` (AOF) |
-| openshell-gateway + openshell-init + openshell-provision | `quay.io/ai-openshell/gateway:0.1.11` (CLI provisioner: `docker/openshell/`) | `config/openshell/`; provisioner tạo sandbox cho `docker compose up -d` |
-| harness (chỉ profile `dev`) | build từ `workspace/harness`, cùng image với sandbox Pi 1.7.0 | `config/harness/`; poller outbound, không mở cổng |
+| redis | `redis:8.12.2-alpine` | `config/redis/redis.conf` (AOF) |
+| openshell-gateway + openshell-init + openshell-provision | `quay.io/ai-openshell/gateway:0.1.12` (CLI provisioner: `docker/openshell/`) | `config/openshell/`; provisioner tạo sandbox cho `docker compose up -d` |
+| harness (chỉ profile `dev`) | build từ `workspace/harness`, cùng image với sandbox Pi 1.10.0 | `config/harness/`; poller outbound, không mở cổng |
 | worker | build từ `worker` (`rust:1.95-slim-trixie` → `debian:trixie-slim`), `deploy.replicas` = số worker | `config/worker/config.yaml` |
 | seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `config/worker/config.yaml` (`solver.money_unit_vnd`) và `workspace/seed/hoankiem/` |
-| seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
-| alloy | `grafana/alloy:v1.9.0` | `config/alloy/config.alloy` |
-| loki | `grafana/loki:3.5.0` | `config/loki/loki.yaml` |
-| prometheus | `prom/prometheus:v3.4.0` | `config/prometheus/prometheus.yml` |
-| grafana | `grafana/grafana:11.6.0` | `config/grafana/` |
+| seaweedfs | `chrislusf/seaweedfs:4.57` | `config/seaweedfs/start.sh` |
+| alloy | `grafana/alloy:v1.22.1` | `config/alloy/config.alloy` |
+| loki | `grafana/loki:3.7.11` | `config/loki/loki.yaml` |
+| prometheus | `prom/prometheus:v3.17.0` | `config/prometheus/prometheus.yml` |
+| grafana | `grafana/grafana:13.4.0` | `config/grafana/` |
 
-OpenShell provisioner tạo Harness thật (Pi 1.7.0 RPC) khi `docker compose up`. Harness claim run
+OpenShell provisioner tạo Harness thật (Pi 1.10.0 RPC) khi `docker compose up`. Harness claim run
 và đăng events/status outbound; không có Gin → Harness ingress. Xem `docs/deploy.md` cho lệnh
 production/dev và cách cập nhật prompt mà không build lại image.
 
