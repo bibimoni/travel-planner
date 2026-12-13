@@ -295,8 +295,15 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		for _, field := range parameters.MissingFields {
 			missing = append(missing, missingField(u.field(field)))
 		}
+		prepared := readyParameters(parameters)
+		if sender.MustVisit != nil {
+			prepared.MustVisit = append([]string{}, sender.MustVisit...)
+		}
+		if sender.Avoid != nil {
+			prepared.Avoid = append([]string{}, sender.Avoid...)
+		}
 		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsInput, Form: form,
-			Parameters: &parameters, Missing: missing, Known: known}, nil
+			Parameters: &parameters, Missing: missing, Known: known, Input: prepared}, nil
 	}
 
 	if sender.MustVisit == nil {
@@ -632,11 +639,19 @@ func knownParameters(parameters service.PlanParameters) map[string]any {
 
 func readyParameters(parameters service.PlanParameters) *AgentReadyInput {
 	prepared := &AgentReadyInput{
-		Days: parameters.Fields["days"].Value.(int), PlanCount: parameters.Fields["plan_count"].Value.(int),
-		BudgetVND: parameters.Fields["budget_vnd"].Value.(int64), StartDate: parameters.Fields["start_date"].Value.(string),
+		PlanCount: parameters.Fields["plan_count"].Value.(int),
 		MustVisit: append([]string{}, parameters.Fields["must_visit"].Value.([]string)...),
 		Avoid:     append([]string{}, parameters.Fields["avoid"].Value.([]string)...),
 		Inferred:  parameters.Inferred, ExternalFactors: parameters.ExternalFactors,
+	}
+	if value, ok := parameters.Fields["days"].Value.(int); ok {
+		prepared.Days = value
+	}
+	if value, ok := parameters.Fields["budget_vnd"].Value.(int64); ok {
+		prepared.BudgetVND = value
+	}
+	if value, ok := parameters.Fields["start_date"].Value.(string); ok {
+		prepared.StartDate = value
 	}
 	if value := parameters.Fields["max_leg_minutes"].Value; value != nil {
 		minutes := value.(float64)

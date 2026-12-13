@@ -1181,6 +1181,106 @@ func TestUC_07_0001_Alternative_ConfirmationFormIsCompleteAndSingular(t *testing
 	assert.Zero(t, worker.tookJobs(), "review never queues a solve")
 }
 
+func TestUC_07_0001_Alternative_MissingParameterFormReplaySolvesOnce(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "confirm-missing-replay", "Điền biểu mẫu")
+	worker.answerFeasible()
+
+	body := map[string]any{}
+	require.NoError(t, json.Unmarshal([]byte(conditionToolBody(t, member.id, true, []map[string]any{{
+		"kind": "fatigue_scale", "level": "vừa",
+	}}, nil)), &body))
+	for _, field := range []string{"days", "budget_vnd", "start_date"} {
+		delete(body, field)
+	}
+	body["plan_count"] = 2
+	body["max_leg_minutes"] = 12.5
+	body["must_visit"] = []string{"Nhà hát Hồ Gươm"}
+	body["avoid"] = []string{"Rose"}
+	body["external_factors"] = map[string]any{"heat": 0.8}
+	encoded, err := json.Marshal(body)
+	require.NoError(t, err)
+
+	answers := map[string]any{"days": 3, "plan_count": 2, "budget_vnd": 1_200_000, "start_date": "2026-12-20"}
+	var replay map[string]any
+	first := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch giúp tôi"), func() {
+		call := poller.next(t)
+		checked := suggestByTool(t, app, call.Token, string(encoded))
+		require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+		outcome := checked.outcome(t)
+		assert.Equal(t, "needs_input", outcome.Status)
+		require.NotNil(t, outcome.Form, checked.toolReply)
+		assert.ElementsMatch(t, []string{"days", "budget_vnd", "start_date"}, []string{
+			outcome.Missing[0].Field, outcome.Missing[1].Field, outcome.Missing[2].Field,
+		})
+
+		var envelope struct {
+			Data struct {
+				Input map[string]any `json:"input"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(checked.toolReply), &envelope), checked.toolReply)
+		replay = envelope.Data.Input
+		require.NotNil(t, replay, "a plan_parameters form needs its prior input for the answered replay")
+		assert.Zero(t, replay["days"])
+		assert.Zero(t, replay["budget_vnd"])
+		assert.Empty(t, replay["start_date"])
+		assert.Equal(t, float64(2), replay["plan_count"])
+		assert.Equal(t, 12.5, replay["max_leg_minutes"])
+		assert.Equal(t, []any{"Nhà hát Hồ Gươm"}, replay["must_visit"])
+		assert.Equal(t, []any{"Rose"}, replay["avoid"])
+		assert.Equal(t, map[string]any{"heat": 0.8}, replay["external_factors"])
+		rawInferred, err := json.Marshal(replay["inferred"])
+		require.NoError(t, err)
+		var inferred service.ConditionSet
+		require.NoError(t, json.Unmarshal(rawInferred, &inferred))
+		require.Len(t, inferred.Members, 1)
+		value := inferred.Members[0].Conditions[0].Effects[0].Value
+		require.NotNil(t, value)
+		assert.InDelta(t, 0.7, *value, 1e-9, "Gin fills the condition midpoint before the form")
+		assert.Zero(t, worker.tookJobs())
+
+		form, err := json.Marshal(outcome.Form)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "missing-parameters", string(form)))
+	})
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, first)))
+
+	answered := sendRequest(t, app, member.token, member.tripID, answerInput("missing-parameters", answers), func() {
+		call := poller.next(t)
+		for field, value := range answers {
+			replay[field] = value
+		}
+		replay["check"] = false
+		replay["confirmed"] = true
+		payload, err := json.Marshal(replay)
+		require.NoError(t, err)
+		solved := suggestByTool(t, app, call.Token, string(payload))
+		require.Equal(t, http.StatusOK, solved.status, solved.toolReply)
+		assert.Equal(t, "ok", solved.outcome(t).Status, solved.toolReply)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, solved.toolReply))
+	})
+	require.Equal(t, http.StatusOK, answered.Code, answered.Body.String())
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, answered)))
+	assert.Equal(t, 1, worker.tookJobs(), "the answered form queues exactly one solve")
+
+	instance := enqueuedInstance(t, worker)
+	config := instance["config"].(map[string]any)
+	assert.InDelta(t, 3, config["days"], 1e-9)
+	assert.InDelta(t, 2, config["k_alternatives"], 1e-9)
+	assert.InDelta(t, 1200, config["money_budget"], 1e-9)
+	assert.Equal(t, "2026-12-20", instance["provenance"].(map[string]any)["start_date"])
+	party := instance["party"].(map[string]any)
+	assert.InDelta(t, 12.5, party["max_leg_minutes"], 1e-9)
+	assert.InDelta(t, 1031.8*0.7, party["fatigue_limit"].(map[string]any)[member.id], 1e-9)
+	assert.True(t, conditionInstancePlace(t, instance, placeIDNamed(t, app, "Nhà hát Hồ Gươm"))["mandatory"].(bool))
+	avoided := placeIDNamed(t, app, "Rose")
+	for _, raw := range instance["places"].([]any) {
+		assert.NotEqual(t, avoided, raw.(map[string]any)["id"])
+	}
+}
+
 func TestUC_07_0001_Alternative_ConfirmationDisabledStillGuardsExceptions(t *testing.T) {
 	t.Run("complete explicit input solves directly", func(t *testing.T) {
 		app, poller, worker := newPlanApp(t)
