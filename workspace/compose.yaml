@@ -188,7 +188,7 @@ services:
               "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
     volumes:
       - ./config/api:/config/api:ro
-      - ./config/worker:/config/worker/config.yaml:ro
+      - ./config/worker:/config/worker:ro
       - ./seed/hoankiem:/seed/hoankiem:ro
     environment:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
