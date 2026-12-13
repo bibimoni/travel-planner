@@ -211,8 +211,8 @@ def smoke(args) -> None:
 
         start_date = (datetime.date.today() + datetime.timedelta(days=7)).isoformat()
         planning_question = (
-            f"Gợi ý phương án 2 ngày ở Hoàn Kiếm bắt đầu {start_date}, mỗi ngày 08:00 đến 20:00, "
-            "ngân sách 1500000 VND. Bắt buộc dùng suggest_itinerary và trình bày kết quả từ solver."
+            f"Gợi ý giúp mình lịch trình 2 ngày ở Hoàn Kiếm bắt đầu {start_date}, "
+            "mỗi ngày đi từ 8 giờ sáng đến 8 giờ tối, ngân sách 1,5 triệu."
         )
         _, planning_runs = ask(base, token, trip_id, planning_question)
         planning = planning_runs[0]
