@@ -275,6 +275,28 @@ func TestUC_05_0010_Alternative_MissingAndFallbackDates(t *testing.T) {
 	})
 }
 
+func TestUC_05_0010_Alternative_EmptyProfileHasNothingToProcess(t *testing.T) {
+	app := newDeclarationApp(t)
+	empty := seedRequestUser(t, app, "parameters-empty-profile", "Trống")
+	whitespace := addTripMember(t, app, empty, "parameters-whitespace-profile", "Khoảng trắng")
+
+	for _, profile := range []struct {
+		user requestUser
+		text string
+	}{
+		{empty, ""},
+		{whitespace, " \n\t "},
+	} {
+		saved := putPreferences(t, app, profile.user.token, map[string]any{"free_text": profile.text})
+		require.NotNil(t, saved.Data.RespondedAt)
+	}
+
+	body := getPlanParameters(t, app, empty).Data
+	for _, user := range []requestUser{empty, whitespace} {
+		assert.NotContains(t, noteFields(memberParameters(t, body, user.id)), "preference_processing")
+	}
+}
+
 // TestUC_05_0010_Exception_OnlyActiveMembersCanRead proves the view never becomes a public
 // declaration feed and that a removed member loses access immediately.
 func TestUC_05_0010_Exception_OnlyActiveMembersCanRead(t *testing.T) {

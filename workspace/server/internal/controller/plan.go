@@ -400,7 +400,7 @@ type planListResponse struct {
 var tripClock = func() *time.Location {
 	location, err := time.LoadLocation(common.TripTimeZone)
 	if err != nil {
-		return time.UTC
+		panic(err)
 	}
 	return location
 }()
