@@ -1,7 +1,12 @@
 'use client';
 
 import type { HttpAgent } from '@ag-ui/client';
-import type { Plan, RequestStatus, SystemRequest } from '../types';
+import type {
+  Plan,
+  RequestStatus,
+  SystemRequest,
+  PlanParameters,
+} from '../types';
 
 import { useRef, useState, useCallback } from 'react';
 
@@ -15,6 +20,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { PlanCard } from './PlanCard';
 import { AskUserForm } from './AskUserForm';
 import { assistantApi } from '../services/assistant.api';
+import { CurrentPlanParameters } from './CurrentPlanParameters';
 import { runAssistantRequest } from '../services/assistant.runner';
 
 const STATUS_LABELS: Record<RequestStatus, string> = {
@@ -48,6 +54,7 @@ export function AssistantMockPage({
   const [accessToken, setAccessToken] = useState('');
   const [requests, setRequests] = useState<SystemRequest[]>([]);
   const [keptPlans, setKeptPlans] = useState<Plan[]>([]);
+  const [parameters, setParameters] = useState<null | PlanParameters>(null);
   const [suggestions, setSuggestions] = useState<Plan[]>([]);
   const [active, setActive] = useState<null | ActiveRequest>(null);
   const [draft, setDraft] = useState('');
@@ -71,6 +78,10 @@ export function AssistantMockPage({
     setKeptPlans(result.plans);
   }, []);
 
+  const refreshParameters = useCallback(async (id: string, token: string) => {
+    setParameters(await assistantApi.planParameters(id, token));
+  }, []);
+
   // Only the latest load may report: an older trip's answer must not clear a newer one's state.
   const loadSeq = useRef(0);
   const load = useCallback(
@@ -81,6 +92,7 @@ export function AssistantMockPage({
       void Promise.all([
         refreshRequests(id, token),
         refreshKeptPlans(id, token),
+        refreshParameters(id, token),
       ])
         .catch(reason => {
           if (seq === loadSeq.current) setError(errorMessage(reason));
@@ -89,7 +101,7 @@ export function AssistantMockPage({
           if (seq === loadSeq.current) setLoading(false);
         });
     },
-    [refreshKeptPlans, refreshRequests]
+    [refreshKeptPlans, refreshParameters, refreshRequests]
   );
 
   const addSuggestion = useCallback((plan: Plan) => {
@@ -235,7 +247,7 @@ export function AssistantMockPage({
     <div className='container-app space-y-6 py-6'>
       <header className='rounded-xl border border-amber-300 bg-amber-50 p-5'>
         <p className='text-xs font-bold tracking-wide text-amber-800 uppercase'>
-          Mock độc lập · Slice 4 / Ticket 06
+          Mock độc lập · Slice 4 / Ticket 07
         </p>
         <h1 className='mt-1 text-2xl font-bold'>
           Trợ lý AI &amp; phương án chuyến đi
@@ -255,6 +267,7 @@ export function AssistantMockPage({
           const token = tokenInput.trim() || accessToken;
           if (!id || !token || Boolean(active)) return;
           setSuggestions([]);
+          setParameters(null);
           setTokenInput('');
           setAccessToken(token);
           setTripId(id);
@@ -304,6 +317,10 @@ export function AssistantMockPage({
       )}
       {loading && (
         <p className='text-sm text-muted-foreground'>Đang tải dữ liệu…</p>
+      )}
+
+      {tripId && accessToken && parameters && (
+        <CurrentPlanParameters parameters={parameters} />
       )}
 
       {tripId && accessToken && (

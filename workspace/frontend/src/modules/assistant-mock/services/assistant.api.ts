@@ -1,6 +1,7 @@
 import type {
   Plan,
   SystemRequest,
+  PlanParameters,
   SuggestPlanInput,
   SystemRequestList,
 } from '../types';
@@ -16,6 +17,11 @@ const auth = (accessToken: string) => ({
 export const assistantApi = {
   getPlan: (tripId: string, planId: string, accessToken: string) =>
     api.get<Plan>(`${plansPath(tripId)}/${planId}`, auth(accessToken)),
+  planParameters: (tripId: string, accessToken: string) =>
+    api.get<PlanParameters>(
+      `/trips/${tripId}/plan-parameters`,
+      auth(accessToken)
+    ),
   keptPlans: (tripId: string, accessToken: string) =>
     api.get<{ plans: Plan[] }>(plansPath(tripId), {
       ...auth(accessToken),

@@ -1,6 +1,6 @@
 'use client';
 
-import type { SystemRequest, AskUserQuestion } from '../types';
+import type { AskUserValue, SystemRequest, AskUserQuestion } from '../types';
 
 import { useRef, useState } from 'react';
 
@@ -10,7 +10,28 @@ import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/shared/components/ui/radio-group';
 
-type Value = number | string | boolean | string[];
+import { planParameterSourceLabel } from './planParameterLabels';
+
+type Value = AskUserValue;
+
+const initialValue = (question: AskUserQuestion): Value => {
+  const value = question.value;
+  if (question.type === 'multi_choice') {
+    return Array.isArray(value) ? value : [];
+  }
+  if (question.type === 'confirm') {
+    return typeof value === 'boolean' ? value : false;
+  }
+  if (
+    (question.type === 'integer' ||
+      question.type === 'vnd' ||
+      question.type === 'number') &&
+    typeof value === 'number'
+  ) {
+    return value;
+  }
+  return value === null || value === undefined ? '' : String(value);
+};
 
 export function AskUserForm({
   request,
@@ -29,14 +50,7 @@ export function AskUserForm({
   const questions = call?.args.questions ?? [];
   const [values, setValues] = useState<Record<string, Value>>(() =>
     Object.fromEntries(
-      questions.map(question => [
-        question.id,
-        question.type === 'confirm'
-          ? false
-          : question.type === 'multi_choice'
-            ? []
-            : '',
-      ])
+      questions.map(question => [question.id, initialValue(question)])
     )
   );
   const touched = useRef(new Set<string>());
@@ -106,7 +120,9 @@ export function AskUserForm({
         );
       default: {
         const type =
-          question.type === 'integer' || question.type === 'vnd'
+          question.type === 'integer' ||
+          question.type === 'vnd' ||
+          question.type === 'number'
             ? 'number'
             : question.type === 'date' || question.type === 'time'
               ? question.type
@@ -120,7 +136,13 @@ export function AskUserForm({
             disabled={disabled}
             value={String(value)}
             required={question.required}
-            step={type === 'number' ? 1 : undefined}
+            step={
+              type === 'number'
+                ? question.type === 'number'
+                  ? 'any'
+                  : 1
+                : undefined
+            }
             onChange={event =>
               change(
                 question.id,
@@ -145,6 +167,7 @@ export function AskUserForm({
         event.preventDefault();
         const answers = Object.fromEntries(
           questions.flatMap(question => {
+            if (question.readOnly) return [];
             const value = values[question.id];
             if (
               !question.required &&
@@ -163,8 +186,77 @@ export function AskUserForm({
       {call.args.reason && (
         <p className='text-sm font-medium'>{call.args.reason}</p>
       )}
+      {(call.args.places?.length ?? 0) > 0 && (
+        <section aria-label='Địa điểm trong tham số'>
+          <h3 className='text-sm font-semibold'>Địa điểm trong tham số</h3>
+          <ul className='mt-2 space-y-2'>
+            {call.args.places?.map(place => (
+              <li key={place.placeId} className='text-sm'>
+                <span className='font-medium'>{place.name}</span>
+                <span className='ml-2 inline-flex gap-1'>
+                  {place.required && (
+                    <span className='rounded-full bg-secondary px-2 py-0.5 text-xs'>
+                      Bắt buộc
+                    </span>
+                  )}
+                  {place.preferred && (
+                    <span className='rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary'>
+                      Ưu tiên
+                    </span>
+                  )}
+                </span>
+                <p className='mt-1 text-xs text-muted-foreground'>
+                  Nguồn:{' '}
+                  {place.sourceLabel || planParameterSourceLabel(place.source)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {(
+        [
+          ['Lưu ý trước khi gợi ý', call.args.warnings],
+          ['Ghi chú chưa được áp dụng', call.args.unapplied],
+        ] as const
+      ).map(([title, messages]) =>
+        messages?.length ? (
+          <section key={title} aria-label={title}>
+            <h3 className='text-sm font-semibold text-amber-950'>{title}</h3>
+            <ul className='mt-1 space-y-1 text-sm text-amber-950'>
+              {messages.map((message, index) => (
+                <li key={`${message.text}-${index}`}>
+                  {message.text}
+                  {message.quote && !message.text.includes(message.quote)
+                    ? ` Trích: “${message.quote}”`
+                    : ''}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null
+      )}
       {questions.map((question, index) => {
         const id = `ask-${call.toolCallId}-${index}`;
+        if (question.readOnly) {
+          return (
+            <div key={question.id} className='space-y-1 text-sm'>
+              <p className='font-medium'>{question.prompt}</p>
+              {question.value !== null && question.value !== undefined && (
+                <p className='text-muted-foreground'>
+                  {String(question.value)}
+                </p>
+              )}
+              {(question.sourceLabel || question.source) && (
+                <p className='text-xs text-muted-foreground'>
+                  Nguồn:{' '}
+                  {question.sourceLabel ||
+                    planParameterSourceLabel(question.source)}
+                </p>
+              )}
+            </div>
+          );
+        }
         const labelled = !['choice', 'multi_choice'].includes(question.type);
         return (
           <fieldset
@@ -180,11 +272,20 @@ export function AskUserForm({
               <legend className='text-sm font-medium'>{question.prompt}</legend>
             )}
             {control(question, index)}
+            {(question.sourceLabel || question.source) && (
+              <p className='text-xs text-muted-foreground'>
+                Nguồn:{' '}
+                {question.sourceLabel ||
+                  planParameterSourceLabel(question.source)}
+              </p>
+            )}
           </fieldset>
         );
       })}
       <Button type='submit' disabled={disabled}>
-        Gửi câu trả lời
+        {call.args.kind === 'plan_parameters'
+          ? 'Xác nhận tham số'
+          : 'Gửi câu trả lời'}
       </Button>
     </form>
   );

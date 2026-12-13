@@ -17,6 +17,7 @@ vi.mock('../services/assistant.api', () => ({
     suggest: vi.fn(),
     requests: vi.fn(),
     keptPlans: vi.fn(),
+    planParameters: vi.fn(),
   },
 }));
 
@@ -123,6 +124,7 @@ beforeEach(() => {
     requests: [],
   });
   mockedApi.keptPlans.mockResolvedValue({ plans: [] });
+  mockedApi.planParameters.mockResolvedValue({} as never);
   mockedApi.cancel.mockResolvedValue(failedRequest);
   mockedApi.getPlan.mockResolvedValue(plan);
   mockedApi.keep.mockResolvedValue({ ...plan, status: 'kept' });
@@ -390,6 +392,200 @@ describe('AssistantMockPage', () => {
     expect(
       screen.getByRole('form', { name: 'Câu hỏi của trợ lý' })
     ).toBeInTheDocument();
+  });
+
+  it('shows current parameters and a prefilled review without internal effect fields', async () => {
+    const user = userEvent.setup();
+    mockedApi.planParameters.mockResolvedValue({
+      conflicts: [],
+      missingFields: [],
+      requiredPlaces: [],
+      status: 'needs_review',
+      warnings: [{ text: 'Tác động từ ghi chú của Ngọc cần được xem lại.' }],
+      preferredPlaces: [
+        {
+          name: 'Mural',
+          placeId: 'place-mural',
+          source: 'member_requirement',
+        },
+      ],
+      unapplied: [
+        {
+          quote: 'muốn không gian thiền',
+          text: 'Chưa áp dụng được ghi chú về không gian thiền.',
+        },
+      ],
+      fields: {
+        days: { value: 2, source: 'user' },
+        plan_count: { value: 1, source: 'default' },
+        start_date: { source: 'user', value: '2026-12-20' },
+        budget_vnd: { value: 900000, source: 'member_requirement' },
+      },
+      members: [
+        {
+          notes: [],
+          name: 'Ngọc',
+          role: 'leader',
+          userId: 'member-1',
+          source: 'member_requirement',
+          declarationStatus: 'confirmed',
+          fields: {
+            travel_pace: { value: 'relaxed', source: 'member_requirement' },
+          },
+        },
+      ],
+      conditions: [
+        {
+          memberName: 'Ngọc',
+          source: 'inferred',
+          memberId: 'member-1',
+          label: 'Đau gối và sợ nóng',
+          quote: 'đau gối, chịu nóng kém',
+          effects: [
+            {
+              value: 0.7,
+              level: 'nhẹ',
+              kind: 'fatigue_scale',
+              text: 'Nên đi lại và tham quan với cường độ nhẹ nhàng hơn.',
+            },
+          ],
+        },
+      ],
+    });
+    mockedApi.requests.mockResolvedValue({
+      page: 1,
+      pageSize: 50,
+      requests: [
+        {
+          ...pendingRequest,
+          toolCalls: [
+            {
+              status: 'completed',
+              toolName: 'ask_user',
+              toolCallId: 'question-all',
+              args: {
+                kind: 'plan_parameters',
+                reason: 'Kiểm tra tham số trước khi gợi ý',
+                warnings: [
+                  { text: 'Mức tác động cần được xem lại trước khi giải.' },
+                ],
+                unapplied: [
+                  {
+                    quote: 'muốn không gian thiền',
+                    text: 'Chưa áp dụng được ghi chú về không gian thiền.',
+                  },
+                ],
+                places: [
+                  {
+                    name: 'Mural',
+                    preferred: true,
+                    placeId: 'place-mural',
+                    source: 'member_requirement',
+                    sourceLabel: 'Yêu cầu của chuyến đi',
+                  },
+                ],
+                questions: [
+                  {
+                    value: 2,
+                    id: 'days',
+                    required: true,
+                    source: 'user',
+                    type: 'integer',
+                    prompt: 'Số ngày',
+                    sourceLabel: 'Tôi vừa nói',
+                  },
+                  {
+                    value: 1,
+                    required: true,
+                    type: 'integer',
+                    id: 'plan_count',
+                    source: 'default',
+                    prompt: 'Số phương án',
+                    sourceLabel: 'Mặc định',
+                  },
+                  {
+                    value: 'nhẹ',
+                    type: 'choice',
+                    required: true,
+                    source: 'inferred',
+                    sourceLabel: 'Suy ra từ ghi chú',
+                    id: 'inferred.members.0.conditions.0.effects.0.level',
+                    prompt:
+                      'Ngọc — Nên đi lại nhẹ nhàng hơn. Tình trạng: “đau gối, chịu nóng kém”.',
+                    options: [
+                      { value: 'nhẹ', label: 'Nhẹ' },
+                      { value: 'vừa', label: 'Vừa' },
+                      { value: 'nặng', label: 'Nặng' },
+                    ],
+                  },
+                  {
+                    type: 'date',
+                    id: 'end_date',
+                    source: 'trip',
+                    readOnly: true,
+                    value: '2026-12-21',
+                    prompt: 'Ngày kết thúc',
+                    sourceLabel: 'Chuyến đi',
+                  },
+                ],
+              },
+            },
+          ],
+        } as SystemRequest,
+      ],
+    });
+    const handlers = {} as AssistantRunHandlers;
+    const { done } = pendingRun(handlers);
+    render(<AssistantMockPage initialTripId='trip-1' />);
+    await connect(user);
+
+    const current = await screen.findByRole('region', {
+      name: 'Tham số gợi ý hiện tại',
+    });
+    expect(current).toHaveTextContent('Ngọc');
+    expect(current).toHaveTextContent('Yêu cầu của chuyến đi');
+    expect(current).toHaveTextContent('Ưu tiên');
+    expect(current).toHaveTextContent('Tác động từ ghi chú của Ngọc');
+    expect(current).toHaveTextContent('Chưa áp dụng được ghi chú');
+
+    const form = within(
+      await screen.findByRole('form', { name: 'Câu hỏi của trợ lý' })
+    );
+    expect(form.getByLabelText('Số ngày')).toHaveValue(2);
+    expect(form.getByLabelText('Số phương án')).toHaveValue(1);
+    expect(form.getByText(/Tôi vừa nói/)).toBeInTheDocument();
+    expect(form.getByText(/Yêu cầu của chuyến đi/)).toBeInTheDocument();
+    expect(
+      form.getByText('Mức tác động cần được xem lại trước khi giải.')
+    ).toBeInTheDocument();
+    expect(form.getByText(/đau gối, chịu nóng kém/)).toBeInTheDocument();
+    expect(form.getByRole('radio', { name: 'Nhẹ' })).toBeChecked();
+    expect(form.getByText('Ngày kết thúc')).toBeInTheDocument();
+    expect(form.queryByLabelText('Ngày kết thúc')).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(
+      /fatigue_scale|value_factor|max_leg_minutes|member_requirement|source_label/
+    );
+
+    await user.clear(form.getByLabelText('Số ngày'));
+    await user.type(form.getByLabelText('Số ngày'), '3');
+    await user.click(form.getByRole('radio', { name: 'Nặng' }));
+    await user.click(form.getByRole('button', { name: 'Xác nhận tham số' }));
+    expect(mockedRun).toHaveBeenCalledWith(
+      'trip-1',
+      {
+        accessToken: 'test-token',
+        answer: {
+          toolCallId: 'question-all',
+          answers: {
+            days: 3,
+            plan_count: 1,
+            'inferred.members.0.conditions.0.effects.0.level': 'nặng',
+          },
+        },
+      },
+      expect.any(Object)
+    );
+    await act(async () => done.resolve(undefined));
   });
 
   it('shows day, place, time and cost cards and keeps a suggestion', async () => {
