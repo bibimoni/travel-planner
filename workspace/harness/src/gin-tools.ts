@@ -2,6 +2,31 @@ import { type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { callGinTool } from "./gin.js";
 
+const conditionEffect = Type.Object({
+  kind: Type.Union([
+    Type.Literal("fatigue_scale"), Type.Literal("value_factor"), Type.Literal("exclude"),
+    Type.Literal("avoid_hours"), Type.Literal("max_leg_minutes"),
+  ]),
+  match: Type.Optional(Type.Object({ tags_any: Type.Array(Type.String(), { minItems: 1 }) })),
+  level: Type.Optional(Type.Union([Type.Literal("nhẹ"), Type.Literal("vừa"), Type.Literal("nặng")])),
+  value: Type.Optional(Type.Number()),
+  hours: Type.Optional(Type.Tuple([Type.Integer(), Type.Integer()])),
+  when: Type.Optional(Type.Object({ factor: Type.String() })),
+  why: Type.Optional(Type.String()),
+});
+
+const inferredConditions = Type.Object({
+  members: Type.Array(Type.Object({
+    member: Type.String(),
+    conditions: Type.Array(Type.Object({
+      quote: Type.String(),
+      label: Type.String(),
+      effects: Type.Array(conditionEffect),
+    })),
+  })),
+  unapplied: Type.Array(Type.Object({ quote: Type.String(), why: Type.String() })),
+});
+
 function runConfig() {
   const token = process.env.AGENT_RUN_TOKEN;
   const apiUrl = process.env.HARNESS_API_URL;
@@ -73,6 +98,9 @@ export default function ginTools(pi: ExtensionAPI) {
       plan_count: Type.Optional(Type.Integer({ description: "Number of distinct itinerary options requested by the sender; omit for one" })),
       start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD" })),
       budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND" })),
+      max_leg_minutes: Type.Optional(Type.Number({ description: "Longest travel leg in minutes" })),
+      inferred: Type.Optional(inferredConditions),
+      external_factors: Type.Optional(Type.Record(Type.String(), Type.Any())),
       must_visit: Type.Optional(Type.Array(Type.String(), { description: "Place names that must be visited" })),
       avoid: Type.Optional(Type.Array(Type.String(), { description: "Place names to exclude" })),
     }),

@@ -117,6 +117,20 @@ test("suggest_itinerary exposes the requested plan count", () => {
   assert.equal(schema.properties.plan_count.type, "integer");
 });
 
+test("suggest_itinerary accepts exactly five typed condition effects", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const schema = tools.get("suggest_itinerary").parameters;
+  assert.ok(schema.properties.inferred);
+  assert.ok(schema.properties.external_factors);
+  assert.ok(schema.properties.max_leg_minutes);
+  const effect = schema.properties.inferred.properties.members.items.properties.conditions.items.properties.effects.items;
+  assert.deepEqual(new Set(effect.properties.kind.anyOf.map((kind: any) => kind.const)), new Set([
+    "fatigue_scale", "value_factor", "exclude", "avoid_hours", "max_leg_minutes",
+  ]));
+  assert.equal(effect.required.includes("value"), false, "value is optional so Gin can fill a midpoint");
+});
+
 test("planning instructions preserve plan_count and report N/M on a shortfall", async () => {
   const root = resolve(new URL("..", import.meta.url).pathname, "..");
   const [system, skill] = await Promise.all([
@@ -134,6 +148,22 @@ test("planning instructions handle the merged parameter review outcome", async (
   const skill = await readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8");
   assert.match(skill, /needs_review/);
   assert.match(skill, /check: false/);
+});
+
+test("planning instructions read notes once and keep internal effects out of prose", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const [system, skill] = await Promise.all([
+    readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
+    readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8"),
+  ]);
+  for (const text of [system, skill]) {
+    assert.match(text, /inferred/);
+    assert.match(text, /unapplied/);
+    assert.match(text, /một lần/);
+    assert.match(text, /tên trường/);
+    assert.match(text, /không đưa.*con số/i);
+    assert.match(text, /conflict/);
+  }
 });
 
 test("410 remains terminal instead of becoming a model tool result", async (t) => {
