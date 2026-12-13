@@ -428,6 +428,11 @@ func (t *answerTurn) collect(event []byte) {
 			call.Status = "completed"
 			if call.Name == "ask_user" {
 				t.pendingQuestion = call.ID
+				if form := t.issuedForm(call.ID); form != nil && relaysForm(call.Args, form) {
+					// Gin's own form wins over the model's retyped copy, which can drop
+					// prefilled values, sources and the form kind.
+					call.Args = form
+				}
 			}
 		}
 	case "TOOL_CALL_RESULT":
@@ -440,6 +445,55 @@ func (t *answerTurn) collect(event []byte) {
 			call.Result = payload.Content
 		}
 	}
+}
+
+// issuedForm is the form in this run's latest suggest_itinerary result before the given
+// call, or nil when that result carried none (an older form may already be stale).
+func (t *answerTurn) issuedForm(beforeID string) json.RawMessage {
+	latest := -1
+	for i := range t.toolCalls {
+		if t.toolCalls[i].ID == beforeID {
+			break
+		}
+		if t.toolCalls[i].Name == "suggest_itinerary" {
+			latest = i
+		}
+	}
+	if latest < 0 {
+		return nil
+	}
+	var result struct {
+		Form json.RawMessage `json:"form"`
+	}
+	if json.Unmarshal([]byte(t.toolCalls[latest].Result), &result) != nil ||
+		len(result.Form) == 0 || string(result.Form) == "null" {
+		return nil
+	}
+	return result.Form
+}
+
+// relaysForm reports whether an ask_user call asks any of the form's questions: a relay of
+// Gin's form, not an unrelated question of the model's own.
+func relaysForm(args, form []byte) bool {
+	type questions struct {
+		Questions []struct {
+			ID string `json:"id"`
+		} `json:"questions"`
+	}
+	var asked, issued questions
+	if json.Unmarshal(args, &asked) != nil || json.Unmarshal(form, &issued) != nil {
+		return false
+	}
+	ids := make(map[string]bool, len(issued.Questions))
+	for _, question := range issued.Questions {
+		ids[question.ID] = true
+	}
+	for _, question := range asked.Questions {
+		if ids[question.ID] {
+			return true
+		}
+	}
+	return false
 }
 
 func (t *answerTurn) find(toolCallID string) *service.ToolCallRecord {
