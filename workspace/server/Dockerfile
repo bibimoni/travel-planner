@@ -1,5 +1,5 @@
 # Gin API: build with the Go toolchain, run from scratch (only the binary and CA roots).
-FROM golang:1.27.4-trixie AS build
+FROM golang:1.27.5-trixie AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
