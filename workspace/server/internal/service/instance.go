@@ -137,6 +137,7 @@ type TravelMode struct {
 // ValueWeights are the per-member value weights (config, never in code).
 type ValueWeights struct {
 	Base            float64
+	Similarity      float64
 	PreferredFactor float64
 }
 
@@ -149,6 +150,8 @@ type PlaceTagRule struct {
 
 // InstanceDefaults is every tunable the builder needs, read from config.
 type InstanceDefaults struct {
+	// CandidateSize caps ordinary POIs; the base and required places are always retained.
+	CandidateSize int
 	// Days caps a suggestion; 0 falls back to model.MaxPlanDays.
 	Days                int
 	DayStartMinute      int
@@ -177,10 +180,12 @@ type InstanceDefaults struct {
 type InstanceInput struct {
 	InstanceID string
 	// StartDate is the trip's first day; the plan's times are placed on it.
-	StartDate       time.Time
-	Members         []PlanMember
-	Request         model.PlanRequest
-	Places          []Place
+	StartDate time.Time
+	Members   []PlanMember
+	Request   model.PlanRequest
+	Places    []Place
+	// Scores is keyed by member id, then place id; absent pairs stay neutral.
+	Scores          map[string]map[string]float64
 	Inferred        *ConditionSet
 	ExternalFactors map[string]any
 	StartBase       string
@@ -358,7 +363,13 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			converted.Windows = dailyWindows(place.Windows, days, open)
 		}
 		for _, member := range in.Members {
-			value := in.Defaults.ValueWeights.valueFor(member, place, converted.Tags, conditions.valueFactors[member.UserID],
+			score := neutralMemberValue
+			if memberScores, ok := in.Scores[member.UserID]; ok {
+				if storedScore, ok := memberScores[place.PlaceID]; ok {
+					score = storedScore
+				}
+			}
+			value := in.Defaults.ValueWeights.valueFor(member, place, score, converted.Tags, conditions.valueFactors[member.UserID],
 				in.Defaults.Conditions.Effects["value_factor"].Absolute)
 			converted.Values[member.UserID] = value
 			topPerMember[member.UserID] += value
@@ -378,12 +389,12 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	return encoded, nil
 }
 
-// valueFor clamps only the matching condition product, never base or preferred_factor.
-func (w ValueWeights) valueFor(member PlanMember, place Place, placeTags []string, factors []conditionValueFactor, absolute [2]float64) float64 {
+// valueFor clamps only the matching condition product, never base, score or preferred_factor.
+func (w ValueWeights) valueFor(member PlanMember, place Place, score float64, placeTags []string, factors []conditionValueFactor, absolute [2]float64) float64 {
 	if place.Kind == "base" {
 		return 0
 	}
-	value := w.Base
+	value := w.Base * score
 	if slices.Contains(member.Preferred, place.PlaceID) {
 		value *= w.PreferredFactor
 	}

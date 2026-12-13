@@ -35,6 +35,7 @@ plans:
   suggest_timeout: 60s
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
+    candidate_size: 60
     travel_mode: walk
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
     lodging_vnd: 300000
@@ -202,6 +203,7 @@ func TestTunableValidation(t *testing.T) {
 		{name: "agent.context.min_turns_per_run", setting: "min_turns_per_run: 3"},
 		{name: "plans.max_days", setting: "max_days: 7"},
 		{name: "plans.max_plan_count", setting: "max_plan_count: 3"},
+		{name: "plans.defaults.candidate_size", setting: "candidate_size: 60"},
 		{name: "embedding.dimensions", setting: "dimensions: 1024"},
 		{name: "embedding.interpreter.max_tokens", setting: "max_tokens: 512"},
 		{name: "embedding.queue.capacity", setting: "capacity: 1000"},

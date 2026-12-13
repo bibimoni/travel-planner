@@ -91,6 +91,7 @@ const KeepEventType = "itinerary_plan_kept"
 // solve row (the collector may be another replica).
 type PlanConfig struct {
 	Defaults       InstanceDefaults
+	EmbeddingModel string
 	SuggestTimeout time.Duration
 	PollInterval   time.Duration
 }
@@ -100,6 +101,7 @@ type planService struct {
 	requests    repository.SystemRequestRepository
 	places      repository.PlaceRepository
 	preferences repository.PreferenceRepository
+	scores      repository.PreferenceScoreRepository
 	trips       repository.TripRepository
 	queue       SolveQueue
 	config      PlanConfig
@@ -110,12 +112,13 @@ func NewPlanService(
 	requests repository.SystemRequestRepository,
 	places repository.PlaceRepository,
 	preferences repository.PreferenceRepository,
+	scores repository.PreferenceScoreRepository,
 	trips repository.TripRepository,
 	queue SolveQueue,
 	config PlanConfig,
 ) PlanService {
 	return &planService{
-		plans: plans, requests: requests, places: places, preferences: preferences,
+		plans: plans, requests: requests, places: places, preferences: preferences, scores: scores,
 		trips: trips, queue: queue, config: config,
 	}
 }
@@ -129,10 +132,36 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
+	required := make(map[string]bool, len(in.Request.MustVisit))
+	for _, placeID := range in.Request.MustVisit {
+		required[placeID] = true
+	}
+	for _, member := range members {
+		for _, placeID := range member.MustVisit {
+			required[placeID] = true
+		}
+	}
+	places = limitCandidatePlaces(places, startBase, s.config.Defaults.CandidateSize, required)
+	placeIDs := make([]string, 0, len(places))
+	for _, place := range places {
+		placeIDs = append(placeIDs, place.PlaceID)
+	}
+	rows, err := s.scores.ScoreCandidates(ctx, in.TripID, placeIDs,
+		s.config.EmbeddingModel, s.config.Defaults.ValueWeights.Similarity)
+	if err != nil {
+		return nil, err
+	}
+	scores := make(map[string]map[string]float64, len(members))
+	for _, row := range rows {
+		if scores[row.UserID] == nil {
+			scores[row.UserID] = map[string]float64{}
+		}
+		scores[row.UserID][row.PlaceID] = row.Score
+	}
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: in.Request, Places: places, Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
+		Request: in.Request, Places: places, Scores: scores, Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 		StartBase: startBase, EndBaseFixed: startBase, Defaults: s.config.Defaults,
 	})
 	if err != nil {
@@ -423,6 +452,49 @@ func vndOf(objective SolvedObjective) int64 {
 		return 0
 	}
 	return int64(math.Round(objective.Money * float64(objective.MoneyUnitVND)))
+}
+
+// limitCandidatePlaces keeps every required place even when that exceeds the ordinary cap.
+func limitCandidatePlaces(places []Place, startBase string, limit int, required map[string]bool) []Place {
+	if limit <= 0 {
+		return places
+	}
+	pois := 0
+	for _, place := range places {
+		if place.Kind != "base" {
+			pois++
+		}
+	}
+	if pois <= limit {
+		return places
+	}
+	selected := make([]Place, 0, limit+1)
+	included := make(map[string]bool, limit+1)
+	for _, place := range places {
+		if place.Kind != "base" && place.PlaceID != startBase && !required[place.PlaceID] {
+			continue
+		}
+		selected = append(selected, place)
+		included[place.PlaceID] = true
+	}
+	kept := 0
+	for _, place := range selected {
+		if place.Kind != "base" {
+			kept++
+		}
+	}
+	for _, place := range places {
+		if included[place.PlaceID] || place.Kind == "base" {
+			continue
+		}
+		if kept >= limit {
+			break
+		}
+		selected = append(selected, place)
+		included[place.PlaceID] = true
+		kept++
+	}
+	return selected
 }
 
 // placesFor reads the seeded places and the trip's base, the one place that is lodging.

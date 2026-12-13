@@ -88,12 +88,14 @@ type PlanParameterService interface {
 }
 
 type planParameterService struct {
-	members      repository.MemberRepository
-	requirements repository.RequirementRepository
-	profiles     repository.PreferenceProfileRepository
-	places       repository.PlaceRepository
-	conditions   ConditionLimits
-	tagRules     []PlaceTagRule
+	members        repository.MemberRepository
+	requirements   repository.RequirementRepository
+	profiles       repository.PreferenceProfileRepository
+	places         repository.PlaceRepository
+	scores         repository.PreferenceScoreRepository
+	embeddingModel string
+	conditions     ConditionLimits
+	tagRules       []PlaceTagRule
 }
 
 func NewPlanParameterService(
@@ -101,15 +103,21 @@ func NewPlanParameterService(
 	requirements repository.RequirementRepository,
 	profiles repository.PreferenceProfileRepository,
 	places repository.PlaceRepository,
+	scores repository.PreferenceScoreRepository,
+	embeddingModel string,
 	conditions ConditionLimits,
 	tagRules []PlaceTagRule,
 ) PlanParameterService {
 	return &planParameterService{members: members, requirements: requirements, profiles: profiles, places: places,
-		conditions: conditions, tagRules: tagRules}
+		scores: scores, embeddingModel: embeddingModel, conditions: conditions, tagRules: tagRules}
 }
 
 func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input PlanParameterInput) (PlanParameters, error) {
 	members, err := s.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return PlanParameters{}, err
+	}
+	ready, err := s.scores.VectorReadiness(ctx, trip.ID, s.embeddingModel)
 	if err != nil {
 		return PlanParameters{}, err
 	}
@@ -182,6 +190,11 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 					Field: "preference", Value: profile.FreeText, Source: PlanParameterSourcePreference,
 				})
 			}
+		}
+		if !ready[member.UserID] {
+			view.Notes = append(view.Notes, PlanParameterNote{
+				Field: "preference_processing", Value: "sở thích của @" + member.DisplayName + " đang được xử lý", Source: view.Source,
+			})
 		}
 		parameters.Members = append(parameters.Members, view)
 	}

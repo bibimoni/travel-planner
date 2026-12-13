@@ -142,6 +142,8 @@ plans:
     # How long the collector's BLMOVE waits for a result; Redis floors a blocking wait at 1s.
     block_wait: 1s
   defaults:
+    # POIs considered per suggestion; required places and the base are always retained.
+    candidate_size: 60
     # The solver's own travel model and day window, taken from the research instance so a
     # suggestion is the instance the solver was validated on.
     travel_mode: walk
@@ -165,9 +167,10 @@ plans:
       normal: 1031.8
       fast: 1571.6
     neutral_fatigue_limit: 1031.8   # a member with no pace
-    # Every POI starts equal; only an explicit preferred place changes value in this slice.
+    # Stored tag matches plus this cosine-similarity weight form the preference score.
     value_weights:
       base: 1.0
+      similarity: 0.5
       preferred_factor: 2.0
     # Whitelisted instance tags. A rule matches when any listed category or exact OSM
     # key/value matches; unknown place data adds no tag. The initial outdoor/crowded

@@ -153,6 +153,10 @@ graph LR
   NotificationService --> LedgerUC
 ```
 
+`PlanService` and `PlanParameterService` read current-model stored vectors through the preference-score
+repository; the former scores every member × candidate in one query, and the latter exposes readiness notes.
+Neither request path calls the embedding or tag-interpreter adapters.
+
 `HarnessService` is the reverse transport, not an HTTP client into the sandbox: `SystemRequestUC`
 enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/claim`, and
 `RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never

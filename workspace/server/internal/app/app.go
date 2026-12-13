@@ -145,14 +145,15 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	planRepo := repository.NewPlanRepository(db)
 	placeRepo := repository.NewPlaceRepository(db)
 	preferenceRepo := repository.NewPreferenceRepository(db)
+	preferenceScoreRepo := repository.NewPreferenceScoreRepository(db)
 	requirementRepo := repository.NewRequirementRepository(db)
 	builderDefaults := instanceDefaults(cfg)
 	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
-		builderDefaults.Conditions, builderDefaults.PlaceTagRules)
+		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules)
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
-	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, tripRepo, solveQueue,
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, solveQueue,
 		service.PlanConfig{
-			Defaults: builderDefaults, SuggestTimeout: cfg.Plans.SuggestTimeout,
+			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
@@ -298,14 +299,16 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		effectBounds[kind] = service.ConditionEffectBounds{Absolute: bounds.Absolute, Levels: bounds.Levels}
 	}
 	return service.InstanceDefaults{
-		Days: cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
+		CandidateSize: defaults.CandidateSize,
+		Days:          cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
 		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
 		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
 		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
 		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
-			Base: defaults.ValueWeights.Base, PreferredFactor: defaults.ValueWeights.PreferredFactor,
+			Base: defaults.ValueWeights.Base, Similarity: defaults.ValueWeights.Similarity,
+			PreferredFactor: defaults.ValueWeights.PreferredFactor,
 		},
 		PlaceTagRules: tagRules,
 		Conditions: service.ConditionLimits{Effects: effectBounds, MinFatigueFactor: cfg.Plans.Conditions.MinFatigueFactor,

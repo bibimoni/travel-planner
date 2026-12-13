@@ -208,7 +208,9 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	assert.Equal(t, "draft", draftView.DeclarationStatus)
 	assert.Equal(t, "preference", draftView.Source)
 	assertParameter(t, draftView.Fields, "travel_pace", "preference", "normal")
-	assert.Empty(t, draftView.Notes, "neither draft text nor a profile note replaces a draft declaration")
+	require.Len(t, draftView.Notes, 1, "neither draft text nor a profile note replaces a draft declaration")
+	assert.Equal(t, "preference_processing", draftView.Notes[0].Field)
+	assert.Equal(t, "sở thích của @Chi đang được xử lý", draftView.Notes[0].Value)
 
 	profileView := memberParameters(t, body, profileOnly.id)
 	assert.Equal(t, "none", profileView.DeclarationStatus)

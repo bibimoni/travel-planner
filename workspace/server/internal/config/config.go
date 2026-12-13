@@ -204,6 +204,7 @@ type PlanQueue struct {
 }
 
 type PlanDefaults struct {
+	CandidateSize       int                       `koanf:"candidate_size"`
 	TravelMode          string                    `koanf:"travel_mode"`
 	DayStartMinute      int                       `koanf:"day_start_minute"`
 	DayEndMinute        int                       `koanf:"day_end_minute"`
@@ -230,6 +231,7 @@ type PlanTravelMode struct {
 
 type PlanValueWeights struct {
 	Base            float64 `koanf:"base"`
+	Similarity      float64 `koanf:"similarity"`
 	PreferredFactor float64 `koanf:"preferred_factor"`
 }
 
@@ -438,6 +440,7 @@ func (c Config) validate() error {
 		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
+		"plans.defaults.candidate_size":          c.Plans.Defaults.CandidateSize,
 		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
 		"embedding.dimensions":                   c.Embedding.Dimensions,
 		"embedding.interpreter.max_tokens":       c.Embedding.Interpreter.MaxTokens,
@@ -522,6 +525,9 @@ func (c Config) validate() error {
 		errs = append(errs, errors.New("requests.faq_path is empty"))
 	}
 	// pgvector's column width is a schema fact; changing dimensions requires a new migration.
+	if c.Plans.Defaults.ValueWeights.Similarity < 0 {
+		errs = append(errs, errors.New("plans.defaults.value_weights.similarity must not be negative"))
+	}
 	if c.Embedding.Dimensions != 0 && c.Embedding.Dimensions != 1024 {
 		errs = append(errs, errors.New("embedding.dimensions must be 1024 to match migration 000011"))
 	}
