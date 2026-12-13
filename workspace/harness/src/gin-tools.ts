@@ -2,18 +2,28 @@ import { type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { callGinTool } from "./gin.js";
 
-const conditionEffect = Type.Object({
-  kind: Type.Union([
-    Type.Literal("fatigue_scale"), Type.Literal("value_factor"), Type.Literal("exclude"),
-    Type.Literal("avoid_hours"), Type.Literal("max_leg_minutes"),
-  ]),
-  match: Type.Optional(Type.Object({ tags_any: Type.Array(Type.String(), { minItems: 1 }) })),
-  level: Type.Optional(Type.Union([Type.Literal("nhẹ"), Type.Literal("vừa"), Type.Literal("nặng")])),
-  value: Type.Optional(Type.Number()),
-  hours: Type.Optional(Type.Tuple([Type.Integer(), Type.Integer()])),
-  when: Type.Optional(Type.Object({ factor: Type.String() })),
+// One variant per kind so the schema itself states each kind's meaning and fields: member-wide
+// kinds take no place match, place kinds require one (Gin rejects anything else).
+const level = Type.Union([Type.Literal("nhẹ"), Type.Literal("vừa"), Type.Literal("nặng")]);
+const placeMatch = Type.Object({ tags_any: Type.Array(Type.String(), { minItems: 1 }) },
+  { description: "Đặc điểm địa điểm bị ảnh hưởng (tag được phép)." });
+const effectCommon = {
+  when: Type.Optional(Type.Object({ factor: Type.String() }, { description: "Chỉ áp dụng khi yếu tố bên ngoài này xảy ra, ví dụ heat hoặc cold." })),
   why: Type.Optional(Type.String()),
-});
+};
+const conditionEffect = Type.Union([
+  Type.Object({ kind: Type.Literal("fatigue_scale"), level, value: Type.Optional(Type.Number()), ...effectCommon },
+    { description: "Giảm sức chịu đựng chung của thành viên trong cả ngày; không gắn với địa điểm nên không có match." }),
+  Type.Object({ kind: Type.Literal("max_leg_minutes"), level, value: Type.Optional(Type.Number()), ...effectCommon },
+    { description: "Giới hạn thời gian mỗi chặng di chuyển cho cả nhóm; không có match." }),
+  Type.Object({ kind: Type.Literal("value_factor"), match: placeMatch, level, value: Type.Optional(Type.Number()), ...effectCommon },
+    { description: "Giảm mức phù hợp của các địa điểm có đặc điểm trong match với thành viên này." }),
+  Type.Object({ kind: Type.Literal("exclude"), match: placeMatch, ...effectCommon },
+    { description: "Loại hẳn các địa điểm có đặc điểm trong match khỏi lịch trình của cả nhóm." }),
+  Type.Object({ kind: Type.Literal("avoid_hours"), match: placeMatch,
+    hours: Type.Tuple([Type.Integer(), Type.Integer()], { description: "[giờ bắt đầu, giờ kết thúc] trong cùng một ngày." }), ...effectCommon },
+    { description: "Không ghé các địa điểm có đặc điểm trong match trong khung giờ này." }),
+]);
 
 const inferredConditions = Type.Object({
   members: Type.Array(Type.Object({

@@ -236,6 +236,12 @@ func validateConditionEffect(effect ConditionEffect, limits ConditionLimits) *Co
 			return &ConditionIssue{Field: "inferred", Rule: "INVALID_LEVEL", Got: effect.Level,
 				Message: "Mức tác động phải là nhẹ, vừa hoặc nặng."}
 		}
+		// fatigue_scale and max_leg_minutes act on the member/group as a whole; a place match
+		// would be silently dropped, so the model is asked to use a place effect instead.
+		if effect.Kind != "value_factor" && effect.Match != nil {
+			return &ConditionIssue{Field: "inferred", Rule: "MATCH_NOT_SUPPORTED", Got: effect.Match,
+				Message: "Tác động này áp dụng cho cả chuyến đi, không theo đặc điểm địa điểm; hãy bỏ match hoặc dùng value_factor, exclude hay avoid_hours cho địa điểm."}
+		}
 		if effect.Value == nil {
 			return nil
 		}

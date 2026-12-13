@@ -457,3 +457,18 @@ func TestBuildInstanceAvoidHoursCanCloseAPlaceAndRejectsUnknownKind(t *testing.T
 	require.Len(t, validation.Issues, 1)
 	assert.Equal(t, "UNSUPPORTED_KIND", validation.Issues[0].Rule)
 }
+
+func TestBuildInstanceRejectsPlaceMatchOnMemberWideEffects(t *testing.T) {
+	places := seedTestPlaces()
+	for _, kind := range []string{"fatigue_scale", "max_leg_minutes"} {
+		inferred := &service.ConditionSet{Members: []service.ConditionMember{{Member: "u1", Conditions: []service.MemberCondition{{
+			Quote: "chịu nóng kém", Effects: []service.ConditionEffect{{Kind: kind, Level: "vừa",
+				Match: &service.ConditionMatch{TagsAny: []string{"outdoor"}}}},
+		}}}}}
+		_, err := service.BuildInstance(conditionInstanceInput(places, inferred))
+		var validation *service.ConditionValidationError
+		require.ErrorAs(t, err, &validation, kind)
+		require.Len(t, validation.Issues, 1, kind)
+		assert.Equal(t, "MATCH_NOT_SUPPORTED", validation.Issues[0].Rule, kind)
+	}
+}

@@ -125,10 +125,21 @@ test("suggest_itinerary accepts exactly five typed condition effects", () => {
   assert.ok(schema.properties.external_factors);
   assert.ok(schema.properties.max_leg_minutes);
   const effect = schema.properties.inferred.properties.members.items.properties.conditions.items.properties.effects.items;
-  assert.deepEqual(new Set(effect.properties.kind.anyOf.map((kind: any) => kind.const)), new Set([
+  const variants = new Map(effect.anyOf.map((variant: any) => [variant.properties.kind.const, variant]));
+  assert.deepEqual(new Set(variants.keys()), new Set([
     "fatigue_scale", "value_factor", "exclude", "avoid_hours", "max_leg_minutes",
   ]));
-  assert.equal(effect.required.includes("value"), false, "value is optional so Gin can fill a midpoint");
+  for (const [kind, variant] of variants as Map<string, any>) {
+    assert.ok(variant.description, `${kind} explains what it does`);
+    assert.equal(variant.required.includes("value"), false, `${kind}: value is optional so Gin can fill a midpoint`);
+  }
+  for (const kind of ["fatigue_scale", "max_leg_minutes"]) {
+    assert.equal((variants.get(kind) as any).properties.match, undefined, `${kind} is member-wide and takes no place match`);
+  }
+  for (const kind of ["value_factor", "exclude", "avoid_hours"]) {
+    assert.ok((variants.get(kind) as any).required.includes("match"), `${kind} needs a place match`);
+  }
+  assert.ok((variants.get("avoid_hours") as any).required.includes("hours"));
 });
 
 test("planning instructions preserve plan_count and report N/M on a shortfall", async () => {
