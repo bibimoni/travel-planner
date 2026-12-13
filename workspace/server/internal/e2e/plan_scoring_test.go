@@ -69,7 +69,7 @@ func countRequestScoreQueries(t *testing.T, app *testApp) *int {
 	const callback = "e2e:count_request_score_queries"
 	require.NoError(t, app.DB.Callback().Row().Before("gorm:row").Register(callback, func(tx *gorm.DB) {
 		if strings.Contains(tx.Statement.SQL.String(), "request-time-preference-scores") {
-			*count++
+			(*count)++
 		}
 	}))
 	t.Cleanup(func() { require.NoError(t, app.DB.Callback().Row().Remove(callback)) })
@@ -170,7 +170,7 @@ func TestUC_07_0001_Extra_NotReadyVectorsAreNeutralAndNoted(t *testing.T) {
 	missing := addTripMember(t, app, pending, "score-missing", "Trống")
 	draft := addTripMember(t, app, pending, "score-draft", "Nháp")
 	staleTrip := addTripMember(t, app, pending, "score-stale-trip", "Chuyến cũ")
-	museumID, barID := storedScorePlaces(t, app)
+	storedScorePlaces(t, app)
 	modelName := app.config.Embedding.Model
 	storeProfileVector(t, app, pending.id, nil, `{"museum":1}`, nil)
 	storeProfileVector(t, app, stale.id, "old-bge", `{"museum":1}`, storedVector(1, 0))
@@ -191,11 +191,18 @@ func TestUC_07_0001_Extra_NotReadyVectorsAreNeutralAndNoted(t *testing.T) {
 	}{
 		{pending, "Chờ"}, {stale, "Cũ"}, {missing, "Trống"}, {draft, "Nháp"}, {staleTrip, "Chuyến cũ"},
 	}
-	for _, member := range members {
-		for _, placeID := range []string{museumID, barID} {
-			assert.InDelta(t, 1, storedInstanceValue(t, instance, placeID, member.user.id), 1e-9,
-				"%s must not use stale tags or vectors", member.user.id)
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		if place["kind"] == "base" {
+			continue
 		}
+		values := place["values"].(map[string]any)
+		for _, member := range members {
+			assert.InDelta(t, 1, values[member.user.id], 1e-9,
+				"%s must not use stale tags or vectors for %s", member.user.id, place["id"])
+		}
+	}
+	for _, member := range members {
 		notes := noteFields(memberParameters(t, review, member.user.id))
 		require.Contains(t, notes, "preference_processing", "member %s has no processing note", member.user.id)
 		assert.Equal(t, fmt.Sprintf("sở thích của @%s đang được xử lý", member.name), notes["preference_processing"].Value)
