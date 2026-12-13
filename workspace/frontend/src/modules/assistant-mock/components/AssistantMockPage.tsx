@@ -289,8 +289,7 @@ export function AssistantMockPage({
         className='grid gap-3 rounded-xl border bg-card p-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end'
         onSubmit={async event => {
           event.preventDefault();
-          const id = tripInput.trim();
-          if (!id || Boolean(active)) return;
+          if (active) return;
           const pasted = tokenInput.trim();
           let token = pasted;
           if (!token) {
@@ -306,6 +305,23 @@ export function AssistantMockPage({
             );
             return;
           }
+          let id = tripInput.trim();
+          if (!id) {
+            // No trip yet: create one so testing needs no manual setup.
+            try {
+              const trip = await assistantApi.createTrip(
+                `Chuyến đi thử ${new Date().toLocaleString('vi-VN')}`,
+                token
+              );
+              id = trip.id;
+            } catch (reason) {
+              setError(errorMessage(reason));
+              return;
+            }
+            setTripInput(id);
+            // Keep the trip on reload.
+            window.history.replaceState(null, '', `?tripId=${id}`);
+          }
           setUseSession(!pasted);
           setSuggestions([]);
           setParameters(null);
@@ -318,9 +334,9 @@ export function AssistantMockPage({
         <div className='space-y-1.5'>
           <Label htmlFor='mock-trip-id'>Trip ID (UUID)</Label>
           <Input
-            required
             id='mock-trip-id'
             value={tripInput}
+            placeholder='Để trống để tạo chuyến đi mới'
             onChange={event => setTripInput(event.target.value)}
           />
         </div>

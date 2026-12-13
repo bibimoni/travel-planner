@@ -17,6 +17,8 @@ const auth = (accessToken: string) => ({
 });
 
 export const assistantApi = {
+  createTrip: (name: string, accessToken: string) =>
+    api.post<{ id: string }>('/trips', { name }, auth(accessToken)),
   getPlan: (tripId: string, planId: string, accessToken: string) =>
     api.get<Plan>(`${plansPath(tripId)}/${planId}`, auth(accessToken)),
   planParameters: (tripId: string, accessToken: string) =>

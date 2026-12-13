@@ -17,6 +17,7 @@ vi.mock('../services/assistant.api', () => ({
     suggest: vi.fn(),
     requests: vi.fn(),
     keptPlans: vi.fn(),
+    createTrip: vi.fn(),
     planParameters: vi.fn(),
   },
 }));
@@ -192,6 +193,23 @@ describe('AssistantMockPage', () => {
         expect.any(Object)
       )
     );
+    signedIn.token = null;
+  });
+
+  it('creates a trip when the trip ID is left empty', async () => {
+    signedIn.token = 'session-token';
+    mockedApi.createTrip.mockResolvedValue({ id: 'trip-new' });
+    const user = userEvent.setup();
+    render(<AssistantMockPage />);
+    await user.click(screen.getByRole('button', { name: 'Mở chuyến đi' }));
+
+    await waitFor(() =>
+      expect(mockedApi.requests).toHaveBeenCalledWith(
+        'trip-new',
+        'session-token'
+      )
+    );
+    expect(screen.getByLabelText('Trip ID (UUID)')).toHaveValue('trip-new');
     signedIn.token = null;
   });
 
