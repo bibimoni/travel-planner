@@ -378,7 +378,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	return encoded, nil
 }
 
-// valueFor is base × score × preferred_factor × every matching condition factor.
+// valueFor clamps only the matching condition product, never base or preferred_factor.
 func (w ValueWeights) valueFor(member PlanMember, place Place, placeTags []string, factors []conditionValueFactor, absolute [2]float64) float64 {
 	if place.Kind == "base" {
 		return 0
@@ -390,12 +390,14 @@ func (w ValueWeights) valueFor(member PlanMember, place Place, placeTags []strin
 	if len(factors) == 0 {
 		return value
 	}
+	conditionFactor := 1.0
 	for _, factor := range factors {
 		if tagsMatch(factor.tags, placeTags) {
-			value *= factor.value
+			conditionFactor *= factor.value
 		}
 	}
-	return min(max(value, absolute[0]), absolute[1])
+	conditionFactor = min(max(conditionFactor, absolute[0]), absolute[1])
+	return value * conditionFactor
 }
 
 // derivePlaceTags keeps the solver vocabulary closed: only configured exact matches add

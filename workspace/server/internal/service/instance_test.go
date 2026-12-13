@@ -412,6 +412,34 @@ func TestBuildInstanceCombinesConditionEffects(t *testing.T) {
 	assert.NotContains(t, values, "poi_history")
 }
 
+// Only matching condition factors are clamped; a preferred place keeps its own multiplier.
+func TestBuildInstanceClampsConditionProductBeforePreferredFactor(t *testing.T) {
+	inferred := &service.ConditionSet{Members: []service.ConditionMember{
+		{Member: "u1", Conditions: []service.MemberCondition{{Quote: "đau gối", Effects: []service.ConditionEffect{
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "nhẹ", Value: conditionNumber(0.75)},
+		}}}},
+		{Member: "u2", Conditions: []service.MemberCondition{{Quote: "đau gối", Effects: []service.ConditionEffect{
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "nhẹ", Value: conditionNumber(0.75)},
+		}}}},
+	}}
+	input := conditionInstanceInput(seedTestPlaces(), inferred)
+	input.Members[0].Preferred = []string{"poi_art"}     // matching value factor
+	input.Members[1].Preferred = []string{"poi_history"} // nonmatching value factor
+	input.Defaults.ValueWeights.PreferredFactor = 2
+	raw, err := service.BuildInstance(input)
+	require.NoError(t, err)
+	var instance map[string]any
+	require.NoError(t, json.Unmarshal(raw, &instance))
+
+	values := placeValues(t, instance)
+	assert.InDelta(t, 1.5, values["poi_art"]["u1"], 1e-9)
+	assert.InDelta(t, 2, values["poi_history"]["u2"], 1e-9)
+	assert.InDelta(t, 0, values["base_1"]["u1"], 1e-9)
+	normalizers := instance["party"].(map[string]any)["normalizers"].(map[string]any)
+	assert.InDelta(t, 3.5, normalizers["u1"], 1e-9)
+	assert.InDelta(t, 3.75, normalizers["u2"], 1e-9)
+}
+
 func TestBuildInstanceAvoidHoursCanCloseAPlaceAndRejectsUnknownKind(t *testing.T) {
 	places := seedTestPlaces()
 	places[1].Windows = []service.Window{{Open: 660, Close: 960}}

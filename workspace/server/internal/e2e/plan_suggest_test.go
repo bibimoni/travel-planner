@@ -896,11 +896,14 @@ func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *test
 	excluded := placeIDNamed(t, app, "Rose")
 	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"highway":"steps"}'::jsonb WHERE place_id = ?`, valued).Error)
 	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb WHERE place_id = ?`, excluded).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, budget_max, travel_pace, status)
+		VALUES (?, ?, 900000, 'normal', 'confirmed')`, member.id, member.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level) VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, valued).Error)
 	worker.answerFeasible()
 
 	body := conditionToolBody(t, member.id, true, []map[string]any{
 		{"kind": "fatigue_scale", "level": "vừa", "value": 0.7, "why": "Đi lại nhẹ nhàng hơn."},
-		{"kind": "value_factor", "match": map[string]any{"tags_any": []string{"steep"}}, "level": "nặng", "value": 0.25, "why": "Hạn chế nơi nhiều bậc."},
+		{"kind": "value_factor", "match": map[string]any{"tags_any": []string{"steep"}}, "level": "nhẹ", "value": 0.75, "why": "Hạn chế nơi nhiều bậc."},
 		{"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}}, "why": "Không đi nơi không thể tiếp cận."},
 		{"kind": "avoid_hours", "match": map[string]any{"tags_any": []string{"outdoor"}}, "hours": []int{11, 16}, "when": map[string]any{"factor": "heat"}, "why": "Tránh nắng giữa trưa."},
 		{"kind": "max_leg_minutes", "level": "nặng", "value": 15, "why": "Mỗi chặng cần ngắn."},
@@ -930,7 +933,7 @@ func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *test
 	assert.InDelta(t, 1031.8*0.7, party["fatigue_limit"].(map[string]any)[member.id], 1e-9)
 	assert.InDelta(t, 15, party["max_leg_minutes"], 1e-9, "the condition beats the looser request cap")
 	place := conditionInstancePlace(t, instance, valued)
-	assert.InDelta(t, 0.25, place["values"].(map[string]any)[member.id], 1e-9)
+	assert.InDelta(t, 1.5, place["values"].(map[string]any)[member.id], 1e-9, "the preferred factor survives the condition product clamp")
 	windows := place["windows"].(map[string]any)
 	assert.Equal(t, []any{[]any{611.0, 660.0}, []any{960.0, 1244.0}}, windows["1"], "the hot hours split day one's window")
 	assert.Equal(t, []any{[]any{2051.0, 2100.0}, []any{2400.0, 2684.0}}, windows["2"], "the same cut is shifted onto day two")
