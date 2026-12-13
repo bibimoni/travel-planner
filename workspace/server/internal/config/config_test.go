@@ -60,6 +60,7 @@ agent:
     raw_tool_results: 2
     system_prompt_path: ../../../config/harness/SYSTEM.md
     models_path: ../../../config/harness/models.json
+    service_area: khu vực thử
 notifications:
   stream_buffer_size: 64
   default_page_size: 20

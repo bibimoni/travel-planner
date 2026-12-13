@@ -327,6 +327,7 @@ type AgentContext struct {
 	RawToolResults   int    `koanf:"raw_tool_results"`
 	SystemPromptPath string `koanf:"system_prompt_path"`
 	ModelsPath       string `koanf:"models_path"`
+	ServiceArea      string `koanf:"service_area"`
 	SystemPrompt     string `koanf:"-"`
 }
 

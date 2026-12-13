@@ -209,6 +209,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	if harnessConfig, err := filepath.Abs("../../../config/harness"); err == nil {
 		cfg.Agent.Context.SystemPromptPath = filepath.Join(harnessConfig, "SYSTEM.md")
 		cfg.Agent.Context.ModelsPath = filepath.Join(harnessConfig, "models.json")
+		cfg.Agent.Context.ServiceArea = "khu vực thử"
 		cfg.Harness.ConfigPath = filepath.Join(harnessConfig, "config.yaml")
 	}
 

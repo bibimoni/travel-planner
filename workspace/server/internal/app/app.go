@@ -165,7 +165,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Context: usecase.ContextConfig{
 				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
 				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
-				RawToolResults: cfg.Agent.Context.RawToolResults,
+				RawToolResults: cfg.Agent.Context.RawToolResults, ServiceArea: cfg.Agent.Context.ServiceArea,
 			},
 		}, lifetime)
 	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},

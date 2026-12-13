@@ -869,7 +869,7 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 	if err != nil {
 		return "", err
 	}
-	return buildTripBlock(trip, len(members), kept, previous, senderID), nil
+	return buildTripBlock(trip, len(members), kept, previous, senderID, tripBlockClock{now: time.Now(), area: u.config.Context.ServiceArea}), nil
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

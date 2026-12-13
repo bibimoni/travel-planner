@@ -3,6 +3,7 @@ package usecase
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -20,6 +21,8 @@ type ContextConfig struct {
 	KeepRecentTokens int
 	SummaryMaxTokens int
 	RawToolResults   int
+	// ServiceArea names the region every plan is built in (agent.context.service_area).
+	ServiceArea string
 }
 
 type historyTurn struct {
@@ -266,7 +269,16 @@ func formatContextVND(value int64) string {
 	return digits
 }
 
-func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previous []model.SystemRequest, senderID string) string {
+// tripBlockClock carries what the model needs to resolve "ngày mai" or "cuối tuần này" and
+// to tell the planning area apart from must-visit places.
+type tripBlockClock struct {
+	now  time.Time
+	area string
+}
+
+var vietnameseWeekdays = [...]string{"Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"}
+
+func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previous []model.SystemRequest, senderID string, clock tripBlockClock) string {
 	start, end := "chưa chọn", "chưa chọn"
 	if !trip.StartDate.IsZero() {
 		start = trip.StartDate.Format(time.DateOnly)
@@ -274,7 +286,13 @@ func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previou
 	if !trip.EndDate.IsZero() {
 		end = trip.EndDate.Format(time.DateOnly)
 	}
+	today := clock.now
+	if location, err := time.LoadLocation(service.TripTimeZone); err == nil {
+		today = today.In(location)
+	}
 	lines := []string{
+		fmt.Sprintf("Hôm nay: %s, %s (giờ Việt Nam).", vietnameseWeekdays[today.Weekday()], today.Format(time.DateOnly)),
+		fmt.Sprintf("Khu vực HarmoTrek lên lịch: %s.", clock.area),
 		fmt.Sprintf("Chuyến đi: %s đến %s; trạng thái: %s; thành viên: %d.", start, end, trip.Status, memberCount),
 		"Phương án đã giữ của thành viên:",
 	}
