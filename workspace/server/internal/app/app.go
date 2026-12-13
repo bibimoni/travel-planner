@@ -183,7 +183,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
-	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
+		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})

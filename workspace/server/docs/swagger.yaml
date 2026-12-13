@@ -89,6 +89,8 @@ definitions:
         type: integer
       check:
         type: boolean
+      confirmed:
+        type: boolean
       days:
         type: integer
       external_factors:
@@ -137,6 +139,8 @@ definitions:
         additionalProperties:
           $ref: '#/definitions/controller.planParameterValueResponse'
         type: object
+      form:
+        $ref: '#/definitions/model.AskUserCall'
       found:
         type: integer
       input:
@@ -984,6 +988,84 @@ definitions:
         type: string
       id:
         type: string
+    type: object
+  model.AskUserCall:
+    properties:
+      kind:
+        type: string
+      places:
+        items:
+          $ref: '#/definitions/model.AskUserPlace'
+        type: array
+      questions:
+        items:
+          $ref: '#/definitions/model.AskUserQuestion'
+        type: array
+      reason:
+        type: string
+      unapplied:
+        items:
+          $ref: '#/definitions/model.AskUserNotice'
+        type: array
+      warnings:
+        items:
+          $ref: '#/definitions/model.AskUserNotice'
+        type: array
+    type: object
+  model.AskUserNotice:
+    properties:
+      quote:
+        type: string
+      text:
+        type: string
+    type: object
+  model.AskUserOption:
+    properties:
+      label:
+        type: string
+      value:
+        type: string
+    type: object
+  model.AskUserPlace:
+    properties:
+      name:
+        type: string
+      place_id:
+        type: string
+      preferred:
+        type: boolean
+      required:
+        type: boolean
+      source:
+        type: string
+      source_label:
+        type: string
+    type: object
+  model.AskUserQuestion:
+    properties:
+      id:
+        type: string
+      max:
+        type: number
+      min:
+        type: number
+      options:
+        items:
+          $ref: '#/definitions/model.AskUserOption'
+        type: array
+      prompt:
+        type: string
+      read_only:
+        type: boolean
+      required:
+        type: boolean
+      source:
+        type: string
+      source_label:
+        type: string
+      type:
+        type: string
+      value: {}
     type: object
   model.InvalidFields:
     additionalProperties:

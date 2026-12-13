@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -51,22 +52,24 @@ type (
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
 		Check           bool
+		Confirmed       bool
 	}
 
 	AgentReadyInput struct {
-		Days            int
-		PlanCount       int
-		BudgetVND       int64
-		MaxLegMinutes   *float64
-		StartDate       string
-		MustVisit       []string
-		Avoid           []string
-		Inferred        *service.ConditionSet
-		ExternalFactors map[string]any
+		Days            int                   `json:"days"`
+		PlanCount       int                   `json:"plan_count"`
+		BudgetVND       int64                 `json:"budget_vnd"`
+		MaxLegMinutes   *float64              `json:"max_leg_minutes,omitempty"`
+		StartDate       string                `json:"start_date"`
+		MustVisit       []string              `json:"must_visit"`
+		Avoid           []string              `json:"avoid"`
+		Inferred        *service.ConditionSet `json:"inferred,omitempty"`
+		ExternalFactors map[string]any        `json:"external_factors,omitempty"`
 	}
 
 	AgentSuggestOutput struct {
 		Status             string
+		Form               *model.AskUserCall
 		Parameters         *service.PlanParameters
 		Missing            []AgentMissingField
 		Known              map[string]any
@@ -160,6 +163,8 @@ type agentToolUsecase struct {
 	trips      service.TripService
 	members    service.MemberService
 	places     service.PlaceService
+	requests   service.SystemRequestService
+	users      service.UserService
 	fields     []agentFieldDefinition
 }
 
@@ -170,10 +175,12 @@ func NewAgentToolUsecase(
 	trips service.TripService,
 	members service.MemberService,
 	places service.PlaceService,
+	requests service.SystemRequestService,
+	users service.UserService,
 	maxDays, maxPlanCount int,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
-		fields: suggestFieldTable(maxDays, maxPlanCount)}
+		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount)}
 }
 
 // FAQ answers UC-05-0007 alternative 3.3 from the help and policy pages.
@@ -205,6 +212,10 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if err != nil {
 		return nil, err
 	}
+	user, err := u.users.ByID(ctx, in.Run.UserID)
+	if err != nil {
+		return nil, err
+	}
 	sender := service.PlanParameterInput{
 		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
 		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
@@ -216,6 +227,23 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 			return &AgentSuggestOutput{Status: "invalid", Errors: issues, Known: map[string]any{}}, nil
 		}
 		return nil, err
+	}
+	stored, err := u.requests.LatestConfirmedPlan(ctx, trip.ConversationID, in.Run.UserID, parameters.NotesFingerprint)
+	if err != nil {
+		return nil, err
+	}
+	if len(stored) > 0 {
+		var confirmed AgentReadyInput
+		if json.Unmarshal(stored, &confirmed) == nil {
+			sender = reuseConfirmedInput(sender, confirmed)
+			parameters, err = u.parameters.Build(ctx, trip, sender)
+			if err != nil {
+				if issues, ok := agentConditionErrors(err); ok {
+					return &AgentSuggestOutput{Status: "invalid", Errors: issues, Known: map[string]any{}}, nil
+				}
+				return nil, err
+			}
+		}
 	}
 	known := knownParameters(parameters)
 	invalid := []AgentFieldError{}
@@ -242,14 +270,14 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if sender.StartDate != "" {
 		parsed, parseErr := time.ParseInLocation(time.DateOnly, sender.StartDate, tripLocation())
 		if parseErr != nil {
-			invalid = append(invalid, fieldError(u.fields[2], "INVALID_FORMAT", in.StartDate))
+			invalid = append(invalid, fieldError(u.fields[2], "INVALID_FORMAT", sender.StartDate))
 			delete(known, "start_date")
 		} else if !trip.StartDate.IsZero() && parsed.Before(calendarDate(trip.StartDate)) {
-			invalid = append(invalid, fieldError(u.fields[2], "BEFORE_TRIP", in.StartDate,
+			invalid = append(invalid, fieldError(u.fields[2], "BEFORE_TRIP", sender.StartDate,
 				calendarDate(trip.StartDate).Format(time.DateOnly)))
 		} else if days > 0 && !trip.EndDate.IsZero() &&
 			parsed.AddDate(0, 0, days-1).After(calendarDate(trip.EndDate)) {
-			invalid = append(invalid, fieldError(u.fields[2], "AFTER_TRIP", in.StartDate,
+			invalid = append(invalid, fieldError(u.fields[2], "AFTER_TRIP", sender.StartDate,
 				calendarDate(trip.EndDate).Format(time.DateOnly)))
 		}
 	}
@@ -257,20 +285,34 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
 	if len(parameters.MissingFields) > 0 {
+		sender.MustVisit = in.MustVisit
+		sender.Avoid = in.Avoid
+		form, formErr := u.planReviewForm(ctx, parameters)
+		if formErr != nil {
+			return nil, formErr
+		}
 		missing := make([]AgentMissingField, 0, len(parameters.MissingFields))
 		for _, field := range parameters.MissingFields {
 			missing = append(missing, missingField(u.field(field)))
 		}
-		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsInput,
+		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsInput, Form: form,
 			Parameters: &parameters, Missing: missing, Known: known}, nil
 	}
 
-	sender.MustVisit, invalid, err = u.resolvePlaces(ctx, "must_visit", in.MustVisit)
+	if sender.MustVisit == nil {
+		sender.MustVisit = in.MustVisit
+	}
+	if sender.Avoid == nil {
+		sender.Avoid = in.Avoid
+	}
+	mustVisitSet := sender.MustVisit != nil
+	avoidSet := sender.Avoid != nil
+	sender.MustVisit, invalid, err = u.resolvePlaces(ctx, "must_visit", sender.MustVisit)
 	if err != nil {
 		return nil, err
 	}
 	var avoidErrors []AgentFieldError
-	sender.Avoid, avoidErrors, err = u.resolvePlaces(ctx, "avoid", in.Avoid)
+	sender.Avoid, avoidErrors, err = u.resolvePlaces(ctx, "avoid", sender.Avoid)
 	if err != nil {
 		return nil, err
 	}
@@ -278,10 +320,10 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
-	if in.MustVisit == nil {
+	if !mustVisitSet {
 		sender.MustVisit = nil
 	}
-	if in.Avoid == nil {
+	if !avoidSet {
 		sender.Avoid = nil
 	}
 	parameters, err = u.parameters.Build(ctx, trip, sender)
@@ -293,11 +335,35 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	prepared := readyParameters(parameters)
 	known = knownParameters(parameters)
-	if in.Check {
-		return &AgentSuggestOutput{Status: parameters.Status, Parameters: &parameters, Input: prepared, Known: known}, nil
-	}
 	if parameters.Status == service.PlanParameterStatusConflict {
-		return &AgentSuggestOutput{Status: service.PlanParameterStatusConflict, Parameters: &parameters, Input: prepared, Known: known}, nil
+		form, formErr := u.planReviewForm(ctx, parameters)
+		if formErr != nil {
+			return nil, formErr
+		}
+		return &AgentSuggestOutput{Status: service.PlanParameterStatusConflict, Form: form,
+			Parameters: &parameters, Input: prepared, Known: known}, nil
+	}
+	if parameters.Inferred == nil && hasParameterNotes(parameters.Members) {
+		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsReview,
+			Parameters: &parameters, Input: prepared, Known: known}, nil
+	}
+	reviewRequired := user.ConfirmPlanParameters || (in.Inferred != nil && !in.Confirmed)
+	if in.Check || (reviewRequired && !in.Confirmed) {
+		status := service.PlanParameterStatusReady
+		var form *model.AskUserCall
+		if reviewRequired {
+			status = service.PlanParameterStatusNeedsReview
+			form, err = u.planReviewForm(ctx, parameters)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return &AgentSuggestOutput{Status: status, Form: form, Parameters: &parameters, Input: prepared, Known: known}, nil
+	}
+	if in.Confirmed {
+		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, parameters.NotesFingerprint); err != nil {
+			return nil, err
+		}
 	}
 
 	out, err := u.plans.Suggest(ctx, &SuggestPlanInput{
@@ -314,6 +380,184 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
+}
+
+func reuseConfirmedInput(sender service.PlanParameterInput, confirmed AgentReadyInput) service.PlanParameterInput {
+	if sender.Days == nil {
+		sender.Days = &confirmed.Days
+	}
+	if sender.PlanCount == nil {
+		sender.PlanCount = &confirmed.PlanCount
+	}
+	if sender.BudgetVND == nil {
+		sender.BudgetVND = &confirmed.BudgetVND
+	}
+	if sender.MaxLegMinutes == nil && confirmed.MaxLegMinutes != nil {
+		minutes := *confirmed.MaxLegMinutes
+		sender.MaxLegMinutes = &minutes
+	}
+	if sender.StartDate == "" {
+		sender.StartDate = confirmed.StartDate
+	}
+	if sender.MustVisit == nil && confirmed.MustVisit != nil {
+		sender.MustVisit = append([]string{}, confirmed.MustVisit...)
+	}
+	if sender.Avoid == nil && confirmed.Avoid != nil {
+		sender.Avoid = append([]string{}, confirmed.Avoid...)
+	}
+	if sender.Inferred == nil && confirmed.Inferred != nil {
+		sender.ConfirmedInferred = confirmed.Inferred
+	}
+	if sender.ExternalFactors == nil && confirmed.ExternalFactors != nil {
+		sender.ExternalFactors = confirmed.ExternalFactors
+	}
+	return sender
+}
+
+func hasParameterNotes(members []service.PlanParameterMember) bool {
+	for _, member := range members {
+		if len(member.Notes) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters service.PlanParameters) (*model.AskUserCall, error) {
+	choices, err := u.places.Choices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	placeOptions := make([]model.AskUserOption, 0, len(choices))
+	for _, choice := range choices {
+		placeOptions = append(placeOptions, model.AskUserOption{Value: choice.ID, Label: choice.Name})
+	}
+	form := &model.AskUserCall{Kind: "plan_parameters", Reason: "Kiểm tra và chỉnh sửa tham số trước khi hệ thống lập phương án.",
+		Questions: []model.AskUserQuestion{}, Places: []model.AskUserPlace{},
+		Warnings: reviewNotices(parameters.Warnings), Unapplied: reviewNotices(parameters.Unapplied)}
+	for _, definition := range []struct {
+		id, prompt, valueType string
+		required, readOnly    bool
+	}{
+		{id: "days", prompt: "Số ngày", valueType: "integer", required: true},
+		{id: "plan_count", prompt: "Số phương án muốn nhận", valueType: "integer", required: true},
+		{id: "budget_vnd", prompt: "Ngân sách (VND)", valueType: "vnd", required: true},
+		{id: "start_date", prompt: "Ngày bắt đầu", valueType: "date", required: true},
+		{id: "end_date", prompt: "Ngày kết thúc", valueType: "date", readOnly: true},
+		{id: "max_leg_minutes", prompt: "Thời gian di chuyển dài nhất mỗi chặng (phút)", valueType: "number"},
+		{id: "must_visit", prompt: "Địa điểm bắt buộc", valueType: "multi_choice"},
+		{id: "avoid", prompt: "Địa điểm cần tránh", valueType: "multi_choice"},
+	} {
+		field := parameters.Fields[definition.id]
+		question := model.AskUserQuestion{ID: definition.id, Prompt: definition.prompt, Type: definition.valueType,
+			Required: definition.required, ReadOnly: definition.readOnly, Value: field.Value,
+			Source: field.Source, SourceLabel: planParameterSourceLabel(field.Source)}
+		if definition.valueType == "multi_choice" {
+			question.Options = placeOptions
+		}
+		if definition.id == "days" || definition.id == "plan_count" || definition.id == "budget_vnd" {
+			fieldDefinition := u.field(definition.id)
+			question.Min, question.Max = reviewBound(fieldDefinition.min), reviewBound(fieldDefinition.max)
+		}
+		form.Questions = append(form.Questions, question)
+	}
+	places := map[string]int{}
+	for _, place := range append(append([]service.PlanParameterPlace{}, parameters.RequiredPlaces...), parameters.PreferredPlaces...) {
+		view := model.AskUserPlace{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source,
+			SourceLabel: planParameterSourceLabel(place.Source)}
+		if index, ok := places[place.PlaceID]; ok {
+			form.Places[index].Required = form.Places[index].Required || containsPlace(parameters.RequiredPlaces, place.PlaceID)
+			form.Places[index].Preferred = form.Places[index].Preferred || containsPlace(parameters.PreferredPlaces, place.PlaceID)
+			continue
+		}
+		view.Required = containsPlace(parameters.RequiredPlaces, place.PlaceID)
+		view.Preferred = containsPlace(parameters.PreferredPlaces, place.PlaceID)
+		places[place.PlaceID] = len(form.Places)
+		form.Places = append(form.Places, view)
+	}
+	if parameters.Inferred != nil {
+		for memberIndex, member := range parameters.Inferred.Members {
+			for conditionIndex, condition := range member.Conditions {
+				for effectIndex, effect := range condition.Effects {
+					text, memberName := conditionEffectText(parameters.Conditions, member.Member, condition.Quote, effect.Kind)
+					prompt := fmt.Sprintf("%s — %s Tình trạng: “%s”.", memberName, text, condition.Quote)
+					question := model.AskUserQuestion{ID: fmt.Sprintf("inferred.members.%d.conditions.%d.effects.%d.level", memberIndex, conditionIndex, effectIndex),
+						Prompt: prompt, Type: "text", ReadOnly: true, Value: text,
+						Source: service.PlanParameterSourceInferred, SourceLabel: planParameterSourceLabel(service.PlanParameterSourceInferred)}
+					if effect.Level != "" {
+						question.Type, question.ReadOnly, question.Value = "choice", false, effect.Level
+						question.Options = []model.AskUserOption{{Value: "nhẹ", Label: "Nhẹ"}, {Value: "vừa", Label: "Vừa"}, {Value: "nặng", Label: "Nặng"}}
+					}
+					form.Questions = append(form.Questions, question)
+				}
+			}
+		}
+	}
+	return form, nil
+}
+
+func reviewBound(value any) *float64 {
+	switch number := value.(type) {
+	case int:
+		bound := float64(number)
+		return &bound
+	case int64:
+		bound := float64(number)
+		return &bound
+	case float64:
+		return &number
+	default:
+		return nil
+	}
+}
+
+func containsPlace(places []service.PlanParameterPlace, placeID string) bool {
+	for _, place := range places {
+		if place.PlaceID == placeID {
+			return true
+		}
+	}
+	return false
+}
+
+func conditionEffectText(conditions []service.PlanCondition, memberID, quote, kind string) (string, string) {
+	for _, condition := range conditions {
+		if condition.MemberID != memberID || condition.Quote != quote {
+			continue
+		}
+		for _, effect := range condition.Effects {
+			if effect.Kind == kind {
+				return effect.Text, condition.MemberName
+			}
+		}
+		return condition.Label, condition.MemberName
+	}
+	return "Điều chỉnh lịch trình theo tình trạng đã ghi nhận.", memberID
+}
+
+func planParameterSourceLabel(source string) string {
+	switch source {
+	case service.PlanParameterSourceUser:
+		return "Tôi vừa nói"
+	case service.PlanParameterSourceTrip:
+		return "Chuyến đi"
+	case service.PlanParameterSourceMemberRequirement:
+		return "Yêu cầu của chuyến đi"
+	case service.PlanParameterSourcePreference:
+		return "Sở thích"
+	case service.PlanParameterSourceInferred:
+		return "Suy ra từ ghi chú"
+	default:
+		return "Mặc định"
+	}
+}
+
+func reviewNotices(messages []service.PlanParameterMessage) []model.AskUserNotice {
+	notices := make([]model.AskUserNotice, 0, len(messages))
+	for _, message := range messages {
+		notices = append(notices, model.AskUserNotice{Text: message.Text, Quote: message.Quote})
+	}
+	return notices
 }
 
 func agentConditionErrors(err error) ([]AgentFieldError, bool) {

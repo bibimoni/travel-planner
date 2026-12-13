@@ -159,10 +159,11 @@ type planResponse struct {
 }
 
 type agentOutcome struct {
-	Status  string         `json:"status"`
-	Missing []agentMissing `json:"missing"`
-	Known   map[string]any `json:"known"`
-	Errors  []agentError   `json:"errors"`
+	Status  string           `json:"status"`
+	Form    *agentReviewForm `json:"form"`
+	Missing []agentMissing   `json:"missing"`
+	Known   map[string]any   `json:"known"`
+	Errors  []agentError     `json:"errors"`
 	Input   struct {
 		Days            int             `json:"days"`
 		PlanCount       int             `json:"plan_count"`
@@ -190,6 +191,45 @@ type agentOutcome struct {
 			} `json:"items"`
 		} `json:"days"`
 	} `json:"plans"`
+}
+
+type agentReviewForm struct {
+	Kind      string                `json:"kind"`
+	Reason    string                `json:"reason"`
+	Questions []agentReviewQuestion `json:"questions"`
+	Places    []struct {
+		PlaceID     string `json:"place_id"`
+		Name        string `json:"name"`
+		Source      string `json:"source"`
+		SourceLabel string `json:"source_label"`
+		Required    bool   `json:"required"`
+		Preferred   bool   `json:"preferred"`
+	} `json:"places"`
+	Warnings  []planParameterMessageBody `json:"warnings"`
+	Unapplied []planParameterMessageBody `json:"unapplied"`
+}
+
+type agentReviewQuestion struct {
+	ID          string `json:"id"`
+	Prompt      string `json:"prompt"`
+	Type        string `json:"type"`
+	Value       any    `json:"value"`
+	Source      string `json:"source"`
+	SourceLabel string `json:"source_label"`
+	ReadOnly    bool   `json:"read_only"`
+	Options     []struct {
+		Value string `json:"value"`
+		Label string `json:"label"`
+	} `json:"options"`
+}
+
+func reviewQuestion(form *agentReviewForm, id string) *agentReviewQuestion {
+	for index := range form.Questions {
+		if form.Questions[index].ID == id {
+			return &form.Questions[index]
+		}
+	}
+	return nil
 }
 
 type agentMissing struct {

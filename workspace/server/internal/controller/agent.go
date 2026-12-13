@@ -110,6 +110,7 @@ type agentSuggestRequest struct {
 	Inferred        *usecase.AgentInferred `json:"inferred"`
 	ExternalFactors map[string]any         `json:"external_factors"`
 	Check           bool                   `json:"check"`
+	Confirmed       bool                   `json:"confirmed"`
 }
 
 func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
@@ -124,7 +125,7 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 	return &usecase.AgentSuggestInput{
 		Run: run, Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
 		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
-		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check,
+		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check, Confirmed: req.Confirmed,
 	}, nil
 }
 
@@ -151,6 +152,7 @@ type agentReadyInputResponse struct {
 type agentSuggestResponse struct {
 	*planParametersResponse
 	Status       string                      `json:"status"`
+	Form         *model.AskUserCall          `json:"form,omitempty"`
 	Missing      []agentMissingFieldResponse `json:"missing,omitempty"`
 	Known        map[string]any              `json:"known,omitempty"`
 	Errors       []agentFieldErrorResponse   `json:"errors,omitempty"`
@@ -182,7 +184,7 @@ type agentPlanResponse struct {
 
 func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 	presented := agentSuggestResponse{
-		Status: out.Status, Missing: presentMissingFields(out.Missing), Known: out.Known,
+		Status: out.Status, Form: out.Form, Missing: presentMissingFields(out.Missing), Known: out.Known,
 		Reason: out.Reason, Detail: out.Detail, Relax: out.Relax,
 	}
 	if out.Parameters != nil {

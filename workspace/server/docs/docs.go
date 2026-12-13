@@ -3833,6 +3833,9 @@ const docTemplate = `{
                 "check": {
                     "type": "boolean"
                 },
+                "confirmed": {
+                    "type": "boolean"
+                },
                 "days": {
                     "type": "integer"
                 },
@@ -3902,6 +3905,9 @@ const docTemplate = `{
                     "additionalProperties": {
                         "$ref": "#/definitions/controller.planParameterValueResponse"
                     }
+                },
+                "form": {
+                    "$ref": "#/definitions/model.AskUserCall"
                 },
                 "found": {
                     "type": "integer"
@@ -5192,6 +5198,125 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 }
+            }
+        },
+        "model.AskUserCall": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserPlace"
+                    }
+                },
+                "questions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserQuestion"
+                    }
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserNotice"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserNotice"
+                    }
+                }
+            }
+        },
+        "model.AskUserNotice": {
+            "type": "object",
+            "properties": {
+                "quote": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.AskUserOption": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.AskUserPlace": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "preferred": {
+                    "type": "boolean"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_label": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.AskUserQuestion": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "max": {
+                    "type": "number"
+                },
+                "min": {
+                    "type": "number"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserOption"
+                    }
+                },
+                "prompt": {
+                    "type": "string"
+                },
+                "read_only": {
+                    "type": "boolean"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_label": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "value": {}
             }
         },
         "model.InvalidFields": {

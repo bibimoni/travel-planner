@@ -14,19 +14,20 @@ import (
 )
 
 type userRow struct {
-	UserID            string           `gorm:"column:user_id;type:uuid;primaryKey;default:gen_random_uuid()"`
-	Email             string           `gorm:"column:email"`
-	PasswordHash      *string          `gorm:"column:password_hash"`
-	Type              string           `gorm:"column:type"`
-	Locked            bool             `gorm:"column:is_locked"`
-	EmailVerifiedAt   *time.Time       `gorm:"column:email_verified_at"`
-	DisplayName       string           `gorm:"->;column:display_name"`
-	Phone             *string          `gorm:"column:phone"`
-	AvatarURL         *string          `gorm:"->;column:avatar_url"`
-	GoogleSub         *string          `gorm:"column:google_sub"`
-	AdminRole         *model.AdminRole `gorm:"->;column:admin_role"`
-	TermsVersion      string           `gorm:"->;column:terms_version"`
-	CredentialVersion int              `gorm:"column:credential_version"`
+	UserID                string           `gorm:"column:user_id;type:uuid;primaryKey;default:gen_random_uuid()"`
+	Email                 string           `gorm:"column:email"`
+	PasswordHash          *string          `gorm:"column:password_hash"`
+	Type                  string           `gorm:"column:type"`
+	Locked                bool             `gorm:"column:is_locked"`
+	EmailVerifiedAt       *time.Time       `gorm:"column:email_verified_at"`
+	DisplayName           string           `gorm:"->;column:display_name"`
+	Phone                 *string          `gorm:"column:phone"`
+	AvatarURL             *string          `gorm:"->;column:avatar_url"`
+	GoogleSub             *string          `gorm:"column:google_sub"`
+	AdminRole             *model.AdminRole `gorm:"->;column:admin_role"`
+	TermsVersion          string           `gorm:"->;column:terms_version"`
+	CredentialVersion     int              `gorm:"column:credential_version"`
+	ConfirmPlanParameters bool             `gorm:"->;column:confirm_plan_parameters"`
 }
 
 func (userRow) TableName() string { return "users" }
@@ -35,7 +36,7 @@ func (r userRow) toModel() model.User {
 	user := model.User{
 		ID: r.UserID, Email: r.Email, DisplayName: r.DisplayName, Locked: r.Locked,
 		Phone: r.Phone, AvatarURL: r.AvatarURL, AcceptedTermsVersion: r.TermsVersion, EmailVerifiedAt: r.EmailVerifiedAt,
-		CredentialVersion: r.CredentialVersion,
+		CredentialVersion: r.CredentialVersion, ConfirmPlanParameters: r.ConfirmPlanParameters,
 	}
 	if r.PasswordHash != nil {
 		user.PasswordHash = *r.PasswordHash
@@ -283,7 +284,8 @@ func (r *userRepository) SetAvatarURL(ctx context.Context, userID string, expect
 func (r *userRepository) findUser(ctx context.Context, condition string, args ...any) (model.User, error) {
 	var row userRow
 	err := r.db.WithContext(ctx).Table("users").
-		Select(`users.*, admins.role AS admin_role, travelers.display_name AS display_name, travelers.avatar_url AS avatar_url, (
+		Select(`users.*, admins.role AS admin_role, travelers.display_name AS display_name, travelers.avatar_url AS avatar_url,
+			travelers.confirm_plan_parameters AS confirm_plan_parameters, (
 			SELECT terms_version FROM terms_acceptances
 			WHERE user_id = users.user_id ORDER BY accepted_at DESC LIMIT 1
 		) AS terms_version`).

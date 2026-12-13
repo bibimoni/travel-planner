@@ -2,6 +2,9 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"sort"
 	"strings"
@@ -66,20 +69,23 @@ type PlanParameters struct {
 	// Inferred is the normalized input the Harness replays for the actual solve.
 	Inferred        *ConditionSet
 	ExternalFactors map[string]any
+	// NotesFingerprint invalidates a confirmed inference when membership or note text changes.
+	NotesFingerprint string
 }
 
 // PlanParameterInput contains only values explicitly supplied by this request. A nil scalar
 // or slice means the sender omitted it; an empty, non-nil slice is an explicit empty value.
 type PlanParameterInput struct {
-	Days            *int
-	PlanCount       *int
-	BudgetVND       *int64
-	MaxLegMinutes   *float64
-	StartDate       string
-	MustVisit       []string
-	Avoid           []string
-	Inferred        *ConditionSet
-	ExternalFactors map[string]any
+	Days              *int
+	PlanCount         *int
+	BudgetVND         *int64
+	MaxLegMinutes     *float64
+	StartDate         string
+	MustVisit         []string
+	Avoid             []string
+	Inferred          *ConditionSet
+	ConfirmedInferred *ConditionSet
+	ExternalFactors   map[string]any
 }
 
 // PlanParameterService builds the same read model for the member view and the planning tool.
@@ -278,8 +284,12 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	for id := range required {
 		requiredIDs[id] = true
 	}
+	inferred := input.Inferred
+	if inferred == nil {
+		inferred = input.ConfirmedInferred
+	}
 	resolved, err := resolveConditions(conditionInput{
-		inferred: input.Inferred, externalFactors: input.ExternalFactors, members: memberNames,
+		inferred: inferred, externalFactors: input.ExternalFactors, members: memberNames,
 		required: requiredIDs, places: placesFromRows(rows), limits: s.conditions, tagRules: s.tagRules,
 	})
 	if err != nil {
@@ -287,7 +297,7 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	}
 	parameters.Conditions, parameters.Warnings = resolved.conditions, resolved.warnings
 	parameters.Unapplied, parameters.Conflicts = resolved.unapplied, resolved.conflicts
-	if input.Inferred != nil {
+	if inferred != nil {
 		parameters.Inferred = &resolved.normalized
 		if parameters.Status == PlanParameterStatusReady {
 			parameters.Status = PlanParameterStatusNeedsReview
@@ -296,7 +306,31 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	if len(parameters.Conflicts) > 0 {
 		parameters.Status = PlanParameterStatusConflict
 	}
+	parameters.NotesFingerprint = planNotesFingerprint(parameters.Members)
 	return parameters, nil
+}
+
+func planNotesFingerprint(members []PlanParameterMember) string {
+	type note struct {
+		Field string `json:"field"`
+		Value string `json:"value"`
+	}
+	type member struct {
+		ID    string `json:"id"`
+		Notes []note `json:"notes"`
+	}
+	stable := make([]member, 0, len(members))
+	for _, current := range members {
+		item := member{ID: current.UserID, Notes: []note{}}
+		for _, currentNote := range current.Notes {
+			item.Notes = append(item.Notes, note{Field: currentNote.Field, Value: currentNote.Value})
+		}
+		stable = append(stable, item)
+	}
+	sort.Slice(stable, func(i, j int) bool { return stable[i].ID < stable[j].ID })
+	encoded, _ := json.Marshal(stable)
+	digest := sha256.Sum256(encoded)
+	return hex.EncodeToString(digest[:])
 }
 
 func preferenceFields(profile model.PreferenceProfile, source string) map[string]PlanParameterValue {

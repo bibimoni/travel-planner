@@ -223,7 +223,7 @@ func TestUC_07_0001_Basic_SuggestByTool(t *testing.T) {
 	// The Harness asks for a plan from inside the run, on the token Gin signed.
 	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Gợi ý phương án 2 ngày"), func() {
 		call := poller.next(t)
-		answer := suggestByTool(t, app, call.Token, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		answer := suggestByTool(t, app, call.Token, `{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
 	})
 	requestID := requestIDFromRunStarted(t, sent)
@@ -265,7 +265,7 @@ func TestUC_07_0001_Alternative_ToolInstanceCarriesMaxLegMinutes(t *testing.T) {
 	worker.answerFeasible()
 
 	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20","max_leg_minutes":12.5}`)
+		`{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20","max_leg_minutes":12.5}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 
 	party := enqueuedInstance(t, worker)["party"].(map[string]any)
@@ -280,7 +280,7 @@ func TestUC_07_0001_Alternative_ThreePlansUseOneSolveJob(t *testing.T) {
 	var answer *planResponse
 	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho tôi 3 phương án"), func() {
 		call := poller.next(t)
-		answer = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		answer = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
 	})
 	requestID := requestIDFromRunStarted(t, sent)
@@ -322,10 +322,10 @@ func TestUC_07_0001_Extra_SequentialSolvesOnlyReturnTheirOwnPlans(t *testing.T) 
 	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho tôi thêm phương án"), func() {
 		call := poller.next(t)
 		worker.answerFeasible()
-		first = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":1,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		first = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":1,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 		firstJob = worker.lastJob(t)
 		worker.answerFeasible(suggestedPlan{}, suggestedPlan{})
-		second = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		second = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 		secondJob = worker.lastJob(t)
 		require.Equal(t, http.StatusOK, answerWith(t, poller, call, second.toolReply))
 	})
@@ -385,7 +385,7 @@ func TestUC_07_0001_Alternative_DiversityShortfallIsReported(t *testing.T) {
 	worker.answerFeasible(suggestedPlan{}, suggestedPlan{})
 
 	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		`{"days":2,"plan_count":3,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "ok", outcome.Status, "a shortfall is not infeasible while any plan exists")
@@ -506,7 +506,7 @@ func TestUC_07_0001_Exception_SolverTimeoutFailsToolRun(t *testing.T) {
 
 	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Gợi ý phương án 2 ngày"), func() {
 		call := poller.next(t)
-		answer := suggestByTool(t, app, call.Token, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		answer := suggestByTool(t, app, call.Token, `{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 		assert.Equal(t, http.StatusServiceUnavailable, answer.status, answer.toolReply)
 		assert.Equal(t, "ASSISTANT_UNAVAILABLE", answer.code)
 		assert.NotEqual(t, "NO_FEASIBLE_PLAN", answer.code)
@@ -702,6 +702,7 @@ func TestUC_07_0001_Extra_AgentCheckRejectsDatesAndUnknownPlaces(t *testing.T) {
 func TestUC_07_0001_Extra_AgentCheckReadyResolvesPlaceNamesWithoutQueueing(t *testing.T) {
 	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "agent-ready", "Danh")
+	putSettingsRaw(t, app, member.token, map[string]any{"confirm_plan_parameters": false})
 	worker.answerFeasible()
 
 	answer := callSuggestDuringRun(t, app, poller, member,
@@ -731,7 +732,7 @@ func TestUC_07_0001_Extra_AgentInfeasibleReturnsRelaxation(t *testing.T) {
 	})
 
 	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"budget_vnd":20000,"start_date":"2026-12-20"}`)
+		`{"days":2,"confirmed":true,"budget_vnd":20000,"start_date":"2026-12-20"}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "infeasible", outcome.Status)
@@ -747,7 +748,7 @@ func TestUC_07_0001_Extra_AgentOKHasTypedOutcome(t *testing.T) {
 	worker.answerFeasible()
 
 	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		`{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "ok", outcome.Status)
@@ -785,7 +786,7 @@ func TestUC_07_0001_Extra_AgentCheckExposesMergedParameters(t *testing.T) {
 		`{"check":true,"days":2,"plan_count":2,"budget_vnd":900000,"start_date":"2027-01-11","max_leg_minutes":12.5,"must_visit":["0 km"]}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	ready := toolPlanParameters(t, answer)
-	assert.Equal(t, "ready", ready.Status)
+	assert.Equal(t, "needs_review", ready.Status)
 	assertParameter(t, ready.Fields, "days", "user", float64(2))
 	assertParameter(t, ready.Fields, "plan_count", "user", float64(2))
 	assertParameter(t, ready.Fields, "budget_vnd", "user", float64(900000))
@@ -812,7 +813,7 @@ func TestUC_07_0001_Alternative_AgentSolveUsesMergedDefaults(t *testing.T) {
 	putDeclaration(t, app, member, declaration)
 	worker.answerFeasible()
 
-	answer := callSuggestDuringRun(t, app, poller, member, `{}`)
+	answer := callSuggestDuringRun(t, app, poller, member, `{"confirmed":true,"inferred":{"members":[],"unapplied":[]}}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	assert.Equal(t, "ok", answer.outcome(t).Status)
 	instance := enqueuedInstance(t, worker)
@@ -852,6 +853,7 @@ func replayConditionInput(t *testing.T, app *testApp, poller *fakePoller, member
 	require.NoError(t, json.Unmarshal([]byte(checked.toolReply), &envelope), checked.toolReply)
 	require.NotEmpty(t, envelope.Data.Input, "Gin returns the normalized solve input")
 	envelope.Data.Input["check"] = false
+	envelope.Data.Input["confirmed"] = true
 	body, err := json.Marshal(envelope.Data.Input)
 	require.NoError(t, err)
 	return callSuggestDuringRun(t, app, poller, member, string(body))
@@ -1099,4 +1101,204 @@ func TestUC_07_0001_Alternative_ConditionCapsWarnAndStillSolve(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 45, remaining, "only one quarter of the sixty seeded places may be excluded")
+}
+
+func TestUC_07_0001_Alternative_ConfirmationFormIsCompleteAndSingular(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "confirm-form", "Ngọc")
+	preferred := placeIDNamed(t, app, "Mural")
+	putDeclaration(t, app, member, fullDeclaration())
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
+		VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, preferred).Error)
+
+	initial := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2027-01-10"}`)
+	assert.Equal(t, "needs_review", initial.outcome(t).Status, initial.toolReply)
+	assert.Nil(t, initial.outcome(t).Form, "notes are inferred once before the review form is shown")
+	assert.Zero(t, worker.tookJobs())
+
+	checked := callSuggestDuringRun(t, app, poller, member, conditionToolBody(t, member.id, true, []map[string]any{
+		{"kind": "fatigue_scale", "level": "nhẹ", "value": 0.7},
+	}, []map[string]any{{"quote": "muốn không gian thiền", "why": "Chưa có cách áp dụng ghi chú này."}}))
+	outcome := checked.outcome(t)
+	assert.Equal(t, "needs_review", outcome.Status, checked.toolReply)
+	require.NotNil(t, outcome.Form, checked.toolReply)
+	assert.Equal(t, "plan_parameters", outcome.Form.Kind)
+	require.NotNil(t, reviewQuestion(outcome.Form, "days"))
+	assert.Equal(t, float64(2), reviewQuestion(outcome.Form, "days").Value)
+	assert.Equal(t, "user", reviewQuestion(outcome.Form, "days").Source)
+	assert.Equal(t, "Tôi vừa nói", reviewQuestion(outcome.Form, "days").SourceLabel)
+	require.NotNil(t, reviewQuestion(outcome.Form, "plan_count"))
+	assert.Equal(t, float64(1), reviewQuestion(outcome.Form, "plan_count").Value)
+	assert.Equal(t, "Mặc định", reviewQuestion(outcome.Form, "plan_count").SourceLabel)
+	for _, id := range []string{"days", "plan_count", "budget_vnd", "start_date", "end_date", "max_leg_minutes", "must_visit", "avoid"} {
+		assert.NotNil(t, reviewQuestion(outcome.Form, id), "prefilled form includes %s", id)
+	}
+	require.Len(t, outcome.Form.Places, 1)
+	assert.Equal(t, preferred, outcome.Form.Places[0].PlaceID)
+	assert.True(t, outcome.Form.Places[0].Preferred)
+	assert.Equal(t, "Yêu cầu của chuyến đi", outcome.Form.Places[0].SourceLabel)
+	assert.NotEmpty(t, outcome.Form.Warnings)
+	assert.NotEmpty(t, outcome.Form.Unapplied)
+	var levelQuestion *agentReviewQuestion
+	for index := range outcome.Form.Questions {
+		question := &outcome.Form.Questions[index]
+		assert.NotContains(t, question.Prompt, "fatigue_scale")
+		assert.NotContains(t, question.Prompt, "0.7")
+		if question.Type == "choice" && strings.Contains(question.Prompt, "đau gối, chịu nóng kém") {
+			levelQuestion = question
+		}
+	}
+	require.NotNil(t, levelQuestion, "a quote-bearing plain sentence has a level picker: %#v", outcome.Form.Questions)
+	assert.Equal(t, "nhẹ", levelQuestion.Value)
+	assert.Len(t, levelQuestion.Options, 3)
+	assert.ElementsMatch(t, []string{"nhẹ", "vừa", "nặng"}, []string{
+		levelQuestion.Options[0].Value, levelQuestion.Options[1].Value, levelQuestion.Options[2].Value,
+	})
+
+	encodedForm, err := json.Marshal(outcome.Form)
+	require.NoError(t, err)
+	var requestID string
+	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho mình xem lại tham số"), func() {
+		call := poller.next(t)
+		answer := suggestByTool(t, app, call.Token, conditionToolBody(t, member.id, true, []map[string]any{
+			{"kind": "fatigue_scale", "level": "nhẹ", "value": 0.7},
+		}, nil))
+		require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+		require.NotNil(t, answer.outcome(t).Form)
+		requestID = call.RunID
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, "confirm-parameters", string(encodedForm)))
+	})
+	require.Equal(t, http.StatusOK, sent.Code, sent.Body.String())
+	assert.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	requests := requestList(t, app, member).Data.Requests
+	require.NotEmpty(t, requests)
+	stored := requests[len(requests)-1]
+	assert.Equal(t, requestID, stored.ID)
+	require.Len(t, stored.ToolCalls, 1, "one check produces exactly one structured form")
+	assert.Equal(t, "ask_user", stored.ToolCalls[0].ToolName)
+	assert.JSONEq(t, string(encodedForm), string(stored.ToolCalls[0].Args))
+	assert.Zero(t, worker.tookJobs(), "review never queues a solve")
+}
+
+func TestUC_07_0001_Alternative_ConfirmationDisabledStillGuardsExceptions(t *testing.T) {
+	t.Run("complete explicit input solves directly", func(t *testing.T) {
+		app, poller, worker := newPlanApp(t)
+		member := seedRequestUser(t, app, "confirm-off-direct", "Trực tiếp")
+		putSettingsRaw(t, app, member.token, map[string]any{"confirm_plan_parameters": false})
+		worker.answerFeasible()
+
+		checked := callSuggestDuringRun(t, app, poller, member,
+			`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		assert.Equal(t, "ready", checked.outcome(t).Status, checked.toolReply)
+		assert.Nil(t, checked.outcome(t).Form)
+		solved := callSuggestDuringRun(t, app, poller, member,
+			`{"check":false,"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+		assert.Equal(t, "ok", solved.outcome(t).Status, solved.toolReply)
+		assert.Nil(t, solved.outcome(t).Form)
+		assert.Equal(t, 1, worker.tookJobs())
+
+		missing := callSuggestDuringRun(t, app, poller, member, `{"check":false,"days":2}`)
+		assert.Equal(t, "needs_input", missing.outcome(t).Status, missing.toolReply)
+		assert.NotNil(t, missing.outcome(t).Form)
+		assert.Equal(t, 1, worker.tookJobs())
+	})
+
+	t.Run("fresh inference and conflicts still require review", func(t *testing.T) {
+		app, poller, worker := newPlanApp(t)
+		member := seedRequestUser(t, app, "confirm-off-inference", "Vẫn hỏi")
+		putSettingsRaw(t, app, member.token, map[string]any{"confirm_plan_parameters": false})
+		body := conditionToolBody(t, member.id, false, []map[string]any{{
+			"kind": "fatigue_scale", "level": "vừa", "value": 0.7,
+		}}, nil)
+		review := callSuggestDuringRun(t, app, poller, member, body)
+		assert.Equal(t, "needs_review", review.outcome(t).Status, review.toolReply)
+		assert.NotNil(t, review.outcome(t).Form)
+		assert.Zero(t, worker.tookJobs())
+
+		required := placeIDNamed(t, app, "Rose")
+		require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb WHERE place_id = ?`, required).Error)
+		conflictBody := conditionToolBody(t, member.id, false, []map[string]any{{
+			"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}},
+		}}, nil)
+		var raw map[string]any
+		require.NoError(t, json.Unmarshal([]byte(conflictBody), &raw))
+		raw["must_visit"] = []string{"Rose"}
+		encoded, err := json.Marshal(raw)
+		require.NoError(t, err)
+		conflict := callSuggestDuringRun(t, app, poller, member, string(encoded))
+		assert.Equal(t, "conflict", conflict.outcome(t).Status, conflict.toolReply)
+		assert.NotNil(t, conflict.outcome(t).Form)
+		assert.Zero(t, worker.tookJobs())
+	})
+}
+
+func TestUC_07_0001_Alternative_ChatEditRechecksUpdatedConfirmation(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "confirm-chat-edit", "Sửa bằng chat")
+	worker.answerFeasible()
+
+	first := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	assert.Equal(t, "needs_review", first.outcome(t).Status, first.toolReply)
+	require.NotNil(t, first.outcome(t).Form)
+	assert.Equal(t, float64(2), reviewQuestion(first.outcome(t).Form, "days").Value)
+
+	edited := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.NotNil(t, edited.outcome(t).Form, edited.toolReply)
+	assert.Equal(t, float64(3), reviewQuestion(edited.outcome(t).Form, "days").Value)
+	assert.Zero(t, worker.tookJobs())
+
+	bypass := callSuggestDuringRun(t, app, poller, member,
+		`{"check":false,"days":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	assert.Equal(t, "needs_review", bypass.outcome(t).Status, bypass.toolReply)
+	assert.NotNil(t, bypass.outcome(t).Form)
+	assert.Zero(t, worker.tookJobs(), "a chat edit cannot reuse an older confirmation")
+
+	confirmed := callSuggestDuringRun(t, app, poller, member,
+		`{"check":false,"confirmed":true,"days":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	assert.Equal(t, "ok", confirmed.outcome(t).Status, confirmed.toolReply)
+	assert.Equal(t, 1, worker.tookJobs())
+}
+
+func TestUC_07_0001_Alternative_ReusesConfirmedConditionsUntilNotesChange(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "confirm-reuse", "Dùng lại")
+	putDeclaration(t, app, member, fullDeclaration())
+	worker.answerFeasible()
+	checked := callSuggestDuringRun(t, app, poller, member, conditionToolBody(t, member.id, true, []map[string]any{
+		{"kind": "fatigue_scale", "level": "vừa", "value": 0.7},
+	}, nil))
+	require.NotNil(t, checked.outcome(t).Form, checked.toolReply)
+	solved := replayConditionInput(t, app, poller, member, checked)
+	require.Equal(t, "ok", solved.outcome(t).Status, solved.toolReply)
+	assert.Equal(t, 1, worker.tookJobs())
+
+	var stored string
+	require.NoError(t, app.DB.Raw(`SELECT result->'confirmed_plan_parameters'->'input'->'inferred'->'members'->0->'conditions'->0->'effects'->0->>'level'
+		FROM system_requests WHERE request_id = (SELECT request_id FROM itinerary_plans ORDER BY created_at DESC LIMIT 1)`).Scan(&stored).Error)
+	assert.Equal(t, "vừa", stored, "the exact confirmed condition is stored with its system request")
+
+	reused := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.NotNil(t, reused.outcome(t).Form, reused.toolReply)
+	assert.NotEmpty(t, reused.outcome(t).Input.Inferred, "unchanged notes reuse the confirmed inference without another LLM pass")
+	assert.Len(t, toolPlanParameters(t, reused).Conditions, 1)
+
+	putSettingsRaw(t, app, member.token, map[string]any{"confirm_plan_parameters": false})
+	direct := callSuggestDuringRun(t, app, poller, member,
+		`{"check":false,"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	assert.Equal(t, "ok", direct.outcome(t).Status, direct.toolReply)
+	assert.Equal(t, 2, worker.tookJobs(), "an already confirmed condition does not force review when confirmation is off")
+	party := enqueuedInstance(t, worker)["party"].(map[string]any)
+	assert.InDelta(t, 1031.8*0.7, party["fatigue_limit"].(map[string]any)[member.id], 1e-9)
+
+	require.NoError(t, app.DB.Exec("UPDATE personal_requirements SET condition_text = 'Đau chân khác' WHERE user_id = ? AND trip_id = ?", member.id, member.tripID).Error)
+	fresh := callSuggestDuringRun(t, app, poller, member,
+		`{"check":false,"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	assert.Equal(t, "needs_review", fresh.outcome(t).Status, fresh.toolReply)
+	assert.Nil(t, fresh.outcome(t).Form, "changed tình trạng needs fresh inference before its next review")
+	assert.Empty(t, toolPlanParameters(t, fresh).Conditions)
+	assert.Equal(t, 2, worker.tookJobs(), "stale confirmed conditions never reach the solver")
 }

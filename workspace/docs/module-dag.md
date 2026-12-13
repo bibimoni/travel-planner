@@ -111,6 +111,8 @@ graph LR
   PlaceService --> AgentToolUC
   TripService --> AgentToolUC
   MemberService --> AgentToolUC
+  SystemRequestService --> AgentToolUC
+  UserService --> AgentToolUC
 
   PlaceService --> PlaceUC
   RequirementService --> PlaceUC

@@ -11,16 +11,38 @@ import (
 type AskUserCall struct {
 	Questions []AskUserQuestion `json:"questions"`
 	Reason    string            `json:"reason,omitempty"`
+	Kind      string            `json:"kind,omitempty"`
+	Places    []AskUserPlace    `json:"places,omitempty"`
+	Warnings  []AskUserNotice   `json:"warnings,omitempty"`
+	Unapplied []AskUserNotice   `json:"unapplied,omitempty"`
 }
 
 type AskUserQuestion struct {
-	ID       string          `json:"id"`
-	Prompt   string          `json:"prompt"`
-	Type     string          `json:"type"`
-	Required bool            `json:"required,omitempty"`
-	Options  []AskUserOption `json:"options,omitempty"`
-	Min      *int64          `json:"min,omitempty"`
-	Max      *int64          `json:"max,omitempty"`
+	ID          string          `json:"id"`
+	Prompt      string          `json:"prompt"`
+	Type        string          `json:"type"`
+	Required    bool            `json:"required,omitempty"`
+	Options     []AskUserOption `json:"options,omitempty"`
+	Min         *float64        `json:"min,omitempty"`
+	Max         *float64        `json:"max,omitempty"`
+	Value       any             `json:"value,omitempty"`
+	Source      string          `json:"source,omitempty"`
+	SourceLabel string          `json:"source_label,omitempty"`
+	ReadOnly    bool            `json:"read_only,omitempty"`
+}
+
+type AskUserPlace struct {
+	PlaceID     string `json:"place_id"`
+	Name        string `json:"name"`
+	Source      string `json:"source"`
+	SourceLabel string `json:"source_label"`
+	Required    bool   `json:"required,omitempty"`
+	Preferred   bool   `json:"preferred,omitempty"`
+}
+
+type AskUserNotice struct {
+	Text  string `json:"text"`
+	Quote string `json:"quote,omitempty"`
 }
 
 type AskUserOption struct {
@@ -60,7 +82,7 @@ func ParseAskUser(raw json.RawMessage) (AskUserCall, error) {
 				}
 				values[option.Value] = true
 			}
-		case "text", "integer", "vnd", "date", "time", "confirm", "place":
+		case "text", "integer", "vnd", "number", "date", "time", "confirm", "place":
 		default:
 			return call, fmt.Errorf("unknown ask_user question type %q", question.Type)
 		}
@@ -83,6 +105,10 @@ func AnswerAskUser(call AskUserCall, supplied map[string]any) (AskUserResult, er
 	}
 	for _, question := range call.Questions {
 		value, present := supplied[question.ID]
+		if question.ReadOnly {
+			result.Skipped = append(result.Skipped, question.ID)
+			continue
+		}
 		if !present {
 			if question.Required {
 				fields["answers."+question.ID] = RuleRequired
@@ -124,10 +150,23 @@ func answerValue(question AskUserQuestion, value any) (any, Rule) {
 		if err != nil {
 			return nil, RuleType
 		}
-		if question.Min != nil && integer < *question.Min || question.Max != nil && integer > *question.Max {
+		if question.Min != nil && float64(integer) < *question.Min || question.Max != nil && float64(integer) > *question.Max {
 			return nil, RuleInvalid
 		}
 		return integer, ""
+	case "number":
+		number, ok := value.(json.Number)
+		if !ok {
+			return nil, RuleType
+		}
+		decimal, err := number.Float64()
+		if err != nil {
+			return nil, RuleType
+		}
+		if question.Min != nil && decimal < *question.Min || question.Max != nil && decimal > *question.Max {
+			return nil, RuleInvalid
+		}
+		return decimal, ""
 	case "confirm":
 		confirmed, ok := value.(bool)
 		if !ok {
