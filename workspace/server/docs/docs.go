@@ -3794,6 +3794,13 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "external_factors": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "inferred": {
+                    "$ref": "#/definitions/usecase.AgentInferred"
+                },
                 "max_leg_minutes": {
                     "type": "number"
                 },
@@ -3829,6 +3836,13 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "external_factors": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "inferred": {
+                    "$ref": "#/definitions/usecase.AgentInferred"
+                },
                 "max_leg_minutes": {
                     "type": "number"
                 },
@@ -3849,6 +3863,18 @@ const docTemplate = `{
         "controller.agentSuggestResponse": {
             "type": "object",
             "properties": {
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planConditionResponse"
+                    }
+                },
+                "conflicts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
                 "days": {
                     "type": "array",
                     "items": {
@@ -3949,6 +3975,18 @@ const docTemplate = `{
                 },
                 "total_cost_vnd": {
                     "type": "integer"
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
                 }
             }
         },
@@ -4458,6 +4496,46 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.planConditionEffectResponse": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "level": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planConditionResponse": {
+            "type": "object",
+            "properties": {
+                "effects": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planConditionEffectResponse"
+                    }
+                },
+                "label": {
+                    "type": "string"
+                },
+                "member_id": {
+                    "type": "string"
+                },
+                "member_name": {
+                    "type": "string"
+                },
+                "quote": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.planDayResponse": {
             "type": "object",
             "properties": {
@@ -4550,6 +4628,23 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.planParameterMessageResponse": {
+            "type": "object",
+            "properties": {
+                "member_id": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "quote": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.planParameterNoteResponse": {
             "type": "object",
             "properties": {
@@ -4590,6 +4685,18 @@ const docTemplate = `{
         "controller.planParametersResponse": {
             "type": "object",
             "properties": {
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planConditionResponse"
+                    }
+                },
+                "conflicts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
                 "fields": {
                     "type": "object",
                     "additionalProperties": {
@@ -4622,6 +4729,18 @@ const docTemplate = `{
                 },
                 "status": {
                     "type": "string"
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
                 }
             }
         },
@@ -5154,6 +5273,113 @@ const docTemplate = `{
                 "success": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "service.ConditionEffect": {
+            "type": "object",
+            "properties": {
+                "hours": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "level": {
+                    "type": "string"
+                },
+                "match": {
+                    "$ref": "#/definitions/service.ConditionMatch"
+                },
+                "value": {
+                    "type": "number"
+                },
+                "when": {
+                    "$ref": "#/definitions/service.ConditionWhen"
+                },
+                "why": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.ConditionMatch": {
+            "type": "object",
+            "properties": {
+                "tags_any": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "service.ConditionMember": {
+            "type": "object",
+            "properties": {
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.MemberCondition"
+                    }
+                },
+                "member": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.ConditionNote": {
+            "type": "object",
+            "properties": {
+                "quote": {
+                    "type": "string"
+                },
+                "why": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.ConditionWhen": {
+            "type": "object",
+            "properties": {
+                "factor": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.MemberCondition": {
+            "type": "object",
+            "properties": {
+                "effects": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.ConditionEffect"
+                    }
+                },
+                "label": {
+                    "type": "string"
+                },
+                "quote": {
+                    "type": "string"
+                }
+            }
+        },
+        "usecase.AgentInferred": {
+            "type": "object",
+            "properties": {
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.ConditionMember"
+                    }
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.ConditionNote"
+                    }
                 }
             }
         }

@@ -63,6 +63,11 @@ definitions:
         type: integer
       days:
         type: integer
+      external_factors:
+        additionalProperties: {}
+        type: object
+      inferred:
+        $ref: '#/definitions/usecase.AgentInferred'
       max_leg_minutes:
         type: number
       must_visit:
@@ -86,6 +91,11 @@ definitions:
         type: boolean
       days:
         type: integer
+      external_factors:
+        additionalProperties: {}
+        type: object
+      inferred:
+        $ref: '#/definitions/usecase.AgentInferred'
       max_leg_minutes:
         type: number
       must_visit:
@@ -99,6 +109,14 @@ definitions:
     type: object
   controller.agentSuggestResponse:
     properties:
+      conditions:
+        items:
+          $ref: '#/definitions/controller.planConditionResponse'
+        type: array
+      conflicts:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
       days:
         items:
           $ref: '#/definitions/controller.planDayResponse'
@@ -168,6 +186,14 @@ definitions:
         type: string
       total_cost_vnd:
         type: integer
+      unapplied:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
+      warnings:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
     type: object
   controller.authResponse:
     properties:
@@ -499,6 +525,32 @@ definitions:
       type:
         type: string
     type: object
+  controller.planConditionEffectResponse:
+    properties:
+      kind:
+        type: string
+      level:
+        type: string
+      text:
+        type: string
+    type: object
+  controller.planConditionResponse:
+    properties:
+      effects:
+        items:
+          $ref: '#/definitions/controller.planConditionEffectResponse'
+        type: array
+      label:
+        type: string
+      member_id:
+        type: string
+      member_name:
+        type: string
+      quote:
+        type: string
+      source:
+        type: string
+    type: object
   controller.planDayResponse:
     properties:
       day:
@@ -559,6 +611,17 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.planParameterMessageResponse:
+    properties:
+      member_id:
+        type: string
+      place_id:
+        type: string
+      quote:
+        type: string
+      text:
+        type: string
+    type: object
   controller.planParameterNoteResponse:
     properties:
       field:
@@ -585,6 +648,14 @@ definitions:
     type: object
   controller.planParametersResponse:
     properties:
+      conditions:
+        items:
+          $ref: '#/definitions/controller.planConditionResponse'
+        type: array
+      conflicts:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
       fields:
         additionalProperties:
           $ref: '#/definitions/controller.planParameterValueResponse'
@@ -607,6 +678,14 @@ definitions:
         type: array
       status:
         type: string
+      unapplied:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
+      warnings:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
     type: object
   controller.planResponse:
     properties:
@@ -965,6 +1044,75 @@ definitions:
       success:
         example: true
         type: boolean
+    type: object
+  service.ConditionEffect:
+    properties:
+      hours:
+        items:
+          type: integer
+        type: array
+      kind:
+        type: string
+      level:
+        type: string
+      match:
+        $ref: '#/definitions/service.ConditionMatch'
+      value:
+        type: number
+      when:
+        $ref: '#/definitions/service.ConditionWhen'
+      why:
+        type: string
+    type: object
+  service.ConditionMatch:
+    properties:
+      tags_any:
+        items:
+          type: string
+        type: array
+    type: object
+  service.ConditionMember:
+    properties:
+      conditions:
+        items:
+          $ref: '#/definitions/service.MemberCondition'
+        type: array
+      member:
+        type: string
+    type: object
+  service.ConditionNote:
+    properties:
+      quote:
+        type: string
+      why:
+        type: string
+    type: object
+  service.ConditionWhen:
+    properties:
+      factor:
+        type: string
+    type: object
+  service.MemberCondition:
+    properties:
+      effects:
+        items:
+          $ref: '#/definitions/service.ConditionEffect'
+        type: array
+      label:
+        type: string
+      quote:
+        type: string
+    type: object
+  usecase.AgentInferred:
+    properties:
+      members:
+        items:
+          $ref: '#/definitions/service.ConditionMember'
+        type: array
+      unapplied:
+        items:
+          $ref: '#/definitions/service.ConditionNote'
+        type: array
     type: object
 info:
   contact: {}

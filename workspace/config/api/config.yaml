@@ -103,6 +103,30 @@ plans:
   max_days: 7                  # also the tool's days upper bound; never a default for a missing value
   max_plan_count: 3            # plan_count above this is invalid with this value as the suggestion
   suggest_timeout: 60s        # a silent solver ends as ASSISTANT_UNAVAILABLE (lỗi), never NO_FEASIBLE_PLAN
+  conditions:
+    # Quantified effect values: absolute bounds plus inclusive ranges for each level.
+    # exclude is boolean; avoid_hours is a validated clock interval rather than a scalar effect.
+    effects:
+      fatigue_scale:
+        absolute: [0.05, 1.0]
+        levels:
+          "nhẹ": [0.85, 1.0]
+          "vừa": [0.55, 0.85]
+          "nặng": [0.05, 0.55]
+      value_factor:
+        absolute: [0.0, 1.0]
+        levels:
+          "nhẹ": [0.75, 1.0]
+          "vừa": [0.4, 0.75]
+          "nặng": [0.0, 0.4]
+      max_leg_minutes:
+        absolute: [5.0, 120.0]
+        levels:
+          "nhẹ": [45.0, 120.0]
+          "vừa": [20.0, 45.0]
+          "nặng": [5.0, 20.0]
+    min_fatigue_factor: 0.25
+    max_excluded_share: 0.25
   queue:
     name: plan:solve:queue
     # Results the worker publishes; Gin BLMOVEs them into `processing` and only removes

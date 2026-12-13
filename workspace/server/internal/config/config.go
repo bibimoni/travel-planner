@@ -176,11 +176,12 @@ type Requests struct {
 // Plans holds the phương án settings: the solve queue, the collection loop and the
 // defaults the instance builder fills in from the solver's research instance.
 type Plans struct {
-	MaxDays        int           `koanf:"max_days"`
-	MaxPlanCount   int           `koanf:"max_plan_count"`
-	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
-	Queue          PlanQueue     `koanf:"queue"`
-	Defaults       PlanDefaults  `koanf:"defaults"`
+	MaxDays        int            `koanf:"max_days"`
+	MaxPlanCount   int            `koanf:"max_plan_count"`
+	SuggestTimeout time.Duration  `koanf:"suggest_timeout"`
+	Queue          PlanQueue      `koanf:"queue"`
+	Defaults       PlanDefaults   `koanf:"defaults"`
+	Conditions     PlanConditions `koanf:"conditions"`
 	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
 	// only money unit in the system; this service reads it instead of keeping a copy.
 	WorkerConfigPath string `koanf:"worker_config_path"`
@@ -270,6 +271,17 @@ type EmbeddingJobQueue struct {
 	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
 	BatchSize         int           `koanf:"batch_size"`
 	PollInterval      time.Duration `koanf:"poll_interval"`
+}
+
+type PlanConditions struct {
+	Effects          map[string]PlanConditionEffectBounds `koanf:"effects"`
+	MinFatigueFactor float64                              `koanf:"min_fatigue_factor"`
+	MaxExcludedShare float64                              `koanf:"max_excluded_share"`
+}
+
+type PlanConditionEffectBounds struct {
+	Absolute [2]float64            `koanf:"absolute"`
+	Levels   map[string][2]float64 `koanf:"levels"`
 }
 
 // Harness is Gin's side of the reverse transport: runs wait in a Redis queue that the

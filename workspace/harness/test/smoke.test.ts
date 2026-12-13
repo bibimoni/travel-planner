@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { EventType } from "@ag-ui/core";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
+import { parse } from "yaml";
 import { loadConfig } from "../src/config.js";
 import { HarnessRunner } from "../src/runner.js";
 import { materializeAgentDir } from "../src/models.js";
@@ -112,6 +114,85 @@ test("real LLM missing budget uses one vnd form then resumes the solver with its
     console.log(`REAL_LLM_ANSWER_HISTORY: ${JSON.stringify(answerHistory)}`);
     console.log(`REAL_LLM_PLANNING_TOOL_CALLS: ${JSON.stringify(calls)}`);
     console.log(`REAL_LLM_FINAL_TRANSCRIPT: ${finalTranscript}`);
+  } finally {
+    await runner.stop();
+    await gin.close();
+  }
+});
+
+test("real LLM turns đau gối, chịu nóng kém into bounded effects before solving", { skip: !optedIn, timeout: 300_000 }, async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const config = await loadConfig(resolve(root, "../config/harness/config.yaml"));
+  config.runTimeoutMs = 275_000;
+  const gin = await fakeGin([{ id: "real-llm-condition-run", token: "real-llm-condition-token", deadline: new Date(Date.now() + 280_000).toISOString(), messages: [
+    { id: "condition-question", role: "user", content: "Tôi đau gối, chịu nóng kém. Lên lịch 2 ngày, bắt đầu 2026-12-20, ngân sách 2.000.000 VND." },
+  ] }], {
+    suggestOutcome: (raw) => {
+      const args = JSON.parse(raw);
+      if (args.check === true && args.inferred === undefined) {
+        return { status: 200, body: { success: true, data: {
+          status: "needs_review",
+          members: [{ user_id: "real-condition-member", name: "An", role: "leader", declaration_status: "confirmed", source: "member_requirement", fields: {}, notes: [
+            { field: "condition", value: "đau gối, chịu nóng kém", source: "member_requirement" },
+          ] }],
+          fields: {}, required_places: [], preferred_places: [], conditions: [], warnings: [], unapplied: [], conflicts: [], missing_fields: [],
+        } } };
+      }
+      if (args.check === true && args.inferred !== undefined) {
+        const input = { ...args };
+        delete input.check;
+        return { status: 200, body: { success: true, data: { status: "ready", input } } };
+      }
+      if (args.check === false && args.inferred !== undefined) {
+        return { status: 200, body: { success: true, data: { status: "ok", plans: [{ plan_id: "real-condition-plan", days: [] }] } } };
+      }
+      return { status: 500, body: { success: false, code: "UNEXPECTED_TOOL_CALL", message: `Unexpected tool arguments: ${raw}` } };
+    },
+  });
+  config.apiUrl = gin.url;
+  config.piCliPath = resolve(root, "node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js");
+  config.extensionPath = resolve(root, "dist/src/gin-tools.js");
+  config.agentDir = resolve(root, "../config/harness");
+  config.systemPromptPath = resolve(root, "../config/harness/SYSTEM.md");
+  config.skillPaths = ["faq", "suggest-itinerary"].map((name) => resolve(root, `../config/harness/skills/${name}`));
+  config.cwd = root;
+  config.agentDir = await materializeAgentDir(config.agentDir);
+  const runner = new HarnessRunner(config, "service-token");
+  try {
+    await runner.start();
+    await waitFor(() => gin.batchesFor("real-llm-condition-run").some((event) => event.type === EventType.RUN_FINISHED || event.type === EventType.RUN_ERROR), "real LLM condition run did not finish", 280_000);
+    const events = gin.batchesFor("real-llm-condition-run");
+    assert.ok(!events.some((event) => event.type === EventType.RUN_ERROR), JSON.stringify(events));
+    const calls = gin.tools.filter((call) => call.name === "suggest_itinerary").map((call) => JSON.parse(call.body));
+    const checks = calls.filter((call) => call.check === true);
+    assert.equal(checks.length, 2, "one note-reading check, then one bounded-inference check");
+    const inferred = checks[1]?.inferred;
+    assert.ok(inferred && Array.isArray(inferred.members) && Array.isArray(inferred.unapplied), JSON.stringify(calls));
+    console.log(`REAL_LLM_CONDITION_INPUT: ${JSON.stringify(inferred)}`);
+    const effects = inferred.members.flatMap((member: any) => {
+      assert.equal(member.member, "real-condition-member");
+      return member.conditions.flatMap((condition: any) => condition.effects);
+    });
+    console.log(`REAL_LLM_CONDITION_EFFECTS: ${JSON.stringify(inferred)}`);
+    assert.ok(effects.length > 0, "the notes produce at least one typed effect");
+    assert.ok(effects.some((effect: any) =>
+      effect.kind === "fatigue_scale" || effect.kind === "max_leg_minutes" ||
+      (effect.kind === "value_factor" && effect.match?.tags_any?.includes("steep")) ||
+      (effect.kind === "exclude" && effect.match?.tags_any?.includes("steep")),
+    ), "the sore knee has a mobility effect");
+    assert.ok(effects.some((effect: any) =>
+      effect.kind === "avoid_hours" || (effect.kind === "value_factor" && effect.match?.tags_any?.includes("outdoor")),
+    ), "poor heat tolerance has a place/time effect");
+    const apiConfig = parse(await readFile(resolve(root, "../config/api/config.yaml"), "utf8"));
+    const bounds = apiConfig.plans.conditions.effects;
+    for (const effect of effects) {
+      if (!["fatigue_scale", "value_factor", "max_leg_minutes"].includes(effect.kind)) continue;
+      const range = bounds[effect.kind]?.levels?.[effect.level];
+      assert.ok(range, `known kind and level: ${JSON.stringify(effect)}`);
+      assert.equal(typeof effect.value, "number");
+      assert.ok(effect.value >= range[0] && effect.value <= range[1], `inside its level range: ${JSON.stringify(effect)}`);
+    }
+    assert.ok(calls.some((call) => call.check === false && call.inferred !== undefined), "the confirmed inference reaches the solve call");
   } finally {
     await runner.stop();
     await gin.close();
