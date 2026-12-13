@@ -395,6 +395,16 @@ type planListResponse struct {
 	Plans []planResponse `json:"plans"`
 }
 
+// tripClock shows stored instants on the trip's clock: Postgres hands them back in UTC,
+// and a member (or the assistant) reading "01:00Z" would misread an 08:00 visit.
+var tripClock = func() *time.Location {
+	location, err := time.LoadLocation(common.TripTimeZone)
+	if err != nil {
+		return time.UTC
+	}
+	return location
+}()
+
 func presentPlan(plan model.Plan) planResponse {
 	presented := planResponse{
 		ID: plan.ID, TripID: plan.TripID, RequestID: plan.RequestID, Title: plan.Title,
@@ -413,7 +423,7 @@ func presentPlan(plan model.Plan) planResponse {
 		for _, item := range day.Items {
 			presentedDay.Items = append(presentedDay.Items, planItemResponse{
 				Day: day.Day, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-				Category: item.Category, ArriveAt: item.ArriveAt, DepartAt: item.DepartAt,
+				Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
 				EstCostVND: item.EstCostVND,
 			})
 		}

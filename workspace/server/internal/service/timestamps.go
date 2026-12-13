@@ -6,12 +6,12 @@ import (
 	"math"
 	"time"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
-// TripTimeZone is the timezone a chuyến đi's days live in. The report plans for Việt Nam,
-// and every timestamp a member reads is on the trip's own dates.
-const TripTimeZone = "Asia/Ho_Chi_Minh"
+// TripTimeZone is the timezone a chuyến đi's days live in (see common.TripTimeZone).
+const TripTimeZone = common.TripTimeZone
 
 // errNoPlanDates is a stored instance that cannot place a plan's times on any date.
 var errNoPlanDates = model.ErrPlanNotFound
