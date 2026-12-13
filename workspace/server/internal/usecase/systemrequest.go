@@ -848,10 +848,11 @@ func (u *systemRequestUsecase) List(ctx context.Context, in *ListRequestsInput) 
 }
 
 type questionCompletion struct {
-	requestID  string
-	toolCallID string
-	result     model.AskUserResult
-	status     string
+	requestID      string
+	toolCallID     string
+	result         model.AskUserResult
+	status         string
+	planParameters bool
 }
 
 func (q *questionCompletion) resultJSON() string {
@@ -892,7 +893,8 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 		if len(result.Answers) == 0 {
 			status = "skipped"
 		}
-		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status}, nil
+		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
+			planParameters: parsed.Kind == "plan_parameters"}, nil
 	}
 	return nil, model.ErrQuestionClosed
 }

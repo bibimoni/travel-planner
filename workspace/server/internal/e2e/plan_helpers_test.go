@@ -214,6 +214,7 @@ type agentReviewQuestion struct {
 	ID          string `json:"id"`
 	Prompt      string `json:"prompt"`
 	Type        string `json:"type"`
+	Required    bool   `json:"required"`
 	Value       any    `json:"value"`
 	Source      string `json:"source"`
 	SourceLabel string `json:"source_label"`

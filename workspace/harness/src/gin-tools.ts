@@ -116,7 +116,7 @@ export default function ginTools(pi: ExtensionAPI) {
     description: "Plan a trip itinerary whenever a member wants one, however they phrase it (they never name this tool). First call with check: true and everything the member already said; Gin replies with what is missing or a review form. Never invent feasibility or itinerary details yourself.",
     parameters: Type.Object({
       check: Type.Optional(Type.Boolean({ description: "Validate only; always use true before the real solve" })),
-      confirmed: Type.Optional(Type.Boolean({ description: "True only when replaying a plan_parameters form the sender just answered" })),
+      confirmed: Type.Optional(Type.Boolean({ description: "Deprecated compatibility field; ignored. Gin confirms only a run answering a plan_parameters form." })),
       days: Type.Optional(Type.Integer({ description: "Trip duration in days: \"3 ngày 2 đêm\" → 3; a single named date or \"đi trong ngày\" → 1" })),
       plan_count: Type.Optional(Type.Integer({ description: "Number of distinct itinerary options requested by the sender; omit for one" })),
       start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD; resolve relative dates (ngày mai, cuối tuần này, tuần sau) from today's date in the trip context" })),

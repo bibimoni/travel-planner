@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -196,6 +197,56 @@ func callSuggestDuringRun(t *testing.T, app *testApp, poller *fakePoller, member
 	return answer
 }
 
+// sendConfirmedSuggest relays Gin's review form before driving the same tool in its answer run.
+func sendConfirmedSuggest(t *testing.T, app *testApp, poller *fakePoller, member planUser, body string,
+	drive func(call harnessCall, body string)) *httptest.ResponseRecorder {
+	t.Helper()
+	input := map[string]any{}
+	require.NoError(t, json.Unmarshal([]byte(body), &input))
+	delete(input, "confirmed")
+	input["check"] = true
+	encodedCheck, err := json.Marshal(input)
+	require.NoError(t, err)
+	answers := map[string]any{}
+	const questionID = "confirm-parameters"
+	reviewRun := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch giúp tôi"), func() {
+		call := poller.next(t)
+		reviewed := suggestByTool(t, app, call.Token, string(encodedCheck))
+		require.Equal(t, http.StatusOK, reviewed.status, reviewed.toolReply)
+		outcome := reviewed.outcome(t)
+		require.Equal(t, "needs_review", outcome.Status, reviewed.toolReply)
+		require.NotNil(t, outcome.Form, reviewed.toolReply)
+		for _, question := range outcome.Form.Questions {
+			if question.Required && !question.ReadOnly {
+				require.NotNil(t, question.Value, "required review question %s has its Gin prefill", question.ID)
+				answers[question.ID] = question.Value
+			}
+		}
+		encodedForm, err := json.Marshal(outcome.Form)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, askUserWith(t, poller, call, questionID, string(encodedForm)))
+	})
+	require.Equal(t, http.StatusOK, reviewRun.Code, reviewRun.Body.String())
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, reviewRun)))
+
+	input["check"] = false
+	encodedSolve, err := json.Marshal(input)
+	require.NoError(t, err)
+	return sendRequest(t, app, member.token, member.tripID, answerInput(questionID, answers), func() {
+		drive(poller.next(t), string(encodedSolve))
+	})
+}
+
+func callConfirmedSuggestDuringRun(t *testing.T, app *testApp, poller *fakePoller, member planUser, body string) *planResponse {
+	t.Helper()
+	var answer *planResponse
+	sendConfirmedSuggest(t, app, poller, member, body, func(call harnessCall, body string) {
+		answer = suggestByTool(t, app, call.Token, body)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+	})
+	return answer
+}
+
 // TestUC_07_0001_Basic_SuggestByButton covers the basic flow: a member presses Gợi ý
 // phương án and gets the solver's checked plan.
 func TestUC_07_0001_Basic_SuggestByButton(t *testing.T) {
@@ -221,11 +272,11 @@ func TestUC_07_0001_Basic_SuggestByTool(t *testing.T) {
 	worker.answerFeasible()
 
 	// The Harness asks for a plan from inside the run, on the token Gin signed.
-	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Gợi ý phương án 2 ngày"), func() {
-		call := poller.next(t)
-		answer := suggestByTool(t, app, call.Token, `{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
-		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
-	})
+	sent := sendConfirmedSuggest(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`, func(call harnessCall, body string) {
+			answer := suggestByTool(t, app, call.Token, body)
+			require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+		})
 	requestID := requestIDFromRunStarted(t, sent)
 	require.Equal(t, "completed", waitForRequest(t, app, member, requestID))
 
@@ -264,8 +315,8 @@ func TestUC_07_0001_Alternative_ToolInstanceCarriesMaxLegMinutes(t *testing.T) {
 	member := seedRequestUser(t, app, "plan-tool-max-leg", "Nam")
 	worker.answerFeasible()
 
-	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20","max_leg_minutes":12.5}`)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20","max_leg_minutes":12.5}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 
 	party := enqueuedInstance(t, worker)["party"].(map[string]any)
@@ -278,11 +329,11 @@ func TestUC_07_0001_Alternative_ThreePlansUseOneSolveJob(t *testing.T) {
 	worker.answerFeasible(suggestedPlan{}, suggestedPlan{}, suggestedPlan{})
 
 	var answer *planResponse
-	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho tôi 3 phương án"), func() {
-		call := poller.next(t)
-		answer = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
-		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
-	})
+	sent := sendConfirmedSuggest(t, app, poller, member,
+		`{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`, func(call harnessCall, body string) {
+			answer = suggestByTool(t, app, call.Token, body)
+			require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+		})
 	requestID := requestIDFromRunStarted(t, sent)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
@@ -319,16 +370,16 @@ func TestUC_07_0001_Extra_SequentialSolvesOnlyReturnTheirOwnPlans(t *testing.T) 
 	var first, second *planResponse
 	var firstJob, secondJob service.SolverJob
 
-	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Cho tôi thêm phương án"), func() {
-		call := poller.next(t)
-		worker.answerFeasible()
-		first = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":1,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
-		firstJob = worker.lastJob(t)
-		worker.answerFeasible(suggestedPlan{}, suggestedPlan{})
-		second = suggestByTool(t, app, call.Token, `{"days":2,"plan_count":3,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
-		secondJob = worker.lastJob(t)
-		require.Equal(t, http.StatusOK, answerWith(t, poller, call, second.toolReply))
-	})
+	sent := sendConfirmedSuggest(t, app, poller, member,
+		`{"days":2,"plan_count":1,"budget_vnd":900000,"start_date":"2026-12-20"}`, func(call harnessCall, body string) {
+			worker.answerFeasible()
+			first = suggestByTool(t, app, call.Token, body)
+			firstJob = worker.lastJob(t)
+			worker.answerFeasible(suggestedPlan{}, suggestedPlan{})
+			second = suggestByTool(t, app, call.Token, `{"check":false,"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+			secondJob = worker.lastJob(t)
+			require.Equal(t, http.StatusOK, answerWith(t, poller, call, second.toolReply))
+		})
 	requestID := requestIDFromRunStarted(t, sent)
 	require.NotEqual(t, firstJob.PlanID, secondJob.PlanID)
 	require.Equal(t, http.StatusOK, first.status, first.toolReply)
@@ -384,8 +435,8 @@ func TestUC_07_0001_Alternative_DiversityShortfallIsReported(t *testing.T) {
 	member := seedRequestUser(t, app, "plan-shortfall", "Yến")
 	worker.answerFeasible(suggestedPlan{}, suggestedPlan{})
 
-	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"plan_count":3,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"plan_count":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "ok", outcome.Status, "a shortfall is not infeasible while any plan exists")
@@ -504,15 +555,15 @@ func TestUC_07_0001_Exception_SolverTimeoutFailsToolRun(t *testing.T) {
 	member := seedRequestUser(t, app, "plan-tool-silent", "Bình")
 	worker.keepSilent()
 
-	sent := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Gợi ý phương án 2 ngày"), func() {
-		call := poller.next(t)
-		answer := suggestByTool(t, app, call.Token, `{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
-		assert.Equal(t, http.StatusServiceUnavailable, answer.status, answer.toolReply)
-		assert.Equal(t, "ASSISTANT_UNAVAILABLE", answer.code)
-		assert.NotEqual(t, "NO_FEASIBLE_PLAN", answer.code)
-		require.Equal(t, http.StatusOK, poller.postEvents(t, call,
-			runStarted(call.RunID), `{"type":"RUN_ERROR","message":`+quote(answer.toolReply)+`}`))
-	})
+	sent := sendConfirmedSuggest(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`, func(call harnessCall, body string) {
+			answer := suggestByTool(t, app, call.Token, body)
+			assert.Equal(t, http.StatusServiceUnavailable, answer.status, answer.toolReply)
+			assert.Equal(t, "ASSISTANT_UNAVAILABLE", answer.code)
+			assert.NotEqual(t, "NO_FEASIBLE_PLAN", answer.code)
+			require.Equal(t, http.StatusOK, poller.postEvents(t, call,
+				runStarted(call.RunID), `{"type":"RUN_ERROR","message":`+quote(answer.toolReply)+`}`))
+		})
 	requestID := requestIDFromRunStarted(t, sent)
 	assert.Equal(t, "failed", waitForRequest(t, app, member, requestID))
 }
@@ -731,8 +782,8 @@ func TestUC_07_0001_Extra_AgentInfeasibleReturnsRelaxation(t *testing.T) {
 		}
 	})
 
-	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"confirmed":true,"budget_vnd":20000,"start_date":"2026-12-20"}`)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":20000,"start_date":"2026-12-20"}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "infeasible", outcome.Status)
@@ -747,8 +798,8 @@ func TestUC_07_0001_Extra_AgentOKHasTypedOutcome(t *testing.T) {
 	member := seedRequestUser(t, app, "agent-ok", "Linh")
 	worker.answerFeasible()
 
-	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"days":2,"confirmed":true,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "ok", outcome.Status)
@@ -813,7 +864,7 @@ func TestUC_07_0001_Alternative_AgentSolveUsesMergedDefaults(t *testing.T) {
 	putDeclaration(t, app, member, declaration)
 	worker.answerFeasible()
 
-	answer := callSuggestDuringRun(t, app, poller, member, `{"confirmed":true,"inferred":{"members":[],"unapplied":[]}}`)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member, `{"inferred":{"members":[],"unapplied":[]}}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	assert.Equal(t, "ok", answer.outcome(t).Status)
 	instance := enqueuedInstance(t, worker)
@@ -853,10 +904,9 @@ func replayConditionInput(t *testing.T, app *testApp, poller *fakePoller, member
 	require.NoError(t, json.Unmarshal([]byte(checked.toolReply), &envelope), checked.toolReply)
 	require.NotEmpty(t, envelope.Data.Input, "Gin returns the normalized solve input")
 	envelope.Data.Input["check"] = false
-	envelope.Data.Input["confirmed"] = true
 	body, err := json.Marshal(envelope.Data.Input)
 	require.NoError(t, err)
-	return callSuggestDuringRun(t, app, poller, member, string(body))
+	return callConfirmedSuggestDuringRun(t, app, poller, member, string(body))
 }
 
 func conditionInstancePlace(t *testing.T, instance map[string]any, placeID string) map[string]any {
@@ -1253,7 +1303,6 @@ func TestUC_07_0001_Alternative_MissingParameterFormReplaySolvesOnce(t *testing.
 			replay[field] = value
 		}
 		replay["check"] = false
-		replay["confirmed"] = true
 		payload, err := json.Marshal(replay)
 		require.NoError(t, err)
 		solved := suggestByTool(t, app, call.Token, string(payload))
@@ -1263,7 +1312,7 @@ func TestUC_07_0001_Alternative_MissingParameterFormReplaySolvesOnce(t *testing.
 	})
 	require.Equal(t, http.StatusOK, answered.Code, answered.Body.String())
 	assert.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, answered)))
-	assert.Equal(t, 1, worker.tookJobs(), "the answered form queues exactly one solve")
+	assert.Equal(t, 1, worker.tookJobs(), "the answered form confirms without a model flag and queues exactly one solve")
 
 	instance := enqueuedInstance(t, worker)
 	config := instance["config"].(map[string]any)
@@ -1356,13 +1405,16 @@ func TestUC_07_0001_Alternative_ChatEditRechecksUpdatedConfirmation(t *testing.T
 		`{"check":false,"days":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
 	assert.Equal(t, "needs_review", bypass.outcome(t).Status, bypass.toolReply)
 	assert.NotNil(t, bypass.outcome(t).Form)
-	assert.Contains(t, bypass.toolReply, "confirmed: true", "the bypass says how to confirm instead of inviting a retry")
+	assert.Contains(t, bypass.toolReply, "ask_user", "the bypass says to relay the review form")
+	assert.Contains(t, bypass.toolReply, "Gin", "the bypass names Gin as the confirmation owner")
+	assert.NotContains(t, bypass.toolReply, "confirmed: true", "the model is never told to confirm itself")
 	assert.Zero(t, worker.tookJobs(), "a chat edit cannot reuse an older confirmation")
 
-	confirmed := callSuggestDuringRun(t, app, poller, member,
+	selfConfirmed := callSuggestDuringRun(t, app, poller, member,
 		`{"check":false,"confirmed":true,"days":3,"budget_vnd":900000,"start_date":"2026-12-20"}`)
-	assert.Equal(t, "ok", confirmed.outcome(t).Status, confirmed.toolReply)
-	assert.Equal(t, 1, worker.tookJobs())
+	assert.Equal(t, "needs_review", selfConfirmed.outcome(t).Status, selfConfirmed.toolReply)
+	assert.NotNil(t, selfConfirmed.outcome(t).Form)
+	assert.Zero(t, worker.tookJobs(), "a model flag without an answered form never queues a solve")
 }
 
 func TestUC_07_0001_Alternative_ReusesConfirmedConditionsUntilNotesChange(t *testing.T) {

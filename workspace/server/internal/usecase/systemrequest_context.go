@@ -97,7 +97,7 @@ func buildRequestContext(
 				Run: model.RequestRunContext{
 					Summary: summary.Text, SummaryRevision: summary.Revision,
 					Recent: recent, NewTurn: cloneMessages(newTurn), Fold: fold,
-					LastFoldedRequestID: lastFolded,
+					LastFoldedRequestID: lastFolded, PlanParametersAnswered: closed != nil && closed.planParameters,
 				},
 				BlockTokens: blocks, EstimatedTokens: tokens, OverLimit: tokens > config.MaxInputTokens,
 			}

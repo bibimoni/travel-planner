@@ -52,7 +52,8 @@ type (
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
 		Check           bool
-		Confirmed       bool
+		// Confirmed is legacy wire input; only an answered plan_parameters run confirms.
+		Confirmed bool
 	}
 
 	AgentReadyInput struct {
@@ -354,8 +355,16 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsReview,
 			Parameters: &parameters, Input: prepared, Known: known}, nil
 	}
-	reviewRequired := user.ConfirmPlanParameters || (in.Inferred != nil && !in.Confirmed)
-	if in.Check || (reviewRequired && !in.Confirmed) {
+	confirmed := false
+	if !in.Check {
+		runRequest, requestErr := u.requests.GetRun(ctx, in.Run.RequestID)
+		if requestErr != nil {
+			return nil, requestErr
+		}
+		confirmed = runRequest.RunContext.PlanParametersAnswered
+	}
+	reviewRequired := user.ConfirmPlanParameters || (in.Inferred != nil && !confirmed)
+	if in.Check || (reviewRequired && !confirmed) {
 		status := service.PlanParameterStatusReady
 		var form *model.AskUserCall
 		if reviewRequired {
@@ -373,7 +382,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return out, nil
 	}
-	if in.Confirmed {
+	if confirmed {
 		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, parameters.NotesFingerprint); err != nil {
 			return nil, err
 		}
@@ -397,8 +406,8 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 
 // unconfirmedSolveDetail tells the model how to leave the review gate instead of retrying.
 const unconfirmedSolveDetail = "Chưa lập phương án: phương án cần người gửi xác nhận. " +
-	"Nếu người gửi vừa trả lời form plan_parameters, gọi lại đúng tham số đó kèm confirmed: true và check: false. " +
-	"Nếu họ chưa thấy form, chuyển nguyên form này bằng một ask_user."
+	"Chuyển nguyên form này bằng ĐÚNG MỘT ask_user; Gin xác nhận sau khi thành viên trả lời. " +
+	"Không tự xác nhận thay thành viên."
 
 func reuseConfirmedInput(sender service.PlanParameterInput, confirmed AgentReadyInput) service.PlanParameterInput {
 	if sender.Days == nil {

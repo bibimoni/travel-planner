@@ -189,10 +189,13 @@ test("plan review forms preserve prefills, sources, notices and decimal leg limi
   for (const field of ["kind", "places", "warnings", "unapplied", "conflicts"]) {
     assert.ok(ask[field], `ask_user ${field}`);
   }
-  assert.ok(tools.get("suggest_itinerary").parameters.properties.confirmed);
+  const confirmed = tools.get("suggest_itinerary").parameters.properties.confirmed;
+  assert.ok(confirmed, "old callers may still send confirmed");
+  assert.match(confirmed.description, /ignored/i);
+  assert.match(confirmed.description, /Gin/);
 });
 
-test("planning instructions replay the Gin form and only confirm its answered values", async () => {
+test("planning instructions replay the Gin form and let Gin confirm its answered values", async () => {
   const root = resolve(new URL("..", import.meta.url).pathname, "..");
   const [system, skill] = await Promise.all([
     readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
@@ -201,7 +204,8 @@ test("planning instructions replay the Gin form and only confirm its answered va
   for (const text of [system, skill]) {
     assert.match(text, /plan_parameters/);
     assert.match(text, /form/);
-    assert.match(text, /confirmed: true/);
+    assert.doesNotMatch(text, /confirmed: true/);
+    assert.match(text, /Gin.*xác nhận/i);
     assert.match(text, /check: false/);
     assert.match(text, /ĐÚNG MỘT/);
     assert.match(text, /value/);
