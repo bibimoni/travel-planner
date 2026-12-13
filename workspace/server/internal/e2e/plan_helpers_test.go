@@ -164,12 +164,13 @@ type agentOutcome struct {
 	Known   map[string]any `json:"known"`
 	Errors  []agentError   `json:"errors"`
 	Input   struct {
-		Days      int      `json:"days"`
-		PlanCount int      `json:"plan_count"`
-		BudgetVND int64    `json:"budget_vnd"`
-		StartDate string   `json:"start_date"`
-		MustVisit []string `json:"must_visit"`
-		Avoid     []string `json:"avoid"`
+		Days          int      `json:"days"`
+		PlanCount     int      `json:"plan_count"`
+		BudgetVND     int64    `json:"budget_vnd"`
+		MaxLegMinutes *float64 `json:"max_leg_minutes"`
+		StartDate     string   `json:"start_date"`
+		MustVisit     []string `json:"must_visit"`
+		Avoid         []string `json:"avoid"`
 	} `json:"input"`
 	Reason             string       `json:"reason"`
 	Detail             string       `json:"detail"`

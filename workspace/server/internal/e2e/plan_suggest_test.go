@@ -756,3 +756,68 @@ func TestUC_07_0001_Extra_AgentOKHasTypedOutcome(t *testing.T) {
 	assert.Len(t, outcome.Plans, 1)
 	assert.Equal(t, 1, worker.tookJobs())
 }
+
+// TestUC_07_0001_Extra_AgentCheckExposesMergedParameters proves the tool and the standalone
+// view share one read model, while explicit sender values still take priority and retain the
+// Wave 1 plan-count and leg-cap fields.
+func TestUC_07_0001_Extra_AgentCheckExposesMergedParameters(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-parameters", "Tham số")
+	required := placeIDNamed(t, app, "0 km")
+	declaration := fullDeclaration(required)
+	declaration["dates"] = []map[string]any{{"start_date": "2027-01-10", "end_date": "2027-01-12"}}
+	declaration["budget_max"] = int64(1_100_000)
+	putDeclaration(t, app, member, declaration)
+
+	answer := callSuggestDuringRun(t, app, poller, member, `{"check":true}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	review := toolPlanParameters(t, answer)
+	assert.Equal(t, "needs_review", review.Status)
+	assert.Empty(t, review.MissingFields)
+	assertParameter(t, review.Fields, "days", "member_requirement", float64(3))
+	assertParameter(t, review.Fields, "start_date", "member_requirement", "2027-01-10")
+	assertParameter(t, review.Fields, "budget_vnd", "member_requirement", float64(1_100_000))
+	assert.Equal(t, review, getPlanParameters(t, app, member).Data, "the tool check and GET expose the same base shape")
+	assert.Zero(t, worker.tookJobs())
+
+	answer = callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":2,"plan_count":2,"budget_vnd":900000,"start_date":"2027-01-11","max_leg_minutes":12.5,"must_visit":["0 km"]}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	ready := toolPlanParameters(t, answer)
+	assert.Equal(t, "ready", ready.Status)
+	assertParameter(t, ready.Fields, "days", "user", float64(2))
+	assertParameter(t, ready.Fields, "plan_count", "user", float64(2))
+	assertParameter(t, ready.Fields, "budget_vnd", "user", float64(900000))
+	assertParameter(t, ready.Fields, "start_date", "user", "2027-01-11")
+	assertParameter(t, ready.Fields, "max_leg_minutes", "user", 12.5)
+	require.Len(t, ready.RequiredPlaces, 1)
+	assert.Equal(t, required, ready.RequiredPlaces[0].PlaceID)
+	assert.Equal(t, "user", ready.RequiredPlaces[0].Source)
+	outcome := answer.outcome(t)
+	assert.Equal(t, 2, outcome.Input.PlanCount)
+	require.NotNil(t, outcome.Input.MaxLegMinutes)
+	assert.InDelta(t, 12.5, *outcome.Input.MaxLegMinutes, 1e-9)
+	assert.Zero(t, worker.tookJobs())
+}
+
+// TestUC_07_0001_Alternative_AgentSolveUsesMergedDefaults proves derived values reach the
+// existing solve path when the caller proceeds after review, not just the display payload.
+func TestUC_07_0001_Alternative_AgentSolveUsesMergedDefaults(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-merged-solve", "Dữ liệu nhóm")
+	declaration := fullDeclaration()
+	declaration["dates"] = []map[string]any{{"start_date": "2027-01-10", "end_date": "2027-01-11"}}
+	declaration["budget_max"] = int64(800000)
+	putDeclaration(t, app, member, declaration)
+	worker.answerFeasible()
+
+	answer := callSuggestDuringRun(t, app, poller, member, `{}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	assert.Equal(t, "ok", answer.outcome(t).Status)
+	instance := enqueuedInstance(t, worker)
+	assert.Equal(t, "2027-01-10", instance["provenance"].(map[string]any)["start_date"])
+	config := instance["config"].(map[string]any)
+	assert.InDelta(t, 2, config["days"], 1e-9)
+	assert.InDelta(t, 800, config["money_budget"], 1e-9)
+	assert.Equal(t, 1, worker.tookJobs())
+}
