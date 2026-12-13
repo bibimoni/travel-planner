@@ -46,4 +46,5 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 -- Extensions need a superuser, so they belong to provisioning, not to migrations.
 -- (000001's CREATE EXTENSION IF NOT EXISTS is then a no-op.)
 CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS vector;
 SQL

@@ -84,11 +84,15 @@ services:
       HARMOTREK_SMTP__PASSWORD: ${SMTP_PASSWORD:-}
       HARMOTREK_STORAGE__ACCESS_KEY: ${S3_ACCESS_KEY:?}
       HARMOTREK_STORAGE__SECRET_KEY: ${S3_SECRET_KEY:?}
+      HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
+      HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
+      embedding-backfill: { condition: service_completed_successfully }
     networks:
       default:
         ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address
@@ -103,7 +107,7 @@ services:
     volumes:
       - ./server/migrations:/migrations:ro
     depends_on:
-      postgres: { condition: service_healthy }
+      postgres-extensions: { condition: service_completed_successfully }
     restart: "no"
 
   worker:
@@ -144,12 +148,63 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    restart: "no"
+
+  # Native arm64 Ollama serves BAAI/bge-m3; its cache stays in a volume, never in Git.
+  embedding:
+    <<: *restart
+    image: ollama/ollama:0.12.6
+    command: ["serve"]
+    volumes:
+      - embedding-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "ls"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  # Pull the model id from the one API config after the server is healthy; API startup waits for it.
+  embedding-init:
+    build: ./docker/embedding
+    image: harmotrek/embedding:ollama-0.12.6
+    environment:
+      OLLAMA_HOST: http://embedding:11434
+    volumes:
+      - ./config/api:/config/api:ro
+      - embedding-data:/root/.ollama
+    depends_on:
+      embedding: { condition: service_healthy }
+    restart: "no"
+
+  # One-shot first deploy/model-change backfill; the API keeps processing later jobs.
+  embedding-backfill:
+    build: ./server
+    image: harmotrek/api:local
+    entrypoint: ["/api-backfill-embeddings"]
+    command: ["-config", "/config/api/config.yaml",
+              "-worker-config", "/config/worker/config.yaml",
+              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+    volumes:
+      - ./config/api:/config/api:ro
+      - ./config/worker:/config/worker/config.yaml:ro
+      - ./seed/hoankiem:/seed/hoankiem:ro
+    environment:
+      HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+      HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+      HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
+      HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      embedding-init: { condition: service_completed_successfully }
     restart: "no"
 
   # Dev-only data (e.g. a terms row so registration works). Runs after migrate,
   # unlike config/postgres/initdb, which runs before any table exists.
   seed-dev:
-    image: harmotrek/postgres:19-postgis   # reuses the built postgres image for psql
+    image: harmotrek/postgres:19-postgis-pgvector   # reuses the built postgres image for psql
     profiles: ["dev"]
     command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/01-terms.sql"]
     environment:
@@ -212,8 +267,8 @@ services:
   # ───────────────────────────── data ─────────────────────────────
   postgres:
     <<: *restart
-    build: ./docker/postgres         # postgres:19-trixie + PostGIS
-    image: harmotrek/postgres:19-postgis
+    build: ./docker/postgres         # postgres:19-trixie + PostGIS + pgvector
+    image: harmotrek/postgres:19-postgis-pgvector
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       HARMOTREK_MIGRATOR_PASSWORD: ${HARMOTREK_MIGRATOR_PASSWORD:?}
@@ -228,6 +283,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  # Existing volumes need superuser extension installation before the least-privilege migrator runs.
+  postgres-extensions:
+    build: ./docker/postgres
+    image: harmotrek/postgres:19-postgis-pgvector
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-c", "CREATE EXTENSION IF NOT EXISTS vector;"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: harmotrek
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
 
   redis:
     <<: *restart
@@ -413,6 +482,7 @@ networks:
 
 volumes:
   postgres-data:
+  embedding-data:
   redis-data:
   seaweedfs-data:
   synapse-data:

@@ -39,6 +39,14 @@ plans:
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
     lodging_vnd: 300000
   worker_config_path: ../../../config/worker/config.yaml
+embedding:
+  base_url: http://embedding/v1
+  model: BAAI/bge-m3
+  dimensions: 1024
+  request_timeout: 30s
+  max_response_bytes: 4194304
+  interpreter: {base_url: http://interpreter/v1, model: test-interpreter, timeout: 30s, max_tokens: 512, max_response_bytes: 1048576, min_tag_weight: 0.1, max_tag_weight: 1.0}
+  queue: {name: embedding:queue, processing_name: embedding:processing, dead_name: embedding:dead, capacity: 1000, max_attempts: 3, visibility_timeout: 90s, batch_size: 10, poll_interval: 200ms}
 harness: {config_path: ../../../config/harness/config.yaml, claim_wait: 25s, claim_timeout: 60s, liveness_ttl: 60s, queue_lease: 150s, poll_interval: 100ms, timeout: 130s, stream_buffer: 64}
 agent:
   run_token_ttl: 150s
@@ -76,6 +84,7 @@ func setProductionSecrets(t *testing.T) {
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
 	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "strong-run-token-secret")
 	t.Setenv("HARMOTREK_HARNESS__SERVICE_TOKEN", "strong-harness-service-token")
+	t.Setenv("HARMOTREK_EMBEDDING__INTERPRETER__API_KEY", "strong-llm-api-key")
 }
 
 func TestAppEnvironmentOverridesYAML(t *testing.T) {
@@ -102,6 +111,7 @@ func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
 		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
 		{name: "agent.run_token_secret", env: "HARMOTREK_AGENT__RUN_TOKEN_SECRET"},
 		{name: "harness.service_token", env: "HARMOTREK_HARNESS__SERVICE_TOKEN"},
+		{name: "embedding.interpreter.api_key", env: "HARMOTREK_EMBEDDING__INTERPRETER__API_KEY"},
 	} {
 		for _, value := range []string{"", "change-me"} {
 			t.Run(tc.name+" "+value, func(t *testing.T) {
@@ -192,6 +202,14 @@ func TestTunableValidation(t *testing.T) {
 		{name: "agent.context.min_turns_per_run", setting: "min_turns_per_run: 3"},
 		{name: "plans.max_days", setting: "max_days: 7"},
 		{name: "plans.max_plan_count", setting: "max_plan_count: 3"},
+		{name: "embedding.dimensions", setting: "dimensions: 1024"},
+		{name: "embedding.interpreter.max_tokens", setting: "max_tokens: 512"},
+		{name: "embedding.queue.capacity", setting: "capacity: 1000"},
+		{name: "embedding.queue.max_attempts", setting: "max_attempts: 3"},
+		{name: "embedding.queue.batch_size", setting: "batch_size: 10"},
+		{name: "embedding.request_timeout", setting: "request_timeout: 30s"},
+		{name: "embedding.queue.visibility_timeout", setting: "visibility_timeout: 90s"},
+		{name: "embedding.queue.poll_interval", setting: "poll_interval: 200ms"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
@@ -202,6 +220,11 @@ func TestTunableValidation(t *testing.T) {
 			}
 			if strings.HasPrefix(tc.name, "harness.") && strings.Count(validTestConfig, tc.setting) > 1 {
 				position = strings.LastIndex(validTestConfig, tc.setting)
+			}
+			if strings.HasPrefix(tc.name, "embedding.") {
+				start := strings.Index(validTestConfig, "embedding:\n")
+				require.GreaterOrEqual(t, start, 0)
+				position = start + strings.Index(validTestConfig[start:], tc.setting)
 			}
 			require.GreaterOrEqual(t, position, 0)
 			body := validTestConfig[:position] + invalid + validTestConfig[position+len(tc.setting):]

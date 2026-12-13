@@ -48,6 +48,8 @@ type Application struct {
 	SolveQueueConfig platform.SolveQueueConfig
 	SolveCollector   platform.SolveCollector
 	PlanCollector    *usecase.PlanCollector
+	EmbeddingJobs    service.EmbeddingService
+	EmbeddingQueue   service.EmbeddingJobQueue
 }
 
 func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
@@ -74,9 +76,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		}
 	}
 
+	embeddingJobs, redisEmbeddingQueue := NewEmbeddingJobs(cfg, db, redisClient)
 	embeddingQueue := options.EmbeddingQueue
 	if embeddingQueue == nil {
-		embeddingQueue = service.NoopEmbeddingQueue()
+		embeddingQueue = redisEmbeddingQueue
 	}
 
 	codeStore := platform.NewRedisCodeStore(redisClient)
@@ -235,7 +238,34 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		EmailQueue: emailQueue, Requests: requestSvc, Plans: planSvc,
 		SolveQueueConfig: solveQueueConfig(cfg),
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
-		SolveQueue:       solveQueue, PlanCollector: planCollector}, nil
+		SolveQueue:       solveQueue, PlanCollector: planCollector,
+		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
+}
+
+// NewEmbeddingJobs shares the production worker and queue between the API and backfill command.
+func NewEmbeddingJobs(cfg config.Config, db *gorm.DB, redisClient *redis.Client) (service.EmbeddingService, service.EmbeddingJobQueue) {
+	queue := platform.NewRedisEmbeddingQueue(redisClient, platform.EmbeddingQueueConfig{
+		Name: cfg.Embedding.Queue.Name, ProcessingName: cfg.Embedding.Queue.ProcessingName,
+		DeadName: cfg.Embedding.Queue.DeadName, Capacity: cfg.Embedding.Queue.Capacity,
+		MaxAttempts: cfg.Embedding.Queue.MaxAttempts, VisibilityTimeout: cfg.Embedding.Queue.VisibilityTimeout,
+	})
+	embeddings := platform.NewOpenAIEmbeddings(platform.OpenAIEmbeddingsConfig{
+		BaseURL: cfg.Embedding.BaseURL, Model: cfg.Embedding.Model, APIKey: cfg.Embedding.APIKey,
+		Dimensions: cfg.Embedding.Dimensions, Timeout: cfg.Embedding.RequestTimeout,
+		MaxResponseBytes: cfg.Embedding.MaxResponseBytes,
+	})
+	interpreter := platform.NewOpenAITagInterpreter(platform.OpenAITagInterpreterConfig{
+		BaseURL: cfg.Embedding.Interpreter.BaseURL, Model: cfg.Embedding.Interpreter.Model,
+		APIKey: cfg.Embedding.Interpreter.APIKey, Timeout: cfg.Embedding.Interpreter.Timeout,
+		MaxTokens: cfg.Embedding.Interpreter.MaxTokens, MaxResponseBytes: cfg.Embedding.Interpreter.MaxResponseBytes,
+		MinTagWeight: cfg.Embedding.Interpreter.MinTagWeight, MaxTagWeight: cfg.Embedding.Interpreter.MaxTagWeight,
+	})
+	jobs := service.NewEmbeddingService(repository.NewEmbeddingRepository(db), queue, embeddings, interpreter,
+		service.EmbeddingConfig{
+			Model: cfg.Embedding.Model, PlaceTags: instanceDefaults(cfg).PlaceTagRules,
+			BatchSize: cfg.Embedding.Queue.BatchSize, PollInterval: cfg.Embedding.Queue.PollInterval,
+		})
+	return jobs, queue
 }
 
 // SolveQueueConfig is the Redis key and bound set of the solver queue.

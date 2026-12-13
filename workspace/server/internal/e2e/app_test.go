@@ -53,6 +53,8 @@ type testApp struct {
 	Plans            service.PlanService
 	PlanCollector    *usecase.PlanCollector
 	Embeddings       *recordingEmbeddingQueue
+	EmbeddingJobs    service.EmbeddingService
+	EmbeddingRedis   service.EmbeddingJobQueue
 	collectorCancel  context.CancelFunc
 	collectorDone    chan struct{}
 	// TokenSecret and TokenTTL sign run tokens exactly as the app does, so a test can
@@ -246,7 +248,8 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	objectStore := platform.NewMemoryObjectStore()
 	appCtx, closeApp := context.WithCancel(ctx)
 	t.Cleanup(closeApp)
-	embeddings := &recordingEmbeddingQueue{}
+	_, embeddingRedis := app.NewEmbeddingJobs(cfg, db, redisClient)
+	embeddings := &recordingEmbeddingQueue{delegate: embeddingRedis}
 	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore,
 		EmbeddingQueue: embeddings, Lifetime: appCtx})
 	require.NoError(t, err)
@@ -269,6 +272,8 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		Plans:            application.Plans,
 		PlanCollector:    application.PlanCollector,
 		Embeddings:       embeddings,
+		EmbeddingJobs:    application.EmbeddingJobs,
+		EmbeddingRedis:   application.EmbeddingQueue,
 		TokenSecret:      cfg.Agent.RunTokenSecret,
 		TokenTTL:         cfg.Agent.RunTokenTTL,
 		ServiceToken:     cfg.Harness.ServiceToken,
