@@ -27,6 +27,7 @@ type Options struct {
 	Mailer         service.Mailer
 	ObjectStore    service.ObjectStore
 	EmbeddingQueue service.EmbeddingQueue
+	Matrix         service.MatrixService
 	Docs           router.Docs
 	// Lifetime bounds work that outlives one request (run deadlines); nil means the
 	// background steps live as long as the process.
@@ -119,8 +120,16 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	tripSvc := service.NewTripService(tripRepo)
 	memberRepo := repository.NewMemberRepository(db)
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
-	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
+	chatSvc := options.Matrix
+	if chatSvc == nil {
+		chatSvc = platform.NewMatrix(platform.MatrixConfig{
+			BaseURL: cfg.Matrix.BaseURL, ServerName: cfg.Matrix.ServerName,
+			JWTSecret: cfg.Matrix.JWTSecret, RegistrationSecret: cfg.Matrix.RegistrationSecret,
+			LoginTokenTTL: cfg.Matrix.LoginTokenTTL, RequestTimeout: cfg.Matrix.RequestTimeout,
+		})
+	}
 	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc)
+	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc)
 
 	requestRepo := repository.NewSystemRequestRepository(db)
 	requestSvc := service.NewSystemRequestService(requestRepo)
@@ -186,7 +195,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
@@ -221,6 +230,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			}),
 			Friends:      controller.NewFriendController(friendUC),
 			Trip:         controller.NewTripController(tripUC),
+			Matrix:       controller.NewMatrixController(matrixUC),
 			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,

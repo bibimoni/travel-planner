@@ -75,6 +75,8 @@ services:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
       HARMOTREK_AUTH__ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:?set AUTH_ACCESS_TOKEN_SECRET in .env}
+      HARMOTREK_MATRIX__JWT_SECRET: ${MATRIX_JWT_SECRET:?}
+      HARMOTREK_MATRIX__REGISTRATION_SECRET: ${SYNAPSE_REGISTRATION_SHARED_SECRET:?}
       HARMOTREK_AGENT__RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?set AGENT_RUN_TOKEN_SECRET in .env}
       HARMOTREK_HARNESS__SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       HARMOTREK_SMTP__HOST: ${SMTP_HOST:-mailpit}
@@ -92,6 +94,7 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
+      synapse: { condition: service_healthy }
       embedding-backfill: { condition: service_completed_successfully }
     networks:
       default:

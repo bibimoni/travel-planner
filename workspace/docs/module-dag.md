@@ -81,6 +81,9 @@ graph LR
   ChatService --> TripUC
   UserService --> TripUC
 
+  ChatService --> MatrixUC
+  TripService --> MatrixUC
+
   MessageService --> MessageUC
   ChatService --> MessageUC
 
@@ -105,6 +108,7 @@ graph LR
   HarnessService --> SystemRequestUC
   RunTokenService --> SystemRequestUC
   PlanService --> SystemRequestUC
+  ChatService --> PlanUC
 
   FAQService --> AgentToolUC
   RunTokenService --> AgentToolUC
