@@ -128,7 +128,7 @@ Từ các giới hạn thiết kế trên, nhóm dùng các tiêu chí sau để
 
 \subsubsubsection{Khảo sát và chọn mô hình ứng viên}
 \label{sec:khao-sat-mo-hinh}
-Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày bốn ứng viên được đưa vào kế hoạch đánh giá. Theo thông số trên API danh mục mô hình của OpenRouter ngày 12 tháng 12 năm 2026, cả bốn đáp ứng ngưỡng ngữ cảnh, hỗ trợ gọi công cụ và đầu ra có cấu trúc, đồng thời có chế độ suy luận cấu hình được~\cite{openrouter-models}. Hai cột đơn giá tính theo một triệu token. Cột cuối ước tính chi phí cho cả lượt chạy theo kịch bản đã nêu, có thể gồm nhiều lần gọi mô hình.
+Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày năm ứng viên được đưa vào kế hoạch đánh giá, mỗi ứng viên là mô hình mới nhất ở phân khúc nhỏ, chi phí thấp của một nhà phát triển. Theo thông số trên API danh mục mô hình của OpenRouter ngày 14 tháng 12 năm 2026, cả năm đáp ứng ngưỡng ngữ cảnh, hỗ trợ gọi công cụ và đầu ra có cấu trúc, đồng thời có chế độ suy luận cấu hình được~\cite{openrouter-models}. Bảng có thêm Kimi K3.1 Pro, mô hình đang dùng ở môi trường phát triển, làm mốc so sánh. Hai cột đơn giá tính theo một triệu token. Cột cuối ước tính chi phí cho cả lượt chạy theo kịch bản đã nêu, có thể gồm nhiều lần gọi mô hình.
 
 \begin{table}[htbp]
     \centering
@@ -142,26 +142,32 @@ Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày bốn ứng viên được
         \hline
         Claude Haiku 5.5 & 1.000.000 & 0,10 & 0,50 & 0,028 \\
         \hline
-        GPT-5.6 Luna & 1.050.000 & 0,20 & 1,20 & 0,060 \\
+        GPT-6 Luna & 1.050.000 & 0,10 & 0,50 & 0,028 \\
         \hline
-        DeepSeek V4.1 Flash & 1.048.576 & 0,05 & 0,48 & 0,019 \\
+        DeepSeek V4.1 Flash 1214 & 1.048.576 & 0,15 & 0,60 & 0,039 \\
         \hline
-        Qwen3.8 Flash & 1.000.000 & 0,15 & 0,47 & 0,036 \\
+        GLM-5.3 Flash & 1.048.576 & 0,074 & 0,24 & 0,018 \\
+        \hline
+        Qwen4 35B A3B & 1.048.576 & 0,024 & 0,144 & 0,007 \\
+        \hline
+        Kimi K3.1 Pro (mốc so sánh) & 1.048.576 & 0,21 & 8,10 & 0,200 \\
         \hline
     \end{tabularx}
 \end{table}
 \FloatBarrier
 
-Chi phí mỗi lượt bằng tổng chi phí token đầu vào và đầu ra. Ví dụ, chi phí của Claude Haiku 5.5 là \((200\,000 / 1\,000\,000) \times (90\% \times 0{,}10 + 10\% \times 0{,}50) = 0{,}028\) USD. Bảng dùng mức giá dưới ngưỡng cho Claude Haiku 5.5 và GPT-5.6 Luna vì giới hạn đầu vào mỗi lần gọi trong Bảng~\ref{tab:hien-thuc-gioi-han-ai} thấp hơn các ngưỡng tăng giá tương ứng là 100.000 và 272.000 token.
+Chi phí mỗi lượt bằng tổng chi phí token đầu vào và đầu ra. Ví dụ, chi phí của Claude Haiku 5.5 là \((200\,000 / 1\,000\,000) \times (90\% \times 0{,}10 + 10\% \times 0{,}50) = 0{,}028\) USD. Bảng dùng mức giá dưới ngưỡng cho Claude Haiku 5.5 và GPT-6 Luna vì giới hạn đầu vào mỗi lần gọi trong Bảng~\ref{tab:hien-thuc-gioi-han-ai} thấp hơn các ngưỡng tăng giá tương ứng là 100.000 và 272.000 token. DeepSeek V4.1 Flash 1214 tính giá theo khung giờ: bảng ghi mức giá thấp, còn trong các khung giờ cao điểm ngày thường đơn giá tăng gấp đôi, tức khoảng 0,078 USD mỗi lượt. Kimi K3.1 Pro có đơn giá đầu ra cao, nên chi phí mỗi lượt gấp khoảng bảy lần Claude Haiku 5.5.
 
 \subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
 \label{sec:quyet-dinh-mo-hinh}
-Theo thiết kế, cấu hình gửi tới OpenRouter dùng tham số \texttt{models} để chỉ định mô hình chính ở đầu danh sách và các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Nhóm đề xuất thứ tự sau dựa trên chi phí ước tính và chọn các mô hình từ những nhà phát triển khác nhau.
+Theo thiết kế, cấu hình gửi tới OpenRouter dùng tham số \texttt{models} để chỉ định mô hình chính ở đầu danh sách và các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Nhóm đề xuất thứ tự sau dựa trên chi phí ước tính, mức giá ổn định theo thời gian và việc chọn các mô hình từ những nhà phát triển khác nhau, để một sự cố của một nhà phát triển không làm hỏng cả danh sách.
 \begin{enumerate}
-    \item Claude Haiku 5.5 là mô hình chính đề xuất. Mô hình đáp ứng các yêu cầu kỹ thuật trong bảng và có chi phí ước tính 0,028 đô la cho một lượt dùng hết giới hạn token.
-    \item GPT-5.6 Luna là mô hình dự phòng thứ nhất, với chi phí ước tính 0,060 đô la cho một lượt dùng hết giới hạn token.
-    \item DeepSeek V4.1 Flash là mô hình dự phòng thứ hai, với chi phí ước tính 0,019 đô la cho một lượt dùng hết giới hạn token.
+    \item Claude Haiku 5.5 là mô hình chính đề xuất. Mô hình đáp ứng các yêu cầu kỹ thuật trong bảng và có chi phí ước tính 0,028 USD cho một lượt dùng hết giới hạn token.
+    \item GPT-6 Luna là mô hình dự phòng thứ nhất, cùng chi phí ước tính 0,028 USD mỗi lượt nhưng thuộc nhà phát triển khác.
+    \item GLM-5.3 Flash là mô hình dự phòng thứ hai, với chi phí ước tính 0,018 USD mỗi lượt và đơn giá không đổi theo khung giờ.
 \end{enumerate}
+
+Qwen4 35B A3B có chi phí thấp nhất nhưng chỉ kích hoạt khoảng 3 tỷ tham số mỗi token, còn DeepSeek V4.1 Flash 1214 mới phát hành và có giá thay đổi theo khung giờ. Hai mô hình này được giữ trong kế hoạch đánh giá và chỉ thêm vào danh sách dự phòng nếu đạt bộ đánh giá ở Phụ lục~\ref{app:prompt-ai}.
 
 \subsubsubsection{Kiến trúc prompt}
 \label{sec:kien-truc-prompt}
