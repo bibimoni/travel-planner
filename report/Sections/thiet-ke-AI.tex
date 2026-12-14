@@ -160,14 +160,11 @@ Chi phí mỗi lượt bằng tổng chi phí token đầu vào và đầu ra. V
 
 \subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
 \label{sec:quyet-dinh-mo-hinh}
-Theo thiết kế, cấu hình gửi tới OpenRouter dùng tham số \texttt{models} để chỉ định mô hình chính ở đầu danh sách và các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Nhóm đề xuất thứ tự sau dựa trên chi phí ước tính, mức giá ổn định theo thời gian và việc chọn các mô hình từ những nhà phát triển khác nhau, để một sự cố của một nhà phát triển không làm hỏng cả danh sách.
-\begin{enumerate}
-    \item Claude Haiku 5.5 là mô hình chính đề xuất. Mô hình đáp ứng các yêu cầu kỹ thuật trong bảng và có chi phí ước tính 0,028 USD cho một lượt dùng hết giới hạn token.
-    \item GPT-6 Luna là mô hình dự phòng thứ nhất, cùng chi phí ước tính 0,028 USD mỗi lượt nhưng thuộc nhà phát triển khác.
-    \item GLM-5.3 Flash là mô hình dự phòng thứ hai, với chi phí ước tính 0,018 USD mỗi lượt và đơn giá không đổi theo khung giờ.
-\end{enumerate}
+Theo thiết kế, cấu hình gửi tới OpenRouter dùng tham số \texttt{models} để chỉ định mô hình chính ở đầu danh sách và các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Danh sách nên gồm các mô hình từ những nhà phát triển khác nhau, để sự cố của một nhà phát triển không làm hỏng cả danh sách.
 
-Qwen4 35B A3B có chi phí thấp nhất nhưng chỉ kích hoạt khoảng 3 tỷ tham số mỗi token, còn DeepSeek V4.1 Flash 1214 mới phát hành và có giá thay đổi theo khung giờ. Hai mô hình này được giữ trong kế hoạch đánh giá và chỉ thêm vào danh sách dự phòng nếu đạt bộ đánh giá ở Phụ lục~\ref{app:prompt-ai}.
+Chi phí ở Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} chưa đủ để chọn mô hình chính và thứ tự dự phòng. Chưa có số liệu đo trực tiếp giữa các ứng viên về độ chính xác khi đổi lời nói tự nhiên thành tham số, việc tuân thủ quy trình gọi công cụ, độ trễ và chi phí thực tế mỗi lượt. Quyết định lựa chọn phụ thuộc kết quả chạy cùng bộ đánh giá ở Phụ lục~\ref{app:prompt-ai} trên từng ứng viên.
+
+\textcolor{red}{\textbf{[Cập nhật sau khi có kết quả benchmark: mô hình chính và thứ tự mô hình dự phòng.]}}
 
 \subsubsubsection{Kiến trúc prompt}
 \label{sec:kien-truc-prompt}
