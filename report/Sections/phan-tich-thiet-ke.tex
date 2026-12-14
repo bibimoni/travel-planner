@@ -1140,6 +1140,28 @@ Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trù
 Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
 
 \subsubsection{Thiết kế API}
+\label{sec:thiet-ke-api}
+
+% Thay dòng dưới bằng \href{DIA_CHI_SWAGGER}{Swagger UI của HarmoTrek} khi có đường dẫn.
+\textbf{Liên kết Swagger:} \emph{[Chèn đường dẫn Swagger UI của HarmoTrek]}.
+
+Hình~\ref{fig:thiet-ke-api-swagger} minh họa các nhóm endpoint hiện có trong Swagger UI của Gin API.
+
+% Chụp Swagger UI từ phiên bản Gin API hiện tại. Có thể thu gọn từng nhóm để thấy danh sách.
+% Lưu ảnh tại report/Pictures/swagger-endpoints-hien-tai.png.
+\begin{figure}[htbp]
+    \centering
+    \IfFileExists{Pictures/swagger-endpoints-hien-tai.png}{%
+        \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-endpoints-hien-tai.png}%
+    }{%
+        \fbox{\parbox[c][5cm][c]{0.88\linewidth}{\centering
+            Chèn ảnh Swagger UI hiển thị các endpoint hiện có của Gin API.
+        }}%
+    }
+    \caption{Các endpoint hiện có của Gin API trong Swagger UI}
+    \label{fig:thiet-ke-api-swagger}
+\end{figure}
+\FloatBarrier
 
 \input{Sections/thiet-ke-giao-dien}
 
