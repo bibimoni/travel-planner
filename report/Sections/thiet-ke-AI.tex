@@ -3,9 +3,11 @@
 
 \subsubsubsection{Vai trò của mô hình ngôn ngữ}
 \label{sec:vai-tro-llm}
-Trong hệ thống Harmotrek, mô hình ngôn ngữ lớn (LLM) đóng vai trò đọc ngữ cảnh, chọn công cụ và quyết định bước tiếp theo dựa trên kết quả công cụ. Harness vận hành vòng lặp này bằng cách gọi mô hình, thực thi công cụ mà mô hình yêu cầu và gửi kết quả về mô hình. Backend tiếp nhận yêu cầu, dựng ngữ cảnh, kiểm tra dữ liệu nghiệp vụ và chuyển tác vụ lập lịch đến bộ giải. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận. LLM dùng kết quả đó để trình bày lịch trình cho thành viên.
+Trong HarmoTrek, Backend quyết định, còn mô hình ngôn ngữ lớn (LLM) chuyển lời nói tự nhiên thành tham số. Thành viên viết yêu cầu bằng tiếng Việt thông thường, ví dụ ``cuối tuần này đi 2 ngày, tầm 1tr5'', và không biết tên công cụ hay tên trường. LLM đổi ngày tương đối, số tiền viết tắt và số phương án mong muốn thành tham số của công cụ, suy ra tác động của tình trạng mà thành viên ghi bằng lời, rồi trình bày kết quả. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
 
-Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng xử lý khi thành viên yêu cầu gợi ý lịch trình và dữ liệu đã đủ để lập lịch.
+Cách chia việc này giữ các quyết định có hệ quả ở phía Backend. LLM không tự tạo biểu mẫu xác nhận và không tự đánh dấu tham số là đã xác nhận, nên một câu trả lời sai của mô hình không thể bỏ qua bước xác nhận của người gửi. Harness vận hành vòng lặp gọi mô hình, thực thi công cụ và gửi kết quả về mô hình; Harness cũng dừng lượt chạy khi Backend trả về một biểu mẫu.
+
+Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành viên yêu cầu gợi ý lịch trình. Mặc định, người gửi xác nhận tham số gợi ý trước khi bộ giải chạy, nên yêu cầu đi qua hai lượt chạy: lượt đầu dừng ở biểu mẫu, lượt sau nhận câu trả lời và lập lịch.
 \begin{figure}[htbp]
     \centering
     \begin{tikzpicture}[
@@ -15,54 +17,66 @@ Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng xử lý khi thành viên 
         call/.style={-stealth, draw=black!85, line width=0.7pt},
         result/.style={call, dashed},
         message/.style={midway, above, align=center, fill=white,
-            font=\footnotesize, inner xsep=2pt, inner ysep=1pt}
+            font=\footnotesize, inner xsep=2pt, inner ysep=1pt},
+        divider/.style={draw=black!50, line width=0.5pt},
+        dividerlabel/.style={fill=white, font=\footnotesize\itshape, inner xsep=4pt}
     ]
         \node[participant] (member)  at (-6.5,0)  {\textbf{Thành viên}\\qua giao diện};
         \node[participant] (api)     at (-3.25,0) {\textbf{Backend}\\Gin API};
         \node[participant] (harness) at (0,0)     {\textbf{Harness}};
-        \node[participant] (llm)     at (3.25,0)  {\textbf{LLM}\\qua OpenRouter};
+        \node[participant] (llm)     at (3.25,0)  {\textbf{LLM}};
         \node[participant] (solver)  at (6.5,0)   {\textbf{Bộ giải}\\Rust worker};
 
-        \coordinate (end) at (0,-13.6);
+        \coordinate (end) at (0,-16.3);
         \foreach \actor in {member,api,harness,llm,solver} {
             \draw[lifeline] (\actor.south) -- (\actor |- end);
         }
 
+        \draw[divider] (-7.8,-1.05) -- (7.8,-1.05);
+        \node[dividerlabel] at (0,-1.05) {Lượt chạy 1};
+        \draw[divider] (-7.8,-7.45) -- (7.8,-7.45);
+        \node[dividerlabel] at (0,-7.45) {Lượt chạy 2};
+
         \foreach \sender/\receiver/\messageY/\kind/\messageText in {
-            member/api/-1.35/call/{Yêu cầu gợi ý lịch trình},
-            harness/api/-2.10/call/{Xin nhận lượt chạy},
-            api/harness/-2.85/result/{Ngữ cảnh của lượt},
-            harness/llm/-3.60/call/{Ngữ cảnh và công cụ},
-            llm/harness/-4.35/result/{Chọn kiểm tra đầu vào},
-            harness/api/-5.10/call/{Kiểm tra dữ liệu},
-            api/harness/-5.85/result/{Dữ liệu chuẩn hóa},
-            harness/llm/-6.60/call/{Kết quả kiểm tra},
-            llm/harness/-7.35/result/{Chọn tạo phương án},
-            harness/api/-8.10/call/{Gửi dữ liệu lập lịch},
-            api/solver/-8.85/call/{Giao tác vụ lập lịch},
-            solver/api/-9.60/result/{Phương án đã kiểm tra},
-            api/harness/-10.35/result/{Kết quả công cụ},
-            harness/llm/-11.10/call/{Phương án lịch trình},
-            llm/harness/-11.85/result/{Nội dung trả lời},
-            harness/api/-12.60/call/{Sự kiện trả lời},
-            api/member/-13.35/result/{Phản hồi qua giao diện}
+            member/api/-1.70/call/{Yêu cầu gợi ý lịch trình},
+            harness/api/-2.35/call/{Nhận lượt chạy},
+            api/harness/-3.00/result/{Ngữ cảnh, token của lượt},
+            harness/llm/-3.65/call/{Ngữ cảnh và công cụ},
+            llm/harness/-4.30/result/{Kiểm tra tham số},
+            harness/api/-4.95/call/{\texttt{check: true}},
+            api/harness/-5.60/result/{Kết quả kèm biểu mẫu},
+            harness/api/-6.25/call/{Dừng lượt chạy},
+            api/member/-6.90/result/{Biểu mẫu tham số gợi ý},
+            member/api/-8.10/call/{Trả lời biểu mẫu},
+            harness/api/-8.75/call/{Nhận lượt chạy},
+            api/harness/-9.40/result/{Ngữ cảnh kèm câu trả lời},
+            harness/llm/-10.05/call/{Ngữ cảnh và công cụ},
+            llm/harness/-10.70/result/{Lập lịch với câu trả lời},
+            harness/api/-11.35/call/{\texttt{check: false}},
+            api/solver/-12.00/call/{Giao tác vụ lập lịch},
+            solver/api/-12.65/result/{Phương án đã kiểm tra},
+            api/harness/-13.30/result/{Kết quả công cụ},
+            harness/llm/-13.95/call/{Phương án lịch trình},
+            llm/harness/-14.60/result/{Nội dung trả lời},
+            harness/api/-15.25/call/{Sự kiện trả lời},
+            api/member/-15.90/result/{Phản hồi qua giao diện}
         } {
             \coordinate (message-level) at (0,\messageY);
             \draw[\kind] (\sender |- message-level) -- node[message] {\messageText}
                 (\receiver |- message-level);
         }
     \end{tikzpicture}
-    \caption{Trình tự xử lý yêu cầu gợi ý lịch trình khi đã đủ dữ liệu}
+    \caption{Trình tự xử lý yêu cầu gợi ý lịch trình khi thành viên xác nhận tham số gợi ý}
     \label{fig:luong-llm-bo-giai}
 \end{figure}
 \FloatBarrier
 
-Nếu kết quả kiểm tra cho thấy cần bổ sung hoặc sửa dữ liệu, LLM yêu cầu công cụ tạo biểu mẫu. Harness tạo biểu mẫu và gửi sự kiện cho Backend để chuyển đến giao diện. Khi thành viên trả lời, Backend đưa thông tin bổ sung vào ngữ cảnh của lượt mới.
+Hình cho thấy biểu mẫu là điểm kết thúc của lượt chạy đầu. Backend đưa biểu mẫu vào kết quả công cụ, Harness dừng lượt, và giao diện hiển thị biểu mẫu từ dữ liệu Backend đã lưu. Chỉ lượt chạy trả lời biểu mẫu mới được gửi tác vụ cho bộ giải. Khi người gửi đã tắt bước xác nhận, lượt đầu nhận trạng thái \texttt{ready}, gọi lập lịch ngay và không có lượt thứ hai.
 
 \subsubsubsection{Quản lý ngữ cảnh và giới hạn xử lý}
-Backend dựng ngữ cảnh từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lượt gần đây và lượt mới. Khi lượng ngữ cảnh vượt ngưỡng cấu hình và có lịch sử cũ cần rút gọn, Harness gọi mô hình ở một lượt tóm tắt riêng, không cấp công cụ. Backend lưu bản tóm tắt để dùng cho các lượt sau. Chi tiết đầy đủ của phương án lịch trình được lưu trong cơ sở dữ liệu.
+Backend dựng ngữ cảnh từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lượt gần đây và lượt mới. Thông tin chuyến đi có ngày hôm nay theo giờ Việt Nam và khu vực lên lịch, để mô hình đổi được ``ngày mai'' hay ``cuối tuần này'' thành ngày cụ thể. Khi ngữ cảnh vượt ngưỡng cấu hình và còn lịch sử cũ để rút gọn, Harness gọi mô hình ở một lượt tóm tắt riêng, không cấp công cụ, và Backend lưu bản tóm tắt cho các lượt sau. Chi tiết đầy đủ của phương án vẫn nằm trong cơ sở dữ liệu.
 
-Một lượt chạy bắt đầu khi Harness nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ người dùng điền biểu mẫu. Mỗi lượt có thể gọi mô hình nhiều lần.
+Một lượt chạy bắt đầu khi Harness nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ biểu mẫu. Mỗi lượt có thể gọi mô hình nhiều lần. Bảng~\ref{tab:hien-thuc-gioi-han-ai} liệt kê các giới hạn đang cấu hình.
 
 \begin{table}[htbp]
     \centering
@@ -74,11 +88,13 @@ Một lượt chạy bắt đầu khi Harness nhận yêu cầu và kết thúc 
         \hline
         \textbf{Giới hạn} & \textbf{Giá trị} & \textbf{Khóa cấu hình} \\
         \hline
-        Số lần gọi công cụ trong một lượt & 8 & Harness: \texttt{max\_tool\_calls} \\
+        Số lần gọi công cụ trong một lượt & 20 & Harness: \texttt{max\_tool\_calls} \\
         \hline
-        Số câu hỏi trong một biểu mẫu & 3 & Harness: \texttt{ask\_user.max\_questions} \\
+        Số câu hỏi trong một biểu mẫu & 64 & Harness: \texttt{ask\_user.max\_questions} \\
         \hline
-        Thời gian của một lượt & 120 giây & Harness: \texttt{run\_timeout} \\
+        Thời gian của một lượt & 300 giây & Harness: \texttt{run\_timeout} \\
+        \hline
+        Thời gian chờ bộ giải & 60 giây & Gin API: \texttt{plans.suggest\_timeout} \\
         \hline
         Tổng token đầu vào và đầu ra trong một lượt & 200\,000 token & Harness: \texttt{max\_run\_tokens} \\
         \hline
@@ -96,25 +112,7 @@ Một lượt chạy bắt đầu khi Harness nhận yêu cầu và kết thúc 
 \end{table}
 \FloatBarrier
 
-\textbf{Chọn ngưỡng bắt đầu tóm tắt}
-Phần ngữ cảnh cố định, bản tóm tắt và lịch sử gần nhất chiếm khoảng 14\,600 token, hoặc khoảng 18\,300 token nếu lịch sử giữ thêm một phương án, theo cách ước lượng ở Mục~\ref{sec:hien-thuc-tro-ly-ai}. Nhóm đặt ngưỡng tóm tắt ban đầu ở 32\,000 token để chừa khoảng 13\,700 token cho hội thoại phát triển sau kịch bản 18\,300 token. Ngưỡng là tham số cấu hình và phải nằm giữa mức giữ lịch sử gần nhất và trần đầu vào mỗi lần gọi.
-
-Để hiệu chỉnh ngưỡng, nhóm dự kiến chạy lại cùng bộ hội thoại nhiều lượt ở các ngưỡng thấp hơn và cao hơn 32\,000 token trong khoảng cho phép. Bộ hội thoại cần có các lượt sửa phương án và nhắc lại ràng buộc đã nêu. Với mỗi ngưỡng, nhóm sẽ ghi độ dài ngữ cảnh trước khi tóm tắt, số lần tóm tắt hoặc cắt lịch sử, chi phí token, độ trễ và khả năng giữ đúng các ràng buộc khi trả lời. Nhóm sẽ chọn ngưỡng có chi phí thấp trong số các ngưỡng đạt yêu cầu về giữ thông tin và độ trễ.
-
-\textbf{Căn cứ chọn ngân sách token mỗi lượt}
-Harness gửi lại ngữ cảnh ở mỗi lần gọi mô hình, nên tổng token của một lượt có thể lớn hơn giới hạn đầu vào 48\,000 token của từng lần gọi. Khi yêu cầu đã đủ dữ liệu, luồng lập lịch thành công dùng ba lần gọi mô hình vì mỗi bước kế tiếp cần kết quả của bước trước.
-\begin{enumerate}
-    \item Mô hình dùng tool gợi ý phương án để yêu cầu Backend kiểm tra và chuẩn hóa đầu vào.
-    \item Khi Backend xác nhận đã đủ dữ liệu, mô hình gọi lại tool với đầu vào đã chuẩn hóa để Backend chuyển yêu cầu đến bộ giải.
-    \item Khi bộ giải trả phương án, mô hình đọc kết quả và trình bày lịch trình cho thành viên.
-\end{enumerate}
-Nếu thiếu số ngày, ngân sách hoặc ngày bắt đầu, mô hình có thể dùng tool tạo biểu mẫu để hỏi các trường còn thiếu cùng lúc. Lượt hiện tại kết thúc khi trợ lý gửi biểu mẫu. Câu trả lời của thành viên khởi tạo lượt mới.
-
-Để tính ngân sách cho luồng lập lịch sau khi đủ dữ liệu, nhóm xét trường hợp cả ba lần đều dùng đủ 48\,000 token đầu vào và dành thêm 4\,096 token cho bản tóm tắt. Phần này cần $3 \times 48\,000 + 4\,096 = 148\,096$ token.
-
-Nhóm cũng xét lượt dùng hết 8 lần gọi công cụ, mỗi lần qua một yêu cầu riêng gửi đến mô hình, rồi gọi mô hình thêm một lần để trả lời. Từ kích thước các thành phần ngữ cảnh ước tính ở trên, nhóm lấy khoảng 15\,000 đến 20\,000 token đầu vào mỗi lần. Kịch bản này cần tới $9 \times 20\,000 = 180\,000$ token đầu vào.
-
-Ở mốc 180\,000 token, riêng đầu vào đã dùng hết ngân sách theo kịch bản đó. Nhóm chọn 200\,000 token làm mức ban đầu để chừa khoảng 20\,000 token cho đầu ra và các lần gọi có đầu vào dài hơn ước tính. Mức cao hơn cho phép lượt dùng thêm token và làm tăng chi phí khi dùng hết ngân sách. Nhóm sẽ dùng số liệu đo ở Mục~\ref{sec:quyet-dinh-mo-hinh} để hiệu chỉnh ngân sách mỗi lượt.
+Các giá trị trong bảng là tham số cấu hình, không nằm trong mã nguồn. Hai giới hạn lớn nhất đến từ biểu mẫu tham số gợi ý: một biểu mẫu chứa mọi tham số của từng thành viên cùng các ô chọn mức độ cho tình trạng, nên cần tới 64 câu hỏi; lượt có suy diễn tình trạng cần thêm vài lần gọi kiểm tra, nên giới hạn gọi công cụ là 20. Khi khởi động, Gin API kiểm tra thứ tự giữa các ngưỡng ngữ cảnh và kiểm tra rằng ngân sách token đủ cho ba lần gọi ở mức đầu vào tối đa cùng một bản tóm tắt. Cách ước lượng kích thước ngữ cảnh và căn cứ chọn từng giá trị được trình bày ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
 
 \subsubsubsection{Lựa chọn mô hình ngôn ngữ}
 \label{sec:lua-chon-mo-hinh-ai}
@@ -124,7 +122,7 @@ Từ các giới hạn thiết kế trên, nhóm dùng các tiêu chí sau để
 \begin{enumerate}
     \item \textbf{Hỗ trợ gọi công cụ và đầu ra có cấu trúc.} Harness cung cấp ba công cụ để tạo biểu mẫu, tra cứu thông tin trợ giúp và gợi ý phương án lịch trình. Mỗi công cụ nhận tham số theo một lược đồ cố định. Nhóm sàng lọc các mô hình được OpenRouter công bố hỗ trợ cả hai khả năng này.
     \item \textbf{Cửa sổ ngữ cảnh đủ cho một lần gọi.} Sau khi dành chỗ cho giới hạn đầu ra của từng mô hình, cửa sổ ngữ cảnh phải còn đủ cho 48\,000 token đầu vào theo Bảng~\ref{tab:hien-thuc-gioi-han-ai}.
-    \item \textbf{Có chế độ suy luận cấu hình được.} Mô hình cần tuân thủ quy trình nhiều bước trong chỉ dẫn hệ thống, như gọi tool gợi ý phương án trước rồi mới hỏi các trường còn thiếu.
+    \item \textbf{Có chế độ suy luận cấu hình được.} Mô hình cần tuân thủ quy trình nhiều bước trong chỉ dẫn hệ thống, như luôn gọi công cụ kiểm tra trước và chờ biểu mẫu của Backend thay vì tự hỏi.
     \item \textbf{Chi phí ước tính mỗi lượt thấp.} Để so sánh đơn giá trên cùng một kịch bản, nhóm giả định lượt chạy dùng hết 200.000 token, trong đó 90\% là đầu vào và 10\% là đầu ra.
 \end{enumerate}
 
@@ -206,9 +204,9 @@ Nhóm sử dụng structured prompting kết hợp cơ chế gọi công cụ (t
         \hline
         \textbf{Công cụ} & \textbf{Đầu vào} & \textbf{Kết quả và cách sử dụng} \\
         \hline
-        \texttt{suggest\_itinerary} & Chế độ kiểm tra, số ngày, ngân sách, ngày bắt đầu, địa điểm bắt buộc và địa điểm muốn tránh. & Backend kiểm tra dữ liệu hoặc gửi đầu vào cho bộ giải. Mô hình dựa vào trạng thái trả về để chọn bước tiếp theo. \\
+        \texttt{suggest\_itinerary} & Chế độ kiểm tra, số ngày, số phương án, ngân sách, ngày bắt đầu, thời gian tối đa mỗi chặng, địa điểm bắt buộc, địa điểm muốn tránh và tác động của tình trạng do mô hình suy ra. & Backend kiểm tra tham số gợi ý hoặc gửi tác vụ cho bộ giải. Khi kết quả kèm biểu mẫu, Harness dừng lượt; nếu không, mô hình dựa vào trạng thái trả về để chọn bước tiếp theo. \\
         \hline
-        \texttt{ask\_user} & Các câu hỏi có kiểu dữ liệu, có thể kèm giới hạn hoặc lựa chọn. & Giao diện hiển thị biểu mẫu và lượt hiện tại kết thúc. Backend kiểm tra câu trả lời rồi đưa vào ngữ cảnh của lượt tiếp theo. \\
+        \texttt{ask\_user} & Các câu hỏi có kiểu dữ liệu, có thể kèm giới hạn, lựa chọn hoặc giá trị điền sẵn. & Mô hình dùng cho câu hỏi mà Backend không tự tạo biểu mẫu, ví dụ chọn cách nới ràng buộc. Giao diện hiển thị biểu mẫu và lượt hiện tại kết thúc; Backend kiểm tra câu trả lời rồi đưa vào lượt tiếp theo. \\
         \hline
         \texttt{faq} & Câu hỏi hoặc từ khóa về HarmoTrek. & Backend trả các mục tài liệu khớp từ khóa. Mô hình dựa vào nội dung và liên kết của các mục này để trả lời. \\
         \hline
@@ -219,13 +217,13 @@ Nhóm sử dụng structured prompting kết hợp cơ chế gọi công cụ (t
 
 \subsubsubsection{Thiết kế các nhóm chỉ dẫn}
 \label{sec:prompt-theo-tac-vu}
-Hệ thống có một prompt hệ thống, hai bộ chỉ dẫn theo tác vụ và một prompt tóm tắt ngữ cảnh. Phần dưới đây giới thiệu vai trò, ngữ cảnh và đầu ra của từng nhóm. Toàn văn được trình bày ở Phụ lục~\ref{app:prompt-ai}.
+Hệ thống có một prompt hệ thống, hai skill theo tác vụ và một prompt tóm tắt ngữ cảnh. Các tệp này nằm trong cấu hình của Harness, nên đổi chỉ dẫn không cần đổi mã nguồn. Phần dưới đây nêu vai trò, ngữ cảnh và đầu ra của từng nhóm; cách tổ chức các tệp và cách Harness khởi tạo agent được trình bày ở Phụ lục~\ref{app:prompt-ai}.
 
 \begin{enumerate}
-    \item \textbf{Chỉ dẫn chung cho AI Agent:} Prompt hệ thống xác định vai trò của trợ lý tiếng Việt, phạm vi thông tin được dùng và quy tắc gọi công cụ. Khi trả lời, trợ lý dựa vào lịch sử của người gửi và kết quả công cụ.
-    \item \textbf{Thu thập yêu cầu và gợi ý phương án lịch trình:} Bộ chỉ dẫn dùng các thông tin thành viên đã cung cấp để gọi công cụ kiểm tra. Trợ lý hỏi bổ sung theo kết quả kiểm tra hoặc trình bày lịch trình do bộ giải trả về.
-    \item \textbf{Tra cứu FAQ và chính sách:} Bộ chỉ dẫn yêu cầu dùng công cụ tra cứu cho câu hỏi về cách sử dụng, điều khoản hoặc quyền riêng tư. Câu trả lời dựa trên các mục tìm được và kèm liên kết có trong nguồn.
-    \item \textbf{Tóm tắt ngữ cảnh hội thoại:} Prompt dùng lịch sử cũ và bản tóm tắt trước đó để tạo bản tóm tắt mới. Bản tóm tắt giữ thông tin đã xác nhận, ràng buộc còn hiệu lực, câu hỏi đang chờ và bước tiếp theo.
+    \item \textbf{Chỉ dẫn chung cho AI Agent:} Prompt hệ thống mô tả người dùng là khách du lịch nói tự nhiên, không biết tên công cụ, và yêu cầu mô hình tự nhận ra ý định. Prompt chia thành các khối có thẻ riêng: người dùng, bối cảnh, công cụ, cách hiểu yêu cầu lên lịch, khi nào được hỏi, quy trình lên lịch, cách trình bày và ví dụ.
+    \item \textbf{Thu thập yêu cầu và gợi ý phương án lịch trình:} Skill hướng dẫn mô hình điền mọi điều người gửi đã nói vào lần kiểm tra đầu tiên và xử lý từng trạng thái trả về. Khi kết quả có biểu mẫu, mô hình không hỏi lại vì Backend đã gửi biểu mẫu đó cho người gửi.
+    \item \textbf{Tra cứu FAQ và chính sách:} Skill yêu cầu dùng công cụ tra cứu cho câu hỏi về cách sử dụng, điều khoản hoặc quyền riêng tư. Câu trả lời chỉ dựa trên các mục tìm được và kèm liên kết có trong nguồn.
+    \item \textbf{Tóm tắt ngữ cảnh hội thoại:} Prompt dùng lịch sử cũ và bản tóm tắt trước đó để tạo bản tóm tắt mới theo một mẫu cố định. Bản tóm tắt giữ thông tin đã xác nhận, ràng buộc còn hiệu lực, câu hỏi đang chờ và bước tiếp theo.
 \end{enumerate}
 
 \subsubsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}

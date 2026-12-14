@@ -365,7 +365,7 @@ HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, l�
 \label{sec:gpcn-harness}
 
 \subparagraph{Giới thiệu}
-Harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool. Harness gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.7.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
+Harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool. Harness gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.10.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
 
 HarmoTrek dùng mô hình ngôn ngữ để tiếp nhận yêu cầu bằng tiếng Việt, thu thập ràng buộc và điều phối việc gọi bộ giải. Với câu hỏi về chức năng, điều khoản hoặc quyền riêng tư của ứng dụng, mô hình đọc nội dung qua tool FAQ rồi trả lời kèm liên kết nguồn. Mô hình không sinh lịch trình và không quyết định tính khả thi. Tóm tắt đánh giá địa điểm và diễn giải thay đổi thuộc hướng phát triển ở Mục~\ref{sec:huong-phat-trien-ai}.
 
@@ -504,7 +504,7 @@ Bảng~\ref{tab:so-sanh-llm} so sánh OpenRouter với ba hướng khác: đăng
 \subparagraph{Giới thiệu}
 Sandbox là môi trường cô lập: chương trình chạy trong đó chỉ truy cập được tài nguyên mà chính sách cho phép. OpenShell là runtime của NVIDIA cho agent AI, giấy phép Apache 2.0~\cite{openshell}. Người dùng khai báo trong một chính sách những gì mỗi agent được truy cập, và OpenShell thực thi chính sách đó. OpenShell dùng cơ chế của hạt nhân hệ điều hành để giới hạn tệp và lời gọi hệ thống mà agent dùng được. Mọi kết nối mạng đi qua bước kiểm tra chính sách trước khi rời sandbox. Agent không thấy khóa API: OpenShell chỉ gắn khóa vào yêu cầu gửi tới địa chỉ được phép~\cite{openshell}.
 
-HarmoTrek dùng OpenShell phiên bản 0.1.11 vì bản 0.1.5 không có image gateway được công bố~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. HarmoTrek theo cách triển khai bằng Docker Compose trong mã nguồn OpenShell~\cite{openshell-compose}:
+HarmoTrek dùng OpenShell phiên bản 0.1.12 vì bản 0.1.5 không có image gateway được công bố~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. HarmoTrek theo cách triển khai bằng Docker Compose trong mã nguồn OpenShell~\cite{openshell-compose}:
 \begin{itemize}
     \item \textbf{OpenShell gateway là một dịch vụ của Docker Compose.} Một dịch vụ khởi tạo chạy một lần để tạo khóa cho gateway~\cite{openshell-compose}.
     \item \textbf{Gateway tạo sandbox cho Harness.} Gateway dùng Docker socket của máy chủ để tạo container sandbox cạnh các container khác, không lồng bên trong, nên không cần chế độ \texttt{--privileged}. Container của Harness do gateway quản lý, không khai báo trong tệp Compose~\cite{openshell-compose}.
