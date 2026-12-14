@@ -1,0 +1,39 @@
+name: Compile report
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'report/**'
+      - '.github/workflows/report.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compile-pr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install LaTeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y latexmk texlive-lang-other \
+            texlive-latex-extra texlive-fonts-recommended texlive-plain-generic texlive-science
+      - name: Compile report/main.tex
+        working-directory: report
+        run: |
+          # LaTeX writes auxiliary files for \include{Sections/...} here.
+          mkdir -p "$RUNNER_TEMP/report-build/Sections"
+          latexmk -norc -nobibtex -pdf -no-shell-escape -interaction=nonstopmode \
+            -halt-on-error -file-line-error -outdir="$RUNNER_TEMP/report-build" main.tex
+          test -s "$RUNNER_TEMP/report-build/main.pdf"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-pdf
+          path: ${{ runner.temp }}/report-build/main.pdf
+          if-no-files-found: error
+          compression-level: 0
