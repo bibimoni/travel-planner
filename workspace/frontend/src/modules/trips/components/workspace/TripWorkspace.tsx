@@ -12,6 +12,7 @@ import {
   XIcon,
   LockIcon,
   UserPlusIcon,
+  SparklesIcon,
   ArrowLeftIcon,
   NavigationIcon,
   MessageSquareIcon,
@@ -37,6 +38,18 @@ import { countdown, STATE_STYLE } from '@/modules/trips/components/TripCard';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
+import { AssistantChatPanel } from '@/modules/assistant-mock/components/AssistantChatPanel';
+import {
+  Tabs,
+  TabsList,
+  TabsContent,
+  TabsTrigger,
+} from '@/shared/components/ui/tabs';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/shared/components/ui/tooltip';
 import { GroupDeclarationStatus } from '@/modules/declarations/components/GroupDeclarationStatus';
 import { AssistantSuggestDialog } from '@/modules/assistant-mock/components/AssistantSuggestDialog';
 import {
@@ -58,6 +71,7 @@ import { PendingList, InviteDialog } from './InviteDialog';
 import { TripProgress, OpenPollCard } from './TripOverview';
 
 type Tab = 'map' | 'ledger' | 'members' | 'declare' | 'itinerary';
+type ConversationTab = 'ai' | 'group';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'itinerary', label: 'Lịch trình' },
   { value: 'map', label: 'Bản đồ' },
@@ -85,7 +99,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const wide = useMediaQuery('(min-width: 1024px)');
 
   // Everything is addressable by URL (sitemap "Màn hình chuyến đi"):
-  // /trips/:id/{itinerary|map|declare|ledger|members}[/sub], /info, /chat, ?chat=1.
+  // The chat panel uses ?chat=1 for the group and ?chat=ai for the assistant.
   const pathname = usePathname();
   const [seg0 = '', seg1 = ''] = pathname.split('/').slice(3);
   const tab: Tab = TABS.some(t => t.value === seg0)
@@ -93,7 +107,11 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     : seg0 === 'info'
       ? 'members'
       : 'itinerary';
-  const chatOpen = seg0 === 'chat' || params.get('chat') === '1';
+  const chatParam = params.get('chat');
+  const conversationTab: ConversationTab =
+    ginTrip && chatParam === 'ai' ? 'ai' : 'group';
+  const chatOpen =
+    seg0 === 'chat' || chatParam === '1' || conversationTab === 'ai';
   const suggesting = tab === 'itinerary' && seg1 === 'suggest';
   const showResults = tab === 'itinerary' && seg1 === 'results';
   const details: false | 'info' = seg0 === 'info' ? 'info' : false;
@@ -107,6 +125,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     tab === 'declare' && seg1 === 'review' ? 'review' : 'form';
 
   const [listCollapsed, setListCollapsed] = useState(false);
+  const [aiOpened, setAIOpened] = useState(chatParam === 'ai');
   const [planId, setPlanId] = useState<string>();
   // Private to this user until a plan is kept (FR-19).
   const [suggested, setSuggested] = useState<null | PlanSuggestion[]>(null);
@@ -114,21 +133,28 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     useState<null | AssistantSuggestions>(null);
 
   const base = `/trips/${tripId}`;
-  const go = (path: string, opts?: { chat?: boolean; replace?: boolean }) => {
-    const chat = opts?.chat ?? chatOpen;
-    const url = `${base}${path}${chat ? (path.includes('?') ? '&chat=1' : '?chat=1') : ''}`;
+  const go = (
+    path: string,
+    opts?: { replace?: boolean; chat?: false | ConversationTab }
+  ) => {
+    const chat = opts?.chat ?? (chatOpen && conversationTab);
+    const suffix = chat
+      ? `${path.includes('?') ? '&' : '?'}chat=${chat === 'ai' ? 'ai' : '1'}`
+      : '';
+    const url = `${base}${path}${suffix}`;
     if (opts?.replace) router.replace(url, { scroll: false });
     else router.push(url, { scroll: false });
   };
   const setTab = (t: Tab) => go(`/${t}`);
+  const chatPath =
+    seg0 === 'chat' || !seg0 ? '/itinerary' : pathname.slice(base.length);
+  const selectConversation = (chat: ConversationTab) => {
+    if (chat === 'ai') setAIOpened(true);
+    go(chatPath, { chat, replace: true });
+  };
   const setChatOpen = (open: boolean | ((o: boolean) => boolean)) => {
     const next = typeof open === 'function' ? open(chatOpen) : open;
-    go(
-      seg0 === 'chat' || !seg0
-        ? '/itinerary'
-        : `/${[seg0, seg1].filter(Boolean).join('/')}`,
-      { chat: next, replace: true }
-    );
+    go(chatPath, { replace: true, chat: next && conversationTab });
   };
   // Results arrive just before the dialog closes: land on "Kết quả gợi ý".
   const toResults = useRef(false);
@@ -213,7 +239,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const keptCount = (ginTrip ? kept.data : plans.data)?.length ?? 0;
   const cd = countdown(t);
 
-  const chat = (
+  const groupChat = (
     <ChatPanel
       me={me}
       tripId={tripId}
@@ -234,12 +260,77 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
       }
     />
   );
+  const chat = (
+    <Tabs
+      value={conversationTab}
+      className='h-full min-h-0 gap-0'
+      onValueChange={value =>
+        selectConversation(value === 'ai' ? 'ai' : 'group')
+      }
+    >
+      {(aiOpened || conversationTab === 'ai') && (
+        <TabsList
+          variant='line'
+          aria-label='Hội thoại'
+          className='w-full shrink-0 justify-start rounded-none border-b px-2'
+        >
+          <TabsTrigger value='group' className='flex-none px-3'>
+            Nhóm
+          </TabsTrigger>
+          <TabsTrigger value='ai' className='flex-none px-3'>
+            HarmoTrek AI
+          </TabsTrigger>
+        </TabsList>
+      )}
+      <TabsContent
+        forceMount
+        value='group'
+        className='min-h-0 data-[state=inactive]:hidden'
+      >
+        {groupChat}
+      </TabsContent>
+      {ginTrip && (aiOpened || conversationTab === 'ai') && (
+        <TabsContent
+          forceMount
+          value='ai'
+          className='min-h-0 data-[state=inactive]:hidden'
+        >
+          <AssistantChatPanel
+            tripId={tripId}
+            readOnly={readOnly}
+            visible={conversationTab === 'ai'}
+          />
+        </TabsContent>
+      )}
+    </Tabs>
+  );
   const chatHeader = (
-    <div className='min-w-0'>
-      <p className='font-bold'>Hội thoại</p>
-      <p className='truncate text-xs text-muted-foreground'>
-        {t.members.length} thành viên · HarmoTrek tham gia khi được gọi
-      </p>
+    <div className='flex min-w-0 flex-1 items-center justify-between gap-2'>
+      <div className='min-w-0'>
+        <p className='font-bold'>Hội thoại</p>
+        <p className='truncate text-xs text-muted-foreground'>
+          {t.members.length} thành viên
+        </p>
+      </div>
+      {ginTrip && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size='icon-sm'
+              variant='ghost'
+              aria-label='Hỏi HarmoTrek AI'
+              aria-pressed={conversationTab === 'ai'}
+              onClick={() => selectConversation('ai')}
+              className={cn(
+                conversationTab === 'ai' && 'bg-primary-tint text-primary'
+              )}
+            >
+              <SparklesIcon />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Hỏi HarmoTrek AI</TooltipContent>
+        </Tooltip>
+      )}
     </div>
   );
 

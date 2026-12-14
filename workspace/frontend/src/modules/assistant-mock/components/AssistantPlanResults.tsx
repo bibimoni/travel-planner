@@ -25,6 +25,25 @@ export const useAssistantKeptPlans = (tripId: string, enabled: boolean) =>
     queryFn: async () => (await assistantApi.keptPlans(tripId)).plans,
   });
 
+export const useKeepAssistantPlan = (tripId: string) => {
+  const client = useQueryClient();
+  return async (id: string, name: string) => {
+    try {
+      const plan = await assistantApi.keep(tripId, id, name);
+      client.setQueryData<Plan[]>(keptKey(tripId), items => [
+        plan,
+        ...(items ?? []).filter(item => item.id !== plan.id),
+      ]);
+      client.setQueryData(['trips', tripId, 'assistant-plan', id], plan);
+      void client.invalidateQueries({ queryKey: keptKey(tripId) });
+      toast.success('Đã giữ phương án cho chuyến đi.');
+      return plan;
+    } catch (reason) {
+      toast.error(ApiError.from(reason).message);
+    }
+  };
+};
+
 function PlanPreview({
   plan,
   onKeep,
@@ -66,21 +85,11 @@ export function AssistantPlanResults({
   result: null | AssistantSuggestions;
 }) {
   const kept = useAssistantKeptPlans(tripId, true);
-  const client = useQueryClient();
+  const keepPlan = useKeepAssistantPlan(tripId);
 
   const keep = async (id: string, name: string) => {
-    try {
-      const plan = await assistantApi.keep(tripId, id, name);
-      onPlanKept(plan);
-      client.setQueryData<Plan[]>(keptKey(tripId), items => [
-        plan,
-        ...(items ?? []).filter(item => item.id !== plan.id),
-      ]);
-      void client.invalidateQueries({ queryKey: keptKey(tripId) });
-      toast.success('Đã giữ phương án cho chuyến đi.');
-    } catch (reason) {
-      toast.error(ApiError.from(reason).message);
-    }
+    const plan = await keepPlan(id, name);
+    if (plan) onPlanKept(plan);
   };
 
   return (

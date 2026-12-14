@@ -72,27 +72,24 @@ src/
 └── styles/
 ```
 
-Modules so far: `auth`, `chat` (Matrix session).
+Modules include `auth` and `chat` (Matrix room sessions and timeline).
 
 Import alias: `@/*` → `src/*`. Imports, props and object keys are sorted by
 ESLint (perfectionist); run `pnpm code:fix` instead of sorting by hand.
 
-## Slice 4 mock trip assistant
+## Trip conversations
 
-`/mock/trip?tripId=<uuid>` is a clearly labelled, separate reference page for the
-frontend team. It does not change or reuse the production trip screens. The
-existing frontend auth is not currently wired to Gin: Gin requires an
-`Authorization: Bearer` access token while the shared frontend client only sends
-cookies. This mock therefore uses the ticket's clearly labelled **dev-only Gin
-access token input** (from `/auth/login`), kept in memory only and cleared from
-the visible field after connecting. It also sends cookies, ready for the existing
-auth path once that integration lands. Set `NEXT_PUBLIC_API_MOCKING=off` to use
-Gin rather than the frontend MSW fixtures.
+Open **Hội thoại** from a trip created through Gin. The group chat uses
+`POST /api/v1/matrix/login-token` to sign in to Synapse and
+`POST /api/v1/trips/{trip_id}/matrix/join` to open the member's room.
+The Matrix client syncs messages through `/_matrix`. In local Next.js development,
+`API_PROXY_TARGET` points to the stack's Nginx origin.
 
-The module is `src/modules/assistant-mock/`. Send and retry streams use
-`@ag-ui/client` (`HttpAgent`) directly against Gin SSE. The Harness is never a
-browser endpoint. The exact Gin routes below are relative to
-`NEXT_PUBLIC_API_URL` (normally `/api/v1`):
+Select the AI icon in **Hội thoại** to open the private **HarmoTrek AI** tab.
+The itinerary suggestion dialog and the AI tab use the app session and the Gin
+SSE client in `src/modules/assistant-mock/`. The separate
+`/mock/trip?tripId=<uuid>` page still accepts an explicit Gin token for debugging.
+The routes below are relative to `NEXT_PUBLIC_API_URL` (normally `/api/v1`).
 
 | Method | Route                                                  | Use                                                                      |
 | ------ | ------------------------------------------------------ | ------------------------------------------------------------------------ |

@@ -66,3 +66,12 @@ export async function findAssistantRequest(tripId: string, requestId: string) {
     if (request || result.requests.length < result.pageSize) return request;
   }
 }
+
+export async function listAssistantRequests(tripId: string) {
+  const requests: SystemRequest[] = [];
+  for (let page = 1; ; page++) {
+    const result = await assistantApi.requests(tripId, undefined, page);
+    requests.push(...result.requests);
+    if (result.requests.length < result.pageSize) return requests;
+  }
+}

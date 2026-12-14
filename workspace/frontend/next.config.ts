@@ -3,13 +3,6 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   // Self-contained server bundle (.next/standalone) for the Docker image.
   output: 'standalone',
-  // Without Nginx in front (pnpm dev), forward /api to the stack so cookies stay same-origin.
-  async rewrites() {
-    const target = process.env.API_PROXY_TARGET;
-    return target
-      ? [{ source: '/api/:path*', destination: `${target}/api/:path*` }]
-      : [];
-  },
   turbopack: {
     resolveAlias: {
       // MSW (src/mocks) runs only in the browser; see src/mocks/server-stub.ts.
@@ -18,6 +11,16 @@ const nextConfig: NextConfig = {
         default: './src/mocks/server-stub.ts',
       },
     },
+  },
+  // Keep Gin and Synapse same-origin when Next runs outside the Compose stack.
+  async rewrites() {
+    const target = process.env.API_PROXY_TARGET;
+    return target
+      ? ['/api', '/_matrix', '/_synapse/client'].map(path => ({
+          source: `${path}/:path*`,
+          destination: `${target}${path}/:path*`,
+        }))
+      : [];
   },
 };
 
