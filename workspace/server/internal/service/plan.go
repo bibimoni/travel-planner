@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -20,7 +21,7 @@ import (
 type PlanService interface {
 	// Suggest is UC-07-0001: build the instance, store the plan row, queue the job and
 	// wait for the solver until the configured deadline.
-	Suggest(ctx context.Context, in SuggestParams) (model.Plan, error)
+	Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error)
 	// Collect settles one result a replica took from the Redis results list.
 	Collect(ctx context.Context, solved SolvedOutput) (CollectOutcome, error)
 	// Expire fails every solve past its deadline and reports how many it ended.
@@ -29,15 +30,18 @@ type PlanService interface {
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
+	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
 }
 
 // SuggestParams is one suggestion: which trip, which request asked for it, and on what
 // parameters. Dates come from the trip, never from the body.
 type SuggestParams struct {
-	TripID    string
-	RequestID string
-	Request   model.PlanRequest
-	StartDate time.Time
+	TripID          string
+	RequestID       string
+	Request         model.PlanRequest
+	StartDate       time.Time
+	Inferred        *ConditionSet
+	ExternalFactors map[string]any
 }
 
 // SolvedOutput is one collected result with how many times Gin already tried it.
@@ -64,6 +68,18 @@ type KeepParams struct {
 	Name           string
 }
 
+type DeletePlanParams struct {
+	PlanID      string
+	TripID      string
+	UserID      string
+	CanModerate bool
+}
+
+type DeletePlanResult struct {
+	KeptBy string
+	Title  string
+}
+
 // MaxPlanDays is the longest chuyến đi the builder plans; the worker dead-letters a longer
 // instance, so the two limits are the same report rule.
 const MaxPlanDays = model.MaxPlanDays
@@ -75,6 +91,7 @@ const KeepEventType = "itinerary_plan_kept"
 // solve row (the collector may be another replica).
 type PlanConfig struct {
 	Defaults       InstanceDefaults
+	EmbeddingModel string
 	SuggestTimeout time.Duration
 	PollInterval   time.Duration
 }
@@ -84,6 +101,7 @@ type planService struct {
 	requests    repository.SystemRequestRepository
 	places      repository.PlaceRepository
 	preferences repository.PreferenceRepository
+	scores      repository.PreferenceScoreRepository
 	trips       repository.TripRepository
 	queue       SolveQueue
 	config      PlanConfig
@@ -94,92 +112,119 @@ func NewPlanService(
 	requests repository.SystemRequestRepository,
 	places repository.PlaceRepository,
 	preferences repository.PreferenceRepository,
+	scores repository.PreferenceScoreRepository,
 	trips repository.TripRepository,
 	queue SolveQueue,
 	config PlanConfig,
 ) PlanService {
 	return &planService{
-		plans: plans, requests: requests, places: places, preferences: preferences,
+		plans: plans, requests: requests, places: places, preferences: preferences, scores: scores,
 		trips: trips, queue: queue, config: config,
 	}
 }
 
-func (s *planService) Suggest(ctx context.Context, in SuggestParams) (model.Plan, error) {
+func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
 	members, err := s.preferences.ForTrip(ctx, in.TripID)
 	if err != nil {
-		return model.Plan{}, err
+		return nil, err
 	}
 	places, startBase, err := s.placesFor(ctx)
 	if err != nil {
-		return model.Plan{}, err
+		return nil, err
+	}
+	required := make(map[string]bool, len(in.Request.MustVisit))
+	for _, placeID := range in.Request.MustVisit {
+		required[placeID] = true
+	}
+	for _, member := range members {
+		for _, placeID := range member.MustVisit {
+			required[placeID] = true
+		}
+	}
+	places = limitCandidatePlaces(places, startBase, s.config.Defaults.CandidateSize, required)
+	placeIDs := make([]string, 0, len(places))
+	for _, place := range places {
+		placeIDs = append(placeIDs, place.PlaceID)
+	}
+	rows, err := s.scores.ScoreCandidates(ctx, in.TripID, placeIDs,
+		s.config.EmbeddingModel, s.config.Defaults.ValueWeights.Similarity)
+	if err != nil {
+		return nil, err
+	}
+	scores := make(map[string]map[string]float64, len(members))
+	for _, row := range rows {
+		if scores[row.UserID] == nil {
+			scores[row.UserID] = map[string]float64{}
+		}
+		scores[row.UserID][row.PlaceID] = row.Score
 	}
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: in.Request, Places: places,
+		Request: in.Request, Places: places, Scores: scores, Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 		StartBase: startBase, EndBaseFixed: startBase, Defaults: s.config.Defaults,
 	})
 	if err != nil {
-		return model.Plan{}, err
+		return nil, err
 	}
 	// The plan and its solve land together, so a queued job always has a row.
 	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
 		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID,
 		Instance: instance, DeadlineAt: time.Now().Add(s.config.SuggestTimeout),
 	}); err != nil {
-		return model.Plan{}, err
+		return nil, err
 	}
 	if in.RequestID != "" {
 		// The request owns its plan from creation, so a reader of the request finds it
 		// while the solver is still working.
 		if err := s.requests.LinkPlan(ctx, in.RequestID, planID); err != nil {
-			return model.Plan{}, err
+			return nil, err
 		}
 	}
 	if err := s.queue.Enqueue(ctx, SolverJob{PlanID: planID, TripID: in.TripID, Instance: instance}); err != nil {
 		_ = s.plans.MarkFailed(ctx, planID, err.Error())
-		return model.Plan{}, fmt.Errorf("queue suggestion: %w", model.ErrAssistantUnavailable)
+		return nil, fmt.Errorf("queue suggestion: %w", model.ErrAssistantUnavailable)
 	}
-	return s.awaitSolve(ctx, planID, in.TripID)
+	return s.awaitSolve(ctx, planID)
 }
 
 // awaitSolve waits for this plan's solve to leave `queued`. The collector may run on any
 // replica, so the caller reads the row instead of holding the result itself.
-func (s *planService) awaitSolve(ctx context.Context, planID, tripID string) (model.Plan, error) {
+func (s *planService) awaitSolve(ctx context.Context, planID string) ([]model.Plan, error) {
 	interval := s.config.PollInterval
 	deadline := time.Now().Add(s.config.SuggestTimeout)
 	for {
 		solve, err := s.plans.Solve(ctx, planID)
 		if err == nil && solve.Status != repository.SolveQueued {
-			return s.settled(ctx, solve, planID, tripID)
+			return s.settled(ctx, solve, planID)
 		}
 		if time.Now().After(deadline) {
 			// A late result still lands in the row; the member is simply told it took too long.
 			_ = s.plans.MarkFailed(ctx, planID, "the solver did not answer in time")
-			return model.Plan{}, fmt.Errorf("%w: the solver did not answer in time", model.ErrAssistantUnavailable)
+			return nil, fmt.Errorf("%w: the solver did not answer in time", model.ErrAssistantUnavailable)
 		}
 		select {
 		case <-ctx.Done():
-			return model.Plan{}, ctx.Err()
+			return nil, ctx.Err()
 		case <-time.After(interval):
 		}
 	}
 }
 
-func (s *planService) settled(ctx context.Context, solve repository.Solve, planID, tripID string) (model.Plan, error) {
+func (s *planService) settled(ctx context.Context, solve repository.Solve, planID string) ([]model.Plan, error) {
 	if solve.Status == repository.SolveNoPlan {
 		output := SolveOutput{}
 		if len(solve.Output) > 0 {
 			if err := json.Unmarshal(solve.Output, &output); err != nil {
-				return model.Plan{}, fmt.Errorf("decode no-plan output: %w", err)
+				return nil, fmt.Errorf("decode no-plan output: %w", err)
 			}
 		}
-		return model.Plan{}, infeasibleOutcome(output, solve.Reason)
+		return nil, infeasibleOutcome(output, solve.Reason)
 	}
 	if solve.Status != repository.SolveSolved {
-		return model.Plan{}, fmt.Errorf("%w: %s", model.ErrAssistantUnavailable, solve.FailedReason)
+		return nil, fmt.Errorf("%w: %s", model.ErrAssistantUnavailable, solve.FailedReason)
 	}
-	return s.plans.Get(ctx, planID, tripID)
+	return s.plans.ListByInstance(ctx, planID)
 }
 
 // Collect applies one result. A feasible plan is written in one transaction, and only
@@ -199,7 +244,7 @@ func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (Collect
 		}
 		return CollectOutcome{Settled: true}, nil
 	case SolverFeasible:
-		if len(output.Plans) == 0 || len(output.Plans[0].Days) == 0 {
+		if len(output.Plans) == 0 || slices.ContainsFunc(output.Plans, func(plan SolvedPlan) bool { return len(plan.Days) == 0 }) {
 			_ = s.plans.MarkFailed(ctx, output.PlanID, "the solver answered without a plan")
 			return CollectOutcome{Discard: true, Reason: "feasible answer without a plan"}, nil
 		}
@@ -213,31 +258,47 @@ func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (Collect
 	}
 }
 
-// apply writes one feasible plan and marks its solve solved in the same step: the row only
-// leaves `queued` once the plan behind it is complete, so a waiting member never reads a
-// solved solve whose plan is missing.
+// apply writes every found alternative and marks the primary solve solved in one transaction,
+// so the waiting member never sees a partial result. Re-collecting an acknowledged result is a no-op.
 func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 	solve, err := s.plans.Solve(ctx, output.PlanID)
 	if err != nil {
 		return err
 	}
+	if solve.Status == repository.SolveSolved {
+		return nil
+	}
 	instance, err := decodeInstance(instanceSnapshot(solve))
 	if err != nil {
 		return err
 	}
-	days, err := timestamps(instance.StartDate, output.Plans)
+	encoded, err := json.Marshal(output)
 	if err != nil {
 		return err
 	}
-	if err := s.placesByName(ctx, days); err != nil {
-		return err
+	var primary repository.SavePlanParams
+	for index, solved := range output.Plans {
+		days, err := timestamps(instance.StartDate, []SolvedPlan{solved})
+		if err != nil {
+			return err
+		}
+		if err := s.placesByName(ctx, days); err != nil {
+			return err
+		}
+		params := repository.SavePlanParams{
+			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
+			StartDate: instance.StartDate, EndDate: instance.StartDate.AddDate(0, 0, len(days)-1),
+			TotalCost: vndOf(solved.Objective), Instance: instanceSnapshot(solve), Itinerary: days,
+			Output: encoded, SolveStatus: repository.SolveSolved,
+		}
+		if index == 0 {
+			primary = params
+		} else {
+			params.PlanID = uuid.NewString()
+			primary.Alternatives = append(primary.Alternatives, params)
+		}
 	}
-	return s.plans.SavePlan(ctx, repository.SavePlanParams{
-		PlanID: output.PlanID, StartDate: instance.StartDate,
-		EndDate:   instance.StartDate.AddDate(0, 0, len(days)-1),
-		TotalCost: vndOf(output.Plans[0].Objective), Instance: instanceSnapshot(solve), Itinerary: days,
-		SolveStatus: repository.SolveSolved,
-	})
+	return s.plans.SavePlan(ctx, primary)
 }
 
 // placesByName fills in the names and costs the member reads, from the stored places.
@@ -322,6 +383,13 @@ func (s *planService) Keep(ctx context.Context, in KeepParams) (model.Plan, erro
 	return s.plans.Get(ctx, in.PlanID, in.TripID)
 }
 
+func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error) {
+	deleted, err := s.plans.Delete(ctx, repository.DeletePlanParams{
+		PlanID: in.PlanID, TripID: in.TripID, UserID: in.UserID, CanModerate: in.CanModerate,
+	})
+	return DeletePlanResult{KeptBy: deleted.KeptBy, Title: deleted.Title}, err
+}
+
 // infeasibleOutcome maps the worker's diagnosis once for every API replica and both routes.
 func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePlan {
 	outcome := &model.InfeasiblePlan{Reason: model.ErrNoFeasiblePlan.Code,
@@ -386,6 +454,49 @@ func vndOf(objective SolvedObjective) int64 {
 	return int64(math.Round(objective.Money * float64(objective.MoneyUnitVND)))
 }
 
+// limitCandidatePlaces keeps every required place even when that exceeds the ordinary cap.
+func limitCandidatePlaces(places []Place, startBase string, limit int, required map[string]bool) []Place {
+	if limit <= 0 {
+		return places
+	}
+	pois := 0
+	for _, place := range places {
+		if place.Kind != "base" {
+			pois++
+		}
+	}
+	if pois <= limit {
+		return places
+	}
+	selected := make([]Place, 0, limit+1)
+	included := make(map[string]bool, limit+1)
+	for _, place := range places {
+		if place.Kind != "base" && place.PlaceID != startBase && !required[place.PlaceID] {
+			continue
+		}
+		selected = append(selected, place)
+		included[place.PlaceID] = true
+	}
+	kept := 0
+	for _, place := range selected {
+		if place.Kind != "base" {
+			kept++
+		}
+	}
+	for _, place := range places {
+		if included[place.PlaceID] || place.Kind == "base" {
+			continue
+		}
+		if kept >= limit {
+			break
+		}
+		selected = append(selected, place)
+		included[place.PlaceID] = true
+		kept++
+	}
+	return selected
+}
+
 // placesFor reads the seeded places and the trip's base, the one place that is lodging.
 func (s *planService) placesFor(ctx context.Context) ([]Place, string, error) {
 	base, err := s.places.Base(ctx, s.config.Defaults.StartBaseRefID)
@@ -396,12 +507,16 @@ func (s *planService) placesFor(ctx context.Context) ([]Place, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	return placesFromRows(rows), base.PlaceID, nil
+}
+
+func placesFromRows(rows []repository.PlaceRow) []Place {
 	places := make([]Place, 0, len(rows))
 	for _, row := range rows {
 		place := Place{
 			PlaceID: row.PlaceID, RefID: row.RefID, Name: row.Name, Category: row.Category,
 			Kind: "poi", Lat: row.Lat, Lon: row.Lon, CostVND: row.CostVND,
-			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind,
+			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind, OSMTags: row.OSMTagMap,
 		}
 		if row.IsBase {
 			place.Kind = "base"
@@ -411,15 +526,15 @@ func (s *planService) placesFor(ctx context.Context) ([]Place, string, error) {
 		}
 		places = append(places, place)
 	}
-	return places, base.PlaceID, nil
+	return places
 }
 
 func asPlanMembers(members []model.PlanMember) []PlanMember {
 	plan := make([]PlanMember, 0, len(members))
 	for _, member := range members {
 		plan = append(plan, PlanMember{
-			UserID: member.UserID, Pace: member.Pace, PlaceTypes: member.PlaceTypes,
-			Activities: member.Activities, Avoid: member.Avoid,
+			UserID: member.UserID, Pace: member.Pace,
+			MustVisit: member.MustVisit, Preferred: member.Preferred,
 		})
 	}
 	return plan

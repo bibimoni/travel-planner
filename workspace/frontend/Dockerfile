@@ -1,12 +1,12 @@
 # Next.js web app, standalone output (https://nextjs.org/docs/app/getting-started/deploying#docker).
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 RUN npm install -g pnpm@10
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # HUSKY=0: the "prepare" script installs git hooks, which needs the repo's .git.
 RUN HUSKY=0 pnpm install --frozen-lockfile
 
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 RUN npm install -g pnpm@10
 COPY --from=deps /app/node_modules ./node_modules
@@ -23,7 +23,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup -S nextjs && adduser -S nextjs -G nextjs

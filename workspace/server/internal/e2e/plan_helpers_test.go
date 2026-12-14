@@ -159,21 +159,79 @@ type planResponse struct {
 }
 
 type agentOutcome struct {
-	Status  string         `json:"status"`
-	Missing []agentMissing `json:"missing"`
-	Known   map[string]any `json:"known"`
-	Errors  []agentError   `json:"errors"`
+	Status  string           `json:"status"`
+	Form    *agentReviewForm `json:"form"`
+	Missing []agentMissing   `json:"missing"`
+	Known   map[string]any   `json:"known"`
+	Errors  []agentError     `json:"errors"`
 	Input   struct {
-		Days      int      `json:"days"`
-		BudgetVND int64    `json:"budget_vnd"`
-		StartDate string   `json:"start_date"`
-		MustVisit []string `json:"must_visit"`
-		Avoid     []string `json:"avoid"`
+		Days            int             `json:"days"`
+		PlanCount       int             `json:"plan_count"`
+		BudgetVND       int64           `json:"budget_vnd"`
+		MaxLegMinutes   *float64        `json:"max_leg_minutes"`
+		StartDate       string          `json:"start_date"`
+		MustVisit       []string        `json:"must_visit"`
+		Avoid           []string        `json:"avoid"`
+		Inferred        json.RawMessage `json:"inferred"`
+		ExternalFactors json.RawMessage `json:"external_factors"`
 	} `json:"input"`
-	Reason  string       `json:"reason"`
-	Detail  string       `json:"detail"`
-	Relax   []agentRelax `json:"relax"`
-	Entries []string     `json:"entries"`
+	Reason             string       `json:"reason"`
+	Detail             string       `json:"detail"`
+	Relax              []agentRelax `json:"relax"`
+	Entries            []string     `json:"entries"`
+	Requested          int          `json:"requested"`
+	Found              int          `json:"found"`
+	DiversitySatisfied bool         `json:"diversity_satisfied"`
+	PlanID             string       `json:"plan_id"`
+	Plans              []struct {
+		PlanID string `json:"plan_id"`
+		Days   []struct {
+			Items []struct {
+				PlaceID string `json:"place_id"`
+			} `json:"items"`
+		} `json:"days"`
+	} `json:"plans"`
+}
+
+type agentReviewForm struct {
+	Kind      string                `json:"kind"`
+	Reason    string                `json:"reason"`
+	Questions []agentReviewQuestion `json:"questions"`
+	Places    []struct {
+		PlaceID     string `json:"place_id"`
+		Name        string `json:"name"`
+		Source      string `json:"source"`
+		SourceLabel string `json:"source_label"`
+		Required    bool   `json:"required"`
+		Preferred   bool   `json:"preferred"`
+	} `json:"places"`
+	Warnings  []planParameterMessageBody `json:"warnings"`
+	Unapplied []planParameterMessageBody `json:"unapplied"`
+	Conflicts []planParameterMessageBody `json:"conflicts"`
+}
+
+type agentReviewQuestion struct {
+	ID          string `json:"id"`
+	Prompt      string `json:"prompt"`
+	Type        string `json:"type"`
+	Required    bool   `json:"required"`
+	Value       any    `json:"value"`
+	Source      string `json:"source"`
+	SourceLabel string `json:"source_label"`
+	ReadOnly    bool   `json:"read_only"`
+	Options     []struct {
+		Value string `json:"value"`
+		Label string `json:"label"`
+	} `json:"options"`
+}
+
+func reviewQuestion(form *agentReviewForm, id string) *agentReviewQuestion {
+	for index := range form.Questions {
+		if form.Questions[index].ID == id {
+			return &form.Questions[index]
+		}
+	}
+	return nil
 }
 
 type agentMissing struct {
@@ -205,6 +263,14 @@ func (p *planResponse) outcome(t *testing.T) agentOutcome {
 	}
 	require.NoError(t, json.Unmarshal([]byte(p.toolReply), &envelope), p.toolReply)
 	return envelope.Data
+}
+
+func (o agentOutcome) planIDs() []string {
+	ids := make([]string, 0, len(o.Plans))
+	for _, plan := range o.Plans {
+		ids = append(ids, plan.PlanID)
+	}
+	return ids
 }
 
 // callAgentSuggest calls POST /api/v1/agent/suggest-itinerary the way the Harness's tool
@@ -290,30 +356,34 @@ func offsetSeconds(moment time.Time) int {
 	return seconds
 }
 
-// solvedPlansOf shapes one scripted plan: the given places in order on day 1, and an empty
+// solvedPlansOf shapes each scripted plan independently: its places on day 1 and an empty
 // day 2, with the solver's absolute-minute convention (day d starts at (d-1)·1440 + 08:00).
-func solvedPlansOf(job service.SolverJob, plans []suggestedPlan) service.SolvedPlan {
+func solvedPlansOf(job service.SolverJob, plans []suggestedPlan) []service.SolvedPlan {
 	var instance struct {
 		StartBase string `json:"start_base"`
 	}
 	_ = json.Unmarshal(job.Instance, &instance)
-	days := make([]service.SolvedDay, 0, 2)
-	first := plans[0]
-	visits := make([]service.SolvedVisit, 0, len(first.placeIDs))
-	// The canonical schedule leaves the base at the day start.
-	clock := 480.0
-	for _, placeID := range first.placeIDs {
-		arrive := clock + 15
-		visits = append(visits, service.SolvedVisit{
-			PlaceID: placeID, Offset: arrive - 480, Arrive: arrive, Start: arrive, Depart: arrive + first.visitMin,
-		})
-		clock = arrive + first.visitMin
+	solved := make([]service.SolvedPlan, 0, len(plans))
+	for _, suggested := range plans {
+		visits := make([]service.SolvedVisit, 0, len(suggested.placeIDs))
+		// The canonical schedule leaves the base at the day start.
+		clock := 480.0
+		for _, placeID := range suggested.placeIDs {
+			arrive := clock + 15
+			visits = append(visits, service.SolvedVisit{
+				PlaceID: placeID, Offset: arrive - 480, Arrive: arrive, Start: arrive, Depart: arrive + suggested.visitMin,
+			})
+			clock = arrive + suggested.visitMin
+		}
+		days := []service.SolvedDay{
+			{Day: 1, StartBase: instance.StartBase, EndBase: instance.StartBase, Visits: visits},
+			{Day: 2, StartBase: instance.StartBase, EndBase: instance.StartBase},
+		}
+		solved = append(solved, service.SolvedPlan{Days: days, Objective: service.SolvedObjective{
+			L1: 0.5, L2: 100, Money: 900, TravelMinutes: 100, MoneyUnitVND: 1000,
+		}})
 	}
-	days = append(days, service.SolvedDay{Day: 1, StartBase: instance.StartBase, EndBase: instance.StartBase, Visits: visits})
-	days = append(days, service.SolvedDay{Day: 2, StartBase: instance.StartBase, EndBase: instance.StartBase})
-	return service.SolvedPlan{Days: days, Objective: service.SolvedObjective{
-		L1: 0.5, L2: 100, Money: 900, TravelMinutes: 100, MoneyUnitVND: 1000,
-	}}
+	return solved
 }
 
 // placePoolIDs takes the first n visitable place ids of a job's instance.
@@ -332,34 +402,6 @@ func placePoolIDs(job service.SolverJob, n int) []string {
 		}
 	}
 	return ids
-}
-
-// placeValuesOf reads each place's per-member value from an enqueued instance.
-func placeValuesOf(t *testing.T, instance map[string]any) map[string]map[string]float64 {
-	t.Helper()
-	values := map[string]map[string]float64{}
-	for _, raw := range instance["places"].([]any) {
-		place := raw.(map[string]any)
-		byMember := map[string]float64{}
-		if rawValues, ok := place["values"].(map[string]any); ok {
-			for member, value := range rawValues {
-				byMember[member] = value.(float64)
-			}
-		}
-		values[place["category"].(string)+"/"+place["id"].(string)] = byMember
-	}
-	return values
-}
-
-// hasValueAbove reports whether any place of this category is worth more than threshold
-// to the member.
-func hasValueAbove(values map[string]map[string]float64, category, memberID string, threshold float64) bool {
-	for key, byMember := range values {
-		if strings.HasPrefix(key, category+"/") && byMember[memberID] > threshold {
-			return true
-		}
-	}
-	return false
 }
 
 // placeIDNamed reads a seeded place's id by name.

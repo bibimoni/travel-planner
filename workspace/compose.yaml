@@ -21,7 +21,7 @@ services:
   # ───────────────────────────── edge ─────────────────────────────
   nginx:
     <<: *restart
-    image: nginx:1.28.0-alpine
+    image: nginx:1.30.9-alpine
     ports:
       - "80:80"
     networks:
@@ -84,17 +84,21 @@ services:
       HARMOTREK_SMTP__PASSWORD: ${SMTP_PASSWORD:-}
       HARMOTREK_STORAGE__ACCESS_KEY: ${S3_ACCESS_KEY:?}
       HARMOTREK_STORAGE__SECRET_KEY: ${S3_SECRET_KEY:?}
+      HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
+      HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
+      embedding-backfill: { condition: service_completed_successfully }
     networks:
       default:
         ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address
 
   migrate:
-    image: migrate/migrate:v4.18.3
+    image: migrate/migrate:v4.20.1
     command:
       - -path=/migrations
       # Migration login: acts as harmotrek_owner, the owner of every schema object.
@@ -103,7 +107,7 @@ services:
     volumes:
       - ./server/migrations:/migrations:ro
     depends_on:
-      postgres: { condition: service_healthy }
+      postgres-extensions: { condition: service_completed_successfully }
     restart: "no"
 
   worker:
@@ -144,12 +148,63 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    restart: "no"
+
+  # Native arm64 Ollama serves BAAI/bge-m3; its cache stays in a volume, never in Git.
+  embedding:
+    <<: *restart
+    image: ollama/ollama:0.40.22
+    command: ["serve"]
+    volumes:
+      - embedding-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "ls"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  # Pull the model id from the one API config after the server is healthy; API startup waits for it.
+  embedding-init:
+    build: ./docker/embedding
+    image: harmotrek/embedding:ollama-0.40.22
+    environment:
+      OLLAMA_HOST: http://embedding:11434
+    volumes:
+      - ./config/api:/config/api:ro
+      - embedding-data:/root/.ollama
+    depends_on:
+      embedding: { condition: service_healthy }
+    restart: "no"
+
+  # One-shot first deploy/model-change backfill; the API keeps processing later jobs.
+  embedding-backfill:
+    build: ./server
+    image: harmotrek/api:local
+    entrypoint: ["/api-backfill-embeddings"]
+    command: ["-config", "/config/api/config.yaml",
+              "-worker-config", "/config/worker/config.yaml",
+              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+    volumes:
+      - ./config/api:/config/api:ro
+      - ./config/worker:/config/worker:ro
+      - ./seed/hoankiem:/seed/hoankiem:ro
+    environment:
+      HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+      HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+      HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
+      HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      embedding-init: { condition: service_completed_successfully }
     restart: "no"
 
   # Dev-only data (e.g. a terms row so registration works). Runs after migrate,
   # unlike config/postgres/initdb, which runs before any table exists.
   seed-dev:
-    image: harmotrek/postgres:19-postgis   # reuses the built postgres image for psql
+    image: harmotrek/postgres:19-postgis-pgvector   # reuses the built postgres image for psql
     profiles: ["dev"]
     command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/01-terms.sql"]
     environment:
@@ -165,7 +220,7 @@ services:
 
   mailpit:
     <<: *restart
-    image: axllent/mailpit:v1.27.8
+    image: axllent/mailpit:v1.35.1
     profiles: ["dev"]
     ports:
       - "127.0.0.1:8025:8025"        # local development inbox
@@ -189,7 +244,7 @@ services:
 
   synapse:
     <<: *restart
-    image: matrixdotorg/synapse:v1.130.0
+    image: matrixdotorg/synapse:v1.167.0
     entrypoint: ["/bin/sh", "/config/synapse/start.sh"]
     volumes:
       - ./config/synapse:/config/synapse:ro
@@ -212,8 +267,8 @@ services:
   # ───────────────────────────── data ─────────────────────────────
   postgres:
     <<: *restart
-    build: ./docker/postgres         # postgres:19-trixie + PostGIS
-    image: harmotrek/postgres:19-postgis
+    build: ./docker/postgres         # postgres:19-trixie + PostGIS + pgvector
+    image: harmotrek/postgres:19-postgis-pgvector
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       HARMOTREK_MIGRATOR_PASSWORD: ${HARMOTREK_MIGRATOR_PASSWORD:?}
@@ -229,9 +284,23 @@ services:
       timeout: 5s
       retries: 20
 
+  # Existing volumes need superuser extension installation before the least-privilege migrator runs.
+  postgres-extensions:
+    build: ./docker/postgres
+    image: harmotrek/postgres:19-postgis-pgvector
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-c", "CREATE EXTENSION IF NOT EXISTS vector;"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: harmotrek
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
   redis:
     <<: *restart
-    image: redis:7.4.2-alpine
+    image: redis:8.12.2-alpine
     command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?}"]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
@@ -246,7 +315,7 @@ services:
 
   seaweedfs:
     <<: *restart
-    image: chrislusf/seaweedfs:3.85
+    image: chrislusf/seaweedfs:4.57
     entrypoint: ["/bin/sh", "/config/seaweedfs/start.sh"]
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
@@ -259,7 +328,7 @@ services:
   # The Harness runs inside a sandbox with an egress-only policy for the LLM host and Gin API.
   openshell-gateway:
     <<: *restart
-    image: quay.io/ai-openshell/gateway:0.1.11
+    image: quay.io/ai-openshell/gateway:0.1.12
     user: "0"                     # writes the supervisor binary and reads the Docker socket
     # Host networking, not a published port: sandboxes themselves use host networking, so the
     # supervisor's callback, the sandbox's services and everything else share this namespace.
@@ -332,7 +401,7 @@ services:
   # Refreshes the named config volume without rebuilding the Harness image. Recreate this
   # one-shot service and the sandbox after editing prompts or skills on a running deployment.
   harness-config:
-    image: alpine:3.22
+    image: alpine:3.25
     command: ["sh", "-c", "cp -a /config/harness/. /out/"]
     restart: "no"
     volumes:
@@ -340,7 +409,7 @@ services:
       - harness-config:/out
 
   openshell-init:
-    image: quay.io/ai-openshell/gateway:0.1.11
+    image: quay.io/ai-openshell/gateway:0.1.12
     user: "0"
     restart: "no"
     command: ["generate-certs", "--output-dir", "/var/lib/openshell/tls"]
@@ -352,7 +421,7 @@ services:
   # ─────────────────────────── monitoring ───────────────────────────
   alloy:
     <<: *restart
-    image: grafana/alloy:v1.9.0
+    image: grafana/alloy:v1.22.1
     command:
       - run
       - /config/alloy/config.alloy
@@ -373,7 +442,7 @@ services:
 
   loki:
     <<: *restart
-    image: grafana/loki:3.5.0
+    image: grafana/loki:3.7.11
     command: ["-config.file=/config/loki/loki.yaml"]
     volumes:
       - ./config/loki:/config/loki:ro
@@ -381,7 +450,7 @@ services:
 
   prometheus:
     <<: *restart
-    image: prom/prometheus:v3.4.0
+    image: prom/prometheus:v3.17.0
     command:
       - --config.file=/config/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -393,7 +462,7 @@ services:
 
   grafana:
     <<: *restart
-    image: grafana/grafana:11.6.0
+    image: grafana/grafana:13.4.0
     ports:
       - "127.0.0.1:3000:3000"         # local admin access; the public path is /grafana via Nginx
     environment:
@@ -413,6 +482,7 @@ networks:
 
 volumes:
   postgres-data:
+  embedding-data:
   redis-data:
   seaweedfs-data:
   synapse-data:

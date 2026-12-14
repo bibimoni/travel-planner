@@ -30,11 +30,13 @@ const (
 	PathTerms        = "/terms"
 	PathTermsCurrent = "/current"
 
-	PathMe        = "/me"
-	PathAvatar    = "/avatar"
-	PathSessions  = "/sessions"
-	PathSessionID = "/:" + ParamSessionID
-	PathUserID    = "/:" + ParamUserID
+	PathMe          = "/me"
+	PathAvatar      = "/avatar"
+	PathPreferences = "/preferences"
+	PathSettings    = "/settings"
+	PathSessions    = "/sessions"
+	PathSessionID   = "/:" + ParamSessionID
+	PathUserID      = "/:" + ParamUserID
 
 	PathUsers  = "/users"
 	PathSearch = "/search"
@@ -44,7 +46,8 @@ const (
 	PathAccept   = "/accept"
 	PathDecline  = "/decline"
 
-	PathMembers = "/members"
+	PathMembers      = "/members"
+	PathRequirements = "/requirements"
 
 	PathTrips  = "/trips"
 	PathTripID = "/:" + ParamTripID
@@ -66,10 +69,11 @@ const (
 
 	PathSuggestItinerary = "/suggest-itinerary"
 
-	PathPlans   = "/plans"
-	PathSuggest = "/suggest"
-	PathKeep    = "/keep"
-	PathPlanID  = "/:" + ParamPlanID
+	PathPlans          = "/plans"
+	PathPlanParameters = "/plan-parameters"
+	PathSuggest        = "/suggest"
+	PathKeep           = "/keep"
+	PathPlanID         = "/:" + ParamPlanID
 
 	// QueryKept narrows the plan list to the kept options.
 	QueryKept = "kept"

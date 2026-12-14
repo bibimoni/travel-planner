@@ -30,9 +30,13 @@ solver:
   # alns (anytime, honours time_limit_s) or greedy (deterministic, instant).
   method: alns
   seed: 1
-  # One phương án per request in this slice; >1 is refused at startup.
+  # Fallback for legacy instances with no config.k_alternatives; Gin writes the request's count.
   k: 1
-  min_diversity: 0.0
+  # F9 Jaccard floor; Gin reads this same file and writes it into each instance.
+  min_diversity: 0.05
+  # Fresh-seed attempts per alternative and greedy fan-out used to escape near-duplicates.
+  diversity_max_attempts: 8
+  diversity_top_jitter: 3
   # Wall-clock budget per job; a job solved faster keeps its best plan.
   time_limit_s: 10
   # Longer requests are dead-lettered (the instance builder never plans beyond a week).

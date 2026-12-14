@@ -1,14 +1,15 @@
 # Single-server deployment
 
 This deployment runs the web app, Gin API, PostgreSQL, Redis, Rust solver workers, the Hoàn Kiếm
-seed job, Nginx, Synapse, monitoring, and the OpenShell-provisioned Harness on one Docker host.
+seed job, Ollama embedding server, Nginx, Synapse, monitoring, and the OpenShell-provisioned Harness on one Docker host.
 Only Nginx is public. The Harness has no listener: it claims runs and posts events to Gin outbound
 from its OpenShell sandbox.
 
 ```text
 browser ── Nginx ── Gin ── Redis/PostgreSQL
-             │        ▲          │
-             │        │          └── Rust worker replicas
+             │        ▲ │    │
+             │        │ │    └── /v1/embeddings ── Ollama (bge-m3)
+             │        │ └─────── Rust worker replicas
              └── web   └── claim/events/status ── sandboxed Harness ── LLM
 ```
 
@@ -16,7 +17,8 @@ browser ── Nginx ── Gin ── Redis/PostgreSQL
 
 - A Linux x86_64 or aarch64 server with Docker Engine and Compose v2 (`docker compose version`).
   Docker Desktop on macOS also works for local deployment. The OpenShell provisioner has pinned
-  CLI checksums for those two architectures only.
+  CLI checksums for those two architectures only. The pinned Ollama image publishes both linux/amd64
+  and linux/arm64, and its arm64 image was pulled and executed on the target described below.
 - A Docker socket at `/var/run/docker.sock`. OpenShell creates sibling Harness/supervisor
   containers, so the gateway needs that socket; it does not run as a privileged container.
 - Enough disk for Go/Rust/Node builds and the PostgreSQL, Redis, Synapse, and monitoring volumes.
@@ -63,7 +65,8 @@ boundaries and must differ.
 | `GRAFANA_ADMIN_PASSWORD` | yes | Local Grafana administrator password. |
 | `AUTH_SECRET` | yes | Auth.js/Next.js secret. |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | optional | Google sign-in; leave empty to disable it. |
-| `LLM_BASE_URL`, `LLM_API_KEY` | yes | OpenAI-compatible LLM endpoint and real key. |
+| `LLM_BASE_URL`, `LLM_API_KEY` | yes | OpenAI-compatible LLM endpoint and real key; also used by Gin's free-text tag interpreter. |
+| `EMBEDDING_API_KEY` | optional | Bearer key only if a replacement embeddings endpoint requires one; local Ollama needs none. |
 | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` | deployment-dependent | External SMTP; the default host is the local `mailpit` service. |
 
 `SMTP_HOST` may be added to `.env`; `smtp.port` and the sender address are non-secret settings in
@@ -78,15 +81,19 @@ recreate the sandbox as described below. Non-secret application limits stay in
 `config/<service>/config.yaml`, not in source code or `.env`.
 
 Database passwords are consumed by PostgreSQL's first-boot scripts. Changing them in `.env` does not
-rotate an existing database role; rotate roles explicitly during maintenance. Never run `down -v`
-against a deployment whose data must survive.
+rotate an existing database role; rotate roles explicitly during maintenance. The one-shot
+`postgres-extensions` service uses the superuser password on every Compose start to install pgvector
+before the least-privilege migrator runs; this also upgrades an existing volume, because PostgreSQL
+first-boot scripts do not rerun there. For externally managed Postgres, a superuser must run
+`CREATE EXTENSION IF NOT EXISTS vector;` in the HarmoTrek database before migration 000011. Never run
+`down -v` against a deployment whose data must survive.
 
 ## Cold start
 
 Run exactly one OpenShell gateway per Docker daemon. Check before the first start:
 
 ```sh
-docker ps --filter ancestor=quay.io/ai-openshell/gateway:0.1.11
+docker ps --filter ancestor=quay.io/ai-openshell/gateway:0.1.12
 ```
 
 If another installation owns a gateway on this socket, coordinate with that owner: two gateways can
@@ -98,15 +105,15 @@ Then start everything from `workspace/`:
 ```sh
 docker compose up -d --build
 docker compose ps -a
-docker compose logs --no-color migrate seed openshell-provision
+docker compose logs --no-color postgres-extensions migrate seed embedding-init embedding-backfill openshell-provision
 ```
 
 Expected steady state:
 
-- long-running services are `running` (healthy where a healthcheck exists), including two `worker`
-  replicas by default;
-- `migrate`, `seed`, `harness-image`, `harness-config`, `openshell-init`, and
-  `openshell-provision` are one-shot jobs with exit code 0;
+- long-running services are `running` (healthy where a healthcheck exists), including `embedding`
+  and two `worker` replicas by default;
+- `postgres-extensions`, `migrate`, `seed`, `embedding-init`, `embedding-backfill`, `harness-image`,
+  `harness-config`, `openshell-init`, and `openshell-provision` are one-shot jobs with exit code 0;
 - the provisioner has imported the LLM profile/provider and created one Ready Harness sandbox;
 - OpenShell's sandbox and supervisor are sibling Docker containers, so they also appear in
   `docker ps`, not as ordinary long-running Compose services.
@@ -117,7 +124,7 @@ receives an `openshell:resolve:*` placeholder. Its rendered policy permits only 
 Gin's fixed private Compose address.
 
 Check the sandbox and its isolation with the bundled OpenShell CLI container or an installed
-OpenShell 0.1.11 CLI. With an installed CLI:
+OpenShell 0.1.12 CLI. With an installed CLI:
 
 ```sh
 OPENSHELL_SMOKE_SECONDS=45 tools/openshell-smoke.sh
@@ -169,7 +176,7 @@ A general `ask_user` tool handles clarification, fixed choices, and confirmation
 {"answer":{"tool_call_id":"call-id","answers":{"budget_vnd":2000000}}}
 ```
 
-Gin validates every answer against the stored question (`text`, `integer`, `vnd`, `date`, `time`, `choice`, `multi_choice`, `confirm`, or `place`), replays the assistant call and tool result, and returns `409 QUESTION_CLOSED` for stale, duplicate, or another sender's question. Typing a normal request instead closes the form with every question in `skipped`. Form state lives in existing request/tool rows, not in a new request status or table. The maximum questions per call is `agent.ask_user.max_questions` in `config/harness/config.yaml`.
+Gin validates every answer against the stored question (`text`, `integer`, `vnd`, `number`, `date`, `time`, `choice`, `multi_choice`, `confirm`, or `place`), replays the assistant call and tool result, and returns `409 QUESTION_CLOSED` for stale, duplicate, or another sender's question. Typing a normal request instead closes the form with every question in `skipped`. Form state lives in existing request/tool rows, not in a new request status or table. A plan review is one Gin-shaped `form` with every value pre-filled and labelled by source, which Gin asks itself (the run pauses on the `suggest_itinerary` result, and the question id is that call's id plus `-form`); its answer resumes `suggest_itinerary` with `check: false` and Gin confirms that answer run, while a chat edit forces a new check and updated form. The confirmed input and its note fingerprint are stored in the system request's existing JSON result for reuse until those notes change. The maximum questions per call is `agent.ask_user.max_questions` in `config/harness/config.yaml`.
 
 Harness model, run timeout, concurrency, tool cap, retry/cancel/flush/HTTP intervals are in
 `config/harness/config.yaml`. Gin's claim wait/timeout, liveness TTL, queue lease, run timeout, and
@@ -197,6 +204,62 @@ docker compose up -d --force-recreate openshell-provision
 For a non-default sandbox name, replace `harmotrek-harness` everywhere. Recreating only the Compose
 provisioner does not replace an existing sandbox; that is why the delete step is necessary.
 
+## Embeddings, tags and model changes
+
+**Decision: Ollama, because TEI is not practically pullable by this host's Docker builder.** The
+target is an arm64 Mac (`uname -m` and Docker Server both report `arm64`). TEI's current deployment
+table publishes `cpu-arm64-1.10.0` for CPU/aarch64, and its GHCR manifest was inspected directly: it
+contains a `linux/arm64` image and documents OpenAI-compatible endpoints. The older `cpu-1.8`/`1.8`
+manifests are amd64-only. Nevertheless, both the normal build and a build with an isolated empty
+`DOCKER_CONFIG` failed fetching that TEI image from GHCR with `denied`. By contrast,
+`docker pull --platform linux/arm64 ollama/ollama:0.40.22` succeeded at digest
+`sha256:a61a8fd395dbb931cc8cb1b5da7a2510746575c87113fdc45b647ee59ef7f808`, and the image's
+`ollama --version` executed and reported client 0.12.6. Ollama is therefore the ticket's documented
+fallback, not a claim that TEI lacks an arm64 build.
+
+Compose runs Ollama's `bge-m3` package of the pre-trained `BAAI/bge-m3` model. After Ollama is
+healthy, the one-shot `embedding-init` reads the model id from `config/api/config.yaml` and pulls it,
+so Compose does not keep a second model setting; the API waits for this step. The API uses
+`embedding.base_url: http://embedding:11434/v1`, `embedding.model: bge-m3`, and
+`embedding.dimensions: 1024`. The dimension is also a migration fact: changing to a differently sized
+model requires a new vector-column migration, not just a YAML edit. Model files are downloaded only
+by `embedding-init` into the `embedding-data` named volume on a real deployment; no model/cache
+directory is checked into Git, and tests never download one.
+
+Migration 000011 adds model names and pgvector values for places, global sở thích and trip
+requirements. Places also store configured tags. Preference/requirement text goes through the
+configured OpenAI-compatible interpreter, whose result is filtered to the same tag whitelist and
+configured weight range before storage. `embedding.interpreter.model` is non-secret config; Compose
+gets its endpoint and key from `LLM_BASE_URL`/`LLM_API_KEY`. Request-time planning does not call either
+service.
+
+The API consumes a bounded Redis list with processing leases, configured attempts and a dead-letter
+list. A committed place seed/revision, preference free-text change or requirement free-text change
+enqueues work; queue failure is logged and never rolls back the committed write. On startup the API
+also drains rows whose `embedding_model` differs from the configured model. Therefore changing the
+model means changing `embedding.model`, recreating `embedding-init`, `embedding-backfill` and `api`,
+and letting the backfill finish; vectors remain stamped with their old model until replaced.
+
+The one-shot `embedding-backfill` does this after seed on normal Compose startup. To run the same
+backfill by hand:
+
+```sh
+# Against Compose services and the deployed config:
+docker compose up -d --build embedding
+docker compose up --build --exit-code-from embedding-init embedding-init
+docker compose up --build --exit-code-from embedding-backfill embedding-backfill
+
+# Against a locally configured Postgres/Redis and an OpenAI-style fake or real endpoint:
+cd server
+make backfill-embeddings
+```
+
+The Make target reads database/Redis secrets from `server/.env`; endpoint overrides use
+`HARMOTREK_EMBEDDING__BASE_URL`, `HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL`, and their optional
+API-key environment variables. Its seed import is idempotent and its stale-row paging respects queue
+capacity. Integration tests exercise this same backfill against fake embeddings/interpreter servers,
+Compose Postgres/Redis and all 61 seed places; no live LLM is a test dependency.
+
 ## Scale solver workers
 
 The default is two replicas. Each replica runs `worker.concurrency` takes and spends up to
@@ -220,7 +283,7 @@ returns after `queue.visibility_timeout_s`. Scaling workers does not increase th
 Both are deliberately pinned. Upgrade one at a time on a disposable deployment, review its release
 notes, run its tests and the real smoke script, and record the new versions and checksums.
 
-**Pi (currently 1.7.0):**
+**Pi (currently 1.10.0):**
 
 1. Update the exact `@earendil-works/pi-coding-agent` version in `harness/package.json` and regenerate
    `harness/package-lock.json` with npm. Do not use a floating range.
@@ -229,7 +292,7 @@ notes, run its tests and the real smoke script, and record the new versions and 
 3. Run `cd harness && npm ci --ignore-scripts && npm test`, then rebuild the Harness image and recreate
    the sandbox. Run the free-question and planning smoke, including Giữ.
 
-**OpenShell gateway and CLI (currently 0.1.11):**
+**OpenShell gateway and CLI (currently 0.1.12):**
 
 1. Update both gateway image references in `compose.yaml`, `OPENSHELL_VERSION` in
    `docker/openshell/Dockerfile`, and the release SHA256 values for **both** supported architectures.

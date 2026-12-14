@@ -24,9 +24,10 @@ import (
 
 // Options supplies platform fakes and the optional development documentation handler.
 type Options struct {
-	Mailer      service.Mailer
-	ObjectStore service.ObjectStore
-	Docs        router.Docs
+	Mailer         service.Mailer
+	ObjectStore    service.ObjectStore
+	EmbeddingQueue service.EmbeddingQueue
+	Docs           router.Docs
 	// Lifetime bounds work that outlives one request (run deadlines); nil means the
 	// background steps live as long as the process.
 	Lifetime context.Context
@@ -47,6 +48,8 @@ type Application struct {
 	SolveQueueConfig platform.SolveQueueConfig
 	SolveCollector   platform.SolveCollector
 	PlanCollector    *usecase.PlanCollector
+	EmbeddingJobs    service.EmbeddingService
+	EmbeddingQueue   service.EmbeddingJobQueue
 }
 
 func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
@@ -71,6 +74,12 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		if err != nil {
 			return nil, fmt.Errorf("create object store: %w", err)
 		}
+	}
+
+	embeddingJobs, redisEmbeddingQueue := NewEmbeddingJobs(cfg, db, redisClient)
+	embeddingQueue := options.EmbeddingQueue
+	if embeddingQueue == nil {
+		embeddingQueue = redisEmbeddingQueue
 	}
 
 	codeStore := platform.NewRedisCodeStore(redisClient)
@@ -102,11 +111,14 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	passwordResetQueue := platform.NewRedisPasswordResetQueue(redisClient,
 		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, cfg.Auth.PasswordResetQueue.PollInterval)
-	userUC := usecase.NewUserUsecase(userSvc)
+	profileRepo := repository.NewPreferenceProfileRepository(db)
+	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
+	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
 
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
-	memberSvc := service.NewMemberService(repository.NewMemberRepository(db), tripRepo)
+	memberRepo := repository.NewMemberRepository(db)
+	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
 	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc)
 
@@ -133,10 +145,15 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	planRepo := repository.NewPlanRepository(db)
 	placeRepo := repository.NewPlaceRepository(db)
 	preferenceRepo := repository.NewPreferenceRepository(db)
+	preferenceScoreRepo := repository.NewPreferenceScoreRepository(db)
+	requirementRepo := repository.NewRequirementRepository(db)
+	builderDefaults := instanceDefaults(cfg)
+	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
+		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules)
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
-	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, tripRepo, solveQueue,
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, solveQueue,
 		service.PlanConfig{
-			Defaults: instanceDefaults(cfg), SuggestTimeout: cfg.Plans.SuggestTimeout,
+			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
@@ -148,16 +165,16 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Context: usecase.ContextConfig{
 				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
 				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
-				RawToolResults: cfg.Agent.Context.RawToolResults,
+				RawToolResults: cfg.Agent.Context.RawToolResults, ServiceArea: cfg.Agent.Context.ServiceArea,
 			},
 		}, lifetime)
-	planUC := usecase.NewPlanUsecase(planSvc, tripSvc, memberSvc, cfg.Plans.MaxDays)
 	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
 		planSvc, usecase.PlanCollectorConfig{
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	placeSvc := service.NewPlaceService(placeRepo)
-	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, tripSvc, memberSvc, placeSvc, cfg.Plans.MaxDays)
+	requirementUC := usecase.NewRequirementUsecase(tripSvc,
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -169,6 +186,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
+		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})
@@ -199,8 +219,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				Usecase: userUC, AvatarMaxSize: cfg.Storage.AvatarMaxBytes,
 				AvatarMultipartOverhead: cfg.Storage.AvatarMultipartOverheadBytes,
 			}),
-			Friends: controller.NewFriendController(friendUC),
-			Trip:    controller.NewTripController(tripUC),
+			Friends:      controller.NewFriendController(friendUC),
+			Trip:         controller.NewTripController(tripUC),
+			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
 			}),
@@ -218,7 +239,34 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		EmailQueue: emailQueue, Requests: requestSvc, Plans: planSvc,
 		SolveQueueConfig: solveQueueConfig(cfg),
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
-		SolveQueue:       solveQueue, PlanCollector: planCollector}, nil
+		SolveQueue:       solveQueue, PlanCollector: planCollector,
+		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
+}
+
+// NewEmbeddingJobs shares the production worker and queue between the API and backfill command.
+func NewEmbeddingJobs(cfg config.Config, db *gorm.DB, redisClient *redis.Client) (service.EmbeddingService, service.EmbeddingJobQueue) {
+	queue := platform.NewRedisEmbeddingQueue(redisClient, platform.EmbeddingQueueConfig{
+		Name: cfg.Embedding.Queue.Name, ProcessingName: cfg.Embedding.Queue.ProcessingName,
+		DeadName: cfg.Embedding.Queue.DeadName, Capacity: cfg.Embedding.Queue.Capacity,
+		MaxAttempts: cfg.Embedding.Queue.MaxAttempts, VisibilityTimeout: cfg.Embedding.Queue.VisibilityTimeout,
+	})
+	embeddings := platform.NewOpenAIEmbeddings(platform.OpenAIEmbeddingsConfig{
+		BaseURL: cfg.Embedding.BaseURL, Model: cfg.Embedding.Model, APIKey: cfg.Embedding.APIKey,
+		Dimensions: cfg.Embedding.Dimensions, Timeout: cfg.Embedding.RequestTimeout,
+		MaxResponseBytes: cfg.Embedding.MaxResponseBytes,
+	})
+	interpreter := platform.NewOpenAITagInterpreter(platform.OpenAITagInterpreterConfig{
+		BaseURL: cfg.Embedding.Interpreter.BaseURL, Model: cfg.Embedding.Interpreter.Model,
+		APIKey: cfg.Embedding.Interpreter.APIKey, Timeout: cfg.Embedding.Interpreter.Timeout,
+		MaxTokens: cfg.Embedding.Interpreter.MaxTokens, MaxResponseBytes: cfg.Embedding.Interpreter.MaxResponseBytes,
+		MinTagWeight: cfg.Embedding.Interpreter.MinTagWeight, MaxTagWeight: cfg.Embedding.Interpreter.MaxTagWeight,
+	})
+	jobs := service.NewEmbeddingService(repository.NewEmbeddingRepository(db), queue, embeddings, interpreter,
+		service.EmbeddingConfig{
+			Model: cfg.Embedding.Model, PlaceTags: instanceDefaults(cfg).PlaceTagRules,
+			BatchSize: cfg.Embedding.Queue.BatchSize, PollInterval: cfg.Embedding.Queue.PollInterval,
+		})
+	return jobs, queue
 }
 
 // SolveQueueConfig is the Redis key and bound set of the solver queue.
@@ -241,16 +289,31 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 			CostKind: mode.CostKind, FatiguePerMinute: mode.FatiguePerMinute,
 		}
 	}
+	tagRules := make([]service.PlaceTagRule, 0, len(defaults.PlaceTags))
+	for _, rule := range defaults.PlaceTags {
+		tagRules = append(tagRules, service.PlaceTagRule{
+			Tag: rule.Tag, Categories: rule.Categories, OSMTags: rule.OSMTags,
+		})
+	}
+	effectBounds := make(map[string]service.ConditionEffectBounds, len(cfg.Plans.Conditions.Effects))
+	for kind, bounds := range cfg.Plans.Conditions.Effects {
+		effectBounds[kind] = service.ConditionEffectBounds{Absolute: bounds.Absolute, Levels: bounds.Levels}
+	}
 	return service.InstanceDefaults{
-		Days: cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
-		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
+		CandidateSize: defaults.CandidateSize,
+		Days:          cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
+		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
+		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
 		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
 		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
-			Base: defaults.ValueWeights.Base, PlaceType: defaults.ValueWeights.PlaceType,
-			Activity: defaults.ValueWeights.Activity, Avoid: defaults.ValueWeights.Avoid,
+			Base: defaults.ValueWeights.Base, Similarity: defaults.ValueWeights.Similarity,
+			PreferredFactor: defaults.ValueWeights.PreferredFactor,
 		},
+		PlaceTagRules: tagRules,
+		Conditions: service.ConditionLimits{Effects: effectBounds, MinFatigueFactor: cfg.Plans.Conditions.MinFatigueFactor,
+			MaxExcludedShare: cfg.Plans.Conditions.MaxExcludedShare},
 		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
 	}
 }

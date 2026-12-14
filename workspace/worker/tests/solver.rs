@@ -7,6 +7,10 @@ use std::time::Instant;
 use harmotrek_worker::config::{Method, Solver};
 use harmotrek_worker::contract::OutputStatus;
 use harmotrek_worker::solve;
+use harmotrek_worker::solver::eval::Eval;
+use harmotrek_worker::solver::model::Instance;
+use harmotrek_worker::solver::search::{self, Searcher};
+use harmotrek_worker::diversity;
 
 fn seed_instance() -> serde_json::Value {
     let text = include_str!("data/pilot_hoankiem_n60_d2_p4.json");
@@ -19,6 +23,8 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         seed: 1,
         k: 1,
         min_diversity: 0.0,
+        diversity_max_attempts: 8,
+        diversity_top_jitter: 3,
         time_limit_s,
         max_days: 7,
         money_unit_vnd: 1000,
@@ -64,6 +70,45 @@ fn seed_instance_solves_feasibly_within_the_time_limit() {
     assert!(objective.travel_minutes >= 0.0);
     assert!((objective.l2 - (objective.money + objective.travel_minutes)).abs() < 1e-9);
     assert!(objective.l1 > 0.0);
+}
+
+#[test]
+fn seed_instance_with_k_two_returns_two_diverse_plans() {
+    let mut instance = seed_instance();
+    instance["config"]["k_alternatives"] = serde_json::json!(2);
+    instance["config"]["min_diversity"] = serde_json::json!(0.05);
+    let output = solve::solve(&instance, &solver(Method::Alns, 10.0)).unwrap();
+
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_eq!(output.requested, 2);
+    assert_eq!(output.found, 2);
+    assert!(output.diversity_satisfied);
+    assert_eq!(output.plans.len(), 2);
+    assert!(diversity::min_pairwise_distance(&output.plans) >= 0.05 - 1e-9);
+}
+
+#[test]
+fn impossible_diversity_floor_returns_fewer_plans_with_shortfall_flag() {
+    let mut instance = seed_instance();
+    let mut kept_mandatory = false;
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["kind"] == "poi" {
+            place["mandatory"] = serde_json::json!(!kept_mandatory);
+            kept_mandatory = true;
+        }
+    }
+    instance["places"].as_array_mut().unwrap().retain(|place| {
+        place["kind"] == "base" || place["mandatory"] == true
+    });
+    instance["config"]["k_alternatives"] = serde_json::json!(2);
+    instance["config"]["min_diversity"] = serde_json::json!(1.0);
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_eq!(output.requested, 2);
+    assert_eq!(output.found, 1);
+    assert_eq!(output.plans.len(), 1);
+    assert!(!output.diversity_satisfied);
 }
 
 #[test]
@@ -145,6 +190,80 @@ fn tiny_place(id: &str, duration: f64, fee: f64) -> serde_json::Value {
         "duration": duration, "fee": fee, "fee_kind": "shared", "mandatory": true,
         "windows": {"1": [[480.0, 1200.0]]}, "values": {"h1": 1.0}, "fatigue": 0.0,
     })
+}
+
+fn parsed_instance(value: &serde_json::Value) -> Instance {
+    Instance::load_json(&serde_json::to_string(value).unwrap()).unwrap()
+}
+
+fn longest_leg_minutes(instance: &Instance, eval: &Eval) -> f64 {
+    eval.days
+        .iter()
+        .enumerate()
+        .fold(0.0_f64, |longest, (index, day)| {
+            let mut previous_departure = instance.config.day_start_abs[index];
+            let mut day_longest = longest;
+            for visit in &day.visits {
+                day_longest = day_longest.max(visit.arrive - previous_departure);
+                previous_departure = visit.depart;
+            }
+            day_longest.max(day.arrive_end - previous_departure)
+        })
+}
+
+#[test]
+fn seed_with_a_tight_leg_cap_never_emits_a_longer_leg() {
+    let mut value = seed_instance();
+    let uncapped = parsed_instance(&value);
+    let (_, _, baseline) = search::greedy_solve(&uncapped, 1);
+    const CAP_MINUTES: f64 = 5.0;
+    assert!(longest_leg_minutes(&uncapped, &baseline) > CAP_MINUTES);
+
+    value["party"]["max_leg_minutes"] = serde_json::json!(CAP_MINUTES);
+    let capped = parsed_instance(&value);
+    let (_, _, eval) = search::greedy_solve(&capped, 1);
+    assert!(eval.feasible);
+    assert!(eval.days.iter().any(|day| !day.visits.is_empty()));
+    assert!(longest_leg_minutes(&capped, &eval) <= CAP_MINUTES + 1e-9);
+}
+
+#[test]
+fn evaluator_and_insertion_reject_a_leg_longer_than_the_cap() {
+    let mut place = tiny_place("Far", 60.0, 0.0);
+    place["lat"] = serde_json::json!(0.01);
+    let mut value = tiny_instance(720.0, vec![place]);
+    value["party"]["max_leg_minutes"] = serde_json::json!(10.0);
+    let instance = parsed_instance(&value);
+    let searcher = Searcher::new(&instance);
+    let routes = vec![Vec::new()];
+    let bases = vec![instance.start_base];
+    let poi = instance.place_index["Far"];
+
+    assert_eq!(
+        searcher.insertion_options(&instance, &routes, &bases, poi).count(),
+        0,
+        "a position with an over-cap outbound or return leg is not an insertion option"
+    );
+    assert!(!searcher.evaluate(&instance, &[vec![poi]], &bases).feasible);
+}
+
+#[test]
+fn an_impossible_leg_cap_reports_the_travel_relaxation() {
+    let mut place = tiny_place("Far", 60.0, 0.0);
+    place["lat"] = serde_json::json!(0.01);
+    let mut instance = tiny_instance(720.0, vec![place]);
+    instance["party"]["max_leg_minutes"] = serde_json::json!(1.0);
+
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    let value = serde_json::to_value(&output).unwrap();
+    assert_eq!(output.status, OutputStatus::NoFeasiblePlan);
+    assert!(output.plans.is_empty());
+    assert_eq!(value["constraint"], "max_leg_minutes");
+    assert_eq!(
+        value["relax"][0],
+        serde_json::json!({"field": "max_leg_minutes", "to": 15})
+    );
+    assert!(output.reason.unwrap().contains("nới giới hạn quãng di chuyển"));
 }
 
 #[test]

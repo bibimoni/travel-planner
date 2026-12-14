@@ -1,6 +1,7 @@
 import type {
   Plan,
   SystemRequest,
+  PlanParameters,
   SuggestPlanInput,
   SystemRequestList,
 } from '../types';
@@ -9,13 +10,22 @@ import { api } from '@/shared/lib/api';
 
 const requestsPath = (tripId: string) => `/trips/${tripId}/system-requests`;
 const plansPath = (tripId: string) => `/trips/${tripId}/plans`;
+// A dev page: a stale token shows an error here instead of leaving for /login.
 const auth = (accessToken: string) => ({
+  skipAuthRedirect: true,
   headers: { Authorization: `Bearer ${accessToken}` },
 });
 
 export const assistantApi = {
+  createTrip: (name: string, accessToken: string) =>
+    api.post<{ id: string }>('/trips', { name }, auth(accessToken)),
   getPlan: (tripId: string, planId: string, accessToken: string) =>
     api.get<Plan>(`${plansPath(tripId)}/${planId}`, auth(accessToken)),
+  planParameters: (tripId: string, accessToken: string) =>
+    api.get<PlanParameters>(
+      `/trips/${tripId}/plan-parameters`,
+      auth(accessToken)
+    ),
   keptPlans: (tripId: string, accessToken: string) =>
     api.get<{ plans: Plan[] }>(plansPath(tripId), {
       ...auth(accessToken),

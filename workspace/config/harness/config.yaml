@@ -11,16 +11,17 @@ skills:
 cwd: /sandbox
 model: kimi-k3.1-pro
 provider: harmotrek
-run_timeout: 120s
+run_timeout: 300s
 flush_interval: 50ms
 cancel_poll_interval: 1s
 retry_interval: 1s
-# Exceeds Gin's 25s claim long-poll.
-http_timeout: 35s
-max_concurrent_runs: 2
-max_tool_calls: 8
+# Exceeds Gin's 25s claim long-poll and its 60s solver wait (plans.suggest_timeout).
+http_timeout: 70s
+max_concurrent_runs: 10
+max_tool_calls: 20
 # Total Pi input + output usage for summarization and every assistant turn of one run.
 max_run_tokens: 200000
 agent:
   ask_user:
-    max_questions: 3
+    # One plan review carries every scalar plus its condition level pickers.
+    max_questions: 64

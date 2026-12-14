@@ -175,6 +175,10 @@ func (r *preferenceRepository) ForTrip(ctx context.Context, tripID string) ([]mo
 			}
 		}
 		entry.PlaceTypes, entry.Activities, entry.Avoid, entry.Pace = placeTypes, activities, avoid, pace
+		entry.MustVisit, entry.Preferred, err = r.placeChoices(ctx, member.UserID, tripID)
+		if err != nil {
+			return nil, err
+		}
 		plan = append(plan, entry)
 	}
 	return plan, nil
@@ -185,8 +189,11 @@ func (r *preferenceRepository) requirement(ctx context.Context, userID, tripID s
 		TravelPace *string `gorm:"column:travel_pace"`
 	}
 	err = r.db.WithContext(ctx).Table("personal_requirements").
-		Select("travel_pace").Where("user_id = ? AND trip_id = ?", userID, tripID).Take(&row).Error
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		Select("travel_pace").Where("user_id = ? AND trip_id = ? AND status = 'confirmed'", userID, tripID).Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil, nil, "", nil
+	}
+	if err != nil {
 		return nil, nil, nil, "", fmt.Errorf("read personal requirement: %w", err)
 	}
 	if row.TravelPace != nil {
@@ -202,6 +209,33 @@ func (r *preferenceRepository) requirement(ctx context.Context, userID, tripID s
 	}
 	avoid, err = r.keywords(ctx, "personal_requirement_avoid_items", "avoid_item", userID, tripID)
 	return placeTypes, activities, avoid, pace, err
+}
+
+// placeChoices reads required and preferred place ids only from a confirmed trip declaration.
+func (r *preferenceRepository) placeChoices(ctx context.Context, userID, tripID string) (required, preferred []string, err error) {
+	var rows []struct {
+		PlaceID string `gorm:"column:place_id"`
+		Level   string `gorm:"column:level"`
+	}
+	err = r.db.WithContext(ctx).Table("personal_requirement_places").
+		Select("personal_requirement_places.place_id, personal_requirement_places.level").
+		Joins(`JOIN personal_requirements ON personal_requirements.user_id = personal_requirement_places.user_id
+			AND personal_requirements.trip_id = personal_requirement_places.trip_id
+			AND personal_requirements.status = 'confirmed'`).
+		Where("personal_requirement_places.user_id = ? AND personal_requirement_places.trip_id = ?", userID, tripID).
+		Order("personal_requirement_places.place_id").Scan(&rows).Error
+	if err != nil {
+		return nil, nil, fmt.Errorf("read personal requirement places: %w", err)
+	}
+	for _, row := range rows {
+		switch row.Level {
+		case "required":
+			required = append(required, row.PlaceID)
+		case "preferred":
+			preferred = append(preferred, row.PlaceID)
+		}
+	}
+	return required, preferred, nil
 }
 
 func (r *preferenceRepository) profile(ctx context.Context, userID string) (placeTypes, activities, avoid []string, pace string, err error) {

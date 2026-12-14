@@ -35,13 +35,32 @@ func NewPlanController(uc usecase.PlanUsecase) *PlanController {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN"
-//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/plans/suggest [post]
 func (pc *PlanController) SuggestPlan() gin.HandlerFunc {
 	return Invoke(toSuggestPlanInput, pc.uc.Suggest, writePlan)
+}
+
+// PlanParameters implements UC-05-0010 and UC-07-0001 step 2: the group's current declaration
+// status and merged suggestion parameters without starting a solve.
+//
+//	@Summary	Read the trip's current suggestion parameters
+//	@Tags		plans
+//	@Produce	json
+//	@Param		trip_id	path		string	true	"Trip id (UUID)"
+//	@Success	200		{object}	response.OKBody{data=planParametersResponse}
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/plan-parameters [get]
+func (pc *PlanController) PlanParameters() gin.HandlerFunc {
+	return Invoke(toPlanParametersInput, pc.uc.Parameters, writePlanParameters)
 }
 
 // KeepPlan implements UC-07-0002: the plan joins the chuyến đi's kept list.
@@ -106,18 +125,48 @@ func (pc *PlanController) GetPlan() gin.HandlerFunc {
 	return Invoke(toGetPlanInput, pc.uc.Get, writePlan)
 }
 
+// DeletePlan implements UC-07-0003: soft-delete one kept phương án without touching alternatives.
+//
+//	@Summary	Delete a kept itinerary option
+//	@Tags		plans
+//	@Produce	json
+//	@Param		trip_id	path	string	true	"Trip id (UUID)"
+//	@Param		plan_id	path	string	true	"Plan id (UUID)"
+//	@Success	204
+//	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED; FORBIDDEN"
+//	@Failure	404	{object}	response.ErrorBody	"TRIP_NOT_FOUND; PLAN_NOT_FOUND"
+//	@Failure	409	{object}	response.ErrorBody	"TRIP_ENDED; PLAN_SCHEDULED"
+//	@Failure	422	{object}	response.ErrorBody	"INVALID_INPUT; errors.plan_id: INVALID_FORMAT"
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/plans/{plan_id} [delete]
+func (pc *PlanController) DeletePlan() gin.HandlerFunc {
+	return InvokeNoContent(toGetPlanInput, pc.uc.Delete, response.NoContent)
+}
+
 // ── Input: request → use-case input.
 
 type suggestPlanRequest struct {
-	Days      int      `json:"days"`
-	BudgetVND int64    `json:"budget_vnd"`
-	StartDate string   `json:"start_date"`
-	MustVisit []string `json:"must_visit"`
-	Avoid     []string `json:"avoid"`
+	Days          int      `json:"days"`
+	PlanCount     *int     `json:"plan_count"`
+	BudgetVND     int64    `json:"budget_vnd"`
+	MaxLegMinutes *float64 `json:"max_leg_minutes"`
+	StartDate     string   `json:"start_date"`
+	MustVisit     []string `json:"must_visit"`
+	Avoid         []string `json:"avoid"`
 }
 
 type keepPlanRequest struct {
 	Name string `json:"name"`
+}
+
+func toPlanParametersInput(c *gin.Context) (*usecase.PlanParametersInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	return &usecase.PlanParametersInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID)}, nil
 }
 
 func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
@@ -134,8 +183,8 @@ func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
 	}
 	return &usecase.SuggestPlanInput{
 		UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
-		Days: req.Days, BudgetVND: req.BudgetVND, StartDate: req.StartDate,
-		MustVisit: req.MustVisit, Avoid: req.Avoid,
+		Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
+		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 	}, nil
 }
 
@@ -180,6 +229,130 @@ func toGetPlanInput(c *gin.Context) (*usecase.GetPlanInput, error) {
 
 // ── Output: presenter.
 
+type planParameterValueResponse struct {
+	Value  any    `json:"value"`
+	Source string `json:"source"`
+}
+
+type planParameterNoteResponse struct {
+	Field  string `json:"field"`
+	Value  string `json:"value"`
+	Source string `json:"source"`
+}
+
+type planParameterMemberResponse struct {
+	UserID            string                                `json:"user_id"`
+	Name              string                                `json:"name"`
+	Role              string                                `json:"role"`
+	DeclarationStatus string                                `json:"declaration_status"`
+	Source            string                                `json:"source"`
+	Fields            map[string]planParameterValueResponse `json:"fields"`
+	Notes             []planParameterNoteResponse           `json:"notes"`
+}
+
+type planParameterPlaceResponse struct {
+	PlaceID string `json:"place_id"`
+	Name    string `json:"name"`
+	Source  string `json:"source"`
+}
+
+type planConditionEffectResponse struct {
+	Kind  string `json:"kind"`
+	Level string `json:"level"`
+	Text  string `json:"text"`
+}
+
+type planConditionResponse struct {
+	MemberID   string                        `json:"member_id"`
+	MemberName string                        `json:"member_name"`
+	Quote      string                        `json:"quote"`
+	Label      string                        `json:"label"`
+	Source     string                        `json:"source"`
+	Effects    []planConditionEffectResponse `json:"effects"`
+}
+
+type planParameterMessageResponse struct {
+	Text     string `json:"text"`
+	Quote    string `json:"quote,omitempty"`
+	MemberID string `json:"member_id,omitempty"`
+	PlaceID  string `json:"place_id,omitempty"`
+}
+
+type planParametersResponse struct {
+	Status          string                                `json:"status"`
+	Members         []planParameterMemberResponse         `json:"members"`
+	Fields          map[string]planParameterValueResponse `json:"fields"`
+	RequiredPlaces  []planParameterPlaceResponse          `json:"required_places"`
+	PreferredPlaces []planParameterPlaceResponse          `json:"preferred_places"`
+	Conditions      []planConditionResponse               `json:"conditions"`
+	Warnings        []planParameterMessageResponse        `json:"warnings"`
+	Unapplied       []planParameterMessageResponse        `json:"unapplied"`
+	Conflicts       []planParameterMessageResponse        `json:"conflicts"`
+	MissingFields   []string                              `json:"missing_fields"`
+}
+
+func presentPlanParameters(parameters *usecase.PlanParametersOutput) planParametersResponse {
+	presented := planParametersResponse{
+		Members: []planParameterMemberResponse{}, Fields: map[string]planParameterValueResponse{},
+		RequiredPlaces: []planParameterPlaceResponse{}, PreferredPlaces: []planParameterPlaceResponse{},
+		Conditions: []planConditionResponse{}, Warnings: []planParameterMessageResponse{},
+		Unapplied: []planParameterMessageResponse{}, Conflicts: []planParameterMessageResponse{}, MissingFields: []string{},
+	}
+	if parameters == nil {
+		return presented
+	}
+	presented.Status = parameters.Status
+	presented.MissingFields = append(presented.MissingFields, parameters.MissingFields...)
+	for name, field := range parameters.Fields {
+		presented.Fields[name] = planParameterValueResponse{Value: field.Value, Source: field.Source}
+	}
+	for _, member := range parameters.Members {
+		view := planParameterMemberResponse{
+			UserID: member.UserID, Name: member.Name, Role: string(member.Role),
+			DeclarationStatus: member.DeclarationStatus, Source: member.Source,
+			Fields: map[string]planParameterValueResponse{}, Notes: []planParameterNoteResponse{},
+		}
+		for name, field := range member.Fields {
+			view.Fields[name] = planParameterValueResponse{Value: field.Value, Source: field.Source}
+		}
+		for _, note := range member.Notes {
+			view.Notes = append(view.Notes, planParameterNoteResponse{Field: note.Field, Value: note.Value, Source: note.Source})
+		}
+		presented.Members = append(presented.Members, view)
+	}
+	for _, condition := range parameters.Conditions {
+		view := planConditionResponse{MemberID: condition.MemberID, MemberName: condition.MemberName,
+			Quote: condition.Quote, Label: condition.Label, Source: condition.Source, Effects: []planConditionEffectResponse{}}
+		for _, effect := range condition.Effects {
+			view.Effects = append(view.Effects, planConditionEffectResponse{Kind: effect.Kind, Level: effect.Level, Text: effect.Text})
+		}
+		presented.Conditions = append(presented.Conditions, view)
+	}
+	presented.Warnings = presentParameterMessages(parameters.Warnings)
+	presented.Unapplied = presentParameterMessages(parameters.Unapplied)
+	presented.Conflicts = presentParameterMessages(parameters.Conflicts)
+	for _, place := range parameters.RequiredPlaces {
+		presented.RequiredPlaces = append(presented.RequiredPlaces, planParameterPlaceResponse{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source})
+	}
+	for _, place := range parameters.PreferredPlaces {
+		presented.PreferredPlaces = append(presented.PreferredPlaces, planParameterPlaceResponse{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source})
+	}
+	return presented
+}
+
+func presentParameterMessages(messages []usecase.PlanParameterMessage) []planParameterMessageResponse {
+	presented := make([]planParameterMessageResponse, 0, len(messages))
+	for _, message := range messages {
+		presented = append(presented, planParameterMessageResponse{Text: message.Text, Quote: message.Quote,
+			MemberID: message.MemberID, PlaceID: message.PlaceID})
+	}
+	return presented
+}
+
+func writePlanParameters(c *gin.Context, out *usecase.PlanParametersOutput) {
+	response.OK(c, presentPlanParameters(out))
+}
+
 type planItemResponse struct {
 	Day        int       `json:"day"`
 	Seq        int       `json:"seq"`
@@ -211,11 +384,26 @@ type planResponse struct {
 	EndDate      string            `json:"end_date"`
 	TotalCostVND int64             `json:"total_cost_vnd"`
 	Days         []planDayResponse `json:"days"`
+	Requested    int               `json:"requested,omitempty"`
+	Found        int               `json:"found,omitempty"`
+	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
+	DiversitySatisfied *bool          `json:"diversity_satisfied,omitempty"`
+	Plans              []planResponse `json:"plans,omitempty"`
 }
 
 type planListResponse struct {
 	Plans []planResponse `json:"plans"`
 }
+
+// tripClock shows stored instants on the trip's clock: Postgres hands them back in UTC,
+// and a member (or the assistant) reading "01:00Z" would misread an 08:00 visit.
+var tripClock = func() *time.Location {
+	location, err := time.LoadLocation(common.TripTimeZone)
+	if err != nil {
+		panic(err)
+	}
+	return location
+}()
 
 func presentPlan(plan model.Plan) planResponse {
 	presented := planResponse{
@@ -235,7 +423,7 @@ func presentPlan(plan model.Plan) planResponse {
 		for _, item := range day.Items {
 			presentedDay.Items = append(presentedDay.Items, planItemResponse{
 				Day: day.Day, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-				Category: item.Category, ArriveAt: item.ArriveAt, DepartAt: item.DepartAt,
+				Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
 				EstCostVND: item.EstCostVND,
 			})
 		}
@@ -245,7 +433,15 @@ func presentPlan(plan model.Plan) planResponse {
 }
 
 func writePlan(c *gin.Context, out *usecase.PlanOutput) {
-	response.OK(c, presentPlan(out.Plan))
+	presented := presentPlan(out.Plan)
+	if len(out.Plans) > 0 {
+		presented.Requested, presented.Found = out.Requested, out.Found
+		presented.DiversitySatisfied = &out.DiversitySatisfied
+		for _, plan := range out.Plans {
+			presented.Plans = append(presented.Plans, presentPlan(plan))
+		}
+	}
+	response.OK(c, presented)
 }
 
 func writePlanList(c *gin.Context, out *usecase.ListPlansOutput) {

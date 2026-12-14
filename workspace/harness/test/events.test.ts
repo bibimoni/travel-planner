@@ -52,6 +52,19 @@ test("run errors start the run when necessary and suppress RUN_FINISHED", () => 
   assert.equal(output[1]?.message, "provider down");
 });
 
+test("a suggest_itinerary review form ends the paused run as finished, not cancelled", () => {
+  const settle = (details: unknown) => {
+    const translator = new EventTranslator(ids, 8);
+    translator.translate({
+      type: "tool_execution_end", toolCallId: "s1", toolName: "suggest_itinerary", isError: false,
+      result: { content: [{ type: "text", text: JSON.stringify(details) }], details },
+    } as any);
+    return translator.translate({ type: "agent_settled", aborted: true } as any).at(-1)?.type;
+  };
+  assert.equal(settle({ status: "needs_review", form: { kind: "plan_parameters", questions: [] } }), EventType.RUN_FINISHED);
+  assert.equal(settle({ status: "ready", input: {} }), EventType.RUN_ERROR);
+});
+
 test("history preserves all earlier user and assistant turns in the Pi prompt", () => {
   const prompt = historyPrompt([
     { id: "u1", role: "user", content: "Câu hỏi cũ" },
@@ -67,13 +80,13 @@ test("history preserves all earlier user and assistant turns in the Pi prompt", 
 test("the mounted Harness config parses all durations and limits", async () => {
   const config = await loadConfig(fileURLToPath(new URL("../../../config/harness/config.yaml", import.meta.url)));
   assert.equal(config.model, "kimi-k3.1-pro");
-  assert.equal(config.runTimeoutMs, 120_000);
+  assert.equal(config.runTimeoutMs, 300_000);
   assert.equal(config.flushIntervalMs, 50);
   assert.equal(config.cancelPollIntervalMs, 1_000);
-  assert.equal(config.httpTimeoutMs, 35_000);
-  assert.equal(config.maxConcurrentRuns, 2);
-  assert.equal(config.maxToolCalls, 8);
-  assert.equal((config as typeof config & { askUserMaxQuestions?: number }).askUserMaxQuestions, 3);
+  assert.equal(config.httpTimeoutMs, 70_000);
+  assert.equal(config.maxConcurrentRuns, 10);
+  assert.equal(config.maxToolCalls, 20);
+  assert.equal((config as typeof config & { askUserMaxQuestions?: number }).askUserMaxQuestions, 64);
   assert.equal(config.skillPaths.length, 2);
 });
 

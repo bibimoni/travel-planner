@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -101,6 +102,44 @@ func (uc *UserController) RemoveAvatar() gin.HandlerFunc {
 	return Invoke(toUserProfileInput, uc.uc.RemoveAvatar, writeProfile)
 }
 
+// SavePreferences implements UC-02-0001.
+//
+//	@Summary	Save the caller's global sở thích
+//	@Tags		account
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		preferenceRequest	true	"Preference fields; omitted fields are preserved"
+//	@Success	200		{object}	response.OKBody{data=preferenceResponse}
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/me/preferences [put]
+func (uc *UserController) SavePreferences() gin.HandlerFunc {
+	return Invoke(toPreferenceInput, uc.uc.SavePreferences, writePreferences)
+}
+
+// SaveSettings supports UC-05-0008's declaration settings.
+//
+//	@Summary	Set whether suggestion parameters require confirmation
+//	@Tags		account
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		settingsRequest	true	"Plan suggestion settings"
+//	@Success	200		{object}	response.OKBody{data=settingsResponse}
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.confirm_plan_parameters: REQUIRED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/me/settings [put]
+func (uc *UserController) SaveSettings() gin.HandlerFunc {
+	return Invoke(toSettingsInput, uc.uc.SaveSettings, writeSettings)
+}
+
 type profileEditRequest struct {
 	DisplayName *string `json:"display_name"`
 	Phone       *string `json:"phone"`
@@ -125,6 +164,45 @@ func toUserProfileEditInput(c *gin.Context) (*usecase.UserProfileEditInput, erro
 	}
 	return &usecase.UserProfileEditInput{UserID: principal.UserID,
 		DisplayName: request.DisplayName, Phone: request.Phone}, nil
+}
+
+type preferenceRequest struct {
+	FreeText   *string   `json:"free_text"`
+	PlaceTypes *[]string `json:"place_types"`
+	Activities *[]string `json:"activities"`
+	Avoid      *[]string `json:"avoid"`
+	TravelPace *string   `json:"travel_pace" enums:"relaxed,normal,fast"`
+}
+
+type settingsRequest struct {
+	ConfirmPlanParameters *bool `json:"confirm_plan_parameters" binding:"required"`
+}
+
+func toPreferenceInput(c *gin.Context) (*usecase.PreferenceInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	var request preferenceRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.PreferenceInput{UserID: principal.UserID, FreeText: request.FreeText,
+		PlaceTypes: request.PlaceTypes, Activities: request.Activities, Avoid: request.Avoid,
+		TravelPace: request.TravelPace}, nil
+}
+
+func toSettingsInput(c *gin.Context) (*usecase.SettingsInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	var request settingsRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.SettingsInput{UserID: principal.UserID,
+		ConfirmPlanParameters: *request.ConfirmPlanParameters}, nil
 }
 
 func (uc *UserController) toAvatarInput(c *gin.Context) (*usecase.UserAvatarInput, error) {
@@ -188,4 +266,28 @@ type profileResponse struct {
 func writeProfile(c *gin.Context, out *usecase.UserProfileOutput) {
 	response.OK(c, profileResponse{ID: out.User.ID, Email: out.User.Email,
 		DisplayName: out.User.DisplayName, Phone: out.User.Phone, AvatarURL: out.User.AvatarURL})
+}
+
+type preferenceResponse struct {
+	FreeText    string     `json:"free_text"`
+	PlaceTypes  []string   `json:"place_types"`
+	Activities  []string   `json:"activities"`
+	Avoid       []string   `json:"avoid"`
+	TravelPace  string     `json:"travel_pace"`
+	RespondedAt *time.Time `json:"responded_at"`
+}
+
+type settingsResponse struct {
+	ConfirmPlanParameters bool `json:"confirm_plan_parameters"`
+}
+
+func writePreferences(c *gin.Context, out *usecase.PreferenceOutput) {
+	profile := out.Preferences
+	response.OK(c, preferenceResponse{FreeText: profile.FreeText, PlaceTypes: profile.PlaceTypes,
+		Activities: profile.Activities, Avoid: profile.Avoid, TravelPace: profile.TravelPace,
+		RespondedAt: profile.RespondedAt})
+}
+
+func writeSettings(c *gin.Context, out *usecase.SettingsOutput) {
+	response.OK(c, settingsResponse{ConfirmPlanParameters: out.ConfirmPlanParameters})
 }

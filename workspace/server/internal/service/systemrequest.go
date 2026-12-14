@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
@@ -24,6 +25,8 @@ type SystemRequestService interface {
 	StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error)
 	// LinkPlan records the plan this request produced.
 	LinkPlan(ctx context.Context, requestID, planID string) error
+	SaveConfirmedPlan(ctx context.Context, requestID string, input any, notesFingerprint string) error
+	LatestConfirmedPlan(ctx context.Context, conversationID, senderID, notesFingerprint string) (json.RawMessage, error)
 	SaveAnswer(ctx context.Context, turn AnswerTurn) error
 	Finish(ctx context.Context, p FinishRequestParams) (bool, error)
 }
@@ -83,6 +86,21 @@ func (s *systemRequestService) StoreContextSummary(ctx context.Context, p StoreC
 
 func (s *systemRequestService) OpenFor(ctx context.Context, requestID, senderID, tripID string) (bool, error) {
 	return s.requests.OpenFor(ctx, requestID, senderID, tripID)
+}
+
+func (s *systemRequestService) SaveConfirmedPlan(ctx context.Context, requestID string, input any, notesFingerprint string) error {
+	confirmed, err := json.Marshal(struct {
+		Input            any    `json:"input"`
+		NotesFingerprint string `json:"notes_fingerprint"`
+	}{Input: input, NotesFingerprint: notesFingerprint})
+	if err != nil {
+		return err
+	}
+	return s.requests.SaveConfirmedPlan(ctx, requestID, confirmed)
+}
+
+func (s *systemRequestService) LatestConfirmedPlan(ctx context.Context, conversationID, senderID, notesFingerprint string) (json.RawMessage, error) {
+	return s.requests.LatestConfirmedPlan(ctx, conversationID, senderID, notesFingerprint)
 }
 
 func (s *systemRequestService) StatusIn(ctx context.Context, requestID string, statuses ...model.RequestStatus) (bool, error) {

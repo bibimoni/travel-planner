@@ -78,6 +78,12 @@ func (stubUsers) ReplaceAvatar(context.Context, *usecase.UserAvatarInput) (*usec
 func (stubUsers) RemoveAvatar(context.Context, *usecase.UserProfileInput) (*usecase.UserProfileOutput, error) {
 	return &usecase.UserProfileOutput{}, nil
 }
+func (stubUsers) SavePreferences(context.Context, *usecase.PreferenceInput) (*usecase.PreferenceOutput, error) {
+	return &usecase.PreferenceOutput{}, nil
+}
+func (stubUsers) SaveSettings(context.Context, *usecase.SettingsInput) (*usecase.SettingsOutput, error) {
+	return &usecase.SettingsOutput{}, nil
+}
 
 type stubTrips struct{}
 
@@ -129,8 +135,14 @@ func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (
 
 type stubPlans struct{}
 
+func (stubPlans) Delete(context.Context, *usecase.GetPlanInput) error { return nil }
+
 func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.PlanOutput, error) {
 	return nil, nil
+}
+
+func (stubPlans) Parameters(context.Context, *usecase.PlanParametersInput) (*usecase.PlanParametersOutput, error) {
+	return &usecase.PlanParametersOutput{}, nil
 }
 
 func (stubPlans) Keep(context.Context, *usecase.KeepPlanInput) (*usecase.PlanOutput, error) {

@@ -7,7 +7,7 @@
 #   workspace/tools/openshell-smoke.sh
 #   OPENSHELL_SMOKE_SECONDS=45 workspace/tools/openshell-smoke.sh  # sustained no-restart check
 #
-# Needs `openshell` 0.1.11 on PATH or named by OPENSHELL_CLI.
+# Needs `openshell` 0.1.12 on PATH or named by OPENSHELL_CLI.
 set -uo pipefail
 
 workspace=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -41,8 +41,8 @@ llm_url=$(sed -n 's/^LLM_BASE_URL=//p' "$workspace/.env" | tail -1)
 # A prefix is enough to find the secret on disk, and short enough not to leak it.
 key_prefix=$(sed -n 's/^LLM_API_KEY=//p' "$workspace/.env" | tail -1 | cut -c1-12)
 
-# Two 0.1.11 gateways on one Docker socket stop each other's sandboxes after supervisor timeouts.
-gateway_count=$(docker ps --filter ancestor=quay.io/ai-openshell/gateway:0.1.11 --format '{{.Names}}' 2>/dev/null | wc -l | tr -d ' ')
+# Two 0.1.12 gateways on one Docker socket stop each other's sandboxes after supervisor timeouts.
+gateway_count=$(docker ps --filter ancestor=quay.io/ai-openshell/gateway:0.1.12 --format '{{.Names}}' 2>/dev/null | wc -l | tr -d ' ')
 check "one gateway owns this Docker replica" 1 "$gateway_count"
 
 # 1. Allowed destinations, through the OpenShell proxy.

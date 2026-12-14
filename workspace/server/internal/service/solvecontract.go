@@ -35,15 +35,18 @@ const (
 // SolveOutput is one entry of the worker's result list; Gin collects it and fills the
 // plan row from it.
 type SolveOutput struct {
-	Schema     string                 `json:"schema"`
-	PlanID     string                 `json:"plan_id"`
-	Status     SolverStatus           `json:"status"`
-	Reason     *string                `json:"reason"`
-	Constraint *string                `json:"constraint,omitempty"`
-	Detail     *string                `json:"detail,omitempty"`
-	Relax      []model.PlanRelaxation `json:"relax,omitempty"`
-	Plans      []SolvedPlan           `json:"plans"`
-	Metadata   SolverRunMetadata      `json:"metadata"`
+	Schema             string                 `json:"schema"`
+	PlanID             string                 `json:"plan_id"`
+	Status             SolverStatus           `json:"status"`
+	Reason             *string                `json:"reason"`
+	Constraint         *string                `json:"constraint,omitempty"`
+	Detail             *string                `json:"detail,omitempty"`
+	Relax              []model.PlanRelaxation `json:"relax,omitempty"`
+	Plans              []SolvedPlan           `json:"plans"`
+	Requested          int                    `json:"requested"`
+	Found              int                    `json:"found"`
+	DiversitySatisfied bool                   `json:"diversity_satisfied"`
+	Metadata           SolverRunMetadata      `json:"metadata"`
 }
 
 type SolvedPlan struct {

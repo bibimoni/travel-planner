@@ -36,6 +36,23 @@ definitions:
       type:
         type: string
     type: object
+  controller.agentPlanResponse:
+    properties:
+      days:
+        items:
+          $ref: '#/definitions/controller.planDayResponse'
+        type: array
+      end_date:
+        type: string
+      plan_id:
+        type: string
+      start_date:
+        type: string
+      title:
+        type: string
+      total_cost_vnd:
+        type: integer
+    type: object
   controller.agentReadyInputResponse:
     properties:
       avoid:
@@ -46,10 +63,19 @@ definitions:
         type: integer
       days:
         type: integer
+      external_factors:
+        additionalProperties: {}
+        type: object
+      inferred:
+        $ref: '#/definitions/usecase.AgentInferred'
+      max_leg_minutes:
+        type: number
       must_visit:
         items:
           type: string
         type: array
+      plan_count:
+        type: integer
       start_date:
         type: string
     type: object
@@ -63,45 +89,98 @@ definitions:
         type: integer
       check:
         type: boolean
+      confirmed:
+        type: boolean
       days:
         type: integer
+      external_factors:
+        additionalProperties: {}
+        type: object
+      inferred:
+        $ref: '#/definitions/usecase.AgentInferred'
+      max_leg_minutes:
+        type: number
       must_visit:
         items:
           type: string
         type: array
+      plan_count:
+        type: integer
       start_date:
         type: string
     type: object
   controller.agentSuggestResponse:
     properties:
+      conditions:
+        items:
+          $ref: '#/definitions/controller.planConditionResponse'
+        type: array
+      conflicts:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
       days:
         items:
           $ref: '#/definitions/controller.planDayResponse'
         type: array
       detail:
         type: string
+      diversity_satisfied:
+        description: A pointer keeps the shortfall's false visible while other outcomes
+          omit it.
+        type: boolean
       end_date:
         type: string
       errors:
         items:
           $ref: '#/definitions/controller.agentFieldErrorResponse'
         type: array
+      fields:
+        additionalProperties:
+          $ref: '#/definitions/controller.planParameterValueResponse'
+        type: object
+      form:
+        $ref: '#/definitions/model.AskUserCall'
+      found:
+        type: integer
       input:
         $ref: '#/definitions/controller.agentReadyInputResponse'
       known:
         additionalProperties: {}
         type: object
+      members:
+        items:
+          $ref: '#/definitions/controller.planParameterMemberResponse'
+        type: array
       missing:
         items:
           $ref: '#/definitions/controller.agentMissingFieldResponse'
         type: array
+      missing_fields:
+        items:
+          type: string
+        type: array
       plan_id:
         type: string
+      plans:
+        items:
+          $ref: '#/definitions/controller.agentPlanResponse'
+        type: array
+      preferred_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
+        type: array
       reason:
         type: string
       relax:
         items:
           $ref: '#/definitions/model.PlanRelaxation'
+        type: array
+      requested:
+        type: integer
+      required_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
         type: array
       start_date:
         type: string
@@ -111,6 +190,14 @@ definitions:
         type: string
       total_cost_vnd:
         type: integer
+      unapplied:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
+      warnings:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
     type: object
   controller.authResponse:
     properties:
@@ -152,6 +239,99 @@ definitions:
         type: string
     required:
     - name
+    type: object
+  controller.declarationDateRequest:
+    properties:
+      end_date:
+        type: string
+      start_date:
+        type: string
+    type: object
+  controller.declarationDateResponse:
+    properties:
+      end_date:
+        example: "2027-01-15"
+        type: string
+      start_date:
+        example: "2027-01-10"
+        type: string
+    type: object
+  controller.declarationRequest:
+    properties:
+      budget_max:
+        type: integer
+      condition:
+        type: string
+      constraints:
+        type: string
+      dates:
+        items:
+          $ref: '#/definitions/controller.declarationDateRequest'
+        type: array
+      preferred_place_ids:
+        items:
+          type: string
+        type: array
+      required_place_ids:
+        items:
+          type: string
+        type: array
+      shared_fields:
+        items:
+          type: string
+        type: array
+      status:
+        enum:
+        - draft
+        - confirmed
+        type: string
+    type: object
+  controller.declarationResponse:
+    properties:
+      activities:
+        items:
+          type: string
+        type: array
+      avoid:
+        items:
+          type: string
+        type: array
+      budget_max:
+        type: integer
+      condition:
+        type: string
+      confirmed_at:
+        type: string
+      constraints:
+        type: string
+      dates:
+        items:
+          $ref: '#/definitions/controller.declarationDateResponse'
+        type: array
+      place_types:
+        items:
+          type: string
+        type: array
+      preferred_place_ids:
+        items:
+          type: string
+        type: array
+      required_place_ids:
+        items:
+          type: string
+        type: array
+      shared_fields:
+        items:
+          type: string
+        type: array
+      status:
+        $ref: '#/definitions/model.RequirementStatus'
+      travel_pace:
+        type: string
+      trip_id:
+        type: string
+      user_id:
+        type: string
     type: object
   controller.faqResponse:
     properties:
@@ -349,6 +529,32 @@ definitions:
       type:
         type: string
     type: object
+  controller.planConditionEffectResponse:
+    properties:
+      kind:
+        type: string
+      level:
+        type: string
+      text:
+        type: string
+    type: object
+  controller.planConditionResponse:
+    properties:
+      effects:
+        items:
+          $ref: '#/definitions/controller.planConditionEffectResponse'
+        type: array
+      label:
+        type: string
+      member_id:
+        type: string
+      member_name:
+        type: string
+      quote:
+        type: string
+      source:
+        type: string
+    type: object
   controller.planDayResponse:
     properties:
       day:
@@ -388,14 +594,117 @@ definitions:
           $ref: '#/definitions/controller.planResponse'
         type: array
     type: object
+  controller.planParameterMemberResponse:
+    properties:
+      declaration_status:
+        type: string
+      fields:
+        additionalProperties:
+          $ref: '#/definitions/controller.planParameterValueResponse'
+        type: object
+      name:
+        type: string
+      notes:
+        items:
+          $ref: '#/definitions/controller.planParameterNoteResponse'
+        type: array
+      role:
+        type: string
+      source:
+        type: string
+      user_id:
+        type: string
+    type: object
+  controller.planParameterMessageResponse:
+    properties:
+      member_id:
+        type: string
+      place_id:
+        type: string
+      quote:
+        type: string
+      text:
+        type: string
+    type: object
+  controller.planParameterNoteResponse:
+    properties:
+      field:
+        type: string
+      source:
+        type: string
+      value:
+        type: string
+    type: object
+  controller.planParameterPlaceResponse:
+    properties:
+      name:
+        type: string
+      place_id:
+        type: string
+      source:
+        type: string
+    type: object
+  controller.planParameterValueResponse:
+    properties:
+      source:
+        type: string
+      value: {}
+    type: object
+  controller.planParametersResponse:
+    properties:
+      conditions:
+        items:
+          $ref: '#/definitions/controller.planConditionResponse'
+        type: array
+      conflicts:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
+      fields:
+        additionalProperties:
+          $ref: '#/definitions/controller.planParameterValueResponse'
+        type: object
+      members:
+        items:
+          $ref: '#/definitions/controller.planParameterMemberResponse'
+        type: array
+      missing_fields:
+        items:
+          type: string
+        type: array
+      preferred_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
+        type: array
+      required_places:
+        items:
+          $ref: '#/definitions/controller.planParameterPlaceResponse'
+        type: array
+      status:
+        type: string
+      unapplied:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
+      warnings:
+        items:
+          $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
+    type: object
   controller.planResponse:
     properties:
       days:
         items:
           $ref: '#/definitions/controller.planDayResponse'
         type: array
+      diversity_satisfied:
+        description: A pointer keeps the shortfall's false visible while non-suggest
+          responses omit it.
+        type: boolean
       end_date:
         type: string
+      found:
+        type: integer
       id:
         type: string
       kept_at:
@@ -404,8 +713,14 @@ definitions:
         type: string
       kept_by_name:
         type: string
+      plans:
+        items:
+          $ref: '#/definitions/controller.planResponse'
+        type: array
       request_id:
         type: string
+      requested:
+        type: integer
       start_date:
         type: string
       status:
@@ -415,6 +730,50 @@ definitions:
       total_cost_vnd:
         type: integer
       trip_id:
+        type: string
+    type: object
+  controller.preferenceRequest:
+    properties:
+      activities:
+        items:
+          type: string
+        type: array
+      avoid:
+        items:
+          type: string
+        type: array
+      free_text:
+        type: string
+      place_types:
+        items:
+          type: string
+        type: array
+      travel_pace:
+        enum:
+        - relaxed
+        - normal
+        - fast
+        type: string
+    type: object
+  controller.preferenceResponse:
+    properties:
+      activities:
+        items:
+          type: string
+        type: array
+      avoid:
+        items:
+          type: string
+        type: array
+      free_text:
+        type: string
+      place_types:
+        items:
+          type: string
+        type: array
+      responded_at:
+        type: string
+      travel_pace:
         type: string
     type: object
   controller.profileEditRequest:
@@ -492,6 +851,18 @@ definitions:
       id:
         type: string
     type: object
+  controller.settingsRequest:
+    properties:
+      confirm_plan_parameters:
+        type: boolean
+    required:
+    - confirm_plan_parameters
+    type: object
+  controller.settingsResponse:
+    properties:
+      confirm_plan_parameters:
+        type: boolean
+    type: object
   controller.suggestPlanRequest:
     properties:
       avoid:
@@ -502,10 +873,14 @@ definitions:
         type: integer
       days:
         type: integer
+      max_leg_minutes:
+        type: number
       must_visit:
         items:
           type: string
         type: array
+      plan_count:
+        type: integer
       start_date:
         type: string
     type: object
@@ -614,6 +989,88 @@ definitions:
       id:
         type: string
     type: object
+  model.AskUserCall:
+    properties:
+      conflicts:
+        items:
+          $ref: '#/definitions/model.AskUserNotice'
+        type: array
+      kind:
+        type: string
+      places:
+        items:
+          $ref: '#/definitions/model.AskUserPlace'
+        type: array
+      questions:
+        items:
+          $ref: '#/definitions/model.AskUserQuestion'
+        type: array
+      reason:
+        type: string
+      unapplied:
+        items:
+          $ref: '#/definitions/model.AskUserNotice'
+        type: array
+      warnings:
+        items:
+          $ref: '#/definitions/model.AskUserNotice'
+        type: array
+    type: object
+  model.AskUserNotice:
+    properties:
+      quote:
+        type: string
+      text:
+        type: string
+    type: object
+  model.AskUserOption:
+    properties:
+      label:
+        type: string
+      value:
+        type: string
+    type: object
+  model.AskUserPlace:
+    properties:
+      name:
+        type: string
+      place_id:
+        type: string
+      preferred:
+        type: boolean
+      required:
+        type: boolean
+      source:
+        type: string
+      source_label:
+        type: string
+    type: object
+  model.AskUserQuestion:
+    properties:
+      id:
+        type: string
+      max:
+        type: number
+      min:
+        type: number
+      options:
+        items:
+          $ref: '#/definitions/model.AskUserOption'
+        type: array
+      prompt:
+        type: string
+      read_only:
+        type: boolean
+      required:
+        type: boolean
+      source:
+        type: string
+      source_label:
+        type: string
+      type:
+        type: string
+      value: {}
+    type: object
   model.InvalidFields:
     additionalProperties:
       $ref: '#/definitions/model.Rule'
@@ -627,6 +1084,14 @@ definitions:
       to:
         type: integer
     type: object
+  model.RequirementStatus:
+    enum:
+    - draft
+    - confirmed
+    type: string
+    x-enum-varnames:
+    - RequirementDraft
+    - RequirementConfirmed
   model.Rule:
     enum:
     - REQUIRED
@@ -665,6 +1130,75 @@ definitions:
       success:
         example: true
         type: boolean
+    type: object
+  service.ConditionEffect:
+    properties:
+      hours:
+        items:
+          type: integer
+        type: array
+      kind:
+        type: string
+      level:
+        type: string
+      match:
+        $ref: '#/definitions/service.ConditionMatch'
+      value:
+        type: number
+      when:
+        $ref: '#/definitions/service.ConditionWhen'
+      why:
+        type: string
+    type: object
+  service.ConditionMatch:
+    properties:
+      tags_any:
+        items:
+          type: string
+        type: array
+    type: object
+  service.ConditionMember:
+    properties:
+      conditions:
+        items:
+          $ref: '#/definitions/service.MemberCondition'
+        type: array
+      member:
+        type: string
+    type: object
+  service.ConditionNote:
+    properties:
+      quote:
+        type: string
+      why:
+        type: string
+    type: object
+  service.ConditionWhen:
+    properties:
+      factor:
+        type: string
+    type: object
+  service.MemberCondition:
+    properties:
+      effects:
+        items:
+          $ref: '#/definitions/service.ConditionEffect'
+        type: array
+      label:
+        type: string
+      quote:
+        type: string
+    type: object
+  usecase.AgentInferred:
+    properties:
+      members:
+        items:
+          $ref: '#/definitions/service.ConditionMember'
+        type: array
+      unapplied:
+        items:
+          $ref: '#/definitions/service.ConditionNote'
+        type: array
     type: object
 info:
   contact: {}
@@ -1607,6 +2141,54 @@ paths:
       summary: Change or set a password and revoke other sessions
       tags:
       - account
+  /api/v1/me/preferences:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Preference fields; omitted fields are preserved
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.preferenceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.preferenceResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Save the caller's global sở thích
+      tags:
+      - account
   /api/v1/me/sessions:
     get:
       produces:
@@ -1678,6 +2260,54 @@ paths:
       security:
       - BearerAuth: []
       summary: End one of the caller's login sessions
+      tags:
+      - account
+  /api/v1/me/settings:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Plan suggestion settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.settingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.settingsResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.confirm_plan_parameters: REQUIRED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Set whether suggestion parameters require confirmation
       tags:
       - account
   /api/v1/notifications:
@@ -2057,6 +2687,51 @@ paths:
       summary: Add a member directly (temporary, replaced by lời mời)
       tags:
       - trips
+  /api/v1/trips/{trip_id}/plan-parameters:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planParametersResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Read the trip's current suggestion parameters
+      tags:
+      - plans
   /api/v1/trips/{trip_id}/plans:
     get:
       parameters:
@@ -2107,6 +2782,52 @@ paths:
       tags:
       - plans
   /api/v1/trips/{trip_id}/plans/{plan_id}:
+    delete:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Plan id (UUID)
+        in: path
+        name: plan_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED; FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; PLAN_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; PLAN_SCHEDULED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Delete a kept itinerary option
+      tags:
+      - plans
     get:
       parameters:
       - description: Trip id (UUID)
@@ -2271,7 +2992,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
         "422":
           description: 'INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd:
-            REQUIRED; errors.start_date: INVALID_FORMAT'
+            REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
@@ -2287,6 +3008,67 @@ paths:
       summary: Ask the solver for itinerary options for the trip
       tags:
       - plans
+  /api/v1/trips/{trip_id}/requirements/me:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Fields to save; omitted fields are preserved
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.declarationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Declare or update the caller's requirements for one chuyến đi
+      tags:
+      - trips
   /api/v1/trips/{trip_id}/system-requests:
     get:
       parameters:

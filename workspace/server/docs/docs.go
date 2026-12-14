@@ -1533,6 +1533,86 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/me/preferences": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Save the caller's global sở thích",
+                "parameters": [
+                    {
+                        "description": "Preference fields; omitted fields are preserved",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.preferenceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.preferenceResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/me/sessions": {
             "get": {
                 "security": [
@@ -1640,6 +1720,86 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me/settings": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Set whether suggestion parameters require confirmation",
+                "parameters": [
+                    {
+                        "description": "Plan suggestion settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.settingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.settingsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.confirm_plan_parameters: REQUIRED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -2276,6 +2436,81 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plan-parameters": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Read the trip's current suggestion parameters",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.planParametersResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plans": {
             "get": {
                 "security": [
@@ -2442,7 +2677,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT",
+                        "description": "INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -2525,6 +2760,77 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Delete a kept itinerary option",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan id (UUID)",
+                        "name": "plan_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED; FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; PLAN_SCHEDULED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -2636,6 +2942,105 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT; errors.name: TOO_LONG; errors.plan_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/requirements/me": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Declare or update the caller's requirements for one chuyến đi",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to save; omitted fields are preserved",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.declarationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3348,6 +3753,32 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.agentPlanResponse": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planDayResponse"
+                    }
+                },
+                "end_date": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "total_cost_vnd": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.agentReadyInputResponse": {
             "type": "object",
             "properties": {
@@ -3363,11 +3794,24 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "external_factors": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "inferred": {
+                    "$ref": "#/definitions/usecase.AgentInferred"
+                },
+                "max_leg_minutes": {
+                    "type": "number"
+                },
                 "must_visit": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "plan_count": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
@@ -3389,14 +3833,30 @@ const docTemplate = `{
                 "check": {
                     "type": "boolean"
                 },
+                "confirmed": {
+                    "type": "boolean"
+                },
                 "days": {
                     "type": "integer"
+                },
+                "external_factors": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "inferred": {
+                    "$ref": "#/definitions/usecase.AgentInferred"
+                },
+                "max_leg_minutes": {
+                    "type": "number"
                 },
                 "must_visit": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "plan_count": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
@@ -3406,6 +3866,18 @@ const docTemplate = `{
         "controller.agentSuggestResponse": {
             "type": "object",
             "properties": {
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planConditionResponse"
+                    }
+                },
+                "conflicts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
                 "days": {
                     "type": "array",
                     "items": {
@@ -3414,6 +3886,10 @@ const docTemplate = `{
                 },
                 "detail": {
                     "type": "string"
+                },
+                "diversity_satisfied": {
+                    "description": "A pointer keeps the shortfall's false visible while other outcomes omit it.",
+                    "type": "boolean"
                 },
                 "end_date": {
                     "type": "string"
@@ -3424,6 +3900,18 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.agentFieldErrorResponse"
                     }
                 },
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/controller.planParameterValueResponse"
+                    }
+                },
+                "form": {
+                    "$ref": "#/definitions/model.AskUserCall"
+                },
+                "found": {
+                    "type": "integer"
+                },
                 "input": {
                     "$ref": "#/definitions/controller.agentReadyInputResponse"
                 },
@@ -3431,14 +3919,38 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": {}
                 },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMemberResponse"
+                    }
+                },
                 "missing": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.agentMissingFieldResponse"
                     }
                 },
+                "missing_fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "plan_id": {
                     "type": "string"
+                },
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentPlanResponse"
+                    }
+                },
+                "preferred_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
+                    }
                 },
                 "reason": {
                     "type": "string"
@@ -3447,6 +3959,15 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/model.PlanRelaxation"
+                    }
+                },
+                "requested": {
+                    "type": "integer"
+                },
+                "required_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
                     }
                 },
                 "start_date": {
@@ -3460,6 +3981,18 @@ const docTemplate = `{
                 },
                 "total_cost_vnd": {
                     "type": "integer"
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
                 }
             }
         },
@@ -3522,6 +4055,146 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.declarationDateRequest": {
+            "type": "object",
+            "properties": {
+                "end_date": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.declarationDateResponse": {
+            "type": "object",
+            "properties": {
+                "end_date": {
+                    "type": "string",
+                    "example": "2027-01-15"
+                },
+                "start_date": {
+                    "type": "string",
+                    "example": "2027-01-10"
+                }
+            }
+        },
+        "controller.declarationRequest": {
+            "type": "object",
+            "properties": {
+                "budget_max": {
+                    "type": "integer"
+                },
+                "condition": {
+                    "type": "string"
+                },
+                "constraints": {
+                    "type": "string"
+                },
+                "dates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.declarationDateRequest"
+                    }
+                },
+                "preferred_place_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "required_place_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "shared_fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "draft",
+                        "confirmed"
+                    ]
+                }
+            }
+        },
+        "controller.declarationResponse": {
+            "type": "object",
+            "properties": {
+                "activities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "avoid": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "budget_max": {
+                    "type": "integer"
+                },
+                "condition": {
+                    "type": "string"
+                },
+                "confirmed_at": {
+                    "type": "string"
+                },
+                "constraints": {
+                    "type": "string"
+                },
+                "dates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.declarationDateResponse"
+                    }
+                },
+                "place_types": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "preferred_place_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "required_place_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "shared_fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "$ref": "#/definitions/model.RequirementStatus"
+                },
+                "travel_pace": {
+                    "type": "string"
+                },
+                "trip_id": {
+                    "type": "string"
+                },
+                "user_id": {
                     "type": "string"
                 }
             }
@@ -3829,6 +4502,46 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.planConditionEffectResponse": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "level": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planConditionResponse": {
+            "type": "object",
+            "properties": {
+                "effects": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planConditionEffectResponse"
+                    }
+                },
+                "label": {
+                    "type": "string"
+                },
+                "member_id": {
+                    "type": "string"
+                },
+                "member_name": {
+                    "type": "string"
+                },
+                "quote": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.planDayResponse": {
             "type": "object",
             "properties": {
@@ -3889,6 +4602,154 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.planParameterMemberResponse": {
+            "type": "object",
+            "properties": {
+                "declaration_status": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/controller.planParameterValueResponse"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterNoteResponse"
+                    }
+                },
+                "role": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planParameterMessageResponse": {
+            "type": "object",
+            "properties": {
+                "member_id": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "quote": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planParameterNoteResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planParameterPlaceResponse": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.planParameterValueResponse": {
+            "type": "object",
+            "properties": {
+                "source": {
+                    "type": "string"
+                },
+                "value": {}
+            }
+        },
+        "controller.planParametersResponse": {
+            "type": "object",
+            "properties": {
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planConditionResponse"
+                    }
+                },
+                "conflicts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/controller.planParameterValueResponse"
+                    }
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMemberResponse"
+                    }
+                },
+                "missing_fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "preferred_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
+                    }
+                },
+                "required_places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterPlaceResponse"
+                    }
+                },
+                "status": {
+                    "type": "string"
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                }
+            }
+        },
         "controller.planResponse": {
             "type": "object",
             "properties": {
@@ -3898,8 +4759,15 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planDayResponse"
                     }
                 },
+                "diversity_satisfied": {
+                    "description": "A pointer keeps the shortfall's false visible while non-suggest responses omit it.",
+                    "type": "boolean"
+                },
                 "end_date": {
                     "type": "string"
+                },
+                "found": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "string"
@@ -3913,8 +4781,17 @@ const docTemplate = `{
                 "kept_by_name": {
                     "type": "string"
                 },
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planResponse"
+                    }
+                },
                 "request_id": {
                     "type": "string"
+                },
+                "requested": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
@@ -3929,6 +4806,72 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "trip_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.preferenceRequest": {
+            "type": "object",
+            "properties": {
+                "activities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "avoid": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "free_text": {
+                    "type": "string"
+                },
+                "place_types": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "travel_pace": {
+                    "type": "string",
+                    "enum": [
+                        "relaxed",
+                        "normal",
+                        "fast"
+                    ]
+                }
+            }
+        },
+        "controller.preferenceResponse": {
+            "type": "object",
+            "properties": {
+                "activities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "avoid": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "free_text": {
+                    "type": "string"
+                },
+                "place_types": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "responded_at": {
+                    "type": "string"
+                },
+                "travel_pace": {
                     "type": "string"
                 }
             }
@@ -4046,6 +4989,25 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.settingsRequest": {
+            "type": "object",
+            "required": [
+                "confirm_plan_parameters"
+            ],
+            "properties": {
+                "confirm_plan_parameters": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "controller.settingsResponse": {
+            "type": "object",
+            "properties": {
+                "confirm_plan_parameters": {
+                    "type": "boolean"
+                }
+            }
+        },
         "controller.suggestPlanRequest": {
             "type": "object",
             "properties": {
@@ -4061,11 +5023,17 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "max_leg_minutes": {
+                    "type": "number"
+                },
                 "must_visit": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "plan_count": {
+                    "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
@@ -4232,6 +5200,131 @@ const docTemplate = `{
                 }
             }
         },
+        "model.AskUserCall": {
+            "type": "object",
+            "properties": {
+                "conflicts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserNotice"
+                    }
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserPlace"
+                    }
+                },
+                "questions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserQuestion"
+                    }
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserNotice"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserNotice"
+                    }
+                }
+            }
+        },
+        "model.AskUserNotice": {
+            "type": "object",
+            "properties": {
+                "quote": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.AskUserOption": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.AskUserPlace": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "preferred": {
+                    "type": "boolean"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_label": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.AskUserQuestion": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "max": {
+                    "type": "number"
+                },
+                "min": {
+                    "type": "number"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AskUserOption"
+                    }
+                },
+                "prompt": {
+                    "type": "string"
+                },
+                "read_only": {
+                    "type": "boolean"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_label": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "value": {}
+            }
+        },
         "model.InvalidFields": {
             "type": "object",
             "additionalProperties": {
@@ -4251,6 +5344,17 @@ const docTemplate = `{
                     "type": "integer"
                 }
             }
+        },
+        "model.RequirementStatus": {
+            "type": "string",
+            "enum": [
+                "draft",
+                "confirmed"
+            ],
+            "x-enum-varnames": [
+                "RequirementDraft",
+                "RequirementConfirmed"
+            ]
         },
         "model.Rule": {
             "type": "string",
@@ -4300,6 +5404,113 @@ const docTemplate = `{
                 "success": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "service.ConditionEffect": {
+            "type": "object",
+            "properties": {
+                "hours": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "level": {
+                    "type": "string"
+                },
+                "match": {
+                    "$ref": "#/definitions/service.ConditionMatch"
+                },
+                "value": {
+                    "type": "number"
+                },
+                "when": {
+                    "$ref": "#/definitions/service.ConditionWhen"
+                },
+                "why": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.ConditionMatch": {
+            "type": "object",
+            "properties": {
+                "tags_any": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "service.ConditionMember": {
+            "type": "object",
+            "properties": {
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.MemberCondition"
+                    }
+                },
+                "member": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.ConditionNote": {
+            "type": "object",
+            "properties": {
+                "quote": {
+                    "type": "string"
+                },
+                "why": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.ConditionWhen": {
+            "type": "object",
+            "properties": {
+                "factor": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.MemberCondition": {
+            "type": "object",
+            "properties": {
+                "effects": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.ConditionEffect"
+                    }
+                },
+                "label": {
+                    "type": "string"
+                },
+                "quote": {
+                    "type": "string"
+                }
+            }
+        },
+        "usecase.AgentInferred": {
+            "type": "object",
+            "properties": {
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.ConditionMember"
+                    }
+                },
+                "unapplied": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.ConditionNote"
+                    }
                 }
             }
         }

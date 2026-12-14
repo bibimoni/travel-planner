@@ -2,6 +2,7 @@
 """Exercise the public Nginx path with a real Harness, LLM, worker, and kept plan."""
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -70,16 +71,19 @@ def wait_http(url: str, seconds: int = 120) -> None:
     raise AssertionError(f"{url} did not become ready: {last}")
 
 
-def run_agent_input(text: str) -> dict:
-    return {
+def run_agent_input(text: str | None, answer: dict | None = None) -> dict:
+    body = {
         "threadId": "full-stack-smoke", "runId": "",
-        "messages": [{"id": f"user-{uuid.uuid4()}", "role": "user", "content": text}],
+        "messages": [{"id": f"user-{uuid.uuid4()}", "role": "user", "content": text}] if text else [],
         "tools": [], "context": [], "state": {}, "forwardedProps": {},
     }
+    if answer:
+        body["answer"] = answer
+    return body
 
 
-def ask(base: str, token: str, trip_id: str, text: str) -> tuple[str, list[dict]]:
-    status, raw = http("POST", f"{base}/api/v1/trips/{trip_id}/system-requests", run_agent_input(text), token)
+def ask(base: str, token: str, trip_id: str, text: str | None, answer: dict | None = None) -> tuple[str, list[dict]]:
+    status, raw = http("POST", f"{base}/api/v1/trips/{trip_id}/system-requests", run_agent_input(text, answer), token)
     if status != 200:
         raise AssertionError(f"system request failed with HTTP {status}: {raw[:1000]}")
     events = []
@@ -92,6 +96,7 @@ def ask(base: str, token: str, trip_id: str, text: str) -> tuple[str, list[dict]
 def summarize_events(events: list[dict]) -> tuple[str, list[dict]]:
     answers: dict[str, list[str]] = {}
     names: dict[str, str] = {}
+    form_args: dict[str, list[str]] = {}
     plan_id = None
     terminal = None
     for event in events:
@@ -100,13 +105,16 @@ def summarize_events(events: list[dict]) -> tuple[str, list[dict]]:
             answers.setdefault(event["messageId"], []).append(event.get("delta", ""))
         elif kind == "TOOL_CALL_START":
             names[event["toolCallId"]] = event.get("toolCallName", "")
+        elif kind == "TOOL_CALL_ARGS" and names.get(event.get("toolCallId", "")) == "ask_user":
+            form_args.setdefault(event["toolCallId"], []).append(event.get("delta", ""))
         elif kind == "TOOL_CALL_RESULT":
             call_id = event.get("toolCallId", "")
             if names.get(call_id) == "suggest_itinerary":
                 content = event.get("content", "")
                 try:
                     result = json.loads(content) if isinstance(content, str) else content
-                    plan_id = result.get("plan_id") or plan_id
+                    plans = result.get("plans") or []
+                    plan_id = result.get("plan_id") or (plans[0].get("plan_id") if plans else None) or plan_id
                 except (json.JSONDecodeError, AttributeError):
                     pass
         elif kind in ("RUN_FINISHED", "RUN_ERROR"):
@@ -114,10 +122,15 @@ def summarize_events(events: list[dict]) -> tuple[str, list[dict]]:
     if not terminal or terminal["type"] != "RUN_FINISHED":
         raise AssertionError(f"run did not complete: {terminal or events[-3:]}")
     answer = "\n".join("".join(parts) for parts in answers.values()).strip()
-    if not answer:
-        raise AssertionError("run completed without an assistant answer")
+    form = None
+    if form_args:
+        call_id, parts = list(form_args.items())[-1]
+        form = {"tool_call_id": call_id, "args": json.loads("".join(parts))}
+    if not answer and not form:
+        raise AssertionError("run completed without an assistant answer or a form")
     transcript = {
-        "answer": answer,
+        "answer": answer or f"(form: {form['args'].get('kind', 'ask_user')})",
+        "form": form,
         "tools": sorted(set(names.values())),
         "plan_id": plan_id,
         "event_count": len(events),
@@ -196,13 +209,27 @@ def smoke(args) -> None:
         _, free_runs = ask(base, token, trip_id, free_question)
         print_run("FREE QUESTION (Nginx → Gin → sandboxed Harness → LLM)", free_question, free_runs[0])
 
+        start_date = (datetime.date.today() + datetime.timedelta(days=7)).isoformat()
         planning_question = (
-            "Gợi ý phương án 2 ngày ở Hoàn Kiếm, mỗi ngày 08:00 đến 20:00, "
-            "ngân sách 1500000 VND. Bắt buộc dùng suggest_itinerary và trình bày kết quả từ solver."
+            f"Gợi ý giúp mình lịch trình 2 ngày ở Hoàn Kiếm bắt đầu {start_date}, "
+            "mỗi ngày đi từ 8 giờ sáng đến 8 giờ tối, ngân sách 1,5 triệu."
         )
         _, planning_runs = ask(base, token, trip_id, planning_question)
         planning = planning_runs[0]
         print_run("PLANNING REQUEST (Nginx → Harness → Gin tool → worker → solver)", planning_question, planning)
+        # Since plan-request ticket 07 the sender confirms tham số gợi ý first: accept the prefilled form.
+        for _ in range(2):
+            form = planning["form"]
+            if planning["plan_id"] or not form:
+                break
+            questions = form["args"].get("questions", [])
+            answers = {q["id"]: q["value"] for q in questions if not q.get("read_only") and q.get("value") is not None}
+            for q in questions:
+                if q.get("required") and q["id"] not in answers and q.get("type") == "date":
+                    answers[q["id"]] = start_date
+            _, planning_runs = ask(base, token, trip_id, None, {"tool_call_id": form["tool_call_id"], "answers": answers})
+            planning = planning_runs[0]
+            print_run(f"FORM ANSWER ({form['args'].get('kind', 'ask_user')}, {len(answers)} prefilled values)", "(xác nhận)", planning)
         plan_id = planning["plan_id"]
         if not plan_id:
             raise AssertionError("suggest_itinerary returned no plan_id in its AG-UI tool result")
@@ -237,6 +264,20 @@ def self_test() -> None:
     assert answer == "Hà Nội"
     assert runs[0]["plan_id"] == "plan-1"
     assert runs[0]["tools"] == ["suggest_itinerary"]
+    _, form_runs = summarize_events([
+        {"type": "TOOL_CALL_START", "toolCallId": "f1", "toolCallName": "ask_user"},
+        {"type": "TOOL_CALL_ARGS", "toolCallId": "f1", "delta": '{"kind":"plan_parameters",'},
+        {"type": "TOOL_CALL_ARGS", "toolCallId": "f1", "delta": '"questions":[]}'},
+        {"type": "RUN_FINISHED", "runId": "r2"},
+    ])
+    assert form_runs[0]["form"] == {"tool_call_id": "f1", "args": {"kind": "plan_parameters", "questions": []}}
+    _, multi_runs = summarize_events([
+        {"type": "TOOL_CALL_START", "toolCallId": "t2", "toolCallName": "suggest_itinerary"},
+        {"type": "TOOL_CALL_RESULT", "toolCallId": "t2", "content": '{"plans":[{"plan_id":"plan-2"}]}'},
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "m2", "delta": "tìm được 1/1"},
+        {"type": "RUN_FINISHED", "runId": "r3"},
+    ])
+    assert multi_runs[0]["plan_id"] == "plan-2"
     try:
         summarize_events([{"type": "RUN_ERROR", "message": "timeout"}])
     except AssertionError:

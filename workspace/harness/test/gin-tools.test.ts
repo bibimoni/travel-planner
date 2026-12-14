@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { resolve } from "node:path";
 import test from "node:test";
-import ginTools from "../src/gin-tools.js";
+import ginTools, { asksForm } from "../src/gin-tools.js";
 import { HTTPStatusError } from "../src/gin.js";
 
 const bodies = {
@@ -108,10 +110,118 @@ test("ask_user rejects more than the configured number of questions", async () =
   ] }, undefined, undefined, { abort: () => {} }), /at most 1 question/i);
 });
 
+test("suggest_itinerary exposes the requested plan count", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const schema = tools.get("suggest_itinerary").parameters;
+  assert.equal(schema.properties.plan_count.type, "integer");
+});
+
+test("suggest_itinerary accepts exactly five typed condition effects", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const schema = tools.get("suggest_itinerary").parameters;
+  assert.ok(schema.properties.inferred);
+  assert.ok(schema.properties.external_factors);
+  assert.ok(schema.properties.max_leg_minutes);
+  const effect = schema.properties.inferred.properties.members.items.properties.conditions.items.properties.effects.items;
+  const variants = new Map(effect.anyOf.map((variant: any) => [variant.properties.kind.const, variant]));
+  assert.deepEqual(new Set(variants.keys()), new Set([
+    "fatigue_scale", "value_factor", "exclude", "avoid_hours", "max_leg_minutes",
+  ]));
+  for (const [kind, variant] of variants as Map<string, any>) {
+    assert.ok(variant.description, `${kind} explains what it does`);
+    assert.equal(variant.required.includes("value"), false, `${kind}: value is optional so Gin can fill a midpoint`);
+  }
+  for (const kind of ["fatigue_scale", "max_leg_minutes"]) {
+    assert.equal((variants.get(kind) as any).properties.match, undefined, `${kind} is member-wide and takes no place match`);
+  }
+  for (const kind of ["value_factor", "exclude", "avoid_hours"]) {
+    assert.ok((variants.get(kind) as any).required.includes("match"), `${kind} needs a place match`);
+  }
+  assert.ok((variants.get("avoid_hours") as any).required.includes("hours"));
+});
+
+test("planning instructions preserve plan_count and report N/M on a shortfall", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const [system, skill] = await Promise.all([
+    readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
+    readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8"),
+  ]);
+  for (const text of [system, skill]) {
+    assert.match(text, /plan_count/);
+    assert.match(text, /tìm được N\/M/);
+  }
+});
+
+test("planning instructions handle the merged parameter review outcome", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const skill = await readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8");
+  assert.match(skill, /needs_review/);
+  assert.match(skill, /check: false/);
+});
+
+test("planning instructions read notes once and keep internal effects out of prose", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const [system, skill] = await Promise.all([
+    readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
+    readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8"),
+  ]);
+  for (const text of [system, skill]) {
+    assert.match(text, /inferred/);
+    assert.match(text, /unapplied/);
+    assert.match(text, /một lần/);
+    assert.match(text, /tên trường/);
+    assert.match(text, /không đưa.*con số/i);
+    assert.match(text, /conflict/);
+  }
+});
+
+test("plan review forms preserve prefills, sources, notices and decimal leg limits", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const ask = tools.get("ask_user").parameters.properties;
+  const question = ask.questions.items.properties;
+  for (const field of ["value", "source", "source_label", "read_only"]) {
+    assert.ok(question[field], `ask_user question ${field}`);
+  }
+  assert.ok(question.type.anyOf.some((type: any) => type.const === "number"));
+  for (const field of ["kind", "places", "warnings", "unapplied", "conflicts"]) {
+    assert.ok(ask[field], `ask_user ${field}`);
+  }
+  assert.equal(tools.get("suggest_itinerary").parameters.properties.confirmed, undefined,
+    "Gin alone confirms; the model has no flag for it");
+});
+
+test("planning instructions leave the form to Gin and let Gin confirm its answered values", async () => {
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  const [system, skill] = await Promise.all([
+    readFile(resolve(root, "../config/harness/SYSTEM.md"), "utf8"),
+    readFile(resolve(root, "../config/harness/skills/suggest-itinerary/SKILL.md"), "utf8"),
+  ]);
+  for (const text of [system, skill]) {
+    assert.match(text, /plan_parameters/);
+    assert.match(text, /form/);
+    assert.doesNotMatch(text, /confirmed: true/);
+    assert.match(text, /Gin.*xác nhận/i);
+    assert.match(text, /check: false/);
+    assert.match(text, /Gin tự gửi form/);
+    assert.doesNotMatch(text, /chuyển nguyên form|ĐÚNG MỘT `ask_user` với nguyên object/);
+    assert.match(text, /value/);
+  }
+});
+
 test("410 remains terminal instead of becoming a model tool result", async (t) => {
   await assert.rejects(toolResult(t, { success: false, code: "RUN_GONE", message: "gone" }, 410), (error) => {
     assert.ok(error instanceof HTTPStatusError);
     assert.equal(error.status, 410);
     return true;
   });
+});
+
+test("a suggest_itinerary form pauses the run; a result without one does not", () => {
+  assert.equal(asksForm({ status: "needs_review", form: { kind: "plan_parameters", questions: [] } }), true);
+  assert.equal(asksForm({ status: "ready", input: {} }), false);
+  assert.equal(asksForm({ status: "ready", form: null }), false);
+  assert.equal(asksForm(undefined), false);
 });

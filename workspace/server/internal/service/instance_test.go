@@ -15,9 +15,12 @@ import (
 // these tests read it the way workspace/worker/src/solver/model.rs does (same JSON keys,
 // same day numbering), so a key rename fails here instead of in the Rust worker.
 
-// requiredPlace is one place the trip must visit; avoidItem is a category the solver must skip.
-func buildTestInstance(t *testing.T, members []service.PlanMember, request model.PlanRequest, places []service.Place) map[string]any {
+func buildTestInstance(t *testing.T, members []service.PlanMember, request model.PlanRequest, places []service.Place, adjust ...func(*service.InstanceDefaults)) map[string]any {
 	t.Helper()
+	defaults := testInstanceDefaults()
+	for _, change := range adjust {
+		change(&defaults)
+	}
 	instance, err := service.BuildInstance(service.InstanceInput{
 		InstanceID:   "trip-test",
 		Members:      members,
@@ -25,7 +28,7 @@ func buildTestInstance(t *testing.T, members []service.PlanMember, request model
 		Places:       places,
 		StartBase:    "base_1",
 		EndBaseFixed: "base_1",
-		Defaults:     testInstanceDefaults(),
+		Defaults:     defaults,
 	})
 	require.NoError(t, err)
 	var decoded map[string]any
@@ -48,7 +51,7 @@ func testInstanceDefaults() service.InstanceDefaults {
 			"relaxed": 710.4, "normal": 1031.8, "fast": 1571.6,
 		},
 		NeutralFatigueLimit: 1031.8,
-		ValueWeights:        service.ValueWeights{Base: 1.0, PlaceType: 3.0, Activity: 2.0, Avoid: 0.0},
+		ValueWeights:        service.ValueWeights{Base: 1.0, PreferredFactor: 1.5},
 		LodgingVND:          300000, // the seed's one night at the base hotel
 	}
 }
@@ -100,39 +103,34 @@ func TestBuildInstanceCarriesEveryMemberWithEqualWeights(t *testing.T) {
 	}
 }
 
-// Preferences become per-member values: a preferred place type or activity raises a
-// place above the base value, and an avoid item removes it for that member alone.
-func TestBuildInstanceTurnsPreferencesIntoValues(t *testing.T) {
+// Every POI has the same base value until scoring and condition factors arrive; only
+// an explicitly preferred place receives the configured multiplier for that member.
+func TestBuildInstanceUsesNeutralValuesAndPreferredFactor(t *testing.T) {
 	members := []service.PlanMember{
-		{UserID: "u1", PlaceTypes: []string{"art"}, Avoid: []string{"leisure"}},
-		{UserID: "u2", Activities: []string{"history"}},
+		{UserID: "u1", Preferred: []string{"poi_art"}},
+		{UserID: "u2"},
 	}
 	instance := buildTestInstance(t, members, model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
 
 	values := placeValues(t, instance)
-	// base 1 + place type 3 (art) raised u1's art place above the base value.
-	assert.InDelta(t, 4.0, values["poi_art"]["u1"], 1e-9)
-	// An avoid item drops the place for the member who named it, and only for them.
-	assert.InDelta(t, 0.0, values["poi_food"]["u1"], 1e-9)
-	assert.InDelta(t, 1.0, values["poi_food"]["u2"], 1e-9, "u2 never avoided food")
-	// Activity match: base 1 + activity 2.
-	assert.InDelta(t, 3.0, values["poi_history"]["u2"], 1e-9)
+	assert.InDelta(t, 1.5, values["poi_art"]["u1"], 1e-9)
 	assert.InDelta(t, 1.0, values["poi_history"]["u1"], 1e-9)
-	// A place nobody named keeps the base value.
-	assert.InDelta(t, 1.0, values["poi_art"]["u2"], 1e-9)
+	assert.InDelta(t, 1.0, values["poi_food"]["u1"], 1e-9)
+	for _, placeID := range []string{"poi_art", "poi_history", "poi_food"} {
+		assert.InDelta(t, 1.0, values[placeID]["u2"], 1e-9)
+	}
+	assert.InDelta(t, 0.0, values["base_1"]["u1"], 1e-9, "the lodging base has no visit value")
 }
 
 // The normalizer is what turns values into a [0,1] satisfaction, so it must be the sum
 // of that member's own top values, never a shared constant.
 func TestBuildInstanceNormalizesByEachMembersTopValues(t *testing.T) {
-	members := []service.PlanMember{{UserID: "u1", PlaceTypes: []string{"art"}}, {UserID: "u2"}}
+	members := []service.PlanMember{{UserID: "u1"}, {UserID: "u2"}}
 	instance := buildTestInstance(t, members, model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
 
 	normalizers := instance["party"].(map[string]any)["normalizers"].(map[string]any)
 	values := placeValues(t, instance)
-	// u1's values are 4, 1, 1, 0 → their top values sum to 6.
-	assert.InDelta(t, 6.0, normalizers["u1"], 1e-9)
-	// u2 has neutral values 1, 1, 1 → 3.
+	assert.InDelta(t, 3.0, normalizers["u1"], 1e-9)
 	assert.InDelta(t, 3.0, normalizers["u2"], 1e-9)
 	for _, member := range []string{"u1", "u2"} {
 		total := 0.0
@@ -143,6 +141,38 @@ func TestBuildInstanceNormalizesByEachMembersTopValues(t *testing.T) {
 		assert.InDelta(t, total, normalizers[member].(float64), 1e-9,
 			"the normalizer is the sum of that member's own values")
 	}
+}
+
+// Category and raw OSM predicates add only their configured whitelist tags. Unknown
+// categories, keys, values and value types add nothing.
+func TestBuildInstanceDerivesWhitelistedPlaceTags(t *testing.T) {
+	places := seedTestPlaces()
+	places[1].OSMTags = map[string]any{"wheelchair": "no"}
+	places[2].OSMTags = map[string]any{"historic": "memorial", "highway": "steps"}
+	places[3].OSMTags = map[string]any{"amenity": "restaurant", "wheelchair": true}
+	instance := buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
+		model.PlanRequest{Days: 2, BudgetVND: 1000000}, places, func(defaults *service.InstanceDefaults) {
+			defaults.PlaceTagRules = []service.PlaceTagRule{
+				{Tag: "outdoor", Categories: []string{"art"}, OSMTags: map[string][]string{"historic": {"memorial"}}},
+				{Tag: "steep", OSMTags: map[string][]string{"highway": {"steps"}}},
+				{Tag: "no_wheelchair", OSMTags: map[string][]string{"wheelchair": {"no"}}},
+			}
+		})
+
+	tags := map[string][]string{}
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		for _, tag := range place["tags"].([]any) {
+			tags[place["id"].(string)] = append(tags[place["id"].(string)], tag.(string))
+		}
+		if _, ok := tags[place["id"].(string)]; !ok {
+			tags[place["id"].(string)] = []string{}
+		}
+	}
+	assert.Equal(t, []string{"no_wheelchair", "outdoor"}, tags["poi_art"])
+	assert.Equal(t, []string{"outdoor", "steep"}, tags["poi_history"])
+	assert.Empty(t, tags["poi_food"])
+	assert.Empty(t, tags["base_1"])
 }
 
 // travel_pace maps to the solver's fatigue_limit through config, not a hard-coded table.
@@ -159,6 +189,30 @@ func TestBuildInstanceMapsTravelPaceToFatigueLimit(t *testing.T) {
 	assert.InDelta(t, 1571.6, limits["u2"], 1e-9)
 	assert.InDelta(t, testInstanceDefaults().NeutralFatigueLimit, limits["u3"], 1e-9,
 		"a member with no pace keeps the neutral limit")
+}
+
+// The group shares every leg, so the strictest member cap wins; no cap keeps the field absent.
+func TestBuildInstanceUsesStrictestMaxLegMinutes(t *testing.T) {
+	twenty, twelve, eighteen, eight := 20.0, 12.0, 18.0, 8.0
+	members := []service.PlanMember{
+		{UserID: "u1", MaxLegMinutes: &twenty},
+		{UserID: "u2", MaxLegMinutes: &twelve},
+		{UserID: "u3"},
+	}
+	instance := buildTestInstance(t, members,
+		model.PlanRequest{Days: 2, BudgetVND: 1000000, MaxLegMinutes: &eighteen}, seedTestPlaces())
+	party := instance["party"].(map[string]any)
+	assert.InDelta(t, twelve, party["max_leg_minutes"], 1e-9)
+
+	instance = buildTestInstance(t, members,
+		model.PlanRequest{Days: 2, BudgetVND: 1000000, MaxLegMinutes: &eight}, seedTestPlaces())
+	party = instance["party"].(map[string]any)
+	assert.InDelta(t, eight, party["max_leg_minutes"], 1e-9)
+
+	instance = buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
+		model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
+	party = instance["party"].(map[string]any)
+	assert.NotContains(t, party, "max_leg_minutes", "an absent cap means no limit")
 }
 
 // The seed gives one daily schedule; the instance repeats it as a window on each of the
@@ -223,7 +277,7 @@ func TestBuildInstanceConvertsBudgetToMoneyUnits(t *testing.T) {
 // must_visit becomes mandatory, and an avoid item removes the place from the instance
 // entirely: no member can be sent somewhere the nhóm ruled out.
 func TestBuildInstanceAppliesMustVisitAndAvoid(t *testing.T) {
-	members := []service.PlanMember{{UserID: "u1", Avoid: []string{"leisure"}}}
+	members := []service.PlanMember{{UserID: "u1", MustVisit: []string{"poi_art"}}}
 	request := model.PlanRequest{
 		Days: 2, BudgetVND: 1000000,
 		MustVisit: []string{"poi_history"}, Avoid: []string{"poi_food"},
@@ -235,8 +289,8 @@ func TestBuildInstanceAppliesMustVisitAndAvoid(t *testing.T) {
 		place := raw.(map[string]any)
 		mandatory[place["id"].(string)] = place["mandatory"] == true
 	}
-	assert.True(t, mandatory["poi_history"], "a must-visit place is mandatory")
-	assert.False(t, mandatory["poi_art"])
+	assert.True(t, mandatory["poi_history"], "a request must-visit place is mandatory")
+	assert.True(t, mandatory["poi_art"], "a member's required place stays mandatory")
 	assert.NotContains(t, mandatory, "poi_food", "an avoided place is not in the instance at all")
 }
 
@@ -287,18 +341,134 @@ func dueLodging(instance map[string]any, baseID string) float64 {
 	return value
 }
 
-// A member's avoid list lowers that member's own value of a place; it never removes the
-// place for anyone else. Only the request's avoid list (places the nhóm ruled out) removes
-// a place from the instance.
-func TestBuildInstanceKeepsAMembersAvoidedPlaceForTheOthers(t *testing.T) {
-	members := []service.PlanMember{
-		{UserID: "u1", Avoid: []string{"leisure"}},
-		{UserID: "u2", PlaceTypes: []string{"leisure"}},
+func testConditionLimits() service.ConditionLimits {
+	levels := func(light, medium, heavy [2]float64) map[string][2]float64 {
+		return map[string][2]float64{"nhẹ": light, "vừa": medium, "nặng": heavy}
 	}
-	instance := buildTestInstance(t, members, model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
+	return service.ConditionLimits{
+		Effects: map[string]service.ConditionEffectBounds{
+			"fatigue_scale":   {Absolute: [2]float64{0.05, 1}, Levels: levels([2]float64{0.85, 1}, [2]float64{0.55, 0.85}, [2]float64{0.05, 0.55})},
+			"value_factor":    {Absolute: [2]float64{0, 1}, Levels: levels([2]float64{0.75, 1}, [2]float64{0.4, 0.75}, [2]float64{0, 0.4})},
+			"max_leg_minutes": {Absolute: [2]float64{5, 120}, Levels: levels([2]float64{45, 120}, [2]float64{20, 45}, [2]float64{5, 20})},
+		},
+		MinFatigueFactor: 0.25,
+		MaxExcludedShare: 0.25,
+	}
+}
+
+func conditionNumber(value float64) *float64 { return &value }
+
+func conditionInstanceInput(places []service.Place, inferred *service.ConditionSet) service.InstanceInput {
+	defaults := testInstanceDefaults()
+	defaults.Conditions = testConditionLimits()
+	defaults.Conditions.MaxExcludedShare = 0.5
+	defaults.PlaceTagRules = []service.PlaceTagRule{
+		{Tag: "steep", Categories: []string{"art"}, OSMTags: map[string][]string{"highway": {"steps"}}},
+		{Tag: "no_wheelchair", OSMTags: map[string][]string{"wheelchair": {"no"}}},
+		{Tag: "outdoor", Categories: []string{"art"}},
+	}
+	return service.InstanceInput{InstanceID: "trip-test", Members: []service.PlanMember{{UserID: "u1"}, {UserID: "u2"}},
+		Request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, Places: places, Inferred: inferred,
+		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: defaults}
+}
+
+func buildConditionInstance(t *testing.T, places []service.Place, inferred *service.ConditionSet) map[string]any {
+	t.Helper()
+	raw, err := service.BuildInstance(conditionInstanceInput(places, inferred))
+	require.NoError(t, err)
+	var instance map[string]any
+	require.NoError(t, json.Unmarshal(raw, &instance))
+	return instance
+}
+
+// Conditions from multiple notes and members combine once per member/place: minimum fatigue,
+// multiplied values, strictest group leg cap, and the union of inaccessible places.
+func TestBuildInstanceCombinesConditionEffects(t *testing.T) {
+	places := seedTestPlaces()
+	places[1].OSMTags = map[string]any{"highway": "steps"}
+	places[2].OSMTags = map[string]any{"highway": "steps", "wheelchair": "no"}
+	inferred := &service.ConditionSet{Members: []service.ConditionMember{
+		{Member: "u1", Conditions: []service.MemberCondition{{Quote: "đau gối", Effects: []service.ConditionEffect{
+			{Kind: "fatigue_scale", Level: "nhẹ", Value: conditionNumber(0.8)},
+			{Kind: "fatigue_scale", Level: "vừa", Value: conditionNumber(0.6)},
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "vừa", Value: conditionNumber(0.5)},
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "nặng", Value: conditionNumber(0.25)},
+			{Kind: "max_leg_minutes", Level: "nặng", Value: conditionNumber(15)},
+			{Kind: "max_leg_minutes", Level: "nặng", Value: conditionNumber(12)},
+		}}}},
+		{Member: "u2", Conditions: []service.MemberCondition{{Quote: "xe lăn", Effects: []service.ConditionEffect{
+			{Kind: "exclude", Match: &service.ConditionMatch{TagsAny: []string{"no_wheelchair"}}},
+			{Kind: "max_leg_minutes", Level: "nặng", Value: conditionNumber(18)},
+		}}}},
+	}}
+	instance := buildConditionInstance(t, places, inferred)
+
+	party := instance["party"].(map[string]any)
+	assert.InDelta(t, 1031.8*0.6, party["fatigue_limit"].(map[string]any)["u1"], 1e-9)
+	assert.InDelta(t, 12, party["max_leg_minutes"], 1e-9)
+	values := placeValues(t, instance)
+	assert.InDelta(t, 0.125, values["poi_art"]["u1"], 1e-9)
+	assert.InDelta(t, 1, values["poi_art"]["u2"], 1e-9)
+	assert.NotContains(t, values, "poi_history")
+}
+
+// Only matching condition factors are clamped; a preferred place keeps its own multiplier.
+func TestBuildInstanceClampsConditionProductBeforePreferredFactor(t *testing.T) {
+	inferred := &service.ConditionSet{Members: []service.ConditionMember{
+		{Member: "u1", Conditions: []service.MemberCondition{{Quote: "đau gối", Effects: []service.ConditionEffect{
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "nhẹ", Value: conditionNumber(0.75)},
+		}}}},
+		{Member: "u2", Conditions: []service.MemberCondition{{Quote: "đau gối", Effects: []service.ConditionEffect{
+			{Kind: "value_factor", Match: &service.ConditionMatch{TagsAny: []string{"steep"}}, Level: "nhẹ", Value: conditionNumber(0.75)},
+		}}}},
+	}}
+	input := conditionInstanceInput(seedTestPlaces(), inferred)
+	input.Members[0].Preferred = []string{"poi_art"}     // matching value factor
+	input.Members[1].Preferred = []string{"poi_history"} // nonmatching value factor
+	input.Defaults.ValueWeights.PreferredFactor = 2
+	raw, err := service.BuildInstance(input)
+	require.NoError(t, err)
+	var instance map[string]any
+	require.NoError(t, json.Unmarshal(raw, &instance))
 
 	values := placeValues(t, instance)
-	require.Contains(t, values, "poi_food", "u2 never avoided it, so it stays in the instance")
-	assert.InDelta(t, 0.0, values["poi_food"]["u1"], 1e-9, "u1's own value of it is nothing")
-	assert.InDelta(t, 4.0, values["poi_food"]["u2"], 1e-9, "and u2 still prefers that place type")
+	assert.InDelta(t, 1.5, values["poi_art"]["u1"], 1e-9)
+	assert.InDelta(t, 2, values["poi_history"]["u2"], 1e-9)
+	assert.InDelta(t, 0, values["base_1"]["u1"], 1e-9)
+	normalizers := instance["party"].(map[string]any)["normalizers"].(map[string]any)
+	assert.InDelta(t, 3.5, normalizers["u1"], 1e-9)
+	assert.InDelta(t, 3.75, normalizers["u2"], 1e-9)
+}
+
+func TestBuildInstanceAvoidHoursCanCloseAPlaceAndRejectsUnknownKind(t *testing.T) {
+	places := seedTestPlaces()
+	places[1].Windows = []service.Window{{Open: 660, Close: 960}}
+	inferred := &service.ConditionSet{Members: []service.ConditionMember{{Member: "u1", Conditions: []service.MemberCondition{{
+		Quote: "chịu nóng kém", Effects: []service.ConditionEffect{{Kind: "avoid_hours",
+			Match: &service.ConditionMatch{TagsAny: []string{"outdoor"}}, Hours: []int{11, 16}}},
+	}}}}}
+	instance := buildConditionInstance(t, places, inferred)
+	assert.NotContains(t, placeValues(t, instance), "poi_art")
+
+	inferred.Members[0].Conditions[0].Effects[0] = service.ConditionEffect{Kind: "unknown"}
+	_, err := service.BuildInstance(conditionInstanceInput(places, inferred))
+	var validation *service.ConditionValidationError
+	require.ErrorAs(t, err, &validation)
+	require.Len(t, validation.Issues, 1)
+	assert.Equal(t, "UNSUPPORTED_KIND", validation.Issues[0].Rule)
+}
+
+func TestBuildInstanceRejectsPlaceMatchOnMemberWideEffects(t *testing.T) {
+	places := seedTestPlaces()
+	for _, kind := range []string{"fatigue_scale", "max_leg_minutes"} {
+		inferred := &service.ConditionSet{Members: []service.ConditionMember{{Member: "u1", Conditions: []service.MemberCondition{{
+			Quote: "chịu nóng kém", Effects: []service.ConditionEffect{{Kind: kind, Level: "vừa",
+				Match: &service.ConditionMatch{TagsAny: []string{"outdoor"}}}},
+		}}}}}
+		_, err := service.BuildInstance(conditionInstanceInput(places, inferred))
+		var validation *service.ConditionValidationError
+		require.ErrorAs(t, err, &validation, kind)
+		require.Len(t, validation.Issues, 1, kind)
+		assert.Equal(t, "MATCH_NOT_SUPPORTED", validation.Issues[0].Rule, kind)
+	}
 }

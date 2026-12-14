@@ -1,20 +1,27 @@
 'use client';
 
 import type { HttpAgent } from '@ag-ui/client';
-import type { Plan, RequestStatus, SystemRequest } from '../types';
+import type {
+  Plan,
+  RequestStatus,
+  SystemRequest,
+  PlanParameters,
+} from '../types';
 
 import { useRef, useState, useCallback } from 'react';
 
-import { ApiError } from '@/shared/lib/api';
 import { formatVnd } from '@/shared/lib/format';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { getAccessToken } from '@/shared/lib/session';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
+import { ApiError, refreshSession } from '@/shared/lib/api';
 
 import { PlanCard } from './PlanCard';
 import { AskUserForm } from './AskUserForm';
 import { assistantApi } from '../services/assistant.api';
+import { CurrentPlanParameters } from './CurrentPlanParameters';
 import { runAssistantRequest } from '../services/assistant.runner';
 
 const STATUS_LABELS: Record<RequestStatus, string> = {
@@ -33,6 +40,8 @@ type ActiveRequest = {
 
 const errorMessage = (error: unknown) => {
   const apiError = ApiError.from(error);
+  if (apiError.status === 401)
+    return 'Phiên đăng nhập hết hạn hoặc token không hợp lệ: đăng nhập lại rồi bấm "Mở chuyến đi", hoặc dán access token mới.';
   if (apiError.status !== -1) return apiError.message;
   return error instanceof Error ? error.message : 'Đã có lỗi xảy ra.';
 };
@@ -46,8 +55,11 @@ export function AssistantMockPage({
   const [tripId, setTripId] = useState(initialTripId);
   const [tokenInput, setTokenInput] = useState('');
   const [accessToken, setAccessToken] = useState('');
+  // True when the page borrows the app's signed-in session instead of a pasted token.
+  const [useSession, setUseSession] = useState(false);
   const [requests, setRequests] = useState<SystemRequest[]>([]);
   const [keptPlans, setKeptPlans] = useState<Plan[]>([]);
+  const [parameters, setParameters] = useState<null | PlanParameters>(null);
   const [suggestions, setSuggestions] = useState<Plan[]>([]);
   const [active, setActive] = useState<null | ActiveRequest>(null);
   const [draft, setDraft] = useState('');
@@ -71,6 +83,10 @@ export function AssistantMockPage({
     setKeptPlans(result.plans);
   }, []);
 
+  const refreshParameters = useCallback(async (id: string, token: string) => {
+    setParameters(await assistantApi.planParameters(id, token));
+  }, []);
+
   // Only the latest load may report: an older trip's answer must not clear a newer one's state.
   const loadSeq = useRef(0);
   const load = useCallback(
@@ -81,6 +97,7 @@ export function AssistantMockPage({
       void Promise.all([
         refreshRequests(id, token),
         refreshKeptPlans(id, token),
+        refreshParameters(id, token),
       ])
         .catch(reason => {
           if (seq === loadSeq.current) setError(errorMessage(reason));
@@ -89,7 +106,7 @@ export function AssistantMockPage({
           if (seq === loadSeq.current) setLoading(false);
         });
     },
-    [refreshKeptPlans, refreshRequests]
+    [refreshKeptPlans, refreshParameters, refreshRequests]
   );
 
   const addSuggestion = useCallback((plan: Plan) => {
@@ -112,6 +129,27 @@ export function AssistantMockPage({
     setError('');
     cancelRequested.current = false;
     setActive({ answer: '', body: options.body, stage: 'Đang khởi tạo' });
+    // The SSE stream bypasses the API client's 401 refresh, so renew first.
+    void (
+      useSession
+        ? refreshSession().then(() => getAccessToken() ?? accessToken)
+        : Promise.resolve(accessToken)
+    ).then(
+      token => {
+        setAccessToken(token);
+        streamRun(options, token);
+      },
+      reason => {
+        setActive(null);
+        setError(errorMessage(reason));
+      }
+    );
+  };
+
+  const streamRun = (
+    options: Parameters<typeof startRun>[0],
+    accessToken: string
+  ) => {
     const run = runAssistantRequest(
       tripId,
       {
@@ -235,26 +273,58 @@ export function AssistantMockPage({
     <div className='container-app space-y-6 py-6'>
       <header className='rounded-xl border border-amber-300 bg-amber-50 p-5'>
         <p className='text-xs font-bold tracking-wide text-amber-800 uppercase'>
-          Mock độc lập · Slice 4 / Ticket 06
+          Mock độc lập · Slice 4 / Ticket 07
         </p>
         <h1 className='mt-1 text-2xl font-bold'>
           Trợ lý AI &amp; phương án chuyến đi
         </h1>
         <p className='mt-2 max-w-3xl text-sm text-muted-foreground'>
           Trang tham chiếu cho đội frontend, không phải trang chuyến đi
-          production. Auth frontend và Gin chưa nối với nhau, nên bản mock dùng
-          token Gin chỉ để phát triển; token chỉ nằm trong bộ nhớ trang.
+          production. Dùng phiên đăng nhập của app; chỉ dán token Gin khi cần
+          thử bằng tài khoản khác. Token chỉ nằm trong bộ nhớ trang.
         </p>
       </header>
 
       <form
         className='grid gap-3 rounded-xl border bg-card p-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end'
-        onSubmit={event => {
+        onSubmit={async event => {
           event.preventDefault();
-          const id = tripInput.trim();
-          const token = tokenInput.trim() || accessToken;
-          if (!id || !token || Boolean(active)) return;
+          if (active) return;
+          const pasted = tokenInput.trim();
+          let token = pasted;
+          if (!token) {
+            // No pasted token: use the session from the app's normal login.
+            token =
+              getAccessToken() ??
+              (await refreshSession().then(getAccessToken, () => null)) ??
+              '';
+          }
+          if (!token) {
+            setError(
+              'Chưa đăng nhập: đăng nhập ở /login (ví dụ /login?next=/mock/trip) rồi quay lại, hoặc dán access token.'
+            );
+            return;
+          }
+          let id = tripInput.trim();
+          if (!id) {
+            // No trip yet: create one so testing needs no manual setup.
+            try {
+              const trip = await assistantApi.createTrip(
+                `Chuyến đi thử ${new Date().toLocaleString('vi-VN')}`,
+                token
+              );
+              id = trip.id;
+            } catch (reason) {
+              setError(errorMessage(reason));
+              return;
+            }
+            setTripInput(id);
+            // Keep the trip on reload.
+            window.history.replaceState(null, '', `?tripId=${id}`);
+          }
+          setUseSession(!pasted);
           setSuggestions([]);
+          setParameters(null);
           setTokenInput('');
           setAccessToken(token);
           setTripId(id);
@@ -264,9 +334,9 @@ export function AssistantMockPage({
         <div className='space-y-1.5'>
           <Label htmlFor='mock-trip-id'>Trip ID (UUID)</Label>
           <Input
-            required
             id='mock-trip-id'
             value={tripInput}
+            placeholder='Để trống để tạo chuyến đi mới'
             onChange={event => setTripInput(event.target.value)}
           />
         </div>
@@ -277,12 +347,12 @@ export function AssistantMockPage({
             autoComplete='off'
             value={tokenInput}
             id='mock-gin-token'
-            required={!accessToken}
+
             onChange={event => setTokenInput(event.target.value)}
             placeholder={
               accessToken
                 ? 'Đã nhận token cho phiên này'
-                : 'access_token từ phản hồi đăng nhập Gin'
+                : 'Để trống nếu đã đăng nhập trên app'
             }
           />
           <p className='text-xs text-muted-foreground'>
@@ -304,6 +374,10 @@ export function AssistantMockPage({
       )}
       {loading && (
         <p className='text-sm text-muted-foreground'>Đang tải dữ liệu…</p>
+      )}
+
+      {tripId && accessToken && parameters && (
+        <CurrentPlanParameters parameters={parameters} />
       )}
 
       {tripId && accessToken && (

@@ -52,7 +52,7 @@ Bộ quy tắc trước đây dựa trên ASD-STE100. Chuẩn này viết cho t�
 ## 4. Danh sách gạch đầu dòng
 
 - Chỉ dùng gạch đầu dòng khi các ý song song và độc lập với nhau, ví dụ các ưu điểm hoặc các hạn chế. Viết thành đoạn văn khi các ý có quan hệ nhân quả hoặc trình tự.
-- Mỗi mục có dạng **Tiêu đề in đậm.** và sau đó là 2–3 câu giải thích. Không viết mục chỉ có một mảnh câu.
+- Khi một mục liệt kê mở đầu bằng nhãn in đậm, đặt dấu hai chấm ngay sau nhãn và trong phần in đậm. Trong LaTeX, đổi `\textbf{Tiêu đề.}` thành `\textbf{Tiêu đề:}`. Sau nhãn là 2–3 câu giải thích. Không viết mục chỉ có một mảnh câu.
 - Tiêu đề in đậm nêu một sự thật kiểm chứng được.
   - Đúng: "Biên dịch ra mã máy".
   - Sai: "Biên dịch nhanh, triển khai gọn".
@@ -80,12 +80,12 @@ Theo template của khoa:
 
 Mỗi công nghệ trình bày theo bốn phần:
 
-1. **Giới thiệu.** Một đoạn có hai ý:
+1. **Giới thiệu:** Một đoạn có hai ý:
    - công nghệ đó là gì: diễn đạt lại từ tài liệu chính thức, có trích dẫn;
    - HarmoTrek dùng công nghệ đó vào việc gì.
-2. **Ưu điểm.** Một danh sách theo Mục 4. Mỗi ưu điểm liên hệ với một nhu cầu cụ thể của HarmoTrek.
-3. **So sánh.** Một câu dẫn, một bảng (theo Mục 5) và một đoạn nhận xét.
-4. **Lý do lựa chọn.** Một đoạn nêu phương án thay thế gần nhất, lý do nhóm vẫn chọn công nghệ này và cái giá của lựa chọn đó.
+2. **Ưu điểm:** Một danh sách theo Mục 4. Mỗi ưu điểm liên hệ với một nhu cầu cụ thể của HarmoTrek.
+3. **So sánh:** Một câu dẫn, một bảng (theo Mục 5) và một đoạn nhận xét.
+4. **Lý do lựa chọn:** Một đoạn nêu phương án thay thế gần nhất, lý do nhóm vẫn chọn công nghệ này và cái giá của lựa chọn đó.
 
 ## 8. Thuật ngữ
 
@@ -135,7 +135,7 @@ Không dùng "dịch vụ Gin", "dịch vụ Rust" hoặc "dịch vụ tính to�
 
 **Sau:**
 
-> **Goroutine tốn ít tài nguyên.** Goroutine là một hàm chạy đồng thời với các goroutine khác trong cùng không gian địa chỉ. Chi phí tạo một goroutine chỉ lớn hơn chi phí cấp phát ngăn xếp một chút. Go phân bổ các goroutine lên nhiều luồng của hệ điều hành, nên khi một goroutine chờ vào/ra thì các goroutine khác vẫn tiếp tục chạy~\cite{effective-go}. Nhờ đó, kết nối SSE mà Gin API giữ cho từng thành viên tốn ít tài nguyên.
+> **Goroutine tốn ít tài nguyên:** Goroutine là một hàm chạy đồng thời với các goroutine khác trong cùng không gian địa chỉ. Chi phí tạo một goroutine chỉ lớn hơn chi phí cấp phát ngăn xếp một chút. Go phân bổ các goroutine lên nhiều luồng của hệ điều hành, nên khi một goroutine chờ vào/ra thì các goroutine khác vẫn tiếp tục chạy~\cite{effective-go}. Nhờ đó, kết nối SSE mà Gin API giữ cho từng thành viên tốn ít tài nguyên.
 
 ### Câu quá dài (Chương 1)
 

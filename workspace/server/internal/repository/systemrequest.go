@@ -127,6 +127,8 @@ type SystemRequestRepository interface {
 	// LinkPlan records the one phương án this request produced, so anyone holding the
 	// request can read the plan back.
 	LinkPlan(ctx context.Context, requestID, planID string) error
+	SaveConfirmedPlan(ctx context.Context, requestID string, confirmed json.RawMessage) error
+	LatestConfirmedPlan(ctx context.Context, conversationID, senderID, notesFingerprint string) (json.RawMessage, error)
 	// SaveAnswer stores the exchange as member and AI messages and links it to the request.
 	SaveAnswer(ctx context.Context, turn AnswerTurn) error
 	// Finish sets the terminal status and answer status; the first terminal write wins.
@@ -431,6 +433,37 @@ func (r *systemRequestRepository) LinkPlan(ctx context.Context, requestID, planI
 	return nil
 }
 
+// SaveConfirmedPlan keeps the exact reviewed input on its request without a schema change.
+func (r *systemRequestRepository) SaveConfirmedPlan(ctx context.Context, requestID string, confirmed json.RawMessage) error {
+	result := r.db.WithContext(ctx).Exec(`UPDATE system_requests
+		SET result = jsonb_set(COALESCE(result, '{}'::jsonb), '{confirmed_plan_parameters}', ?::jsonb, true)
+		WHERE request_id = ?`, confirmed, requestID)
+	if result.Error != nil {
+		return fmt.Errorf("store confirmed plan parameters: %w", result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return model.ErrRequestNotFound
+	}
+	return nil
+}
+
+// LatestConfirmedPlan reuses only the sender's own snapshot with the same note fingerprint.
+func (r *systemRequestRepository) LatestConfirmedPlan(ctx context.Context, conversationID, senderID, notesFingerprint string) (json.RawMessage, error) {
+	var confirmed string
+	err := r.db.WithContext(ctx).Table("system_requests").
+		Select("(result->'confirmed_plan_parameters'->'input')::text").
+		Where("conversation_id = ? AND sender_id = ? AND result->'confirmed_plan_parameters'->>'notes_fingerprint' = ?",
+			conversationID, senderID, notesFingerprint).
+		Order("created_at DESC").Order("request_id DESC").Limit(1).Scan(&confirmed).Error
+	if err != nil {
+		return nil, fmt.Errorf("read confirmed plan parameters: %w", err)
+	}
+	if confirmed == "" {
+		return nil, nil
+	}
+	return json.RawMessage(confirmed), nil
+}
+
 func (r *systemRequestRepository) StatusIn(ctx context.Context, id string, statuses ...model.RequestStatus) (bool, error) {
 	var count int64
 	err := r.db.WithContext(ctx).Table("system_requests").
@@ -518,19 +551,20 @@ func (r *systemRequestRepository) Finish(ctx context.Context, p FinishSystemRequ
 	var finished bool
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		updates := map[string]any{"status": p.Status, "finished_at": time.Now()}
+		var outcome []byte
 		if p.Failure != "" {
 			// result is the stored outcome the sender reads again later.
 			failure, err := json.Marshal(map[string]string{"error": p.Failure})
 			if err != nil {
 				return fmt.Errorf("encode failure of %s: %w", p.ID, err)
 			}
-			updates["result"] = failure
+			outcome = failure
 		} else if p.PendingQuestion != "" {
 			pending, err := json.Marshal(map[string]string{"pending_question": p.PendingQuestion})
 			if err != nil {
 				return fmt.Errorf("encode pending question of %s: %w", p.ID, err)
 			}
-			updates["result"] = pending
+			outcome = pending
 		}
 		result := tx.Table("system_requests").
 			Where("request_id = ? AND status = ?", p.ID, model.RequestProcessing).Updates(updates)
@@ -538,6 +572,13 @@ func (r *systemRequestRepository) Finish(ctx context.Context, p FinishSystemRequ
 			return fmt.Errorf("finish system request %s: %w", p.ID, result.Error)
 		}
 		finished = result.RowsAffected == 1
+		if finished && outcome != nil {
+			if err := tx.Exec(`UPDATE system_requests
+				SET result = (COALESCE(result, '{}'::jsonb) - 'pending_question') || ?::jsonb
+				WHERE request_id = ?`, outcome, p.ID).Error; err != nil {
+				return fmt.Errorf("store request outcome %s: %w", p.ID, err)
+			}
+		}
 		// The first terminal write owns the answer status too; a later cancel or
 		// completion must not relabel an answer that already has its final state.
 		if !finished || p.AnswerStatus == "" {

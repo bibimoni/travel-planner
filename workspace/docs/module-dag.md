@@ -7,6 +7,7 @@ graph LR
     AuthService
     SessionService
     PreferenceService
+    EmbeddingService
     FriendService
     TripService
     MemberService
@@ -22,6 +23,7 @@ graph LR
     PollService
     PlaceService
     PlanService
+    PlanParameterService
     AdjustmentService
     ReferenceTripService
     LedgerService
@@ -30,6 +32,7 @@ graph LR
 
   subgraph adapters
     SolveQueue
+    EmbeddingQueue
   end
 
   subgraph middleware
@@ -82,8 +85,13 @@ graph LR
   ChatService --> MessageUC
 
   RequirementService --> RequirementUC
+  TripService --> RequirementUC
+  PreferenceService --> RequirementUC
   PlaceService --> RequirementUC
   MessageService --> RequirementUC
+  EmbeddingQueue --> PreferenceService
+  EmbeddingQueue --> RequirementService
+  EmbeddingQueue --> EmbeddingService
 
   PollService --> PollUC
   MessageService --> PollUC
@@ -101,16 +109,21 @@ graph LR
   FAQService --> AgentToolUC
   RunTokenService --> AgentToolUC
   PlanUC --> AgentToolUC
+  PlanParameterService --> AgentToolUC
   PlaceService --> AgentToolUC
   TripService --> AgentToolUC
   MemberService --> AgentToolUC
+  SystemRequestService --> AgentToolUC
+  UserService --> AgentToolUC
 
   PlaceService --> PlaceUC
   RequirementService --> PlaceUC
 
   PlanService --> PlanUC
+  PlanParameterService --> PlanUC
   TripService --> PlanUC
   MemberService --> PlanUC
+  NotificationService --> PlanUC
   PlaceService --> PlanUC
   RequirementService --> PlanUC
   SystemRequestService --> PlanService
@@ -141,6 +154,10 @@ graph LR
   PlaceService --> LedgerUC
   NotificationService --> LedgerUC
 ```
+
+`PlanService` and `PlanParameterService` read current-model stored vectors through the preference-score
+repository; the former scores every member × candidate in one query, and the latter exposes readiness notes.
+Neither request path calls the embedding or tag-interpreter adapters.
 
 `HarnessService` is the reverse transport, not an HTTP client into the sandbox: `SystemRequestUC`
 enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/claim`, and

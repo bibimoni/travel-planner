@@ -17,9 +17,9 @@ var ErrMoneyUnit = errors.New("worker config has no usable solver.money_unit_vnd
 // one place that value comes from: the worker solves with it, the seed converts fees with
 // it, and the instance builder multiplies budgets with it, so the operator edits one key.
 func MoneyUnitVND(path string) (int64, error) {
-	k := koanf.New(".")
-	if err := k.Load(file.Provider(path), yaml.Parser()); err != nil {
-		return 0, fmt.Errorf("read worker config: %w", err)
+	k, err := readWorkerConfig(path)
+	if err != nil {
+		return 0, err
 	}
 	if !k.Exists("solver.money_unit_vnd") {
 		return 0, fmt.Errorf("%w: %s", ErrMoneyUnit, path)
@@ -30,4 +30,28 @@ func MoneyUnitVND(path string) (int64, error) {
 		return 0, fmt.Errorf("%w: %s", ErrMoneyUnit, path)
 	}
 	return int64(unit), nil
+}
+
+// MinDiversity reads the F9 floor shared by Gin's instance builder and the worker.
+func MinDiversity(path string) (float64, error) {
+	k, err := readWorkerConfig(path)
+	if err != nil {
+		return 0, err
+	}
+	if !k.Exists("solver.min_diversity") {
+		return 0, fmt.Errorf("worker config has no usable solver.min_diversity: %s", path)
+	}
+	diversity := k.Float64("solver.min_diversity")
+	if math.IsNaN(diversity) || math.IsInf(diversity, 0) || diversity < 0 || diversity > 1 {
+		return 0, fmt.Errorf("worker config has no usable solver.min_diversity: %s", path)
+	}
+	return diversity, nil
+}
+
+func readWorkerConfig(path string) (*koanf.Koanf, error) {
+	k := koanf.New(".")
+	if err := k.Load(file.Provider(path), yaml.Parser()); err != nil {
+		return nil, fmt.Errorf("read worker config: %w", err)
+	}
+	return k, nil
 }

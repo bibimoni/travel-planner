@@ -27,11 +27,12 @@ const MaxPlanDays = 7
 // PlanRequest is what a member asked for when they pressed Gợi ý phương án: the days,
 // the money budget in đồng, and any places they named for this suggestion only.
 type PlanRequest struct {
-	Days      int
-	BudgetVND int64
-	// MustVisit places are mandatory for the whole nhóm; Avoid places are removed from the
-	// instance. A member's own avoid list is theirs alone: it only lowers that member's
-	// value of a place, never removing it for anyone else (UC-07-0001 step 2).
+	Days          int
+	PlanCount     int
+	BudgetVND     int64
+	MaxLegMinutes *float64
+	// MustVisit places are mandatory for the whole nhóm; Avoid place ids are removed from
+	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
 	Avoid     []string
 }
@@ -55,12 +56,13 @@ type PlanMember struct {
 	Role        MemberRole
 	// Pace is travel_pace, used to pick the fatigue limit.
 	Pace string
-	// PlaceTypes, Activities and Avoid hold the member's preference keywords.
+	// PlaceTypes, Activities and Avoid hold the member's declared preference keywords.
 	PlaceTypes []string
 	Activities []string
 	Avoid      []string
-	// MustVisit places are mandatory for this member's own suggestion.
+	// MustVisit and Preferred are this member's explicit place choices for the trip.
 	MustVisit []string
+	Preferred []string
 }
 
 // ItineraryItem is one stop of a phương án, with the times converted to the trip's own
@@ -119,7 +121,7 @@ func NewPlanName(raw string) (string, error) {
 
 // NewPlanRequest validates a Gợi ý phương án before anything is queued: the solver needs
 // days and a budget, and this slice never plans beyond model.MaxPlanDays.
-func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
+func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, error) {
 	if maxDays <= 0 {
 		maxDays = MaxPlanDays
 	}
@@ -129,6 +131,9 @@ func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
 	} else if raw.Days > maxDays {
 		fields["days"] = RuleInvalid
 	}
+	if raw.PlanCount < 1 || raw.PlanCount > maxPlanCount {
+		fields["plan_count"] = RuleInvalid
+	}
 	if raw.BudgetVND <= 0 {
 		fields["budget_vnd"] = RuleRequired
 	}
@@ -136,6 +141,7 @@ func NewPlanRequest(raw PlanRequest, maxDays int) (PlanRequest, error) {
 		return PlanRequest{}, fields
 	}
 	return PlanRequest{
-		Days: raw.Days, BudgetVND: raw.BudgetVND, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
+		MustVisit: raw.MustVisit, Avoid: raw.Avoid,
 	}, nil
 }

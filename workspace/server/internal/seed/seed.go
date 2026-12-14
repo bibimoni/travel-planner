@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -32,6 +33,7 @@ type Place struct {
 	RefID            string // uuid of the place row (places.ref_id)
 	OSMType          string
 	OSMID            int64
+	OSMTags          map[string]string
 	Name             string
 	Category         string // OSM tourism/historic key as the instance built it
 	Lat              float64
@@ -93,8 +95,10 @@ func Read(path string, moneyUnitVND int64) (State, error) {
 			Capacity *int               `json:"capacity"`
 			Category string             `json:"category"`
 			Meta     struct {
-				OSMType string `json:"osm_type"`
-				OSMID   int64  `json:"osm_id"`
+				OSMType       string `json:"osm_type"`
+				OSMID         int64  `json:"osm_id"`
+				CategoryRaw   string `json:"category_raw"`
+				OSMWheelchair string `json:"osm_wheelchair"`
 			} `json:"meta"`
 		} `json:"places"`
 	}
@@ -121,10 +125,18 @@ func Read(path string, moneyUnitVND int64) (State, error) {
 		if place.Kind != "base" && len(spans) == 0 {
 			return State{}, fmt.Errorf("place %s has no day-1 window to seed a schedule from", place.ID)
 		}
+		osmTags := map[string]string{}
+		if key, value, ok := strings.Cut(place.Meta.CategoryRaw, "="); ok && key != "" && value != "" {
+			osmTags[key] = value
+		}
+		if place.Meta.OSMWheelchair != "" {
+			osmTags["wheelchair"] = place.Meta.OSMWheelchair
+		}
 		state.Places = append(state.Places, Place{
 			RefID:            placeRefID(place.Meta.OSMType, place.Meta.OSMID),
 			OSMType:          place.Meta.OSMType,
 			OSMID:            place.Meta.OSMID,
+			OSMTags:          osmTags,
 			Name:             place.Name,
 			Category:         place.Category,
 			Lat:              place.Lat,
@@ -151,11 +163,12 @@ const visitMinutesAtLeastOne = 1
 
 // Importer owns the `places` rows the seed inserts.
 type Importer struct {
-	db *gorm.DB
+	db       *gorm.DB
+	onCommit []func(context.Context, string)
 }
 
-func NewImporter(db *gorm.DB) *Importer {
-	return &Importer{db: db}
+func NewImporter(db *gorm.DB, onCommit ...func(context.Context, string)) *Importer {
+	return &Importer{db: db, onCommit: onCommit}
 }
 
 type placeRow struct {
@@ -175,9 +188,10 @@ func (placeRow) TableName() string { return "places" }
 // Import upserts every place by OSM id and reports how many rows changed. A second run
 // over the same file writes the same values, so nothing changes.
 func (i *Importer) Import(ctx context.Context, state State) (changed int, err error) {
+	changedIDs := []string{}
 	err = i.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, place := range state.Places {
-			osmTags, err := json.Marshal(map[string]any{
+			tagMap := map[string]any{
 				"osm_type":           place.OSMType,
 				"osm_id":             place.OSMID,
 				"is_base":            place.IsBase,
@@ -185,7 +199,11 @@ func (i *Importer) Import(ctx context.Context, state State) (changed int, err er
 				"source_visit_min":   place.SourceVisitMin,
 				"capacity":           place.Capacity,
 				"source_instance_id": place.SourceInstanceID,
-			})
+			}
+			for key, value := range place.OSMTags {
+				tagMap[key] = value
+			}
+			osmTags, err := json.Marshal(tagMap)
 			if err != nil {
 				return fmt.Errorf("encode osm tags of %s: %w", place.Name, err)
 			}
@@ -208,7 +226,8 @@ func (i *Importer) Import(ctx context.Context, state State) (changed int, err er
 				row.RefID).Error; err != nil {
 				return fmt.Errorf("insert reference object of %s: %w", place.Name, err)
 			}
-			result := tx.Exec(`
+			var placeID string
+			result := tx.Raw(`
 				INSERT INTO places (ref_id, name, category, location, opening_hours, osm_tags, cost, visit_duration_min)
 				VALUES (?, ?, ?, ST_GeogFromText(?), ?::jsonb, ?::jsonb, ?, ?)
 				ON CONFLICT (ref_id) DO UPDATE SET
@@ -224,16 +243,28 @@ func (i *Importer) Import(ctx context.Context, state State) (changed int, err er
 				       places.osm_tags, places.cost, places.visit_duration_min)
 				      IS DISTINCT FROM
 				      (EXCLUDED.name, EXCLUDED.category, EXCLUDED.location, EXCLUDED.opening_hours,
-				       EXCLUDED.osm_tags, EXCLUDED.cost, EXCLUDED.visit_duration_min)`,
+				       EXCLUDED.osm_tags, EXCLUDED.cost, EXCLUDED.visit_duration_min)
+				RETURNING place_id`,
 				row.RefID, row.Name, row.Category, row.Location, row.OpeningHours, row.OSMTags,
-				row.Cost, row.VisitDurationMin)
+				row.Cost, row.VisitDurationMin).Scan(&placeID)
 			if result.Error != nil {
 				return fmt.Errorf("upsert place %s: %w", place.Name, result.Error)
 			}
-			changed += int(result.RowsAffected)
+			if placeID != "" {
+				changed++
+				changedIDs = append(changedIDs, placeID)
+			}
 		}
 		return nil
 	})
+	if err == nil {
+		// Hooks run only after the transaction commits, matching declaration post-commit semantics.
+		for _, placeID := range changedIDs {
+			for _, hook := range i.onCommit {
+				hook(ctx, placeID)
+			}
+		}
+	}
 	return changed, err
 }
 

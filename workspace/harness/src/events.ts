@@ -1,5 +1,6 @@
 import { contentToText, EventType, PROTOCOL_VERSION, type AGUIEvent } from "@ag-ui/core";
 import type { JsonAgentSessionEvent } from "@earendil-works/pi-coding-agent";
+import { asksForm } from "./gin-tools.js";
 
 type AssistantUpdate = Extract<JsonAgentSessionEvent, { type: "message_update" }>["assistantMessageEvent"];
 
@@ -46,7 +47,9 @@ export class EventTranslator {
       case "tool_execution_end": {
         const content = contentToText(event.result.content);
         const details = event.result.details as { status?: unknown } | undefined;
-        if (event.toolName === "ask_user" && !event.isError && details?.status === "pending") {
+        const asks = event.toolName === "ask_user" ? details?.status === "pending"
+          : event.toolName === "suggest_itinerary" && asksForm(details);
+        if (asks && !event.isError) {
           this.waitingForAnswer = true;
         }
         return [{

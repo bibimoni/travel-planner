@@ -6,6 +6,7 @@
 
 pub mod config;
 pub mod contract;
+pub mod diversity;
 pub mod queue;
 pub mod solve;
 pub mod solver;

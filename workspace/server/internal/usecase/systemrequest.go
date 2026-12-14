@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"time"
 
@@ -426,7 +427,7 @@ func (t *answerTurn) collect(event []byte) {
 		_ = json.Unmarshal(event, &payload)
 		if call := t.find(payload.ToolCallID); call != nil && call.Status == "started" {
 			call.Status = "completed"
-			if call.Name == "ask_user" {
+			if call.Name == "ask_user" && !t.asksGinForm() {
 				t.pendingQuestion = call.ID
 			}
 		}
@@ -438,8 +439,38 @@ func (t *answerTurn) collect(event []byte) {
 		_ = json.Unmarshal(event, &payload)
 		if call := t.find(payload.ToolCallID); call != nil {
 			call.Result = payload.Content
+			if call.Name == "suggest_itinerary" {
+				t.askForm(call)
+			}
 		}
 	}
+}
+
+// ginFormSuffix marks the ask_user question Gin issues for a suggest_itinerary form.
+const ginFormSuffix = "-form"
+
+// askForm turns a review form in a suggest_itinerary result into the run's pending
+// ask_user question. The Harness pauses the run on that result, so the sender gets Gin's
+// own form, prefilled values included, instead of a copy the model retyped.
+func (t *answerTurn) askForm(call *service.ToolCallRecord) {
+	var result struct {
+		Form json.RawMessage `json:"form"`
+	}
+	if json.Unmarshal([]byte(call.Result), &result) != nil ||
+		len(result.Form) == 0 || string(result.Form) == "null" {
+		return
+	}
+	id := call.ID + ginFormSuffix
+	t.toolCalls = append(t.toolCalls, service.ToolCallRecord{
+		ID: id, Name: "ask_user", Args: result.Form, Result: `{"status":"pending"}`, Status: "completed",
+	})
+	t.pendingQuestion = id
+}
+
+// asksGinForm reports whether this run already asks Gin's own review form. A model that
+// still retypes the form afterwards must not replace it with a copy that lost its values.
+func (t *answerTurn) asksGinForm() bool {
+	return strings.HasSuffix(t.pendingQuestion, ginFormSuffix)
 }
 
 func (t *answerTurn) find(toolCallID string) *service.ToolCallRecord {
@@ -794,10 +825,11 @@ func (u *systemRequestUsecase) List(ctx context.Context, in *ListRequestsInput) 
 }
 
 type questionCompletion struct {
-	requestID  string
-	toolCallID string
-	result     model.AskUserResult
-	status     string
+	requestID      string
+	toolCallID     string
+	result         model.AskUserResult
+	status         string
+	planParameters bool
 }
 
 func (q *questionCompletion) resultJSON() string {
@@ -838,7 +870,8 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 		if len(result.Answers) == 0 {
 			status = "skipped"
 		}
-		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status}, nil
+		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
+			planParameters: parsed.Kind == "plan_parameters"}, nil
 	}
 	return nil, model.ErrQuestionClosed
 }
@@ -869,7 +902,7 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 	if err != nil {
 		return "", err
 	}
-	return buildTripBlock(trip, len(members), kept, previous, senderID), nil
+	return buildTripBlock(trip, len(members), kept, previous, senderID, tripBlockClock{now: time.Now(), area: u.config.Context.ServiceArea}), nil
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

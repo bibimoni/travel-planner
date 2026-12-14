@@ -31,13 +31,23 @@ requests:
   faq_path: /config/api/faq.md
 plans:
   max_days: 7
+  max_plan_count: 3
   suggest_timeout: 60s
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
+    candidate_size: 60
     travel_mode: walk
     start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
     lodging_vnd: 300000
   worker_config_path: ../../../config/worker/config.yaml
+embedding:
+  base_url: http://embedding/v1
+  model: BAAI/bge-m3
+  dimensions: 1024
+  request_timeout: 30s
+  max_response_bytes: 4194304
+  interpreter: {base_url: http://interpreter/v1, model: test-interpreter, timeout: 30s, max_tokens: 512, max_response_bytes: 1048576, min_tag_weight: 0.1, max_tag_weight: 1.0}
+  queue: {name: embedding:queue, processing_name: embedding:processing, dead_name: embedding:dead, capacity: 1000, max_attempts: 3, visibility_timeout: 90s, batch_size: 10, poll_interval: 200ms}
 harness: {config_path: ../../../config/harness/config.yaml, claim_wait: 25s, claim_timeout: 60s, liveness_ttl: 60s, queue_lease: 150s, poll_interval: 100ms, timeout: 130s, stream_buffer: 64}
 agent:
   run_token_ttl: 150s
@@ -50,6 +60,7 @@ agent:
     raw_tool_results: 2
     system_prompt_path: ../../../config/harness/SYSTEM.md
     models_path: ../../../config/harness/models.json
+    service_area: khu vực thử
 notifications:
   stream_buffer_size: 64
   default_page_size: 20
@@ -75,6 +86,7 @@ func setProductionSecrets(t *testing.T) {
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
 	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "strong-run-token-secret")
 	t.Setenv("HARMOTREK_HARNESS__SERVICE_TOKEN", "strong-harness-service-token")
+	t.Setenv("HARMOTREK_EMBEDDING__INTERPRETER__API_KEY", "strong-llm-api-key")
 }
 
 func TestAppEnvironmentOverridesYAML(t *testing.T) {
@@ -101,6 +113,7 @@ func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
 		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
 		{name: "agent.run_token_secret", env: "HARMOTREK_AGENT__RUN_TOKEN_SECRET"},
 		{name: "harness.service_token", env: "HARMOTREK_HARNESS__SERVICE_TOKEN"},
+		{name: "embedding.interpreter.api_key", env: "HARMOTREK_EMBEDDING__INTERPRETER__API_KEY"},
 	} {
 		for _, value := range []string{"", "change-me"} {
 			t.Run(tc.name+" "+value, func(t *testing.T) {
@@ -190,6 +203,16 @@ func TestTunableValidation(t *testing.T) {
 		{name: "agent.context.summary_max_tokens", setting: "summary_max_tokens: 50"},
 		{name: "agent.context.min_turns_per_run", setting: "min_turns_per_run: 3"},
 		{name: "plans.max_days", setting: "max_days: 7"},
+		{name: "plans.max_plan_count", setting: "max_plan_count: 3"},
+		{name: "plans.defaults.candidate_size", setting: "candidate_size: 60"},
+		{name: "embedding.dimensions", setting: "dimensions: 1024"},
+		{name: "embedding.interpreter.max_tokens", setting: "max_tokens: 512"},
+		{name: "embedding.queue.capacity", setting: "capacity: 1000"},
+		{name: "embedding.queue.max_attempts", setting: "max_attempts: 3"},
+		{name: "embedding.queue.batch_size", setting: "batch_size: 10"},
+		{name: "embedding.request_timeout", setting: "request_timeout: 30s"},
+		{name: "embedding.queue.visibility_timeout", setting: "visibility_timeout: 90s"},
+		{name: "embedding.queue.poll_interval", setting: "poll_interval: 200ms"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			invalid := strings.SplitN(tc.setting, ": ", 2)[0] + ": 0"
@@ -200,6 +223,11 @@ func TestTunableValidation(t *testing.T) {
 			}
 			if strings.HasPrefix(tc.name, "harness.") && strings.Count(validTestConfig, tc.setting) > 1 {
 				position = strings.LastIndex(validTestConfig, tc.setting)
+			}
+			if strings.HasPrefix(tc.name, "embedding.") {
+				start := strings.Index(validTestConfig, "embedding:\n")
+				require.GreaterOrEqual(t, start, 0)
+				position = start + strings.Index(validTestConfig[start:], tc.setting)
 			}
 			require.GreaterOrEqual(t, position, 0)
 			body := validTestConfig[:position] + invalid + validTestConfig[position+len(tc.setting):]
@@ -263,13 +291,16 @@ func TestMoneyUnitComesFromTheWorkersOwnConfig(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(1000), cfg.Plans.WorkerMoneyUnitVND,
 		"config/worker/config.yaml solver.money_unit_vnd, read through the shared reader")
+	assert.Equal(t, 0.05, cfg.Plans.WorkerMinDiversity,
+		"config/worker/config.yaml solver.min_diversity, read through the shared reader")
 
 	// A non-default unit in the worker's file reaches the API unchanged: nothing copies it.
-	worker := writeYAML(t, "solver:\n  money_unit_vnd: 2500\n")
+	worker := writeYAML(t, "solver:\n  money_unit_vnd: 2500\n  min_diversity: 0.2\n")
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", worker)
 	cfg, err = config.Load("../../../config/api/config.yaml", "missing.env")
 	require.NoError(t, err)
 	assert.Equal(t, int64(2500), cfg.Plans.WorkerMoneyUnitVND)
+	assert.Equal(t, 0.2, cfg.Plans.WorkerMinDiversity)
 }
 
 // A missing or unusable worker config stops the API from starting instead of silently

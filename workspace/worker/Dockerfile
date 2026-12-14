@@ -1,5 +1,5 @@
 # Rust worker: build the solver offline from the pinned lockfile, run a slim image.
-FROM rust:1.95-slim-trixie AS build
+FROM rust:1.100-slim-trixie AS build
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 # Cache the dependency build before the sources change.

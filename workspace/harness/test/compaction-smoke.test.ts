@@ -9,7 +9,7 @@ import { materializeAgentDir } from "../src/models.js";
 import { fakeGin, waitFor } from "./helpers.js";
 
 const optedIn = process.env.HARNESS_LLM_SMOKE === "1" && Boolean(process.env.LLM_API_KEY && process.env.LLM_BASE_URL);
-const prompt = (text: string) => `${text} Không gọi công cụ; chỉ viết một câu ngắn.`;
+const prompt = (text: string) => `${text} Trả lời ngắn gọn trong một câu nhé.`;
 
 const questions = Array.from({ length: 30 }, (_, index) => {
   if (index === 0) return prompt("Ghi nhớ ngân sách ban đầu là 1.000.000 VND và phương án đã giữ có mã !P-KEEP-31. Xác nhận đã ghi nhớ.");

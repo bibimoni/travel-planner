@@ -234,7 +234,10 @@ func presentRequest(request model.SystemRequest) systemRequestResponse {
 		// result is whatever the run recorded; a stored failure carries only its reason.
 		var stored map[string]any
 		if json.Unmarshal(request.Result, &stored) == nil {
-			presented.Result = stored
+			delete(stored, "confirmed_plan_parameters")
+			if len(stored) > 0 {
+				presented.Result = stored
+			}
 		}
 	}
 	return presented

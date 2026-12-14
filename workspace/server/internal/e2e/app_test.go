@@ -52,6 +52,9 @@ type testApp struct {
 	SolveCollector   platform.SolveCollector
 	Plans            service.PlanService
 	PlanCollector    *usecase.PlanCollector
+	Embeddings       *recordingEmbeddingQueue
+	EmbeddingJobs    service.EmbeddingService
+	EmbeddingRedis   service.EmbeddingJobQueue
 	collectorCancel  context.CancelFunc
 	collectorDone    chan struct{}
 	// TokenSecret and TokenTTL sign run tokens exactly as the app does, so a test can
@@ -206,6 +209,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	if harnessConfig, err := filepath.Abs("../../../config/harness"); err == nil {
 		cfg.Agent.Context.SystemPromptPath = filepath.Join(harnessConfig, "SYSTEM.md")
 		cfg.Agent.Context.ModelsPath = filepath.Join(harnessConfig, "models.json")
+		cfg.Agent.Context.ServiceArea = "khu vực thử"
 		cfg.Harness.ConfigPath = filepath.Join(harnessConfig, "config.yaml")
 	}
 
@@ -245,7 +249,10 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	objectStore := platform.NewMemoryObjectStore()
 	appCtx, closeApp := context.WithCancel(ctx)
 	t.Cleanup(closeApp)
-	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore, Lifetime: appCtx})
+	_, embeddingRedis := app.NewEmbeddingJobs(cfg, db, redisClient)
+	embeddings := &recordingEmbeddingQueue{delegate: embeddingRedis}
+	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore,
+		EmbeddingQueue: embeddings, Lifetime: appCtx})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	composed := &testApp{
@@ -265,6 +272,9 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		SolveCollector:   application.SolveCollector,
 		Plans:            application.Plans,
 		PlanCollector:    application.PlanCollector,
+		Embeddings:       embeddings,
+		EmbeddingJobs:    application.EmbeddingJobs,
+		EmbeddingRedis:   application.EmbeddingQueue,
 		TokenSecret:      cfg.Agent.RunTokenSecret,
 		TokenTTL:         cfg.Agent.RunTokenTTL,
 		ServiceToken:     cfg.Harness.ServiceToken,
