@@ -1,0 +1,155 @@
+export type RequestStatus = 'failed' | 'cancelled' | 'completed' | 'processing';
+
+export type AskUserValue = number | string | boolean | string[];
+
+export type AskUserQuestion = {
+  id: string;
+  min?: number;
+  max?: number;
+  prompt: string;
+  source?: string;
+  required?: boolean;
+  readOnly?: boolean;
+  sourceLabel?: string;
+  value?: null | AskUserValue;
+  options?: { value: string; label: string }[];
+  type:
+    | 'vnd'
+    | 'text'
+    | 'date'
+    | 'time'
+    | 'place'
+    | 'choice'
+    | 'number'
+    | 'integer'
+    | 'confirm'
+    | 'multi_choice';
+};
+
+export type PlanParameterValue = { value: unknown; source: string };
+
+export type PlanParameterMessage = {
+  text: string;
+  quote?: string;
+  placeId?: string;
+  memberId?: string;
+};
+
+export type PlanParameterPlace = {
+  name: string;
+  source: string;
+  placeId: string;
+};
+
+export type PlanParameters = {
+  status: string;
+  missingFields: string[];
+  warnings: PlanParameterMessage[];
+  unapplied: PlanParameterMessage[];
+  conflicts: PlanParameterMessage[];
+  requiredPlaces: PlanParameterPlace[];
+  preferredPlaces: PlanParameterPlace[];
+  fields: Record<string, PlanParameterValue>;
+  conditions: {
+    quote: string;
+    label: string;
+    source: string;
+    memberId: string;
+    memberName: string;
+    effects: {
+      kind: string;
+      text: string;
+      level: string;
+      value?: number;
+    }[];
+  }[];
+  members: {
+    name: string;
+    role: string;
+    userId: string;
+    source: string;
+    declarationStatus: string;
+    fields: Record<string, PlanParameterValue>;
+    notes: { field: string; value: string; source: string }[];
+  }[];
+};
+
+export type SystemToolCall = {
+  status: string;
+  result?: string;
+  toolName: string;
+  toolCallId: string;
+  args: {
+    kind?: string;
+    reason?: string;
+    questions?: AskUserQuestion[];
+    warnings?: PlanParameterMessage[];
+    unapplied?: PlanParameterMessage[];
+    conflicts?: PlanParameterMessage[];
+    places?: {
+      name: string;
+      source: string;
+      placeId: string;
+      required?: boolean;
+      sourceLabel: string;
+      preferred?: boolean;
+    }[];
+  };
+};
+
+export type SystemRequest = {
+  id: string;
+  body: string;
+  answer?: string;
+  createdAt: string;
+  retryOfId?: string;
+  status: RequestStatus;
+  finishedAt?: null | string;
+  toolCalls?: SystemToolCall[];
+  result?: { error?: string; pendingQuestion?: string };
+};
+
+export type SystemRequestList = {
+  page: number;
+  pageSize: number;
+  requests: SystemRequest[];
+};
+
+export type PlanItem = {
+  day: number;
+  seq: number;
+  placeId: string;
+  arriveAt: string;
+  departAt: string;
+  placeName: string;
+  category?: string;
+  estCostVnd: number;
+};
+
+export type PlanDay = {
+  day: number;
+  endBase?: string;
+  items: PlanItem[];
+  startBase?: string;
+};
+
+export type Plan = {
+  id: string;
+  title: string;
+  tripId: string;
+  endDate: string;
+  days: PlanDay[];
+  keptBy?: string;
+  startDate: string;
+  requestId?: string;
+  keptByName?: string;
+  totalCostVnd: number;
+  keptAt?: null | string;
+  status: 'kept' | 'suggested';
+};
+
+export type SuggestPlanInput = {
+  days: number;
+  budgetVnd: number;
+  startDate?: string;
+};

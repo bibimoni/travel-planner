@@ -19,11 +19,7 @@ export type FriendRequests = {
 
 /** Relation between the current user and a search result (UC-02-0004 step 3). */
 export type Relation =
-  | 'none'
-  | 'self'
-  | 'friend'
-  | 'request_sent'
-  | 'request_received';
+  'none' | 'self' | 'friend' | 'request_sent' | 'request_received';
 
 /**
  * Search results show only the display name and avatar (UC-02-0004), never

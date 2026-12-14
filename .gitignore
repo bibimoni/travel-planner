@@ -33,3 +33,6 @@ review
 # Local issue tracker and notes: kept on disk, never pushed
 .scratch/
 /docs/rules.agents
+
+# Rendered by workspace/tools/harness.sh from config/openshell/policy.yaml
+workspace/.openshell/
