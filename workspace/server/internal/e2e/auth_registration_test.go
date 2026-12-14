@@ -17,8 +17,13 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)
 
+	// Step 2: the client shows the current terms and sends back the version it showed.
+	terms := currentTerms(t, app)
+	assert.Equal(t, testTermsVersion, terms.Version)
+	assert.Equal(t, "test terms", terms.Content)
+
 	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
-		"email": "Traveler@example.com", "accepted_terms_version": testTermsVersion,
+		"email": "Traveler@example.com", "accepted_terms_version": terms.Version,
 	})
 	assert.Equal(t, http.StatusAccepted, registered.Code)
 	require.Len(t, app.Mailer.Messages(), 1)
@@ -59,6 +64,20 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 	assert.False(t, acceptedAt.IsZero())
 	assert.NotEqual(t, "Password1", passwordHash)
 	assert.NotEmpty(t, passwordHash)
+}
+
+func TestUC_01_0001_Extra_CurrentTermsIsLatestVersion(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, "2026-11-30")
+	seedTerms(t, app, testTermsVersion)
+
+	terms := currentTerms(t, app)
+	assert.Equal(t, testTermsVersion, terms.Version, "the newest version is the one registration accepts")
+
+	registered := postJSON(t, app, http.MethodPost, "/api/v1/auth/register", map[string]any{
+		"email": "latest-terms@example.com", "accepted_terms_version": terms.Version,
+	})
+	assert.Equal(t, http.StatusAccepted, registered.Code, registered.Body.String())
 }
 
 func TestUC_01_0001_Exception_InvalidInput(t *testing.T) {
@@ -395,4 +414,24 @@ func TestUC_01_0001_Exception_SaveFailurePreservesCode(t *testing.T) {
 		"email": email, "code": code, "password": "Password1",
 	})
 	assert.Equal(t, http.StatusCreated, recorder.Code, "the same code remains usable after the save failure clears")
+}
+
+func TestUC_01_0001_Extra_CodeCheckKeepsCodeForVerify(t *testing.T) {
+	app := newTestApp(t)
+	seedTerms(t, app, testTermsVersion)
+	email := "register-code-check@example.com"
+	code := requestRegistrationCode(t, app, email)
+
+	wrong := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/code", map[string]any{
+		"email": email, "code": differentCode(code),
+	})
+	assert.Equal(t, http.StatusUnprocessableEntity, wrong.Code)
+	assert.Equal(t, "CODE_INVALID", decodeAuthResponse(t, wrong).Code)
+
+	ok := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/code", map[string]any{"email": email, "code": code})
+	assert.Equal(t, http.StatusOK, ok.Code)
+	verify := postJSON(t, app, http.MethodPost, "/api/v1/auth/register/verify", map[string]any{
+		"email": email, "code": code, "password": "Password1", "password_confirmation": "Password1",
+	})
+	assert.Equal(t, http.StatusCreated, verify.Code, "the check did not use the code up")
 }

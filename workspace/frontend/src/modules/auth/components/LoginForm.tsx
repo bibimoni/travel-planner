@@ -6,6 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ApiError } from '@/shared/lib/api';
@@ -14,8 +15,14 @@ import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Checkbox } from '@/shared/components/ui/checkbox';
+import { writeFlags } from '@/modules/auth/lib/localFlags';
 import { loginSchema } from '@/modules/auth/validators/authSchemas';
-import { useLogin, afterSignIn } from '@/modules/auth/services/auth.query';
+import { preferencesApi } from '@/modules/preferences/services/preferences.query';
+import {
+  authKeys,
+  useLogin,
+  afterSignIn,
+} from '@/modules/auth/services/auth.query';
 import {
   Form,
   FormItem,
@@ -32,6 +39,7 @@ import { AuthDivider, GoogleButton } from './GoogleButton';
 
 /** Frames auth-login, auth-login-invite, auth-error, auth-reset-ok. */
 export function LoginForm() {
+  const qc = useQueryClient();
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next');
@@ -48,9 +56,26 @@ export function LoginForm() {
   });
 
   const onSubmit = (input: LoginInput) =>
-    login.mutate(input, {
-      onSuccess: user => router.push(afterSignIn(user, next)),
-    });
+    login.mutate(
+      { ...input, next },
+      {
+        onSuccess: async ({ returnTo, user: signedIn }) => {
+          let user = signedIn;
+          // New browser for someone who already saved or skipped the questions.
+          if (!user.onboarded) {
+            const answered = await preferencesApi
+              .get()
+              .then(prefs => !!prefs.respondedAt)
+              .catch(() => false);
+            if (answered) {
+              user = { ...user, ...writeFlags(user.id, { onboarded: true }) };
+              qc.setQueryData(authKeys.me, user);
+            }
+          }
+          router.push(afterSignIn(user, returnTo ?? next));
+        },
+      }
+    );
 
   const email = useWatch({ name: 'email', control: form.control });
   const error = login.error ? ApiError.from(login.error) : null;

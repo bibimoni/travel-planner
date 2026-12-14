@@ -60,6 +60,7 @@ type AuthService interface {
 	VerifyRegistrationCode(ctx context.Context, email, code string) (Registration, RestoreCode, error)
 	SendPasswordResetCode(ctx context.Context, email string) error
 	VerifyPasswordResetCode(ctx context.Context, email, code string) (RestoreCode, error)
+	CheckResetCodeRate(ctx context.Context, email string) error
 	SendPasswordChangedNotice(ctx context.Context, email string) error
 	HashPassword(password string) (string, error)
 	CheckPassword(hash, password string) bool
@@ -113,6 +114,10 @@ func (s *authService) CheckForgotPasswordRate(ctx context.Context, email string)
 
 func (s *authService) CheckResetPasswordRate(ctx context.Context, email string) error {
 	return s.checkRate(ctx, "reset:", email, s.config.ResetRate)
+}
+
+func (s *authService) CheckResetCodeRate(ctx context.Context, email string) error {
+	return s.checkRate(ctx, "reset-code:", email, s.config.ResetRate)
 }
 
 func (s *authService) checkRate(ctx context.Context, scope, email string, rule RateRule) error {

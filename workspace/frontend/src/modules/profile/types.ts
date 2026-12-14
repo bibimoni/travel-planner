@@ -8,6 +8,15 @@ export type Bank = {
   shortName: string;
 };
 
+/** One signed-in device (`GET /me/sessions`). */
+export type DeviceSession = {
+  id: string;
+  current: boolean;
+  createdAt: string;
+  expiresAt: string;
+  deviceInfo: string;
+};
+
 export type BankAccount = {
   bankBin: string;
   accountNumber: string;

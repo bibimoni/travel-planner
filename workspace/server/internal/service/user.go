@@ -17,9 +17,11 @@ type UserService interface {
 	ByID(ctx context.Context, userID string) (model.User, error)
 	Search(ctx context.Context, callerID, query string) ([]model.User, error)
 	UpdateProfile(ctx context.Context, userID string, displayName, phone *string) (model.User, error)
+	SetConfirmPlanParameters(ctx context.Context, userID string, enabled bool) error
 	ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error)
 	RemoveAvatar(ctx context.Context, userID string) (model.User, error)
 	CurrentTermsVersion(ctx context.Context) (string, error)
+	CurrentTerms(ctx context.Context) (model.Terms, error)
 	AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error)
 }
 
@@ -79,8 +81,16 @@ func (s *userService) UpdateProfile(ctx context.Context, userID string, displayN
 	return s.users.UpdateProfile(ctx, userID, displayName, phone)
 }
 
+func (s *userService) SetConfirmPlanParameters(ctx context.Context, userID string, enabled bool) error {
+	return s.users.SetConfirmPlanParameters(ctx, userID, enabled)
+}
+
 func (s *userService) CurrentTermsVersion(ctx context.Context) (string, error) {
 	return s.users.CurrentTermsVersion(ctx)
+}
+
+func (s *userService) CurrentTerms(ctx context.Context) (model.Terms, error) {
+	return s.users.CurrentTerms(ctx)
 }
 
 func (s *userService) AcceptTerms(ctx context.Context, userID, termsVersion string) (model.User, error) {

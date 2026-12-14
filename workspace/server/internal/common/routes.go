@@ -2,9 +2,12 @@ package common
 
 const (
 	ParamTripID         = "trip_id"
+	ParamRunID          = "run_id"
+	ParamRequestID      = "request_id"
 	ParamNotificationID = "notification_id"
 	ParamSessionID      = "session_id"
 	ParamUserID         = "user_id"
+	ParamPlanID         = "plan_id"
 )
 
 const (
@@ -15,18 +18,25 @@ const (
 	PathAuth           = "/auth"
 	PathRegister       = "/register"
 	PathRegisterVerify = "/register/verify"
+	PathRegisterCode   = "/register/code"
 	PathLogin          = "/login"
 	PathRefresh        = "/refresh"
 	PathLogout         = "/logout"
 	PathPassword       = "/password"
 	PathForgotPassword = "/forgot"
 	PathResetPassword  = "/reset"
+	PathResetCode      = "/code"
 
-	PathMe        = "/me"
-	PathAvatar    = "/avatar"
-	PathSessions  = "/sessions"
-	PathSessionID = "/:" + ParamSessionID
-	PathUserID    = "/:" + ParamUserID
+	PathTerms        = "/terms"
+	PathTermsCurrent = "/current"
+
+	PathMe          = "/me"
+	PathAvatar      = "/avatar"
+	PathPreferences = "/preferences"
+	PathSettings    = "/settings"
+	PathSessions    = "/sessions"
+	PathSessionID   = "/:" + ParamSessionID
+	PathUserID      = "/:" + ParamUserID
 
 	PathUsers  = "/users"
 	PathSearch = "/search"
@@ -36,8 +46,37 @@ const (
 	PathAccept   = "/accept"
 	PathDecline  = "/decline"
 
+	PathMembers      = "/members"
+	PathRequirements = "/requirements"
+
 	PathTrips  = "/trips"
 	PathTripID = "/:" + ParamTripID
+
+	PathSystemRequests = "/system-requests"
+	PathRequestID      = "/:" + ParamRequestID
+	PathCancel         = "/cancel"
+	PathRetry          = "/retry"
+
+	PathAgent = "/agent"
+	PathFAQ   = "/faq"
+
+	// The Harness dials out to these: OpenShell gives no ingress into the sandbox.
+	PathInternalHarness = "/internal/harness"
+	PathRuns            = "/runs"
+	PathClaim           = "/claim"
+	PathRunID           = "/:" + ParamRunID
+	PathEvents          = "/events"
+
+	PathSuggestItinerary = "/suggest-itinerary"
+
+	PathPlans          = "/plans"
+	PathPlanParameters = "/plan-parameters"
+	PathSuggest        = "/suggest"
+	PathKeep           = "/keep"
+	PathPlanID         = "/:" + ParamPlanID
+
+	// QueryKept narrows the plan list to the kept options.
+	QueryKept = "kept"
 
 	PathNotifications           = "/notifications"
 	PathNotificationUnreadCount = "/unread-count"
