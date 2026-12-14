@@ -1,0 +1,29 @@
+\subsubsection{Chính sách xử lý dữ liệu và các bên thứ ba}
+\label{sec:chinh-sach-xu-ly-du-lieu}
+
+\paragraph{Xử lý dữ liệu trong HarmoTrek}
+HarmoTrek xử lý dữ liệu tài khoản, hồ sơ và chuyến đi để xác thực người dùng và hỗ trợ lập kế hoạch. Gin API kiểm tra phiên và quyền truy cập theo vai trò trước khi xử lý yêu cầu. Các yêu cầu riêng gửi đến trợ lý và lịch sử của chúng thuộc phạm vi người gửi. PostgreSQL, kho tệp SeaweedFS và các thành phần giám sát Grafana chạy trong môi trường do nhóm vận hành. Synapse cũng được triển khai trong môi trường này để phục vụ hội thoại nhóm theo thiết kế tích hợp.
+
+\paragraph{BioTuring}
+Cấu hình mẫu trỏ Harness và bộ diễn giải sở thích, yêu cầu cá nhân đến cổng mô hình của BioTuring. Harness gửi nội dung yêu cầu và ngữ cảnh cần cho lượt xử lý, còn bộ diễn giải gửi phần văn bản cần ánh xạ thành nhãn sở thích hoặc yêu cầu. Dịch vụ tạo embedding trong cấu hình mặc định chạy bằng Ollama trong môi trường của hệ thống.
+
+\paragraph{OpenRouter}
+OpenRouter là phương án cung cấp mô hình được phân tích trong thiết kế (Mục~\ref{sec:gpcn-llm}). Khi chọn phương án này, nhóm sẽ kiểm tra chính sách lưu giữ của nhà cung cấp mô hình và cấu hình tuyến xử lý phù hợp trước khi gửi dữ liệu người dùng.
+
+\paragraph{Google}
+Thiết kế đăng nhập bằng Google sử dụng email, tên và mã định danh tài khoản để xác thực. Luồng này chưa được hỗ trợ trên giao diện hiện tại. Màn hình theo dõi chuyến đi có liên kết mở Google Maps với tên điểm đến khi người dùng chọn mở chỉ đường. Các trang điều khoản và quyền riêng tư hiện tải phông chữ Inter từ Google Fonts.
+
+\paragraph{Nhà cung cấp email}
+Gin API dùng SMTP để gửi thư xác minh tài khoản, khôi phục mật khẩu và thông báo. Khi cấu hình máy chủ SMTP bên ngoài, nhà cung cấp nhận địa chỉ người nhận và nội dung của thư cần chuyển. Cấu hình phát triển dùng Mailpit để xem thư trong môi trường cục bộ.
+
+\paragraph{Sentry}
+Thiết kế giám sát dự kiến dùng Sentry để tiếp nhận thông tin kỹ thuật phục vụ phân tích lỗi (Mục~\ref{sec:gpcn-sentry}). Trước khi bật tích hợp, nhóm sẽ giới hạn dữ liệu gửi đi và loại trừ các trường như token xác thực, nội dung hội thoại và thông tin tài khoản nhận tiền.
+
+\paragraph{OpenStreetMap và Overpass API}
+Nhóm lấy dữ liệu địa điểm Hoàn Kiếm từ OpenStreetMap qua Overpass API theo phạm vi địa lý. Dữ liệu được lưu thành bản chụp để nạp vào hệ thống, kèm thông tin nguồn và giấy phép ODbL. Truy vấn thu thập dữ liệu chỉ chứa phạm vi địa lý và tiêu chí chọn địa điểm.
+
+\paragraph{Wikimedia Commons}
+Ảnh minh họa của bản thiết kế giao diện lấy từ Wikimedia Commons. Thông tin tác giả và giấy phép của từng nhóm ảnh được ghi ở Bảng~\ref{tab:ui-nguon-anh}.
+
+\paragraph{VietQR và ứng dụng ngân hàng}
+Giao diện tạo nội dung mã VietQR từ thông tin chuyển khoản ngay trên trình duyệt. Khi dùng mã để thanh toán, người dùng xác nhận giao dịch trong ứng dụng ngân hàng của mình.
