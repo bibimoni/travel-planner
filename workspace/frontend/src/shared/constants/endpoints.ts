@@ -90,6 +90,7 @@ export const ENDPOINTS = {
     MESSAGES: (id: string) => `/trips/${id}/messages`,
     ARRIVALS: (id: string) => `/trips/${id}/arrivals`,
     ICS: (id: string) => `/trips/${id}/itinerary.ics`,
+    MATRIX_JOIN: (id: string) => `/trips/${id}/matrix/join`,
     INVITE_LINK: (id: string) => `/trips/${id}/invite-link`,
     INVITATIONS: (id: string) => `/trips/${id}/invitations`,
     ADJUSTMENTS: (id: string) => `/trips/${id}/adjustments`,

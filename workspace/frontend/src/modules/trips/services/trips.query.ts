@@ -36,8 +36,9 @@ export const useTrip = (tripId: string) =>
     queryFn: () => tripsApi.get(tripId),
   });
 
-export const useTripMembers = (tripId: string) =>
+export const useTripMembers = (tripId: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: tripKeys.members(tripId),
     queryFn: () => tripsApi.members(tripId),
   });

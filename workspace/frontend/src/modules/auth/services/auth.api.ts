@@ -66,13 +66,6 @@ export const authApi = {
     api.post<null>(ENDPOINTS.AUTH.RESET_CODE, { code, email }),
   checkRegistrationCode: ({ code, email }: CodeCheckInput) =>
     api.post<null>(ENDPOINTS.AUTH.REGISTER_CODE, { code, email }),
-  logout: async () => {
-    try {
-      await api.post<null>(ENDPOINTS.AUTH.LOGOUT);
-    } finally {
-      clearSession();
-    }
-  },
   /** Step 1; calling it again for the same email replaces the code (resend). */
   register: ({ next, email }: RegisterInput) =>
     api.post<null>(ENDPOINTS.AUTH.REGISTER, {
@@ -87,6 +80,15 @@ export const authApi = {
       password,
       passwordConfirmation: password,
     }),
+  logout: async () => {
+    try {
+      await api.post<null>(ENDPOINTS.AUTH.LOGOUT);
+    } finally {
+      clearSession();
+      const { logoutMatrixClient } = await import('@/shared/lib/matrix');
+      await logoutMatrixClient().catch(() => undefined);
+    }
+  },
   /** Step 2: the code proves the email; the password is set only now. */
   verifyRegistration: async ({
     code,

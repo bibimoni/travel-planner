@@ -2,7 +2,6 @@
 
 import type { KeptPlan } from '@/modules/plans/types';
 import type { TripMember } from '@/modules/trips/types';
-import type { OutgoingFile } from '@/modules/chat/services/chat.api';
 
 import { useRef, useMemo, useState } from 'react';
 
@@ -41,8 +40,7 @@ type ComposerProps = {
 };
 
 /**
- * Message box (UC-05-0004). Plain messages go to the whole group; a message
- * starting with "/" is a private request to HarmoTrek and is styled apart.
+ * Message box for the group conversation (UC-05-0004).
  * "@" members, "#" places and "!" plans insert references (UC-05-0005).
  */
 export function Composer({
@@ -65,7 +63,6 @@ export function Composer({
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
-  const isPrivate = text.trimStart().startsWith('/');
   const tooLong = text.length > MAX_LENGTH;
 
   // Token under the caret: "@ma", "#cà", "!ph".
@@ -75,7 +72,7 @@ export function Composer({
   );
 
   const suggestions = useMemo<Suggestion[]>(() => {
-    if (!token || isPrivate) return [];
+    if (!token) return [];
     const [, symbol, q] = token;
     const needle = q!.toLowerCase();
     if (symbol === '@') {
@@ -107,7 +104,7 @@ export function Composer({
         label: `Phương án ${p.label}`,
         markup: `![Phương án ${p.label}](plan:${p.id})`,
       }));
-  }, [token, isPrivate, members, plans]);
+  }, [token, members, plans]);
 
   const choose = (s: Suggestion) => {
     if (!token) return;
@@ -143,22 +140,30 @@ export function Composer({
   };
 
   const canSend = (text.trim() || files.length) && !tooLong && !send.isPending;
+  const sendAttempt = useRef<{ id: string; signature: string }>(null);
 
   const submit = () => {
     if (!canSend) return; // empty text is never sent (exception flow)
     let out = text.trim();
     for (const r of refs)
       if (out.includes(r.display)) out = out.replace(r.display, r.markup);
-    const attachments: OutgoingFile[] = files.map(f => ({
-      name: f.name,
-      mimeType: f.type,
-      sizeBytes: f.size,
-    }));
+    const signature = JSON.stringify([
+      out,
+      replyTo?.id,
+      files.map(file => [file.name, file.type, file.size, file.lastModified]),
+    ]);
+    if (sendAttempt.current?.signature !== signature) {
+      sendAttempt.current = { signature, id: crypto.randomUUID() };
+    }
     send.mutate(
-      { text: out, attachments, replyToId: replyTo?.id },
       {
-        // The draft stays so the user can retry; the server de-duplicates nothing, so
-        // the button is disabled while a send is in flight.
+        files,
+        text: out,
+        replyToId: replyTo?.id,
+        transactionId: sendAttempt.current.id,
+      },
+      {
+        // Keep the draft and Matrix transaction ID until the send succeeds.
         onError: e =>
           setNotice(
             `${ApiError.from(e).message} Nội dung của bạn vẫn được giữ, hãy thử lại.`
@@ -168,6 +173,7 @@ export function Composer({
           setRefs([]);
           setFiles([]);
           setNotice(null);
+          sendAttempt.current = null;
           onCancelReply();
         },
       }
@@ -259,24 +265,13 @@ export function Composer({
           </ul>
         )}
 
-        <div
-          className={cn(
-            'rounded-lg border bg-card transition-colors focus-within:ring-1',
-            isPrivate
-              ? 'border-private/50 bg-private-tint focus-within:ring-private'
-              : 'border-input focus-within:border-brand focus-within:ring-brand'
-          )}
-        >
-          {isPrivate && (
-            <p className='flex items-center gap-1.5 px-3 pt-2 text-[11px] font-bold text-private'>
-              <LockIcon className='size-3' /> Chỉ mình bạn thấy · Hỏi HarmoTrek
-            </p>
-          )}
+        <div className='rounded-lg border border-input bg-card transition-colors focus-within:border-brand focus-within:ring-1 focus-within:ring-brand'>
           <textarea
             rows={1}
             ref={area}
             value={text}
             aria-label='Nhắn tin cho nhóm'
+            placeholder='Nhắn tin cho nhóm…'
             onSelect={e => setCaret(e.currentTarget.selectionStart)}
             style={{ fieldSizing: 'content' } as React.CSSProperties}
             className='block max-h-36 min-h-11 w-full resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none placeholder:text-subtle-foreground'
@@ -285,11 +280,6 @@ export function Composer({
               setCaret(e.target.selectionStart);
               setActive(0);
             }}
-            placeholder={
-              isPrivate
-                ? 'Ví dụ: /khai-bao ngân sách 800k/ngày, đi bộ tối đa 3 km, rảnh cả 2 ngày'
-                : 'Nhắn tin cho nhóm…'
-            }
             onKeyDown={e => {
               if (suggestions.length) {
                 if (e.key === 'ArrowDown') {
@@ -353,7 +343,6 @@ export function Composer({
             </Button>
             <span className='ml-1 hidden min-w-0 flex-wrap gap-x-1 gap-y-0.5 text-xs text-muted-foreground sm:flex'>
               {[
-                ['/', 'hỏi HarmoTrek riêng'],
                 ['@', 'thành viên'],
                 ['#', 'địa điểm'],
                 ['!', 'phương án'],

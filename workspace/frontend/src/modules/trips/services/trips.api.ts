@@ -23,9 +23,31 @@ type WireTrip = {
   id: string;
   name: string;
   status: string;
+  role?: GroupRole;
   createdAt: string;
   description?: string;
+  members?: {
+    userId: string;
+    role: GroupRole;
+    joinedAt: string;
+    avatarUrl?: string;
+    displayName: string;
+  }[];
 };
+
+const toMember = (
+  row: NonNullable<WireTrip['members']>[number]
+): TripMember => ({
+  role: row.role,
+  declaration: 'none',
+  joinedAt: row.joinedAt,
+  user: {
+    id: row.userId,
+    avatarUrl: row.avatarUrl,
+    username: row.displayName,
+    fullName: row.displayName,
+  },
+});
 
 const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   id: trip.id,
@@ -35,14 +57,14 @@ const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   name: trip.name,
   archived: false,
   startDate: null,
-  myRole: 'leader',
   hasUnread: false,
   keptPlanCount: 0,
   confirmedCount: 0,
   myDeclaration: 'none',
-  members: me ? [me] : [],
+  myRole: trip.role ?? 'leader',
   lastActivityAt: trip.createdAt,
   description: trip.description ?? '',
+  members: trip.members?.map(row => toMember(row).user) ?? (me ? [me] : []),
   status: (trip.status === 'in_progress'
     ? 'ongoing'
     : trip.status) as Trip['status'],
@@ -68,12 +90,16 @@ export const tripsApi = {
       ? toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
       : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
 
-  members: (tripId: string) =>
-    api.get<TripMember[]>(ENDPOINTS.TRIPS.MEMBERS(tripId)),
   removeMember: (tripId: string, userId: string) =>
     api.delete(ENDPOINTS.TRIPS.MEMBER(tripId, userId)),
   changeRole: (tripId: string, userId: string, role: GroupRole) =>
     api.patch<TripMember>(ENDPOINTS.TRIPS.MEMBER(tripId, userId), { role }),
+  members: async (tripId: string) =>
+    isGinTripId(tripId)
+      ? ((await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId))).members?.map(
+          toMember
+        ) ?? [])
+      : api.get<TripMember[]>(ENDPOINTS.TRIPS.MEMBERS(tripId)),
 
   contacts: (q: string) =>
     api.get<Contact[]>(ENDPOINTS.USERS.CONTACTS, { params: { q } }),

@@ -21,7 +21,11 @@ type RefreshState = {
 };
 
 let matrixClient: null | MatrixClient = null;
+let appliedSession: null | MatrixSession = null;
+let refreshingClient: null | MatrixClient = null;
 let refreshState: RefreshState = {};
+
+export const getActiveMatrixClient = () => matrixClient;
 
 const getHomeserverUrl = () =>
   MATRIX_CONFIG.homeserverUrl || window.location.origin;
@@ -90,14 +94,15 @@ const scheduleRefreshFromExpiry = (expiresInMs?: number) => {
 async function refreshAccessToken() {
   const client = matrixClient;
   const { refreshToken } = refreshState;
-  if (!client || !refreshToken) return;
+  if (!client || !refreshToken || refreshingClient === client) return;
+  refreshingClient = client;
 
   try {
     const tokens = await client.refreshToken(refreshToken);
     if (client !== matrixClient) return;
 
     client.setAccessToken(tokens.access_token);
-    refreshState.refreshToken = tokens.refresh_token;
+    refreshState.refreshToken = tokens.refresh_token ?? refreshToken;
     scheduleRefreshFromExpiry(tokens.expires_in_ms);
   } catch (error) {
     if (client !== matrixClient) return;
@@ -109,6 +114,8 @@ async function refreshAccessToken() {
     }
 
     scheduleRefresh(MATRIX_CONFIG.refreshRetryMs);
+  } finally {
+    if (refreshingClient === client) refreshingClient = null;
   }
 }
 
@@ -161,7 +168,10 @@ export const getMatrixClient = (
     document.addEventListener('visibilitychange', handleVisibilityChange);
   }
 
-  applySession(matrixClient, session, options);
+  if (appliedSession !== session) {
+    applySession(matrixClient, session, options);
+    appliedSession = session;
+  }
 
   return matrixClient;
 };
@@ -177,14 +187,43 @@ export const stopMatrixClient = () => {
   matrixClient?.removeAllListeners();
   matrixClient?.stopClient();
   matrixClient = null;
+  appliedSession = null;
+  refreshingClient = null;
 };
 
 // Invalidates this device on Synapse, then forgets it locally.
 export const logoutMatrixClient = async () => {
-  try {
-    await matrixClient?.logout(true);
-  } finally {
-    stopMatrixClient();
-    localStorage.removeItem(MATRIX_CONFIG.deviceIdStorageKey);
-  }
+  const client = matrixClient;
+  stopMatrixClient();
+  localStorage.removeItem(MATRIX_CONFIG.deviceIdStorageKey);
+  await client?.logout(true);
+};
+
+export const downloadMatrixAttachment = async (
+  mxcUrl: string,
+  filename: string
+) => {
+  const token = matrixClient?.getAccessToken();
+  const url = matrixClient?.mxcUrlToHttp(
+    mxcUrl,
+    undefined,
+    undefined,
+    undefined,
+    false,
+    true,
+    true
+  );
+  if (!url || !token) throw new Error('Chưa kết nối được Matrix.');
+  const mediaUrl = new URL(url);
+  mediaUrl.searchParams.set('allow_remote', 'false');
+  const response = await fetch(mediaUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error('Chưa tải được tệp.');
+  const objectUrl = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 };

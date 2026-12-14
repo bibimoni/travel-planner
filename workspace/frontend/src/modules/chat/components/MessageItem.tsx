@@ -7,6 +7,7 @@ import type { ChatMessage, TextMessage } from '@/modules/chat/types';
 import { useState } from 'react';
 
 import Link from 'next/link';
+import { toast } from 'sonner';
 import {
   FlagIcon,
   InfoIcon,
@@ -26,6 +27,7 @@ import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { RichText } from '@/shared/components/RichText';
+import { downloadMatrixAttachment } from '@/shared/lib/matrix';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { nameColor, UserAvatar } from '@/shared/components/UserAvatar';
 import { formatVnd, formatTime, formatBytes } from '@/shared/lib/format';
@@ -335,9 +337,26 @@ function TextBubble({
                     )}
                   >
                     <PaperclipIcon className='size-3.5 shrink-0' />
-                    <span className='min-w-0 flex-1 truncate font-medium'>
-                      {f.name}
-                    </span>
+                    {f.url.startsWith('mxc://') ? (
+                      <button
+                        type='button'
+                        title={`Tải ${f.name}`}
+                        className='min-w-0 flex-1 truncate text-left font-medium underline'
+                        onClick={() => {
+                          void downloadMatrixAttachment(f.url, f.name).catch(
+                            () => {
+                              toast.error('Chưa tải được tệp đính kèm.');
+                            }
+                          );
+                        }}
+                      >
+                        {f.name}
+                      </button>
+                    ) : (
+                      <span className='min-w-0 flex-1 truncate font-medium'>
+                        {f.name}
+                      </span>
+                    )}
                     <span
                       className={cn(
                         'tnum shrink-0 text-xs',

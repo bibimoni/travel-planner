@@ -33,6 +33,8 @@ export const REAL_API_PATHS: RealRoute[] = [
   { url: api('/friends/*') },
   { url: api('/notifications') },
   { url: api('/notifications/*') },
+  { method: 'POST', url: api('/matrix/login-token') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/matrix/join') },
   { method: 'POST', url: api('/trips') },
   {
     method: 'GET',

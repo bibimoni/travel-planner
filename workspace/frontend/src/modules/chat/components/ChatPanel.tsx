@@ -62,9 +62,20 @@ const groupMessages = (list: ChatMessage[]) => {
 
 /** The group conversation: history (UC-05-0006) and the message box (UC-05-0004). */
 export function ChatPanel(props: ChatPanelProps) {
-  const { me, plans, tripId, members, tripName, readOnly, readOnlyReason } =
-    props;
-  const { data, isError, refetch, isPending } = useMessages(tripId);
+  const { me, plans, tripId, members, tripName, readOnlyReason } = props;
+  const {
+    data,
+    isError,
+    refetch,
+    available,
+    isPending,
+    loadOlder,
+    loadError,
+    canLoadOlder,
+    loadingOlder,
+    readOnly: roomReadOnly,
+  } = useMessages(tripId);
+  const readOnly = props.readOnly || roomReadOnly;
   const [replyTo, setReplyTo] = useState<null | {
     id: string;
     text: string;
@@ -98,6 +109,25 @@ export function ChatPanel(props: ChatPanelProps) {
     });
   };
 
+  const loadHistory = async () => {
+    const el = scroller.current;
+    if (!el || !loadOlder) return;
+    const height = el.scrollHeight;
+    const top = el.scrollTop;
+    stick.current = false;
+    await loadOlder();
+    requestAnimationFrame(() => {
+      el.scrollTop = top + (el.scrollHeight - height);
+    });
+  };
+
+  if (!available)
+    return (
+      <p className='p-6 text-center text-sm text-muted-foreground'>
+        Hội thoại Matrix có trong chuyến đi bạn tạo trên HarmoTrek.
+      </p>
+    );
+
   return (
     <div className='flex h-full min-h-0 flex-col'>
       <div
@@ -105,6 +135,23 @@ export function ChatPanel(props: ChatPanelProps) {
         onScroll={onScroll}
         className='min-h-0 flex-1 space-y-4 overflow-y-auto bg-[#EEF2F7] px-4 py-4'
       >
+        {canLoadOlder && (
+          <div className='text-center'>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={loadHistory}
+              disabled={loadingOlder}
+            >
+              {loadingOlder ? 'Đang tải…' : 'Xem tin nhắn cũ hơn'}
+            </Button>
+            {loadError && (
+              <p role='alert' className='mt-1 text-xs text-destructive-text'>
+                {loadError}
+              </p>
+            )}
+          </div>
+        )}
         {isPending ? (
           <div className='space-y-4'>
             {[0, 1, 2].map(i => (
@@ -120,7 +167,7 @@ export function ChatPanel(props: ChatPanelProps) {
             </Button>
           </div>
         ) : (
-          groupMessages(data).map(g => (
+          groupMessages(data ?? []).map(g => (
             <div key={g.key}>
               {g.dayLabel && (
                 <p className='mb-3 flex justify-center'>
@@ -163,16 +210,18 @@ export function ChatPanel(props: ChatPanelProps) {
         )}
         <div ref={end} />
       </div>
-      <Composer
-        plans={plans}
-        tripId={tripId}
-        members={members}
-        replyTo={replyTo}
-        readOnly={readOnly}
-        readOnlyReason={readOnlyReason}
-        onOpenPoll={() => setPollOpen(true)}
-        onCancelReply={() => setReplyTo(null)}
-      />
+      {!isPending && !isError && (
+        <Composer
+          plans={plans}
+          tripId={tripId}
+          members={members}
+          replyTo={replyTo}
+          readOnly={readOnly}
+          onOpenPoll={() => setPollOpen(true)}
+          onCancelReply={() => setReplyTo(null)}
+          readOnlyReason={readOnlyReason || 'Hội thoại chỉ để xem lại.'}
+        />
+      )}
       <CreatePollDialog
         open={pollOpen}
         tripId={tripId}
