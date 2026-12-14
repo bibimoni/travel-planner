@@ -246,9 +246,9 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
       tripName={t.name}
       readOnly={readOnly}
       members={memberList}
-      plans={plans.data ?? []}
       canCloseAnyPoll={t.myRole !== 'member'}
       onOpenDeclareTab={() => setTab('declare')}
+      plans={(ginTrip ? kept.data : plans.data) ?? []}
       onOpenPlan={id => {
         setPlanId(id);
         setTab('itinerary');

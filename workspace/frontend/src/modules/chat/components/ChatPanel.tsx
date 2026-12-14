@@ -1,9 +1,12 @@
 'use client';
 
-import type { KeptPlan } from '@/modules/plans/types';
 import type { UserBrief } from '@/shared/types/domain';
 import type { TripMember } from '@/modules/trips/types';
-import type { TextMessage, ChatMessage } from '@/modules/chat/types';
+import type {
+  TextMessage,
+  ChatMessage,
+  ChatPlanReference,
+} from '@/modules/chat/types';
 
 import { useRef, useState, useEffect } from 'react';
 
@@ -22,11 +25,11 @@ type ChatPanelProps = {
   me: UserBrief;
   tripId: string;
   tripName: string;
-  plans: KeptPlan[];
   readOnly: boolean;
   members: TripMember[];
   readOnlyReason: string;
   canCloseAnyPoll: boolean;
+  plans: ChatPlanReference[];
   onOpenDeclareTab: () => void;
   onOpenPlan: (planId: string) => void;
 };

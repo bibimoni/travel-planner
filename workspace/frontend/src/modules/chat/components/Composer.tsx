@@ -1,7 +1,7 @@
 'use client';
 
-import type { KeptPlan } from '@/modules/plans/types';
 import type { TripMember } from '@/modules/trips/types';
+import type { ChatPlanReference } from '@/modules/chat/types';
 
 import { useRef, useMemo, useState } from 'react';
 
@@ -30,12 +30,12 @@ type Suggestion = { key: string; label: string; hint?: string; markup: string };
 
 type ComposerProps = {
   tripId: string;
-  plans: KeptPlan[];
   readOnly: boolean;
   members: TripMember[];
   readOnlyReason: string;
   onOpenPoll: () => void;
   onCancelReply: () => void;
+  plans: ChatPlanReference[];
   replyTo: null | { id: string; text: string; authorName: string };
 };
 
@@ -96,14 +96,17 @@ export function Composer({
     }
     return plans
       .filter(p =>
-        `phương án ${p.label} ${p.title}`.toLowerCase().includes(needle)
+        `phương án ${p.label ?? ''} ${p.title}`.toLowerCase().includes(needle)
       )
-      .map(p => ({
-        key: p.id,
-        hint: p.title,
-        label: `Phương án ${p.label}`,
-        markup: `![Phương án ${p.label}](plan:${p.id})`,
-      }));
+      .map(p => {
+        const label = p.label ? `Phương án ${p.label}` : p.title;
+        return {
+          label,
+          key: p.id,
+          hint: p.label ? p.title : undefined,
+          markup: `![${label}](plan:${p.id})`,
+        };
+      });
   }, [token, members, plans]);
 
   const choose = (s: Suggestion) => {
