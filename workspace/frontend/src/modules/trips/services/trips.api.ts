@@ -13,11 +13,10 @@ import type {
 } from '@/modules/trips/types';
 
 import { api } from '@/shared/lib/api';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 
 export type TripListFilter = { q?: string; status?: 'ended' | 'active' };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Gin's trip: only name, description and status exist so far (first slice). */
 type WireTrip = {
@@ -65,7 +64,7 @@ export const tripsApi = {
     ),
   /** UUIDs come from Gin; other ids are demo trips that only exist in the mocks. */
   get: async (tripId: string) =>
-    UUID.test(tripId)
+    isGinTripId(tripId)
       ? toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
       : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
 

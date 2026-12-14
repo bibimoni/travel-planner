@@ -153,3 +153,5 @@ export type SuggestPlanInput = {
   budgetVnd: number;
   startDate?: string;
 };
+
+export type AssistantSuggestions = { plans: Plan[]; answer: string };

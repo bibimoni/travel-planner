@@ -30,7 +30,12 @@ describe('runAssistantRequest', () => {
           toolCallId: 'tool-1',
           type: 'TOOL_CALL_RESULT',
           messageId: 'tool-message',
-          content: JSON.stringify({ plan_id: 'plan-1' }),
+          content: JSON.stringify({
+            data: {
+              plan_id: 'plan-1',
+              plans: [{ plan_id: 'plan-1' }, { plan_id: 'plan-2' }],
+            },
+          }),
         },
         { role: 'assistant', messageId: 'answer', type: 'TEXT_MESSAGE_START' },
         {
@@ -68,7 +73,7 @@ describe('runAssistantRequest', () => {
       messages: [{ role: 'user', content: 'Gợi ý hai ngày ở Hoàn Kiếm' }],
     });
     expect(answer).toHaveBeenLastCalledWith('Hoàn Kiếm 2 ngày.');
-    expect(plan).toHaveBeenCalledWith('plan-1');
+    expect(plan.mock.calls).toEqual([['plan-1'], ['plan-2']]);
     expect(events).toHaveBeenCalledWith('Đang suy nghĩ');
     expect(events).toHaveBeenCalledWith('Đang gọi công cụ: suggest_itinerary');
     expect(events).toHaveBeenCalledWith('Hoàn tất');
