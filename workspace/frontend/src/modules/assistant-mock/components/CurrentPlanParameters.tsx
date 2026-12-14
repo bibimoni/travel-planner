@@ -1,5 +1,7 @@
 import type { PlanParameters, PlanParameterMessage } from '../types';
 
+import { camelCase } from 'lodash';
+
 import {
   planParameterValueText,
   planParameterFieldLabel,
@@ -78,7 +80,7 @@ export function CurrentPlanParameters({
           'end_date',
           'max_leg_minutes',
         ].map(name => {
-          const field = fields[name];
+          const field = fields[camelCase(name)] ?? fields[name];
           if (!field) return null;
           return (
             <div key={name} className='rounded-lg bg-secondary/50 p-3'>
@@ -113,7 +115,8 @@ export function CurrentPlanParameters({
               </p>
               <dl className='mt-2 space-y-1'>
                 {memberFields.map(name => {
-                  const field = member.fields?.[name];
+                  const field =
+                    member.fields?.[camelCase(name)] ?? member.fields?.[name];
                   if (!field) return null;
                   return (
                     <div key={name} className='flex gap-2 text-xs'>

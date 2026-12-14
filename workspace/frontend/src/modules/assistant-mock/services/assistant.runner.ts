@@ -1,8 +1,8 @@
-import type { ToolCallResultEvent } from '@ag-ui/core';
+import type { AskUserValue } from '../types';
 
 import { HttpAgent } from '@ag-ui/client';
 
-import { API_URL } from '@/shared/lib/api';
+import { API_URL, ApiError } from '@/shared/lib/api';
 
 export type AssistantRunHandlers = {
   onPlan: (planId: string) => void;
@@ -18,16 +18,23 @@ const stepStage = (name: string) => {
   return `Đang xử lý: ${name}`;
 };
 
-const planIdFromToolResult = (event: ToolCallResultEvent) => {
-  if (typeof event.content !== 'string') return undefined;
+type ToolPlans = { plan_id?: string; plans?: { plan_id: string }[] };
+
+export const planIdsFromToolResult = (content: unknown) => {
+  if (typeof content !== 'string') return [];
   try {
-    const body = JSON.parse(event.content) as {
-      plan_id?: string;
-      data?: { plan_id?: string };
-    };
-    return body.plan_id ?? body.data?.plan_id;
+    const body = JSON.parse(content) as ToolPlans & { data?: ToolPlans };
+    const result = body.data ?? body;
+    return [
+      ...new Set(
+        [
+          result.plan_id,
+          ...(result.plans ?? []).map(plan => plan.plan_id),
+        ].filter((id): id is string => Boolean(id))
+      ),
+    ];
   } catch {
-    return undefined;
+    return [];
   }
 };
 
@@ -40,7 +47,7 @@ export function runAssistantRequest(
     accessToken: string;
     answer?: {
       toolCallId: string;
-      answers: Record<string, number | string | boolean | string[]>;
+      answers: Record<string, AskUserValue>;
     };
   },
   handlers: AssistantRunHandlers
@@ -61,7 +68,7 @@ export function runAssistantRequest(
           },
         ]
       : [],
-    fetch: (url, init) => {
+    fetch: async (url, init) => {
       if (options.answer && typeof init?.body === 'string') {
         const body = JSON.parse(init.body) as Record<string, unknown>;
         body.answer = {
@@ -70,7 +77,16 @@ export function runAssistantRequest(
         };
         init = { ...init, body: JSON.stringify(body) };
       }
-      return fetch(url, { ...init, credentials: 'include' });
+      const response = await fetch(url, { ...init, credentials: 'include' });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new ApiError(
+          response.status,
+          error?.message || 'Chưa gửi được yêu cầu đến trợ lý.',
+          error?.code
+        );
+      }
+      return response;
     },
   });
   const tools = new Map<string, string>();
@@ -102,8 +118,9 @@ export function runAssistantRequest(
       },
       onToolCallResultEvent: ({ event }) => {
         if (tools.get(event.toolCallId) !== 'suggest_itinerary') return;
-        const planId = planIdFromToolResult(event);
-        if (planId) handlers.onPlan(planId);
+        for (const planId of planIdsFromToolResult(event.content)) {
+          handlers.onPlan(planId);
+        }
       },
     }
   );

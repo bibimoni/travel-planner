@@ -1,3 +1,5 @@
+import { isGinTripId } from '@/modules/trips/tripId';
+
 import { api } from './http';
 
 type RealRoute = {
@@ -9,7 +11,8 @@ type RealRoute = {
   ) => boolean;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ginTrip: NonNullable<RealRoute['when']> = p =>
+  typeof p.tripId === 'string' && isGinTripId(p.tripId);
 
 /**
  * Routes served by the Gin API (first slice): MSW lets them through, the rest
@@ -33,7 +36,17 @@ export const REAL_API_PATHS: RealRoute[] = [
   { method: 'POST', url: api('/trips') },
   {
     method: 'GET',
+    when: ginTrip,
     url: api('/trips/:tripId'),
-    when: p => UUID.test(String(p.tripId)),
+  },
+  { method: 'GET', when: ginTrip, url: api('/trips/:tripId/plan-parameters') },
+  { when: ginTrip, url: api('/trips/:tripId/system-requests') },
+  { when: ginTrip, url: api('/trips/:tripId/system-requests/*') },
+  { method: 'GET', when: ginTrip, url: api('/trips/:tripId/plans') },
+  { method: 'GET', when: ginTrip, url: api('/trips/:tripId/plans/:planId') },
+  {
+    when: ginTrip,
+    method: 'POST',
+    url: api('/trips/:tripId/plans/:planId/keep'),
   },
 ];

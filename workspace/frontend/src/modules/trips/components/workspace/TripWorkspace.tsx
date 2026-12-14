@@ -1,6 +1,7 @@
 'use client';
 
 import type { PlanSuggestion } from '@/modules/plans/types';
+import type { AssistantSuggestions } from '@/modules/assistant-mock/types';
 
 import { useRef, useState, useEffect } from 'react';
 
@@ -20,6 +21,7 @@ import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Badge } from '@/shared/components/ui/badge';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { LiveDot } from '@/shared/components/LiveDot';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -36,12 +38,17 @@ import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
 import { GroupDeclarationStatus } from '@/modules/declarations/components/GroupDeclarationStatus';
+import { AssistantSuggestDialog } from '@/modules/assistant-mock/components/AssistantSuggestDialog';
 import {
   Sheet,
   SheetTitle,
   SheetContent,
   SheetDescription,
 } from '@/shared/components/ui/sheet';
+import {
+  AssistantPlanResults,
+  useAssistantKeptPlans,
+} from '@/modules/assistant-mock/components/AssistantPlanResults';
 
 import { LedgerTab } from './LedgerTab';
 import { TripSidebar } from './TripSidebar';
@@ -72,7 +79,9 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const me = useCurrentUser();
   const trip = useTrip(tripId);
   const members = useTripMembers(tripId);
-  const plans = useKeptPlans(tripId);
+  const ginTrip = isGinTripId(tripId);
+  const plans = useKeptPlans(tripId, !ginTrip);
+  const kept = useAssistantKeptPlans(tripId, ginTrip);
   const wide = useMediaQuery('(min-width: 1024px)');
 
   // Everything is addressable by URL (sitemap "Màn hình chuyến đi"):
@@ -101,6 +110,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const [planId, setPlanId] = useState<string>();
   // Private to this user until a plan is kept (FR-19).
   const [suggested, setSuggested] = useState<null | PlanSuggestion[]>(null);
+  const [assistantResult, setAssistantResult] =
+    useState<null | AssistantSuggestions>(null);
 
   const base = `/trips/${tripId}`;
   const go = (path: string, opts?: { chat?: boolean; replace?: boolean }) => {
@@ -199,7 +210,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const dates = t.startDate
     ? formatDateRange(t.startDate, t.endDate)
     : 'Chưa chọn ngày';
-  const keptCount = plans.data?.length ?? 0;
+  const keptCount = (ginTrip ? kept.data : plans.data)?.length ?? 0;
   const cd = countdown(t);
 
   const chat = (
@@ -384,18 +395,20 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
 
           {tab === 'itinerary' && (
             <div className='space-y-4'>
-              {showResults && !suggested && (
-                <p className='rounded-lg border border-private/30 bg-private-tint p-3 text-sm text-private'>
-                  Kết quả gợi ý chỉ mình bạn thấy và chỉ giữ trong phiên này.{' '}
-                  <button
-                    className='font-bold underline'
-                    onClick={() => setSuggesting(true)}
-                  >
-                    Gợi ý phương án
-                  </button>{' '}
-                  để tạo kết quả mới.
-                </p>
-              )}
+              {showResults &&
+                !(ginTrip ? assistantResult : suggested) &&
+                !readOnly && (
+                  <p className='rounded-lg border border-private/30 bg-private-tint p-3 text-sm text-private'>
+                    Kết quả gợi ý chỉ mình bạn thấy và chỉ giữ trong phiên này.{' '}
+                    <button
+                      className='font-bold underline'
+                      onClick={() => setSuggesting(true)}
+                    >
+                      Gợi ý phương án
+                    </button>{' '}
+                    để tạo kết quả mới.
+                  </p>
+                )}
               <TripProgress
                 trip={t}
                 keptCount={keptCount}
@@ -404,20 +417,44 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
               />
               <div className='grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_340px]'>
                 <section className={cn(card, 'p-4')}>
-                  <ItineraryTab
-                    meId={me.id}
-                    tripId={tripId}
-                    planId={planId}
-                    role={t.myRole}
-                    readOnly={readOnly}
-                    tripStatus={t.status}
-                    suggestions={suggested}
-                    suggesting={suggesting}
-                    onSelectPlan={setPlanId}
-                    onSuggestions={onSuggestions}
-                    onSuggestingChange={setSuggesting}
-                    onOpenDeclare={() => setTab('declare')}
-                  />
+                  {ginTrip ? (
+                    <AssistantPlanResults
+                      tripId={tripId}
+                      readOnly={readOnly}
+                      result={assistantResult}
+                      onSuggest={() => setSuggesting(true)}
+                      onHideResult={() => {
+                        setAssistantResult(null);
+                        go('/itinerary', { replace: true });
+                      }}
+                      onPlanKept={plan =>
+                        setAssistantResult(
+                          current =>
+                            current && {
+                              ...current,
+                              plans: current.plans.map(item =>
+                                item.id === plan.id ? plan : item
+                              ),
+                            }
+                        )
+                      }
+                    />
+                  ) : (
+                    <ItineraryTab
+                      meId={me.id}
+                      tripId={tripId}
+                      planId={planId}
+                      role={t.myRole}
+                      readOnly={readOnly}
+                      tripStatus={t.status}
+                      suggestions={suggested}
+                      suggesting={suggesting}
+                      onSelectPlan={setPlanId}
+                      onSuggestions={onSuggestions}
+                      onSuggestingChange={setSuggesting}
+                      onOpenDeclare={() => setTab('declare')}
+                    />
+                  )}
                 </section>
                 <div className='space-y-4'>
                   <OpenPollCard
@@ -553,6 +590,16 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
         </Sheet>
       )}
 
+      {ginTrip && suggesting && !readOnly && (
+        <AssistantSuggestDialog
+          tripId={tripId}
+          onClose={() => go('/itinerary', { replace: true })}
+          onResult={result => {
+            setAssistantResult(result);
+            go('/itinerary/results', { replace: true });
+          }}
+        />
+      )}
       <TripDetailsDialog
         trip={t}
         readOnly={readOnly}

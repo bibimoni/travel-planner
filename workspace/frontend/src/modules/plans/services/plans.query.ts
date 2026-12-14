@@ -36,8 +36,9 @@ export const planKeys = {
     ['trips', tripId, 'plans', planId, 'itinerary'] as const,
 };
 
-export const useKeptPlans = (tripId: string) =>
+export const useKeptPlans = (tripId: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: planKeys.list(tripId),
     queryFn: () => plansApi.list(tripId),
   });
