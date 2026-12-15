@@ -365,11 +365,11 @@ HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, l�
 \label{sec:gpcn-harness}
 
 \subparagraph{Giới thiệu}
-Harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool. Harness gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.10.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
+Agent harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool: gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là một agent harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.10.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
 
 HarmoTrek dùng mô hình ngôn ngữ để tiếp nhận yêu cầu bằng tiếng Việt, thu thập ràng buộc và điều phối việc gọi bộ giải. Với câu hỏi về chức năng, điều khoản hoặc quyền riêng tư của ứng dụng, mô hình đọc nội dung qua tool FAQ rồi trả lời kèm liên kết nguồn. Mô hình không sinh lịch trình và không quyết định tính khả thi. Tóm tắt đánh giá địa điểm và diễn giải thay đổi thuộc hướng phát triển ở Mục~\ref{sec:huong-phat-trien-ai}.
 
-Harness chạy thành một tiến trình riêng. Vì OpenShell không cho phép kết nối từ ngoài vào sandbox, Harness chủ động claim yêu cầu từ Gin API qua HTTP long-poll và đăng các lô sự kiện AG-UI trở lại Gin API; Gin API không gọi vào Harness. Mỗi run có một tiến trình Pi riêng, chạy ở chế độ RPC với \texttt{--no-session}. Tool của Pi là đường duy nhất để Harness tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
+Trong báo cáo, Harness là bộ điều phối do nhóm viết, còn Pi là agent harness chạy bên trong nó. Harness là một tiến trình Node.js chạy liên tục trong sandbox OpenShell. Vì OpenShell không cho phép kết nối từ ngoài vào sandbox, Harness chủ động xin lượt chạy từ Gin API và gửi các lô sự kiện AG-UI trở lại Gin API; Gin API không gọi vào Harness. Với mỗi lượt, Harness sinh một tiến trình Pi riêng ở chế độ RPC, không lưu phiên, và dừng tiến trình này khi lượt kết thúc. Tool của Pi là đường duy nhất để agent tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
 
 Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua chế độ RPC dưới dạng JSONL (mỗi dòng là một đối tượng JSON)~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm phát triển tự viết lớp chuyển này với kiểu dữ liệu của \texttt{@ag-ui/core}. Harness đăng các lô JSON lên Gin API; Gin API lưu sự kiện, phát chúng qua Redis pub/sub giữa các replica, rồi chuyển thành SSE cho trình duyệt ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
 
@@ -448,6 +448,15 @@ Nhóm phát triển dự kiến cài đặt cùng một việc, trích xuất r�
 \end{table}
 \FloatBarrier
 
+
+\subparagraph{Ngôn ngữ của Harness}
+Harness được viết bằng TypeScript trên Node.js chủ yếu vì Pi chạy trên Node.js. Lựa chọn này kéo theo ba lợi ích:
+\begin{itemize}
+    \item \textbf{Tool bắt buộc là module TypeScript.} Tool của Pi là extension được nạp vào chính tiến trình Pi~\cite{pi-extensions}. Dù Harness viết bằng ngôn ngữ nào, phần tool vẫn phải viết bằng TypeScript.
+    \item \textbf{Dùng lại thư viện của Pi.} Harness dùng thư viện của Pi để khởi động và giao tiếp với tiến trình Pi qua RPC, dùng kiểu sự kiện của Pi khi chuyển sang AG-UI, và dùng lớp gọi mô hình của Pi cho lượt tóm tắt ngữ cảnh, theo cùng tệp khai báo mô hình~\cite{pi-sdk,pi-rpc}. Kiểu dữ liệu AG-UI cũng có sẵn ở gói \texttt{@ag-ui/core}. Viết Harness bằng Python, Go hay Rust nghĩa là phải tự viết lại phía khách của giao thức RPC và một lớp gọi mô hình riêng, rồi giữ chúng khớp với từng phiên bản Pi.
+    \item \textbf{Một môi trường chạy trong sandbox.} Image của sandbox đã cần Node.js cho Pi. Viết Harness bằng ngôn ngữ khác sẽ thêm một môi trường chạy hoặc một tệp thực thi nữa vào sandbox.
+\end{itemize}
+Tốc độ không phải tiêu chí ở đây. Harness chủ yếu chờ mạng: chờ Gin API giao lượt, chờ mô hình trả lời và chờ công cụ. Việc tính toán nặng nằm ở bộ giải, vốn đã viết bằng Rust. Một vòng lặp sự kiện của Node.js đủ cho các lượt chạy song song của một Harness. Nếu sau này mỗi lượt có một sandbox riêng, bộ điều phối bên ngoài sandbox không còn phụ thuộc vào Pi và có thể viết bằng Go như Gin API.
 
 \paragraph{Nhà cung cấp LLM (OpenRouter)}
 \label{sec:gpcn-llm}
@@ -913,7 +922,7 @@ Các thành phần trong kiến trúc hệ thống gồm:
     \item \textbf{Dịch vụ bên ngoài.} Google cung cấp đăng nhập qua OpenID Connect (Mục~\ref{sec:gpcn-xac-thuc}), và OpenRouter là nhà cung cấp LLM của HarmoTrek (Mục~\ref{sec:gpcn-llm}). Bên cạnh đó, Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}).
 \end{itemize}
 
-Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với một yêu cầu cần AI, Gin API đưa run vào hàng đợi Redis, còn Harness chủ động claim run từ Gin API. Harness gọi mô hình ngôn ngữ qua OpenRouter và gọi công cụ của Gin API bằng token của riêng run đó. Các sự kiện AG-UI được đăng về Gin API theo lô JSON, rồi Gin API chuyển chúng tới trình duyệt qua SSE.
+Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với một yêu cầu cần AI, Gin API đưa run vào hàng đợi Redis, còn Harness chủ động xin run từ Gin API và sinh một tiến trình Pi cho run đó. Harness gọi mô hình ngôn ngữ qua OpenRouter và gọi công cụ của Gin API bằng token của riêng run đó. Các sự kiện AG-UI được đăng về Gin API theo lô JSON, rồi Gin API chuyển chúng tới trình duyệt qua SSE.
 \newpage
 
 \subsubsection{Thiết kế sitemap}
