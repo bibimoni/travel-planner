@@ -75,8 +75,8 @@ export function InviteLinkCard({ code }: { code: string }) {
             <div className='mb-4 flex items-center gap-3 text-sm'>
               <AvatarStack size='xs' users={preview.data.joinedMembers} />
               {joinedLabel(
-                preview.data.joinedMembers.map(
-                  m => m.fullName.split(' ').pop()!
+                preview.data.joinedMembers.map(m =>
+                  m.fullName.split(' ').pop()!
                 )
               )}
             </div>

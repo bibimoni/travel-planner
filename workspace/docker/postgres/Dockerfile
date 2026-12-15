@@ -1,7 +1,8 @@
-# Official PostgreSQL 19 (Debian trixie) + PostGIS from the PGDG apt repository
-# that the official image already configures. The schema needs PostGIS (geo_point).
+# Official PostgreSQL 19 + PostGIS (geo_point) + pgvector (embedding columns), from PGDG.
 FROM postgres:19-trixie
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends "postgresql-${PG_MAJOR}-postgis-3" \
+ && apt-get install -y --no-install-recommends \
+    "postgresql-${PG_MAJOR}-postgis-3" \
+    "postgresql-${PG_MAJOR}-pgvector" \
  && rm -rf /var/lib/apt/lists/*
