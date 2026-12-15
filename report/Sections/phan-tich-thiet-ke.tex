@@ -280,7 +280,7 @@ Người dùng đăng nhập bằng mật khẩu hoặc bằng Google. Đăng nh
 Chat nhóm cần đẩy tin nhắn tới mọi thành viên đang mở hội thoại. Chat gồm cả thao tác sửa, xóa, trả lời và đính kèm tệp. Phản hồi của trợ lý AI có tính chất khác: nội dung được sinh dần và gửi về từng đoạn. HarmoTrek dùng hai kênh cho hai nhu cầu này:
 \begin{itemize}
     \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin có đặc tả mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}. HarmoTrek dùng Synapse, homeserver mã nguồn mở do Element viết và duy trì~\cite{synapse-readme}. Gin API gọi API HTTP của Synapse để tạo phòng và quản lý thành viên. Khi người dùng đăng nhập lần đầu, Gin API tạo tài khoản Matrix tương ứng bằng Admin API của Synapse (\texttt{PUT /\_synapse/admin/v2/users/<user\_id>}). Sau đó Gin API lấy access token cho người dùng (\texttt{POST /\_synapse/admin/v1/users/<user\_id>/login}) và đặt thời hạn cho token bằng \texttt{valid\_until\_ms}~\cite{synapse-admin-users}. Admin API cần access token của quản trị viên máy chủ~\cite{synapse-admin-users}, nên chỉ Gin API giữ token này. HarmoTrek tắt federation bằng \texttt{federation\_domain\_whitelist} rỗng, cách mà tài liệu Synapse khuyến nghị~\cite{synapse-config}.
-    \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Harness nhận từng đoạn từ nhà cung cấp LLM. Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
+    \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Tiến trình Pi nhận từng đoạn từ nhà cung cấp LLM, Harness gửi các đoạn này về Gin API, và Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
 \end{itemize}
 Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE giữa các tiến trình (Mục~\ref{sec:gpcn-redis}). Kênh Matrix không cần bước này, vì homeserver tự phân phối sự kiện trong phòng.
 
@@ -380,7 +380,7 @@ Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao t
     \item \textbf{Quản lý ngữ cảnh.} Hiệu năng của mô hình giảm khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Pi lưu phiên thành cây JSONL và nén ngữ cảnh (compaction) khi dựng lại ngữ cảnh gửi cho mô hình~\cite{pi-sdk}.
     \item \textbf{Phát hiện lỗi và thử lại.} Pi phát sự kiện thử lại (retry) và phục hồi khi vượt giới hạn ngữ cảnh~\cite{pi-rpc}.
     \item \textbf{Một API cho nhiều nhà cung cấp.} Pi cung cấp một API chung cho nhiều nhà cung cấp LLM~\cite{pi-readme,pi-providers}.
-    \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. HarmoTrek chạy Harness trong OpenShell (Mục~\ref{sec:gpcn-openshell}).
+    \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. HarmoTrek chạy Harness và mọi tiến trình Pi do Harness sinh ra trong cùng một sandbox OpenShell (Mục~\ref{sec:gpcn-openshell}).
 \end{itemize}
 
 \subparagraph{So sánh với các phương án khác}
@@ -406,7 +406,7 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án. P
         \hline
         Tool gọi vào Gin API & \textbf{Hàm Go} trong Gin API & \textbf{Hàm TypeScript}, tự gắn token phạm vi hẹp~\cite{pi-extensions} & \textbf{Bị chặn mặc định}: SSRF proxy chặn địa chỉ nội bộ~\cite{dify-ssrf-defaults} \\
         \hline
-        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao một tiến trình~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
+        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao Harness và các tiến trình Pi~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
         \hline
     \end{tabularx}
     \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
@@ -516,20 +516,21 @@ Sandbox là môi trường cô lập: chương trình chạy trong đó chỉ tr
 HarmoTrek dùng OpenShell phiên bản 0.1.12 vì bản 0.1.5 không có image gateway được công bố~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. HarmoTrek theo cách triển khai bằng Docker Compose trong mã nguồn OpenShell~\cite{openshell-compose}:
 \begin{itemize}
     \item \textbf{OpenShell gateway là một dịch vụ của Docker Compose.} Một dịch vụ khởi tạo chạy một lần để tạo khóa cho gateway~\cite{openshell-compose}.
-    \item \textbf{Gateway tạo sandbox cho Harness.} Gateway dùng Docker socket của máy chủ để tạo container sandbox cạnh các container khác, không lồng bên trong, nên không cần chế độ \texttt{--privileged}. Container của Harness do gateway quản lý, không khai báo trong tệp Compose~\cite{openshell-compose}.
-    \item \textbf{Chính sách mạng.} Chính sách chỉ cho Harness kết nối tới nhà cung cấp LLM và tới Gin API.
+    \item \textbf{Gateway tạo một sandbox cho Harness.} Gateway dùng Docker socket của máy chủ để tạo container sandbox cạnh các container khác, không lồng bên trong, nên không cần chế độ \texttt{--privileged}. Container này do gateway quản lý, không khai báo trong tệp Compose~\cite{openshell-compose}. Bên trong sandbox, Harness (Node.js) là bộ điều phối: Harness sinh tối đa 10 tiến trình Pi cùng lúc, mỗi lượt chạy một tiến trình (Mục~\ref{sec:harness-luot-chay}). Gateway không tạo sandbox theo từng lượt.
+    \item \textbf{Chính sách mạng.} Chính sách áp dụng cho cả sandbox: Harness và các tiến trình Pi chỉ kết nối được tới nhà cung cấp LLM và tới Gin API. Không có kết nối nào từ ngoài vào sandbox, nên Harness tự xin lượt chạy từ Gin API.
 \end{itemize}
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Giới hạn thiệt hại khi agent bị chiếm quyền.} Nếu chỉ dẫn độc hại chiếm quyền Harness, Harness vẫn chỉ kết nối được tới hai địa chỉ trong chính sách~\cite{greshake2023injection,openshell}.
-    \item \textbf{Khóa nằm ngoài Harness.} Harness không đọc được khóa API của nhà cung cấp LLM~\cite{openshell}.
+    \item \textbf{Giới hạn thiệt hại khi agent bị chiếm quyền.} Nếu chỉ dẫn độc hại chiếm quyền một tiến trình Pi, tiến trình đó vẫn chỉ kết nối được tới hai địa chỉ trong chính sách~\cite{greshake2023injection,openshell}.
+    \item \textbf{Khóa nằm ngoài sandbox.} Harness và Pi không đọc được khóa API của nhà cung cấp LLM~\cite{openshell}.
     \item \textbf{Chính sách khai báo rõ ràng.} Quyền của Harness nằm trong một tệp chính sách. Nhóm phát triển xem lại tệp này như mã nguồn~\cite{openshell}.
 \end{itemize}
 
 \subparagraph{Rủi ro còn lại}
 \begin{itemize}
-    \item \textbf{Harness bị chiếm quyền vẫn gọi được tool.} Gin API là một trong hai địa chỉ được phép. Kẻ tấn công vẫn gọi được các tool trong phạm vi token của Harness. Token có phạm vi hẹp (Mục~\ref{sec:gpcn-harness}) giới hạn thiệt hại này.
+    \item \textbf{Pi bị chiếm quyền vẫn gọi được tool.} Gin API là một trong hai địa chỉ được phép. Kẻ tấn công vẫn gọi được các tool trong phạm vi token của lượt đó. Token có phạm vi hẹp (Mục~\ref{sec:gpcn-harness}) giới hạn thiệt hại này.
+    \item \textbf{Các tiến trình Pi dùng chung sandbox.} Sandbox cô lập agent với máy chủ, không cô lập các lượt với nhau. Ranh giới giữa các lượt là token của lượt và việc Pi không có tool chạy mã, đọc tệp hay mở kết nối (Mục~\ref{sec:harness-luot-chay}). Nếu sau này thêm các tool như vậy, mỗi lượt cần một sandbox riêng.
     \item \textbf{Gateway giữ Docker socket.} Docker daemon chạy với quyền \texttt{root}, và chỉ người dùng tin cậy mới được điều khiển daemon~\cite{docker-security}. Gateway điều khiển được Docker daemon qua socket này. Vì vậy gateway là thành phần cần bảo vệ nhất: gateway chỉ nhận yêu cầu trong mạng nội bộ, không mở cổng qua Nginx.
 \end{itemize}
 
