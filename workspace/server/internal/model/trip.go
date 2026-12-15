@@ -27,7 +27,11 @@ type Trip struct {
 	Name           string
 	Description    string
 	Status         TripStatus
-	CreatedAt      time.Time
+	// StartDate and EndDate are the trip's planned days, zero when nobody chose them yet.
+	StartDate  time.Time
+	EndDate    time.Time
+	CreatedAt  time.Time
+	ArchivedAt *time.Time
 }
 
 const MaxTripNameLen = 200

@@ -6,7 +6,7 @@ export
 MIGRATE_DATABASE_URL ?= $(HARMOTREK_DATABASE__URL)
 TEST_REDIS_URL ?= $(patsubst %/0,%/15,$(HARMOTREK_REDIS__URL))
 
-.PHONY: build test test-integration lint docs docs-check check hooks migrate-up migrate-down
+.PHONY: build test test-integration lint docs docs-check check hooks migrate-up migrate-down backfill-embeddings
 
 build:
 	go build -o bin/api ./cmd/api
@@ -18,6 +18,12 @@ test-integration:
 	TEST_DATABASE_URL="$(HARMOTREK_DATABASE__URL)" TEST_API_DATABASE_URL="$(HARMOTREK_DATABASE__URL)" go test -count=1 ./internal/repository
 	TEST_REDIS_URL="$(TEST_REDIS_URL)" go test -count=1 ./internal/platform
 	TEST_DATABASE_URL="$(MIGRATE_DATABASE_URL)" TEST_REDIS_URL="$(TEST_REDIS_URL)" go test -count=1 ./internal/e2e
+
+backfill-embeddings:
+	HARMOTREK_PLANS__WORKER_CONFIG_PATH=../config/worker/config.yaml \
+		go run ./cmd/backfill-embeddings -config ../config/api/config.yaml \
+		-worker-config ../config/worker/config.yaml \
+		-file ../seed/hoankiem/pilot_hoankiem_n60_d2_p4.json
 
 SWAG_INIT = go tool swag init -g cmd/api/main.go -o docs --parseInternal --outputTypes go,yaml --quiet
 
