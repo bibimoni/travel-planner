@@ -6,6 +6,10 @@ on:
     paths:
       - 'report/**'
       - '.github/workflows/report.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/report.yml'
 
 permissions:
   contents: read
@@ -14,16 +18,40 @@ jobs:
   compile-pr:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      LATEX_PACKAGES: >-
+        latexmk texlive-lang-other texlive-latex-extra texlive-fonts-recommended
+        texlive-plain-generic texlive-science
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Install LaTeX
+      - name: Resolve LaTeX package versions
+        id: latex-packages
+        shell: bash
         run: |
+          mkdir -p "$RUNNER_TEMP/latex-debs"
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y latexmk texlive-lang-other \
-            texlive-latex-extra texlive-fonts-recommended texlive-plain-generic texlive-science
+          read -r -a packages <<< "$LATEX_PACKAGES"
+          sudo apt-get -o Dir::Cache::archives="$RUNNER_TEMP/latex-debs" \
+            install --no-install-recommends --print-uris -y "${packages[@]}" \
+            | awk '/^\047/ {print $2}' | LC_ALL=C sort > "$RUNNER_TEMP/latex-packages.txt"
+          fingerprint=$(sha256sum < "$RUNNER_TEMP/latex-packages.txt" | cut -d ' ' -f 1)
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+      - name: Cache LaTeX package downloads
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/latex-debs/*.deb
+          key: report-latex-ubuntu-24.04-${{ runner.arch }}-${{ steps.latex-packages.outputs.fingerprint }}
+      - name: Install LaTeX
+        shell: bash
+        run: |
+          read -r -a packages <<< "$LATEX_PACKAGES"
+          sudo apt-get -o Dir::Cache::archives="$RUNNER_TEMP/latex-debs" \
+            -o APT::Keep-Downloaded-Packages=true \
+            install --no-install-recommends -y "${packages[@]}"
       - name: Compile report/main.tex
+        if: github.event_name == 'pull_request'
         working-directory: report
         run: |
           # LaTeX writes auxiliary files for \include{Sections/...} here.
@@ -32,6 +60,7 @@ jobs:
             -halt-on-error -file-line-error -outdir="$RUNNER_TEMP/report-build" main.tex
           test -s "$RUNNER_TEMP/report-build/main.pdf"
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
         with:
           name: report-pdf
           path: ${{ runner.temp }}/report-build/main.pdf
