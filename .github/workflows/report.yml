@@ -142,6 +142,7 @@ jobs:
             remote_main=$(git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
               ls-remote --exit-code origin refs/heads/main)
             if [[ "${remote_main%%$'\t'*}" != "$merge_sha" ]]; then
+              git merge --abort
               echo '::error::main moved during the build. Run the workflow again.'
               exit 1
             fi
