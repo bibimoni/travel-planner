@@ -364,35 +364,48 @@ HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, l�
 \label{sec:gpcn-harness}
 
 \subparagraph{Giới thiệu}
-Agent harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool: gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình, theo mô hình ReAct~\cite{yao2022react}. Pi là một agent harness mã nguồn mở viết bằng TypeScript, chạy trên Node.js, giấy phép MIT; HarmoTrek ghim Pi ở phiên bản 1.10.0 và viết tool riêng dưới dạng extension~\cite{pi-readme,pi-extensions}. Trong báo cáo, Harness là bộ điều phối do nhóm viết: một tiến trình Node.js chạy liên tục trong sandbox OpenShell, tự xin lượt chạy từ Gin API, sinh một tiến trình Pi ở chế độ RPC cho mỗi lượt và dừng tiến trình đó khi lượt kết thúc. Tool gọi Gin API bằng token có phạm vi hẹp; Gin API kiểm tra dữ liệu bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}). Harness chuyển sự kiện của Pi~\cite{pi-rpc} thành AG-UI~\cite{agui-repo} và gửi về Gin API để phát qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
+Agent harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool: gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình. Vòng lặp này theo mô hình ReAct, trong đó mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Pi là một agent harness mã nguồn mở, viết bằng TypeScript, giấy phép MIT~\cite{pi-readme}. Pi chạy trên Node.js. HarmoTrek ghim Pi ở phiên bản 1.10.0. Nhóm phát triển viết các tool riêng cho Pi dưới dạng extension. Extension là module TypeScript, đăng ký tool bằng \texttt{pi.registerTool()}~\cite{pi-extensions}.
+
+HarmoTrek dùng mô hình ngôn ngữ để tiếp nhận yêu cầu bằng tiếng Việt, thu thập ràng buộc và điều phối việc gọi bộ giải. Với câu hỏi về chức năng, điều khoản hoặc quyền riêng tư của ứng dụng, mô hình đọc nội dung qua tool FAQ rồi trả lời kèm liên kết nguồn. Mô hình không sinh lịch trình và không quyết định tính khả thi. Tóm tắt đánh giá địa điểm và diễn giải thay đổi thuộc hướng phát triển ở Mục~\ref{sec:huong-phat-trien-ai}.
+
+Trong báo cáo, Harness là bộ điều phối do nhóm viết, còn Pi là agent harness chạy bên trong nó. Harness là một tiến trình Node.js chạy liên tục trong sandbox OpenShell. Vì OpenShell không cho phép kết nối từ ngoài vào sandbox, Harness chủ động xin lượt chạy từ Gin API và gửi các lô sự kiện AG-UI trở lại Gin API; Gin API không gọi vào Harness. Với mỗi lượt, Harness sinh một tiến trình Pi riêng ở chế độ RPC, không lưu phiên, và dừng tiến trình này khi lượt kết thúc. Tool của Pi là đường duy nhất để agent tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
+
+Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua chế độ RPC dưới dạng JSONL (mỗi dòng là một đối tượng JSON)~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm phát triển tự viết lớp chuyển này với kiểu dữ liệu của \texttt{@ag-ui/core}. Harness đăng các lô JSON lên Gin API; Gin API lưu sự kiện, phát chúng qua Redis pub/sub giữa các replica, rồi chuyển thành SSE cho trình duyệt ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Vòng lặp gọi tool có sẵn.} Xen kẽ suy luận và gọi tool cải thiện kết quả của mô hình~\cite{yao2022react,schick2023toolformer}. Pi có sẵn vòng lặp này; gọi API thuần thì Gin API phải tự viết bằng Go.
-    \item \textbf{Quản lý ngữ cảnh, thử lại và nhiều nhà cung cấp.} Pi nén ngữ cảnh dài~\cite{liu2023lost,pi-sdk}, tự thử lại khi lỗi~\cite{pi-rpc}, và đổi nhà cung cấp LLM chỉ là đổi cấu hình~\cite{pi-providers}.
-    \item \textbf{Cô lập bằng sandbox.} Extension chạy cùng quyền với tiến trình Pi~\cite{pi-extensions}, nên Harness và mọi tiến trình Pi chạy trong sandbox OpenShell (Mục~\ref{sec:gpcn-openshell}) để hạn chế chỉ dẫn độc hại trong dữ liệu tool~\cite{greshake2023injection}.
+    \item \textbf{Vòng lặp gọi tool có sẵn.} ReAct báo cáo kết quả tốt hơn các phương pháp cơ sở trên tác vụ ngôn ngữ và ra quyết định, khi mô hình xen kẽ suy luận và hành động~\cite{yao2022react}. Toolformer cho thấy mô hình gọi tool qua API đơn giản cải thiện kết quả ở phép tính và tra cứu thông tin~\cite{schick2023toolformer}. Pi có sẵn vòng lặp agent~\cite{pi-readme}. Với việc gọi API thuần, Gin API phải tự viết vòng lặp này bằng Go.
+    \item \textbf{Giao diện tool thiết kế riêng cho agent.} SWE-agent báo cáo rằng giao diện agent-máy tính (agent-computer interface) thiết kế riêng cho agent làm tăng đáng kể kết quả trên tác vụ lập trình~\cite{yang2024sweagent}. Extension của Pi đăng ký tool mà mô hình gọi được~\cite{pi-extensions}. Các tool của HarmoTrek là giao diện giữa mô hình và Gin API.
+    \item \textbf{Quản lý ngữ cảnh.} Hiệu năng của mô hình giảm khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Pi lưu phiên thành cây JSONL và nén ngữ cảnh (compaction) khi dựng lại ngữ cảnh gửi cho mô hình~\cite{pi-sdk}.
+    \item \textbf{Phát hiện lỗi và thử lại.} Pi phát sự kiện thử lại (retry) và phục hồi khi vượt giới hạn ngữ cảnh~\cite{pi-rpc}.
+    \item \textbf{Một API cho nhiều nhà cung cấp.} Pi cung cấp một API chung cho nhiều nhà cung cấp LLM~\cite{pi-readme,pi-providers}.
+    \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. HarmoTrek chạy Harness và mọi tiến trình Pi do Harness sinh ra trong cùng một sandbox OpenShell (Mục~\ref{sec:gpcn-openshell}).
 \end{itemize}
 
-\subparagraph{So sánh và lý do chọn}
-Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án: Gin API gọi API của nhà cung cấp LLM trực tiếp bằng Go, và Dify, một nền tảng mã nguồn mở để xây ứng dụng LLM~\cite{dify-readme}.
+\subparagraph{So sánh với các phương án khác}
+Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án. Phương án thứ nhất: Gin API gọi API của nhà cung cấp LLM trực tiếp bằng Go. Phương án thứ hai: Dify. Dify là nền tảng mã nguồn mở để phát triển ứng dụng LLM. Dify gồm workflow AI, RAG pipeline, agent, quản lý mô hình và công cụ quan sát~\cite{dify-readme}.
 
 \begin{table}[htbp]
     \centering
-    \footnotesize
-    \renewcommand{\arraystretch}{1.15}
+    \small
+    \renewcommand{\arraystretch}{1.25}
     \begin{tabularx}{\linewidth}{|P{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Gin API gọi trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
+        \textbf{Tiêu chí} & \textbf{Gin API gọi API trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
         \hline
-        Thành phần thêm & \textbf{Không có} & \textbf{Một tiến trình} Node.js~\cite{pi-readme} & \textbf{16 dịch vụ}, gồm PostgreSQL, Redis, Nginx riêng~\cite{dify-compose,dify-env-example} \\
+        Thành phần thêm vào hệ thống & \textbf{Không có} & \textbf{Một tiến trình} Node.js~\cite{pi-readme} & \textbf{16 dịch vụ} chạy mặc định, gồm PostgreSQL, Redis và Nginx riêng~\cite{dify-compose,dify-env-example} \\
         \hline
-        Vòng lặp, ngữ cảnh, thử lại & \textbf{Tự viết} bằng Go & \textbf{Có sẵn}~\cite{pi-sdk,pi-rpc} & \textbf{Có sẵn}~\cite{dify-agent-node,dify-error-handling} \\
+        Vòng lặp gọi tool & \textbf{Tự viết} bằng Go & \textbf{Có sẵn}~\cite{pi-readme} & \textbf{Có sẵn}: Function Calling hoặc ReAct~\cite{dify-agent-node} \\
         \hline
-        Người dùng và phân quyền & \textbf{Gin API} & \textbf{Gin API} & \textbf{Hệ thống riêng}~\cite{dify-docker-compose-docs} \\
+        Quản lý ngữ cảnh & \textbf{Tự viết} & \textbf{Có sẵn}: nén ngữ cảnh; có thể không lưu phiên~\cite{pi-sdk} & \textbf{Bộ nhớ riêng}: nhớ tin nhắn trước bằng TokenBufferMemory~\cite{dify-agent-node} \\
         \hline
-        Tool gọi Gin API & \textbf{Hàm Go} & \textbf{Hàm TypeScript}, token phạm vi hẹp & \textbf{Bị chặn mặc định} bởi SSRF proxy~\cite{dify-ssrf-defaults} \\
+        Thử lại khi lỗi & \textbf{Tự viết} & \textbf{Có sẵn}~\cite{pi-rpc} & \textbf{Có sẵn} ở node LLM, HTTP, Code, Tool~\cite{dify-error-handling} \\
         \hline
-        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell}~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
+        Người dùng và phân quyền & \textbf{Gin API} & \textbf{Gin API}: Pi không quản lý người dùng & \textbf{Hệ thống riêng}: tài khoản quản trị, workspace~\cite{dify-docker-compose-docs} \\
+        \hline
+        Tool gọi vào Gin API & \textbf{Hàm Go} trong Gin API & \textbf{Hàm TypeScript}, tự gắn token phạm vi hẹp~\cite{pi-extensions} & \textbf{Bị chặn mặc định}: SSRF proxy chặn địa chỉ nội bộ~\cite{dify-ssrf-defaults} \\
+        \hline
+        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao Harness và các tiến trình Pi~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
         \hline
     \end{tabularx}
     \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
@@ -400,10 +413,49 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án: G
 \end{table}
 \FloatBarrier
 
-Gọi API trực tiếp không thêm thành phần nhưng buộc Gin API tự viết vòng lặp, quản lý ngữ cảnh và thử lại. Dify có sẵn các phần này nhưng là một ứng dụng hoàn chỉnh với người dùng, bộ nhớ hội thoại và cơ sở dữ liệu riêng, trùng với Gin API, Synapse và PostgreSQL; hai tính năng chính của Dify là RAG pipeline và workflow trực quan thì HarmoTrek không dùng. Pi chỉ bổ sung đúng phần còn thiếu là vòng lặp gọi tool và quản lý ngữ cảnh. Chưa có số liệu đo giữa các phương án; kế hoạch đo ở Phụ lục~\ref{app:do-harness}.
+\subparagraph{Lý do chọn Pi}
+Gọi API trực tiếp không thêm thành phần nào. Đổi lại, Gin API phải tự viết vòng lặp, quản lý ngữ cảnh và thử lại khi lỗi.
+
+Dify không thay được phần lớn HarmoTrek. Dify dùng để xây ứng dụng LLM. Nhóm, hội thoại, bộ giải và sổ chi tiêu của HarmoTrek không dùng mô hình. Mô hình đảm nhiệm việc tiếp nhận yêu cầu và điều phối tool nêu trên. Vì vậy, dù dùng Dify từ đầu, HarmoTrek vẫn cần Gin API, Synapse, PostgreSQL và Rust worker. Dify chỉ thay được Harness.
+
+Ở vị trí của Harness, Dify có sẵn các thành phần này. Tuy vậy, Dify là một ứng dụng hoàn chỉnh. Dify có người dùng, bộ nhớ hội thoại, cơ sở dữ liệu và giao diện quản trị riêng (Bảng~\ref{tab:so-sanh-harness}). HarmoTrek đã có các phần này ở Gin API, Synapse và PostgreSQL. Nếu dùng Dify, HarmoTrek phải duy trì hai ứng dụng song song. Gin API vẫn phải xác thực, phân quyền và dựng ngữ cảnh từ Synapse. Tool của Dify chỉ gọi được Gin API sau khi mở SSRF proxy cho địa chỉ nội bộ. Các tính năng chính của Dify là RAG pipeline và workflow trực quan. Trong khi đó HarmoTrek lại không dùng hai tính năng này.
+
+Trong khi đó Pi cung cấp những gì HarmoTrek còn thiếu: bao gồm tool calling và quản lí ngữ cảnh. Các phần còn lại dùng thành phần sẵn có của HarmoTrek.
+
+Bảng~\ref{tab:so-sanh-harness} chưa xét các thư viện agent viết bằng Go. Chưa có số liệu đo trực tiếp giữa các phương án. Việc giữ Harness phụ thuộc kết quả của kế hoạch đo dưới đây.
+
+\subparagraph{Kế hoạch đo (chưa thực hiện)}
+Nhóm phát triển dự kiến cài đặt cùng một việc, trích xuất ràng buộc từ yêu cầu của thành viên, theo hai cách. Cách A: Gin API gọi API trực tiếp bằng Go. Cách B: Harness (Pi). Bảng~\ref{tab:do-harness} liệt kê ba đại lượng dự kiến đo. Kết quả chưa có.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{3cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
+        \hline
+        \textbf{Đại lượng} & \textbf{Cách đo} & \textbf{Đơn vị} \\
+        \hline
+        Chi phí phát triển & Đếm số dòng mã và ghi số giờ làm của mỗi cách & Dòng, giờ \\
+        \hline
+        Khả năng chịu lỗi & Gây lỗi có chủ đích: nhà cung cấp trả mã 429, JSON sai lược đồ, ngữ cảnh vượt giới hạn. Mỗi tình huống chạy lặp nhiều lần; số lần lặp chốt khi lập kế hoạch đánh giá. Đếm số yêu cầu hoàn thành & Tỉ lệ \% \\
+        \hline
+        Chi phí vận hành & Đếm số token của mỗi yêu cầu & Token \\
+        \hline
+    \end{tabularx}
+    \caption{Các đại lượng dự kiến đo khi so sánh hai cách gọi mô hình ngôn ngữ}
+    \label{tab:do-harness}
+\end{table}
+\FloatBarrier
+
 
 \subparagraph{Ngôn ngữ của Harness}
-Harness viết bằng TypeScript vì tool của Pi bắt buộc là module TypeScript~\cite{pi-extensions}, Harness dùng lại thư viện RPC và lớp gọi mô hình của Pi~\cite{pi-sdk,pi-rpc}, và sandbox chỉ cần một môi trường chạy Node.js. Tốc độ không phải tiêu chí: Harness chủ yếu chờ mạng, còn tính toán nặng nằm ở bộ giải Rust.
+Harness được viết bằng TypeScript trên Node.js chủ yếu vì Pi chạy trên Node.js. Lựa chọn này kéo theo ba lợi ích:
+\begin{itemize}
+    \item \textbf{Tool bắt buộc là module TypeScript.} Tool của Pi là extension được nạp vào chính tiến trình Pi~\cite{pi-extensions}. Dù Harness viết bằng ngôn ngữ nào, phần tool vẫn phải viết bằng TypeScript.
+    \item \textbf{Dùng lại thư viện của Pi.} Harness dùng thư viện của Pi để khởi động và giao tiếp với tiến trình Pi qua RPC, dùng kiểu sự kiện của Pi khi chuyển sang AG-UI, và dùng lớp gọi mô hình của Pi cho lượt tóm tắt ngữ cảnh, theo cùng tệp khai báo mô hình~\cite{pi-sdk,pi-rpc}. Kiểu dữ liệu AG-UI cũng có sẵn ở gói \texttt{@ag-ui/core}. Viết Harness bằng Python, Go hay Rust nghĩa là phải tự viết lại phía khách của giao thức RPC và một lớp gọi mô hình riêng, rồi giữ chúng khớp với từng phiên bản Pi.
+    \item \textbf{Một môi trường chạy trong sandbox.} Image của sandbox đã cần Node.js cho Pi. Viết Harness bằng ngôn ngữ khác sẽ thêm một môi trường chạy hoặc một tệp thực thi nữa vào sandbox.
+\end{itemize}
+Tốc độ không phải tiêu chí ở đây. Harness chủ yếu chờ mạng: chờ Gin API giao lượt, chờ mô hình trả lời và chờ công cụ. Việc tính toán nặng nằm ở bộ giải, vốn đã viết bằng Rust. Một vòng lặp sự kiện của Node.js đủ cho các lượt chạy song song của một Harness. Nếu sau này mỗi lượt có một sandbox riêng, bộ điều phối bên ngoài sandbox không còn phụ thuộc vào Pi và có thể viết bằng Go như Gin API.
 
 \paragraph{Nhà cung cấp LLM (OpenRouter)}
 \label{sec:gpcn-llm}
@@ -458,13 +510,27 @@ Bảng~\ref{tab:so-sanh-llm} so sánh OpenRouter với ba hướng khác: đăng
 \label{sec:gpcn-openshell}
 
 \subparagraph{Giới thiệu}
-OpenShell là runtime sandbox của NVIDIA cho agent AI, giấy phép Apache 2.0. OpenShell thực thi một chính sách khai báo: giới hạn tệp và lời gọi hệ thống, kiểm tra mọi kết nối ra ngoài, và chỉ gắn khóa API vào yêu cầu tới địa chỉ được phép nên agent không thấy khóa~\cite{openshell}. HarmoTrek dùng phiên bản 0.1.12 (bản 0.1.5 không có image gateway~\cite{openshell-release}) và triển khai theo mẫu Docker Compose của OpenShell~\cite{openshell-compose}: gateway là một dịch vụ Compose, dùng Docker socket để tạo một container sandbox cho Harness, trong đó Harness sinh tối đa 10 tiến trình Pi cùng lúc (Mục~\ref{sec:harness-luot-chay}). Chính sách mạng áp dụng cho cả sandbox: chỉ được kết nối tới nhà cung cấp LLM và Gin API, không có kết nối từ ngoài vào.
+Sandbox là môi trường cô lập: chương trình chạy trong đó chỉ truy cập được tài nguyên mà chính sách cho phép. OpenShell là runtime của NVIDIA cho agent AI, giấy phép Apache 2.0~\cite{openshell}. Người dùng khai báo trong một chính sách những gì mỗi agent được truy cập, và OpenShell thực thi chính sách đó. OpenShell dùng cơ chế của hạt nhân hệ điều hành để giới hạn tệp và lời gọi hệ thống mà agent dùng được. Mọi kết nối mạng đi qua bước kiểm tra chính sách trước khi rời sandbox. Agent không thấy khóa API: OpenShell chỉ gắn khóa vào yêu cầu gửi tới địa chỉ được phép~\cite{openshell}.
 
-\subparagraph{Ưu điểm và rủi ro còn lại}
+HarmoTrek dùng OpenShell phiên bản 0.1.12 vì bản 0.1.5 không có image gateway được công bố~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. HarmoTrek theo cách triển khai bằng Docker Compose trong mã nguồn OpenShell~\cite{openshell-compose}:
 \begin{itemize}
-    \item \textbf{Giới hạn thiệt hại.} Tiến trình Pi bị chỉ dẫn độc hại chiếm quyền vẫn chỉ tới được hai địa chỉ trong chính sách và không đọc được khóa API~\cite{greshake2023injection,openshell}; quyền của sandbox nằm trong một tệp chính sách được xem lại như mã nguồn.
-    \item \textbf{Rủi ro: tool và sandbox dùng chung.} Pi bị chiếm quyền vẫn gọi được tool trong phạm vi token của lượt, và các lượt dùng chung sandbox; ranh giới là token và việc Pi không có tool chạy mã, đọc tệp hay mở kết nối. Nếu thêm các tool như vậy, mỗi lượt cần một sandbox riêng.
-    \item \textbf{Rủi ro: gateway giữ Docker socket}, tức điều khiển được Docker daemon chạy quyền \texttt{root}~\cite{docker-security}, nên gateway chỉ nhận yêu cầu trong mạng nội bộ.
+    \item \textbf{OpenShell gateway là một dịch vụ của Docker Compose.} Một dịch vụ khởi tạo chạy một lần để tạo khóa cho gateway~\cite{openshell-compose}.
+    \item \textbf{Gateway tạo một sandbox cho Harness.} Gateway dùng Docker socket của máy chủ để tạo container sandbox cạnh các container khác, không lồng bên trong, nên không cần chế độ \texttt{--privileged}. Container này do gateway quản lý, không khai báo trong tệp Compose~\cite{openshell-compose}. Bên trong sandbox, Harness (Node.js) là bộ điều phối: Harness sinh tối đa 10 tiến trình Pi cùng lúc, mỗi lượt chạy một tiến trình (Mục~\ref{sec:harness-luot-chay}). Gateway không tạo sandbox theo từng lượt.
+    \item \textbf{Chính sách mạng.} Chính sách áp dụng cho cả sandbox: Harness và các tiến trình Pi chỉ kết nối được tới nhà cung cấp LLM và tới Gin API. Không có kết nối nào từ ngoài vào sandbox, nên Harness tự xin lượt chạy từ Gin API.
+\end{itemize}
+
+\subparagraph{Ưu điểm}
+\begin{itemize}
+    \item \textbf{Giới hạn thiệt hại khi agent bị chiếm quyền.} Nếu chỉ dẫn độc hại chiếm quyền một tiến trình Pi, tiến trình đó vẫn chỉ kết nối được tới hai địa chỉ trong chính sách~\cite{greshake2023injection,openshell}.
+    \item \textbf{Khóa nằm ngoài sandbox.} Harness và Pi không đọc được khóa API của nhà cung cấp LLM~\cite{openshell}.
+    \item \textbf{Chính sách khai báo rõ ràng.} Quyền của Harness nằm trong một tệp chính sách. Nhóm phát triển xem lại tệp này như mã nguồn~\cite{openshell}.
+\end{itemize}
+
+\subparagraph{Rủi ro còn lại}
+\begin{itemize}
+    \item \textbf{Pi bị chiếm quyền vẫn gọi được tool.} Gin API là một trong hai địa chỉ được phép. Kẻ tấn công vẫn gọi được các tool trong phạm vi token của lượt đó. Token có phạm vi hẹp (Mục~\ref{sec:gpcn-harness}) giới hạn thiệt hại này.
+    \item \textbf{Các tiến trình Pi dùng chung sandbox.} Sandbox cô lập agent với máy chủ, không cô lập các lượt với nhau. Ranh giới giữa các lượt là token của lượt và việc Pi không có tool chạy mã, đọc tệp hay mở kết nối (Mục~\ref{sec:harness-luot-chay}). Nếu sau này thêm các tool như vậy, mỗi lượt cần một sandbox riêng.
+    \item \textbf{Gateway giữ Docker socket.} Docker daemon chạy với quyền \texttt{root}, và chỉ người dùng tin cậy mới được điều khiển daemon~\cite{docker-security}. Gateway điều khiển được Docker daemon qua socket này. Vì vậy gateway là thành phần cần bảo vệ nhất: gateway chỉ nhận yêu cầu trong mạng nội bộ, không mở cổng qua Nginx.
 \end{itemize}
 
 \subsubsection{Công nghệ cơ sở dữ liệu}

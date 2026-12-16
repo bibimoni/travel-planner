@@ -119,27 +119,3 @@ Lượt có ghi chú tình trạng cần nhiều lần kiểm tra: kiểm tra đ
 
 \paragraph{Thời gian của một lượt (300 giây)}
 Rust worker giới hạn thời gian chạy bộ giải ở 10 giây (\texttt{time\_limit\_s}), còn Gin API chờ kết quả tối đa 60 giây để tính cả thời gian xếp hàng. Mỗi lời gọi HTTP của công cụ có hạn 70 giây, dài hơn thời gian chờ bộ giải và 25 giây của một lần chờ nhận lượt. Phần còn lại của lượt sau một lần chờ bộ giải là 240 giây, tương đương khoảng 11 giây cho mỗi lần gọi mô hình nếu lượt dùng hết 20 lần gọi công cụ. Gin API chờ một lượt tối đa 310 giây; hàng đợi giữ lượt cho Harness đã nhận và token của lượt cùng có hiệu lực 330 giây, nên lượt không bị giao cho Harness thứ hai và công cụ không chạy với token đã hết hạn.
-
-\subsection{Kế hoạch đo Harness (chưa thực hiện)}
-\label{app:do-harness}
-Nhóm phát triển dự kiến cài đặt cùng một việc, trích xuất ràng buộc từ yêu cầu của thành viên, theo hai cách. Cách A: Gin API gọi API trực tiếp bằng Go. Cách B: Harness (Pi). Bảng~\ref{tab:do-harness} liệt kê ba đại lượng dự kiến đo. Bảng~\ref{tab:so-sanh-harness} chưa xét các thư viện agent viết bằng Go; việc giữ Harness phụ thuộc kết quả đo này.
-
-\begin{table}[htbp]
-    \centering
-    \small
-    \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{3cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
-        \hline
-        \textbf{Đại lượng} & \textbf{Cách đo} & \textbf{Đơn vị} \\
-        \hline
-        Chi phí phát triển & Đếm số dòng mã và ghi số giờ làm của mỗi cách & Dòng, giờ \\
-        \hline
-        Khả năng chịu lỗi & Gây lỗi có chủ đích: nhà cung cấp trả mã 429, JSON sai lược đồ, ngữ cảnh vượt giới hạn. Mỗi tình huống chạy lặp nhiều lần; số lần lặp chốt khi lập kế hoạch đánh giá. Đếm số yêu cầu hoàn thành & Tỉ lệ \% \\
-        \hline
-        Chi phí vận hành & Đếm số token của mỗi yêu cầu & Token \\
-        \hline
-    \end{tabularx}
-    \caption{Các đại lượng dự kiến đo khi so sánh hai cách gọi mô hình ngôn ngữ}
-    \label{tab:do-harness}
-\end{table}
-\FloatBarrier
