@@ -1205,6 +1205,49 @@ Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trù
 Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
 
 \subsubsection{Thiết kế API}
+\label{sec:thiet-ke-api}
+
+HarmoTrek sử dụng REST API để ứng dụng khách trao đổi dữ liệu với máy chủ. Tài liệu API được trình bày trên Swagger UI để tra cứu đường dẫn, dữ liệu đầu vào và phản hồi của từng endpoint.
+
+\textbf{Liên kết Swagger:} \emph{\href{https://app.swaggerhub.com/apis-docs/hcmut-6ac/harmotrek-api/1.0?view=uiDocs}{Swagger-HarmoTrek}}.
+
+Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet-ke-api-swagger-lich-trinh} trình bày các nhóm endpoint hiện có trong Swagger UI của Gin API.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-1.png}
+    \caption{Endpoint dành cho AI Agent, xác thực và tra cứu điều khoản}
+    \label{fig:thiet-ke-api-swagger}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-2.png}
+    \caption{Endpoint tìm kiếm người dùng và quản lý bạn bè}
+    \label{fig:thiet-ke-api-swagger-ban-be}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-3.png}
+    \caption{Endpoint quản lý hồ sơ, phiên đăng nhập và cài đặt tài khoản}
+    \label{fig:thiet-ke-api-swagger-tai-khoan}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-4.png}
+    \caption{Endpoint thông báo, chuyến đi và khai báo yêu cầu cá nhân}
+    \label{fig:thiet-ke-api-swagger-chuyen-di}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-5.png}
+    \caption{Endpoint chuyến đi, phương án lịch trình, yêu cầu hệ thống, kiểm tra trạng thái và Harness}
+    \label{fig:thiet-ke-api-swagger-lich-trinh}
+\end{figure}
+\FloatBarrier
 
 \input{Sections/thiet-ke-giao-dien}
 
