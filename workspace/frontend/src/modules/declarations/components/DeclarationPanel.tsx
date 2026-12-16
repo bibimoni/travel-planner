@@ -365,8 +365,7 @@ export function DeclarationPanel({
                               ? {
                                   ...x,
                                   priority: e.target.value as
-                                    | 'required'
-                                    | 'preferred',
+                                    'required' | 'preferred',
                                 }
                               : x
                           ),

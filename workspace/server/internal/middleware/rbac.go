@@ -31,6 +31,29 @@ func RequireAdmin(roles ...model.AdminRole) gin.HandlerFunc {
 	}
 }
 
+// RequireMember admits every active member of a chuyến đi, whatever their role.
+func RequireMember(members MembershipLookup) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx := c.Request.Context()
+		p, ok := model.PrincipalFrom(ctx)
+		if !ok {
+			response.Error(c, model.ErrUnauthenticated)
+			return
+		}
+		_, err := members.TripRole(ctx, c.Param(common.ParamTripID), p.UserID)
+		switch {
+		// The trip's own "not found" keeps a private chuyến đi invisible to non-members (NFR-03).
+		case errors.Is(err, model.ErrNotFound):
+			response.Error(c, model.ErrTripNotFound)
+			return
+		case err != nil:
+			response.Error(c, err)
+			return
+		}
+		c.Next()
+	}
+}
+
 func RequireTripRole(members MembershipLookup, min model.MemberRole) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()

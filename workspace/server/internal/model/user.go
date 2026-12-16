@@ -19,16 +19,17 @@ type Terms struct {
 }
 
 type User struct {
-	ID                   string
-	Email                string
-	DisplayName          string
-	Phone                *string
-	AvatarURL            *string
-	PasswordHash         string
-	GoogleSub            string
-	AdminRole            AdminRole
-	Locked               bool
-	AcceptedTermsVersion string
-	EmailVerifiedAt      *time.Time
-	CredentialVersion    int
+	ID                    string
+	Email                 string
+	DisplayName           string
+	Phone                 *string
+	AvatarURL             *string
+	PasswordHash          string
+	GoogleSub             string
+	AdminRole             AdminRole
+	Locked                bool
+	AcceptedTermsVersion  string
+	EmailVerifiedAt       *time.Time
+	CredentialVersion     int
+	ConfirmPlanParameters bool
 }

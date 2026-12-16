@@ -43,7 +43,9 @@ const requestId = () =>
 http.interceptors.request.use(config => {
   config.headers.set('X-Request-ID', requestId());
   const token = getAccessToken();
-  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  if (token && !config.headers.has('Authorization')) {
+    config.headers.set('Authorization', `Bearer ${token}`);
+  }
 
   if (config.data && !(config.data instanceof FormData)) {
     config.data = toSnakeCase(config.data);

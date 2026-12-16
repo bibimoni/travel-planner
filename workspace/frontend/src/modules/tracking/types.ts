@@ -18,11 +18,7 @@ export const DEFAULT_TRACKING: TrackingSettings = {
 };
 
 export type AdjustmentReason =
-  | 'late'
-  | 'other'
-  | 'tired'
-  | 'closed'
-  | 'weather';
+  'late' | 'other' | 'tired' | 'closed' | 'weather';
 
 /** Three states only; there is no "rejected" (UC-08-0004). */
 export type AdjustmentStatus = 'pending' | 'applied' | 'expired';

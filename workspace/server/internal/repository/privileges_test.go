@@ -85,12 +85,18 @@ func TestAPIRoleIsLeastPrivilege(t *testing.T) {
 
 	// Rows: allowed.
 	repo := repository.NewTripRepository(db)
-	trip, err := repo.Create(ctx, repository.CreateTripParams{Name: "Quyền tối thiểu", ConversationID: "!priv-room:test"})
+	creatorID := seedTripCreator(t, db)
+	trip, err := repo.Create(ctx, repository.CreateTripParams{
+		Name: "Quyền tối thiểu", ConversationID: "!priv-room:test", CreatorID: creatorID,
+	})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		db.Exec(`DELETE FROM trips WHERE trip_id = ?`, trip.ID)
+		db.Exec(`DELETE FROM group_members WHERE group_id = ?`, trip.GroupID)
 		db.Exec(`DELETE FROM conversations WHERE group_id = ?`, trip.GroupID)
 		db.Exec(`DELETE FROM groups WHERE group_id = ?`, trip.GroupID)
+		db.Exec(`DELETE FROM travelers WHERE user_id = ?`, creatorID)
+		db.Exec(`DELETE FROM users WHERE user_id = ?`, creatorID)
 	})
 
 	// Schema and roles: denied with insufficient_privilege (42501).
