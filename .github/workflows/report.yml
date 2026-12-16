@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'PR branch to update (keep Use workflow from set to main)'
+        description: 'PR branch to update (keep Use workflow from set to that branch)'
         required: true
         type: string
 
@@ -78,7 +78,7 @@ jobs:
           compression-level: 0
 
   refresh-pr:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -91,8 +91,13 @@ jobs:
     steps:
       - name: Validate target branch
         run: |
+          dispatch_branch="${GITHUB_REF#refs/heads/}"
           if [[ "$TARGET_BRANCH" == main ]] || ! git check-ref-format "refs/heads/$TARGET_BRANCH"; then
             echo '::error::Enter the name of a branch other than main.'
+            exit 1
+          fi
+          if [[ "$TARGET_BRANCH" != "$dispatch_branch" ]]; then
+            echo '::error::The branch input must match the branch selected in Run workflow.'
             exit 1
           fi
       - uses: actions/checkout@v5
@@ -118,7 +123,6 @@ jobs:
             fi
           elif ! git rev-parse --verify -q MERGE_HEAD >/dev/null; then
             echo 'The branch is already up to date with main.'
-            exit 0
           fi
       - *resolve-latex-packages
       - *cache-latex-packages
@@ -132,8 +136,6 @@ jobs:
             -halt-on-error -file-line-error -outdir="$RUNNER_TEMP/report-build" main.tex
           test -s "$RUNNER_TEMP/report-build/main.pdf"
       - name: Commit the rebuilt PDF and update the branch
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           target_ref="refs/heads/$TARGET_BRANCH"
           target_sha=$(git rev-parse HEAD)
