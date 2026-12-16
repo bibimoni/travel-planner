@@ -73,7 +73,7 @@ Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành v
         \node[participant] (llm)     at (3.25,0)  {\textbf{LLM}};
         \node[participant] (solver)  at (6.5,0)   {\textbf{Bộ giải}\\Rust worker};
 
-        \coordinate (end) at (0,-16.3);
+        \coordinate (end) at (0,-17.25);
         \foreach \actor in {member,api,harness,llm,solver} {
             \draw[lifeline] (\actor.south) -- (\actor |- end);
         }
@@ -100,17 +100,19 @@ Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành v
             llm/harness/-10.70/result/{Lập lịch với câu trả lời},
             harness/api/-11.35/call/{Gọi lập lịch},
             api/solver/-12.00/call/{Giao tác vụ lập lịch},
-            solver/api/-12.65/result/{Phương án đã kiểm tra},
-            api/harness/-13.30/result/{Kết quả công cụ},
-            harness/llm/-13.95/call/{Phương án lịch trình},
-            llm/harness/-14.60/result/{Nội dung trả lời},
-            harness/api/-15.25/call/{Sự kiện trả lời},
-            api/member/-15.90/result/{Phản hồi qua giao diện}
+            solver/api/-13.65/result/{Phương án đã kiểm tra},
+            api/harness/-14.30/result/{Kết quả công cụ},
+            harness/llm/-14.95/call/{Phương án lịch trình},
+            llm/harness/-15.60/result/{Nội dung trả lời},
+            harness/api/-16.25/call/{Sự kiện trả lời},
+            api/member/-16.90/result/{Phản hồi qua giao diện}
         } {
             \coordinate (message-level) at (0,\messageY);
             \draw[\kind] (\sender |- message-level) -- node[message] {\messageText}
                 (\receiver |- message-level);
         }
+        \draw[call] (6.5,-12.55) -- (7.2,-12.55) -- (7.2,-12.95) -- (6.5,-12.95);
+        \node[font=\footnotesize, fill=white, anchor=east, inner xsep=2pt] at (6.4,-12.75) {Kiểm tra độc lập từng phương án};
     \end{tikzpicture}
     \caption{Trình tự xử lý yêu cầu gợi ý lịch trình khi thành viên xác nhận tham số gợi ý}
     \label{fig:luong-llm-bo-giai}
@@ -118,6 +120,8 @@ Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành v
 \FloatBarrier
 
 Hình cho thấy biểu mẫu là điểm kết thúc của lượt chạy đầu. Backend đưa biểu mẫu vào kết quả công cụ, Harness dừng lượt, và giao diện hiển thị biểu mẫu từ dữ liệu Backend đã lưu. Chỉ lượt chạy trả lời biểu mẫu mới được gửi tác vụ cho bộ giải. Khi người gửi đã tắt bước xác nhận, lượt đầu nhận kết quả báo tham số đã đủ, gọi lập lịch ngay và không có lượt thứ hai.
+
+Sau khi bộ giải trả phương án, bộ kiểm tra kiểm tra độc lập từng phương án trên đúng đầu vào mà bộ giải đã dùng, và chỉ các phương án vượt qua mới được trả về. Nếu bộ giải không tìm được phương án khả thi, hoặc không phương án nào vượt qua kiểm tra, bộ giải xác định các điều kiện xung đột trong phạm vi có thể. Backend trả các điều kiện này làm kết quả công cụ; mô hình chỉ trình bày chúng cho người gửi và hỏi người gửi muốn nới lỏng điều kiện nào, không tự suy ra nguyên nhân hay tự đổi tham số.
 
 \subsubsubsection{Quản lý ngữ cảnh và giới hạn xử lý}
 \label{sec:quan-ly-ngu-canh}
