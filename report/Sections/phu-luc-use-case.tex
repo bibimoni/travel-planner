@@ -6,7 +6,7 @@ Phụ lục này đặc tả các use case của HarmoTrek, chia thành các h�
 theo một nhóm công việc của người dùng. Mỗi họ gồm nhiều use case, và mỗi use
 case được đánh mã theo dạng UC-xx-yyyy, trong đó xx là mã họ và yyyy là
 số thứ tự trong họ. Mỗi họ trình bày theo cùng một cấu trúc: sơ đồ use case
-của họ, sau đó là bảng đặc tả 11 trường cho từng use case con thuộc họ.
+của họ, sau đó là bảng đặc tả 10 trường cho từng use case con thuộc họ.
 
 Sơ đồ use case tổng quan và mô tả các tác nhân của hệ thống được trình bày ở Mục~\ref{subsec:use-case-tom-tat}.
 
@@ -50,8 +50,6 @@ Khách tạo tài khoản bằng email. Khách xác minh email trước, sau đ�
     \hline
     \textbf{Exception Flow} & Tại bước 3: email sai định dạng hoặc chưa đánh dấu đồng ý, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 3: email đã thuộc một tài khoản có mật khẩu, hệ thống báo ngay ``Email đã được sử dụng'' kèm lựa chọn đăng nhập (UC-01-0002) hoặc quên mật khẩu (UC-01-0004), không gửi mã; use case quay lại bước 3. \newline Tại bước 3: Khách đăng ký quá nhiều lần trong thời gian ngắn, hệ thống báo ``Bạn thử lại sau vài phút'' và không gửi mã; use case quay lại bước 3. \newline Tại bước 6: mã không đúng, hệ thống báo mã không đúng và giữ Khách ở trang nhập mã; use case quay lại bước 5. \newline Tại bước 6: mã đã hết hạn hoặc đã nhập sai quá số lần cho phép, hệ thống hủy mã, báo Khách và cho gửi lại mã; use case quay lại bước 4. \newline Tại bước 7: mật khẩu không hợp lệ hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 7. \newline Tại bước 8: mã hết hạn trong lúc Khách đặt mật khẩu, hệ thống đưa Khách về trang nhập mã và cho gửi lại mã; use case quay lại bước 4. \newline Tại bước 8: lỗi khi lưu, hệ thống báo lỗi, mã vẫn còn hiệu lực; use case quay lại bước 7. \\
     \hline
-    \textbf{Special Requirement} & Mã xác minh có hiệu lực 24 giờ (cấu hình được), chỉ dùng được một lần và bị hủy sau 5 lần nhập sai. Hệ thống giới hạn số lần đăng ký theo địa chỉ IP và theo email. Mật khẩu phải có tối thiểu 8 ký tự, bao gồm ít nhất một chữ số và một chữ cái in hoa. Dữ liệu xác thực chỉ được truyền qua HTTPS/TLS (NFR-01); mật khẩu chỉ được lưu trữ dưới dạng bản băm (NFR-02).\\
-    \hline
 \end{xltabular}}
 
 \subsubsection{Đăng nhập}
@@ -84,8 +82,6 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
     \textbf{Post-Condition} & Khách đang đăng nhập và trở thành Khách du lịch. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: email không tồn tại hoặc mật khẩu sai, hệ thống báo thông tin đăng nhập không đúng mà không cho biết phần nào sai; use case quay lại bước 1. \newline Tại bước 2: đăng nhập sai quá nhiều lần trong thời gian ngắn, hệ thống báo ``Bạn thử lại sau vài phút'' và tạm không xác thực; use case dừng lại. \newline Tại bước 2: tài khoản bị khóa, hệ thống báo tài khoản đang bị khóa và hướng dẫn liên hệ hỗ trợ; use case dừng lại. \newline Tại bước 2: theo luồng 2.1, Khách không đồng ý điều khoản mới, hệ thống không mở phiên đăng nhập và đưa Khách về màn hình bắt đầu; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Thông báo lỗi không cho biết email hay mật khẩu sai. Hệ thống giới hạn số lần đăng nhập theo địa chỉ IP và theo tài khoản. Tài khoản bị khóa không đăng nhập được. Mật khẩu chỉ truyền qua HTTPS/TLS (NFR-01). Người chưa đăng nhập không truy cập được nhóm, chuyến đi hay hội thoại (NFR-03). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -122,8 +118,6 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách hủy ở màn hình của Google, hệ thống trở về màn hình đăng nhập và không mở phiên nào; use case dừng lại. \newline Tại bước 3: Google không trả được danh tính, hệ thống báo không thể đăng nhập bằng Google và đề nghị đăng nhập bằng mật khẩu; use case dừng lại. \newline Tại bước 4: tài khoản bị khóa, hệ thống báo tài khoản đang bị khóa và hướng dẫn liên hệ hỗ trợ, không mở phiên; use case dừng lại. \newline Tại bước 4: theo luồng 4.2 hoặc 4.3, Khách không đồng ý điều khoản, hệ thống không tạo tài khoản, không mở phiên và đưa Khách về màn hình bắt đầu; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mỗi danh tính Google gắn với tối đa một tài khoản; hệ thống nhận diện danh tính bằng mã định danh Google, không bằng email. Dữ liệu xác thực chỉ truyền qua HTTPS/TLS (NFR-01). \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -157,8 +151,6 @@ Khách có thể đặt lại mật khẩu thông qua mã xác minh được g�
     \textbf{Post-Condition} & Khách đăng nhập được bằng mật khẩu mới; mật khẩu cũ và mã vừa dùng không còn hiệu lực. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: email chưa được đăng ký, hệ thống báo email chưa được đăng ký kèm lựa chọn đăng ký (UC-01-0001) và không gửi mã; use case quay lại bước 2. \newline Tại bước 3: email thuộc một tài khoản chỉ đăng nhập bằng Google, hệ thống báo tài khoản này đăng nhập bằng Google kèm lựa chọn đăng nhập bằng Google (UC-01-0003) và không gửi mã; use case quay lại bước 2. \newline Tại bước 3: Khách yêu cầu quá nhiều lần trong thời gian ngắn, hệ thống báo ``Bạn thử lại sau vài phút'' và không gửi mã; use case quay lại bước 2. \newline Tại bước 5: mã không đúng, hệ thống báo mã không đúng và giữ Khách ở trang nhập mã; use case quay lại bước 4. \newline Tại bước 5: mã đã hết hạn, đã dùng hoặc đã nhập sai quá số lần cho phép, hệ thống hủy mã và cho Khách nhập email để nhận mã mới; use case quay lại bước 2. \newline Tại bước 6: mật khẩu mới không đạt yêu cầu hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 6. \newline Tại bước 7: mã hết hạn trong lúc Khách đặt mật khẩu, hệ thống đưa Khách về trang nhập mã và cho nhận mã mới; use case quay lại bước 2. \\
-    \hline
-    \textbf{Special Requirement} & Mã hết hạn sau 30 phút (cấu hình được), chỉ dùng được một lần và bị hủy sau 5 lần nhập sai. Mã chỉ được gửi tới email đã đăng ký của một tài khoản có mật khẩu. Hệ thống giới hạn số lần yêu cầu theo địa chỉ IP và theo email. Mật khẩu phải có tối thiểu 8 ký tự, bao gồm ít nhất một chữ số và một chữ cái in hoa. Mật khẩu chỉ truyền qua HTTPS/TLS (NFR-01) và chỉ lưu dạng băm (NFR-02). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -195,8 +187,6 @@ Khách du lịch kết thúc phiên làm việc trên thiết bị hiện tại.
     \hline
     \textbf{Exception Flow} & Tại bước 2: mất kết nối, hệ thống xóa thông tin phiên trên thiết bị và gửi lại yêu cầu thu hồi phiên tới máy chủ khi có kết nối; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Phiên bị thu hồi phía máy chủ ngay khi yêu cầu đăng xuất tới được máy chủ. \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -231,8 +221,6 @@ Khách du lịch đang dùng tài khoản email và mật khẩu liên kết th�
     \textbf{Post-Condition} & Tài khoản đã liên kết Google; Khách du lịch đăng nhập được bằng mật khẩu hoặc bằng Google. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy ở màn hình của Google, không có thay đổi nào; use case dừng lại. \newline Tại bước 4: tài khoản Google này, hoặc email của nó, đã thuộc một tài khoản HarmoTrek khác, hệ thống từ chối liên kết và giải thích lý do; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Mỗi tài khoản Google chỉ liên kết được với một tài khoản HarmoTrek. Dữ liệu xác thực chỉ truyền qua HTTPS/TLS (NFR-01). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -269,8 +257,6 @@ Khách du lịch gỡ tài khoản Google khỏi tài khoản HarmoTrek. Hệ th
     \hline
     \textbf{Exception Flow} & Tại bước 2: tài khoản chưa có mật khẩu nên hủy liên kết sẽ không còn cách đăng nhập, hệ thống từ chối và hướng dẫn đặt mật khẩu trước (UC-01-0008); use case dừng lại. \newline Tại bước 3: Khách du lịch hủy thao tác, tài khoản Google vẫn được liên kết; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Việc hủy chỉ gỡ liên kết phía HarmoTrek; quyền truy cập đã cấp ở phía Google không bị thay đổi. \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -305,8 +291,6 @@ Khách du lịch đổi mật khẩu đang dùng, hoặc đặt mật khẩu l�
     \textbf{Post-Condition} & Tài khoản có mật khẩu mới và các phiên đăng nhập khác đã kết thúc; Khách du lịch đăng nhập được bằng email và mật khẩu (UC-01-0002), và hủy liên kết Google (UC-01-0007) không còn bị từ chối vì thiếu mật khẩu. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, mật khẩu giữ nguyên; use case dừng lại. \newline Tại bước 4: mật khẩu hiện tại không đúng, hệ thống báo sai và không đổi gì; use case quay lại bước 3. \newline Tại bước 4: mật khẩu mới không đạt yêu cầu, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 5: lỗi khi lưu, hệ thống giữ mật khẩu cũ và các phiên đang mở; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Mật khẩu phải có tối thiểu 8 ký tự, bao gồm ít nhất một chữ số và một chữ cái in hoa. Dữ liệu mật khẩu chỉ được truyền qua HTTPS/TLS (NFR-01) và chỉ được lưu trữ dưới dạng bản băm (NFR-02). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -364,8 +348,6 @@ Ngay sau khi có tài khoản, Khách du lịch trả lời vài câu hỏi ng�
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch rời phần thiết lập trước khi rà soát, hệ thống giữ các câu đã trả lời dưới dạng nháp chưa xác nhận; use case dừng lại. \newline Tại bước 5: lỗi khi lưu, hệ thống giữ nguyên bản đã rà soát và cho phép thử lại, không xóa phần đã trả lời; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Câu hỏi nào cũng bỏ qua được. Hồ sơ chỉ chủ tài khoản xem và sửa; thành viên khác không thấy (NFR-04). \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -401,8 +383,6 @@ Khác với hồ sơ sở thích, đây là các thông tin nhận diện cơ b�
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch đóng phần chỉnh sửa mà không gửi, không thay đổi nào được lưu; use case dừng lại. \newline Tại bước 3: dữ liệu không hợp lệ (tên trống, số điện thoại sai định dạng, ảnh sai định dạng hoặc quá dung lượng), hệ thống chỉ rõ trường lỗi và giữ phần đã nhập; use case quay lại bước 2. \newline Tại bước 4: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên dữ liệu cũ; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Khách du lịch chỉ sửa được thông tin của chính mình. Khi tạo tài khoản, tên hiển thị mặc định là phần đứng trước ký tự @ cuối cùng của email. Ảnh đại diện chỉ nhận JPG, PNG hoặc WebP, tối đa 5 MiB; hệ thống thu nhỏ ảnh và xóa siêu dữ liệu đi kèm (như vị trí GPS) trước khi lưu. \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -437,8 +417,6 @@ Khách du lịch cập nhật sở thích của mình; các yêu cầu cá nhân
     \textbf{Post-Condition} & Hồ sơ sở thích dùng chung được cập nhật và áp dụng cho các lần lập phương án tiếp theo. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch đóng phần cập nhật mà không gửi, hồ sơ giữ nguyên; use case dừng lại. \newline Tại bước 3: dữ liệu không hợp lệ, hệ thống chỉ rõ mục lỗi và giữ phần đã sửa; use case quay lại bước 2. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên hồ sơ cũ; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Hồ sơ chỉ chủ tài khoản xem và sửa (NFR-04). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -476,8 +454,6 @@ của chuyến đi chung, rồi gửi lời mời kết bạn. Hai người ch�
     \hline
     \textbf{Exception Flow} & Tại bước 3: không tìm thấy tài khoản nào, hệ thống báo không có kết quả; use case dừng lại. \newline Tại bước 5: trong lúc đó hai người đã trở thành bạn bè hoặc đã có lời mời đang chờ giữa hai người, hệ thống báo rõ và không tạo lời mời mới; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Kết quả tìm kiếm chỉ hiển thị tên hiển thị và ảnh đại diện, không hiển thị email hay thông tin hồ sơ khác. \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -513,8 +489,6 @@ Người nhận chấp nhận hoặc từ chối một lời mời kết bạn �
     \hline
     \textbf{Exception Flow} & Tại bước 2: người gửi đã thu hồi lời mời (UC-02-0008), hệ thống báo lời mời không còn hiệu lực; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Người gửi không được thông báo khi lời mời bị từ chối. \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -549,8 +523,6 @@ Hủy kết bạn chỉ xóa quan hệ bạn bè. Hai người vẫn là thành 
     \textbf{Post-Condition} & Hai người không còn trong danh sách bạn bè của nhau. Các chuyến đi chung không thay đổi: cả hai vẫn là thành viên, và lời mời vào chuyến đi đã gửi trước đó vẫn còn hiệu lực. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, quan hệ bạn bè giữ nguyên; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Người bị hủy kết bạn không được thông báo. Muốn kết bạn lại thì phải gửi lời mời mới (UC-02-0004). \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -588,8 +560,6 @@ du lịch đi tới hủy kết bạn, phản hồi hoặc thu hồi lời mời
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch chưa có bạn bè nào, hệ thống hiển thị danh sách trống và gợi ý thêm bạn (UC-02-0004); use case tiếp tục bước 3. \\
     \hline
-    \textbf{Special Requirement} & Chỉ chính người dùng xem được danh sách bạn bè và lời mời kết bạn của mình. \\
-    \hline
   \end{tabularx}}
 \end{table}
 \FloatBarrier
@@ -625,8 +595,6 @@ thu hồi được; khi đó muốn thôi làm bạn thì dùng hủy kết bạ
     \textbf{Post-Condition} & Lời mời không còn tồn tại; người nhận không còn thấy lời mời đó. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, lời mời giữ nguyên; use case dừng lại. \newline Tại bước 4: người nhận đã chấp nhận trước đó, hệ thống báo hai người đã là bạn bè và không xóa gì; use case dừng lại. \newline Tại bước 4: người nhận đã từ chối trước đó, hệ thống chỉ cập nhật danh sách; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Người nhận không được thông báo khi lời mời bị thu hồi. \\
     \hline
   \end{tabularx}}
 \end{table}
@@ -683,8 +651,6 @@ nhóm sửa lại các thông tin đó.
     \hline
     \textbf{Exception Flow} & Tại bước 2: Phó nhóm đóng phần chỉnh sửa mà không gửi, thông tin giữ nguyên; use case dừng lại. \newline Tại bước 3: tên để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 2. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa lưu được và thông tin cũ vẫn giữ nguyên; use case dừng lại. \newline Tại bước 3: một người điều phối khác vừa lưu thay đổi cho cùng chuyến đi, hệ thống không ghi đè, hiển thị bản mới nhất; use case quay lại bước 2. \\
     \hline
-    \textbf{Special Requirement} & Trưởng nhóm và Phó nhóm có quyền này; các thành viên khác không có (FR-34, FR-43, NFR-07, NFR-09). Tên chuyến đi không được để trống (FR-93). Thay đổi thông tin không làm đổi thành viên, yêu cầu đã khai hay phương án lịch trình (FR-34). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -721,8 +687,6 @@ phải quan hệ giữa hai use case.
     \textbf{Post-Condition} & Khách du lịch đã thấy danh sách và vai trò của các thành viên; không dữ liệu nào bị thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch vừa bị loại khỏi chuyến đi, hệ thống từ chối hiển thị danh sách và đưa Khách du lịch về danh sách chuyến đi; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ thành viên của chuyến đi xem được danh sách (NFR-03). Chỉ hiển thị các trường mà chủ sở hữu đã chọn chia sẻ (FR-13, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -761,8 +725,6 @@ nguyên.
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch là Trưởng nhóm và nhóm còn thành viên khác, hệ thống từ chối và hướng dẫn chuyển vai trò trước (UC-03-0005); use case dừng lại. \newline Tại bước 2: Khách du lịch là thành viên duy nhất, hệ thống đề nghị lưu trữ chuyến đi (UC-03-0006) thay vì rời; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy, tư cách thành viên giữ nguyên; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Rời một chuyến đi không làm người rời mất tư cách thành viên ở các chuyến đi khác; Trưởng nhóm phải chuyển vai trò trước khi rời (FR-14, FR-41). Thành viên còn số dư hay khoản nợ vẫn rời được; các khoản của người rời vẫn nằm trong sổ chi tiêu và vẫn được tính vào số dư cùng các khoản cần chuyển (FR-14). Yêu cầu cá nhân của người rời bị loại khỏi đầu vào lập kế hoạch tiếp theo, còn phương án đang có hiệu lực và yêu cầu của người khác không bị ghi đè (FR-14). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -795,8 +757,6 @@ nguyên.
     \textbf{Post-Condition} & Người bị loại không còn quyền truy cập nội dung riêng tư và không còn được tính vào đầu vào lập phương án mới. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: người thực hiện là Phó nhóm và người được chọn là Trưởng nhóm hoặc một Phó nhóm khác, hệ thống từ chối vì vượt quá quyền của Phó nhóm; use case dừng lại. \newline Tại bước 3: Phó nhóm hủy, danh sách thành viên giữ nguyên; use case dừng lại. \newline Tại bước 4: lỗi khi cập nhật thành viên, hệ thống báo chưa loại được và danh sách giữ nguyên; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Trưởng nhóm loại được mọi thành viên khác; Phó nhóm chỉ loại được thành viên thường, không loại Trưởng nhóm hay Phó nhóm khác (FR-40, NFR-07). Trưởng nhóm loại được thành viên bất cứ lúc nào, kể cả khi người đó còn số dư hay khoản nợ; các khoản này vẫn nằm trong sổ chi tiêu (FR-40). Người bị loại mất quyền truy cập ngay (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -831,8 +791,6 @@ nguyên.
     \hline
     \textbf{Exception Flow} & Tại bước 4: Trưởng nhóm hủy, vai trò giữ nguyên; use case dừng lại. \newline Tại bước 5: người được chọn vừa rời hoặc bị loại, hệ thống báo thành viên không còn trong nhóm và tải lại danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Nhóm luôn có đúng một Trưởng nhóm (FR-41). Việc đổi vai trò không chuyển, thay đổi hay tiết lộ yêu cầu cá nhân của thành viên (FR-41, NFR-04). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -865,8 +823,6 @@ nguyên.
     \textbf{Post-Condition} & Chuyến đi ở trạng thái lưu trữ, chỉ đọc; dữ liệu vẫn được giữ nguyên và những người tham gia hiện hữu vẫn mở xem lại được nhóm, hội thoại, lịch trình và sổ chi tiêu. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi chưa kết thúc, hoặc sổ chi tiêu chưa thanh toán xong, tức còn thành viên có số dư khác không hay còn khoản chuyển chờ xác nhận, hệ thống từ chối lưu trữ và nêu lý do; use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy, chuyến đi vẫn hoạt động; use case dừng lại. \newline Tại bước 4: lỗi khi cập nhật trạng thái, hệ thống báo chưa lưu trữ được và giữ trạng thái cũ; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm lưu trữ được (FR-35, NFR-08, NFR-10). Lưu trữ không xóa dữ liệu, thành viên hiện hữu vẫn xem lại được, và chuyến đi chưa kết thúc hoặc có sổ chi tiêu chưa xử lý xong thì không lưu trữ được (FR-35). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -922,8 +878,6 @@ tài khoản. Một lời mời gửi tới mọi người được chọn.
     \hline
     \textbf{Exception Flow} & Tại bước 3: Phó nhóm bỏ chọn tất cả, không lời mời nào được tạo; use case dừng lại. \newline Tại bước 4: nhóm đã đạt số thành viên tối đa theo cấu hình, hệ thống không tạo lời mời và nêu giới hạn; use case dừng lại. \newline Tại bước 4: mọi người được chọn đều đã có lời mời đang chờ trong cùng chuyến đi hoặc đã là thành viên, hệ thống không tạo lời mời nào và nêu lý do; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Không tạo lời mời khi tài khoản không tồn tại, người nhận đã là thành viên, đã có lời mời đang chờ tới cùng người trong cùng chuyến đi, hoặc nhóm đã đạt số thành viên tối đa (FR-38, FR-44). Mời lại người từ chuyến đi trước không chép vai trò ở chuyến đi đó (FR-38). Danh sách bạn bè chỉ giúp chọn nhanh người nhận; người được chọn vẫn phải chấp nhận lời mời mới trở thành thành viên (FR-38, FR-100). Một lời mời gửi được cho nhiều người, và trạng thái chấp nhận hay từ chối là của từng người nhận. Trưởng nhóm và Phó nhóm mời được thành viên (NFR-07, NFR-09). Thời hạn lời mời lấy từ cấu hình hệ thống. \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -960,8 +914,6 @@ trình bày, nên cùng một use case. Mỗi nhóm có tối đa một liên k�
     \textbf{Post-Condition} & Nhóm có đúng một liên kết mời đang hoạt động, còn hiệu lực theo thời hạn cấu hình, và mã QR mang cùng token; người mở liên kết vào nhóm qua UC-04-0003. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: lỗi khi tạo liên kết mới, hệ thống báo lỗi và không phát hành liên kết; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Liên kết và mã QR dùng chung một token; mỗi nhóm có tối đa một liên kết đang hoạt động, và tạo liên kết mới thì liên kết cũ bị thu hồi. Người mở liên kết phải đăng nhập rồi nhấn tham gia mới trở thành thành viên (FR-38, FR-25). Liên kết hết hạn theo cấu hình chung của ứng dụng. \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1000,8 +952,6 @@ quay lại đúng lời mời.
     \hline
     \textbf{Exception Flow} & Tại bước 3: lời mời đã hết hạn hoặc đã bị thu hồi, hệ thống báo không còn hiệu lực và không thêm người đó; use case dừng lại. \newline Tại bước 3: nhóm đã đạt số thành viên tối đa, hệ thống từ chối và giải thích lý do; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Hệ thống kiểm tra lời mời còn hiệu lực, chưa bị thu hồi và chưa đạt số thành viên tối đa trước khi thêm người (FR-11, FR-12). Việc từ chối được ghi nhận và không cấp quyền truy cập (FR-12). Chấp nhận hay từ chối là của từng người nhận. \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1034,8 +984,6 @@ quay lại đúng lời mời.
     \textbf{Post-Condition} & Lời mời đã thu hồi không còn cấp được tư cách thành viên, kể cả qua liên kết hoặc mã QR, và vẫn được lưu với trạng thái đã thu hồi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: mọi người nhận đã chấp nhận hoặc từ chối, hệ thống báo không còn ai đang chờ và không thu hồi; use case dừng lại. \newline Tại bước 3: lời mời đã hết hạn, hệ thống báo lời mời không còn hiệu lực và không đổi trạng thái; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Lời mời đã thu hồi không cấp tư cách thành viên qua bất kỳ đường nào và vẫn được lưu để tra cứu (FR-39). Chỉ Trưởng nhóm và Phó nhóm có quyền này (NFR-07). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1107,8 +1055,6 @@ bổ sung sau. Đây là cùng một kết quả với tạo chuyến đi bằng
     \hline
     \textbf{Exception Flow} & Tại bước 1: nội dung chỉ toàn khoảng trắng, hệ thống không tạo chuyến đi nào; use case dừng lại. \newline Tại bước 2: lỗi khi tạo chuyến đi, hệ thống báo chưa tạo được, không để lại chuyến đi, nhóm hay hội thoại dở dang và giữ nội dung đã nhập để Khách du lịch thử lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chuyến đi được tạo cùng nhóm riêng và hội thoại, với người tạo là Trưởng nhóm, và mở được ngay từ ô nhập ở trang chính (FR-09). Người ngoài chuyến đi không xem được nội dung của nó (NFR-03). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1148,8 +1094,6 @@ sang, và người tạo là Trưởng nhóm.
     \hline
     \textbf{Exception Flow} & Tại bước 3: tên chuyến đi để trống, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 1. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa tạo được chuyến đi và không để lại chuyến đi, nhóm hay hội thoại dở dang; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Người tạo chuyến đi là Trưởng nhóm của nhóm riêng của nó; chuyến đi có nhóm riêng, hội thoại riêng và chỗ riêng cho yêu cầu cá nhân, phương án lịch trình và sổ chi tiêu (FR-09). Tên chuyến đi không được để trống (FR-93). Mời lại người từ một chuyến đi trước chỉ gửi lời mời cho những người được chọn và không chép vai trò ở chuyến đi đó (FR-09, FR-38). Chỉ thành viên xem được nội dung của chuyến đi (NFR-03). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1182,8 +1126,6 @@ sang, và người tạo là Trưởng nhóm.
     \textbf{Post-Condition} & Chuyến đi được chọn đang mở cho Khách du lịch với quyền hiện hành; với chuyến đi đã kết thúc hoặc đã lưu trữ, nhóm, hội thoại và lịch trình mở ở chế độ chỉ đọc. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: Khách du lịch vừa bị loại khỏi nhóm của chuyến đi, hệ thống từ chối mở và đưa Khách du lịch về danh sách; use case dừng lại. \newline Tại bước 4: lỗi khi tải nội dung, hệ thống báo lỗi và cho mở lại, không hiển thị dữ liệu cũ như dữ liệu hiện hành; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Danh sách chỉ gồm các chuyến đi Khách du lịch có quyền truy cập; chuyến đi đã kết thúc hoặc đã lưu trữ vẫn mở được, với nhóm, hội thoại và lịch trình ở chế độ chỉ đọc (FR-10). Người ngoài chuyến đi không mở được nội dung (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1221,8 +1163,6 @@ chế độ này chỉ đi tới các thành viên của hội thoại và khôn
     \textbf{Post-Condition} & Tin nhắn được ghi vào lịch sử của hội thoại và hiển thị cho mọi thành viên; yêu cầu cá nhân và lịch trình đang có hiệu lực của chuyến đi không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: nội dung tin nhắn rỗng, hệ thống không gửi và giữ nguyên ô nhập; use case quay lại bước 3. \newline Tại bước 4: nội dung vượt giới hạn độ dài, hệ thống không gửi, báo giới hạn và giữ nguyên nội dung; use case quay lại bước 3. \newline Tại bước 4: Khách du lịch vừa bị loại khỏi hội thoại hoặc hội thoại vừa được lưu trữ, hệ thống từ chối gửi; use case dừng lại. \newline Tại bước 4: mất kết nối khi gửi, hệ thống giữ bản nháp và cho Khách du lịch thử lại, không đăng tin nhắn hai lần; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Tin nhắn chung không tự thay đổi yêu cầu chuyến đi hay kích hoạt bộ giải; chế độ gửi chung phân biệt rõ với chế độ gửi yêu cầu hệ thống (FR-17). Độ dài tin nhắn không vượt giới hạn trong cấu hình hệ thống (FR-94). Tin nhắn chỉ truyền qua HTTPS/TLS (NFR-01). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1263,8 +1203,6 @@ không chạy độc lập.
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch không chọn đối tượng nào, hệ thống xóa ký hiệu vừa gõ và trả về ô nhập; tin nhắn vẫn gửi được theo UC-05-0004; use case dừng lại. \newline Tại bước 4: đối tượng được chọn vừa bị xóa hoặc Khách du lịch không còn quyền xem nó, hệ thống không chèn tham chiếu, báo lý do và giữ nguyên phần văn bản đã gõ; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Tham chiếu một người không cho người đó xem thêm trường chưa chia sẻ (FR-17, NFR-04). Danh sách gợi ý chỉ gồm đối tượng Khách du lịch có quyền xem trong hội thoại; ! chỉ lấy phương án của chuyến đi gắn với hội thoại, không lấy phương án của chuyến đi khác (NFR-03). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1297,8 +1235,6 @@ không chạy độc lập.
     \textbf{Post-Condition} & Người xem nắm được nội dung đã trao đổi và kết quả đã công bố; thao tác chỉ đọc, không thay đổi dữ liệu hội thoại. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch vừa bị loại khỏi hội thoại, hệ thống từ chối tải lịch sử; use case dừng lại. \newline Tại bước 2: lỗi khi tải dữ liệu, hệ thống báo lỗi và cho tải lại, không hiển thị dữ liệu cũ như dữ liệu hiện hành; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Tin nhắn chung và kết quả đã công bố hiển thị cho mọi thành viên; phần nội dung riêng chỉ hiển thị với chính chủ nhân (FR-18). Người ngoài hội thoại không đọc được lịch sử (NFR-03, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1343,8 +1279,6 @@ là luồng thay thế của từng use case.
     \hline
     \textbf{Exception Flow} & Tại bước 2: phiên đăng nhập đã hết hạn, hệ thống giữ nội dung đã nhập và yêu cầu đăng nhập lại (UC-01-0002); use case quay lại bước 1 sau khi đăng nhập. \newline Tại bước 2: Khách du lịch vừa bị loại hoặc hội thoại vừa chuyển sang chỉ đọc, hệ thống từ chối tiếp nhận yêu cầu và giữ nguyên nội dung đã nhập; use case dừng lại. \newline Tại bước 3: xử lý lỗi hoặc hết thời gian chờ, hệ thống báo lỗi riêng cho người gửi, không đăng gì lên phần hội thoại chung, hoặc với yêu cầu công khai thì trả lời dưới câu hỏi rằng chưa xử lý được, và giữ yêu cầu ở trạng thái lỗi; use case dừng lại. \newline Tại bước 3: người gửi hủy yêu cầu trước khi có kết quả, hệ thống dừng xử lý và đánh dấu yêu cầu đã hủy cho riêng người gửi; nếu yêu cầu đã hoàn tất trước khi lệnh hủy tới thì kết quả vẫn được giao; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Yêu cầu riêng tư, giai đoạn xử lý và kết quả đã lưu chỉ hiển thị với người gửi; kết quả đăng cho cả nhóm không sao chép nội dung yêu cầu riêng, không tiết lộ trường chưa được chia sẻ và không trả lời tin nhắn nào, để không lộ người hỏi (FR-19, NFR-04). Câu hỏi công khai bằng @HarmoTrek và câu trả lời của hệ thống hiển thị cho mọi thành viên. Hội thoại nào cũng có cùng tính năng này; chỉ hội thoại của chuyến đi mới sinh và lưu được phương án. Người gửi hủy và thử lại được yêu cầu của chính mình (FR-19, NFR-18). Hệ thống báo đã nhận yêu cầu và hiển thị giai đoạn đang xử lý khi xử lý kéo dài (NFR-14, NFR-15). Người ngoài nhóm không thấy yêu cầu của thành viên (NFR-03). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1384,8 +1318,6 @@ thành viên khác thấy được xem ở UC-05-0010.
     \hline
     \textbf{Exception Flow} & Tại bước 4: diễn giải nội dung bị lỗi, hệ thống báo cho Khách du lịch và giữ nội dung đã nhập để thử lại; không yêu cầu cá nhân nào được lưu; use case dừng lại. \newline Tại bước 5: Khách du lịch hủy trước khi xác nhận, hệ thống không lưu gì và giữ nguyên yêu cầu cá nhân trước đó nếu có; use case dừng lại. \newline Tại bước 6: bản khai báo thiếu trường bắt buộc hoặc có giá trị không hợp lệ, hệ thống chỉ rõ trường lỗi, không lưu và giữ bản khai báo để sửa; use case quay lại bước 5. \\
     \hline
-    \textbf{Special Requirement} & Bản khai chỉ được lưu khi chính chủ xác nhận; hệ thống không tự ghi dữ liệu hay tự quyết định mức chia sẻ (FR-15). Khai báo ở tab Khai báo và bằng lệnh trong hội thoại ghi vào cùng một bản khai; phần xem lại khi khai bằng lệnh chỉ hiện với người khai (FR-19). Trường mặc định chỉ mình chủ sở hữu thấy và chỉ trường đã chọn chia sẻ mới hiện với thành viên khác (FR-13, NFR-04). Khai báo không làm đổi hồ sơ sở thích dùng chung (FR-15). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1422,8 +1354,6 @@ bản khai đã có thay vì bắt đầu từ hồ sơ.
     \textbf{Post-Condition} & Yêu cầu cá nhân cho chuyến đi mang giá trị và mức chia sẻ mới; lần lập phương án kế tiếp dùng bản mới; hồ sơ sở thích dùng chung và phương án lịch trình đang có hiệu lực không bị thay thế. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: diễn giải phần thay đổi bị lỗi, hệ thống báo cho Khách du lịch, giữ bản đang sửa và cho thử lại; bản khai đã lưu không đổi; use case dừng lại. \newline Tại bước 5: Khách du lịch hủy trước khi xác nhận, hệ thống giữ nguyên bản khai cũ; use case dừng lại. \newline Tại bước 6: bản mới thiếu trường bắt buộc hoặc có giá trị không hợp lệ, hệ thống chỉ rõ trường lỗi và giữ nguyên bản cũ đã lưu; use case quay lại bước 3. \\
-    \hline
-    \textbf{Special Requirement} & Thay đổi chỉ được lưu khi chính chủ xác nhận, dù sửa ở tab Khai báo hay bằng lệnh trong hội thoại (FR-16). Cập nhật không làm đổi hồ sơ sở thích dùng chung và không tự thay thế phương án lịch trình đang có hiệu lực (FR-16, NFR-12). Chi tiết không chia sẻ chỉ hiện với chủ sở hữu (FR-13, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1462,8 +1392,6 @@ nháp hoặc đã xác nhận.
     \textbf{Post-Condition} & Khách du lịch đã thấy trạng thái khai báo của các thành viên và các trường được chia sẻ; không dữ liệu nào bị thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: theo luồng 1.1, yêu cầu hỏi hệ thống bị lỗi, hệ thống báo lỗi cho riêng người hỏi và gợi ý mở danh sách thành viên; use case dừng lại. \newline Tại bước 2: Khách du lịch vừa bị loại khỏi nhóm của chuyến đi, hệ thống từ chối hiển thị trạng thái khai báo và đưa Khách du lịch về danh sách chuyến đi; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ thành viên của chuyến đi xem được trạng thái khai báo (FR-64, NFR-03). Chỉ hiện các trường chủ sở hữu đã chọn chia sẻ; trường giữ riêng tư không xuất hiện, kể cả trong câu trả lời của hệ thống (FR-13, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1506,8 +1434,6 @@ khảo.
     \hline
     \textbf{Exception Flow} & Tại bước 5: câu hỏi để trống hoặc có ít hơn hai lựa chọn, hệ thống chỉ rõ chỗ thiếu và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 5: Khách du lịch vừa bị loại hoặc hội thoại vừa chuyển sang chỉ đọc, hệ thống không tạo bình chọn và giữ nội dung đã nhập; use case dừng lại. \newline Tại bước 5: lỗi khi lưu, hệ thống báo chưa tạo được bình chọn và giữ nội dung đã nhập để thử lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Thành viên tạo bình chọn trực tiếp trong hội thoại của chuyến đi; bình chọn có câu hỏi, ít nhất hai lựa chọn, và tham chiếu tùy chọn gắn được cho câu hỏi và cho từng lựa chọn (FR-59). Tùy chọn cho chọn nhiều đáp án không đổi được khi bình chọn đã có phiếu. Bình chọn là tham khảo: nó không tự thay đổi hay chốt phương án lịch trình, và Trưởng nhóm giữ quyết định cuối (FR-62). Tham chiếu trong bình chọn không cấp thêm quyền cho người được tham chiếu (FR-17). Bình chọn có thể lưu nháp (FR-95) và có thể đặt thời điểm tự đóng (FR-96). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1547,8 +1473,6 @@ thêm được lựa chọn vào bình chọn đang mở; đóng bình chọn l�
     \hline
     \textbf{Exception Flow} & Tại bước 2: bình chọn vừa được đóng, hệ thống từ chối ghi phiếu, hiển thị kết quả đã chốt và không thay đổi phiếu nào; use case dừng lại. \newline Tại bước 2: theo luồng 1.2, nội dung lựa chọn để trống hoặc trùng một lựa chọn đã có, hệ thống báo lỗi và không thêm; use case dừng lại. \newline Tại bước 3: mất kết nối khi ghi phiếu, hệ thống báo lỗi và giữ nguyên phiếu trước đó của Khách du lịch; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Với bình chọn một đáp án, mỗi thành viên chọn tối đa một lựa chọn; với bình chọn nhiều đáp án, mỗi thành viên chọn được nhiều lựa chọn, mỗi lựa chọn tối đa một lần; thành viên đổi hoặc rút được lựa chọn cho tới khi bình chọn đóng (FR-60, FR-97). Thành viên thêm được lựa chọn vào bình chọn đang mở, hệ thống ghi người thêm và thời điểm, và lựa chọn đã có phiếu không sửa hay xóa được. Chỉ thành viên của nhóm có hội thoại mới bỏ phiếu được (NFR-03). Bỏ phiếu không làm thay đổi phương án lịch trình đang có hiệu lực (FR-62, NFR-12). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1585,8 +1509,6 @@ bình chọn chỉ là tham khảo.
     \textbf{Post-Condition} & Bình chọn ở trạng thái đã đóng, kết quả, số người chọn mỗi lựa chọn và tổng số người tham gia được giữ trong lịch sử hội thoại; tin nhắn kết quả hiển thị cho mọi thành viên; phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: người đóng hủy ở bước xác nhận, bình chọn vẫn mở và tiếp tục nhận phiếu; use case dừng lại. \newline Tại bước 4: bình chọn vừa được người khác đóng, hệ thống báo và hiển thị kết quả đã đăng; use case dừng lại. \newline Tại bước 5: không đăng được tin nhắn kết quả, hệ thống báo cho người đóng, giữ bình chọn đã đóng và cho đăng lại kết quả; không có phiếu nào bị mở lại; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ người tạo bình chọn hoặc Phó nhóm đóng được; Trưởng nhóm đóng được vì kế thừa quyền của Phó nhóm (FR-61, NFR-07). Kết quả được đăng cho mọi thành viên, ghi số người chọn mỗi lựa chọn và tổng số người tham gia, và bình chọn không nhận thêm phiếu sau khi đóng (FR-61). Bình chọn chỉ là tham khảo: đóng bình chọn không chốt hay đổi phương án lịch trình (FR-62, NFR-12). Bình chọn có thời điểm đóng được hệ thống tự đóng (FR-96). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1625,8 +1547,6 @@ case. Người dùng chỉ đọc thông báo của mình; hệ thống tự đ�
     \hline
     \textbf{Exception Flow} & Tại bước 2: lỗi khi tải danh sách, hệ thống báo lỗi và giữ phần đã tải, cho Khách du lịch tải lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Khách du lịch chỉ thấy thông báo của đúng tài khoản mình; thông báo không tiết lộ trường giữ riêng tư hay nội dung yêu cầu riêng của người khác (FR-63, NFR-04). Khách du lịch chỉ đọc thông báo, không gửi thông báo và không đánh dấu thủ công; việc đánh dấu đã đọc, kể cả khi mở hội thoại liên quan, do hệ thống thực hiện (FR-63). Trạng thái đã đọc không chỉ được phân biệt bằng màu sắc (NFR-20). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1663,8 +1583,6 @@ viết và yêu cầu riêng không sửa được.
     \textbf{Post-Condition} & Tin nhắn hiển thị nội dung mới cùng vị trí, tác giả và tin nhắn được trả lời như trước; tin nhắn mang dấu đã chỉnh sửa. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: tin nhắn do hệ thống viết hoặc là một yêu cầu riêng, hệ thống không hiện tùy chọn sửa; use case không bắt đầu. \newline Tại bước 3: tác giả hủy thao tác sửa, hệ thống đóng chế độ sửa và giữ nguyên nội dung cũ; use case dừng lại. \newline Tại bước 4: nội dung rỗng, hệ thống không lưu và giữ chế độ sửa; use case quay lại bước 3. \newline Tại bước 4: tin nhắn vừa bị xóa từ một phiên khác, hệ thống không lưu nội dung mới và giữ dòng thay thế; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ tác giả sửa tin nhắn của mình; tin nhắn được đánh dấu đã chỉnh sửa và không có thời hạn trừ khi cấu hình hệ thống quy định (FR-55). Tin nhắn do hệ thống viết và yêu cầu riêng không sửa được (FR-18). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1704,8 +1622,6 @@ này.
     \hline
     \textbf{Exception Flow} & Tại bước 1: tin nhắn do hệ thống viết hoặc là một yêu cầu riêng, hệ thống không hiện tùy chọn xóa; use case không bắt đầu. \newline Tại bước 3: tác giả hủy ở bước xác nhận, tin nhắn giữ nguyên; use case dừng lại. \newline Tại bước 4: tin nhắn đã bị xóa từ một phiên khác, hệ thống báo tin nhắn đã bị xóa và giữ dòng thay thế đang có; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ tác giả xóa tin nhắn của mình; không ai khác xóa được, kể cả Phó nhóm và Trưởng nhóm; dòng thay thế của tin nhắn đã xóa luôn có trong lịch sử (FR-56). Tin nhắn do hệ thống viết và yêu cầu riêng không bị xóa theo cách này (FR-17, FR-18). Người ngoài hội thoại không thao tác được trên tin nhắn (NFR-03). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1744,8 +1660,6 @@ Không trả lời được một tin nhắn đã bị xóa.
     \hline
     \textbf{Exception Flow} & Tại bước 2: tin nhắn gốc đã bị xóa, hệ thống từ chối trả lời, hiển thị dòng thay thế và đưa Khách du lịch về chế độ gửi tin nhắn thường; use case dừng lại. \newline Tại bước 4: Khách du lịch bỏ chọn trả lời trước khi gửi, hệ thống không tạo câu trả lời; tin nhắn vẫn gửi được như tin nhắn chung thường theo UC-05-0004; use case dừng lại. \newline Tại bước 5: câu trả lời rỗng, hệ thống không gửi và giữ nguyên ô nhập; use case quay lại bước 4. \\
     \hline
-    \textbf{Special Requirement} & Câu trả lời trích lại tin nhắn gốc và hệ thống chỉ thông báo cho tác giả của tin nhắn gốc; tin nhắn gốc đã xóa thì không trả lời được (FR-57). Thông báo không tiết lộ nội dung mà người nhận chưa được xem (NFR-04). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1782,8 +1696,6 @@ thay đổi use case.
     \textbf{Post-Condition} & Tệp được đính kèm và hiển thị trong tin nhắn của hội thoại, mọi thành viên mở được tệp; yêu cầu chuyến đi và lịch trình không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: tệp vượt quá kích thước tối đa cho phép, hệ thống từ chối tệp, chỉ rõ giới hạn hiện hành và giữ nguyên ô soạn tin; use case dừng lại. \newline Tại bước 2: kiểu tệp không nằm trong danh sách cho phép, hệ thống từ chối tệp, chỉ rõ các kiểu được phép và giữ nguyên ô soạn tin; use case dừng lại. \newline Tại bước 3: tải tệp lên thất bại, hệ thống báo lỗi, giữ phần văn bản và cho thử lại; không có tin nhắn nào được đăng; use case dừng lại. \newline Tại bước 4: Khách du lịch bỏ tệp đã chọn trước khi gửi, hệ thống gỡ tệp khỏi ô soạn tin; tin nhắn vẫn gửi được theo UC-05-0004; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Kích thước và kiểu tệp được chấp nhận lấy từ cấu hình hệ thống; tệp quá lớn hoặc sai kiểu bị từ chối kèm lý do; mọi thành viên của hội thoại xem được tệp đã đăng (FR-58). Tệp chỉ mở được với thành viên hội thoại (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1846,8 +1758,6 @@ dùng UC-07-0001.
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi chưa có hồ sơ sở thích nào và Khách du lịch cũng chưa khai yêu cầu cá nhân, hệ thống không gợi ý mà mời Khách du lịch khai báo trước (UC-05-0008); use case dừng lại. \newline Tại bước 3: dữ liệu địa điểm không có bản ghi nào khớp ràng buộc, hệ thống báo không tìm được gợi ý phù hợp và không xếp danh sách; use case dừng lại. \newline Tại bước 4: xử lý bị lỗi, hệ thống báo lỗi riêng cho Khách du lịch và không hiển thị danh sách dở dang; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Gợi ý lấy từ dữ liệu có nguồn gốc và được xếp theo hồ sơ sở thích cùng ràng buộc đã khai, chỉ là đầu vào tham khảo chứ không được trình bày như một lịch hợp lệ (FR-20). Mỗi gợi ý hiển thị nguồn và thời điểm dữ liệu đang dùng (NFR-16). Kết quả chỉ hiển thị với người yêu cầu (FR-19), và người ngoài chuyến đi không thấy nội dung này (NFR-03). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1880,8 +1790,6 @@ dùng UC-07-0001.
     \textbf{Post-Condition} & Khách du lịch thấy đầy đủ thông tin của địa điểm, kèm nguồn, thời điểm cập nhật, nhãn cho những trường thiếu và nhãn chưa xác minh nếu địa điểm chưa được xác minh; không dữ liệu nào bị thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: lỗi khi tải dữ liệu địa điểm, hệ thống báo lỗi và cho tải lại; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chi tiết gồm vị trí, giờ hoạt động, chi phí, mức phù hợp và mức tin cậy, cùng thông tin liên hệ, liên kết và tóm tắt đánh giá khi có dữ liệu (FR-21). Mọi địa điểm truy được nguồn và thời điểm cập nhật (NFR-16); trường thiếu hoặc địa điểm chưa xác minh không được hiển thị như đã xác minh (NFR-17). Mức phù hợp với nhóm và yêu cầu cá nhân chỉ hiện với thành viên của chuyến đi (NFR-03, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -1922,8 +1830,6 @@ thấy địa điểm này khi trường yêu cầu tương ứng được chọ
     \hline
     \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại hoặc chuyến đi vừa kết thúc, hệ thống từ chối xử lý và không thêm địa điểm nào; use case dừng lại. \newline Tại bước 4: địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002), hệ thống báo địa điểm không còn khả dụng, không thêm vào yêu cầu và giữ nguyên lựa chọn đang có; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Thành viên tự chọn địa điểm với mức ưu tiên hoặc bắt buộc, tự đổi mức đã chọn, và việc chọn chỉ hiện với người khác khi trường đó được chia sẻ (FR-22, FR-24). Yêu cầu cá nhân chỉ được lưu khi chính chủ xác nhận, và trường giữ riêng tư chỉ chủ sở hữu thấy (FR-15, NFR-04). Việc chọn không bảo đảm địa điểm được xếp, và lịch trình đang có hiệu lực không tự thay đổi (FR-22, NFR-12). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1960,8 +1866,6 @@ thế.
     \textbf{Post-Condition} & Địa điểm không còn trong yêu cầu cá nhân của Khách du lịch cho chuyến đi; yêu cầu cá nhân của các thành viên khác và phương án lịch trình đang có hiệu lực không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại hoặc chuyến đi vừa kết thúc, hệ thống không mở danh sách để sửa và báo lý do; use case dừng lại. \newline Tại bước 3: địa điểm đã được bỏ từ một phiên khác, hệ thống báo và giữ nguyên yêu cầu; use case dừng lại. \newline Tại bước 3: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Thành viên bỏ được địa điểm đã chọn trong yêu cầu cá nhân của chính mình, và thay đổi chỉ áp dụng cho lần lập lịch tiếp theo (FR-23). Việc bỏ chỉ tác động lên yêu cầu của chính chủ (FR-16, NFR-04), và lịch trình đang có hiệu lực không tự thay đổi (NFR-12). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2023,8 +1927,6 @@ hiện ở tab Lịch trình.
     \hline
     \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại hoặc chuyến đi vừa kết thúc, hệ thống từ chối yêu cầu; use case dừng lại. \newline Tại bước 4: không tìm được phương án khả thi, hệ thống báo cho riêng Khách du lịch và giải thích những điều kiện xung đột trong phạm vi xác định được; use case dừng lại. \newline Tại bước 4: xử lý lỗi, hết thời gian chờ hoặc Khách du lịch hủy yêu cầu, hệ thống báo cho riêng Khách du lịch và không trả phương án dở dang; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mọi phương án được kiểm tra độc lập trước khi hiển thị như một lịch hợp lệ, và khi không lập được thì hệ thống giải thích lý do (FR-26). Yêu cầu và kết quả chỉ hiển thị với người gửi, người gửi hủy hoặc thử lại được (FR-19, NFR-18); tham số chỉ hiện các trường đã được chia sẻ (NFR-04). Xử lý kéo dài phải hiện giai đoạn đang thực hiện (NFR-15), và lịch trình đang có hiệu lực không tự thay đổi kể cả khi xử lý lỗi (NFR-12). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2061,8 +1963,6 @@ Trưởng nhóm có thể chốt nó làm lịch trình. Người giữ là ch�
     \textbf{Post-Condition} & Phương án nằm trong danh sách phương án đã giữ của chuyến đi, thuộc về người giữ và mọi thành viên xem được; tin nhắn hệ thống về việc giữ có trong lịch sử hội thoại; lịch trình đang có hiệu lực không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: Khách du lịch vừa bị loại hoặc chuyến đi vừa kết thúc, hệ thống từ chối lưu và không đăng tin nhắn nào; use case dừng lại. \newline Tại bước 4: phương án đã được Khách du lịch giữ trước đó, hệ thống báo phương án đã có trong danh sách và không tạo bản trùng; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo cho Khách du lịch, không đăng tin nhắn hệ thống và giữ nguyên kết quả gợi ý để Khách du lịch thử lại; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Phương án đã giữ thuộc về người giữ, mọi thành viên xem được, và việc giữ không biến nó thành lịch trình đang có hiệu lực (FR-27, NFR-12). Phương án đã giữ không bị sửa hay ghi đè (NFR-11). Tin nhắn hệ thống về việc giữ không sao chép nội dung yêu cầu riêng hay tiết lộ trường chưa được chia sẻ (FR-19, NFR-04). Người ngoài chuyến đi không xem được phương án (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2102,8 +2002,6 @@ hiển thị là phương án không còn.
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch không phải chủ sở hữu và không giữ vai trò Phó nhóm hay Trưởng nhóm, hệ thống từ chối xóa và giữ nguyên phương án; use case dừng lại. \newline Tại bước 2: phương án đã được chốt làm lịch trình của chuyến đi (UC-07-0006), hệ thống từ chối xóa và nêu lý do; use case dừng lại. \newline Tại bước 3: người xóa hủy ở bước xác nhận, phương án giữ nguyên; use case dừng lại. \newline Tại bước 4: phương án đã bị một thành viên khác xóa trước đó, hệ thống báo phương án không còn và làm mới danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Thành viên xóa phương án của chính mình; Phó nhóm và Trưởng nhóm xóa được mọi phương án đã giữ; phương án đã được chốt làm lịch trình của chuyến đi thì không xóa được (FR-65, NFR-07). Phương án đã giữ chỉ xóa được theo quyền này, không bị sửa hay ghi đè; xóa là xóa mềm, phương án vẫn được lưu ở trạng thái đã xóa (NFR-11). Lịch trình đang có hiệu lực không bị thay đổi bởi thao tác xóa (NFR-12). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2137,8 +2035,6 @@ hiển thị là phương án không còn.
     \hline
     \textbf{Exception Flow} & Tại bước 2: phương án vừa bị xóa hoặc Khách du lịch vừa bị loại khỏi chuyến đi, hệ thống báo phương án không còn khả dụng và không hiển thị nội dung cũ; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chi tiết phương án gồm địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên trong phạm vi được chia sẻ, trình bày theo từng ngày trên bản đồ (FR-27, NFR-04). Thông tin địa điểm trong phương án truy được nguồn và thời điểm cập nhật (NFR-16). Màn hình xem được đầy đủ trên điện thoại (NFR-21). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2171,8 +2067,6 @@ hiển thị là phương án không còn.
     \textbf{Post-Condition} & Khách du lịch đã xem hai phương án cạnh nhau theo từng ngày cùng các khác biệt được đánh dấu; danh sách phương án đã giữ và lịch trình đang có hiệu lực không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: một trong hai phương án vừa bị xóa, hệ thống báo phương án đó không còn và yêu cầu Khách du lịch chọn phương án khác; use case quay lại bước 1. \\
-    \hline
-    \textbf{Special Requirement} & So sánh trình bày hai phương án cạnh nhau theo từng ngày về địa điểm, thời gian, chi phí dự kiến và mức đáp ứng của từng thành viên trong phạm vi được chia sẻ (FR-27, NFR-04). Khác biệt không chỉ được phân biệt bằng màu sắc (NFR-20), và phần so sánh dùng được trên điện thoại (NFR-21). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2211,8 +2105,6 @@ thực hiện được thao tác này, và chỉ với phương án đã giữ c
     \textbf{Post-Condition} & Chuyến đi có lịch trình đang có hiệu lực và ở trạng thái chưa bắt đầu, hoặc đang diễn ra nếu đã tới ngày bắt đầu của lịch trình; hệ thống tự chuyển chuyến đi sang đang diễn ra vào ngày bắt đầu. Mọi thành viên thấy tin nhắn hệ thống và nhận thông báo; các phương án đã giữ khác vẫn còn trong danh sách. Khi chuyến đi đang diễn ra, chuyến đi sẵn sàng cho UC-08-0001 và UC-08-0003. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi đã được chốt phương án trước đó, từ một phiên khác, hệ thống từ chối và chỉ tới lịch trình đang có hiệu lực; use case dừng lại. \newline Tại bước 2: phương án không còn qua kiểm tra theo dữ liệu hiện tại, ví dụ một địa điểm đã bị đánh dấu ngừng hoạt động, hệ thống nêu lý do, không chốt và gợi ý yêu cầu phương án mới (UC-07-0001); use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy ở bước xác nhận, chuyến đi giữ trạng thái đang lên kế hoạch và phương án giữ nguyên; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm chốt được phương án, chỉ phương án đã giữ của chính chuyến đi đó, và phương án được kiểm tra lại trước khi có hiệu lực (FR-66, FR-26). Chuyến đi chuyển từ đang lên kế hoạch sang chưa bắt đầu, và tự chuyển sang đang diễn ra vào ngày bắt đầu của lịch trình (FR-37). Người ngoài chuyến đi không thao tác được (NFR-03). Lịch trình đang có hiệu lực chỉ được tạo khi Trưởng nhóm xác nhận (FR-66, NFR-12). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2275,8 +2167,6 @@ diện chuyến đi (UC-08-0003) hoặc qua hội thoại (UC-05-0007).
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi vừa bị Trưởng nhóm kết thúc (UC-08-0006), hệ thống chuyển sang chế độ xem lại và báo chuyến đi đã kết thúc; use case dừng lại. \newline Tại bước 4: yêu cầu tìm phương án khác bị lỗi hoặc hết thời gian chờ, hệ thống báo cho riêng Khách du lịch và giữ nguyên tiến độ đang hiển thị; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Tiến độ, điểm kế tiếp và mức sớm hay trễ được hiển thị và tự cập nhật theo thời gian và vị trí của thiết bị, có hỏi lại một lần khi tín hiệu không đáng tin, mở được đường dẫn bản đồ và dịch vụ di chuyển, và khi thành viên không ở đúng sự kiện thì đề nghị tìm phương án khác qua giao diện hoặc hội thoại (FR-30). Vị trí chỉ dùng cho chính Khách du lịch trừ khi họ cho phép chia sẻ (FR-67, NFR-04). Giao diện dùng được trên điện thoại (NFR-21), và lịch trình đang có hiệu lực không tự thay đổi (NFR-12). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2315,8 +2205,6 @@ phép rõ ràng.
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch đóng phần cấu hình mà không đổi gì, cấu hình giữ nguyên; use case dừng lại. \newline Tại bước 4: một giá trị nằm ngoài khoảng cho phép, hệ thống báo giá trị không hợp lệ, giữ nguyên cấu hình đã lưu và yêu cầu nhập lại; use case quay lại bước 3. \newline Tại bước 4: lưu cấu hình bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên cấu hình trước đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mỗi Khách du lịch cấu hình theo dõi cho riêng mình gồm GPS, gợi ý, thời gian nhắc trước và bán kính; hệ thống xin quyền vị trí khi cần, và vị trí chỉ được chia sẻ khi Khách du lịch cho phép rõ ràng (FR-67). Cấu hình và vị trí của Khách du lịch không hiển thị với thành viên khác (NFR-04). Giao diện dùng được trên điện thoại (NFR-21). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2354,8 +2242,6 @@ Trưởng nhóm áp dụng; đề xuất không tự thay đổi lịch trình �
     \textbf{Post-Condition} & Đề xuất điều chỉnh ở trạng thái chờ áp dụng đã được đăng cho cả nhóm kèm lối mở cho Trưởng nhóm; lịch trình đang có hiệu lực chưa thay đổi và đề xuất sẵn sàng cho UC-08-0004. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: không lập được phương án điều chỉnh cho phần chặng còn lại, hệ thống báo cho riêng người gửi và giải thích điều kiện xung đột; use case dừng lại. \newline Tại bước 4: yêu cầu bị lỗi hoặc hết thời gian chờ, hệ thống báo cho riêng người gửi, không đăng đề xuất cho cả nhóm và giữ nguyên lịch trình đang có hiệu lực; use case dừng lại. \newline Tại bước 5: người gửi hủy trước khi đề xuất được đăng, hệ thống không lưu đề xuất, không đăng tin nhắn nào cho cả nhóm và lịch trình giữ nguyên; use case dừng lại. \newline Tại bước 6: đăng tin nhắn hệ thống bị lỗi, hệ thống báo người gửi rằng đề xuất chưa tới được nhóm và cho phép đăng lại; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Đề xuất được gửi từ màn hình chuyến đi hoặc từ hội thoại của chuyến đi; hệ thống xác định phạm vi ảnh hưởng, kiểm tra phương án điều chỉnh cho phần chặng còn lại và đăng đề xuất kèm lối mở cho Trưởng nhóm (FR-33). Tin nhắn hệ thống không sao chép nội dung yêu cầu riêng hay trường chưa chia sẻ (FR-19, NFR-04), và đề xuất không tự thay đổi lịch trình đang có hiệu lực (NFR-12). Yêu cầu kéo dài hiện giai đoạn đang xử lý, người gửi hủy được (NFR-15, NFR-18). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2397,8 +2283,6 @@ chuyến đi kết thúc.
     \hline
     \textbf{Exception Flow} & Tại bước 3: phương án điều chỉnh không còn hợp lệ, ví dụ một địa điểm vừa đóng cửa, hệ thống nêu lý do, không áp dụng và giữ nguyên lịch trình; use case dừng lại. \newline Tại bước 3: đề xuất đã hết hiệu lực, vì một đề xuất khác đã được áp dụng sau khi đề xuất này được lập hoặc vì chuyến đi đã kết thúc (UC-08-0006), hệ thống báo đề xuất hết hiệu lực, không áp dụng và gợi ý gửi đề xuất mới (UC-08-0003); use case dừng lại. \newline Tại bước 4: Trưởng nhóm không áp dụng, hệ thống giữ nguyên lịch trình đang có hiệu lực, đề xuất vẫn ở trạng thái chờ áp dụng và không đăng tin nhắn nào; use case dừng lại. \newline Tại bước 5: lưu thay đổi bị lỗi, hệ thống giữ nguyên lịch trình cũ, không đăng tin nhắn và báo cho Trưởng nhóm; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Trưởng nhóm áp dụng phương án điều chỉnh đã kiểm tra cho phần chặng còn lại; mỗi lần áp dụng ghi người thực hiện và thời điểm (FR-48). Đề xuất ở một trong ba trạng thái: chờ áp dụng, đã áp dụng và hết hiệu lực; không có thao tác từ chối, và đề xuất hết hiệu lực không áp dụng được. Quyền áp dụng được kiểm tra theo vai trò trong nhóm của chuyến đi (NFR-03). Lịch trình đang có hiệu lực chỉ đổi khi áp dụng thành công (NFR-12). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2434,8 +2318,6 @@ kết quả là một tệp iCalendar mà thành viên dùng được ở lịch
     \textbf{Post-Condition} & Khách du lịch đã có tệp iCalendar của lịch trình; lịch trình của chuyến đi không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: tạo tệp bị lỗi, hệ thống báo Khách du lịch và không để lại tệp dở; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Lịch đang có hiệu lực xuất được theo định dạng iCalendar để thành viên xem, chia sẻ hoặc dùng ở ứng dụng khác (FR-31). Người ngoài chuyến đi không xuất được lịch trình (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2474,8 +2356,6 @@ thúc được chuyến đi còn đang lên kế hoạch khi nhóm không đi n�
     \textbf{Post-Condition} & Chuyến đi ở trạng thái đã kết thúc và nằm trong lịch sử, mọi thành viên đã nhận thông báo; nhóm, hội thoại và lịch trình xem lại được ở chế độ chỉ đọc. Sổ chi tiêu vẫn mở để thành viên trả nợ và xác nhận đã nhận tiền (UC-11-0011, UC-11-0012) cho tới khi chuyến đi được lưu trữ; nếu chuyến đi đã có lịch trình, nó sẵn sàng cho đăng chuyến đi tham khảo (UC-09-0002). \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi vừa được kết thúc từ một phiên khác, hệ thống báo chuyến đi đã kết thúc; use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy ở bước xác nhận, chuyến đi giữ nguyên trạng thái; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Hệ thống phân biệt bốn trạng thái đang lên kế hoạch, chưa bắt đầu, đang diễn ra và đã kết thúc; chỉ Trưởng nhóm kết thúc trực tiếp được chuyến đi chưa kết thúc, kể cả giữa chừng, và mọi thành viên được thông báo mà không cần xác nhận (FR-37). Chuyến đi đã kết thúc chỉ còn xem lại được, trừ việc ghi, sửa và thanh toán trong sổ chi tiêu (FR-83). Quyền kết thúc được kiểm tra theo vai trò (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2537,8 +2417,6 @@ thái. Mỗi đề xuất kèm một ảnh của địa điểm; nếu được 
     \hline
     \textbf{Exception Flow} & Tại bước 4: thiếu trường bắt buộc, thiếu ảnh hoặc vị trí không xác định được, hệ thống báo lỗi tại trường tương ứng và giữ nội dung đã nhập; use case quay lại bước 3. \newline Tại bước 4: ảnh sai định dạng hoặc quá dung lượng cho phép, hệ thống báo lỗi và giữ các trường đã nhập; use case quay lại bước 3. \newline Tại bước 4: đề xuất trùng với một đề xuất đang chờ duyệt, hệ thống không lưu đề xuất mới và chỉ tới đề xuất đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Đề xuất thiếu trường bắt buộc bị từ chối kèm lỗi tại trường, đề xuất trùng một đề xuất đang chờ duyệt không được lưu, đề xuất chưa được chấp nhận không dùng để lập lịch, và người đề xuất theo dõi được trạng thái của mình (FR-71). Mỗi đề xuất kèm đúng một ảnh; người đề xuất cấp cho HarmoTrek quyền hiển thị ảnh này theo Điều khoản sử dụng. Thông tin địa điểm đề xuất ghi kèm nguồn và trường chưa xác minh được đánh dấu rõ (NFR-16, NFR-17). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2580,8 +2458,6 @@ không qua kiểm duyệt trước.
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi đã có một chuyến đi tham khảo đang công khai, do Khách du lịch hay một thành viên khác đăng, hệ thống không tạo bản thứ hai và chỉ tới bản đang công khai; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy ở bước xác nhận, không chuyến đi tham khảo nào được tạo; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống báo lỗi, không công bố chuyến đi tham khảo và giữ nguyên trạng thái chuyến đi gốc; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mọi thành viên của chuyến đi đều đăng được chuyến đi tham khảo, không phụ thuộc vai trò trong nhóm; chỉ chuyến đi đã có lịch trình mới đăng được, và mỗi chuyến đi có tối đa một chuyến đi tham khảo đang công khai (FR-68); quyền đăng được kiểm tra theo tư cách thành viên của chuyến đi (NFR-03); bản công bố chỉ gồm tên, mô tả, chủ đề, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân, kể cả trường mà chủ sở hữu giữ riêng tư (FR-68, NFR-04); bản công bố là ảnh chụp lịch trình tại thời điểm đăng, điều chỉnh sau đó không tự cập nhật vào bản công bố (FR-68); lịch trình của chuyến đi gốc không bị sửa (NFR-12). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2618,8 +2494,6 @@ khác đã tạo từ chuyến đi tham khảo đó.
     \textbf{Post-Condition} & Chuyến đi tham khảo không còn trong danh sách công khai và không tạo được chuyến đi mới từ đó; chuyến đi gốc và các chuyến đi đã tạo từ nó không thay đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 3: tác giả hủy ở bước xác nhận, chuyến đi tham khảo vẫn công khai; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống báo lỗi và giữ nguyên trạng thái công khai để thực hiện lại; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ tác giả được gỡ chuyến đi tham khảo của mình; gỡ có hiệu lực ngay với danh sách công khai, không tạo được chuyến đi mới từ đó, và chuyến đi gốc giữ nguyên (FR-69, NFR-12). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2659,8 +2533,6 @@ xem chỉ tạo chuyến đi khi chủ động (UC-09-0005).
     \hline
     \textbf{Exception Flow} & Tại bước 5: chuyến đi tham khảo vừa bị gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và đưa Khách du lịch về danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chuyến đi tham khảo chỉ hiển thị địa điểm, thứ tự và thời gian, không hiển thị thành viên, tin nhắn hay yêu cầu cá nhân của người đăng (FR-68, NFR-04); dữ liệu địa điểm thiếu hoặc chưa xác minh được ghi rõ (NFR-17). Danh sách lọc được theo chủ đề và địa điểm. \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2698,8 +2570,6 @@ yêu cầu của chính các thành viên.
     \textbf{Post-Condition} & Chuyến đi mới ở trạng thái đang lên kế hoạch tồn tại, nhóm riêng có Khách du lịch là Trưởng nhóm, và chuyến đi có một phương án đã giữ chép từ chuyến đi tham khảo; chuyến đi tham khảo không thay đổi. Chuyến đi sẵn sàng cho UC-04-0001, UC-07-0001 và UC-07-0006. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và không tạo chuyến đi; use case dừng lại. \newline Tại bước 2: lỗi khi tạo chuyến đi, hệ thống báo không tạo được, không để lại chuyến đi, nhóm hay hội thoại dở dang và giữ Khách du lịch ở chuyến đi tham khảo; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chuyến đi mới nhận một phương án đã giữ gồm địa điểm, thứ tự và thời gian của chuyến đi tham khảo, không nhận thành viên, tin nhắn hay yêu cầu cá nhân của người đăng; người tạo là Trưởng nhóm của nhóm riêng của chuyến đi đó (FR-70, NFR-04). Phương án đã giữ không bị sửa hay ghi đè (NFR-11). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2764,8 +2634,6 @@ bản mới trong lịch sử phiên bản của địa điểm.
     \hline
     \textbf{Exception Flow} & Tại bước 5: một Business Admin khác vừa đánh dấu địa điểm ngừng hoạt động, hệ thống báo trạng thái mới và làm mới danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Danh sách rà soát hiển thị mức tin cậy của dữ liệu, nguồn và thời điểm cập nhật của từng địa điểm (FR-50, NFR-16). Xác minh theo cả địa điểm, và mỗi lần xác minh là một phiên bản trong lịch sử của địa điểm (FR-50). Trường thiếu hoặc địa điểm chưa xác minh được ghi rõ, không hiển thị như đã xác minh (NFR-17). Chỉ Business Admin rà soát và cập nhật dữ liệu địa điểm (NFR-13). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2803,8 +2671,6 @@ của luồng này chứ không phải một use case riêng. Cập nhật gồm
     \textbf{Post-Condition} & Dữ liệu địa điểm mang giá trị mới có ghi nguồn, hoặc địa điểm được đánh dấu ngừng hoạt động; lịch sử phiên bản có một phiên bản mới gồm giá trị cũ, giá trị mới, nguồn, thời điểm, người sửa và lý do; các lịch trình đã có hiệu lực không bị sửa. Việc đánh dấu đã xác minh vẫn làm ở UC-10-0001 sau khi đối chiếu nguồn. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: nguồn để trống hoặc không hợp lệ, hệ thống từ chối lưu, nêu trường lỗi và giữ nguyên dữ liệu; use case quay lại bước 3. \newline Tại bước 4: nguồn mới mâu thuẫn với nguồn đang ghi, hệ thống đánh dấu cả địa điểm là chưa xác minh và yêu cầu Business Admin chọn nguồn tin cậy trước khi lưu; use case quay lại bước 3. \newline Tại bước 5: Business Admin hủy ở bước xác nhận, hệ thống không lưu gì; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên dữ liệu và lịch sử cũ, báo lỗi để Business Admin thực hiện lại; use case dừng lại. \newline Tại bước 6: một Business Admin khác vừa lưu thay đổi cho địa điểm này, hệ thống không ghi đè và hiển thị bản mới nhất; use case quay lại bước 2. \\
-    \hline
-    \textbf{Special Requirement} & Bản cập nhật thiếu nguồn hợp lệ bị từ chối, nguồn mâu thuẫn làm cả địa điểm chưa xác minh, mọi thay đổi ghi nguồn, thời điểm, người sửa và lý do, và địa điểm ngừng hoạt động không dùng cho phương án mới (FR-73). Bản ghi chỉ được đánh dấu đã xác minh sau khi đối chiếu nguồn (FR-50). Dữ liệu địa điểm truy được nguồn và thời điểm cập nhật (NFR-16). Dữ liệu chưa xác minh không hiển thị như đã xác minh (NFR-17). Lịch trình đang có hiệu lực không tự thay đổi (NFR-12), và chỉ Business Admin cập nhật dữ liệu địa điểm (NFR-13). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2844,8 +2710,6 @@ dùng để lập lịch.
     \hline
     \textbf{Exception Flow} & Tại bước 3: đề xuất vừa được một Business Admin khác xử lý, hệ thống báo đề xuất đã có quyết định và làm mới hàng chờ; use case dừng lại. \newline Tại bước 4: theo luồng 4.1 hoặc 4.2, Business Admin không nêu lý do, hệ thống không ghi nhận quyết định và yêu cầu nhập lý do; use case quay lại bước 4. \newline Tại bước 5: địa điểm trùng với một địa điểm đã có, hệ thống báo trùng, không tạo địa điểm và đề nghị từ chối với lý do trùng với địa điểm đã có; use case quay lại bước 4. \newline Tại bước 5: lỗi khi tạo địa điểm, hệ thống báo lỗi, giữ đề xuất ở trạng thái chờ duyệt và không cập nhật trạng thái của người đề xuất; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Business Admin duyệt, yêu cầu bổ sung hoặc từ chối đề xuất; từ chối và yêu cầu bổ sung phải kèm lý do, và đề xuất chưa được duyệt không dùng để lập lịch (FR-71, FR-72, NFR-13). Hệ thống gắn nhãn ``Có thể trùng'' cho đề xuất ở gần một địa điểm đã có và không tạo địa điểm trùng với một địa điểm đã có (FR-72). Ảnh đề xuất trở thành ảnh đặc trưng của địa điểm, ghi nguồn là người đề xuất. Đề xuất còn chờ duyệt không hiển thị như dữ liệu đã xác minh (NFR-17), và địa điểm được tạo mang nguồn là người đề xuất, có thời điểm cập nhật (NFR-16). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2883,8 +2747,6 @@ này không thu hồi quyền gỡ của tác giả (UC-09-0003).
     \hline
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị tác giả gỡ (UC-09-0003), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 3: Business Admin thấy nội dung không vi phạm và đóng chi tiết, không có thay đổi nào; use case dừng lại. \newline Tại bước 5: Business Admin hủy ở bước xác nhận, chuyến đi tham khảo vẫn công khai; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái công khai, không gửi thông báo và báo lỗi để Business Admin thực hiện lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Chỉ Business Admin gỡ được chuyến đi tham khảo vi phạm (FR-74, NFR-13). Nội dung hiển thị để duyệt chỉ gồm tên, mô tả, địa điểm, thứ tự và thời gian, không gồm thành viên, tin nhắn hay yêu cầu cá nhân (FR-68, NFR-04). Lý do gỡ được chọn trong danh sách cố định của quy tắc đăng bài (FR-99). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2921,8 +2783,6 @@ việc trên issue thay vì trên từng dòng log.
     \hline
     \textbf{Exception Flow} & Tại bước 1: tài khoản của System Admin không thuộc tổ chức HarmoTrek trên Sentry, Sentry từ chối đăng nhập; use case dừng lại. \newline Tại bước 2: dịch vụ Sentry không phản hồi, trang theo dõi lỗi không hiển thị danh sách; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Danh sách issue và chi tiết lỗi theo FR-86. Quyền xem lỗi do tổ chức HarmoTrek trên Sentry quản lý; System Admin mời hoặc gỡ thành viên theo FR-88. \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2958,8 +2818,6 @@ hai loại dữ liệu này trên cùng một bảng điều khiển.
     \textbf{Post-Condition} & System Admin xem được log và số đo cần thiết. Dữ liệu nghiệp vụ của nền tảng không đổi. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: vai trò System Admin của tài khoản vừa bị thu hồi (UC-10-0007), Gin API trả mã 403 và Nginx không mở bảng điều khiển; use case dừng lại. \newline Tại bước 4: không có log trong khoảng thời gian đã chọn, hệ thống báo không có dữ liệu; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Bảng điều khiển và bộ lọc theo FR-87. Chỉ System Admin mở được bảng điều khiển giám sát (NFR-06). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2999,8 +2857,6 @@ vai trò qua giao diện, nên luôn có người cấp được vai trò quản
     \hline
     \textbf{Exception Flow} & Tại bước 3: không tìm thấy tài khoản với email đã nhập, hệ thống báo không tìm thấy; use case dừng lại. \newline Tại bước 5: System Admin chọn thu hồi vai trò của tài khoản System Admin được tạo sẵn khi khởi tạo hệ thống, hệ thống từ chối; use case dừng lại. \newline Tại bước 5: tài khoản đang giữ vai trò quản trị còn lại, hệ thống từ chối cấp vì một tài khoản chỉ giữ một trong hai vai trò Business Admin và System Admin; use case dừng lại. \newline Tại bước 5: tài khoản đã có vai trò được chọn để cấp, hoặc không có vai trò được chọn để thu hồi, hệ thống báo không có thay đổi; use case dừng lại. \newline Tại bước 7: System Admin hủy ở bước xác nhận, vai trò giữ nguyên; use case dừng lại. \newline Tại bước 8: lỗi khi lưu, hệ thống giữ nguyên vai trò, không ghi nhật ký và báo lỗi; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Giao vai trò, xác nhận, nhật ký và thời điểm có hiệu lực theo FR-88. Chỉ System Admin giao được vai trò quản trị (NFR-06). Mỗi tài khoản giữ tối đa một vai trò quản trị; tài khoản System Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống và không bị thu hồi vai trò qua giao diện (FR-88). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3037,8 +2893,6 @@ tạo hệ thống không bị khóa qua giao diện.
     \textbf{Post-Condition} & Tài khoản bị khóa hoặc được mở khóa; nhật ký ghi người thực hiện, thời điểm và lý do. Dữ liệu của tài khoản không bị xóa. \\
     \hline
     \textbf{Exception Flow} & Tại bước 1: không tìm thấy tài khoản với email đã nhập, hệ thống báo không tìm thấy; use case dừng lại. \newline Tại bước 3: tài khoản được chọn là tài khoản System Admin được tạo sẵn khi khởi tạo hệ thống, hệ thống từ chối; use case dừng lại. \newline Tại bước 5: System Admin hủy, trạng thái tài khoản giữ nguyên; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên trạng thái và không ghi nhật ký; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ System Admin khóa và mở khóa tài khoản, và mỗi lần đều ghi nhật ký kèm lý do (FR-92, NFR-06). Tài khoản bị khóa không đăng nhập được và JWT còn hạn của nó bị từ chối (FR-92). Tài khoản System Admin được tạo sẵn khi khởi tạo hệ thống không bị khóa qua giao diện (FR-88). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3114,8 +2968,6 @@ VietQR cho người đang có khoản phải chuyển cho chủ tài khoản.
     \hline
     \textbf{Exception Flow} & Tại bước 4: số tài khoản sai định dạng hoặc thiếu tên chủ tài khoản, hệ thống chỉ rõ trường lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 7: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên tài khoản nhận tiền cũ; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Tài khoản nhận tiền gồm ngân hàng trong danh sách hỗ trợ VietQR, số tài khoản và tên chủ tài khoản, kèm mã mẫu để quét thử (FR-81). Số tài khoản được mã hóa khi lưu (NFR-02) và chỉ hiển thị cho người đang cần chuyển tiền cho chủ tài khoản (NFR-05). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3152,8 +3004,6 @@ HarmoTrek chỉ ghi các khoản góp, các khoản chi từ quỹ và số dư 
     \textbf{Post-Condition} & Chuyến đi có một quỹ nhóm với người giữ quỹ đã có tài khoản nhận tiền; thành viên góp được theo UC-11-0003 và người giữ quỹ ghi được khoản chi trả từ quỹ theo UC-11-0004. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: người giữ quỹ được chọn chưa khai tài khoản nhận tiền, hệ thống gửi cho người đó đề nghị khai báo (UC-11-0001) và chưa tạo quỹ; use case dừng lại. \newline Tại bước 5: Trưởng nhóm hủy ở bước xác nhận, không quỹ nào được tạo; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống không tạo quỹ và không đăng tin nhắn nào; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Quỹ nhóm có một người giữ quỹ đã khai tài khoản nhận tiền, mức góp đề xuất và hạn góp; HarmoTrek chỉ ghi sổ, không giữ tiền (FR-82). Đổi người giữ quỹ ghi số dư thành một khoản chuyển sang người giữ mới (FR-82). Người ngoài chuyến đi không thao tác được (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3192,8 +3042,6 @@ nhận được tiền.
     \hline
     \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND, hệ thống báo lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 4: chuyến đi vừa được lưu trữ, hệ thống báo quỹ đã đóng và không tạo mã; use case dừng lại. \newline Tại bước 6: Khách du lịch đóng mã mà không đánh dấu đã chuyển, hệ thống không ghi khoản góp nào; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Thành viên góp qua mã VietQR tới tài khoản người giữ quỹ (FR-82); mã chứa tài khoản, số tiền và nội dung có mã tham chiếu, và HarmoTrek không thực hiện chuyển khoản (FR-84). Số tài khoản của người giữ quỹ chỉ hiện với thành viên đang góp (NFR-05). Giao diện dùng được trên điện thoại (NFR-21). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3230,8 +3078,6 @@ và gắn địa điểm (UC-11-0007). Không dùng chúng, khoản chi vẫn đ
     \textbf{Post-Condition} & Khoản chi được lưu với người ghi, thời điểm, người trả và phần của từng người; tổng các phần bằng số tiền khoản chi, và số dư cùng các khoản nợ trong sổ chi tiêu (UC-11-0010) đã tính khoản chi này. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND hoặc không có ai được chia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 3: Khách du lịch không phải người giữ quỹ mà chọn quỹ nhóm làm người trả, hệ thống từ chối lựa chọn này; use case quay lại bước 3. \newline Tại bước 5: tổng số tiền theo từng người, hoặc tổng của những người cùng trả, khác số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 4. \newline Tại bước 8: chuyến đi vừa được lưu trữ, hệ thống không lưu và báo sổ đã khóa; use case dừng lại. \newline Tại bước 8: mất kết nối, hệ thống giữ bản nháp trên thiết bị và cho gửi lại mà không tạo khoản chi trùng; use case dừng lại. \newline Tại bước 8: phiên đăng nhập đã hết hạn, hệ thống giữ bản nháp và yêu cầu đăng nhập lại (UC-01-0002); use case quay lại bước 7 sau khi đăng nhập. \\
-    \hline
-    \textbf{Special Requirement} & Khoản chi gồm số tiền bằng VND, nội dung, danh mục, thời điểm, người trả và người được chia, và hệ thống không thanh toán thay thành viên (FR-32). Ba cách chia đều, theo số tiền và theo số phần đều cho tổng các phần bằng số tiền khoản chi (FR-75, NFR-22). Chỉ người giữ quỹ chọn được quỹ nhóm làm người trả, và phần vượt số dư quỹ do người giữ quỹ trả (FR-82). Người ngoài chuyến đi không ghi được khoản chi (NFR-03); giao diện dùng được trên điện thoại (NFR-21). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3270,8 +3116,6 @@ người cùng dùng, còn thuế, phí phục vụ và giảm giá phân theo t
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch bỏ cách chia theo món, hệ thống bỏ danh sách món và đưa Khách du lịch về bước 4 của UC-11-0004; use case dừng lại. \newline Tại bước 3: còn món chưa gán cho ai, hệ thống đánh dấu món đó và không cho tiếp tục; use case quay lại bước 3. \newline Tại bước 6: tổng tính được khác số tiền khoản chi, hệ thống hiện số chênh lệch để Khách du lịch sửa món hoặc sửa số tiền; use case quay lại bước 2. \\
     \hline
-    \textbf{Special Requirement} & Chia theo món gồm gán món cho một hoặc nhiều người, chia món dùng chung theo số phần, và phân bổ thuế, phí, giảm giá theo tỷ lệ giá trị món; mọi món phải được gán trước khi lưu (FR-76). Tổng các phần bằng đúng số tiền khoản chi (NFR-22). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3308,8 +3152,6 @@ lưu những giá trị người dùng đã xem lại và chấp nhận.
     \textbf{Post-Condition} & Ảnh hóa đơn gắn với khoản chi và chỉ thành viên của chuyến đi xem được; giá trị của khoản chi là giá trị Khách du lịch đã xác nhận. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch từ chối quyền dùng máy ảnh hoặc thư viện ảnh, hệ thống chỉ cách cấp lại quyền và không gắn ảnh; use case dừng lại. \newline Tại bước 3: ảnh sai định dạng hoặc quá dung lượng cho phép, hệ thống báo lỗi; use case quay lại bước 2. \newline Tại bước 3: tải ảnh lên bị lỗi, hệ thống giữ nguyên khoản chi đang nhập và cho thử lại; ảnh chưa được gắn và use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Khoản chi có thể kèm một hoặc nhiều ảnh hóa đơn; gợi ý đọc từ ảnh chỉ được lưu sau khi Khách du lịch xác nhận, và ảnh chỉ thành viên của chuyến đi xem được (FR-77, NFR-05). Việc đọc ảnh kéo dài hiển thị giai đoạn đang xử lý và hủy được (NFR-15, NFR-18). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3348,8 +3190,6 @@ chung của nền tảng.
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch đóng phần chọn địa điểm mà không chọn gì, khoản chi giữ nguyên trạng thái chưa có địa điểm; use case dừng lại. \newline Tại bước 3: tìm kiếm địa điểm bị lỗi hoặc hết thời gian chờ, hệ thống báo lỗi, giữ nguyên biểu mẫu và cho nhập tên tự do; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Gợi ý ưu tiên địa điểm của lịch trình đang có hiệu lực, cho tìm địa điểm hệ thống biết hoặc ghi tên tự do, và không thay đổi dữ liệu địa điểm dùng chung (FR-78). Vị trí của thiết bị chỉ dùng cho chính Khách du lịch (FR-67, NFR-04). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3387,8 +3227,6 @@ chưa được lưu trữ. Mỗi lần sửa giữ lại bản trước để c�
     \hline
     \textbf{Exception Flow} & Tại bước 6: chuyến đi vừa được lưu trữ, hệ thống không lưu và báo khoản chi đã khóa; use case dừng lại. \newline Tại bước 4: phần chia không khớp số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 3. \newline Tại bước 5: không có giá trị nào thay đổi, hệ thống không ghi bản mới; use case dừng lại. \newline Tại bước 6: người khác vừa sửa cùng khoản chi, hệ thống không ghi đè mà hiển thị bản mới nhất; use case quay lại bước 3 trên bản đó. \\
     \hline
-    \textbf{Special Requirement} & Chỉ người ghi khoản chi và Trưởng nhóm sửa được khoản chi khi chuyến đi chưa được lưu trữ; mỗi lần sửa lưu bản trước, người thực hiện và thời điểm, và thông báo cho thành viên có phần thay đổi (FR-79). Tổng các phần bằng số tiền khoản chi, các khoản nợ được tính lại sau mỗi lần sửa và khoản chi của chuyến đi đã lưu trữ không sửa được (NFR-22). Quyền được kiểm tra theo vai trò trong nhóm của chuyến đi (NFR-03). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3424,8 +3262,6 @@ tính vào số dư của ai nhưng vẫn nằm trong lịch sử thay đổi v�
     \textbf{Post-Condition} & Khoản chi không còn tính vào sổ chi tiêu; nó vẫn xem được trong lịch sử thay đổi với nhãn đã xóa, cùng ảnh hóa đơn nếu có. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: chuyến đi vừa được lưu trữ, hệ thống không xóa và báo khoản chi đã khóa; use case dừng lại. \newline Tại bước 3: người xóa hủy ở bước xác nhận, khoản chi giữ nguyên; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, hệ thống giữ nguyên khoản chi và báo chưa xóa được; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ người ghi khoản chi và Trưởng nhóm xóa được khoản chi khi chuyến đi chưa được lưu trữ; khoản chi bị xóa vẫn truy vết được trong lịch sử thay đổi (FR-79). Khoản chi của chuyến đi đã lưu trữ không xóa được (NFR-22); quyền được kiểm tra theo vai trò (NFR-03). Người vừa xóa hoàn tác được khi thông báo còn hiển thị (FR-98). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -3464,8 +3300,6 @@ thanh toán của từng khoản.
     \hline
     \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại khỏi nhóm của chuyến đi, hệ thống từ chối; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Sổ chi tiêu hiển thị tổng chi, phần của Khách du lịch, số dư quỹ, số dư của từng người, các khoản nợ được tính lại mỗi khi sổ thay đổi (FR-83) và danh sách khoản chi lọc được theo ngày, danh mục, người trả, người được chia và địa điểm (FR-80). Người ngoài chuyến đi không xem được sổ (NFR-03). Trạng thái nợ hay được nợ có nhãn chữ, không chỉ phân biệt bằng màu (NFR-20); giao diện dùng được trên điện thoại (NFR-21). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3503,8 +3337,6 @@ Khoản nợ được tất toán khi người nhận xác nhận (UC-11-0012).
     \hline
     \textbf{Exception Flow} & Tại bước 3: người nhận chưa khai tài khoản nhận tiền, hệ thống không tạo mã, nhắc người nhận khai báo (UC-11-0001) và cho Khách du lịch chọn trả tiền mặt; use case dừng lại. \newline Tại bước 5: Khách du lịch đóng mã mà không đánh dấu đã chuyển, khoản nợ giữ trạng thái chưa thanh toán; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ trạng thái cũ và cho đánh dấu lại; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Mã VietQR theo chuẩn của NAPAS, chứa tài khoản người nhận, số tiền và nội dung có mã tham chiếu; người trả đánh dấu đã chuyển khoản hoặc đã trả tiền mặt, kể cả trả một phần, và HarmoTrek không thực hiện chuyển khoản (FR-84). Số tài khoản người nhận chỉ hiển thị cho người đang nợ người đó (NFR-05). Giao diện dùng được trên điện thoại (NFR-21). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3541,8 +3373,6 @@ nhận với một khoản nợ; cả hai trường hợp đi qua cùng một lu
     \textbf{Post-Condition} & Khoản chuyển được ghi đã nhận đúng một lần; số dư quỹ hoặc trạng thái khoản nợ đã được cập nhật và người chuyển đã được thông báo. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch chưa thấy tiền về và chọn chưa nhận được, hệ thống đưa khoản chuyển về trạng thái chưa thanh toán và báo người chuyển kiểm tra lại; use case dừng lại. \newline Tại bước 4: lỗi khi lưu, khoản chuyển giữ trạng thái chờ xác nhận và hệ thống cho thử lại; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} & Chỉ người nhận xác nhận hoặc báo chưa nhận một khoản chuyển; khoản góp chỉ cộng vào quỹ và khoản nợ chỉ tất toán sau khi xác nhận (FR-85). Mỗi khoản chuyển chỉ được tính một lần (NFR-22); quyền xác nhận được kiểm tra theo người nhận (NFR-03). \\
     \hline
   \end{tabularx}
 \end{table}
