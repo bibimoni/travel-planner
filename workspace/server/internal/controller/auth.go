@@ -152,6 +152,7 @@ func (ac *AuthController) ResetPassword() gin.HandlerFunc {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/me/password [post]
 func (ac *AuthController) ChangePassword() gin.HandlerFunc {
 	return InvokeNoContent(toChangePasswordInput, ac.uc.ChangePassword, writeNoContent)
@@ -166,6 +167,7 @@ func (ac *AuthController) ChangePassword() gin.HandlerFunc {
 //	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/me/sessions [get]
 func (ac *AuthController) ListSessions() gin.HandlerFunc {
 	return Invoke(toSessionListInput, ac.uc.ListSessions, writeSessionList)
@@ -183,6 +185,7 @@ func (ac *AuthController) ListSessions() gin.HandlerFunc {
 //	@Failure	404			{object}	response.ErrorBody	"NOT_FOUND"
 //	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/me/sessions/{session_id} [delete]
 func (ac *AuthController) EndSession() gin.HandlerFunc {
 	return InvokeNoContent(toSessionEndInput, ac.uc.EndSession, writeNoContent)
