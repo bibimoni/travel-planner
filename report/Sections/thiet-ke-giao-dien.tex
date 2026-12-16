@@ -3,42 +3,7 @@
 
 Thiết kế giao diện của HarmoTrek tập trung vào luồng lập kế hoạch và theo dõi chuyến đi của nhóm. Màn hình chuyến đi đặt hội thoại bên cạnh lịch trình, bản đồ, khai báo và chi tiêu để thành viên có thể trao đổi trong lúc xem kế hoạch. Giao diện dành riêng một phần cho thông tin cá nhân, như yêu cầu riêng và phương án gợi ý chưa được giữ. Bản thiết kế web dùng bề rộng 1440\,px, kèm bố cục 390\,px cho điện thoại.
 
-Các hình trong mục này minh họa luồng mở chuyến đi, nhận gợi ý lịch trình và theo dõi tiến độ. Các màn hình bổ sung và bố cục điện thoại được trình bày ở Phụ lục~\ref{app:thiet-ke-giao-dien}.
-
-\paragraph{Phong cách thiết kế}
-Bảng màu lấy trực tiếp từ logo HarmoTrek: một màu xanh mang tính cấu trúc và một màu cam mang tính chuyển động, đặt trên nền xám lạnh. Tỷ lệ gợi ý là khoảng 70\% nền trung tính, 20\% màu chữ, 8\% xanh và 2\% cam; mỗi màu có vai trò cố định (Bảng~\ref{tab:ui-mau}). Để giao diện bớt nhạt, đầu mỗi trang chính là một dải ảnh của chuyến đi với lớp phủ xanh đậm, hoặc dải chuyển màu xanh khi chưa có ảnh; thẻ dùng bóng đổ mềm, và ảnh chuyến đi, điểm đến được đặt lớn ở đầu thẻ.
-
-\begin{table}[H]
-    \centering
-    \small
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|P{3.2cm}|P{3.8cm}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Nhóm màu} & \textbf{Mã màu} & \textbf{Vai trò} \\
-        \hline
-        Xanh HarmoBlue & \texttt{\#1FABEC}; nút \texttt{\#0B72B9}, \texttt{\#075689} & Màu thương hiệu cho logo, tuyến đường và điểm mốc trên bản đồ, viền focus; sắc đậm cho nút chính, liên kết, thẻ đang chọn và số tiền dương \\
-        \hline
-        Cam HarmoOrange & \texttt{\#F5622E}; nút \texttt{\#EE5A24}, chữ \texttt{\#C2410C} & Một nút quan trọng nhất trên mỗi màn hình, số dư âm và việc gấp \\
-        \hline
-        Màu chữ & \texttt{\#0F172A}, \texttt{\#475569}, \texttt{\#64748B} & Tiêu đề, nội dung, chữ phụ, thanh điều hướng tối \\
-        \hline
-        Nền và viền & \texttt{\#F8FAFC}, \texttt{\#F1F5F9}, \texttt{\#FFFFFF}, \texttt{\#E2E8F0} & Nền trang, nền nhóm nút và chip, nền thẻ, đường viền mảnh \\
-        \hline
-        Vàng hổ phách & \texttt{\#F59E0B}, chữ \texttt{\#B45309} & Trưởng nhóm, ngân sách, trạng thái đang chờ \\
-        \hline
-        Đỏ & \texttt{\#D92D20}, chữ \texttt{\#B42318} & Chỉ dùng cho lỗi \\
-        \hline
-        Tím riêng tư & \texttt{\#6D28D9}, nền \texttt{\#F5F3FF} & Chỉ dùng cho nội dung ``Chỉ mình bạn thấy'' \\
-        \hline
-        Xanh lá & \texttt{\#10B981} & Khai báo đã xác nhận, chỉ số tốt hơn khi so sánh phương án \\
-        \hline
-        Màu trạng thái chuyến đi & cam \texttt{\#EE5A24}, xanh \texttt{\#0B72B9}, xanh ngọc \texttt{\#0F766E}, xám \texttt{\#64748B} & Lần lượt cho Đang diễn ra (kèm chấm nhấp nháy), Đang lên kế hoạch, Chưa bắt đầu và Đã kết thúc \\
-        \hline
-    \end{tabularx}
-    \caption{Vai trò của các nhóm màu trong bản thiết kế giao diện}
-    \label{tab:ui-mau}
-\end{table}
-\FloatBarrier
+Phụ lục~\ref{app:thiet-ke-giao-dien} trình bày các màn hình còn lại của bản thiết kế HarmoTrek, gồm giao diện web và bố cục trên điện thoại.
 
 Hình~\ref{fig:ui-trang-cua-toi} cho thấy nơi người dùng mở chuyến đi và xem việc cần làm tiếp theo.
 
@@ -49,52 +14,3 @@ Hình~\ref{fig:ui-trang-cua-toi} cho thấy nơi người dùng mở chuyến đ
     \label{fig:ui-trang-cua-toi}
 \end{figure}
 \FloatBarrier
-
-Từ danh sách chuyến đi, người dùng có thể mở không gian làm việc của nhóm. Hình~\ref{fig:ui-chuyen-di} minh họa lịch trình và hội thoại trên cùng màn hình.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-chuyen-di-1.jpg}
-    \caption{Màn hình chuyến đi với lịch trình và hội thoại nhóm}
-    \label{fig:ui-chuyen-di}
-\end{figure}
-\FloatBarrier
-
-Trong luồng lập kế hoạch, người yêu cầu xem lại tham số, nhận gợi ý riêng và mở lịch trình theo ngày. Hình~\ref{fig:ui-goi-y} trình bày các bước nhận gợi ý, còn Hình~\ref{fig:ui-phuong-an} trình bày một phương án cụ thể.
-
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[t]{0.49\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{Pictures/ui/ui-goi-y-1.jpg}
-        \caption{Xem lại tham số trước khi gợi ý}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.49\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{Pictures/ui/ui-goi-y-2.jpg}
-        \caption{Kết quả gợi ý chỉ người yêu cầu thấy}
-    \end{subfigure}
-    \caption{Gợi ý phương án lịch trình}
-    \label{fig:ui-goi-y}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{Pictures/ui/ui-phuong-an.jpg}
-    \caption{Chi tiết phương án: mức hợp của từng thành viên và lịch theo ngày}
-    \label{fig:ui-phuong-an}
-\end{figure}
-\FloatBarrier
-
-Khi chuyến đi bắt đầu, giao diện chuyển trọng tâm sang điểm đến tiếp theo, tiến độ trong ngày và đề xuất điều chỉnh (Hình~\ref{fig:ui-dang-dien-ra}).
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\linewidth]{Pictures/ui/ui-dang-dien-ra-1.jpg}
-    \caption{Màn hình theo dõi chuyến đi đang diễn ra}
-    \label{fig:ui-dang-dien-ra}
-\end{figure}
-\FloatBarrier
-
-Cách trình bày này giúp thành viên theo dõi lịch hiện hành và mở đề xuất điều chỉnh từ cùng một màn hình.
