@@ -5,28 +5,28 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="a0101-pool" parent="1" vertex="1" value="UC-01-0001 — Đăng ký tài khoản" style="swimlane;whiteSpace=wrap;html=1;fontSize=12;startSize=30;">
-          <mxGeometry x="0" y="0" width="1220" height="1160" as="geometry" />
+          <mxGeometry x="0" y="0" width="1220" height="1230" as="geometry" />
         </mxCell>
         <mxCell id="a0101-laneA" parent="a0101-pool" vertex="1" value="Khách" style="swimlane;whiteSpace=wrap;html=1;fontSize=12;">
-          <mxGeometry x="0" y="30" width="520" height="1130" as="geometry" />
+          <mxGeometry x="0" y="30" width="520" height="1200" as="geometry" />
         </mxCell>
         <mxCell id="a0101-laneS" parent="a0101-pool" vertex="1" value="Hệ thống HarmoTrek" style="swimlane;whiteSpace=wrap;html=1;fontSize=12;">
-          <mxGeometry x="520" y="30" width="700" height="1130" as="geometry" />
+          <mxGeometry x="520" y="30" width="700" height="1200" as="geometry" />
         </mxCell>
         <mxCell id="a0101-start" parent="a0101-laneA" vertex="1" value="" style="ellipse;fillColor=strokeColor;html=1;fontSize=12;">
           <mxGeometry x="245" y="40" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-a1" parent="a0101-laneA" vertex="1" value="Chọn đăng ký bằng email và mật khẩu" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="135" y="100" width="250" height="40" as="geometry" />
+        <mxCell id="a0101-a1" parent="a0101-laneA" vertex="1" value="Chọn Đăng ký" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+          <mxGeometry x="208.6" y="100" width="102.8" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s1" parent="a0101-laneS" vertex="1" value="Hiển thị biểu mẫu đăng ký kèm ô đồng ý Điều khoản và Chính sách" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-s1" parent="a0101-laneS" vertex="1" value="Hiển thị ô nhập email và ô đồng ý Điều khoản và Chính sách" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
           <mxGeometry x="190" y="100" width="260" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-m1" parent="a0101-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="245" y="185" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-a2" parent="a0101-laneA" vertex="1" value="Nhập email, mật khẩu và đánh dấu ô đồng ý" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="150" y="250" width="220" height="40" as="geometry" />
+        <mxCell id="a0101-a2" parent="a0101-laneA" vertex="1" value="Nhập email, đánh dấu đồng ý và gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+          <mxGeometry x="138.2" y="250" width="243.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-d1" parent="a0101-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="245" y="335" width="30" height="30" as="geometry" />
@@ -58,50 +58,53 @@
         <mxCell id="a0101-g5" parent="a0101-laneS" vertex="1" value="Hợp lệ" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="325" y="523" width="60" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s3" parent="a0101-laneS" vertex="1" value="Gửi liên kết xác minh có thời hạn tới email" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="169.4" y="560" width="301.2" height="40" as="geometry" />
+        <mxCell id="a0101-s3" parent="a0101-laneS" vertex="1" value="Gửi mã xác minh 6 chữ số có thời hạn tới email" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+          <mxGeometry x="159.8" y="560" width="320.4" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-a3" parent="a0101-laneA" vertex="1" value="Mở liên kết xác minh" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="183" y="560" width="154" height="40" as="geometry" />
+        <mxCell id="a0101-a3" parent="a0101-laneA" vertex="1" value="Nhập mã xác minh và gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+          <mxGeometry x="173.4" y="560" width="173.2" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s4" parent="a0101-laneS" vertex="1" value="Kiểm tra liên kết xác minh" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="223.8" y="640" width="192.4" height="40" as="geometry" />
+        <mxCell id="a0101-s4" parent="a0101-laneS" vertex="1" value="Kiểm tra mã xác minh" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+          <mxGeometry x="243" y="640" width="154" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-d3" parent="a0101-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="305" y="715" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-g6" parent="a0101-laneS" vertex="1" value="Hết hạn hoặc đã dùng" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
+        <mxCell id="a0101-g6" parent="a0101-laneS" vertex="1" value="Mã sai, hết hạn hoặc nhập sai quá số lần" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="345" y="686" width="110" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-sexp" parent="a0101-laneS" vertex="1" value="Không tạo tài khoản, cho gửi lại liên kết" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="460.3" y="710" width="169.4" height="40" as="geometry" />
+        <mxCell id="a0101-sexp" parent="a0101-laneS" vertex="1" value="Báo lỗi, cho nhập lại hoặc gửi lại mã" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+          <mxGeometry x="465" y="710" width="160" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-g7" parent="a0101-laneS" vertex="1" value="Còn hiệu lực" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
+        <mxCell id="a0101-g7" parent="a0101-laneS" vertex="1" value="Mã đúng" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="320" y="753" width="90" height="30" as="geometry" />
         </mxCell>
+        <mxCell id="a0101-a4" parent="a0101-laneA" vertex="1" value="Nhập mật khẩu, nhập lại để xác nhận và gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+          <mxGeometry x="150" y="780" width="220" height="40" as="geometry" />
+        </mxCell>
         <mxCell id="a0101-d4" parent="a0101-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
-          <mxGeometry x="305" y="795" width="30" height="30" as="geometry" />
+          <mxGeometry x="305" y="865" width="30" height="30" as="geometry" />
         </mxCell>
         <mxCell id="a0101-g8" parent="a0101-laneS" vertex="1" value="Email thuộc tài khoản chỉ đăng nhập Google" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
-          <mxGeometry x="125" y="768" width="150" height="44" as="geometry" />
+          <mxGeometry x="125" y="838" width="150" height="44" as="geometry" />
         </mxCell>
         <mxCell id="a0101-g9" parent="a0101-laneS" vertex="1" value="Email mới" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
-          <mxGeometry x="385" y="777" width="90" height="30" as="geometry" />
+          <mxGeometry x="385" y="847" width="90" height="30" as="geometry" />
         </mxCell>
         <mxCell id="a0101-slink" parent="a0101-laneS" vertex="1" value="Gắn mật khẩu vào tài khoản Google sẵn có" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="20" y="860" width="180" height="40" as="geometry" />
+          <mxGeometry x="20" y="930" width="180" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-snew" parent="a0101-laneS" vertex="1" value="Tạo tài khoản, ghi phiên bản và thời điểm đồng ý điều khoản" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="404.7" y="860" width="230.6" height="40" as="geometry" />
+          <mxGeometry x="404.7" y="930" width="230.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-m2" parent="a0101-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
-          <mxGeometry x="305" y="935" width="30" height="30" as="geometry" />
+          <mxGeometry x="305" y="1005" width="30" height="30" as="geometry" />
         </mxCell>
         <mxCell id="a0101-s5" parent="a0101-laneS" vertex="1" value="Mở phiên đăng nhập và đưa về điểm vào ban đầu" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
-          <mxGeometry x="163" y="1000" width="314" height="40" as="geometry" />
+          <mxGeometry x="163" y="1070" width="314" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-end" parent="a0101-laneS" vertex="1" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=light-dark(#000000,#FFFFFF);fontSize=12;">
-          <mxGeometry x="305" y="1075" width="30" height="30" as="geometry" />
+          <mxGeometry x="305" y="1145" width="30" height="30" as="geometry" />
         </mxCell>
         <mxCell id="a0101-edge0" parent="a0101-pool" edge="1" source="a0101-start" target="a0101-a1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry" />
@@ -127,7 +130,7 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="50" y="380" />
-              <mxPoint x="50" y="1120" />
+              <mxPoint x="50" y="1190" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -173,56 +176,67 @@
         <mxCell id="a0101-edge15" parent="a0101-pool" edge="1" source="a0101-d3" target="a0101-sexp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-edge16" parent="a0101-pool" edge="1" source="a0101-d3" target="a0101-d4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+        <mxCell id="a0101-edge16" parent="a0101-pool" edge="1" source="a0101-d3" target="a0101-a4" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="840" y="830" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a0101-edge17" parent="a0101-pool" edge="1" source="a0101-a4" target="a0101-d4" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="260" y="910" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a0101-edge18" parent="a0101-pool" edge="1" source="a0101-d4" target="a0101-slink" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="910" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a0101-edge19" parent="a0101-pool" edge="1" source="a0101-d4" target="a0101-snew" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1040" y="910" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a0101-edge20" parent="a0101-pool" edge="1" source="a0101-slink" target="a0101-m2" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="1050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a0101-edge21" parent="a0101-pool" edge="1" source="a0101-snew" target="a0101-m2" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1040" y="1050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a0101-edge22" parent="a0101-pool" edge="1" source="a0101-m2" target="a0101-s5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-edge17" parent="a0101-pool" edge="1" source="a0101-d4" target="a0101-slink" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="630" y="840" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="a0101-edge18" parent="a0101-pool" edge="1" source="a0101-d4" target="a0101-snew" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1040" y="840" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="a0101-edge19" parent="a0101-pool" edge="1" source="a0101-slink" target="a0101-m2" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="630" y="980" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="a0101-edge20" parent="a0101-pool" edge="1" source="a0101-snew" target="a0101-m2" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1040" y="980" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="a0101-edge21" parent="a0101-pool" edge="1" source="a0101-m2" target="a0101-s5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+        <mxCell id="a0101-edge23" parent="a0101-pool" edge="1" source="a0101-s5" target="a0101-end" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-edge22" parent="a0101-pool" edge="1" source="a0101-s5" target="a0101-end" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="a0101-edge23" parent="a0101-pool" edge="1" source="a0101-sdup" target="a0101-end" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+        <mxCell id="a0101-edge24" parent="a0101-pool" edge="1" source="a0101-sdup" target="a0101-end" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1208" y="530" />
-              <mxPoint x="1208" y="1120" />
+              <mxPoint x="1208" y="1190" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="a0101-edge24" parent="a0101-pool" edge="1" source="a0101-sexp" target="a0101-end" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+        <mxCell id="a0101-edge25" parent="a0101-pool" edge="1" source="a0101-sexp" target="a0101-end" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1208" y="760" />
-              <mxPoint x="1208" y="1120" />
+              <mxPoint x="1208" y="1190" />
             </Array>
           </mxGeometry>
         </mxCell>
