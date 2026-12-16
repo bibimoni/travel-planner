@@ -1456,13 +1456,6 @@ xem được mô tả tại UC-05-0010.
     nguyên bản khai báo để chỉnh sửa.
     Use case quay lại bước 9. \\
     \hline
-    \textbf{Special Requirement} &
-    Hệ thống đảm bảo quyền riêng tư đối với dữ liệu
-    khai báo cá nhân. Nội dung khai báo mặc định
-    chỉ hiển thị cho chủ sở hữu; các thành viên khác
-    chỉ được xem những trường thông tin mà chủ sở hữu
-    đã cho phép chia sẻ (NFR-04). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -1499,8 +1492,6 @@ bản khai đã có thay vì bắt đầu từ hồ sơ.
     \textbf{Post-Condition} & Yêu cầu cá nhân cho chuyến đi mang giá trị và mức chia sẻ mới; lần lập phương án kế tiếp dùng bản mới; hồ sơ sở thích dùng chung và phương án lịch trình đang có hiệu lực không bị thay thế. \\
     \hline
     \textbf{Exception Flow} & Tại bước 4: diễn giải phần thay đổi bị lỗi, hệ thống báo cho Khách du lịch, giữ bản đang sửa và cho thử lại; bản khai đã lưu không đổi; use case dừng lại. \newline Tại bước 5: Khách du lịch hủy trước khi xác nhận, hệ thống giữ nguyên bản khai cũ; use case dừng lại. \newline Tại bước 6: bản mới thiếu trường bắt buộc hoặc có giá trị không hợp lệ, hệ thống chỉ rõ trường lỗi và giữ nguyên bản cũ đã lưu; use case quay lại bước 3. \\
-    \hline
-    \textbf{Special Requirement} & Thay đổi chỉ được lưu khi chính chủ xác nhận, dù sửa ở tab Khai báo hay bằng lệnh trong hội thoại (FR-16). Cập nhật không làm đổi hồ sơ sở thích dùng chung và không tự thay thế phương án lịch trình đang có hiệu lực (FR-16, NFR-10). Chi tiết không chia sẻ chỉ hiện với chủ sở hữu (FR-13, NFR-04). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2164,16 +2155,6 @@ riêng lần gợi ý. Hệ thống lập các phương án dựa trên tham s�
     hệ thống thông báo cho riêng khách du lịch và không
     trả phương án dở dang; use case kết thúc. \\
     \hline
-    \textbf{Special Requirement} &
-    Tham số chỉ hiển thị các trường thông tin đã được
-    chia sẻ (NFR-04).
-    Lịch trình đang có hiệu lực không tự thay đổi trong
-    quá trình xử lý yêu cầu, kể cả khi xảy ra lỗi (NFR-10).
-    Hệ thống hiển thị giai đoạn đang thực hiện đối với
-    các tác vụ xử lý kéo dài (NFR-12).
-    Nội dung yêu cầu và kết quả gợi ý chỉ hiển thị
-    cho người gửi (NFR-13). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -2414,13 +2395,6 @@ thao tác này đối với phương án đã giữ của chính chuyến đi đ
     ngừng hoạt động, hệ thống hiển thị lý do không thể
     chốt và gợi ý yêu cầu phương án mới (UC-07-0001).
     Trưởng nhóm xem thông báo; use case kết thúc. \\
-    \hline
-    \textbf{Special Requirement} &
-    Hệ thống kiểm soát quyền truy cập và thao tác
-    theo phạm vi thành viên của chuyến đi (NFR-03).
-    Lịch trình đang có hiệu lực không được tạo hoặc
-    thay đổi khi chưa có xác nhận của Trưởng nhóm
-    (NFR-10). \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2743,8 +2717,6 @@ thái. Mỗi đề xuất kèm theo ảnh của địa điểm và mô tả.
     \hline
     \textbf{Exception Flow} & Tại bước 4: thiếu trường bắt buộc, thiếu ảnh hoặc vị trí không xác định được, hệ thống báo lỗi tại trường tương ứng và giữ nội dung đã nhập; use case quay lại bước 3. \newline Tại bước 4: ảnh sai định dạng hoặc quá dung lượng cho phép, hệ thống báo lỗi và giữ các trường đã nhập; use case quay lại bước 3. \newline Tại bước 4: đề xuất trùng với một đề xuất đang chờ duyệt, hệ thống không lưu đề xuất mới và chỉ tới đề xuất đó; use case dừng lại. \\
     \hline
-    \textbf{Special Requirement} & Đề xuất thiếu trường bắt buộc bị từ chối kèm lỗi tại trường, đề xuất trùng một đề xuất đang chờ duyệt không được lưu, đề xuất chưa được chấp nhận không dùng để lập lịch, và người đề xuất theo dõi được trạng thái của mình (FR-71). Mỗi đề xuất kèm đúng một ảnh; người đề xuất cấp cho HarmoTrek quyền hiển thị ảnh này theo Điều khoản sử dụng. Thông tin địa điểm đề xuất ghi kèm nguồn và trường chưa xác minh được đánh dấu rõ (NFR-15, NFR-16). \\
-    \hline
   \end{tabularx}
 \end{table}
 \FloatBarrier
@@ -3061,13 +3033,6 @@ dùng để lập lịch.
     Tại bước 5: đề xuất đã được một Business Admin khác xử lý, hệ thống thông báo đề xuất đã có quyết định, không tạo địa điểm và làm mới hàng chờ. Business Admin xem thông báo và có thể quay lại hàng chờ tại bước 1. \newline
     Tại bước 6: địa điểm trùng với một địa điểm đã có, hệ thống thông báo trùng lặp, không tạo địa điểm và đề nghị từ chối. Business Admin xem thông báo và có thể xem lại đề xuất tại bước 3, làm mới hàng chờ tại bước 1. \newline
     Tại bước 7: xảy ra lỗi khi tạo địa điểm, hệ thống thông báo lỗi, giữ đề xuất ở trạng thái chờ duyệt và không cập nhật trạng thái đề xuất; use case dừng lại. \\
-    \hline
-    \textbf{Special Requirement} &
-    Hệ thống đảm bảo phân quyền xử lý đề xuất địa điểm, chỉ Business Admin
-    được thực hiện các quyết định duyệt, từ chối hoặc yêu cầu bổ sung (NFR-18).
-    Đề xuất chưa được duyệt không được hiển thị như dữ liệu đã xác minh (NFR-16).
-    Dữ liệu địa điểm được tạo phải có thông tin nguồn gốc và thời điểm
-    cập nhật để đảm bảo khả năng truy xuất nguồn dữ liệu (NFR-15). \\
     \hline
 \end{xltabular}}
 
