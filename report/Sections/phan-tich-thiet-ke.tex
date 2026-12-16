@@ -362,37 +362,23 @@ HarmoTrek chọn Matrix vì đặc tả Client-Server API đã gồm phòng, l�
 
 \paragraph{Harness (Pi)}
 \label{sec:gpcn-harness}
-
-\subparagraph{Giới thiệu}
-Agent harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool: gửi yêu cầu tới mô hình, thực thi tool mà mô hình gọi, rồi đưa kết quả trở lại mô hình, theo mô hình ReAct~\cite{yao2022react}. Pi là một agent harness mã nguồn mở viết bằng TypeScript, chạy trên Node.js, giấy phép MIT; HarmoTrek ghim Pi ở phiên bản 1.10.0 và viết tool riêng dưới dạng extension~\cite{pi-readme,pi-extensions}. Trong báo cáo, Harness là bộ điều phối do nhóm viết: một tiến trình Node.js chạy liên tục trong sandbox OpenShell, tự xin lượt chạy từ Gin API, sinh một tiến trình Pi ở chế độ RPC cho mỗi lượt và dừng tiến trình đó khi lượt kết thúc. Tool gọi Gin API bằng token có phạm vi hẹp; Gin API kiểm tra dữ liệu bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}). Harness chuyển sự kiện của Pi~\cite{pi-rpc} thành AG-UI~\cite{agui-repo} và gửi về Gin API để phát qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
-
-\subparagraph{Ưu điểm}
-\begin{itemize}
-    \item \textbf{Vòng lặp gọi tool có sẵn.} Xen kẽ suy luận và gọi tool cải thiện kết quả của mô hình~\cite{yao2022react,schick2023toolformer}. Pi có sẵn vòng lặp này; gọi API thuần thì Gin API phải tự viết bằng Go.
-    \item \textbf{Quản lý ngữ cảnh, thử lại và nhiều nhà cung cấp.} Pi nén ngữ cảnh dài~\cite{liu2023lost,pi-sdk}, tự thử lại khi lỗi~\cite{pi-rpc}, và đổi nhà cung cấp LLM chỉ là đổi cấu hình~\cite{pi-providers}.
-    \item \textbf{Cô lập bằng sandbox.} Extension chạy cùng quyền với tiến trình Pi~\cite{pi-extensions}, nên Harness và mọi tiến trình Pi chạy trong sandbox OpenShell (Mục~\ref{sec:gpcn-openshell}) để hạn chế chỉ dẫn độc hại trong dữ liệu tool~\cite{greshake2023injection}.
-\end{itemize}
-
-\subparagraph{So sánh và lý do chọn}
-Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án: Gin API gọi API của nhà cung cấp LLM trực tiếp bằng Go, và Dify, một nền tảng mã nguồn mở để xây ứng dụng LLM~\cite{dify-readme}.
+Agent harness là chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các tool theo mô hình ReAct~\cite{yao2022react}. Pi là một agent harness mã nguồn mở viết bằng TypeScript trên Node.js, giấy phép MIT; HarmoTrek ghim Pi 1.10.0 và viết tool dưới dạng extension~\cite{pi-readme,pi-extensions}. Harness là bộ điều phối do nhóm viết: một tiến trình Node.js chạy trong sandbox OpenShell, tự xin lượt từ Gin API, sinh một tiến trình Pi cho mỗi lượt, chuyển sự kiện của Pi~\cite{pi-rpc} thành AG-UI~\cite{agui-repo} để Gin API phát qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Tool gọi Gin API bằng token phạm vi hẹp; Gin API kiểm tra dữ liệu bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}). Pi có sẵn vòng lặp gọi tool, nén ngữ cảnh, thử lại khi lỗi và hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-sdk,pi-providers}.
 
 \begin{table}[htbp]
     \centering
     \footnotesize
-    \renewcommand{\arraystretch}{1.15}
+    \renewcommand{\arraystretch}{1.1}
     \begin{tabularx}{\linewidth}{|P{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Gin API gọi trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
+        \textbf{Tiêu chí} & \textbf{Gin API gọi trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify}~\cite{dify-readme} \\
         \hline
-        Thành phần thêm & \textbf{Không có} & \textbf{Một tiến trình} Node.js~\cite{pi-readme} & \textbf{16 dịch vụ}, gồm PostgreSQL, Redis, Nginx riêng~\cite{dify-compose,dify-env-example} \\
+        Thành phần thêm & \textbf{Không có} & \textbf{Một tiến trình} Node.js & \textbf{16 dịch vụ}~\cite{dify-compose} \\
         \hline
-        Vòng lặp, ngữ cảnh, thử lại & \textbf{Tự viết} bằng Go & \textbf{Có sẵn}~\cite{pi-sdk,pi-rpc} & \textbf{Có sẵn}~\cite{dify-agent-node,dify-error-handling} \\
+        Vòng lặp, ngữ cảnh, thử lại & \textbf{Tự viết} bằng Go & \textbf{Có sẵn}~\cite{pi-sdk} & \textbf{Có sẵn}~\cite{dify-agent-node} \\
         \hline
-        Người dùng và phân quyền & \textbf{Gin API} & \textbf{Gin API} & \textbf{Hệ thống riêng}~\cite{dify-docker-compose-docs} \\
+        Người dùng, phân quyền & \textbf{Gin API} & \textbf{Gin API} & \textbf{Hệ thống riêng}~\cite{dify-docker-compose-docs} \\
         \hline
-        Tool gọi Gin API & \textbf{Hàm Go} & \textbf{Hàm TypeScript}, token phạm vi hẹp & \textbf{Bị chặn mặc định} bởi SSRF proxy~\cite{dify-ssrf-defaults} \\
-        \hline
-        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell}~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
+        Tool gọi Gin API & \textbf{Hàm Go} & \textbf{Hàm TypeScript} & \textbf{Bị SSRF proxy chặn}~\cite{dify-ssrf-defaults} \\
         \hline
     \end{tabularx}
     \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
@@ -400,53 +386,27 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án: G
 \end{table}
 \FloatBarrier
 
-Gọi API trực tiếp không thêm thành phần nhưng buộc Gin API tự viết vòng lặp, quản lý ngữ cảnh và thử lại. Dify có sẵn các phần này nhưng là một ứng dụng hoàn chỉnh với người dùng, bộ nhớ hội thoại và cơ sở dữ liệu riêng, trùng với Gin API, Synapse và PostgreSQL; hai tính năng chính của Dify là RAG pipeline và workflow trực quan thì HarmoTrek không dùng. Pi chỉ bổ sung đúng phần còn thiếu là vòng lặp gọi tool và quản lý ngữ cảnh. Chưa có số liệu đo giữa các phương án; kế hoạch đo ở Phụ lục~\ref{app:do-harness}.
-
-\subparagraph{Ngôn ngữ của Harness}
-Harness viết bằng TypeScript vì tool của Pi bắt buộc là module TypeScript~\cite{pi-extensions}, Harness dùng lại thư viện RPC và lớp gọi mô hình của Pi~\cite{pi-sdk,pi-rpc}, và sandbox chỉ cần một môi trường chạy Node.js. Tốc độ không phải tiêu chí: Harness chủ yếu chờ mạng, còn tính toán nặng nằm ở bộ giải Rust.
+Gọi trực tiếp buộc Gin API tự viết vòng lặp, quản lý ngữ cảnh và thử lại. Dify có sẵn các phần này nhưng mang theo người dùng, bộ nhớ hội thoại và cơ sở dữ liệu riêng, trùng với Gin API, Synapse và PostgreSQL. Pi chỉ bổ sung đúng phần còn thiếu (Bảng~\ref{tab:so-sanh-harness}); kế hoạch đo ở Phụ lục~\ref{app:do-harness}. Harness viết bằng TypeScript vì tool của Pi bắt buộc là module TypeScript và Harness dùng lại thư viện RPC của Pi; tốc độ không phải tiêu chí vì Harness chủ yếu chờ mạng.
 
 \paragraph{Nhà cung cấp LLM (OpenRouter)}
 \label{sec:gpcn-llm}
-
-\subparagraph{Giới thiệu}
-OpenRouter là một API chung, tương thích OpenAI, cho nhiều mô hình của nhiều nhà cung cấp. OpenRouter tính phí theo giá niêm yết của nhà cung cấp. Khi mua credit, người dùng trả thêm một khoản phí. OpenRouter tự chuyển sang nhà cung cấp khác khi một nhà cung cấp lỗi~\cite{openrouter-faq}. Pi hỗ trợ OpenRouter~\cite{pi-providers}. HarmoTrek chọn OpenRouter, và Harness dùng một khóa API duy nhất.
-
-HarmoTrek dùng OpenRouter để gọi mô hình chính và chuyển sang mô hình dự phòng khi cần. Mục~\ref{sec:lua-chon-mo-hinh-ai} trình bày tiêu chí lựa chọn và các mô hình ứng viên; mô hình chính và thứ tự dự phòng được chọn sau khi đo trên cùng bộ đánh giá.
-
-\subparagraph{Ưu điểm}
-\begin{itemize}
-    \item \textbf{Đổi mô hình bằng cấu hình.} Một khóa API dùng được cho nhiều mô hình~\cite{openrouter-faq}. Nhóm phát triển so sánh được mô hình rẻ và mô hình mạnh mà không đổi mã.
-    \item \textbf{Tự chuyển nhà cung cấp.} Khi một nhà cung cấp lỗi, OpenRouter thử nhà cung cấp khác~\cite{openrouter-faq}.
-    \item \textbf{Kiểm soát lưu dữ liệu.} OpenRouter cho bật chế độ không lưu dữ liệu (Zero Data Retention, ZDR) ở mức tài khoản, theo bộ quy tắc gán cho khóa API hoặc thành viên, hoặc cho từng yêu cầu~\cite{openrouter-zdr}.
-    \item \textbf{Không tính phí BYOK trong hạn mức.} Khi dùng khóa API của chính nhóm phát triển (bring your own key, BYOK), OpenRouter không thu phí cho 25.000 đô la đầu tiên mỗi tháng, tính theo giá niêm yết; phần vượt chịu phí 5\%~\cite{openrouter-faq}.
-\end{itemize}
-
-\subparagraph{Hạn chế}
-\begin{itemize}
-    \item \textbf{Phí credit.} Phí mua credit làm chi phí cao hơn gọi nhà cung cấp trực tiếp~\cite{openrouter-faq}.
-    \item \textbf{Thêm một bên trung gian.} Dữ liệu đi qua OpenRouter rồi tới nhà cung cấp mô hình. Mỗi nhà cung cấp có chính sách lưu dữ liệu riêng. OpenRouter không chọn nhà cung cấp theo chính sách này, trừ khi người dùng cấu hình~\cite{openrouter-zdr}. Trước khi đưa vào sử dụng thực tế, nhóm phát triển phải bật ZDR hoặc chọn nhà cung cấp theo chính sách lưu dữ liệu.
-\end{itemize}
-
-\subparagraph{So sánh các hướng truy cập LLM}
-Bảng~\ref{tab:so-sanh-llm} so sánh OpenRouter với ba hướng khác: đăng ký trực tiếp với nhà cung cấp mô hình hàng đầu (frontier), dùng trực tiếp nhà cung cấp mô hình giá rẻ, và gói OpenCode Go.
+OpenRouter là API chung, tương thích OpenAI, cho nhiều mô hình của nhiều nhà cung cấp: một khóa API, đổi mô hình bằng cấu hình, tự chuyển nhà cung cấp khi lỗi~\cite{openrouter-faq}, và Pi hỗ trợ sẵn~\cite{pi-providers}. Tiêu chí chọn mô hình chính và dự phòng ở Mục~\ref{sec:lua-chon-mo-hinh-ai}. Hạn chế là phí khi mua credit và thêm một bên trung gian; trước khi đưa vào sử dụng thực tế, nhóm phải bật chế độ không lưu dữ liệu (ZDR) hoặc chọn nhà cung cấp theo chính sách lưu dữ liệu~\cite{openrouter-zdr}.
 
 \begin{table}[htbp]
     \centering
-    \small
-    \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabularx}{\linewidth}{|P{2.1cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp hàng đầu, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} & \textbf{OpenCode Go} \\
+        \textbf{Tiêu chí} & \textbf{OpenRouter (chọn)} & \textbf{Hàng đầu, trực tiếp} & \textbf{Giá rẻ, trực tiếp} & \textbf{OpenCode Go} \\
         \hline
-        Cách tính phí & \textbf{Theo mức dùng}: giá niêm yết, cộng phí khi mua credit~\cite{openrouter-faq} & \textbf{Theo mức dùng}: ví dụ Anthropic tính theo triệu token, từ 0,10 đến 10 đô la cho đầu vào, tại ngày truy xuất 23/10/2026~\cite{anthropic-pricing} & \textbf{Theo mức dùng}: ví dụ DeepSeek tính theo triệu token~\cite{deepseek-pricing} & \textbf{Thuê bao}: 10 đô la mỗi tháng, giới hạn theo đô la~\cite{opencode-go} \\
+        Tính phí & Theo mức dùng, cộng phí credit~\cite{openrouter-faq} & Theo mức dùng~\cite{anthropic-pricing} & Theo mức dùng~\cite{deepseek-pricing} & Thuê bao 10 đô la/tháng~\cite{opencode-go} \\
         \hline
-        Số mô hình & \textbf{Nhiều}: một khóa cho nhiều nhà cung cấp~\cite{openrouter-faq} & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Vừa}: danh sách có thể thay đổi~\cite{opencode-go} \\
+        Số mô hình & \textbf{Nhiều} & Ít & Ít & Vừa \\
         \hline
-        Lưu dữ liệu & \textbf{Tùy nhà cung cấp}; có ZDR~\cite{openrouter-zdr} & \textbf{Rõ ràng}: ví dụ Anthropic tự xóa đầu vào và đầu ra của API trong vòng 30 ngày, trừ các ngoại lệ như thỏa thuận ZDR~\cite{anthropic-retention} & \textbf{Cần xem kỹ}: DeepSeek lưu dữ liệu tại Trung Quốc và dùng để cải thiện dịch vụ~\cite{deepseek-privacy} & \textbf{Chưa kiểm chứng} \\
+        Lưu dữ liệu & Tùy nhà cung cấp; có ZDR~\cite{openrouter-zdr} & Rõ ràng~\cite{anthropic-retention} & Lưu tại Trung Quốc~\cite{deepseek-privacy} & Chưa kiểm chứng \\
         \hline
-        Dùng cho backend nhiều người & \textbf{Được}: dùng API và khóa API & \textbf{Được} bằng khóa API; thuê bao cá nhân không được dùng để chạy tự động~\cite{anthropic-consumer-terms} & \textbf{Được} bằng khóa API & \textbf{Không phù hợp}: dành cho coding agent và workspace một thành viên~\cite{opencode-go} \\
-        \hline
-        Đổi nhà cung cấp & \textbf{Đổi cấu hình}~\cite{pi-providers} & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Hạn chế} trong danh sách của gói \\
+        Backend nhiều người & \textbf{Được} & Được bằng khóa API~\cite{anthropic-consumer-terms} & Được & \textbf{Không phù hợp}~\cite{opencode-go} \\
         \hline
     \end{tabularx}
     \caption{So sánh các hướng truy cập LLM}
@@ -456,16 +416,7 @@ Bảng~\ref{tab:so-sanh-llm} so sánh OpenRouter với ba hướng khác: đăng
 
 \paragraph{Sandbox (OpenShell)}
 \label{sec:gpcn-openshell}
-
-\subparagraph{Giới thiệu}
-OpenShell là runtime sandbox của NVIDIA cho agent AI, giấy phép Apache 2.0. OpenShell thực thi một chính sách khai báo: giới hạn tệp và lời gọi hệ thống, kiểm tra mọi kết nối ra ngoài, và chỉ gắn khóa API vào yêu cầu tới địa chỉ được phép nên agent không thấy khóa~\cite{openshell}. HarmoTrek dùng phiên bản 0.1.12 (bản 0.1.5 không có image gateway~\cite{openshell-release}) và triển khai theo mẫu Docker Compose của OpenShell~\cite{openshell-compose}: gateway là một dịch vụ Compose, dùng Docker socket để tạo một container sandbox cho Harness, trong đó Harness sinh tối đa 10 tiến trình Pi cùng lúc (Mục~\ref{sec:harness-luot-chay}). Chính sách mạng áp dụng cho cả sandbox: chỉ được kết nối tới nhà cung cấp LLM và Gin API, không có kết nối từ ngoài vào.
-
-\subparagraph{Ưu điểm và rủi ro còn lại}
-\begin{itemize}
-    \item \textbf{Giới hạn thiệt hại.} Tiến trình Pi bị chỉ dẫn độc hại chiếm quyền vẫn chỉ tới được hai địa chỉ trong chính sách và không đọc được khóa API~\cite{greshake2023injection,openshell}; quyền của sandbox nằm trong một tệp chính sách được xem lại như mã nguồn.
-    \item \textbf{Rủi ro: tool và sandbox dùng chung.} Pi bị chiếm quyền vẫn gọi được tool trong phạm vi token của lượt, và các lượt dùng chung sandbox; ranh giới là token và việc Pi không có tool chạy mã, đọc tệp hay mở kết nối. Nếu thêm các tool như vậy, mỗi lượt cần một sandbox riêng.
-    \item \textbf{Rủi ro: gateway giữ Docker socket}, tức điều khiển được Docker daemon chạy quyền \texttt{root}~\cite{docker-security}, nên gateway chỉ nhận yêu cầu trong mạng nội bộ.
-\end{itemize}
+OpenShell là runtime sandbox của NVIDIA cho agent AI, giấy phép Apache 2.0. OpenShell thực thi một chính sách khai báo: giới hạn tệp và lời gọi hệ thống, kiểm tra mọi kết nối ra ngoài, và chỉ gắn khóa API vào yêu cầu tới địa chỉ được phép nên agent không thấy khóa~\cite{openshell}. HarmoTrek dùng phiên bản 0.1.12~\cite{openshell-release} theo mẫu Docker Compose của OpenShell~\cite{openshell-compose}: gateway dùng Docker socket tạo một sandbox cho Harness, trong đó Harness sinh tối đa 10 tiến trình Pi (Mục~\ref{sec:harness-luot-chay}); sandbox chỉ được kết nối tới nhà cung cấp LLM và Gin API. Tiến trình Pi bị chỉ dẫn độc hại chiếm quyền~\cite{greshake2023injection} vẫn gọi được tool trong phạm vi token của lượt, và các lượt dùng chung sandbox; ranh giới là token và việc Pi không có tool chạy mã hay đọc tệp. Gateway điều khiển được Docker daemon chạy quyền \texttt{root}~\cite{docker-security}, nên chỉ nhận yêu cầu trong mạng nội bộ.
 
 \subsubsection{Công nghệ cơ sở dữ liệu}
 \label{sec:gpcn-csdl}
