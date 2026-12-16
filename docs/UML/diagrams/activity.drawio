@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="a0101-pool" parent="1" vertex="1" value="UC-01-0001 — Đăng ký tài khoản" style="swimlane;whiteSpace=wrap;html=1;fontSize=12;startSize=30;">
+        <mxCell id="a0101-pool" parent="1" vertex="1" value="Đăng ký tài khoản" style="swimlane;whiteSpace=wrap;html=1;fontSize=12;startSize=30;">
           <mxGeometry x="0" y="0" width="1220" height="1230" as="geometry" />
         </mxCell>
         <mxCell id="a0101-laneA" parent="a0101-pool" vertex="1" value="Khách" style="swimlane;whiteSpace=wrap;html=1;fontSize=12;">
@@ -16,16 +16,16 @@
         <mxCell id="a0101-start" parent="a0101-laneA" vertex="1" value="" style="ellipse;fillColor=strokeColor;html=1;fontSize=12;">
           <mxGeometry x="245" y="40" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-a1" parent="a0101-laneA" vertex="1" value="Chọn Đăng ký" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-a1" parent="a0101-laneA" vertex="1" value="Chọn Đăng ký" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="208.6" y="100" width="102.8" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s1" parent="a0101-laneS" vertex="1" value="Hiển thị ô nhập email và ô đồng ý Điều khoản và Chính sách" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-s1" parent="a0101-laneS" vertex="1" value="Hiển thị ô nhập email và ô đồng ý Điều khoản và Chính sách" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="190" y="100" width="260" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-m1" parent="a0101-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="245" y="185" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-a2" parent="a0101-laneA" vertex="1" value="Nhập email, đánh dấu đồng ý và gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-a2" parent="a0101-laneA" vertex="1" value="Nhập email, đánh dấu đồng ý và gửi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="138.2" y="250" width="243.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-d1" parent="a0101-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -37,7 +37,7 @@
         <mxCell id="a0101-g2" parent="a0101-laneA" vertex="1" value="Gửi biểu mẫu" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="265" y="373" width="80" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s2" parent="a0101-laneS" vertex="1" value="Kiểm tra thông tin đăng ký" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-s2" parent="a0101-laneS" vertex="1" value="Kiểm tra thông tin đăng ký" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="223.8" y="410" width="192.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-d2" parent="a0101-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -46,25 +46,25 @@
         <mxCell id="a0101-g3" parent="a0101-laneS" vertex="1" value="Không hợp lệ hoặc chưa đồng ý" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="202" y="448" width="100" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-serr" parent="a0101-laneS" vertex="1" value="Chỉ rõ lỗi, giữ phần đã nhập" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-serr" parent="a0101-laneS" vertex="1" value="Chỉ rõ lỗi, giữ phần đã nhập" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="7.4" y="480" width="205.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-g4" parent="a0101-laneS" vertex="1" value="Email đã có tài khoản mật khẩu" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="340" y="448" width="100" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-sdup" parent="a0101-laneS" vertex="1" value="Báo email đã đăng ký, đề nghị đăng nhập hoặc khôi phục mật khẩu" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-sdup" parent="a0101-laneS" vertex="1" value="Báo email đã đăng ký, đề nghị đăng nhập hoặc khôi phục mật khẩu" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="432.9" y="480" width="244.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-g5" parent="a0101-laneS" vertex="1" value="Hợp lệ" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="325" y="523" width="60" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s3" parent="a0101-laneS" vertex="1" value="Gửi mã xác minh 6 chữ số có thời hạn tới email" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-s3" parent="a0101-laneS" vertex="1" value="Gửi mã xác minh 6 chữ số có thời hạn tới email" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="159.8" y="560" width="320.4" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-a3" parent="a0101-laneA" vertex="1" value="Nhập mã xác minh và gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-a3" parent="a0101-laneA" vertex="1" value="Nhập mã xác minh và gửi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="173.4" y="560" width="173.2" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s4" parent="a0101-laneS" vertex="1" value="Kiểm tra mã xác minh" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-s4" parent="a0101-laneS" vertex="1" value="Kiểm tra mã xác minh" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="243" y="640" width="154" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-d3" parent="a0101-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -73,13 +73,13 @@
         <mxCell id="a0101-g6" parent="a0101-laneS" vertex="1" value="Mã sai, hết hạn hoặc nhập sai quá số lần" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="345" y="686" width="110" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-sexp" parent="a0101-laneS" vertex="1" value="Báo lỗi, cho nhập lại hoặc gửi lại mã" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-sexp" parent="a0101-laneS" vertex="1" value="Báo lỗi, cho nhập lại hoặc gửi lại mã" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="465" y="710" width="160" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-g7" parent="a0101-laneS" vertex="1" value="Mã đúng" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="320" y="753" width="90" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-a4" parent="a0101-laneA" vertex="1" value="Nhập mật khẩu, nhập lại để xác nhận và gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-a4" parent="a0101-laneA" vertex="1" value="Nhập mật khẩu, nhập lại để xác nhận và gửi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="150" y="780" width="220" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-d4" parent="a0101-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -91,16 +91,16 @@
         <mxCell id="a0101-g9" parent="a0101-laneS" vertex="1" value="Email mới" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="385" y="847" width="90" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-slink" parent="a0101-laneS" vertex="1" value="Gắn mật khẩu vào tài khoản Google sẵn có" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-slink" parent="a0101-laneS" vertex="1" value="Gắn mật khẩu vào tài khoản Google sẵn có" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="20" y="930" width="180" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-snew" parent="a0101-laneS" vertex="1" value="Tạo tài khoản, ghi phiên bản và thời điểm đồng ý điều khoản" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-snew" parent="a0101-laneS" vertex="1" value="Tạo tài khoản, ghi phiên bản và thời điểm đồng ý điều khoản" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="404.7" y="930" width="230.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-m2" parent="a0101-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="305" y="1005" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0101-s5" parent="a0101-laneS" vertex="1" value="Mở phiên đăng nhập và đưa về điểm vào ban đầu" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0101-s5" parent="a0101-laneS" vertex="1" value="Mở phiên đăng nhập và đưa về điểm vào ban đầu" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="163" y="1070" width="314" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0101-end" parent="a0101-laneS" vertex="1" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=light-dark(#000000,#FFFFFF);fontSize=12;">
@@ -263,19 +263,19 @@
         <mxCell id="a0508-start" parent="a0508-laneA" vertex="1" value="" style="ellipse;fillColor=strokeColor;html=1;fontSize=12;">
           <mxGeometry x="235" y="40" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-a1" parent="a0508-laneA" vertex="1" value="Mở tab Khai báo của chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-a1" parent="a0508-laneA" vertex="1" value="Mở tab Khai báo của chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="144.2" y="100" width="211.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-s1" parent="a0508-laneS" vertex="1" value="Nạp sẵn giá trị từ hồ sơ sở thích dùng chung" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-s1" parent="a0508-laneS" vertex="1" value="Nạp sẵn giá trị từ hồ sơ sở thích dùng chung" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="106.2" y="100" width="307.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0508-m1" parent="a0508-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="235" y="185" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-a2" parent="a0508-laneA" vertex="1" value="Nhập yêu cầu bằng các trường hoặc lời mô tả tự do, rồi gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-a2" parent="a0508-laneA" vertex="1" value="Nhập yêu cầu bằng các trường hoặc lời mô tả tự do, rồi gửi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="130" y="250" width="240" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-x1" parent="a0508-laneI" vertex="1" value="Diễn giải nội dung thành giá trị có cấu trúc" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-x1" parent="a0508-laneI" vertex="1" value="Diễn giải nội dung thành giá trị có cấu trúc" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="90" y="250" width="220" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0508-dI" parent="a0508-laneI" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -287,16 +287,16 @@
         <mxCell id="a0508-g2" parent="a0508-laneI" vertex="1" value="Nhiều cách hiểu" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="228" y="304" width="80" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-x2" parent="a0508-laneI" vertex="1" value="Sinh câu hỏi làm rõ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-x2" parent="a0508-laneI" vertex="1" value="Sinh câu hỏi làm rõ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="311.2" y="330" width="147.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0508-g3" parent="a0508-laneI" vertex="1" value="Lỗi diễn giải" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="205" y="373" width="80" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-s2" parent="a0508-laneS" vertex="1" value="Hiển thị giá trị có cấu trúc để xem lại" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-s2" parent="a0508-laneS" vertex="1" value="Hiển thị giá trị có cấu trúc để xem lại" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="122.2" y="330" width="275.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-a3" parent="a0508-laneA" vertex="1" value="Xem lại, chọn mức chia sẻ từng trường" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-a3" parent="a0508-laneA" vertex="1" value="Xem lại, chọn mức chia sẻ từng trường" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="118.6" y="330" width="262.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0508-m2" parent="a0508-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -311,7 +311,7 @@
         <mxCell id="a0508-g5" parent="a0508-laneA" vertex="1" value="Xác nhận" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="255" y="500" width="70" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-s3" parent="a0508-laneS" vertex="1" value="Kiểm tra bản khai báo" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-s3" parent="a0508-laneS" vertex="1" value="Kiểm tra bản khai báo" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="179.8" y="540" width="160.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0508-d4" parent="a0508-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -320,19 +320,19 @@
         <mxCell id="a0508-g6" parent="a0508-laneS" vertex="1" value="Thiếu trường hoặc giá trị không hợp lệ" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="285" y="590" width="120" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-sinv" parent="a0508-laneS" vertex="1" value="Chỉ rõ trường lỗi, giữ bản khai" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-sinv" parent="a0508-laneS" vertex="1" value="Chỉ rõ trường lỗi, giữ bản khai" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="390" y="620" width="150" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0508-g7" parent="a0508-laneS" vertex="1" value="Hợp lệ" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="265" y="660" width="60" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-serr" parent="a0508-laneS" vertex="1" value="Báo lỗi, giữ nội dung đã nhập để thử lại" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-serr" parent="a0508-laneS" vertex="1" value="Báo lỗi, giữ nội dung đã nhập để thử lại" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="382" y="770" width="166" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-s4" parent="a0508-laneS" vertex="1" value="Lưu yêu cầu cá nhân cho chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-s4" parent="a0508-laneS" vertex="1" value="Lưu yêu cầu cá nhân cho chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="141.4" y="700" width="237.2" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0508-s5" parent="a0508-laneS" vertex="1" value="Cập nhật trạng thái khai báo của Khách du lịch" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0508-s5" parent="a0508-laneS" vertex="1" value="Cập nhật trạng thái khai báo của Khách du lịch" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="150" y="770" width="220" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0508-end" parent="a0508-laneS" vertex="1" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=light-dark(#000000,#FFFFFF);fontSize=12;">
@@ -463,22 +463,22 @@
         <mxCell id="a0701-channel" parent="a0701-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="205" y="95" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-button" parent="a0701-laneA" vertex="1" value="Chọn “Gợi ý phương án”" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-button" parent="a0701-laneA" vertex="1" value="Chọn “Gợi ý phương án”" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="20.6" y="155" width="166.8" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-chat" parent="a0701-laneA" vertex="1" value="Gửi yêu cầu trong hội thoại AI riêng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-chat" parent="a0701-laneA" vertex="1" value="Gửi yêu cầu trong hội thoại AI riêng" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="242" y="155" width="182" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-entry" parent="a0701-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="205" y="230" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-access" parent="a0701-laneS" vertex="1" value="Kiểm tra thành viên và trạng thái chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-access" parent="a0701-laneS" vertex="1" value="Kiểm tra thành viên và trạng thái chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="104.4" y="225" width="301.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-allowed" parent="a0701-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="240" y="300" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-reject" parent="a0701-laneS" vertex="1" value="Từ chối yêu cầu" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-reject" parent="a0701-laneS" vertex="1" value="Từ chối yêu cầu" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="353" y="295" width="122" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-deniedGuard" parent="a0701-laneS" vertex="1" value="[Không hợp lệ]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
@@ -496,7 +496,7 @@
         <mxCell id="a0701-buttonGuard" parent="a0701-laneS" vertex="1" value="[Nút bấm]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="260" y="418" width="80" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-extract" parent="a0701-laneL" vertex="1" value="Trích xuất tham số, đề xuất ảnh hưởng từ ghi chú" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-extract" parent="a0701-laneL" vertex="1" value="Trích xuất tham số, đề xuất ảnh hưởng từ ghi chú" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="18.4" y="370" width="193.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-editLoop" parent="a0701-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -505,7 +505,7 @@
         <mxCell id="a0701-inputReady" parent="a0701-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="240" y="463" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-prepare" parent="a0701-laneS" vertex="1" value="Tổng hợp và kiểm tra tham số gợi ý" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-prepare" parent="a0701-laneS" vertex="1" value="Tổng hợp và kiểm tra tham số gợi ý" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="133.2" y="527" width="243.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-review" parent="a0701-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -517,7 +517,7 @@
         <mxCell id="a0701-skipGuard" parent="a0701-laneS" vertex="1" value="[Đã tắt xem lại tham số]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="263.5" y="643" width="175" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-reviewParams" parent="a0701-laneA" vertex="1" value="Xem và chỉnh sửa tham số" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-reviewParams" parent="a0701-laneA" vertex="1" value="Xem và chỉnh sửa tham số" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="130.2" y="578" width="179.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-confirm" parent="a0701-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -526,22 +526,22 @@
         <mxCell id="a0701-editGuard" parent="a0701-laneA" vertex="1" value="[Cập nhật yêu cầu cá nhân]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="39" y="627" width="172" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-edit" parent="a0701-laneA" vertex="1" value="Cập nhật yêu cầu cá nhân" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-edit" parent="a0701-laneA" vertex="1" value="Cập nhật yêu cầu cá nhân" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="50.2" y="717" width="179.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-confirmGuard" parent="a0701-laneA" vertex="1" value="[Gửi tham số]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="247" y="634" width="114" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-submit" parent="a0701-laneS" vertex="1" value="Ghi nhận tham số đã gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-submit" parent="a0701-laneS" vertex="1" value="Ghi nhận tham số đã gửi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="15.4" y="717" width="173.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-solveReady" parent="a0701-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="240" y="722" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-queue" parent="a0701-laneS" vertex="1" value="Tạo tác vụ lập phương án" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-queue" parent="a0701-laneS" vertex="1" value="Tạo tác vụ lập phương án" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="165.2" y="775" width="179.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-solve" parent="a0701-laneV" vertex="1" value="Lập phương án bằng bộ giải" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-solve" parent="a0701-laneV" vertex="1" value="Lập phương án bằng bộ giải" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="53.8" y="775" width="192.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-responded" parent="a0701-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -550,7 +550,7 @@
         <mxCell id="a0701-errorGuard" parent="a0701-laneS" vertex="1" value="[Lỗi, hết thời gian chờ hoặc đã hủy]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="22.5" y="809" width="195" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-error" parent="a0701-laneS" vertex="1" value="Báo lỗi hoặc báo đã hủy" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-error" parent="a0701-laneS" vertex="1" value="Báo lỗi hoặc báo đã hủy" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="5.4" y="840" width="173.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-found" parent="a0701-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -562,7 +562,7 @@
         <mxCell id="a0701-planGuard" parent="a0701-laneS" vertex="1" value="[Có phương án]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="263" y="953" width="92" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-verify" parent="a0701-laneV" vertex="1" value="Kiểm tra độc lập từng phương án trên đúng đầu vào" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-verify" parent="a0701-laneV" vertex="1" value="Kiểm tra độc lập từng phương án trên đúng đầu vào" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="32.5" y="987" width="215" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-verified" parent="a0701-laneV" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -574,13 +574,13 @@
         <mxCell id="a0701-passedGuard" parent="a0701-laneL" vertex="1" value="[Có phương án đạt kiểm tra]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="20" y="1037" width="190" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-diagnose" parent="a0701-laneV" vertex="1" value="Xác định ràng buộc khiến không lập được phương án" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-diagnose" parent="a0701-laneV" vertex="1" value="Xác định ràng buộc khiến không lập được phương án" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="32.5" y="1147" width="215" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-explain" parent="a0701-laneL" vertex="1" value="Trình bày ràng buộc xung đột và hỏi cách nới lỏng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-explain" parent="a0701-laneL" vertex="1" value="Trình bày ràng buộc xung đột và hỏi cách nới lỏng" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="16.7" y="1147" width="196.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-retry" parent="a0701-laneA" vertex="1" value="Xem lý do và chọn có điều chỉnh hay không" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-retry" parent="a0701-laneA" vertex="1" value="Xem lý do và chọn có điều chỉnh hay không" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="75.8" y="1147" width="288.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-retryChoice" parent="a0701-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -592,7 +592,7 @@
         <mxCell id="a0701-stopGuard" parent="a0701-laneA" vertex="1" value="[Dừng]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="225" y="1242" width="78" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-display" parent="a0701-laneS" vertex="1" value="Trả phương án đã qua kiểm tra cho người gửi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-display" parent="a0701-laneS" vertex="1" value="Trả phương án đã qua kiểm tra cho người gửi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="147.5" y="1270" width="215" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-notifyDec" parent="a0701-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -604,10 +604,10 @@
         <mxCell id="a0701-notifyGuard" parent="a0701-laneS" vertex="1" value="[Thông báo cho nhóm]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="275" y="1368" width="170" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-notify" parent="a0701-laneS" vertex="1" value="Đăng tin nhắn về phương án mới vào hội thoại chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-notify" parent="a0701-laneS" vertex="1" value="Đăng tin nhắn về phương án mới vào hội thoại chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="140" y="1400" width="230" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0701-choose" parent="a0701-laneA" vertex="1" value="Xem hoặc giữ phương án" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0701-choose" parent="a0701-laneA" vertex="1" value="Xem hoặc giữ phương án" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="136.6" y="1330" width="166.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0701-end" parent="a0701-laneA" vertex="1" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=light-dark(#000000,#FFFFFF);fontSize=12;">
@@ -847,10 +847,10 @@
         <mxCell id="a0706-start" parent="a0706-laneA" vertex="1" value="" style="ellipse;fillColor=strokeColor;html=1;fontSize=12;">
           <mxGeometry x="225" y="40" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-a1" parent="a0706-laneA" vertex="1" value="Chọn chốt trên một phương án đã giữ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-a1" parent="a0706-laneA" vertex="1" value="Chọn chốt trên một phương án đã giữ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="115" y="100" width="250" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-s1" parent="a0706-laneS" vertex="1" value="Kiểm tra chuyến đi còn ở trạng thái đang lên kế hoạch" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-s1" parent="a0706-laneS" vertex="1" value="Kiểm tra chuyến đi còn ở trạng thái đang lên kế hoạch" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="140" y="100" width="240" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-d1" parent="a0706-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -859,13 +859,13 @@
         <mxCell id="a0706-g1" parent="a0706-laneS" vertex="1" value="Đã được chốt trước đó" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="280" y="154" width="100" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-e1" parent="a0706-laneS" vertex="1" value="Từ chối, chỉ tới lịch trình đang có hiệu lực" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-e1" parent="a0706-laneS" vertex="1" value="Từ chối, chỉ tới lịch trình đang có hiệu lực" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="390.2" y="180" width="179.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-g2" parent="a0706-laneS" vertex="1" value="Đang lên kế hoạch" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="270" y="218" width="90" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-x1" parent="a0706-laneI" vertex="1" value="Kiểm tra lại phương án theo dữ liệu hiện tại" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-x1" parent="a0706-laneI" vertex="1" value="Kiểm tra lại phương án theo dữ liệu hiện tại" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="90" y="250" width="220" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-dI" parent="a0706-laneI" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -874,16 +874,16 @@
         <mxCell id="a0706-g3" parent="a0706-laneI" vertex="1" value="Không còn qua kiểm tra" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="45" y="304" width="120" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-e2" parent="a0706-laneS" vertex="1" value="Nêu lý do, không chốt, gợi ý lập phương án mới" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-e2" parent="a0706-laneS" vertex="1" value="Nêu lý do, không chốt, gợi ý lập phương án mới" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="386.8" y="330" width="186.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-g4" parent="a0706-laneI" vertex="1" value="Qua kiểm tra" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="205" y="373" width="80" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-s2" parent="a0706-laneS" vertex="1" value="Hiển thị tóm tắt phương án và yêu cầu xác nhận" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-s2" parent="a0706-laneS" vertex="1" value="Hiển thị tóm tắt phương án và yêu cầu xác nhận" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="140" y="410" width="240" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-a2" parent="a0706-laneA" vertex="1" value="Xem tóm tắt phương án" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-a2" parent="a0706-laneA" vertex="1" value="Xem tóm tắt phương án" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="159.8" y="410" width="160.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-d3" parent="a0706-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -892,16 +892,16 @@
         <mxCell id="a0706-g5" parent="a0706-laneA" vertex="1" value="Hủy" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="155" y="475" width="50" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-ac" parent="a0706-laneA" vertex="1" value="Hủy xác nhận" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-ac" parent="a0706-laneA" vertex="1" value="Hủy xác nhận" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="33.6" y="490" width="102.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-g6" parent="a0706-laneA" vertex="1" value="Xác nhận" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="245" y="533" width="70" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-a3" parent="a0706-laneA" vertex="1" value="Xác nhận chốt phương án" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-a3" parent="a0706-laneA" vertex="1" value="Xác nhận chốt phương án" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="153.4" y="570" width="173.2" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-s3" parent="a0706-laneS" vertex="1" value="Đặt phương án làm lịch trình đang có hiệu lực" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-s3" parent="a0706-laneS" vertex="1" value="Đặt phương án làm lịch trình đang có hiệu lực" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="140" y="570" width="240" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-d4" parent="a0706-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -913,10 +913,10 @@
         <mxCell id="a0706-g8" parent="a0706-laneS" vertex="1" value="Đã tới ngày bắt đầu" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="295" y="637" width="130" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-s4a" parent="a0706-laneS" vertex="1" value="Chuyển chuyến đi sang chưa bắt đầu" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-s4a" parent="a0706-laneS" vertex="1" value="Chuyển chuyến đi sang chưa bắt đầu" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="30" y="720" width="180" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-s4b" parent="a0706-laneS" vertex="1" value="Chuyển chuyến đi sang đang diễn ra" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-s4b" parent="a0706-laneS" vertex="1" value="Chuyển chuyến đi sang đang diễn ra" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="310" y="720" width="180" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-m" parent="a0706-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -925,10 +925,10 @@
         <mxCell id="a0706-fork" parent="a0706-laneS" vertex="1" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=strokeColor;fontSize=12;">
           <mxGeometry x="70" y="858.5" width="380" height="3" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-s5" parent="a0706-laneS" vertex="1" value="Đăng tin nhắn hệ thống vào hội thoại của chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-s5" parent="a0706-laneS" vertex="1" value="Đăng tin nhắn hệ thống vào hội thoại của chuyến đi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="50" y="900" width="200" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a0706-s6" parent="a0706-laneS" vertex="1" value="Thông báo cho mọi thành viên" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a0706-s6" parent="a0706-laneS" vertex="1" value="Thông báo cho mọi thành viên" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="277.4" y="900" width="205.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a0706-join" parent="a0706-laneS" vertex="1" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=strokeColor;fontSize=12;">
@@ -1077,10 +1077,10 @@
         <mxCell id="a1100-start" parent="a1100-laneA" vertex="1" value="" style="ellipse;fillColor=strokeColor;html=1;fontSize=12;">
           <mxGeometry x="245" y="40" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-a1" parent="a1100-laneA" vertex="1" value="Chọn quyết toán" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-a1" parent="a1100-laneA" vertex="1" value="Chọn quyết toán" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="199" y="100" width="122" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s1" parent="a1100-laneS" vertex="1" value="Liệt kê các khoản góp quỹ còn chờ xác nhận" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s1" parent="a1100-laneS" vertex="1" value="Liệt kê các khoản góp quỹ còn chờ xác nhận" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="172.6" y="100" width="294.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-d1" parent="a1100-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1092,7 +1092,7 @@
         <mxCell id="a1100-g2" parent="a1100-laneS" vertex="1" value="Không còn khoản chờ" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="330" y="218" width="110" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-a2" parent="a1100-laneA" vertex="1" value="Chọn quyết toán ngay hoặc chờ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-a2" parent="a1100-laneA" vertex="1" value="Chọn quyết toán ngay hoặc chờ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="154.2" y="180" width="211.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-d2" parent="a1100-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1101,7 +1101,7 @@
         <mxCell id="a1100-g3" parent="a1100-laneA" vertex="1" value="Chờ" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="375" y="247" width="50" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-swait" parent="a1100-laneS" vertex="1" value="Nhắc người giữ quỹ xác nhận, giữ sổ chưa quyết toán" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-swait" parent="a1100-laneS" vertex="1" value="Nhắc người giữ quỹ xác nhận, giữ sổ chưa quyết toán" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="23.3" y="260" width="203.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-end1" parent="a1100-laneS" vertex="1" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=light-dark(#000000,#FFFFFF);fontSize=12;">
@@ -1110,7 +1110,7 @@
         <mxCell id="a1100-g4" parent="a1100-laneA" vertex="1" value="Quyết toán ngay" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="265" y="307" width="100" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-snote" parent="a1100-laneS" vertex="1" value="Nêu rõ các khoản góp chờ không được tính" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-snote" parent="a1100-laneS" vertex="1" value="Nêu rõ các khoản góp chờ không được tính" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="25" y="400" width="180" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-m1" parent="a1100-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1119,16 +1119,16 @@
         <mxCell id="a1100-m2" parent="a1100-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="305" y="465" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s3" parent="a1100-laneS" vertex="1" value="Tính số dư ròng của từng người có khoản trong sổ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s3" parent="a1100-laneS" vertex="1" value="Tính số dư ròng của từng người có khoản trong sổ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="200" y="530" width="240" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s4" parent="a1100-laneS" vertex="1" value="Ghép người nợ nhiều nhất với người được nhận nhiều nhất thành các khoản nợ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s4" parent="a1100-laneS" vertex="1" value="Ghép người nợ nhiều nhất với người được nhận nhiều nhất thành các khoản nợ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="179.2" y="610" width="281.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s5" parent="a1100-laneS" vertex="1" value="Hiển thị bản xem trước số dư ròng và khoản nợ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s5" parent="a1100-laneS" vertex="1" value="Hiển thị bản xem trước số dư ròng và khoản nợ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="200" y="690" width="240" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-a3" parent="a1100-laneA" vertex="1" value="Xem bản xem trước" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-a3" parent="a1100-laneA" vertex="1" value="Xem bản xem trước" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="192.6" y="690" width="134.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-d3" parent="a1100-laneA" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1137,22 +1137,22 @@
         <mxCell id="a1100-g5" parent="a1100-laneA" vertex="1" value="Có khoản chi sai" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="172" y="744" width="70" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-a4" parent="a1100-laneA" vertex="1" value="Sửa hoặc xóa khoản chi (UC-11-0008, UC-11-0009)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-a4" parent="a1100-laneA" vertex="1" value="Sửa hoặc xóa khoản chi (UC-11-0008, UC-11-0009)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="10.1" y="770" width="189.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-g7" parent="a1100-laneA" vertex="1" value="Xác nhận" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="283" y="755" width="70" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-a5" parent="a1100-laneA" vertex="1" value="Xác nhận quyết toán" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-a5" parent="a1100-laneA" vertex="1" value="Xác nhận quyết toán" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="361.2" y="770" width="147.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-g6" parent="a1100-laneA" vertex="1" value="Hủy" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="265" y="813" width="40" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-ac" parent="a1100-laneA" vertex="1" value="Hủy quyết toán" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-ac" parent="a1100-laneA" vertex="1" value="Hủy quyết toán" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="202.2" y="850" width="115.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s6" parent="a1100-laneS" vertex="1" value="Kiểm tra sổ không thay đổi kể từ lúc tính" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s6" parent="a1100-laneS" vertex="1" value="Kiểm tra sổ không thay đổi kể từ lúc tính" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="175.8" y="770" width="288.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-d4" parent="a1100-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1161,13 +1161,13 @@
         <mxCell id="a1100-g8" parent="a1100-laneS" vertex="1" value="Dữ liệu đã thay đổi" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="350" y="826" width="110" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s7" parent="a1100-laneS" vertex="1" value="Báo dữ liệu đã thay đổi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s7" parent="a1100-laneS" vertex="1" value="Báo dữ liệu đã thay đổi" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="453.4" y="850" width="173.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-g9" parent="a1100-laneS" vertex="1" value="Không thay đổi" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="325" y="886" width="90" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s8" parent="a1100-laneS" vertex="1" value="Chốt sổ, khóa mọi khoản chi và khoản góp" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s8" parent="a1100-laneS" vertex="1" value="Chốt sổ, khóa mọi khoản chi và khoản góp" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="179" y="930" width="282" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-d5" parent="a1100-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1176,7 +1176,7 @@
         <mxCell id="a1100-g10" parent="a1100-laneS" vertex="1" value="Lỗi khi lưu" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="360" y="995" width="90" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s9" parent="a1100-laneS" vertex="1" value="Giữ sổ chưa quyết toán, không gửi thông báo" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s9" parent="a1100-laneS" vertex="1" value="Giữ sổ chưa quyết toán, không gửi thông báo" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="446.9" y="1010" width="176.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-g11" parent="a1100-laneS" vertex="1" value="Lưu thành công" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
@@ -1185,10 +1185,10 @@
         <mxCell id="a1100-fork" parent="a1100-laneS" vertex="1" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=strokeColor;fontSize=12;">
           <mxGeometry x="120" y="1098.5" width="400" height="3" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s10" parent="a1100-laneS" vertex="1" value="Đăng tin nhắn tóm tắt quyết toán vào hội thoại" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s10" parent="a1100-laneS" vertex="1" value="Đăng tin nhắn tóm tắt quyết toán vào hội thoại" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="100" y="1140" width="200" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1100-s11" parent="a1100-laneS" vertex="1" value="Thông báo cho từng người khoản phải trả hoặc sẽ nhận" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1100-s11" parent="a1100-laneS" vertex="1" value="Thông báo cho từng người khoản phải trả hoặc sẽ nhận" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="336.6" y="1140" width="206.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1100-join" parent="a1100-laneS" vertex="1" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=strokeColor;fontSize=12;">
@@ -1343,16 +1343,16 @@
         <mxCell id="a1003-start" parent="a1003-laneA" vertex="1" value="" style="ellipse;fillColor=strokeColor;html=1;fontSize=12;">
           <mxGeometry x="265" y="40" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-a1" parent="a1003-laneA" vertex="1" value="Mở hàng chờ đề xuất địa điểm" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-a1" parent="a1003-laneA" vertex="1" value="Mở hàng chờ đề xuất địa điểm" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="177.4" y="100" width="205.2" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-s1" parent="a1003-laneS" vertex="1" value="Hiển thị các đề xuất chờ duyệt kèm người đề xuất, ảnh và nhãn Có thể trùng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-s1" parent="a1003-laneS" vertex="1" value="Hiển thị các đề xuất chờ duyệt kèm người đề xuất, ảnh và nhãn Có thể trùng" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="179.2" y="100" width="281.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-a2" parent="a1003-laneA" vertex="1" value="Mở một đề xuất, đối chiếu với nguồn được phép" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-a2" parent="a1003-laneA" vertex="1" value="Mở một đề xuất, đối chiếu với nguồn được phép" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="170" y="180" width="220" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-s2" parent="a1003-laneS" vertex="1" value="Kiểm tra đề xuất còn chờ duyệt" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-s2" parent="a1003-laneS" vertex="1" value="Kiểm tra đề xuất còn chờ duyệt" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="211" y="260" width="218" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-d1" parent="a1003-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1361,7 +1361,7 @@
         <mxCell id="a1003-g1" parent="a1003-laneS" vertex="1" value="Đã được Business Admin khác xử lý" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="345" y="300" width="120" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-e1" parent="a1003-laneS" vertex="1" value="Báo đề xuất đã có quyết định, làm mới hàng chờ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-e1" parent="a1003-laneS" vertex="1" value="Báo đề xuất đã có quyết định, làm mới hàng chờ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="441.8" y="330" width="186.4" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-g2" parent="a1003-laneS" vertex="1" value="Còn chờ duyệt" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
@@ -1376,19 +1376,19 @@
         <mxCell id="a1003-g3" parent="a1003-laneA" vertex="1" value="Từ chối hoặc yêu cầu bổ sung" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="290" y="460" width="110" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-ars" parent="a1003-laneA" vertex="1" value="Chọn từ chối hoặc yêu cầu bổ sung, nêu lý do" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-ars" parent="a1003-laneA" vertex="1" value="Chọn từ chối hoặc yêu cầu bổ sung, nêu lý do" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="375.2" y="490" width="179.6" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-g4" parent="a1003-laneA" vertex="1" value="Duyệt" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="285" y="533" width="50" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-aok" parent="a1003-laneA" vertex="1" value="Duyệt và thêm vào bản đồ" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-aok" parent="a1003-laneA" vertex="1" value="Duyệt và thêm vào bản đồ" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="190.2" y="570" width="179.6" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-srec" parent="a1003-laneS" vertex="1" value="Ghi nhận quyết định và lý do, không tạo địa điểm" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-srec" parent="a1003-laneS" vertex="1" value="Ghi nhận quyết định và lý do, không tạo địa điểm" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="423.4" y="490" width="193.2" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-s3" parent="a1003-laneS" vertex="1" value="Kiểm tra trùng với địa điểm đã có" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-s3" parent="a1003-laneS" vertex="1" value="Kiểm tra trùng với địa điểm đã có" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="201.4" y="650" width="237.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-d3" parent="a1003-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1397,13 +1397,13 @@
         <mxCell id="a1003-g5" parent="a1003-laneS" vertex="1" value="Trùng địa điểm đã có" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="202" y="704" width="100" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-sdup" parent="a1003-laneS" vertex="1" value="Báo trùng, đề nghị từ chối với lý do trùng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-sdup" parent="a1003-laneS" vertex="1" value="Báo trùng, đề nghị từ chối với lý do trùng" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="23.6" y="730" width="172.8" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-g6" parent="a1003-laneS" vertex="1" value="Không trùng" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="325" y="770" width="80" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-s4" parent="a1003-laneS" vertex="1" value="Tạo địa điểm: nguồn là người đề xuất, ảnh đề xuất làm ảnh đặc trưng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-s4" parent="a1003-laneS" vertex="1" value="Tạo địa điểm: nguồn là người đề xuất, ảnh đề xuất làm ảnh đặc trưng" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="180" y="810" width="280" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-d4" parent="a1003-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
@@ -1412,7 +1412,7 @@
         <mxCell id="a1003-g7" parent="a1003-laneS" vertex="1" value="Lỗi khi tạo" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
           <mxGeometry x="212" y="873" width="80" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-serr" parent="a1003-laneS" vertex="1" value="Báo lỗi, giữ đề xuất ở trạng thái chờ duyệt" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-serr" parent="a1003-laneS" vertex="1" value="Báo lỗi, giữ đề xuất ở trạng thái chờ duyệt" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="21.9" y="890" width="176.2" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-g8" parent="a1003-laneS" vertex="1" value="Thành công" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=12;">
@@ -1421,7 +1421,7 @@
         <mxCell id="a1003-m2" parent="a1003-laneS" vertex="1" value="" style="rhombus;fontSize=12;">
           <mxGeometry x="305" y="965" width="30" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="a1003-s5" parent="a1003-laneS" vertex="1" value="Cập nhật trạng thái đề xuất và hiển thị cho người đề xuất" style="rounded=1;whiteSpace=wrap;html=1;arcSize=50;fontSize=12;">
+        <mxCell id="a1003-s5" parent="a1003-laneS" vertex="1" value="Cập nhật trạng thái đề xuất và hiển thị cho người đề xuất" style="rounded=1;whiteSpace=wrap;html=1;fontSize=12;">
           <mxGeometry x="180" y="1030" width="280" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a1003-end" parent="a1003-laneS" vertex="1" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=light-dark(#000000,#FFFFFF);fontSize=12;">

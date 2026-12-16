@@ -32,7 +32,7 @@ def bar(frac, top):
 
 UC_01_0001 = dict(
     name='Activity UC-01-0001',
-    title='UC-01-0001 — Đăng ký tài khoản',
+    title='Đăng ký tài khoản',
     actor='Khách', wa=520, ws=700, h=1200,
     nodes=[
         ('start', 'start', 'A', 260, 55, 0, ''),
