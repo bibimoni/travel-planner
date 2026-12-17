@@ -194,6 +194,8 @@ Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày năm ứng viên được 
 
 Chi phí mỗi lần chạy bằng tổng chi phí token đầu vào và đầu ra. Ví dụ, chi phí của Claude Haiku 5.5 là \((200\,000 / 1\,000\,000) \times (90\% \times 0{,}10 + 10\% \times 0{,}50) = 0{,}028\) USD. Bảng dùng mức giá dưới ngưỡng cho Claude Haiku 5.5 và GPT-6 Luna vì giới hạn đầu vào mỗi lần gọi trong Bảng~\ref{tab:hien-thuc-gioi-han-ai} thấp hơn các ngưỡng tăng giá tương ứng là 100.000 và 272.000 token. DeepSeek V4.1 Flash 1214 tính giá theo khung giờ: bảng ghi mức giá thấp, còn trong các khung giờ cao điểm ngày thường đơn giá tăng gấp đôi, tức khoảng 0,078 USD mỗi lần chạy. Kimi K3.1 Pro có đơn giá đầu ra cao, nên chi phí mỗi lần chạy gấp khoảng bảy lần Claude Haiku 5.5.
 
+\textcolor{red}{\textbf{[Cập nhật sau khi có kết quả benchmark: danh sách mô hình ứng viên được giữ lại và đơn giá.]}}
+
 \subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
 \label{sec:quyet-dinh-mo-hinh}
 Theo thiết kế, mỗi yêu cầu gửi tới OpenRouter kèm một danh sách mô hình: mô hình chính đứng đầu, các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Danh sách nên gồm các mô hình từ những nhà phát triển khác nhau, để sự cố của một nhà phát triển không làm hỏng cả danh sách.
