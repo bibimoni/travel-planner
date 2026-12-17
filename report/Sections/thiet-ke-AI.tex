@@ -21,6 +21,7 @@ Bộ điều phối (orchestrator) là một tiến trình Node.js chạy liên 
     \definecolor{orchLine}{HTML}{E0A100}
     \definecolor{piFill}{HTML}{F8D0E1}
     \definecolor{piLine}{HTML}{D63384}
+    \def\cn#1#2{\tikz[baseline=(cn.base)]\node[circle, draw=#1, text=#1, line width=0.5pt, inner sep=0.5pt, minimum size=0.4cm, font=\scriptsize\bfseries] (cn) {#2};}
     \begin{tikzpicture}[
         box/.style={draw=archInk, line width=0.8pt, fill=white, text=archInk, rounded corners=3pt,
             minimum width=4.4cm, minimum height=1.2cm, align=center, font=\small},
@@ -39,14 +40,14 @@ Bộ điều phối (orchestrator) là một tiến trình Node.js chạy liên 
         \draw[flow, draw=orchLine] ([yshift=0.28cm]harness.west) -- ([yshift=0.28cm]api.east);
         \draw[back, draw=backLine] ([yshift=-0.28cm]api.east) -- ([yshift=-0.28cm]harness.west);
         \draw[flow, draw=orchLine] ([xshift=-1.8cm]harness.south) -- ([xshift=-1.8cm]pi.north);
-        \node[lab, anchor=west] at (6.6,-1.65) {Khởi động\\và giao lượt};
+        \node[lab, anchor=west] at (6.6,-1.65) {\cn{orchLine}{3} Khởi động\\và giao lượt};
         \draw[back, draw=piLine] ([xshift=2.0cm]pi.north) -- ([xshift=2.0cm]harness.south);
-        \node[lab, anchor=east] at (10.2,-1.65) {Sự kiện};
+        \node[lab, anchor=east] at (10.2,-1.9) {\cn{piLine}{6}\\Sự kiện};
         \draw[flow, draw=piLine] (pi.west) -| (api.south);
-        \node[lab, above] at (3.8,-3.3) {Gọi công cụ};
-        \node[lab, above] at (3.8,0.28) {Xin lượt\\tiếp theo};
-        \node[lab, below] at (3.8,-0.28) {Ngữ cảnh,\\quyền của lượt};
-        \draw[flow, draw=piLine] (pi.south) -- node[lab, right=3pt] {Gọi mô hình} (llm.north);
+        \node[lab, above] at (3.8,-3.3) {\cn{piLine}{5} Gọi công cụ};
+        \node[lab, above] at (3.8,0.28) {\cn{orchLine}{1} Xin lượt\\tiếp theo};
+        \node[lab, below] at (3.8,-0.28) {\cn{backLine}{2} Ngữ cảnh,\\quyền của lượt};
+        \draw[flow, draw=piLine] (pi.south) -- node[lab, right=3pt] {\cn{piLine}{4} Gọi mô hình} (llm.north);
     \end{tikzpicture}
     \caption{Quan hệ giữa Backend, bộ điều phối và các tiến trình Pi}
     \label{fig:harness-pi}
