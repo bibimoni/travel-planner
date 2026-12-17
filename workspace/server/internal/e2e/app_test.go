@@ -154,6 +154,11 @@ func (a *testApp) stopAuthWorker(t *testing.T) {
 
 func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	t.Helper()
+	return newTestAppWithMatrix(t, nil, adjust...)
+}
+
+func newTestAppWithMatrix(t *testing.T, matrix service.MatrixService, adjust ...func(*config.Config)) *testApp {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	redisURL := os.Getenv("TEST_REDIS_URL")
 	if dsn == "" || redisURL == "" {
@@ -251,8 +256,11 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	t.Cleanup(closeApp)
 	_, embeddingRedis := app.NewEmbeddingJobs(cfg, db, redisClient)
 	embeddings := &recordingEmbeddingQueue{delegate: embeddingRedis}
+	if matrix == nil {
+		matrix = service.NewMatrixStub(cfg.Matrix.ServerName)
+	}
 	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore,
-		EmbeddingQueue: embeddings, Lifetime: appCtx, Matrix: service.NewMatrixStub(cfg.Matrix.ServerName)})
+		EmbeddingQueue: embeddings, Lifetime: appCtx, Matrix: matrix})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	composed := &testApp{
