@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -46,10 +47,11 @@ func NewMatrix(cfg MatrixConfig) *Matrix {
 }
 
 type matrixResponse struct {
-	RoomID      string `json:"room_id"`
-	Nonce       string `json:"nonce"`
-	Creator     string `json:"creator"`
-	AccessToken string `json:"access_token"`
+	RoomID      string   `json:"room_id"`
+	Nonce       string   `json:"nonce"`
+	Creator     string   `json:"creator"`
+	AccessToken string   `json:"access_token"`
+	Members     []string `json:"members"`
 }
 
 type matrixFailure struct {
@@ -277,9 +279,17 @@ func (m *Matrix) JoinRoom(ctx context.Context, trip service.MatrixRoom, userID s
 			return "", err
 		}
 	}
+	mxid := m.userID(userID)
 	_, err = m.adminRequest(ctx, http.MethodPost, synapseAdminPath+"/v1/join/"+url.PathEscape(roomID), map[string]string{
-		"user_id": m.userID(userID),
+		"user_id": mxid,
 	})
+	// Synapse refuses an invite when the user already joined, including on refresh.
+	if matrixStatus(err, http.StatusForbidden) {
+		room, lookupErr := m.adminRequest(ctx, http.MethodGet, synapseAdminPath+"/v1/rooms/"+url.PathEscape(roomID)+"/members", nil)
+		if lookupErr == nil && slices.Contains(room.Members, mxid) {
+			return roomID, nil
+		}
+	}
 	if err != nil {
 		return "", err
 	}
