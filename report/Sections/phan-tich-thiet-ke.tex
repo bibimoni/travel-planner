@@ -52,7 +52,7 @@ Mỗi use case và mỗi tác nhân chỉ xuất hiện một lần trong hình,
 \label{sec:gpcn-nextjs}
 
 \subparagraph{Giới thiệu}
-Next.js là framework React để xây dựng ứng dụng web~\cite{nextjs-docs}. HarmoTrek dùng App Router và TypeScript cho giao diện web, còn ứng dụng di động dùng React Native (Mục~\ref{sec:gpcn-react-native}).
+Next.js là framework React để xây dựng ứng dụng web~\cite{nextjs-docs}. HarmoTrek dùng App Router và TypeScript cho giao diện web, còn ứng dụng di động dùng React Native.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -75,7 +75,7 @@ Bảng~\ref{tab:so-sanh-frontend} đối chiếu các lựa chọn cho ứng d�
         \hline
         \textbf{Tiêu chí} & \textbf{Next.js} & \textbf{React thuần (chạy ở trình duyệt)} & \textbf{Nuxt (Vue)} & \textbf{Angular} \\
         \hline
-        Hiển thị lần đầu & \textbf{Cao}: trang được dựng sẵn ở máy chủ & \textbf{Trung bình}: phải tải và chạy mã ở trình duyệt~\cite{react-scratch} & \textbf{Cao}: hỗ trợ dựng trang ở máy chủ~\cite{nuxt-rendering} & \textbf{Khá}: cần cấu hình dựng trang ở máy chủ~\cite{angular-ssr} \\
+        Hiển thị lần đầu & \textbf{Cao}: trang được dựng sẵn ở máy chủ & \textbf{Trung bình}: phải tải và chạy mã ở trình duyệt~\cite{react-scratch} & \textbf{Cao}: hỗ trợ dựng trang ở máy chủ~\cite{nuxt-rendering} & \textbf{Khá}: cần cấu hình dựng trang ở máy chủ \\
         \hline
         Định tuyến và layout & \textbf{Cao}: theo thư mục và có layout dùng chung & \textbf{Trung bình}: cần thêm thư viện định tuyến & \textbf{Cao}: tạo đường dẫn theo tệp trang & \textbf{Khá}: khai báo từng tuyến \\
         \hline
@@ -141,7 +141,7 @@ React Native là framework mã nguồn mở dùng React và TypeScript để xâ
 \begin{itemize}
     \item \textbf{Một mã nguồn cho hai hệ điều hành:} Các thành phần cốt lõi (Core Components) của React Native được ánh xạ sang thành phần giao diện native trên Android và iOS.
     \item \textbf{Dùng lại kỹ năng và mã với web:} Hai ứng dụng có thể dùng chung kiểu dữ liệu và logic gọi API. Thành phần giao diện của ứng dụng di động được viết riêng.
-    \item \textbf{Truy cập tính năng thiết bị:} Dùng các thư viện Expo cho thông báo đẩy~\cite{expo-notifications}, vị trí~\cite{expo-location} và chọn tệp đính kèm~\cite{expo-document-picker}.
+    \item \textbf{Truy cập tính năng thiết bị:} Dùng các thư viện Expo cho thông báo đẩy, vị trí và chọn tệp đính kèm~\cite{expo-sdk}.
 \end{itemize}
 
 \subparagraph{So sánh React Native và các hướng làm ứng dụng di động khác}
@@ -156,7 +156,7 @@ Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng khác.
         \hline
         \textbf{Tiêu chí} & \textbf{React Native} & \textbf{Flutter} & \textbf{Native (Swift, Kotlin)} & \textbf{PWA (web)} \\
         \hline
-        Mã nguồn dùng chung & \textbf{Cao}: một mã cho Android và iOS & \textbf{Cao}: một mã nguồn cho nhiều nền tảng~\cite{flutter-home} & \textbf{Thấp}: Kotlin cho Android~\cite{android-kotlin}, Swift cho nền tảng Apple~\cite{apple-swift}, nên có hai mã nguồn riêng & \textbf{Rất cao}: một mã chạy trên nhiều nền tảng và thiết bị~\cite{mdn-pwa} \\
+        Mã nguồn dùng chung & \textbf{Cao}: một mã cho Android và iOS & \textbf{Cao}: một mã nguồn cho nhiều nền tảng & \textbf{Thấp}: Kotlin cho Android, Swift cho nền tảng Apple, nên có hai mã nguồn riêng & \textbf{Rất cao}: một mã chạy trên nhiều nền tảng và thiết bị~\cite{mdn-pwa} \\
         \hline
         Dùng lại với ứng dụng web & \textbf{Khá}: cùng cách viết thành phần React; chung kiểu dữ liệu và logic gọi API; giao diện viết riêng & \textbf{Thấp}: dùng ngôn ngữ Dart, khác React và TypeScript của ứng dụng web & \textbf{Thấp}: Kotlin và Swift khác TypeScript của ứng dụng web & \textbf{Rất cao}: xây bằng công nghệ web nên dùng lại ứng dụng web \\
         \hline
@@ -178,7 +178,7 @@ PWA dùng lại được nhiều mã web hơn và có chi phí phát triển th�
 \label{sec:gpcn-gin}
 
 \subparagraph{Giới thiệu}
-Go là ngôn ngữ lập trình biên dịch kiểu tĩnh và hỗ trợ xử lý đồng thời bằng goroutine~\cite{go-docs}. Gin là framework HTTP viết bằng Go có cung cấp định tuyến, middleware và kiểm tra dữ liệu yêu cầu~\cite{gin-docs}. Gin API xử lý nghiệp vụ, xác thực và phân quyền, phối hợp với Harness (Mục~\ref{sec:gpcn-harness}) và gửi tác vụ nặng cho Rust worker qua Redis (Mục~\ref{sec:gpcn-redis}).
+Go là ngôn ngữ lập trình biên dịch kiểu tĩnh và hỗ trợ xử lý đồng thời bằng goroutine. Gin là framework HTTP viết bằng Go có cung cấp định tuyến, middleware và kiểm tra dữ liệu yêu cầu~\cite{gin-docs}. Gin API xử lý nghiệp vụ, xác thực và phân quyền, phối hợp với Harness (Mục~\ref{sec:gpcn-harness}) và gửi tác vụ nặng cho Rust worker qua Redis (Mục~\ref{sec:gpcn-redis}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -214,7 +214,7 @@ HarmoTrek chọn Go để duy trì các kết nối SSE lâu với chi phí tài
 \label{sec:gpcn-rust}
 
 \subparagraph{Giới thiệu}
-Rust là ngôn ngữ kiểu tĩnh, quản lý bộ nhớ bằng cơ chế sở hữu (ownership) và không dùng bộ gom rác~\cite{rust-lang}. HarmoTrek dùng Rust để hiện thực bộ giải và bộ kiểm tra độc lập.
+Rust là ngôn ngữ kiểu tĩnh, quản lý bộ nhớ bằng cơ chế sở hữu (ownership) và không dùng bộ gom rác. HarmoTrek dùng Rust để hiện thực bộ giải và bộ kiểm tra độc lập.
 \subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Kiểm soát chi phí bộ nhớ:} Rust phù hợp với tác vụ tính toán của bộ giải nhờ quản lý bộ nhớ không qua bộ gom rác.
@@ -234,9 +234,9 @@ Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho Rust worke
         \hline
         \textbf{Tiêu chí} & \textbf{Rust} & \textbf{Go} & \textbf{C++} & \textbf{Python} \\
         \hline
-        Hiệu năng tính toán & \textbf{Rất cao}: không dùng bộ gom rác & \textbf{Cao}: biên dịch ra mã máy, có bộ gom rác & \textbf{Rất cao}: kiểm soát trực tiếp tài nguyên~\cite{cpp-faq} & \textbf{Chưa xếp hạng}, thiếu nguồn đối chiếu trung lập \\
+        Hiệu năng tính toán & \textbf{Rất cao}: không dùng bộ gom rác & \textbf{Cao}: biên dịch ra mã máy, có bộ gom rác & \textbf{Rất cao}: kiểm soát trực tiếp tài nguyên & \textbf{Chưa xếp hạng}, thiếu nguồn đối chiếu trung lập \\
         \hline
-        An toàn bộ nhớ & \textbf{Rất cao}: kiểm tra khi biên dịch & \textbf{Cao}: tự quản lý bộ nhớ & \textbf{Thấp}: cho phép thao tác bộ nhớ không an toàn & \textbf{Cao}: tự quản lý bộ nhớ~\cite{python-memory} \\
+        An toàn bộ nhớ & \textbf{Rất cao}: kiểm tra khi biên dịch & \textbf{Cao}: tự quản lý bộ nhớ & \textbf{Thấp}: cho phép thao tác bộ nhớ không an toàn & \textbf{Cao}: tự quản lý bộ nhớ \\
         \hline
         Phối hợp với Gin API & \textbf{Khá}: hai ngôn ngữ, giao tiếp qua hàng đợi Redis & \textbf{Rất tốt}: cùng ngôn ngữ với Gin API & \textbf{Khá}: hai ngôn ngữ, giao tiếp qua hàng đợi Redis & \textbf{Khá}: hai ngôn ngữ, giao tiếp qua hàng đợi Redis \\
         \hline
@@ -289,7 +289,7 @@ Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE
 \end{itemize}
 
 \subparagraph{Bảo mật và quyền đọc nội dung chat}
-Tin nhắn được mã hóa khi truyền giữa ứng dụng khách và Nginx bằng TLS 1.3~\cite{rfc8446}. Synapse lưu tin nhắn trên máy chủ HarmoTrek và giới hạn quyền đọc cho thành viên phòng. Matrix hỗ trợ mã hóa đầu cuối bằng Olm và Megolm~\cite{matrix-olm,matrix-megolm}. Thiết kế HarmoTrek cần máy chủ đọc lịch sử để tìm kiếm và đưa ngữ cảnh cho AI, đồng thời hỗ trợ tin nhắn hệ thống. Vì vậy, phòng chat không bật E2EE và người quản trị có quyền vào cơ sở dữ liệu có thể đọc nội dung tin nhắn.
+Tin nhắn được mã hóa khi truyền giữa ứng dụng khách và Nginx bằng TLS 1.3. Synapse lưu tin nhắn trên máy chủ HarmoTrek và giới hạn quyền đọc cho thành viên phòng. Thiết kế HarmoTrek cần máy chủ đọc lịch sử để tìm kiếm và đưa ngữ cảnh cho AI, đồng thời hỗ trợ tin nhắn hệ thống. Vì vậy, phòng chat không bật E2EE và người quản trị có quyền vào cơ sở dữ liệu có thể đọc nội dung tin nhắn.
 
 Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan của phòng qua API của Synapse và đưa chúng vào ngữ cảnh gửi cho Harness. Gin API chỉ đọc phòng mà người gọi là thành viên.
 
@@ -305,7 +305,7 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với We
         \hline
         \textbf{Tiêu chí} & \textbf{Matrix (chat)} & \textbf{SSE (luồng AI)} & \textbf{WebSocket} & \textbf{Polling} \\
         \hline
-        Chiều giao tiếp & \textbf{Hai chiều ở mức ứng dụng}, gửi và đồng bộ qua HTTP & \textbf{Một chiều}, máy chủ đẩy sự kiện & \textbf{Hai chiều} trên cùng kết nối~\cite{mdn-websocket} & \textbf{Theo yêu cầu}, ứng dụng hỏi định kỳ \\
+        Chiều giao tiếp & \textbf{Hai chiều ở mức ứng dụng}, gửi và đồng bộ qua HTTP & \textbf{Một chiều}, máy chủ đẩy sự kiện & \textbf{Hai chiều} trên cùng kết nối & \textbf{Theo yêu cầu}, ứng dụng hỏi định kỳ \\
         \hline
         Tính năng chat có sẵn & \textbf{Nhiều}: phòng, quyền, sửa, trả lời, luồng, đang gõ, đã đọc & \textbf{Không có}: chỉ là kênh truyền & \textbf{Không có}: phải tự xây & \textbf{Không có}: phải tự xây \\
         \hline
@@ -321,7 +321,7 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với We
 \FloatBarrier
 
 \subparagraph{So sánh Matrix với Signal và XMPP}
-Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ đặc tả mật mã dùng trong dịch vụ nhắn tin Signal~\cite{signal-docs}, và XMPP, chuẩn nhắn tin dựa trên XML~\cite{rfc6120}.
+Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ đặc tả mật mã dùng trong dịch vụ nhắn tin Signal, và XMPP, chuẩn nhắn tin dựa trên XML.
 
 \begin{table}[htbp]
     \centering
@@ -338,7 +338,7 @@ Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ
         \hline
         Chat nhóm & \textbf{Có sẵn}, gồm phòng chat và phân quyền & \textbf{Phải tự xây} máy chủ và mô hình nhóm & \textbf{Qua phần mở rộng} Multi-User Chat (XEP-0045) \\
         \hline
-        Máy chủ & \textbf{Tự vận hành được}: nhiều homeserver, liên kết với nhau (federation) & \textbf{Tập trung}: Signal là dịch vụ không liên kết~\cite{signal-ecosystem} & \textbf{Tự vận hành được}: chuẩn mở của IETF \\
+        Máy chủ & \textbf{Tự vận hành được}: nhiều homeserver, liên kết với nhau (federation) & \textbf{Tập trung}: Signal là dịch vụ không liên kết & \textbf{Tự vận hành được}: chuẩn mở của IETF \\
         \hline
         Phù hợp với HarmoTrek & \textbf{Cao}: có sẵn phòng, lịch sử, đồng bộ, sửa và trả lời tin nhắn & \textbf{Thấp}: thế mạnh là mã hóa đầu cuối, tính chất HarmoTrek không dùng; phải tự xây máy chủ, nhóm và đồng bộ & \textbf{Trung bình}: có chat nhóm qua phần mở rộng; máy chủ và máy khách phải cùng hỗ trợ các XEP cần dùng \\
         \hline
@@ -353,20 +353,19 @@ HarmoTrek chọn Matrix vì Synapse có thể tự vận hành và đã hỗ tr�
 \label{sec:gpcn-harness}
 
 \subparagraph{Giới thiệu}
-Harness điều khiển vòng lặp giữa mô hình ngôn ngữ và các tool theo cách tiếp cận ReAct~\cite{yao2022react}. HarmoTrek dùng Pi 1.7.0, một harness mã nguồn mở viết bằng TypeScript, chạy trên Node.js và có giấy phép MIT~\cite{pi-readme}. Các tool riêng của HarmoTrek được đăng ký qua extension của Pi~\cite{pi-extensions}.
+Harness điều khiển việc mô hình gọi tool và nhận kết quả. HarmoTrek dùng Pi 1.7.0, một harness mã nguồn mở viết bằng TypeScript, chạy trên Node.js và có giấy phép MIT~\cite{pi-readme}. Nhóm bổ sung các tool riêng để mô hình gọi Gin API.
 
-Mô hình hỗ trợ bốn việc gồm trích xuất ràng buộc từ yêu cầu, trả lời câu hỏi, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Bộ giải và bộ kiểm tra độc lập chịu trách nhiệm lập lịch và xác định tính khả thi. Harness chủ động lấy tác vụ từ Gin API vì sandbox OpenShell chặn kết nối đi vào. Mỗi run chạy trong một tiến trình Pi riêng ở chế độ RPC, tắt lưu phiên. Tool gọi Gin API bằng token giới hạn phạm vi, còn Gin API kiểm tra dữ liệu trả về (Mục~\ref{sec:gpcn-gin}).
+Mô hình hỗ trợ bốn việc: trích xuất ràng buộc, trả lời câu hỏi, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Bộ giải và bộ kiểm tra độc lập lập lịch và xác định tính khả thi. Harness chủ động lấy tác vụ từ Gin API để chạy trong sandbox OpenShell. Các tool gọi API bằng token giới hạn quyền, còn Gin API kiểm tra dữ liệu gửi về (Mục~\ref{sec:gpcn-gin}).
 
-Harness chuyển sự kiện JSONL từ Pi~\cite{pi-sdk,pi-rpc} sang AG-UI, giao thức sự kiện giữa agent và ứng dụng người dùng~\cite{agui-repo}. Gin API nhận sự kiện theo lô và chuyển thành SSE cho trình duyệt (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Pi hỗ trợ nhiều nhà cung cấp~\cite{pi-providers}, còn HarmoTrek truy cập mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}).
+Trong quá trình chạy, Harness chuyển sự kiện Pi phát ra sang AG-UI~\cite{agui-repo} rồi gửi tới Gin API. Gin API tiếp nhận các sự kiện này và chuyển tới trình duyệt qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Harness gửi yêu cầu đến mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Vòng lặp gọi tool:} Pi có sẵn cơ chế gọi tool và đưa kết quả về mô hình. ReAct và Toolformer cho thấy lợi ích của việc gọi tool trong một số tác vụ suy luận và tra cứu~\cite{schick2023toolformer}.
-    \item \textbf{Tool theo nghiệp vụ:} Extension của Pi cho phép nhóm thiết kế tool riêng để gọi Gin API. Nghiên cứu SWE-agent ghi nhận lợi ích của giao diện thiết kế riêng cho agent trong tác vụ lập trình~\cite{yang2024sweagent}.
-    \item \textbf{Quản lý ngữ cảnh:} Pi hỗ trợ nén ngữ cảnh (compaction). Nghiên cứu cho thấy mô hình có thể bỏ sót thông tin nằm giữa ngữ cảnh dài~\cite{liu2023lost}.
+    \item \textbf{Tích hợp tool theo nghiệp vụ:} Pi cho phép nhóm bổ sung tool để mô hình gọi các chức năng cần thiết của Gin API.
+    \item \textbf{Quản lý ngữ cảnh:} Pi hỗ trợ nén ngữ cảnh (compaction).
     \item \textbf{Phát hiện lỗi và thử lại:} Pi phát sự kiện thử lại (retry) và phục hồi khi vượt giới hạn ngữ cảnh.
     \item \textbf{Một API cho nhiều nhà cung cấp:} Pi cung cấp một API chung cho nhiều nhà cung cấp LLM.
-    \item \textbf{Cô lập bằng sandbox:} Dữ liệu trả về từ tool có thể chứa chỉ dẫn độc hại~\cite{greshake2023injection,debenedetti2024agentdojo}. HarmoTrek chạy Harness trong OpenShell để giới hạn quyền truy cập (Mục~\ref{sec:gpcn-openshell}).
+    \item \textbf{Giới hạn quyền truy cập:} Harness chạy trong sandbox OpenShell, còn Gin API kiểm tra quyền của từng tool (Mục~\ref{sec:gpcn-openshell}).
 \end{itemize}
 
 \subparagraph{So sánh với các phương án khác}
@@ -380,15 +379,15 @@ Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp k
         \hline
         \textbf{Tiêu chí} & \textbf{Gin API gọi API trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
         \hline
-        Thành phần thêm vào hệ thống & \textbf{Không có} & \textbf{Một tiến trình} Node.js & \textbf{16 dịch vụ} chạy mặc định, gồm PostgreSQL, Redis và Nginx riêng~\cite{dify-compose,dify-env-example} \\
+        Thành phần thêm vào hệ thống & \textbf{Không có} & \textbf{Một tiến trình} Node.js & \textbf{16 dịch vụ} chạy mặc định, gồm PostgreSQL, Redis và Nginx riêng~\cite{dify-compose} \\
         \hline
-        Vòng lặp gọi tool & \textbf{Tự viết} bằng Go & \textbf{Có sẵn} & \textbf{Có sẵn}: Function Calling hoặc ReAct~\cite{dify-agent-node} \\
+        Vòng lặp gọi tool & \textbf{Tự viết} bằng Go & \textbf{Có sẵn} & \textbf{Có sẵn}: Function Calling hoặc ReAct \\
         \hline
         Quản lý ngữ cảnh & \textbf{Tự viết} & \textbf{Có sẵn}, hỗ trợ nén ngữ cảnh và tắt lưu phiên & \textbf{Có sẵn}, dùng bộ nhớ hội thoại riêng \\
         \hline
-        Thử lại khi lỗi & \textbf{Tự viết} & \textbf{Có sẵn} & \textbf{Có sẵn} ở một số loại node~\cite{dify-error-handling} \\
+        Thử lại khi lỗi & \textbf{Tự viết} & \textbf{Có sẵn} & \textbf{Có sẵn} ở một số loại node \\
         \hline
-        Người dùng và phân quyền & \textbf{Gin API} & \textbf{Gin API}: Pi không quản lý người dùng & \textbf{Hệ thống riêng}: tài khoản quản trị, workspace~\cite{dify-docker-compose-docs} \\
+        Người dùng và phân quyền & \textbf{Gin API} & \textbf{Gin API}: Pi không quản lý người dùng & \textbf{Hệ thống riêng}: tài khoản quản trị, workspace \\
         \hline
         Tool gọi vào Gin API & \textbf{Hàm Go} trong Gin API & \textbf{Hàm TypeScript}, dùng token giới hạn quyền & \textbf{Cần cấu hình}, proxy mặc định chặn địa chỉ nội bộ~\cite{dify-ssrf-defaults} \\
         \hline
@@ -405,7 +404,7 @@ Gọi API trực tiếp giúp giảm thành phần triển khai, nhưng Gin API 
 
 Pi cung cấp vòng lặp gọi tool và quản lý ngữ cảnh, đồng thời dùng lại cơ chế xác thực, phân quyền và dữ liệu hội thoại của HarmoTrek. Bảng chưa xét các thư viện agent viết bằng Go. Nhóm chưa đo trực tiếp các phương án và sẽ quyết định có giữ Harness hay không dựa trên kết quả đo.
 
-\subparagraph{Kế hoạch đo (chưa thực hiện)}
+\subparagraph{Kế hoạch đo}
 Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu của thành viên, gồm gọi API trực tiếp từ Gin API và dùng Harness (Pi). Bảng~\ref{tab:do-harness} liệt kê ba đại lượng dự kiến đo.
 
 \begin{table}[htbp]
@@ -450,25 +449,23 @@ OpenRouter cung cấp một API tương thích OpenAI để truy cập mô hình
 \end{itemize}
 
 \subparagraph{So sánh các hướng truy cập LLM}
-Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực tiếp nhà cung cấp hàng đầu (frontier), nhà cung cấp giá rẻ và gói OpenCode Go. Giá của Anthropic trong bảng lấy theo tài liệu truy xuất ngày 23/10/2026.
+Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực tiếp nhà cung cấp hàng đầu (frontier) và nhà cung cấp giá rẻ.
 
 \begin{table}[htbp]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp hàng đầu, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} & \textbf{OpenCode Go} \\
+        \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp hàng đầu, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} \\
         \hline
-        Cách tính phí & \textbf{Theo mức dùng}, cộng phí mua credit & \textbf{Theo mức dùng}. Anthropic thu 0,10 đến 10 đô la mỗi triệu token đầu vào~\cite{anthropic-pricing} & \textbf{Theo mức dùng}. DeepSeek tính theo triệu token~\cite{deepseek-pricing} & \textbf{Thuê bao} 10 đô la mỗi tháng, có hạn mức~\cite{opencode-go} \\
+        Cách tính phí & \textbf{Theo mức dùng}, cộng phí mua credit & \textbf{Theo mức dùng}. Anthropic thu 0,10 đến 10 đô la mỗi triệu token đầu vào~\cite{anthropic-pricing} & \textbf{Theo mức dùng}. DeepSeek tính theo triệu token~\cite{deepseek-pricing} \\
         \hline
-        Số mô hình & \textbf{Nhiều}: một khóa cho nhiều nhà cung cấp & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Vừa}: danh sách có thể thay đổi \\
+        Số mô hình & \textbf{Nhiều}: một khóa cho nhiều nhà cung cấp & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó \\
         \hline
-        Lưu dữ liệu & \textbf{Tùy nhà cung cấp}, có ZDR & \textbf{Tùy nhà cung cấp}. Anthropic tự xóa dữ liệu API trong vòng 30 ngày, trừ ngoại lệ~\cite{anthropic-retention} & \textbf{Tùy nhà cung cấp}. DeepSeek lưu tại Trung Quốc và dùng để cải thiện dịch vụ~\cite{deepseek-privacy} & \textbf{Chưa kiểm chứng} \\
+        Dùng cho backend nhiều người & \textbf{Được}: dùng API và khóa API & \textbf{Được} bằng khóa API; thuê bao cá nhân không được dùng để chạy tự động~\cite{anthropic-consumer-terms} & \textbf{Được} bằng khóa API \\
         \hline
-        Dùng cho backend nhiều người & \textbf{Được}: dùng API và khóa API & \textbf{Được} bằng khóa API; thuê bao cá nhân không được dùng để chạy tự động~\cite{anthropic-consumer-terms} & \textbf{Được} bằng khóa API & \textbf{Không phù hợp}: dành cho coding agent và workspace một thành viên \\
-        \hline
-        Đổi nhà cung cấp & \textbf{Đổi cấu hình} & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Hạn chế} trong danh sách của gói \\
+        Đổi nhà cung cấp & \textbf{Đổi cấu hình} & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp \\
         \hline
     \end{tabularx}
     \caption{So sánh các hướng truy cập LLM}
@@ -508,7 +505,7 @@ PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Giao dịch ACID:} PostgreSQL tuân thủ ACID từ năm 2001. Các bước của một giao dịch được ghi toàn bộ hoặc hủy toàn bộ~\cite{postgres-tx}, giúp giữ nhất quán khi chuyển quyền Trưởng nhóm hoặc ghi phiếu cho một phiên bản cụ thể.
+    \item \textbf{Giao dịch ACID:} PostgreSQL tuân thủ ACID từ năm 2001. Các bước của một giao dịch được ghi toàn bộ hoặc hủy toàn bộ~\cite{postgres-about}, giúp giữ nhất quán khi chuyển quyền Trưởng nhóm hoặc ghi phiếu cho một phiên bản cụ thể.
     \item \textbf{Kết hợp bảng quan hệ và JSONB:} Nhóm, thành viên và phiếu bầu dùng bảng quan hệ. Thuộc tính thay đổi theo địa điểm, như thẻ OpenStreetMap và giờ hoạt động, dùng JSONB để có thể lập chỉ mục~\cite{postgres-json}.
     \item \textbf{Mã nguồn mở:} PostgreSQL là phần mềm tự do và mã nguồn mở, có hơn 35 năm phát triển.
 \end{itemize}
@@ -524,11 +521,11 @@ Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. M
         \hline
         \textbf{Tiêu chí} & \textbf{PostgreSQL} & \textbf{MySQL} & \textbf{MongoDB} & \textbf{SQLite} \\
         \hline
-        Mô hình dữ liệu & \textbf{Quan hệ}, có JSON và JSONB & \textbf{Quan hệ}, có kiểu JSON~\cite{mysql-json} & \textbf{Tài liệu}, trường dữ liệu linh hoạt~\cite{mongo-model} & \textbf{Quan hệ nhúng}, lưu trong một tệp~\cite{sqlite-about} \\
+        Mô hình dữ liệu & \textbf{Quan hệ}, có JSON và JSONB & \textbf{Quan hệ}, có kiểu JSON & \textbf{Tài liệu}, trường dữ liệu linh hoạt & \textbf{Quan hệ nhúng}, lưu trong một tệp \\
         \hline
         Giao dịch và nhất quán & \textbf{Rất tốt}: hỗ trợ ACID & \textbf{Tốt}: InnoDB hỗ trợ ACID và là mặc định ở MySQL 8.4~\cite{mysql-innodb} & \textbf{Trung bình}: giao dịch nhiều tài liệu tốn tài nguyên hơn~\cite{mongo-tx} & \textbf{Tốt}: có ACID, giới hạn một người ghi tại một thời điểm~\cite{sqlite-when} \\
         \hline
-        Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC)~\cite{postgres-mvcc} & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
+        Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC)~\cite{postgres-about} & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
         \hline
     \end{tabularx}
     \caption{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
@@ -568,7 +565,7 @@ Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương
         \hline
         \textbf{Tiêu chí} & \textbf{Redis} & \textbf{Memcached} & \textbf{PostgreSQL làm cache và hàng đợi} \\
         \hline
-        Nơi giữ dữ liệu & \textbf{Bộ nhớ} & \textbf{Bộ nhớ}: hệ thống cache đối tượng phân tán~\cite{memcached-about} & \textbf{Đĩa}: giao dịch đã xác nhận được ghi bền \\
+        Nơi giữ dữ liệu & \textbf{Bộ nhớ} & \textbf{Bộ nhớ}: hệ thống cache đối tượng phân tán & \textbf{Đĩa}: giao dịch đã xác nhận được ghi bền \\
         \hline
         Pub/sub và hàng đợi & \textbf{Có sẵn}, dùng pub/sub và Streams & \textbf{Chỉ có cache} & \textbf{Có thể triển khai}. Thông báo dưới 8000 byte~\cite{postgres-notify}, hàng đợi dùng khóa theo dòng~\cite{postgres-select}. Cả hai tăng tải cho kho chính \\
         \hline
@@ -592,7 +589,7 @@ HarmoTrek dùng Redis để gom cache, pub/sub, hàng đợi và mã tạm thờ
 \subparagraph{Giới thiệu}
 Lưu trữ đối tượng (object storage) dùng cho ảnh địa điểm và bản xuất lịch trình. Cách lưu tệp đính kèm, qua Synapse hay kho đối tượng, sẽ được chốt khi hiện thực. Cơ sở dữ liệu chỉ lưu đường dẫn và siêu dữ liệu. Quy định về quyền sử dụng và thời hạn lưu nằm ở Mục~\ref{sec:du-lieu-poi}.
 
-SeaweedFS là hệ thống lưu trữ phân tán hỗ trợ giao thức S3, phát hành theo giấy phép Apache 2.0~\cite{seaweedfs}. Amazon S3 là dịch vụ lưu trữ đối tượng do Amazon Web Services vận hành~\cite{aws-s3-intro}.
+SeaweedFS là hệ thống lưu trữ phân tán hỗ trợ giao thức S3, phát hành theo giấy phép Apache 2.0~\cite{seaweedfs}. Amazon S3 là dịch vụ lưu trữ đối tượng do Amazon Web Services vận hành.
 
 HarmoTrek tự vận hành SeaweedFS. Khi cần chuyển sang Amazon S3, nhóm có thể giữ mã truy cập của Gin API, đổi cấu hình và sao chép dữ liệu.
 
@@ -639,7 +636,7 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. K
 \label{sec:gpcn-nginx}
 
 \subparagraph{Giới thiệu}
-Nginx là máy chủ HTTP và reverse proxy (máy chủ chuyển tiếp yêu cầu), phát hành theo giấy phép BSD hai điều khoản~\cite{nginx-home,nginx-proxy}.
+Nginx là máy chủ HTTP và reverse proxy (máy chủ chuyển tiếp yêu cầu), phát hành theo giấy phép BSD hai điều khoản~\cite{nginx-home}.
 
 HarmoTrek dùng Nginx làm lối vào duy nhất từ Internet. Nginx giải mã TLS (TLS termination), rồi chuyển yêu cầu dạng HTTP vào mạng nội bộ theo đường dẫn:
 \begin{itemize}
@@ -653,7 +650,7 @@ Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của 
 \subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Cấu hình TLS tập trung:} Nhóm cài và gia hạn chứng chỉ tại Nginx.
-    \item \textbf{Hỗ trợ SSE:} Nginx tắt bộ đệm cho luồng SSE để chuyển từng đoạn phản hồi AI ngay khi nhận được.
+    \item \textbf{Hỗ trợ SSE:} Nginx tắt bộ đệm cho luồng SSE để chuyển từng đoạn phản hồi AI ngay khi nhận được~\cite{nginx-proxy}.
     \item \textbf{Cấu hình mẫu cho Synapse:} Tài liệu có sẵn cấu hình chuyển tiếp và ví dụ nâng giới hạn tải tệp từ 1~MB lên 50~MB~\cite{synapse-reverse-proxy}.
     \item \textbf{Kiểm tra quyền trước khi vào Grafana:} Nginx dùng module xác thực để hỏi Gin API xem tài khoản có vai trò System Admin hay không~\cite{nginx-auth-request}. Grafana chỉ chấp nhận thông tin danh tính chuyển tiếp từ Nginx~\cite{grafana-auth-proxy}.
 \end{itemize}
@@ -669,11 +666,11 @@ Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và H
         \hline
         \textbf{Tiêu chí} & \textbf{Nginx (được chọn)} & \textbf{Traefik} & \textbf{Caddy} & \textbf{HAProxy} \\
         \hline
-        Mô tả & Máy chủ HTTP, reverse proxy, bộ đệm, cân bằng tải & Application proxy mã nguồn mở~\cite{traefik-docs} & Máy chủ web dùng HTTPS mặc định~\cite{caddy-https} & Reverse proxy cho TCP và HTTP, cân bằng tải~\cite{haproxy-home} \\
+        Mô tả & Máy chủ HTTP, reverse proxy, bộ đệm, cân bằng tải & Application proxy mã nguồn mở & Máy chủ web dùng HTTPS mặc định & Reverse proxy cho TCP và HTTP, cân bằng tải \\
         \hline
-        Khai báo tuyến & \textbf{Tệp cấu hình} & \textbf{Tự phát hiện} qua nhãn container Docker~\cite{traefik-docker} & \textbf{Tệp cấu hình} & \textbf{Tệp cấu hình} \\
+        Khai báo tuyến & \textbf{Tệp cấu hình} & \textbf{Tự phát hiện} qua nhãn container Docker & \textbf{Tệp cấu hình} & \textbf{Tệp cấu hình} \\
         \hline
-        Chứng chỉ TLS & \textbf{Tự cấu hình} & \textbf{Tự động}: cấp và gia hạn chứng chỉ qua ACME~\cite{traefik-acme} & \textbf{Tự động}: tự cấp và gia hạn chứng chỉ & \textbf{Tự cấu hình} \\
+        Chứng chỉ TLS & \textbf{Tự cấu hình} & \textbf{Tự động}: cấp và gia hạn chứng chỉ qua ACME & \textbf{Tự động}: tự cấp và gia hạn chứng chỉ & \textbf{Tự cấu hình} \\
         \hline
         Cấu hình mẫu cho Synapse & \textbf{Có} & \textbf{Không} có trong tài liệu Synapse & \textbf{Có} & \textbf{Có} \\
         \hline
@@ -691,7 +688,7 @@ HarmoTrek chọn Nginx vì có hướng dẫn vận hành với Next.js và Syna
 \label{sec:gpcn-docker}
 
 \subparagraph{Giới thiệu}
-Docker đóng gói ứng dụng và thư viện vào container~\cite{docker-overview}. Docker Compose dùng một tệp cấu hình chung để khởi động các dịch vụ, mạng và volume~\cite{docker-compose}.
+Docker đóng gói ứng dụng và thư viện vào container. Docker Compose dùng một tệp cấu hình chung để khởi động các dịch vụ, mạng và volume.
 
 HarmoTrek dùng Docker Compose để chạy các thành phần phía máy chủ trên một máy. Riêng sandbox của Harness do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}), còn Sentry là dịch vụ bên ngoài (Mục~\ref{sec:gpcn-sentry}).
 
@@ -712,7 +709,7 @@ HarmoTrek dùng Docker Compose để chạy các thành phần phía máy chủ 
 \label{sec:gpcn-sentry}
 
 \subparagraph{Giới thiệu}
-Sentry thu thập lỗi và trace của ứng dụng~\cite{sentry-basics}. HarmoTrek dùng SDK của Sentry cho Go~\cite{sentry-go}, Next.js~\cite{sentry-nextjs} và Rust~\cite{sentry-rust}, để System Admin xem lỗi của Gin API, máy chủ web và Rust worker tại một nơi (UC-10-0005). Lỗi của Harness đi theo log tới Alloy.
+Sentry thu thập lỗi và trace của ứng dụng. HarmoTrek dùng SDK của Sentry cho Go, Next.js và Rust~\cite{sentry-docs} để System Admin xem lỗi của Gin API, máy chủ web và Rust worker tại một nơi (UC-10-0005). Lỗi của Harness đi theo log tới Alloy.
 
 HarmoTrek dùng dịch vụ do Sentry vận hành. Nhóm tắt bản ghi phiên (Session Replay) và lọc dữ liệu cá nhân trước khi gửi lỗi ra ngoài~\cite{sentry-nextjs-options}.
 
@@ -729,12 +726,12 @@ HarmoTrek dùng dịch vụ do Sentry vận hành. Nhóm tắt bản ghi phiên 
 \subparagraph{Giới thiệu}
 Bộ Grafana gồm bốn thành phần mã nguồn mở để thu và hiển thị log và chỉ số đo (metrics):
 \begin{itemize}
-    \item \textbf{Alloy} thu log và chỉ số đo~\cite{alloy-readme}.
-    \item \textbf{Loki} lưu log và cho phép truy vấn theo nhãn~\cite{loki-readme}.
-    \item \textbf{Prometheus} lưu chỉ số đo theo chuỗi thời gian (time series)~\cite{prometheus-overview}.
+    \item \textbf{Alloy} thu log và chỉ số đo.
+    \item \textbf{Loki} lưu log và cho phép truy vấn theo nhãn.
+    \item \textbf{Prometheus} lưu chỉ số đo theo chuỗi thời gian (time series).
     \item \textbf{Grafana} hiển thị log, chỉ số đo và cảnh báo~\cite{grafana-readme}.
 \end{itemize}
-Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write,prometheus-remote-write}. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
+Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write}. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
 
 \begin{table}[htbp]
     \centering
@@ -754,7 +751,7 @@ Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\c
         \hline
         Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust & \textbf{Bốn thành phần} do nhóm phát triển chạy và cấu hình: Alloy, Loki, Prometheus, Grafana \\
         \hline
-        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license,alloy-license,prometheus-license} \\
+        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license} \\
         \hline
     \end{tabularx}
     \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
@@ -766,7 +763,7 @@ Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\c
 HarmoTrek dùng Sentry để phát hiện và phân tích lỗi ứng dụng, còn bộ Grafana theo dõi hoạt động của các container, kể cả Synapse, PostgreSQL và Redis. System Admin mở Grafana qua \texttt{/grafana} (UC-10-0006). Cách triển khai này cần vận hành thêm bốn thành phần giám sát.
 
 \subparagraph{Nguồn dữ liệu giám sát}
-Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm log Docker~\cite{alloy-docker}, chỉ số đo của container qua cAdvisor~\cite{alloy-cadvisor} và chỉ số đo của từng dịch vụ~\cite{alloy-postgres,alloy-redis}. Alloy truy cập Docker daemon để thu dữ liệu container và chỉ nhận kết nối trong mạng nội bộ.
+Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm log Docker, chỉ số đo của container qua cAdvisor và chỉ số đo của từng dịch vụ~\cite{alloy-components}. Alloy truy cập Docker daemon để thu dữ liệu container và chỉ nhận kết nối trong mạng nội bộ.
 
 \begin{table}[htbp]
     \centering

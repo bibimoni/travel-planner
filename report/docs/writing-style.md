@@ -36,6 +36,8 @@ Dùng nhất quán các tên thành phần như Gin API, Rust worker, Harness v�
 
 Đặt trích dẫn gần câu hoặc ô bảng mà nguồn hỗ trợ. Khi mô tả khả năng của công nghệ, ưu tiên tài liệu chính thức hoặc bài báo đã kiểm chứng. Nếu nhận định về hiệu năng đến từ nhà phát triển, ghi rõ nguồn đó trong câu. Tài liệu tham khảo viết theo dạng IEEE.
 
+Trong phần công nghệ HarmoTrek sử dụng, có thể dẫn một trang tài liệu chính thức cho nhiều tính năng cơ bản nếu trang đó mô tả hoặc dẫn được tới các tính năng đang nói tới. Chẳng hạn, tài liệu Expo SDK có thể dùng chung cho thông báo đẩy, vị trí và chọn tệp. Dẫn thẳng đến trang liên quan khi nhận định phụ thuộc vào phiên bản, hành vi cấu hình, giới hạn, giá, điều khoản hoặc giấy phép. Chẳng hạn, khi nói Pi gửi sự kiện dưới dạng JSONL, dẫn trang mô tả chế độ RPC.
+
 Với phần thiết kế, ko đề cập đến tên công nghệ khi chưa dùng, như Gin API thì là Backend...
 
 ## Kết chương
