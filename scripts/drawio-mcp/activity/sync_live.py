@@ -45,7 +45,8 @@ def call(tool, args):
 
 
 def png_name(spec):
-    return 'activity-' + spec['name'].split()[-1].lower() + '.png'   # activity-uc-07-0001.png
+    uc = next(w for w in spec['name'].split() if w.startswith('UC-'))
+    return 'activity-' + uc.lower() + '.png'   # activity-uc-07-0001.png (also for "… version-2")
 
 
 def reapply_waypoints(doc, page, mine):

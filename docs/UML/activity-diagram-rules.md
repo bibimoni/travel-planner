@@ -76,7 +76,9 @@ The house rules (H-*) are this project's conventions on top of UML.
   continue or cancel, which plan to keep) is a decision in the user's lane. A check the
   system makes is a decision in the system lane. The system never re-asks which channel
   or button the user chose; split the flow where the user chooses. A system decision may
-  test data the user entered earlier (e.g. the "báo cho nhóm" box the user ticked).
+  test data recorded earlier (e.g. the "báo cho nhóm" box the user ticked, or where a
+  request came from), with a guard that names the data, never a user action like
+  "[Nút bấm]".
 - **H-3 Follows the real user workflow.** The diagram draws what the user actually does
   and sees in HarmoTrek: the screens, buttons and dialogs of the web app
   (`workspace/frontend`) and what the Gin API, Harness and worker do in response
@@ -86,6 +88,11 @@ The house rules (H-*) are this project's conventions on top of UML.
   system check and every error, cancel and "nothing found" outcome the app has appears,
   with where it leads (continues, loops back, or ends). Labels name the step, not the
   whole spec sentence.
+  Level of detail: draw the use case's outcomes, not plumbing. Leave out failures to load
+  a screen and their retry buttons, input length limits, toasts, and how the frontend
+  stores state. Where a step is only a frontend mock of a designed feature (e.g. a regex
+  standing in for the language model), draw the designed behaviour the use-case spec
+  describes and list the mock in the review as a spec-vs-app difference, not a finding.
 - **H-4 Vietnamese labels** for actions, guards, lanes and title; same wording as the spec
   where possible.
 - **H-5 Guards are edge labels.** A guard is the label of its edge (draw.io edge value),
@@ -98,11 +105,20 @@ The house rules (H-*) are this project's conventions on top of UML.
   shared final would need long or crossing edges.
 - **H-9 Style.** Actions: `rounded=1` (slight rounding); decisions/merges: plain rhombus,
   30x30; pool and lanes: square swimlanes; font size 12; edges end in an open arrowhead.
+- **H-10 One diagram per use case.** A use case with several channels (e.g. a button
+  dialog and a chat) is one diagram: the user's first step is a decision with one guard
+  per channel. Each branch keeps only the steps its channel has (never give a channel a
+  choice it lacks). Branches merge only where the work is genuinely the same (e.g. the
+  solver run). If the channels then handle the result differently, the system splits
+  ONCE right after the shared steps, on the request's recorded origin (guards such as
+  "[Yêu cầu từ hộp thoại]" / "[Yêu cầu từ hội thoại AI]"), and each branch draws its own
+  outcomes in the right lanes. Do not merge and re-split repeatedly, and do not hide a
+  different participant's action inside another lane's label.
 
 ## Review procedure
 
 1. List every node (id, kind, lane, label) and every edge (source, target, guard).
-2. Check each node against U-1..U-9, U-13..U-16 and H-2, H-4, H-6, H-9.
+2. Check each node against U-1..U-9, U-13..U-16 and H-2, H-4, H-6, H-9, H-10.
 3. Check each edge against U-8, U-10..U-12 and H-5.
 4. Walk the real workflow (H-3) step by step, including every user choice, error,
    cancel and "nothing found" outcome, and find the nodes and edges that draw it; then
