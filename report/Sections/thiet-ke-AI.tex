@@ -164,43 +164,15 @@ Từ các giới hạn thiết kế trên, nhóm dùng các tiêu chí sau để
 
 \subsubsubsection{Khảo sát và chọn mô hình ứng viên}
 \label{sec:khao-sat-mo-hinh}
-Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày năm ứng viên được đưa vào kế hoạch đánh giá, mỗi ứng viên là mô hình mới nhất ở phân khúc nhỏ, chi phí thấp của một nhà phát triển. Theo thông số trên API danh mục mô hình của OpenRouter ngày 14 tháng 12 năm 2026, cả năm đáp ứng ngưỡng ngữ cảnh, hỗ trợ gọi công cụ và đầu ra có cấu trúc, đồng thời có chế độ suy luận cấu hình được~\cite{openrouter-models}. Bảng có thêm Kimi K3.1 Pro, mô hình đang dùng ở môi trường phát triển, làm mốc so sánh. Hai cột đơn giá tính theo một triệu token. Cột cuối ước tính chi phí cho cả lần chạy theo kịch bản đã nêu, có thể gồm nhiều lần gọi mô hình.
+Các ứng viên là mô hình mới nhất ở phân khúc nhỏ, chi phí thấp của mỗi nhà phát triển trên OpenRouter, thỏa các tiêu chí ở Mục~\ref{sec:lua-chon-mo-hinh-ai}.
 
-\begin{table}[htbp]
-    \centering
-    \caption{Ngữ cảnh và chi phí của các mô hình ứng viên trên OpenRouter}
-    \label{tab:so-sanh-mo-hinh-ung-vien}
-    \small
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{2.3cm}|P{2.3cm}|P{2.3cm}|P{2.9cm}|}
-        \hline
-        \textbf{Mô hình} & \textbf{Cửa sổ ngữ cảnh}\newline (token) & \textbf{Đơn giá đầu vào}\newline (USD/triệu token) & \textbf{Đơn giá đầu ra}\newline (USD/triệu token) & \textbf{Chi phí ước tính}\newline (USD/lần chạy) \\
-        \hline
-        Claude Haiku 5.5 & 1.000.000 & 0,10 & 0,50 & 0,028 \\
-        \hline
-        GPT-6 Luna & 1.050.000 & 0,10 & 0,50 & 0,028 \\
-        \hline
-        DeepSeek V4.1 Flash 1214 & 1.048.576 & 0,15 & 0,60 & 0,039 \\
-        \hline
-        GLM-5.3 Flash & 1.048.576 & 0,074 & 0,24 & 0,018 \\
-        \hline
-        Qwen4 35B A3B & 1.048.576 & 0,024 & 0,144 & 0,007 \\
-        \hline
-        Kimi K3.1 Pro (mốc so sánh) & 1.048.576 & 0,21 & 8,10 & 0,200 \\
-        \hline
-    \end{tabularx}
-\end{table}
-\FloatBarrier
-
-Chi phí mỗi lần chạy bằng tổng chi phí token đầu vào và đầu ra. Ví dụ, chi phí của Claude Haiku 5.5 là \((200\,000 / 1\,000\,000) \times (90\% \times 0{,}10 + 10\% \times 0{,}50) = 0{,}028\) USD. Bảng dùng mức giá dưới ngưỡng cho Claude Haiku 5.5 và GPT-6 Luna vì giới hạn đầu vào mỗi lần gọi trong Bảng~\ref{tab:hien-thuc-gioi-han-ai} thấp hơn các ngưỡng tăng giá tương ứng là 100.000 và 272.000 token. DeepSeek V4.1 Flash 1214 tính giá theo khung giờ: bảng ghi mức giá thấp, còn trong các khung giờ cao điểm ngày thường đơn giá tăng gấp đôi, tức khoảng 0,078 USD mỗi lần chạy. Kimi K3.1 Pro có đơn giá đầu ra cao, nên chi phí mỗi lần chạy gấp khoảng bảy lần Claude Haiku 5.5.
-
-\textcolor{red}{\textbf{[Cập nhật sau khi có kết quả benchmark: danh sách mô hình ứng viên được giữ lại và đơn giá.]}}
+\textcolor{red}{\textbf{[Cập nhật sau khi có kết quả benchmark: danh sách mô hình ứng viên, cửa sổ ngữ cảnh và đơn giá.]}}
 
 \subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
 \label{sec:quyet-dinh-mo-hinh}
 Theo thiết kế, mỗi yêu cầu gửi tới OpenRouter kèm một danh sách mô hình: mô hình chính đứng đầu, các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Danh sách nên gồm các mô hình từ những nhà phát triển khác nhau, để sự cố của một nhà phát triển không làm hỏng cả danh sách.
 
-Chi phí ở Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} chưa đủ để chọn mô hình chính và thứ tự dự phòng. Chưa có số liệu đo trực tiếp giữa các ứng viên về độ chính xác khi đổi lời nói tự nhiên thành tham số, việc tuân thủ quy trình gọi công cụ, độ trễ và chi phí thực tế mỗi lần chạy. Quyết định lựa chọn phụ thuộc kết quả chạy cùng bộ đánh giá ở Phụ lục~\ref{app:prompt-ai} trên từng ứng viên.
+Chi phí chưa đủ để chọn mô hình chính và thứ tự dự phòng. Chưa có số liệu đo trực tiếp giữa các ứng viên về độ chính xác khi đổi lời nói tự nhiên thành tham số, việc tuân thủ quy trình gọi công cụ, độ trễ và chi phí thực tế mỗi lần chạy. Quyết định lựa chọn phụ thuộc kết quả chạy cùng bộ đánh giá ở Phụ lục~\ref{app:prompt-ai} trên từng ứng viên.
 
 \textcolor{red}{\textbf{[Cập nhật sau khi có kết quả benchmark: mô hình chính và thứ tự mô hình dự phòng.]}}
 
