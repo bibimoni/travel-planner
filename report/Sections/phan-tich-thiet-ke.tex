@@ -181,13 +181,13 @@ PWA tốt hơn React Native ở mức dùng chung mã với web và ở chi phí
 \label{sec:gpcn-gin}
 
 \subparagraph{Giới thiệu}
-Go là ngôn ngữ lập trình biên dịch, kiểu tĩnh, có bộ gom rác~\cite{go-docs}. Go hỗ trợ xử lý đồng thời bằng goroutine~\cite{effective-go}. Gin là framework HTTP viết bằng Go. Gin cung cấp định tuyến, middleware và nhóm route. Gin liên kết dữ liệu JSON vào struct và kiểm tra dữ liệu bằng thẻ khai báo (binding tag)~\cite{gin-docs,gin-binding}. HarmoTrek dùng Gin cho Gin API. Gin API quản lý nhóm, hội thoại, tin nhắn và bình chọn. Gin API xác thực và phân quyền mọi yêu cầu. Gin API gọi bộ điều phối (Mục~\ref{sec:gpcn-harness}) và đẩy tác vụ nặng cho Rust worker qua hàng đợi Redis (Mục~\ref{sec:gpcn-redis}). Gin API truy cập PostgreSQL bằng thư viện pgx.
+Go là ngôn ngữ lập trình biên dịch, kiểu tĩnh, có bộ gom rác~\cite{go-docs}. Go hỗ trợ xử lý đồng thời bằng goroutine~\cite{effective-go}. Gin là framework HTTP viết bằng Go. Gin cung cấp định tuyến, middleware và nhóm route. Gin liên kết dữ liệu JSON vào struct và kiểm tra dữ liệu bằng thẻ khai báo (binding tag)~\cite{gin-docs,gin-binding}. HarmoTrek dùng Gin cho Gin API. Gin API quản lý nhóm, hội thoại, tin nhắn và bình chọn. Gin API xác thực và phân quyền mọi yêu cầu. Gin API giao lần chạy AI cho bộ điều phối (Mục~\ref{sec:gpcn-dieu-phoi}) và đẩy tác vụ nặng cho Rust worker qua hàng đợi Redis (Mục~\ref{sec:gpcn-redis}). Gin API truy cập PostgreSQL bằng thư viện pgx.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Goroutine tốn ít tài nguyên.} Goroutine là hàm chạy đồng thời trong cùng không gian địa chỉ. Chi phí chỉ hơn việc cấp phát ngăn xếp một chút. Go ghép goroutine lên nhiều luồng của hệ điều hành. Khi một goroutine chờ vào ra, các goroutine khác vẫn chạy~\cite{effective-go}. Vì vậy mỗi kết nối SSE của một thành viên tốn ít tài nguyên.
     \item \textbf{Biên dịch ra mã máy.} Go biên dịch nhanh ra mã máy~\cite{go-docs}.
-    \item \textbf{Kiểm tra dữ liệu đầu vào bằng thẻ \texttt{binding}.} Gin liên kết dữ liệu của yêu cầu vào struct. Thẻ \texttt{binding} quy định cách kiểm tra. Trường có thẻ \texttt{required} phải có mặt. Nếu thiếu, việc liên kết trả về lỗi~\cite{gin-binding}. Gin API dùng cơ chế này để kiểm tra dữ liệu mà Harness gửi về (Mục~\ref{sec:gpcn-harness}).
+    \item \textbf{Kiểm tra dữ liệu đầu vào bằng thẻ \texttt{binding}.} Gin liên kết dữ liệu của yêu cầu vào struct. Thẻ \texttt{binding} quy định cách kiểm tra. Trường có thẻ \texttt{required} phải có mặt. Nếu thiếu, việc liên kết trả về lỗi~\cite{gin-binding}. Gin API dùng cơ chế này để kiểm tra dữ liệu mà các tool của Pi gửi về (Mục~\ref{sec:gpcn-harness}).
 \end{itemize}
 
 \subparagraph{So sánh Go (Gin) và các công nghệ khác}
@@ -319,7 +319,7 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với We
         \hline
         Tính năng chat có sẵn & \textbf{Nhiều}: phòng, quyền, sửa, trả lời, luồng, đang gõ, đã đọc~\cite{matrix-client-server-api} & \textbf{Không có}: chỉ là kênh truyền & \textbf{Không có}: phải tự xây & \textbf{Không có}: phải tự xây \\
         \hline
-        Tái kết nối và tránh trùng & \textbf{Có}: mã giao dịch cho phép gửi lại~\cite{matrix-client-server-api} & \textbf{Có}: tự kết nối lại và \texttt{Last-Event-ID}~\cite{mdn-sse,whatwg-sse} & \textbf{Phải tự xử lý}: tài liệu MDN không nêu cơ chế tự kết nối lại~\cite{mdn-websocket} & \textbf{Đơn giản}: mỗi lần hỏi là một yêu cầu độc lập \\
+        Tái kết nối và tránh trùng & \textbf{Có}: mã giao dịch cho phép gửi lại~\cite{matrix-client-server-api} & \textbf{Có}: tự kết nối lại và \path{Last-Event-ID}~\cite{mdn-sse,whatwg-sse} & \textbf{Phải tự xử lý}: tài liệu MDN không nêu cơ chế tự kết nối lại~\cite{mdn-websocket} & \textbf{Đơn giản}: mỗi lần hỏi là một yêu cầu độc lập \\
         \hline
         Chi phí vận hành & \textbf{Cao hơn}: thêm một homeserver~\cite{matrix-servers} & \textbf{Thấp}: cùng Gin API, HTTP thường & \textbf{Thấp}: cùng Gin API, nhưng cần thư viện bổ sung & \textbf{Thấp}: dễ cài đặt nhất \\
         \hline
@@ -494,7 +494,7 @@ Bảng~\ref{tab:so-sanh-llm} so sánh OpenRouter với ba hướng khác: đăng
         \hline
         \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp hàng đầu, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} & \textbf{OpenCode Go} \\
         \hline
-        Cách tính phí & \textbf{Theo mức dùng}: giá niêm yết, cộng phí khi mua credit~\cite{openrouter-faq} & \textbf{Theo mức dùng}: ví dụ Anthropic tính theo triệu token, từ 0,10 đến 10 đô la cho đầu vào, tại ngày truy xuất 23/10/2026~\cite{anthropic-pricing} & \textbf{Theo mức dùng}: ví dụ DeepSeek tính theo triệu token~\cite{deepseek-pricing} & \textbf{Thuê bao}: 10 đô la mỗi tháng, giới hạn theo đô la~\cite{opencode-go} \\
+        Cách tính phí & \textbf{Theo mức dùng}: giá niêm yết, cộng phí khi mua credit~\cite{openrouter-faq} & \textbf{Theo mức dùng}: ví dụ Anthropic tính theo triệu token, từ 0,10 đến 10 đô la cho đầu vào, tại ngày truy xuất 23/\allowbreak 10/\allowbreak 2026~\cite{anthropic-pricing} & \textbf{Theo mức dùng}: ví dụ DeepSeek tính theo triệu token~\cite{deepseek-pricing} & \textbf{Thuê bao}: 10 đô la mỗi tháng, giới hạn theo đô la~\cite{opencode-go} \\
         \hline
         Số mô hình & \textbf{Nhiều}: một khóa cho nhiều nhà cung cấp~\cite{openrouter-faq} & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Ít}: chỉ mô hình của nhà cung cấp đó & \textbf{Vừa}: danh sách có thể thay đổi~\cite{opencode-go} \\
         \hline
@@ -586,7 +586,7 @@ Redis là kho dữ liệu lưu trong bộ nhớ. Redis hỗ trợ nhiều cấu 
 \begin{itemize}
     \item \textbf{Cache.} Redis giữ dữ liệu đọc nhiều, như danh sách địa điểm trong một vùng.
     \item \textbf{Pub/sub.} Redis chuyển sự kiện thời gian thực giữa các tiến trình Gin API (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
-    \item \textbf{Hàng đợi.} Gin API đẩy tác vụ bộ giải vào một Redis Stream. Rust worker đọc tác vụ qua consumer group~\cite{redis-readme} và chỉ xác nhận tác vụ sau khi xử lý xong (Mục~\ref{sec:gpcn-rust}). Gin API ghi ngữ cảnh trace (trace context) vào mỗi tác vụ, để trace của một yêu cầu nối tiếp qua Rust worker. Mỗi tác vụ có một mã công việc. Giao diện dùng mã này để hiển thị trạng thái chờ, nên yêu cầu không bị khóa.
+    \item \textbf{Hàng đợi.} Gin API đẩy tác vụ bộ giải vào một Redis Stream. Rust worker đọc tác vụ qua consumer group~\cite{redis-readme} và chỉ xác nhận tác vụ sau khi xử lý xong (Mục~\ref{sec:gpcn-rust}). Gin API ghi ngữ cảnh trace (trace context) vào mỗi tác vụ, để trace của một yêu cầu nối tiếp qua Rust worker. Mỗi tác vụ có một mã công việc. Giao diện dùng mã này để hiển thị trạng thái chờ, nên yêu cầu không bị khóa. Hàng đợi lần chạy AI cũng nằm trong Redis; Gin API lấy lần chạy từ đây để giao cho bộ điều phối (Mục~\ref{sec:gpcn-dieu-phoi}).
     \item \textbf{Mã xác minh tạm thời.} Đăng ký (UC-01-0001) và đặt lại mật khẩu (UC-01-0004) dùng một mã ngẫu nhiên gồm 6 chữ số gửi qua email. Gin API lưu bản băm của mã trong Redis theo email, kèm số lần nhập sai và, với đăng ký, phiên bản điều khoản người dùng đã đồng ý. Khóa có thời hạn (TTL) cấu hình được: mặc định 24 giờ cho mã đăng ký, 30 phút cho mã đặt lại mật khẩu; hết hạn thì Redis tự xóa khóa. Phần nhập mã gọi bước kiểm tra: khi mã đúng, Gin API lấy khóa ra rồi ghi lại với đúng phần thời hạn còn lại (số lần nhập sai đặt về 0). Khi mã được dùng để đặt mật khẩu hoặc bị nhập sai quá 5 lần, Gin API xóa khóa ngay, nên mỗi mã chỉ đặt được mật khẩu một lần. Khi người dùng yêu cầu gửi lại, mã cũ bị xóa. Mã là dữ liệu tạm, không còn giá trị sau khi dùng, nên không có thực thể tương ứng trong EERD và không lưu trong PostgreSQL.
 \end{itemize}
 
@@ -713,7 +713,7 @@ Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và H
         \hline
         Mô tả & Máy chủ HTTP, reverse proxy, bộ đệm, cân bằng tải~\cite{nginx-home} & Application proxy mã nguồn mở~\cite{traefik-docs} & Máy chủ web dùng HTTPS mặc định~\cite{caddy-https} & Reverse proxy cho TCP và HTTP, cân bằng tải~\cite{haproxy-home} \\
         \hline
-        Cách khai báo tuyến & \textbf{Tệp cấu hình}: \texttt{location} và \texttt{proxy\_pass}~\cite{nginx-proxy} & \textbf{Tự phát hiện}: đọc nhãn (label) của container Docker và theo dõi sự kiện Docker~\cite{traefik-docker} & \textbf{Tệp cấu hình}~\cite{synapse-reverse-proxy} & \textbf{Tệp cấu hình}~\cite{synapse-reverse-proxy} \\
+        Cách khai báo tuyến & \textbf{Tệp cấu hình}: \texttt{location} và \path{proxy\_pass}~\cite{nginx-proxy} & \textbf{Tự phát hiện}: đọc nhãn (label) của container Docker và theo dõi sự kiện Docker~\cite{traefik-docker} & \textbf{Tệp cấu hình}~\cite{synapse-reverse-proxy} & \textbf{Tệp cấu hình}~\cite{synapse-reverse-proxy} \\
         \hline
         Chứng chỉ TLS & \textbf{Tự cấu hình} & \textbf{Tự động}: cấp và gia hạn chứng chỉ qua ACME~\cite{traefik-acme} & \textbf{Tự động}: tự cấp và gia hạn chứng chỉ~\cite{caddy-https} & \textbf{Tự cấu hình} \\
         \hline
@@ -823,13 +823,13 @@ Alloy thu dữ liệu từ mọi thành phần phía máy chủ, không chỉ t�
         \hline
         Mọi container & Log (stdout, stderr) & \texttt{loki.source.docker}~\cite{alloy-docker} \\
         \hline
-        Mọi container & CPU, bộ nhớ của container & \texttt{prometheus.exporter.cadvisor}~\cite{alloy-cadvisor} \\
+        Mọi container & CPU, bộ nhớ của container & \path{prometheus.exporter.cadvisor}~\cite{alloy-cadvisor} \\
         \hline
         Synapse & Chỉ số đo của homeserver & \texttt{prometheus.scrape} đọc \texttt{/\_synapse/metrics}~\cite{synapse-metrics} \\
         \hline
-        PostgreSQL (dữ liệu chính và Homeserver DB) & Kết nối, khóa, thống kê truy vấn & \texttt{prometheus.exporter.postgres}~\cite{alloy-postgres} \\
+        PostgreSQL (dữ liệu chính và Homeserver DB) & Kết nối, khóa, thống kê truy vấn & \path{prometheus.exporter.postgres}~\cite{alloy-postgres} \\
         \hline
-        Redis & Bộ nhớ, số máy khách, độ dài hàng đợi & \texttt{prometheus.exporter.redis}~\cite{alloy-redis} \\
+        Redis & Bộ nhớ, số máy khách, độ dài hàng đợi & \path{prometheus.exporter.redis}~\cite{alloy-redis} \\
         \hline
         SeaweedFS & Chỉ số đo của máy chủ lưu trữ & \texttt{prometheus.scrape} đọc cổng chỉ số đo bật bằng cờ \texttt{-metricsPort}~\cite{seaweedfs-metrics} \\
         \hline
@@ -863,7 +863,7 @@ Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng 
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \begin{tabularx}{\linewidth}{|P{2.6cm}|P{3.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{OpenStreetMap (Overpass)} & \textbf{Google Places API} & \textbf{Tripadvisor (nguồn được phép)} & \textbf{Thu thập tự động từ trang web} \\
         \hline

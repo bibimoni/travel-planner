@@ -524,7 +524,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{longtable}{|P{1.5cm}|P{2.4cm}|P{4.8cm}|P{5.0cm}|P{1.5cm}|}
+\begin{xltabular}{\linewidth}{|P{1.5cm}|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|P{1.5cm}|}
   \caption{Yêu cầu phi chức năng, cách kiểm chứng và mức ưu tiên}
   \label{tab:yeu-cau-phi-chuc-nang} \\
   \hline
@@ -580,7 +580,7 @@ bình và Thấp thuộc giai đoạn 2, trong đó mức Thấp được cải 
   \hline
   NFR-21 & Phân quyền & Chỉ tài khoản có vai trò System Admin mở được bảng điều khiển giám sát qua \texttt{/grafana}, cấp hoặc thu hồi được vai trò quản trị và khóa hoặc mở khóa được tài khoản. & Mở \texttt{/grafana}, gọi chức năng giao vai trò và chức năng khóa tài khoản bằng tài khoản khách du lịch, Trưởng nhóm, Business Admin và khi chưa đăng nhập; gửi yêu cầu thẳng tới Grafana kèm header danh tính giả từ một địa chỉ khác Nginx. Đạt khi 100\% truy cập ngoài quyền bị từ chối, vai trò và trạng thái khóa của mọi tài khoản không đổi. & Cao \\
   \hline
-\end{longtable}
+\end{xltabular}
 \endgroup
 \FloatBarrier
 
