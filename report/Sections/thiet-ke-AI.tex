@@ -96,64 +96,7 @@ Cách tổ chức này giữ các quyết định có hệ quả ở Backend:
 Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành viên yêu cầu gợi ý lịch trình. Mặc định, người gửi xác nhận tham số gợi ý trước khi bộ giải chạy, nên yêu cầu đi qua hai lần chạy: lần chạy đầu dừng ở biểu mẫu, lần chạy sau nhận câu trả lời và lập lịch.
 \begin{figure}[htbp]
     \centering
-    \begin{tikzpicture}[
-        participant/.style={draw=black!60, fill=black!5, rounded corners=3pt,
-            minimum width=2.55cm, minimum height=1.05cm, align=center, font=\small},
-        lifeline/.style={draw=black!30, densely dashed},
-        call/.style={-stealth, draw=black!85, line width=0.7pt},
-        result/.style={call, dashed},
-        message/.style={midway, above, align=center, fill=white,
-            font=\footnotesize, inner xsep=2pt, inner ysep=1pt},
-        divider/.style={draw=black!50, line width=0.5pt},
-        dividerlabel/.style={fill=white, font=\footnotesize\itshape, inner xsep=4pt}
-    ]
-        \node[participant] (member)  at (-6.5,0)  {\textbf{Thành viên}\\qua giao diện};
-        \node[participant] (api)     at (-3.25,0) {\textbf{Backend}\\Gin API};
-        \node[participant] (harness) at (0,0)     {\textbf{Bộ điều phối}\\và Pi};
-        \node[participant] (llm)     at (3.25,0)  {\textbf{LLM}};
-        \node[participant] (solver)  at (6.5,0)   {\textbf{Bộ giải}\\Rust worker};
-
-        \coordinate (end) at (0,-17.25);
-        \foreach \actor in {member,api,harness,llm,solver} {
-            \draw[lifeline] (\actor.south) -- (\actor |- end);
-        }
-
-        \draw[divider] (-7.8,-1.05) -- (7.8,-1.05);
-        \node[dividerlabel] at (0,-1.05) {Lần chạy 1};
-        \draw[divider] (-7.8,-7.45) -- (7.8,-7.45);
-        \node[dividerlabel] at (0,-7.45) {Lần chạy 2};
-
-        \foreach \sender/\receiver/\messageY/\kind/\messageText in {
-            member/api/-1.70/call/{Yêu cầu gợi ý lịch trình},
-            harness/api/-2.35/call/{Nhận lần chạy},
-            api/harness/-3.00/result/{Ngữ cảnh, token của lần chạy},
-            harness/llm/-3.65/call/{Ngữ cảnh và công cụ},
-            llm/harness/-4.30/result/{Kiểm tra tham số},
-            harness/api/-4.95/call/{Gọi kiểm tra tham số},
-            api/harness/-5.60/result/{Kết quả kèm biểu mẫu},
-            harness/api/-6.25/call/{Dừng lần chạy},
-            api/member/-6.90/result/{Biểu mẫu tham số gợi ý},
-            member/api/-8.10/call/{Trả lời biểu mẫu},
-            harness/api/-8.75/call/{Nhận lần chạy},
-            api/harness/-9.40/result/{Ngữ cảnh kèm câu trả lời},
-            harness/llm/-10.05/call/{Ngữ cảnh và công cụ},
-            llm/harness/-10.70/result/{Lập lịch với câu trả lời},
-            harness/api/-11.35/call/{Gọi lập lịch},
-            api/solver/-12.00/call/{Giao tác vụ lập lịch},
-            solver/api/-13.65/result/{Phương án đã kiểm tra},
-            api/harness/-14.30/result/{Kết quả công cụ},
-            harness/llm/-14.95/call/{Phương án lịch trình},
-            llm/harness/-15.60/result/{Nội dung trả lời},
-            harness/api/-16.25/call/{Sự kiện trả lời},
-            api/member/-16.90/result/{Phản hồi qua giao diện}
-        } {
-            \coordinate (message-level) at (0,\messageY);
-            \draw[\kind] (\sender |- message-level) -- node[message] {\messageText}
-                (\receiver |- message-level);
-        }
-        \draw[call] (6.5,-12.55) -- (7.2,-12.55) -- (7.2,-12.95) -- (6.5,-12.95);
-        \node[font=\footnotesize, fill=white, anchor=east, inner xsep=2pt] at (6.4,-12.75) {Kiểm tra độc lập từng phương án};
-    \end{tikzpicture}
+    \includegraphics[width=\textwidth,height=0.88\textheight,keepaspectratio]{Pictures/sequence/luong-llm-bo-giai.png}
     \caption{Trình tự xử lý yêu cầu gợi ý lịch trình khi thành viên xác nhận tham số gợi ý}
     \label{fig:luong-llm-bo-giai}
 \end{figure}
