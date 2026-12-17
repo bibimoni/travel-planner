@@ -3,18 +3,18 @@
 
 \addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
 
-Backend và bộ giải ở Mục~\ref{sec:thiet-ke-mo-hinh-ai} được hiện thực lần lượt bằng Gin API và Rust worker. Mỗi yêu cầu hệ thống của thành viên tạo một \emph{lượt chạy} (run): từ lúc Harness nhận yêu cầu đến khi trợ lý trả lời xong hoặc dừng để chờ biểu mẫu. Câu trả lời cho một biểu mẫu tạo lượt chạy mới trên cùng yêu cầu.
+Backend và bộ giải ở Mục~\ref{sec:thiet-ke-mo-hinh-ai} được hiện thực lần lượt bằng Gin API và Rust worker. Mỗi yêu cầu hệ thống của thành viên tạo một \emph{lượt chạy} (run): từ lúc bộ điều phối nhận yêu cầu đến khi trợ lý trả lời xong hoặc dừng để chờ biểu mẫu. Câu trả lời cho một biểu mẫu tạo lượt chạy mới trên cùng yêu cầu.
 
 \subsubsubsection{Tiếp nhận và thực thi yêu cầu hệ thống}
-Gin API kiểm tra quyền truy cập chuyến đi, dựng ngữ cảnh và đưa lượt chạy vào hàng đợi Redis. Harness nhận lượt theo cơ chế ở Mục~\ref{sec:harness-luot-chay}: mỗi lần hỏi Gin API được giữ mở tối đa 25 giây, lần hỏi trống được lặp lại sau 1 giây, và một tiến trình Harness chạy song song tối đa 10 lượt. Lượt nhận được gồm ngữ cảnh, token riêng của lượt và hạn chót. Với mỗi lượt, Harness khởi động một tiến trình Pi 1.10.0 riêng ở chế độ RPC, không lưu phiên và không nạp công cụ dựng sẵn của Pi; tiến trình này kết thúc cùng lượt. Trong lúc chạy, Harness hỏi trạng thái lượt mỗi giây để dừng khi thành viên hủy yêu cầu.
+Gin API kiểm tra quyền truy cập chuyến đi, dựng ngữ cảnh và đưa lượt chạy vào hàng đợi Redis. Bộ điều phối nhận lượt theo cơ chế ở Mục~\ref{sec:harness-luot-chay}: mỗi lần hỏi Gin API được giữ mở tối đa 25 giây, lần hỏi trống được lặp lại sau 1 giây, và một tiến trình bộ điều phối chạy song song tối đa 10 lượt. Lượt nhận được gồm ngữ cảnh, token riêng của lượt và hạn chót. Với mỗi lượt, bộ điều phối khởi động một tiến trình Pi 1.10.0 riêng ở chế độ RPC, không lưu phiên và không nạp công cụ dựng sẵn của Pi; tiến trình này kết thúc cùng lượt. Trong lúc chạy, bộ điều phối hỏi trạng thái lượt mỗi giây để dừng khi thành viên hủy yêu cầu.
 
-Tên mô hình, các prompt, skill và giới hạn ở Bảng~\ref{tab:hien-thuc-gioi-han-ai} đều được nạp từ tệp cấu hình. Cách Harness ghép các tệp này thành một agent được trình bày ở Phụ lục~\ref{app:prompt-ai}. Môi trường phát triển nối Pi tới một máy chủ mô hình tương thích OpenAI qua tệp khai báo mô hình; đổi sang OpenRouter theo Mục~\ref{sec:quyet-dinh-mo-hinh} chỉ cần đổi tệp này.
+Tên mô hình, các prompt, skill và giới hạn ở Bảng~\ref{tab:hien-thuc-gioi-han-ai} đều được nạp từ tệp cấu hình. Cách bộ điều phối ghép các tệp này thành một agent được trình bày ở Phụ lục~\ref{app:prompt-ai}. Môi trường phát triển nối Pi tới một máy chủ mô hình tương thích OpenAI qua tệp khai báo mô hình; đổi sang OpenRouter theo Mục~\ref{sec:quyet-dinh-mo-hinh} chỉ cần đổi tệp này.
 
 Gin API ước lượng token theo cùng cách với Pi: số đơn vị mã UTF-16 chia cho 4, làm tròn lên. Theo cách này, phần ngữ cảnh cố định gồm prompt hệ thống, hai skill và định nghĩa ba công cụ chiếm khoảng 5\,200 token, còn một phương án 7 ngày chiếm khoảng 2\,800 đến 3\,700 token. Khi khởi động, Gin API kiểm tra thứ tự tăng dần của phần lịch sử giữ nguyên, ngưỡng tóm tắt và giới hạn ngữ cảnh đầu vào, kiểm tra giới hạn đầu vào vừa cửa sổ ngữ cảnh của từng mô hình đã khai báo, và kiểm tra ngân sách token mỗi lượt. Số liệu đo và căn cứ chọn từng giới hạn nằm ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
 
 \subsubsubsection{Chuyển sự kiện AG-UI và truyền phản hồi qua SSE}
 \label{sec:hien-thuc-agui-sse}
-Harness chuyển sự kiện RPC của Pi thành đối tượng AG-UI theo các kiểu của \texttt{@ag-ui/core} (Bảng~\ref{tab:hien-thuc-su-kien-agui}). Các sự kiện được gửi theo lô JSON về Gin API kèm token của lượt, giữ nguyên thứ tự phát sinh.
+Bộ điều phối chuyển sự kiện RPC của Pi thành đối tượng AG-UI theo các kiểu của \texttt{@ag-ui/core} (Bảng~\ref{tab:hien-thuc-su-kien-agui}). Các sự kiện được gửi theo lô JSON về Gin API kèm token của lượt, giữ nguyên thứ tự phát sinh.
 
 \begin{table}[htbp]
     \centering
@@ -57,7 +57,7 @@ Hai công cụ gọi Gin API dùng token của lượt chạy; Gin API xác đ�
 
 \subsubsubsection{Biểu mẫu do Gin API phát hành}
 \label{sec:hien-thuc-bieu-mau-gin}
-Khi \texttt{suggest\_itinerary} cần thành viên trả lời, Gin API tự dựng biểu mẫu và trả nó trong trường \texttt{form} của kết quả. Biểu mẫu \texttt{kind: "plan\_parameters"} chứa tham số gợi ý của từng thành viên kèm nguồn của mỗi giá trị, các ô chọn mức độ cho từng tác động của tình trạng, cùng cảnh báo và mâu thuẫn nếu có. Harness nhận ra kết quả có \texttt{form}, dừng phiên Pi ngay sau kết quả công cụ đó và kết thúc lượt bằng \texttt{RUN\_FINISHED}.
+Khi \texttt{suggest\_itinerary} cần thành viên trả lời, Gin API tự dựng biểu mẫu và trả nó trong trường \texttt{form} của kết quả. Biểu mẫu \texttt{kind: "plan\_parameters"} chứa tham số gợi ý của từng thành viên kèm nguồn của mỗi giá trị, các ô chọn mức độ cho từng tác động của tình trạng, cùng cảnh báo và mâu thuẫn nếu có. Bộ điều phối nhận ra kết quả có \texttt{form}, dừng phiên Pi ngay sau kết quả công cụ đó và kết thúc lượt bằng \texttt{RUN\_FINISHED}.
 
 Gin API giữ quyền sở hữu biểu mẫu qua ba quy tắc:
 \begin{itemize}
@@ -87,7 +87,7 @@ Hình~\ref{fig:hien-thuc-vong-lap-tool} minh họa các nhánh sau lần gọi k
         \node[stepbox] (fix) at (-5.3,0)
             {\textbf{Mô hình tự sửa}\\Sửa tham số điền sai hoặc suy ra \texttt{inferred}};
         \node[stepbox] (form) at (5.3,0)
-            {\textbf{Gin API gửi biểu mẫu}\\Harness dừng lượt hiện tại};
+            {\textbf{Gin API gửi biểu mẫu}\\Bộ điều phối dừng lượt hiện tại};
         \node[stepbox] (answer) at (5.3,-3.2)
             {\textbf{Lượt mới}\\Thành viên trả lời; Gin API đánh dấu đã trả lời};
         \node[stepbox] (solve) at (0,-3.2)
@@ -176,6 +176,6 @@ Ví dụ phản hồi \texttt{ready} ở chế độ kiểm tra, theo lược đ
 Ở chế độ lập lịch, Gin API kiểm tra lại tham số rồi dựng JSON theo lược đồ \texttt{spip-instance/1} với các khối \texttt{config} (ngân sách, khung ngày, số phương án \texttt{k\_alternatives}), \texttt{party} (thành viên và tác động của tình trạng), \texttt{places} (địa điểm ứng viên) và \texttt{travel} (di chuyển). Mô hình không thấy và không gửi khối nào trong số này: đầu vào của mô hình chỉ là các tham số của \texttt{suggest\_itinerary}. Gin API lưu đầu vào và bản ghi tác vụ vào PostgreSQL, rồi đưa công việc vào hàng đợi Redis. Rust worker chạy chèn tham lam hoặc ALNS theo cấu hình, tối đa 10 giây, và chỉ xuất phương án được bộ đánh giá chấp nhận. Gin API chờ kết quả tối đa 60 giây; quá thời hạn này, công cụ trả \texttt{error} thay vì kết luận không khả thi.
 
 \subsubsubsection{Dựng và rút gọn ngữ cảnh}
-Gin API lấy lịch sử yêu cầu hệ thống theo hội thoại và người gửi. Đầu mỗi lượt, Gin API thêm khối bối cảnh gồm ngày hôm nay theo giờ Việt Nam, khu vực lên lịch, ngày của chuyến đi và các phương án đã giữ. Khi ngữ cảnh vượt ngưỡng ở Bảng~\ref{tab:hien-thuc-gioi-han-ai}, Gin API tách các lượt cũ khỏi phần gần nhất. Harness gửi phần cũ cùng bản tóm tắt trước đó đến mô hình trong một lần gọi riêng, không cấp công cụ, và Gin API lưu bản tóm tắt mới. Chỉ ba lượt gần nhất giữ đủ kết quả công cụ; ở các lượt cũ hơn, một phương án chỉ còn mã, số ngày và tổng chi phí, còn chi tiết nằm trong PostgreSQL.
+Gin API lấy lịch sử yêu cầu hệ thống theo hội thoại và người gửi. Đầu mỗi lượt, Gin API thêm khối bối cảnh gồm ngày hôm nay theo giờ Việt Nam, khu vực lên lịch, ngày của chuyến đi và các phương án đã giữ. Khi ngữ cảnh vượt ngưỡng ở Bảng~\ref{tab:hien-thuc-gioi-han-ai}, Gin API tách các lượt cũ khỏi phần gần nhất. Bộ điều phối gửi phần cũ cùng bản tóm tắt trước đó đến mô hình trong một lần gọi riêng, không cấp công cụ, và Gin API lưu bản tóm tắt mới. Chỉ ba lượt gần nhất giữ đủ kết quả công cụ; ở các lượt cũ hơn, một phương án chỉ còn mã, số ngày và tổng chi phí, còn chi tiết nằm trong PostgreSQL.
 
 \addtocontents{toc}{\protect\setcounter{tocdepth}{\number\value{tocdepth}}}

@@ -181,7 +181,7 @@ PWA tốt hơn React Native ở mức dùng chung mã với web và ở chi phí
 \label{sec:gpcn-gin}
 
 \subparagraph{Giới thiệu}
-Go là ngôn ngữ lập trình biên dịch, kiểu tĩnh, có bộ gom rác~\cite{go-docs}. Go hỗ trợ xử lý đồng thời bằng goroutine~\cite{effective-go}. Gin là framework HTTP viết bằng Go. Gin cung cấp định tuyến, middleware và nhóm route. Gin liên kết dữ liệu JSON vào struct và kiểm tra dữ liệu bằng thẻ khai báo (binding tag)~\cite{gin-docs,gin-binding}. HarmoTrek dùng Gin cho Gin API. Gin API quản lý nhóm, hội thoại, tin nhắn và bình chọn. Gin API xác thực và phân quyền mọi yêu cầu. Gin API gọi Harness (Mục~\ref{sec:gpcn-harness}) và đẩy tác vụ nặng cho Rust worker qua hàng đợi Redis (Mục~\ref{sec:gpcn-redis}). Gin API truy cập PostgreSQL bằng thư viện pgx.
+Go là ngôn ngữ lập trình biên dịch, kiểu tĩnh, có bộ gom rác~\cite{go-docs}. Go hỗ trợ xử lý đồng thời bằng goroutine~\cite{effective-go}. Gin là framework HTTP viết bằng Go. Gin cung cấp định tuyến, middleware và nhóm route. Gin liên kết dữ liệu JSON vào struct và kiểm tra dữ liệu bằng thẻ khai báo (binding tag)~\cite{gin-docs,gin-binding}. HarmoTrek dùng Gin cho Gin API. Gin API quản lý nhóm, hội thoại, tin nhắn và bình chọn. Gin API xác thực và phân quyền mọi yêu cầu. Gin API gọi bộ điều phối (Mục~\ref{sec:gpcn-harness}) và đẩy tác vụ nặng cho Rust worker qua hàng đợi Redis (Mục~\ref{sec:gpcn-redis}). Gin API truy cập PostgreSQL bằng thư viện pgx.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -279,7 +279,7 @@ Người dùng đăng nhập bằng mật khẩu hoặc bằng Google. Đăng nh
 Chat nhóm cần đẩy tin nhắn tới mọi thành viên đang mở hội thoại. Chat gồm cả thao tác sửa, xóa, trả lời và đính kèm tệp. Phản hồi của trợ lý AI có tính chất khác: nội dung được sinh dần và gửi về từng đoạn. HarmoTrek dùng hai kênh cho hai nhu cầu này:
 \begin{itemize}
     \item \textbf{Chat giữa các thành viên dùng giao thức Matrix.} Matrix là giao thức nhắn tin có đặc tả mở~\cite{matrix-elements}. Máy khách giao tiếp với homeserver qua Client-Server API. API này gồm các API HTTP trao đổi đối tượng JSON. Máy khách nhận sự kiện mới bằng long-polling~\cite{matrix-client-server-api}. Gin API không tự hiện thực lớp chat. Gin API dùng một homeserver có sẵn~\cite{matrix-servers}. HarmoTrek dùng Synapse, homeserver mã nguồn mở do Element viết và duy trì~\cite{synapse-readme}. Gin API gọi API HTTP của Synapse để tạo phòng và quản lý thành viên. Khi người dùng đăng nhập lần đầu, Gin API tạo tài khoản Matrix tương ứng bằng Admin API của Synapse (\texttt{PUT /\_synapse/admin/v2/users/<user\_id>}). Sau đó Gin API lấy access token cho người dùng (\texttt{POST /\_synapse/admin/v1/users/<user\_id>/login}) và đặt thời hạn cho token bằng \texttt{valid\_until\_ms}~\cite{synapse-admin-users}. Admin API cần access token của quản trị viên máy chủ~\cite{synapse-admin-users}, nên chỉ Gin API giữ token này. HarmoTrek tắt federation bằng \texttt{federation\_domain\_whitelist} rỗng, cách mà tài liệu Synapse khuyến nghị~\cite{synapse-config}.
-    \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Tiến trình Pi nhận từng đoạn từ nhà cung cấp LLM, Harness gửi các đoạn này về Gin API, và Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
+    \item \textbf{Phản hồi của AI dùng Server-Sent Events (SSE).} SSE là kênh một chiều, từ máy chủ tới trình duyệt, trên HTTP~\cite{mdn-sse}. Chuẩn HTML đặc tả định dạng \texttt{text/event-stream}~\cite{whatwg-sse}. Các API mô hình ngôn ngữ cũng trả kết quả theo cách này. Ví dụ: API Messages của Anthropic dùng SSE khi đặt \texttt{stream: true}~\cite{anthropic-streaming}. Tiến trình Pi nhận từng đoạn từ nhà cung cấp LLM, bộ điều phối gửi các đoạn này về Gin API, và Gin API chuyển từng đoạn tới trình duyệt. Trạng thái của tác vụ bộ giải cũng đi qua kênh này.
 \end{itemize}
 Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE giữa các tiến trình (Mục~\ref{sec:gpcn-redis}). Kênh Matrix không cần bước này, vì homeserver tự phân phối sự kiện trong phòng.
 
@@ -302,7 +302,7 @@ Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE
 \subparagraph{Bảo mật và quyền đọc nội dung chat}
 Tin nhắn được mã hóa khi truyền bằng TLS giữa ứng dụng khách và Nginx (NFR-01). TLS 1.3 bảo vệ tính bí mật và toàn vẹn của dữ liệu truyền giữa hai bên, và xác thực máy chủ~\cite{rfc8446}. Synapse lưu tin nhắn trên máy chủ của HarmoTrek, và chỉ thành viên của phòng đọc được phòng đó (NFR-03). HarmoTrek không bật mã hóa đầu cuối (end-to-end encryption, E2EE) cho phòng chat. Matrix có E2EE cho phòng (Olm và Megolm)~\cite{matrix-olm,matrix-megolm}. Tuy vậy, với phòng E2EE, máy chủ không đọc được nội dung tin nhắn. Khi đó Gin API không đăng được tin nhắn hệ thống vào phòng (ví dụ kết quả bình chọn, phương án đã giữ, thông báo đã thanh toán xong), máy chủ không tìm kiếm được lịch sử, và trợ lý AI không đọc được ngữ cảnh của cuộc trò chuyện. Cái giá của lựa chọn này là người quản trị máy chủ có quyền truy cập cơ sở dữ liệu đọc được tin nhắn.
 
-Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan của phòng qua API của Synapse và đưa chúng vào ngữ cảnh gửi cho Harness. Gin API chỉ đọc phòng mà người gọi là thành viên.
+Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan của phòng qua API của Synapse và đưa chúng vào ngữ cảnh gửi cho bộ điều phối. Gin API chỉ đọc phòng mà người gọi là thành viên.
 
 \subparagraph{So sánh các hướng làm kênh thời gian thực}
 Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với WebSocket và Polling.
@@ -368,9 +368,7 @@ Agent harness là chương trình chạy vòng lặp giữa mô hình ngôn ng�
 
 HarmoTrek dùng mô hình ngôn ngữ để tiếp nhận yêu cầu bằng tiếng Việt, thu thập ràng buộc và điều phối việc gọi bộ giải. Với câu hỏi về chức năng, điều khoản hoặc quyền riêng tư của ứng dụng, mô hình đọc nội dung qua tool FAQ rồi trả lời kèm liên kết nguồn. Mô hình không sinh lịch trình và không quyết định tính khả thi. Tóm tắt đánh giá địa điểm và diễn giải thay đổi thuộc hướng phát triển ở Mục~\ref{sec:huong-phat-trien-ai}.
 
-Trong báo cáo, Harness là bộ điều phối do nhóm viết, còn Pi là agent harness chạy bên trong nó. Harness là một tiến trình Node.js chạy liên tục trong sandbox OpenShell. Vì OpenShell không cho phép kết nối từ ngoài vào sandbox, Harness chủ động xin lượt chạy từ Gin API và gửi các lô sự kiện AG-UI trở lại Gin API; Gin API không gọi vào Harness. Với mỗi lượt, Harness sinh một tiến trình Pi riêng ở chế độ RPC, không lưu phiên, và dừng tiến trình này khi lượt kết thúc. Tool của Pi là đường duy nhất để agent tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}).
-
-Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua chế độ RPC dưới dạng JSONL (mỗi dòng là một đối tượng JSON)~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm phát triển tự viết lớp chuyển này với kiểu dữ liệu của \texttt{@ag-ui/core}. Harness đăng các lô JSON lên Gin API; Gin API lưu sự kiện, phát chúng qua Redis pub/sub giữa các replica, rồi chuyển thành SSE cho trình duyệt ở Mục~\ref{sec:gpcn-thoi-gian-thuc}. Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
+Trong báo cáo, Harness là Pi. Pi chạy bên trong một chương trình Node.js do nhóm viết, gọi là bộ điều phối (Mục~\ref{sec:gpcn-dieu-phoi}). Tool của Pi là đường duy nhất để agent tác động tới hệ thống. Mỗi tool gọi vào Gin API bằng token có phạm vi hẹp. Gin API kiểm tra lược đồ của dữ liệu nhận về bằng thẻ \texttt{binding} (Mục~\ref{sec:gpcn-gin}). Pi hỗ trợ nhiều nhà cung cấp LLM~\cite{pi-providers}. HarmoTrek truy cập các mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Đổi nhà cung cấp là đổi cấu hình của Harness. Gin API không thay đổi.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -379,7 +377,7 @@ Harness chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao t
     \item \textbf{Quản lý ngữ cảnh.} Hiệu năng của mô hình giảm khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Pi lưu phiên thành cây JSONL và nén ngữ cảnh (compaction) khi dựng lại ngữ cảnh gửi cho mô hình~\cite{pi-sdk}.
     \item \textbf{Phát hiện lỗi và thử lại.} Pi phát sự kiện thử lại (retry) và phục hồi khi vượt giới hạn ngữ cảnh~\cite{pi-rpc}.
     \item \textbf{Một API cho nhiều nhà cung cấp.} Pi cung cấp một API chung cho nhiều nhà cung cấp LLM~\cite{pi-readme,pi-providers}.
-    \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. HarmoTrek chạy Harness và mọi tiến trình Pi do Harness sinh ra trong cùng một sandbox OpenShell (Mục~\ref{sec:gpcn-openshell}).
+    \item \textbf{Cô lập bằng sandbox.} Dữ liệu mà tool trả về có thể chứa chỉ dẫn độc hại, và chỉ dẫn này có thể chiếm quyền agent~\cite{greshake2023injection,debenedetti2024agentdojo}. Tài liệu Pi nêu rằng extension chạy cùng quyền hệ điều hành với tiến trình Pi~\cite{pi-extensions}. HarmoTrek chạy bộ điều phối và mọi tiến trình Pi do bộ điều phối sinh ra trong cùng một sandbox OpenShell (Mục~\ref{sec:gpcn-openshell}).
 \end{itemize}
 
 \subparagraph{So sánh với các phương án khác}
@@ -405,7 +403,7 @@ Bảng~\ref{tab:so-sanh-harness} so sánh Harness (Pi) với hai phương án. P
         \hline
         Tool gọi vào Gin API & \textbf{Hàm Go} trong Gin API & \textbf{Hàm TypeScript}, tự gắn token phạm vi hẹp~\cite{pi-extensions} & \textbf{Bị chặn mặc định}: SSRF proxy chặn địa chỉ nội bộ~\cite{dify-ssrf-defaults} \\
         \hline
-        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao Harness và các tiến trình Pi~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
+        Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao bộ điều phối và các tiến trình Pi~\cite{openshell} & \textbf{Nhiều container}~\cite{dify-compose} \\
         \hline
     \end{tabularx}
     \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
@@ -447,15 +445,21 @@ Nhóm phát triển dự kiến cài đặt cùng một việc, trích xuất r�
 \end{table}
 \FloatBarrier
 
+\paragraph{Bộ điều phối (Node.js)}
+\label{sec:gpcn-dieu-phoi}
 
-\subparagraph{Ngôn ngữ của Harness}
-Harness được viết bằng TypeScript trên Node.js chủ yếu vì Pi chạy trên Node.js. Lựa chọn này kéo theo ba lợi ích:
+Bộ điều phối (orchestrator) là chương trình do nhóm viết, bao quanh bộ điều phối. Đó là một tiến trình Node.js chạy liên tục trong sandbox OpenShell. Vì OpenShell không cho phép kết nối từ ngoài vào sandbox, bộ điều phối chủ động xin lượt chạy từ Gin API và gửi các lô sự kiện AG-UI trở lại Gin API; Gin API không gọi vào bộ điều phối. Với mỗi lượt, bộ điều phối sinh một tiến trình Pi riêng ở chế độ RPC, không lưu phiên, và dừng tiến trình này khi lượt kết thúc.
+
+Bộ điều phối chuyển sự kiện của Pi thành sự kiện AG-UI. AG-UI là giao thức mở, dựa trên sự kiện, nối agent với ứng dụng người dùng~\cite{agui-repo}. Pi phát sự kiện qua chế độ RPC dưới dạng JSONL (mỗi dòng là một đối tượng JSON)~\cite{pi-sdk,pi-rpc}. Pi không hỗ trợ AG-UI sẵn, nên nhóm phát triển tự viết lớp chuyển này với kiểu dữ liệu của \texttt{@ag-ui/core}. Bộ điều phối đăng các lô JSON lên Gin API; Gin API lưu sự kiện, phát chúng qua Redis pub/sub giữa các replica, rồi chuyển thành SSE cho trình duyệt ở Mục~\ref{sec:gpcn-thoi-gian-thuc}.
+
+\subparagraph{Lý do chọn Node.js}
+Bộ điều phối được viết bằng TypeScript trên Node.js chủ yếu vì Pi chạy trên Node.js. Lựa chọn này kéo theo ba lợi ích:
 \begin{itemize}
-    \item \textbf{Tool bắt buộc là module TypeScript.} Tool của Pi là extension được nạp vào chính tiến trình Pi~\cite{pi-extensions}. Dù Harness viết bằng ngôn ngữ nào, phần tool vẫn phải viết bằng TypeScript.
-    \item \textbf{Dùng lại thư viện của Pi.} Harness dùng thư viện của Pi để khởi động và giao tiếp với tiến trình Pi qua RPC, dùng kiểu sự kiện của Pi khi chuyển sang AG-UI, và dùng lớp gọi mô hình của Pi cho lượt tóm tắt ngữ cảnh, theo cùng tệp khai báo mô hình~\cite{pi-sdk,pi-rpc}. Kiểu dữ liệu AG-UI cũng có sẵn ở gói \texttt{@ag-ui/core}. Viết Harness bằng Python, Go hay Rust nghĩa là phải tự viết lại phía khách của giao thức RPC và một lớp gọi mô hình riêng, rồi giữ chúng khớp với từng phiên bản Pi.
-    \item \textbf{Một môi trường chạy trong sandbox.} Image của sandbox đã cần Node.js cho Pi. Viết Harness bằng ngôn ngữ khác sẽ thêm một môi trường chạy hoặc một tệp thực thi nữa vào sandbox.
+    \item \textbf{Tool bắt buộc là module TypeScript.} Tool của Pi là extension được nạp vào chính tiến trình Pi~\cite{pi-extensions}. Dù bộ điều phối viết bằng ngôn ngữ nào, phần tool vẫn phải viết bằng TypeScript.
+    \item \textbf{Dùng lại thư viện của Pi.} Bộ điều phối dùng thư viện của Pi để khởi động và giao tiếp với tiến trình Pi qua RPC, dùng kiểu sự kiện của Pi khi chuyển sang AG-UI, và dùng lớp gọi mô hình của Pi cho lượt tóm tắt ngữ cảnh, theo cùng tệp khai báo mô hình~\cite{pi-sdk,pi-rpc}. Kiểu dữ liệu AG-UI cũng có sẵn ở gói \texttt{@ag-ui/core}. Viết bộ điều phối bằng Python, Go hay Rust nghĩa là phải tự viết lại phía khách của giao thức RPC và một lớp gọi mô hình riêng, rồi giữ chúng khớp với từng phiên bản Pi.
+    \item \textbf{Một môi trường chạy trong sandbox.} Image của sandbox đã cần Node.js cho Pi. Viết bộ điều phối bằng ngôn ngữ khác sẽ thêm một môi trường chạy hoặc một tệp thực thi nữa vào sandbox.
 \end{itemize}
-Tốc độ không phải tiêu chí ở đây. Harness chủ yếu chờ mạng: chờ Gin API giao lượt, chờ mô hình trả lời và chờ công cụ. Việc tính toán nặng nằm ở bộ giải, vốn đã viết bằng Rust. Một vòng lặp sự kiện của Node.js đủ cho các lượt chạy song song của một Harness. Nếu sau này mỗi lượt có một sandbox riêng, bộ điều phối bên ngoài sandbox không còn phụ thuộc vào Pi và có thể viết bằng Go như Gin API.
+Tốc độ không phải tiêu chí ở đây. Bộ điều phối chủ yếu chờ mạng: chờ Gin API giao lượt, chờ mô hình trả lời và chờ công cụ. Việc tính toán nặng nằm ở bộ giải, vốn đã viết bằng Rust. Một vòng lặp sự kiện của Node.js đủ cho các lượt chạy song song của một bộ điều phối. Nếu sau này mỗi lượt có một sandbox riêng, bộ điều phối bên ngoài sandbox không còn phụ thuộc vào Pi và có thể viết bằng Go như Gin API.
 
 \paragraph{Nhà cung cấp LLM (OpenRouter)}
 \label{sec:gpcn-llm}
@@ -515,15 +519,15 @@ Sandbox là môi trường cô lập: chương trình chạy trong đó chỉ tr
 HarmoTrek dùng OpenShell phiên bản 0.1.12 vì bản 0.1.5 không có image gateway được công bố~\cite{openshell-release}. Phiên bản này vẫn dưới 1.0. HarmoTrek theo cách triển khai bằng Docker Compose trong mã nguồn OpenShell~\cite{openshell-compose}:
 \begin{itemize}
     \item \textbf{OpenShell gateway là một dịch vụ của Docker Compose.} Một dịch vụ khởi tạo chạy một lần để tạo khóa cho gateway~\cite{openshell-compose}.
-    \item \textbf{Gateway tạo một sandbox cho Harness.} Gateway dùng Docker socket của máy chủ để tạo container sandbox cạnh các container khác, không lồng bên trong, nên không cần chế độ \texttt{--privileged}. Container này do gateway quản lý, không khai báo trong tệp Compose~\cite{openshell-compose}. Bên trong sandbox, Harness (Node.js) là bộ điều phối: Harness sinh tối đa 10 tiến trình Pi cùng lúc, mỗi lượt chạy một tiến trình (Mục~\ref{sec:harness-luot-chay}). Gateway không tạo sandbox theo từng lượt.
-    \item \textbf{Chính sách mạng.} Chính sách áp dụng cho cả sandbox: Harness và các tiến trình Pi chỉ kết nối được tới nhà cung cấp LLM và tới Gin API. Không có kết nối nào từ ngoài vào sandbox, nên Harness tự xin lượt chạy từ Gin API.
+    \item \textbf{Gateway tạo một sandbox cho bộ điều phối.} Gateway dùng Docker socket của máy chủ để tạo container sandbox cạnh các container khác, không lồng bên trong, nên không cần chế độ \texttt{--privileged}. Container này do gateway quản lý, không khai báo trong tệp Compose~\cite{openshell-compose}. Bên trong sandbox, bộ điều phối (Node.js) sinh tối đa 10 tiến trình Pi cùng lúc, mỗi lượt chạy một tiến trình (Mục~\ref{sec:harness-luot-chay}). Gateway không tạo sandbox theo từng lượt.
+    \item \textbf{Chính sách mạng.} Chính sách áp dụng cho cả sandbox: bộ điều phối và các tiến trình Pi chỉ kết nối được tới nhà cung cấp LLM và tới Gin API. Không có kết nối nào từ ngoài vào sandbox, nên bộ điều phối tự xin lượt chạy từ Gin API.
 \end{itemize}
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Giới hạn thiệt hại khi agent bị chiếm quyền.} Nếu chỉ dẫn độc hại chiếm quyền một tiến trình Pi, tiến trình đó vẫn chỉ kết nối được tới hai địa chỉ trong chính sách~\cite{greshake2023injection,openshell}.
-    \item \textbf{Khóa nằm ngoài sandbox.} Harness và Pi không đọc được khóa API của nhà cung cấp LLM~\cite{openshell}.
-    \item \textbf{Chính sách khai báo rõ ràng.} Quyền của Harness nằm trong một tệp chính sách. Nhóm phát triển xem lại tệp này như mã nguồn~\cite{openshell}.
+    \item \textbf{Khóa nằm ngoài sandbox.} bộ điều phối và Pi không đọc được khóa API của nhà cung cấp LLM~\cite{openshell}.
+    \item \textbf{Chính sách khai báo rõ ràng.} Quyền của bộ điều phối nằm trong một tệp chính sách. Nhóm phát triển xem lại tệp này như mã nguồn~\cite{openshell}.
 \end{itemize}
 
 \subparagraph{Rủi ro còn lại}
@@ -731,19 +735,19 @@ Các tuyến của HarmoTrek cố định, nên không cần tự phát hiện d
 \subparagraph{Giới thiệu}
 Docker là nền tảng mở để phát triển, phân phối và chạy ứng dụng. Docker đóng gói ứng dụng và các thư viện của nó vào một container, tức một môi trường cô lập một phần (loosely isolated)~\cite{docker-overview}. Docker Compose là công cụ định nghĩa và chạy ứng dụng gồm nhiều container. Một tệp YAML khai báo các dịch vụ, mạng và volume. Một lệnh tạo và khởi động toàn bộ dịch vụ~\cite{docker-compose}.
 
-HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Nginx, máy chủ Next.js, Gin API, Rust worker, OpenShell gateway, Synapse, PostgreSQL, Redis, SeaweedFS và bộ Grafana. Container sandbox của Harness do OpenShell gateway tạo, không khai báo trong tệp Compose (Mục~\ref{sec:gpcn-openshell}). Docker Compose chạy toàn bộ trên một máy. Sentry là dịch vụ bên ngoài (Mục~\ref{sec:gpcn-sentry}).
+HarmoTrek đóng gói từng thành phần phía máy chủ thành một container: Nginx, máy chủ Next.js, Gin API, Rust worker, OpenShell gateway, Synapse, PostgreSQL, Redis, SeaweedFS và bộ Grafana. Container sandbox của bộ điều phối do OpenShell gateway tạo, không khai báo trong tệp Compose (Mục~\ref{sec:gpcn-openshell}). Docker Compose chạy toàn bộ trên một máy. Sentry là dịch vụ bên ngoài (Mục~\ref{sec:gpcn-sentry}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
     \item \textbf{Cùng môi trường ở mọi nơi.} Compose chạy ở môi trường phát triển, kiểm thử và triển khai~\cite{docker-compose}.
     \item \textbf{Một lệnh khởi động cả hệ thống.} Thành viên mới chạy một lệnh để có đủ dịch vụ~\cite{docker-compose}.
-    \item \textbf{Mỗi thành phần một container.} Gin API, Rust worker và Harness dùng ba ngôn ngữ khác nhau. Mỗi container chứa phần cài đặt riêng của thành phần đó~\cite{docker-overview}.
+    \item \textbf{Mỗi thành phần một container.} Gin API, Rust worker và bộ điều phối dùng ba ngôn ngữ khác nhau. Mỗi container chứa phần cài đặt riêng của thành phần đó~\cite{docker-overview}.
 \end{itemize}
 
 \subparagraph{Hạn chế}
 \begin{itemize}
     \item \textbf{Một máy là một điểm lỗi duy nhất.} Mọi container chạy trên cùng một máy chủ. Máy chủ dừng thì toàn bộ hệ thống dừng.
-    \item \textbf{Cô lập chỉ một phần.} Container chỉ cô lập một phần~\cite{docker-overview}. Vì vậy Harness chạy trong sandbox của OpenShell thay vì một container thông thường (Mục~\ref{sec:gpcn-openshell}).
+    \item \textbf{Cô lập chỉ một phần.} Container chỉ cô lập một phần~\cite{docker-overview}. Vì vậy bộ điều phối chạy trong sandbox của OpenShell thay vì một container thông thường (Mục~\ref{sec:gpcn-openshell}).
 \end{itemize}
 
 \paragraph{Sentry}
@@ -754,7 +758,7 @@ Sentry là nền tảng giám sát ứng dụng. Sentry thu thập lỗi, log, t
 
 Một ứng dụng gửi rất nhiều sự kiện tới Sentry. Sentry gom các sự kiện giống nhau thành một \emph{issue}, dựa trên \emph{fingerprint} của sự kiện. Một issue là một lỗi hoặc một vấn đề của ứng dụng. Nhờ đó nhà phát triển thấy lỗi xảy ra bao nhiêu lần và ảnh hưởng bao nhiêu người dùng~\cite{sentry-issues,sentry-grouping}.
 
-HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. System Admin xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry nhận cả lỗi lẫn trace của ba thành phần này. Harness không gắn SDK Sentry; lỗi của Harness đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
+HarmoTrek gắn SDK Sentry vào Next.js, Gin API và Rust worker. Khi một thành phần gặp lỗi, SDK gửi sự kiện lỗi tới Sentry. System Admin xem lỗi của cả ba thành phần ở một nơi (UC-10-0005). HarmoTrek dùng Sentry dạng dịch vụ do Sentry vận hành (sentry.io). Sentry nhận cả lỗi lẫn trace của ba thành phần này. Bộ điều phối không gắn SDK Sentry; lỗi của bộ điều phối đi theo log tới Alloy. Vì dữ liệu lỗi rời khỏi máy chủ của HarmoTrek, HarmoTrek không bật bản ghi phiên (Session Replay), và lọc dữ liệu cá nhân trong hàm \texttt{beforeSend} của SDK trước khi gửi~\cite{sentry-nextjs-options}.
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -899,7 +903,7 @@ Trước khi tích hợp một nguồn, nhóm rà soát điều kiện cấp ph�
 \subsubsection{Thiết kế kiến trúc hệ thống}
 \label{sec:thiet-ke-kien-truc}
 
-Hệ thống HarmoTrek gồm chín thành phần: ứng dụng khách, máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} trình bày các thành phần này, công nghệ của từng thành phần và các kết nối giữa chúng. Toàn bộ thành phần phía máy chủ được Docker đóng gói thành image và chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}). Ngoài ra, hệ thống dùng ba dịch vụ bên ngoài là Google, OpenRouter và Sentry. Tên các nhóm thành phần trong hình được giữ bằng tiếng Anh, ví dụ Client, Data storage và Monitoring.
+Hệ thống HarmoTrek gồm chín thành phần: ứng dụng khách, máy chủ Next.js, Nginx, Gin API, Rust worker, bộ điều phối, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} trình bày các thành phần này, công nghệ của từng thành phần và các kết nối giữa chúng. Toàn bộ thành phần phía máy chủ được Docker đóng gói thành image và chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}). Ngoài ra, hệ thống dùng ba dịch vụ bên ngoài là Google, OpenRouter và Sentry. Tên các nhóm thành phần trong hình được giữ bằng tiếng Anh, ví dụ Client, Data storage và Monitoring.
 
 \begin{figure}[H]
     \centering
@@ -915,14 +919,14 @@ Các thành phần trong kiến trúc hệ thống gồm:
     \item \textbf{Máy chủ Next.js.} Máy chủ này chạy bằng lệnh \texttt{next start} và dựng các trang web của ứng dụng (Mục~\ref{sec:gpcn-nextjs}). Khi cần dữ liệu, máy chủ Next.js gọi Gin API qua HTTP.
     \item \textbf{Gin API.} Gin API là máy chủ ứng dụng viết bằng Go và Gin, cung cấp REST API và kênh SSE cho ứng dụng khách (Mục~\ref{sec:gpcn-gin}). Thành phần này là bên duy nhất cấp JWT và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu nghiệp vụ trong PostgreSQL, lưu tệp trong SeaweedFS và đẩy tác vụ nặng vào Hàng đợi Redis.
     \item \textbf{Rust worker.} Rust worker lấy tác vụ từ Hàng đợi Redis, chạy bộ giải và bộ kiểm tra, rồi ghi kết quả trở lại (Mục~\ref{sec:gpcn-rust}). Thành phần này không gọi mô hình ngôn ngữ.
-    \item \textbf{Harness và Pi.} Harness là bộ điều phối viết bằng Node.js, chạy liên tục trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}). Harness xin lượt chạy từ Gin API, rồi với mỗi lượt sinh một tiến trình Pi ngay trong sandbox đó, tối đa mười tiến trình cùng lúc. Pi là agent harness chạy vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react,pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness gửi sự kiện AG-UI về Gin API; tiến trình Pi gọi mô hình qua OpenRouter và gọi công cụ của Gin API bằng token của lượt. Sandbox chỉ cho kết nối tới OpenRouter và Gin API.
+    \item \textbf{Bộ điều phối và Harness (Pi).} Bộ điều phối là chương trình viết bằng Node.js, chạy liên tục trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-dieu-phoi}). Bộ điều phối xin lượt chạy từ Gin API, rồi với mỗi lượt sinh một tiến trình Pi ngay trong sandbox đó, tối đa mười tiến trình cùng lúc. Pi là Harness: chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react,pi-readme} (Mục~\ref{sec:gpcn-harness}). Bộ điều phối gửi sự kiện AG-UI về Gin API; tiến trình Pi gọi mô hình qua OpenRouter và gọi công cụ của Gin API bằng token của lượt. Sandbox chỉ cho kết nối tới OpenRouter và Gin API.
     \item \textbf{Synapse.} Synapse là Matrix homeserver chuyển tin nhắn chat giữa các thành viên (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Synapse lưu dữ liệu trong cơ sở dữ liệu PostgreSQL riêng (Homeserver DB). Gin API gọi Synapse qua Admin API của Synapse.
     \item \textbf{Kho dữ liệu (Data storage).} Nhóm này gồm PostgreSQL cho dữ liệu nghiệp vụ, Redis cho hàng đợi, pub/sub và bộ nhớ đệm, và SeaweedFS cho lưu trữ đối tượng theo S3 API (Mục~\ref{sec:gpcn-csdl} và Mục~\ref{sec:gpcn-luu-tru}).
     \item \textbf{Bộ Grafana (Monitoring).} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Grafana truy vấn hai kho này để hiển thị dashboard và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
     \item \textbf{Dịch vụ bên ngoài.} Google cung cấp đăng nhập qua OpenID Connect (Mục~\ref{sec:gpcn-xac-thuc}), và OpenRouter là nhà cung cấp LLM của HarmoTrek (Mục~\ref{sec:gpcn-llm}). Bên cạnh đó, Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}).
 \end{itemize}
 
-Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với một yêu cầu cần AI, Gin API đưa run vào hàng đợi Redis, còn Harness chủ động xin run từ Gin API và sinh một tiến trình Pi cho run đó. Harness gọi mô hình ngôn ngữ qua OpenRouter và gọi công cụ của Gin API bằng token của riêng run đó. Các sự kiện AG-UI được đăng về Gin API theo lô JSON, rồi Gin API chuyển chúng tới trình duyệt qua SSE.
+Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với một yêu cầu cần AI, Gin API đưa run vào hàng đợi Redis, còn bộ điều phối chủ động xin run từ Gin API và sinh một tiến trình Pi cho run đó. Pi gọi mô hình ngôn ngữ qua OpenRouter và gọi công cụ của Gin API bằng token của riêng run đó. Các sự kiện AG-UI được đăng về Gin API theo lô JSON, rồi Gin API chuyển chúng tới trình duyệt qua SSE.
 \newpage
 
 \subsubsection{Thiết kế sitemap}
@@ -1238,7 +1242,7 @@ Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-5.png}
-    \caption{Endpoint chuyến đi, phương án lịch trình, yêu cầu hệ thống, kiểm tra trạng thái và Harness}
+    \caption{Endpoint chuyến đi, phương án lịch trình, yêu cầu hệ thống, kiểm tra trạng thái và bộ điều phối}
     \label{fig:thiet-ke-api-swagger-lich-trinh}
 \end{figure}
 \FloatBarrier

@@ -4,7 +4,7 @@
 Phụ lục mô tả cách nhóm phát triển tạo AI Agent của HarmoTrek: các tệp cấu hình, cách tổ chức chỉ dẫn và cách kiểm tra hành vi. Phụ lục không chép toàn văn các prompt. Toàn văn nằm trong thư mục \path{workspace/config/harness/} của mã nguồn và thay đổi theo từng lần điều chỉnh.
 
 \subsection{Thành phần cấu hình của agent}
-AI Agent không phải một chương trình riêng mà là một tiến trình Pi được Harness khởi tạo cho từng lượt chạy. Bảng~\ref{tab:phu-luc-tep-agent} liệt kê các tệp quyết định hành vi của tiến trình này.
+AI Agent không phải một chương trình riêng mà là một tiến trình Pi được bộ điều phối khởi tạo cho từng lượt chạy. Bảng~\ref{tab:phu-luc-tep-agent} liệt kê các tệp quyết định hành vi của tiến trình này.
 
 \begin{table}[htbp]
     \centering
@@ -34,7 +34,7 @@ AI Agent không phải một chương trình riêng mà là một tiến trình 
 \end{table}
 \FloatBarrier
 
-Harness khởi động Pi với các cờ tắt mọi nguồn chỉ dẫn và công cụ mặc định: không lưu phiên, không đọc tệp ngữ cảnh trong thư mục làm việc, không nạp extension, MCP, skill hay công cụ dựng sẵn nào ngoài những gì được liệt kê. Sau đó Harness chỉ định đúng một extension, hai skill và một prompt hệ thống. Nhờ vậy, agent chỉ thấy ba công cụ của HarmoTrek và không đọc hay ghi được tệp trong sandbox. Token của lượt chạy, địa chỉ Gin API và các giới hạn được truyền qua biến môi trường của tiến trình, nên mô hình không thấy token.
+Bộ điều phối khởi động Pi với các cờ tắt mọi nguồn chỉ dẫn và công cụ mặc định: không lưu phiên, không đọc tệp ngữ cảnh trong thư mục làm việc, không nạp extension, MCP, skill hay công cụ dựng sẵn nào ngoài những gì được liệt kê. Sau đó bộ điều phối chỉ định đúng một extension, hai skill và một prompt hệ thống. Nhờ vậy, agent chỉ thấy ba công cụ của HarmoTrek và không đọc hay ghi được tệp trong sandbox. Token của lượt chạy, địa chỉ Gin API và các giới hạn được truyền qua biến môi trường của tiến trình, nên mô hình không thấy token.
 
 \subsection{Cấu trúc prompt hệ thống}
 Prompt hệ thống viết bằng tiếng Việt và chia thành các khối có thẻ XML, mỗi khối trả lời một câu hỏi mà mô hình gặp trong lượt chạy. Bảng~\ref{tab:phu-luc-khoi-prompt} liệt kê các khối theo thứ tự xuất hiện.
@@ -82,7 +82,7 @@ Lượt kiểm tra đầu: \texttt{\{"check": true, "days": 2, "start\_date": "2
 \subsection{Skill theo tác vụ}
 Mỗi skill là một tệp Markdown có phần khai báo \texttt{name} và \texttt{description}, theo sau là chỉ dẫn chi tiết. Phần mô tả cho Pi biết khi nào skill liên quan. Skill \texttt{suggest-itinerary} là danh sách ánh xạ từ trạng thái trả về sang hành động: kết quả có \texttt{form} thì dừng và không hỏi lại, \texttt{invalid} ở phần suy diễn thì tự sửa, \texttt{ready} thì gọi lập lịch với đúng \texttt{input} đã chuẩn hóa. Skill \texttt{faq} yêu cầu chỉ trả lời từ các mục do công cụ trả về và kèm liên kết của mục đó.
 
-Skill lặp lại một phần quy trình trong prompt hệ thống ở dạng danh sách ngắn theo trạng thái. Khi sửa hành vi, nhóm sửa cả hai nơi và để kiểm thử của Harness phát hiện chỗ lệch giữa chúng.
+Skill lặp lại một phần quy trình trong prompt hệ thống ở dạng danh sách ngắn theo trạng thái. Khi sửa hành vi, nhóm sửa cả hai nơi và để kiểm thử của bộ điều phối phát hiện chỗ lệch giữa chúng.
 
 \subsection{Prompt tóm tắt ngữ cảnh}
 Prompt tóm tắt yêu cầu mô hình chỉ xuất bản tóm tắt, không tiếp tục hội thoại. Nếu có bản tóm tắt trước, mô hình giữ thông tin còn đúng, thêm thông tin mới và thay giá trị đã bị thành viên sửa. Con số, tên địa điểm, mã phương án và mã câu hỏi đang mở được giữ nguyên văn; kết quả công cụ chỉ còn kết luận. Bản tóm tắt theo một mẫu sáu mục cố định: mục tiêu, thông tin đã biết, sở thích và ràng buộc, đã làm, đang chờ và bước tiếp theo.
@@ -90,8 +90,8 @@ Prompt tóm tắt yêu cầu mô hình chỉ xuất bản tóm tắt, không ti�
 \subsection{Kiểm tra hành vi của agent}
 Hành vi của agent được kiểm tra ở ba mức:
 \begin{itemize}
-    \item \textbf{Kiểm thử đơn vị của Harness:} Các kiểm thử đọc prompt và skill để bảo đảm các quy tắc chính vẫn còn, ví dụ quy tắc Gin API tự gửi biểu mẫu. Các kiểm thử khác kiểm tra lược đồ công cụ và cách lượt kết thúc khi kết quả có biểu mẫu.
-    \item \textbf{Kiểm thử đầu cuối của Gin API:} Các kiểm thử giả lập sự kiện của Harness để kiểm tra biểu mẫu được lưu đúng nguyên văn, chỉ một câu hỏi đang chờ và chỉ lượt trả lời biểu mẫu mới gửi tác vụ cho bộ giải.
+    \item \textbf{Kiểm thử đơn vị của bộ điều phối:} Các kiểm thử đọc prompt và skill để bảo đảm các quy tắc chính vẫn còn, ví dụ quy tắc Gin API tự gửi biểu mẫu. Các kiểm thử khác kiểm tra lược đồ công cụ và cách lượt kết thúc khi kết quả có biểu mẫu.
+    \item \textbf{Kiểm thử đầu cuối của Gin API:} Các kiểm thử giả lập sự kiện của bộ điều phối để kiểm tra biểu mẫu được lưu đúng nguyên văn, chỉ một câu hỏi đang chờ và chỉ lượt trả lời biểu mẫu mới gửi tác vụ cho bộ giải.
     \item \textbf{Đánh giá với mô hình thật:} Script \path{tools/assistant-eval.py} gửi tám yêu cầu tự nhiên, không nhắc tên công cụ, qua toàn bộ hệ thống đang chạy. Script kiểm tra lần kiểm tra đầu tiên mang đúng điều người gửi đã nói, trợ lý không hỏi lại điều đã nói và lượt cuối có phương án từ bộ giải.
 \end{itemize}
 
@@ -118,4 +118,4 @@ Harness gửi lại ngữ cảnh ở mỗi lần gọi mô hình, nên tổng to
 Lượt có ghi chú tình trạng cần nhiều lần kiểm tra: kiểm tra đầu, suy diễn rồi kiểm tra lại, và có thể sửa lỗi suy diễn thêm vài lần trước khi Gin API trả biểu mẫu. Giới hạn 20 lần chừa chỗ cho các lần sửa này, đồng thời chặn vòng lặp gọi công cụ khi ngữ cảnh còn ngắn. Biểu mẫu tham số gợi ý chứa mọi tham số của từng thành viên, ghi chú của họ và một ô chọn mức độ cho mỗi tác động của tình trạng, nên một nhóm nhiều thành viên cần tới vài chục câu hỏi trong một biểu mẫu.
 
 \paragraph{Thời gian của một lượt (300 giây)}
-Rust worker giới hạn thời gian chạy bộ giải ở 10 giây (\texttt{time\_limit\_s}), còn Gin API chờ kết quả tối đa 60 giây để tính cả thời gian xếp hàng. Mỗi lời gọi HTTP của công cụ có hạn 70 giây, dài hơn thời gian chờ bộ giải và 25 giây của một lần chờ nhận lượt. Phần còn lại của lượt sau một lần chờ bộ giải là 240 giây, tương đương khoảng 11 giây cho mỗi lần gọi mô hình nếu lượt dùng hết 20 lần gọi công cụ. Gin API chờ một lượt tối đa 310 giây; hàng đợi giữ lượt cho Harness đã nhận và token của lượt cùng có hiệu lực 330 giây, nên lượt không bị giao cho Harness thứ hai và công cụ không chạy với token đã hết hạn.
+Rust worker giới hạn thời gian chạy bộ giải ở 10 giây (\texttt{time\_limit\_s}), còn Gin API chờ kết quả tối đa 60 giây để tính cả thời gian xếp hàng. Mỗi lời gọi HTTP của công cụ có hạn 70 giây, dài hơn thời gian chờ bộ giải và 25 giây của một lần chờ nhận lượt. Phần còn lại của lượt sau một lần chờ bộ giải là 240 giây, tương đương khoảng 11 giây cho mỗi lần gọi mô hình nếu lượt dùng hết 20 lần gọi công cụ. Gin API chờ một lượt tối đa 310 giây; hàng đợi giữ lượt cho bộ điều phối đã nhận và token của lượt cùng có hiệu lực 330 giây, nên lượt không bị giao cho bộ điều phối thứ hai và công cụ không chạy với token đã hết hạn.
