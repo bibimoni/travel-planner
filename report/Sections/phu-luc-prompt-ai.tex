@@ -4,7 +4,7 @@
 Phụ lục mô tả cách nhóm phát triển tạo AI Agent của HarmoTrek: các tệp cấu hình, cách tổ chức chỉ dẫn và cách kiểm tra hành vi. Phụ lục không chép toàn văn các prompt. Toàn văn nằm trong thư mục \path{workspace/config/harness/} của mã nguồn và thay đổi theo từng lần điều chỉnh.
 
 \subsection{Thành phần cấu hình của agent}
-AI Agent không phải một chương trình riêng mà là một tiến trình Pi được bộ điều phối khởi tạo cho từng lượt chạy. Bảng~\ref{tab:phu-luc-tep-agent} liệt kê các tệp quyết định hành vi của tiến trình này.
+AI Agent không phải một chương trình riêng mà là một tiến trình Pi được bộ điều phối khởi tạo cho từng lần chạy. Bảng~\ref{tab:phu-luc-tep-agent} liệt kê các tệp quyết định hành vi của tiến trình này.
 
 \begin{table}[htbp]
     \centering
@@ -16,7 +16,7 @@ AI Agent không phải một chương trình riêng mà là một tiến trình 
         \hline
         \textbf{Tệp} & \textbf{Vai trò} \\
         \hline
-        \path{config/harness/config.yaml} & Đường dẫn tới các tệp bên dưới, tên mô hình và nhà cung cấp, giới hạn của lượt chạy và số câu hỏi tối đa của biểu mẫu. \\
+        \path{config/harness/config.yaml} & Đường dẫn tới các tệp bên dưới, tên mô hình và nhà cung cấp, giới hạn của lần chạy và số câu hỏi tối đa của biểu mẫu. \\
         \hline
         \path{config/harness/SYSTEM.md} & Prompt hệ thống, thay hoàn toàn prompt mặc định của Pi. \\
         \hline
@@ -34,10 +34,10 @@ AI Agent không phải một chương trình riêng mà là một tiến trình 
 \end{table}
 \FloatBarrier
 
-Bộ điều phối khởi động Pi với các cờ tắt mọi nguồn chỉ dẫn và công cụ mặc định: không lưu phiên, không đọc tệp ngữ cảnh trong thư mục làm việc, không nạp extension, MCP, skill hay công cụ dựng sẵn nào ngoài những gì được liệt kê. Sau đó bộ điều phối chỉ định đúng một extension, hai skill và một prompt hệ thống. Nhờ vậy, agent chỉ thấy ba công cụ của HarmoTrek và không đọc hay ghi được tệp trong sandbox. Token của lượt chạy, địa chỉ Gin API và các giới hạn được truyền qua biến môi trường của tiến trình, nên mô hình không thấy token.
+Bộ điều phối khởi động Pi với các cờ tắt mọi nguồn chỉ dẫn và công cụ mặc định: không lưu phiên, không đọc tệp ngữ cảnh trong thư mục làm việc, không nạp extension, MCP, skill hay công cụ dựng sẵn nào ngoài những gì được liệt kê. Sau đó bộ điều phối chỉ định đúng một extension, hai skill và một prompt hệ thống. Nhờ vậy, agent chỉ thấy ba công cụ của HarmoTrek và không đọc hay ghi được tệp trong sandbox. Token của lần chạy, địa chỉ Gin API và các giới hạn được truyền qua biến môi trường của tiến trình, nên mô hình không thấy token.
 
 \subsection{Cấu trúc prompt hệ thống}
-Prompt hệ thống viết bằng tiếng Việt và chia thành các khối có thẻ XML, mỗi khối trả lời một câu hỏi mà mô hình gặp trong lượt chạy. Bảng~\ref{tab:phu-luc-khoi-prompt} liệt kê các khối theo thứ tự xuất hiện.
+Prompt hệ thống viết bằng tiếng Việt và chia thành các khối có thẻ XML, mỗi khối trả lời một câu hỏi mà mô hình gặp trong lần chạy. Bảng~\ref{tab:phu-luc-khoi-prompt} liệt kê các khối theo thứ tự xuất hiện.
 
 \begin{table}[htbp]
     \centering
@@ -76,7 +76,7 @@ Ba nguyên tắc chi phối cách viết các khối trên. Thứ nhất, quyế
 \begin{quote}
 \small\raggedright
 Thành viên: ``Cuối tuần này đi dạo phố cổ 2 ngày nha, tầm 2 triệu thôi''\par
-Lượt kiểm tra đầu: \texttt{\{"check": true, "days": 2, "start\_date": "2026-12-19", "budget\_vnd": 2000000\}} --- ``phố cổ'' là bối cảnh, không phải \texttt{must\_visit}.
+Lần chạy kiểm tra đầu: \texttt{\{"check": true, "days": 2, "start\_date": "2026-12-19", "budget\_vnd": 2000000\}} --- ``phố cổ'' là bối cảnh, không phải \texttt{must\_visit}.
 \end{quote}
 
 \subsection{Skill theo tác vụ}
@@ -90,9 +90,9 @@ Prompt tóm tắt yêu cầu mô hình chỉ xuất bản tóm tắt, không ti�
 \subsection{Kiểm tra hành vi của agent}
 Hành vi của agent được kiểm tra ở ba mức:
 \begin{itemize}
-    \item \textbf{Kiểm thử đơn vị của bộ điều phối:} Các kiểm thử đọc prompt và skill để bảo đảm các quy tắc chính vẫn còn, ví dụ quy tắc Gin API tự gửi biểu mẫu. Các kiểm thử khác kiểm tra lược đồ công cụ và cách lượt kết thúc khi kết quả có biểu mẫu.
-    \item \textbf{Kiểm thử đầu cuối của Gin API:} Các kiểm thử giả lập sự kiện của bộ điều phối để kiểm tra biểu mẫu được lưu đúng nguyên văn, chỉ một câu hỏi đang chờ và chỉ lượt trả lời biểu mẫu mới gửi tác vụ cho bộ giải.
-    \item \textbf{Đánh giá với mô hình thật:} Script \path{tools/assistant-eval.py} gửi tám yêu cầu tự nhiên, không nhắc tên công cụ, qua toàn bộ hệ thống đang chạy. Script kiểm tra lần kiểm tra đầu tiên mang đúng điều người gửi đã nói, trợ lý không hỏi lại điều đã nói và lượt cuối có phương án từ bộ giải.
+    \item \textbf{Kiểm thử đơn vị của bộ điều phối:} Các kiểm thử đọc prompt và skill để bảo đảm các quy tắc chính vẫn còn, ví dụ quy tắc Gin API tự gửi biểu mẫu. Các kiểm thử khác kiểm tra lược đồ công cụ và cách lần chạy kết thúc khi kết quả có biểu mẫu.
+    \item \textbf{Kiểm thử đầu cuối của Gin API:} Các kiểm thử giả lập sự kiện của bộ điều phối để kiểm tra biểu mẫu được lưu đúng nguyên văn, chỉ một câu hỏi đang chờ và chỉ lần chạy trả lời biểu mẫu mới gửi tác vụ cho bộ giải.
+    \item \textbf{Đánh giá với mô hình thật:} Script \path{tools/assistant-eval.py} gửi tám yêu cầu tự nhiên, không nhắc tên công cụ, qua toàn bộ hệ thống đang chạy. Script kiểm tra lần kiểm tra đầu tiên mang đúng điều người gửi đã nói, trợ lý không hỏi lại điều đã nói và lần chạy cuối có phương án từ bộ giải.
 \end{itemize}
 
 \subsection{Căn cứ chọn giới hạn xử lý}
@@ -103,19 +103,19 @@ Mục này giải thích các giá trị ở Bảng~\ref{tab:hien-thuc-gioi-han-
 Prompt hệ thống chiếm khoảng 2\,200 token, hai skill khoảng 1\,150 token và định nghĩa ba công cụ khoảng 1\,900 token, tổng cộng khoảng 5\,200 token. Khối bối cảnh của chuyến đi thường dưới 200 token. Kết quả lập lịch thành công chiếm nhiều token hơn các khối trên: với chuyến đi tối đa 7 ngày theo \texttt{max\_days}, một phương án có 6 điểm ghé mỗi ngày chiếm khoảng 2\,800 token, còn phương án có 8 điểm ghé mỗi ngày chiếm khoảng 3\,700 token. Một lần gọi có thể trả tới 3 phương án theo \texttt{max\_plan\_count}.
 
 \paragraph{Phần lịch sử gần nhất giữ nguyên (8\,000 token)}
-Khi tóm tắt, Gin API giữ nguyên từng lượt để lời gọi công cụ đi cùng kết quả, cộng dần từ lượt mới nhất đến khi đạt 8\,000 token. Khi thành viên muốn chỉnh một ngày, mô hình cần đọc lại phương án vừa trả. Hai kết quả một phương án liên tiếp chiếm khoảng $2 \times 3\,700 = 7\,400$ token, nên mốc 8\,000 token chừa thêm chỗ cho phần văn bản của hai lượt. Với $k$ phương án mỗi lần gọi, hai kết quả cần khoảng $2 \times k \times 3\,700$ token, và phần vượt mốc được giữ đến hết lượt đang cộng.
+Khi tóm tắt, Gin API giữ nguyên từng lần chạy để lời gọi công cụ đi cùng kết quả, cộng dần từ lần chạy mới nhất đến khi đạt 8\,000 token. Khi thành viên muốn chỉnh một ngày, mô hình cần đọc lại phương án vừa trả. Hai kết quả một phương án liên tiếp chiếm khoảng $2 \times 3\,700 = 7\,400$ token, nên mốc 8\,000 token chừa thêm chỗ cho phần văn bản của hai lần chạy. Với $k$ phương án mỗi lần gọi, hai kết quả cần khoảng $2 \times k \times 3\,700$ token, và phần vượt mốc được giữ đến hết lần chạy đang cộng.
 
 \paragraph{Độ dài bản tóm tắt và ngưỡng bắt đầu tóm tắt}
-Phần cố định, bản tóm tắt tối đa và lịch sử gần nhất chiếm khoảng $5\,200 + 4\,096 + 8\,000 \approx 17\,300$ token, hoặc khoảng 21\,000 token nếu lịch sử giữ thêm một phương án. Ngưỡng 32\,000 token chừa khoảng 11\,000 token cho hội thoại phát triển trước khi phải tóm tắt. Nhóm cũng tính đến kết quả nghiên cứu cho thấy mô hình xử lý kém hơn khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Để hiệu chỉnh ngưỡng, nhóm dự kiến chạy lại cùng bộ hội thoại nhiều lượt ở các ngưỡng khác nhau, ghi độ dài ngữ cảnh, số lần tóm tắt, chi phí token, độ trễ và khả năng giữ đúng ràng buộc đã nêu.
+Phần cố định, bản tóm tắt tối đa và lịch sử gần nhất chiếm khoảng $5\,200 + 4\,096 + 8\,000 \approx 17\,300$ token, hoặc khoảng 21\,000 token nếu lịch sử giữ thêm một phương án. Ngưỡng 32\,000 token chừa khoảng 11\,000 token cho hội thoại phát triển trước khi phải tóm tắt. Nhóm cũng tính đến kết quả nghiên cứu cho thấy mô hình xử lý kém hơn khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Để hiệu chỉnh ngưỡng, nhóm dự kiến chạy lại cùng bộ hội thoại nhiều lần chạy ở các ngưỡng khác nhau, ghi độ dài ngữ cảnh, số lần tóm tắt, chi phí token, độ trễ và khả năng giữ đúng ràng buộc đã nêu.
 
 \paragraph{Giới hạn ngữ cảnh đầu vào (48\,000 token)}
-Khoảng cách 16\,000 token từ ngưỡng tóm tắt tương đương khoảng bốn phương án cỡ 3\,700 token, dành cho lượt mới hoặc lịch sử gần nhất có kích thước lớn. Nếu đầu vào vượt 48\,000 token, Gin API lần lượt bỏ các lượt cũ nhất khỏi phần lịch sử giữ lại; nếu vẫn vượt, Gin API báo nội dung quá dài. Với mô hình đang cấu hình, cửa sổ ngữ cảnh còn $262\,144 - 32\,768 = 229\,376$ token sau khi dành chỗ cho đầu ra tối đa, nên mốc 48\,000 token chiếm khoảng một phần năm dung lượng này.
+Khoảng cách 16\,000 token từ ngưỡng tóm tắt tương đương khoảng bốn phương án cỡ 3\,700 token, dành cho lần chạy mới hoặc lịch sử gần nhất có kích thước lớn. Nếu đầu vào vượt 48\,000 token, Gin API lần lượt bỏ các lần chạy cũ nhất khỏi phần lịch sử giữ lại; nếu vẫn vượt, Gin API báo nội dung quá dài. Với mô hình đang cấu hình, cửa sổ ngữ cảnh còn $262\,144 - 32\,768 = 229\,376$ token sau khi dành chỗ cho đầu ra tối đa, nên mốc 48\,000 token chiếm khoảng một phần năm dung lượng này.
 
-\paragraph{Tổng token trong một lượt (200\,000)}
-Harness gửi lại ngữ cảnh ở mỗi lần gọi mô hình, nên tổng token của một lượt lớn hơn giới hạn đầu vào của từng lần gọi. Khi khởi động, Gin API kiểm tra rằng ngân sách đủ cho ít nhất ba lần gọi ở mức đầu vào tối đa (\texttt{min\_turns\_per\_run}) cùng một bản tóm tắt: $3 \times 48\,000 + 4\,096 = 148\,096 \le 200\,000$. Ba lần là số lần gọi mô hình của luồng lập lịch khi người gửi đã tắt bước xác nhận: gọi kiểm tra, gọi lập lịch, rồi trình bày kết quả. Với ngữ cảnh dài, ngân sách token chạm giới hạn trước giới hạn số lần gọi công cụ.
+\paragraph{Tổng token trong một lần chạy (200\,000)}
+Harness gửi lại ngữ cảnh ở mỗi lần gọi mô hình, nên tổng token của một lần chạy lớn hơn giới hạn đầu vào của từng lần gọi. Khi khởi động, Gin API kiểm tra rằng ngân sách đủ cho ít nhất ba lần gọi ở mức đầu vào tối đa (\texttt{min\_turns\_per\_run}) cùng một bản tóm tắt: $3 \times 48\,000 + 4\,096 = 148\,096 \le 200\,000$. Ba lần là số lần gọi mô hình của luồng lập lịch khi người gửi đã tắt bước xác nhận: gọi kiểm tra, gọi lập lịch, rồi trình bày kết quả. Với ngữ cảnh dài, ngân sách token chạm giới hạn trước giới hạn số lần gọi công cụ.
 
 \paragraph{Số lần gọi công cụ (20) và số câu hỏi (64)}
-Lượt có ghi chú tình trạng cần nhiều lần kiểm tra: kiểm tra đầu, suy diễn rồi kiểm tra lại, và có thể sửa lỗi suy diễn thêm vài lần trước khi Gin API trả biểu mẫu. Giới hạn 20 lần chừa chỗ cho các lần sửa này, đồng thời chặn vòng lặp gọi công cụ khi ngữ cảnh còn ngắn. Biểu mẫu tham số gợi ý chứa mọi tham số của từng thành viên, ghi chú của họ và một ô chọn mức độ cho mỗi tác động của tình trạng, nên một nhóm nhiều thành viên cần tới vài chục câu hỏi trong một biểu mẫu.
+Lần chạy có ghi chú tình trạng cần nhiều lần kiểm tra: kiểm tra đầu, suy diễn rồi kiểm tra lại, và có thể sửa lỗi suy diễn thêm vài lần trước khi Gin API trả biểu mẫu. Giới hạn 20 lần chừa chỗ cho các lần sửa này, đồng thời chặn vòng lặp gọi công cụ khi ngữ cảnh còn ngắn. Biểu mẫu tham số gợi ý chứa mọi tham số của từng thành viên, ghi chú của họ và một ô chọn mức độ cho mỗi tác động của tình trạng, nên một nhóm nhiều thành viên cần tới vài chục câu hỏi trong một biểu mẫu.
 
-\paragraph{Thời gian của một lượt (300 giây)}
-Rust worker giới hạn thời gian chạy bộ giải ở 10 giây (\texttt{time\_limit\_s}), còn Gin API chờ kết quả tối đa 60 giây để tính cả thời gian xếp hàng. Mỗi lời gọi HTTP của công cụ có hạn 70 giây, dài hơn thời gian chờ bộ giải và 25 giây của một lần chờ nhận lượt. Phần còn lại của lượt sau một lần chờ bộ giải là 240 giây, tương đương khoảng 11 giây cho mỗi lần gọi mô hình nếu lượt dùng hết 20 lần gọi công cụ. Gin API chờ một lượt tối đa 310 giây; hàng đợi giữ lượt cho bộ điều phối đã nhận và token của lượt cùng có hiệu lực 330 giây, nên lượt không bị giao cho bộ điều phối thứ hai và công cụ không chạy với token đã hết hạn.
+\paragraph{Thời gian của một lần chạy (300 giây)}
+Rust worker giới hạn thời gian chạy bộ giải ở 10 giây (\texttt{time\_limit\_s}), còn Gin API chờ kết quả tối đa 60 giây để tính cả thời gian xếp hàng. Mỗi lời gọi HTTP của công cụ có hạn 70 giây, dài hơn thời gian chờ bộ giải và 25 giây của một lần chờ nhận lần chạy. Phần còn lại của lần chạy sau một lần chờ bộ giải là 240 giây, tương đương khoảng 11 giây cho mỗi lần gọi mô hình nếu lần chạy dùng hết 20 lần gọi công cụ. Gin API chờ một lần chạy tối đa 310 giây; hàng đợi giữ lần chạy cho bộ điều phối đã nhận và token của lần chạy cùng có hiệu lực 330 giây, nên lần chạy không bị giao cho bộ điều phối thứ hai và công cụ không chạy với token đã hết hạn.

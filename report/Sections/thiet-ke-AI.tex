@@ -5,11 +5,11 @@
 \label{sec:vai-tro-llm}
 Trong HarmoTrek, Backend quyết định, còn mô hình ngôn ngữ lớn (LLM) chuyển lời nói tự nhiên thành tham số. Thành viên viết yêu cầu bằng tiếng Việt thông thường, ví dụ ``cuối tuần này đi 2 ngày, tầm 1tr5'', và không biết tên công cụ hay tên trường. LLM đổi ngày tương đối, số tiền viết tắt và số phương án mong muốn thành tham số của công cụ, suy ra tác động của tình trạng mà thành viên ghi bằng lời, rồi trình bày kết quả. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
 
-Cách chia việc này giữ các quyết định có hệ quả ở phía Backend. LLM không tự tạo biểu mẫu xác nhận và không tự đánh dấu tham số là đã xác nhận, nên một câu trả lời sai của mô hình không thể bỏ qua bước xác nhận của người gửi. Bộ điều phối tổ chức các lượt chạy giữa Backend và mô hình, theo Mục~\ref{sec:harness-luot-chay}.
+Cách chia việc này giữ các quyết định có hệ quả ở phía Backend. LLM không tự tạo biểu mẫu xác nhận và không tự đánh dấu tham số là đã xác nhận, nên một câu trả lời sai của mô hình không thể bỏ qua bước xác nhận của người gửi. Bộ điều phối tổ chức các lần chạy giữa Backend và mô hình, theo Mục~\ref{sec:harness-luot-chay}.
 
-\subsubsubsection{Bộ điều phối và vòng đời một lượt chạy}
+\subsubsubsection{Bộ điều phối và vòng đời một lần chạy}
 \label{sec:harness-luot-chay}
-Bộ điều phối (orchestrator) là một tiến trình Node.js chạy liên tục trong sandbox OpenShell, sinh và quản lý các tiến trình Pi (Mục~\ref{sec:gpcn-dieu-phoi}). Trong một lượt chạy, Pi (Harness) gửi ngữ cảnh tới LLM, thực thi công cụ mà mô hình gọi và đưa kết quả về lại mô hình. Bộ điều phối làm việc bên ngoài Pi: nhận lượt từ Backend, khởi động một tiến trình Pi mới cho lượt đó, chuyển sự kiện của Pi về Backend và dừng Pi khi lượt kết thúc. Hàng đợi của Backend phân phối lượt, còn mỗi bộ điều phối chạy song song nhiều lượt, tối đa theo số lượng cấu hình; mỗi lượt có một tiến trình Pi riêng và không dùng chung phiên. Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa các thành phần. Lý do chọn Node.js được trình bày ở Mục~\ref{sec:gpcn-dieu-phoi}.
+Bộ điều phối (orchestrator) là một tiến trình Node.js chạy liên tục trong sandbox OpenShell, sinh và quản lý các tiến trình Pi (Mục~\ref{sec:gpcn-dieu-phoi}). Trong một lần chạy, Pi (Harness) gửi ngữ cảnh tới LLM, thực thi công cụ mà mô hình gọi và đưa kết quả về lại mô hình. Bộ điều phối làm việc bên ngoài Pi: nhận lần chạy từ Backend, khởi động một tiến trình Pi mới cho lần chạy đó, chuyển sự kiện của Pi về Backend và dừng Pi khi lần chạy kết thúc. Hàng đợi của Backend phân phối lần chạy, còn mỗi bộ điều phối chạy song song nhiều lần chạy, tối đa theo số lượng cấu hình; mỗi lần chạy có một tiến trình Pi riêng và không dùng chung phiên. Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa các thành phần. Lý do chọn Node.js được trình bày ở Mục~\ref{sec:gpcn-dieu-phoi}.
 
 \begin{figure}[htbp]
     \centering
@@ -22,53 +22,78 @@ Bộ điều phối (orchestrator) là một tiến trình Node.js chạy liên 
     \definecolor{piFill}{HTML}{F8D0E1}
     \definecolor{piLine}{HTML}{D63384}
     \def\cn#1#2{\tikz[baseline=(cn.base)]\node[circle, draw=#1, text=#1, line width=0.5pt, inner sep=0.5pt, minimum size=0.4cm, font=\scriptsize\bfseries] (cn) {#2};}
+    \resizebox{\linewidth}{!}{%
     \begin{tikzpicture}[
         box/.style={draw=archInk, line width=0.8pt, fill=white, text=archInk, rounded corners=3pt,
-            minimum width=4.4cm, minimum height=1.2cm, align=center, font=\small},
+            minimum width=4.8cm, minimum height=1.2cm, align=center, font=\small},
         flow/.style={-stealth, line width=0.9pt},
         back/.style={flow, dashed},
-        lab/.style={font=\footnotesize, align=center, text=archInk, inner sep=2pt}
+        lab/.style={font=\footnotesize, align=center, text=archInk, inner sep=1.5pt}
     ]
-        \draw[draw=archGreen, dashed, line width=1pt, rounded corners=4pt, fill=archGreen!8] (5.6,1.1) rectangle (11.0,-4.5);
-        \node[font=\footnotesize\itshape, text=archInk, anchor=south east] at (11.0,1.1) {Sandbox OpenShell};
+        \draw[draw=archGreen, dashed, line width=1pt, rounded corners=4pt, fill=archGreen!8] (6.6,2.5) rectangle (13.0,-5.6);
+        \node[font=\footnotesize\itshape, text=archInk, anchor=south east] at (13.0,2.5) {Sandbox OpenShell};
 
-        \node[box, fill=archBlue, minimum width=3.8cm] (api) at (0,0) {\textbf{Backend}\\Gin API, hàng đợi};
-        \node[box, draw=orchLine, fill=orchFill] (harness) at (8.3,0) {\textbf{Bộ điều phối}\\dịch vụ chạy liên tục};
-        \node[box, draw=piLine, fill=piFill] (pi) at (8.3,-3.3) {\textbf{Các tiến trình Pi}\\một tiến trình mỗi lượt};
-        \node[box] (llm) at (8.3,-6.3) {\textbf{LLM}\\qua OpenRouter};
+        \node[box, fill=archBlue, minimum width=5.6cm, minimum height=7.0cm] (api) at (0,-1.8) {\textbf{Backend}\\Gin API, hàng đợi};
+        \node[box, minimum width=5.6cm] (redis) at (0,-8.2) {\textbf{Redis}\\hàng đợi};
+        \node[box, draw=orchLine, fill=orchFill, minimum width=5.2cm, minimum height=3.6cm] (harness) at (9.8,0) {\textbf{Bộ điều phối}\\dịch vụ chạy liên tục};
+        \node[box, draw=piLine, fill=piFill, minimum width=5.2cm] (pi) at (9.8,-4.5) {\textbf{Các tiến trình Pi}\\một tiến trình mỗi lần chạy};
+        \node[box, minimum width=5.2cm] (llm) at (9.8,-8.2) {\textbf{LLM}\\qua OpenRouter};
 
-        \draw[flow, draw=orchLine] ([yshift=0.28cm]harness.west) -- ([yshift=0.28cm]api.east);
-        \draw[back, draw=backLine] ([yshift=-0.28cm]api.east) -- ([yshift=-0.28cm]harness.west);
-        \draw[flow, draw=orchLine] ([xshift=-1.8cm]harness.south) -- ([xshift=-1.8cm]pi.north);
-        \node[lab, anchor=west] at (6.6,-1.65) {\cn{orchLine}{3} Khởi động\\và giao lượt};
-        \draw[back, draw=piLine] ([xshift=2.0cm]pi.north) -- ([xshift=2.0cm]harness.south);
-        \node[lab, anchor=east] at (10.2,-1.9) {\cn{piLine}{6}\\Sự kiện};
-        \draw[flow, draw=piLine] (pi.west) -| (api.south);
-        \node[lab, above] at (3.8,-3.3) {\cn{piLine}{5} Gọi công cụ};
-        \node[lab, above] at (3.8,0.28) {\cn{orchLine}{1} Xin lượt\\tiếp theo};
-        \node[lab, below] at (3.8,-0.28) {\cn{backLine}{2} Ngữ cảnh,\\quyền của lượt};
-        \draw[flow, draw=piLine] (pi.south) -- node[lab, right=3pt] {\cn{piLine}{4} Gọi mô hình} (llm.north);
-    \end{tikzpicture}
+        % a. Backend <-> Redis (enqueue)
+        \draw[flow, draw=backLine] (-2.5,-5.3) -- (-2.5,-7.6);
+        \draw[back, draw=archInk] (-1.9,-7.6) -- (-1.9,-5.3);
+        \node[lab, anchor=east] at (-2.6,-6.45) {\cn{backLine}{1}\\Đưa vào\\hàng đợi};
+        \node[lab, anchor=west] at (-1.8,-6.45) {\cn{archInk}{2}\\Đã xếp\\hàng};
+        % b. orchestrator <-> Backend <-> Redis
+        \draw[flow, draw=orchLine] (7.2,1.5) -- (2.8,1.5);
+        \node[lab, above] at (4.7,1.5) {\cn{orchLine}{3} Xin lần chạy};
+        \draw[flow, draw=backLine] (1.9,-5.3) -- (1.9,-7.6);
+        \draw[back, draw=archInk] (2.5,-7.6) -- (2.5,-5.3);
+        \node[lab, anchor=east] at (1.8,-6.45) {\cn{backLine}{4}\\Lấy khỏi\\hàng đợi};
+        \node[lab, anchor=west] at (2.6,-6.45) {\cn{archInk}{5}\\Lần chạy};
+        \draw[back, draw=backLine] (2.8,1.1) -- (7.2,1.1);
+        \node[lab, below] at (4.7,1.1) {\cn{backLine}{6}\\Ngữ cảnh, quyền\\của lần chạy};
+        % c. orchestrator <-> Pi
+        \draw[flow, draw=orchLine] (9.4,-1.8) -- (9.4,-3.9);
+        \draw[back, draw=piLine] (10.2,-3.9) -- (10.2,-1.8);
+        \node[lab, anchor=east] at (9.3,-2.85) {\cn{orchLine}{7}\\Khởi động,\\giao ngữ cảnh};
+        \node[lab, anchor=west] at (10.3,-2.85) {\cn{piLine}{8}\\Sự kiện};
+        % d. Pi <-> LLM
+        \draw[flow, draw=piLine] (9.4,-5.1) -- (9.4,-7.6);
+        \draw[back, draw=archInk] (10.2,-7.6) -- (10.2,-5.1);
+        \node[lab, anchor=east] at (9.3,-6.6) {\cn{piLine}{9}\\Gọi mô hình};
+        \node[lab, anchor=west] at (10.3,-6.6) {\cn{archInk}{10}\\Phản hồi};
+        % e. Pi <-> Backend (tools)
+        \draw[flow, draw=piLine] (7.2,-4.2) -- (2.8,-4.2);
+        \node[lab, above] at (4.7,-4.2) {\cn{piLine}{11} Gọi công cụ};
+        \draw[back, draw=backLine] (2.8,-4.8) -- (7.2,-4.8);
+        \node[lab, below] at (4.7,-4.8) {\cn{backLine}{12} Kết quả công cụ};
+        % f. orchestrator <-> Backend (events)
+        \draw[flow, draw=orchLine] (7.2,-1.7) -- (2.8,-1.7);
+        \node[lab, below] at (4.7,-1.7) {\cn{orchLine}{13} Gửi sự kiện\\AG-UI};
+        \draw[back, draw=backLine] (2.8,-1.2) -- (7.2,-1.2);
+        \node[lab, above] at (4.7,-1.2) {\cn{backLine}{14} Xác nhận};
+    \end{tikzpicture}}
     \caption{Quan hệ giữa Backend, bộ điều phối và các tiến trình Pi}
     \label{fig:harness-pi}
 \end{figure}
 \FloatBarrier
 
-OpenShell không cho kết nối từ ngoài vào sandbox, nên Backend không thể gọi bộ điều phối để giao việc. Chiều kết nối được đảo lại: Backend đưa lượt chạy vào hàng đợi, còn bộ điều phối chủ động hỏi Backend lượt tiếp theo. Mỗi lần hỏi được giữ mở trong một khoảng thời gian cấu hình; nếu hết thời gian mà chưa có lượt nào, bộ điều phối chờ một khoảng ngắn rồi hỏi lại. Khi nhận được một lượt, bộ điều phối khởi động Pi cho lượt đó và tiếp tục hỏi nếu còn chỗ trống. Khi số lượt đang chạy chạm giới hạn, bộ điều phối ngừng hỏi cho tới khi có lượt kết thúc; việc ngừng hỏi chính là cách bộ điều phối báo bận. Nếu một lượt chưa được nhận sau thời gian chờ cấu hình, Backend báo trợ lý đang bận khi có bộ điều phối vừa hỏi gần đây, và báo trợ lý không khả dụng khi không có bộ điều phối nào hỏi.
+OpenShell không cho kết nối từ ngoài vào sandbox, nên Backend không thể gọi bộ điều phối để giao việc. Chiều kết nối được đảo lại: Backend đưa lần chạy vào hàng đợi, còn bộ điều phối chủ động hỏi Backend lần chạy tiếp theo. Mỗi lần hỏi được giữ mở trong một khoảng thời gian cấu hình; nếu hết thời gian mà chưa có lần chạy nào, bộ điều phối chờ một khoảng ngắn rồi hỏi lại. Khi nhận được một lần chạy, bộ điều phối khởi động Pi cho lần chạy đó và tiếp tục hỏi nếu còn chỗ trống. Khi số lần chạy đang diễn ra chạm giới hạn, bộ điều phối ngừng hỏi cho tới khi có lần chạy kết thúc; việc ngừng hỏi chính là cách bộ điều phối báo bận. Nếu một lần chạy chưa được nhận sau thời gian chờ cấu hình, Backend báo trợ lý đang bận khi có bộ điều phối vừa hỏi gần đây, và báo trợ lý không khả dụng khi không có bộ điều phối nào hỏi.
 
-Thiết kế này cho một lượt chạy các bảo đảm sau:
+Thiết kế này cho một lần chạy các bảo đảm sau:
 \begin{itemize}
-    \item \textbf{Mỗi lượt chỉ tác động lên chính nó.} Khi giao lượt, Backend cấp một quyền truy cập ngắn hạn gắn với đúng lượt, người gửi và chuyến đi. Việc gửi sự kiện, kiểm tra hủy và gọi công cụ đều phải kèm quyền này. Backend từ chối yêu cầu nhắm tới lượt khác, hoặc tới lượt đã bị hủy hay đã hết hạn.
-    \item \textbf{Ranh giới giữa các lượt là quyền của lượt.} Các tiến trình Pi dùng chung một sandbox, nên không cách ly nhau ở mức hệ điều hành. Sandbox bảo vệ hệ thống khỏi agent; còn giữa các lượt, Backend cách ly bằng quyền của từng lượt. Cách này đủ vì Pi được khởi động không có công cụ chạy lệnh, đọc ghi tệp hay truy cập mạng tùy ý: mô hình chỉ gọi được ba công cụ, và mỗi công cụ chỉ gửi yêu cầu tới Backend bằng quyền của chính lượt đó. Khóa dịch vụ mà bộ điều phối dùng để nhận lượt chỉ nằm trong tiến trình bộ điều phối, không truyền sang tiến trình Pi. Nếu sau này agent được cấp công cụ chạy mã hoặc truy cập tệp, mỗi lượt cần một sandbox riêng, và việc nhận lượt phải chuyển ra một bộ điều phối bên ngoài sandbox.
+    \item \textbf{Mỗi lần chạy chỉ tác động lên chính nó.} Khi giao lần chạy, Backend cấp một quyền truy cập ngắn hạn gắn với đúng lần chạy, người gửi và chuyến đi. Việc gửi sự kiện, kiểm tra hủy và gọi công cụ đều phải kèm quyền này. Backend từ chối yêu cầu nhắm tới lần chạy khác, hoặc tới lần chạy đã bị hủy hay đã hết hạn.
+    \item \textbf{Ranh giới giữa các lần chạy là quyền của lần chạy.} Các tiến trình Pi dùng chung một sandbox, nên không cách ly nhau ở mức hệ điều hành. Sandbox bảo vệ hệ thống khỏi agent; còn giữa các lần chạy, Backend cách ly bằng quyền của từng lần chạy. Cách này đủ vì Pi được khởi động không có công cụ chạy lệnh, đọc ghi tệp hay truy cập mạng tùy ý: mô hình chỉ gọi được ba công cụ, và mỗi công cụ chỉ gửi yêu cầu tới Backend bằng quyền của chính lần chạy đó. Khóa dịch vụ mà bộ điều phối dùng để nhận lần chạy chỉ nằm trong tiến trình bộ điều phối, không truyền sang tiến trình Pi. Nếu sau này agent được cấp công cụ chạy mã hoặc truy cập tệp, mỗi lần chạy cần một sandbox riêng, và việc nhận lần chạy phải chuyển ra một bộ điều phối bên ngoài sandbox.
     \item \textbf{Câu trả lời khớp với câu hỏi đang chờ.} Backend chỉ nhận câu trả lời biểu mẫu khi nó ứng với câu hỏi đang mở gần nhất trong lịch sử của chính người gửi. Câu trả lời được kiểm tra theo câu hỏi Backend đã lưu, không theo dữ liệu trình duyệt gửi lên.
-    \item \textbf{Ngữ cảnh do Backend giữ.} Pi không lưu phiên giữa các lượt. Mỗi lượt, Backend dựng lại ngữ cảnh từ cơ sở dữ liệu, chỉ từ lịch sử của người gửi (Mục~\ref{sec:quan-ly-ngu-canh}).
-    \item \textbf{Lượt chạy luôn kết thúc trong lần nhận.} Mỗi lượt có hạn chót, và cả bộ điều phối lẫn Backend đều theo dõi hạn chót này. Nếu bộ điều phối gặp sự cố, Backend đánh dấu lượt thất bại khi hết hạn. Một lượt đã nhận được giữ riêng cho bộ điều phối đó lâu hơn hạn chót, nên không bị giao cho bộ điều phối thứ hai khi đang chạy. Lượt bị hủy hoặc quá hạn khi còn trong hàng đợi không được giao đi.
-    \item \textbf{Tác vụ bộ giải nằm trong lượt.} Lần gọi lập lịch chờ bộ giải trong một giới hạn thời gian. Nếu bộ giải trả lời trễ, công cụ báo lỗi cho mô hình ngay trong lượt đó. Kết quả trễ vẫn được lưu, nhưng không lượt nào tiếp tục từ kết quả này.
-    \item \textbf{Không tiếp tục lượt dở dang.} Hệ thống không lưu điểm khôi phục của một lượt. Thứ được giữ qua các lượt là dữ liệu hội thoại: yêu cầu, các lần gọi công cụ và kết quả, câu hỏi đang chờ, phương án, tham số đã xác nhận và bản tóm tắt. Việc cần nhiều bước được chia thành nhiều lượt, như biểu mẫu tham số ở Hình~\ref{fig:luong-llm-bo-giai}. Khi thành viên thử lại một yêu cầu thất bại, hệ thống tạo lượt mới với cùng nội dung và cùng ngữ cảnh, rồi chạy lại từ đầu.
+    \item \textbf{Ngữ cảnh do Backend giữ.} Pi không lưu phiên giữa các lần chạy. Mỗi lần chạy, Backend dựng lại ngữ cảnh từ cơ sở dữ liệu, chỉ từ lịch sử của người gửi (Mục~\ref{sec:quan-ly-ngu-canh}).
+    \item \textbf{Lần chạy luôn kết thúc trong lần nhận.} Mỗi lần chạy có hạn chót, và cả bộ điều phối lẫn Backend đều theo dõi hạn chót này. Nếu bộ điều phối gặp sự cố, Backend đánh dấu lần chạy thất bại khi hết hạn. Một lần chạy đã nhận được giữ riêng cho bộ điều phối đó lâu hơn hạn chót, nên không bị giao cho bộ điều phối thứ hai khi đang chạy. Lần chạy bị hủy hoặc quá hạn khi còn trong hàng đợi không được giao đi.
+    \item \textbf{Tác vụ bộ giải nằm trong lần chạy.} Lần gọi lập lịch chờ bộ giải trong một giới hạn thời gian. Nếu bộ giải trả lời trễ, công cụ báo lỗi cho mô hình ngay trong lần chạy đó. Kết quả trễ vẫn được lưu, nhưng không lần chạy nào tiếp tục từ kết quả này.
+    \item \textbf{Không tiếp tục lần chạy dở dang.} Hệ thống không lưu điểm khôi phục của một lần chạy. Thứ được giữ qua các lần chạy là dữ liệu hội thoại: yêu cầu, các lần gọi công cụ và kết quả, câu hỏi đang chờ, phương án, tham số đã xác nhận và bản tóm tắt. Việc cần nhiều bước được chia thành nhiều lần chạy, như biểu mẫu tham số ở Hình~\ref{fig:luong-llm-bo-giai}. Khi thành viên thử lại một yêu cầu thất bại, hệ thống tạo lần chạy mới với cùng nội dung và cùng ngữ cảnh, rồi chạy lại từ đầu.
 \end{itemize}
 
 \subsubsubsection{Luồng gợi ý lịch trình}
-Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành viên yêu cầu gợi ý lịch trình. Mặc định, người gửi xác nhận tham số gợi ý trước khi bộ giải chạy, nên yêu cầu đi qua hai lượt chạy: lượt đầu dừng ở biểu mẫu, lượt sau nhận câu trả lời và lập lịch.
+Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành viên yêu cầu gợi ý lịch trình. Mặc định, người gửi xác nhận tham số gợi ý trước khi bộ giải chạy, nên yêu cầu đi qua hai lần chạy: lần chạy đầu dừng ở biểu mẫu, lần chạy sau nhận câu trả lời và lập lịch.
 \begin{figure}[htbp]
     \centering
     \begin{tikzpicture}[
@@ -94,22 +119,22 @@ Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành v
         }
 
         \draw[divider] (-7.8,-1.05) -- (7.8,-1.05);
-        \node[dividerlabel] at (0,-1.05) {Lượt chạy 1};
+        \node[dividerlabel] at (0,-1.05) {Lần chạy 1};
         \draw[divider] (-7.8,-7.45) -- (7.8,-7.45);
-        \node[dividerlabel] at (0,-7.45) {Lượt chạy 2};
+        \node[dividerlabel] at (0,-7.45) {Lần chạy 2};
 
         \foreach \sender/\receiver/\messageY/\kind/\messageText in {
             member/api/-1.70/call/{Yêu cầu gợi ý lịch trình},
-            harness/api/-2.35/call/{Nhận lượt chạy},
-            api/harness/-3.00/result/{Ngữ cảnh, token của lượt},
+            harness/api/-2.35/call/{Nhận lần chạy},
+            api/harness/-3.00/result/{Ngữ cảnh, token của lần chạy},
             harness/llm/-3.65/call/{Ngữ cảnh và công cụ},
             llm/harness/-4.30/result/{Kiểm tra tham số},
             harness/api/-4.95/call/{Gọi kiểm tra tham số},
             api/harness/-5.60/result/{Kết quả kèm biểu mẫu},
-            harness/api/-6.25/call/{Dừng lượt chạy},
+            harness/api/-6.25/call/{Dừng lần chạy},
             api/member/-6.90/result/{Biểu mẫu tham số gợi ý},
             member/api/-8.10/call/{Trả lời biểu mẫu},
-            harness/api/-8.75/call/{Nhận lượt chạy},
+            harness/api/-8.75/call/{Nhận lần chạy},
             api/harness/-9.40/result/{Ngữ cảnh kèm câu trả lời},
             harness/llm/-10.05/call/{Ngữ cảnh và công cụ},
             llm/harness/-10.70/result/{Lập lịch với câu trả lời},
@@ -134,15 +159,15 @@ Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành v
 \end{figure}
 \FloatBarrier
 
-Hình cho thấy biểu mẫu là điểm kết thúc của lượt chạy đầu. Backend đưa biểu mẫu vào kết quả công cụ, bộ điều phối dừng lượt, và giao diện hiển thị biểu mẫu từ dữ liệu Backend đã lưu. Chỉ lượt chạy trả lời biểu mẫu mới được gửi tác vụ cho bộ giải. Khi người gửi đã tắt bước xác nhận, lượt đầu nhận kết quả báo tham số đã đủ, gọi lập lịch ngay và không có lượt thứ hai.
+Hình cho thấy biểu mẫu là điểm kết thúc của lần chạy đầu. Backend đưa biểu mẫu vào kết quả công cụ, bộ điều phối dừng lần chạy, và giao diện hiển thị biểu mẫu từ dữ liệu Backend đã lưu. Chỉ lần chạy trả lời biểu mẫu mới được gửi tác vụ cho bộ giải. Khi người gửi đã tắt bước xác nhận, lần chạy đầu nhận kết quả báo tham số đã đủ, gọi lập lịch ngay và không có lần chạy thứ hai.
 
 Sau khi bộ giải trả phương án, bộ kiểm tra kiểm tra độc lập từng phương án trên đúng đầu vào mà bộ giải đã dùng, và chỉ các phương án vượt qua mới được trả về. Nếu bộ giải không tìm được phương án khả thi, hoặc không phương án nào vượt qua kiểm tra, bộ giải xác định các điều kiện xung đột trong phạm vi có thể. Backend trả các điều kiện này làm kết quả công cụ; mô hình chỉ trình bày chúng cho người gửi và hỏi người gửi muốn nới lỏng điều kiện nào, không tự suy ra nguyên nhân hay tự đổi tham số.
 
 \subsubsubsection{Quản lý ngữ cảnh và giới hạn xử lý}
 \label{sec:quan-ly-ngu-canh}
-Vì mỗi lượt dùng một tiến trình Pi mới, Backend dựng ngữ cảnh cho từng lượt từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lượt gần đây và lượt mới. Thông tin chuyến đi có ngày hôm nay theo giờ Việt Nam và khu vực lên lịch, để mô hình đổi được ``ngày mai'' hay ``cuối tuần này'' thành ngày cụ thể. Khi ngữ cảnh vượt ngưỡng cấu hình và còn lịch sử cũ để rút gọn, bộ điều phối gọi mô hình ở một lượt tóm tắt riêng, không cấp công cụ, và Backend lưu bản tóm tắt cho các lượt sau. Chi tiết đầy đủ của phương án vẫn nằm trong cơ sở dữ liệu.
+Vì mỗi lần chạy dùng một tiến trình Pi mới, Backend dựng ngữ cảnh cho từng lần chạy từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lần chạy gần đây và lần chạy mới. Thông tin chuyến đi có ngày hôm nay theo giờ Việt Nam và khu vực lên lịch, để mô hình đổi được ``ngày mai'' hay ``cuối tuần này'' thành ngày cụ thể. Khi ngữ cảnh vượt ngưỡng cấu hình và còn lịch sử cũ để rút gọn, bộ điều phối gọi mô hình ở một lần chạy tóm tắt riêng, không cấp công cụ, và Backend lưu bản tóm tắt cho các lần chạy sau. Chi tiết đầy đủ của phương án vẫn nằm trong cơ sở dữ liệu.
 
-Một lượt chạy bắt đầu khi bộ điều phối nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ biểu mẫu. Mỗi lượt có thể gọi mô hình nhiều lần. Bảng~\ref{tab:hien-thuc-gioi-han-ai} liệt kê các giới hạn đang cấu hình.
+Một lần chạy bắt đầu khi bộ điều phối nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ biểu mẫu. Mỗi lần chạy có thể gọi mô hình nhiều lần. Bảng~\ref{tab:hien-thuc-gioi-han-ai} liệt kê các giới hạn đang cấu hình.
 
 \begin{table}[htbp]
     \centering
@@ -154,17 +179,17 @@ Một lượt chạy bắt đầu khi bộ điều phối nhận yêu cầu và 
         \hline
         \textbf{Giới hạn} & \textbf{Giá trị} & \textbf{Thành phần áp dụng} \\
         \hline
-        Số lượt chạy song song của một bộ điều phối & 10 & Bộ điều phối \\
+        Số lần chạy song song của một bộ điều phối & 10 & Bộ điều phối \\
         \hline
-        Số lần gọi công cụ trong một lượt & 20 & Bộ điều phối \\
+        Số lần gọi công cụ trong một lần chạy & 20 & Bộ điều phối \\
         \hline
         Số câu hỏi trong một biểu mẫu & 64 & Bộ điều phối \\
         \hline
-        Thời gian của một lượt & 300 giây & Bộ điều phối \\
+        Thời gian của một lần chạy & 300 giây & Bộ điều phối \\
         \hline
         Thời gian chờ bộ giải & 60 giây & Gin API \\
         \hline
-        Tổng token đầu vào và đầu ra trong một lượt & 200\,000 token & Bộ điều phối \\
+        Tổng token đầu vào và đầu ra trong một lần chạy & 200\,000 token & Bộ điều phối \\
         \hline
         Giới hạn ngữ cảnh đầu vào mỗi lần gọi mô hình & 48\,000 token & Gin API \\
         \hline
@@ -174,13 +199,13 @@ Một lượt chạy bắt đầu khi bộ điều phối nhận yêu cầu và 
         \hline
         Phần lịch sử gần nhất giữ nguyên & 8\,000 token & Gin API \\
         \hline
-        Số lượt gần nhất giữ đủ kết quả công cụ & 3 & Gin API \\
+        Số lần chạy gần nhất giữ đủ kết quả công cụ & 3 & Gin API \\
         \hline
     \end{tabularx}
 \end{table}
 \FloatBarrier
 
-Các giá trị trong bảng là tham số cấu hình, không nằm trong mã nguồn. Hai giới hạn lớn nhất đến từ biểu mẫu tham số gợi ý: một biểu mẫu chứa mọi tham số của từng thành viên cùng các ô chọn mức độ cho tình trạng, nên cần tới 64 câu hỏi; lượt có suy diễn tình trạng cần thêm vài lần gọi kiểm tra, nên giới hạn gọi công cụ là 20. Khi khởi động, Gin API kiểm tra thứ tự giữa các ngưỡng ngữ cảnh và kiểm tra rằng ngân sách token đủ cho ba lần gọi ở mức đầu vào tối đa cùng một bản tóm tắt. Cách ước lượng kích thước ngữ cảnh và căn cứ chọn từng giá trị được trình bày ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
+Các giá trị trong bảng là tham số cấu hình, không nằm trong mã nguồn. Hai giới hạn lớn nhất đến từ biểu mẫu tham số gợi ý: một biểu mẫu chứa mọi tham số của từng thành viên cùng các ô chọn mức độ cho tình trạng, nên cần tới 64 câu hỏi; lần chạy có suy diễn tình trạng cần thêm vài lần gọi kiểm tra, nên giới hạn gọi công cụ là 20. Khi khởi động, Gin API kiểm tra thứ tự giữa các ngưỡng ngữ cảnh và kiểm tra rằng ngân sách token đủ cho ba lần gọi ở mức đầu vào tối đa cùng một bản tóm tắt. Cách ước lượng kích thước ngữ cảnh và căn cứ chọn từng giá trị được trình bày ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
 
 \subsubsubsection{Lựa chọn mô hình ngôn ngữ}
 \label{sec:lua-chon-mo-hinh-ai}
@@ -191,12 +216,12 @@ Từ các giới hạn thiết kế trên, nhóm dùng các tiêu chí sau để
     \item \textbf{Hỗ trợ gọi công cụ và đầu ra có cấu trúc.} Harness cung cấp ba công cụ để tạo biểu mẫu, tra cứu thông tin trợ giúp và gợi ý phương án lịch trình. Mỗi công cụ nhận tham số theo một lược đồ cố định. Nhóm sàng lọc các mô hình được OpenRouter công bố hỗ trợ cả hai khả năng này.
     \item \textbf{Cửa sổ ngữ cảnh đủ cho một lần gọi.} Sau khi dành chỗ cho giới hạn đầu ra của từng mô hình, cửa sổ ngữ cảnh phải còn đủ cho 48\,000 token đầu vào theo Bảng~\ref{tab:hien-thuc-gioi-han-ai}.
     \item \textbf{Có chế độ suy luận cấu hình được.} Mô hình cần tuân thủ quy trình nhiều bước trong chỉ dẫn hệ thống, như luôn gọi công cụ kiểm tra trước và chờ biểu mẫu của Backend thay vì tự hỏi.
-    \item \textbf{Chi phí ước tính mỗi lượt thấp.} Để so sánh đơn giá trên cùng một kịch bản, nhóm giả định lượt chạy dùng hết 200.000 token, trong đó 90\% là đầu vào và 10\% là đầu ra.
+    \item \textbf{Chi phí ước tính mỗi lần chạy thấp.} Để so sánh đơn giá trên cùng một kịch bản, nhóm giả định lần chạy dùng hết 200.000 token, trong đó 90\% là đầu vào và 10\% là đầu ra.
 \end{enumerate}
 
 \subsubsubsection{Khảo sát và chọn mô hình ứng viên}
 \label{sec:khao-sat-mo-hinh}
-Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày năm ứng viên được đưa vào kế hoạch đánh giá, mỗi ứng viên là mô hình mới nhất ở phân khúc nhỏ, chi phí thấp của một nhà phát triển. Theo thông số trên API danh mục mô hình của OpenRouter ngày 14 tháng 12 năm 2026, cả năm đáp ứng ngưỡng ngữ cảnh, hỗ trợ gọi công cụ và đầu ra có cấu trúc, đồng thời có chế độ suy luận cấu hình được~\cite{openrouter-models}. Bảng có thêm Kimi K3.1 Pro, mô hình đang dùng ở môi trường phát triển, làm mốc so sánh. Hai cột đơn giá tính theo một triệu token. Cột cuối ước tính chi phí cho cả lượt chạy theo kịch bản đã nêu, có thể gồm nhiều lần gọi mô hình.
+Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày năm ứng viên được đưa vào kế hoạch đánh giá, mỗi ứng viên là mô hình mới nhất ở phân khúc nhỏ, chi phí thấp của một nhà phát triển. Theo thông số trên API danh mục mô hình của OpenRouter ngày 14 tháng 12 năm 2026, cả năm đáp ứng ngưỡng ngữ cảnh, hỗ trợ gọi công cụ và đầu ra có cấu trúc, đồng thời có chế độ suy luận cấu hình được~\cite{openrouter-models}. Bảng có thêm Kimi K3.1 Pro, mô hình đang dùng ở môi trường phát triển, làm mốc so sánh. Hai cột đơn giá tính theo một triệu token. Cột cuối ước tính chi phí cho cả lần chạy theo kịch bản đã nêu, có thể gồm nhiều lần gọi mô hình.
 
 \begin{table}[htbp]
     \centering
@@ -206,7 +231,7 @@ Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày năm ứng viên được 
     \renewcommand{\arraystretch}{1.2}
     \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{2.3cm}|P{2.3cm}|P{2.3cm}|P{2.9cm}|}
         \hline
-        \textbf{Mô hình} & \textbf{Cửa sổ ngữ cảnh}\newline (token) & \textbf{Đơn giá đầu vào}\newline (USD/triệu token) & \textbf{Đơn giá đầu ra}\newline (USD/triệu token) & \textbf{Chi phí ước tính}\newline (USD/lượt) \\
+        \textbf{Mô hình} & \textbf{Cửa sổ ngữ cảnh}\newline (token) & \textbf{Đơn giá đầu vào}\newline (USD/triệu token) & \textbf{Đơn giá đầu ra}\newline (USD/triệu token) & \textbf{Chi phí ước tính}\newline (USD/lần chạy) \\
         \hline
         Claude Haiku 5.5 & 1.000.000 & 0,10 & 0,50 & 0,028 \\
         \hline
@@ -224,13 +249,13 @@ Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} trình bày năm ứng viên được 
 \end{table}
 \FloatBarrier
 
-Chi phí mỗi lượt bằng tổng chi phí token đầu vào và đầu ra. Ví dụ, chi phí của Claude Haiku 5.5 là \((200\,000 / 1\,000\,000) \times (90\% \times 0{,}10 + 10\% \times 0{,}50) = 0{,}028\) USD. Bảng dùng mức giá dưới ngưỡng cho Claude Haiku 5.5 và GPT-6 Luna vì giới hạn đầu vào mỗi lần gọi trong Bảng~\ref{tab:hien-thuc-gioi-han-ai} thấp hơn các ngưỡng tăng giá tương ứng là 100.000 và 272.000 token. DeepSeek V4.1 Flash 1214 tính giá theo khung giờ: bảng ghi mức giá thấp, còn trong các khung giờ cao điểm ngày thường đơn giá tăng gấp đôi, tức khoảng 0,078 USD mỗi lượt. Kimi K3.1 Pro có đơn giá đầu ra cao, nên chi phí mỗi lượt gấp khoảng bảy lần Claude Haiku 5.5.
+Chi phí mỗi lần chạy bằng tổng chi phí token đầu vào và đầu ra. Ví dụ, chi phí của Claude Haiku 5.5 là \((200\,000 / 1\,000\,000) \times (90\% \times 0{,}10 + 10\% \times 0{,}50) = 0{,}028\) USD. Bảng dùng mức giá dưới ngưỡng cho Claude Haiku 5.5 và GPT-6 Luna vì giới hạn đầu vào mỗi lần gọi trong Bảng~\ref{tab:hien-thuc-gioi-han-ai} thấp hơn các ngưỡng tăng giá tương ứng là 100.000 và 272.000 token. DeepSeek V4.1 Flash 1214 tính giá theo khung giờ: bảng ghi mức giá thấp, còn trong các khung giờ cao điểm ngày thường đơn giá tăng gấp đôi, tức khoảng 0,078 USD mỗi lần chạy. Kimi K3.1 Pro có đơn giá đầu ra cao, nên chi phí mỗi lần chạy gấp khoảng bảy lần Claude Haiku 5.5.
 
 \subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
 \label{sec:quyet-dinh-mo-hinh}
 Theo thiết kế, mỗi yêu cầu gửi tới OpenRouter kèm một danh sách mô hình: mô hình chính đứng đầu, các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Danh sách nên gồm các mô hình từ những nhà phát triển khác nhau, để sự cố của một nhà phát triển không làm hỏng cả danh sách.
 
-Chi phí ở Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} chưa đủ để chọn mô hình chính và thứ tự dự phòng. Chưa có số liệu đo trực tiếp giữa các ứng viên về độ chính xác khi đổi lời nói tự nhiên thành tham số, việc tuân thủ quy trình gọi công cụ, độ trễ và chi phí thực tế mỗi lượt. Quyết định lựa chọn phụ thuộc kết quả chạy cùng bộ đánh giá ở Phụ lục~\ref{app:prompt-ai} trên từng ứng viên.
+Chi phí ở Bảng~\ref{tab:so-sanh-mo-hinh-ung-vien} chưa đủ để chọn mô hình chính và thứ tự dự phòng. Chưa có số liệu đo trực tiếp giữa các ứng viên về độ chính xác khi đổi lời nói tự nhiên thành tham số, việc tuân thủ quy trình gọi công cụ, độ trễ và chi phí thực tế mỗi lần chạy. Quyết định lựa chọn phụ thuộc kết quả chạy cùng bộ đánh giá ở Phụ lục~\ref{app:prompt-ai} trên từng ứng viên.
 
 \textcolor{red}{\textbf{[Cập nhật sau khi có kết quả benchmark: mô hình chính và thứ tự mô hình dự phòng.]}}
 
@@ -275,9 +300,9 @@ Nhóm sử dụng structured prompting kết hợp cơ chế gọi công cụ (t
         \hline
         \textbf{Công cụ} & \textbf{Đầu vào} & \textbf{Kết quả và cách sử dụng} \\
         \hline
-        Gợi ý lịch trình & Chế độ kiểm tra, số ngày, số phương án, ngân sách, ngày bắt đầu, thời gian tối đa mỗi chặng, địa điểm bắt buộc, địa điểm muốn tránh và tác động của tình trạng do mô hình suy ra. & Backend kiểm tra tham số gợi ý hoặc gửi tác vụ cho bộ giải. Khi kết quả kèm biểu mẫu, bộ điều phối dừng lượt; nếu không, mô hình dựa vào trạng thái trả về để chọn bước tiếp theo. \\
+        Gợi ý lịch trình & Chế độ kiểm tra, số ngày, số phương án, ngân sách, ngày bắt đầu, thời gian tối đa mỗi chặng, địa điểm bắt buộc, địa điểm muốn tránh và tác động của tình trạng do mô hình suy ra. & Backend kiểm tra tham số gợi ý hoặc gửi tác vụ cho bộ giải. Khi kết quả kèm biểu mẫu, bộ điều phối dừng lần chạy; nếu không, mô hình dựa vào trạng thái trả về để chọn bước tiếp theo. \\
         \hline
-        Hỏi thành viên & Các câu hỏi có kiểu dữ liệu, có thể kèm giới hạn, lựa chọn hoặc giá trị điền sẵn. & Mô hình dùng cho câu hỏi mà Backend không tự tạo biểu mẫu, ví dụ chọn cách nới ràng buộc. Giao diện hiển thị biểu mẫu và lượt hiện tại kết thúc; Backend kiểm tra câu trả lời rồi đưa vào lượt tiếp theo. \\
+        Hỏi thành viên & Các câu hỏi có kiểu dữ liệu, có thể kèm giới hạn, lựa chọn hoặc giá trị điền sẵn. & Mô hình dùng cho câu hỏi mà Backend không tự tạo biểu mẫu, ví dụ chọn cách nới ràng buộc. Giao diện hiển thị biểu mẫu và lần chạy hiện tại kết thúc; Backend kiểm tra câu trả lời rồi đưa vào lần chạy tiếp theo. \\
         \hline
         Tra cứu trợ giúp & Câu hỏi hoặc từ khóa về HarmoTrek. & Backend trả các mục tài liệu khớp từ khóa. Mô hình dựa vào nội dung và liên kết của các mục này để trả lời. \\
         \hline

@@ -30,6 +30,8 @@ sentence for that reader.
   tools. **Bộ điều phối** (orchestrator) is the Node.js process that claims runs from the Gin
   API, starts one Pi process per run and relays AG-UI events. Use each word for one thing.
   Rationale for Node.js: Mục "Bộ điều phối (Node.js)" in `phan-tich-thiet-ke.tex`.
+- **Lần chạy** is one execution of the AI agent (English: run). "Lượt" is not used for it;
+  "lần lượt" (respectively) and "số lượt đánh giá" (number of reviews) keep their usual meaning.
 - Diagram names are Vietnamese in headings, captions and prose: "lược đồ hoạt động",
   "lược đồ lớp". Captions read "Lược đồ hoạt động: …". Figure labels are Vietnamese; product
   and component names (Gin API, Rust worker, Synapse) keep their names.
