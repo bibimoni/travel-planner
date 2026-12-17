@@ -60,17 +60,17 @@ Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ 
         \draw[flow, draw=orchLine] (9.4,-1.8) -- (9.4,-3.9);
         \draw[back, draw=piLine] (10.2,-3.9) -- (10.2,-1.8);
         \node[lab, anchor=east] at (9.3,-2.85) {\cn{orchLine}{7}\\Khởi động,\\giao ngữ cảnh};
-        \node[lab, anchor=west] at (10.3,-2.85) {\cn{piLine}{8}\\Sự kiện};
+        \node[lab, anchor=west] at (10.3,-2.85) {\cn{piLine}{12}\\Sự kiện};
         % d. Pi <-> LLM
         \draw[flow, draw=piLine] (9.4,-5.1) -- (9.4,-7.6);
         \draw[back, draw=archInk] (10.2,-7.6) -- (10.2,-5.1);
-        \node[lab, anchor=east] at (9.3,-6.6) {\cn{piLine}{9}\\Gọi mô hình};
-        \node[lab, anchor=west] at (10.3,-6.6) {\cn{archInk}{10}\\Phản hồi};
+        \node[lab, anchor=east] at (9.3,-6.6) {\cn{piLine}{8}\\Gọi mô hình};
+        \node[lab, anchor=west] at (10.3,-6.6) {\cn{archInk}{9}\\Phản hồi};
         % e. Pi <-> Backend (tools)
         \draw[flow, draw=piLine] (7.2,-4.2) -- (2.8,-4.2);
-        \node[lab, above] at (4.7,-4.2) {\cn{piLine}{11} Gọi công cụ};
+        \node[lab, above] at (4.7,-4.2) {\cn{piLine}{10} Gọi công cụ};
         \draw[back, draw=backLine] (2.8,-4.8) -- (7.2,-4.8);
-        \node[lab, below] at (4.7,-4.8) {\cn{backLine}{12} Kết quả công cụ};
+        \node[lab, below] at (4.7,-4.8) {\cn{backLine}{11} Kết quả công cụ};
         % f. orchestrator <-> Backend (events)
         \draw[flow, draw=orchLine] (7.2,-1.7) -- (2.8,-1.7);
         \node[lab, below] at (4.7,-1.7) {\cn{orchLine}{13} Gửi sự kiện\\AG-UI};
