@@ -9,7 +9,7 @@
 
 Trong HarmoTrek, mô hình ngôn ngữ lớn (LLM) sẽ đảm nhận vai trò trung gian trong việc hiện thực yêu cầu người dùng thành đầu vào có cấu trúc (structured input) cho Backend. Điều này cho phép người dùng có thể đưa ra yêu cầu bằng ngôn ngữ tự nhiên, xác định rõ nhu cầu của mình. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
 
-LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Bảng~\ref{tab:cong-cu-tro-ly-ai}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM.
+LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Mục~\ref{sec:cong-cu-harness}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM.
 \subsubsubsection{Bộ điều phối và vòng đời một lần chạy}
 \label{sec:harness-luot-chay}
 Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các công cụ. Pi chạy trong bộ điều phối (orchestrator), một tiến trình Node.js đặt trong sandbox OpenShell (Mục~\ref{sec:gpcn-dieu-phoi}). Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa Backend, bộ điều phối, Pi và LLM.
@@ -189,36 +189,7 @@ Từ các yêu cầu trên, hệ thống không dựa vào một câu lệnh đ�
     \item \textbf{ReAct:} Mô hình thực hiện một hành động, đọc kết quả rồi quyết định hành động tiếp theo. Với yêu cầu lập lịch, mô hình kiểm tra thông tin trước; nếu còn thiếu, hệ thống thu thập thêm từ thành viên, nếu đã sẵn sàng, mô hình yêu cầu tạo phương án rồi trình bày kết quả nhận được.
 \end{itemize}
 
-Trong cách tổ chức trên, công cụ là cầu nối giữa việc hiểu yêu cầu bằng ngôn ngữ tự nhiên và thực hiện nghiệp vụ trong hệ thống. Bảng~\ref{tab:cong-cu-tro-ly-ai} mô tả đầu vào, kết quả và mục đích sử dụng của từng công cụ.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Đầu vào và kết quả của các công cụ dành cho AI Agent}
-    \footnotesize
-    \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.8cm}|P{4.7cm}|P{4.2cm}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Công cụ} & \textbf{Đầu vào} & \textbf{Kết quả} & \textbf{Cách sử dụng} \\
-        \hline
-        Gợi ý lịch trình
-        & Chế độ kiểm tra, số ngày, số phương án, ngân sách, ngày bắt đầu, thời gian tối đa mỗi chặng, địa điểm bắt buộc, địa điểm muốn tránh và tác động của tình trạng.
-        & Phương án lịch trình, trạng thái kiểm tra hoặc biểu mẫu cần thành viên xác nhận.
-        & Trình bày phương án hoặc tiếp tục quy trình xử lý theo trạng thái nhận được. \\
-        \hline
-        Hỏi thành viên
-        & Các câu hỏi có kiểu dữ liệu, giới hạn, lựa chọn hoặc giá trị điền sẵn.
-        & Trạng thái đang chờ câu trả lời của thành viên.
-        & Gửi câu hỏi vận hành tới thành viên dưới dạng biểu mẫu và tạm dừng. \\
-        \hline
-        Tra cứu trợ giúp
-        & Câu hỏi hoặc từ khóa về HarmoTrek.
-        & Các mục nội dung liên quan và liên kết nguồn.
-        & Dùng nội dung tìm được để trả lời kèm liên kết nguồn. \\
-        \hline
-    \end{tabularx}
-    \label{tab:cong-cu-tro-ly-ai}
-\end{table}
-\FloatBarrier
+Các công cụ mà mô hình dùng để giao tiếp với hệ thống được mô tả ở Mục~\ref{sec:cong-cu-harness}.
 
 \subsubsubsection{Thiết kế các nhóm chỉ dẫn}
 \label{sec:prompt-theo-tac-vu}
