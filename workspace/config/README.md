@@ -23,10 +23,12 @@ Bí mật đi vào container theo ba cách, tùy dịch vụ có đọc được
 | Dịch vụ | Cách nhận bí mật |
 |---|---|
 | Gin API | Các biến `HARMOTREK_*`, gồm `HARMOTREK_AUTH__ACCESS_TOKEN_SECRET` (từ `AUTH_ACCESS_TOKEN_SECRET`), koanf ghi đè lên `config/api/config.yaml` |
+| Harness | `HARNESS_SERVICE_TOKEN` chỉ để claim; run token riêng từng run cho events/status/tool; `LLM_API_KEY` chỉ đi qua provider OpenShell, hoặc được khai báo tùy chọn cho đường dev trực tiếp |
 | Next.js, Grafana, Redis, PostgreSQL | Biến môi trường mà image hỗ trợ sẵn |
 | Synapse | `homeserver.yaml` có chỗ giữ `${VAR}`. `start.sh` thay giá trị lúc khởi động vào một bản sao trong `/tmp` của container; thiếu biến nào thì dừng và báo tên |
 | SeaweedFS | `start.sh` sinh tệp danh tính S3 vào `/tmp` từ `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
 | Alloy | `sys.env("…")` trong `config.alloy` |
+| Rust worker | `RUST_WORKER_REDIS_URL` (Compose dựng từ `REDIS_PASSWORD`); `config.yaml` chỉ giữ giá trị mặc định |
 
 Next.js không đọc tệp cấu hình riêng. Các giá trị `NEXT_PUBLIC_*` được biên dịch vào bundle nên là build argument trong `compose.yaml`; cấu hình lúc chạy nằm ở `config/web/web.env`.
 
@@ -41,10 +43,13 @@ Internet ──► nginx ─┬─ /            → web (Next.js :3000)
                     └─ /grafana/    → grafana (:3000), qua auth_request tới Gin API
 
 api ──► postgres (harmotrek, PostGIS) · redis · seaweedfs (S3) · synapse (Admin API)
+  ├─► worker (qua redis): đẩy tác vụ bộ giải, nhận kết quả
   └─► mailpit (SMTP, chỉ profile dev) hoặc SMTP_HOST có sẵn khi triển khai thật
+worker ◄── redis (plan:solve:queue) ──► redis (plan:solve:results) ──► api
 mailpit (giao diện thư phát triển) ◄── 127.0.0.1:8025
 synapse ──► postgres (synapse, collation C)
 migrate (chạy một lần) ──► postgres: áp dụng workspace/server/migrations bằng golang-migrate
+seed (chạy một lần) ──► postgres: nạp 61 địa điểm Hoàn Kiếm từ workspace/seed/hoankiem/ (lặp lại không sinh dòng mới)
 
 alloy ──► loki       log của mọi container (loki.source.docker)
       └─► prometheus chỉ số đo: cAdvisor, postgres, redis, synapse, seaweedfs (remote_write)
@@ -53,21 +58,27 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 
 | Dịch vụ | Image | Cấu hình |
 |---|---|---|
-| nginx | `nginx:1.28.0-alpine` | `config/nginx/` |
+| nginx | `nginx:1.30.9-alpine` | `config/nginx/` |
 | web | build từ `workspace/frontend` | `config/web/web.env` |
-| api | build từ `server` (`golang:1.27.4-trixie` → `scratch`) | `config/api/config.yaml` |
-| migrate | `migrate/migrate:v4.18.3` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
-| mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.27.8` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
-| synapse | `matrixdotorg/synapse:v1.130.0` | `config/synapse/` |
+| api | build từ `server` (`golang:1.27.5-trixie` → `scratch`) | `config/api/config.yaml` |
+| migrate | `migrate/migrate:v4.20.1` | `workspace/server/migrations/` (chạy bằng `harmotrek_migrator`) |
+| mailpit (chỉ profile `dev`) | `axllent/mailpit:v1.35.1` | SMTP :1025 trong Compose; giao diện thư tại `http://localhost:8025` |
+| synapse | `matrixdotorg/synapse:v1.167.0` | `config/synapse/` |
 | postgres | build từ `workspace/docker/postgres` (`postgres:19-trixie` + PostGIS 3) | `config/postgres/initdb/` (chạy một lần khi volume rỗng) |
-| redis | `redis:7.4-alpine` | `config/redis/redis.conf` (AOF) |
-| seaweedfs | `chrislusf/seaweedfs:3.85` | `config/seaweedfs/start.sh` |
-| alloy | `grafana/alloy:v1.9.0` | `config/alloy/config.alloy` |
-| loki | `grafana/loki:3.5.0` | `config/loki/loki.yaml` |
-| prometheus | `prom/prometheus:v3.4.0` | `config/prometheus/prometheus.yml` |
-| grafana | `grafana/grafana:11.6.0` | `config/grafana/` |
+| redis | `redis:8.12.2-alpine` | `config/redis/redis.conf` (AOF) |
+| openshell-gateway + openshell-init + openshell-provision | `quay.io/ai-openshell/gateway:0.1.12` (CLI provisioner: `docker/openshell/`) | `config/openshell/`; provisioner tạo sandbox cho `docker compose up -d` |
+| harness (chỉ profile `dev`) | build từ `workspace/harness`, cùng image với sandbox Pi 1.10.0 | `config/harness/`; poller outbound, không mở cổng |
+| worker | build từ `worker` (`rust:1.95-slim-trixie` → `debian:trixie-slim`), `deploy.replicas` = số worker | `config/worker/config.yaml` |
+| seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `config/worker/config.yaml` (`solver.money_unit_vnd`) và `workspace/seed/hoankiem/` |
+| seaweedfs | `chrislusf/seaweedfs:4.57` | `config/seaweedfs/start.sh` |
+| alloy | `grafana/alloy:v1.22.1` | `config/alloy/config.alloy` |
+| loki | `grafana/loki:3.7.11` | `config/loki/loki.yaml` |
+| prometheus | `prom/prometheus:v3.17.0` | `config/prometheus/prometheus.yml` |
+| grafana | `grafana/grafana:13.4.0` | `config/grafana/` |
 
-Chưa có trong Compose: Rust worker, Harness (Pi) và OpenShell gateway.
+OpenShell provisioner tạo Harness thật (Pi 1.10.0 RPC) khi `docker compose up`. Harness claim run
+và đăng events/status outbound; không có Gin → Harness ingress. Xem `docs/deploy.md` cho lệnh
+production/dev và cách cập nhật prompt mà không build lại image.
 
 ## Vai trò PostgreSQL
 

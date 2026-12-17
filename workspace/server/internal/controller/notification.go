@@ -41,6 +41,7 @@ func NewNotificationController(options NotificationControllerOptions) *Notificat
 //	@Failure	403			{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.page/page_size/unread: INVALID_INPUT"
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/notifications [get]
 func (nc *NotificationController) ListNotifications() gin.HandlerFunc {
 	return Invoke(toNotificationListInput, nc.uc.ListNotifications, writeNotificationList)
@@ -55,6 +56,7 @@ func (nc *NotificationController) ListNotifications() gin.HandlerFunc {
 //	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/notifications/unread-count [get]
 func (nc *NotificationController) UnreadNotificationCount() gin.HandlerFunc {
 	return Invoke(toNotificationUserInput, nc.uc.UnreadNotificationCount, writeNotificationCount)
@@ -72,6 +74,7 @@ func (nc *NotificationController) UnreadNotificationCount() gin.HandlerFunc {
 //	@Failure	404				{object}	response.ErrorBody	"NOTIFICATION_NOT_FOUND"
 //	@Failure	422				{object}	response.ErrorBody	"INVALID_INPUT; errors.notification_id: INVALID_FORMAT"
 //	@Failure	500				{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/notifications/{notification_id}/open [post]
 func (nc *NotificationController) OpenNotification() gin.HandlerFunc {
 	return Invoke(toNotificationOpenInput, nc.uc.OpenNotification, writeNotificationOpen)
@@ -90,6 +93,7 @@ func (nc *NotificationController) OpenNotification() gin.HandlerFunc {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.link: REQUIRED, INVALID_FORMAT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/notifications/read-by-link [post]
 func (nc *NotificationController) ReadNotificationsByLink() gin.HandlerFunc {
 	return Invoke(toNotificationLinkInput, nc.uc.ReadNotificationsByLink, writeNotificationCount)
@@ -104,6 +108,7 @@ func (nc *NotificationController) ReadNotificationsByLink() gin.HandlerFunc {
 //	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
 //	@Router		/api/v1/notifications/stream [get]
 func (nc *NotificationController) StreamNotifications() gin.HandlerFunc {
 	return InvokeStream(toNotificationUserInput, nc.uc.StreamNotifications, presentNotificationEvent,

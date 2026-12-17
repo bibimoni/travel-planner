@@ -17,6 +17,8 @@ type UserUsecase interface {
 	EditProfile(ctx context.Context, in *UserProfileEditInput) (*UserProfileOutput, error)
 	ReplaceAvatar(ctx context.Context, in *UserAvatarInput) (*UserProfileOutput, error)
 	RemoveAvatar(ctx context.Context, in *UserProfileInput) (*UserProfileOutput, error)
+	SavePreferences(ctx context.Context, in *PreferenceInput) (*PreferenceOutput, error)
+	SaveSettings(ctx context.Context, in *SettingsInput) (*SettingsOutput, error)
 }
 
 type UserProfileInput struct{ UserID string }
@@ -34,10 +36,31 @@ type UserAvatarInput struct {
 
 type UserProfileOutput struct{ User model.User }
 
-type userUsecase struct{ users service.UserService }
+type PreferenceInput struct {
+	UserID     string
+	FreeText   *string
+	PlaceTypes *[]string
+	Activities *[]string
+	Avoid      *[]string
+	TravelPace *string
+}
 
-func NewUserUsecase(users service.UserService) UserUsecase {
-	return &userUsecase{users: users}
+type PreferenceOutput struct{ Preferences model.PreferenceProfile }
+
+type SettingsInput struct {
+	UserID                string
+	ConfirmPlanParameters bool
+}
+
+type SettingsOutput struct{ ConfirmPlanParameters bool }
+
+type userUsecase struct {
+	users       service.UserService
+	preferences service.PreferenceService
+}
+
+func NewUserUsecase(users service.UserService, preferences service.PreferenceService) UserUsecase {
+	return &userUsecase{users: users, preferences: preferences}
 }
 
 func (u *userUsecase) ViewProfile(ctx context.Context, in *UserProfileInput) (*UserProfileOutput, error) {
@@ -91,4 +114,38 @@ func (u *userUsecase) RemoveAvatar(ctx context.Context, in *UserProfileInput) (*
 		return nil, err
 	}
 	return &UserProfileOutput{User: user}, nil
+}
+
+func (u *userUsecase) SavePreferences(ctx context.Context, in *PreferenceInput) (*PreferenceOutput, error) {
+	profile, err := u.preferences.Get(ctx, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if in.FreeText != nil {
+		profile.FreeText = *in.FreeText
+	}
+	if in.PlaceTypes != nil {
+		profile.PlaceTypes = *in.PlaceTypes
+	}
+	if in.Activities != nil {
+		profile.Activities = *in.Activities
+	}
+	if in.Avoid != nil {
+		profile.Avoid = *in.Avoid
+	}
+	if in.TravelPace != nil {
+		profile.TravelPace = *in.TravelPace
+	}
+	saved, err := u.preferences.Save(ctx, profile)
+	if err != nil {
+		return nil, err
+	}
+	return &PreferenceOutput{Preferences: saved}, nil
+}
+
+func (u *userUsecase) SaveSettings(ctx context.Context, in *SettingsInput) (*SettingsOutput, error) {
+	if err := u.users.SetConfirmPlanParameters(ctx, in.UserID, in.ConfirmPlanParameters); err != nil {
+		return nil, err
+	}
+	return &SettingsOutput{ConfirmPlanParameters: in.ConfirmPlanParameters}, nil
 }
