@@ -9,7 +9,7 @@
 
 Trong HarmoTrek, mô hình ngôn ngữ lớn (LLM) sẽ đảm nhận vai trò trung gian trong việc hiện thực yêu cầu người dùng thành đầu vào có cấu trúc (structured input) cho Backend. Điều này cho phép người dùng có thể đưa ra yêu cầu bằng ngôn ngữ tự nhiên, xác định rõ nhu cầu của mình. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
 
-LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Mục~\ref{sec:harness-luot-chay}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM. 
+LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Bảng~\ref{tab:cong-cu-tro-ly-ai}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM.
 \subsubsubsection{Bộ điều phối và vòng đời một lần chạy}
 \label{sec:harness-luot-chay}
 Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các công cụ. Pi chạy trong bộ điều phối (orchestrator), một tiến trình Node.js đặt trong sandbox OpenShell (Mục~\ref{sec:gpcn-dieu-phoi}). Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa Backend, bộ điều phối, Pi và LLM.
@@ -86,10 +86,10 @@ Bộ điều phối xin lần chạy từ Backend, khởi động một tiến t
 
 Cách tổ chức này giữ các quyết định có hệ quả ở Backend:
 \begin{itemize}
-    \item \textbf{Mỗi lần chạy chỉ tác động lên chính nó.} Quyền truy cập do Backend cấp gắn với đúng lần chạy, người gửi và chuyến đi.
+    \item \textbf{Mỗi lần chạy chỉ tác động lên chính nó.} Backend có thể giới hạn quyền cho mỗi lần chạy, người gửi và chuyến đi.
     \item \textbf{Ngữ cảnh do Backend giữ.} Pi không lưu phiên giữa các lần chạy; mỗi lần chạy, Backend dựng lại ngữ cảnh từ lịch sử của người gửi (Mục~\ref{sec:quan-ly-ngu-canh}).
-    \item \textbf{Lần chạy luôn kết thúc.} Mỗi lần chạy có hạn chót; lần chạy quá hạn bị đánh dấu thất bại.
-    \item \textbf{Việc nhiều bước chia thành nhiều lần chạy.} Khi một lần chạy thất bại, hệ thống chạy lại từ đầu với cùng nội dung và ngữ cảnh.
+    % \item \textbf{Lần chạy luôn kết thúc.} Mỗi lần chạy có hạn chót; lần chạy quá hạn bị đánh dấu thất bại.
+    \item \textbf{Có thể thử lại tại bất kì thời điểm nào} Với việc giữ ngữ cảnh tại Backend, chúng ta có thể kiểm soát và thử lại bất kì lúc nào cùng với nội dung và ngữ cảnh tại thời điểm bất kì.
 \end{itemize}
 
 \subsubsubsection{Luồng gợi ý lịch trình}
@@ -108,7 +108,7 @@ Sau khi bộ giải trả phương án, bộ kiểm tra kiểm tra độc lập 
 
 \subsubsubsection{Quản lý ngữ cảnh và giới hạn xử lý}
 \label{sec:quan-ly-ngu-canh}
-Vì mỗi lần chạy dùng một tiến trình Pi mới, Backend dựng ngữ cảnh cho từng lần chạy từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lần chạy gần đây và lần chạy mới. Thông tin chuyến đi có ngày hôm nay theo giờ Việt Nam và khu vực lên lịch, để mô hình đổi được ``ngày mai'' hay ``cuối tuần này'' thành ngày cụ thể. Khi ngữ cảnh vượt ngưỡng cấu hình và còn lịch sử cũ để rút gọn, bộ điều phối gọi mô hình ở một lần chạy tóm tắt riêng, không cấp công cụ, và Backend lưu bản tóm tắt cho các lần chạy sau. Chi tiết đầy đủ của phương án vẫn nằm trong cơ sở dữ liệu.
+Vì mỗi lần chạy dùng một tiến trình Pi mới, Backend dựng ngữ cảnh cho từng lần chạy từ lịch sử của chính người gửi. Ngữ cảnh gồm chỉ dẫn hệ thống, thông tin chuyến đi, bản tóm tắt đã lưu, các lần chạy gần đây và lần chạy mới. Khi ngữ cảnh vượt ngưỡng cấu hình và còn lịch sử cũ để rút gọn, bộ điều phối gọi mô hình ở một lần chạy tóm tắt riêng, không cấp công cụ, và Backend lưu bản tóm tắt cho các lần chạy sau. Chi tiết đầy đủ của phương án vẫn nằm trong cơ sở dữ liệu.
 
 Một lần chạy bắt đầu khi bộ điều phối nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ biểu mẫu. Mỗi lần chạy có thể gọi mô hình nhiều lần. Bảng~\ref{tab:hien-thuc-gioi-han-ai} liệt kê các giới hạn đang cấu hình.
 
@@ -180,48 +180,40 @@ Chi phí chưa đủ để chọn mô hình chính và thứ tự dự phòng. C
 \label{sec:kien-truc-prompt}
 Tiêu chí của việc thiết kế Prompt cần hạn chế việc mô hình tự tạo lịch trình, tự điền dữ liệu chưa được cung cấp hoặc đặt câu hỏi không liên quan tới các trường còn thiếu. Bên cạnh đó, lịch sử hội thoại kéo dài làm tăng lượng thông tin trong context window, khiến mô hình có thể bỏ sót yêu cầu hoặc nhầm lẫn giữa thông tin cũ và mới. Từ các vấn đề này, nhóm đặt yêu cầu phân biệt chỉ dẫn với dữ liệu, chỉ trả lời theo nguồn của tool và duy trì các thông tin còn hiệu lực của hội thoại.
 
-Bảng~\ref{tab:so-sanh-ky-thuat-prompt} đối chiếu các kỹ thuật theo cách cung cấp chỉ dẫn và quan hệ với việc kiểm chứng lịch trình.
+Từ các yêu cầu trên, hệ thống không dựa vào một câu lệnh đơn lẻ hay khả năng tự suy luận của mô hình để tạo kết quả nghiệp vụ. Thay vào đó, chỉ dẫn được tổ chức theo cấu trúc, có ví dụ minh họa và được kết hợp với các công cụ của hệ thống. Các thành phần này đảm nhiệm những vai trò bổ sung cho nhau như sau:
 
-\begin{table}[htbp]
-    \centering
-    \caption{Đối chiếu định tính các kỹ thuật prompt cho HarmoTrek}
-    \footnotesize
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Kỹ thuật} & \textbf{Nguyên lý thực hiện} & \textbf{Phạm vi và giới hạn trong thiết kế} \\
-        \hline
-        Zero-shot prompting & Giao tác vụ và chỉ dẫn, không kèm ví dụ đầu vào - đầu ra & Không thực thi phép kiểm tra lịch trình. \\
-        \hline
-        Few-shot prompting & Bổ sung một số ví dụ đầu vào - đầu ra để minh họa cách thực hiện tác vụ. & Ví dụ mô tả hành vi mong muốn; kết quả tính toán vẫn cần lấy từ tool. \\
-        \hline
-        Chain-of-Thought (CoT) prompting & Hướng dẫn mô hình chia bài toán thành các bước suy luận trung gian. & Các bước suy luận không thay thế kết quả từ bộ giải và bộ kiểm tra. \\
-        \hline
-        Structured prompting & Phân tách vai trò, chỉ dẫn, ngữ cảnh, ràng buộc và định dạng đầu ra thành các phần rõ ràng. & Làm rõ nhiệm vụ và phạm vi xử lý, nhưng không thay thế cơ chế kiểm tra dữ liệu bằng lược đồ (schema). \\
-        \hline
-        ReAct & Kết hợp suy luận và hành động để xác định và thực hiện các bước xử lý tiếp theo. & Hỗ trợ xử lý yêu cầu qua nhiều bước, nhưng không bảo đảm tính đúng đắn của từng hành động. \\
-        \hline
-    \end{tabularx}
-    \label{tab:so-sanh-ky-thuat-prompt}
-\end{table}
-\FloatBarrier
+\begin{itemize}
+    \item \textbf{Structured prompting:} Prompt được chia thành các phần riêng về vai trò của trợ lý, ngữ cảnh, quy tắc sử dụng công cụ và cách trình bày kết quả. Cách tổ chức này giúp mô hình nhận biết rõ nhiệm vụ và áp dụng nhất quán các quy tắc.
+    \item \textbf{Few-shot prompting:} Một số ví dụ minh họa cách hiểu ngày tương đối, số tiền viết tắt và yêu cầu về số phương án. Các ví dụ hướng dẫn cách xử lý yêu cầu nhưng không được dùng làm căn cứ cho kết quả tính toán.
+    \item \textbf{Tool calling:} Mô hình sử dụng công cụ để thu thập thông tin và nhận kết quả nghiệp vụ từ hệ thống. Nội dung trợ giúp được lấy từ tài liệu của HarmoTrek, thông tin còn thiếu được thu thập từ thành viên, còn phương án lịch trình và kết luận về tính khả thi được lấy từ hệ thống.
+    \item \textbf{ReAct:} Mô hình thực hiện một hành động, đọc kết quả rồi quyết định hành động tiếp theo. Với yêu cầu lập lịch, mô hình kiểm tra thông tin trước; nếu còn thiếu, hệ thống thu thập thêm từ thành viên, nếu đã sẵn sàng, mô hình yêu cầu tạo phương án rồi trình bày kết quả nhận được.
+\end{itemize}
 
-Nhóm sử dụng structured prompting kết hợp cơ chế gọi công cụ (tool calling). Vòng tương tác vận hành theo hướng ReAct. Mô hình gọi công cụ, nhận kết quả rồi chọn hành động tiếp theo theo các quy tắc trong prompt. Bảng~\ref{tab:cong-cu-tro-ly-ai} mô tả đầu vào và kết quả của từng công cụ.
+Trong cách tổ chức trên, công cụ là cầu nối giữa việc hiểu yêu cầu bằng ngôn ngữ tự nhiên và thực hiện nghiệp vụ trong hệ thống. Bảng~\ref{tab:cong-cu-tro-ly-ai} mô tả đầu vào, kết quả và mục đích sử dụng của từng công cụ.
 
 \begin{table}[htbp]
     \centering
     \caption{Đầu vào và kết quả của các công cụ dành cho AI Agent}
     \footnotesize
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|P{3.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{|P{2.8cm}|P{4.7cm}|P{4.2cm}|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Công cụ} & \textbf{Đầu vào} & \textbf{Kết quả và cách sử dụng} \\
+        \textbf{Công cụ} & \textbf{Đầu vào} & \textbf{Kết quả} & \textbf{Cách sử dụng} \\
         \hline
-        Gợi ý lịch trình & Chế độ kiểm tra, số ngày, số phương án, ngân sách, ngày bắt đầu, thời gian tối đa mỗi chặng, địa điểm bắt buộc, địa điểm muốn tránh và tác động của tình trạng do mô hình suy ra. & Backend kiểm tra tham số gợi ý hoặc gửi tác vụ cho bộ giải. Khi kết quả kèm biểu mẫu, bộ điều phối dừng lần chạy; nếu không, mô hình dựa vào trạng thái trả về để chọn bước tiếp theo. \\
+        Gợi ý lịch trình
+        & Chế độ kiểm tra, số ngày, số phương án, ngân sách, ngày bắt đầu, thời gian tối đa mỗi chặng, địa điểm bắt buộc, địa điểm muốn tránh và tác động của tình trạng.
+        & Phương án lịch trình, trạng thái kiểm tra hoặc biểu mẫu cần thành viên xác nhận.
+        & Trình bày phương án hoặc tiếp tục quy trình xử lý theo trạng thái nhận được. \\
         \hline
-        Hỏi thành viên & Các câu hỏi có kiểu dữ liệu, có thể kèm giới hạn, lựa chọn hoặc giá trị điền sẵn. & Mô hình dùng cho câu hỏi mà Backend không tự tạo biểu mẫu, ví dụ chọn cách nới ràng buộc. Giao diện hiển thị biểu mẫu và lần chạy hiện tại kết thúc; Backend kiểm tra câu trả lời rồi đưa vào lần chạy tiếp theo. \\
+        Hỏi thành viên
+        & Các câu hỏi có kiểu dữ liệu, giới hạn, lựa chọn hoặc giá trị điền sẵn.
+        & Trạng thái đang chờ câu trả lời của thành viên.
+        & Gửi câu hỏi vận hành tới thành viên dưới dạng biểu mẫu và tạm dừng. \\
         \hline
-        Tra cứu trợ giúp & Câu hỏi hoặc từ khóa về HarmoTrek. & Backend trả các mục tài liệu khớp từ khóa. Mô hình dựa vào nội dung và liên kết của các mục này để trả lời. \\
+        Tra cứu trợ giúp
+        & Câu hỏi hoặc từ khóa về HarmoTrek.
+        & Các mục nội dung liên quan và liên kết nguồn.
+        & Dùng nội dung tìm được để trả lời kèm liên kết nguồn. \\
         \hline
     \end{tabularx}
     \label{tab:cong-cu-tro-ly-ai}
@@ -230,7 +222,7 @@ Nhóm sử dụng structured prompting kết hợp cơ chế gọi công cụ (t
 
 \subsubsubsection{Thiết kế các nhóm chỉ dẫn}
 \label{sec:prompt-theo-tac-vu}
-Hệ thống có một prompt hệ thống, hai skill theo tác vụ và một prompt tóm tắt ngữ cảnh. Các tệp này nằm trong cấu hình của Harness, nên đổi chỉ dẫn không cần đổi mã nguồn. Phần dưới đây nêu vai trò, ngữ cảnh và đầu ra của từng nhóm; cách tổ chức các tệp và cách bộ điều phối khởi tạo agent được trình bày ở Phụ lục~\ref{app:prompt-ai}.
+Hệ thống có một prompt hệ thống, hai skill theo tác vụ và một prompt tóm tắt ngữ cảnh. Phần dưới đây nêu vai trò, ngữ cảnh và đầu ra của từng nhóm; cách tổ chức các tệp và cách bộ điều phối khởi tạo agent được trình bày ở Phụ lục~\ref{app:prompt-ai}.
 
 \begin{enumerate}
     \item \textbf{Chỉ dẫn chung cho AI Agent:} Prompt hệ thống mô tả người dùng là khách du lịch nói tự nhiên, không biết tên công cụ, và yêu cầu mô hình tự nhận ra ý định. Prompt chia thành các khối có thẻ riêng: người dùng, bối cảnh, công cụ, cách hiểu yêu cầu lên lịch, khi nào được hỏi, quy trình lên lịch, cách trình bày và ví dụ.

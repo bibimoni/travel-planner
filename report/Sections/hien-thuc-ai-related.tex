@@ -46,14 +46,15 @@ data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"answer","delta":"2 ngày."}
 
 \end{lstlisting}
 
-\subsubsubsection{Đăng ký công cụ}
-Harness đăng ký ba công cụ của Bảng~\ref{tab:cong-cu-tro-ly-ai} qua một extension của Pi, với lược đồ tham số khai báo bằng TypeBox. Mô tả của từng tham số ghi cả cách đổi lời nói tự nhiên, ví dụ ``3 ngày 2 đêm'' thành 3 ngày và ``1tr5'' thành 1\,500\,000 đồng, vì mô hình đọc mô tả này ở mỗi lần gọi.
+\subsubsubsection{Công cụ của Harness}
+
+Trong Harness, công cụ (\emph{tool}) là một chức năng được cung cấp cho mô hình để thực hiện một tác vụ cụ thể trong hệ thống. Mỗi công cụ có mục đích, dữ liệu đầu vào và kết quả xác định. Công cụ giúp mô hình thu thập thông tin còn thiếu, tra cứu nội dung có nguồn và yêu cầu hệ thống thực hiện nghiệp vụ, thay vì tự suy đoán hoặc tự tạo kết quả. HarmoTrek hiện thực ba công cụ sau:
+
 \begin{itemize}
-    \item \textbf{\texttt{suggest\_itinerary}:} Công cụ gọi API gợi ý lịch trình của Gin API với các trường tùy chọn \texttt{check}, \texttt{days}, \texttt{plan\_count}, \texttt{start\_date}, \texttt{budget\_vnd}, \texttt{max\_leg\_minutes}, \texttt{must\_visit}, \texttt{avoid}, \texttt{inferred} và \texttt{external\_factors}. Trường \texttt{inferred} chứa tác động của tình trạng mà mô hình suy ra từ ghi chú của thành viên, chỉ gồm năm loại tác động và mức \texttt{nhẹ}, \texttt{vừa}, \texttt{nặng}.
-    \item \textbf{\texttt{faq}:} Công cụ nhận trường \texttt{q}. Gin API tách tệp Markdown FAQ thành các mục và trả tối đa năm mục chứa từ khóa, không phân biệt hoa thường.
-    \item \textbf{\texttt{ask\_user}:} Công cụ nhận mảng \texttt{questions}; mỗi câu có \texttt{id}, \texttt{prompt}, \texttt{type} và có thể kèm \texttt{options}, \texttt{min}, \texttt{max}, giá trị điền sẵn và nguồn của giá trị. Công cụ không gọi Gin API mà trả \texttt{status: "pending"} và kết thúc lần chạy hiện tại.
+    \item \textbf{\texttt{suggest\_itinerary}:} Tiếp nhận các thông tin lập lịch như thời gian, ngân sách và địa điểm mong muốn. Công cụ hỗ trợ kiểm tra dữ liệu, thu thập thông tin còn thiếu và lấy các phương án lịch trình do hệ thống tạo. Kết quả cũng cho biết khi yêu cầu chưa thể đáp ứng và các cách nới ràng buộc nếu có.
+    \item \textbf{\texttt{ask\_user}:} Thu thập câu trả lời của thành viên thông qua biểu mẫu. Công cụ được dùng khi cần làm rõ yêu cầu, lựa chọn một phương án hoặc xác nhận thông tin, với dữ liệu đầu vào phù hợp như số, ngày, tiền hoặc lựa chọn cố định.
+    \item \textbf{\texttt{faq}:} Tra cứu nội dung trợ giúp, điều khoản và chính sách của HarmoTrek. Kết quả gồm các nội dung liên quan và liên kết nguồn để mô hình trả lời đúng với thông tin của hệ thống.
 \end{itemize}
-Hai công cụ gọi Gin API dùng token của lần chạy; Gin API xác định người gửi và chuyến đi từ token, không từ tham số của mô hình.
 
 \subsubsubsection{Biểu mẫu do Gin API phát hành}
 \label{sec:hien-thuc-bieu-mau-gin}
@@ -69,52 +70,116 @@ Gin API giữ quyền sở hữu biểu mẫu qua ba quy tắc:
 Mô hình vẫn dùng \texttt{ask\_user} cho các câu hỏi mà Gin API không tự tạo biểu mẫu, ví dụ chọn một cách nới ràng buộc khi bộ giải báo không khả thi. Nếu thành viên nhắn tin mới thay vì điền biểu mẫu, các mục cũ được coi là bỏ qua và mô hình kiểm tra lại từ đầu; xác nhận của lần chạy cũ không được dùng để bỏ qua bước xác nhận.
 
 \subsubsubsection{Vòng lặp gọi công cụ lập lịch}
-Hình~\ref{fig:hien-thuc-vong-lap-tool} minh họa các nhánh sau lần gọi kiểm tra. Các nhánh mô hình tự xử lý quay lại bước kiểm tra trong cùng lần chạy. Nhánh có biểu mẫu kết thúc lần chạy; câu trả lời của thành viên mở lần chạy mới đi thẳng tới bước lập lịch.
+Hình~\ref{fig:hien-thuc-vong-lap-tool} minh họa các nhánh sau lần gọi kiểm tra. Mỗi mũi tên đánh số là một hành động hoặc kết quả, đọc theo thứ tự từ 1 tới 10; nét đứt là bước mở lần chạy mới sau khi lần chạy trước đã kết thúc.
 
 \begin{figure}[htbp]
     \centering
+    \definecolor{loopInk}{HTML}{344054}
+    \definecolor{loopCheck}{HTML}{D9EAF7}
+    \definecolor{loopCheckLine}{HTML}{2E75B6}
+    \definecolor{loopFix}{HTML}{FFF4C2}
+    \definecolor{loopFixLine}{HTML}{B07900}
+    \definecolor{loopForm}{HTML}{F8D0E1}
+    \definecolor{loopFormLine}{HTML}{D63384}
+    \definecolor{loopSolve}{HTML}{DDF0E4}
+    \definecolor{loopSolveLine}{HTML}{2E9E6B}
+    \definecolor{loopRelax}{HTML}{E9DDF7}
+    \definecolor{loopRelaxLine}{HTML}{7A4FB5}
+    \definecolor{loopRecheck}{HTML}{D3F0EE}
+    \definecolor{loopRecheckLine}{HTML}{1E8C8C}
+    \def\edgenum#1#2{\tikz[baseline=(en.base)]\node[circle, draw=#1, text=#1, fill=white, line width=0.6pt, inner sep=0.3pt, minimum size=0.44cm, font=\scriptsize\bfseries] (en) {#2};}
+    \newcommand{\itincode}{\texttt{\footnotesize suggest\_itinerary}}
+    \resizebox{\linewidth}{!}{%
     \begin{tikzpicture}[
-        stepbox/.style={draw=black!60, fill=black!4, rounded corners=4pt,
-            align=center, text width=3.9cm, minimum height=1.5cm,
-            inner sep=5pt, font=\small, line width=0.6pt},
-        flow/.style={-stealth, line width=0.9pt, draw=black!80},
+        stepbox/.style={draw=loopInk, fill=white, rounded corners=4pt,
+            align=center, text width=3.15cm, minimum height=1.8cm,
+            inner sep=4pt, font=\footnotesize, line width=0.8pt, text=loopInk},
+        flow/.style={-stealth, line width=0.9pt},
         newturn/.style={flow, dashed},
-        state/.style={font=\footnotesize, inner sep=3pt, align=center}
+        state/.style={font=\scriptsize, align=center, text=loopInk, inner sep=1.5pt},
+        num/.style={draw=none, fill=none, inner sep=0pt}
     ]
-        \node[stepbox] (check) at (0,0)
-            {\textbf{Kiểm tra tham số}\\
-            \texttt{suggest\_itinerary}\\\texttt{check: true}};
-        \node[stepbox] (fix) at (-5.3,0)
-            {\textbf{Mô hình tự sửa}\\Sửa tham số điền sai hoặc suy ra \texttt{inferred}};
-        \node[stepbox] (form) at (5.3,0)
-            {\textbf{Gin API gửi biểu mẫu}\\Bộ điều phối dừng lần chạy hiện tại};
-        \node[stepbox] (answer) at (5.3,-3.2)
-            {\textbf{Lần chạy mới}\\Thành viên trả lời; Gin API đánh dấu đã trả lời};
-        \node[stepbox] (solve) at (0,-3.2)
-            {\textbf{Lập lịch}\\
-            \texttt{suggest\_itinerary}\\\texttt{check: false}};
-        \node[stepbox] (result) at (0,-6.4)
-            {\textbf{Xử lý kết quả}\\Trình bày phương án hoặc báo lỗi};
-        \node[stepbox] (relax) at (-5.3,-6.4)
-            {\textbf{Chọn cách nới}\\\texttt{ask\_user} kết thúc lần chạy};
+        % hàng 1: lần chạy hiện tại
+        \node[stepbox, draw=loopFixLine, fill=loopFix] (fix) at (-8.0,0)
+            {\textbf{Mô hình tự sửa}\\Sửa tham số đã điền sai\\hoặc điền \texttt{inferred}};
+        \node[stepbox, draw=loopCheckLine, fill=loopCheck] (check) at (0,0)
+            {\textbf{Kiểm tra tham số}\\[1pt]\itincode\\[1pt]\texttt{check: true}};
+        \node[stepbox, draw=loopFormLine, fill=loopForm] (form) at (8.0,0)
+            {\textbf{Gin API gửi biểu mẫu}\\Bộ điều phối dừng\\lần chạy hiện tại};
 
-        \draw[flow] ([yshift=0.3cm]check.west) -- node[state,above]
-            {\texttt{invalid},\\\texttt{needs\_review}} ([yshift=0.3cm]fix.east);
-        \draw[flow] ([yshift=-0.3cm]fix.east) -- ([yshift=-0.3cm]check.west);
-        \draw[flow] (check) -- node[state,above]
-            {kết quả\\có \texttt{form}} (form);
-        \draw[newturn] (form) -- node[state,right] {trả lời} (answer);
-        \draw[flow] (answer) -- node[state,above] {câu trả lời} (solve);
-        \draw[flow] (check) -- node[state,right] {\texttt{ready}} (solve);
-        \draw[flow] (solve) -- node[state,right]
-            {\texttt{ok}, \texttt{infeasible},\\\texttt{error}} (result);
-        \draw[flow] (result) -- node[state,above] {có \texttt{relax}} (relax);
-        \draw[newturn] (relax) -- node[state,left] {lần chạy mới} (fix);
-    \end{tikzpicture}
+        % hàng 2: lần chạy mới sau biểu mẫu
+        \node[stepbox, draw=loopSolveLine, fill=loopSolve] (solve) at (0,-6.2)
+            {\textbf{Lập lịch}\\[1pt]\itincode\\[1pt]\texttt{check: false}};
+        \node[stepbox, draw=loopSolveLine, fill=loopSolve] (answer) at (8.0,-6.2)
+            {\textbf{Lần chạy mới}\\Thành viên trả lời biểu mẫu;\\Gin API đánh dấu đã trả lời};
+
+        % hàng 3: kết quả lập lịch
+        \node[stepbox, draw=loopInk, fill=loopCheck] (result) at (0,-12.4)
+            {\textbf{Xử lý kết quả}\\Trình bày phương án,\\báo không khả thi hoặc báo lỗi};
+        \node[stepbox, draw=loopRelaxLine, fill=loopRelax] (relax) at (8.0,-12.4)
+            {\textbf{Chọn cách nới}\\\texttt{ask\_user} gồm các lựa chọn\\\texttt{relax}; kết thúc lần chạy};
+
+        % hàng 4: lần chạy mới sau khi chọn cách nới
+        \node[stepbox, draw=loopRecheckLine, fill=loopRecheck] (recheck) at (8.0,-18.6)
+            {\textbf{Lần chạy mới}\\Áp lựa chọn vào tham số\\rồi kiểm tra lại};
+
+        % --- (1) check -> fix ---
+        \draw[flow, draw=loopFixLine] ([yshift=0.5cm]check.west) -- node[state, above, yshift=2pt]
+            {\texttt{invalid}, \texttt{needs\_review}\\\textit{không có} \texttt{form}} ([yshift=0.5cm]fix.east);
+        % --- (2) fix -> check ---
+        \draw[flow, draw=loopFixLine] ([yshift=-0.5cm]fix.east) -- node[state, below=2pt]
+            {sửa rồi kiểm tra lại} ([yshift=-0.5cm]check.west);
+        % --- (3) check -> form ---
+        \draw[flow, draw=loopFormLine] (check.east) -- node[state, above, pos=0.45]
+            {kết quả có \texttt{form}} (form.west);
+        % --- (4) check -> solve: ready ---
+        \draw[flow, draw=loopSolveLine] (check.south) -- node[state, right=3pt, align=left]
+            {\texttt{ready}\\\textit{(tắt xác nhận}\\\textit{hoặc lần trả lời)}} (solve.north);
+        % --- (5) form -> answer: lần chạy mới, nét đứt ---
+        \draw[newturn, draw=loopFormLine] (form.south) -- node[state, left, align=right, xshift=-2pt]
+            {lần chạy mới\\thành viên trả lời} (answer.north);
+        % --- (6) answer -> solve ---
+        \draw[flow, draw=loopSolveLine] (answer.west) -- node[state, above, pos=0.5]
+            {câu trả lời} (solve.east);
+        % --- (7) solve -> result ---
+        \draw[flow, draw=loopInk] (solve.south) -- node[state, left=3pt]
+            {\texttt{ok}, \texttt{infeasible},\\\texttt{error}} (result.north);
+        % --- (8) result -> relax ---
+        \draw[flow, draw=loopRelaxLine] (result.east) -- node[state, above=2pt, pos=0.6]
+            {\texttt{infeasible} có \texttt{relax}} (relax.west);
+        % --- (9) relax -> recheck: lần chạy mới, nét đứt ---
+        \draw[newturn, draw=loopRelaxLine] (relax.south) -- node[state, left, align=right, xshift=-2pt]
+            {lần chạy mới\\thành viên chọn cách nới} (recheck.north);
+        % --- (10) recheck -> check: vòng ngoài bên phải, vào cạnh phải của check ---
+        \draw[flow, draw=loopRecheckLine] (recheck.east) -- ++(2.2,0) |-
+            node[state, pos=0.5, above, yshift=2pt] {kiểm tra lại, quay về (1)} ([yshift=-1.2cm]check.east);
+
+        % --- số thứ tự đặt sát đầu cạnh, tránh chữ nhãn ---
+        \node[num] at (-2.8,0.35) {\edgenum{loopFixLine}{1}};
+        \node[num] at (-2.8,-0.35) {\edgenum{loopFixLine}{2}};
+        \node[num] at (5.9,0.3) {\edgenum{loopFormLine}{3}};
+        \node[num] at (-1.3,-1.5) {\edgenum{loopSolveLine}{4}};
+        \node[num] at (8.0,-2.3) {\edgenum{loopFormLine}{5}};
+        \node[num] at (2.1,-6.6) {\edgenum{loopSolveLine}{6}};
+        \node[num] at (-1.2,-7.8) {\edgenum{loopInk}{7}};
+        \node[num] at (2.45,-12.4) {\edgenum{loopRelaxLine}{8}};
+        \node[num] at (8.0,-14.3) {\edgenum{loopRelaxLine}{9}};
+        \node[num] at (10.6,-18.6) {\edgenum{loopRecheckLine}{10}};
+
+        % --- chú giải nét vẽ ---
+        \draw[flow, draw=loopInk] (-9.0,-22.6) -- (-7.0,-22.6);
+        \node[state, anchor=west] at (-6.9,-22.6) {trong cùng lần chạy};
+        \draw[newturn, draw=loopInk] (-3.4,-22.6) -- (-1.4,-22.6);
+        \node[state, anchor=west] at (-1.3,-22.6) {lần chạy mới};
+        \draw[flow, draw=loopFormLine] (2.6,-22.6) -- (4.6,-22.6);
+        \node[state, anchor=west] at (4.7,-22.6) {lần chạy dừng tại biểu mẫu hoặc \texttt{ask\_user}};
+    \end{tikzpicture}}
     \caption{Vòng lặp kiểm tra, hỏi bổ sung và gọi bộ giải}
     \label{fig:hien-thuc-vong-lap-tool}
 \end{figure}
 \FloatBarrier
+
+Các mũi tên đánh số trong Hình~\ref{fig:hien-thuc-vong-lap-tool} đi theo thứ tự sau. (1) Kết quả \texttt{invalid}, hoặc \texttt{needs\_review} không có biểu mẫu, đưa mô hình sang sửa tham số. (2) Mô hình gọi kiểm tra lại trong cùng lần chạy; cặp (1)--(2) lặp tới khi kết quả khác đi. (3) Kết quả có biểu mẫu làm bộ điều phối dừng lần chạy hiện tại. (4) Kết quả \texttt{ready} đi thẳng từ kiểm tra sang lập lịch. (5) Thành viên trả lời biểu mẫu, mở lần chạy mới. (6) Câu trả lời trong lần chạy mới đi thẳng tới lập lịch \texttt{check: false}. (7) Lập lịch kết thúc bằng \texttt{ok}, \texttt{infeasible} hoặc \texttt{error}. (8) Kết quả \texttt{infeasible} có \texttt{relax} đưa mô hình sang gọi \texttt{ask\_user} để thành viên chọn cách nới; lời gọi này kết thúc lần chạy. (9) Sau khi thành viên chọn, lần chạy mới áp lựa chọn vào tham số. (10) Lần chạy đó kiểm tra lại, quay về bước (1).
 
 Ba trạng thái có thể kèm \texttt{form}: \texttt{needs\_input} khi thiếu trường bắt buộc, \texttt{conflict} khi tham số mâu thuẫn, và \texttt{needs\_review} khi người gửi cần xác nhận. Trạng thái \texttt{needs\_review} không kèm biểu mẫu nghĩa là còn ghi chú tình trạng chưa được suy diễn; mô hình đọc ghi chú, điền \texttt{inferred} rồi kiểm tra lại. Nhánh \texttt{ready} chỉ xuất hiện khi người gửi đã tắt bước xác nhận, hoặc trong lần chạy trả lời biểu mẫu. Sau khi thành viên chọn cách nới ràng buộc, lần chạy mới áp lựa chọn đó vào tham số rồi kiểm tra lại.
 
