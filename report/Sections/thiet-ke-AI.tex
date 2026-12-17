@@ -9,7 +9,7 @@ Cách chia việc này giữ các quyết định có hệ quả ở phía Backe
 
 \subsubsubsection{Bộ điều phối và vòng đời một lần chạy}
 \label{sec:harness-luot-chay}
-Bộ điều phối (orchestrator) là một tiến trình Node.js chạy liên tục trong sandbox OpenShell, sinh và quản lý các tiến trình Pi (Mục~\ref{sec:gpcn-dieu-phoi}). Trong một lần chạy, Pi (Harness) gửi ngữ cảnh tới LLM, thực thi công cụ mà mô hình gọi và đưa kết quả về lại mô hình. Bộ điều phối làm việc bên ngoài Pi: nhận lần chạy từ Backend, khởi động một tiến trình Pi mới cho lần chạy đó, chuyển sự kiện của Pi về Backend và dừng Pi khi lần chạy kết thúc. Hàng đợi của Backend phân phối lần chạy, còn mỗi bộ điều phối chạy song song nhiều lần chạy, tối đa theo số lượng cấu hình; mỗi lần chạy có một tiến trình Pi riêng và không dùng chung phiên. Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa các thành phần. Lý do chọn Node.js được trình bày ở Mục~\ref{sec:gpcn-dieu-phoi}.
+Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các công cụ. Pi chạy trong bộ điều phối (orchestrator), một tiến trình Node.js đặt trong sandbox OpenShell (Mục~\ref{sec:gpcn-dieu-phoi}). Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa Backend, bộ điều phối, Pi và LLM.
 
 \begin{figure}[htbp]
     \centering
@@ -79,17 +79,14 @@ Bộ điều phối (orchestrator) là một tiến trình Node.js chạy liên 
 \end{figure}
 \FloatBarrier
 
-OpenShell không cho kết nối từ ngoài vào sandbox, nên Backend không thể gọi bộ điều phối để giao việc. Chiều kết nối được đảo lại: Backend đưa lần chạy vào hàng đợi, còn bộ điều phối chủ động hỏi Backend lần chạy tiếp theo. Mỗi lần hỏi được giữ mở trong một khoảng thời gian cấu hình; nếu hết thời gian mà chưa có lần chạy nào, bộ điều phối chờ một khoảng ngắn rồi hỏi lại. Khi nhận được một lần chạy, bộ điều phối khởi động Pi cho lần chạy đó và tiếp tục hỏi nếu còn chỗ trống. Khi số lần chạy đang diễn ra chạm giới hạn, bộ điều phối ngừng hỏi cho tới khi có lần chạy kết thúc; việc ngừng hỏi chính là cách bộ điều phối báo bận. Nếu một lần chạy chưa được nhận sau thời gian chờ cấu hình, Backend báo trợ lý đang bận khi có bộ điều phối vừa hỏi gần đây, và báo trợ lý không khả dụng khi không có bộ điều phối nào hỏi.
+Bộ điều phối xin lần chạy từ Backend, khởi động một tiến trình Pi cho mỗi lần chạy và chuyển sự kiện của Pi về Backend. Vì sandbox không nhận kết nối từ bên ngoài, bộ điều phối chủ động hỏi Backend thay vì chờ Backend gọi vào. Backend giữ hàng đợi lần chạy, dựng ngữ cảnh và cấp quyền truy cập riêng cho từng lần chạy. Pi chỉ gọi LLM và ba công cụ do Backend cung cấp: tạo biểu mẫu, tra cứu thông tin trợ giúp và gợi ý phương án lịch trình.
 
-Thiết kế này cho một lần chạy các bảo đảm sau:
+Cách tổ chức này giữ các quyết định có hệ quả ở Backend:
 \begin{itemize}
-    \item \textbf{Mỗi lần chạy chỉ tác động lên chính nó.} Khi giao lần chạy, Backend cấp một quyền truy cập ngắn hạn gắn với đúng lần chạy, người gửi và chuyến đi. Việc gửi sự kiện, kiểm tra hủy và gọi công cụ đều phải kèm quyền này. Backend từ chối yêu cầu nhắm tới lần chạy khác, hoặc tới lần chạy đã bị hủy hay đã hết hạn.
-    \item \textbf{Ranh giới giữa các lần chạy là quyền của lần chạy.} Các tiến trình Pi dùng chung một sandbox, nên không cách ly nhau ở mức hệ điều hành. Sandbox bảo vệ hệ thống khỏi agent; còn giữa các lần chạy, Backend cách ly bằng quyền của từng lần chạy. Cách này đủ vì Pi được khởi động không có công cụ chạy lệnh, đọc ghi tệp hay truy cập mạng tùy ý: mô hình chỉ gọi được ba công cụ, và mỗi công cụ chỉ gửi yêu cầu tới Backend bằng quyền của chính lần chạy đó. Khóa dịch vụ mà bộ điều phối dùng để nhận lần chạy chỉ nằm trong tiến trình bộ điều phối, không truyền sang tiến trình Pi. Nếu sau này agent được cấp công cụ chạy mã hoặc truy cập tệp, mỗi lần chạy cần một sandbox riêng, và việc nhận lần chạy phải chuyển ra một bộ điều phối bên ngoài sandbox.
-    \item \textbf{Câu trả lời khớp với câu hỏi đang chờ.} Backend chỉ nhận câu trả lời biểu mẫu khi nó ứng với câu hỏi đang mở gần nhất trong lịch sử của chính người gửi. Câu trả lời được kiểm tra theo câu hỏi Backend đã lưu, không theo dữ liệu trình duyệt gửi lên.
-    \item \textbf{Ngữ cảnh do Backend giữ.} Pi không lưu phiên giữa các lần chạy. Mỗi lần chạy, Backend dựng lại ngữ cảnh từ cơ sở dữ liệu, chỉ từ lịch sử của người gửi (Mục~\ref{sec:quan-ly-ngu-canh}).
-    \item \textbf{Lần chạy luôn kết thúc trong lần nhận.} Mỗi lần chạy có hạn chót, và cả bộ điều phối lẫn Backend đều theo dõi hạn chót này. Nếu bộ điều phối gặp sự cố, Backend đánh dấu lần chạy thất bại khi hết hạn. Một lần chạy đã nhận được giữ riêng cho bộ điều phối đó lâu hơn hạn chót, nên không bị giao cho bộ điều phối thứ hai khi đang chạy. Lần chạy bị hủy hoặc quá hạn khi còn trong hàng đợi không được giao đi.
-    \item \textbf{Tác vụ bộ giải nằm trong lần chạy.} Lần gọi lập lịch chờ bộ giải trong một giới hạn thời gian. Nếu bộ giải trả lời trễ, công cụ báo lỗi cho mô hình ngay trong lần chạy đó. Kết quả trễ vẫn được lưu, nhưng không lần chạy nào tiếp tục từ kết quả này.
-    \item \textbf{Không tiếp tục lần chạy dở dang.} Hệ thống không lưu điểm khôi phục của một lần chạy. Thứ được giữ qua các lần chạy là dữ liệu hội thoại: yêu cầu, các lần gọi công cụ và kết quả, câu hỏi đang chờ, phương án, tham số đã xác nhận và bản tóm tắt. Việc cần nhiều bước được chia thành nhiều lần chạy, như biểu mẫu tham số ở Hình~\ref{fig:luong-llm-bo-giai}. Khi thành viên thử lại một yêu cầu thất bại, hệ thống tạo lần chạy mới với cùng nội dung và cùng ngữ cảnh, rồi chạy lại từ đầu.
+    \item \textbf{Mỗi lần chạy chỉ tác động lên chính nó.} Quyền truy cập do Backend cấp gắn với đúng lần chạy, người gửi và chuyến đi.
+    \item \textbf{Ngữ cảnh do Backend giữ.} Pi không lưu phiên giữa các lần chạy; mỗi lần chạy, Backend dựng lại ngữ cảnh từ lịch sử của người gửi (Mục~\ref{sec:quan-ly-ngu-canh}).
+    \item \textbf{Lần chạy luôn kết thúc.} Mỗi lần chạy có hạn chót; lần chạy quá hạn bị đánh dấu thất bại.
+    \item \textbf{Việc nhiều bước chia thành nhiều lần chạy.} Khi một lần chạy thất bại, hệ thống chạy lại từ đầu với cùng nội dung và ngữ cảnh.
 \end{itemize}
 
 \subsubsubsection{Luồng gợi ý lịch trình}
@@ -205,7 +202,7 @@ Một lần chạy bắt đầu khi bộ điều phối nhận yêu cầu và k�
 \end{table}
 \FloatBarrier
 
-Các giá trị trong bảng là tham số cấu hình, không nằm trong mã nguồn. Hai giới hạn lớn nhất đến từ biểu mẫu tham số gợi ý: một biểu mẫu chứa mọi tham số của từng thành viên cùng các ô chọn mức độ cho tình trạng, nên cần tới 64 câu hỏi; lần chạy có suy diễn tình trạng cần thêm vài lần gọi kiểm tra, nên giới hạn gọi công cụ là 20. Khi khởi động, Gin API kiểm tra thứ tự giữa các ngưỡng ngữ cảnh và kiểm tra rằng ngân sách token đủ cho ba lần gọi ở mức đầu vào tối đa cùng một bản tóm tắt. Cách ước lượng kích thước ngữ cảnh và căn cứ chọn từng giá trị được trình bày ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
+Các giá trị trong bảng là tham số cấu hình, không nằm trong mã nguồn. Căn cứ chọn từng giá trị được trình bày ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
 
 \subsubsubsection{Lựa chọn mô hình ngôn ngữ}
 \label{sec:lua-chon-mo-hinh-ai}
