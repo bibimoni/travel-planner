@@ -12,7 +12,7 @@ func TestUC_06_0001_Extra_PlacesCarryCoordinates(t *testing.T) {
 	app, _, _ := newPlanApp(t)
 	member := seedRequestUser(t, app, "map-places", "Hà")
 
-	res := authorizedJSON(t, app, member.token, http.MethodGet, "/api/v1/places", nil)
+	res := authorizedJSON(t, app, member.token, http.MethodGet, "/api/v1/map/places", nil)
 
 	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
 	var envelope struct {

@@ -23,7 +23,7 @@ func NewPlaceController(uc usecase.PlaceUsecase) *PlaceController {
 //	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
-//	@Router		/api/v1/places [get]
+//	@Router		/api/v1/map/places [get]
 func (pc *PlaceController) ListPlaces() gin.HandlerFunc {
 	return Invoke(toListPlacesInput, pc.uc.ListPlaces, writePlaces)
 }
