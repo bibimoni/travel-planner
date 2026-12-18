@@ -41,6 +41,7 @@ type Controllers struct {
 	Invites       *controller.InviteController
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
+	Places        *controller.PlaceController
 	Plans         *controller.PlanController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
@@ -134,6 +135,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			}
 		}
 		protected.POST(common.PathUploadImages, c.Uploads.UploadImage())
+		if c.Places != nil {
+			protected.GET(common.PathPlaces, c.Places.ListPlaces())
+		}
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
