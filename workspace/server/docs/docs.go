@@ -6687,6 +6687,14 @@ const docTemplate = `{
                 "avatar_url": {
                     "type": "string"
                 },
+                "declaration": {
+                    "description": "Declaration carries only the fields the caller may read.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.declarationResponse"
+                        }
+                    ]
+                },
                 "display_name": {
                     "type": "string"
                 },

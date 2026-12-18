@@ -13,7 +13,7 @@ import {
 } from '@/modules/declarations/constants';
 
 /** Gin's yêu cầu cá nhân. It has no walking field, so that goes into the constraints text. */
-type WireDeclaration = {
+export type WireDeclaration = {
   userId: string;
   condition: string;
   constraints: string;
@@ -33,6 +33,8 @@ export type WireStatuses = {
     userId: string;
     avatarUrl?: string;
     displayName: string;
+    /** Only what the caller may read. */
+    declaration?: WireDeclaration;
     status: 'none' | 'draft' | 'confirmed';
   }[];
 };
@@ -55,7 +57,7 @@ const days = (start: string, end: string) => {
   return out;
 };
 
-const fromWire = (d: WireDeclaration): Declaration => {
+export const fromWire = (d: WireDeclaration): Declaration => {
   const parts = d.constraints ? d.constraints.split('; ') : [];
   const walking = (Object.keys(WALKING_LABEL) as WalkingRange[]).find(k =>
     parts.includes(WALKING_PREFIX + WALKING_LABEL[k])

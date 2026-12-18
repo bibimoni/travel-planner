@@ -213,7 +213,7 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 		parameters.Fields["budget_vnd"] = PlanParameterValue{Value: *lowestBudget, Source: PlanParameterSourceMemberRequirement}
 	}
 	if hasDeclaredDates && len(sharedDates) > 0 {
-		span := sharedDates[0]
+		span := mergeAdjacentDates(sharedDates)[0]
 		parameters.Fields["start_date"] = PlanParameterValue{Value: dateString(span.StartDate), Source: PlanParameterSourceMemberRequirement}
 		parameters.Fields["end_date"] = PlanParameterValue{Value: dateString(span.EndDate), Source: PlanParameterSourceMemberRequirement}
 	} else if !hasDeclaredDates && !trip.StartDate.IsZero() {
@@ -370,6 +370,23 @@ func requirementNotes(requirement model.PersonalRequirement) []PlanParameterNote
 		}
 	}
 	return notes
+}
+
+// mergeAdjacentDates joins sorted ranges that touch: days picked one by one are one stay.
+func mergeAdjacentDates(ranges []model.DateRange) []model.DateRange {
+	sorted := append([]model.DateRange(nil), ranges...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].StartDate.Before(sorted[j].StartDate) })
+	merged := sorted[:0]
+	for _, span := range sorted {
+		if n := len(merged); n > 0 && !span.StartDate.After(merged[n-1].EndDate.AddDate(0, 0, 1)) {
+			if span.EndDate.After(merged[n-1].EndDate) {
+				merged[n-1].EndDate = span.EndDate
+			}
+			continue
+		}
+		merged = append(merged, span)
+	}
+	return merged
 }
 
 func intersectDates(left, right []model.DateRange) []model.DateRange {

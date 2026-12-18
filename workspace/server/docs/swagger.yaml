@@ -601,6 +601,10 @@ definitions:
     properties:
       avatar_url:
         type: string
+      declaration:
+        allOf:
+        - $ref: '#/definitions/controller.declarationResponse'
+        description: Declaration carries only the fields the caller may read.
       display_name:
         type: string
       status:

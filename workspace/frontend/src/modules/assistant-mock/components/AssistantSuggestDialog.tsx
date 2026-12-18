@@ -13,7 +13,13 @@ import { getAccessToken } from '@/shared/lib/session';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
+import { useMe } from '@/modules/auth/services/auth.query';
 import { ApiError, refreshSession } from '@/shared/lib/api';
+import { useTripMembers } from '@/modules/trips/services/trips.query';
+import {
+  fromWire,
+  ginStatuses,
+} from '@/modules/declarations/services/declarations.gin';
 import {
   Dialog,
   DialogTitle,
@@ -52,6 +58,12 @@ export function AssistantSuggestDialog({
   onClose: () => void;
   onResult: (result: AssistantSuggestions) => void;
 }) {
+  const members = useTripMembers(tripId);
+  const statuses = useQuery({
+    queryFn: () => ginStatuses(tripId),
+    queryKey: ['trips', tripId, 'declaration-statuses'],
+  });
+  const me = useMe();
   const [extra, setExtra] = useState('');
   const [answer, setAnswer] = useState('');
   const [stage, setStage] = useState('');
@@ -224,12 +236,25 @@ export function AssistantSuggestDialog({
         </DialogHeader>
 
         {params.data && !busy && !answer && !pendingQuestion && (
-          <details className='text-sm'>
-            <summary className='cursor-pointer font-semibold'>
-              Xem thông tin chuyến đi dùng để gợi ý
-            </summary>
-            <CurrentPlanParameters parameters={params.data} />
-          </details>
+          <CurrentPlanParameters
+            viewerId={me.data?.id}
+            parameters={params.data}
+            avatars={Object.fromEntries(
+              (members.data ?? []).map(m => [
+                m.user.id,
+                m.user.avatarUrl ?? undefined,
+              ])
+            )}
+            declarations={
+              statuses.data &&
+              Object.fromEntries(
+                statuses.data.members.map(m => [
+                  m.userId,
+                  m.declaration && fromWire(m.declaration),
+                ])
+              )
+            }
+          />
         )}
         {busy && (
           <p

@@ -23,6 +23,8 @@ type MemberDeclarationStatus struct {
 	Member model.Member
 	// Status is empty when the member has not declared anything.
 	Status model.RequirementStatus
+	// Requirement holds only what the caller may read.
+	Requirement *model.PersonalRequirement
 }
 
 type DeclarationStatusOutput struct {
@@ -177,7 +179,16 @@ func (u *requirementUsecase) DeclarationStatuses(ctx context.Context, in *GetTri
 		if err != nil && !errors.Is(err, model.ErrNotFound) {
 			return nil, err
 		}
-		out.Members = append(out.Members, MemberDeclarationStatus{Member: member, Status: requirement.Status})
+		entry := MemberDeclarationStatus{Member: member, Status: requirement.Status}
+		switch {
+		case requirement.Status == "":
+		case member.UserID == in.UserID:
+			entry.Requirement = &requirement
+		case requirement.Status == model.RequirementConfirmed:
+			shared := sharedOnly(requirement)
+			entry.Requirement = &shared
+		}
+		out.Members = append(out.Members, entry)
 	}
 	return out, nil
 }
@@ -269,4 +280,30 @@ func (u *requirementUsecase) validatePlaces(ctx context.Context, requirement *mo
 		return fields
 	}
 	return nil
+}
+
+// sharedOnly keeps the fields a member chose to share; everything else is private.
+func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
+	out := model.PersonalRequirement{
+		UserID: r.UserID, TripID: r.TripID, Status: r.Status, ConfirmedAt: r.ConfirmedAt,
+		SharedFields: r.SharedFields, Dates: []model.DateRange{},
+		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{},
+	}
+	for _, field := range r.SharedFields {
+		switch field {
+		case "dates":
+			out.Dates = r.Dates
+		case "budget_max":
+			out.BudgetMax = r.BudgetMax
+		case "constraints":
+			out.Constraints = r.Constraints
+		case "condition":
+			out.Condition = r.Condition
+		case "required_place_ids":
+			out.RequiredPlaceIDs = r.RequiredPlaceIDs
+		case "preferred_place_ids":
+			out.PreferredPlaceIDs = r.PreferredPlaceIDs
+		}
+	}
+	return out
 }
