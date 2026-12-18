@@ -6,6 +6,7 @@ import (
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
 )
 
 // Docs serves Swagger UI when set; main sets it only in development.
@@ -14,11 +15,29 @@ type Docs gin.HandlerFunc
 type Middlewares struct {
 	RequestLogger gin.HandlerFunc
 	CORS          gin.HandlerFunc
+	Authenticate  gin.HandlerFunc
+	// RequireTripRole guards the member routes of one chuyến đi; nil means no guard.
+	RequireTripRole gin.HandlerFunc
+	// RequireRunTool guards one agent tool route with the run token that allows that tool.
+	RequireRunTool func(tool string) gin.HandlerFunc
+	// RequireHarness guards the claim route; nil means no guard.
+	RequireHarness gin.HandlerFunc
+	// RequireRun guards a run's own transport routes: events and status.
+	RequireRun gin.HandlerFunc
 }
 
 type Controllers struct {
-	Health *controller.HealthController
-	Trip   *controller.TripController
+	Health        *controller.HealthController
+	Auth          *controller.AuthController
+	User          *controller.UserController
+	Friends       *controller.FriendController
+	Trip          *controller.TripController
+	Requirements  *controller.RequirementController
+	Requests      *controller.SystemRequestController
+	Plans         *controller.PlanController
+	Agent         *controller.AgentController
+	Notifications *controller.NotificationController
+	Harness       *controller.HarnessController
 }
 
 func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
@@ -32,12 +51,118 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 
 	v1 := r.Group(common.PathAPIv1)
 
+	// The Harness's own routes. They sit outside /api/v1 and behind their own token tiers:
+	// the claim route takes the service token, a run's routes take its run token. Nginx
+	// never proxies /internal, so a browser cannot reach them even by accident.
+	if c.Harness != nil {
+		harness := r.Group(common.PathInternalHarness)
+		if mw.RequireHarness != nil {
+			harness.POST(common.PathRuns+common.PathClaim, mw.RequireHarness, c.Harness.ClaimRun())
+		}
+		runs := harness.Group(common.PathRuns + common.PathRunID)
+		if mw.RequireRun != nil {
+			runs.Use(mw.RequireRun)
+		}
+		{
+			runs.POST(common.PathEvents, c.Harness.ReportEvents())
+			runs.GET("", c.Harness.RunStatus())
+		}
+	}
+
 	public := v1.Group("")
 	{
-		trips := public.Group(common.PathTrips)
+		public.GET(common.PathTerms+common.PathTermsCurrent, c.Auth.CurrentTerms())
+		auth := public.Group(common.PathAuth)
+		{
+			auth.POST(common.PathRegister, c.Auth.Register())
+			auth.POST(common.PathRegisterVerify, c.Auth.VerifyRegistration())
+			auth.POST(common.PathRegisterCode, c.Auth.CheckRegistrationCode())
+			auth.POST(common.PathLogin, c.Auth.Login())
+			auth.POST(common.PathRefresh, c.Auth.Refresh())
+			auth.POST(common.PathLogout, c.Auth.Logout())
+			password := auth.Group(common.PathPassword)
+			{
+				password.POST(common.PathForgotPassword, c.Auth.ForgotPassword())
+				password.POST(common.PathResetPassword, c.Auth.ResetPassword())
+				password.POST(common.PathResetCode, c.Auth.CheckResetCode())
+			}
+		}
+	}
+
+	protected := v1.Group("", mw.Authenticate)
+	{
+		me := protected.Group(common.PathMe)
+		{
+			me.GET("", c.User.ViewProfile())
+			me.PATCH("", c.User.EditProfile())
+			me.PUT(common.PathAvatar, c.User.ReplaceAvatar())
+			me.DELETE(common.PathAvatar, c.User.RemoveAvatar())
+			me.PUT(common.PathPreferences, c.User.SavePreferences())
+			me.PUT(common.PathSettings, c.User.SaveSettings())
+			me.POST(common.PathPassword, c.Auth.ChangePassword())
+			sessions := me.Group(common.PathSessions)
+			{
+				sessions.GET("", c.Auth.ListSessions())
+				sessions.DELETE(common.PathSessionID, c.Auth.EndSession())
+			}
+		}
+		users := protected.Group(common.PathUsers)
+		{
+			users.Handle(common.MethodQuery, common.PathSearch, c.Friends.SearchUsers())
+		}
+		friends := protected.Group(common.PathFriends)
+		{
+			friends.GET("", c.Friends.ListFriends())
+			friends.DELETE(common.PathUserID, c.Friends.Unfriend())
+			requests := friends.Group(common.PathRequests)
+			{
+				requests.GET("", c.Friends.ListFriendRequests())
+				requests.POST("", c.Friends.SendFriendRequest())
+				requests.DELETE(common.PathUserID, c.Friends.RevokeFriendRequest())
+				requests.POST(common.PathUserID+common.PathAccept, c.Friends.AcceptFriendRequest())
+				requests.POST(common.PathUserID+common.PathDecline, c.Friends.DeclineFriendRequest())
+			}
+		}
+		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
 			trips.GET(common.PathTripID, c.Trip.GetTrip())
+		}
+		memberTrips := protected.Group(common.PathTrips + common.PathTripID)
+		if mw.RequireTripRole != nil {
+			memberTrips.Use(mw.RequireTripRole)
+		}
+		{
+			memberTrips.POST(common.PathMembers, c.Trip.AddMember())
+			if c.Requirements != nil {
+				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
+			}
+			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
+			memberTrips.POST(common.PathSystemRequests, c.Requests.SendRequest())
+			memberTrips.POST(common.PathSystemRequests+common.PathRequestID+common.PathCancel, c.Requests.CancelRequest())
+			memberTrips.POST(common.PathSystemRequests+common.PathRequestID+common.PathRetry, c.Requests.RetryRequest())
+			memberTrips.POST(common.PathPlans+common.PathSuggest, c.Plans.SuggestPlan())
+			memberTrips.GET(common.PathPlanParameters, c.Plans.PlanParameters())
+			memberTrips.GET(common.PathPlans, c.Plans.ListKeptPlans())
+			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
+			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
+			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
+		}
+
+		// Agent routes take a run token only, never a user token: the middleware tier is
+		// nested inside `protected` but ignores its auth and re-reads the header itself.
+		agent := v1.Group(common.PathAgent)
+		if mw.RequireRunTool != nil {
+			agent.GET(common.PathFAQ, mw.RequireRunTool(middleware.AgentToolFAQ), c.Agent.FAQ())
+			agent.POST(common.PathSuggestItinerary, mw.RequireRunTool(middleware.AgentToolSuggestItinerary), c.Agent.SuggestItinerary())
+		}
+		notifications := protected.Group(common.PathNotifications)
+		{
+			notifications.GET("", c.Notifications.ListNotifications())
+			notifications.GET(common.PathNotificationUnreadCount, c.Notifications.UnreadNotificationCount())
+			notifications.GET(common.PathNotificationStream, c.Notifications.StreamNotifications())
+			notifications.POST(common.PathNotificationOpen, c.Notifications.OpenNotification())
+			notifications.POST(common.PathNotificationReadByLink, c.Notifications.ReadNotificationsByLink())
 		}
 	}
 

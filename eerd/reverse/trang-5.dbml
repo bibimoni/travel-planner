@@ -1,0 +1,172 @@
+// Trang 5. địa điểm, nguồn dữ liệu, đề xuất địa điểm
+
+Enum "operating_status" {
+  "active"
+  "closed"
+}
+
+Enum "place_source_name" {
+  "openstreetmap"
+  "google_places"
+  "tripadvisor"
+  "proposer"
+}
+
+Enum "proposal_status" {
+  "pending"
+  "needs_info"
+  "accepted"
+  "rejected"
+}
+
+Enum "verification_status" {
+  "verified"
+  "unverified"
+}
+
+Table "place_cover_photos" {
+  "place_id" uuid [not null]
+  "object_key" text [not null]
+  "name" text
+  "mime_type" text
+  "size_bytes" bigint
+
+  Indexes {
+    (place_id, object_key) [pk, name: "place_cover_photos_pkey"]
+  }
+  Note: 'ĐỊA ĐIỂM.cover_photo (đa trị, phức hợp)'
+}
+
+Table "place_proposal_cover_photos" {
+  "proposal_id" uuid [not null]
+  "object_key" text [not null]
+  "name" text
+  "mime_type" text
+  "size_bytes" bigint
+
+  Indexes {
+    (proposal_id, object_key) [pk, name: "place_proposal_cover_photos_pkey"]
+  }
+  Note: 'ĐỀ XUẤT ĐỊA ĐIỂM.cover_photo (đa trị, phức hợp)'
+}
+
+Table "place_proposals" {
+  "proposal_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "proposer_id" uuid [not null]
+  "reviewer_id" uuid
+  "place_id" uuid [unique, note: 'tạo thành']
+  "name" text [not null]
+  "description" text
+  "address" text
+  "category" text
+  "location" public.geo_point
+  "opening_hours" jsonb
+  "cost" bigint
+  "info_source" text
+  "status" proposal_status [not null, default: `'pending'::public.proposal_status`]
+  "reason" text
+  "created_at" timestamptz [not null, default: `now()`]
+  "reviewed_at" timestamptz
+  Note: 'ĐỀ XUẤT ĐỊA ĐIỂM; đề xuất: KHÁCH DU LỊCH 1 : N; duyệt: BUSINESS ADMIN 1 : N; tạo thành: 1 : 1 ĐỊA ĐIỂM'
+}
+
+Table "place_revisions" {
+  "place_id" uuid [not null]
+  "revision_no" integer [not null]
+  "editor_id" uuid
+  "changes" jsonb [not null]
+  "source" text
+  "reason" text
+  "edited_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (place_id, revision_no) [pk, name: "place_revisions_pkey"]
+  }
+  Note: 'PHIÊN BẢN ĐỊA ĐIỂM (thực thể yếu; có phiên bản ← ĐỊA ĐIỂM; khóa riêng phần revision_no); là tác giả: BUSINESS ADMIN 1 : N'
+}
+
+Table "place_sources" {
+  "place_id" uuid [not null]
+  "source_name" place_source_name [not null]
+  "external_id" text
+  "rating" numeric(4,2)
+  "rating_scale" numeric(4,2)
+  "rating_count" integer
+  "fetched_at" timestamptz
+
+  Checks {
+    `(((rating IS NULL) = (rating_scale IS NULL)) AND ((rating IS NULL) = (rating_count IS NULL)))` [name: 'place_sources_rating_complete']
+  }
+
+  Indexes {
+    (place_id, source_name) [pk, name: "place_sources_pkey"]
+    (source_name, external_id) [type: btree, unique, name: "place_sources_source_name_external_id_idx"]
+  }
+  Note: 'NGUỒN DỮ LIỆU (thực thể yếu; có nguồn ← ĐỊA ĐIỂM; khóa riêng phần source_name)'
+}
+
+Table "places" {
+  "place_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ref_id" uuid [unique, not null]
+  "name" text [not null]
+  "description" text
+  "address" text
+  "category" text
+  "location" public.geo_point [not null, note: 'location{lat, lon}, PostGIS']
+  "opening_hours" jsonb [note: 'đa trị; lưu JSONB theo ràng buộc trang 5']
+  "osm_tags" jsonb
+  "cost" bigint
+  "visit_duration_min" integer
+  "contact" text
+  "website" text
+  "verification_status" verification_status [not null, default: `'unverified'::public.verification_status`]
+  "operating_status" operating_status [not null, default: `'active'::public.operating_status`]
+  "current_revision_no" integer [note: 'số phiên bản hiện tại (không phải mối liên kết)']
+  "updated_at" timestamptz [not null, default: `now()`]
+  "tags" jsonb [not null, default: `'[]'::jsonb`]
+  "embedding" public.vector
+  "embedding_model" text
+
+  Checks {
+    `((embedding IS NULL) = (embedding_model IS NULL))` [name: 'places_embedding_model_match']
+  }
+
+  Indexes {
+    location [type: gist, name: "places_location_gist"]
+  }
+  Note: 'ĐỊA ĐIỂM (thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)'
+}
+
+Table "review_summaries" {
+  "place_id" uuid [pk, not null]
+  "highlights" text
+  "pros_cons" text
+  "tips" text
+  "review_count" integer
+  "period" text
+  "generated_at" timestamptz [not null]
+  Note: 'TÓM TẮT ĐÁNH GIÁ (thực thể yếu; có ← ĐỊA ĐIỂM, 1 : 1)'
+}
+
+Table "business_admins" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Table "reference_objects" [headercolor: #95a5a6] {
+  "ref_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "travelers" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Ref: place_cover_photos.place_id > places.place_id
+Ref: place_proposal_cover_photos.proposal_id > place_proposals.proposal_id
+Ref: place_proposals.place_id - places.place_id
+Ref: place_proposals.proposer_id > travelers.user_id
+Ref: place_proposals.reviewer_id > business_admins.user_id
+Ref: place_revisions.editor_id > business_admins.user_id
+Ref: place_revisions.place_id > places.place_id
+Ref: place_sources.place_id > places.place_id
+Ref: places.ref_id - reference_objects.ref_id
+Ref: review_summaries.place_id - places.place_id

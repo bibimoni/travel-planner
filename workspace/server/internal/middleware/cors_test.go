@@ -18,8 +18,8 @@ func preflight(p middleware.CORSPolicy, origin string) *httptest.ResponseRecorde
 	r.Use(middleware.CORS(p))
 	r.GET("/x", func(c *gin.Context) {})
 	req := httptest.NewRequest(http.MethodOptions, "/x", nil)
-	req.Header.Set("Origin", origin)
-	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	req.Header.Set(common.HeaderOrigin, origin)
+	req.Header.Set(common.HeaderAccessControlRequestMethod, http.MethodGet)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
 	return rec
@@ -27,10 +27,10 @@ func preflight(p middleware.CORSPolicy, origin string) *httptest.ResponseRecorde
 
 func TestCORS(t *testing.T) {
 	dev := preflight(middleware.CORSPolicy{AllowAnyOrigin: true}, "http://anything.test")
-	assert.Equal(t, "http://anything.test", dev.Header().Get("Access-Control-Allow-Origin"), "dev mode echoes any origin")
+	assert.Equal(t, "http://anything.test", dev.Header().Get(common.HeaderAccessControlAllowOrigin), "dev mode echoes any origin")
 
 	prod := middleware.CORSPolicy{AllowedOrigins: []string{"https://harmotrek.app"}}
-	assert.Equal(t, "https://harmotrek.app", preflight(prod, "https://harmotrek.app").Header().Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, "https://harmotrek.app", preflight(prod, "https://harmotrek.app").Header().Get(common.HeaderAccessControlAllowOrigin))
 	assert.Equal(t, http.StatusForbidden, preflight(prod, "https://evil.test").Code)
-	assert.Contains(t, preflight(prod, "https://harmotrek.app").Header().Get("Access-Control-Allow-Methods"), common.MethodQuery)
+	assert.Contains(t, preflight(prod, "https://harmotrek.app").Header().Get(common.HeaderAccessControlAllowMethods), common.MethodQuery)
 }

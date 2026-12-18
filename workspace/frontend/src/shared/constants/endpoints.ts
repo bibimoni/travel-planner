@@ -14,16 +14,10 @@ export const ENDPOINTS = {
   },
   NOTIFICATIONS: {
     LIST: '/notifications',
-    /** Opening one returns it and marks it read (done by the server, UC-05-0014). */
-    OPEN: (id: string) => `/notifications/${id}`,
-  },
-  FRIENDS: {
-    LIST: '/friends',
-    SEARCH: '/users/search',
-    REQUESTS: '/friends/requests',
-    REMOVE: (userId: string) => `/friends/${userId}`,
-    CANCEL: (id: string) => `/friends/requests/${id}`,
-    ACCEPT: (id: string) => `/friends/requests/${id}/accept`,
+    STREAM: '/notifications/stream',
+    UNREAD_COUNT: '/notifications/unread-count',
+    /** POST: returns it and marks it read (done by the server, UC-05-0014). */
+    OPEN: (id: string) => `/notifications/${id}/open`,
   },
   INVITATIONS: {
     MINE: '/invitations',
@@ -41,16 +35,29 @@ export const ENDPOINTS = {
     REFERENCE_TRIP: (id: string) => `/community/reference-trips/${id}`,
     REFERENCE_USE: (id: string) => `/community/reference-trips/${id}/use`,
   },
+  FRIENDS: {
+    LIST: '/friends',
+    SEARCH: '/users/search',
+    REQUESTS: '/friends/requests',
+    REMOVE: (userId: string) => `/friends/${userId}`,
+    /** The id in these paths is the other person's user id. */
+    CANCEL: (userId: string) => `/friends/requests/${userId}`,
+    ACCEPT: (userId: string) => `/friends/requests/${userId}/accept`,
+    DECLINE: (userId: string) => `/friends/requests/${userId}/decline`,
+  },
   USERS: {
-    ME: '/users/me',
+    ME: '/me',
+    AVATAR: '/me/avatar',
+    SESSIONS: '/me/sessions',
+    PASSWORD: '/me/password',
     BANK: '/users/me/bank-account',
     CONTACTS: '/users/me/contacts',
-    PASSWORD: '/users/me/password',
     PREFERENCES: '/users/me/preferences',
     TOUR_DONE: '/users/me/tour-completed',
     TERMS_CONSENT: '/users/me/terms-consent',
     /** PUT = link (mock) / DELETE = unlink. Real linking is a redirect via Gin. */
     GOOGLE_LINK: '/users/me/identities/google',
+    SESSION: (id: string) => `/me/sessions/${id}`,
     /** Records the terms version + time the user agreed to. */
     TRACKING_SETTINGS: '/users/me/tracking-settings',
   },
@@ -59,15 +66,15 @@ export const ENDPOINTS = {
     LOGOUT: '/auth/logout',
     GOOGLE: '/auth/google',
     REFRESH: '/auth/refresh',
-    /** Step 1: email + terms → Gin emails a sign-up link. */
+    /** Step 1: email + terms version → Gin emails a 6-digit code (also resends it). */
     REGISTER: '/auth/register',
+    RESET_CODE: '/auth/password/code',
+    /** Checks the e-mailed code without using it up, so the password page can still send it. */
+    REGISTER_CODE: '/auth/register/code',
     RESET_PASSWORD: '/auth/password/reset',
-    REGISTER_RESEND: '/auth/register/resend',
     FORGOT_PASSWORD: '/auth/password/forgot',
-    /** Step 3: token + name + password → account created, session set. */
-    REGISTER_COMPLETE: '/auth/register/complete',
-    /** Step 3: the link's token → which email it was sent to. */
-    REGISTER_TOKEN: (token: string) => `/auth/register/tokens/${token}`,
+    /** Step 2: email + code + password → account created, session set. */
+    REGISTER_VERIFY: '/auth/register/verify',
   },
   TRIPS: {
     LIST: '/trips',

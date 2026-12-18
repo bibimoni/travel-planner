@@ -1,5 +1,6 @@
 import { delay, HttpResponse } from 'msw';
 
+import { hasSessionFlag } from '@/shared/lib/session';
 import { toSnakeCase, toCamelCase } from '@/shared/lib/utils';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1';
@@ -41,15 +42,18 @@ export const session = {
   clear: () => {
     document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0`;
   },
-  userId: () =>
-    document.cookie
-      .split('; ')
-      .find(c => c.startsWith(`${SESSION_COOKIE}=`))
-      ?.split('=')[1]
-      ?.replace(/^mock-/, ''),
   set: (userId: string, remember = true) => {
     const maxAge = remember ? `; max-age=${60 * 60 * 24 * 30}` : '';
     document.cookie = `${SESSION_COOKIE}=mock-${userId}; path=/; samesite=lax${maxAge}`;
+  },
+  userId: () => {
+    const mock = document.cookie
+      .split('; ')
+      .find(c => c.startsWith(`${SESSION_COOKIE}=`))
+      ?.split('=')[1]
+      ?.replace(/^mock-/, '');
+    // Signed in to the real API: mocked-only pages use the demo traveler.
+    return mock ?? (hasSessionFlag() ? 'u-khanh' : undefined);
   },
 };
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "harmotrek": {
+      "baseUrl": "${LLM_BASE_URL}",
+      "apiKey": "${LLM_API_KEY}",
+      "authHeader": true,
+      "api": "openai-completions",
+      "models": [
+        {
+          "id": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "input": ["text"],
+          "reasoning": false,
+          "contextWindow": 262144,
+          "maxTokens": 32768
+        }
+      ]
+    }
+  }
+}

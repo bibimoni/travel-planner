@@ -1,0 +1,349 @@
+// Package app composes the API dependency graph for production and the e2e test app.
+package app
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/redis/go-redis/v9"
+	"gorm.io/gorm"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
+)
+
+// Options supplies platform fakes and the optional development documentation handler.
+type Options struct {
+	Mailer         service.Mailer
+	ObjectStore    service.ObjectStore
+	EmbeddingQueue service.EmbeddingQueue
+	Docs           router.Docs
+	// Lifetime bounds work that outlives one request (run deadlines); nil means the
+	// background steps live as long as the process.
+	Lifetime context.Context
+}
+
+// Application exposes only the composed handler and handles needed by its caller.
+type Application struct {
+	Handler       http.Handler
+	Auth          usecase.AuthUsecase
+	Notifications service.NotificationService
+	Sessions      service.SessionService
+	EmailQueue    service.EmailQueue
+	Requests      service.SystemRequestService
+	Plans         service.PlanService
+	// SolveQueue and SolveCollector are the worker's side and Gin's collecting side of the
+	// same Redis lists; the e2e fake worker uses them.
+	SolveQueue       service.SolveQueue
+	SolveQueueConfig platform.SolveQueueConfig
+	SolveCollector   platform.SolveCollector
+	PlanCollector    *usecase.PlanCollector
+	EmbeddingJobs    service.EmbeddingService
+	EmbeddingQueue   service.EmbeddingJobQueue
+}
+
+func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Options) (*Application, error) {
+	if err := cfg.LoadAgentContext(); err != nil {
+		return nil, err
+	}
+	mailer := options.Mailer
+	if mailer == nil {
+		mailer = platform.NewSMTPMailer(platform.SMTPConfig{
+			Host: cfg.SMTP.Host, Port: cfg.SMTP.Port, From: cfg.SMTP.From,
+			DialTimeout: cfg.SMTP.DialTimeout, IOTimeout: cfg.SMTP.IOTimeout,
+			Username: cfg.SMTP.Username, Password: cfg.SMTP.Password,
+		})
+	}
+	objectStore := options.ObjectStore
+	if objectStore == nil {
+		var err error
+		objectStore, err = platform.NewS3ObjectStore(platform.S3Config{
+			Endpoint: cfg.Storage.Endpoint, AccessKey: cfg.Storage.AccessKey, SecretKey: cfg.Storage.SecretKey,
+			Bucket: cfg.Storage.Bucket, StartupTimeout: cfg.Storage.StartupTimeout, RetryInterval: cfg.Storage.RetryInterval,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("create object store: %w", err)
+		}
+	}
+
+	embeddingJobs, redisEmbeddingQueue := NewEmbeddingJobs(cfg, db, redisClient)
+	embeddingQueue := options.EmbeddingQueue
+	if embeddingQueue == nil {
+		embeddingQueue = redisEmbeddingQueue
+	}
+
+	codeStore := platform.NewRedisCodeStore(redisClient)
+	rateLimiter := platform.NewRedisRateLimiter(redisClient)
+	userRepo := repository.NewUserRepository(db, cfg.Users.SearchResultLimit)
+	sessionRepo := repository.NewLoginSessionRepository(db)
+	userSvc := service.NewUserService(userRepo, objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
+		OutputSide: cfg.Storage.AvatarOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
+		MaxConcurrentDecodes: cfg.Storage.AvatarMaxConcurrentDecodes,
+	})
+	rateRule := func(rule config.RateLimitRule) service.RateRule {
+		return service.RateRule{Count: rule.Count, Window: rule.Window}
+	}
+	authSvc := service.NewAuthService(service.AuthConfig{
+		RegistrationCodeTTL: cfg.Auth.RegistrationCodeTTL, ResetCodeTTL: cfg.Auth.ResetCodeTTL,
+		AccessTokenTTL: cfg.Auth.AccessTokenTTL, AttemptLimit: cfg.Auth.AttemptLimit,
+		AccessTokenSecret:  cfg.Auth.AccessTokenSecret,
+		RegisterRate:       rateRule(cfg.RateLimit.Register),
+		RegisterVerifyRate: rateRule(cfg.RateLimit.RegisterVerify),
+		LoginRate: service.LoginRateRule{Count: cfg.RateLimit.Login.Count,
+			EmailCount: cfg.RateLimit.Login.EmailCount, Window: cfg.RateLimit.Login.Window},
+		ForgotRate: rateRule(cfg.RateLimit.Forgot),
+		ResetRate:  rateRule(cfg.RateLimit.Reset),
+	}, mailer, codeStore, rateLimiter)
+	sessionSvc := service.NewSessionService(sessionRepo, service.SessionConfig{
+		RefreshTokenTTL: cfg.Auth.RefreshTokenTTL, RefreshReuseGraceWindow: cfg.Auth.RefreshReuseGraceWindow,
+		CleanupInterval: cfg.Auth.SessionCleanupInterval, HistoryRetention: cfg.Auth.SessionHistoryRetention,
+	})
+	passwordResetQueue := platform.NewRedisPasswordResetQueue(redisClient,
+		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
+	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, cfg.Auth.PasswordResetQueue.PollInterval)
+	profileRepo := repository.NewPreferenceProfileRepository(db)
+	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
+	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
+
+	tripRepo := repository.NewTripRepository(db)
+	tripSvc := service.NewTripService(tripRepo)
+	memberRepo := repository.NewMemberRepository(db)
+	memberSvc := service.NewMemberService(memberRepo, tripRepo)
+	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc)
+
+	requestRepo := repository.NewSystemRequestRepository(db)
+	requestSvc := service.NewSystemRequestService(requestRepo)
+	eventJournal := platform.NewRedisEventJournal(redisClient, cfg.Agent.RunTokenTTL)
+	harnessSvc := service.NewHarnessService(
+		platform.NewRedisRunQueue(redisClient, cfg.Harness.QueueLease),
+		platform.NewRedisFanout(redisClient),
+		service.HarnessConfig{
+			ClaimWait: cfg.Harness.ClaimWait, ClaimTimeout: cfg.Harness.ClaimTimeout,
+			LivenessTTL: cfg.Harness.LivenessTTL, PollInterval: cfg.Harness.PollInterval,
+			Timeout: cfg.Harness.Timeout, StreamBuffer: cfg.Harness.StreamBuffer,
+		})
+	runTokenSvc := service.NewRunTokenService(service.RunTokenConfig{
+		Secret: cfg.Agent.RunTokenSecret, TTL: cfg.Agent.RunTokenTTL,
+	}, requestSvc)
+	lifetime := options.Lifetime
+	if lifetime == nil {
+		lifetime = context.Background()
+	}
+	faqSvc := service.NewFAQService(cfg.Requests.FAQPath)
+
+	planRepo := repository.NewPlanRepository(db)
+	placeRepo := repository.NewPlaceRepository(db)
+	preferenceRepo := repository.NewPreferenceRepository(db)
+	preferenceScoreRepo := repository.NewPreferenceScoreRepository(db)
+	requirementRepo := repository.NewRequirementRepository(db)
+	builderDefaults := instanceDefaults(cfg)
+	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
+		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules)
+	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, solveQueue,
+		service.PlanConfig{
+			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
+			PollInterval: cfg.Plans.Queue.PollInterval,
+		})
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
+		usecase.SystemRequestConfig{
+			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
+			MaxPageSize:  cfg.Requests.MaxPageSize,
+			StreamBuffer: cfg.Harness.StreamBuffer, RunTimeout: cfg.Harness.Timeout,
+			SystemPrompt: cfg.Agent.Context.SystemPrompt,
+			Context: usecase.ContextConfig{
+				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
+				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
+				RawToolResults: cfg.Agent.Context.RawToolResults, ServiceArea: cfg.Agent.Context.ServiceArea,
+			},
+		}, lifetime)
+	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
+		planSvc, usecase.PlanCollectorConfig{
+			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
+		})
+	placeSvc := service.NewPlaceService(placeRepo)
+	requirementUC := usecase.NewRequirementUsecase(tripSvc,
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
+
+	notificationRepo := repository.NewNotificationRepository(db)
+	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
+	notificationSvc := service.NewNotificationService(notificationRepo,
+		platform.NewRedisPublisher(redisClient), platform.NewRedisSubscriber(redisClient),
+		emailQueue, mailer, service.NotificationConfig{
+			BatchSize: cfg.Notifications.BatchSize, StreamBufferSize: cfg.Notifications.StreamBufferSize,
+			EmailBatchSize:    cfg.Notifications.Email.BatchSize,
+			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
+			EmailPollInterval: cfg.Notifications.Email.PollInterval,
+		})
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
+		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
+		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
+	})
+	friendRepo := repository.NewFriendRepository(db)
+	friendSvc := service.NewFriendService(friendRepo)
+	friendUC := usecase.NewFriendUsecase(friendSvc, userSvc, notificationSvc, usecase.FriendConfig{
+		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
+	})
+
+	handler := router.New(
+		router.Middlewares{
+			RequestLogger: middleware.RequestLogger(),
+			CORS: middleware.CORS(middleware.CORSPolicy{
+				AllowAnyOrigin: cfg.IsDevelopment(),
+				AllowedOrigins: cfg.CORS.AllowedOrigins,
+				MaxAge:         cfg.CORS.MaxAge,
+			}),
+			Authenticate:    middleware.Authenticate(authSvc, sessionSvc, userSvc),
+			RequireTripRole: middleware.RequireMember(memberSvc),
+			RequireRunTool:  func(tool string) gin.HandlerFunc { return middleware.RequireRunTool(runTokenSvc, tool) },
+			RequireHarness:  middleware.RequireServiceToken(cfg.Harness.ServiceToken),
+			RequireRun:      middleware.RequireRunToken(runTokenSvc),
+		},
+		router.Controllers{
+			Health: controller.NewHealthController(database.Pinger{DB: db}),
+			Auth:   controller.NewAuthController(authUC, !cfg.IsDevelopment()),
+			User: controller.NewUserController(controller.UserControllerOptions{
+				Usecase: userUC, AvatarMaxSize: cfg.Storage.AvatarMaxBytes,
+				AvatarMultipartOverhead: cfg.Storage.AvatarMultipartOverheadBytes,
+			}),
+			Friends:      controller.NewFriendController(friendUC),
+			Trip:         controller.NewTripController(tripUC),
+			Requirements: controller.NewRequirementController(requirementUC),
+			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
+				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
+			}),
+			Agent:   controller.NewAgentController(agentUC),
+			Harness: controller.NewHarnessController(requestUC),
+			Plans:   controller.NewPlanController(planUC),
+			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
+				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
+				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
+			}),
+		},
+		options.Docs,
+	)
+	return &Application{Handler: handler, Auth: authUC, Notifications: notificationSvc, Sessions: sessionSvc,
+		EmailQueue: emailQueue, Requests: requestSvc, Plans: planSvc,
+		SolveQueueConfig: solveQueueConfig(cfg),
+		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
+		SolveQueue:       solveQueue, PlanCollector: planCollector,
+		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
+}
+
+// NewEmbeddingJobs shares the production worker and queue between the API and backfill command.
+func NewEmbeddingJobs(cfg config.Config, db *gorm.DB, redisClient *redis.Client) (service.EmbeddingService, service.EmbeddingJobQueue) {
+	queue := platform.NewRedisEmbeddingQueue(redisClient, platform.EmbeddingQueueConfig{
+		Name: cfg.Embedding.Queue.Name, ProcessingName: cfg.Embedding.Queue.ProcessingName,
+		DeadName: cfg.Embedding.Queue.DeadName, Capacity: cfg.Embedding.Queue.Capacity,
+		MaxAttempts: cfg.Embedding.Queue.MaxAttempts, VisibilityTimeout: cfg.Embedding.Queue.VisibilityTimeout,
+	})
+	embeddings := platform.NewOpenAIEmbeddings(platform.OpenAIEmbeddingsConfig{
+		BaseURL: cfg.Embedding.BaseURL, Model: cfg.Embedding.Model, APIKey: cfg.Embedding.APIKey,
+		Dimensions: cfg.Embedding.Dimensions, Timeout: cfg.Embedding.RequestTimeout,
+		MaxResponseBytes: cfg.Embedding.MaxResponseBytes,
+	})
+	interpreter := platform.NewOpenAITagInterpreter(platform.OpenAITagInterpreterConfig{
+		BaseURL: cfg.Embedding.Interpreter.BaseURL, Model: cfg.Embedding.Interpreter.Model,
+		APIKey: cfg.Embedding.Interpreter.APIKey, Timeout: cfg.Embedding.Interpreter.Timeout,
+		MaxTokens: cfg.Embedding.Interpreter.MaxTokens, MaxResponseBytes: cfg.Embedding.Interpreter.MaxResponseBytes,
+		MinTagWeight: cfg.Embedding.Interpreter.MinTagWeight, MaxTagWeight: cfg.Embedding.Interpreter.MaxTagWeight,
+	})
+	jobs := service.NewEmbeddingService(repository.NewEmbeddingRepository(db), queue, embeddings, interpreter,
+		service.EmbeddingConfig{
+			Model: cfg.Embedding.Model, PlaceTags: instanceDefaults(cfg).PlaceTagRules,
+			BatchSize: cfg.Embedding.Queue.BatchSize, PollInterval: cfg.Embedding.Queue.PollInterval,
+		})
+	return jobs, queue
+}
+
+// SolveQueueConfig is the Redis key and bound set of the solver queue.
+func solveQueueConfig(cfg config.Config) platform.SolveQueueConfig {
+	return platform.SolveQueueConfig{
+		Name: cfg.Plans.Queue.Name, ResultsName: cfg.Plans.Queue.ResultsName,
+		ProcessingName: cfg.Plans.Queue.ProcessingName, DeadName: cfg.Plans.Queue.DeadName,
+		VisibilityTimeout: cfg.Plans.Queue.VisibilityTimeout, MaxAttempts: cfg.Plans.Queue.MaxAttempts,
+		BlockWait: cfg.Plans.Queue.BlockWait,
+	}
+}
+
+// instanceDefaults is the solver's own research defaults, from config.
+func instanceDefaults(cfg config.Config) service.InstanceDefaults {
+	defaults := cfg.Plans.Defaults
+	modes := make(map[string]service.TravelMode, len(defaults.TravelModes))
+	for name, mode := range defaults.TravelModes {
+		modes[name] = service.TravelMode{
+			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM,
+			CostKind: mode.CostKind, FatiguePerMinute: mode.FatiguePerMinute,
+		}
+	}
+	tagRules := make([]service.PlaceTagRule, 0, len(defaults.PlaceTags))
+	for _, rule := range defaults.PlaceTags {
+		tagRules = append(tagRules, service.PlaceTagRule{
+			Tag: rule.Tag, Categories: rule.Categories, OSMTags: rule.OSMTags,
+		})
+	}
+	effectBounds := make(map[string]service.ConditionEffectBounds, len(cfg.Plans.Conditions.Effects))
+	for kind, bounds := range cfg.Plans.Conditions.Effects {
+		effectBounds[kind] = service.ConditionEffectBounds{Absolute: bounds.Absolute, Levels: bounds.Levels}
+	}
+	return service.InstanceDefaults{
+		CandidateSize: defaults.CandidateSize,
+		Days:          cfg.Plans.MaxDays, DayStartMinute: defaults.DayStartMinute, DayEndMinute: defaults.DayEndMinute,
+		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
+		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
+		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
+		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
+		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
+		ValueWeights: service.ValueWeights{
+			Base: defaults.ValueWeights.Base, Similarity: defaults.ValueWeights.Similarity,
+			PreferredFactor: defaults.ValueWeights.PreferredFactor,
+		},
+		PlaceTagRules: tagRules,
+		Conditions: service.ConditionLimits{Effects: effectBounds, MinFatigueFactor: cfg.Plans.Conditions.MinFatigueFactor,
+			MaxExcludedShare: cfg.Plans.Conditions.MaxExcludedShare},
+		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
+	}
+}
+
+// solveResults adapts the platform's Redis collector to the use case's own view of it, so
+// the use case never imports the platform layer.
+type solveResults struct{ collector platform.SolveCollector }
+
+func (a solveResults) CollectAll(ctx context.Context, max int) ([]usecase.CollectedResult, error) {
+	results, err := a.collector.CollectAll(ctx, max)
+	if err != nil {
+		return nil, err
+	}
+	adapted := make([]usecase.CollectedResult, 0, len(results))
+	for _, result := range results {
+		adapted = append(adapted, usecase.CollectedResult{
+			Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+		})
+	}
+	return adapted, nil
+}
+
+func (a solveResults) Acknowledge(ctx context.Context, result usecase.CollectedResult) error {
+	return a.collector.Acknowledge(ctx, platform.CollectedResult{
+		Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+	})
+}
+
+func (a solveResults) Release(ctx context.Context, result usecase.CollectedResult, reason string) error {
+	return a.collector.Release(ctx, platform.CollectedResult{
+		Output: result.Output, Handle: result.Handle, Attempts: result.Attempts,
+	}, reason)
+}

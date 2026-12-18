@@ -2,14 +2,14 @@ import { Suspense } from 'react';
 
 import type { Metadata } from 'next';
 
-import { ResetLinkSent } from '@/modules/auth/components/ResetLinkSent';
+import { ResetCodeForm } from '@/modules/auth/components/ResetCodeForm';
 
-export const metadata: Metadata = { title: 'Kiểm tra hộp thư' };
+export const metadata: Metadata = { title: 'Nhập mã xác minh' };
 
 export default function Page() {
   return (
     <Suspense>
-      <ResetLinkSent />
+      <ResetCodeForm />
     </Suspense>
   );
 }

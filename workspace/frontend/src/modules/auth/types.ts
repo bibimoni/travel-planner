@@ -5,7 +5,7 @@ import type {
   registerSchema,
   resetPasswordSchema,
   forgotPasswordSchema,
-  completeRegistrationSchema,
+  verifyRegistrationSchema,
 } from './validators/authSchemas';
 
 export type AdminRole = 'super_admin' | 'system_admin' | 'content_admin';
@@ -28,38 +28,30 @@ export type CurrentUser = UserBrief & {
 };
 
 export type LoginInput = z.infer<typeof loginSchema>;
-/** Sign-up step 1. `next` is carried in the emailed link. */
+
+/** Sign-up step 1: email + terms (UC-01-0001). `next` comes back as `returnTo`. */
 export type RegisterInput = z.infer<typeof registerSchema> & {
   next?: null | string;
 };
 
-export type RegisterResult = {
-  /** Seconds the link stays valid. */
-  expiresIn: number;
-  /** Masked address shown on the "check your inbox" screen. */
-  maskedEmail: string;
-  /** Seconds until "Gửi lại" is allowed. */
-  resendAfter: number;
-};
+/** E-mail plus the 6-digit code, as checked on the code page. */
+export type CodeCheckInput = { code: string; email: string };
 
-/** What the emailed link's token resolves to (sign-up step 3). */
-export type RegistrationToken = {
-  email: string;
-  /** Name from the Google account, to pre-fill. */
-  fullName?: null | string;
-  /**
-   * The email already has a Google-only account: the password is attached
-   * to that account instead of creating a new one (CONTEXT.md).
-   */
-  hasGoogleAccount: boolean;
-};
-
-export type CompleteRegistrationInput = Omit<
-  z.infer<typeof completeRegistrationSchema>,
+/** Sign-up step 3: the code accepted on step 2 plus the new password. */
+export type VerifyRegistrationInput = Omit<
+  z.infer<typeof verifyRegistrationSchema>,
   'confirmPassword'
-> & { token: string };
+> &
+  CodeCheckInput;
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema> & {
-  token: string;
-};
+
+/** UC-01-0004: the code e-mailed by `forgot` plus the new password. */
+export type ResetPasswordInput = Omit<
+  z.infer<typeof resetPasswordSchema>,
+  'confirmPassword'
+> &
+  CodeCheckInput;
+
+/** Auth payload plus the profile, as the app uses it after sign-in. */
+export type SignedIn = { returnTo?: string; user: CurrentUser };

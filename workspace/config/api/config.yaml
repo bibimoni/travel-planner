@@ -1,0 +1,281 @@
+# Gin API configuration inside Docker Compose (mounted at /config/api/config.yaml).
+# The only Gin API config file. Secrets come from the environment: HARMOTREK_DATABASE__URL is set in compose.yaml from .env.
+
+environment: development # console logs, gin debug, CORS open, Swagger UI at /swagger/index.html; use production for a real deployment
+
+log:
+  level: info
+
+server:
+  host: 0.0.0.0
+  port: 8080
+  read_timeout: 15s
+  write_timeout: 0s        # 0 = no limit; SSE responses stay open
+  shutdown_timeout: 10s
+
+database:
+  slow_query_threshold: 200ms
+  max_open_conns: 25
+  max_idle_conns: 10
+  conn_max_lifetime: 30m
+  # url comes from HARMOTREK_DATABASE__URL.
+
+matrix:
+  server_name: harmotrek.local
+
+users:
+  search_result_limit: 50
+  search_query_max_length: 200
+
+auth:
+  registration_code_ttl: 24h
+  reset_code_ttl: 30m
+  access_token_ttl: 15m
+  refresh_token_ttl: 720h
+  refresh_reuse_grace_window: 30s
+  session_cleanup_interval: 1h
+  session_history_retention: 24h
+  attempt_limit: 5
+  password_reset_queue:
+    capacity: 1000
+    poll_interval: 100ms
+    max_attempts: 3
+    visibility_timeout: 30s # must exceed smtp.dial_timeout + smtp.io_timeout
+  # access_token_secret comes from HARMOTREK_AUTH__ACCESS_TOKEN_SECRET.
+
+rate_limit:
+  register:        { count: 5,  window: 15m }
+  register_verify: { count: 10, window: 15m }
+  login:           { count: 10, email_count: 50, window: 15m }
+  forgot:          { count: 5,  window: 15m }
+  reset:           { count: 10, window: 15m }
+
+smtp:
+  host: mailpit
+  port: 1025
+  from: no-reply@harmotrek.local
+  dial_timeout: 10s
+  io_timeout: 10s
+  # username and password come from HARMOTREK_SMTP__USERNAME/PASSWORD.
+
+storage:
+  endpoint: http://seaweedfs:8333
+  bucket: harmotrek
+  public_base_path: /storage
+  avatar_max_bytes: 5242880
+  avatar_multipart_overhead_bytes: 65536
+  avatar_output_side: 512
+  avatar_max_axis: 10000
+  avatar_max_pixels: 25000000
+  avatar_max_concurrent_decodes: 2
+  startup_timeout: 15s
+  retry_interval: 100ms
+  # access_key and secret_key come from HARMOTREK_STORAGE__ACCESS_KEY/SECRET_KEY.
+
+notifications:
+  batch_size: 500
+  stream_buffer_size: 64
+  default_page_size: 20
+  max_page_size: 50
+  heartbeat_interval: 25s
+  email:
+    batch_size: 50
+    rate_per_sec: 10
+    poll_interval: 100ms
+    max_attempts: 3
+    visibility_timeout: 30s # must exceed smtp.dial_timeout + smtp.io_timeout
+
+# Yêu cầu hệ thống and the Harness (slice 4). Limits live here, not in code.
+requests:
+  default_page_size: 20
+  max_page_size: 50
+  heartbeat_interval: 25s
+  faq_path: /config/api/faq.md
+  # Tools a run token may carry; the Harness must offer the same names.
+  tools:
+    - faq
+    - suggest_itinerary
+    - ask_user
+
+# Phương án lịch trình: the instance builder, the solve queue and the collection loop
+# (UC-07-0001/0002). Every limit and weight lives here, not in code.
+plans:
+  max_days: 7                  # also the tool's days upper bound; never a default for a missing value
+  max_plan_count: 3            # plan_count above this is invalid with this value as the suggestion
+  suggest_timeout: 60s        # a silent solver ends as ASSISTANT_UNAVAILABLE (lỗi), never NO_FEASIBLE_PLAN
+  conditions:
+    # Quantified effect values: absolute bounds plus inclusive ranges for each level.
+    # exclude is boolean; avoid_hours is a validated clock interval rather than a scalar effect.
+    effects:
+      fatigue_scale:
+        absolute: [0.05, 1.0]
+        levels:
+          "nhẹ": [0.85, 1.0]
+          "vừa": [0.55, 0.85]
+          "nặng": [0.05, 0.55]
+      value_factor:
+        absolute: [0.0, 1.0]
+        levels:
+          "nhẹ": [0.75, 1.0]
+          "vừa": [0.4, 0.75]
+          "nặng": [0.0, 0.4]
+      max_leg_minutes:
+        absolute: [5.0, 120.0]
+        levels:
+          "nhẹ": [45.0, 120.0]
+          "vừa": [20.0, 45.0]
+          "nặng": [5.0, 20.0]
+    min_fatigue_factor: 0.25
+    max_excluded_share: 0.25
+  queue:
+    name: plan:solve:queue
+    # Results the worker publishes; Gin BLMOVEs them into `processing` and only removes
+    # an entry after its database transaction commits.
+    results_name: plan:solve:results
+    # Result leases are separate from the worker's job leases on plan:solve:processing.
+    processing_name: plan:solve:results:processing
+    dead_name: plan:solve:results:dead
+    visibility_timeout: 30s   # a crashed collector's entry returns to the results list after this
+    max_attempts: 3           # times a result may be collected and rolled back before dead-lettering
+    collect_batch: 20
+    poll_interval: 200ms
+    # How long the collector's BLMOVE waits for a result; Redis floors a blocking wait at 1s.
+    block_wait: 1s
+  defaults:
+    # POIs considered per suggestion; required places and the base are always retained.
+    candidate_size: 60
+    # The solver's own travel model and day window, taken from the research instance so a
+    # suggestion is the instance the solver was validated on.
+    travel_mode: walk
+    day_start_minute: 480     # 08:00
+    day_end_minute: 1200      # 20:00
+    lambda_day: 0.5
+    lambda_member: 1.0
+    cost_weight_money: 0.002
+    cost_weight_time: 0.001
+    travel_modes:
+      walk: {speed_kmh: 4.5, cost_per_km: 0.0, cost_kind: flat, fatigue_per_min: 2.8}
+    buckets:                  # [from, to, factor] over [0, 1440), the seed's rush-hour profile
+      - [0, 510, 1.25]
+      - [510, 570, 1.0]
+      - [570, 960, 1.15]
+      - [960, 1200, 1.0]
+      - [1200, 1440, 1.05]
+    # travel_pace → the solver's per-day fatigue limit (kcal), the seed's archetype values.
+    pace_fatigue_limit:
+      relaxed: 710.4
+      normal: 1031.8
+      fast: 1571.6
+    neutral_fatigue_limit: 1031.8   # a member with no pace
+    # Stored tag matches plus this cosine-similarity weight form the preference score.
+    value_weights:
+      base: 1.0
+      similarity: 0.5
+      preferred_factor: 2.0
+    # Whitelisted instance tags. A rule matches when any listed category or exact OSM
+    # key/value matches; unknown place data adds no tag. The initial outdoor/crowded
+    # mappings are heuristics operators can tune here without a code change.
+    place_tags:
+      - tag: outdoor
+        categories: [leisure, history]
+        osm_tags:
+          tourism: [attraction, artwork]
+          historic: [monument, memorial]
+      - tag: steep
+        osm_tags: {highway: [steps]}
+      - tag: no_wheelchair
+        osm_tags: {wheelchair: [no]}
+      - tag: crowded
+        osm_tags: {tourism: [attraction]}
+      - tag: water
+        osm_tags:
+          natural: [water]
+          waterway: [river, canal]
+    # The seed's one lodging place and what a night there costs.
+    start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820   # OSM node/335641430, the seed's base hotel
+    lodging_vnd: 300000
+  # The Rust worker's config file: solver.money_unit_vnd and solver.min_diversity are read
+  # from there and never copied into this file. k_alternatives comes from each request.
+  worker_config_path: /config/worker/config.yaml
+
+# Pre-computed tags and vectors; no embedding or interpretation runs in a suggestion request.
+embedding:
+  base_url: http://embedding:11434/v1
+  model: bge-m3 # Ollama's package of the pre-trained BAAI/bge-m3 model
+  dimensions: 1024          # must match migration 000011's vector(1024) columns
+  request_timeout: 60s
+  max_response_bytes: 4194304
+  # api_key comes from HARMOTREK_EMBEDDING__API_KEY only when the endpoint requires one.
+  interpreter:
+    # Compose overrides this from LLM_BASE_URL; local tests always use a fake server.
+    base_url: https://llm.bioturing.com/v1
+    model: kimi-k3.1-pro
+    timeout: 45s
+    max_tokens: 512
+    max_response_bytes: 1048576
+    min_tag_weight: 0.1
+    max_tag_weight: 1.0
+    # api_key comes from HARMOTREK_EMBEDDING__INTERPRETER__API_KEY (LLM_API_KEY in Compose).
+  queue:
+    name: embedding:queue
+    processing_name: embedding:processing
+    dead_name: embedding:dead
+    capacity: 1000
+    max_attempts: 3
+    visibility_timeout: 150s # exceeds one interpreter + embeddings attempt
+    batch_size: 10
+    poll_interval: 200ms
+
+# The Harness dials out to Gin (OpenShell gives no ingress into the sandbox), so Gin keeps
+# runs in a Redis queue the Harness claims and pushes events back to.
+harness:
+  # Mounted Harness config; boot reads max_run_tokens here rather than copying its value.
+  config_path: /config/harness/config.yaml
+  # Long-poll wait of one claim; a free Harness keeps claiming, a busy one stops claiming,
+  # which is what "busy" means on this transport.
+  claim_wait: 25s
+  # A request unclaimed this long fails: busy if a Harness polled within liveness_ttl,
+  # unavailable if none did. Must exceed claim_wait.
+  claim_timeout: 60s
+  liveness_ttl: 60s
+  # How long a claimed run stays reserved to one Harness. Must exceed timeout, or a slow
+  # run would be handed to a second Harness.
+  queue_lease: 330s
+  poll_interval: 100ms
+  # Bounds a run from claim to its terminal event; must stay below agent.run_token_ttl.
+  timeout: 310s
+  stream_buffer: 64
+  # service_token comes from HARMOTREK_HARNESS__SERVICE_TOKEN; only the claim route accepts it.
+
+agent:
+  # Must exceed harness.timeout: a run's tool calls must not outlive its token.
+  run_token_ttl: 330s
+  context:
+    # Ceiling for SYSTEM + trip + summary + recent + new turn, estimated as UTF-16 chars / 4.
+    max_input_tokens: 48000
+    # Above this estimate Gin asks for compaction; must stay below max_input_tokens.
+    compact_at_tokens: 32000
+    # Approximate token budget of raw turns retained while older turns are folded; below compact_at_tokens.
+    keep_recent_tokens: 8000
+    # One no-tools COMPACT.md completion may emit at most this many tokens.
+    summary_max_tokens: 4096
+    # Repeated full-input assistant turns plus one summary must fit Harness max_run_tokens.
+    min_turns_per_run: 3
+    # Only this many newest turns retain full tool output; older output becomes one conclusion line.
+    raw_tool_results: 3
+    # Read at boot so the actual first block is counted; mounted from config/harness.
+    system_prompt_path: /config/harness/SYSTEM.md
+    # Boot requires max_input_tokens < contextWindow - maxTokens for every deployed model here.
+    models_path: /config/harness/models.json
+    # Region every plan is built in (the seeded places); the model reads it so an area name in a
+    # request is understood as the trip's setting rather than a must-visit place.
+    service_area: quận Hoàn Kiếm, Hà Nội
+  # run_token_secret comes from HARMOTREK_AGENT__RUN_TOKEN_SECRET.
+
+# redis.url comes from HARMOTREK_REDIS__URL.
+
+cors:
+  # Origins of the web app; browser calls through Nginx on the same origin do not need CORS.
+  allowed_origins:
+    - http://localhost:3000
+  max_age: 12h

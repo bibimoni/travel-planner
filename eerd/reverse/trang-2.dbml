@@ -1,0 +1,98 @@
+// Trang 2. nhóm, hội thoại, lời mời
+
+Enum "invite_response" {
+  "pending"
+  "accepted"
+  "declined"
+}
+
+Enum "invite_status" {
+  "active"
+  "expired"
+  "revoked"
+}
+
+Enum "invite_type" {
+  "link"
+  "qr"
+  "direct"
+}
+
+Enum "member_role" {
+  "leader"
+  "deputy"
+  "member"
+}
+
+Enum "notify_channel" {
+  "in_app"
+  "email"
+}
+
+Table "conversations" {
+  "conversation_id" text [pk, not null, note: 'room_id của Matrix']
+  "group_id" uuid [unique, not null]
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'HỘI THOẠI; có: NHÓM 1 : 1 HỘI THOẠI, tham gia toàn phần cả hai phía'
+}
+
+Table "group_members" {
+  "group_id" uuid [not null]
+  "user_id" uuid [not null]
+  "joined_at" timestamptz [not null]
+  "role" member_role [not null, default: `'member'::public.member_role`]
+  "left_at" timestamptz
+
+  Checks {
+    `((left_at IS NULL) OR (left_at >= joined_at))` [name: 'group_members_left_after_join']
+  }
+
+  Indexes {
+    (group_id, user_id, joined_at) [pk, name: "group_members_pkey"]
+    (group_id, user_id) [type: btree, unique, name: "group_members_one_active_stint"]
+  }
+  Note: 'THÀNH VIÊN NHÓM (thực thể yếu; gồm ← NHÓM, tham gia ← KHÁCH DU LỊCH; khóa riêng phần joined_at)'
+}
+
+Table "groups" {
+  "group_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'NHÓM; tạo: CHUYẾN ĐI 1 : 1 NHÓM (khóa ngoại đặt ở trips.group_id)'
+}
+
+Table "invitation_recipients" {
+  "invite_id" uuid [not null]
+  "user_id" uuid [not null]
+  "response_status" invite_response [not null, default: `'pending'::public.invite_response`]
+  "responded_at" timestamptz [note: 'ghi cả lúc từ chối']
+  "channel" notify_channel
+
+  Indexes {
+    (invite_id, user_id) [pk, name: "invitation_recipients_pkey"]
+  }
+  Note: 'nhận: LỜI MỜI M : N KHÁCH DU LỊCH'
+}
+
+Table "invitations" {
+  "invite_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "group_id" uuid [not null]
+  "sender_id" uuid [not null]
+  "type" invite_type [not null]
+  "token" text [unique, not null]
+  "status" invite_status [not null, default: `'active'::public.invite_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+  "expires_at" timestamptz
+  Note: 'LỜI MỜI; mời vào: NHÓM 1 : N; gửi: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "travelers" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Ref: conversations.group_id - groups.group_id
+Ref: group_members.group_id > groups.group_id
+Ref: group_members.user_id > travelers.user_id
+Ref: invitation_recipients.invite_id > invitations.invite_id
+Ref: invitation_recipients.user_id > travelers.user_id
+Ref: invitations.group_id > groups.group_id
+Ref: invitations.sender_id > travelers.user_id

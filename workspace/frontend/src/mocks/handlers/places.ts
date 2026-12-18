@@ -107,8 +107,7 @@ export const placeHandlers = [
         ? Number(u.get('max_distance'))
         : undefined,
       categories: u.get('categories')?.split(',').filter(Boolean) as
-        | undefined
-        | PlaceCategory[],
+        undefined | PlaceCategory[],
     };
     const q = fold(filters.q ?? '');
     const list = PLACES.filter(

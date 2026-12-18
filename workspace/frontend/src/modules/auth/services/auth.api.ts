@@ -1,45 +1,113 @@
 import type {
+  SignedIn,
   LoginInput,
   CurrentUser,
   RegisterInput,
-  RegisterResult,
-  RegistrationToken,
+  CodeCheckInput,
   ResetPasswordInput,
   ForgotPasswordInput,
-  CompleteRegistrationInput,
+  VerifyRegistrationInput,
 } from '@/modules/auth/types';
 
-import { api, API_URL } from '@/shared/lib/api';
+import { TERMS_VERSION } from '@/shared/config/terms';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
+import { readFlags } from '@/modules/auth/lib/localFlags';
+import { clearSession, getAccessToken } from '@/shared/lib/session';
+import {
+  api,
+  startSession,
+  refreshSession,
+  type AuthPayload,
+} from '@/shared/lib/api';
+
+/** `GET /me` on Gin. */
+export type Profile = {
+  id: string;
+  email: string;
+  displayName: string;
+  phone: null | string;
+  avatarUrl: null | string;
+};
+
+/** Fields Gin does not have yet get defaults (see localFlags). */
+export const toCurrentUser = (profile: Profile): CurrentUser => ({
+  id: profile.id,
+  adminRoles: [],
+  hasPassword: true,
+  googleEmail: null,
+  termsAccepted: true,
+  email: profile.email,
+  phone: profile.phone,
+  avatarUrl: profile.avatarUrl,
+  fullName: profile.displayName,
+  username: profile.email.split('@')[0]!.toLowerCase(),
+  ...readFlags(profile.id),
+});
+
+const fetchMe = async () =>
+  toCurrentUser(
+    await api.get<Profile>(ENDPOINTS.USERS.ME, { skipAuthRedirect: true })
+  );
+
+const signIn = async (payload: AuthPayload): Promise<SignedIn> => {
+  startSession(payload);
+  return { user: await fetchMe(), returnTo: payload.returnTo };
+};
 
 export const authApi = {
-  logout: () => api.post<null>(ENDPOINTS.AUTH.LOGOUT),
-  completeTour: () => api.post<CurrentUser>(ENDPOINTS.USERS.TOUR_DONE),
-  acceptTerms: () => api.post<CurrentUser>(ENDPOINTS.USERS.TERMS_CONSENT),
-  /** Mock mode only; Gin handles Google with a browser redirect. */
-  googleMock: () => api.post<CurrentUser>(`${ENDPOINTS.AUTH.GOOGLE}/mock`),
-  me: () =>
-    api.get<CurrentUser>(ENDPOINTS.USERS.ME, { skipAuthRedirect: true }),
-  login: (input: LoginInput) =>
-    api.post<CurrentUser>(ENDPOINTS.AUTH.LOGIN, input),
-  register: (input: RegisterInput) =>
-    api.post<RegisterResult>(ENDPOINTS.AUTH.REGISTER, input),
+  /** The refresh cookie restores the session after a reload. */
+  me: async () => {
+    if (!getAccessToken()) await refreshSession();
+    return fetchMe();
+  },
   forgotPassword: (input: ForgotPasswordInput) =>
     api.post<null>(ENDPOINTS.AUTH.FORGOT_PASSWORD, input),
-  /** Full-page navigation target for "Tiếp tục với Google". */
-  googleUrl: (next?: string) =>
-    `${API_URL}${ENDPOINTS.AUTH.GOOGLE}${next ? `?next=${encodeURIComponent(next)}` : ''}`,
-  completeRegistration: (input: CompleteRegistrationInput) =>
-    api.post<CurrentUser>(ENDPOINTS.AUTH.REGISTER_COMPLETE, input),
-  resetPassword: ({ token, password }: ResetPasswordInput) =>
-    api.post<null>(ENDPOINTS.AUTH.RESET_PASSWORD, { token, password }),
-  resendRegistration: (email: string) =>
-    api.post<{ resendAfter: number }>(ENDPOINTS.AUTH.REGISTER_RESEND, {
+  checkResetCode: ({ code, email }: CodeCheckInput) =>
+    api.post<null>(ENDPOINTS.AUTH.RESET_CODE, { code, email }),
+  checkRegistrationCode: ({ code, email }: CodeCheckInput) =>
+    api.post<null>(ENDPOINTS.AUTH.REGISTER_CODE, { code, email }),
+  logout: async () => {
+    try {
+      await api.post<null>(ENDPOINTS.AUTH.LOGOUT);
+    } finally {
+      clearSession();
+    }
+  },
+  /** Step 1; calling it again for the same email replaces the code (resend). */
+  register: ({ next, email }: RegisterInput) =>
+    api.post<null>(ENDPOINTS.AUTH.REGISTER, {
       email,
+      acceptedTermsVersion: TERMS_VERSION,
+      ...(next ? { returnTo: next } : {}),
     }),
-  /** Resolve the emailed link; 410 when it expired or was already used. */
-  registrationToken: (token: string) =>
-    api.get<RegistrationToken>(ENDPOINTS.AUTH.REGISTER_TOKEN(token), {
-      skipAuthRedirect: true,
+  resetPassword: ({ code, email, password }: ResetPasswordInput) =>
+    api.post<null>(ENDPOINTS.AUTH.RESET_PASSWORD, {
+      code,
+      email,
+      password,
+      passwordConfirmation: password,
     }),
+  /** Step 2: the code proves the email; the password is set only now. */
+  verifyRegistration: async ({
+    code,
+    email,
+    password,
+  }: VerifyRegistrationInput) =>
+    signIn(
+      await api.post<AuthPayload>(ENDPOINTS.AUTH.REGISTER_VERIFY, {
+        code,
+        email,
+        password,
+        passwordConfirmation: password,
+      })
+    ),
+  login: async ({ email, password }: LoginInput, next?: null | string) =>
+    signIn(
+      await api.post<AuthPayload>(ENDPOINTS.AUTH.LOGIN, {
+        email,
+        password,
+        acceptedTermsVersion: TERMS_VERSION,
+        ...(next ? { returnTo: next } : {}),
+      })
+    ),
 };

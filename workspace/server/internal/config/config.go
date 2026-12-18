@@ -29,12 +29,24 @@ const envPrefix = "HARMOTREK_"
 const EnvDevelopment = "development"
 
 type Config struct {
-	Environment string   `koanf:"environment"`
-	Log         Log      `koanf:"log"`
-	Server      Server   `koanf:"server"`
-	Database    Database `koanf:"database"`
-	Matrix      Matrix   `koanf:"matrix"`
-	CORS        CORS     `koanf:"cors"`
+	Environment   string        `koanf:"environment"`
+	Log           Log           `koanf:"log"`
+	Server        Server        `koanf:"server"`
+	Database      Database      `koanf:"database"`
+	Redis         Redis         `koanf:"redis"`
+	Matrix        Matrix        `koanf:"matrix"`
+	Users         Users         `koanf:"users"`
+	Auth          Auth          `koanf:"auth"`
+	RateLimit     RateLimit     `koanf:"rate_limit"`
+	SMTP          SMTP          `koanf:"smtp"`
+	Storage       Storage       `koanf:"storage"`
+	Notifications Notifications `koanf:"notifications"`
+	Requests      Requests      `koanf:"requests"`
+	Plans         Plans         `koanf:"plans"`
+	Embedding     Embedding     `koanf:"embedding"`
+	Harness       Harness       `koanf:"harness"`
+	Agent         Agent         `koanf:"agent"`
+	CORS          CORS          `koanf:"cors"`
 }
 
 type Log struct {
@@ -50,15 +62,278 @@ type Server struct {
 }
 
 type Database struct {
-	URL string `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
+	URL                string        `koanf:"url"` // secret: set HARMOTREK_DATABASE__URL
+	SlowQueryThreshold time.Duration `koanf:"slow_query_threshold"`
+	MaxOpenConns       int           `koanf:"max_open_conns"`
+	MaxIdleConns       int           `koanf:"max_idle_conns"`
+	ConnMaxLifetime    time.Duration `koanf:"conn_max_lifetime"`
+}
+
+type Redis struct {
+	URL string `koanf:"url"` // secret: set HARMOTREK_REDIS__URL
 }
 
 type Matrix struct {
 	ServerName string `koanf:"server_name"`
 }
 
+type Users struct {
+	SearchResultLimit    int `koanf:"search_result_limit"`
+	SearchQueryMaxLength int `koanf:"search_query_max_length"`
+}
+
+type Auth struct {
+	RegistrationCodeTTL     time.Duration          `koanf:"registration_code_ttl"`
+	ResetCodeTTL            time.Duration          `koanf:"reset_code_ttl"`
+	AccessTokenTTL          time.Duration          `koanf:"access_token_ttl"`
+	RefreshTokenTTL         time.Duration          `koanf:"refresh_token_ttl"`
+	RefreshReuseGraceWindow time.Duration          `koanf:"refresh_reuse_grace_window"`
+	SessionCleanupInterval  time.Duration          `koanf:"session_cleanup_interval"`
+	SessionHistoryRetention time.Duration          `koanf:"session_history_retention"`
+	PasswordResetQueue      AuthPasswordResetQueue `koanf:"password_reset_queue"`
+	AttemptLimit            int                    `koanf:"attempt_limit"`
+	AccessTokenSecret       string                 `koanf:"access_token_secret"` // secret: set HARMOTREK_AUTH__ACCESS_TOKEN_SECRET
+}
+
+type RateLimit struct {
+	Register       RateLimitRule      `koanf:"register"`
+	RegisterVerify RateLimitRule      `koanf:"register_verify"`
+	Login          LoginRateLimitRule `koanf:"login"`
+	Forgot         RateLimitRule      `koanf:"forgot"`
+	Reset          RateLimitRule      `koanf:"reset"`
+}
+
+type RateLimitRule struct {
+	Count  int           `koanf:"count"`
+	Window time.Duration `koanf:"window"`
+}
+
+type AuthPasswordResetQueue struct {
+	Capacity          int           `koanf:"capacity"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+}
+
+type LoginRateLimitRule struct {
+	Count      int           `koanf:"count"`
+	EmailCount int           `koanf:"email_count"`
+	Window     time.Duration `koanf:"window"`
+}
+
+type SMTP struct {
+	Host        string        `koanf:"host"`
+	Port        int           `koanf:"port"`
+	From        string        `koanf:"from"`
+	DialTimeout time.Duration `koanf:"dial_timeout"`
+	IOTimeout   time.Duration `koanf:"io_timeout"`
+	Username    string        `koanf:"username"` // secret: set HARMOTREK_SMTP__USERNAME
+	Password    string        `koanf:"password"` // secret: set HARMOTREK_SMTP__PASSWORD
+}
+
+type Storage struct {
+	Endpoint                     string        `koanf:"endpoint"`
+	Bucket                       string        `koanf:"bucket"`
+	PublicBasePath               string        `koanf:"public_base_path"`
+	AvatarMaxBytes               int64         `koanf:"avatar_max_bytes"`
+	AvatarMultipartOverheadBytes int64         `koanf:"avatar_multipart_overhead_bytes"`
+	AvatarOutputSide             int           `koanf:"avatar_output_side"`
+	AvatarMaxAxis                int           `koanf:"avatar_max_axis"`
+	AvatarMaxPixels              int64         `koanf:"avatar_max_pixels"`
+	AvatarMaxConcurrentDecodes   int           `koanf:"avatar_max_concurrent_decodes"`
+	StartupTimeout               time.Duration `koanf:"startup_timeout"`
+	RetryInterval                time.Duration `koanf:"retry_interval"`
+	AccessKey                    string        `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
+	SecretKey                    string        `koanf:"secret_key"` // secret: set HARMOTREK_STORAGE__SECRET_KEY
+}
+
+type Notifications struct {
+	BatchSize         int               `koanf:"batch_size"`
+	StreamBufferSize  int               `koanf:"stream_buffer_size"`
+	DefaultPageSize   int               `koanf:"default_page_size"`
+	MaxPageSize       int               `koanf:"max_page_size"`
+	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
+	Email             NotificationEmail `koanf:"email"`
+}
+
+type NotificationEmail struct {
+	BatchSize         int           `koanf:"batch_size"`
+	RatePerSec        int           `koanf:"rate_per_sec"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+}
+
+// Requests holds the limits of yêu cầu hệ thống (UC-05-0007).
+type Requests struct {
+	DefaultPageSize   int           `koanf:"default_page_size"`
+	MaxPageSize       int           `koanf:"max_page_size"`
+	HeartbeatInterval time.Duration `koanf:"heartbeat_interval"`
+	FAQPath           string        `koanf:"faq_path"`
+	Tools             []string      `koanf:"tools"`
+}
+
+// Plans holds the phương án settings: the solve queue, the collection loop and the
+// defaults the instance builder fills in from the solver's research instance.
+type Plans struct {
+	MaxDays        int            `koanf:"max_days"`
+	MaxPlanCount   int            `koanf:"max_plan_count"`
+	SuggestTimeout time.Duration  `koanf:"suggest_timeout"`
+	Queue          PlanQueue      `koanf:"queue"`
+	Defaults       PlanDefaults   `koanf:"defaults"`
+	Conditions     PlanConditions `koanf:"conditions"`
+	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
+	// only money unit in the system; this service reads it instead of keeping a copy.
+	WorkerConfigPath string `koanf:"worker_config_path"`
+	// WorkerMoneyUnitVND and WorkerMinDiversity are loaded from WorkerConfigPath during Load.
+	WorkerMoneyUnitVND int64   `koanf:"-"`
+	WorkerMinDiversity float64 `koanf:"-"`
+}
+
+type PlanQueue struct {
+	Name              string        `koanf:"name"`
+	ResultsName       string        `koanf:"results_name"`
+	ProcessingName    string        `koanf:"processing_name"`
+	DeadName          string        `koanf:"dead_name"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	CollectBatch      int           `koanf:"collect_batch"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+	// BlockWait is how long the collector's BLMOVE waits for a result (Redis floors it at 1s).
+	BlockWait time.Duration `koanf:"block_wait"`
+}
+
+type PlanDefaults struct {
+	CandidateSize       int                       `koanf:"candidate_size"`
+	TravelMode          string                    `koanf:"travel_mode"`
+	DayStartMinute      int                       `koanf:"day_start_minute"`
+	DayEndMinute        int                       `koanf:"day_end_minute"`
+	LambdaDay           float64                   `koanf:"lambda_day"`
+	LambdaMember        float64                   `koanf:"lambda_member"`
+	CostWeightMoney     float64                   `koanf:"cost_weight_money"`
+	CostWeightTime      float64                   `koanf:"cost_weight_time"`
+	TravelModes         map[string]PlanTravelMode `koanf:"travel_modes"`
+	Buckets             [][3]float64              `koanf:"buckets"`
+	PaceFatigueLimit    map[string]float64        `koanf:"pace_fatigue_limit"`
+	NeutralFatigueLimit float64                   `koanf:"neutral_fatigue_limit"`
+	ValueWeights        PlanValueWeights          `koanf:"value_weights"`
+	PlaceTags           []PlanPlaceTagRule        `koanf:"place_tags"`
+	StartBaseRefID      string                    `koanf:"start_base_ref_id"`
+	LodgingVND          int64                     `koanf:"lodging_vnd"`
+}
+
+type PlanTravelMode struct {
+	SpeedKMH         float64 `koanf:"speed_kmh"`
+	CostPerKM        float64 `koanf:"cost_per_km"`
+	CostKind         string  `koanf:"cost_kind"`
+	FatiguePerMinute float64 `koanf:"fatigue_per_min"`
+}
+
+type PlanValueWeights struct {
+	Base            float64 `koanf:"base"`
+	Similarity      float64 `koanf:"similarity"`
+	PreferredFactor float64 `koanf:"preferred_factor"`
+}
+
+type PlanPlaceTagRule struct {
+	Tag        string              `koanf:"tag"`
+	Categories []string            `koanf:"categories"`
+	OSMTags    map[string][]string `koanf:"osm_tags"`
+}
+
+// Embedding holds the self-hosted vector model, free-text interpreter and job queue.
+type Embedding struct {
+	BaseURL          string            `koanf:"base_url"`
+	Model            string            `koanf:"model"`
+	Dimensions       int               `koanf:"dimensions"`
+	APIKey           string            `koanf:"api_key"` // secret: set HARMOTREK_EMBEDDING__API_KEY when required
+	RequestTimeout   time.Duration     `koanf:"request_timeout"`
+	MaxResponseBytes int64             `koanf:"max_response_bytes"`
+	Interpreter      TagInterpreter    `koanf:"interpreter"`
+	Queue            EmbeddingJobQueue `koanf:"queue"`
+}
+
+type TagInterpreter struct {
+	BaseURL          string        `koanf:"base_url"`
+	Model            string        `koanf:"model"`
+	APIKey           string        `koanf:"api_key"` // secret: set HARMOTREK_EMBEDDING__INTERPRETER__API_KEY
+	Timeout          time.Duration `koanf:"timeout"`
+	MaxTokens        int           `koanf:"max_tokens"`
+	MaxResponseBytes int64         `koanf:"max_response_bytes"`
+	MinTagWeight     float64       `koanf:"min_tag_weight"`
+	MaxTagWeight     float64       `koanf:"max_tag_weight"`
+}
+
+type EmbeddingJobQueue struct {
+	Name              string        `koanf:"name"`
+	ProcessingName    string        `koanf:"processing_name"`
+	DeadName          string        `koanf:"dead_name"`
+	Capacity          int           `koanf:"capacity"`
+	MaxAttempts       int           `koanf:"max_attempts"`
+	VisibilityTimeout time.Duration `koanf:"visibility_timeout"`
+	BatchSize         int           `koanf:"batch_size"`
+	PollInterval      time.Duration `koanf:"poll_interval"`
+}
+
+type PlanConditions struct {
+	Effects          map[string]PlanConditionEffectBounds `koanf:"effects"`
+	MinFatigueFactor float64                              `koanf:"min_fatigue_factor"`
+	MaxExcludedShare float64                              `koanf:"max_excluded_share"`
+}
+
+type PlanConditionEffectBounds struct {
+	Absolute [2]float64            `koanf:"absolute"`
+	Levels   map[string][2]float64 `koanf:"levels"`
+}
+
+// Harness is Gin's side of the reverse transport: runs wait in a Redis queue that the
+// Harness claims and pushes events back to. Gin never dials into the sandbox.
+type Harness struct {
+	// ConfigPath locates the mounted Harness config so its run budget has one source.
+	ConfigPath string `koanf:"config_path"`
+	// ServiceToken authenticates the Harness on the claim route; the claim route is the
+	// only one that accepts it.
+	ServiceToken string `koanf:"service_token"` // secret: set HARMOTREK_HARNESS__SERVICE_TOKEN
+	// ClaimWait is how long one claim long-poll waits before answering nothing.
+	ClaimWait time.Duration `koanf:"claim_wait"`
+	// ClaimTimeout is how long a request may wait unclaimed before it fails.
+	ClaimTimeout time.Duration `koanf:"claim_timeout"`
+	// LivenessTTL is how recently a Harness must have polled to count as alive; it
+	// decides busy (a Harness polled) from unavailable (none did).
+	LivenessTTL time.Duration `koanf:"liveness_ttl"`
+	// QueueLease is how long a claimed run stays reserved to one Harness.
+	QueueLease   time.Duration `koanf:"queue_lease"`
+	PollInterval time.Duration `koanf:"poll_interval"`
+	// Timeout bounds a run from claim to its terminal event.
+	Timeout time.Duration `koanf:"timeout"`
+	// StreamBuffer holds relayed events between the Harness and the browser.
+	StreamBuffer int `koanf:"stream_buffer"`
+}
+
+// Agent holds the run-token settings; the secret comes from the environment.
+type Agent struct {
+	RunTokenTTL    time.Duration `koanf:"run_token_ttl"`
+	RunTokenSecret string        `koanf:"run_token_secret"` // secret: set HARMOTREK_AGENT__RUN_TOKEN_SECRET
+	Context        AgentContext  `koanf:"context"`
+}
+
+// AgentContext bounds one fresh run against the selected Pi model's real limits.
+type AgentContext struct {
+	MaxInputTokens   int    `koanf:"max_input_tokens"`
+	CompactAtTokens  int    `koanf:"compact_at_tokens"`
+	KeepRecentTokens int    `koanf:"keep_recent_tokens"`
+	SummaryMaxTokens int    `koanf:"summary_max_tokens"`
+	MinTurnsPerRun   int    `koanf:"min_turns_per_run"`
+	RawToolResults   int    `koanf:"raw_tool_results"`
+	SystemPromptPath string `koanf:"system_prompt_path"`
+	ModelsPath       string `koanf:"models_path"`
+	ServiceArea      string `koanf:"service_area"`
+	SystemPrompt     string `koanf:"-"`
+}
+
 type CORS struct {
-	AllowedOrigins []string `koanf:"allowed_origins"`
+	AllowedOrigins []string      `koanf:"allowed_origins"`
+	MaxAge         time.Duration `koanf:"max_age"`
 }
 
 func (c Config) Addr() string        { return fmt.Sprintf("%s:%d", c.Server.Host, c.Server.Port) }
@@ -88,10 +363,26 @@ func Load(configPath, envPath string) (Config, error) {
 	if err := k.UnmarshalWithConf("", &cfg, koanf.UnmarshalConf{Tag: "koanf"}); err != nil {
 		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
+	if environment := strings.TrimSpace(os.Getenv("APP_ENVIRONMENT")); environment != "" {
+		cfg.Environment = environment
+	}
+	// The money unit is the worker's, read from its own file: one key, three readers.
+	if cfg.Plans.WorkerConfigPath != "" {
+		unit, err := MoneyUnitVND(cfg.Plans.WorkerConfigPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Plans.WorkerMoneyUnitVND = unit
+		diversity, err := MinDiversity(cfg.Plans.WorkerConfigPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Plans.WorkerMinDiversity = diversity
+	}
 	return cfg, cfg.validate()
 }
 
-var listKeys = map[string]bool{"cors.allowed_origins": true}
+var listKeys = map[string]bool{"cors.allowed_origins": true, "requests.tools": true}
 
 // envKey maps HARMOTREK_DATABASE__URL → database.url.
 func envKey(key, value string) (string, any) {
@@ -104,14 +395,181 @@ func envKey(key, value string) (string, any) {
 
 func (c Config) validate() error {
 	var errs []error
+	errs = append(errs, validateAgentContext(c.Agent.Context))
 	if c.Database.URL == "" {
 		errs = append(errs, errors.New("database.url is empty: set HARMOTREK_DATABASE__URL in .env or the environment"))
 	}
-	if !c.IsDevelopment() && len(c.CORS.AllowedOrigins) == 0 {
-		errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
+	if !c.IsDevelopment() {
+		if len(c.CORS.AllowedOrigins) == 0 {
+			errs = append(errs, errors.New("cors.allowed_origins is empty: list the web app origins (every origin is allowed only in development)"))
+		}
+		for name, value := range map[string]string{
+			"database.url": c.Database.URL, "redis.url": c.Redis.URL,
+			"auth.access_token_secret": c.Auth.AccessTokenSecret,
+			"agent.run_token_secret":   c.Agent.RunTokenSecret,
+			"storage.access_key":       c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
+			"embedding.interpreter.api_key": c.Embedding.Interpreter.APIKey,
+		} {
+			if secretMissing(value) {
+				errs = append(errs, fmt.Errorf("%s is missing or still uses the change-me placeholder", name))
+			}
+		}
+		if c.SMTP.Username != "" && secretMissing(c.SMTP.Password) {
+			errs = append(errs, errors.New("smtp.password is required when smtp.username is set"))
+		}
 	}
-	if c.Server.Port <= 0 {
-		errs = append(errs, errors.New("server.port must be positive"))
+	for name, value := range map[string]int{
+		"server.port":                            c.Server.Port,
+		"users.search_result_limit":              c.Users.SearchResultLimit,
+		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
+		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
+		"auth.password_reset_queue.max_attempts": c.Auth.PasswordResetQueue.MaxAttempts,
+		"rate_limit.login.email_count":           c.RateLimit.Login.EmailCount,
+		"database.max_open_conns":                c.Database.MaxOpenConns,
+		"database.max_idle_conns":                c.Database.MaxIdleConns,
+		"storage.avatar_output_side":             c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":                c.Storage.AvatarMaxAxis,
+		"storage.avatar_max_concurrent_decodes":  c.Storage.AvatarMaxConcurrentDecodes,
+		"notifications.default_page_size":        c.Notifications.DefaultPageSize,
+		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,
+		"notifications.max_page_size":            c.Notifications.MaxPageSize,
+		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
+		"requests.default_page_size":             c.Requests.DefaultPageSize,
+		"requests.max_page_size":                 c.Requests.MaxPageSize,
+		"harness.stream_buffer":                  c.Harness.StreamBuffer,
+		"plans.max_days":                         c.Plans.MaxDays,
+		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
+		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
+		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
+		"plans.defaults.candidate_size":          c.Plans.Defaults.CandidateSize,
+		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
+		"embedding.dimensions":                   c.Embedding.Dimensions,
+		"embedding.interpreter.max_tokens":       c.Embedding.Interpreter.MaxTokens,
+		"embedding.queue.capacity":               c.Embedding.Queue.Capacity,
+		"embedding.queue.max_attempts":           c.Embedding.Queue.MaxAttempts,
+		"embedding.queue.batch_size":             c.Embedding.Queue.BatchSize,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	for name, value := range map[string]int64{
+		"storage.avatar_max_bytes":                 c.Storage.AvatarMaxBytes,
+		"storage.avatar_multipart_overhead_bytes":  c.Storage.AvatarMultipartOverheadBytes,
+		"storage.avatar_max_pixels":                c.Storage.AvatarMaxPixels,
+		"embedding.max_response_bytes":             c.Embedding.MaxResponseBytes,
+		"embedding.interpreter.max_response_bytes": c.Embedding.Interpreter.MaxResponseBytes,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	for name, value := range map[string]time.Duration{
+		"database.slow_query_threshold":                c.Database.SlowQueryThreshold,
+		"database.conn_max_lifetime":                   c.Database.ConnMaxLifetime,
+		"auth.session_cleanup_interval":                c.Auth.SessionCleanupInterval,
+		"auth.session_history_retention":               c.Auth.SessionHistoryRetention,
+		"auth.password_reset_queue.poll_interval":      c.Auth.PasswordResetQueue.PollInterval,
+		"auth.password_reset_queue.visibility_timeout": c.Auth.PasswordResetQueue.VisibilityTimeout,
+		"storage.startup_timeout":                      c.Storage.StartupTimeout,
+		"storage.retry_interval":                       c.Storage.RetryInterval,
+		"smtp.dial_timeout":                            c.SMTP.DialTimeout,
+		"smtp.io_timeout":                              c.SMTP.IOTimeout,
+		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
+		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,
+		"notifications.email.visibility_timeout":       c.Notifications.Email.VisibilityTimeout,
+		"cors.max_age":                                 c.CORS.MaxAge,
+		"requests.heartbeat_interval":                  c.Requests.HeartbeatInterval,
+		"harness.timeout":                              c.Harness.Timeout,
+		"harness.claim_wait":                           c.Harness.ClaimWait,
+		"harness.claim_timeout":                        c.Harness.ClaimTimeout,
+		"harness.liveness_ttl":                         c.Harness.LivenessTTL,
+		"harness.queue_lease":                          c.Harness.QueueLease,
+		"harness.poll_interval":                        c.Harness.PollInterval,
+		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
+		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
+		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
+		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
+		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,
+		"embedding.request_timeout":                    c.Embedding.RequestTimeout,
+		"embedding.interpreter.timeout":                c.Embedding.Interpreter.Timeout,
+		"embedding.queue.visibility_timeout":           c.Embedding.Queue.VisibilityTimeout,
+		"embedding.queue.poll_interval":                c.Embedding.Queue.PollInterval,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("%s must be positive", name))
+		}
+	}
+	if c.Auth.PasswordResetQueue.VisibilityTimeout > 0 && c.Auth.PasswordResetQueue.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
+		errs = append(errs, errors.New("auth.password_reset_queue.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))
+	}
+	if c.Notifications.Email.VisibilityTimeout > 0 && c.Notifications.Email.VisibilityTimeout <= c.SMTP.DialTimeout+c.SMTP.IOTimeout {
+		errs = append(errs, errors.New("notifications.email.visibility_timeout must exceed smtp.dial_timeout + smtp.io_timeout"))
+	}
+	if c.Agent.RunTokenTTL > 0 && c.Agent.RunTokenTTL <= c.Harness.Timeout {
+		errs = append(errs, errors.New("agent.run_token_ttl must exceed harness.timeout so a run's token outlives the run"))
+	}
+	if c.Harness.ClaimWait > 0 && c.Harness.ClaimTimeout > 0 && c.Harness.ClaimTimeout <= c.Harness.ClaimWait {
+		errs = append(errs, errors.New("harness.claim_timeout must exceed harness.claim_wait so a request is not failed while a claim is still waiting"))
+	}
+	if c.Harness.QueueLease > 0 && c.Harness.Timeout > 0 && c.Harness.QueueLease <= c.Harness.Timeout {
+		// A shorter lease would hand the same run to a second Harness while the first runs it.
+		errs = append(errs, errors.New("harness.queue_lease must exceed harness.timeout"))
+	}
+	if c.Notifications.DefaultPageSize > c.Notifications.MaxPageSize {
+		errs = append(errs, errors.New("notifications.default_page_size must not exceed notifications.max_page_size"))
+	}
+	if c.Requests.DefaultPageSize > c.Requests.MaxPageSize {
+		errs = append(errs, errors.New("requests.default_page_size must not exceed requests.max_page_size"))
+	}
+	if strings.TrimSpace(c.Requests.FAQPath) == "" {
+		errs = append(errs, errors.New("requests.faq_path is empty"))
+	}
+	// pgvector's column width is a schema fact; changing dimensions requires a new migration.
+	if c.Plans.Defaults.ValueWeights.Similarity < 0 {
+		errs = append(errs, errors.New("plans.defaults.value_weights.similarity must not be negative"))
+	}
+	if c.Embedding.Dimensions != 0 && c.Embedding.Dimensions != 1024 {
+		errs = append(errs, errors.New("embedding.dimensions must be 1024 to match migration 000011"))
+	}
+	if c.Embedding.Interpreter.MinTagWeight <= 0 || c.Embedding.Interpreter.MaxTagWeight < c.Embedding.Interpreter.MinTagWeight {
+		errs = append(errs, errors.New("embedding.interpreter tag weights must satisfy 0 < min_tag_weight <= max_tag_weight"))
+	}
+	if c.Embedding.Queue.BatchSize > c.Embedding.Queue.Capacity {
+		errs = append(errs, errors.New("embedding.queue.batch_size must not exceed embedding.queue.capacity"))
+	}
+	if c.Embedding.Queue.VisibilityTimeout > 0 && c.Embedding.Queue.VisibilityTimeout <= c.Embedding.RequestTimeout+c.Embedding.Interpreter.Timeout {
+		errs = append(errs, errors.New("embedding.queue.visibility_timeout must exceed embedding.request_timeout + embedding.interpreter.timeout"))
+	}
+	if !c.IsDevelopment() && secretMissing(c.Harness.ServiceToken) {
+		errs = append(errs, errors.New("harness.service_token is missing or still uses the change-me placeholder"))
+	}
+	if !c.IsDevelopment() && secretMissing(c.Embedding.APIKey) && c.Embedding.APIKey != "" {
+		errs = append(errs, errors.New("embedding.api_key uses the change-me placeholder"))
+	}
+	for name, value := range map[string]string{
+		"plans.queue.name": c.Plans.Queue.Name, "plans.queue.results_name": c.Plans.Queue.ResultsName,
+		"plans.queue.processing_name": c.Plans.Queue.ProcessingName, "plans.queue.dead_name": c.Plans.Queue.DeadName,
+		"plans.defaults.travel_mode":       c.Plans.Defaults.TravelMode,
+		"plans.defaults.start_base_ref_id": c.Plans.Defaults.StartBaseRefID,
+		"plans.worker_config_path":         c.Plans.WorkerConfigPath,
+		"harness.config_path":              c.Harness.ConfigPath,
+		"embedding.base_url":               c.Embedding.BaseURL,
+		"embedding.model":                  c.Embedding.Model,
+		"embedding.interpreter.base_url":   c.Embedding.Interpreter.BaseURL,
+		"embedding.interpreter.model":      c.Embedding.Interpreter.Model,
+		"embedding.queue.name":             c.Embedding.Queue.Name,
+		"embedding.queue.processing_name":  c.Embedding.Queue.ProcessingName,
+		"embedding.queue.dead_name":        c.Embedding.Queue.DeadName,
+	} {
+		if strings.TrimSpace(value) == "" {
+			errs = append(errs, fmt.Errorf("%s is empty", name))
+		}
 	}
 	return errors.Join(errs...)
+}
+
+func secretMissing(value string) bool {
+	value = strings.ToLower(strings.TrimSpace(value))
+	return value == "" || value == "change-me" || value == "changeme"
 }
