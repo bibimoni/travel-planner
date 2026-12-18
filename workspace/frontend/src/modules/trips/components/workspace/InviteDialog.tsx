@@ -319,8 +319,7 @@ function PeopleTab({
               : 'Chọn người để mời'}
         </Button>
         <p className='text-[13px] text-muted-foreground'>
-          Chỉ mời được người đã có tài khoản HarmoTrek. Người được mời nhận
-          thông báo và chỉ vào chuyến đi khi chấp nhận.
+          Người được mời nhận thông báo và chỉ vào chuyến đi khi chấp nhận.
         </p>
       </div>
     </div>
