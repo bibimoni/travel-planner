@@ -18,6 +18,7 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { ChoiceChip } from '@/shared/components/ChoiceChip';
+import { useTrip } from '@/modules/trips/services/trips.query';
 import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
 import {
   WALKING_LABEL,
@@ -26,7 +27,6 @@ import {
 import {
   useMyDeclaration,
   useConfirmDeclaration,
-  useDeclarationOverview,
   useSaveDeclarationDraft,
 } from '@/modules/declarations/services/declarations.query';
 
@@ -53,6 +53,17 @@ const toInput = (d: Declaration): DeclarationDraftInput => ({
  * understood, choose what to share, then confirm or save a draft. A confirmed
  * declaration stays as it is until a new one is confirmed.
  */
+const daysBetween = (start?: null | string, end?: null | string) => {
+  if (!start) return [];
+  const days: string[] = [];
+  // Date-only strings parse as UTC, so stepping and formatting stay in UTC.
+  const day = new Date(start.slice(0, 10));
+  const last = new Date((end || start).slice(0, 10));
+  for (; day <= last; day.setUTCDate(day.getUTCDate() + 1))
+    days.push(day.toISOString().slice(0, 10));
+  return days;
+};
+
 export function DeclarationPanel({
   tripId,
   readOnly,
@@ -68,7 +79,7 @@ export function DeclarationPanel({
   onStepChange?: (s: Step) => void;
 }) {
   const mine = useMyDeclaration(tripId);
-  const overview = useDeclarationOverview(tripId);
+  const trip = useTrip(tripId);
   const draft = useSaveDeclarationDraft(tripId);
   const confirm = useConfirmDeclaration(tripId);
   const [ownStep, setOwnStep] = useState<Step>('form');
@@ -93,7 +104,8 @@ export function DeclarationPanel({
   }
 
   const saved = mine.data;
-  const dates = overview.data?.tripDates ?? [];
+  // Days come from the trip itself: the mocked overview knows nothing about Gin trips.
+  const dates = daysBetween(trip.data?.startDate, trip.data?.endDate);
   const values = form ?? toInput(saved);
   const isConfirmed = saved.status === 'confirmed' && !editing;
 
