@@ -14,6 +14,7 @@ import { UserPlusIcon, EllipsisVerticalIcon } from 'lucide-react';
 import { ROUTES } from '@/shared/constants/routes';
 import { Badge } from '@/shared/components/ui/badge';
 import { Input } from '@/shared/components/ui/input';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -528,6 +529,8 @@ function MemberRow({
 
 function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
   const update = useUpdateTrip(trip.id);
+  // Gin cannot change the days yet, so a real trip shows them read-only.
+  const datesLocked = !canEdit || isGinTripId(trip.id);
   const form = useForm<TripInfoInput>({
     resolver: zodResolver(tripInfoSchema),
     values: {
@@ -588,7 +591,7 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
               <FormItem>
                 <FormLabel>Ngày đi</FormLabel>
                 <FormControl>
-                  <Input {...field} type='date' disabled={!canEdit} />
+                  <Input {...field} type='date' disabled={datesLocked} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -601,7 +604,7 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
               <FormItem>
                 <FormLabel>Ngày về</FormLabel>
                 <FormControl>
-                  <Input {...field} type='date' disabled={!canEdit} />
+                  <Input {...field} type='date' disabled={datesLocked} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

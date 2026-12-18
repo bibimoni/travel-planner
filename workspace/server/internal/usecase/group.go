@@ -28,6 +28,7 @@ type (
 		Name        *string
 		Description *string
 		Revision    string
+		CoverURL    *string
 	}
 
 	MemberActionInput struct {
@@ -49,11 +50,12 @@ type groupUsecase struct {
 	members       service.MemberService
 	chat          service.ChatService
 	notifications service.NotificationService
+	covers        service.CoverService
 }
 
 func NewGroupUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
-	notifications service.NotificationService) GroupUsecase {
-	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications}
+	notifications service.NotificationService, covers service.CoverService) GroupUsecase {
+	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers}
 }
 
 // EditTrip is UC-03-0001.
@@ -83,13 +85,20 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 	if err != nil {
 		return nil, err
 	}
+	draft.CoverURL = trip.CoverURL
+	if in.CoverURL != nil && *in.CoverURL != trip.CoverURL {
+		if !u.covers.Valid(*in.CoverURL) {
+			return nil, model.InvalidFields{"cover_url": model.RuleNotAllowed}
+		}
+		draft.CoverURL = *in.CoverURL
+	}
 	if err := u.trips.Update(ctx, trip, draft); err != nil {
 		return nil, err
 	}
 	if draft.Name != trip.Name {
 		logSideEffect(ctx, u.chat.RoomRenamed(ctx, trip.ConversationID, draft.Name), "rename chat room")
 	}
-	trip.Name, trip.Description = draft.Name, draft.Description
+	trip.Name, trip.Description, trip.CoverURL = draft.Name, draft.Description, draft.CoverURL
 	members, err := u.members.List(ctx, trip.GroupID)
 	if err != nil {
 		return nil, err

@@ -157,6 +157,7 @@ type Storage struct {
 	AvatarMaxAxis                int           `koanf:"avatar_max_axis"`
 	AvatarMaxPixels              int64         `koanf:"avatar_max_pixels"`
 	AvatarMaxConcurrentDecodes   int           `koanf:"avatar_max_concurrent_decodes"`
+	CoverOutputSide              int           `koanf:"cover_output_side"`
 	StartupTimeout               time.Duration `koanf:"startup_timeout"`
 	RetryInterval                time.Duration `koanf:"retry_interval"`
 	AccessKey                    string        `koanf:"access_key"` // secret: set HARMOTREK_STORAGE__ACCESS_KEY
@@ -446,6 +447,7 @@ func (c Config) validate() error {
 		"database.max_idle_conns":                c.Database.MaxIdleConns,
 		"storage.avatar_output_side":             c.Storage.AvatarOutputSide,
 		"storage.avatar_max_axis":                c.Storage.AvatarMaxAxis,
+		"storage.cover_output_side":              c.Storage.CoverOutputSide,
 		"storage.avatar_max_concurrent_decodes":  c.Storage.AvatarMaxConcurrentDecodes,
 		"notifications.default_page_size":        c.Notifications.DefaultPageSize,
 		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,

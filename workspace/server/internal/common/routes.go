@@ -65,11 +65,12 @@ const (
 	PathRevoke           = "/revoke"
 	PathRequirements     = "/requirements"
 
-	PathTrips      = "/trips"
-	PathTripID     = "/:" + ParamTripID
-	PathMatrix     = "/matrix"
-	PathLoginToken = "/login-token"
-	PathJoin       = "/join"
+	PathTrips        = "/trips"
+	PathUploadImages = "/uploads/images"
+	PathTripID       = "/:" + ParamTripID
+	PathMatrix       = "/matrix"
+	PathLoginToken   = "/login-token"
+	PathJoin         = "/join"
 
 	PathSystemRequests = "/system-requests"
 	PathRequestID      = "/:" + ParamRequestID

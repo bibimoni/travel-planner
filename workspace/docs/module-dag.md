@@ -84,6 +84,9 @@ graph LR
   UserService --> TripUC
   InviteService --> TripUC
   NotificationService --> TripUC
+  CoverService --> TripUC
+  CoverService --> GroupUC
+  CoverService --> UploadUC
 
   ChatService --> MatrixUC
   TripService --> MatrixUC

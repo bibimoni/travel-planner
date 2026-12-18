@@ -29,6 +29,8 @@ type Trip struct {
 	Name           string
 	Description    string
 	Status         TripStatus
+	// CoverURL is empty when the trip has no cover photo.
+	CoverURL string
 	// StartDate and EndDate are the trip's planned days, zero when nobody chose them yet.
 	StartDate  time.Time
 	EndDate    time.Time
@@ -38,7 +40,7 @@ type Trip struct {
 
 // Revision changes with the editable fields, so an edit based on stale text can be refused (UC-03-0001).
 func (t Trip) Revision() string {
-	sum := sha256.Sum256([]byte(t.Name + "\x00" + t.Description))
+	sum := sha256.Sum256([]byte(t.Name + "\x00" + t.Description + "\x00" + t.CoverURL))
 	return hex.EncodeToString(sum[:8])
 }
 
@@ -64,6 +66,7 @@ const MaxTripNameLen = 200
 type TripDraft struct {
 	Name        string
 	Description string
+	CoverURL    string
 	// StartDate and EndDate are zero when the creator chose no days yet.
 	StartDate time.Time
 	EndDate   time.Time

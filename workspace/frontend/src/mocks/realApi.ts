@@ -37,6 +37,7 @@ export const REAL_API_PATHS: RealRoute[] = [
   { method: 'POST', url: api('/matrix/login-token') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/matrix/join') },
   { method: 'POST', url: api('/trips') },
+  { method: 'POST', url: api('/uploads/images') },
   {
     method: 'GET',
     when: ginTrip,
@@ -51,5 +52,10 @@ export const REAL_API_PATHS: RealRoute[] = [
     when: ginTrip,
     method: 'POST',
     url: api('/trips/:tripId/plans/:planId/keep'),
+  },
+  {
+    method: 'PATCH',
+    url: api('/trips/:tripId'),
+    when: ginTrip,
   },
 ];

@@ -114,7 +114,7 @@ func TestCreateTrip_CreatesRoomThenStoresTrip(t *testing.T) {
 	trips.On("Create", mock.Anything, model.TripDraft{Name: "Đà Lạt", Description: "3 ngày"}, "creator", "!room:test").
 		Return(model.Trip{ID: "t1", ConversationID: "!room:test"}, nil).Once()
 
-	out, err := usecase.NewTripUsecase(trips, new(mockMembers), new(mockUsers), chat, nil, nil).CreateTrip(context.Background(),
+	out, err := usecase.NewTripUsecase(trips, new(mockMembers), new(mockUsers), chat, nil, nil, noCovers).CreateTrip(context.Background(),
 		&usecase.CreateTripInput{CreatorID: "creator", Name: "  Đà Lạt ", Description: " 3 ngày "})
 
 	require.NoError(t, err)
@@ -128,7 +128,7 @@ func TestCreateTrip_RejectsBadNameBeforeAnySideEffect(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			trips, chat := new(mockTripService), new(mockChat)
 
-			_, err := usecase.NewTripUsecase(trips, new(mockMembers), new(mockUsers), chat, nil, nil).
+			_, err := usecase.NewTripUsecase(trips, new(mockMembers), new(mockUsers), chat, nil, nil, noCovers).
 				CreateTrip(context.Background(), &usecase.CreateTripInput{CreatorID: "creator", Name: input})
 
 			assert.ErrorIs(t, err, model.ErrInvalidInput)
@@ -142,7 +142,7 @@ func TestCreateTrip_StopsWhenRoomCreationFails(t *testing.T) {
 	trips, chat := new(mockTripService), new(mockChat)
 	chat.On("CreateRoom", mock.Anything, "Đà Lạt").Return("", errors.New("synapse down"))
 
-	_, err := usecase.NewTripUsecase(trips, new(mockMembers), new(mockUsers), chat, nil, nil).
+	_, err := usecase.NewTripUsecase(trips, new(mockMembers), new(mockUsers), chat, nil, nil, noCovers).
 		CreateTrip(context.Background(), &usecase.CreateTripInput{CreatorID: "creator", Name: "Đà Lạt"})
 
 	assert.ErrorContains(t, err, "synapse down")
@@ -154,7 +154,7 @@ func TestGetTrip_HidesATripFromANonMember(t *testing.T) {
 	trips.On("Get", mock.Anything, "t1").Return(model.Trip{ID: "t1", GroupID: "g1"}, nil)
 	members.On("TripRole", mock.Anything, "t1", "outsider").Return(model.MemberRole(""), model.ErrNotFound)
 
-	_, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil).
+	_, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil, noCovers).
 		GetTrip(context.Background(), &usecase.GetTripInput{UserID: "outsider", TripID: "t1"})
 
 	assert.ErrorIs(t, err, model.ErrTripNotFound, "a non-member must not learn that the trip exists")
@@ -167,7 +167,7 @@ func TestGetTrip_ReturnsTheMembersAndTheCallersRole(t *testing.T) {
 	members.On("TripRole", mock.Anything, "t1", "u1").Return(model.MemberLeader, nil)
 	members.On("List", mock.Anything, "g1").Return([]model.Member{{UserID: "u1", Role: model.MemberLeader}}, nil)
 
-	out, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil).
+	out, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil, noCovers).
 		GetTrip(context.Background(), &usecase.GetTripInput{UserID: "u1", TripID: "t1"})
 
 	require.NoError(t, err)
@@ -182,7 +182,7 @@ func TestAddMember_LeaderAddsAPersonByEMail(t *testing.T) {
 	users.On("ByEmail", mock.Anything, "ban@example.com").Return(model.User{ID: "u2"}, nil)
 	members.On("Add", mock.Anything, "g1", "u2").Return(model.Member{UserID: "u2", Role: model.MemberTraveler}, nil)
 
-	out, err := usecase.NewTripUsecase(trips, members, users, new(mockChat), nil, nil).AddMember(context.Background(),
+	out, err := usecase.NewTripUsecase(trips, members, users, new(mockChat), nil, nil, noCovers).AddMember(context.Background(),
 		&usecase.AddMemberInput{TripID: "t1", UserID: "leader", Email: "ban@example.com"})
 
 	require.NoError(t, err)
@@ -194,7 +194,7 @@ func TestAddMember_RefusesANonLeader(t *testing.T) {
 	trips.On("Get", mock.Anything, "t1").Return(model.Trip{ID: "t1", GroupID: "g1"}, nil)
 	members.On("TripRole", mock.Anything, "t1", "u2").Return(model.MemberTraveler, nil)
 
-	_, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil).AddMember(context.Background(),
+	_, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil, noCovers).AddMember(context.Background(),
 		&usecase.AddMemberInput{TripID: "t1", UserID: "u2", OtherUserID: "11111111-1111-1111-1111-111111111111"})
 
 	assert.ErrorIs(t, err, model.ErrForbidden)
@@ -206,7 +206,7 @@ func TestAddMember_RefusesAnEndedTrip(t *testing.T) {
 	trips.On("Get", mock.Anything, "t1").Return(model.Trip{ID: "t1", GroupID: "g1", Status: model.TripEnded}, nil)
 	members.On("TripRole", mock.Anything, "t1", "leader").Return(model.MemberLeader, nil)
 
-	_, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil).AddMember(context.Background(),
+	_, err := usecase.NewTripUsecase(trips, members, new(mockUsers), new(mockChat), nil, nil, noCovers).AddMember(context.Background(),
 		&usecase.AddMemberInput{TripID: "t1", UserID: "leader", OtherUserID: "11111111-1111-1111-1111-111111111111"})
 
 	assert.ErrorIs(t, err, model.ErrTripEnded)

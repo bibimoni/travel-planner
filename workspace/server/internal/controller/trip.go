@@ -221,9 +221,11 @@ func writeTripList(c *gin.Context, out *usecase.ListTripsOutput) {
 // ── Input: request → use-case input. Only shape checks here; business rules live in the use case.
 
 type createTripRequest struct {
-	Name        string   `json:"name" binding:"required"`
-	Description string   `json:"description"`
-	InviteeIDs  []string `json:"invitee_ids"`
+	Name        string `json:"name" binding:"required"`
+	Description string `json:"description"`
+	// CoverURL is what POST /uploads/images returned.
+	CoverURL   string   `json:"cover_url"`
+	InviteeIDs []string `json:"invitee_ids"`
 	// StartDate and EndDate are YYYY-MM-DD; send both or neither.
 	StartDate *string `json:"start_date"`
 	EndDate   *string `json:"end_date"`
@@ -244,8 +246,8 @@ func toCreateTripInput(c *gin.Context) (*usecase.CreateTripInput, error) {
 		return nil, err
 	}
 	return &usecase.CreateTripInput{CreatorID: principal.UserID, Name: req.Name, Description: req.Description,
-		InviteeIDs: req.InviteeIDs,
-		StartDate:  deref(req.StartDate), EndDate: deref(req.EndDate)}, nil
+		InviteeIDs: req.InviteeIDs, CoverURL: req.CoverURL,
+		StartDate: deref(req.StartDate), EndDate: deref(req.EndDate)}, nil
 }
 
 func toGetTripInput(c *gin.Context) (*usecase.GetTripInput, error) {
@@ -279,6 +281,7 @@ type tripResponse struct {
 	ConversationID string    `json:"conversation_id"`
 	Name           string    `json:"name"`
 	Description    string    `json:"description,omitempty"`
+	CoverURL       string    `json:"cover_url,omitempty"`
 	Status         string    `json:"status"`
 	CreatedAt      time.Time `json:"created_at"`
 	Archived       bool      `json:"archived"`
@@ -310,7 +313,7 @@ type tripDetailResponse struct {
 func presentTrip(t model.Trip) tripResponse {
 	return tripResponse{
 		ID: t.ID, GroupID: t.GroupID, ConversationID: t.ConversationID,
-		Name: t.Name, Description: t.Description, Status: string(t.Status), CreatedAt: t.CreatedAt,
+		Name: t.Name, Description: t.Description, CoverURL: t.CoverURL, Status: string(t.Status), CreatedAt: t.CreatedAt,
 		Archived: t.ArchivedAt != nil, Revision: t.Revision(),
 		StartDate: day(t.StartDate), EndDate: day(t.EndDate),
 	}

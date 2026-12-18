@@ -158,7 +158,9 @@ func (gc *GroupController) ArchiveTrip() gin.HandlerFunc {
 type editTripRequest struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
-	Revision    string  `json:"revision"`
+	// CoverURL removes the cover when sent empty.
+	CoverURL *string `json:"cover_url"`
+	Revision string  `json:"revision"`
 }
 
 type changeRoleRequest struct {
@@ -179,7 +181,8 @@ func toEditTripInput(c *gin.Context) (*usecase.EditTripInput, error) {
 		return nil, err
 	}
 	return &usecase.EditTripInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
-		Name: req.Name, Description: req.Description, Revision: req.Revision}, nil
+		Name: req.Name, Description: req.Description,
+		CoverURL: req.CoverURL, Revision: req.Revision}, nil
 }
 
 func toMemberActionInput(c *gin.Context) (*usecase.MemberActionInput, error) {
