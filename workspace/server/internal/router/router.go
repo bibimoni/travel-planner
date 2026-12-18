@@ -35,6 +35,7 @@ type Controllers struct {
 	Matrix        *controller.MatrixController
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
+	Places        *controller.PlaceController
 	Plans         *controller.PlanController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
@@ -126,6 +127,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				requests.POST(common.PathUserID+common.PathAccept, c.Friends.AcceptFriendRequest())
 				requests.POST(common.PathUserID+common.PathDecline, c.Friends.DeclineFriendRequest())
 			}
+		}
+		if c.Places != nil {
+			protected.GET(common.PathPlaces, c.Places.ListPlaces())
 		}
 		trips := protected.Group(common.PathTrips)
 		{

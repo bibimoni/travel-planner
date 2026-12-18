@@ -47,6 +47,7 @@ const (
 	PathDecline  = "/decline"
 
 	PathMembers      = "/members"
+	PathPlaces       = "/places"
 	PathRequirements = "/requirements"
 
 	PathTrips      = "/trips"

@@ -107,6 +107,7 @@ graph LR
   MemberService --> SystemRequestUC
   HarnessService --> SystemRequestUC
   RunTokenService --> SystemRequestUC
+  PlaceService --> PlaceUC
   PlanService --> SystemRequestUC
   ChatService --> PlanUC
 
