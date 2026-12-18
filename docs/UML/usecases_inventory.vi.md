@@ -191,7 +191,7 @@ Phó nhóm chuyên biệt hóa vai trò người tham gia, không phải vai tr�
 - Old UC-01 gốc → B; old UC-02 → C/D/E; old UC-03 → G; old UC-04 → H và các tương tác yêu cầu tái sử dụng ở F; old UC-05 → I; old UC-06 → J và xem lịch trình ở I; old UC-07 → K; old UC-08 → L.
 - Truy cập tài khoản được làm rõ mới → A; thảo luận chung thông thường và vòng đời yêu cầu riêng tư → F; quản lý, QR và bỏ phiếu theo cấu hình mở rộng các họ hiện có.
 - Mọi yêu cầu ánh xạ cục bộ R-01 … R-22 đều có ít nhất một tác vụ ở trên. Đây là độ phủ nguồn/tác vụ, không phải xác nhận rằng mọi kịch bản chi tiết đã đầy đủ.
-- NFR-03–NFR-08 (riêng tư/phân quyền), NFR-10 (bảo toàn phiên bản có hiệu lực), NFR-11–NFR-13 (phản hồi/hủy), NFR-14 (di động), NFR-15–NFR-16 (nguồn gốc/độ không chắc chắn) và NFR-17 (bàn phím/không chỉ dựa vào màu) áp dụng xuyên suốt các đặc tả liên quan. Đó là yêu cầu nghiệm thu, không phải sáu UC bổ sung.
+- NFR-03–NFR-04, NFR-07–NFR-10 (riêng tư/phân quyền), NFR-12 (bảo toàn phiên bản có hiệu lực), NFR-14–NFR-15, NFR-18 (phản hồi/hủy), NFR-21 (di động), NFR-16–NFR-17 (nguồn gốc/độ không chắc chắn) và NFR-20 (bàn phím/không chỉ dựa vào màu) áp dụng xuyên suốt các đặc tả liên quan. Đó là yêu cầu nghiệm thu, không phải sáu UC bổ sung.
 - Các lựa chọn association/include/extend cuối cùng của sơ đồ cần luồng đã được review; danh mục không gán quan hệ chỉ dựa trên thứ tự tác vụ.
 - Review ranh giới tác vụ và các quyền đánh dấu sao trước khi thay đổi sơ đồ đang dùng. Review riêng phần trình bày sơ đồ trước khi xuất vào báo cáo.
 
