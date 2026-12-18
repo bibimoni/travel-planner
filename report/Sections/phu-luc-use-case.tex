@@ -2060,8 +2060,8 @@ thành viên được tính lúc hiển thị từ yêu cầu hiện tại, khô
 \label{subsubsec:uc-07-0001}
 
 Khách du lịch yêu cầu gợi ý phương án thông qua nút Gợi ý phương án
-ở cột phải của màn hình chuyến đi hoặc lệnh
-\texttt{/goi-y-phuong-an} trong hội thoại của chuyến đi.
+ở cột phải của màn hình chuyến đi hoặc yêu cầu trong
+hội thoại AI riêng của mình.
 Trước khi gửi yêu cầu, khách du lịch có thể xem lại các tham số
 hiện tại, cập nhật yêu cầu cá nhân hoặc bổ sung ràng buộc cho
 riêng lần gợi ý. Hệ thống lập các phương án dựa trên tham số
@@ -2090,8 +2090,8 @@ riêng lần gợi ý. Hệ thống lập các phương án dựa trên tham s�
     \hline
     \textbf{Trigger} &
     Khách du lịch chọn Gợi ý phương án ở cột phải của màn hình
-    chuyến đi hoặc gõ \texttt{/goi-y-phuong-an} trong hội thoại
-    của chuyến đi. \\
+    chuyến đi hoặc gửi yêu cầu gợi ý phương án trong hội thoại
+    AI riêng của mình. \\
     \hline
     \textbf{Basic Flow} &
     1. Khách du lịch chọn Gợi ý phương án ở cột phải của
@@ -2114,18 +2114,24 @@ riêng lần gợi ý. Hệ thống lập các phương án dựa trên tham s�
     hoặc giữ. \\
     \hline
     \textbf{Alternative Flow} &
-    1.1. Khách du lịch gõ \texttt{/goi-y-phuong-an} trong
-    hội thoại của chuyến đi. Use case tiếp tục
-    tại bước 2; tham số và kết quả được hiển thị riêng
-    cho khách du lịch trong hội thoại. \newline
+    1.1. Khách du lịch gửi yêu cầu gợi ý phương án trong
+    hội thoại AI riêng của mình. Use case tiếp tục
+    tại bước 2; tham số và kết quả được hiển thị trong
+    hội thoại AI riêng đó, chỉ cho khách du lịch gửi yêu cầu. \newline
     4.1. Khách du lịch muốn cập nhật yêu cầu cá nhân.
     Use case chuyển sang cập nhật yêu cầu cá nhân,
     sau đó quay lại bước 3 với tham số mới. \newline
     4.2. Khách du lịch nêu thêm ràng buộc cho riêng lần
     gợi ý. Hệ thống chuyển yêu cầu đến thành phần AI để
     trích xuất ràng buộc có cấu trúc từ lời mô tả, ghi nhận
-    ràng buộc vào yêu cầu và hiển thị lại tham số.
+    ràng buộc vào yêu cầu và hiển thị lại tham số; thành phần AI
+    cũng đề xuất các ảnh hưởng suy ra từ ghi chú yêu cầu cá nhân
+    của các thành viên, và khách du lịch xác nhận các ảnh hưởng
+    này trước khi lập phương án.
     Use case quay lại bước 4. \newline
+    5.1. Khách du lịch đã tắt chế độ xem lại tham số. Hệ thống
+    bỏ qua bước 4 và bước 5, tạo tác vụ lập phương án ngay
+    và use case tiếp tục tại bước 6. \newline
     9.1. Khách du lịch chọn thông báo cho nhóm.
     Hệ thống đăng tin nhắn trong hội thoại của chuyến đi
     về việc có phương án mới mà không sao chép nội dung

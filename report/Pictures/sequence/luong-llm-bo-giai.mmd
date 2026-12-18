@@ -1,0 +1,37 @@
+sequenceDiagram
+    participant M as Thành viên<br/>qua giao diện
+    participant B as Backend<br/>Gin API
+    participant O as Bộ điều phối<br/>và Pi
+    participant L as LLM
+    participant S as Bộ giải<br/>Rust worker
+
+    rect rgb(247, 249, 252)
+    Note over M,S: Lần chạy 1
+    M->>B: Yêu cầu gợi ý lịch trình
+    O->>B: Xin lần chạy
+    B-->>O: Ngữ cảnh, quyền của lần chạy
+    O->>L: Ngữ cảnh và công cụ
+    L-->>O: Kiểm tra tham số
+    O->>B: Gọi kiểm tra tham số
+    B-->>O: Kết quả kèm biểu mẫu
+    O->>B: Dừng lần chạy
+    B-->>M: Biểu mẫu tham số gợi ý
+    end
+
+    rect rgb(247, 249, 252)
+    Note over M,S: Lần chạy 2
+    M->>B: Trả lời biểu mẫu
+    O->>B: Xin lần chạy
+    B-->>O: Ngữ cảnh kèm câu trả lời
+    O->>L: Ngữ cảnh và công cụ
+    L-->>O: Lập lịch với câu trả lời
+    O->>B: Gọi lập lịch
+    B->>S: Giao tác vụ lập lịch
+    S->>S: Kiểm tra độc lập
+    S-->>B: Phương án đã kiểm tra
+    B-->>O: Kết quả công cụ
+    O->>L: Phương án lịch trình
+    L-->>O: Nội dung trả lời
+    O->>B: Sự kiện trả lời
+    B-->>M: Phản hồi qua giao diện
+    end
