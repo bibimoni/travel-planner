@@ -73,22 +73,6 @@ export function matrixActions(
         msgtype: MATRIX_POLL_START,
       });
     },
-    edit: async (id: string, body: string) => {
-      const { client, roomId } = ready();
-      const original = client.getRoom(roomId)?.findEventById(id);
-      if (
-        original?.getSender() !== client.getUserId() ||
-        original?.isRedacted()
-      ) {
-        throw new ApiError(409, 'Tin nhắn này không còn sửa được.');
-      }
-      await send({
-        body: `* ${body}`,
-        msgtype: MsgType.Text,
-        'm.new_content': { body, msgtype: MsgType.Text },
-        'm.relates_to': { event_id: id, rel_type: 'm.replace' },
-      });
-    },
     sendMessage: async (
       input: SendMessageInput & { files: File[]; transactionId?: string }
     ) => {

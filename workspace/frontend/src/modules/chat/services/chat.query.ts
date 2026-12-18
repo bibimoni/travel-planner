@@ -100,15 +100,6 @@ export const useSendMessage = (tripId: string) => {
   });
 };
 
-export const useEditMessage = (tripId: string) => {
-  const matrix = useChatActions(tripId);
-  return useMutation({
-    meta: inline,
-    mutationFn: ({ id, text }: { id: string; text: string }) =>
-      matrixMutation(matrix().edit(id, text)),
-  });
-};
-
 export const useDeleteMessage = (tripId: string) => {
   const matrix = useChatActions(tripId);
   return useMutation({

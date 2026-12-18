@@ -15,7 +15,6 @@ import {
   RouteIcon,
   UsersIcon,
   ReplyIcon,
-  PencilIcon,
   Trash2Icon,
   SparklesIcon,
   PaperclipIcon,
@@ -23,20 +22,16 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
-import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { RichText } from '@/shared/components/RichText';
 import { downloadMatrixAttachment } from '@/shared/lib/matrix';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { useDeleteMessage } from '@/modules/chat/services/chat.query';
 import { nameColor, UserAvatar } from '@/shared/components/UserAvatar';
 import { formatVnd, formatTime, formatBytes } from '@/shared/lib/format';
 import { DeclarationReview } from '@/modules/declarations/components/DeclarationReview';
 import { useConfirmDeclaration } from '@/modules/declarations/services/declarations.query';
-import {
-  useEditMessage,
-  useDeleteMessage,
-} from '@/modules/chat/services/chat.query';
 
 import { PollCard } from './PollCard';
 
@@ -209,27 +204,8 @@ function TextBubble({
   message: m,
 }: MessageItemProps & { message: TextMessage }) {
   const own = m.author.id === me.id;
-  const edit = useEditMessage(tripId);
   const del = useDeleteMessage(tripId);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(m.text);
-  const [error, setError] = useState<null | string>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  const save = () => {
-    // Unchanged text keeps the message as it was, with no "edited" mark.
-    if (draft.trim() === m.text) return setEditing(false);
-    edit.mutate(
-      { id: m.id, text: draft },
-      {
-        onError: e => setError(ApiError.from(e).message),
-        onSuccess: () => {
-          setEditing(false);
-          setError(null);
-        },
-      }
-    );
-  };
 
   return (
     <div className={cn('group/msg flex gap-2.5', own && 'flex-row-reverse')}>
@@ -259,44 +235,6 @@ function TextBubble({
           <p className='inline-block rounded-lg border border-dashed px-3 py-2 text-sm text-subtle-foreground italic'>
             Tin nhắn đã bị xóa
           </p>
-        ) : editing ? (
-          <div className='max-w-xl'>
-            <textarea
-              rows={2}
-              autoFocus
-              value={draft}
-              onChange={e => setDraft(e.target.value)}
-              className='w-full resize-none rounded-md border border-input bg-card p-2 text-sm outline-none focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand'
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  save();
-                }
-                if (e.key === 'Escape') setEditing(false);
-              }}
-            />
-            {error && (
-              <p role='alert' className='text-xs text-destructive-text'>
-                {error}
-              </p>
-            )}
-            <div className='mt-1 flex gap-2'>
-              <Button size='xs' onClick={save} disabled={edit.isPending}>
-                Lưu
-              </Button>
-              <Button
-                size='xs'
-                variant='ghost'
-                onClick={() => {
-                  setEditing(false);
-                  setDraft(m.text);
-                  setError(null);
-                }}
-              >
-                Hủy
-              </Button>
-            </div>
-          </div>
         ) : (
           <div
             className={cn(
@@ -372,7 +310,7 @@ function TextBubble({
           </div>
         )}
 
-        {!m.deleted && !editing && !readOnly && (
+        {!m.deleted && !readOnly && (
           <div className='mt-1 flex gap-3 text-xs text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100'>
             <button
               onClick={() => onReply(m)}
@@ -380,18 +318,9 @@ function TextBubble({
             >
               <ReplyIcon className='size-3.5' /> Trả lời
             </button>
-            {/* Only the author edits or deletes; nobody else, not even the leader (FR-55, FR-56). */}
+            {/* Only the author deletes; nobody else, not even the leader (FR-56). */}
             {own && (
               <>
-                <button
-                  className='flex items-center gap-1 hover:text-foreground'
-                  onClick={() => {
-                    setDraft(m.text);
-                    setEditing(true);
-                  }}
-                >
-                  <PencilIcon className='size-3.5' /> Sửa
-                </button>
                 <button
                   onClick={() => setConfirmDelete(true)}
                   className='flex items-center gap-1 hover:text-destructive-text'
