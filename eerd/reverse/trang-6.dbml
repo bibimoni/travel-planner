@@ -1,0 +1,212 @@
+// Trang 6. phương án lịch trình, chuyến đi, cộng đồng
+
+Enum "adjustment_status" {
+  "pending"
+  "applied"
+  "expired"
+}
+
+Enum "itinerary_type" {
+  "plan"
+  "reference_trip"
+}
+
+Enum "plan_feasibility" {
+  "feasible"
+  "invalidated"
+}
+
+Enum "plan_status" {
+  "suggested"
+  "kept"
+}
+
+Enum "reference_trip_status" {
+  "public"
+  "unpublished_by_author"
+  "removed_for_violation"
+}
+
+Enum "solve_status" {
+  "queued"
+  "solved"
+  "no_plan"
+  "failed"
+}
+
+Enum "trip_status" {
+  "planning"
+  "not_started"
+  "in_progress"
+  "ended"
+}
+
+Table "adjustments" {
+  "adjustment_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "trip_id" uuid [not null, note: 'cho']
+  "plan_id" uuid [not null, note: 'đề xuất']
+  "applied_by" uuid [note: 'áp dụng']
+  "applied_at" timestamptz [note: 'áp dụng']
+  "reason" text
+  "diff_summary" text
+  "status" adjustment_status [not null, default: `'pending'::public.adjustment_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `((applied_by IS NULL) = (applied_at IS NULL))` [name: 'adjustments_applied_pair']
+  }
+  Note: 'ĐỀ XUẤT ĐIỀU CHỈNH; cho: CHUYẾN ĐI 1 : N; đề xuất: PHƯƠNG ÁN 1 : N; áp dụng: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "itineraries" {
+  "itinerary_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "type" itinerary_type [not null, note: 'thuộc tính phân biệt của d']
+  "title" text
+  "start_date" date
+  "end_date" date
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `((end_date IS NULL) OR (start_date IS NULL) OR (end_date >= start_date))` [name: 'itineraries_dates_ordered']
+  }
+  Note: 'LỊCH TRÌNH (lớp cha, d: PHƯƠNG ÁN LỊCH TRÌNH, CHUYẾN ĐI THAM KHẢO); total_cost dẫn xuất'
+}
+
+Table "itinerary_items" {
+  "itinerary_id" uuid [not null]
+  "day_no" integer [not null]
+  "seq_no" integer [not null]
+  "place_id" uuid [not null]
+  "depart_at" timestamptz
+  "arrive_at" timestamptz
+  "travel_mode" text
+  "est_cost" bigint
+
+  Indexes {
+    (itinerary_id, day_no, seq_no) [pk, name: "itinerary_items_pkey"]
+  }
+  Note: 'MỤC LỊCH TRÌNH (thực thể yếu; gồm ← LỊCH TRÌNH; khóa riêng phần day_seq_no{day_no, seq_no}); tại: ĐỊA ĐIỂM 1 : N'
+}
+
+Table "itinerary_plans" {
+  "itinerary_id" uuid [pk, not null]
+  "ref_id" uuid [unique, not null]
+  "trip_id" uuid [not null]
+  "request_id" uuid
+  "kept_by" uuid
+  "kept_at" timestamptz
+  "status" plan_status [not null, default: `'suggested'::public.plan_status`]
+  "feasibility" plan_feasibility [not null, default: `'feasible'::public.plan_feasibility`]
+  "input_snapshot" jsonb
+  "deleted_at" timestamptz
+  "title" text [note: 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi']
+  "kept_seq" integer
+  "solve_status" solve_status [not null, note: 'bộ giải nền không ghi CSDL: API giữ trạng thái lần giải trên chính phương án; không có mặc định, mỗi nơi tạo phương án tự ghi (phương án không qua bộ giải ghi solved)']
+  "solve_deadline_at" timestamptz [note: 'hạn chờ kết quả; quá hạn thì lần giải thành failed']
+  "solve_reason" text [note: 'lý do không lập được phương án, hoặc lỗi']
+  "solve_output" jsonb [note: 'kết quả bộ giải trả về, để đối chiếu sau']
+  "solve_finished_at" timestamptz
+
+  Checks {
+    `((kept_by IS NULL) = (kept_at IS NULL))` [name: 'itinerary_plans_kept_pair']
+    `((solve_status <> 'queued'::public.solve_status) OR ((kept_by IS NULL) AND (status = 'suggested'::public.plan_status)))` [name: 'itinerary_plans_queued_unseen']
+  }
+
+  Indexes {
+    (trip_id, kept_at) [type: btree, name: "itinerary_plans_kept_idx"]
+    (trip_id, kept_seq) [type: btree, unique, name: "itinerary_plans_kept_seq_unique"]
+    solve_deadline_at [type: btree, name: "itinerary_plans_pending_idx"]
+    request_id [type: btree, name: "itinerary_plans_request_idx"]
+  }
+  Note: 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH TRÌNH; thành viên của hợp U); thuộc: CHUYẾN ĐI 1 : N; tạo ra: YÊU CẦU HỆ THỐNG 1 : N; giữ: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "reference_trip_tags" {
+  "itinerary_id" uuid [not null]
+  "tag" text [not null]
+
+  Indexes {
+    (itinerary_id, tag) [pk, name: "reference_trip_tags_pkey"]
+  }
+  Note: 'CHUYẾN ĐI THAM KHẢO.tags (đa trị)'
+}
+
+Table "reference_trips" {
+  "itinerary_id" uuid [pk, not null]
+  "source_trip_id" uuid [not null, note: 'đăng thành']
+  "author_id" uuid [not null]
+  "description" text
+  "status" reference_trip_status [not null, default: `'public'::public.reference_trip_status`]
+  "published_at" timestamptz [not null, default: `now()`]
+  "unpublished_at" timestamptz
+  "removed_by" uuid [note: 'gỡ vi phạm']
+  "reason_code" text [note: 'gỡ vi phạm; theo FR-99']
+  "note" text [note: 'gỡ vi phạm']
+  "removed_at" timestamptz [note: 'gỡ vi phạm']
+
+  Indexes {
+    source_trip_id [type: btree, unique, name: "reference_trips_one_public_per_trip"]
+  }
+  Note: 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N'
+}
+
+Table "trips" {
+  "trip_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "group_id" uuid [unique, not null, note: 'tạo']
+  "schedule_id" uuid [unique, note: 'theo lịch']
+  "origin_id" uuid [note: 'bắt đầu từ']
+  "name" text [not null]
+  "description" text
+  "status" trip_status [not null, default: `'planning'::public.trip_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+  "start_date" date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
+  "end_date" date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
+  "confirmed_at" timestamptz
+  "started_at" timestamptz
+  "ended_at" timestamptz
+  "archived_at" timestamptz
+  Note: 'CHUYẾN ĐI; tạo: 1 : 1 NHÓM; theo lịch: 1 : 1 PHƯƠNG ÁN; bắt đầu từ: CHUYẾN ĐI THAM KHẢO 1 : N'
+}
+
+Table "business_admins" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Table "groups" [headercolor: #95a5a6] {
+  "group_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "places" [headercolor: #95a5a6] {
+  "place_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "reference_objects" [headercolor: #95a5a6] {
+  "ref_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "system_requests" [headercolor: #95a5a6] {
+  "request_id" uuid [pk, not null, default: `gen_random_uuid()`, note: 'runId của AG-UI']
+}
+
+Table "travelers" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Ref: adjustments.applied_by > travelers.user_id
+Ref: adjustments.plan_id > itinerary_plans.itinerary_id
+Ref: adjustments.trip_id > trips.trip_id
+Ref: itinerary_items.itinerary_id > itineraries.itinerary_id
+Ref: itinerary_items.place_id > places.place_id
+Ref: itinerary_plans.itinerary_id - itineraries.itinerary_id
+Ref: itinerary_plans.kept_by > travelers.user_id
+Ref: itinerary_plans.ref_id - reference_objects.ref_id
+Ref: itinerary_plans.request_id > system_requests.request_id
+Ref: itinerary_plans.trip_id > trips.trip_id
+Ref: reference_trip_tags.itinerary_id > reference_trips.itinerary_id
+Ref: reference_trips.author_id > travelers.user_id
+Ref: reference_trips.itinerary_id - itineraries.itinerary_id
+Ref: reference_trips.removed_by > business_admins.user_id
+Ref: reference_trips.source_trip_id > trips.trip_id
+Ref: trips.group_id - groups.group_id
+Ref: trips.origin_id > reference_trips.itinerary_id
+Ref: trips.schedule_id - itinerary_plans.itinerary_id

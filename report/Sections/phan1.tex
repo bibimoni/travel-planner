@@ -255,10 +255,8 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
 \begingroup
 \small
 \setlength{\tabcolsep}{3pt}
-\setlength{\LTleft}{-0.9cm}
-\setlength{\LTright}{-0.9cm}
 \renewcommand{\arraystretch}{1.2}
-\begin{longtable}{|P{0.8cm}|P{5.7cm}|P{5cm}|P{5.35cm}|}
+\begin{xltabular}{\linewidth}{|P{0.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
   \caption{Các mục tiêu cụ thể, sản phẩm bàn giao và tiêu chí đánh giá}
   \label{tab:muc-tieu-cu-the} \\
   \hline
@@ -316,7 +314,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
   Chênh lệch kết quả giữa các nhánh trên cùng thực thể gốc; độ chính xác khôi
   phục các trường tham chiếu; mức độ nhất quán giữa những người chấm. \\
   \hline
-\end{longtable}
+\end{xltabular}
 \endgroup
 
 Thiết kế thực nghiệm của mục tiêu M4 gồm ba nhánh có vai trò khác nhau. Nhánh
@@ -365,7 +363,7 @@ năng và các mã yêu cầu liên quan.
   \small
   \renewcommand{\arraystretch}{1.25}
   \makebox[\linewidth][c]{%
-  \begin{tabularx}{1.12\linewidth}{|P{0.7cm}|>{\raggedright\arraybackslash}X|P{4cm}|}
+  \begin{tabularx}{1.12\linewidth}{|P{1.1cm}|>{\raggedright\arraybackslash}X|P{4cm}|}
     \hline
     \textbf{STT} & \textbf{Chức năng} & \textbf{Yêu cầu tương ứng} \\
     \hline

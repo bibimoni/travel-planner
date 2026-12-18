@@ -1,11 +1,11 @@
 import { loadConfig } from "./config.js";
-import { HarnessRunner } from "./runner.js";
+import { HarnessRunner, takeServiceToken } from "./runner.js";
 import { materializeAgentDir } from "./models.js";
 
 async function main() {
   const config = await loadConfig(process.env.HARNESS_CONFIG ?? "/config/harness/config.yaml");
   config.agentDir = await materializeAgentDir(config.agentDir);
-  const runner = new HarnessRunner(config, process.env.HARNESS_SERVICE_TOKEN ?? "");
+  const runner = new HarnessRunner(config, takeServiceToken());
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
