@@ -185,7 +185,7 @@ Any member of the chuyến đi can publish it, whatever their role (changed 2026
 | UC-10-0005 | Theo dõi lỗi của hệ thống | System Admin; Sentry |  | FR-86, FR-88, US-91 |
 | UC-10-0006 | Theo dõi log, số đo và trace của hệ thống | System Admin |  | FR-87, US-92 |
 | UC-10-0007 | Cấp và thu hồi vai trò quản trị | System Admin |  | FR-88, US-93 |
-| UC-10-0008 | Khóa và mở khóa tài khoản | System Admin |  | FR-92, NFR-21, US-108 |
+| UC-10-0008 | Khóa và mở khóa tài khoản | System Admin |  | FR-92, NFR-06, US-108 |
 
 Every change in UC-10-0002 creates a version of the place recording source, time, editor and reason; the change log is part of this flow, and it includes changing the cover photo. Verification is per place, not per field: in UC-10-0001 marking a place verified creates a version, so the verifier and time are that version's editor and edit time. UC-10-0003 has three outcomes: approve and add to the map (the proposal photo becomes the cover photo, credited to the proposer), request more information, or reject; a reason is required for the last two, and proposals near an existing place are labelled "Có thể trùng". UC-10-0007 and UC-10-0008 are done by the System Admin; the first System Admin is seeded at setup.
 

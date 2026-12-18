@@ -1,0 +1,127 @@
+// Trang 8. quỹ nhóm, quyết toán, chuyển tiền
+
+Enum "debt_status" {
+  "unpaid"
+  "awaiting_confirmation"
+  "settled"
+}
+
+Enum "transfer_method" {
+  "bank_transfer"
+  "cash"
+}
+
+Enum "transfer_status" {
+  "unpaid"
+  "awaiting_confirmation"
+  "received"
+}
+
+Enum "transfer_type" {
+  "fund_contribution"
+  "fund_handover"
+  "debt_repayment"
+}
+
+Table "debt_repayments" {
+  "transfer_id" uuid [pk, not null]
+  "debt_id" uuid [not null]
+  Note: 'TRẢ NỢ; trả cho: KHOẢN NỢ 1 : N'
+}
+
+Table "debts" {
+  "debt_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ledger_id" uuid [not null, note: 'sinh ra']
+  "debtor_id" uuid [not null, note: 'nợ']
+  "creditor_id" uuid [not null, note: 'được nhận']
+  "amount" bigint [not null]
+  "status" debt_status [not null, default: `'unpaid'::public.debt_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `(amount > 0)` [name: 'debts_amount_positive']
+    `(debtor_id <> creditor_id)` [name: 'debts_distinct_parties']
+  }
+  Note: 'KHOẢN NỢ; sinh ra: SỔ 1 : N; nợ, được nhận: KHÁCH DU LỊCH 1 : N; paid_amount dẫn xuất'
+}
+
+Table "fund_contributions" {
+  "transfer_id" uuid [pk, not null]
+  "fund_id" uuid [not null]
+  Note: 'GÓP QUỸ; góp vào: QUỸ NHÓM 1 : N'
+}
+
+Table "fund_custom_contributions" {
+  "fund_id" uuid [not null]
+  "user_id" uuid [not null]
+  "amount" bigint [not null]
+
+  Checks {
+    `(amount >= 0)` [name: 'fund_custom_contributions_nonneg']
+  }
+
+  Indexes {
+    (fund_id, user_id) [pk, name: "fund_custom_contributions_pkey"]
+  }
+  Note: 'mức góp riêng: QUỸ NHÓM M : N KHÁCH DU LỊCH'
+}
+
+Table "fund_handovers" {
+  "transfer_id" uuid [pk, not null]
+  "fund_id" uuid [not null]
+  Note: 'BÀN GIAO QUỸ; bàn giao: QUỸ NHÓM 1 : N'
+}
+
+Table "funds" {
+  "fund_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ledger_id" uuid [unique, not null]
+  "holder_id" uuid [not null, note: 'giữ quỹ']
+  "suggested_amount" bigint
+  "due_date" date
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'QUỸ NHÓM; có: SỔ CHI TIÊU 1 : 1; giữ quỹ: KHÁCH DU LỊCH 1 : N; balance dẫn xuất'
+}
+
+Table "transfers" {
+  "transfer_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "type" transfer_type [not null, note: 'thuộc tính phân biệt của d']
+  "sender_id" uuid [not null, note: 'chuyển']
+  "receiver_id" uuid [not null, note: 'nhận']
+  "amount" bigint [not null]
+  "received_amount" bigint
+  "reference_code" text [unique, not null]
+  "method" transfer_method [not null]
+  "status" transfer_status [not null, default: `'unpaid'::public.transfer_status`]
+  "marked_at" timestamptz
+  "confirmed_at" timestamptz
+
+  Checks {
+    `(amount > 0)` [name: 'transfers_amount_positive']
+    `((received_amount IS NULL) OR (received_amount >= 0))` [name: 'transfers_received_nonneg']
+  }
+  Note: 'KHOẢN CHUYỂN (d: GÓP QUỸ, BÀN GIAO QUỸ, TRẢ NỢ); chuyển, nhận: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "ledgers" [headercolor: #95a5a6] {
+  "ledger_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "travelers" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Ref: debt_repayments.debt_id > debts.debt_id
+Ref: debt_repayments.transfer_id - transfers.transfer_id
+Ref: debts.creditor_id > travelers.user_id
+Ref: debts.debtor_id > travelers.user_id
+Ref: debts.ledger_id > ledgers.ledger_id
+Ref: fund_contributions.fund_id > funds.fund_id
+Ref: fund_contributions.transfer_id - transfers.transfer_id
+Ref: fund_custom_contributions.fund_id > funds.fund_id
+Ref: fund_custom_contributions.user_id > travelers.user_id
+Ref: fund_handovers.fund_id > funds.fund_id
+Ref: fund_handovers.transfer_id - transfers.transfer_id
+Ref: funds.holder_id > travelers.user_id
+Ref: funds.ledger_id - ledgers.ledger_id
+Ref: transfers.receiver_id > travelers.user_id
+Ref: transfers.sender_id > travelers.user_id

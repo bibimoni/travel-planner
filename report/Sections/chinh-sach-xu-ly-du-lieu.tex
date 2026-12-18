@@ -1,0 +1,18 @@
+\subsubsection{Các chính sách đối với xử lý của hệ thống và các bên thứ ba}
+\label{sec:chinh-sach-xu-ly-du-lieu}
+
+\paragraph{NAPAS và VietQR}
+Trong tài liệu quy định định dạng mã VietQR, NAPAS cho phép cá nhân và doanh nghiệp dùng đặc tả để tự xây dựng công cụ tạo mã chuyển khoản. Mục 8.3.5 quy định bên tạo mã chịu trách nhiệm quản lý và bảo mật dữ liệu thanh toán được đưa vào mã, gồm số tài khoản, mã ngân hàng, số tiền và nội dung thanh toán. Điều khoản này xác định trách nhiệm của bên tạo mã~\cite{napas-vietqr-format}. Hệ thống Harmotrek không lưu trữ dữ liệu thanh toán, mà dữ liệu nhập phục vụ việc tạo mã VietQR được gửi trực tiếp đến NAPAS để tạo mã chuyển khoản. Do đó, hệ thống không lưu trữ dữ liệu thanh toán và không dùng dữ liệu này cho mục đích khác.
+
+\paragraph{OpenRouter}
+OpenRouter công bố các quy tắc sau về việc lưu nội dung gửi qua API.
+\begin{itemize}
+    \item \textbf{Tại OpenRouter:} Tùy chọn ghi lại nội dung yêu cầu, phản hồi và cho phép dùng nội dung để cải thiện dịch vụ đều được tắt theo mặc định. OpenRouter vẫn lưu thông tin kỹ thuật như số token và độ trễ, nhưng không gồm nội dung yêu cầu hay phản hồi. Ngoại lệ là nội dung bị hệ thống kiểm duyệt gắn cờ vi phạm nghiêm trọng, có thể được giữ lại để rà soát~\cite{openrouter-data-collection}.
+    \item \textbf{Tại nhà cung cấp mô hình:} Chính sách lưu nội dung và sử dụng nội dung để huấn luyện phụ thuộc vào điểm truy cập xử lý yêu cầu. OpenRouter công bố chính sách theo từng điểm truy cập. Mỗi điểm truy cập thuộc một trong ba nhóm: không lưu nội dung (ZDR), chỉ lưu để phát hiện lạm dụng (Safety Retention) hoặc có thể lưu và dùng để huấn luyện. Tùy chọn \texttt{ZDR only} giới hạn việc gửi yêu cầu đến các điểm truy cập không lưu nội dung sau khi xử lý, ngoại trừ trường hợp nội dung bị gắn cờ vi phạm nghiêm trọng.
+\end{itemize}
+
+\paragraph{Google}
+Chính sách dữ liệu người dùng của Google API yêu cầu ứng dụng công bố đầy đủ dữ liệu người dùng mà ứng dụng truy cập, lưu trữ và chia sẻ, chỉ yêu cầu những quyền cần thiết và bảo vệ dữ liệu khi truyền và khi lưu trữ. Ứng dụng không được dùng dữ liệu này cho quảng cáo hoặc bán cho bên trung gian dữ liệu~\cite{google-api-user-data-policy}. Hệ thống Harmotrek dùng đăng nhập Google để xác thực và liên kết tài khoản, nên chỉ yêu cầu thông tin định danh, email và hồ sơ cơ bản. Hệ thống không dùng dữ liệu này cho quảng cáo và không chuyển cho bên khác.
+
+\paragraph{OpenStreetMap}
+Giấy phép ODbL cho phép dùng và điều chỉnh dữ liệu bản đồ. Khi công bố dữ liệu hoặc sản phẩm tạo từ dữ liệu này, bên sử dụng phải ghi nguồn. Nếu công bố cơ sở dữ liệu đã chỉnh sửa hoặc sản phẩm tạo từ cơ sở dữ liệu đó, bên sử dụng phải cung cấp cơ sở dữ liệu đã chỉnh sửa theo ODbL~\cite{openstreetmap}. Hệ thống Harmotrek dùng dữ liệu OpenStreetMap để hiển thị bản đồ và tìm kiếm địa điểm. Khi công bố dữ liệu hoặc sản phẩm tạo từ dữ liệu này, hệ thống ghi nguồn theo yêu cầu của giấy phép ODbL.

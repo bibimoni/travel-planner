@@ -1,0 +1,228 @@
+// Trang 1. tài khoản, xác thực, quản trị
+
+Enum "admin_role" {
+  "system"
+  "business"
+}
+
+Enum "friendship_status" {
+  "pending"
+  "accepted"
+}
+
+Enum "user_type" {
+  "traveler"
+  "admin"
+}
+
+Table "admins" {
+  "user_id" uuid [pk, not null]
+  "role" admin_role [not null, note: 'thuộc tính phân biệt của d']
+  "created_by" uuid [note: 'tạo bởi: SYSTEM ADMIN 1 : N ADMIN; NULL ⇔ được seed']
+  Note: 'ADMIN (lớp con của NGƯỜI DÙNG; chuyên biệt hóa d theo role)'
+}
+
+Table "audit_logs" {
+  "log_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "user_id" uuid [note: 'NULL: đăng nhập thất bại không gắn với tài khoản']
+  "category" text [not null]
+  "event_type" text [not null]
+  "action" text [not null]
+  "target_type" text
+  "summary" text
+  "reason" text
+  "detail" jsonb
+  "result" text [not null]
+  "ip_address" inet
+  "user_agent" text
+  "occurred_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, occurred_at) [type: btree, name: "audit_logs_user_id_occurred_at_idx"]
+  }
+  Note: 'AUDIT LOG; ghi: NGƯỜI DÙNG 1 : N, AUDIT LOG tham gia một phần'
+}
+
+Table "business_admins" {
+  "user_id" uuid [pk, not null]
+  "granted_at" timestamptz [not null, default: `now()`]
+  Note: 'BUSINESS ADMIN'
+}
+
+Table "friendships" {
+  "requester_id" uuid [not null]
+  "addressee_id" uuid [not null]
+  "status" friendship_status [not null, default: `'pending'::public.friendship_status`]
+  "requested_at" timestamptz [not null, default: `now()`]
+  "accepted_at" timestamptz
+
+  Checks {
+    `(requester_id <> addressee_id)` [name: 'friendships_not_self']
+  }
+
+  Indexes {
+    (requester_id, addressee_id) [pk, name: "friendships_pkey"]
+    (addressee_id, status) [type: btree, name: "friendships_addressee_status_idx"]
+    (`LEAST(requester_id,addressee_id)`, `GREATEST(requester_id,addressee_id)`) [type: btree, unique, name: "friendships_pair_unique"]
+    (requester_id, status) [type: btree, name: "friendships_requester_status_idx"]
+  }
+  Note: 'kết bạn: KHÁCH DU LỊCH (người gửi, M) : KHÁCH DU LỊCH (người nhận, N)'
+}
+
+Table "login_sessions" {
+  "session_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "user_id" uuid [not null]
+  "refresh_token_hash" text [not null]
+  "device_info" text
+  "created_at" timestamptz [not null, default: `now()`]
+  "expires_at" timestamptz [not null]
+  "revoked_at" timestamptz
+
+  Indexes {
+    refresh_token_hash [type: btree, name: "login_sessions_refresh_token_hash_idx"]
+    user_id [type: btree, name: "login_sessions_user_idx"]
+  }
+  Note: 'PHIÊN ĐĂNG NHẬP; mở: NGƯỜI DÙNG 1 : N'
+}
+
+Table "preference_activities" {
+  "user_id" uuid [not null]
+  "activity" text [not null]
+
+  Indexes {
+    (user_id, activity) [pk, name: "preference_activities_pkey"]
+  }
+  Note: 'HỒ SƠ SỞ THÍCH.activities (đa trị)'
+}
+
+Table "preference_avoid_items" {
+  "user_id" uuid [not null]
+  "avoid_item" text [not null]
+
+  Indexes {
+    (user_id, avoid_item) [pk, name: "preference_avoid_items_pkey"]
+  }
+  Note: 'HỒ SƠ SỞ THÍCH.avoid_list (đa trị)'
+}
+
+Table "preference_place_types" {
+  "user_id" uuid [not null]
+  "place_type" text [not null]
+
+  Indexes {
+    (user_id, place_type) [pk, name: "preference_place_types_pkey"]
+  }
+  Note: 'HỒ SƠ SỞ THÍCH.place_types (đa trị)'
+}
+
+Table "preference_profiles" {
+  "user_id" uuid [pk, not null]
+  "responded_at" timestamptz
+  "personal_limits" text
+  "travel_pace" text
+  "updated_at" timestamptz [not null, default: `now()`]
+  "preference_text" text
+  "embedding_tags" jsonb [not null, default: `'{}'::jsonb`]
+  "embedding" public.vector
+  "embedding_model" text
+
+  Checks {
+    `((embedding IS NULL) = (embedding_model IS NULL))` [name: 'preference_profiles_embedding_model_match']
+  }
+  Note: 'HỒ SƠ SỞ THÍCH (thực thể yếu, chọn 1:1 với KHÁCH DU LỊCH)'
+}
+
+Table "system_admins" {
+  "user_id" uuid [pk, not null]
+  "seeded_at" timestamptz
+  Note: 'SYSTEM ADMIN'
+}
+
+Table "terms" {
+  "version" text [pk, not null]
+  "content" text [not null]
+  Note: 'ĐIỀU KHOẢN'
+}
+
+Table "terms_acceptances" {
+  "user_id" uuid [not null]
+  "terms_version" text [not null]
+  "accepted_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, terms_version) [pk, name: "terms_acceptances_pkey"]
+  }
+  Note: 'chấp nhận: KHÁCH DU LỊCH M : N ĐIỀU KHOẢN'
+}
+
+Table "travelers" {
+  "user_id" uuid [pk, not null]
+  "ref_id" uuid [unique, not null, note: 'khóa thay thế của hợp U']
+  "display_name" text [not null]
+  "avatar_url" text
+  "gps_enabled" boolean [not null, default: false, note: 'tracking_settings']
+  "show_hints" boolean [not null, default: true, note: 'tracking_settings']
+  "remind_before_min" integer [note: 'tracking_settings']
+  "radius_m" integer [note: 'tracking_settings']
+  "bank_bin" text [note: 'bank_account']
+  "bank_account_number" text [note: 'bank_account']
+  "bank_account_holder" text [note: 'bank_account']
+  "bank_updated_at" timestamptz [note: 'bank_account.updated_at']
+  "confirm_plan_parameters" boolean [not null, default: true]
+  Note: 'KHÁCH DU LỊCH (lớp con của NGƯỜI DÙNG; thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)'
+}
+
+Table "used_refresh_tokens" {
+  "refresh_token_hash" text [pk, not null]
+  "session_id" uuid [not null]
+  "rotated_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    session_id [type: btree, name: "used_refresh_tokens_session_idx"]
+  }
+}
+
+Table "users" {
+  "user_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "email" text [not null, note: 'duy nhất không phân biệt hoa thường (users_email_lower_unique, extras.sql)']
+  "password_hash" text
+  "phone" text
+  "type" user_type [not null, note: 'thuộc tính phân biệt của d']
+  "is_locked" boolean [not null, default: false]
+  "email_verified_at" timestamptz
+  "google_sub" text [unique, note: 'mã định danh Google (claim sub)']
+  "google_linked_at" timestamptz
+  "created_at" timestamptz [not null, default: `now()`]
+  "credential_version" integer [not null, default: 0]
+
+  Checks {
+    `((password_hash IS NOT NULL) OR (google_sub IS NOT NULL))` [name: 'users_has_credential']
+  }
+
+  Indexes {
+    `lower(email)` [type: btree, unique, name: "users_email_lower_unique"]
+  }
+  Note: 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU LỊCH, ADMIN)'
+}
+
+Table "reference_objects" [headercolor: #95a5a6] {
+  "ref_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Ref: admins.created_by > system_admins.user_id
+Ref: admins.user_id - users.user_id
+Ref: audit_logs.user_id > users.user_id
+Ref: business_admins.user_id - admins.user_id
+Ref: friendships.addressee_id > travelers.user_id
+Ref: friendships.requester_id > travelers.user_id
+Ref: login_sessions.user_id > users.user_id
+Ref: preference_activities.user_id > preference_profiles.user_id
+Ref: preference_avoid_items.user_id > preference_profiles.user_id
+Ref: preference_place_types.user_id > preference_profiles.user_id
+Ref: preference_profiles.user_id - travelers.user_id
+Ref: system_admins.user_id - admins.user_id
+Ref: terms_acceptances.terms_version > terms.version
+Ref: terms_acceptances.user_id > travelers.user_id
+Ref: travelers.ref_id - reference_objects.ref_id
+Ref: travelers.user_id - users.user_id
+Ref: used_refresh_tokens.session_id > login_sessions.session_id
