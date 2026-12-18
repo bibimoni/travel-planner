@@ -7,7 +7,6 @@ import (
 )
 
 // RequestStatus mirrors the request_status values this slice produces.
-// Slice 4 builds private requests only, so visibility is always private.
 type RequestStatus string
 
 const (
@@ -19,6 +18,7 @@ const (
 
 const (
 	RequestVisibilityPrivate = "private"
+	RequestVisibilityPublic  = "public"
 	RequestKindQuestion      = "question"
 
 	// MaxRequestInputMessages bounds the history a caller may replay into one run.

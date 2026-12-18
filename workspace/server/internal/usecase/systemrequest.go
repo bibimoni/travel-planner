@@ -110,6 +110,8 @@ type SystemRequestConfig struct {
 	RunTimeout   time.Duration
 	Context      ContextConfig
 	SystemPrompt string
+	// Chat posts the answers of public questions; nil posts nothing.
+	Chat service.MatrixService
 }
 
 type systemRequestUsecase struct {
@@ -163,6 +165,7 @@ func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (
 			ToolCallID string         `json:"tool_call_id"`
 			Answers    map[string]any `json:"answers"`
 		} `json:"answer"`
+		Visibility string `json:"visibility"`
 	}
 	decoder := json.NewDecoder(bytes.NewReader(in.Body))
 	decoder.UseNumber()
@@ -215,6 +218,11 @@ func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (
 	if err != nil {
 		return nil, err
 	}
+	public := body.Visibility == model.RequestVisibilityPublic && body.Answer == nil
+	if public {
+		// The group reads the answer, so nothing from the sender's private history goes in.
+		previous, closed, summary = nil, nil, model.ContextSummary{}
+	}
 	tripBlock, err := u.tripBlock(ctx, trip, in.UserID, previous)
 	if err != nil {
 		return nil, err
@@ -223,6 +231,7 @@ func (u *systemRequestUsecase) Send(ctx context.Context, in *SendRequestInput) (
 	if built.OverLimit {
 		return nil, model.InvalidFields{"messages": model.RuleTooLong}
 	}
+	built.Run.Public = public
 	var request model.SystemRequest
 	if closed != nil {
 		request, err = u.requests.CreateAnswer(ctx, in.UserID, trip.ConversationID, asked, built.Input, built.Run, service.CloseQuestionParams{
@@ -604,6 +613,9 @@ func (u *systemRequestUsecase) ReportEvents(ctx context.Context, in *EventsInput
 		return nil
 	}
 	_ = u.harness.Release(context.WithoutCancel(ctx), in.RequestID)
+	if turn.request.RunContext.Public {
+		u.announce(ctx, in.Run.TripID, turn)
+	}
 	if err := u.harness.Deliver(ctx, in.RequestID, events); err != nil {
 		logger.Get(ctx).Error().Err(err).Msg("publish run events")
 	}
@@ -946,5 +958,33 @@ func (u *systemRequestUsecase) fail(ctx context.Context, requestID, reason strin
 	})
 	if err != nil {
 		logger.Get(ctx).Error().Err(err).Msg("fail system request")
+	}
+}
+
+// publicAnswerPrefix is how the web app recognises the assistant's messages in the chat.
+const publicAnswerPrefix = "HarmoTrek AI: "
+
+// announce posts the outcome of a public question into the group conversation.
+func (u *systemRequestUsecase) announce(ctx context.Context, tripID string, turn *answerTurn) {
+	if u.config.Chat == nil {
+		return
+	}
+	trip, err := u.trips.Get(ctx, tripID)
+	if err != nil {
+		logger.Get(ctx).Error().Err(err).Msg("read trip for public answer")
+		return
+	}
+	text := turn.answer
+	switch {
+	case turn.failure != "":
+		text = "Chưa xử lý được câu hỏi này, hãy thử lại."
+	case turn.pendingQuestion != "":
+		text = "Mình cần thêm thông tin. Người hỏi mở tab HarmoTrek AI để trả lời nhé."
+	case text == "":
+		return
+	}
+	room := service.MatrixRoom{ConversationID: trip.ConversationID, Name: trip.Name}
+	if err := u.config.Chat.SendNotice(ctx, room, turn.request.ID+":answer", publicAnswerPrefix+text); err != nil {
+		logger.Get(ctx).Error().Err(err).Msg("post public answer")
 	}
 }
