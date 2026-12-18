@@ -4,7 +4,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { HarnessRunner } from "../src/runner.js";
+import { HarnessRunner, takeServiceToken } from "../src/runner.js";
 import { fakeGin, logsFor, readLog, testConfig, waitFor, type TestJob } from "./helpers.js";
 
 const piLog = async () => join(await mkdtemp(join(tmpdir(), "fake-pi-log-")), "events.jsonl");
@@ -225,6 +225,33 @@ test("max_tool_calls stops runaway tool use with RUN_ERROR", async () => {
     await waitFor(() => types(gin.batchesFor("run-toolcap")).includes(EventType.RUN_ERROR), "tool cap did not stop the run");
     const error = gin.batchesFor("run-toolcap").find((event) => event.type === EventType.RUN_ERROR);
     assert.match(error?.message ?? "", /tool calls|limit/i);
+  } finally {
+    await runner.stop();
+    await gin.close();
+  }
+});
+
+test("a Pi process gets only its own run and no way to run code", async () => {
+  process.env.FAKE_PI_SCENARIO = "full";
+  process.env.FAKE_PI_LOG = await piLog();
+  process.env.HARNESS_SERVICE_TOKEN = "service-token";
+  const serviceToken = takeServiceToken();
+  assert.equal(serviceToken, "service-token");
+  assert.equal(process.env.HARNESS_SERVICE_TOKEN, undefined);
+  const gin = await fakeGin([job("run-isolated", "token-isolated")]);
+  const config = await testConfig(gin.url);
+  const runner = new HarnessRunner(config, serviceToken);
+  try {
+    await runner.start();
+    await waitFor(() => types(gin.batchesFor("run-isolated")).includes(EventType.RUN_FINISHED), "run never finished");
+    const start = (await readLog(process.env.FAKE_PI_LOG!)).find((entry) => entry.record === "start");
+    assert.equal(start.serviceToken, false, "the Harness service token must not reach Pi");
+    assert.equal(start.token, "token-isolated");
+    for (const flag of ["--no-session", "--no-builtin-tools", "--no-extensions", "--no-mcp", "--no-context-files"]) {
+      assert.ok(start.argv.includes(flag), `Pi must start with ${flag}`);
+    }
+    const extensions = start.argv.flatMap((arg: string, i: number) => arg === "-e" ? [start.argv[i + 1]] : []);
+    assert.deepEqual(extensions, [config.extensionPath], "the Gin tools are Pi's only extension");
   } finally {
     await runner.stop();
     await gin.close();

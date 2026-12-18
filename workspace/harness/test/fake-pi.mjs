@@ -16,7 +16,7 @@ function emit(record) {
 }
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-log({ record: "start", scenario, argv: process.argv.slice(2) });
+log({ record: "start", scenario, argv: process.argv.slice(2), serviceToken: "HARNESS_SERVICE_TOKEN" in process.env });
 process.on("exit", () => log({ record: "exit" }));
 process.on("SIGTERM", () => {
   log({ record: "killed", scenario });
