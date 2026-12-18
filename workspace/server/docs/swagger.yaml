@@ -1964,6 +1964,39 @@ paths:
       summary: Delete a received friend request without notifying its sender
       tags:
       - friends
+  /api/v1/map/places:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.placeResponse'
+                  type: array
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List places with their coordinates
+      tags:
+      - places
   /api/v1/matrix/login-token:
     post:
       produces:
@@ -2569,39 +2602,6 @@ paths:
       summary: Count the current account's unread notifications
       tags:
       - notifications
-  /api/v1/places:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.OKBody'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/controller.placeResponse'
-                  type: array
-              type: object
-        "401":
-          description: UNAUTHENTICATED; SESSION_REVOKED
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "403":
-          description: ACCOUNT_LOCKED
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "500":
-          description: INTERNAL_ERROR
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-      security:
-      - BearerAuth: []
-      summary: List places with their coordinates
-      tags:
-      - places
   /api/v1/terms/current:
     get:
       produces:
