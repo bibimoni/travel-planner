@@ -1,82 +1,42 @@
-# Quy tắc viết báo cáo
+# Cách viết báo cáo HarmoTrek
 
-Áp dụng cho **toàn bộ báo cáo**, từ Tóm tắt đến Phụ lục.
+Hướng dẫn này dùng cho cả báo cáo, từ Tóm tắt đến Phụ lục. Mỗi đoạn nên cho người đọc biết một việc cụ thể, chẳng hạn HarmoTrek dùng công nghệ nào, dùng vào việc gì và vì sao chọn cách đó. Xem cách viết trong [phần Giải pháp công nghệ](../Sections/phan-tich-thiet-ke.tex#L46).
 
-Mục tiêu là văn báo cáo khoa học tiếng Việt: các đoạn văn liền mạch, câu nối với nhau bằng từ chuyển ý, giọng khách quan. Mỗi khẳng định có nguồn hoặc số liệu.
+## Viết câu và đoạn
 
-Bộ quy tắc trước đây dựa trên ASD-STE100. Chuẩn này viết cho tài liệu bảo trì kỹ thuật, nên văn ở Mục 5.2 trở đi bị gãy thành chuỗi câu ngắn lặp chủ ngữ. Bản này thay thế bộ quy tắc đó. Bản này lấy *cách hành văn* của báo cáo mẫu HK251-DAGD1-332. Bản này **không** lấy các khẳng định thiếu nguồn và từ ngữ phóng đại của báo cáo mẫu.
+Mỗi đoạn tập trung vào một ý. Nêu ý chính trước, rồi giải thích điều kiện, lý do hoặc hệ quả nếu người đọc cần biết. Một câu có thể đủ để dẫn vào bảng hoặc chốt lý do chọn. Những đoạn mô tả luồng xử lý hay quyết định thiết kế có thể dài hơn nếu mỗi câu bổ sung một thông tin cần thiết.
 
-## 1. Đoạn văn
+Viết rõ ai làm gì. Có thể nối hai vế bằng “vì”, “nên” hoặc “còn” khi quan hệ giữa chúng rõ ràng. Tách câu khi chuyển sang thành phần khác hoặc khi nhiều điều kiện khiến câu khó theo dõi. Nếu đoạn đọc gãy vì nhiều câu ngắn cùng nói về một việc, gộp các ý liên quan. Khi cần nhắc lại tên thành phần để tránh nhầm, cứ dùng đúng tên đó.
 
-- Đơn vị viết là **đoạn văn**, không phải câu. Mỗi đoạn có 3–6 câu và chỉ nói về một ý chính.
-- Câu đầu đoạn là câu chủ đề: câu này nêu ý chính của đoạn. Các câu sau giải thích, dẫn chứng hoặc rút ra hệ quả của ý đó.
-- Không viết đoạn chỉ có một câu, trừ câu dẫn vào bảng, hình hoặc danh sách.
+> HarmoTrek dùng Sentry để phát hiện và phân tích lỗi ứng dụng, còn bộ Grafana theo dõi hoạt động của các container, kể cả Synapse, PostgreSQL và Redis.
 
-## 2. Câu
+Dùng “nhóm” khi nói về việc tác giả đã làm, “đồ án” hoặc “đề tài” khi nói về công trình, và “HarmoTrek” hoặc "hệ thống" khi nói về hệ thống, hạn chế lặp từ. Cách xưng “chúng em" dành cho Lời cam đoan và Lời cảm ơn.
 
-- Độ dài câu nên thay đổi trong khoảng 15–35 từ. Câu dài quá khoảng 45 từ thì tách thành hai câu. Quy tắc này áp dụng cả cho Chương 1, nơi có câu dài quá 60 từ.
-- Gộp các câu ngắn cùng chủ ngữ thành một câu. Có thể nối các vế bằng dấu phẩy, "và", "đồng thời" hoặc dấu chấm phẩy.
-- Không để hai câu liền nhau mở đầu bằng cùng một chủ ngữ. Có ba cách thay:
-  - đổi chủ ngữ: "Thành phần này", "Hệ thống", "Framework này";
-  - đảo cấu trúc câu: "Dữ liệu được Gin API ghi vào PostgreSQL";
-  - lược bỏ chủ ngữ khi ngữ cảnh đã rõ.
-- Ưu tiên câu chủ động. Câu bị động với "được" vẫn dùng được khi tác nhân không quan trọng, ví dụ "Mọi yêu cầu đều được xác thực".
-- Dùng từ nối để nêu quan hệ giữa các câu:
+## Giải thích công nghệ và thiết kế
 
-| Quan hệ | Từ nối |
-|---|---|
-| Liệt kê, thứ tự | Trước hết, Thứ nhất / Thứ hai, Tiếp theo, Cuối cùng |
-| Bổ sung | Bên cạnh đó, Ngoài ra, Đồng thời |
-| Tương phản | Tuy nhiên, Ngược lại, Trong khi đó |
-| Nhân quả | Do đó, Vì vậy, Nhờ đó, Từ đó |
-| Cụ thể hoá | Cụ thể, Chẳng hạn, Ví dụ |
-| Tổng kết | Tóm lại, Như vậy |
+Giới thiệu công nghệ bằng một mô tả ngắn rồi nói ngay vai trò của nó trong HarmoTrek. Chọn ví dụ từ nghiệp vụ hoặc luồng có trong hệ thống. Chi tiết như tên hàm, tham số, cờ cấu hình hay lệnh cài đặt chỉ cần xuất hiện nếu chúng giúp giải thích cách hệ thống hoạt động, một giới hạn hoặc cách tái lập kết quả. Có thể dẫn sang phần hiện thực khi người đọc cần xem cấu hình cụ thể.
 
-  Không mở đầu mọi câu bằng từ nối. Mỗi đoạn chỉ cần 1–3 từ nối.
+> Next.js là framework React để xây dựng ứng dụng web. HarmoTrek dùng App Router và TypeScript cho giao diện web, còn ứng dụng di động dùng React Native.
 
-## 3. Giọng văn và xưng hô
+Dùng danh sách khi cần nêu vài ưu điểm, giới hạn hoặc thành phần song song. Nếu có nhãn, đặt dấu câu trong phần in đậm theo mẫu LaTeX `\textbf{Hỗ trợ TypeScript:}`. Một câu giải thích là đủ nếu đã rõ lợi ích. Với luồng có thứ tự, viết theo từng bước hoặc thành một đoạn nối các bước với nhau.
 
-- Các cách gọi cố định:
-  - "Nhóm": tác giả, khi nói về việc nhóm đã làm hoặc đã chọn. Ví dụ: "Nhóm chọn Rust vì…".
-  - "Đồ án" hoặc "đề tài": công trình.
-  - "HarmoTrek": hệ thống.
-  - Không dùng "chúng tôi", trừ Lời cam đoan và Lời cảm ơn.
-- Được viết câu quyết định của nhóm khi câu đó có lý do kèm nguồn. Ví dụ: "Nhóm chọn Go vì goroutine tốn ít tài nguyên~\cite{effective-go}".
-- Không viết nhận định hay dự đoán không có nguồn, như "nhóm đánh giá", "nhóm kỳ vọng", "hứa hẹn". Xoá câu đó.
-- Không dùng từ đánh giá khi không có số liệu hoặc nguồn. Ví dụ: "vượt trội", "tuyệt đối", "triệt để", "mạnh mẽ", "mượt mà", "gọn", "nhẹ", "hiện đại". "Tối ưu" cũng thuộc nhóm này khi dùng làm lời khen, ví dụ "giao diện tối ưu". "Tối ưu" vẫn dùng được khi là thuật ngữ, ví dụ "bài toán tối ưu". Thay từ đánh giá bằng sự thật kiểm chứng được.
-  - Sai: "Next.js cho hiệu suất tải trang vượt trội."
-  - Đúng: "Server Components giảm lượng JavaScript mà trình duyệt phải tải~\cite{…}."
-- Không dùng ẩn dụ, như "ở biên", "linh hồn của", "lấp đầy khoảng trống".
-- Không viết "sẽ cập nhật" hoặc "sẽ bổ sung". Để trống phần chưa có. Chỉ Mục Hướng phát triển và Kế hoạch thực hiện được nói về việc làm trong tương lai.
+Sau phần so sánh, nêu lý do chọn gắn với nhu cầu của đồ án. Nhắc đến phương án gần nhất hoặc phần việc phát sinh nếu thông tin đó giúp hiểu quyết định. Có thể đặt lý do chọn ngay sau bảng.
 
-## 4. Danh sách gạch đầu dòng
+> HarmoTrek chọn PostgreSQL vì cần giao dịch nhất quán cho dữ liệu nghiệp vụ và cấu trúc linh hoạt cho một số thuộc tính địa điểm. MySQL cũng đáp ứng phần lớn các nhu cầu này.
 
-- Chỉ dùng gạch đầu dòng khi các ý song song và độc lập với nhau, ví dụ các ưu điểm hoặc các hạn chế. Viết thành đoạn văn khi các ý có quan hệ nhân quả hoặc trình tự.
-- Khi một mục liệt kê mở đầu bằng nhãn in đậm, đặt dấu hai chấm ngay sau nhãn và trong phần in đậm. Trong LaTeX, đổi `\textbf{Tiêu đề.}` thành `\textbf{Tiêu đề:}`. Sau nhãn là 2–3 câu giải thích. Không viết mục chỉ có một mảnh câu.
-- Tiêu đề in đậm nêu một sự thật kiểm chứng được.
-  - Đúng: "Biên dịch ra mã máy".
-  - Sai: "Biên dịch nhanh, triển khai gọn".
-- Viết một câu dẫn trước danh sách. Ví dụ: "Go có ba ưu điểm đối với Gin API:".
+## Viết bảng và dẫn hình
 
-## 5. Bảng và hình
+Dùng một câu dẫn ngắn để người đọc biết nên xem gì trong bảng hoặc hình. Đặt tiêu đề bảng phía trên như trong phần so sánh frontend, còn tiêu đề hình phía dưới. Dùng `\ref` để dẫn theo nhãn.
 
-- Viết một câu dẫn trước mỗi bảng và hình. Câu này nêu bảng hoặc hình trình bày gì, ví dụ "Bảng~\ref{…} so sánh Gin với ba framework backend theo ba tiêu chí."
-- Viết một đoạn nhận xét ngắn sau mỗi bảng và hình. Đoạn này nêu điều người đọc cần rút ra, ví dụ lựa chọn nào gần nhất và vì sao nhóm vẫn chọn phương án đã chọn.
-- Mỗi ô trong bảng so sánh có nguồn. Nếu không có nguồn, ghi "Không đối chiếu" hoặc "Chưa có nguồn". Không tự chấm Cao/Thấp.
+Trong bảng so sánh, đặt tên tiêu chí đủ cụ thể để các ô trả lời cùng một câu hỏi. Viết mỗi ô bằng một cụm hoặc một câu ngắn. Nếu dùng mức “Cao”, “Khá” hay “Hạn chế”, nêu căn cứ ngay trong ô hoặc giải thích thang đánh giá ở câu dẫn. Khi chưa có căn cứ chung để xếp mức, ghi khả năng cụ thể và điều kiện áp dụng. Ví dụ, với Spring Boot, có thể ghi “Có thể dùng luồng ảo từ Java 21 để xử lý nhiều yêu cầu đồng thời”.
 
-## 6. Cấu trúc chương
+## Thuật ngữ và nguồn
 
-Theo template của khoa:
+Dùng nhất quán các tên thành phần như Gin API, Rust worker, Harness và Hàng đợi Redis. Giữ các thuật ngữ quen thuộc như framework, middleware và goroutine. Giải thích ngắn ở lần xuất hiện đầu tiên nếu người đọc cần biết nghĩa để theo dõi. Dùng “log” khi nói về vận hành hệ thống và “nhật ký” cho nội dung nghiệp vụ như nhật ký quyết định.
 
-- Không viết đoạn dẫn ngay dưới tiêu đề chương để giới thiệu chương nói về gì, ví dụ "Chương này trình bày…". Mục đầu tiên của chương bắt đầu ngay sau tiêu đề chương.
-- Chương 2 đến Chương 7 kết thúc bằng mục **Kết chương**, gồm 1–2 đoạn với ba nội dung:
-  1. Tóm tắt những gì chương đã trình bày.
-  2. Khẳng định chương đã đáp ứng yêu cầu nào. Ví dụ, Chương 2 đã bao quát đủ nền tảng mà đề tài cần.
-  3. Một câu chuyển sang chương sau.
-- Chương 3 kết thúc bằng phân tích khoảng trống của các công trình liên quan và vị trí của đề tài.
-- Mục Hạn chế ở Chương 8 liên kết từng hạn chế với một hướng phát triển.
+Đặt trích dẫn gần câu hoặc ô bảng mà nguồn hỗ trợ. Khi mô tả khả năng của công nghệ, ưu tiên tài liệu chính thức hoặc bài báo đã kiểm chứng. Nếu nhận định về hiệu năng đến từ nhà phát triển, ghi rõ nguồn đó trong câu. Tài liệu tham khảo viết theo dạng IEEE.
 
-## 7. Phần giới thiệu công nghệ (Mục 5.2)
+Với phần thiết kế, ko đề cập đến tên công nghệ khi chưa dùng, như Gin API thì là Backend...
 
 Mỗi công nghệ trình bày theo bốn phần:
 
@@ -154,3 +114,6 @@ Không dùng "dịch vụ Gin", "dịch vụ Rust" hoặc "dịch vụ tính to�
 - Trong phần **Hiện thực AI**, mô tả từ mã nguồn và cấu hình đang dùng. Dùng sơ đồ cho vòng lặp gọi công cụ, bảng cho trạng thái và trường JSON, cùng một đoạn dữ liệu mẫu khi cần cho thấy cấu trúc thực tế. Nêu rõ điểm kết thúc lượt khi hiển thị biểu mẫu và cách lượt tiếp theo nhận câu trả lời. Phân biệt đầu vào do LLM gửi với bài toán có cấu trúc mà Backend dựng cho Rust worker.
 - Khi trình bày AG-UI và SSE, mô tả sự kiện mà Harness tạo, cách Gin API truyền sự kiện và cách giao diện cập nhật nội dung. Viết đầy đủ thuật ngữ ở lần xuất hiện đầu tiên trong báo cáo. Ở các mục sau, dùng tên viết tắt và tham chiếu về mục giải thích nếu cần.
 - Ghi rõ phạm vi của từng khẳng định về cấu hình đang dùng, phương án thiết kế và kiểm chứng nghiên cứu. Với JSON minh họa, lấy tên trường từ lược đồ và giá trị mẫu từ dữ liệu kiểm thử khi có. Diễn giải `ready` là đủ điều kiện để gọi lập lịch và `ok` là đã nhận phương án.
+
+## Kết chương
+Ở phần **Kết chương**, nêu kết quả chính và yêu cầu mà chương đã giải quyết. Dùng kết quả đó để chuyển sang phần sau nếu hai chương có liên hệ trực tiếp. Trong phần Tổng kết, gắn từng hạn chế với hướng phát triển phù hợp.
