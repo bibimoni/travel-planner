@@ -108,7 +108,8 @@ func (u *planUsecase) Parameters(ctx context.Context, in *PlanParametersInput) (
 	if err != nil {
 		return nil, err
 	}
-	return &parameters, nil
+	visible := parameters.VisibleTo(in.UserID)
+	return &visible, nil
 }
 
 // Suggest is UC-07-0001: the member is in an active chuyến đi, so the solver is asked for
