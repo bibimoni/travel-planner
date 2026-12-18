@@ -49,13 +49,9 @@ func NewSystemRequestService(requests repository.SystemRequestRepository) System
 }
 
 func (s *systemRequestService) Create(ctx context.Context, senderID, conversationID, retryOfID, body string, history []model.InputMessage, run model.RequestRunContext) (model.SystemRequest, error) {
-	visibility := model.RequestVisibilityPrivate
-	if run.Public {
-		visibility = model.RequestVisibilityPublic
-	}
 	return s.requests.Create(ctx, repository.CreateSystemRequestParams{
 		SenderID: senderID, ConversationID: conversationID, RetryOfID: retryOfID,
-		Visibility: visibility, Kind: model.RequestKindQuestion,
+		Visibility: model.RequestVisibilityPrivate, Kind: model.RequestKindQuestion,
 		Body: body, Input: history, RunContext: run,
 	})
 }
