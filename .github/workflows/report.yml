@@ -136,6 +136,8 @@ jobs:
             -halt-on-error -file-line-error -outdir="$RUNNER_TEMP/report-build" main.tex
           test -s "$RUNNER_TEMP/report-build/main.pdf"
       - name: Commit the rebuilt PDF and update the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           target_ref="refs/heads/$TARGET_BRANCH"
           target_sha=$(git rev-parse HEAD)
