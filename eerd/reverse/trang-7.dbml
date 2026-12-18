@@ -1,0 +1,188 @@
+// Trang 7. sổ chi tiêu, khoản chi
+
+Enum "expense_action" {
+  "update"
+  "delete"
+  "restore"
+}
+
+Enum "expense_category" {
+  "food"
+  "transport"
+  "lodging"
+  "tickets"
+  "shopping"
+  "other"
+}
+
+Enum "ledger_status" {
+  "open"
+  "settled"
+}
+
+Enum "split_method" {
+  "equal"
+  "by_amount"
+  "by_shares"
+  "by_item"
+}
+
+Table "expense_history" {
+  "expense_id" uuid [not null]
+  "version_no" integer [not null]
+  "actor_id" uuid [not null]
+  "action" expense_action [not null]
+  "snapshot" jsonb [not null]
+  "changed_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (expense_id, version_no) [pk, name: "expense_history_pkey"]
+  }
+  Note: 'LỊCH SỬ KHOẢN CHI (thực thể yếu; có lịch sử ← KHOẢN CHI; khóa riêng phần version_no); thực hiện: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "expense_item_assignees" {
+  "expense_id" uuid [not null]
+  "item_no" integer [not null]
+  "user_id" uuid [not null]
+  "shares" integer [not null, default: 1]
+
+  Indexes {
+    (expense_id, item_no, user_id) [pk, name: "expense_item_assignees_pkey"]
+  }
+  Note: 'gán cho: MÓN M : N KHÁCH DU LỊCH'
+}
+
+Table "expense_items" {
+  "expense_id" uuid [not null]
+  "item_no" integer [not null]
+  "name" text [not null]
+  "unit_price" bigint [not null]
+  "quantity" integer [not null, default: 1]
+
+  Checks {
+    `((unit_price >= 0) AND (quantity > 0))` [name: 'expense_items_positive']
+  }
+
+  Indexes {
+    (expense_id, item_no) [pk, name: "expense_items_pkey"]
+  }
+  Note: 'MÓN (thực thể yếu; gồm ← KHOẢN CHI THEO MÓN; khóa riêng phần item_no)'
+}
+
+Table "expense_payers" {
+  "expense_id" uuid [not null]
+  "user_id" uuid [not null]
+  "paid_amount" bigint [not null]
+
+  Checks {
+    `(paid_amount > 0)` [name: 'expense_payers_positive']
+  }
+
+  Indexes {
+    (expense_id, user_id) [pk, name: "expense_payers_pkey"]
+  }
+  Note: 'trả: KHOẢN CHI M : N KHÁCH DU LỊCH'
+}
+
+Table "expense_shares" {
+  "expense_id" uuid [not null]
+  "user_id" uuid [not null]
+  "share_amount" bigint [not null]
+  "shares" integer
+
+  Checks {
+    `(share_amount >= 0)` [name: 'expense_shares_nonneg']
+  }
+
+  Indexes {
+    (expense_id, user_id) [pk, name: "expense_shares_pkey"]
+  }
+  Note: 'chịu phần: KHOẢN CHI M : N KHÁCH DU LỊCH'
+}
+
+Table "expenses" {
+  "expense_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ledger_id" uuid [not null, note: 'gồm']
+  "recorder_id" uuid [not null, note: 'ghi']
+  "place_id" uuid [note: 'gắn']
+  "fund_id" uuid [note: 'chi từ quỹ']
+  "fund_amount" bigint [note: 'chi từ quỹ.fund_amount']
+  "amount" bigint [not null]
+  "description" text
+  "category" expense_category [not null]
+  "split_method" split_method [not null, note: 'thuộc tính định nghĩa lớp con']
+  "free_place_name" text
+  "spent_at" timestamptz [not null]
+  "created_at" timestamptz [not null, default: `now()`]
+  "deleted_at" timestamptz
+
+  Checks {
+    `(amount > 0)` [name: 'expenses_amount_positive']
+    `((fund_amount IS NULL) OR ((fund_amount >= 0) AND (fund_amount <= amount)))` [name: 'expenses_fund_amount_range']
+    `((fund_id IS NULL) = (fund_amount IS NULL))` [name: 'expenses_fund_pair']
+  }
+  Note: 'KHOẢN CHI (d theo split_method: KHOẢN CHI THEO MÓN); gồm: SỔ 1 : N; ghi, gắn, chi từ quỹ: 1 : N'
+}
+
+Table "itemized_expenses" {
+  "expense_id" uuid [pk, not null]
+  "tax" bigint [not null, default: 0]
+  "service_fee" bigint [not null, default: 0]
+  "discount" bigint [not null, default: 0]
+  Note: 'KHOẢN CHI THEO MÓN'
+}
+
+Table "ledgers" {
+  "ledger_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "trip_id" uuid [unique, not null]
+  "status" ledger_status [not null, default: `'open'::public.ledger_status`]
+  "settled_at" timestamptz
+  Note: 'SỔ CHI TIÊU; có: CHUYẾN ĐI 1 : 1'
+}
+
+Table "receipt_photos" {
+  "expense_id" uuid [not null]
+  "photo_no" integer [not null]
+  "object_key" text [not null]
+  "ocr_suggestion" jsonb
+  "uploaded_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (expense_id, photo_no) [pk, name: "receipt_photos_pkey"]
+  }
+  Note: 'ẢNH HÓA ĐƠN (thực thể yếu; đính kèm ← KHOẢN CHI; khóa riêng phần photo_no)'
+}
+
+Table "funds" [headercolor: #95a5a6] {
+  "fund_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "places" [headercolor: #95a5a6] {
+  "place_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "travelers" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Table "trips" [headercolor: #95a5a6] {
+  "trip_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Ref: expense_history.actor_id > travelers.user_id
+Ref: expense_history.expense_id > expenses.expense_id
+Ref: expense_item_assignees.(expense_id, item_no) > expense_items.(expense_id, item_no)
+Ref: expense_item_assignees.user_id > travelers.user_id
+Ref: expense_items.expense_id > itemized_expenses.expense_id
+Ref: expense_payers.expense_id > expenses.expense_id
+Ref: expense_payers.user_id > travelers.user_id
+Ref: expense_shares.expense_id > expenses.expense_id
+Ref: expense_shares.user_id > travelers.user_id
+Ref: expenses.fund_id > funds.fund_id
+Ref: expenses.ledger_id > ledgers.ledger_id
+Ref: expenses.place_id > places.place_id
+Ref: expenses.recorder_id > travelers.user_id
+Ref: itemized_expenses.expense_id - expenses.expense_id
+Ref: ledgers.trip_id - trips.trip_id
+Ref: receipt_photos.expense_id > expenses.expense_id
