@@ -1,0 +1,1465 @@
+Enum "adjustment_status" {
+  "pending"
+  "applied"
+  "expired"
+}
+
+Enum "admin_role" {
+  "system"
+  "business"
+}
+
+Enum "ai_message_status" {
+  "streaming"
+  "completed"
+  "failed"
+  "cancelled"
+}
+
+Enum "debt_status" {
+  "unpaid"
+  "awaiting_confirmation"
+  "settled"
+}
+
+Enum "expense_action" {
+  "update"
+  "delete"
+  "restore"
+}
+
+Enum "expense_category" {
+  "food"
+  "transport"
+  "lodging"
+  "tickets"
+  "shopping"
+  "other"
+}
+
+Enum "friendship_status" {
+  "pending"
+  "accepted"
+}
+
+Enum "invite_response" {
+  "pending"
+  "accepted"
+  "declined"
+}
+
+Enum "invite_status" {
+  "active"
+  "expired"
+  "revoked"
+}
+
+Enum "invite_type" {
+  "link"
+  "qr"
+  "direct"
+}
+
+Enum "itinerary_type" {
+  "plan"
+  "reference_trip"
+}
+
+Enum "ledger_status" {
+  "open"
+  "settled"
+}
+
+Enum "member_role" {
+  "leader"
+  "deputy"
+  "member"
+}
+
+Enum "message_type" {
+  "member"
+  "system"
+}
+
+Enum "notify_channel" {
+  "in_app"
+  "email"
+}
+
+Enum "operating_status" {
+  "active"
+  "closed"
+}
+
+Enum "place_choice_level" {
+  "preferred"
+  "required"
+}
+
+Enum "place_source_name" {
+  "openstreetmap"
+  "google_places"
+  "tripadvisor"
+  "proposer"
+}
+
+Enum "plan_feasibility" {
+  "feasible"
+  "invalidated"
+}
+
+Enum "plan_status" {
+  "suggested"
+  "kept"
+}
+
+Enum "poll_status" {
+  "draft"
+  "open"
+  "closed"
+}
+
+Enum "proposal_status" {
+  "pending"
+  "needs_info"
+  "accepted"
+  "rejected"
+}
+
+Enum "reference_trip_status" {
+  "public"
+  "unpublished_by_author"
+  "removed_for_violation"
+}
+
+Enum "request_status" {
+  "processing"
+  "needs_clarification"
+  "completed"
+  "cancelled"
+  "failed"
+}
+
+Enum "request_visibility" {
+  "private"
+  "public"
+}
+
+Enum "requirement_status" {
+  "draft"
+  "confirmed"
+}
+
+Enum "solve_status" {
+  "queued"
+  "solved"
+  "no_plan"
+  "failed"
+}
+
+Enum "split_method" {
+  "equal"
+  "by_amount"
+  "by_shares"
+  "by_item"
+}
+
+Enum "system_message_type" {
+  "event"
+  "ai"
+}
+
+Enum "transfer_method" {
+  "bank_transfer"
+  "cash"
+}
+
+Enum "transfer_status" {
+  "unpaid"
+  "awaiting_confirmation"
+  "received"
+}
+
+Enum "transfer_type" {
+  "fund_contribution"
+  "fund_handover"
+  "debt_repayment"
+}
+
+Enum "trip_status" {
+  "planning"
+  "not_started"
+  "in_progress"
+  "ended"
+}
+
+Enum "user_type" {
+  "traveler"
+  "admin"
+}
+
+Enum "verification_status" {
+  "verified"
+  "unverified"
+}
+
+Table "adjustments" {
+  "adjustment_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "trip_id" uuid [not null, note: 'cho']
+  "plan_id" uuid [not null, note: 'đề xuất']
+  "applied_by" uuid [note: 'áp dụng']
+  "applied_at" timestamptz [note: 'áp dụng']
+  "reason" text
+  "diff_summary" text
+  "status" adjustment_status [not null, default: `'pending'::public.adjustment_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `((applied_by IS NULL) = (applied_at IS NULL))` [name: 'adjustments_applied_pair']
+  }
+  Note: 'ĐỀ XUẤT ĐIỀU CHỈNH; cho: CHUYẾN ĐI 1 : N; đề xuất: PHƯƠNG ÁN 1 : N; áp dụng: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "admins" {
+  "user_id" uuid [pk, not null]
+  "role" admin_role [not null, note: 'thuộc tính phân biệt của d']
+  "created_by" uuid [note: 'tạo bởi: SYSTEM ADMIN 1 : N ADMIN; NULL ⇔ được seed']
+  Note: 'ADMIN (lớp con của NGƯỜI DÙNG; chuyên biệt hóa d theo role)'
+}
+
+Table "ai_messages" {
+  "message_id" text [pk, not null]
+  "agui_message_id" text [unique, not null, note: 'messageId của AG-UI']
+  "model" text
+  "status" ai_message_status [not null, default: `'streaming'::public.ai_message_status`]
+  "finished_at" timestamptz
+  Note: 'TIN NHẮN AI (AssistantMessage của AG-UI)'
+}
+
+Table "attachments" {
+  "message_id" text [not null]
+  "file_no" integer [not null]
+  "object_key" text [not null]
+  "file_name" text [not null]
+  "mime_type" text
+  "size_bytes" bigint
+
+  Checks {
+    `((size_bytes IS NULL) OR (size_bytes >= 0))` [name: 'attachments_size_nonneg']
+  }
+
+  Indexes {
+    (message_id, file_no) [pk, name: "attachments_pkey"]
+  }
+  Note: 'TỆP ĐÍNH KÈM (thực thể yếu; đính kèm ← TIN NHẮN THÀNH VIÊN; khóa riêng phần file_no)'
+}
+
+Table "audit_logs" {
+  "log_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "user_id" uuid [note: 'NULL: đăng nhập thất bại không gắn với tài khoản']
+  "category" text [not null]
+  "event_type" text [not null]
+  "action" text [not null]
+  "target_type" text
+  "summary" text
+  "reason" text
+  "detail" jsonb
+  "result" text [not null]
+  "ip_address" inet
+  "user_agent" text
+  "occurred_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, occurred_at) [type: btree, name: "audit_logs_user_id_occurred_at_idx"]
+  }
+  Note: 'AUDIT LOG; ghi: NGƯỜI DÙNG 1 : N, AUDIT LOG tham gia một phần'
+}
+
+Table "business_admins" {
+  "user_id" uuid [pk, not null]
+  "granted_at" timestamptz [not null, default: `now()`]
+  Note: 'BUSINESS ADMIN'
+}
+
+Table "context_summaries" {
+  "conversation_id" text [not null]
+  "sender_id" uuid [not null]
+  "summary" text [not null]
+  "revision" bigint [not null, default: 1, note: 'chỉ chấp nhận cập nhật nối tiếp đúng revision đã gửi cho run']
+  "last_folded_request_id" uuid [not null, note: 'request cuối đã đưa vào bản tóm tắt']
+  "updated_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `(revision > 0)` [name: 'context_summaries_revision_positive']
+  }
+
+  Indexes {
+    (conversation_id, sender_id) [pk, name: "context_summaries_pkey"]
+  }
+  Note: 'TÓM TẮT NGỮ CẢNH bằng Pi; mỗi KHÁCH DU LỊCH trong mỗi HỘI THOẠI có một checkpoint'
+}
+
+Table "conversations" {
+  "conversation_id" text [pk, not null, note: 'room_id của Matrix']
+  "group_id" uuid [unique, not null]
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'HỘI THOẠI; có: NHÓM 1 : 1 HỘI THOẠI, tham gia toàn phần cả hai phía'
+}
+
+Table "debt_repayments" {
+  "transfer_id" uuid [pk, not null]
+  "debt_id" uuid [not null]
+  Note: 'TRẢ NỢ; trả cho: KHOẢN NỢ 1 : N'
+}
+
+Table "debts" {
+  "debt_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ledger_id" uuid [not null, note: 'sinh ra']
+  "debtor_id" uuid [not null, note: 'nợ']
+  "creditor_id" uuid [not null, note: 'được nhận']
+  "amount" bigint [not null]
+  "status" debt_status [not null, default: `'unpaid'::public.debt_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `(amount > 0)` [name: 'debts_amount_positive']
+    `(debtor_id <> creditor_id)` [name: 'debts_distinct_parties']
+  }
+  Note: 'KHOẢN NỢ; sinh ra: SỔ 1 : N; nợ, được nhận: KHÁCH DU LỊCH 1 : N; paid_amount dẫn xuất'
+}
+
+Table "event_messages" {
+  "message_id" text [pk, not null]
+  "event_type" text [not null]
+  Note: 'TIN NHẮN SỰ KIỆN'
+}
+
+Table "expense_history" {
+  "expense_id" uuid [not null]
+  "version_no" integer [not null]
+  "actor_id" uuid [not null]
+  "action" expense_action [not null]
+  "snapshot" jsonb [not null]
+  "changed_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (expense_id, version_no) [pk, name: "expense_history_pkey"]
+  }
+  Note: 'LỊCH SỬ KHOẢN CHI (thực thể yếu; có lịch sử ← KHOẢN CHI; khóa riêng phần version_no); thực hiện: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "expense_item_assignees" {
+  "expense_id" uuid [not null]
+  "item_no" integer [not null]
+  "user_id" uuid [not null]
+  "shares" integer [not null, default: 1]
+
+  Indexes {
+    (expense_id, item_no, user_id) [pk, name: "expense_item_assignees_pkey"]
+  }
+  Note: 'gán cho: MÓN M : N KHÁCH DU LỊCH'
+}
+
+Table "expense_items" {
+  "expense_id" uuid [not null]
+  "item_no" integer [not null]
+  "name" text [not null]
+  "unit_price" bigint [not null]
+  "quantity" integer [not null, default: 1]
+
+  Checks {
+    `((unit_price >= 0) AND (quantity > 0))` [name: 'expense_items_positive']
+  }
+
+  Indexes {
+    (expense_id, item_no) [pk, name: "expense_items_pkey"]
+  }
+  Note: 'MÓN (thực thể yếu; gồm ← KHOẢN CHI THEO MÓN; khóa riêng phần item_no)'
+}
+
+Table "expense_payers" {
+  "expense_id" uuid [not null]
+  "user_id" uuid [not null]
+  "paid_amount" bigint [not null]
+
+  Checks {
+    `(paid_amount > 0)` [name: 'expense_payers_positive']
+  }
+
+  Indexes {
+    (expense_id, user_id) [pk, name: "expense_payers_pkey"]
+  }
+  Note: 'trả: KHOẢN CHI M : N KHÁCH DU LỊCH'
+}
+
+Table "expense_shares" {
+  "expense_id" uuid [not null]
+  "user_id" uuid [not null]
+  "share_amount" bigint [not null]
+  "shares" integer
+
+  Checks {
+    `(share_amount >= 0)` [name: 'expense_shares_nonneg']
+  }
+
+  Indexes {
+    (expense_id, user_id) [pk, name: "expense_shares_pkey"]
+  }
+  Note: 'chịu phần: KHOẢN CHI M : N KHÁCH DU LỊCH'
+}
+
+Table "expenses" {
+  "expense_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ledger_id" uuid [not null, note: 'gồm']
+  "recorder_id" uuid [not null, note: 'ghi']
+  "place_id" uuid [note: 'gắn']
+  "fund_id" uuid [note: 'chi từ quỹ']
+  "fund_amount" bigint [note: 'chi từ quỹ.fund_amount']
+  "amount" bigint [not null]
+  "description" text
+  "category" expense_category [not null]
+  "split_method" split_method [not null, note: 'thuộc tính định nghĩa lớp con']
+  "free_place_name" text
+  "spent_at" timestamptz [not null]
+  "created_at" timestamptz [not null, default: `now()`]
+  "deleted_at" timestamptz
+
+  Checks {
+    `(amount > 0)` [name: 'expenses_amount_positive']
+    `((fund_amount IS NULL) OR ((fund_amount >= 0) AND (fund_amount <= amount)))` [name: 'expenses_fund_amount_range']
+    `((fund_id IS NULL) = (fund_amount IS NULL))` [name: 'expenses_fund_pair']
+  }
+  Note: 'KHOẢN CHI (d theo split_method: KHOẢN CHI THEO MÓN); gồm: SỔ 1 : N; ghi, gắn, chi từ quỹ: 1 : N'
+}
+
+Table "friendships" {
+  "requester_id" uuid [not null]
+  "addressee_id" uuid [not null]
+  "status" friendship_status [not null, default: `'pending'::public.friendship_status`]
+  "requested_at" timestamptz [not null, default: `now()`]
+  "accepted_at" timestamptz
+
+  Checks {
+    `(requester_id <> addressee_id)` [name: 'friendships_not_self']
+  }
+
+  Indexes {
+    (requester_id, addressee_id) [pk, name: "friendships_pkey"]
+    (addressee_id, status) [type: btree, name: "friendships_addressee_status_idx"]
+    (`LEAST(requester_id,addressee_id)`, `GREATEST(requester_id,addressee_id)`) [type: btree, unique, name: "friendships_pair_unique"]
+    (requester_id, status) [type: btree, name: "friendships_requester_status_idx"]
+  }
+  Note: 'kết bạn: KHÁCH DU LỊCH (người gửi, M) : KHÁCH DU LỊCH (người nhận, N)'
+}
+
+Table "fund_contributions" {
+  "transfer_id" uuid [pk, not null]
+  "fund_id" uuid [not null]
+  Note: 'GÓP QUỸ; góp vào: QUỸ NHÓM 1 : N'
+}
+
+Table "fund_custom_contributions" {
+  "fund_id" uuid [not null]
+  "user_id" uuid [not null]
+  "amount" bigint [not null]
+
+  Checks {
+    `(amount >= 0)` [name: 'fund_custom_contributions_nonneg']
+  }
+
+  Indexes {
+    (fund_id, user_id) [pk, name: "fund_custom_contributions_pkey"]
+  }
+  Note: 'mức góp riêng: QUỸ NHÓM M : N KHÁCH DU LỊCH'
+}
+
+Table "fund_handovers" {
+  "transfer_id" uuid [pk, not null]
+  "fund_id" uuid [not null]
+  Note: 'BÀN GIAO QUỸ; bàn giao: QUỸ NHÓM 1 : N'
+}
+
+Table "funds" {
+  "fund_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ledger_id" uuid [unique, not null]
+  "holder_id" uuid [not null, note: 'giữ quỹ']
+  "suggested_amount" bigint
+  "due_date" date
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'QUỸ NHÓM; có: SỔ CHI TIÊU 1 : 1; giữ quỹ: KHÁCH DU LỊCH 1 : N; balance dẫn xuất'
+}
+
+Table "group_members" {
+  "group_id" uuid [not null]
+  "user_id" uuid [not null]
+  "joined_at" timestamptz [not null]
+  "role" member_role [not null, default: `'member'::public.member_role`]
+  "left_at" timestamptz
+
+  Checks {
+    `((left_at IS NULL) OR (left_at >= joined_at))` [name: 'group_members_left_after_join']
+  }
+
+  Indexes {
+    (group_id, user_id, joined_at) [pk, name: "group_members_pkey"]
+    (group_id, user_id) [type: btree, unique, name: "group_members_one_active_stint"]
+  }
+  Note: 'THÀNH VIÊN NHÓM (thực thể yếu; gồm ← NHÓM, tham gia ← KHÁCH DU LỊCH; khóa riêng phần joined_at)'
+}
+
+Table "groups" {
+  "group_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'NHÓM; tạo: CHUYẾN ĐI 1 : 1 NHÓM (khóa ngoại đặt ở trips.group_id)'
+}
+
+Table "invitation_recipients" {
+  "invite_id" uuid [not null]
+  "user_id" uuid [not null]
+  "response_status" invite_response [not null, default: `'pending'::public.invite_response`]
+  "responded_at" timestamptz [note: 'ghi cả lúc từ chối']
+  "channel" notify_channel
+
+  Indexes {
+    (invite_id, user_id) [pk, name: "invitation_recipients_pkey"]
+  }
+  Note: 'nhận: LỜI MỜI M : N KHÁCH DU LỊCH'
+}
+
+Table "invitations" {
+  "invite_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "group_id" uuid [not null]
+  "sender_id" uuid [not null]
+  "type" invite_type [not null]
+  "token" text [unique, not null]
+  "status" invite_status [not null, default: `'active'::public.invite_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+  "expires_at" timestamptz
+  Note: 'LỜI MỜI; mời vào: NHÓM 1 : N; gửi: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "itemized_expenses" {
+  "expense_id" uuid [pk, not null]
+  "tax" bigint [not null, default: 0]
+  "service_fee" bigint [not null, default: 0]
+  "discount" bigint [not null, default: 0]
+  Note: 'KHOẢN CHI THEO MÓN'
+}
+
+Table "itineraries" {
+  "itinerary_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "type" itinerary_type [not null, note: 'thuộc tính phân biệt của d']
+  "title" text
+  "start_date" date
+  "end_date" date
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `((end_date IS NULL) OR (start_date IS NULL) OR (end_date >= start_date))` [name: 'itineraries_dates_ordered']
+  }
+  Note: 'LỊCH TRÌNH (lớp cha, d: PHƯƠNG ÁN LỊCH TRÌNH, CHUYẾN ĐI THAM KHẢO); total_cost dẫn xuất'
+}
+
+Table "itinerary_items" {
+  "itinerary_id" uuid [not null]
+  "day_no" integer [not null]
+  "seq_no" integer [not null]
+  "place_id" uuid [not null]
+  "depart_at" timestamptz
+  "arrive_at" timestamptz
+  "travel_mode" text
+  "est_cost" bigint
+
+  Indexes {
+    (itinerary_id, day_no, seq_no) [pk, name: "itinerary_items_pkey"]
+  }
+  Note: 'MỤC LỊCH TRÌNH (thực thể yếu; gồm ← LỊCH TRÌNH; khóa riêng phần day_seq_no{day_no, seq_no}); tại: ĐỊA ĐIỂM 1 : N'
+}
+
+Table "itinerary_plans" {
+  "itinerary_id" uuid [pk, not null]
+  "ref_id" uuid [unique, not null]
+  "trip_id" uuid [not null]
+  "request_id" uuid
+  "kept_by" uuid
+  "kept_at" timestamptz
+  "status" plan_status [not null, default: `'suggested'::public.plan_status`]
+  "feasibility" plan_feasibility [not null, default: `'feasible'::public.plan_feasibility`]
+  "input_snapshot" jsonb
+  "deleted_at" timestamptz
+  "title" text [note: 'tên người giữ đặt; trống thì "Phương án N" theo thứ tự trong chuyến đi']
+  "kept_seq" integer
+  "solve_status" solve_status [not null, note: 'bộ giải nền không ghi CSDL: API giữ trạng thái lần giải trên chính phương án; không có mặc định, mỗi nơi tạo phương án tự ghi (phương án không qua bộ giải ghi solved)']
+  "solve_deadline_at" timestamptz [note: 'hạn chờ kết quả; quá hạn thì lần giải thành failed']
+  "solve_reason" text [note: 'lý do không lập được phương án, hoặc lỗi']
+  "solve_output" jsonb [note: 'kết quả bộ giải trả về, để đối chiếu sau']
+  "solve_finished_at" timestamptz
+
+  Checks {
+    `((kept_by IS NULL) = (kept_at IS NULL))` [name: 'itinerary_plans_kept_pair']
+    `((solve_status <> 'queued'::public.solve_status) OR ((kept_by IS NULL) AND (status = 'suggested'::public.plan_status)))` [name: 'itinerary_plans_queued_unseen']
+  }
+
+  Indexes {
+    (trip_id, kept_at) [type: btree, name: "itinerary_plans_kept_idx"]
+    (trip_id, kept_seq) [type: btree, unique, name: "itinerary_plans_kept_seq_unique"]
+    solve_deadline_at [type: btree, name: "itinerary_plans_pending_idx"]
+    request_id [type: btree, name: "itinerary_plans_request_idx"]
+  }
+  Note: 'PHƯƠNG ÁN LỊCH TRÌNH (lớp con của LỊCH TRÌNH; thành viên của hợp U); thuộc: CHUYẾN ĐI 1 : N; tạo ra: YÊU CẦU HỆ THỐNG 1 : N; giữ: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "ledgers" {
+  "ledger_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "trip_id" uuid [unique, not null]
+  "status" ledger_status [not null, default: `'open'::public.ledger_status`]
+  "settled_at" timestamptz
+  Note: 'SỔ CHI TIÊU; có: CHUYẾN ĐI 1 : 1'
+}
+
+Table "login_sessions" {
+  "session_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "user_id" uuid [not null]
+  "refresh_token_hash" text [not null]
+  "device_info" text
+  "created_at" timestamptz [not null, default: `now()`]
+  "expires_at" timestamptz [not null]
+  "revoked_at" timestamptz
+
+  Indexes {
+    refresh_token_hash [type: btree, name: "login_sessions_refresh_token_hash_idx"]
+    user_id [type: btree, name: "login_sessions_user_idx"]
+  }
+  Note: 'PHIÊN ĐĂNG NHẬP; mở: NGƯỜI DÙNG 1 : N'
+}
+
+Table "member_messages" {
+  "message_id" text [pk, not null]
+  "author_id" uuid [not null]
+  "edited_at" timestamptz
+  "deleted_at" timestamptz
+  Note: 'TIN NHẮN THÀNH VIÊN; viết: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "message_references" {
+  "message_id" text [not null]
+  "ref_id" uuid [not null]
+
+  Indexes {
+    (message_id, ref_id) [pk, name: "message_references_pkey"]
+  }
+  Note: 'tham chiếu: TIN NHẮN M : N ĐỐI TƯỢNG THAM CHIẾU; kind (@ ! #) dẫn xuất từ loại đối tượng'
+}
+
+Table "messages" {
+  "message_id" text [pk, not null, note: 'event_id của Matrix']
+  "conversation_id" text [not null]
+  "type" message_type [not null, note: 'thuộc tính phân biệt của d']
+  "reply_to_id" text [note: 'trả lời: gốc 1 : N trả lời']
+  "body" text
+  "sent_at" timestamptz [not null]
+
+  Indexes {
+    (conversation_id, sent_at) [type: btree, name: "messages_conversation_id_sent_at_idx"]
+  }
+  Note: 'TIN NHẮN (lớp cha, d: THÀNH VIÊN, HỆ THỐNG); chứa: HỘI THOẠI 1 : N; nội dung ở Synapse'
+}
+
+Table "notifications" {
+  "notification_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "user_id" uuid [not null]
+  "type" text [not null]
+  "title" text [not null]
+  "body" text
+  "channel" notify_channel [not null]
+  "link" text
+  "read_at" timestamptz
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, created_at) [type: btree, name: "notifications_user_id_created_at_idx"]
+  }
+  Note: 'THÔNG BÁO; nhận: NGƯỜI DÙNG 1 : N'
+}
+
+Table "personal_requirement_activities" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "activity" text [not null]
+
+  Indexes {
+    (user_id, trip_id, activity) [pk, name: "personal_requirement_activities_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.activities (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'
+}
+
+Table "personal_requirement_avoid_items" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "avoid_item" text [not null]
+
+  Indexes {
+    (user_id, trip_id, avoid_item) [pk, name: "personal_requirement_avoid_items_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.avoid_list (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'
+}
+
+Table "personal_requirement_date_ranges" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "start_date" date [not null]
+  "end_date" date [not null]
+
+  Checks {
+    `(end_date >= start_date)` [name: 'date_ranges_ordered']
+  }
+
+  Indexes {
+    (user_id, trip_id, start_date, end_date) [pk, name: "personal_requirement_date_ranges_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.date_range (đa trị, phức hợp)'
+}
+
+Table "personal_requirement_place_types" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "place_type" text [not null]
+
+  Indexes {
+    (user_id, trip_id, place_type) [pk, name: "personal_requirement_place_types_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.place_types (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'
+}
+
+Table "personal_requirement_places" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "place_id" uuid [not null]
+  "level" place_choice_level [not null]
+  "chosen_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, trip_id, place_id) [pk, name: "personal_requirement_places_pkey"]
+  }
+  Note: 'chọn: YÊU CẦU CÁ NHÂN M : N ĐỊA ĐIỂM'
+}
+
+Table "personal_requirement_shared_fields" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "field_name" text [not null]
+
+  Indexes {
+    (user_id, trip_id, field_name) [pk, name: "personal_requirement_shared_fields_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.shared_fields (đa trị); mặc định rỗng'
+}
+
+Table "personal_requirements" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "budget_max" bigint
+  "energy_limit" text
+  "travel_pace" text [note: 'nạp sẵn từ HỒ SƠ SỞ THÍCH.travel_pace']
+  "constraints" text
+  "status" requirement_status [not null, default: `'draft'::public.requirement_status`]
+  "confirmed_at" timestamptz
+  "condition_text" text
+  "embedding_tags" jsonb [not null, default: `'{}'::jsonb`]
+  "embedding" public.vector
+  "embedding_model" text
+
+  Checks {
+    `((budget_max IS NULL) OR (budget_max >= 0))` [name: 'personal_requirements_budget_nonneg']
+    `((embedding IS NULL) = (embedding_model IS NULL))` [name: 'personal_requirements_embedding_model_match']
+  }
+
+  Indexes {
+    (user_id, trip_id) [pk, name: "personal_requirements_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)'
+}
+
+Table "place_cover_photos" {
+  "place_id" uuid [not null]
+  "object_key" text [not null]
+  "name" text
+  "mime_type" text
+  "size_bytes" bigint
+
+  Indexes {
+    (place_id, object_key) [pk, name: "place_cover_photos_pkey"]
+  }
+  Note: 'ĐỊA ĐIỂM.cover_photo (đa trị, phức hợp)'
+}
+
+Table "place_proposal_cover_photos" {
+  "proposal_id" uuid [not null]
+  "object_key" text [not null]
+  "name" text
+  "mime_type" text
+  "size_bytes" bigint
+
+  Indexes {
+    (proposal_id, object_key) [pk, name: "place_proposal_cover_photos_pkey"]
+  }
+  Note: 'ĐỀ XUẤT ĐỊA ĐIỂM.cover_photo (đa trị, phức hợp)'
+}
+
+Table "place_proposals" {
+  "proposal_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "proposer_id" uuid [not null]
+  "reviewer_id" uuid
+  "place_id" uuid [unique, note: 'tạo thành']
+  "name" text [not null]
+  "description" text
+  "address" text
+  "category" text
+  "location" public.geo_point
+  "opening_hours" jsonb
+  "cost" bigint
+  "info_source" text
+  "status" proposal_status [not null, default: `'pending'::public.proposal_status`]
+  "reason" text
+  "created_at" timestamptz [not null, default: `now()`]
+  "reviewed_at" timestamptz
+  Note: 'ĐỀ XUẤT ĐỊA ĐIỂM; đề xuất: KHÁCH DU LỊCH 1 : N; duyệt: BUSINESS ADMIN 1 : N; tạo thành: 1 : 1 ĐỊA ĐIỂM'
+}
+
+Table "place_revisions" {
+  "place_id" uuid [not null]
+  "revision_no" integer [not null]
+  "editor_id" uuid
+  "changes" jsonb [not null]
+  "source" text
+  "reason" text
+  "edited_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (place_id, revision_no) [pk, name: "place_revisions_pkey"]
+  }
+  Note: 'PHIÊN BẢN ĐỊA ĐIỂM (thực thể yếu; có phiên bản ← ĐỊA ĐIỂM; khóa riêng phần revision_no); là tác giả: BUSINESS ADMIN 1 : N'
+}
+
+Table "place_sources" {
+  "place_id" uuid [not null]
+  "source_name" place_source_name [not null]
+  "external_id" text
+  "rating" numeric(4,2)
+  "rating_scale" numeric(4,2)
+  "rating_count" integer
+  "fetched_at" timestamptz
+
+  Checks {
+    `(((rating IS NULL) = (rating_scale IS NULL)) AND ((rating IS NULL) = (rating_count IS NULL)))` [name: 'place_sources_rating_complete']
+  }
+
+  Indexes {
+    (place_id, source_name) [pk, name: "place_sources_pkey"]
+    (source_name, external_id) [type: btree, unique, name: "place_sources_source_name_external_id_idx"]
+  }
+  Note: 'NGUỒN DỮ LIỆU (thực thể yếu; có nguồn ← ĐỊA ĐIỂM; khóa riêng phần source_name)'
+}
+
+Table "places" {
+  "place_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "ref_id" uuid [unique, not null]
+  "name" text [not null]
+  "description" text
+  "address" text
+  "category" text
+  "location" public.geo_point [not null, note: 'location{lat, lon}, PostGIS']
+  "opening_hours" jsonb [note: 'đa trị; lưu JSONB theo ràng buộc trang 5']
+  "osm_tags" jsonb
+  "cost" bigint
+  "visit_duration_min" integer
+  "contact" text
+  "website" text
+  "verification_status" verification_status [not null, default: `'unverified'::public.verification_status`]
+  "operating_status" operating_status [not null, default: `'active'::public.operating_status`]
+  "current_revision_no" integer [note: 'số phiên bản hiện tại (không phải mối liên kết)']
+  "updated_at" timestamptz [not null, default: `now()`]
+  "tags" jsonb [not null, default: `'[]'::jsonb`]
+  "embedding" public.vector
+  "embedding_model" text
+
+  Checks {
+    `((embedding IS NULL) = (embedding_model IS NULL))` [name: 'places_embedding_model_match']
+  }
+
+  Indexes {
+    location [type: gist, name: "places_location_gist"]
+  }
+  Note: 'ĐỊA ĐIỂM (thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)'
+}
+
+Table "poll_option_references" {
+  "poll_id" uuid [not null]
+  "option_no" integer [not null]
+  "ref_id" uuid [not null]
+
+  Indexes {
+    (poll_id, option_no, ref_id) [pk, name: "poll_option_references_pkey"]
+  }
+  Note: 'gắn: LỰA CHỌN M : N ĐỐI TƯỢNG THAM CHIẾU'
+}
+
+Table "poll_options" {
+  "poll_id" uuid [not null]
+  "option_no" integer [not null]
+  "label" text [not null]
+  "added_by" uuid
+  "added_at" timestamptz
+
+  Indexes {
+    (poll_id, option_no) [pk, name: "poll_options_pkey"]
+  }
+  Note: 'LỰA CHỌN (thực thể yếu; gồm ← BÌNH CHỌN; khóa riêng phần option_no); thêm: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "poll_references" {
+  "poll_id" uuid [not null]
+  "ref_id" uuid [not null]
+
+  Indexes {
+    (poll_id, ref_id) [pk, name: "poll_references_pkey"]
+  }
+  Note: 'gắn: BÌNH CHỌN M : N ĐỐI TƯỢNG THAM CHIẾU'
+}
+
+Table "polls" {
+  "poll_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "creator_id" uuid [not null]
+  "conversation_id" text [not null]
+  "question" text [not null]
+  "status" poll_status [not null, default: `'draft'::public.poll_status`]
+  "allow_multiple" boolean [not null, default: false]
+  "close_at" timestamptz
+  "closed_at" timestamptz
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'BÌNH CHỌN; tạo: KHÁCH DU LỊCH 1 : N; có: HỘI THOẠI 1 : N'
+}
+
+Table "preference_activities" {
+  "user_id" uuid [not null]
+  "activity" text [not null]
+
+  Indexes {
+    (user_id, activity) [pk, name: "preference_activities_pkey"]
+  }
+  Note: 'HỒ SƠ SỞ THÍCH.activities (đa trị)'
+}
+
+Table "preference_avoid_items" {
+  "user_id" uuid [not null]
+  "avoid_item" text [not null]
+
+  Indexes {
+    (user_id, avoid_item) [pk, name: "preference_avoid_items_pkey"]
+  }
+  Note: 'HỒ SƠ SỞ THÍCH.avoid_list (đa trị)'
+}
+
+Table "preference_place_types" {
+  "user_id" uuid [not null]
+  "place_type" text [not null]
+
+  Indexes {
+    (user_id, place_type) [pk, name: "preference_place_types_pkey"]
+  }
+  Note: 'HỒ SƠ SỞ THÍCH.place_types (đa trị)'
+}
+
+Table "preference_profiles" {
+  "user_id" uuid [pk, not null]
+  "responded_at" timestamptz
+  "personal_limits" text
+  "travel_pace" text
+  "updated_at" timestamptz [not null, default: `now()`]
+  "preference_text" text
+  "embedding_tags" jsonb [not null, default: `'{}'::jsonb`]
+  "embedding" public.vector
+  "embedding_model" text
+
+  Checks {
+    `((embedding IS NULL) = (embedding_model IS NULL))` [name: 'preference_profiles_embedding_model_match']
+  }
+  Note: 'HỒ SƠ SỞ THÍCH (thực thể yếu, chọn 1:1 với KHÁCH DU LỊCH)'
+}
+
+Table "receipt_photos" {
+  "expense_id" uuid [not null]
+  "photo_no" integer [not null]
+  "object_key" text [not null]
+  "ocr_suggestion" jsonb
+  "uploaded_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (expense_id, photo_no) [pk, name: "receipt_photos_pkey"]
+  }
+  Note: 'ẢNH HÓA ĐƠN (thực thể yếu; đính kèm ← KHOẢN CHI; khóa riêng phần photo_no)'
+}
+
+Table "reference_objects" {
+  "ref_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  Note: 'ĐỐI TƯỢNG THAM CHIẾU (hợp U của KHÁCH DU LỊCH, PHƯƠNG ÁN LỊCH TRÌNH, ĐỊA ĐIỂM); ref_id là khóa thay thế'
+}
+
+Table "reference_trip_tags" {
+  "itinerary_id" uuid [not null]
+  "tag" text [not null]
+
+  Indexes {
+    (itinerary_id, tag) [pk, name: "reference_trip_tags_pkey"]
+  }
+  Note: 'CHUYẾN ĐI THAM KHẢO.tags (đa trị)'
+}
+
+Table "reference_trips" {
+  "itinerary_id" uuid [pk, not null]
+  "source_trip_id" uuid [not null, note: 'đăng thành']
+  "author_id" uuid [not null]
+  "description" text
+  "status" reference_trip_status [not null, default: `'public'::public.reference_trip_status`]
+  "published_at" timestamptz [not null, default: `now()`]
+  "unpublished_at" timestamptz
+  "removed_by" uuid [note: 'gỡ vi phạm']
+  "reason_code" text [note: 'gỡ vi phạm; theo FR-99']
+  "note" text [note: 'gỡ vi phạm']
+  "removed_at" timestamptz [note: 'gỡ vi phạm']
+
+  Indexes {
+    source_trip_id [type: btree, unique, name: "reference_trips_one_public_per_trip"]
+  }
+  Note: 'CHUYẾN ĐI THAM KHẢO (lớp con của LỊCH TRÌNH); đăng thành: CHUYẾN ĐI 1 : N; là tác giả: KHÁCH DU LỊCH 1 : N; gỡ vi phạm: BUSINESS ADMIN 1 : N'
+}
+
+Table "review_summaries" {
+  "place_id" uuid [pk, not null]
+  "highlights" text
+  "pros_cons" text
+  "tips" text
+  "review_count" integer
+  "period" text
+  "generated_at" timestamptz [not null]
+  Note: 'TÓM TẮT ĐÁNH GIÁ (thực thể yếu; có ← ĐỊA ĐIỂM, 1 : 1)'
+}
+
+Table "schema_migrations" {
+  "version" bigint [pk, not null]
+  "dirty" boolean [not null]
+}
+
+Table "system_admins" {
+  "user_id" uuid [pk, not null]
+  "seeded_at" timestamptz
+  Note: 'SYSTEM ADMIN'
+}
+
+Table "system_messages" {
+  "message_id" text [pk, not null]
+  "type" system_message_type [not null, note: 'thuộc tính phân biệt của d']
+  Note: 'TIN NHẮN HỆ THỐNG (d: SỰ KIỆN, AI)'
+}
+
+Table "system_requests" {
+  "request_id" uuid [pk, not null, default: `gen_random_uuid()`, note: 'runId của AG-UI']
+  "sender_id" uuid [not null]
+  "conversation_id" text [note: 'threadId của AG-UI']
+  "retry_of_id" uuid [note: 'thử lại: bản gốc 1 : N lần thử lại']
+  "source_message_id" text [unique, note: 'xuất phát từ: 1 : 1']
+  "result_message_id" text [unique, note: 'đăng kết quả: 1 : 1']
+  "visibility" request_visibility [not null]
+  "kind" text [not null]
+  "body" text
+  "input_messages" jsonb [not null, default: `'[]'::jsonb`, note: 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa']
+  "run_context" jsonb [not null, default: `'{}'::jsonb`, note: 'snapshot summary/fold/recent của run; retry dùng lại đúng summary của run gốc']
+  "status" request_status [not null, default: `'processing'::public.request_status`]
+  "result" jsonb
+  "itinerary_id" uuid [note: 'phương án yêu cầu này lập ra']
+  "created_at" timestamptz [not null, default: `now()`]
+  "finished_at" timestamptz
+
+  Indexes {
+    itinerary_id [type: btree, unique, name: "system_requests_one_plan"]
+  }
+  Note: 'YÊU CẦU HỆ THỐNG; gửi: KHÁCH DU LỊCH 1 : N; trong: HỘI THOẠI 1 : N'
+}
+
+Table "terms" {
+  "version" text [pk, not null]
+  "content" text [not null]
+  Note: 'ĐIỀU KHOẢN'
+}
+
+Table "terms_acceptances" {
+  "user_id" uuid [not null]
+  "terms_version" text [not null]
+  "accepted_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, terms_version) [pk, name: "terms_acceptances_pkey"]
+  }
+  Note: 'chấp nhận: KHÁCH DU LỊCH M : N ĐIỀU KHOẢN'
+}
+
+Table "tool_calls" {
+  "message_id" text [not null]
+  "tool_call_id" text [not null, note: 'toolCallId của AG-UI']
+  "tool_name" text [not null]
+  "args" jsonb
+  "result" text [note: 'nội dung ToolMessage']
+  "status" text [not null]
+
+  Indexes {
+    (message_id, tool_call_id) [pk, name: "tool_calls_pkey"]
+  }
+  Note: 'LỆNH GỌI CÔNG CỤ (thực thể yếu; gọi ← TIN NHẮN AI; khóa riêng phần tool_call_id)'
+}
+
+Table "transfers" {
+  "transfer_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "type" transfer_type [not null, note: 'thuộc tính phân biệt của d']
+  "sender_id" uuid [not null, note: 'chuyển']
+  "receiver_id" uuid [not null, note: 'nhận']
+  "amount" bigint [not null]
+  "received_amount" bigint
+  "reference_code" text [unique, not null]
+  "method" transfer_method [not null]
+  "status" transfer_status [not null, default: `'unpaid'::public.transfer_status`]
+  "marked_at" timestamptz
+  "confirmed_at" timestamptz
+
+  Checks {
+    `(amount > 0)` [name: 'transfers_amount_positive']
+    `((received_amount IS NULL) OR (received_amount >= 0))` [name: 'transfers_received_nonneg']
+  }
+  Note: 'KHOẢN CHUYỂN (d: GÓP QUỸ, BÀN GIAO QUỸ, TRẢ NỢ); chuyển, nhận: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "travelers" {
+  "user_id" uuid [pk, not null]
+  "ref_id" uuid [unique, not null, note: 'khóa thay thế của hợp U']
+  "display_name" text [not null]
+  "avatar_url" text
+  "gps_enabled" boolean [not null, default: false, note: 'tracking_settings']
+  "show_hints" boolean [not null, default: true, note: 'tracking_settings']
+  "remind_before_min" integer [note: 'tracking_settings']
+  "radius_m" integer [note: 'tracking_settings']
+  "bank_bin" text [note: 'bank_account']
+  "bank_account_number" text [note: 'bank_account']
+  "bank_account_holder" text [note: 'bank_account']
+  "bank_updated_at" timestamptz [note: 'bank_account.updated_at']
+  "confirm_plan_parameters" boolean [not null, default: true]
+  Note: 'KHÁCH DU LỊCH (lớp con của NGƯỜI DÙNG; thành viên của hợp U: ĐỐI TƯỢNG THAM CHIẾU)'
+}
+
+Table "trips" {
+  "trip_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "group_id" uuid [unique, not null, note: 'tạo']
+  "schedule_id" uuid [unique, note: 'theo lịch']
+  "origin_id" uuid [note: 'bắt đầu từ']
+  "name" text [not null]
+  "description" text
+  "status" trip_status [not null, default: `'planning'::public.trip_status`]
+  "created_at" timestamptz [not null, default: `now()`]
+  "start_date" date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
+  "end_date" date [note: 'khoảng thời gian của chuyến đi; phương án đặt giờ vào các ngày này']
+  "confirmed_at" timestamptz
+  "started_at" timestamptz
+  "ended_at" timestamptz
+  "archived_at" timestamptz
+  Note: 'CHUYẾN ĐI; tạo: 1 : 1 NHÓM; theo lịch: 1 : 1 PHƯƠNG ÁN; bắt đầu từ: CHUYẾN ĐI THAM KHẢO 1 : N'
+}
+
+Table "used_refresh_tokens" {
+  "refresh_token_hash" text [pk, not null]
+  "session_id" uuid [not null]
+  "rotated_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    session_id [type: btree, name: "used_refresh_tokens_session_idx"]
+  }
+}
+
+Table "users" {
+  "user_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "email" text [not null, note: 'duy nhất không phân biệt hoa thường (users_email_lower_unique, extras.sql)']
+  "password_hash" text
+  "phone" text
+  "type" user_type [not null, note: 'thuộc tính phân biệt của d']
+  "is_locked" boolean [not null, default: false]
+  "email_verified_at" timestamptz
+  "google_sub" text [unique, note: 'mã định danh Google (claim sub)']
+  "google_linked_at" timestamptz
+  "created_at" timestamptz [not null, default: `now()`]
+  "credential_version" integer [not null, default: 0]
+
+  Checks {
+    `((password_hash IS NOT NULL) OR (google_sub IS NOT NULL))` [name: 'users_has_credential']
+  }
+
+  Indexes {
+    `lower(email)` [type: btree, unique, name: "users_email_lower_unique"]
+  }
+  Note: 'NGƯỜI DÙNG (lớp cha, chuyên biệt hóa d: KHÁCH DU LỊCH, ADMIN)'
+}
+
+Table "votes" {
+  "user_id" uuid [not null]
+  "poll_id" uuid [not null]
+  "option_no" integer [not null]
+  "voted_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, poll_id, option_no) [pk, name: "votes_pkey"]
+    (poll_id, option_no) [type: btree, name: "votes_poll_id_option_no_idx"]
+  }
+  Note: 'bỏ phiếu: KHÁCH DU LỊCH M : N LỰA CHỌN'
+}
+
+Ref "adjustments_applied_by_fkey":"travelers"."user_id" ?<? "adjustments"."applied_by"
+
+Ref "adjustments_plan_id_fkey":"itinerary_plans"."itinerary_id" <? "adjustments"."plan_id"
+
+Ref "adjustments_trip_id_fkey":"trips"."trip_id" <? "adjustments"."trip_id"
+
+Ref "admins_created_by_fkey":"system_admins"."user_id" ?<? "admins"."created_by"
+
+Ref "admins_user_id_fkey":"users"."user_id" <? "admins"."user_id"
+
+Ref "ai_messages_message_id_fkey":"system_messages"."message_id" <? "ai_messages"."message_id"
+
+Ref "attachments_message_id_fkey":"member_messages"."message_id" <? "attachments"."message_id"
+
+Ref "audit_logs_user_id_fkey":"users"."user_id" ?<? "audit_logs"."user_id"
+
+Ref "business_admins_user_id_fkey":"admins"."user_id" <? "business_admins"."user_id"
+
+Ref "context_summaries_conversation_id_fkey":"conversations"."conversation_id" <? "context_summaries"."conversation_id"
+
+Ref "context_summaries_last_folded_request_id_fkey":"system_requests"."request_id" <? "context_summaries"."last_folded_request_id"
+
+Ref "context_summaries_sender_id_fkey":"travelers"."user_id" <? "context_summaries"."sender_id"
+
+Ref "conversations_group_id_fkey":"groups"."group_id" <? "conversations"."group_id"
+
+Ref "debt_repayments_debt_id_fkey":"debts"."debt_id" <? "debt_repayments"."debt_id"
+
+Ref "debt_repayments_transfer_id_fkey":"transfers"."transfer_id" <? "debt_repayments"."transfer_id"
+
+Ref "debts_creditor_id_fkey":"travelers"."user_id" <? "debts"."creditor_id"
+
+Ref "debts_debtor_id_fkey":"travelers"."user_id" <? "debts"."debtor_id"
+
+Ref "debts_ledger_id_fkey":"ledgers"."ledger_id" <? "debts"."ledger_id"
+
+Ref "event_messages_message_id_fkey":"system_messages"."message_id" <? "event_messages"."message_id"
+
+Ref "expense_history_actor_id_fkey":"travelers"."user_id" <? "expense_history"."actor_id"
+
+Ref "expense_history_expense_id_fkey":"expenses"."expense_id" <? "expense_history"."expense_id"
+
+Ref "expense_item_assignees_expense_id_item_no_fkey":"expense_items".("expense_id", "item_no") <? "expense_item_assignees".("expense_id", "item_no")
+
+Ref "expense_item_assignees_user_id_fkey":"travelers"."user_id" <? "expense_item_assignees"."user_id"
+
+Ref "expense_items_expense_id_fkey":"itemized_expenses"."expense_id" <? "expense_items"."expense_id"
+
+Ref "expense_payers_expense_id_fkey":"expenses"."expense_id" <? "expense_payers"."expense_id"
+
+Ref "expense_payers_user_id_fkey":"travelers"."user_id" <? "expense_payers"."user_id"
+
+Ref "expense_shares_expense_id_fkey":"expenses"."expense_id" <? "expense_shares"."expense_id"
+
+Ref "expense_shares_user_id_fkey":"travelers"."user_id" <? "expense_shares"."user_id"
+
+Ref "expenses_fund_id_fkey":"funds"."fund_id" ?<? "expenses"."fund_id"
+
+Ref "expenses_ledger_id_fkey":"ledgers"."ledger_id" <? "expenses"."ledger_id"
+
+Ref "expenses_place_id_fkey":"places"."place_id" ?<? "expenses"."place_id"
+
+Ref "expenses_recorder_id_fkey":"travelers"."user_id" <? "expenses"."recorder_id"
+
+Ref "friendships_addressee_id_fkey":"travelers"."user_id" <? "friendships"."addressee_id"
+
+Ref "friendships_requester_id_fkey":"travelers"."user_id" <? "friendships"."requester_id"
+
+Ref "fund_contributions_fund_id_fkey":"funds"."fund_id" <? "fund_contributions"."fund_id"
+
+Ref "fund_contributions_transfer_id_fkey":"transfers"."transfer_id" <? "fund_contributions"."transfer_id"
+
+Ref "fund_custom_contributions_fund_id_fkey":"funds"."fund_id" <? "fund_custom_contributions"."fund_id"
+
+Ref "fund_custom_contributions_user_id_fkey":"travelers"."user_id" <? "fund_custom_contributions"."user_id"
+
+Ref "fund_handovers_fund_id_fkey":"funds"."fund_id" <? "fund_handovers"."fund_id"
+
+Ref "fund_handovers_transfer_id_fkey":"transfers"."transfer_id" <? "fund_handovers"."transfer_id"
+
+Ref "funds_holder_id_fkey":"travelers"."user_id" <? "funds"."holder_id"
+
+Ref "funds_ledger_id_fkey":"ledgers"."ledger_id" <? "funds"."ledger_id"
+
+Ref "group_members_group_id_fkey":"groups"."group_id" <? "group_members"."group_id"
+
+Ref "group_members_user_id_fkey":"travelers"."user_id" <? "group_members"."user_id"
+
+Ref "invitation_recipients_invite_id_fkey":"invitations"."invite_id" <? "invitation_recipients"."invite_id"
+
+Ref "invitation_recipients_user_id_fkey":"travelers"."user_id" <? "invitation_recipients"."user_id"
+
+Ref "invitations_group_id_fkey":"groups"."group_id" <? "invitations"."group_id"
+
+Ref "invitations_sender_id_fkey":"travelers"."user_id" <? "invitations"."sender_id"
+
+Ref "itemized_expenses_expense_id_fkey":"expenses"."expense_id" <? "itemized_expenses"."expense_id"
+
+Ref "itinerary_items_itinerary_id_fkey":"itineraries"."itinerary_id" <? "itinerary_items"."itinerary_id"
+
+Ref "itinerary_items_place_id_fkey":"places"."place_id" <? "itinerary_items"."place_id"
+
+Ref "itinerary_plans_itinerary_id_fkey":"itineraries"."itinerary_id" <? "itinerary_plans"."itinerary_id"
+
+Ref "itinerary_plans_kept_by_fkey":"travelers"."user_id" ?<? "itinerary_plans"."kept_by"
+
+Ref "itinerary_plans_ref_id_fkey":"reference_objects"."ref_id" <? "itinerary_plans"."ref_id"
+
+Ref "itinerary_plans_request_id_fkey":"system_requests"."request_id" ?<? "itinerary_plans"."request_id"
+
+Ref "itinerary_plans_trip_id_fkey":"trips"."trip_id" <? "itinerary_plans"."trip_id"
+
+Ref "ledgers_trip_id_fkey":"trips"."trip_id" <? "ledgers"."trip_id"
+
+Ref "login_sessions_user_id_fkey":"users"."user_id" <? "login_sessions"."user_id"
+
+Ref "member_messages_author_id_fkey":"travelers"."user_id" <? "member_messages"."author_id"
+
+Ref "member_messages_message_id_fkey":"messages"."message_id" <? "member_messages"."message_id"
+
+Ref "message_references_message_id_fkey":"messages"."message_id" <? "message_references"."message_id"
+
+Ref "message_references_ref_id_fkey":"reference_objects"."ref_id" <? "message_references"."ref_id"
+
+Ref "messages_conversation_id_fkey":"conversations"."conversation_id" <? "messages"."conversation_id"
+
+Ref "messages_reply_to_id_fkey":"messages"."message_id" ?<? "messages"."reply_to_id"
+
+Ref "notifications_user_id_fkey":"users"."user_id" <? "notifications"."user_id"
+
+Ref "personal_requirement_activities_user_id_trip_id_fkey":"personal_requirements".("user_id", "trip_id") <? "personal_requirement_activities".("user_id", "trip_id")
+
+Ref "personal_requirement_avoid_items_user_id_trip_id_fkey":"personal_requirements".("user_id", "trip_id") <? "personal_requirement_avoid_items".("user_id", "trip_id")
+
+Ref "personal_requirement_date_ranges_user_id_trip_id_fkey":"personal_requirements".("user_id", "trip_id") <? "personal_requirement_date_ranges".("user_id", "trip_id")
+
+Ref "personal_requirement_place_types_user_id_trip_id_fkey":"personal_requirements".("user_id", "trip_id") <? "personal_requirement_place_types".("user_id", "trip_id")
+
+Ref "personal_requirement_places_place_id_fkey":"places"."place_id" <? "personal_requirement_places"."place_id"
+
+Ref "personal_requirement_places_user_id_trip_id_fkey":"personal_requirements".("user_id", "trip_id") <? "personal_requirement_places".("user_id", "trip_id")
+
+Ref "personal_requirement_shared_fields_user_id_trip_id_fkey":"personal_requirements".("user_id", "trip_id") <? "personal_requirement_shared_fields".("user_id", "trip_id")
+
+Ref "personal_requirements_trip_id_fkey":"trips"."trip_id" <? "personal_requirements"."trip_id"
+
+Ref "personal_requirements_user_id_fkey":"travelers"."user_id" <? "personal_requirements"."user_id"
+
+Ref "place_cover_photos_place_id_fkey":"places"."place_id" <? "place_cover_photos"."place_id"
+
+Ref "place_proposal_cover_photos_proposal_id_fkey":"place_proposals"."proposal_id" <? "place_proposal_cover_photos"."proposal_id"
+
+Ref "place_proposals_place_id_fkey":"places"."place_id" ?<? "place_proposals"."place_id"
+
+Ref "place_proposals_proposer_id_fkey":"travelers"."user_id" <? "place_proposals"."proposer_id"
+
+Ref "place_proposals_reviewer_id_fkey":"business_admins"."user_id" ?<? "place_proposals"."reviewer_id"
+
+Ref "place_revisions_editor_id_fkey":"business_admins"."user_id" ?<? "place_revisions"."editor_id"
+
+Ref "place_revisions_place_id_fkey":"places"."place_id" <? "place_revisions"."place_id"
+
+Ref "place_sources_place_id_fkey":"places"."place_id" <? "place_sources"."place_id"
+
+Ref "places_ref_id_fkey":"reference_objects"."ref_id" <? "places"."ref_id"
+
+Ref "poll_option_references_poll_id_option_no_fkey":"poll_options".("poll_id", "option_no") <? "poll_option_references".("poll_id", "option_no")
+
+Ref "poll_option_references_ref_id_fkey":"reference_objects"."ref_id" <? "poll_option_references"."ref_id"
+
+Ref "poll_options_added_by_fkey":"travelers"."user_id" ?<? "poll_options"."added_by"
+
+Ref "poll_options_poll_id_fkey":"polls"."poll_id" <? "poll_options"."poll_id"
+
+Ref "poll_references_poll_id_fkey":"polls"."poll_id" <? "poll_references"."poll_id"
+
+Ref "poll_references_ref_id_fkey":"reference_objects"."ref_id" <? "poll_references"."ref_id"
+
+Ref "polls_conversation_id_fkey":"conversations"."conversation_id" <? "polls"."conversation_id"
+
+Ref "polls_creator_id_fkey":"travelers"."user_id" <? "polls"."creator_id"
+
+Ref "preference_activities_user_id_fkey":"preference_profiles"."user_id" <? "preference_activities"."user_id"
+
+Ref "preference_avoid_items_user_id_fkey":"preference_profiles"."user_id" <? "preference_avoid_items"."user_id"
+
+Ref "preference_place_types_user_id_fkey":"preference_profiles"."user_id" <? "preference_place_types"."user_id"
+
+Ref "preference_profiles_user_id_fkey":"travelers"."user_id" <? "preference_profiles"."user_id"
+
+Ref "receipt_photos_expense_id_fkey":"expenses"."expense_id" <? "receipt_photos"."expense_id"
+
+Ref "reference_trip_tags_itinerary_id_fkey":"reference_trips"."itinerary_id" <? "reference_trip_tags"."itinerary_id"
+
+Ref "reference_trips_author_id_fkey":"travelers"."user_id" <? "reference_trips"."author_id"
+
+Ref "reference_trips_itinerary_id_fkey":"itineraries"."itinerary_id" <? "reference_trips"."itinerary_id"
+
+Ref "reference_trips_removed_by_fkey":"business_admins"."user_id" ?<? "reference_trips"."removed_by"
+
+Ref "reference_trips_source_trip_id_fkey":"trips"."trip_id" <? "reference_trips"."source_trip_id"
+
+Ref "review_summaries_place_id_fkey":"places"."place_id" <? "review_summaries"."place_id"
+
+Ref "system_admins_user_id_fkey":"admins"."user_id" <? "system_admins"."user_id"
+
+Ref "system_messages_message_id_fkey":"messages"."message_id" <? "system_messages"."message_id"
+
+Ref "system_requests_conversation_id_fkey":"conversations"."conversation_id" ?<? "system_requests"."conversation_id"
+
+Ref "system_requests_itinerary_id_fkey":"itinerary_plans"."itinerary_id" ?<? "system_requests"."itinerary_id"
+
+Ref "system_requests_result_message_id_fkey":"system_messages"."message_id" ?<? "system_requests"."result_message_id"
+
+Ref "system_requests_retry_of_id_fkey":"system_requests"."request_id" ?<? "system_requests"."retry_of_id"
+
+Ref "system_requests_sender_id_fkey":"travelers"."user_id" <? "system_requests"."sender_id"
+
+Ref "system_requests_source_message_id_fkey":"member_messages"."message_id" ?<? "system_requests"."source_message_id"
+
+Ref "terms_acceptances_terms_version_fkey":"terms"."version" <? "terms_acceptances"."terms_version"
+
+Ref "terms_acceptances_user_id_fkey":"travelers"."user_id" <? "terms_acceptances"."user_id"
+
+Ref "tool_calls_message_id_fkey":"ai_messages"."message_id" <? "tool_calls"."message_id"
+
+Ref "transfers_receiver_id_fkey":"travelers"."user_id" <? "transfers"."receiver_id"
+
+Ref "transfers_sender_id_fkey":"travelers"."user_id" <? "transfers"."sender_id"
+
+Ref "travelers_ref_id_fkey":"reference_objects"."ref_id" <? "travelers"."ref_id"
+
+Ref "travelers_user_id_fkey":"users"."user_id" <? "travelers"."user_id"
+
+Ref "trips_group_id_fkey":"groups"."group_id" <? "trips"."group_id"
+
+Ref "trips_origin_id_fkey":"reference_trips"."itinerary_id" ?<? "trips"."origin_id"
+
+Ref "trips_schedule_id_fkey":"itinerary_plans"."itinerary_id" ?<? "trips"."schedule_id"
+
+Ref "used_refresh_tokens_session_id_fkey":"login_sessions"."session_id" <? "used_refresh_tokens"."session_id" [delete: cascade]
+
+Ref "votes_poll_id_option_no_fkey":"poll_options".("poll_id", "option_no") <? "votes".("poll_id", "option_no")
+
+Ref "votes_user_id_fkey":"travelers"."user_id" <? "votes"."user_id"
