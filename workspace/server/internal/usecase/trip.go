@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -15,6 +16,9 @@ type TripUsecase interface {
 	CreateTrip(ctx context.Context, in *CreateTripInput) (*TripOutput, error)
 	GetTrip(ctx context.Context, in *GetTripInput) (*TripDetailOutput, error)
 	AddMember(ctx context.Context, in *AddMemberInput) (*AddMemberOutput, error)
+	QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error)
+	ListTrips(ctx context.Context, in *ListTripsInput) (*ListTripsOutput, error)
+	EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error)
 }
 
 type (
@@ -22,6 +26,36 @@ type (
 		CreatorID   string
 		Name        string
 		Description string
+		StartDate   string
+		EndDate     string
+		// InviteeIDs are the people picked in the form (UC-05-0002 3.1, 3.2).
+		InviteeIDs []string
+	}
+
+	QuickCreateTripInput struct {
+		CreatorID    string
+		Prompt       string
+		CreateAnyway bool
+	}
+
+	// QuickCreateTripOutput holds the new trip, or the one whose name the prompt matched.
+	QuickCreateTripOutput struct {
+		Trip     model.Trip
+		Existing bool
+	}
+
+	ListTripsInput struct {
+		UserID  string
+		State   string
+		Keyword string
+	}
+
+	ListTripsOutput struct{ Trips []model.TripSummary }
+
+	// TripActionInput names the caller and the chuyến đi a command acts on.
+	TripActionInput struct {
+		UserID string
+		TripID string
 	}
 
 	GetTripInput struct {
@@ -41,6 +75,8 @@ type (
 	TripOutput struct {
 		Trip    model.Trip
 		Members []model.Member
+		// Invitations is nil when the form picked nobody.
+		Invitations *model.InviteResult
 	}
 
 	TripDetailOutput struct {
@@ -55,32 +91,139 @@ type (
 )
 
 type tripUsecase struct {
-	trips   service.TripService
-	members service.MemberService
-	users   service.UserService
-	chat    service.ChatService
+	trips         service.TripService
+	members       service.MemberService
+	users         service.UserService
+	chat          service.ChatService
+	invites       service.InviteService
+	notifications service.NotificationService
 }
 
-func NewTripUsecase(trips service.TripService, members service.MemberService, users service.UserService, chat service.ChatService) TripUsecase {
-	return &tripUsecase{trips: trips, members: members, users: users, chat: chat}
+func NewTripUsecase(trips service.TripService, members service.MemberService, users service.UserService, chat service.ChatService,
+	invites service.InviteService, notifications service.NotificationService) TripUsecase {
+	return &tripUsecase{trips: trips, members: members, users: users, chat: chat, invites: invites, notifications: notifications}
 }
 
-// CreateTrip validates first, then creates the group's Matrix room, then stores the trip with
-// its creator as Trưởng nhóm: a nhóm never exists without its chuyến đi.
+// CreateTrip (UC-05-0002) validates first, then creates the group's Matrix room, then stores the
+// trip with its creator as Trưởng nhóm: a nhóm never exists without its chuyến đi.
 func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*TripOutput, error) {
 	draft, err := model.NewTripDraft(in.Name, in.Description)
 	if err != nil {
 		return nil, err
 	}
+	draft, err = draft.WithDates(in.StartDate, in.EndDate)
+	if err != nil {
+		return nil, err
+	}
+	var invitees []model.Person
+	if len(in.InviteeIDs) > 0 {
+		// Checked before anything is written, so a bad pick leaves no half-made trip.
+		invitees, err = u.invites.Invitees(ctx, in.CreatorID, in.InviteeIDs)
+		if err != nil {
+			return nil, inviteeFieldsAs(err, "invitee_ids")
+		}
+	}
+	trip, err := u.create(ctx, draft, in.CreatorID)
+	if err != nil {
+		return nil, err
+	}
+	out := &TripOutput{Trip: trip}
+	if len(invitees) > 0 {
+		result, err := u.invites.Invite(ctx, trip.GroupID, in.CreatorID, invitees)
+		if err != nil {
+			// The trip exists; the creator can invite again from its screen.
+			logSideEffect(ctx, err, "invite from the create form")
+		} else {
+			notifyInvited(ctx, u.notifications, trip.Name, result)
+			out.Invitations = &result
+		}
+	}
+	return out, nil
+}
+
+func (u *tripUsecase) create(ctx context.Context, draft model.TripDraft, creatorID string) (model.Trip, error) {
 	roomID, err := u.chat.CreateRoom(ctx, draft.Name)
 	if err != nil {
-		return nil, fmt.Errorf("create chat room: %w", err)
+		return model.Trip{}, fmt.Errorf("create chat room: %w", err)
 	}
-	trip, err := u.trips.Create(ctx, draft, in.CreatorID, roomID)
+	trip, err := u.trips.Create(ctx, draft, creatorID, roomID)
 	if err != nil {
-		return nil, fmt.Errorf("store trip: %w", err)
+		return model.Trip{}, fmt.Errorf("store trip: %w", err)
 	}
-	return &TripOutput{Trip: trip}, nil
+	return trip, nil
+}
+
+// QuickCreateTrip (UC-05-0001) names a trip after what was typed. The client then sends the same
+// text as the first system request, which runs as UC-05-0007.
+func (u *tripUsecase) QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error) {
+	prompt := strings.TrimSpace(in.Prompt)
+	if prompt == "" {
+		return nil, model.InvalidFields{"prompt": model.RuleRequired}
+	}
+	if !in.CreateAnyway {
+		mine, err := u.trips.List(ctx, in.CreatorID, "", "")
+		if err != nil {
+			return nil, err
+		}
+		for _, trip := range mine {
+			if trip.ArchivedAt == nil && strings.EqualFold(trip.Name, prompt) {
+				return &QuickCreateTripOutput{Trip: trip.Trip, Existing: true}, nil
+			}
+		}
+	}
+	name, _, _ := strings.Cut(prompt, "\n")
+	if runes := []rune(name); len(runes) > model.MaxTripNameLen {
+		name = string(runes[:model.MaxTripNameLen])
+	}
+	draft, err := model.NewTripDraft(name, "")
+	if err != nil {
+		return nil, err
+	}
+	trip, err := u.create(ctx, draft, in.CreatorID)
+	if err != nil {
+		return nil, err
+	}
+	return &QuickCreateTripOutput{Trip: trip}, nil
+}
+
+// ListTrips (UC-05-0003) lists only the trips the caller belongs to now.
+func (u *tripUsecase) ListTrips(ctx context.Context, in *ListTripsInput) (*ListTripsOutput, error) {
+	state, err := model.ParseTripState(in.State)
+	if err != nil {
+		return nil, err
+	}
+	trips, err := u.trips.List(ctx, in.UserID, state, strings.TrimSpace(in.Keyword))
+	if err != nil {
+		return nil, err
+	}
+	return &ListTripsOutput{Trips: trips}, nil
+}
+
+// EndTrip closes a chuyến đi in any state (kết thúc chuyến đi); every member is told.
+func (u *tripUsecase) EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error) {
+	trip, role, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if role != model.MemberLeader {
+		return nil, model.ErrForbidden
+	}
+	if err := u.trips.End(ctx, trip.ID); err != nil {
+		return nil, err
+	}
+	logSideEffect(ctx, u.chat.RoomClosed(ctx, trip.ConversationID), "close chat room")
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	recipients := make([]string, 0, len(members))
+	for _, member := range members {
+		recipients = append(recipients, member.UserID)
+	}
+	notify(ctx, u.notifications, recipients, model.NotificationEventTripEnded,
+		"Chuyến đi đã kết thúc", "Chuyến đi “"+trip.Name+"” đã kết thúc.", tripLink(trip.ID))
+	trip.Status = model.TripEnded
+	return &TripDetailOutput{Trip: trip, Members: members, Role: role}, nil
 }
 
 // GetTrip lets a member see the trip with its nhóm; a non-member gets TRIP_NOT_FOUND,
@@ -135,6 +278,7 @@ func (u *tripUsecase) AddMember(ctx context.Context, in *AddMemberInput) (*AddMe
 	if err != nil {
 		return nil, err
 	}
+	logSideEffect(ctx, u.chat.MemberJoined(ctx, trip.ConversationID, userID), "join chat room")
 	return &AddMemberOutput{Member: member}, nil
 }
 

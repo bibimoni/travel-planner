@@ -21,7 +21,10 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
-type mockTripUsecase struct{ mock.Mock }
+type mockTripUsecase struct {
+	mock.Mock
+	usecase.TripUsecase
+}
 
 func (m *mockTripUsecase) CreateTrip(ctx context.Context, in *usecase.CreateTripInput) (*usecase.TripOutput, error) {
 	args := m.Called(ctx, in)
@@ -80,7 +83,7 @@ func TestCreateTrip_Created(t *testing.T) {
 
 	assert.Equal(t, http.StatusCreated, status)
 	assert.True(t, env.Success)
-	assert.JSONEq(t, `{"id":"t1","group_id":"","conversation_id":"!r:x","name":"Đà Lạt","status":"planning","created_at":"0001-01-01T00:00:00Z"}`, string(env.Data))
+	assert.JSONEq(t, `{"id":"t1","group_id":"","conversation_id":"!r:x","name":"Đà Lạt","status":"planning","created_at":"0001-01-01T00:00:00Z","archived":false,"revision":"`+model.Trip{Name: "Đà Lạt"}.Revision()+`"}`, string(env.Data))
 	uc.AssertExpectations(t)
 }
 

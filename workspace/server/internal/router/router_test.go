@@ -85,7 +85,7 @@ func (stubUsers) SaveSettings(context.Context, *usecase.SettingsInput) (*usecase
 	return &usecase.SettingsOutput{}, nil
 }
 
-type stubTrips struct{}
+type stubTrips struct{ usecase.TripUsecase }
 
 func (stubTrips) CreateTrip(context.Context, *usecase.CreateTripInput) (*usecase.TripOutput, error) {
 	return nil, nil

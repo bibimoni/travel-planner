@@ -35,6 +35,8 @@ type Config struct {
 	Database      Database      `koanf:"database"`
 	Redis         Redis         `koanf:"redis"`
 	Matrix        Matrix        `koanf:"matrix"`
+	Groups        Groups        `koanf:"groups"`
+	Invites       Invites       `koanf:"invites"`
 	Users         Users         `koanf:"users"`
 	Auth          Auth          `koanf:"auth"`
 	RateLimit     RateLimit     `koanf:"rate_limit"`
@@ -75,6 +77,15 @@ type Redis struct {
 
 type Matrix struct {
 	ServerName string `koanf:"server_name"`
+}
+
+type Groups struct {
+	MaxMembers int `koanf:"max_members"`
+}
+
+type Invites struct {
+	DirectTTL time.Duration `koanf:"direct_ttl"`
+	LinkTTL   time.Duration `koanf:"link_ttl"`
 }
 
 type Users struct {
@@ -421,6 +432,7 @@ func (c Config) validate() error {
 	for name, value := range map[string]int{
 		"server.port":                            c.Server.Port,
 		"users.search_result_limit":              c.Users.SearchResultLimit,
+		"groups.max_members":                     c.Groups.MaxMembers,
 		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
 		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
 		"auth.password_reset_queue.max_attempts": c.Auth.PasswordResetQueue.MaxAttempts,
@@ -474,6 +486,8 @@ func (c Config) validate() error {
 		"storage.startup_timeout":                      c.Storage.StartupTimeout,
 		"storage.retry_interval":                       c.Storage.RetryInterval,
 		"smtp.dial_timeout":                            c.SMTP.DialTimeout,
+		"invites.direct_ttl":                           c.Invites.DirectTTL,
+		"invites.link_ttl":                             c.Invites.LinkTTL,
 		"smtp.io_timeout":                              c.SMTP.IOTimeout,
 		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
 		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,

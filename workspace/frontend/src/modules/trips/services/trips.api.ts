@@ -24,25 +24,27 @@ type WireTrip = {
   id: string;
   name: string;
   status: string;
+  endDate?: string;
   createdAt: string;
+  startDate?: string;
   description?: string;
 };
 
 const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   id: trip.id,
   location: '',
-  endDate: null,
   coverUrl: null,
   name: trip.name,
   archived: false,
-  startDate: null,
   myRole: 'leader',
   hasUnread: false,
   keptPlanCount: 0,
   confirmedCount: 0,
   myDeclaration: 'none',
   members: me ? [me] : [],
+  endDate: trip.endDate ?? null,
   lastActivityAt: trip.createdAt,
+  startDate: trip.startDate ?? null,
   description: trip.description ?? '',
   status: (trip.status === 'in_progress'
     ? 'ongoing'
@@ -58,16 +60,24 @@ export const tripsApi = {
     api.getPage<TripSummary>(ENDPOINTS.TRIPS.LIST, { params }),
   update: (tripId: string, input: TripInfoInput) =>
     api.patch<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId), input),
-  /** Gin stores the name and description; dates, cover and invitees are not saved yet. */
-  create: async ({ name, description }: CreateTripInput) =>
-    toTrip(
-      await api.post<WireTrip>(ENDPOINTS.TRIPS.LIST, { name, description })
-    ),
   /** UUIDs come from Gin; other ids are demo trips that only exist in the mocks. */
   get: async (tripId: string) =>
     UUID.test(tripId)
       ? toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
       : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
+  /** Gin stores the name, description, dates and invitees; the cover is not saved yet. */
+  create: async (input: CreateTripInput) => {
+    const { name, endDate, startDate, inviteeIds, description } = input;
+    return toTrip(
+      await api.post<WireTrip>(ENDPOINTS.TRIPS.LIST, {
+        name,
+        inviteeIds,
+        description,
+        endDate: endDate || null,
+        startDate: startDate || null,
+      })
+    );
+  },
 
   members: (tripId: string) =>
     api.get<TripMember[]>(ENDPOINTS.TRIPS.MEMBERS(tripId)),
