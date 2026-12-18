@@ -1,0 +1,260 @@
+\subsubsection{Hiện thực hệ thống AI}
+\label{sec:hien-thuc-tro-ly-ai}
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
+
+Backend và bộ giải ở Mục~\ref{sec:thiet-ke-mo-hinh-ai} được hiện thực lần lượt bằng Gin API và Rust worker. Mỗi yêu cầu hệ thống của thành viên tạo một \emph{lần chạy} (run): từ lúc bộ điều phối nhận yêu cầu đến khi trợ lý trả lời xong hoặc dừng để chờ biểu mẫu. Câu trả lời cho một biểu mẫu tạo lần chạy mới trên cùng yêu cầu.
+
+\subsubsubsection{Tiếp nhận và thực thi yêu cầu hệ thống}
+Gin API kiểm tra quyền truy cập chuyến đi, dựng ngữ cảnh và đưa lần chạy vào hàng đợi Redis. Bộ điều phối nhận lần chạy theo cơ chế ở Mục~\ref{sec:harness-luot-chay}: mỗi lần hỏi Gin API được giữ mở tối đa 25 giây, lần hỏi trống được lặp lại sau 1 giây, và một tiến trình bộ điều phối chạy song song tối đa 10 lần chạy. Lần chạy nhận được gồm ngữ cảnh, token riêng của lần chạy và hạn chót. Với mỗi lần chạy, bộ điều phối khởi động một tiến trình Pi 1.10.0 riêng ở chế độ RPC, không lưu phiên và không nạp công cụ dựng sẵn của Pi; tiến trình này kết thúc cùng lần chạy. Trong lúc chạy, bộ điều phối hỏi trạng thái lần chạy mỗi giây để dừng khi thành viên hủy yêu cầu.
+
+Tên mô hình, các prompt, skill và giới hạn ở Bảng~\ref{tab:hien-thuc-gioi-han-ai} đều được nạp từ tệp cấu hình. Cách bộ điều phối ghép các tệp này thành một agent được trình bày ở Phụ lục~\ref{app:prompt-ai}. Môi trường phát triển nối Pi tới một máy chủ mô hình tương thích OpenAI qua tệp khai báo mô hình; đổi sang OpenRouter theo Mục~\ref{sec:quyet-dinh-mo-hinh} chỉ cần đổi tệp này.
+
+Gin API ước lượng token theo cùng cách với Pi: số đơn vị mã UTF-16 chia cho 4, làm tròn lên. Theo cách này, phần ngữ cảnh cố định gồm prompt hệ thống, hai skill và định nghĩa ba công cụ chiếm khoảng 5\,200 token, còn một phương án 7 ngày chiếm khoảng 2\,800 đến 3\,700 token. Khi khởi động, Gin API kiểm tra thứ tự tăng dần của phần lịch sử giữ nguyên, ngưỡng tóm tắt và giới hạn ngữ cảnh đầu vào, kiểm tra giới hạn đầu vào vừa cửa sổ ngữ cảnh của từng mô hình đã khai báo, và kiểm tra ngân sách token mỗi lần chạy. Số liệu đo và căn cứ chọn từng giới hạn nằm ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
+
+\subsubsubsection{Chuyển sự kiện AG-UI và truyền phản hồi qua SSE}
+\label{sec:hien-thuc-agui-sse}
+Bộ điều phối chuyển sự kiện RPC của Pi thành đối tượng AG-UI theo các kiểu của \texttt{@ag-ui/core} (Bảng~\ref{tab:hien-thuc-su-kien-agui}). Các sự kiện được gửi theo lô JSON về Gin API kèm token của lần chạy, giữ nguyên thứ tự phát sinh.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các nhóm sự kiện AG-UI trong một lần chạy}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.4cm}|P{5.0cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhóm} & \textbf{Giá trị của \texttt{type}} & \textbf{Dữ liệu và cách sử dụng} \\
+        \hline
+        Lần chạy & \texttt{RUN\_STARTED}, \texttt{RUN\_FINISHED}, \texttt{RUN\_ERROR} & Báo bắt đầu, hoàn tất hoặc lỗi để giao diện cập nhật trạng thái yêu cầu. Lần chạy dừng để chờ biểu mẫu kết thúc bằng \texttt{RUN\_FINISHED}, không phải lỗi. \\
+        \hline
+        Bước suy luận & \texttt{STEP\_STARTED}, \texttt{STEP\_FINISHED} & Đánh dấu mỗi lần mô hình suy luận (\texttt{thinking:<số thứ tự>}) để giao diện hiện trạng thái đang xử lý. \\
+        \hline
+        Nội dung trả lời & \texttt{TEXT\_MESSAGE\_START}, \texttt{TEXT\_MESSAGE\_CONTENT}, \texttt{TEXT\_MESSAGE\_END} & Giao diện ghép các đoạn \texttt{delta} theo \texttt{messageId} để hiển thị câu trả lời khi đang sinh. \\
+        \hline
+        Gọi công cụ & \texttt{TOOL\_CALL\_START}, \texttt{TOOL\_CALL\_ARGS}, \texttt{TOOL\_CALL\_END}, \texttt{TOOL\_CALL\_RESULT} & Dùng chung \texttt{toolCallId} để liên kết tên công cụ, tham số và kết quả. Kết quả \texttt{ask\_user} mang \texttt{status: "pending"}; kết quả \texttt{suggest\_itinerary} có thể mang \texttt{form}. Cả hai làm lần chạy dừng để chờ thành viên. \\
+        \hline
+    \end{tabularx}
+    \label{tab:hien-thuc-su-kien-agui}
+\end{table}
+\FloatBarrier
+
+Gin API ghi sự kiện vào nhật ký của lần chạy trong Redis và dùng Redis pub/sub để chuyển đến tiến trình đang giữ kết nối với giao diện (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Mỗi sự kiện được gửi thành một khung SSE tên \texttt{message}, mang đối tượng JSON trong trường \texttt{data}. Khi lần chạy kết thúc, Gin API lưu lời gọi công cụ và câu hỏi đang chờ vào PostgreSQL; giao diện dựng biểu mẫu từ bản ghi đã lưu này, không từ luồng sự kiện. Giao diện web dùng \texttt{HttpAgent} của \texttt{@ag-ui/client} để đọc luồng, ví dụ:
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+event: message
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"answer","delta":"2 ngày."}
+
+\end{lstlisting}
+
+\subsubsubsection{Công cụ của Harness}
+\label{sec:cong-cu-harness}
+
+Trong Harness, công cụ (\emph{tool}) là một chức năng được cung cấp cho mô hình để thực hiện một tác vụ cụ thể trong hệ thống. Mỗi công cụ có mục đích, dữ liệu đầu vào và kết quả xác định. Công cụ giúp mô hình thu thập thông tin còn thiếu, tra cứu nội dung có nguồn và yêu cầu hệ thống thực hiện nghiệp vụ, thay vì tự suy đoán hoặc tự tạo kết quả. HarmoTrek hiện thực ba công cụ sau:
+
+\begin{itemize}
+    \item \textbf{\texttt{suggest\_itinerary}:} Tiếp nhận các thông tin lập lịch như thời gian, ngân sách và địa điểm mong muốn. Công cụ hỗ trợ kiểm tra dữ liệu, thu thập thông tin còn thiếu và lấy các phương án lịch trình do hệ thống tạo. Kết quả cũng cho biết khi yêu cầu chưa thể đáp ứng và các cách nới ràng buộc nếu có.
+    \item \textbf{\texttt{ask\_user}:} Thu thập câu trả lời của thành viên thông qua biểu mẫu. Công cụ được dùng khi cần làm rõ yêu cầu, lựa chọn một phương án hoặc xác nhận thông tin, với dữ liệu đầu vào phù hợp như số, ngày, tiền hoặc lựa chọn cố định.
+    \item \textbf{\texttt{faq}:} Tra cứu nội dung trợ giúp, điều khoản và chính sách của HarmoTrek. Kết quả gồm các nội dung liên quan và liên kết nguồn để mô hình trả lời đúng với thông tin của hệ thống.
+\end{itemize}
+
+\subsubsubsection{Xác nhận tham số lập lịch bằng biểu mẫu}
+\label{sec:hien-thuc-bieu-mau-gin}
+Khi dữ liệu lập lịch đủ để hệ thống tạo biểu mẫu nhưng cần thành viên xác nhận, Gin API trả biểu mẫu trong kết quả của \texttt{suggest\_itinerary}. Biểu mẫu gồm các tham số gợi ý của từng thành viên, nguồn của mỗi giá trị, mức độ tác động của tình trạng, cảnh báo và mâu thuẫn nếu có. Bộ điều phối dừng lần chạy để chờ câu trả lời thay vì để mô hình tiếp tục xử lý.
+
+Gin API giữ vai trò quyết định đối với biểu mẫu và xác nhận theo ba quy tắc:
+\begin{itemize}
+    \item \textbf{Biểu mẫu của Gin API là câu hỏi đang chờ:} Gin API lưu chính biểu mẫu đã tạo làm câu hỏi đang chờ của yêu cầu. Câu hỏi này được liên kết với lời gọi công cụ đã tạo ra biểu mẫu bằng mã của lời gọi đó. Giao diện lấy tham số, lựa chọn, giá trị điền sẵn và cảnh báo từ câu hỏi đang chờ để hiển thị biểu mẫu.
+    \item \textbf{Mô hình không thay đổi biểu mẫu:} Nếu mô hình cố tạo một biểu mẫu khác bằng văn bản hoặc bằng \texttt{ask\_user}, Gin API vẫn dùng biểu mẫu của chính nó làm câu hỏi đang chờ. Chỉ dẫn hệ thống cũng ngăn mô hình chép lại biểu mẫu đó.
+    \item \textbf{Chỉ câu trả lời thực hiện trên biểu mẫu mới được xác nhận:} Khi thành viên gửi câu trả lời, Gin API kiểm tra từng giá trị rồi mở một lần chạy mới. Lần chạy này được đánh dấu là phát sinh từ câu trả lời biểu mẫu, nên Gin API chấp nhận \texttt{check: false} như lần gọi lập lịch sau khi đã xác nhận. Gin API lưu các tham số đã xác nhận để dùng lại và gửi tác vụ cho bộ giải, không trả biểu mẫu thêm lần nữa.
+\end{itemize}
+
+Mô hình vẫn dùng \texttt{ask\_user} cho các câu hỏi mà Gin API không tự tạo biểu mẫu, ví dụ khi cần thành viên chọn cách nới ràng buộc. Nếu thành viên gửi yêu cầu mới thay vì trả lời biểu mẫu, câu hỏi cũ được bỏ qua và quy trình bắt đầu lại từ bước kiểm tra; câu trả lời chưa được gửi trước đó không tạo ra xác nhận mới.
+
+\subsubsubsection{Vòng lặp gọi công cụ lập lịch}
+Hình~\ref{fig:hien-thuc-vong-lap-tool} minh họa các nhánh sau lần gọi kiểm tra. Mỗi mũi tên đánh số là một hành động hoặc kết quả, đọc theo thứ tự từ 1 tới 10; nét đứt là bước mở lần chạy mới sau khi lần chạy trước đã kết thúc.
+
+\begin{figure}[htbp]
+    \centering
+    \definecolor{loopInk}{HTML}{344054}
+    \definecolor{loopCheck}{HTML}{D9EAF7}
+    \definecolor{loopCheckLine}{HTML}{2E75B6}
+    \definecolor{loopFix}{HTML}{FFF4C2}
+    \definecolor{loopFixLine}{HTML}{B07900}
+    \definecolor{loopForm}{HTML}{F8D0E1}
+    \definecolor{loopFormLine}{HTML}{D63384}
+    \definecolor{loopSolve}{HTML}{DDF0E4}
+    \definecolor{loopSolveLine}{HTML}{2E9E6B}
+    \definecolor{loopRelax}{HTML}{E9DDF7}
+    \definecolor{loopRelaxLine}{HTML}{7A4FB5}
+    \definecolor{loopRecheck}{HTML}{D3F0EE}
+    \definecolor{loopRecheckLine}{HTML}{1E8C8C}
+    \def\cn#1#2{\tikz[baseline=(cn.base)]\node[circle, draw=#1, text=#1, line width=0.5pt, inner sep=0.5pt, minimum size=0.4cm, font=\scriptsize\bfseries] (cn) {#2};}
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[
+        x=1cm, y=1cm,
+        stepbox/.style={draw=loopInk, fill=white, rounded corners=3pt,
+            align=center, text width=4.0cm, minimum width=4.4cm, minimum height=1.6cm,
+            inner sep=3pt, font=\footnotesize, line width=0.8pt, text=loopInk},
+        lab/.style={font=\scriptsize, align=center, text=loopInk, inner sep=1pt},
+        flow/.style={-stealth, line width=0.9pt},
+        newturn/.style={flow, dashed},
+        item/.style={font=\scriptsize, text=loopInk, anchor=west, inner sep=1pt}
+    ]
+        % Các hộp đặt sát nhau; nội dung nằm trong chính nút để mũi tên bám biên hộp.
+        \node[stepbox, draw=loopCheckLine, fill=loopCheck] (check) at (0,0)
+            {\textbf{Kiểm tra tham số}\\\texttt{suggest\_itinerary}\\\texttt{check: true}};
+        \node[stepbox, draw=loopFixLine, fill=loopFix] (fix) at (-6.7,0)
+            {\textbf{Mô hình tự sửa}\\Sửa tham số sai hoặc điền \texttt{inferred}};
+        \node[stepbox, draw=loopFormLine, fill=loopForm] (form) at (6.7,0)
+            {\textbf{Gin API gửi biểu mẫu}\\Bộ điều phối dừng lần chạy hiện tại};
+
+        \node[stepbox, draw=loopSolveLine, fill=loopSolve] (solve) at (0,-3.35)
+            {\textbf{Lập lịch}\\\texttt{suggest\_itinerary}\\\texttt{check: false}};
+        \node[stepbox, draw=loopSolveLine, fill=loopSolve] (answer) at (6.7,-3.35)
+            {\textbf{Lần chạy mới}\\Thành viên trả lời biểu mẫu;\\Gin API đánh dấu đã trả lời};
+
+        \node[stepbox, draw=loopInk, fill=loopCheck] (result) at (0,-6.7)
+            {\textbf{Xử lý kết quả}\\Trình bày phương án,\\báo không khả thi hoặc báo lỗi};
+        \node[stepbox, draw=loopRelaxLine, fill=loopRelax] (relax) at (6.7,-6.7)
+            {\textbf{Chọn cách nới}\\\texttt{ask\_user} gồm các lựa chọn \texttt{relax};\\kết thúc lần chạy};
+
+        \node[stepbox, draw=loopRecheckLine, fill=loopRecheck] (recheck) at (6.7,-10.05)
+            {\textbf{Lần chạy mới}\\Áp lựa chọn vào tham số rồi kiểm tra lại};
+
+        % Mỗi nhãn ghép badge và chữ trong cùng nút, đặt sát đường mũi tên.
+        \draw[flow, draw=loopFixLine] ([yshift=0.58cm]check.west) --
+            ([yshift=0.58cm]fix.east);
+        \node[lab, above=2pt] at (-3.35,0.58)
+            {\cn{loopFixLine}{1} \texttt{invalid}, \texttt{needs\_review}\\\textit{không có} \texttt{form}};
+
+        \draw[flow, draw=loopFixLine] ([yshift=-0.58cm]fix.east) --
+            ([yshift=-0.58cm]check.west);
+        \node[lab, below=1pt, align=center] at (-3.15,-0.58)
+            {\cn{loopFixLine}{2} sửa rồi\\kiểm tra lại};
+
+        \draw[flow, draw=loopFormLine] (check.east) -- (form.west);
+        \node[lab, below=2pt] at (3.35,0)
+            {\cn{loopFormLine}{3} kết quả có\\\texttt{form}};
+
+        \draw[flow, draw=loopSolveLine] (check.south) -- (solve.north);
+        \node[lab, anchor=west, align=left] at (0.15,-1.675)
+            {\cn{loopSolveLine}{4} \texttt{ready}\\\textit{tắt xác nhận hoặc lần trả lời}};
+
+        \draw[newturn, draw=loopFormLine] (form.south) -- (answer.north);
+        \node[lab, anchor=west, align=left] at (6.85,-1.675)
+            {\cn{loopFormLine}{5} lần chạy mới\\thành viên trả lời};
+
+        \draw[flow, draw=loopSolveLine] (answer.west) -- (solve.east);
+        \node[lab, below=2pt] at (3.35,-3.35)
+            {\cn{loopSolveLine}{6} câu trả lời};
+
+        \draw[flow, draw=loopInk] (solve.south) -- (result.north);
+        \node[lab, anchor=west, align=left] at (0.15,-5.025)
+            {\cn{loopInk}{7} \texttt{ok}, \texttt{infeasible}, \texttt{error}};
+
+        \draw[flow, draw=loopRelaxLine] (result.east) -- (relax.west);
+        \node[lab, below=2pt] at (3.35,-6.7)
+            {\cn{loopRelaxLine}{8} \texttt{infeasible}\\có \texttt{relax}};
+
+        \draw[newturn, draw=loopRelaxLine] (relax.south) -- (recheck.north);
+        \node[lab, anchor=west, align=left] at (6.85,-8.375)
+            {\cn{loopRelaxLine}{9} lần chạy mới\\thành viên chọn cách nới};
+
+        \draw[flow, draw=loopRecheckLine] (recheck.east) --
+            (11.0,-10.05) -- (11.0,1.65) -- (0,1.65) -- (check.north);
+        \node[lab, above=2pt] at (5.5,1.65)
+            {\cn{loopRecheckLine}{10} kiểm tra lại, quay về (1)};
+
+        % --- chú giải: khối hai mục, đặt giữa theo bề ngang của các hộp ---
+        \node[draw=none, inner sep=0pt] at (0,-11.85) {%
+            \begin{tikzpicture}[x=1cm, y=1cm]
+                \draw[flow, draw=loopInk] (-3.6,0) -- (-1.9,0);
+                \node[item] at (-1.8,0) {trong cùng lần chạy};
+                \draw[newturn, draw=loopInk] (1.2,0) -- (2.9,0);
+                \node[item] at (3.0,0) {lần chạy mới};
+            \end{tikzpicture}};
+    \end{tikzpicture}}
+    \caption{Vòng lặp kiểm tra, hỏi bổ sung và gọi bộ giải}
+    \label{fig:hien-thuc-vong-lap-tool}
+\end{figure}
+\FloatBarrier
+
+Các mũi tên đánh số trong Hình~\ref{fig:hien-thuc-vong-lap-tool} được giải thích như sau:
+\begin{enumerate}
+    \item Kết quả \texttt{invalid}, hoặc kết quả \texttt{needs\_review} không kèm biểu mẫu, đưa mô hình sang bước sửa tham số.
+    \item Mô hình gọi kiểm tra lại trong cùng lần chạy. Hai bước (1) và (2) có thể lặp lại cho đến khi kết quả chuyển sang nhánh khác.
+    \item Kết quả có biểu mẫu làm bộ điều phối dừng lần chạy hiện tại để chờ thành viên trả lời.
+    \item Kết quả \texttt{ready} đi thẳng từ bước kiểm tra sang bước lập lịch.
+    \item Thành viên trả lời biểu mẫu và mở một lần chạy mới.
+    \item Trong lần chạy mới, câu trả lời đã được xác nhận đi thẳng tới bước lập lịch.
+    \item Bước lập lịch kết thúc bằng \texttt{ok}, \texttt{infeasible} hoặc \texttt{error}.
+    \item Khi kết quả là \texttt{infeasible} và có cách nới ràng buộc, mô hình dùng \texttt{ask\_user} để thành viên chọn. Lời gọi này kết thúc lần chạy hiện tại.
+    \item Sau khi thành viên chọn, lần chạy mới áp dụng lựa chọn vào tham số.
+    \item Lần chạy đó kiểm tra lại và quay về bước (1).
+\end{enumerate}
+
+Biểu mẫu có thể được trả kèm kết quả \texttt{needs\_input}, \texttt{conflict} hoặc \texttt{needs\_review}. Riêng \texttt{needs\_review} không kèm biểu mẫu nghĩa là mô hình còn phải diễn giải ghi chú về tình trạng thành dữ liệu có cấu trúc. Kết quả \texttt{ready} xuất hiện khi thành viên đã tắt bước xác nhận hoặc trong lần chạy trả lời biểu mẫu.
+
+\subsubsubsection{Dữ liệu trao đổi với công cụ lập lịch}
+Harness chuyển đối tượng \texttt{data} trong phản hồi của Gin API cho mô hình. Bảng~\ref{tab:hien-thuc-trang-thai-tool} chỉ ra các trường JSON chính của từng trạng thái.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{2.5cm}|P{4.4cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Trạng thái} & \textbf{Trường JSON chính} & \textbf{Ghi chú} \\
+        \hline
+        \texttt{needs\_input} & \texttt{missing}, \texttt{known}, \texttt{input}, \texttt{form} & Mỗi trường thiếu có mô tả và kiểu. Biểu mẫu hỏi các trường thiếu cùng các tham số đã biết. \\
+        \hline
+        \texttt{invalid} & \texttt{errors}, \texttt{known} & Lỗi có thể kèm \texttt{suggestions}. Lỗi ở \texttt{inferred} do mô hình tự sửa. \\
+        \hline
+        \texttt{conflict} & \texttt{members}, \texttt{input}, \texttt{form} & Tham số mâu thuẫn; thành viên sửa trên biểu mẫu, không gọi bộ giải. \\
+        \hline
+        \texttt{needs\_review} & \texttt{members}, \texttt{input}, có thể có \texttt{form} & Có \texttt{form}: chờ xác nhận. Không có: còn ghi chú cần suy diễn. \\
+        \hline
+        \texttt{ready} & \texttt{input} & Đủ điều kiện để gọi lập lịch với đúng \texttt{input} đã chuẩn hóa. \\
+        \hline
+        \texttt{ok} & \texttt{plans}, \texttt{requested}, \texttt{found} & Đã nhận phương án. Mỗi phương án có \texttt{plan\_id}, \texttt{days}, \texttt{total\_cost\_vnd}; \texttt{found} nhỏ hơn \texttt{requested} khi bộ giải tìm được ít phương án khác nhau hơn yêu cầu. \\
+        \hline
+        \texttt{infeasible} & \texttt{reason}, \texttt{detail}, \texttt{relax} & \texttt{relax} chỉ có khi tồn tại cách nới ràng buộc. \\
+        \hline
+        \texttt{error} & \texttt{code}, \texttt{message} & Lỗi hệ thống, không phải kết luận không khả thi. \\
+        \hline
+    \end{tabularx}
+    \caption{Trường JSON của kết quả công cụ lập lịch}
+    \label{tab:hien-thuc-trang-thai-tool}
+\end{table}
+\FloatBarrier
+
+Ví dụ dưới đây là phản hồi \texttt{ready} khi chỉ kiểm tra tham số. Hai danh sách địa điểm để trống vì người gửi không yêu cầu bắt buộc hay tránh một địa điểm cụ thể.
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true]
+{
+  "status": "ready",
+  "input": {
+    "days": 2,
+    "plan_count": 1,
+    "budget_vnd": 900000,
+    "start_date": "2026-12-20",
+    "must_visit": [],
+    "avoid": []
+  },
+  "known": {
+    "days": 2,
+    "budget_vnd": 900000,
+    "start_date": "2026-12-20"
+  }
+}
+\end{lstlisting}
+
+\subsubsubsection{Gửi nhiệm vụ lập lịch tới bộ giải}
+Khi nhận lời gọi lập lịch, Gin API kiểm tra lại các tham số rồi xây dựng nhiệm vụ cho Rust worker. Nhiệm vụ chứa những thông tin mà bộ giải cần để tính một phương án: ngân sách, ngày bắt đầu và số ngày, số phương án mong muốn, các thành viên cùng tác động của tình trạng, địa điểm ứng viên và dữ liệu di chuyển giữa các địa điểm. Những thông tin này được Gin API tổng hợp từ dữ liệu chuyến đi và các tham số gợi ý; mô hình không tự gửi chúng cho bộ giải.
+
+Gin API lưu tham số đã chuẩn hóa và trạng thái công việc lập lịch vào PostgreSQL, sau đó đưa nhiệm vụ vào hàng đợi Redis. Rust worker xử lý công việc bằng chèn tham lam hoặc ALNS theo cấu hình, với thời gian tối đa 10 giây. Worker chỉ trả về phương án đã vượt qua bộ đánh giá. Gin API chờ kết quả tối đa 60 giây. Nếu hết thời hạn đó hoặc gặp lỗi hệ thống, công cụ trả về trạng thái \texttt{error} cho mô hình; trạng thái này khác với kết quả \texttt{infeasible} và không có nghĩa là không tìm được lịch trình khả thi.
+
+\subsubsubsection{Dựng và rút gọn ngữ cảnh}
+Gin API lấy lịch sử yêu cầu hệ thống theo hội thoại và người gửi. Đầu mỗi lần chạy, Gin API thêm khối bối cảnh gồm ngày hôm nay theo giờ Việt Nam, khu vực lên lịch, ngày của chuyến đi và các phương án đã giữ. Khi ngữ cảnh vượt ngưỡng ở Bảng~\ref{tab:hien-thuc-gioi-han-ai}, Gin API tách các lần chạy cũ khỏi phần gần nhất. Bộ điều phối gửi phần cũ cùng bản tóm tắt trước đó đến mô hình trong một lần gọi riêng, không cấp công cụ, và Gin API lưu bản tóm tắt mới. Chỉ ba lần chạy gần nhất giữ đủ kết quả công cụ; ở các lần chạy cũ hơn, một phương án chỉ còn mã, số ngày và tổng chi phí, còn chi tiết nằm trong PostgreSQL.
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{\number\value{tocdepth}}}
