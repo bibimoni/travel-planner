@@ -48,7 +48,7 @@ var rules = map[string]rule{
 	"router":          {allow: []string{"controller", "middleware", "common"}, forbid: []string{gorm}},
 	"config":          {allow: nil, forbid: []string{gin, gorm}},
 	"database":        {allow: []string{"logger"}, forbid: []string{gin}},
-	"app":             {allow: []string{"config", "controller", "database", "middleware", "platform", "repository", "router", "service", "usecase"}},
+	"app":             {allow: []string{"model", "config", "controller", "database", "middleware", "platform", "repository", "router", "service", "usecase"}},
 	"archtest":        {allow: nil},
 	"seed":            {allow: []string{"config"}, forbid: []string{gin}},
 	"e2e":             {allow: nil},

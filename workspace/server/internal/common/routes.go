@@ -8,6 +8,8 @@ const (
 	ParamSessionID      = "session_id"
 	ParamUserID         = "user_id"
 	ParamPlanID         = "plan_id"
+	ParamInviteID       = "invite_id"
+	ParamToken          = "token"
 )
 
 const (
@@ -46,8 +48,22 @@ const (
 	PathAccept   = "/accept"
 	PathDecline  = "/decline"
 
-	PathMembers      = "/members"
-	PathRequirements = "/requirements"
+	PathMembers = "/members"
+	PathQuick   = "/quick"
+	PathEnd     = "/end"
+	PathArchive = "/archive"
+	PathLeave   = "/leave"
+	PathRole    = "/role"
+	PathLeader  = "/leader"
+
+	PathInviteCandidates = "/invite-candidates"
+	PathInviteLink       = "/invite-link"
+	PathInvitations      = "/invitations"
+	PathByToken          = "/by-token"
+	PathToken            = "/:" + ParamToken
+	PathInviteID         = "/:" + ParamInviteID
+	PathRevoke           = "/revoke"
+	PathRequirements     = "/requirements"
 
 	PathTrips      = "/trips"
 	PathTripID     = "/:" + ParamTripID
