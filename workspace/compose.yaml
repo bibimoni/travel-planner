@@ -89,6 +89,7 @@ services:
       HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
       HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
       HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__MODEL: ${LLM_MODEL:-kimi-k3.1-pro}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -199,6 +200,7 @@ services:
       HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
       HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
       HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__MODEL: ${LLM_MODEL:-kimi-k3.1-pro}
     depends_on:
       seed: { condition: service_completed_successfully }
       embedding-init: { condition: service_completed_successfully }
@@ -242,6 +244,7 @@ services:
       HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-openshell-placeholder}
+      LLM_MODEL: ${LLM_MODEL:-}
     depends_on:
       api: { condition: service_started }
 
@@ -381,6 +384,7 @@ services:
       HARNESS_CONFIG_VOLUME: ${COMPOSE_PROJECT_NAME:-harmotrek}_harness-config
       HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
       # Only this one-shot service gets the key: it creates the OpenShell provider, which stores
       # the value in the gateway. The sandbox and the dev Harness never receive it.
       LLM_API_KEY: ${LLM_API_KEY:-}
