@@ -13,6 +13,14 @@ type Summarize = (request: CompactionRequest, signal?: AbortSignal) => Promise<S
 
 type StopOutcome = { kind: "gone" | "stopped" } | { kind: "failure"; message: string };
 
+// Takes the service token out of the environment. Every Pi child inherits this process's
+// environment, and the token claims any run, so it stays in the Harness alone.
+export function takeServiceToken(env: NodeJS.ProcessEnv = process.env): string {
+  const token = env.HARNESS_SERVICE_TOKEN ?? "";
+  delete env.HARNESS_SERVICE_TOKEN;
+  return token;
+}
+
 export class HarnessRunner {
   private readonly gin: GinTransport;
   private running = false;

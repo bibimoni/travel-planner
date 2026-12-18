@@ -178,7 +178,7 @@ PWA dùng lại được nhiều mã web hơn và có chi phí phát triển th�
 \label{sec:gpcn-gin}
 
 \subparagraph{Giới thiệu}
-Go là ngôn ngữ lập trình biên dịch kiểu tĩnh và hỗ trợ xử lý đồng thời bằng goroutine. Gin là framework HTTP viết bằng Go có cung cấp định tuyến, middleware và kiểm tra dữ liệu yêu cầu~\cite{gin-docs}. Gin API xử lý nghiệp vụ, xác thực và phân quyền, phối hợp với Harness (Mục~\ref{sec:gpcn-harness}) và gửi tác vụ nặng cho Rust worker qua Redis (Mục~\ref{sec:gpcn-redis}).
+Go là ngôn ngữ lập trình biên dịch kiểu tĩnh và hỗ trợ xử lý đồng thời bằng goroutine. Gin là framework HTTP viết bằng Go có cung cấp định tuyến, middleware và kiểm tra dữ liệu yêu cầu~\cite{gin-docs}. Gin API xử lý nghiệp vụ, xác thực và phân quyền, giao lần chạy AI cho bộ điều phối (Mục~\ref{sec:gpcn-dieu-phoi}) và gửi tác vụ nặng cho Rust worker qua Redis (Mục~\ref{sec:gpcn-redis}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -269,7 +269,7 @@ Người dùng đăng nhập bằng mật khẩu hoặc qua Google. Với Google
 Chat nhóm cần đồng bộ tin nhắn giữa các thành viên, còn phản hồi AI được gửi dần khi mô hình sinh nội dung. HarmoTrek sẽ dùng một kênh cho mỗi nhu cầu.
 \begin{itemize}
     \item \textbf{Giao thức Matrix cho phần chat nhóm:} Matrix là giao thức nhắn tin mở~\cite{matrix-elements}. Ứng dụng đồng bộ sự kiện với homeserver qua API của Matrix. HarmoTrek dùng Synapse~\cite{synapse-readme}. Gin API tạo phòng, quản lý tài khoản, thành viên và cấp token qua Admin API.
-    \item \textbf{Server-Sent Events (SSE) cho phản hồi AI:} SSE chuyển sự kiện một chiều qua HTTP. Đây cũng là cách một số API mô hình gửi dần kết quả. Gin API dùng SSE để chuyển phản hồi từ Harness và cập nhật trạng thái tác vụ lập lịch.
+    \item \textbf{Server-Sent Events (SSE) cho phản hồi AI:} SSE chuyển sự kiện một chiều qua HTTP. Bộ điều phối gửi sự kiện từ Pi về Gin API, rồi Gin API chuyển tới trình duyệt và cập nhật trạng thái tác vụ lập lịch.
 \end{itemize}
 Khi Gin API chạy nhiều tiến trình, Redis pub/sub chuyển sự kiện SSE giữa các tiến trình. Kênh Matrix không cần bước này, vì homeserver tự phân phối sự kiện trong phòng.
 
@@ -353,11 +353,11 @@ HarmoTrek chọn Matrix vì Synapse có thể tự vận hành và đã hỗ tr�
 \label{sec:gpcn-harness}
 
 \subparagraph{Giới thiệu}
-Harness điều khiển việc mô hình gọi tool và nhận kết quả. HarmoTrek dùng Pi 1.7.0, một harness mã nguồn mở viết bằng TypeScript, chạy trên Node.js và có giấy phép MIT~\cite{pi-readme}. Nhóm bổ sung các tool riêng để mô hình gọi Gin API.
+Pi là Harness của HarmoTrek, dùng để mô hình gọi tool và nhận kết quả. HarmoTrek dùng Pi 1.7.0, mã nguồn mở, viết bằng TypeScript và chạy trên Node.js~\cite{pi-readme}. Nhóm bổ sung các tool để mô hình gọi Gin API.
 
 Mô hình hỗ trợ bốn việc: trích xuất ràng buộc, trả lời câu hỏi, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Bộ giải và bộ kiểm tra độc lập lập lịch và xác định tính khả thi. Harness chủ động lấy tác vụ từ Gin API để chạy trong sandbox OpenShell. Các tool gọi API bằng token giới hạn quyền, còn Gin API kiểm tra dữ liệu gửi về (Mục~\ref{sec:gpcn-gin}).
 
-Trong quá trình chạy, Harness chuyển sự kiện Pi phát ra sang AG-UI~\cite{agui-repo} rồi gửi tới Gin API. Gin API tiếp nhận các sự kiện này và chuyển tới trình duyệt qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Harness gửi yêu cầu đến mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}).
+Pi gọi mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Bộ điều phối chuyển sự kiện Pi sang AG-UI~\cite{agui-repo} và gửi tới Gin API; Gin API chuyển tiếp tới trình duyệt qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
@@ -379,7 +379,7 @@ Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp k
         \hline
         \textbf{Tiêu chí} & \textbf{Gin API gọi API trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
         \hline
-        Thành phần thêm vào hệ thống & \textbf{Không có} & \textbf{Một tiến trình} Node.js & \textbf{16 dịch vụ} chạy mặc định, gồm PostgreSQL, Redis và Nginx riêng~\cite{dify-compose} \\
+        Thành phần thêm vào hệ thống & \textbf{Không có} & \textbf{Bộ điều phối Node.js} và tiến trình Pi theo từng lần chạy & \textbf{16 dịch vụ} chạy mặc định, gồm PostgreSQL, Redis và Nginx riêng~\cite{dify-compose} \\
         \hline
         Vòng lặp gọi tool & \textbf{Tự viết} bằng Go & \textbf{Có sẵn} & \textbf{Có sẵn}: Function Calling hoặc ReAct \\
         \hline
@@ -427,6 +427,11 @@ Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu 
 \end{table}
 \FloatBarrier
 
+
+\paragraph{Bộ điều phối (Node.js)}
+\label{sec:gpcn-dieu-phoi}
+
+Bộ điều phối nhận lần chạy từ Gin API và khởi chạy một tiến trình Pi cho mỗi lần chạy trong sandbox OpenShell. Sandbox không nhận kết nối từ bên ngoài, nên bộ điều phối chủ động lấy lần chạy và gửi sự kiện AG-UI về Gin API. Bộ điều phối dùng Node.js để chạy Pi; mỗi tiến trình Pi dùng token riêng của lần chạy khi gọi tool. Gin API chuyển sự kiện tới trình duyệt qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
 
 \paragraph{Nhà cung cấp LLM (OpenRouter)}
 \label{sec:gpcn-llm}
@@ -871,14 +876,14 @@ Các thành phần trong kiến trúc hệ thống gồm:
     \item \textbf{Máy chủ Next.js:} Máy chủ này chạy bằng lệnh \texttt{next start} và dựng các trang web của ứng dụng (Mục~\ref{sec:gpcn-nextjs}). Khi cần dữ liệu, máy chủ Next.js gọi Gin API qua HTTP.
     \item \textbf{Gin API:} Gin API là máy chủ ứng dụng viết bằng Go và Gin, cung cấp REST API và kênh SSE cho ứng dụng khách (Mục~\ref{sec:gpcn-gin}). Thành phần này là bên duy nhất cấp JWT và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu nghiệp vụ trong PostgreSQL, lưu tệp trong SeaweedFS và đẩy tác vụ nặng vào Hàng đợi Redis.
     \item \textbf{Rust worker:} Rust worker lấy tác vụ từ Hàng đợi Redis, chạy bộ giải và bộ kiểm tra, rồi ghi kết quả trở lại (Mục~\ref{sec:gpcn-rust}). Thành phần này không gọi mô hình ngôn ngữ.
-    \item \textbf{Harness:} Harness là chương trình điều khiển vòng lặp giữa mô hình ngôn ngữ và các công cụ (tool)~\cite{yao2022react}. Thuật ngữ harness được lấy theo Pi, phần mềm mà tài liệu của nó gọi là ``agent harness''~\cite{pi-readme} (Mục~\ref{sec:gpcn-harness}). Harness chạy trong một sandbox do OpenShell gateway tạo (Mục~\ref{sec:gpcn-openshell}), và chỉ kết nối được tới OpenRouter và Gin API.
+    \item \textbf{Bộ điều phối và Harness (Pi):} Bộ điều phối chạy bằng Node.js trong sandbox OpenShell, nhận lần chạy từ Gin API và khởi chạy tiến trình Pi riêng cho từng lần chạy. Pi là Harness, điều khiển việc mô hình gọi tool~\cite{yao2022react,pi-readme} (Mục~\ref{sec:gpcn-harness}, Mục~\ref{sec:gpcn-dieu-phoi}). Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng; sự kiện được chuyển về Gin API rồi gửi tới trình duyệt qua SSE.
     \item \textbf{Synapse:} Synapse là Matrix homeserver chuyển tin nhắn chat giữa các thành viên (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Synapse lưu dữ liệu trong cơ sở dữ liệu PostgreSQL riêng (Homeserver DB). Gin API gọi Synapse qua Admin API của Synapse.
     \item \textbf{Kho dữ liệu (Data storage):} Nhóm này gồm PostgreSQL cho dữ liệu nghiệp vụ, Redis cho hàng đợi, pub/sub và bộ nhớ đệm, và SeaweedFS cho lưu trữ đối tượng theo S3 API (Mục~\ref{sec:gpcn-csdl} và Mục~\ref{sec:gpcn-luu-tru}).
     \item \textbf{Bộ Grafana (Monitoring):} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Grafana truy vấn hai kho này để hiển thị dashboard và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
     \item \textbf{Dịch vụ bên ngoài:} Google cung cấp đăng nhập qua OpenID Connect (Mục~\ref{sec:gpcn-xac-thuc}), và OpenRouter là nhà cung cấp LLM của HarmoTrek (Mục~\ref{sec:gpcn-llm}). Bên cạnh đó, Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}).
 \end{itemize}
 
-Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với một yêu cầu cần AI, Gin API đưa run vào hàng đợi Redis, còn Harness chủ động claim run từ Gin API. Harness gọi mô hình ngôn ngữ qua OpenRouter và gọi công cụ của Gin API bằng token của riêng run đó. Các sự kiện AG-UI được đăng về Gin API theo lô JSON, rồi Gin API chuyển chúng tới trình duyệt qua SSE.
+Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với yêu cầu cần AI, Gin API giao lần chạy cho bộ điều phối. Bộ điều phối khởi chạy Pi, Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng của lần chạy. Sự kiện được gửi về Gin API để chuyển tới trình duyệt qua SSE.
 \newpage
 
 \subsubsection{Thiết kế sitemap}
@@ -1086,29 +1091,7 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
 
 \input{Sections/thiet-ke-csdl.tex}
 
-\subsubsection{Thiết kế mô hình AI}
-\label{sec:thiet-ke-mo-hinh-ai}
-
-\subsubsubsection{Mô hình ràng buộc và kiểm chứng lịch trình}
-\label{sec:rang-buoc-lich-trinh}
-Thiết kế đặt tính khả thi của lịch trình trước mức độ hài lòng của thành viên. Tám ràng buộc cứng F1--F8 kiểm soát việc ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển và khung mở cửa, khung ngày, ngân sách nhóm, sức chứa và khả năng tham gia, giới hạn năng lượng của từng người, cùng các điểm bắt buộc và cặp điểm không thể đi chung. Khi cần nhiều phương án, ràng buộc cứng F9 yêu cầu các phương án khác nhau về tập cặp (địa điểm, ngày). Chỉ những lịch trình vượt qua bộ kiểm tra độc lập mới được so sánh theo tiện ích chung, mức hài lòng của thành viên thấp nhất và giá trị của ngày thấp nhất. Ký hiệu, ràng buộc và cách tính chi tiết được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.
-
-\subsubsubsection{Phương pháp giải bài toán lập lịch trình}
-\label{sec:phuong-phap-giai}
-Bộ giải đề xuất lịch trình bằng ba phương pháp: chèn tham lam, tìm kiếm cục bộ và tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS). Với bài toán cỡ nhỏ, bộ liệt kê chính xác được dùng để đối chứng trong phạm vi lịch trình chính tắc. Trước khi trả về, mỗi lịch trình được bộ kiểm tra độc lập tính lại từ dữ liệu đầu vào. Thuật toán, giả thiết và giới hạn của chứng nhận chính xác được trình bày ở Phụ lục~\ref{app:mo-hinh-thuat-toan}.
-
-\subsubsubsection{Trình bày thông tin đánh giá bằng AI}
-\label{sec:ai-review}
-Thay vì hiển thị toàn bộ bài đánh giá gốc, HarmoTrek dùng LLM tóm tắt tập đánh giá được phép dùng thành ba thẻ:
-\begin{itemize}
-    \item \textbf{Điểm nổi bật (Highlights):} Thẻ này nêu các trải nghiệm và đặc điểm được nhắc tới trong tập đánh giá. Phạm vi dữ liệu và nguồn được ghi kèm để người dùng kiểm tra lại.
-    \item \textbf{Ưu và nhược điểm (Pros \& Cons):} Thẻ này nêu các nhận xét tích cực và các hạn chế, kể cả ý kiến trái chiều. Một nhận xét đơn lẻ không được trình bày thành kết luận chung.
-    \item \textbf{Lời khuyên (AI Tips):} Thẻ này đưa ra gợi ý phù hợp với hồ sơ của nhóm, ví dụ nhịp độ tham quan hoặc điều cần kiểm tra trước khi đi. Mỗi gợi ý ghi rõ căn cứ đến từ bài đánh giá, từ dữ liệu có cấu trúc hay từ suy luận của AI.
-\end{itemize}
-
-Quy trình xử lý gồm bốn bước: chuẩn hoá và loại bỏ bản trùng, gắn định danh nguồn cho từng bài đánh giá, tóm tắt theo cấu trúc ba thẻ, rồi đối chiếu các nhận định với dữ liệu đầu vào. Trong quy trình này, nội dung bài đánh giá được xem là dữ liệu, không phải chỉ dẫn cho mô hình. Đầu ra hiển thị số bài đánh giá được dùng, khoảng thời gian của chúng và cảnh báo khi mẫu ít hoặc ý kiến mâu thuẫn. Nếu không đủ căn cứ, thẻ ghi ``chưa đủ dữ liệu'' thay vì tạo nhận xét tích cực mặc định. Kết quả tóm tắt được lưu trong thực thể TÓM TẮT ĐÁNH GIÁ (Hình~\ref{fig:eerd-dia-diem}).
-
-Giờ mở cửa, giá vé và khả năng đi đến địa điểm phải lấy từ dữ liệu đã xác minh, không lấy từ bản tóm tắt. Vì vậy, một lời khuyên như ``nên đến lúc 8 giờ'' chỉ được đưa vào lịch trình khi phù hợp với khung mở cửa và ma trận di chuyển. Khi đánh giá ba thẻ, nhóm xét cả mức trung thành với nguồn và mức phù hợp với nhóm của lời giải thích, không chỉ độ trôi chảy của văn bản.
+\input{Sections/thiet-ke-AI.tex}
 
 \subsubsection{Thiết kế API}
 \label{sec:thiet-ke-api}
