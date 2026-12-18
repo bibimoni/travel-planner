@@ -73,6 +73,8 @@ type ItineraryItem struct {
 	PlaceID    string
 	PlaceName  string
 	Category   string
+	Lat        float64
+	Lon        float64
 	ArriveAt   time.Time
 	DepartAt   time.Time
 	EstCostVND int64
