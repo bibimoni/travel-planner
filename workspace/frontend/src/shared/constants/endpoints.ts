@@ -2,6 +2,7 @@
 export const ENDPOINTS = {
   HOME: '/home',
   BANKS: '/banks',
+  TERMS_CURRENT: '/terms/current',
   UPLOADS: {
     IMAGE: '/uploads/images',
   },

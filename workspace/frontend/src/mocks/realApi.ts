@@ -19,6 +19,7 @@ const ginTrip: NonNullable<RealRoute['when']> = p =>
  * of the app stays mocked. Trip ids from Gin are UUIDs; mock trips are not.
  */
 export const REAL_API_PATHS: RealRoute[] = [
+  { url: api('/terms/current') },
   { url: api('/auth/login') },
   { url: api('/auth/logout') },
   { url: api('/auth/refresh') },
