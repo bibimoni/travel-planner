@@ -383,6 +383,17 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.declarationStatusesResponse:
+    properties:
+      confirmed_count:
+        type: integer
+      members:
+        items:
+          $ref: '#/definitions/controller.memberDeclarationResponse'
+        type: array
+      my_status:
+        type: string
+    type: object
   controller.editTripRequest:
     properties:
       cover_url:
@@ -584,6 +595,18 @@ definitions:
   controller.matrixTokenResponse:
     properties:
       token:
+        type: string
+    type: object
+  controller.memberDeclarationResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      status:
+        description: Status is none, draft or confirmed.
+        type: string
+      user_id:
         type: string
     type: object
   controller.memberResponse:
@@ -4379,7 +4402,72 @@ paths:
       summary: Ask the solver for itinerary options for the trip
       tags:
       - plans
+  /api/v1/trips/{trip_id}/requirements:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationStatusesResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List the members' declaration statuses
+      tags:
+      - requirements
   /api/v1/trips/{trip_id}/requirements/me:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Get the caller's declaration for a trip
+      tags:
+      - requirements
     put:
       consumes:
       - application/json

@@ -9,17 +9,27 @@ import {
   XIcon,
   LockIcon,
   SendIcon,
+  RouteIcon,
   ReplyIcon,
+  MapPinIcon,
+  AtSignIcon,
+  SparklesIcon,
   PaperclipIcon,
   BarChart3Icon,
+  SquareSlashIcon,
 } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
 import { formatBytes } from '@/shared/lib/format';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { PLACE_REFS } from '@/modules/places/constants';
 import { useSendMessage } from '@/modules/chat/services/chat.query';
+import {
+  AI_MENTION,
+  useAskAssistant,
+} from '@/modules/chat/hooks/useAskAssistant';
 
 export const MAX_LENGTH = 2000;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -27,6 +37,28 @@ const ALLOWED =
   /^(image\/|video\/|text\/plain|application\/(pdf|msword|vnd\.openxmlformats-officedocument|vnd\.ms-excel))/;
 
 type Suggestion = { key: string; label: string; hint?: string; markup: string };
+
+/** What "/" offers; each one types its symbol so the matching list opens. */
+const COMMANDS = [
+  {
+    symbol: '@',
+    Icon: AtSignIcon,
+    label: 'Nhắc thành viên',
+    hint: 'Gắn một người hoặc hỏi HarmoTrek AI',
+  },
+  {
+    symbol: '#',
+    Icon: MapPinIcon,
+    label: 'Gắn địa điểm',
+    hint: 'Chèn một địa điểm vào tin nhắn',
+  },
+  {
+    symbol: '!',
+    Icon: RouteIcon,
+    label: 'Gắn phương án',
+    hint: 'Nhắc tới một phương án đã giữ',
+  },
+];
 
 type ComposerProps = {
   tripId: string;
@@ -54,6 +86,9 @@ export function Composer({
   readOnlyReason,
 }: ComposerProps) {
   const send = useSendMessage(tripId);
+  const assistant = useAskAssistant(tripId);
+  const canAsk = isGinTripId(tripId);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [text, setText] = useState('');
   const [refs, setRefs] = useState<{ markup: string; display: string }[]>([]);
   const [files, setFiles] = useState<File[]>([]);
@@ -71,18 +106,45 @@ export function Composer({
     [text, caret]
   );
 
+  // "/" typed at the start of a word opens the same menu as the button.
+  const slash = /(?:^|\s)\/$/.test(text.slice(0, caret));
+
+  const runCommand = (symbol: string) => {
+    const at = slash ? caret - 1 : caret;
+    const before = text.slice(0, at);
+    const insert = before && !/\s$/.test(before) ? ` ${symbol}` : symbol;
+    const pos = before.length + insert.length;
+    setText(before + insert + text.slice(caret));
+    setMenuOpen(false);
+    setActive(0);
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(pos, pos);
+      setCaret(pos);
+    });
+  };
+
   const suggestions = useMemo<Suggestion[]>(() => {
     if (!token) return [];
     const [, symbol, q] = token;
     const needle = q!.toLowerCase();
     if (symbol === '@') {
-      return members
-        .filter(m => m.user.fullName.toLowerCase().includes(needle))
-        .map(m => ({
-          key: m.user.id,
-          label: m.user.fullName,
-          markup: `@[${m.user.fullName}](user:${m.user.id})`,
-        }));
+      const ai = {
+        markup: AI_MENTION,
+        key: 'harmotrek-ai',
+        label: AI_MENTION.slice(1),
+        hint: 'Trợ lý trả lời ngay trong nhóm',
+      };
+      return [
+        ...(canAsk && ai.label.toLowerCase().includes(needle) ? [ai] : []),
+        ...members
+          .filter(m => m.user.fullName.toLowerCase().includes(needle))
+          .map(m => ({
+            key: m.user.id,
+            label: m.user.fullName,
+            markup: `@[${m.user.fullName}](user:${m.user.id})`,
+          })),
+      ];
     }
     if (symbol === '#') {
       return PLACE_REFS.filter(p => p.name.toLowerCase().includes(needle)).map(
@@ -107,7 +169,7 @@ export function Composer({
           markup: `![${label}](plan:${p.id})`,
         };
       });
-  }, [token, members, plans]);
+  }, [token, members, plans, canAsk]);
 
   const choose = (s: Suggestion) => {
     if (!token) return;
@@ -172,6 +234,10 @@ export function Composer({
             `${ApiError.from(e).message} Nội dung của bạn vẫn được giữ, hãy thử lại.`
           ),
         onSuccess: () => {
+          if (canAsk && out.includes(AI_MENTION)) {
+            const question = out.replace(AI_MENTION, '').trim();
+            if (question) void assistant.ask(question);
+          }
           setText('');
           setRefs([]);
           setFiles([]);
@@ -236,7 +302,54 @@ export function Composer({
         </p>
       )}
 
+      {(assistant.asking || assistant.error) && (
+        <p
+          role='status'
+          className='mb-2 flex items-center gap-1.5 px-1 text-xs text-muted-foreground'
+        >
+          <SparklesIcon className='size-3.5 text-primary' />
+          {assistant.asking ? 'HarmoTrek AI đang suy nghĩ…' : assistant.error}
+        </p>
+      )}
+
       <div className='relative'>
+        {(menuOpen || slash) && (
+          <ul
+            role='menu'
+            aria-label='Lệnh'
+            onMouseEnter={() => setMenuOpen(true)}
+            onMouseLeave={() => setMenuOpen(false)}
+            className='absolute bottom-full left-0 z-20 w-80 rounded-md border bg-popover py-1 shadow-card-hover'
+          >
+            {COMMANDS.map(({ Icon, hint, label, symbol }, i) => (
+              <li role='none' key={symbol}>
+                <button
+                  type='button'
+                  role='menuitem'
+                  onClick={() => runCommand(symbol)}
+                  onMouseDown={e => e.preventDefault()}
+                  className={cn(
+                    'flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-secondary',
+                    slash && i === active && 'bg-secondary'
+                  )}
+                >
+                  <span className='grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary'>
+                    <Icon className='size-4' />
+                  </span>
+                  <span className='min-w-0'>
+                    <span className='block text-sm font-semibold'>
+                      {label}{' '}
+                      <kbd className='text-muted-foreground'>{symbol}</kbd>
+                    </span>
+                    <span className='block text-xs text-muted-foreground'>
+                      {hint}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {suggestions.length > 0 && (
           <ul
             role='listbox'
@@ -284,6 +397,21 @@ export function Composer({
               setActive(0);
             }}
             onKeyDown={e => {
+              if (slash) {
+                const step = e.key === 'ArrowDown' ? 1 : -1;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setActive(
+                    a => (a + step + COMMANDS.length) % COMMANDS.length
+                  );
+                  return;
+                }
+                if (e.key === 'Enter' || e.key === 'Tab') {
+                  e.preventDefault();
+                  runCommand(COMMANDS[active % COMMANDS.length]!.symbol);
+                  return;
+                }
+              }
               if (suggestions.length) {
                 if (e.key === 'ArrowDown') {
                   e.preventDefault();
@@ -344,27 +472,19 @@ export function Composer({
             >
               <BarChart3Icon />
             </Button>
-            <span className='ml-1 hidden min-w-0 flex-wrap gap-x-1 gap-y-0.5 text-xs text-muted-foreground sm:flex'>
-              {[
-                ['@', 'thành viên'],
-                ['#', 'địa điểm'],
-                ['!', 'phương án'],
-              ].map(([k, v]) => (
-                <button
-                  key={k}
-                  type='button'
-                  className='rounded px-1.5 py-0.5 whitespace-nowrap hover:bg-secondary'
-                  onClick={() => {
-                    setText(t =>
-                      t && !t.endsWith(' ') ? `${t} ${k}` : `${t}${k}`
-                    );
-                    area.current?.focus();
-                  }}
-                >
-                  <kbd className='font-bold text-foreground'>{k}</kbd> {v}
-                </button>
-              ))}
-            </span>
+            <Button
+              size='icon-sm'
+              variant='ghost'
+              aria-label='Lệnh'
+              aria-haspopup='menu'
+              aria-expanded={menuOpen}
+              onBlur={() => setMenuOpen(false)}
+              onClick={() => setMenuOpen(o => !o)}
+              onMouseEnter={() => setMenuOpen(true)}
+              title='Nhắc, gắn địa điểm, phương án (/)'
+            >
+              <SquareSlashIcon />
+            </Button>
             {text.length > MAX_LENGTH * 0.9 && (
               <span
                 className={cn(

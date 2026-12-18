@@ -31,6 +31,7 @@ import { useDeleteMessage } from '@/modules/chat/services/chat.query';
 import { nameColor, UserAvatar } from '@/shared/components/UserAvatar';
 import { formatVnd, formatTime, formatBytes } from '@/shared/lib/format';
 import { DeclarationReview } from '@/modules/declarations/components/DeclarationReview';
+import { AssistantMarkdown } from '@/modules/assistant-mock/components/AssistantMarkdown';
 import { useConfirmDeclaration } from '@/modules/declarations/services/declarations.query';
 
 import { PollCard } from './PollCard';
@@ -45,6 +46,9 @@ type MessageItemProps = {
   onOpenPlan: (planId: string) => void;
   onReply: (m: TextMessage | Extract<ChatMessage, { kind: 'event' }>) => void;
 };
+
+/** Set by Gin on the assistant's public answers; only the server can post notices. */
+const AI_PREFIX = 'HarmoTrek AI: ';
 
 /** Icon for a system update, from what it is about. */
 function EventIcon({ text }: { text: string }) {
@@ -66,6 +70,20 @@ export function MessageItem(props: MessageItemProps) {
     case 'text':
       return <TextBubble {...props} message={m} />;
     case 'event':
+      if (m.text.startsWith(AI_PREFIX))
+        return (
+          <div className='max-w-xl space-y-1'>
+            <p className='flex items-center gap-1.5 text-xs font-semibold text-primary'>
+              <span className='grid size-6 place-items-center rounded-full bg-primary/10'>
+                <SparklesIcon aria-hidden className='size-3.5' />
+              </span>
+              HarmoTrek AI
+            </p>
+            <div className='rounded-xl border bg-card px-3 py-2 text-sm'>
+              <AssistantMarkdown text={m.text.slice(AI_PREFIX.length)} />
+            </div>
+          </div>
+        );
       return (
         <div className='group/msg flex items-center justify-center gap-1.5'>
           <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>

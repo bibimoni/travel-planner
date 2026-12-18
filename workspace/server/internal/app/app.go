@@ -177,6 +177,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			MaxPageSize:  cfg.Requests.MaxPageSize,
 			StreamBuffer: cfg.Harness.StreamBuffer, RunTimeout: cfg.Harness.Timeout,
 			SystemPrompt: cfg.Agent.Context.SystemPrompt,
+			Chat:         chatSvc,
 			Context: usecase.ContextConfig{
 				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
 				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
@@ -189,7 +190,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		})
 	placeSvc := service.NewPlaceService(placeRepo)
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
-		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc, chatSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)

@@ -1,3 +1,4 @@
+import type { Paginated } from '@/shared/types/api';
 import type { UserBrief, GroupRole } from '@/shared/types/domain';
 import type {
   Trip,
@@ -15,6 +16,7 @@ import type {
 import { api } from '@/shared/lib/api';
 import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
+import { ginStatuses } from '@/modules/declarations/services/declarations.gin';
 
 export type TripListFilter = { q?: string; status?: 'ended' | 'active' };
 
@@ -25,8 +27,10 @@ type WireTrip = {
   status: string;
   role?: GroupRole;
   endDate?: string;
+  /** Sent by the list only. */
   createdAt: string;
   coverUrl?: string;
+  archived?: boolean;
   startDate?: string;
   description?: string;
   members?: {
@@ -73,18 +77,30 @@ const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
     : trip.status) as Trip['status'],
 });
 
+const withDeclarations = async (tripId: string, trip: Trip): Promise<Trip> => {
+  const statuses = await ginStatuses(tripId);
+  return {
+    ...trip,
+    myDeclaration: statuses.myStatus,
+    confirmedCount: statuses.confirmedCount,
+  };
+};
+
+/** UUIDs come from Gin; other ids are demo trips that only exist in the mocks. */
+const getTrip = async (tripId: string): Promise<Trip> =>
+  isGinTripId(tripId)
+    ? withDeclarations(
+        tripId,
+        toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
+      )
+    : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId));
+
 export const tripsApi = {
+  get: (tripId: string) => getTrip(tripId),
   leave: (tripId: string) => api.post<null>(ENDPOINTS.TRIPS.LEAVE(tripId)),
   archive: (tripId: string) => api.post<Trip>(ENDPOINTS.TRIPS.ARCHIVE(tripId)),
   quickCreate: (idea: string) =>
     api.post<Trip>(ENDPOINTS.TRIPS.QUICK, { idea }),
-  list: (params: TripListFilter = {}) =>
-    api.getPage<TripSummary>(ENDPOINTS.TRIPS.LIST, { params }),
-  /** UUIDs come from Gin; other ids are demo trips that only exist in the mocks. */
-  get: async (tripId: string) =>
-    isGinTripId(tripId)
-      ? toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
-      : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
   /** Gin stores the name, description, dates and invitees; invitees and cover URL. */
   create: async (input: CreateTripInput) => {
     const { name, endDate, coverUrl, startDate, inviteeIds, description } =
@@ -112,6 +128,36 @@ export const tripsApi = {
         coverUrl: coverUrl ?? '',
       })
     );
+  },
+  /** Gin lists the caller's trips unpaged; each row is filled from the trip's own detail. */
+  list: async (
+    filter: TripListFilter = {}
+  ): Promise<Paginated<TripSummary>> => {
+    const rows = await api.query<WireTrip[]>(ENDPOINTS.TRIPS.LIST, {
+      q: filter.q ?? '',
+    });
+    const all = await Promise.all(
+      rows.map(async row => ({
+        ...(await getTrip(row.id)),
+        myRole: row.role ?? 'member',
+        archived: row.archived ?? false,
+      }))
+    );
+    const items = all.filter(
+      trip =>
+        !filter.status ||
+        (filter.status === 'ended') ===
+          (trip.status === 'ended' || trip.archived)
+    );
+    return {
+      items,
+      meta: {
+        page: 1,
+        totalPage: 1,
+        total: items.length,
+        pageSize: items.length,
+      },
+    };
   },
 
   removeMember: (tripId: string, userId: string) =>

@@ -51,6 +51,8 @@ export function runAssistantRequest(
   options: {
     text?: string;
     retryOf?: string;
+    /** Asked in the group chat: the server posts the answer there. */
+    public?: boolean;
     accessToken: string;
     answer?: {
       toolCallId: string;
@@ -76,6 +78,13 @@ export function runAssistantRequest(
         ]
       : [],
     fetch: async (url, init) => {
+      if (options.public && typeof init?.body === 'string') {
+        const body = JSON.parse(init.body) as Record<string, unknown>;
+        init = {
+          ...init,
+          body: JSON.stringify({ ...body, visibility: 'public' }),
+        };
+      }
       if (options.answer && typeof init?.body === 'string') {
         const body = JSON.parse(init.body) as Record<string, unknown>;
         body.answer = {
