@@ -116,6 +116,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
 	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
 
+	coverSvc := service.NewCoverService(objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
+		OutputSide: cfg.Storage.CoverOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
+		MaxConcurrentDecodes: cfg.Storage.AvatarMaxConcurrentDecodes,
+	})
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
 	memberRepo := repository.NewMemberRepository(db)
@@ -201,8 +205,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
 	})
 
-	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc, inviteSvc, notificationSvc)
-	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc, inviteSvc, notificationSvc, coverSvc)
+	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
 		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength})
 
@@ -229,6 +233,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				Usecase: userUC, AvatarMaxSize: cfg.Storage.AvatarMaxBytes,
 				AvatarMultipartOverhead: cfg.Storage.AvatarMultipartOverheadBytes,
 			}),
+			Uploads: controller.NewUploadController(usecase.NewUploadUsecase(coverSvc),
+				cfg.Storage.AvatarMaxBytes, cfg.Storage.AvatarMultipartOverheadBytes),
 			Friends:      controller.NewFriendController(friendUC),
 			Trip:         controller.NewTripController(tripUC),
 			Group:        controller.NewGroupController(groupUC),

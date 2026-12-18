@@ -26,6 +26,7 @@ type (
 		CreatorID   string
 		Name        string
 		Description string
+		CoverURL    string
 		StartDate   string
 		EndDate     string
 		// InviteeIDs are the people picked in the form (UC-05-0002 3.1, 3.2).
@@ -97,11 +98,12 @@ type tripUsecase struct {
 	chat          service.ChatService
 	invites       service.InviteService
 	notifications service.NotificationService
+	covers        service.CoverService
 }
 
 func NewTripUsecase(trips service.TripService, members service.MemberService, users service.UserService, chat service.ChatService,
-	invites service.InviteService, notifications service.NotificationService) TripUsecase {
-	return &tripUsecase{trips: trips, members: members, users: users, chat: chat, invites: invites, notifications: notifications}
+	invites service.InviteService, notifications service.NotificationService, covers service.CoverService) TripUsecase {
+	return &tripUsecase{trips: trips, members: members, users: users, chat: chat, invites: invites, notifications: notifications, covers: covers}
 }
 
 // CreateTrip (UC-05-0002) validates first, then creates the group's Matrix room, then stores the
@@ -115,6 +117,10 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 	if err != nil {
 		return nil, err
 	}
+	if !u.covers.Valid(in.CoverURL) {
+		return nil, model.InvalidFields{"cover_url": model.RuleNotAllowed}
+	}
+	draft.CoverURL = in.CoverURL
 	var invitees []model.Person
 	if len(in.InviteeIDs) > 0 {
 		// Checked before anything is written, so a bad pick leaves no half-made trip.

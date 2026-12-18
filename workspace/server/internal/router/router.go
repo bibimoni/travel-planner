@@ -33,6 +33,7 @@ type Controllers struct {
 	Health        *controller.HealthController
 	Auth          *controller.AuthController
 	User          *controller.UserController
+	Uploads       *controller.UploadController
 	Friends       *controller.FriendController
 	Trip          *controller.TripController
 	Group         *controller.GroupController
@@ -128,6 +129,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				requests.POST(common.PathUserID+common.PathDecline, c.Friends.DeclineFriendRequest())
 			}
 		}
+		protected.POST(common.PathUploadImages, c.Uploads.UploadImage())
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())

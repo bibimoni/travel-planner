@@ -106,6 +106,8 @@ var (
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
 
 	ErrFileTooLarge     = &Error{KindFileTooLarge, "FILE_TOO_LARGE", "Ảnh đại diện vượt quá dung lượng cho phép."}
+	ErrCoverTooLarge    = &Error{KindFileTooLarge, "FILE_TOO_LARGE", "Ảnh bìa vượt quá dung lượng cho phép."}
+	ErrCoverUnsupported = &Error{KindUnsupportedMedia, "UNSUPPORTED_MEDIA", "Ảnh bìa phải là JPG, PNG hoặc WebP hợp lệ."}
 	ErrUnsupportedMedia = &Error{KindUnsupportedMedia, "UNSUPPORTED_MEDIA", "Ảnh đại diện phải là JPG, PNG hoặc WebP hợp lệ."}
 )
 

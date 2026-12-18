@@ -5132,6 +5132,106 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/uploads/images": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "uploads"
+                ],
+                "summary": "Upload an image and get its public URL",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "JPG, PNG or WebP image",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "trip_cover"
+                        ],
+                        "type": "string",
+                        "description": "What the image is for",
+                        "name": "purpose",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.uploadResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "413": {
+                        "description": "FILE_TOO_LARGE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "415": {
+                        "description": "UNSUPPORTED_MEDIA",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.file: REQUIRED, errors.purpose: NOT_ALLOWED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users/search": {
             "get": {
                 "security": [
@@ -5840,6 +5940,10 @@ const docTemplate = `{
                 "name"
             ],
             "properties": {
+                "cover_url": {
+                    "description": "CoverURL is what POST /uploads/images returned.",
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -6004,6 +6108,10 @@ const docTemplate = `{
         "controller.editTripRequest": {
             "type": "object",
             "properties": {
+                "cover_url": {
+                    "description": "CoverURL removes the cover when sent empty.",
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -6892,6 +7000,9 @@ const docTemplate = `{
                 "conversation_id": {
                     "type": "string"
                 },
+                "cover_url": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -7186,6 +7297,9 @@ const docTemplate = `{
                 "conversation_id": {
                     "type": "string"
                 },
+                "cover_url": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -7234,6 +7348,9 @@ const docTemplate = `{
                 "conversation_id": {
                     "type": "string"
                 },
+                "cover_url": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -7273,6 +7390,9 @@ const docTemplate = `{
                 "conversation_id": {
                     "type": "string"
                 },
+                "cover_url": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -7305,6 +7425,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.uploadResponse": {
+            "type": "object",
+            "properties": {
+                "url": {
                     "type": "string"
                 }
             }

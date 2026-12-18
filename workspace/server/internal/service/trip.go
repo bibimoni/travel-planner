@@ -49,6 +49,7 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 	return s.trips.Create(ctx, repository.CreateTripParams{
 		Name:           draft.Name,
 		Description:    draft.Description,
+		CoverURL:       draft.CoverURL,
 		ConversationID: conversationID,
 		CreatorID:      creatorID,
 		StartDate:      draft.StartDate,
@@ -75,7 +76,7 @@ func (s *tripService) List(ctx context.Context, userID string, state model.TripS
 }
 
 func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
-	return s.trips.Update(ctx, old, draft.Name, draft.Description)
+	return s.trips.Update(ctx, old, draft.Name, draft.Description, draft.CoverURL)
 }
 
 func (s *tripService) End(ctx context.Context, tripID string) error { return s.trips.End(ctx, tripID) }

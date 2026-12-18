@@ -23,6 +23,7 @@ type CreateTripParams struct {
 	CreatorID      string // becomes the nhóm's Trưởng nhóm
 	StartDate      time.Time
 	EndDate        time.Time
+	CoverURL       string
 }
 
 // TripRepository reads and writes the chuyến đi and its planned dates.
@@ -37,7 +38,7 @@ type TripRepository interface {
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update writes the new text only if the old one is still stored, else model.ErrTripEditConflict.
-	Update(ctx context.Context, old model.Trip, name, description string) error
+	Update(ctx context.Context, old model.Trip, name, description, coverURL string) error
 	// End moves a non-ended trip to ended.
 	End(ctx context.Context, tripID string) error
 	// Archive freezes an ended trip whose sổ chi tiêu, if any, is settled.
@@ -63,7 +64,8 @@ func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.
 		if err := tx.Create(&conv).Error; err != nil {
 			return fmt.Errorf("insert conversation: %w", mapErr(err))
 		}
-		trip := tripRow{GroupID: group.GroupID, Name: p.Name, Description: nullable(p.Description)}
+		trip := tripRow{GroupID: group.GroupID, Name: p.Name, Description: nullable(p.Description),
+			CoverURL: nullable(p.CoverURL)}
 		if !p.StartDate.IsZero() {
 			trip.StartDate, trip.EndDate = &p.StartDate, &p.EndDate
 		}
@@ -141,10 +143,11 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 	return trips, nil
 }
 
-func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, description string) error {
+func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, description, coverURL string) error {
 	result := r.db.WithContext(ctx).Table("trips").
-		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND status <> 'ended'", old.ID, old.Name, old.Description).
-		Updates(map[string]any{"name": name, "description": nullable(description)})
+		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND status <> 'ended'",
+			old.ID, old.Name, old.Description, old.CoverURL).
+		Updates(map[string]any{"name": name, "description": nullable(description), "cover_url": nullable(coverURL)})
 	if result.Error != nil {
 		return fmt.Errorf("update trip: %w", result.Error)
 	}

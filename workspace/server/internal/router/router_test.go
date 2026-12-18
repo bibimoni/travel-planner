@@ -208,8 +208,9 @@ func get(docs router.Docs, path string) int {
 	r := router.New(
 		router.Middlewares{RequestLogger: noop, CORS: noop, Authenticate: noop},
 		router.Controllers{
-			Health: controller.NewHealthController(okPinger{}),
-			Auth:   controller.NewAuthController(stubAuth{}, false),
+			Health:  controller.NewHealthController(okPinger{}),
+			Uploads: controller.NewUploadController(usecase.NewUploadUsecase(nil), 0, 0),
+			Auth:    controller.NewAuthController(stubAuth{}, false),
 			User: controller.NewUserController(controller.UserControllerOptions{
 				Usecase: stubUsers{}, AvatarMaxSize: 5 << 20, AvatarMultipartOverhead: 64 << 10,
 			}),

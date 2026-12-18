@@ -28,12 +28,13 @@ type WireTrip = {
   createdAt: string;
   startDate?: string;
   description?: string;
+  coverUrl?: string;
 };
 
 const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   id: trip.id,
   location: '',
-  coverUrl: null,
+  coverUrl: trip.coverUrl ?? null,
   name: trip.name,
   archived: false,
   myRole: 'leader',
@@ -65,14 +66,16 @@ export const tripsApi = {
     UUID.test(tripId)
       ? toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
       : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
-  /** Gin stores the name, description, dates and invitees; the cover is not saved yet. */
+  /** Gin stores the name, description, dates and invitees; invitees and cover URL. */
   create: async (input: CreateTripInput) => {
-    const { name, endDate, startDate, inviteeIds, description } = input;
+    const { name, endDate, startDate, inviteeIds, description, coverUrl } =
+      input;
     return toTrip(
       await api.post<WireTrip>(ENDPOINTS.TRIPS.LIST, {
         name,
         inviteeIds,
         description,
+        coverUrl,
         endDate: endDate || null,
         startDate: startDate || null,
       })
