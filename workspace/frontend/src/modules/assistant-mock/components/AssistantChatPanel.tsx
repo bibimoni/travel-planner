@@ -5,8 +5,8 @@ import type { HttpAgent } from '@ag-ui/client';
 
 import { useRef, useState, useEffect } from 'react';
 
-import { LockIcon, SendIcon } from 'lucide-react';
 import { useQuery, useQueries } from '@tanstack/react-query';
+import { XIcon, LockIcon, SendIcon, SparklesIcon } from 'lucide-react';
 
 import { getAccessToken } from '@/shared/lib/session';
 import { Button } from '@/shared/components/ui/button';
@@ -16,6 +16,8 @@ import { ApiError, refreshSession } from '@/shared/lib/api';
 
 import { PlanCard } from './PlanCard';
 import { AskUserForm } from './AskUserForm';
+import { RUN_FAILED_MESSAGE } from '../messages';
+import { AssistantMarkdown } from './AssistantMarkdown';
 import { useKeepAssistantPlan } from './AssistantPlanResults';
 import { assistantApi, listAssistantRequests } from '../services/assistant.api';
 import {
@@ -104,6 +106,44 @@ function RequestPlans({
   );
 }
 
+function CancelLink({
+  onClick,
+  pending,
+  disabled,
+}: {
+  disabled: boolean;
+  pending?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type='button'
+      onClick={onClick}
+      disabled={disabled}
+      className='flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline disabled:opacity-50'
+    >
+      <XIcon aria-hidden className='size-3' />
+      {pending ? 'Đang hủy…' : 'Hủy yêu cầu'}
+    </button>
+  );
+}
+
+function AssistantBubble({ text }: { text: string }) {
+  return (
+    <div className='space-y-1'>
+      <p className='flex items-center gap-1.5 text-xs font-semibold text-primary'>
+        <span className='grid size-6 place-items-center rounded-full bg-primary/10'>
+          <SparklesIcon aria-hidden className='size-3.5' />
+        </span>
+        HarmoTrek AI
+      </p>
+      <div className='rounded-xl border bg-card px-3 py-2 text-sm'>
+        <AssistantMarkdown text={text} />
+      </div>
+    </div>
+  );
+}
+
 export function AssistantChatPanel({
   tripId,
   visible,
@@ -161,8 +201,8 @@ export function AssistantChatPanel({
         { ...input, accessToken },
         {
           onPlan: () => {}, // Gin saves the tool result before closing the stream.
-          onError: message => {
-            if (active.current === run) setError(message);
+          onError: () => {
+            if (active.current === run) setError(RUN_FAILED_MESSAGE);
           },
           onStage: stage => {
             if (active.current === run)
@@ -252,11 +292,7 @@ export function AssistantChatPanel({
               <p className='ml-auto w-fit max-w-[85%] rounded-xl bg-primary px-3 py-2 text-sm whitespace-pre-wrap break-words text-primary-foreground'>
                 {requestText(request)}
               </p>
-              {request.answer && (
-                <p className='rounded-xl border bg-card px-3 py-2 text-sm whitespace-pre-wrap break-words'>
-                  {request.answer}
-                </p>
-              )}
+              {request.answer && <AssistantBubble text={request.answer} />}
               <RequestPlans
                 tripId={tripId}
                 request={request}
@@ -279,10 +315,9 @@ export function AssistantChatPanel({
                 request.status === 'cancelled') && (
                 <div className='space-y-1'>
                   <p className='text-xs text-muted-foreground'>
-                    {request.result?.error ||
-                      (request.status === 'cancelled'
-                        ? 'Đã hủy'
-                        : 'Yêu cầu gặp lỗi.')}
+                    {request.status === 'cancelled'
+                      ? 'Đã hủy'
+                      : RUN_FAILED_MESSAGE}
                   </p>
                   {!readOnly && (
                     <Button
@@ -302,14 +337,10 @@ export function AssistantChatPanel({
                 </div>
               )}
               {request.status === 'processing' && !readOnly && (
-                <Button
-                  size='xs'
+                <CancelLink
                   disabled={busy}
-                  variant='outline'
                   onClick={() => void cancel(request.id)}
-                >
-                  Hủy yêu cầu
-                </Button>
+                />
               )}
             </section>
           ))}
@@ -318,22 +349,18 @@ export function AssistantChatPanel({
             <p className='ml-auto w-fit max-w-[85%] rounded-xl bg-primary px-3 py-2 text-sm whitespace-pre-wrap break-words text-primary-foreground'>
               {live.text}
             </p>
-            <p role='status' className='text-xs text-muted-foreground'>
-              {live.stage}
+            <p
+              role='status'
+              className='animate-pulse text-xs text-muted-foreground'
+            >
+              {live.stage.replace(/…$/, '')}…
             </p>
-            {live.answer && (
-              <p className='rounded-xl border bg-card px-3 py-2 text-sm whitespace-pre-wrap break-words'>
-                {live.answer}
-              </p>
-            )}
-            <Button
-              size='xs'
-              variant='outline'
+            {live.answer && <AssistantBubble text={live.answer} />}
+            <CancelLink
+              pending={Boolean(cancelling)}
               disabled={!live.id || Boolean(cancelling)}
               onClick={() => live.id && void cancel(live.id)}
-            >
-              {cancelling ? 'Đang hủy…' : 'Hủy yêu cầu'}
-            </Button>
+            />
           </section>
         )}
         {error && <FormAlert>{error}</FormAlert>}

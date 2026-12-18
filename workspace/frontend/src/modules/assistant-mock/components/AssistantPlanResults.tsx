@@ -14,6 +14,7 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { formatVnd, formatDateRange } from '@/shared/lib/format';
 
 import { PlanCard } from './PlanCard';
+import { AssistantMarkdown } from './AssistantMarkdown';
 import { assistantApi } from '../services/assistant.api';
 
 const keptKey = (tripId: string) => ['trips', tripId, 'kept-plans'] as const;
@@ -126,9 +127,9 @@ export function AssistantPlanResults({
             </button>
           </div>
           {result.answer && (
-            <p className='text-sm whitespace-pre-wrap break-words'>
-              {result.answer}
-            </p>
+            <div className='text-sm break-words'>
+              <AssistantMarkdown text={result.answer} />
+            </div>
           )}
           {result.plans.map(plan => (
             <PlanPreview

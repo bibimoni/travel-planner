@@ -12,10 +12,17 @@ export type AssistantRunHandlers = {
   onRunStarted: (requestId: string) => void;
 };
 
+// Step and tool names are internal (`thinking:1`, `ask_user`): members see these instead.
 const stepStage = (name: string) => {
-  if (name === 'thinking') return 'Đang suy nghĩ';
-  if (name === 'solving') return 'Đang giải lịch trình';
-  return `Đang xử lý: ${name}`;
+  if (name.startsWith('thinking')) return 'Đang suy nghĩ';
+  if (name.startsWith('solving')) return 'Đang giải lịch trình';
+  return 'Đang xử lý';
+};
+
+const TOOL_STAGES: Record<string, string> = {
+  faq: 'Đang tra cứu thông tin',
+  suggest_itinerary: 'Đang lập lịch trình',
+  ask_user: 'Đang chuẩn bị câu hỏi cho bạn',
 };
 
 type ToolPlans = { plan_id?: string; plans?: { plan_id: string }[] };
@@ -110,7 +117,7 @@ export function runAssistantRequest(
       },
       onToolCallStartEvent: ({ event }) => {
         tools.set(event.toolCallId, event.toolCallName);
-        handlers.onStage(`Đang gọi công cụ: ${event.toolCallName}`);
+        handlers.onStage(TOOL_STAGES[event.toolCallName] ?? 'Đang xử lý');
       },
       onTextMessageContentEvent: ({ event, textMessageBuffer }) => {
         handlers.onStage('Đang viết câu trả lời');

@@ -75,7 +75,7 @@ describe('runAssistantRequest', () => {
     expect(answer).toHaveBeenLastCalledWith('Hoàn Kiếm 2 ngày.');
     expect(plan.mock.calls).toEqual([['plan-1'], ['plan-2']]);
     expect(events).toHaveBeenCalledWith('Đang suy nghĩ');
-    expect(events).toHaveBeenCalledWith('Đang gọi công cụ: suggest_itinerary');
+    expect(events).toHaveBeenCalledWith('Đang lập lịch trình');
     expect(events).toHaveBeenCalledWith('Hoàn tất');
   });
 

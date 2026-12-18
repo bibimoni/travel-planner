@@ -24,6 +24,8 @@ import {
 } from '@/shared/components/ui/dialog';
 
 import { AskUserForm } from './AskUserForm';
+import { RUN_FAILED_MESSAGE } from '../messages';
+import { AssistantMarkdown } from './AssistantMarkdown';
 import { CurrentPlanParameters } from './CurrentPlanParameters';
 import { assistantApi, findAssistantRequest } from '../services/assistant.api';
 import {
@@ -142,16 +144,12 @@ export function AssistantSuggestDialog({
       if (stored?.status === 'failed' || stored?.status === 'cancelled') {
         setRetryId(stored.id);
         setFailure(
-          stored.result?.error ||
-            streamError ||
-            (stored.status === 'cancelled'
-              ? 'Yêu cầu đã hủy.'
-              : 'Trợ lý gặp lỗi khi xử lý yêu cầu.')
+          stored.status === 'cancelled' ? 'Yêu cầu đã hủy.' : RUN_FAILED_MESSAGE
         );
         return;
       }
       if (streamError && stored?.status !== 'completed') {
-        setFailure(streamError);
+        setFailure(RUN_FAILED_MESSAGE);
         return;
       }
 
@@ -243,7 +241,9 @@ export function AssistantSuggestDialog({
           </p>
         )}
         {answer && (
-          <p className='text-sm whitespace-pre-wrap break-words'>{answer}</p>
+          <div className='text-sm'>
+            <AssistantMarkdown text={answer} />
+          </div>
         )}
         {failure && <FormAlert>{failure}</FormAlert>}
         {request && pendingQuestion && (
