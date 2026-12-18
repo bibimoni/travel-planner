@@ -26,15 +26,14 @@ type WireTrip = {
   status: string;
   endDate?: string;
   createdAt: string;
+  coverUrl?: string;
   startDate?: string;
   description?: string;
-  coverUrl?: string;
 };
 
 const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   id: trip.id,
   location: '',
-  coverUrl: trip.coverUrl ?? null,
   name: trip.name,
   archived: false,
   myRole: 'leader',
@@ -45,6 +44,7 @@ const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   members: me ? [me] : [],
   endDate: trip.endDate ?? null,
   lastActivityAt: trip.createdAt,
+  coverUrl: trip.coverUrl ?? null,
   startDate: trip.startDate ?? null,
   description: trip.description ?? '',
   status: (trip.status === 'in_progress'
@@ -59,8 +59,6 @@ export const tripsApi = {
     api.post<Trip>(ENDPOINTS.TRIPS.QUICK, { idea }),
   list: (params: TripListFilter = {}) =>
     api.getPage<TripSummary>(ENDPOINTS.TRIPS.LIST, { params }),
-  update: (tripId: string, input: TripInfoInput) =>
-    api.patch<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId), input),
   /** UUIDs come from Gin; other ids are demo trips that only exist in the mocks. */
   get: async (tripId: string) =>
     UUID.test(tripId)
@@ -68,16 +66,29 @@ export const tripsApi = {
       : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
   /** Gin stores the name, description, dates and invitees; invitees and cover URL. */
   create: async (input: CreateTripInput) => {
-    const { name, endDate, startDate, inviteeIds, description, coverUrl } =
+    const { name, endDate, coverUrl, startDate, inviteeIds, description } =
       input;
     return toTrip(
       await api.post<WireTrip>(ENDPOINTS.TRIPS.LIST, {
         name,
+        coverUrl,
         inviteeIds,
         description,
-        coverUrl,
         endDate: endDate || null,
         startDate: startDate || null,
+      })
+    );
+  },
+  /** Gin edits name, description and cover only; an empty cover removes it. */
+  update: async (tripId: string, input: TripInfoInput) => {
+    if (!UUID.test(tripId))
+      return api.patch<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId), input);
+    const { name, coverUrl, description } = input;
+    return toTrip(
+      await api.patch<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId), {
+        name,
+        description,
+        coverUrl: coverUrl ?? '',
       })
     );
   },

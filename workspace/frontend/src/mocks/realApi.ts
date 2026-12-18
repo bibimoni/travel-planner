@@ -37,4 +37,9 @@ export const REAL_API_PATHS: RealRoute[] = [
     url: api('/trips/:tripId'),
     when: p => UUID.test(String(p.tripId)),
   },
+  {
+    method: 'PATCH',
+    url: api('/trips/:tripId'),
+    when: p => UUID.test(String(p.tripId)),
+  },
 ];
