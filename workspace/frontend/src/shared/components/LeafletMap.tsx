@@ -1,0 +1,165 @@
+'use client';
+
+import { useRef, useEffect } from 'react';
+import {
+  Popup,
+  useMap,
+  Marker,
+  Polyline,
+  TileLayer,
+  MapContainer,
+  CircleMarker,
+} from 'react-leaflet';
+
+import { divIcon, latLngBounds } from 'leaflet';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+
+import { Button } from '@/shared/components/ui/button';
+
+import 'leaflet/dist/leaflet.css';
+
+export type LeafletPoint = {
+  id: string;
+  lat: number;
+  lon: number;
+  title: string;
+  detail?: string;
+};
+
+type LeafletMapProps = {
+  /** Index of the highlighted stop. */
+  current: number;
+  /** Plan stops in visit order, joined by a straight line. */
+  stops: LeafletPoint[];
+  /** Places outside the plan, drawn as small grey dots. */
+  others?: LeafletPoint[];
+  onSelect: (index: number) => void;
+};
+
+// CARTO's OpenStreetMap basemap: tile.openstreetmap.org does not resolve on some networks.
+const TILE_URL =
+  process.env.NEXT_PUBLIC_MAP_TILE_URL ??
+  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+const pin = (order: number, active: boolean) =>
+  divIcon({
+    className: '',
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -14],
+    html: `<span class="grid size-7 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${active ? 'bg-kinetic' : 'bg-primary'}">${order}</span>`,
+  });
+
+/** Fits a new route; afterwards glides to whichever stop gets picked. */
+function Viewport({
+  stops,
+  current,
+}: Pick<LeafletMapProps, 'stops' | 'current'>) {
+  const map = useMap();
+  const route = stops.map(s => `${s.lat},${s.lon}`).join(';');
+  const shown = useRef({ route: '', current: 0 });
+
+  useEffect(() => {
+    if (!route) return;
+    const points = route
+      .split(';')
+      .map(p => p.split(',').map(Number) as [number, number]);
+    if (shown.current.route !== route) {
+      map.fitBounds(latLngBounds(points), { maxZoom: 17, padding: [56, 56] });
+    } else if (shown.current.current !== current && points[current]) {
+      map.flyTo(points[current], Math.max(map.getZoom(), 17), {
+        duration: 0.8,
+      });
+    }
+    shown.current = { route, current };
+  }, [map, route, current]);
+
+  return null;
+}
+
+export default function LeafletMap({
+  stops,
+  current,
+  onSelect,
+  others = [],
+}: LeafletMapProps) {
+  const at = stops[current];
+
+  return (
+    <div className='relative isolate size-full'>
+      <MapContainer
+        zoom={15}
+        scrollWheelZoom
+        center={[21.0285, 105.8522]}
+        className='isolate size-full'
+      >
+        <TileLayer
+          maxZoom={19}
+          url={TILE_URL}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        />
+        {others.map(p => (
+          <CircleMarker
+            key={p.id}
+            radius={6}
+            center={[p.lat, p.lon]}
+            pathOptions={{ weight: 1, color: '#475569', fillOpacity: 0.7 }}
+          >
+            <Popup>
+              <strong>{p.title}</strong>
+              {p.detail && <span className='block'>{p.detail}</span>}
+            </Popup>
+          </CircleMarker>
+        ))}
+        <Polyline
+          positions={stops.map(s => [s.lat, s.lon])}
+          pathOptions={{ weight: 3, color: '#0B72B9', dashArray: '8 6' }}
+        />
+        {stops.map((s, i) => (
+          <Marker
+            title={s.title}
+            key={`${s.id}-${i}`}
+            position={[s.lat, s.lon]}
+            icon={pin(i + 1, i === current)}
+            zIndexOffset={i === current ? 1000 : 0}
+            eventHandlers={{ click: () => onSelect(i) }}
+          />
+        ))}
+        <Viewport stops={stops} current={current} />
+      </MapContainer>
+      {at && (
+        <div className='absolute inset-x-3 bottom-7 z-[1000] flex items-center gap-2 rounded-lg bg-card p-2.5 shadow-panel'>
+          <span className='grid size-7 shrink-0 place-items-center rounded-full bg-kinetic text-xs font-bold text-white'>
+            {current + 1}
+          </span>
+          <div aria-live='polite' className='min-w-0 flex-1'>
+            <p className='truncate text-sm font-bold'>{at.title}</p>
+            {at.detail && (
+              <p className='tnum truncate text-xs text-muted-foreground'>
+                {at.detail}
+              </p>
+            )}
+          </div>
+          <Button
+            size='icon-sm'
+            variant='outline'
+            aria-label='Điểm trước'
+            disabled={current === 0}
+            onClick={() => onSelect(current - 1)}
+          >
+            <ChevronLeftIcon />
+          </Button>
+          <Button
+            size='icon-sm'
+            variant='outline'
+            aria-label='Điểm sau'
+            onClick={() => onSelect(current + 1)}
+            disabled={current >= stops.length - 1}
+          >
+            <ChevronRightIcon />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

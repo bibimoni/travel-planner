@@ -8,6 +8,7 @@ import { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { useQuery, type Updater, useQueryClient } from '@tanstack/react-query';
 import {
   XIcon,
   LockIcon,
@@ -52,6 +53,7 @@ import {
 } from '@/shared/components/ui/tooltip';
 import { GroupDeclarationStatus } from '@/modules/declarations/components/GroupDeclarationStatus';
 import { AssistantSuggestDialog } from '@/modules/assistant-mock/components/AssistantSuggestDialog';
+import { useAssistantSuggestion } from '@/modules/assistant-mock/components/useAssistantSuggestion';
 import {
   Sheet,
   SheetTitle,
@@ -59,10 +61,15 @@ import {
   SheetDescription,
 } from '@/shared/components/ui/sheet';
 import {
+  hideSuggestions,
+  restoreSuggestions,
+} from '@/modules/assistant-mock/services/suggestions.restore';
+import {
   AssistantPlanResults,
   useAssistantKeptPlans,
 } from '@/modules/assistant-mock/components/AssistantPlanResults';
 
+import { GinMapTab } from './GinMapTab';
 import { LedgerTab } from './LedgerTab';
 import { TripSidebar } from './TripSidebar';
 import { MapTab, ItineraryTab } from './PlanTabs';
@@ -129,8 +136,23 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const [planId, setPlanId] = useState<string>();
   // Private to this user until a plan is kept (FR-19).
   const [suggested, setSuggested] = useState<null | PlanSuggestion[]>(null);
-  const [assistantResult, setAssistantResult] =
-    useState<null | AssistantSuggestions>(null);
+  // Cached across pages; after a reload it is rebuilt from the request history.
+  const client = useQueryClient();
+  const resultKey = ['trips', tripId, 'assistant-result'];
+  const assistantResult =
+    useQuery<null | AssistantSuggestions>({
+      gcTime: Infinity,
+      enabled: ginTrip,
+      queryKey: resultKey,
+      staleTime: Infinity,
+      queryFn: () => restoreSuggestions(tripId),
+    }).data ?? null;
+  const setAssistantResult = (
+    next: Updater<null | AssistantSuggestions, null | AssistantSuggestions>
+  ) =>
+    client.setQueryData<null | AssistantSuggestions>(resultKey, current =>
+      typeof next === 'function' ? next(current ?? null) : next
+    );
 
   const base = `/trips/${tripId}`;
   const go = (
@@ -179,6 +201,22 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     );
   const setDetails = (d: false | 'info' | 'members') =>
     go(d === 'info' ? '/info' : '/members', { replace: !d });
+  const assistant = useAssistantSuggestion(tripId, {
+    onQuestion: () => {
+      if (!suggesting)
+        toast('HarmoTrek AI cần bạn xác nhận.', {
+          action: { label: 'Trả lời', onClick: () => setSuggesting(true) },
+        });
+    },
+    onResult: result => {
+      setAssistantResult(result);
+      if (tab === 'itinerary') go('/itinerary/results', { replace: true });
+      else
+        toast.success('HarmoTrek AI đã có phương án.', {
+          action: { label: 'Xem', onClick: () => go('/itinerary/results') },
+        });
+    },
+  });
   // The user was removed (or the trip is gone): back to the list (UC-05-0003 exception).
   const gone =
     trip.isError && [403, 404].includes(ApiError.from(trip.error).status);
@@ -505,6 +543,19 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 keptCount={keptCount}
                 onDeclare={() => setTab('declare')}
                 onSuggest={() => setSuggesting(true)}
+                suggestion={
+                  ginTrip
+                    ? {
+                        busy: assistant.busy,
+                        stage: assistant.stage,
+                        attention: assistant.attention,
+                        onCancel:
+                          assistant.requestId && !assistant.cancelling
+                            ? () => void assistant.cancel()
+                            : undefined,
+                      }
+                    : undefined
+                }
               />
               <div className='grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_340px]'>
                 <section className={cn(card, 'p-4')}>
@@ -515,6 +566,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                       result={assistantResult}
                       onSuggest={() => setSuggesting(true)}
                       onHideResult={() => {
+                        if (assistantResult)
+                          hideSuggestions(tripId, assistantResult);
                         setAssistantResult(null);
                         go('/itinerary', { replace: true });
                       }}
@@ -565,11 +618,19 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
 
           {tab === 'map' && (
             <div className='space-y-4'>
-              <MapTab
-                tripId={tripId}
-                planId={planId}
-                onSelectPlan={setPlanId}
-              />
+              {ginTrip ? (
+                <GinMapTab
+                  tripId={tripId}
+                  planId={planId}
+                  onSelectPlan={setPlanId}
+                />
+              ) : (
+                <MapTab
+                  tripId={tripId}
+                  planId={planId}
+                  onSelectPlan={setPlanId}
+                />
+              )}
               <PlaceSuggestions
                 tripId={tripId}
                 readOnly={readOnly}
@@ -684,11 +745,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
       {ginTrip && suggesting && !readOnly && (
         <AssistantSuggestDialog
           tripId={tripId}
+          run={assistant}
           onClose={() => go('/itinerary', { replace: true })}
-          onResult={result => {
-            setAssistantResult(result);
-            go('/itinerary/results', { replace: true });
-          }}
         />
       )}
       <TripDetailsDialog

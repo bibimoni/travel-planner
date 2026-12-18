@@ -12,6 +12,7 @@ import { http } from '@/shared/lib/api';
 import { setAccessToken } from '@/shared/lib/session';
 
 import { AssistantPlanResults } from './AssistantPlanResults';
+import { useAssistantSuggestion } from './useAssistantSuggestion';
 import { AssistantSuggestDialog } from './AssistantSuggestDialog';
 
 const tripId = '60a74da1-56c2-4763-afcd-35b1498a3c6e';
@@ -62,8 +63,12 @@ function sse(id: string, events: object[]) {
 function TripItinerary() {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<null | AssistantSuggestions>(null);
+  const run = useAssistantSuggestion(tripId, { onResult: setResult });
   return (
     <>
+      {run.attention && !open && (
+        <button onClick={() => setOpen(true)}>Trả lời AI</button>
+      )}
       <AssistantPlanResults
         tripId={tripId}
         result={result}
@@ -74,12 +79,9 @@ function TripItinerary() {
       />
       {open && (
         <AssistantSuggestDialog
+          run={run}
           tripId={tripId}
           onClose={() => setOpen(false)}
-          onResult={items => {
-            setResult(items);
-            setOpen(false);
-          }}
         />
       )}
     </>
@@ -185,17 +187,21 @@ it('confirms Gin’s question, shows all AI plans and saves one to the group lis
     await user.click(
       within(dialog).getByRole('button', { name: 'Gợi ý phương án' })
     );
-    expect(await within(dialog).findByLabelText('Ngân sách')).toHaveValue(
-      500000
-    );
+    // The dialog closes at once; the run goes on without it.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Trả lời AI' }));
+    const form = screen.getByRole('dialog');
+    expect(await within(form).findByLabelText('Ngân sách')).toHaveValue(500000);
     await user.click(
-      within(dialog).getByRole('button', { name: 'Xác nhận tham số' })
+      within(form).getByRole('button', { name: 'Tiếp tục gợi ý' })
     );
     const result = await screen.findByRole('region', {
       name: 'Gợi ý cho riêng bạn',
     });
-    expect(result).toHaveTextContent(finalAnswer);
-    expect(result).toHaveTextContent(secondPlan.title);
+    expect(result).not.toHaveTextContent(finalAnswer);
+    await waitFor(() => {
+      expect(result).toHaveTextContent(secondPlan.title);
+    });
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`/api/v1${base}/system-requests`);
     expect(
       JSON.parse(fetchMock.mock.calls[0]?.[1].body).messages[0].content
@@ -204,18 +210,17 @@ it('confirms Gin’s question, shows all AI plans and saves one to the group lis
       messages: [],
       answer: { tool_call_id: 'review-form', answers: { budget_vnd: 500000 } },
     });
-    await user.click(within(result).getAllByText(firstPlan.title)[0]!);
-    const preview = within(result)
-      .getByRole('heading', { name: firstPlan.title })
-      .closest('article')!;
-    expect(within(preview).getByText('Đền Ngọc Sơn')).toBeVisible();
+    expect(
+      within(result).getAllByRole('link', { name: 'Xem chi tiết' })[0]
+    ).toHaveAttribute('href', `/trips/${tripId}/plans/plan-1`);
+    await user.click(
+      within(result).getAllByRole('button', { name: 'Giữ phương án' })[0]!
+    );
     await user.type(
-      within(preview).getByLabelText('Tên phương án'),
+      screen.getByLabelText('Tên phương án'),
       'Lịch nhóm cuối tuần'
     );
-    await user.click(
-      within(preview).getByRole('button', { name: 'Giữ phương án' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Giữ cho cả nhóm' }));
     await waitFor(() => {
       expect(
         screen.getByRole('heading', { name: 'Phương án đã giữ · 1' })

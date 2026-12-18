@@ -1,20 +1,13 @@
 'use client';
 
-import type { HttpAgent } from '@ag-ui/client';
-import type { Plan, SystemRequest, AssistantSuggestions } from '../types';
-
-import { useRef, useState, useEffect } from 'react';
-
 import { useQuery } from '@tanstack/react-query';
 import { LockIcon, Loader2Icon } from 'lucide-react';
 
 import { Label } from '@/shared/components/ui/label';
-import { getAccessToken } from '@/shared/lib/session';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useMe } from '@/modules/auth/services/auth.query';
-import { ApiError, refreshSession } from '@/shared/lib/api';
 import { useTripMembers } from '@/modules/trips/services/trips.query';
 import {
   fromWire,
@@ -30,33 +23,25 @@ import {
 } from '@/shared/components/ui/dialog';
 
 import { AskUserForm } from './AskUserForm';
-import { RUN_FAILED_MESSAGE } from '../messages';
 import { AssistantMarkdown } from './AssistantMarkdown';
+import { assistantApi } from '../services/assistant.api';
 import { CurrentPlanParameters } from './CurrentPlanParameters';
-import { assistantApi, findAssistantRequest } from '../services/assistant.api';
-import {
-  runAssistantRequest,
-  planIdsFromToolResult,
-} from '../services/assistant.runner';
+import { type AssistantSuggestion } from './useAssistantSuggestion';
 
-type RunInput = Pick<
-  Parameters<typeof runAssistantRequest>[1],
-  'text' | 'answer' | 'retryOf'
->;
-type ActiveRun = { id?: string; agent?: HttpAgent };
+/** The server rejects more than this (plans.max_plan_count in the API config). */
+const MAX_PLAN_COUNT = 3;
 
-const message = (reason: unknown) => ApiError.from(reason).message;
 const defaultPrompt =
   'Gợi ý phương án lịch trình cho chuyến đi này dựa trên các khai báo đã xác nhận.';
 
 export function AssistantSuggestDialog({
+  run,
   tripId,
   onClose,
-  onResult,
 }: {
   tripId: string;
   onClose: () => void;
-  onResult: (result: AssistantSuggestions) => void;
+  run: AssistantSuggestion;
 }) {
   const members = useTripMembers(tripId);
   const statuses = useQuery({
@@ -64,169 +49,45 @@ export function AssistantSuggestDialog({
     queryKey: ['trips', tripId, 'declaration-statuses'],
   });
   const me = useMe();
-  const [extra, setExtra] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [stage, setStage] = useState('');
-  const [failure, setFailure] = useState('');
-  const [request, setRequest] = useState<SystemRequest>();
-  const [retryId, setRetryId] = useState<string>();
-  const [requestId, setRequestId] = useState<string>();
-  const [cancelling, setCancelling] = useState(false);
-  const active = useRef<null | ActiveRun>(null);
-  const collected = useRef(new Map<string, Plan>());
-
   const params = useQuery({
     queryKey: ['trips', tripId, 'plan-parameters'],
     queryFn: () => assistantApi.planParameters(tripId),
   });
 
-  useEffect(
-    () => () => {
-      const run = active.current;
-      active.current = null;
-      run?.agent?.abortRun();
-    },
-    []
-  );
+  const {
+    busy,
+    extra,
+    stage,
+    answer,
+    cancel,
+    failure,
+    request,
+    retryId,
+    setExtra,
+    planCount,
+    requestId,
+    cancelling,
+    setPlanCount,
+    pendingQuestion,
+  } = run;
 
-  const start = async (input: RunInput) => {
-    if (active.current) return;
-    const run: ActiveRun = {};
-    active.current = run;
-    const planIds = new Set<string>();
-    let streamedAnswer = '';
-    let streamError = '';
-    setFailure('');
-    setRetryId(undefined);
-    setRequestId(undefined);
-    setStage('Đang gửi yêu cầu…');
-    try {
-      // The SSE transport does not use the shared client's 401 interceptor.
-      await refreshSession();
-      if (active.current !== run) return;
-      const accessToken = getAccessToken();
-      if (!accessToken) throw new ApiError(401, 'Phiên đăng nhập đã hết hạn.');
+  // Send what the preview shows, so the assistant does not guess the dates.
+  const days = params.data?.fields?.days?.value;
+  const start = params.data?.fields?.startDate?.value;
+  const period =
+    days && start
+      ? `Thời gian: ${days} ngày, bắt đầu ${start} (trừ khi điều kiện thêm bên dưới nói khác).`
+      : '';
 
-      const stream = runAssistantRequest(
-        tripId,
-        { ...input, accessToken },
-        {
-          onPlan: id => {
-            planIds.add(id);
-          },
-          onError: error => {
-            streamError = error;
-          },
-          onStage: status => {
-            if (active.current === run) setStage(status);
-          },
-          onAnswer: text => {
-            streamedAnswer = text;
-            if (active.current === run) setAnswer(text);
-          },
-          onRunStarted: id => {
-            if (active.current !== run) return;
-            run.id = id;
-            setRequestId(id);
-            setAnswer('');
-            setRequest(undefined);
-          },
-        }
-      );
-      run.agent = stream.agent;
-      await stream.finished.catch(reason => {
-        streamError ||= message(reason);
-      });
-      if (active.current !== run) return;
-      if (!run.id) {
-        setFailure(
-          streamError || 'Trợ lý chưa bắt đầu xử lý. Bạn có thể thử lại.'
-        );
-        setRetryId(input.retryOf);
-        return;
-      }
-
-      setStage('Đang tải kết quả…');
-      setRequestId(undefined);
-      const stored = await findAssistantRequest(tripId, run.id);
-      if (active.current !== run) return;
-      const finalAnswer = stored?.answer || streamedAnswer;
-      setAnswer(finalAnswer);
-      setRequest(stored);
-      if (stored?.status === 'failed' || stored?.status === 'cancelled') {
-        setRetryId(stored.id);
-        setFailure(
-          stored.status === 'cancelled' ? 'Yêu cầu đã hủy.' : RUN_FAILED_MESSAGE
-        );
-        return;
-      }
-      if (streamError && stored?.status !== 'completed') {
-        setFailure(RUN_FAILED_MESSAGE);
-        return;
-      }
-
-      for (const call of stored?.toolCalls ?? []) {
-        if (call.toolName === 'suggest_itinerary') {
-          for (const id of planIdsFromToolResult(call.result)) planIds.add(id);
-        }
-      }
-      const plans = await Promise.all(
-        [...planIds]
-          .filter(id => !collected.current.has(id))
-          .map(id => assistantApi.getPlan(tripId, id))
-      );
-      if (active.current !== run) return;
-      for (const plan of plans) collected.current.set(plan.id, plan);
-      setExtra('');
-      if (collected.current.size && !stored?.result?.pendingQuestion) {
-        onResult({
-          answer: finalAnswer,
-          plans: [...collected.current.values()],
-        });
-      } else if (!finalAnswer && !stored?.result?.pendingQuestion) {
-        setFailure(
-          'Trợ lý chưa trả về phương án. Bạn có thể bổ sung yêu cầu và thử lại.'
-        );
-      }
-    } catch (reason) {
-      if (active.current === run) setFailure(message(reason));
-    } finally {
-      if (active.current === run) {
-        active.current = null;
-        setRequestId(undefined);
-        setStage('');
-      }
-    }
+  // The work goes on in the background; the workspace shows its progress.
+  const submit = (input: Parameters<AssistantSuggestion['start']>[0]) => {
+    void run.start(input);
+    onClose();
   };
 
-  const cancel = async () => {
-    const run = active.current;
-    if (!run?.id || cancelling) return;
-    setCancelling(true);
-    try {
-      await assistantApi.cancel(tripId, run.id);
-      if (active.current !== run) return;
-      active.current = null;
-      run.agent?.abortRun();
-      setRequestId(undefined);
-      setRetryId(run.id);
-      setStage('');
-      setFailure('Yêu cầu đã hủy.');
-    } catch (reason) {
-      if (active.current === run) setFailure(message(reason));
-    } finally {
-      setCancelling(false);
-    }
-  };
-
-  const pendingQuestion = request?.result?.pendingQuestion;
-  const busy = Boolean(stage);
   return (
-    <Dialog open onOpenChange={open => !open && !busy && onClose()}>
-      <DialogContent
-        showCloseButton={!busy}
-        className='max-h-[92dvh] overflow-y-auto sm:max-w-xl'
-      >
+    <Dialog open onOpenChange={open => !open && onClose()}>
+      <DialogContent className='max-h-[92dvh] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
           <DialogTitle>Gợi ý phương án</DialogTitle>
           <DialogDescription className='flex items-center gap-1.5'>
@@ -273,13 +134,33 @@ export function AssistantSuggestDialog({
         {failure && <FormAlert>{failure}</FormAlert>}
         {request && pendingQuestion && (
           <AskUserForm
+            compact
             disabled={busy}
             request={request}
             key={pendingQuestion}
             onSubmit={(toolCallId, answers) =>
-              void start({ answer: { answers, toolCallId } })
+              submit({ answer: { answers, toolCallId } })
             }
           />
+        )}
+        {!busy && !pendingQuestion && (
+          <fieldset className='flex items-center gap-2'>
+            <legend className='mb-1.5 text-sm font-semibold'>
+              Số phương án muốn nhận
+            </legend>
+            {Array.from({ length: MAX_PLAN_COUNT }, (_, i) => i + 1).map(n => (
+              <Button
+                key={n}
+                size='sm'
+                type='button'
+                aria-pressed={n === planCount}
+                onClick={() => setPlanCount(n)}
+                variant={n === planCount ? 'default' : 'outline'}
+              >
+                {n}
+              </Button>
+            ))}
+          </fieldset>
         )}
         {!busy && !pendingQuestion && (
           <div className='space-y-1.5'>
@@ -309,10 +190,21 @@ export function AssistantSuggestDialog({
               <Button variant='outline' onClick={onClose}>
                 Đóng
               </Button>
+              {run.attention && (
+                <Button
+                  variant='outline'
+                  onClick={() => {
+                    run.reset();
+                    if (pendingQuestion) onClose();
+                  }}
+                >
+                  {pendingQuestion ? 'Huỷ gợi ý' : 'Bắt đầu lại'}
+                </Button>
+              )}
               {retryId && (
                 <Button
                   variant='outline'
-                  onClick={() => void start({ retryOf: retryId })}
+                  onClick={() => submit({ retryOf: retryId })}
                 >
                   Thử lại
                 </Button>
@@ -320,10 +212,15 @@ export function AssistantSuggestDialog({
               {!pendingQuestion && (
                 <Button
                   onClick={() =>
-                    void start({
-                      text: extra.trim()
-                        ? `${defaultPrompt}\n${extra.trim()}`
-                        : defaultPrompt,
+                    submit({
+                      text: [
+                        defaultPrompt,
+                        period,
+                        `Số phương án muốn nhận: ${planCount}.`,
+                        extra.trim(),
+                      ]
+                        .filter(Boolean)
+                        .join('\n'),
                     })
                   }
                 >

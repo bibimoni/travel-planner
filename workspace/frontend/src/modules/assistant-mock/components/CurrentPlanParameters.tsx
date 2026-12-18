@@ -12,7 +12,6 @@ import { SHARE_FIELDS } from '@/modules/declarations/constants';
 import {
   planParameterValueText,
   planParameterFieldLabel,
-  planParameterSourceLabel,
 } from './planParameterLabels';
 
 const DECLARATIONS: Record<string, { tone: string; label: string }> = {
@@ -22,29 +21,22 @@ const DECLARATIONS: Record<string, { tone: string; label: string }> = {
 };
 
 const MEMBER_FIELDS = ['place_types', 'activities', 'avoid', 'travel_pace'];
-const TRIP_FIELDS = ['budget_vnd', 'plan_count', 'max_leg_minutes'];
+const TRIP_FIELDS = ['budget_vnd', 'max_leg_minutes'];
 
 const day = (value: unknown) =>
   typeof value === 'string' && value ? formatWeekdayDate(value) : null;
 
 function Row({
   label,
-  source,
   children,
 }: {
   label: string;
-  source?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className='grid grid-cols-[9rem_1fr] gap-3 py-3'>
       <dt className='font-semibold text-muted-foreground'>{label}</dt>
-      <dd>
-        {children}
-        {source && (
-          <span className='block text-xs text-muted-foreground'>{source}</span>
-        )}
-      </dd>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -221,10 +213,7 @@ export function CurrentPlanParameters({
 
       <dl className='divide-y border-t'>
         {(range || days) && (
-          <Row
-            label='Thời gian'
-            source={planParameterSourceLabel((start ?? days)?.source)}
-          >
+          <Row label='Thời gian'>
             {[range, days && `${String(days.value)} ngày`]
               .filter(Boolean)
               .join(' · ')}
@@ -234,11 +223,7 @@ export function CurrentPlanParameters({
           const item = field(name);
           if (!item || item.value === null || item.value === '') return null;
           return (
-            <Row
-              key={name}
-              label={planParameterFieldLabel(name)}
-              source={planParameterSourceLabel(item.source)}
-            >
+            <Row key={name} label={planParameterFieldLabel(name)}>
               {planParameterValueText(name, item.value)}
             </Row>
           );
@@ -271,8 +256,7 @@ export function CurrentPlanParameters({
                 {condition.memberName}: {condition.label}
               </p>
               <blockquote className='mt-1 text-xs text-muted-foreground'>
-                “{condition.quote}” ·{' '}
-                {planParameterSourceLabel(condition.source)}
+                “{condition.quote}”
               </blockquote>
               <ul className='mt-2 space-y-1'>
                 {condition.effects.map((effect, index) => (

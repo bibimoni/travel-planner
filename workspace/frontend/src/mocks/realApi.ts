@@ -31,6 +31,7 @@ export const REAL_API_PATHS: RealRoute[] = [
   { url: api('/me/*') },
   { url: api('/users/search') },
   { url: api('/friends') },
+  { method: 'GET', url: api('/map/places') },
   { url: api('/friends/*') },
   { url: api('/notifications') },
   { url: api('/notifications/*') },

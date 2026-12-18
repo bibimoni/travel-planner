@@ -2,19 +2,29 @@
 
 import type { Plan, AssistantSuggestions } from '../types';
 
+import { useState } from 'react';
+
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { LockIcon, SparklesIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError } from '@/shared/lib/api';
+import { formatVnd } from '@/shared/lib/format';
+import { ROUTES } from '@/shared/constants/routes';
+import { Input } from '@/shared/components/ui/input';
+import { Label } from '@/shared/components/ui/label';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
-import { formatVnd, formatDateRange } from '@/shared/lib/format';
+import {
+  Dialog,
+  DialogTitle,
+  DialogFooter,
+  DialogContent,
+} from '@/shared/components/ui/dialog';
 
-import { PlanCard } from './PlanCard';
-import { AssistantMarkdown } from './AssistantMarkdown';
 import { assistantApi } from '../services/assistant.api';
 
 const keptKey = (tripId: string) => ['trips', tripId, 'kept-plans'] as const;
@@ -45,28 +55,81 @@ export const useKeepAssistantPlan = (tripId: string) => {
   };
 };
 
-function PlanPreview({
+function PlanSummary({
   plan,
   onKeep,
+  heading,
 }: {
   plan: Plan;
+  heading: string;
   onKeep?: (name: string) => Promise<void>;
 }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const stops = plan.days.reduce((sum, day) => sum + day.items.length, 0);
+  const canKeep = Boolean(onKeep) && plan.status === 'suggested';
+
+  const keep = async (value: string) => {
+    setBusy(true);
+    try {
+      await onKeep?.(value);
+      setOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <details className='rounded-md border bg-card p-3'>
-      <summary className='cursor-pointer text-sm font-semibold'>
-        {plan.title}
-        <span className='ml-2 text-xs font-normal text-muted-foreground'>
-          {formatDateRange(plan.startDate, plan.endDate)} ·{' '}
-          {formatVnd(plan.totalCostVnd)}
-          {plan.status === 'kept' &&
-            (plan.keptByName ? ` · Giữ bởi ${plan.keptByName}` : ' · Đã giữ')}
-        </span>
-      </summary>
-      <div className='mt-3'>
-        <PlanCard plan={plan} onKeep={onKeep} />
+    <li className='rounded-md border bg-card p-3'>
+      <div className='flex items-start justify-between gap-2'>
+        <p className='font-bold'>{heading}</p>
+        {plan.status === 'kept' && (
+          <span className='shrink-0 rounded-full bg-primary-tint px-2.5 py-0.5 text-xs font-semibold text-primary'>
+            {plan.keptByName ? `Giữ bởi ${plan.keptByName}` : 'Đã giữ'}
+          </span>
+        )}
       </div>
-    </details>
+      <p className='tnum text-xs text-muted-foreground'>
+        {plan.days.length} ngày · {stops} điểm · khoảng{' '}
+        {formatVnd(plan.totalCostVnd)}
+      </p>
+      <div className='mt-2 flex flex-wrap gap-2'>
+        <Button asChild size='sm' variant='outline'>
+          <Link href={ROUTES.TRIPS.PLAN(plan.tripId, plan.id)}>
+            Xem chi tiết
+          </Link>
+        </Button>
+        {canKeep && (
+          <Button size='sm' onClick={() => setOpen(true)}>
+            Giữ phương án
+          </Button>
+        )}
+      </div>
+
+      <Dialog open={open} onOpenChange={o => !o && setOpen(false)}>
+        <DialogContent>
+          <DialogTitle>Giữ phương án</DialogTitle>
+          <div className='space-y-1.5'>
+            <Label htmlFor={`keep-name-${plan.id}`}>Tên phương án</Label>
+            <Input
+              value={name}
+              id={`keep-name-${plan.id}`}
+              placeholder='Để trống để dùng “Phương án N”'
+              onChange={event => setName(event.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant='outline' onClick={() => setOpen(false)}>
+              Đóng
+            </Button>
+            <Button disabled={busy} onClick={() => void keep(name.trim())}>
+              {busy ? 'Đang giữ…' : 'Giữ cho cả nhóm'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </li>
   );
 }
 
@@ -126,18 +189,22 @@ export function AssistantPlanResults({
               Ẩn
             </button>
           </div>
-          {result.answer && (
-            <div className='text-sm break-words'>
-              <AssistantMarkdown text={result.answer} />
-            </div>
-          )}
-          {result.plans.map(plan => (
-            <PlanPreview
-              key={plan.id}
-              plan={kept.data?.find(item => item.id === plan.id) ?? plan}
-              onKeep={readOnly ? undefined : name => keep(plan.id, name)}
-            />
-          ))}
+          <p className='text-xs text-muted-foreground'>
+            Các phương án đã được kiểm tra lại giờ mở cửa và thời gian di
+            chuyển. Chỉ phương án bạn giữ mới hiện với cả nhóm.
+          </p>
+          <ul className='space-y-2'>
+            {result.plans.map((plan, i) => (
+              <PlanSummary
+                key={plan.id}
+                plan={kept.data?.find(item => item.id === plan.id) ?? plan}
+                onKeep={readOnly ? undefined : name => keep(plan.id, name)}
+                heading={[`Gợi ý ${i + 1}`, plan.title]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            ))}
+          </ul>
         </section>
       )}
       {kept.isPending ? (
@@ -153,11 +220,15 @@ export function AssistantPlanResults({
           </button>
         </FormAlert>
       ) : kept.data.length ? (
-        <div className='space-y-2'>
+        <ul className='space-y-2'>
           {kept.data.map(plan => (
-            <PlanPreview plan={plan} key={plan.id} />
+            <PlanSummary
+              plan={plan}
+              key={plan.id}
+              heading={plan.title || 'Phương án'}
+            />
           ))}
-        </div>
+        </ul>
       ) : (
         <EmptyState title='Chưa có phương án nào được giữ' />
       )}

@@ -1,5 +1,6 @@
 import type {
   Plan,
+  MapPlace,
   SystemRequest,
   PlanParameters,
   SuggestPlanInput,
@@ -20,6 +21,7 @@ const auth = (accessToken?: string) =>
     : undefined;
 
 export const assistantApi = {
+  mapPlaces: () => api.get<MapPlace[]>('/map/places'),
   createTrip: (name: string, accessToken: string) =>
     api.post<{ id: string }>('/trips', { name }, auth(accessToken)),
   getPlan: (tripId: string, planId: string, accessToken?: string) =>
