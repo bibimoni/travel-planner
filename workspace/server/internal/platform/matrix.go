@@ -269,13 +269,7 @@ func (m *Matrix) JoinRoom(ctx context.Context, trip service.MatrixRoom, userID s
 		return "", err
 	}
 	if trip.ReadOnly {
-		path := matrixClientPath + "/rooms/" + url.PathEscape(roomID) + "/state/m.room.power_levels"
-		_, err := m.adminRequest(ctx, http.MethodPut, path, map[string]any{
-			"events_default": 100, "state_default": 100,
-			"invite": 100, "kick": 100, "ban": 100, "redact": 100,
-			"users": map[string]int{m.userID(matrixAdmin): 100},
-		})
-		if err != nil {
+		if err := m.lockRoom(ctx, roomID); err != nil {
 			return "", err
 		}
 	}
@@ -305,4 +299,65 @@ func (m *Matrix) SendNotice(ctx context.Context, trip service.MatrixRoom, eventI
 		"msgtype": "m.notice", "body": text,
 	})
 	return err
+}
+
+func (m *Matrix) lockRoom(ctx context.Context, roomID string) error {
+	path := matrixClientPath + "/rooms/" + url.PathEscape(roomID) + "/state/m.room.power_levels"
+	_, err := m.adminRequest(ctx, http.MethodPut, path, map[string]any{
+		"events_default": 100, "state_default": 100,
+		"invite": 100, "kick": 100, "ban": 100, "redact": 100,
+		"users": map[string]int{m.userID(matrixAdmin): 100},
+	})
+	return err
+}
+
+// findRoom is resolveRoom without creating: "" when nobody has opened the conversation yet.
+func (m *Matrix) findRoom(ctx context.Context, conversationID string) (string, error) {
+	info, err := m.roomInfo(ctx, conversationID)
+	if err == nil && info.Creator == m.userID(matrixAdmin) {
+		return conversationID, nil
+	}
+	if err != nil && !matrixStatus(err, http.StatusNotFound) {
+		return "", err
+	}
+	alias := fmt.Sprintf("#trip-%x:%s", sha256.Sum256([]byte(conversationID)), m.config.ServerName)
+	room, err := m.adminRequest(ctx, http.MethodGet, matrixClientPath+"/directory/room/"+url.PathEscape(alias), nil)
+	if matrixStatus(err, http.StatusNotFound) {
+		return "", nil
+	}
+	return room.RoomID, err
+}
+
+func (m *Matrix) RoomRenamed(ctx context.Context, conversationID, name string) error {
+	roomID, err := m.findRoom(ctx, conversationID)
+	if err != nil || roomID == "" {
+		return err
+	}
+	_, err = m.adminRequest(ctx, http.MethodPut, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/state/m.room.name", map[string]string{"name": name})
+	return err
+}
+
+// MemberJoined has nothing to do: a member enters the room through JoinRoom when opening the chat.
+func (m *Matrix) MemberJoined(context.Context, string, string) error { return nil }
+
+// MemberRemoved takes the person out of the room, so they stop receiving its messages.
+func (m *Matrix) MemberRemoved(ctx context.Context, conversationID, userID string) error {
+	roomID, err := m.findRoom(ctx, conversationID)
+	if err != nil || roomID == "" {
+		return err
+	}
+	_, err = m.adminRequest(ctx, http.MethodPost, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/kick", map[string]string{"user_id": m.userID(userID)})
+	// Synapse answers 403 for someone who never joined.
+	if matrixStatus(err, http.StatusForbidden) {
+		return nil
+	}
+	return err
+}
+
+func (m *Matrix) RoomClosed(ctx context.Context, conversationID string) error {
+	roomID, err := m.findRoom(ctx, conversationID)
+	if err != nil || roomID == "" {
+		return err
+	}
+	return m.lockRoom(ctx, roomID)
 }
