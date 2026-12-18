@@ -47,6 +47,8 @@ type PlanParameterMember struct {
 	Source            string
 	Fields            map[string]PlanParameterValue
 	Notes             []PlanParameterNote
+	// SharedFields is what the member lets the others read.
+	SharedFields []string `json:"-"`
 }
 
 type PlanParameterPlace struct {
@@ -171,6 +173,7 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 				Avoid: requirement.Avoid, TravelPace: requirement.TravelPace,
 			}, PlanParameterSourceMemberRequirement)
 			view.Notes = requirementNotes(requirement)
+			view.SharedFields = requirement.SharedFields
 			if requirement.BudgetMax != nil && (lowestBudget == nil || *requirement.BudgetMax < *lowestBudget) {
 				budget := *requirement.BudgetMax
 				lowestBudget = &budget
