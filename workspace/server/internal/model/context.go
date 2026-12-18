@@ -10,8 +10,6 @@ type RequestRunContext struct {
 	Fold                   []InputMessage `json:"fold,omitempty"`
 	LastFoldedRequestID    string         `json:"last_folded_request_id,omitempty"`
 	PlanParametersAnswered bool           `json:"plan_parameters_answered,omitempty"`
-	// Public marks a question asked in the group chat: the answer is posted there.
-	Public bool `json:"public,omitempty"`
 }
 
 // ContextSummary is the latest iterative checkpoint for one sender in one hội thoại.
