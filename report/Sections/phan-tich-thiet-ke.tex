@@ -29,23 +29,7 @@ Hình~\ref{fig:usecase-uc-tong-hinh} trình bày trong một sơ đồ toàn b�
 
 Mỗi use case và mỗi tác nhân chỉ xuất hiện một lần trong hình, nên các use case được xếp theo quan hệ giữa chúng thay vì theo thứ tự mã. Hình thể hiện các quan hệ «extend» đúng như trong bảng đặc tả, và không use case nào bao hàm («include») use case khác.
 
-Để dễ đọc, Hình~\ref{fig:usecase-uc-tong-hinh-1} và Hình~\ref{fig:usecase-uc-tong-hinh-2} tách nội dung của sơ đồ tổng quan thành hai phần, lần lượt gồm UC-01 đến UC-05 và UC-06 đến UC-10. Hai hình này không thêm quan hệ nào so với sơ đồ tổng quan.
-
-\begin{figure}[h!]
-  \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-1.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 1: UC-01--UC-05}
-  \label{fig:usecase-uc-tong-hinh-1}
-\end{figure}
-\FloatBarrier
-
-\begin{figure}[h!]
-  \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-2.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 2: UC-06--UC-10}
-  \label{fig:usecase-uc-tong-hinh-2}
-\end{figure}
-\FloatBarrier
+Để dễ đọc, Phụ lục~\ref{app:use-case} tách sơ đồ này thành hai phần, lần lượt gồm UC-01 đến UC-05 (Hình~\ref{fig:usecase-uc-tong-hinh-1}) và UC-06 đến UC-10 (Hình~\ref{fig:usecase-uc-tong-hinh-2}).
 
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
@@ -359,7 +343,7 @@ HarmoTrek chọn Matrix vì Synapse có thể tự vận hành và đã hỗ tr�
 \subparagraph{Giới thiệu}
 Pi là Harness của HarmoTrek, dùng để mô hình gọi tool và nhận kết quả. HarmoTrek dùng Pi 1.7.0, mã nguồn mở, viết bằng TypeScript và chạy trên Node.js~\cite{pi-readme}. Nhóm bổ sung các tool để mô hình gọi Gin API.
 
-Mô hình hỗ trợ bốn việc: trích xuất ràng buộc, trả lời câu hỏi, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Bộ giải và bộ kiểm tra độc lập lập lịch và xác định tính khả thi. Harness chủ động lấy tác vụ từ Gin API để chạy trong sandbox OpenShell. Các tool gọi API bằng token giới hạn quyền, còn Gin API kiểm tra dữ liệu gửi về (Mục~\ref{sec:gpcn-gin}).
+Mô hình hỗ trợ bốn việc: trích xuất ràng buộc, trả lời câu hỏi, tóm tắt đánh giá và diễn giải thay đổi. Bộ giải và bộ kiểm tra độc lập lập lịch và xác định tính khả thi. Harness chủ động lấy tác vụ từ Gin API để chạy trong sandbox OpenShell. Các tool gọi API bằng token giới hạn quyền, còn Gin API kiểm tra dữ liệu gửi về (Mục~\ref{sec:gpcn-gin}).
 
 Pi gọi mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Bộ điều phối chuyển sự kiện Pi sang AG-UI~\cite{agui-repo} và gửi tới Gin API; Gin API chuyển tiếp tới trình duyệt qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
 
@@ -514,7 +498,7 @@ PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Giao dịch ACID:} PostgreSQL tuân thủ ACID từ năm 2001. Các bước của một giao dịch được ghi toàn bộ hoặc hủy toàn bộ~\cite{postgres-about}, giúp giữ nhất quán khi chuyển quyền Trưởng nhóm hoặc ghi phiếu cho một phiên bản cụ thể.
+    \item \textbf{Giao dịch ACID:} PostgreSQL tuân thủ ACID từ năm 2001. Các bước của một giao dịch được ghi toàn bộ hoặc hủy toàn bộ, giúp giữ nhất quán khi chuyển quyền Trưởng nhóm hoặc ghi phiếu cho một phiên bản cụ thể.
     \item \textbf{Kết hợp bảng quan hệ và JSONB:} Nhóm, thành viên và phiếu bầu dùng bảng quan hệ. Thuộc tính thay đổi theo địa điểm, như thẻ OpenStreetMap và giờ hoạt động, dùng JSONB để có thể lập chỉ mục~\cite{postgres-json}.
     \item \textbf{Mã nguồn mở:} PostgreSQL là phần mềm tự do và mã nguồn mở, có hơn 35 năm phát triển.
 \end{itemize}
@@ -534,7 +518,7 @@ Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. M
         \hline
         Giao dịch và nhất quán & \textbf{Rất tốt}: hỗ trợ ACID & \textbf{Tốt}: InnoDB hỗ trợ ACID và là mặc định ở MySQL 8.4~\cite{mysql-innodb} & \textbf{Trung bình}: giao dịch nhiều tài liệu tốn tài nguyên hơn~\cite{mongo-tx} & \textbf{Tốt}: có ACID, giới hạn một người ghi tại một thời điểm~\cite{sqlite-when} \\
         \hline
-        Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC)~\cite{postgres-about} & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
+        Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC) & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
         \hline
     \end{tabularx}
     \caption{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
@@ -808,7 +792,7 @@ Grafana hiển thị độ dài hàng đợi tác vụ để System Admin nhận
 \label{sec:gpcn-nguon-du-lieu}
 
 \subparagraph{Giới thiệu}
-HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap~\cite{openstreetmap}, truy vấn qua Overpass API~\cite{overpass}. Hiện tại, nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội); nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này, như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng, là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, phụ thuộc quyền truy cập và điều kiện cấp phép.
+HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap, truy vấn qua Overpass API~\cite{overpass}. Hiện tại, nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội); nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này, như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng, là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, phụ thuộc quyền truy cập và điều kiện cấp phép.
 
 \subparagraph{Ưu điểm của OpenStreetMap và Overpass API}
 \begin{itemize}
@@ -880,7 +864,7 @@ Các thành phần trong kiến trúc hệ thống gồm:
     \item \textbf{Máy chủ Next.js:} Máy chủ này chạy bằng lệnh \texttt{next start} và dựng các trang web của ứng dụng (Mục~\ref{sec:gpcn-nextjs}). Khi cần dữ liệu, máy chủ Next.js gọi Gin API qua HTTP.
     \item \textbf{Gin API:} Gin API là máy chủ ứng dụng viết bằng Go và Gin, cung cấp REST API và kênh SSE cho ứng dụng khách (Mục~\ref{sec:gpcn-gin}). Thành phần này là bên duy nhất cấp JWT và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu nghiệp vụ trong PostgreSQL, lưu tệp trong SeaweedFS và đẩy tác vụ nặng vào Hàng đợi Redis.
     \item \textbf{Rust worker:} Rust worker lấy tác vụ từ Hàng đợi Redis, chạy bộ giải và bộ kiểm tra, rồi ghi kết quả trở lại (Mục~\ref{sec:gpcn-rust}). Thành phần này không gọi mô hình ngôn ngữ.
-    \item \textbf{Bộ điều phối và Harness (Pi):} Bộ điều phối chạy bằng Node.js trong sandbox OpenShell, nhận lần chạy từ Gin API và khởi chạy tiến trình Pi riêng cho từng lần chạy. Pi là Harness, điều khiển việc mô hình gọi tool~\cite{yao2022react,pi-readme} (Mục~\ref{sec:gpcn-harness}, Mục~\ref{sec:gpcn-dieu-phoi}). Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng; sự kiện được chuyển về Gin API rồi gửi tới trình duyệt qua SSE.
+    \item \textbf{Bộ điều phối và Harness (Pi):} Bộ điều phối chạy bằng Node.js trong sandbox OpenShell, nhận lần chạy từ Gin API và khởi chạy tiến trình Pi riêng cho từng lần chạy. Pi là Harness, điều khiển việc mô hình gọi tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}, Mục~\ref{sec:gpcn-dieu-phoi}). Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng; sự kiện được chuyển về Gin API rồi gửi tới trình duyệt qua SSE.
     \item \textbf{Synapse:} Synapse là Matrix homeserver chuyển tin nhắn chat giữa các thành viên (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Synapse lưu dữ liệu trong cơ sở dữ liệu PostgreSQL riêng (Homeserver DB). Gin API gọi Synapse qua Admin API của Synapse.
     \item \textbf{Kho dữ liệu (Data storage):} Nhóm này gồm PostgreSQL cho dữ liệu nghiệp vụ, Redis cho hàng đợi, pub/sub và bộ nhớ đệm, và SeaweedFS cho lưu trữ đối tượng theo S3 API (Mục~\ref{sec:gpcn-csdl} và Mục~\ref{sec:gpcn-luu-tru}).
     \item \textbf{Bộ Grafana (Monitoring):} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Grafana truy vấn hai kho này để hiển thị dashboard và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
@@ -918,13 +902,15 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         Xác minh email & Nhập mã được gửi qua email để hoàn tất việc tạo tài khoản. \\
         \hline
+        Đặt mật khẩu & Đặt mật khẩu cho tài khoản mới sau khi nhập đúng mã xác minh. \\
+        \hline
         Thiết lập sở thích lần đầu & Trả lời bộ câu hỏi sở thích du lịch ngay sau khi tạo tài khoản (UC-02-0001). \\
         \hline
         Đăng nhập & Đăng nhập bằng email và mật khẩu hoặc bằng Google (UC-01-0002, UC-01-0003). \\
         \hline
         Quên mật khẩu & Gửi mã đặt lại mật khẩu tới email (UC-01-0004). \\
         \hline
-        Đặt mật khẩu mới & Đặt mật khẩu mới từ liên kết trong email. \\
+        Đặt mật khẩu mới & Đặt mật khẩu mới sau khi nhập đúng mã gửi qua email. \\
         \hline
         Liên kết mời & Mở lời mời vào chuyến đi khi chưa đăng nhập, rồi chuyển tới đăng ký hoặc đăng nhập (UC-04-0003). \\
         \hline
@@ -941,7 +927,9 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         \textbf{Page} & \textbf{Mục đích} \\
         \hline
-        Chuyến đi (Trang của tôi) & Xem và mở lại các chuyến đi của người dùng (UC-05-0003). \\
+        Trang của tôi & Trang đầu sau khi đăng nhập: chuyến đi đang diễn ra, việc cần làm tiếp theo và các chuyến đi gần đây. \\
+        \hline
+        Chuyến đi & Xem và mở lại các chuyến đi của người dùng (UC-05-0003). \\
         \hline
         Tạo chuyến đi & Tạo chuyến đi mới (UC-05-0001, UC-05-0002). \\
         \hline
@@ -953,13 +941,19 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
         \hline
         Chi tiết địa điểm & Xem thông tin chi tiết và tóm tắt đánh giá của một địa điểm (UC-06-0002). \\
         \hline
+        Đề xuất của bạn & Xem các đề xuất địa điểm đã gửi. \\
+        \hline
+        Đề xuất địa điểm mới & Gửi đề xuất thêm địa điểm để Business Admin duyệt (UC-09-0001). \\
+        \hline
         Cộng đồng & Xem các chuyến đi tham khảo do người dùng khác đăng (UC-09-0004). \\
         \hline
         Chi tiết chuyến đi tham khảo & Xem lịch trình của một chuyến đi tham khảo và tạo chuyến đi mới từ lịch trình đó (UC-09-0005). \\
         \hline
         Đăng chuyến đi tham khảo & Thành viên của một chuyến đi đã có lịch trình đăng lịch trình đó thành chuyến đi tham khảo; tác giả gỡ được bài đã đăng (UC-09-0002, UC-09-0003). \\
         \hline
-        Đề xuất địa điểm mới & Gửi đề xuất thêm địa điểm để Business Admin duyệt (UC-09-0001). \\
+        Bạn bè & Xem danh sách bạn bè và hủy kết bạn (UC-02-0006, UC-02-0007). \\
+        \hline
+        Lời mời kết bạn & Gửi, phản hồi và thu hồi lời mời kết bạn (UC-02-0004, UC-02-0005, UC-02-0008). \\
         \hline
         Thông báo & Xem thông báo trong ứng dụng (UC-05-0014). \\
         \hline
@@ -1072,7 +1066,7 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
         \hline
         Góp tiền vào quỹ nhóm & Góp tiền vào quỹ nhóm do Trưởng nhóm thiết lập (UC-11-0002, UC-11-0003). \\
         \hline
-        Trả nợ bằng VietQR & Xem các khoản cần chuyển, trả khoản nợ bằng VietQR và báo đã nhận tiền (UC-11-0011, UC-11-0012). \\
+        Trả tiền bằng VietQR & Xem các khoản cần chuyển, trả khoản nợ bằng VietQR và báo đã nhận tiền (UC-11-0011, UC-11-0012). \\
         \hline
         Chuyến đi đang diễn ra & Theo dõi tiến độ chuyến đi sau khi phương án được chốt; Trưởng nhóm áp dụng đề xuất điều chỉnh tại trang này (UC-08-0001, UC-08-0004). \\
         \hline
@@ -1148,4 +1142,7 @@ Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet
 
 \input{Sections/chinh-sach-xu-ly-du-lieu}
 
-\subsubsection{Kết chương}
+\subsection{Kết chương}
+\label{sec:ket-chuong-phan-tich-thiet-ke}
+
+Chương này đã phân tích quy trình nghiệp vụ và use case, lựa chọn giải pháp công nghệ, sau đó thiết kế kiến trúc, sitemap, lược đồ lớp, cơ sở dữ liệu, mô hình AI, API và giao diện. Nhóm cũng thiết kế test case và nêu các chính sách đối với dữ liệu được xử lý bởi hệ thống và bên thứ ba. Các thiết kế này là cơ sở cho phần hiện thực ở chương tiếp theo.

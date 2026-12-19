@@ -315,11 +315,11 @@ Hệ thống gợi ý (\emph{Recommender System}) hỗ trợ lựa chọn đối
 
 \paragraph{Lọc dựa trên nội dung}
 
-Lọc dựa trên nội dung (\emph{Content-based Filtering}) so sánh đặc trưng đối tượng với hồ sơ sở thích người dùng. Các đối tượng tương đồng hơn được ưu tiên mà không phụ thuộc trực tiếp vào tương tác của người dùng khác. Chất lượng gợi ý vì vậy phụ thuộc vào cách biểu diễn đặc trưng và độ đầy đủ của hồ sơ~\cite{recommender-systems-handbook}.
+Lọc dựa trên nội dung (\emph{Content-based Filtering}) so sánh đặc trưng đối tượng với hồ sơ sở thích người dùng. Các đối tượng tương đồng hơn được ưu tiên mà không phụ thuộc trực tiếp vào tương tác của người dùng khác. Chất lượng gợi ý vì vậy phụ thuộc vào cách biểu diễn đặc trưng và độ đầy đủ của hồ sơ.
 
 \paragraph{Lọc cộng tác}
 
-Lọc cộng tác (\emph{Collaborative Filtering}) dùng dữ liệu đánh giá, lượt xem hoặc lượt lưu của nhiều người để dự đoán mức quan tâm. Hướng dựa trên người dùng (\emph{User-based Collaborative Filtering}) khai thác những người có tương tác tương đồng; hướng dựa trên đối tượng (\emph{Item-based Collaborative Filtering}) khai thác quan hệ giữa các đối tượng từ dữ liệu tương tác. Dữ liệu thưa gây khó khăn khi ước lượng các quan hệ này, còn bài toán khởi đầu lạnh (\emph{Cold-start Problem}) xảy ra khi người dùng hoặc đối tượng mới chưa có đủ lịch sử~\cite{recommender-systems-handbook}.
+Lọc cộng tác (\emph{Collaborative Filtering}) dùng dữ liệu đánh giá, lượt xem hoặc lượt lưu của nhiều người để dự đoán mức quan tâm. Hướng dựa trên người dùng (\emph{User-based Collaborative Filtering}) khai thác những người có tương tác tương đồng; hướng dựa trên đối tượng (\emph{Item-based Collaborative Filtering}) khai thác quan hệ giữa các đối tượng từ dữ liệu tương tác. Dữ liệu thưa gây khó khăn khi ước lượng các quan hệ này, còn bài toán khởi đầu lạnh (\emph{Cold-start Problem}) xảy ra khi người dùng hoặc đối tượng mới chưa có đủ lịch sử.
 
 \paragraph{Gợi ý kết hợp}
 
@@ -340,7 +340,7 @@ Cá nhân hóa (\emph{Personalization}) điều chỉnh nội dung hoặc phươ
 
 Hệ thống gợi ý cho nhóm (\emph{Group Recommender System}) xét đồng thời sở thích của nhiều người. Với tổng hợp hồ sơ sở thích (\emph{Preference Aggregation}), hệ thống kết hợp hồ sơ cá nhân thành hồ sơ nhóm rồi thực hiện gợi ý. Với tổng hợp kết quả gợi ý (\emph{Recommendation Aggregation}), hệ thống đánh giá phương án cho từng người trước khi tổng hợp để xếp hạng cho nhóm~\cite{masthoff2004group,anagnostopoulos2017tour}.
 
-Bảng~\ref{tab:chien-luoc-tong-hop-so-thich} trình bày các chiến lược tổng hợp tiện ích và cách chúng phản ánh lợi ích thành viên~\cite{masthoff2004group}.
+Bảng~\ref{tab:chien-luoc-tong-hop-so-thich} trình bày các chiến lược tổng hợp tiện ích và cách chúng phản ánh lợi ích thành viên.
 
 \begin{table}[H]
     \centering
@@ -408,7 +408,7 @@ Nghiệm khả thi (\emph{Feasible Solution}) thỏa mãn toàn bộ điều ki�
 
 Bài toán định hướng (\emph{Orienteering Problem} -- OP) lựa chọn một tập con các đỉnh và sắp xếp thành tuyến để tối đa hóa tổng lợi ích trong giới hạn chi phí. Với lịch trình du lịch, đỉnh biểu diễn địa điểm, lợi ích phản ánh mức phù hợp, còn chi phí có thể là thời gian hoặc khoảng cách. Khác với bài toán người du lịch (\emph{Traveling Salesman Problem} -- TSP), yêu cầu thăm toàn bộ các đỉnh cần thăm với chi phí nhỏ nhất, OP cho phép chọn tập con địa điểm~\cite{vansteenwegen2011op}.
 
-Bảng~\ref{tab:bien-the-orienteering} so sánh các biến thể OP theo số tuyến và điều kiện thời gian~\cite{vansteenwegen2011op,gunawan2017sails}.
+Bảng~\ref{tab:bien-the-orienteering} so sánh các biến thể OP theo số tuyến và điều kiện thời gian~\cite{gunawan2017sails}.
 
 \begin{table}[H]
     \centering
@@ -469,7 +469,7 @@ Phương pháp giải được lựa chọn dựa trên chất lượng nghiệm
 
 \paragraph{Phương pháp heuristic và metaheuristic}
 
-Heuristic dùng quy tắc tìm kiếm để xây dựng hoặc cải thiện nghiệm trong giới hạn tài nguyên, thường không bảo đảm tối ưu toàn cục. Các phương pháp này có thể tạo nghiệm ban đầu hoặc tiếp tục cải thiện một nghiệm đã có. Thuật toán tham lam (\emph{Greedy Algorithm}) chọn quyết định cục bộ theo tiêu chí đánh giá; chèn tham lam (\emph{Greedy Insertion}) thêm địa điểm theo lợi ích và chi phí chèn. Tìm kiếm cục bộ (\emph{Local Search}) cải thiện nghiệm bằng hoán đổi, di chuyển hoặc đảo thứ tự địa điểm, nhưng có thể dừng ở tối ưu cục bộ~\cite{vansteenwegen2011op}.
+Heuristic dùng quy tắc tìm kiếm để xây dựng hoặc cải thiện nghiệm trong giới hạn tài nguyên, thường không bảo đảm tối ưu toàn cục. Các phương pháp này có thể tạo nghiệm ban đầu hoặc tiếp tục cải thiện một nghiệm đã có. Thuật toán tham lam (\emph{Greedy Algorithm}) chọn quyết định cục bộ theo tiêu chí đánh giá; chèn tham lam (\emph{Greedy Insertion}) thêm địa điểm theo lợi ích và chi phí chèn. Tìm kiếm cục bộ (\emph{Local Search}) cải thiện nghiệm bằng hoán đổi, di chuyển hoặc đảo thứ tự địa điểm, nhưng có thể dừng ở tối ưu cục bộ.
 
 Metaheuristic cung cấp chiến lược tổng quát để khảo sát không gian nghiệm và cải thiện các phương án có chất lượng tốt. Các phương pháp tiêu biểu gồm thuật toán di truyền (\emph{Genetic Algorithm}), mô phỏng luyện kim (\emph{Simulated Annealing}), tìm kiếm Tabu (\emph{Tabu Search}) và tìm kiếm lân cận lớn thích nghi (\emph{Adaptive Large Neighborhood Search} -- ALNS). Chúng hỗ trợ tìm kiếm ngoài lân cận hiện tại nhưng không mặc nhiên bảo đảm nghiệm tối ưu.
 

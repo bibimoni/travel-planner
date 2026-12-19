@@ -4,11 +4,11 @@
 \subsubsubsection{Thiết kế ý niệm}
 \label{sec:thiet-ke-y-niem}
 
-Thiết kế ý niệm xây dựng một mô hình dữ liệu trừu tượng, độc lập với hệ quản trị cơ sở dữ liệu (DBMS) cụ thể, để mô tả các đối tượng dữ liệu và mối quan hệ giữa chúng trong hệ thống. Nhóm sử dụng lược đồ thực thể kết hợp mở rộng (EERD -- Enhanced Entity-Relationship Diagram) để biểu diễn cấu trúc thông tin của HarmoTrek. Lược đồ tổng thể ở Hình~\ref{fig:eerd-tong-quan} gồm mọi thực thể và mối quan hệ nhưng không vẽ thuộc tính. Phụ lục~\ref{app:csdl-y-niem} trình bày lược đồ của từng nhóm dữ liệu kèm các thuộc tính và ràng buộc.
+Thiết kế ý niệm xây dựng một mô hình dữ liệu trừu tượng, độc lập với hệ quản trị cơ sở dữ liệu cụ thể. Nhóm sử dụng lược đồ thực thể kết hợp mở rộng (EERD -- Enhanced Entity-Relationship Diagram) để biểu diễn cấu trúc thông tin của HarmoTrek. Lược đồ tổng thể ở Hình~\ref{fig:eerd-tong-quan}. Phụ lục~\ref{app:csdl-y-niem} trình bày lược đồ của từng nhóm dữ liệu kèm các thuộc tính và ràng buộc.
 
 \begin{sidewaysfigure}
     \centering
-    \includegraphics[width=\textheight,height=0.95\textwidth,keepaspectratio]{Pictures/eerd/eerd-0-tong-quan.png}
+    \includegraphics[width=\textheight,height=0.5\textwidth,keepaspectratio]{Pictures/eerd/eerd-0-tong-quan.png}
     \caption{Lược đồ EERD tổng thể của HarmoTrek}
     \label{fig:eerd-tong-quan}
 \end{sidewaysfigure}
@@ -20,19 +20,13 @@ Trên cơ sở mô hình dữ liệu ý niệm đã xây dựng, giai đoạn th
 thực hiện chuyển đổi sơ đồ EERD thành lược đồ cơ sở dữ liệu quan hệ 
 phù hợp với yêu cầu lưu trữ và quản lý dữ liệu của hệ thống HarmoTrek.
 
-Quá trình thiết kế bao gồm việc ánh xạ các thực thể và mối quan hệ 
-thành các lược đồ quan hệ, xác định thuộc tính, khóa chính, khóa ngoại 
-và các ràng buộc toàn vẹn dữ liệu. Các lược đồ quan hệ được chuẩn hóa 
-nhằm hạn chế dư thừa dữ liệu, ngăn ngừa các bất thường trong quá trình 
-cập nhật và bảo đảm tính nhất quán của dữ liệu trong hệ thống.
-
 Các hình minh họa quá trình ánh xạ được trình bày trong Phụ lục~\ref{app:csdl-luan-ly}.
 
 \subsubsubsection{Thiết kế vật lý}
 \label{sec:thiet-ke-vat-ly}
 Phần này trình bày thiết kế vật lý cơ sở dữ liệu của hệ thống HarmoTrek thông qua sơ đồ cơ sở dữ liệu (Database Diagram). Sơ đồ thể hiện cấu trúc các bảng, thuộc tính, kiểu dữ liệu, khóa chính, khóa ngoại, các ràng buộc dữ liệu và mối quan hệ giữa các bảng. Đây là cơ sở cho việc triển khai cơ sở dữ liệu trên hệ quản trị PostgreSQL, bảo đảm tính toàn vẹn và nhất quán của dữ liệu trong quá trình vận hành hệ thống.
 
-Sơ đồ cơ sở dữ liệu được chia thành tám hình theo nhóm dữ liệu, cùng thứ tự với các lược đồ EERD ở phần thiết kế ý niệm. Hình~\ref{fig:db-diagram-1} trình bày nhóm tài khoản, xác thực và quản trị nền tảng; bảy hình còn lại được đặt ở Phụ lục~\ref{app:so-do-csdl}.
+Sơ đồ cơ sở dữ liệu được chia thành tám hình theo nhóm dữ liệu, cùng thứ tự với các lược đồ EERD ở phần thiết kế ý niệm. Hình~\ref{fig:db-diagram-1} trình bày nhóm tài khoản, xác thực và quản trị nền tảng; bảy hình còn lại được đặt ở Phụ lục~\ref{app:csdl-vat-ly}.
 
 \begin{figure}[h!]
     \centering
