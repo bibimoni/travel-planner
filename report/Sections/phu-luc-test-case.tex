@@ -1,92 +1,117 @@
 \section{Mô tả chi tiết thiết kế test case}
 \label{app:test-case}
 
-Phụ lục này trình bày chi tiết các test case được thiết kế ở Mục~\ref{sec:thiet-ke-test-case}. Mỗi test case có tiền điều kiện và chuỗi bước, trong đó mỗi bước ghi thao tác của người kiểm thử cùng kết quả mong đợi để đối chiếu khi chạy thử, còn cột ghi chú nêu kỹ thuật thiết kế đã dùng. Phụ lục hiện chỉ có tính năng đăng ký tài khoản, nhóm sẽ tiếp tục cập nhật phần test case ở các giai đoạn sau của đồ án.
+Phụ lục này trình bày chi tiết các test case được thiết kế ở Mục~\ref{sec:thiet-ke-test-case}. Mỗi test case có tiền điều kiện và chuỗi bước, trong đó mỗi bước ghi thao tác của người kiểm thử cùng kết quả mong đợi để đối chiếu khi chạy thử, còn cột ghi chú nêu kỹ thuật thiết kế đã dùng. Phụ lục hiện có ba tính năng là đăng ký tài khoản, chọn địa điểm cho chuyến đi, và tạo chuyến đi cùng khai báo yêu cầu cá nhân, nhóm sẽ tiếp tục cập nhật phần test case ở các giai đoạn sau của đồ án.
 
 \subsection{Test case tính năng 01 -- Đăng ký tài khoản}
 \label{app:tc-01}
 
 Bảng~\ref{tab:tc-detail-01} mô tả 8 test case của tính năng đăng ký tài khoản, được xây dựng từ đặc tả \hyperref[subsubsec:uc-01-0001]{UC-01-0001}.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{|P{1.4cm}|P{1.9cm}|P{2.0cm}|P{2.0cm}|P{0.9cm}|P{3.3cm}|P{3.6cm}|P{1.5cm}|}
-    \caption{Chi tiết test case -- Đăng ký tài khoản}
-    \label{tab:tc-detail-01} \\
-    \hline
-    \textbf{ID} & \textbf{Tên test case} & \textbf{Mô tả} & \textbf{Tiền điều kiện} & \textbf{Bước} & \textbf{Mô tả bước} & \textbf{Kết quả mong đợi} & \textbf{Ghi chú} \\
-    \hline
-    \endfirsthead
-    \caption[]{Chi tiết test case -- Đăng ký tài khoản (tiếp theo)} \\
-    \hline
-    \textbf{ID} & \textbf{Tên test case} & \textbf{Mô tả} & \textbf{Tiền điều kiện} & \textbf{Bước} & \textbf{Mô tả bước} & \textbf{Kết quả mong đợi} & \textbf{Ghi chú} \\
-    \hline
-    \endhead
-    TC-01-001 & Đăng ký tài khoản với thông tin hợp lệ & Kiểm tra luồng đăng ký bằng email và thiết lập tài khoản. & Khách chưa đăng nhập; có hộp thư nhận được email. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị biểu mẫu nhập email và ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
-        \hline
-        Step 2 & Nhập email chưa đăng ký, đánh dấu ô đồng ý và nhấn Tiếp tục. & Hệ thống gửi mã OTP đến địa chỉ email đã nhập và chuyển hướng người dùng đến trang nhập mã OTP. \\
-        \hline
-        Step 3 & Kiểm tra hộp thư, nhập mã OTP hợp lệ còn hiệu lực và nhấn xác minh. & Hệ thống xác minh mã OTP thành công và chuyển hướng người dùng đến trang đặt mật khẩu và xác nhận mật khẩu. \\
-        \hline
-        Step 4 & Nhập mật khẩu Abcd1234 và xác nhận mật khẩu Abcd1234, sau đó gửi biểu mẫu. & Tài khoản được tạo với email đã xác minh, tên mặc định được sinh từ email và phiên bản điều khoản được lưu. Người dùng được đăng nhập tự động và chuyển đến trang Thiết lập sở thích lần đầu
-    \end{tabular}} & Use-case \\
-    \hline
-    TC-01-002 & Đăng ký với email sai định dạng & Kiểm tra dữ liệu email không hợp lệ. & Khách chưa đăng nhập; có hộp thư nhận được email. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
-        \hline
-        Step 2 & Nhập email abc@, đánh dấu đồng ý và gửi. & Hiển thị lỗi định dạng email; không gửi mã OTP; vẫn ở trang Đăng ký.
-    \end{tabular}} & ECP \\
-    \hline
-    TC-01-003 & Đăng ký với email đã tồn tại & Kiểm tra email thuộc tài khoản đã có mật khẩu. & Khách chưa đăng nhập; có hộp thư thử nghiệm nhận được email. Email abc@test.com thuộc tài khoản có mật khẩu. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
-        \hline
-        Step 2 & Nhập abc@test.com, đánh dấu đồng ý và gửi. & Hiển thị ``Email đã được sử dụng'' cùng lựa chọn Đăng nhập hoặc Quên mật khẩu; không gửi mã OTP.
-    \end{tabular}} & ECP \\
-    \hline
-    TC-01-004 & Mật khẩu không đáp ứng yêu cầu & Kiểm tra mật khẩu thiếu chữ hoa hoặc chữ số. & Khách chưa đăng nhập; có hộp thư nhận được email. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
-        \hline
-        Step 2 & Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi. & Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP. \\
-        \hline
-        Step 3 & Nhập mã OTP trong vòng 30 phút. & Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu. \\
-        \hline
-        Step 4 & Nhập abcd1234 ở cả hai ô và thử gửi. & Hiển thị lỗi thiếu chữ hoa; không tạo tài khoản. \\
-        \hline
-        Step 5 & Thay cả hai ô bằng Abcdefgh và thử gửi. & Hiển thị lỗi thiếu chữ số; không tạo tài khoản; vẫn ở biểu mẫu đặt mật khẩu.
-    \end{tabular}} & ECP \\
-    \hline
-    TC-01-005 & Mật khẩu dưới độ dài tối thiểu & Kiểm tra giá trị ngay dưới ngưỡng 8 ký tự. & Khách chưa đăng nhập; có hộp thư nhận được email. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
-        \hline
-        Step 2 & Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi. & Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP. \\
-        \hline
-        Step 3 & Nhập mã OTP trong vòng 30 phút. & Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu. \\
-        \hline
-        Step 4 & Nhập Abc1234 (7 ký tự) ở cả hai ô và thử gửi. & Hiển thị lỗi độ dài tối thiểu; không tạo tài khoản.
-    \end{tabular}} & BVA \\
-    \hline
-    TC-01-006 & Mật khẩu bằng độ dài tối thiểu & Kiểm tra giá trị tại ngưỡng 8 ký tự. & Khách chưa đăng nhập; có hộp thư nhận được email. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Từ Trang giới thiệu, chọn Đăng ký. & Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư. \\
-        \hline
-        Step 2 & Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi. & Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP. \\
-        \hline
-        Step 3 & Nhập mã OTP trong vòng 30 phút. & Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu. \\
-        \hline
-        Step 4 & Nhập Abcd1234 (8 ký tự) ở cả hai ô và gửi. & Mật khẩu được chấp nhận; tài khoản được tạo; Khách được đăng nhập và chuyển đến Thiết lập sở thích lần đầu.
-    \end{tabular}} & BVA \\
-    \hline
-    TC-01-007 & Xác minh bằng mã OTP đã hết hạn & Kiểm tra khả năng xử lý khi người dùng nhập mã OTP đã hết thời hạn hiệu lực. & Khách chưa đăng nhập, đang ở trang nhập mã OTP và đã nhận được mã OTP hết hạn qua email. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Nhập mã OTP đã hết hạn và thực hiện xác minh. & Hiển thị thông báo mã OTP đã hết hạn. Không chuyển đến trang đặt mật khẩu. \\
-        \hline
-        Step 2 & Chọn gửi lại mã OTP. & Hệ thống gửi mã OTP mới đến địa chỉ email đã nhập. \\
-        \hline
-        Step 3 & Kiểm tra hộp thư, nhập mã OTP mới còn hiệu lực và thực hiện xác minh. & Xác minh mã OTP thành công và chuyển đến trang đặt mật khẩu và xác nhận mật khẩu.
-    \end{tabular}} & Use-case \\
-    \hline
-    TC-01-008 & Xác minh bằng mã OTP đã được sử dụng & Kiểm tra mã OTP chỉ được sử dụng một lần để xác minh email. & Khách chưa đăng nhập; có mã OTP đã được xác minh thành công nhưng vẫn còn trong thời hạn hiệu lực. & \multicolumn{3}{@{}l@{}|}{\begin{tabular}[t]{P{0.9cm}|P{3.3cm}|P{3.6cm}}
-        Step 1 & Truy cập lại trang nhập mã OTP. & Hiển thị biểu mẫu nhập mã OTP nếu phiên đăng ký vẫn còn hiệu lực. \\
-        \hline
-        Step 2 & Nhập lại mã OTP đã được sử dụng và thực hiện xác minh. & Hệ thống từ chối mã OTP và hiển thị thông báo lỗi. Không chuyển đến trang đặt mật khẩu.
-    \end{tabular}} & Use-case \\
-    \hline
-\end{longtable}}
+{\scriptsize
+\begin{longtblr}[
+  caption={Chi tiết test case -- Đăng ký tài khoản},
+  label={tab:tc-detail-01},
+]{
+  colspec={Q[l,wd=1.2cm]X[l,1.8]X[l,1.9]X[l,1.9]Q[l,wd=0.9cm]X[l,3]X[l,3.3]Q[l,wd=1.2cm]},
+  width=\linewidth, colsep=2.5pt, rows={valign=h}, hlines, vlines, rowhead=1,
+}
+  \textbf{ID} & \textbf{Tên test case} & \textbf{Mô tả} & \textbf{Tiền điều kiện} & \textbf{Bước} & \textbf{Mô tả bước} & \textbf{Kết quả mong đợi} & \textbf{Ghi chú} \\
+  \SetCell[r=4]{h} {TC-01-001} & \SetCell[r=4]{h} {Đăng ký tài khoản với thông tin hợp lệ} & \SetCell[r=4]{h} {Kiểm tra luồng đăng ký bằng email và thiết lập tài khoản.} & \SetCell[r=4]{h} {Khách chưa đăng nhập; có hộp thư nhận được email.} & Step 1 & {Từ Trang giới thiệu, chọn Đăng ký.} & {Hiển thị biểu mẫu nhập email và ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.} & \SetCell[r=4]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Nhập email chưa đăng ký, đánh dấu ô đồng ý và nhấn Tiếp tục.} & {Hệ thống gửi mã OTP đến địa chỉ email đã nhập và chuyển hướng người dùng đến trang nhập mã OTP.} &  \\
+   &  &  &  & Step 3 & {Kiểm tra hộp thư, nhập mã OTP hợp lệ còn hiệu lực và nhấn xác minh.} & {Hệ thống xác minh mã OTP thành công và chuyển hướng người dùng đến trang đặt mật khẩu và xác nhận mật khẩu.} &  \\
+   &  &  &  & Step 4 & {Nhập mật khẩu Abcd1234 và xác nhận mật khẩu Abcd1234, sau đó gửi biểu mẫu.} & {Tài khoản được tạo với email đã xác minh, tên mặc định được sinh từ email và phiên bản điều khoản được lưu. Người dùng được đăng nhập tự động và chuyển đến trang Thiết lập sở thích lần đầu} &  \\
+  \SetCell[r=2]{h} {TC-01-002} & \SetCell[r=2]{h} {Đăng ký với email sai định dạng} & \SetCell[r=2]{h} {Kiểm tra dữ liệu email không hợp lệ.} & \SetCell[r=2]{h} {Khách chưa đăng nhập; có hộp thư nhận được email.} & Step 1 & {Từ Trang giới thiệu, chọn Đăng ký.} & {Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.} & \SetCell[r=2]{h} {ECP} \\
+   &  &  &  & Step 2 & {Nhập email abc@, đánh dấu đồng ý và gửi.} & {Hiển thị lỗi định dạng email; không gửi mã OTP; vẫn ở trang Đăng ký.} &  \\
+  \SetCell[r=2]{h} {TC-01-003} & \SetCell[r=2]{h} {Đăng ký với email đã tồn tại} & \SetCell[r=2]{h} {Kiểm tra email thuộc tài khoản đã có mật khẩu.} & \SetCell[r=2]{h} {Khách chưa đăng nhập; có hộp thư thử nghiệm nhận được email. Email abc@test.com thuộc tài khoản có mật khẩu.} & Step 1 & {Từ Trang giới thiệu, chọn Đăng ký.} & {Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.} & \SetCell[r=2]{h} {ECP} \\
+   &  &  &  & Step 2 & {Nhập abc@test.com, đánh dấu đồng ý và gửi.} & {Hiển thị ``Email đã được sử dụng'' cùng lựa chọn Đăng nhập hoặc Quên mật khẩu; không gửi mã OTP.} &  \\
+  \SetCell[r=5]{h} {TC-01-004} & \SetCell[r=5]{h} {Mật khẩu không đáp ứng yêu cầu} & \SetCell[r=5]{h} {Kiểm tra mật khẩu thiếu chữ cái hoặc chữ số.} & \SetCell[r=5]{h} {Khách chưa đăng nhập; có hộp thư nhận được email.} & Step 1 & {Từ Trang giới thiệu, chọn Đăng ký.} & {Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.} & \SetCell[r=5]{h} {ECP} \\
+   &  &  &  & Step 2 & {Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi.} & {Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP.} &  \\
+   &  &  &  & Step 3 & {Nhập mã OTP trong vòng 30 phút.} & {Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu.} &  \\
+   &  &  &  & Step 4 & {Nhập 12345678 ở cả hai ô và thử gửi.} & {Hiển thị lỗi thiếu chữ cái; không tạo tài khoản.} &  \\
+   &  &  &  & Step 5 & {Thay cả hai ô bằng abcdefgh và thử gửi.} & {Hiển thị lỗi thiếu chữ số; không tạo tài khoản; vẫn ở biểu mẫu đặt mật khẩu.} &  \\
+  \SetCell[r=4]{h} {TC-01-005} & \SetCell[r=4]{h} {Mật khẩu dưới độ dài tối thiểu} & \SetCell[r=4]{h} {Kiểm tra giá trị ngay dưới ngưỡng 8 ký tự.} & \SetCell[r=4]{h} {Khách chưa đăng nhập; có hộp thư nhận được email.} & Step 1 & {Từ Trang giới thiệu, chọn Đăng ký.} & {Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.} & \SetCell[r=4]{h} {BVA} \\
+   &  &  &  & Step 2 & {Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi.} & {Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP.} &  \\
+   &  &  &  & Step 3 & {Nhập mã OTP trong vòng 30 phút.} & {Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu.} &  \\
+   &  &  &  & Step 4 & {Nhập Abc1234 (7 ký tự) ở cả hai ô và thử gửi.} & {Hiển thị lỗi độ dài tối thiểu; không tạo tài khoản.} &  \\
+  \SetCell[r=4]{h} {TC-01-006} & \SetCell[r=4]{h} {Mật khẩu bằng độ dài tối thiểu} & \SetCell[r=4]{h} {Kiểm tra giá trị tại ngưỡng 8 ký tự.} & \SetCell[r=4]{h} {Khách chưa đăng nhập; có hộp thư nhận được email.} & Step 1 & {Từ Trang giới thiệu, chọn Đăng ký.} & {Hiển thị ô email, ô đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.} & \SetCell[r=4]{h} {BVA} \\
+   &  &  &  & Step 2 & {Nhập email thử nghiệm chưa đăng ký, đánh dấu đồng ý và gửi.} & {Hệ thống gửi mã OTP xác thực và chuyển đến trang nhập mã OTP.} &  \\
+   &  &  &  & Step 3 & {Nhập mã OTP trong vòng 30 phút.} & {Hiển thị biểu mẫu đặt mật khẩu và xác nhận mật khẩu.} &  \\
+   &  &  &  & Step 4 & {Nhập Abcd1234 (8 ký tự) ở cả hai ô và gửi.} & {Mật khẩu được chấp nhận; tài khoản được tạo; Khách được đăng nhập và chuyển đến Thiết lập sở thích lần đầu.} &  \\
+  \SetCell[r=3]{h} {TC-01-007} & \SetCell[r=3]{h} {Xác minh bằng mã OTP đã hết hạn} & \SetCell[r=3]{h} {Kiểm tra khả năng xử lý khi người dùng nhập mã OTP đã hết thời hạn hiệu lực.} & \SetCell[r=3]{h} {Khách chưa đăng nhập, đang ở trang nhập mã OTP và đã nhận được mã OTP hết hạn qua email.} & Step 1 & {Nhập mã OTP đã hết hạn và thực hiện xác minh.} & {Hiển thị thông báo mã OTP đã hết hạn. Không chuyển đến trang đặt mật khẩu.} & \SetCell[r=3]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Chọn gửi lại mã OTP.} & {Hệ thống gửi mã OTP mới đến địa chỉ email đã nhập.} &  \\
+   &  &  &  & Step 3 & {Kiểm tra hộp thư, nhập mã OTP mới còn hiệu lực và thực hiện xác minh.} & {Xác minh mã OTP thành công và chuyển đến trang đặt mật khẩu và xác nhận mật khẩu.} &  \\
+  \SetCell[r=1]{h} {TC-01-008} & \SetCell[r=1]{h} {Xác minh bằng mã OTP đã được sử dụng} & \SetCell[r=1]{h} {Kiểm tra mã OTP chỉ được sử dụng một lần để xác minh email.} & \SetCell[r=1]{h} {Khách chưa đăng nhập; có mã OTP đã được xác minh thành công nhưng vẫn còn trong thời hạn hiệu lực.} & Step 1 & {Đăng xuất rồi mở lại trang nhập mã OTP của email vừa đăng ký.} & {Hệ thống chuyển về trang Đăng ký, không cho nhập lại mã đã dùng.} & \SetCell[r=1]{h} {Use-case} \\
+\end{longtblr}}
+
+\subsection{Test case tính năng 02 -- Chọn địa điểm cho chuyến đi}
+\label{app:tc-02}
+
+Bảng~\ref{tab:tc-detail-02} mô tả 8 test case của tính năng chọn địa điểm cho chuyến đi, được xây dựng từ các use case chọn và bỏ địa điểm.
+
+{\scriptsize
+\begin{longtblr}[
+  caption={Chi tiết test case -- Chọn địa điểm cho chuyến đi},
+  label={tab:tc-detail-02},
+]{
+  colspec={Q[l,wd=1.2cm]X[l,1.8]X[l,1.9]X[l,1.9]Q[l,wd=0.9cm]X[l,3]X[l,3.3]Q[l,wd=1.2cm]},
+  width=\linewidth, colsep=2.5pt, rows={valign=h}, hlines, vlines, rowhead=1,
+}
+  \textbf{ID} & \textbf{Tên test case} & \textbf{Mô tả} & \textbf{Tiền điều kiện} & \textbf{Bước} & \textbf{Mô tả bước} & \textbf{Kết quả mong đợi} & \textbf{Ghi chú} \\
+  \SetCell[r=4]{h} {TC-02-001} & \SetCell[r=4]{h} {Chọn địa điểm ở mức Ưu tiên} & \SetCell[r=4]{h} {Kiểm tra thêm địa điểm vào bản khai.} & \SetCell[r=4]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. P chưa được chọn.} & Step 1 & {Mở chuyến đi T, chọn tab Khai báo rồi bấm Chọn thêm địa điểm ở Khám phá.} & {Chuyển sang màn hình Khám phá, có thông báo đang chọn địa điểm cho chuyến đi T.} & \SetCell[r=4]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Chọn địa điểm P trong danh sách.} & {Hiển thị chi tiết P cùng hai nút Ưu tiên và Bắt buộc.} &  \\
+   &  &  &  & Step 3 & {Bấm Ưu tiên.} & {P được gắn nhãn Ưu tiên trong danh sách.} &  \\
+   &  &  &  & Step 4 & {Bấm Về khai báo.} & {P xuất hiện trong Địa điểm đã chọn với mức Ưu tiên.} &  \\
+  \SetCell[r=4]{h} {TC-02-002} & \SetCell[r=4]{h} {Đổi mức địa điểm đã chọn} & \SetCell[r=4]{h} {Kiểm tra đổi từ Ưu tiên sang Bắt buộc.} & \SetCell[r=4]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. P đang ở mức Ưu tiên.} & Step 1 & {Mở chuyến đi T, chọn tab Khai báo rồi bấm Chọn thêm địa điểm ở Khám phá.} & {Chuyển sang màn hình Khám phá, có thông báo đang chọn địa điểm cho chuyến đi T.} & \SetCell[r=4]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Chọn địa điểm P trong danh sách.} & {Hiển thị chi tiết P cùng hai nút Ưu tiên và Bắt buộc.} &  \\
+   &  &  &  & Step 3 & {Bấm Bắt buộc.} & {Nhãn của P đổi thành Bắt buộc.} &  \\
+   &  &  &  & Step 4 & {Bấm Về khai báo.} & {P chỉ xuất hiện một lần với mức Bắt buộc.} &  \\
+  \SetCell[r=2]{h} {TC-02-003} & \SetCell[r=2]{h} {Tìm địa điểm không tồn tại} & \SetCell[r=2]{h} {Kiểm tra từ khóa không khớp địa điểm nào.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T chưa kết thúc.} & Step 1 & {Mở chuyến đi T, chọn tab Khai báo rồi bấm Chọn thêm địa điểm ở Khám phá.} & {Chuyển sang màn hình Khám phá, có thông báo đang chọn địa điểm cho chuyến đi T.} & \SetCell[r=2]{h} {ECP} \\
+   &  &  &  & Step 2 & {Nhập xyz123 vào ô tìm kiếm.} & {Hiển thị ``Không có địa điểm nào khớp''.} &  \\
+  \SetCell[r=2]{h} {TC-02-004} & \SetCell[r=2]{h} {Tìm địa điểm không dấu} & \SetCell[r=2]{h} {Kiểm tra từ khóa không dấu vẫn khớp tên có dấu.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. Danh sách có địa điểm P.} & Step 1 & {Mở chuyến đi T, chọn tab Khai báo rồi bấm Chọn thêm địa điểm ở Khám phá.} & {Chuyển sang màn hình Khám phá, có thông báo đang chọn địa điểm cho chuyến đi T.} & \SetCell[r=2]{h} {ECP} \\
+   &  &  &  & Step 2 & {Nhập tên của P không dấu vào ô tìm kiếm.} & {Danh sách hiển thị địa điểm P.} &  \\
+  \SetCell[r=4]{h} {TC-02-005} & \SetCell[r=4]{h} {Bỏ địa điểm đã chọn} & \SetCell[r=4]{h} {Kiểm tra bỏ địa điểm khỏi bản khai.} & \SetCell[r=4]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. P đã được chọn.} & Step 1 & {Mở chuyến đi T, chọn tab Khai báo rồi bấm Chọn thêm địa điểm ở Khám phá.} & {Chuyển sang màn hình Khám phá, có thông báo đang chọn địa điểm cho chuyến đi T.} & \SetCell[r=4]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Chọn địa điểm P trong danh sách.} & {Hiển thị chi tiết P cùng hai nút Ưu tiên và Bắt buộc.} &  \\
+   &  &  &  & Step 3 & {Bấm Bỏ.} & {Nhãn mức ưu tiên của P biến mất.} &  \\
+   &  &  &  & Step 4 & {Bấm Về khai báo.} & {P không còn trong Địa điểm đã chọn.} &  \\
+  \SetCell[r=2]{h} {TC-02-006} & \SetCell[r=2]{h} {Lọc địa điểm theo loại} & \SetCell[r=2]{h} {Kiểm tra bộ lọc loại địa điểm.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T chưa kết thúc.} & Step 1 & {Mở chuyến đi T, chọn tab Khai báo rồi bấm Chọn thêm địa điểm ở Khám phá.} & {Chuyển sang màn hình Khám phá, có thông báo đang chọn địa điểm cho chuyến đi T.} & \SetCell[r=2]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Bấm một loại địa điểm trên thanh lọc.} & {Danh sách chỉ còn địa điểm thuộc loại đã chọn và số địa điểm được cập nhật.} &  \\
+  \SetCell[r=3]{h} {TC-02-007} & \SetCell[r=3]{h} {Giữ dữ liệu đang khai báo} & \SetCell[r=3]{h} {Kiểm tra dữ liệu đã nhập không mất khi sang Khám phá.} & \SetCell[r=3]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T chưa kết thúc. Người dùng chưa xác nhận bản khai.} & Step 1 & {Mở tab Khai báo và nhập ngân sách 500000.} & {Ô ngân sách hiển thị giá trị đã nhập.} & \SetCell[r=3]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Bấm Chọn thêm địa điểm ở Khám phá.} & {Chuyển sang màn hình Khám phá.} &  \\
+   &  &  &  & Step 3 & {Bấm Về khai báo.} & {Ngân sách 500000 vẫn còn trong biểu mẫu.} &  \\
+  \SetCell[r=2]{h} {TC-02-008} & \SetCell[r=2]{h} {Chọn địa điểm khi chuyến đi đã kết thúc} & \SetCell[r=2]{h} {Kiểm tra giới hạn thao tác theo trạng thái chuyến đi.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T đã kết thúc.} & Step 1 & {Mở màn hình Khám phá của chuyến đi T.} & {Hiển thị danh sách địa điểm.} & \SetCell[r=2]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Chọn địa điểm P.} & {Hiển thị chi tiết P, không có nút Ưu tiên, Bắt buộc hay Bỏ.} &  \\
+\end{longtblr}}
+
+\subsection{Test case tính năng 03 -- Tạo chuyến đi và khai báo yêu cầu cá nhân}
+\label{app:tc-03}
+
+Bảng~\ref{tab:tc-detail-03} mô tả 8 test case của tính năng tạo chuyến đi và khai báo yêu cầu cá nhân, được xây dựng từ đặc tả \hyperref[subsubsec:uc-05-0002]{UC-05-0002} và \hyperref[subsubsec:uc-05-0008]{UC-05-0008}.
+
+{\scriptsize
+\begin{longtblr}[
+  caption={Chi tiết test case -- Tạo chuyến đi và khai báo yêu cầu cá nhân},
+  label={tab:tc-detail-03},
+]{
+  colspec={Q[l,wd=1.2cm]X[l,1.8]X[l,1.9]X[l,1.9]Q[l,wd=0.9cm]X[l,3]X[l,3.3]Q[l,wd=1.2cm]},
+  width=\linewidth, colsep=2.5pt, rows={valign=h}, hlines, vlines, rowhead=1,
+}
+  \textbf{ID} & \textbf{Tên test case} & \textbf{Mô tả} & \textbf{Tiền điều kiện} & \textbf{Bước} & \textbf{Mô tả bước} & \textbf{Kết quả mong đợi} & \textbf{Ghi chú} \\
+  \SetCell[r=2]{h} {TC-03-001} & \SetCell[r=2]{h} {Tạo chuyến đi với thông tin hợp lệ} & \SetCell[r=2]{h} {Kiểm tra luồng tạo chuyến đi.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập.} & Step 1 & {Chọn Tạo chuyến đi.} & {Hiển thị biểu mẫu gồm tên, ngày đi, ngày về, mô tả, ảnh bìa và mời bạn bè.} & \SetCell[r=2]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Nhập tên Hà Nội mùa thu, ngày đi và ngày về hợp lệ, rồi chọn Tạo chuyến đi.} & {Chuyến đi được tạo và mở ra, người tạo là Trưởng nhóm.} &  \\
+  \SetCell[r=2]{h} {TC-03-002} & \SetCell[r=2]{h} {Tên chuyến đi dưới độ dài tối thiểu} & \SetCell[r=2]{h} {Kiểm tra tên dài 1 ký tự.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập.} & Step 1 & {Chọn Tạo chuyến đi.} & {Hiển thị biểu mẫu gồm tên, ngày đi, ngày về, mô tả, ảnh bìa và mời bạn bè.} & \SetCell[r=2]{h} {BVA} \\
+   &  &  &  & Step 2 & {Nhập tên A và chọn Tạo chuyến đi.} & {Hiển thị lỗi ``Đặt tên cho chuyến đi'', không tạo chuyến đi.} &  \\
+  \SetCell[r=2]{h} {TC-03-003} & \SetCell[r=2]{h} {Tên chuyến đi bằng độ dài tối thiểu} & \SetCell[r=2]{h} {Kiểm tra tên dài 2 ký tự.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập.} & Step 1 & {Chọn Tạo chuyến đi.} & {Hiển thị biểu mẫu gồm tên, ngày đi, ngày về, mô tả, ảnh bìa và mời bạn bè.} & \SetCell[r=2]{h} {BVA} \\
+   &  &  &  & Step 2 & {Nhập tên Ab và chọn Tạo chuyến đi.} & {Tên được chấp nhận và chuyến đi được tạo.} &  \\
+  \SetCell[r=2]{h} {TC-03-004} & \SetCell[r=2]{h} {Chỉ nhập một trong hai ngày} & \SetCell[r=2]{h} {Kiểm tra dữ liệu ngày không đầy đủ.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập.} & Step 1 & {Chọn Tạo chuyến đi.} & {Hiển thị biểu mẫu gồm tên, ngày đi, ngày về, mô tả, ảnh bìa và mời bạn bè.} & \SetCell[r=2]{h} {ECP} \\
+   &  &  &  & Step 2 & {Nhập tên hợp lệ, chỉ chọn ngày đi và chọn Tạo chuyến đi.} & {Hiển thị lỗi ``Chọn cả ngày đi và ngày về'', không tạo chuyến đi.} &  \\
+  \SetCell[r=2]{h} {TC-03-005} & \SetCell[r=2]{h} {Ngày về trước ngày đi} & \SetCell[r=2]{h} {Kiểm tra thứ tự ngày không hợp lệ.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập.} & Step 1 & {Chọn Tạo chuyến đi.} & {Hiển thị biểu mẫu gồm tên, ngày đi, ngày về, mô tả, ảnh bìa và mời bạn bè.} & \SetCell[r=2]{h} {ECP} \\
+   &  &  &  & Step 2 & {Nhập tên hợp lệ, chọn ngày về trước ngày đi và chọn Tạo chuyến đi.} & {Hiển thị lỗi ``Ngày về phải sau ngày đi'', không tạo chuyến đi.} &  \\
+  \SetCell[r=3]{h} {TC-03-006} & \SetCell[r=3]{h} {Khai báo yêu cầu hợp lệ} & \SetCell[r=3]{h} {Kiểm tra luồng nhập, xem lại và xác nhận bản khai.} & \SetCell[r=3]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T đã có ngày, chưa kết thúc và chưa xác nhận bản khai.} & Step 1 & {Mở chuyến đi T và chọn tab Khai báo.} & {Hiển thị biểu mẫu khai báo của người dùng.} & \SetCell[r=3]{h} {Use-case} \\
+   &  &  &  & Step 2 & {Chọn một ngày rảnh, nhập ngân sách mỗi ngày 500000, chọn mức đi bộ rồi chọn Xem lại.} & {Hiển thị bản khai để xem lại và chọn mục chia sẻ.} &  \\
+   &  &  &  & Step 3 & {Chọn Xác nhận.} & {Bản khai được lưu ở trạng thái Đã xác nhận.} &  \\
+  \SetCell[r=2]{h} {TC-03-007} & \SetCell[r=2]{h} {Khai báo không chọn ngày rảnh} & \SetCell[r=2]{h} {Kiểm tra thiếu trường bắt buộc.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T đã có ngày, chưa kết thúc và chưa xác nhận bản khai.} & Step 1 & {Mở chuyến đi T và chọn tab Khai báo.} & {Hiển thị biểu mẫu khai báo của người dùng.} & \SetCell[r=2]{h} {ECP} \\
+   &  &  &  & Step 2 & {Bỏ chọn mọi ngày rảnh, nhập ngân sách hợp lệ rồi chọn Xem lại.} & {Hiển thị lỗi ``Chọn ít nhất một ngày bạn rảnh.'', không chuyển sang bước xem lại.} &  \\
+  \SetCell[r=2]{h} {TC-03-008} & \SetCell[r=2]{h} {Nhập ngân sách bằng 0} & \SetCell[r=2]{h} {Kiểm tra ô ngân sách không nhận giá trị 0.} & \SetCell[r=2]{h} {Người dùng đã đăng nhập, là thành viên chuyến đi T đã có ngày, chưa kết thúc và chưa xác nhận bản khai.} & Step 1 & {Mở chuyến đi T và chọn tab Khai báo.} & {Hiển thị biểu mẫu khai báo của người dùng.} & \SetCell[r=2]{h} {BVA} \\
+   &  &  &  & Step 2 & {Nhập 0 vào ô ngân sách mỗi ngày.} & {Ô ngân sách không nhận giá trị 0 và để trống.} &  \\
+\end{longtblr}}

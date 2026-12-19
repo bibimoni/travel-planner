@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head><meta content="text/html; charset=UTF-8" http-equiv="content-type" /><title>HarmoTrek TC-01</title></head>
+<body>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">00 Cai dat</td></tr></thead>
+<tbody>
+<tr><td>store</td><td>http://localhost</td><td>baseUrl</td></tr>
+<tr><td>store</td><td>katalon</td><td>mailName</td></tr>
+<tr><td>store</td><td>example.test</td><td>mailDomain</td></tr>
+<tr><td>store</td><td>EMAIL_DA_CO_MAT_KHAU</td><td>existingEmail</td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-001</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
+<tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
+<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Nhập mã xác minh')]</td><td></td></tr>
+<tr><td>echo</td><td>Nhập mã OTP vào ô trên trang trong 45 giây</td><td></td></tr>
+<tr><td>pause</td><td>45000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
+<tr><td>type</td><td>css=input[name="password"]</td><td>Abcd1234</td></tr>
+<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>Abcd1234</td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>waitForElementNotPresent</td><td>css=input[name="confirmPassword"]</td><td></td></tr>
+<tr><td>store</td><td>${newEmail}</td><td>usedEmail</td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-008</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register/sent?email=${usedEmail}</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>assertElementNotPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-002</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>type</td><td>css=input[name="email"]</td><td>abc@</td></tr>
+<tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Email chưa đúng định dạng')]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-003</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>type</td><td>css=input[name="email"]</td><td>${existingEmail}</td></tr>
+<tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Email đã được sử dụng')]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-004</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
+<tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
+<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Nhập mã xác minh')]</td><td></td></tr>
+<tr><td>echo</td><td>Nhập mã OTP vào ô trên trang trong 45 giây</td><td></td></tr>
+<tr><td>pause</td><td>45000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
+<tr><td>type</td><td>css=input[name="password"]</td><td>12345678</td></tr>
+<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>12345678</td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mật khẩu cần có chữ cái')]</td><td></td></tr>
+<tr><td>type</td><td>css=input[name="password"]</td><td>abcdefgh</td></tr>
+<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>abcdefgh</td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mật khẩu cần có chữ số')]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-005</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
+<tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
+<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Nhập mã xác minh')]</td><td></td></tr>
+<tr><td>echo</td><td>Nhập mã OTP vào ô trên trang trong 45 giây</td><td></td></tr>
+<tr><td>pause</td><td>45000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
+<tr><td>type</td><td>css=input[name="password"]</td><td>Abc1234</td></tr>
+<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>Abc1234</td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mật khẩu cần ít nhất 8 ký tự')]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-006</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
+<tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
+<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Nhập mã xác minh')]</td><td></td></tr>
+<tr><td>echo</td><td>Nhập mã OTP vào ô trên trang trong 45 giây</td><td></td></tr>
+<tr><td>pause</td><td>45000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
+<tr><td>type</td><td>css=input[name="password"]</td><td>Abcd1234</td></tr>
+<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>Abcd1234</td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
+<tr><td>waitForElementNotPresent</td><td>css=input[name="confirmPassword"]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-01-007</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/logout</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
+<tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
+<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Nhập mã xác minh')]</td><td></td></tr>
+<tr><td>echo</td><td>Chờ mã hết hạn, sau đó nhập mã cũ vào ô (đang chờ 31 phút)</td><td></td></tr>
+<tr><td>pause</td><td>1860000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mã đã hết hạn')]</td><td></td></tr>
+</tbody></table>
+</body></html>
