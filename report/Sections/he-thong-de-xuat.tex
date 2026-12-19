@@ -142,26 +142,24 @@ còn hiệu lực.
 % của bộ giải cần được xem xét không chỉ bằng các chỉ số kỹ thuật mà còn bằng
 % nhận định của chuyên gia và người dùng thực tế.
 
-\subsubsection{Quản trị nền tảng}
+\subsubsection{Quản trị viên kinh doanh (Business Admin)}
 \label{subsubsec:stakeholder-quan-tri-vien}
 
-Việc quản trị nền tảng chia cho hai vai trò, Business Admin và System Admin.
-Cả hai là dạng cụ thể của vai trò quản trị gắn với tài khoản, không gắn với
-nhóm; hai vai trò rời nhau và mỗi vai trò chỉ có quyền trên phần việc của mình.
+Business Admin quản lý dữ liệu dùng chung của nền tảng. Business Admin rà soát
+và cập nhật dữ liệu địa điểm, duyệt đề xuất địa điểm mới và gỡ chuyến đi tham
+khảo vi phạm. Lợi ích của vai trò này là dữ liệu địa điểm nhất quán và truy
+được nguồn.
 
-\begin{itemize}
-    \item \textbf{Business Admin} quản lý dữ liệu dùng chung của nền tảng.
-    Business Admin rà soát và cập nhật dữ liệu địa điểm, duyệt đề xuất địa điểm mới
-    và gỡ chuyến đi tham khảo vi phạm. Lợi ích của vai trò này là dữ liệu địa
-    điểm nhất quán và truy được nguồn.
-    \item \textbf{System Admin} vận hành nền tảng. System Admin theo
-    dõi lỗi và trace của ứng dụng, log và số đo (metrics) của các thành phần phía
-    máy chủ, cấp và thu hồi vai trò quản trị cho tài khoản khác, khóa và mở khóa
-    tài khoản. Vai trò này không sửa dữ liệu nghiệp vụ. Tài khoản System Admin
-    đầu tiên được tạo sẵn khi khởi tạo hệ thống. Lợi ích của vai trò này
-    là phát hiện sự cố sớm, tìm được thành phần gây lỗi, và quyền quản trị được
-    giao có kiểm soát với mỗi lần thay đổi đều được ghi lại.
-\end{itemize}
+\subsubsection{Quản trị viên hệ thống (System Admin)}
+\label{subsubsec:stakeholder-quan-tri-he-thong}
+
+System Admin vận hành nền tảng. System Admin theo dõi lỗi và trace của ứng
+dụng, log và số đo (metrics) của các thành phần phía máy chủ, cấp và thu hồi
+vai trò quản trị cho tài khoản khác, khóa và mở khóa tài khoản. Vai trò này
+không sửa dữ liệu nghiệp vụ. Tài khoản System Admin đầu tiên được tạo sẵn khi
+khởi tạo hệ thống. Lợi ích của vai trò này là phát hiện sự cố sớm, tìm được
+thành phần gây lỗi, và quyền quản trị được giao có kiểm soát với mỗi lần thay
+đổi đều được ghi lại.
 
 \subsection{Yêu cầu chức năng}
 \label{subsec:yeu-cau-chuc-nang}
@@ -178,7 +176,7 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
     \hline
     \textbf{Nhóm} & \textbf{Nội dung chính} & \textbf{Mã} \\
     \hline
-    Khách (Guest) & Đăng ký, đăng nhập bằng email hoặc Google, khôi phục mật khẩu và chặn tài khoản bị khóa. & FR-01--FR-05 \\
+    Khách (Guest) & Đăng ký, đăng nhập bằng email hoặc Google, khôi phục mật khẩu. Người có tài khoản đang bị khóa không đăng nhập được. & FR-01--FR-05 \\
     \hline
     Khách du lịch & Hồ sơ, bạn bè, chuyến đi, lời mời, hội thoại và bình chọn, khai báo yêu cầu, địa điểm, phương án lịch trình, theo dõi và chuyến đi tham khảo. & FR-06--FR-54 \\
     \hline
@@ -186,7 +184,9 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
     \hline
     Chi tiêu nhóm & Chia khoản chi, ảnh hóa đơn, sổ chi tiêu, quỹ nhóm, tính khoản nợ và chuyển khoản bằng VietQR. & FR-69--FR-80 \\
     \hline
-    Quản trị nền tảng & Dữ liệu địa điểm, duyệt đề xuất, gỡ nội dung vi phạm, theo dõi hệ thống, vai trò quản trị và khóa tài khoản. & FR-81--FR-88 \\
+    Quản trị viên kinh doanh & Rà soát và cập nhật dữ liệu địa điểm, duyệt đề xuất địa điểm, gỡ chuyến đi tham khảo vi phạm. & FR-81--FR-85 \\
+    \hline
+    Quản trị viên hệ thống & Theo dõi lỗi, log và số đo, cấp và thu hồi vai trò quản trị, khóa và mở khóa tài khoản. & FR-86--FR-88 \\
     \hline
   \end{tabularx}
 \end{table}
