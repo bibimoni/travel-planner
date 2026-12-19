@@ -101,10 +101,10 @@ Một ngày tham quan thực tế diễn ra theo chuỗi: \emph{đến nơi $\ri
 \begin{align}
     a_j &\geq \mathrm{dep}_{j-1} + t_{i_{j-1}i_j}^{m}(\mathrm{dep}_{j-1}) &&\text{(thời gian di chuyển theo \eqref{eq:tij})} \label{eq:move}\\
     s_j &\geq a_j, \qquad s_j \geq A_d &&\text{(không tham quan trước khi đến hay trước đầu ngày)} \label{eq:start}\\
-    e \leq s_j, \qquad s_j + q_{i_j} &\leq l &&\text{với một khung } [e,l]\in W_{i_j}^{d} \label{eq:window}\\
+    s_j &\geq e, \qquad s_j + q_{i_j} \leq l &&\text{với một khung } [e,l]\in W_{i_j}^{d} \label{eq:window}\\
     \mathrm{dep}_j &= s_j + q_{i_j} \label{eq:dep}\\
     a_{b_d} &= \mathrm{dep}_{k_d} + t_{i_{k_d}b_d}^{m_{k_d+1}}(\mathrm{dep}_{k_d}) &&\text{(chặng về base)} \notag\\
-    A_d \leq a_j, \qquad a_{b_d} &\leq A_d + B_d &&\text{(trong khung ngày; về base trước } A_d+B_d\text{)} \label{eq:horizon}
+    a_j &\geq A_d, \qquad a_{b_d} \leq A_d + B_d &&\text{(trong khung ngày; về base trước } A_d+B_d\text{)} \label{eq:horizon}
 \end{align}
 Khi $k_d=0$, chặng duy nhất đi từ $i_0=b_{d-1}$ đến $b_d$ với $\mathrm{dep}_0=A_d$; trường hợp ở yên có thời gian di chuyển bằng 0. Nếu đến trước giờ mở cửa ($a_j < e$), phương án phải \emph{chờ}: hoạt động chỉ bắt đầu trong khung \eqref{eq:window} và thời gian chờ tính vào khung ngày \eqref{eq:horizon}, không được xoá khỏi tổng thời gian. Điểm xuất phát và điểm kết thúc mỗi ngày cũng nằm trong chuỗi di chuyển, kể cả khi không phải POI tham quan; chặng đầu ngày từ base tính $a_{i_1}\geq A_d + t_{b_{d-1}i_1}^{m}(A_d)$. Với POI Nhóm 1, $W_{i_j}^d\neq\varnothing$ và ràng buộc \eqref{eq:window} bắt buộc. Với POI Nhóm 2 -- địa điểm tự do không có giờ đóng/mở rõ ràng (công viên, phố đi bộ, bãi biển) -- mô hình không cho phép bỏ qua cửa sổ: lớp dữ liệu phải khai báo một khung hoạt động phủ trọn khung ngày, $W_i^d=\{[A_d,A_d+B_d]\}$, khiến \eqref{eq:window} tự động trùng với giới hạn ngày \eqref{eq:horizon}. Ngữ nghĩa ngược lại được cố định rõ: một địa điểm không khai báo khung nào trong ngày $d$ được coi là \emph{đóng} trong ngày đó -- không được mặc định là mở -- nhờ vậy F3 không bao giờ bị vô hiệu lặng lẽ. Điểm tham quan mà không còn khung hợp lệ nào trong mọi ngày tức là không thể xếp được trong phiên bản dữ liệu đó.
 
