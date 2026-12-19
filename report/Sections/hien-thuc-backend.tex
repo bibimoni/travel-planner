@@ -3,14 +3,14 @@
 
 \subsubsubsection{Cấu trúc thư mục}
 
-Mã nguồn backend của HarmoTrek nằm trong \path{workspace/}. Gin API tiếp nhận yêu cầu từ ứng dụng khách, Rust worker chạy bộ giải lịch trình, còn Harness xử lý tương tác với mô hình ngôn ngữ. Tệp \path{compose.yaml} khai báo cách khởi động các tiến trình này cùng các dịch vụ phụ thuộc. Các thư mục được tổ chức theo vai trò sau.
+Mã nguồn backend của HarmoTrek nằm trong \path{workspace/}. Gin API tiếp nhận yêu cầu từ ứng dụng khách, Rust worker chạy bộ giải lịch trình, còn bộ điều phối xử lý tương tác với mô hình ngôn ngữ. Tệp \path{compose.yaml} khai báo cách khởi động các tiến trình này cùng các dịch vụ phụ thuộc. Các thư mục được tổ chức theo vai trò sau.
 
 \begin{itemize}
-    \item \textbf{Máy chủ ứng dụng:} \path{server/} chứa Gin API, tài liệu API và các tệp migration của PostgreSQL. Gin API xử lý các yêu cầu nghiệp vụ và điều phối công việc với Rust worker và Harness.
+    \item \textbf{Máy chủ ứng dụng:} \path{server/} chứa Gin API, tài liệu API và các tệp migration của PostgreSQL. Gin API xử lý các yêu cầu nghiệp vụ và điều phối công việc với Rust worker và bộ điều phối.
     \item \textbf{Bộ giải lịch trình:} \path{worker/} chứa Rust worker. Tiến trình này nhận tác vụ qua hàng đợi Redis, chạy bộ giải trong \path{src/solver/} rồi đưa kết quả lên Redis để Gin API nhận.
     \item \textbf{Xử lý yêu cầu với mô hình ngôn ngữ:} \path{harness/} chứa mã TypeScript dùng để nhận tác vụ từ Gin API, chạy Pi và gửi lại các sự kiện AG-UI. \path{src/runner.ts} điều phối tiến trình Pi và \path{src/gin-tools.ts} khai báo các công cụ gọi tới Gin API.
-    \item \textbf{Cấu hình và đóng gói dịch vụ:} \path{config/} lưu cấu hình theo từng dịch vụ, ví dụ như Gin API, Rust worker, Harness, PostgreSQL và Nginx. \path{docker/} chứa Dockerfile và các script khởi động hoặc thiết lập image cho PostgreSQL với PostGIS, dịch vụ embedding và công cụ thiết lập OpenShell.
-    \item \textbf{Công cụ vận hành và dữ liệu ban đầu:} \path{tools/} chứa các script hỗ trợ thiết lập OpenShell, chạy Harness và kiểm tra nhanh các luồng qua nhiều dịch vụ. \path{seed/hoankiem/} chứa dữ liệu địa điểm dùng cho tác vụ nạp dữ liệu ban đầu.
+    \item \textbf{Cấu hình và đóng gói dịch vụ:} \path{config/} lưu cấu hình theo từng dịch vụ, ví dụ như Gin API, Rust worker, bộ điều phối, PostgreSQL và Nginx. \path{docker/} chứa Dockerfile và các script khởi động hoặc thiết lập image cho PostgreSQL với PostGIS, dịch vụ embedding và công cụ thiết lập OpenShell.
+    \item \textbf{Công cụ vận hành và dữ liệu ban đầu:} \path{tools/} chứa các script hỗ trợ thiết lập OpenShell, chạy bộ điều phối và kiểm tra nhanh các luồng qua nhiều dịch vụ. \path{seed/hoankiem/} chứa dữ liệu địa điểm dùng cho tác vụ nạp dữ liệu ban đầu.
 \end{itemize}
 
 Trong \path{server/}, mã nguồn Gin API được tổ chức theo các tầng từ tiếp nhận yêu cầu HTTP đến truy cập dữ liệu. Trong mỗi tầng, các tệp được đặt theo nghiệp vụ, ví dụ như \path{trip.go} xuất hiện ở các tầng xử lý chuyến đi.

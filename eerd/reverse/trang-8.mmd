@@ -1,0 +1,74 @@
+---
+title: Trang 8. quỹ nhóm, quyết toán, chuyển tiền
+config:
+  layout: elk
+---
+erDiagram
+  debt_repayments {
+    uuid transfer_id PK,FK
+    uuid debt_id FK
+  }
+  debts {
+    uuid debt_id PK
+    uuid ledger_id FK
+    uuid debtor_id FK
+    uuid creditor_id FK
+    bigint amount
+    debt_status status
+    timestamptz created_at
+  }
+  fund_contributions {
+    uuid transfer_id PK,FK
+    uuid fund_id FK
+  }
+  fund_custom_contributions {
+    uuid fund_id PK,FK
+    uuid user_id PK,FK
+    bigint amount
+  }
+  fund_handovers {
+    uuid transfer_id PK,FK
+    uuid fund_id FK
+  }
+  funds {
+    uuid fund_id PK
+    uuid ledger_id FK,UK
+    uuid holder_id FK
+    bigint suggested_amount
+    date due_date
+    timestamptz created_at
+  }
+  transfers {
+    uuid transfer_id PK
+    transfer_type type
+    uuid sender_id FK
+    uuid receiver_id FK
+    bigint amount
+    bigint received_amount
+    text reference_code UK
+    transfer_method method
+    transfer_status status
+    timestamptz marked_at
+    timestamptz confirmed_at
+  }
+  ledgers {
+    uuid ledger_id PK
+  }
+  travelers {
+    uuid user_id PK,FK
+  }
+  debts ||--o{ debt_repayments : "debt_id"
+  transfers ||--o| debt_repayments : "transfer_id"
+  travelers ||--o{ debts : "creditor_id"
+  travelers ||--o{ debts : "debtor_id"
+  ledgers ||--o{ debts : "ledger_id"
+  funds ||--o{ fund_contributions : "fund_id"
+  transfers ||--o| fund_contributions : "transfer_id"
+  funds ||--o{ fund_custom_contributions : "fund_id"
+  travelers ||--o{ fund_custom_contributions : "user_id"
+  funds ||--o{ fund_handovers : "fund_id"
+  transfers ||--o| fund_handovers : "transfer_id"
+  travelers ||--o{ funds : "holder_id"
+  ledgers ||--o| funds : "ledger_id"
+  travelers ||--o{ transfers : "receiver_id"
+  travelers ||--o{ transfers : "sender_id"
