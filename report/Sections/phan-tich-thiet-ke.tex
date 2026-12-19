@@ -11,7 +11,7 @@ Nhóm mô hình hoá 5 quy trình nghiệp vụ tiêu biểu của HarmoTrek b�
 \subsubsection{Mô hình hoá tương tác}
 \label{subsec:use-case-tom-tat}
 
-Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 85 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ và bạn bè (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 11 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
+Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 84 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ và bạn bè (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 10 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
 
 Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nhập), Khách du lịch, Phó nhóm, Trưởng nhóm, Business Admin và System Admin. Trong sơ đồ, Trưởng nhóm tổng quát hoá thành Phó nhóm và Phó nhóm tổng quát hoá thành Khách du lịch, nên Trưởng nhóm làm được mọi việc của Phó nhóm và Phó nhóm làm được mọi việc của Khách du lịch. Quan hệ này chỉ là quy ước vẽ sơ đồ; trên thực tế, vai trò được xác định trong từng nhóm, kể cả nhóm riêng của một chuyến đi. Ngược lại, Business Admin và System Admin là hai vai trò quản trị rời nhau, không kế thừa lẫn nhau và gắn với tài khoản. Business Admin quản lý dữ liệu địa điểm, đề xuất địa điểm và chuyến đi tham khảo, còn System Admin theo dõi hệ thống, cấp và thu hồi vai trò quản trị, khoá và mở khoá tài khoản. Tài khoản System Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống.
 
@@ -1042,11 +1042,11 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
         \hline
         Hội thoại & Gửi và trả lời tin nhắn, đính kèm tệp và tạo bình chọn trong hội thoại của chuyến đi (họ UC-05). \\
         \hline
-        Thành viên chuyến đi & Xem thành viên và vai trò, rời chuyến đi, loại thành viên, chuyển vai trò và lưu trữ chuyến đi (UC-03-0002 đến UC-03-0006). \\
+        Thành viên chuyến đi & Xem thành viên và vai trò, rời chuyến đi, loại thành viên, chuyển vai trò và lưu trữ chuyến đi (UC-03-0002 đến UC-03-0006, UC-05-0010). \\
         \hline
         Mời thành viên & Mời người dùng, chia sẻ liên kết hoặc mã QR và thu hồi lời mời (UC-04-0001, UC-04-0002, UC-04-0004). \\
         \hline
-        Lịch trình & Xem các phương án lịch trình mà nhóm đã giữ. \\
+        Lịch trình & Xem các phương án đã giữ và lịch sử gợi ý (UC-07-0001). \\
         \hline
         Gợi ý phương án & Xem lại tham số và yêu cầu hệ thống lập phương án lịch trình (UC-07-0001). \\
         \hline
@@ -1060,7 +1060,7 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
         \hline
         Khai báo & Khai báo và cập nhật yêu cầu cá nhân cho chuyến đi (UC-05-0008, UC-05-0009). \\
         \hline
-        Xem lại và chọn mục chia sẻ & Xem lại khai báo và chọn mục chia sẻ với nhóm trước khi xác nhận (UC-05-0010). \\
+        Xem lại và chọn mục chia sẻ & Xem lại khai báo và chọn mục chia sẻ với nhóm trước khi xác nhận (UC-05-0008, UC-05-0009). \\
         \hline
         Chi tiêu & Xem tóm tắt chi tiêu của chuyến đi và mở sổ chi tiêu. \\
         \hline
@@ -1072,7 +1072,7 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
         \hline
         Góp tiền vào quỹ nhóm & Góp tiền vào quỹ nhóm do Trưởng nhóm thiết lập (UC-11-0002, UC-11-0003). \\
         \hline
-        Trả nợ bằng VietQR & Xem các khoản cần chuyển, trả khoản nợ bằng VietQR và xác nhận đã nhận tiền (UC-11-0011, UC-11-0012). \\
+        Trả nợ bằng VietQR & Xem các khoản cần chuyển, trả khoản nợ bằng VietQR và báo đã nhận tiền (UC-11-0011, UC-11-0012). \\
         \hline
         Chuyến đi đang diễn ra & Theo dõi tiến độ chuyến đi sau khi phương án được chốt; Trưởng nhóm áp dụng đề xuất điều chỉnh tại trang này (UC-08-0001, UC-08-0004). \\
         \hline
