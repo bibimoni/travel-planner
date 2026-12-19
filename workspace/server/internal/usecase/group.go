@@ -29,6 +29,8 @@ type (
 		Description *string
 		Revision    string
 		CoverURL    *string
+		StartDate   string
+		EndDate     string
 	}
 
 	MemberActionInput struct {
@@ -92,8 +94,21 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 		}
 		draft.CoverURL = *in.CoverURL
 	}
+	if draft, err = draft.WithDates(in.StartDate, in.EndDate); err != nil {
+		return nil, err
+	}
 	if err := u.trips.Update(ctx, trip, draft); err != nil {
 		return nil, err
+	}
+	if !draft.StartDate.IsZero() {
+		if err := u.trips.SetDates(ctx, trip.ID, draft.StartDate, draft.EndDate); err != nil {
+			return nil, err
+		}
+		fresh, err := u.trips.Get(ctx, trip.ID)
+		if err != nil {
+			return nil, err
+		}
+		trip = fresh
 	}
 	if draft.Name != trip.Name {
 		logSideEffect(ctx, u.chat.RoomRenamed(ctx, trip.ConversationID, draft.Name), "rename chat room")

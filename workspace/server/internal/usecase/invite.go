@@ -15,7 +15,7 @@ import (
 type InviteUsecase interface {
 	Candidates(ctx context.Context, in *CandidatesInput) (*CandidatesOutput, error)
 	Invite(ctx context.Context, in *InviteInput) (*InviteOutput, error)
-	CreateLink(ctx context.Context, in *TripActionInput) (*InvitationOutput, error)
+	CreateLink(ctx context.Context, in *CreateLinkInput) (*InvitationOutput, error)
 	ListTripInvitations(ctx context.Context, in *TripActionInput) (*InvitationsOutput, error)
 	ListMyInvitations(ctx context.Context, in *InvitationInput) (*InvitationsOutput, error)
 	Preview(ctx context.Context, in *InvitationInput) (*PreviewOutput, error)
@@ -34,6 +34,11 @@ const (
 )
 
 type (
+	CreateLinkInput struct {
+		TripActionInput
+		ExpiresInDays *int
+	}
+
 	CandidatesInput struct {
 		UserID string
 		TripID string
@@ -230,12 +235,12 @@ func (u *inviteUsecase) Invite(ctx context.Context, in *InviteInput) (*InviteOut
 }
 
 // CreateLink is UC-04-0002; the previous link stops working.
-func (u *inviteUsecase) CreateLink(ctx context.Context, in *TripActionInput) (*InvitationOutput, error) {
+func (u *inviteUsecase) CreateLink(ctx context.Context, in *CreateLinkInput) (*InvitationOutput, error) {
 	trip, err := u.manageTrip(ctx, in.TripID, in.UserID)
 	if err != nil {
 		return nil, err
 	}
-	link, err := u.invites.CreateLink(ctx, trip.GroupID, in.UserID)
+	link, err := u.invites.CreateLink(ctx, trip.GroupID, in.UserID, in.ExpiresInDays)
 	if err != nil {
 		return nil, err
 	}

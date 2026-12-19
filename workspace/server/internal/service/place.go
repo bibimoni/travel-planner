@@ -20,12 +20,14 @@ type PlaceService interface {
 }
 
 type PlaceMarker struct {
-	ID       string
-	Name     string
-	Category string
-	Lat      float64
-	Lon      float64
-	Base     bool
+	ID           string
+	Name         string
+	Category     string
+	Lat          float64
+	Lon          float64
+	Base         bool
+	VisitMinutes int
+	Windows      []repository.PlaceWindow
 }
 
 type placeService struct {
@@ -57,7 +59,8 @@ func (s *placeService) Markers(ctx context.Context) ([]PlaceMarker, error) {
 	}
 	markers := make([]PlaceMarker, 0, len(rows))
 	for _, row := range rows {
-		markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Lat: row.Lat, Lon: row.Lon, Base: row.IsBase})
+		markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Lat: row.Lat, Lon: row.Lon, Base: row.IsBase,
+			VisitMinutes: row.VisitMinutes, Windows: row.Windows})
 	}
 	return markers, nil
 }

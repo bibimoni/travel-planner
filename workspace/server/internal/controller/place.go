@@ -35,7 +35,14 @@ type placeResponse struct {
 	Lat      float64 `json:"lat"`
 	Lon      float64 `json:"lon"`
 	// Base marks the lodging every plan day starts from and returns to.
-	Base bool `json:"base,omitempty"`
+	Base         bool          `json:"base,omitempty"`
+	VisitMinutes int           `json:"visit_minutes"`
+	Windows      []placeWindow `json:"windows"`
+}
+
+type placeWindow struct {
+	OpenMinute  int `json:"open_minute"`
+	CloseMinute int `json:"close_minute"`
 }
 
 func toListPlacesInput(*gin.Context) (*usecase.ListPlacesInput, error) {
@@ -45,7 +52,12 @@ func toListPlacesInput(*gin.Context) (*usecase.ListPlacesInput, error) {
 func writePlaces(c *gin.Context, out *usecase.ListPlacesOutput) {
 	places := make([]placeResponse, 0, len(out.Places))
 	for _, p := range out.Places {
-		places = append(places, placeResponse{ID: p.ID, Name: p.Name, Category: p.Category, Lat: p.Lat, Lon: p.Lon, Base: p.Base})
+		windows := make([]placeWindow, 0, len(p.Windows))
+		for _, w := range p.Windows {
+			windows = append(windows, placeWindow{OpenMinute: w.OpenMinute, CloseMinute: w.CloseMinute})
+		}
+		places = append(places, placeResponse{ID: p.ID, Name: p.Name, Category: p.Category, Lat: p.Lat, Lon: p.Lon, Base: p.Base,
+			VisitMinutes: p.VisitMinutes, Windows: windows})
 	}
 	response.OK(c, places)
 }

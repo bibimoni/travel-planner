@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import dynamic from 'next/dynamic';
+import { HouseIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
@@ -88,6 +89,19 @@ export function GinMapTab({
         }))
     : [];
 
+  const lodgingRow = (label: string) =>
+    lodging && (
+      <div className='flex items-center gap-3 px-2 py-1.5'>
+        <span className='grid size-6 shrink-0 place-items-center rounded-full bg-ink text-white'>
+          <HouseIcon className='size-3.5' />
+        </span>
+        <strong className='min-w-0 flex-1 truncate text-sm'>
+          {lodging.name}
+        </strong>
+        <span className='text-xs text-muted-foreground'>{label}</span>
+      </div>
+    );
+
   return (
     <div className='space-y-3'>
       <div className='flex flex-wrap items-center gap-2'>
@@ -167,6 +181,7 @@ export function GinMapTab({
             ))}
           </div>
         )}
+        {lodgingRow('Xuất phát')}
         <ol className='space-y-1'>
           {stops.map((s, i) => (
             <li key={`${s.id}-${i}`}>
@@ -192,6 +207,7 @@ export function GinMapTab({
             </li>
           ))}
         </ol>
+        {lodgingRow('Về chỗ ở')}
       </section>
     </div>
   );

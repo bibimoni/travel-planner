@@ -47,8 +47,12 @@ const toLink = (row: WireInvitation): InviteLink => ({
 export const ginInvitesApi = {
   revoke: (invitationId: string) =>
     api.post(`/invitations/${invitationId}/revoke`),
-  createLink: async (tripId: string) =>
-    toLink(await api.post<WireInvitation>(`${base(tripId)}/invite-link`)),
+  createLink: async (tripId: string, expiresInDays?: number) =>
+    toLink(
+      await api.post<WireInvitation>(`${base(tripId)}/invite-link`, {
+        expiresInDays,
+      })
+    ),
   link: async (tripId: string): Promise<null | InviteLink> => {
     const row = (await list(tripId)).find(r => r.type !== 'direct' && r.token);
     return row ? toLink(row) : null;

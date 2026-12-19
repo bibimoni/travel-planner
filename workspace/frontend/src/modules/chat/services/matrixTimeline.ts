@@ -59,7 +59,11 @@ export function projectMatrixTimeline(
       memberByID.get(id)?.user ?? {
         id,
         username: id,
-        fullName: event.sender?.name || 'Thành viên',
+        // Matrix names an account after its id until the profile is known.
+        fullName:
+          event.sender?.name && !event.sender.name.includes(id)
+            ? event.sender.name
+            : 'Thành viên',
       }
     );
   };

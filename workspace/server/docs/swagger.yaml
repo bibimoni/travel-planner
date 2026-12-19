@@ -269,6 +269,11 @@ definitions:
     - code
     - email
     type: object
+  controller.createLinkRequest:
+    properties:
+      expires_in_days:
+        type: integer
+    type: object
   controller.createTripRequest:
     properties:
       cover_url:
@@ -401,9 +406,14 @@ definitions:
         type: string
       description:
         type: string
+      end_date:
+        type: string
       name:
         type: string
       revision:
+        type: string
+      start_date:
+        description: 'StartDate and EndDate are YYYY-MM-DD: both or neither.'
         type: string
     type: object
   controller.faqResponse:
@@ -716,6 +726,19 @@ definitions:
         type: number
       name:
         type: string
+      visit_minutes:
+        type: integer
+      windows:
+        items:
+          $ref: '#/definitions/controller.placeWindow'
+        type: array
+    type: object
+  controller.placeWindow:
+    properties:
+      close_minute:
+        type: integer
+      open_minute:
+        type: integer
     type: object
   controller.planConditionEffectResponse:
     properties:
@@ -3709,6 +3732,11 @@ paths:
         name: trip_id
         required: true
         type: string
+      - description: 'expires_in_days: 1-30, default from config'
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/controller.createLinkRequest'
       produces:
       - application/json
       responses:

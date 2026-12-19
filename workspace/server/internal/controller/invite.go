@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"errors"
+	"io"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -74,9 +76,10 @@ func (ic *InviteController) Invite() gin.HandlerFunc {
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
+//	@Param		body	body	createLinkRequest	false	"expires_in_days: 1-30, default from config"
 //	@Router		/api/v1/trips/{trip_id}/invite-link [post]
 func (ic *InviteController) CreateLink() gin.HandlerFunc {
-	return Invoke(toTripActionInput, ic.uc.CreateLink, writeLink)
+	return Invoke(toCreateLinkInput, ic.uc.CreateLink, writeLink)
 }
 
 // ListTripInvitations implements UC-04-0004 step 1.
@@ -269,6 +272,22 @@ type invitationResponse struct {
 type previewResponse struct {
 	invitationResponse
 	AlreadyMember bool `json:"already_member"`
+}
+
+type createLinkRequest struct {
+	ExpiresInDays *int `json:"expires_in_days"`
+}
+
+func toCreateLinkInput(c *gin.Context) (*usecase.CreateLinkInput, error) {
+	action, err := toTripActionInput(c)
+	if err != nil {
+		return nil, err
+	}
+	var req createLinkRequest
+	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	return &usecase.CreateLinkInput{TripActionInput: *action, ExpiresInDays: req.ExpiresInDays}, nil
 }
 
 func toCandidatesInput(c *gin.Context) (*usecase.CandidatesInput, error) {

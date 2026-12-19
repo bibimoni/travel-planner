@@ -35,6 +35,7 @@ import { AssistantMarkdown } from '@/modules/assistant-mock/components/Assistant
 import { useConfirmDeclaration } from '@/modules/declarations/services/declarations.query';
 
 import { PollCard } from './PollCard';
+import { KeptPlanCard } from './KeptPlanCard';
 
 type MessageItemProps = {
   me: UserBrief;
@@ -84,23 +85,36 @@ export function MessageItem(props: MessageItemProps) {
             </div>
           </div>
         );
-      return (
-        <div className='group/msg flex items-center justify-center gap-1.5'>
-          <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
-            <EventIcon text={m.text} />
-            <span>{m.text}</span>
-          </p>
-          {!props.readOnly && (
-            <button
-              onClick={() => props.onReply(m)}
-              aria-label='Trả lời tin nhắn hệ thống'
-              className='text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100'
-            >
-              <ReplyIcon className='size-3.5' />
-            </button>
-          )}
-        </div>
-      );
+      {
+        const line = (
+          <div className='group/msg flex items-center justify-center gap-1.5'>
+            <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
+              <EventIcon text={m.text} />
+              <span>{m.text}</span>
+            </p>
+            {!props.readOnly && (
+              <button
+                onClick={() => props.onReply(m)}
+                aria-label='Trả lời tin nhắn hệ thống'
+                className='text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100'
+              >
+                <ReplyIcon className='size-3.5' />
+              </button>
+            )}
+          </div>
+        );
+        // The sentence the server posts when a plan is kept.
+        const kept = /^Một phương án đã được giữ: (.+)\.$/.exec(m.text);
+        return kept ? (
+          <KeptPlanCard
+            fallback={line}
+            title={kept[1]!}
+            tripId={props.tripId}
+          />
+        ) : (
+          line
+        );
+      }
     case 'poll':
       return (
         <div className='max-w-xl'>
@@ -227,7 +241,7 @@ function TextBubble({
 
   return (
     <div className={cn('group/msg flex gap-2.5', own && 'flex-row-reverse')}>
-      {!own && <UserAvatar size='md' user={m.author} className='mt-5' />}
+      <UserAvatar size='md' user={m.author} className='mt-5' />
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col',
@@ -240,115 +254,122 @@ function TextBubble({
             own && 'flex-row-reverse'
           )}
         >
-          {!own && (
-            <strong className={cn('text-sm font-bold', nameColor(m.author.id))}>
-              {m.author.fullName}
-            </strong>
-          )}
+          <strong className={cn('text-sm font-bold', nameColor(m.author.id))}>
+            {own ? 'Bạn' : m.author.fullName}
+          </strong>
           {formatTime(m.sentAt)}
           {m.edited && !m.deleted && <span>· đã chỉnh sửa</span>}
         </p>
 
-        {m.deleted ? (
-          <p className='inline-block rounded-lg border border-dashed px-3 py-2 text-sm text-subtle-foreground italic'>
-            Tin nhắn đã bị xóa
-          </p>
-        ) : (
-          <div
-            className={cn(
-              'inline-block max-w-[85%] px-3.5 py-2 text-[15px]',
-              own
-                ? 'rounded-2xl rounded-tr-md bg-primary text-white'
-                : 'rounded-2xl rounded-tl-md border border-border/60 bg-card shadow-card'
-            )}
-          >
-            {m.replyTo && (
-              <p
-                className={cn(
-                  'mb-1.5 rounded border-l-2 px-2 py-1 text-xs',
-                  own
-                    ? 'border-white/70 bg-white/15 text-white/90'
-                    : 'border-primary bg-secondary text-muted-foreground'
-                )}
-              >
-                <strong>{m.replyTo.authorName}</strong>:{' '}
-                <RichText onDark={own} text={m.replyTo.text} />
-              </p>
-            )}
-            {m.text && (
-              <RichText
-                onDark={own}
-                text={m.text}
-                className='break-words whitespace-pre-wrap'
-              />
-            )}
-            {!!m.attachments?.length && (
-              <ul className={cn('space-y-1', m.text && 'mt-2')}>
-                {m.attachments.map(f => (
-                  <li
-                    key={f.id}
-                    className={cn(
-                      'flex items-center gap-2 rounded px-2 py-1 text-sm',
-                      own ? 'bg-white/15' : 'bg-secondary'
-                    )}
-                  >
-                    <PaperclipIcon className='size-3.5 shrink-0' />
-                    {f.url.startsWith('mxc://') ? (
-                      <button
-                        type='button'
-                        title={`Tải ${f.name}`}
-                        className='min-w-0 flex-1 truncate text-left font-medium underline'
-                        onClick={() => {
-                          void downloadMatrixAttachment(f.url, f.name).catch(
-                            () => {
-                              toast.error('Chưa tải được tệp đính kèm.');
-                            }
-                          );
-                        }}
-                      >
-                        {f.name}
-                      </button>
-                    ) : (
-                      <span className='min-w-0 flex-1 truncate font-medium'>
-                        {f.name}
-                      </span>
-                    )}
-                    <span
+        <div
+          className={cn(
+            'flex max-w-[85%] items-center gap-2',
+            own && 'flex-row-reverse'
+          )}
+        >
+          {m.deleted ? (
+            <p className='inline-block rounded-lg border border-dashed px-3 py-2 text-sm text-subtle-foreground italic'>
+              Tin nhắn đã bị xóa
+            </p>
+          ) : (
+            <div
+              className={cn(
+                'inline-block min-w-0 px-4 py-2.5 text-[15px]',
+                own
+                  ? 'rounded-2xl rounded-tr-md bg-primary text-white'
+                  : 'rounded-2xl rounded-tl-md border border-border/60 bg-card shadow-card'
+              )}
+            >
+              {m.replyTo && (
+                <p
+                  className={cn(
+                    'mb-1.5 rounded border-l-2 px-2 py-1 text-xs',
+                    own
+                      ? 'border-white/70 bg-white/15 text-white/90'
+                      : 'border-primary bg-secondary text-muted-foreground'
+                  )}
+                >
+                  <strong>{m.replyTo.authorName}</strong>:{' '}
+                  <RichText onDark={own} text={m.replyTo.text} />
+                </p>
+              )}
+              {m.text && (
+                <RichText
+                  onDark={own}
+                  text={m.text}
+                  className='break-words whitespace-pre-wrap'
+                />
+              )}
+              {!!m.attachments?.length && (
+                <ul className={cn('space-y-1', m.text && 'mt-2')}>
+                  {m.attachments.map(f => (
+                    <li
+                      key={f.id}
                       className={cn(
-                        'tnum shrink-0 text-xs',
-                        own ? 'text-white/75' : 'text-muted-foreground'
+                        'flex items-center gap-2 rounded px-2 py-1 text-sm',
+                        own ? 'bg-white/15' : 'bg-secondary'
                       )}
                     >
-                      {formatBytes(f.sizeBytes)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+                      <PaperclipIcon className='size-3.5 shrink-0' />
+                      {f.url.startsWith('mxc://') ? (
+                        <button
+                          type='button'
+                          title={`Tải ${f.name}`}
+                          className='min-w-0 flex-1 truncate text-left font-medium underline'
+                          onClick={() => {
+                            void downloadMatrixAttachment(f.url, f.name).catch(
+                              () => {
+                                toast.error('Chưa tải được tệp đính kèm.');
+                              }
+                            );
+                          }}
+                        >
+                          {f.name}
+                        </button>
+                      ) : (
+                        <span className='min-w-0 flex-1 truncate font-medium'>
+                          {f.name}
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          'tnum shrink-0 text-xs',
+                          own ? 'text-white/75' : 'text-muted-foreground'
+                        )}
+                      >
+                        {formatBytes(f.sizeBytes)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
-        {!m.deleted && !readOnly && (
-          <div className='mt-1 flex gap-3 text-xs text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100'>
-            <button
-              onClick={() => onReply(m)}
-              className='flex items-center gap-1 hover:text-foreground'
-            >
-              <ReplyIcon className='size-3.5' /> Trả lời
-            </button>
-            {/* Only the author deletes; nobody else, not even the leader (FR-56). */}
-            {own && (
-              <>
-                <button
-                  onClick={() => setConfirmDelete(true)}
-                  className='flex items-center gap-1 hover:text-destructive-text'
-                >
-                  <Trash2Icon className='size-3.5' /> Xóa
-                </button>
-              </>
-            )}
-          </div>
-        )}
+          {!m.deleted && !readOnly && (
+            <div className='flex shrink-0 gap-2 text-xs text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100'>
+              <button
+                onClick={() => onReply(m)}
+                className='flex items-center gap-1 hover:text-foreground'
+              >
+                <ReplyIcon className='size-4' />
+                <span className='sr-only'>Trả lời</span>
+              </button>
+              {/* Only the author deletes; nobody else, not even the leader (FR-56). */}
+              {own && (
+                <>
+                  <button
+                    onClick={() => setConfirmDelete(true)}
+                    className='flex items-center gap-1 hover:text-destructive-text'
+                  >
+                    <Trash2Icon className='size-4' />
+                    <span className='sr-only'>Xóa</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       <ConfirmDialog
         destructive

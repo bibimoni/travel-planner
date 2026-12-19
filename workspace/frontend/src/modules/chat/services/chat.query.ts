@@ -34,6 +34,18 @@ export function useMessages(tripId: string) {
       members.data ?? [],
       now
     );
+  // Someone who joined after the member list was loaded: fetch it again.
+  const known = new Set(members.data?.map(m => m.user.id));
+  const unknown = (data ?? [])
+    .flatMap(m =>
+      m.kind === 'text' && !known.has(m.author.id) ? [m.author.id] : []
+    )
+    .sort()
+    .join();
+  const refetchMembers = members.refetch;
+  useEffect(() => {
+    if (unknown) void refetchMembers();
+  }, [unknown, refetchMembers]);
   const nextClose = Math.min(
     ...(data ?? []).flatMap(message =>
       message.kind === 'poll' && !message.closed && message.closesAt

@@ -12,8 +12,10 @@ import { useQuery, type Updater, useQueryClient } from '@tanstack/react-query';
 import {
   XIcon,
   LockIcon,
+  MapPinIcon,
   UserPlusIcon,
   SparklesIcon,
+  CalendarIcon,
   ArrowLeftIcon,
   NavigationIcon,
   MessageSquareIcon,
@@ -25,12 +27,12 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Badge } from '@/shared/components/ui/badge';
 import { isGinTripId } from '@/modules/trips/tripId';
 import { LiveDot } from '@/shared/components/LiveDot';
+import { formatDateRange } from '@/shared/lib/format';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { AvatarStack } from '@/shared/components/UserAvatar';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ChatPanel } from '@/modules/chat/components/ChatPanel';
-import { formatDm, formatDateRange } from '@/shared/lib/format';
 import { TripCover } from '@/modules/trips/components/TripCover';
 import { tripStatus } from '@/modules/trips/components/tripStatus';
 import { useKeptPlans } from '@/modules/plans/services/plans.query';
@@ -81,7 +83,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'map', label: 'Bản đồ' },
   { value: 'declare', label: 'Khai báo' },
   { value: 'ledger', label: 'Chi tiêu' },
-  { value: 'members', label: 'Thành viên' },
+  { value: 'members', label: 'Thông tin' },
 ];
 
 const card = 'rounded-lg border bg-card shadow-card';
@@ -433,8 +435,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                   )}
                 </h1>
                 <p className='mt-1 text-sm text-white/85'>
-                  {dates} · {t.location} · {t.confirmedCount}/{t.members.length}{' '}
-                  đã xác nhận khai báo
+                  {dates} · {t.location && `${t.location} · `}
+                  {t.confirmedCount}/{t.members.length} đã xác nhận khai báo
                 </p>
               </div>
               <div className='flex shrink-0 items-center gap-3'>
@@ -664,7 +666,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
               <div className='space-y-4'>
                 <PendingList tripId={tripId} className={cn(card, 'p-4')} />
                 <section className={cn(card, 'p-4')}>
-                  <div className='mb-2 flex items-center justify-between'>
+                  <div className='mb-3 flex items-center justify-between'>
                     <h2 className='font-bold'>Thông tin chuyến đi</h2>
                     {canManage && (
                       <button
@@ -675,18 +677,38 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                       </button>
                     )}
                   </div>
-                  <p className='text-sm'>
-                    {t.description || (
-                      <span className='text-muted-foreground'>
-                        Chưa có mô tả.
-                      </span>
+                  <dl className='space-y-3 text-sm'>
+                    <div className='flex gap-3'>
+                      <CalendarIcon className='mt-0.5 size-4 shrink-0 text-primary' />
+                      <div>
+                        <dt className='text-xs text-muted-foreground'>
+                          Thời gian
+                        </dt>
+                        <dd className='font-semibold'>{dates}</dd>
+                      </div>
+                    </div>
+                    {t.location && (
+                      <div className='flex gap-3'>
+                        <MapPinIcon className='mt-0.5 size-4 shrink-0 text-primary' />
+                        <div>
+                          <dt className='text-xs text-muted-foreground'>
+                            Địa điểm
+                          </dt>
+                          <dd className='font-semibold'>{t.location}</dd>
+                        </div>
+                      </div>
                     )}
-                  </p>
-                  <p className='mt-2 text-xs text-muted-foreground'>
-                    {t.location} · {dates}
-                    {t.startDate && ` · bắt đầu ${formatDm(t.startDate)}`}. Nhóm
-                    và hội thoại được tạo cùng chuyến đi.
-                  </p>
+                    <div className='border-t pt-3'>
+                      <dt className='text-xs text-muted-foreground'>Mô tả</dt>
+                      <dd className='whitespace-pre-wrap'>
+                        {t.description || (
+                          <span className='text-muted-foreground'>
+                            Chưa có mô tả.
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
                 </section>
               </div>
             </div>

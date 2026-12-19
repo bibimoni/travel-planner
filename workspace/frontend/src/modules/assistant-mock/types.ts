@@ -166,4 +166,6 @@ export type MapPlace = {
   /** The lodging every plan day starts from and returns to. */
   base?: boolean;
   category?: string;
+  visitMinutes?: number;
+  windows?: { openMinute: number; closeMinute: number }[];
 };

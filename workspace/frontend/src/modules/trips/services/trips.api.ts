@@ -122,12 +122,14 @@ export const tripsApi = {
   update: async (tripId: string, input: TripInfoInput) => {
     if (!isGinTripId(tripId))
       return api.patch<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId), input);
-    const { name, coverUrl, description } = input;
+    const { name, endDate, coverUrl, startDate, description } = input;
     return toTrip(
       await api.patch<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId), {
         name,
         description,
         coverUrl: coverUrl ?? '',
+        endDate: endDate || undefined,
+        startDate: startDate || undefined,
       })
     );
   },
@@ -193,10 +195,6 @@ export const tripsApi = {
     isGinTripId(tripId)
       ? ginInvitesApi.link(tripId)
       : api.get<null | InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
-  createInviteLink: (tripId: string) =>
-    isGinTripId(tripId)
-      ? ginInvitesApi.createLink(tripId)
-      : api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
   invitations: (tripId: string) =>
     isGinTripId(tripId)
       ? ginInvitesApi.invitations(tripId)
@@ -214,6 +212,12 @@ export const tripsApi = {
       ? ginInvitesApi.invite(tripId, userIds)
       : api.post<InviteResult>(ENDPOINTS.TRIPS.INVITATIONS(tripId), {
           userIds,
+        }),
+  createInviteLink: (tripId: string, expiresInDays?: number) =>
+    isGinTripId(tripId)
+      ? ginInvitesApi.createLink(tripId, expiresInDays)
+      : api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId), {
+          expiresInDays,
         }),
 
   ledgerSummary: (tripId: string) =>

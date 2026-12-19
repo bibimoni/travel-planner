@@ -3667,6 +3667,14 @@ const docTemplate = `{
                         "name": "trip_id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "expires_in_days: 1-30, default from config",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/controller.createLinkRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -6238,6 +6246,14 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.createLinkRequest": {
+            "type": "object",
+            "properties": {
+                "expires_in_days": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.createTripRequest": {
             "type": "object",
             "required": [
@@ -6436,10 +6452,17 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "end_date": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
                 "revision": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "description": "StartDate and EndDate are YYYY-MM-DD: both or neither.",
                     "type": "string"
                 }
             }
@@ -6919,6 +6942,26 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "visit_minutes": {
+                    "type": "integer"
+                },
+                "windows": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.placeWindow"
+                    }
+                }
+            }
+        },
+        "controller.placeWindow": {
+            "type": "object",
+            "properties": {
+                "close_minute": {
+                    "type": "integer"
+                },
+                "open_minute": {
+                    "type": "integer"
                 }
             }
         },

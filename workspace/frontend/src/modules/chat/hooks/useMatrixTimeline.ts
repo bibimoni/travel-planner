@@ -70,6 +70,9 @@ export function useMatrixTimeline(
     loadingOlder,
     events: timeline?.getEvents(),
     isError: client?.getSyncState() === SyncState.Error,
-    canLoadOlder: Boolean(timeline?.getPaginationToken(Direction.Backward)),
+    // Matrix hands out a token even when the room's first event is loaded.
+    canLoadOlder:
+      Boolean(timeline?.getPaginationToken(Direction.Backward)) &&
+      !timeline?.getEvents().some(e => e.getType() === 'm.room.create'),
   };
 }

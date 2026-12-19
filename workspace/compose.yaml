@@ -97,7 +97,9 @@ services:
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
       synapse: { condition: service_healthy }
-      embedding-backfill: { condition: service_completed_successfully }
+      # Not waiting for embedding-backfill: a slow LLM must not keep the stack down.
+      seed: { condition: service_completed_successfully }
+      embedding-init: { condition: service_completed_successfully }
     networks:
       default:
         ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address

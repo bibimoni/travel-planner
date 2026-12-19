@@ -173,7 +173,8 @@ export const useInviteLink = (tripId: string, enabled = true) =>
 export const useCreateInviteLink = (tripId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => tripsApi.createInviteLink(tripId),
     onSuccess: link => qc.setQueryData(['trips', tripId, 'invite-link'], link),
+    mutationFn: (expiresInDays?: number) =>
+      tripsApi.createInviteLink(tripId, expiresInDays),
   });
 };

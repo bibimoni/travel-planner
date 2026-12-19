@@ -17,13 +17,14 @@ import {
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
-import { formatExpiry } from '@/shared/lib/format';
+import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { tripsApi } from '@/modules/trips/services/trips.api';
 import { QrCode, qrPngFile } from '@/shared/components/QrCode';
+import { formatExpiry, daysFromToday } from '@/shared/lib/format';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useUserSearch } from '@/modules/friends/services/friends.query';
 import {
@@ -160,7 +161,10 @@ function PeopleTab({
     invite.mutate(ids, {
       onError: e => setError(ApiError.from(e).message),
       onSuccess: r => {
-        setResult(r);
+        setResult({
+          ...r,
+          invited: r.invited.map(id => picked[id]?.fullName ?? id),
+        });
         setPicked({});
         setError(null);
       },
@@ -364,15 +368,24 @@ const shareInvite = async (url: string) => {
   }
 };
 
+/** `yyyy-mm-dd` for a date input, in the user's own time zone. */
+const dateAfter = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString('sv-SE');
+};
+
 function LinkTab({ tripId }: { tripId: string }) {
   const link = useInviteLink(tripId);
   const create = useCreateInviteLink(tripId);
   const [confirm, setConfirm] = useState(false);
+  const [expiry, setExpiry] = useState(() => dateAfter(7));
 
   // 2.1: no active link (none yet, or expired): make one.
   const missing = link.isSuccess && !link.data;
   useEffect(() => {
-    if (missing && !create.isPending && !create.isError) create.mutate();
+    if (missing && !create.isPending && !create.isError)
+      create.mutate(undefined);
   }, [missing, create]);
 
   const data = link.data ?? create.data;
@@ -425,8 +438,9 @@ function LinkTab({ tripId }: { tripId: string }) {
         </Button>
       </div>
       <p className='text-[13px] text-muted-foreground'>
-        {formatExpiry(data.expiresAt)}. Ai có liên kết đều có thể đăng nhập và
-        tham gia chuyến đi.
+        {formatExpiry(data.expiresAt)} (
+        {new Date(data.expiresAt).toLocaleDateString('vi-VN')}). Ai có liên kết
+        đều có thể đăng nhập và tham gia chuyến đi.
       </p>
       <Button
         variant='outline'
@@ -442,9 +456,22 @@ function LinkTab({ tripId }: { tripId: string }) {
         pending={create.isPending}
         confirmLabel='Tạo liên kết mới'
         onConfirm={() =>
-          create.mutate(undefined, { onSettled: () => setConfirm(false) })
+          create.mutate(daysFromToday(expiry), {
+            onSettled: () => setConfirm(false),
+          })
         }
       >
+        <label className='mb-3 block text-sm font-semibold'>
+          Ngày hết hạn
+          <Input
+            type='date'
+            value={expiry}
+            className='mt-1'
+            min={dateAfter(1)}
+            max={dateAfter(30)}
+            onChange={e => setExpiry(e.target.value)}
+          />
+        </label>
         <p>
           Liên kết và mã QR hiện tại sẽ bị thu hồi, người mở liên kết cũ không
           tham gia được nữa. Người đã tham gia vẫn là thành viên.

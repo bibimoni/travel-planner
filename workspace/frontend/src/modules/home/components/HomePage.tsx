@@ -14,12 +14,14 @@ import { givenName, todayLabel } from '@/shared/lib/format';
 import { useTrips } from '@/modules/trips/services/trips.query';
 import { useHomeFeed } from '@/modules/home/services/home.query';
 import { useUseReference } from '@/modules/community/services/community.query';
+import { useMyInvitations } from '@/modules/invitations/services/invitations.query';
 import {
   useCurrentUser,
   useCompleteTour,
 } from '@/modules/auth/services/auth.query';
 
 import { HomeTour } from './HomeTour';
+import { homeFocus } from '../homeFeed';
 import { QuickCreate } from './QuickCreate';
 import { HomeDashboard } from './HomeDashboard';
 import { GettingStarted } from './GettingStarted';
@@ -35,6 +37,7 @@ export function HomePage() {
   const feed = useHomeFeed();
   const allTrips = useTrips({});
   const completeTour = useCompleteTour();
+  const invitations = useMyInvitations();
 
   const [tourOpen, setTourOpen] = useState(
     !user.tourCompleted || params.get('tour') === '1'
@@ -83,8 +86,11 @@ export function HomePage() {
     <>
       {hasTrips ? (
         <HomeDashboard
-          feed={feed.data}
           onOpenForm={() => router.push(ROUTES.TRIPS.NEW)}
+          feed={{
+            ...feed.data,
+            ...homeFocus(allTrips.data.items, invitations.data ?? []),
+          }}
         />
       ) : (
         <>

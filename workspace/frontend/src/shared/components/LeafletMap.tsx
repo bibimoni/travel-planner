@@ -33,8 +33,11 @@ type LeafletMapProps = {
   base?: LeafletPoint;
   /** Plan stops in visit order, joined by a straight line. */
   stops: LeafletPoint[];
+  /** Browsing: the highlighted dot, and what clicking a dot does. */
+  picked?: null | string;
   /** Places outside the plan, drawn as small grey dots. */
   others?: LeafletPoint[];
+  onPick?: (id: string) => void;
   onSelect: (index: number) => void;
 };
 
@@ -87,9 +90,22 @@ function Viewport({
   return null;
 }
 
+function FlyTo({ point }: { point?: LeafletPoint }) {
+  const map = useMap();
+  const lat = point?.lat;
+  const lon = point?.lon;
+  useEffect(() => {
+    if (lat !== undefined && lon !== undefined)
+      map.flyTo([lat, lon], Math.max(map.getZoom(), 17), { duration: 0.8 });
+  }, [map, lat, lon]);
+  return null;
+}
+
 export default function LeafletMap({
   base,
   stops,
+  picked,
+  onPick,
   current,
   onSelect,
   others = [],
@@ -112,16 +128,24 @@ export default function LeafletMap({
         {others.map(p => (
           <CircleMarker
             key={p.id}
-            radius={6}
             center={[p.lat, p.lon]}
-            pathOptions={{ weight: 1, color: '#475569', fillOpacity: 0.7 }}
+            radius={p.id === picked ? 10 : 6}
+            eventHandlers={{ click: () => onPick?.(p.id) }}
+            pathOptions={{
+              fillOpacity: 0.7,
+              weight: p.id === picked ? 3 : 1,
+              color: p.id === picked ? '#EA580C' : '#475569',
+            }}
           >
-            <Popup>
-              <strong>{p.title}</strong>
-              {p.detail && <span className='block'>{p.detail}</span>}
-            </Popup>
+            {!onPick && (
+              <Popup>
+                <strong>{p.title}</strong>
+                {p.detail && <span className='block'>{p.detail}</span>}
+              </Popup>
+            )}
           </CircleMarker>
         ))}
+        <FlyTo point={others.find(p => p.id === picked)} />
         <Polyline
           pathOptions={{ weight: 3, color: '#0B72B9', dashArray: '8 6' }}
           positions={(base ? [base, ...stops, base] : stops).map(s => [
