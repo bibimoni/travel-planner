@@ -74,7 +74,7 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 	}
 	roomID, err := u.chat.CreateRoom(ctx, draft.Name)
 	if err != nil {
-		return nil, fmt.Errorf("create chat room: %w", err)
+		return nil, fmt.Errorf("%w: create chat room: %w", model.ErrUnavailable, err)
 	}
 	trip, err := u.trips.Create(ctx, draft, in.CreatorID, roomID)
 	if err != nil {

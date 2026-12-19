@@ -75,6 +75,8 @@ services:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
       HARMOTREK_AUTH__ACCESS_TOKEN_SECRET: ${AUTH_ACCESS_TOKEN_SECRET:?set AUTH_ACCESS_TOKEN_SECRET in .env}
+      HARMOTREK_MATRIX__JWT_SECRET: ${MATRIX_JWT_SECRET:?}
+      HARMOTREK_MATRIX__REGISTRATION_SECRET: ${SYNAPSE_REGISTRATION_SHARED_SECRET:?}
       HARMOTREK_AGENT__RUN_TOKEN_SECRET: ${AGENT_RUN_TOKEN_SECRET:?set AGENT_RUN_TOKEN_SECRET in .env}
       HARMOTREK_HARNESS__SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       HARMOTREK_SMTP__HOST: ${SMTP_HOST:-mailpit}
@@ -87,11 +89,13 @@ services:
       HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
       HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
       HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__MODEL: ${LLM_MODEL:-kimi-k3.1-pro}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
+      synapse: { condition: service_healthy }
       embedding-backfill: { condition: service_completed_successfully }
     networks:
       default:
@@ -196,6 +200,7 @@ services:
       HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
       HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
       HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__MODEL: ${LLM_MODEL:-kimi-k3.1-pro}
     depends_on:
       seed: { condition: service_completed_successfully }
       embedding-init: { condition: service_completed_successfully }
@@ -239,6 +244,7 @@ services:
       HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-openshell-placeholder}
+      LLM_MODEL: ${LLM_MODEL:-}
     depends_on:
       api: { condition: service_started }
 
@@ -378,6 +384,7 @@ services:
       HARNESS_CONFIG_VOLUME: ${COMPOSE_PROJECT_NAME:-harmotrek}_harness-config
       HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
       # Only this one-shot service gets the key: it creates the OpenShell provider, which stores
       # the value in the gateway. The sandbox and the dev Harness never receive it.
       LLM_API_KEY: ${LLM_API_KEY:-}
