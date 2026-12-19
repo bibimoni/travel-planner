@@ -7,12 +7,15 @@
 <thead><tr><td rowspan="1" colspan="3">00 Dang nhap</td></tr></thead>
 <tbody>
 <tr><td>store</td><td>http://localhost</td><td>baseUrl</td></tr>
-<tr><td>store</td><td>EMAIL_TEST</td><td>email</td></tr>
-<tr><td>store</td><td>MAT_KHAU_TEST</td><td>password</td></tr>
+<tr><td>store</td><td>abc@test.com</td><td>email</td></tr>
+<tr><td>store</td><td>Abcd1234</td><td>password</td></tr>
 <tr><td>open</td><td>${baseUrl}/login</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>${email}</td></tr>
-<tr><td>type</td><td>css=input[name="password"]</td><td>${password}</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${email}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"password\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${password}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementNotPresent</td><td>css=input[name="password"]</td><td></td></tr>
@@ -22,9 +25,13 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="name"]</td><td>Hà Nội mùa thu</td></tr>
-<tr><td>type</td><td>css=input[name="startDate"]</td><td>2027-03-10</td></tr>
-<tr><td>type</td><td>css=input[name="endDate"]</td><td>2027-03-12</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Hà Nội mùa thu");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"startDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-10");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"endDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-12");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementNotPresent</td><td>css=input[name="name"]</td><td></td></tr>
@@ -37,7 +44,9 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="name"]</td><td>A</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"A");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Đặt tên cho chuyến đi')]</td><td></td></tr>
@@ -48,7 +57,9 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="name"]</td><td>Ab</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Ab");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementNotPresent</td><td>css=input[name="name"]</td><td></td></tr>
@@ -61,8 +72,11 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="name"]</td><td>Test ngay</td></tr>
-<tr><td>type</td><td>css=input[name="startDate"]</td><td>2027-03-10</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Test ngay");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"startDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-10");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Chọn cả ngày đi và ngày về')]</td><td></td></tr>
@@ -72,9 +86,13 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="name"]</td><td>Test ngay</td></tr>
-<tr><td>type</td><td>css=input[name="startDate"]</td><td>2027-03-12</td></tr>
-<tr><td>type</td><td>css=input[name="endDate"]</td><td>2027-03-10</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Test ngay");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"startDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-12");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"endDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-10");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Ngày về phải sau ngày đi')]</td><td></td></tr>
@@ -84,9 +102,13 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="name"]</td><td>Katalon test</td></tr>
-<tr><td>type</td><td>css=input[name="startDate"]</td><td>2027-03-10</td></tr>
-<tr><td>type</td><td>css=input[name="endDate"]</td><td>2027-03-12</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Katalon test");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"startDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-10");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"endDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-12");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementNotPresent</td><td>css=input[name="name"]</td><td></td></tr>
@@ -95,12 +117,15 @@
 <tr><td>storeEval</td><td>'${url}'.split('/trips/')[1].split('/')[0].split('?')[0]</td><td>tripId</td></tr>
 <tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
-<tr><td>storeXpathCount</td><td>xpath=//fieldset[legend[contains(.,'Thời gian rảnh')]]//button[@aria-pressed='true']</td><td>n</td></tr>
-<tr><td>while</td><td>${n} &gt; 0</td><td></td></tr>
-<tr><td>click</td><td>xpath=(//fieldset[legend[contains(.,'Thời gian rảnh')]]//button[@aria-pressed='true'])[1]</td><td></td></tr>
-<tr><td>storeXpathCount</td><td>xpath=//fieldset[legend[contains(.,'Thời gian rảnh')]]//button[@aria-pressed='true']</td><td>n</td></tr>
-<tr><td>endWhile</td><td></td><td></td></tr>
-<tr><td>type</td><td>xpath=//input[@placeholder='800.000']</td><td>500000</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var f=Array.from(document.querySelectorAll('fieldset')).find(function(x){return x.textContent.indexOf('Thời gian rảnh')!==-1;});var b=f.querySelector('button[aria-pressed="true"]');if(b){b.click();}</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var f=Array.from(document.querySelectorAll('fieldset')).find(function(x){return x.textContent.indexOf('Thời gian rảnh')!==-1;});var b=f.querySelector('button[aria-pressed="true"]');if(b){b.click();}</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var f=Array.from(document.querySelectorAll('fieldset')).find(function(x){return x.textContent.indexOf('Thời gian rảnh')!==-1;});var b=f.querySelector('button[aria-pressed="true"]');if(b){b.click();}</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.evaluate("//input[@placeholder='800.000']",document,null,9,null).singleNodeValue;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"500000");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xem lại']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Xem lại']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Chọn ít nhất một ngày bạn rảnh.')]</td><td></td></tr>
@@ -110,7 +135,9 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
-<tr><td>type</td><td>xpath=//input[@placeholder='800.000']</td><td>0</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.evaluate("//input[@placeholder='800.000']",document,null,9,null).singleNodeValue;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"0");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>assertValue</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
 </tbody></table>
@@ -119,11 +146,11 @@
 <tbody>
 <tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
-<tr><td>storeXpathCount</td><td>xpath=//fieldset[legend[contains(.,'Thời gian rảnh')]]//button[@aria-pressed='true']</td><td>n</td></tr>
-<tr><td>if</td><td>${n} == 0</td><td></td></tr>
-<tr><td>click</td><td>xpath=(//fieldset[legend[contains(.,'Thời gian rảnh')]]//button)[1]</td><td></td></tr>
-<tr><td>endIf</td><td></td><td></td></tr>
-<tr><td>type</td><td>xpath=//input[@placeholder='800.000']</td><td>500000</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var f=Array.from(document.querySelectorAll('fieldset')).find(function(x){return x.textContent.indexOf('Thời gian rảnh')!==-1;});if(!f.querySelector('button[aria-pressed="true"]')){f.querySelector('button').click();}</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.evaluate("//input[@placeholder='800.000']",document,null,9,null).singleNodeValue;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"500000");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[@role='radio' and normalize-space()='3 km']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[@role='radio' and normalize-space()='3 km']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xem lại']</td><td></td></tr>

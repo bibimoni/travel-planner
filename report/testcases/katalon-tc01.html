@@ -9,7 +9,7 @@
 <tr><td>store</td><td>http://localhost</td><td>baseUrl</td></tr>
 <tr><td>store</td><td>katalon</td><td>mailName</td></tr>
 <tr><td>store</td><td>example.test</td><td>mailDomain</td></tr>
-<tr><td>store</td><td>EMAIL_DA_CO_MAT_KHAU</td><td>existingEmail</td></tr>
+<tr><td>store</td><td>abc@test.com</td><td>existingEmail</td></tr>
 </tbody></table>
 <table cellpadding="1" cellspacing="1" border="1">
 <thead><tr><td rowspan="1" colspan="3">TC-01-001</td></tr></thead>
@@ -18,9 +18,11 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
 <tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
 <tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${newEmail}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
@@ -30,8 +32,10 @@
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="password"]</td><td>Abcd1234</td></tr>
-<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>Abcd1234</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"password\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Abcd1234");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"confirmPassword\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Abcd1234");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>waitForElementNotPresent</td><td>css=input[name="confirmPassword"]</td><td></td></tr>
@@ -44,6 +48,7 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register/sent?email=${usedEmail}</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
 <tr><td>assertElementNotPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 </tbody></table>
 <table cellpadding="1" cellspacing="1" border="1">
@@ -53,7 +58,9 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>abc@</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"abc@");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
@@ -66,7 +73,9 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>${existingEmail}</td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${existingEmail}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
@@ -79,9 +88,11 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
 <tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
 <tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${newEmail}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
@@ -91,13 +102,17 @@
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="password"]</td><td>12345678</td></tr>
-<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>12345678</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"password\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"12345678");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"confirmPassword\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"12345678");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mật khẩu cần có chữ cái')]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="password"]</td><td>abcdefgh</td></tr>
-<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>abcdefgh</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"password\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"abcdefgh");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"confirmPassword\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"abcdefgh");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mật khẩu cần có chữ số')]</td><td></td></tr>
@@ -109,9 +124,11 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
 <tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
 <tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${newEmail}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
@@ -121,8 +138,10 @@
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="password"]</td><td>Abc1234</td></tr>
-<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>Abc1234</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"password\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Abc1234");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"confirmPassword\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Abc1234");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mật khẩu cần ít nhất 8 ký tự')]</td><td></td></tr>
@@ -134,9 +153,11 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
 <tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
 <tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${newEmail}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
@@ -146,8 +167,10 @@
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="password"]</td><td></td></tr>
-<tr><td>type</td><td>css=input[name="password"]</td><td>Abcd1234</td></tr>
-<tr><td>type</td><td>css=input[name="confirmPassword"]</td><td>Abcd1234</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"password\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Abcd1234");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"confirmPassword\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Abcd1234");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Tạo tài khoản']</td><td></td></tr>
 <tr><td>waitForElementNotPresent</td><td>css=input[name="confirmPassword"]</td><td></td></tr>
@@ -159,15 +182,17 @@
 <tr><td>pause</td><td>1500</td><td></td></tr>
 <tr><td>open</td><td>${baseUrl}/register</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
 <tr><td>storeEval</td><td>Date.now()</td><td>stamp</td></tr>
 <tr><td>store</td><td>${mailName}+${stamp}@${mailDomain}</td><td>newEmail</td></tr>
-<tr><td>type</td><td>css=input[name="email"]</td><td>${newEmail}</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${newEmail}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
 <tr><td>click</td><td>css=button[role="checkbox"]</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Nhập mã xác minh')]</td><td></td></tr>
-<tr><td>echo</td><td>Chờ mã hết hạn, sau đó nhập mã cũ vào ô (đang chờ 31 phút)</td><td></td></tr>
-<tr><td>pause</td><td>1860000</td><td></td></tr>
+<tr><td>echo</td><td>Chờ mã hết hạn, sau đó nhập mã cũ vào ô (gõ mã ngay, KHÔNG bấm xác nhận, script bấm sau 75 giây)</td><td></td></tr>
+<tr><td>pause</td><td>75000</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>click</td><td>xpath=//button[normalize-space()='Xác nhận mã']</td><td></td></tr>
 <tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Mã đã hết hạn')]</td><td></td></tr>
