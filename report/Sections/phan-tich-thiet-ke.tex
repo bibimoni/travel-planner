@@ -363,6 +363,8 @@ Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp k
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
+    \label{tab:so-sanh-harness}
     \begin{tabularx}{\linewidth}{|P{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Gin API gọi API trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
@@ -382,8 +384,6 @@ Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp k
         Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao một tiến trình~\cite{openshell} & \textbf{Nhiều container} \\
         \hline
     \end{tabularx}
-    \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
-    \label{tab:so-sanh-harness}
 \end{table}
 \FloatBarrier
 
@@ -399,6 +399,8 @@ Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu 
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{Các đại lượng dự kiến đo khi so sánh hai cách gọi mô hình ngôn ngữ}
+    \label{tab:do-harness}
     \begin{tabularx}{\linewidth}{|P{3cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
         \hline
         \textbf{Đại lượng} & \textbf{Cách đo} & \textbf{Đơn vị} \\
@@ -410,8 +412,6 @@ Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu 
         Chi phí vận hành & Đếm số token của mỗi yêu cầu & Token \\
         \hline
     \end{tabularx}
-    \caption{Các đại lượng dự kiến đo khi so sánh hai cách gọi mô hình ngôn ngữ}
-    \label{tab:do-harness}
 \end{table}
 \FloatBarrier
 
@@ -448,6 +448,8 @@ Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực 
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh các hướng truy cập LLM}
+    \label{tab:so-sanh-llm}
     \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp hàng đầu, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} \\
@@ -461,8 +463,6 @@ Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực 
         Đổi nhà cung cấp & \textbf{Đổi cấu hình} & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp \\
         \hline
     \end{tabularx}
-    \caption{So sánh các hướng truy cập LLM}
-    \label{tab:so-sanh-llm}
 \end{table}
 \FloatBarrier
 
@@ -510,6 +510,8 @@ Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. M
     \centering
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
+    \label{tab:so-sanh-csdl}
     \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{PostgreSQL} & \textbf{MySQL} & \textbf{MongoDB} & \textbf{SQLite} \\
@@ -521,8 +523,6 @@ Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. M
         Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC) & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
         \hline
     \end{tabularx}
-    \caption{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
-    \label{tab:so-sanh-csdl}
 \end{table}
 \FloatBarrier
 
@@ -554,6 +554,8 @@ Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Redis và các công nghệ khác}
+    \label{tab:so-sanh-redis}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Redis} & \textbf{Memcached} & \textbf{PostgreSQL làm cache và hàng đợi} \\
@@ -567,8 +569,6 @@ Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương
         Giấy phép & Từ bản 8.0: chọn một trong RSALv2, SSPLv1 hoặc AGPLv3 & --- & Mã nguồn mở \\
         \hline
     \end{tabularx}
-    \caption{So sánh Redis và các công nghệ khác}
-    \label{tab:so-sanh-redis}
 \end{table}
 \FloatBarrier
 
@@ -600,6 +600,8 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. K
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh các lựa chọn lưu trữ tệp}
+    \label{tab:so-sanh-luu-tru}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{SeaweedFS (được chọn)} & \textbf{MinIO} & \textbf{Amazon S3} \\
@@ -617,8 +619,6 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. K
         Chuyển sang Amazon S3 & \textbf{Đổi cấu hình và sao chép dữ liệu}: cùng giao thức S3 & \textbf{Đổi cấu hình và sao chép dữ liệu}: cùng giao thức S3 & Không áp dụng \\
         \hline
     \end{tabularx}
-    \caption{So sánh các lựa chọn lưu trữ tệp}
-    \label{tab:so-sanh-luu-tru}
 \end{table}
 \FloatBarrier
 
@@ -655,6 +655,8 @@ Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và H
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Nginx và các reverse proxy khác}
+    \label{tab:so-sanh-reverse-proxy}
     \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Nginx (được chọn)} & \textbf{Traefik} & \textbf{Caddy} & \textbf{HAProxy} \\
@@ -670,8 +672,6 @@ Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và H
         Phù hợp với HarmoTrek & \textbf{Cao}: tuyến cố định theo đường dẫn, có mẫu cho Synapse, tắt được đệm cho SSE & \textbf{Trung bình}: phù hợp khi container thay đổi thường xuyên & \textbf{Cao}: HTTPS tự động, có mẫu cho Synapse & \textbf{Trung bình}: mạnh về cân bằng tải, nhu cầu chưa có ở một máy \\
         \hline
     \end{tabularx}
-    \caption{So sánh Nginx và các reverse proxy khác}
-    \label{tab:so-sanh-reverse-proxy}
 \end{table}
 \FloatBarrier
 
@@ -730,6 +730,8 @@ Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\c
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
+    \label{tab:so-sanh-giam-sat}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Prometheus, Grafana)} \\
@@ -747,8 +749,6 @@ Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\c
         Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license} \\
         \hline
     \end{tabularx}
-    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
-    \label{tab:so-sanh-giam-sat}
 \end{table}
 \FloatBarrier
 
@@ -762,6 +762,8 @@ Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm 
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{Nguồn dữ liệu giám sát và cách Alloy thu thập}
+    \label{tab:nguon-giam-sat}
     \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Nguồn} & \textbf{Dữ liệu} & \textbf{Cách thu bằng Alloy} \\
@@ -781,8 +783,6 @@ Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm 
         Nginx & Access log: đường dẫn, mã trạng thái, thời gian phản hồi & Qua log của container, như mọi container khác \\
         \hline
     \end{tabularx}
-    \caption{Nguồn dữ liệu giám sát và cách Alloy thu thập}
-    \label{tab:nguon-giam-sat}
 \end{table}
 \FloatBarrier
 
@@ -808,6 +808,8 @@ Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng 
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh các nguồn dữ liệu địa điểm}
+    \label{tab:so-sanh-nguon-du-lieu}
     \begin{tabularx}{\linewidth}{|P{2.15cm}|P{2.95cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{OpenStreetMap (Overpass)} & \textbf{Google Places API} & \textbf{Tripadvisor (nguồn được phép)} & \textbf{Thu thập tự động từ trang web} \\
@@ -819,8 +821,6 @@ Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng 
         Vai trò & Nguồn khởi tạo tọa độ và loại hình & Làm giàu ảnh, điểm và giờ hoạt động khi được phép & Làm giàu điểm và bài đánh giá khi được phép & Không dùng, vì thiết kế không cho thu thập hàng loạt \\
         \hline
     \end{tabularx}
-    \caption{So sánh các nguồn dữ liệu địa điểm}
-    \label{tab:so-sanh-nguon-du-lieu}
 \end{table}
 \FloatBarrier
 
@@ -848,14 +848,16 @@ Trước khi tích hợp một nguồn, nhóm rà soát điều kiện cấp ph�
 \subsubsection{Thiết kế kiến trúc hệ thống}
 \label{sec:thiet-ke-kien-truc}
 
-Hệ thống HarmoTrek gồm chín thành phần: ứng dụng khách, máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} trình bày các thành phần này, công nghệ của từng thành phần và các kết nối giữa chúng. Toàn bộ thành phần phía máy chủ được Docker đóng gói thành image và chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}). Ngoài ra, hệ thống dùng ba dịch vụ bên ngoài là Google, OpenRouter và Sentry. Tên các nhóm thành phần trong hình được giữ bằng tiếng Anh, ví dụ Client, Data storage và Monitoring.
+Hình~\ref{fig:kien-truc-tong-quan} trình bày chín thành phần của HarmoTrek, công nghệ và kết nối giữa chúng. Các thành phần phía máy chủ chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}), và hệ thống dùng thêm ba dịch vụ ngoài là Google, OpenRouter và Sentry.
 
+\begin{landscape}
 \begin{figure}[H]
     \centering
-    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
+    \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
     \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
     \label{fig:kien-truc-tong-quan}
 \end{figure}
+\end{landscape}
 
 Các thành phần trong kiến trúc hệ thống gồm:
 \begin{itemize}
@@ -879,12 +881,14 @@ Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự kh�
 
 Hình~\ref{fig:sitemap-tong-quan} trình bày sitemap tổng quan của HarmoTrek.
 
+\begin{landscape}
 \begin{figure}[H]
     \centering
-    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
+    \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
     \caption{Sitemap tổng quan của HarmoTrek}
     \label{fig:sitemap-tong-quan}
 \end{figure}
+\end{landscape}
 
 Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm người dùng truy cập được trang đó. Hai ô xám HarmoTrek và Admin chỉ là nút gom nhóm. Quên mật khẩu nằm cùng cấp với Đăng nhập vì Khách mở trang này khi chưa đăng nhập được. HarmoTrek không có nhóm độc lập, nên sitemap không có trang Nhóm hay Tạo nhóm: nhóm được tạo cùng chuyến đi, và trang thành viên nằm trong Màn hình chuyến đi. Các trang và mục đích của chúng theo từng nhóm người dùng được liệt kê ở Phụ lục~\ref{app:sitemap}.
 
@@ -914,38 +918,28 @@ HarmoTrek sử dụng REST API để ứng dụng khách trao đổi dữ liệu
 
 Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet-ke-api-swagger-lich-trinh} trình bày các nhóm endpoint hiện có trong Swagger UI của Gin API.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-1.png}
-    \caption{Endpoint dành cho AI Agent, xác thực và tra cứu điều khoản}
+    \includegraphics[width=0.95\linewidth]{Pictures/swagger-1.png}
+    \par\medskip
+    \includegraphics[width=0.95\linewidth]{Pictures/swagger-2.png}
+    \caption{Swagger UI: AI Agent, xác thực, điều khoản, người dùng và bạn bè}
     \label{fig:thiet-ke-api-swagger}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-2.png}
-    \caption{Endpoint tìm kiếm người dùng và quản lý bạn bè}
-    \label{fig:thiet-ke-api-swagger-ban-be}
-\end{figure}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-3.png}
-    \caption{Endpoint quản lý hồ sơ, phiên đăng nhập và cài đặt tài khoản}
+    \includegraphics[width=0.95\linewidth]{Pictures/swagger-3.png}
+    \par\medskip
+    \includegraphics[width=0.95\linewidth]{Pictures/swagger-4.png}
+    \caption{Swagger UI: tài khoản, thông báo, chuyến đi và khai báo yêu cầu}
     \label{fig:thiet-ke-api-swagger-tai-khoan}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-4.png}
-    \caption{Endpoint thông báo, chuyến đi và khai báo yêu cầu cá nhân}
-    \label{fig:thiet-ke-api-swagger-chuyen-di}
-\end{figure}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-5.png}
-    \caption{Endpoint chuyến đi, phương án lịch trình, yêu cầu hệ thống, kiểm tra trạng thái và Harness}
+    \includegraphics[width=0.5\linewidth]{Pictures/swagger-5.png}
+    \caption{Swagger UI: phương án lịch trình, yêu cầu hệ thống và Harness}
     \label{fig:thiet-ke-api-swagger-lich-trinh}
 \end{figure}
 \FloatBarrier
