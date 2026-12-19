@@ -2437,7 +2437,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: NO_PENDING_RECIPIENT
+          description: NO_PENDING_RECIPIENT; LINK_NOT_REVOCABLE
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "410":
@@ -3732,7 +3732,7 @@ paths:
         name: trip_id
         required: true
         type: string
-      - description: 'expires_in_days: 1-30, default from config'
+      - description: 'expires_in_days: 1-30, Trưởng nhóm only; default from config'
         in: body
         name: body
         schema:
@@ -3766,7 +3766,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
-          description: INVALID_INPUT
+          description: 'INVALID_INPUT; errors.expires_in_days: INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
@@ -3775,7 +3775,8 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Create the invite link, revoking the old one
+      summary: Get or renew the invite link; expires_in_days (Trưởng nhóm) moves its
+        expiry
       tags:
       - trips
   /api/v1/trips/{trip_id}/leader:

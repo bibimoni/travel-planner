@@ -10,6 +10,7 @@ import {
   CopyIcon,
   LinkIcon,
   CheckIcon,
+  QrCodeIcon,
   SearchIcon,
   Share2Icon,
   DownloadIcon,
@@ -62,6 +63,7 @@ type Props = {
   open: boolean;
   tripId: string;
   tripName: string;
+  isLeader: boolean;
   tab: 'link' | 'people';
   onOpenChange: (o: boolean) => void;
   onTabChange: (t: 'link' | 'people') => void;
@@ -69,13 +71,14 @@ type Props = {
 
 /**
  * Invite people (UC-04-0001), share the link and QR (UC-04-0002), and revoke
- * pending invitations (UC-04-0004). Invited people still have to accept.
+ * pending account invitations (UC-04-0004); the link cannot be revoked. Invited people still have to accept.
  */
 export function InviteDialog({
   tab,
   open,
   tripId,
   tripName,
+  isLeader,
   onTabChange,
   onOpenChange,
 }: Props) {
@@ -92,7 +95,7 @@ export function InviteDialog({
         >
           <TabsList className='mx-6 mb-2'>
             <TabsTrigger value='people'>Chọn người</TabsTrigger>
-            <TabsTrigger value='link'>Liên kết và mã QR</TabsTrigger>
+            <TabsTrigger value='link'>Liên kết chia sẻ</TabsTrigger>
           </TabsList>
           <TabsContent value='people'>
             {open && (
@@ -100,7 +103,9 @@ export function InviteDialog({
             )}
           </TabsContent>
           <TabsContent value='link'>
-            {open && tab === 'link' && <LinkTab tripId={tripId} />}
+            {open && tab === 'link' && (
+              <LinkTab tripId={tripId} isLeader={isLeader} />
+            )}
           </TabsContent>
         </Tabs>
         {open && <PendingList tripId={tripId} />}
@@ -375,13 +380,14 @@ const dateAfter = (days: number) => {
   return date.toLocaleDateString('sv-SE');
 };
 
-function LinkTab({ tripId }: { tripId: string }) {
+function LinkTab({ tripId, isLeader }: { tripId: string; isLeader: boolean }) {
   const link = useInviteLink(tripId);
   const create = useCreateInviteLink(tripId);
+  const [showQr, setShowQr] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [expiry, setExpiry] = useState(() => dateAfter(7));
 
-  // 2.1: no active link (none yet, or expired): make one.
+  // 2.1: no working link yet: open one with the default expiry.
   const missing = link.isSuccess && !link.data;
   useEffect(() => {
     if (missing && !create.isPending && !create.isError)
@@ -397,7 +403,7 @@ function LinkTab({ tripId }: { tripId: string }) {
             Chưa tạo được liên kết mời. {ApiError.from(create.error).message}
           </FormAlert>
         ) : (
-          <Skeleton className='h-56 w-full' />
+          <Skeleton className='h-24 w-full' />
         )}
       </div>
     );
@@ -405,21 +411,6 @@ function LinkTab({ tripId }: { tripId: string }) {
 
   return (
     <div className='space-y-4 px-6 pb-4'>
-      <div className='mx-auto w-44'>
-        <QrCode
-          value={data.url}
-          className='border'
-          label='Mã QR liên kết mời'
-        />
-      </div>
-      <div className='grid grid-cols-2 gap-2'>
-        <Button variant='outline' onClick={() => saveQr(data.url)}>
-          <DownloadIcon /> Lưu ảnh QR
-        </Button>
-        <Button variant='outline' onClick={() => shareInvite(data.url)}>
-          <Share2Icon /> Chia sẻ
-        </Button>
-      </div>
       <div className='flex items-center gap-2 rounded-md border bg-card p-2 pl-3'>
         <LinkIcon className='size-4 shrink-0 text-muted-foreground' />
         <span className='min-w-0 flex-1 truncate text-sm font-medium'>
@@ -437,27 +428,64 @@ function LinkTab({ tripId }: { tripId: string }) {
           <CopyIcon /> Sao chép
         </Button>
       </div>
-      <p className='text-[13px] text-muted-foreground'>
-        {formatExpiry(data.expiresAt)} (
-        {new Date(data.expiresAt).toLocaleDateString('vi-VN')}). Ai có liên kết
-        đều có thể đăng nhập và tham gia chuyến đi.
-      </p>
-      <Button
-        variant='outline'
-        className='w-full'
-        onClick={() => setConfirm(true)}
-      >
-        Tạo liên kết mới
-      </Button>
+      <div className='flex items-start gap-3'>
+        <p className='flex-1 text-[13px] text-muted-foreground'>
+          {formatExpiry(data.expiresAt)} (
+          {new Date(data.expiresAt).toLocaleDateString('vi-VN')}). Ai có liên
+          kết đều có thể đăng nhập và tham gia chuyến đi.
+        </p>
+        {isLeader && (
+          <Button
+            size='xs'
+            variant='outline'
+            onClick={() => {
+              setExpiry(new Date(data.expiresAt).toLocaleDateString('sv-SE'));
+              setConfirm(true);
+            }}
+          >
+            Đổi thời hạn
+          </Button>
+        )}
+      </div>
+
+      {showQr ? (
+        <>
+          <div className='mx-auto w-44'>
+            <QrCode
+              value={data.url}
+              className='border'
+              label='Mã QR liên kết mời'
+            />
+          </div>
+          <div className='grid grid-cols-2 gap-2'>
+            <Button variant='outline' onClick={() => saveQr(data.url)}>
+              <DownloadIcon /> Lưu ảnh QR
+            </Button>
+            <Button variant='outline' onClick={() => shareInvite(data.url)}>
+              <Share2Icon /> Chia sẻ
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button
+          variant='outline'
+          className='w-full'
+          onClick={() => setShowQr(true)}
+        >
+          <QrCodeIcon /> Tạo mã QR
+        </Button>
+      )}
+
       <ConfirmDialog
         open={confirm}
-        title='Tạo liên kết mới?'
         onOpenChange={setConfirm}
         pending={create.isPending}
-        confirmLabel='Tạo liên kết mới'
+        confirmLabel='Lưu thời hạn'
+        title='Đổi thời hạn liên kết'
         onConfirm={() =>
           create.mutate(daysFromToday(expiry), {
-            onSettled: () => setConfirm(false),
+            onSuccess: () => setConfirm(false),
+            onError: e => toast.error(ApiError.from(e).message),
           })
         }
       >
@@ -472,10 +500,7 @@ function LinkTab({ tripId }: { tripId: string }) {
             onChange={e => setExpiry(e.target.value)}
           />
         </label>
-        <p>
-          Liên kết và mã QR hiện tại sẽ bị thu hồi, người mở liên kết cũ không
-          tham gia được nữa. Người đã tham gia vẫn là thành viên.
-        </p>
+        <p>Liên kết và mã QR giữ nguyên, cả hai cùng theo ngày hết hạn mới.</p>
       </ConfirmDialog>
     </div>
   );
@@ -489,7 +514,9 @@ export function PendingList({
   tripId: string;
   className?: string;
 }) {
-  const { data } = useTripInvitations(tripId);
+  const invitations = useTripInvitations(tripId);
+  // The link has an expiry instead of a revoke, so only account invitations show.
+  const data = invitations.data?.filter(i => i.kind !== 'link');
   const revoke = useRevokeInvitation(tripId);
   const [target, setTarget] = useState<null | { id: string; label: string }>(
     null

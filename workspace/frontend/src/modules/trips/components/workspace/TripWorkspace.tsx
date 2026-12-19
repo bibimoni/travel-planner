@@ -778,6 +778,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
         open={invite !== false}
         onTabChange={setInvite}
         tab={invite || 'people'}
+        isLeader={t.myRole === 'leader'}
         onOpenChange={o => !o && setInvite(false)}
       />
     </>

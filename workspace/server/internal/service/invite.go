@@ -24,7 +24,7 @@ type InviteService interface {
 	Invitees(ctx context.Context, senderID string, ids []string) ([]model.Person, error)
 	Pending(ctx context.Context, groupID string) (map[string]bool, error)
 	Invite(ctx context.Context, groupID, senderID string, invitees []model.Person) (model.InviteResult, error)
-	CreateLink(ctx context.Context, groupID, senderID string, days *int) (model.Invitation, error)
+	SetLink(ctx context.Context, groupID, senderID string, days *int) (model.Invitation, error)
 	Get(ctx context.Context, inviteID string) (model.Invitation, error)
 	ByToken(ctx context.Context, token string) (model.Invitation, error)
 	ListOpen(ctx context.Context, groupID string) ([]model.Invitation, error)
@@ -86,11 +86,11 @@ func (s *inviteService) Invite(ctx context.Context, groupID, senderID string, in
 	return s.invites.CreateDirect(ctx, s.params(groupID, senderID, s.config.DirectTTL), invitees)
 }
 
-// maxLinkDays bounds how long a sharer may keep a link open.
+// maxLinkDays bounds how long the Trưởng nhóm may keep a link open.
 const maxLinkDays = 30
 
-// CreateLink opens a link for the chosen number of days; nil keeps the default.
-func (s *inviteService) CreateLink(ctx context.Context, groupID, senderID string, days *int) (model.Invitation, error) {
+// SetLink returns the nhóm's one link, opening it for the default time; days moves its expiry.
+func (s *inviteService) SetLink(ctx context.Context, groupID, senderID string, days *int) (model.Invitation, error) {
 	ttl := s.config.LinkTTL
 	if days != nil {
 		if *days < 1 || *days > maxLinkDays {
@@ -98,7 +98,7 @@ func (s *inviteService) CreateLink(ctx context.Context, groupID, senderID string
 		}
 		ttl = time.Duration(*days) * 24 * time.Hour
 	}
-	id, err := s.invites.CreateLink(ctx, s.params(groupID, senderID, ttl))
+	id, err := s.invites.SetLink(ctx, s.params(groupID, senderID, ttl), days != nil)
 	if err != nil {
 		return model.Invitation{}, err
 	}

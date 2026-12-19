@@ -234,13 +234,22 @@ func (u *inviteUsecase) Invite(ctx context.Context, in *InviteInput) (*InviteOut
 	return &InviteOutput{Result: result}, nil
 }
 
-// CreateLink is UC-04-0002; the previous link stops working.
+// CreateLink is UC-04-0002: deputies open the link, only the Trưởng nhóm chooses its expiry.
 func (u *inviteUsecase) CreateLink(ctx context.Context, in *CreateLinkInput) (*InvitationOutput, error) {
 	trip, err := u.manageTrip(ctx, in.TripID, in.UserID)
 	if err != nil {
 		return nil, err
 	}
-	link, err := u.invites.CreateLink(ctx, trip.GroupID, in.UserID, in.ExpiresInDays)
+	if in.ExpiresInDays != nil {
+		_, role, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
+		if err != nil {
+			return nil, err
+		}
+		if !role.AtLeast(model.MemberLeader) {
+			return nil, model.ErrForbidden
+		}
+	}
+	link, err := u.invites.SetLink(ctx, trip.GroupID, in.UserID, in.ExpiresInDays)
 	if err != nil {
 		return nil, err
 	}

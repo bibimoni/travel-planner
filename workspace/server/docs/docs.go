@@ -1594,7 +1594,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "NO_PENDING_RECIPIENT",
+                        "description": "NO_PENDING_RECIPIENT; LINK_NOT_REVOCABLE",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3659,7 +3659,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Create the invite link, revoking the old one",
+                "summary": "Get or renew the invite link; expires_in_days (Trưởng nhóm) moves its expiry",
                 "parameters": [
                     {
                         "type": "string",
@@ -3669,7 +3669,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "expires_in_days: 1-30, default from config",
+                        "description": "expires_in_days: 1-30, Trưởng nhóm only; default from config",
                         "name": "body",
                         "in": "body",
                         "schema": {
@@ -3721,7 +3721,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT",
+                        "description": "INVALID_INPUT; errors.expires_in_days: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }

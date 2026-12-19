@@ -169,7 +169,7 @@ export const useInviteLink = (tripId: string, enabled = true) =>
     queryKey: ['trips', tripId, 'invite-link'] as const,
   });
 
-/** Creating a new link revokes the old one (UC-04-0002 2.2). */
+/** Sets how long the link works; the link itself stays (UC-04-0002). */
 export const useCreateInviteLink = (tripId: string) => {
   const qc = useQueryClient();
   return useMutation({
