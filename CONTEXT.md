@@ -5,10 +5,10 @@ Terms settled in the 2026-10-20 use-case revamp. Vietnamese terms are canonical;
 ## Spaces and groupings
 
 **Chuyến đi** (trip)
-The planning space, from the moment it is created until it ends. It owns the members' yêu cầu cá nhân, the phương án they kept, the đề xuất điều chỉnh and the sổ chi tiêu. States: *đang lên kế hoạch* → *chưa bắt đầu* (when the Trưởng nhóm chốt a phương án) → *đang diễn ra* (from the start date of its itinerary) → *đã kết thúc* (when the Trưởng nhóm ends it, which is allowed before it starts). Only the Trưởng nhóm archives a chuyến đi, and only once it has ended and its money is settled; its nhóm and hội thoại become read-only with it. The phương án a chuyến đi was chốt from cannot be deleted.
+The planning space, from the moment it is created until it ends. It owns the members' yêu cầu cá nhân, the phương án they kept, the đề xuất điều chỉnh and the sổ chi tiêu. States: *đang lên kế hoạch* → *chưa bắt đầu* (when the Trưởng nhóm chốt a phương án) → *đang diễn ra* (from the start date of its itinerary) → *đã kết thúc* (when the Trưởng nhóm ends it, which is allowed before it starts). Only the Trưởng nhóm archives a chuyến đi, and only once it has ended; open khoản nợ do not block archiving. Its nhóm and hội thoại become read-only with it. The phương án a chuyến đi was chốt from cannot be deleted.
 
 **Nhóm** (group)
-The people of one chuyến đi, with their roles. A nhóm is created together with its chuyến đi and never on its own; there is no standalone nhóm (dropped 2026-11-18). Each person in it is a Khách du lịch, Phó nhóm or Trưởng nhóm *within that nhóm*. People join by accepting a lời mời. To invite people again, a Phó nhóm or Trưởng nhóm picks them from a previous chuyến đi; their roles there are not copied. Membership is counted per stint: each time a person joins is its own record, with its own role and join and leave times. Someone who leaves and is invited back starts a new stint, and the earlier one stays on record.
+The people of one chuyến đi, with their roles. A nhóm is created together with its chuyến đi and never on its own; there is no standalone nhóm (dropped 2026-11-18). Each person in it is a Khách du lịch, Phó nhóm or Trưởng nhóm *within that nhóm*. People join by accepting a lời mời. To invite people again, a Phó nhóm or Trưởng nhóm picks any previous chuyến đi they took part in and chooses from everyone who was on it, friends or not; their roles there are not copied. Inviting by e-mail reaches any account; a display name only filters the inviter's bạn bè. There is no limit on the number of members. A lời mời is revoked per person and lasts 7 days, like the invitation link. Membership is counted per stint: each time a person joins is its own record, with its own role and join and leave times. Someone who leaves and is invited back starts a new stint, and the earlier one stays on record.
 _Avoid_: "team", "party"; "nhóm độc lập", "nhóm nguồn".
 
 **Hội thoại** (conversation)
@@ -16,12 +16,15 @@ The shared chat of a nhóm. Each nhóm has exactly one, created with it. Tin nh�
 _Avoid_: using it for the planning space; "chat" or "room".
 
 **Rời và loại thành viên** (leaving and removal)
-Leaving or being removed acts on the nhóm of one chuyến đi only. A Trưởng nhóm hands the role over before leaving; the last member archives the chuyến đi instead of leaving. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and keep counting in the balances and debts. If the person was holding the quỹ nhóm, the Trưởng nhóm picks a new holder.
+Leaving or being removed acts on the nhóm of one chuyến đi only. A Trưởng nhóm hands the role over before leaving; the last member ends and then archives the chuyến đi instead of leaving. When the Trưởng nhóm hands the role over, the two people swap roles. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and keep counting in the balances and debts. If the person was holding the quỹ nhóm, the Trưởng nhóm picks a new holder. If the person had declared yêu cầu cá nhân, what happens next depends on the chuyến đi. Before a phương án is chốt, the system tells the nhóm and suggests again from the remaining declarations; the older suggestions move to the lịch sử phương án đã gợi ý, marked *mất hiệu lực*. After that, the system re-evaluates the effective itinerary and reports to the Trưởng nhóm, who keeps it or asks for a đề xuất điều chỉnh that changes as little as possible.
 
 ## Plans
 
 **Phương án lịch trình** (itinerary option)
 A concrete plan of places, order and timings that the system proposed for a chuyến đi.
+
+**Lịch sử phương án đã gợi ý** (suggestion history)
+The phương án from earlier suggestions of a chuyến đi, shown collapsed below the latest ones. Nothing is overwritten by a new suggestion.
 
 **Giữ phương án** (keep)
 Saving a phương án into the chuyến đi so the members can see, compare and chốt it. Kept phương án are owned by whoever kept them.
@@ -30,7 +33,7 @@ Saving a phương án into the chuyến đi so the members can see, compare and 
 The phương án a chuyến đi is following. An adjustment changes it only when the Trưởng nhóm applies it.
 
 **Đề xuất điều chỉnh** (adjustment proposal)
-A member's suggestion to change the effective itinerary. It reaches the whole nhóm as a system message and does nothing until the Trưởng nhóm applies it.
+A member's suggestion to change the effective itinerary. The Trưởng nhóm can also have the system draft one after a member leaves or is removed. It reaches the whole nhóm as a system message and does nothing until the Trưởng nhóm applies it.
 
 ## People and roles
 
@@ -65,7 +68,7 @@ What a user lastingly likes and dislikes, set after registering and editable in 
 Everything one gợi ý phương án is solved with: days, dates, budget, number of phương án, required and preferred places, and each member's tình trạng and sở thích, each with where it came from. The sender confirms or edits them before solving unless they turned confirmation off.
 
 **Bình chọn** (poll)
-A question put to the members of a hội thoại on any topic. It is advisory: the Trưởng nhóm decides.
+A question put to the members of a hội thoại on any topic. It is advisory: the Trưởng nhóm decides. Only its creator closes it; the system closes it at the set time, or when the creator leaves or is removed.
 
 **Tham chiếu** (reference)
 A mention inside a message of a person (`@`), a phương án (`!`) or a place (`#`).
@@ -74,7 +77,7 @@ A mention inside a message of a person (`@`), a phương án (`!`) or a place (`
 Connecting a Google identity to a password account so either signs in to the same account. Accounts are unique by e-mail. Registering with a password creates the account only after the e-mail is verified; for an e-mail that already has a Google-only account, the password is attached only after that verification.
 
 **Tin nhắn** (message)
-Text a member posts to a hội thoại, optionally replying to an earlier message or carrying attached files. Only its author can edit or delete it; nobody else can delete it, including a Phó nhóm or Trưởng nhóm. System-authored messages cannot be edited by members.
+Text a member posts to a hội thoại, optionally replying to an earlier message or carrying attached files. Only its author can delete it; nobody else can, including a Phó nhóm or Trưởng nhóm. A message cannot be edited after it is sent. A reply stays when its original is deleted, and the quote reads "Tin nhắn đã bị xóa".
 
 **Thông báo** (notification)
 Sent by the system by e-mail or inside the app. Users read them; users never send them.
@@ -89,25 +92,26 @@ The itinerary of a chuyến đi, in any state (not started, running or ended), t
 ## Group expenses
 
 **Sổ chi tiêu** (expense ledger)
-The shared record of a chuyến đi's money: every khoản chi, the quỹ nhóm and the khoản nợ. Members can add to it from planning until the chuyến đi is archived. It is **thanh toán xong** (paid up) when every net balance is zero and no transfer is waiting for confirmation.
+The shared record of a chuyến đi's money: every khoản chi, the quỹ nhóm and the khoản nợ. Members can add to it from planning until the chuyến đi is archived.
 
 **Khoản chi** (expense)
 An amount in VND spent for the group: who paid (one or more members, or the quỹ nhóm), who shares it, and how it is split: equally, by exact amount, by share count or by item. It may carry receipt photos and a place. Its shares always add up to its amount.
 _Avoid_: "hóa đơn" for the expense itself; a hóa đơn is the receipt attached to it.
 
 **Quỹ nhóm** (group fund)
-Money members pay in advance into the real bank account of one member, the **người giữ quỹ**. HarmoTrek only keeps the ledger; it never holds or moves money.
+Money members pay in advance into the real bank account of one member, the **người giữ quỹ**. HarmoTrek only keeps the ledger; it never holds or moves money. The balance follows the amounts the người giữ quỹ enters as received.
 _Avoid_: "ví" (wallet), which implies the app holds the money.
 
 **Tài khoản nhận tiền** (payout account)
 A member's bank, account number and account holder name, used only to build VietQR codes for people who owe that member.
 
 **Khoản nợ** (debt)
-Who pays whom and how much. The system derives the khoản nợ from the members' net balances and recomputes them whenever the sổ changes; nobody presses a button to create them.
+Who pays whom and how much. The system derives the khoản nợ from the members' net balances and recomputes them whenever the sổ changes; nobody presses a button to create them. Net balances count only khoản chi and khoản góp, so paying a debt does not change it.
 _Avoid_: "quyết toán" (settlement) as a step. It was dropped on 2026-11-20: there is no Trưởng nhóm action that closes or locks the sổ.
 
 **Xác nhận đã nhận tiền** (receipt confirmation)
-The receiver saying a transfer has arrived. A contribution or a debt payment counts only after this, because the app cannot see bank transactions.
+The receiver telling the nhóm that a transfer has arrived. For a khoản nợ it is only a notice: the debt gets the label "đã báo nhận tiền" and its amount stays the same; the receiver checks the amount in their own bank app. For a khoản góp, the người giữ quỹ enters the amount received and it is added to the quỹ nhóm.
+_Avoid_: "tất toán", "chờ xác nhận".
 
 ## Out of scope for this revision
 

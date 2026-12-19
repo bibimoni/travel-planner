@@ -88,9 +88,9 @@ Không tự sửa ngầm. Ghi rõ điểm lệch (file, dòng, hai phiên bản)
 
 ## 7. Quy ước đặc tả use case (UC-xx)
 
-Nguồn chuẩn: Thinhnotes — "Viết đặc tả Use Case sao đơn giản nhưng hiệu quả?" (đã đọc 2026-10, thinhnotes.com/chuyen-nghe-ba/viet-dac-ta-use-case-sao-don-gian-nhung-hieu-qua/), điều chỉnh cho LaTeX của repo. UC nằm ở `report/Sections/thu-thap-yeu-cau-nghiep-vu.tex`, mục `\subsection{Use case}`.
+Nguồn chuẩn: Thinhnotes — "Viết đặc tả Use Case sao đơn giản nhưng hiệu quả?" (đã đọc 2026-10, thinhnotes.com/chuyen-nghe-ba/viet-dac-ta-use-case-sao-don-gian-nhung-hieu-qua/), điều chỉnh cho LaTeX của repo. UC nằm ở Phụ lục A, `report/Sections/phu-luc-use-case.tex`.
 
-**Khung bắt buộc:** mỗi UC là một bảng `tabularx` hai cột `|P{3.2cm}|>{\raggedright\arraybackslash}X|` trong `table[H]` (không caption, `\FloatBarrier` sau mỗi bảng), gồm đúng 12 hàng theo thứ tự: Use Case ID · Use Case Name · Related User Stories · Description · Actor · Pre-Condition · Trigger · Basic Flow · Alternative Flow · Post-Condition · Exception Flow · Special Requirement (nhãn cột trái bằng tiếng Anh theo mẫu Thinhnotes; nội dung các hàng viết tiếng Việt) (11 trường mẫu gốc + hàng truy vết User story).
+**Khung bắt buộc:** mỗi UC là một bảng `tabularx` hai cột `|P{3.2cm}|>{\raggedright\arraybackslash}X|` trong `table[H]` (không caption, `\FloatBarrier` sau mỗi bảng), gồm đúng 10 hàng theo thứ tự: Use Case ID · Use Case Name · Description · Actor · Pre-Condition · Trigger · Basic Flow · Alternative Flow · Post-Condition · Exception Flow (nhãn cột trái bằng tiếng Anh theo mẫu Thinhnotes; nội dung các hàng viết tiếng Việt).
 
 - **Description (Tổng quan)**: tối đa 3 dòng, cú pháp gần user story (là <tác nhân>, muốn <điều tên UC nói>, để <mục đích>) — theo Thinhnotes.
 - **Sự kiện kích hoạt ≠ tiền điều kiện**: trigger là "cò nổ" khởi động UC (thường bắt buộc có); tiền điều kiện là điều phải có để UC thành công (có thể vắng).
@@ -98,5 +98,5 @@ Nguồn chuẩn: Thinhnotes — "Viết đặc tả Use Case sao đơn giản nh
 - **Luồng thay thế** = cách khác để UC VẪN THÀNH CÔNG (đường vòng tới đích): đánh mã theo bước chính nơi rẽ nhánh, dạng `X.Y.` (mẫu Thinhnotes dùng `4a`, `4a1` — report chuẩn hóa thành `4.1`). Mỗi nhánh nêu rõ điểm nhập lại hoặc lối thoát: "quay lại bước 2", "chuyển sang UC-04" (tương đương "Use Case tiếp tục bước X / tiếp tục Use Case khác").
 - **Luồng ngoại lệ** = nhánh khiến UC KHÔNG đạt mục tiêu: mỗi ngoại lệ một dòng, mở đầu "Tại bước X:" khi gắn một bước cụ thể; phải kết bằng kết cục rõ ràng — dừng, giữ nguyên trạng thái hiện hành, hoặc chuyển UC khác (tương đương "Use Case dừng lại").
 - **Phép thử phân loại**: kết quả cuối vẫn thành công → luồng thay thế; UC không đạt mục tiêu → luồng ngoại lệ. Không trộn.
-- **Yêu cầu đặc biệt**: chỉ tham chiếu mã đã tồn tại (NFR-xx, FR-xx); không sáng tạo quy tắc nghiệp vụ ở đây — quy tắc mới phải vào bảng US/FR trước.
-- **Truy vết**: hàng "Related User Stories" liệt kê đúng khóa US-xx; hàng "Use Case Name" phải trùng với tiêu đề `\subsubsection` của UC đó; đổi US/FR phải quét lại mọi bảng UC. Post-condition của UC này có thể là trigger của UC kia — ghi rõ khi nối chuỗi (VD "sẵn sàng cho UC-04"). Không viết tên nút/màn hình cụ thể trừ khi mang tính tải trọng.
+- **Giới hạn và quy tắc**: không có hàng Special Requirement. Giá trị giới hạn (dung lượng tệp, thời hạn liên kết) ghi ngay tại bước áp dụng; yêu cầu bảo mật và hiệu năng nằm ở bảng NFR; quy tắc nghiệp vụ mới phải vào bảng FR trước.
+- **Truy vết**: mã US-xx và FR-xx của từng UC ghi ở `docs/UML/usecases_inventory.md`, không ghi trong bảng đặc tả; hàng "Use Case Name" phải trùng với tiêu đề `\subsubsection` của UC đó; đổi US/FR phải quét lại mọi bảng UC. Post-condition của UC này có thể là trigger của UC kia — ghi rõ khi nối chuỗi (VD "sẵn sàng cho UC-04"). Không viết tên nút/màn hình cụ thể trừ khi mang tính tải trọng.
