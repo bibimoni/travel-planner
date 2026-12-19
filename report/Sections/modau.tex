@@ -9,3 +9,16 @@ Du lịch tự tổ chức theo nhóm đòi hỏi các thành viên phải thố
 
 \vspace{0.5cm}
 \noindent\textbf{Từ khoá:} lập lịch trình du lịch, bài toán định hướng có cửa sổ thời gian, công bằng nhóm, kiểm chứng độc lập, mô hình ngôn ngữ lớn, ALNS.
+
+\clearpage
+\thispagestyle{plain}
+\begin{center}
+    {\Large\bfseries ABSTRACT\par}
+\end{center}
+
+Self-organized group travel requires members to agree on a shared itinerary even though each of them has different preferences, budgets, available time and physical stamina. Collecting requirements and checking the itinerary are currently done mostly by hand, which is time-consuming and makes it easy to overlook conditions. Large Language Models (LLMs) can draft itineraries quickly, but their output is not guaranteed to satisfy practical constraints such as opening hours, travel time or budget.
+
+This project aims to build HarmoTrek, a travel planning platform for individuals and groups, with a focus on group travel, based on an architecture that separates the interaction layer from the decision layer. Travelers' requirements are modeled as a Team Orienteering Problem with Time Windows (TOPTW) with hard constraints on feasibility and on diversity among the alternative plans. The objective function combines overall utility with fairness across members and across days. Itineraries are produced by a solver, the optimization component responsible for selecting places and scheduling them so that the constraints are satisfied. The solver uses Adaptive Large Neighborhood Search (ALNS), together with an exact algorithm for small instances, to generate multiple alternative plans. An independent checker recomputes all constraints before the results are returned. The AI Agent is responsible for understanding requests and calling the system's tools.
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} travel itinerary planning, orienteering problem with time windows, group fairness, independent verification, large language models, ALNS.

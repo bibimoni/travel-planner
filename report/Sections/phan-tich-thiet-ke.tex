@@ -850,14 +850,12 @@ Trước khi tích hợp một nguồn, nhóm rà soát điều kiện cấp ph�
 
 Hình~\ref{fig:kien-truc-tong-quan} trình bày chín thành phần của HarmoTrek, công nghệ và kết nối giữa chúng. Các thành phần phía máy chủ chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}), và hệ thống dùng thêm ba dịch vụ ngoài là Google, OpenRouter và Sentry.
 
-\begin{landscape}
-\begin{figure}[H]
+\begin{sidewaysfigure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
+    \includegraphics[width=\linewidth,height=0.85\textwidth,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
     \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
     \label{fig:kien-truc-tong-quan}
-\end{figure}
-\end{landscape}
+\end{sidewaysfigure}
 
 Các thành phần trong kiến trúc hệ thống gồm:
 \begin{itemize}
@@ -881,14 +879,12 @@ Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự kh�
 
 Hình~\ref{fig:sitemap-tong-quan} trình bày sitemap tổng quan của HarmoTrek.
 
-\begin{landscape}
-\begin{figure}[H]
+\begin{sidewaysfigure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
+    \includegraphics[width=\linewidth,height=0.85\textwidth,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
     \caption{Sitemap tổng quan của HarmoTrek}
     \label{fig:sitemap-tong-quan}
-\end{figure}
-\end{landscape}
+\end{sidewaysfigure}
 
 Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm người dùng truy cập được trang đó. Hai ô xám HarmoTrek và Admin chỉ là nút gom nhóm. Quên mật khẩu nằm cùng cấp với Đăng nhập vì Khách mở trang này khi chưa đăng nhập được. HarmoTrek không có nhóm độc lập, nên sitemap không có trang Nhóm hay Tạo nhóm: nhóm được tạo cùng chuyến đi, và trang thành viên nằm trong Màn hình chuyến đi. Các trang và mục đích của chúng theo từng nhóm người dùng được liệt kê ở Phụ lục~\ref{app:sitemap}.
 
