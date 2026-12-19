@@ -5,11 +5,14 @@ import type { PlanItem } from '../types';
 import { useState } from 'react';
 
 import Link from 'next/link';
+import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
-import { useQuery } from '@tanstack/react-query';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   SunIcon,
   MoonIcon,
+  HouseIcon,
   SunriseIcon,
   BookmarkIcon,
   ArrowLeftIcon,
@@ -23,9 +26,16 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { formatVnd, formatTime, formatWeekdayDate } from '@/shared/lib/format';
 
-import { planDate, legMinutes } from '../planView';
+import { useMapPlaces } from '../useMapPlaces';
 import { assistantApi } from '../services/assistant.api';
 import { useKeepAssistantPlan } from './AssistantPlanResults';
+import {
+  planDate,
+  legMinutes,
+  categoryLabel,
+  distanceLabel,
+  durationLabel,
+} from '../planView';
 
 const LeafletMap = dynamic(() => import('@/shared/components/LeafletMap'), {
   ssr: false,
@@ -40,7 +50,7 @@ const PERIODS = [
 
 const periodOf = (item: PlanItem) => {
   const hour = new Date(item.arriveAt).getHours();
-  return PERIODS.findLast(p => hour >= p.from)!.key;
+  return PERIODS.findLast(p => hour >= p.from)!;
 };
 
 const money = (amount: number) => (amount ? formatVnd(amount) : 'Miễn phí');
@@ -58,6 +68,19 @@ export function GinPlanDetail({
     queryKey: ['trips', tripId, 'assistant-plan', planId],
   });
   const keepPlan = useKeepAssistantPlan(tripId);
+  const places = useMapPlaces();
+  const number = useSearchParams().get('n') ?? '';
+  const router = useRouter();
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => assistantApi.removePlan(tripId, planId),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['trips', tripId] });
+      toast.success('Đã xoá phương án đã giữ.');
+      router.push(ROUTES.TRIPS.TAB(tripId, 'itinerary'));
+    },
+  });
   const [day, setDay] = useState(0);
   const [pick, setPick] = useState(0);
   const [name, setName] = useState('');
@@ -93,16 +116,28 @@ export function GinPlanDetail({
   const p = plan.data;
   const current = p.days[Math.min(day, p.days.length - 1)];
   const items = current?.items ?? [];
+  const lodging = places.data?.find(x => x.base);
   const travel = items.reduce((sum, _, i) => sum + legMinutes(items, i), 0);
-  const stats = [
-    { value: money(p.totalCostVnd), label: 'Chi phí cả phương án' },
-    {
-      label: 'Chi phí trong ngày',
-      value: money(items.reduce((sum, x) => sum + x.estCostVnd, 0)),
-    },
-    { label: 'Số điểm trong ngày', value: `${items.length} điểm` },
-    { label: 'Giữa các điểm', value: `${travel} phút` },
+  const summary = [
+    `${items.length} điểm`,
+    `tổng thời gian đi lại khoảng ${durationLabel(travel)}`,
+    `chi phí trong ngày: ${money(items.reduce((sum, x) => sum + x.estCostVnd, 0))}`,
+    `cả phương án: ${money(p.totalCostVnd)}`,
   ];
+  const lodgingRow = (label: string, stop: PlanItem) =>
+    lodging && (
+      <div className='flex items-center gap-3 rounded-lg border border-dashed bg-card p-3'>
+        <span className='grid size-7 shrink-0 place-items-center rounded-full bg-ink text-white'>
+          <HouseIcon className='size-4' />
+        </span>
+        <div className='min-w-0 text-sm'>
+          <p className='text-xs text-muted-foreground'>
+            {label} · cách {distanceLabel(lodging, stop)}
+          </p>
+          <p className='truncate font-bold'>{lodging.name}</p>
+        </div>
+      </div>
+    );
 
   const keep = async () => {
     setBusy(true);
@@ -116,44 +151,35 @@ export function GinPlanDetail({
   return (
     <div className='container-app space-y-4 py-6'>
       {back}
-      <h1 className='text-2xl font-bold tracking-[-0.02em]'>
-        {p.title || 'Phương án gợi ý'}
-      </h1>
-
-      <div className='flex flex-wrap items-end justify-between gap-3'>
-        <div role='tablist' aria-label='Ngày' className='flex flex-wrap gap-2'>
-          {p.days.map((d, i) => (
-            <button
-              role='tab'
-              key={d.day}
-              aria-selected={d === current}
-              onClick={() => {
-                setDay(i);
-                setPick(0);
-              }}
-              className={cn(
-                'rounded-lg border px-4 py-2 text-left',
-                d === current ? 'bg-ink text-white' : 'bg-card'
-              )}
-            >
-              <span className='block text-sm font-bold'>
-                {formatWeekdayDate(planDate(p.startDate, d.day))}
-              </span>
-              <span className='block text-xs'>{d.items.length} điểm</span>
-            </button>
-          ))}
-        </div>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <h1 className='text-2xl font-bold tracking-[-0.02em]'>
+          {p.title || `Phương án ${number}`.trim()}
+        </h1>
         {p.status === 'kept' ? (
-          <p className='flex items-center gap-1.5 text-sm font-bold text-primary'>
-            <BookmarkIcon className='size-4' /> Đã giữ
-            {p.keptByName && ` bởi ${p.keptByName}`}
-          </p>
+          <div className='flex items-center gap-3'>
+            <p className='flex items-center gap-1.5 text-sm font-bold text-primary'>
+              <BookmarkIcon className='size-4' /> Đã giữ
+              {p.keptByName && ` bởi ${p.keptByName}`}
+            </p>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={remove.isPending}
+              className='text-destructive-text'
+              onClick={() =>
+                confirming ? remove.mutate() : setConfirming(true)
+              }
+            >
+              {confirming ? 'Bấm lần nữa để xoá' : 'Xoá phương án'}
+            </Button>
+          </div>
         ) : (
           <div className='flex gap-2'>
             <Input
               value={name}
+              className='w-64'
               aria-label='Tên phương án'
-              placeholder='Tên phương án (không bắt buộc)'
+              placeholder='Đặt tên (không bắt buộc)'
               onChange={event => setName(event.target.value)}
             />
             <Button disabled={busy} onClick={() => void keep()}>
@@ -163,72 +189,94 @@ export function GinPlanDetail({
         )}
       </div>
 
-      <dl className='grid grid-cols-2 divide-x rounded-lg border bg-card shadow-card lg:grid-cols-4'>
-        {stats.map(s => (
-          <div key={s.label} className='p-4'>
-            <dt className='text-xs text-muted-foreground'>{s.label}</dt>
-            <dd className='tnum text-xl font-bold'>{s.value}</dd>
-          </div>
+      <div role='tablist' aria-label='Ngày' className='flex flex-wrap gap-2'>
+        {p.days.map((d, i) => (
+          <button
+            role='tab'
+            key={d.day}
+            aria-selected={d === current}
+            onClick={() => {
+              setDay(i);
+              setPick(0);
+            }}
+            className={cn(
+              'rounded-full border px-4 py-1.5 text-sm font-bold',
+              d === current ? 'bg-ink text-white' : 'bg-card'
+            )}
+          >
+            {formatWeekdayDate(planDate(p.startDate, d.day))}
+          </button>
         ))}
-      </dl>
+      </div>
+      <p className='tnum text-sm text-muted-foreground'>
+        {summary.join(' · ')}
+      </p>
 
-      <div className='grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]'>
-        <div className='grid content-start gap-4 sm:grid-cols-3'>
-          {PERIODS.map(({ key, Icon, label }) => (
-            <section key={key} aria-label={label}>
-              <h2 className='mb-3 flex items-center gap-2 border-b-2 border-ink pb-2 font-bold'>
-                <Icon className='size-4 text-kinetic' /> {label}
-              </h2>
-              <ol className='space-y-2'>
-                {items.map((item, i) =>
-                  periodOf(item) !== key ? null : (
-                    <li key={item.seq}>
-                      {i > 0 && (
-                        <p className='mb-2 border-l-2 border-dashed pl-3 text-xs text-muted-foreground'>
-                          Di chuyển {legMinutes(items, i)} phút
-                        </p>
-                      )}
-                      <button
-                        type='button'
-                        aria-pressed={i === pick}
-                        onClick={() => setPick(i)}
-                        className={cn(
-                          'w-full rounded-lg border bg-card p-3 text-left shadow-card',
-                          i === pick && 'border-primary'
-                        )}
-                      >
-                        <span className='tnum block text-xs text-muted-foreground'>
-                          {formatTime(item.arriveAt)} –{' '}
-                          {formatTime(item.departAt)}
-                        </span>
-                        <span className='mt-1 flex items-start gap-2 text-sm font-bold'>
-                          <span className='grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[11px] text-white'>
-                            {i + 1}
-                          </span>
-                          {item.placeName}
-                        </span>
-                        <span className='mt-1 block text-xs text-muted-foreground'>
-                          {[item.category, money(item.estCostVnd)]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                      </button>
-                    </li>
-                  )
-                )}
-              </ol>
-              {!items.some(item => periodOf(item) === key) && (
-                <p className='text-xs text-muted-foreground'>Không có điểm.</p>
-              )}
-            </section>
-          ))}
+      <div className='grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]'>
+        <div className='space-y-2'>
+          {items[0] && lodgingRow('Xuất phát', items[0])}
+          <ol className='space-y-2'>
+            {items.map((item, i) => {
+              const period = periodOf(item);
+              const header =
+                i === 0 || periodOf(items[i - 1]!).key !== period.key;
+              return (
+                <li key={item.seq}>
+                  {i > 0 && (
+                    <p className='ml-6 border-l-2 border-dashed py-1 pl-4 text-xs text-muted-foreground'>
+                      Đi tiếp mất {legMinutes(items, i)} phút ·{' '}
+                      {distanceLabel(items[i - 1]!, item)}
+                    </p>
+                  )}
+                  {header && (
+                    <h2 className='my-2 flex items-center gap-2 text-sm font-bold'>
+                      <period.Icon className='size-4 text-kinetic' />
+                      {period.label}
+                    </h2>
+                  )}
+                  <button
+                    type='button'
+                    aria-pressed={i === pick}
+                    onClick={() => setPick(i)}
+                    className={cn(
+                      'flex w-full gap-3 rounded-lg border bg-card p-3 text-left shadow-card transition-colors',
+                      i === pick
+                        ? 'border-primary bg-primary-tint-soft'
+                        : 'hover:border-input'
+                    )}
+                  >
+                    <span className='grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white'>
+                      {i + 1}
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                      <span className='block text-sm font-bold'>
+                        {item.placeName}
+                      </span>
+                      <span className='block text-xs text-muted-foreground'>
+                        {[categoryLabel(item.category), money(item.estCostVnd)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </span>
+                    <span className='tnum shrink-0 text-right text-xs font-semibold text-muted-foreground'>
+                      {formatTime(item.arriveAt)}
+                      <br />
+                      {formatTime(item.departAt)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {items.length > 0 && lodgingRow('Về chỗ ở', items.at(-1)!)}
         </div>
-        <div className='space-y-2 lg:sticky lg:top-20 lg:self-start'>
-          <div className='relative h-[440px] overflow-hidden rounded-lg border bg-card shadow-card'>
+        <div className='order-first space-y-2 lg:sticky lg:top-20 lg:order-none lg:self-start'>
+          <div className='relative h-[360px] overflow-hidden rounded-lg border bg-card shadow-card lg:h-[calc(100dvh-10rem)]'>
             {items.length > 0 && (
               <LeafletMap
                 onSelect={setPick}
                 current={Math.min(pick, items.length - 1)}
+                base={lodging && { ...lodging, title: lodging.name }}
                 stops={items.map(item => ({
                   lat: item.lat,
                   lon: item.lon,
@@ -240,7 +288,8 @@ export function GinPlanDetail({
             )}
           </div>
           <p className='text-xs text-muted-foreground'>
-            Đường nối chỉ minh hoạ thứ tự đi, không phải đường phố.
+            Đường nối và khoảng cách tính theo đường chim bay, không theo đường
+            phố.
           </p>
         </div>
       </div>

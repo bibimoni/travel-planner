@@ -62,4 +62,30 @@ export const REAL_API_PATHS: RealRoute[] = [
     method: 'PATCH',
     url: api('/trips/:tripId'),
   },
+  // Members and the trip's lifecycle.
+  { method: 'POST', url: api('/trips/quick') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/leave') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/leader') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/end') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/archive') },
+  {
+    when: ginTrip,
+    method: 'DELETE',
+    url: api('/trips/:tripId/members/:userId'),
+  },
+  {
+    when: ginTrip,
+    method: 'POST',
+    url: api('/trips/:tripId/members/:userId/role'),
+  },
+  // Invitations.
+  {
+    when: ginTrip,
+    method: 'QUERY',
+    url: api('/trips/:tripId/invite-candidates'),
+  },
+  { when: ginTrip, url: api('/trips/:tripId/invitations') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/invite-link') },
+  { url: api('/invitations/*') },
+  { when: ginTrip, method: 'DELETE', url: api('/trips/:tripId/plans/:planId') },
 ];

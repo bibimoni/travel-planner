@@ -163,5 +163,7 @@ export type MapPlace = {
   lat: number;
   lon: number;
   name: string;
+  /** The lodging every plan day starts from and returns to. */
+  base?: boolean;
   category?: string;
 };

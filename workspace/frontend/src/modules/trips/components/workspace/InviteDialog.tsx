@@ -80,7 +80,7 @@ export function InviteDialog({
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='max-h-[92dvh] gap-0 overflow-y-auto p-0 sm:max-w-lg'>
+      <DialogContent className='max-h-[92dvh] grid-cols-[minmax(0,1fr)] gap-0 overflow-y-auto p-0 sm:max-w-lg'>
         <DialogHeader className='px-6 pt-5 pb-3'>
           <DialogTitle className='text-xl'>Mời bạn vào chuyến đi</DialogTitle>
           <DialogDescription>{tripName}</DialogDescription>
@@ -115,7 +115,7 @@ function PeopleTab({
   tripId: string;
   onGoLink: () => void;
 }) {
-  const friends = useContacts('');
+  const friends = useContacts('', tripId);
   const members = useTripMembers(tripId);
   const pending = useTripInvitations(tripId);
   const previous = useTrips({});
@@ -128,7 +128,9 @@ function PeopleTab({
   const [from, setFrom] = useState('');
 
   const memberIds = new Set(members.data?.map(m => m.user.id));
-  const pendingIds = new Set(pending.data?.map(p => p.userId).filter(Boolean));
+  const pendingIds = new Set(
+    pending.data?.flatMap(p => p.userIds ?? (p.userId ? [p.userId] : []))
+  );
   const stateOf = (id: string) =>
     memberIds.has(id) ? 'member' : pendingIds.has(id) ? 'pending' : null;
 

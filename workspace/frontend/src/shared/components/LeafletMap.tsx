@@ -29,6 +29,8 @@ export type LeafletPoint = {
 type LeafletMapProps = {
   /** Index of the highlighted stop. */
   current: number;
+  /** Lodging: the route starts and ends here. */
+  base?: LeafletPoint;
   /** Plan stops in visit order, joined by a straight line. */
   stops: LeafletPoint[];
   /** Places outside the plan, drawn as small grey dots. */
@@ -36,10 +38,10 @@ type LeafletMapProps = {
   onSelect: (index: number) => void;
 };
 
-// CARTO's OpenStreetMap basemap: tile.openstreetmap.org does not resolve on some networks.
+// The German OSM community's tiles: tile.openstreetmap.org does not resolve on some networks.
 const TILE_URL =
-  process.env.NEXT_PUBLIC_MAP_TILE_URL ??
-  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  process.env.NEXT_PUBLIC_MAP_TILE_URL ||
+  'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
 
 const pin = (order: number, active: boolean) =>
   divIcon({
@@ -49,6 +51,14 @@ const pin = (order: number, active: boolean) =>
     popupAnchor: [0, -14],
     html: `<span class="grid size-7 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${active ? 'bg-kinetic' : 'bg-primary'}">${order}</span>`,
   });
+
+const home = divIcon({
+  className: '',
+  iconSize: [30, 30],
+  iconAnchor: [15, 15],
+  popupAnchor: [0, -15],
+  html: '<span class="grid size-[30px] place-items-center rounded-full border-2 border-white bg-ink text-sm text-white shadow-md">⌂</span>',
+});
 
 /** Fits a new route; afterwards glides to whichever stop gets picked. */
 function Viewport({
@@ -78,6 +88,7 @@ function Viewport({
 }
 
 export default function LeafletMap({
+  base,
   stops,
   current,
   onSelect,
@@ -96,7 +107,7 @@ export default function LeafletMap({
         <TileLayer
           maxZoom={19}
           url={TILE_URL}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
         {others.map(p => (
           <CircleMarker
@@ -112,9 +123,24 @@ export default function LeafletMap({
           </CircleMarker>
         ))}
         <Polyline
-          positions={stops.map(s => [s.lat, s.lon])}
           pathOptions={{ weight: 3, color: '#0B72B9', dashArray: '8 6' }}
+          positions={(base ? [base, ...stops, base] : stops).map(s => [
+            s.lat,
+            s.lon,
+          ])}
         />
+        {base && (
+          <Marker
+            icon={home}
+            title={base.title}
+            position={[base.lat, base.lon]}
+          >
+            <Popup>
+              <strong>{base.title}</strong>
+              <span className='block'>Điểm xuất phát và về</span>
+            </Popup>
+          </Marker>
+        )}
         {stops.map((s, i) => (
           <Marker
             title={s.title}

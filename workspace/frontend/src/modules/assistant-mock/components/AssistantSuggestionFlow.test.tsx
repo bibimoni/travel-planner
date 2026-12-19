@@ -75,7 +75,6 @@ function TripItinerary() {
         readOnly={false}
         onPlanKept={() => {}}
         onSuggest={() => setOpen(true)}
-        onHideResult={() => setResult(null)}
       />
       {open && (
         <AssistantSuggestDialog
@@ -212,7 +211,7 @@ it('confirms Gin’s question, shows all AI plans and saves one to the group lis
     });
     expect(
       within(result).getAllByRole('link', { name: 'Xem chi tiết' })[0]
-    ).toHaveAttribute('href', `/trips/${tripId}/plans/plan-1`);
+    ).toHaveAttribute('href', `/trips/${tripId}/plans/plan-1?n=1`);
     await user.click(
       within(result).getAllByRole('button', { name: 'Giữ phương án' })[0]!
     );

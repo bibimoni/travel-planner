@@ -6901,6 +6901,10 @@ const docTemplate = `{
         "controller.placeResponse": {
             "type": "object",
             "properties": {
+                "base": {
+                    "description": "Base marks the lodging every plan day starts from and returns to.",
+                    "type": "boolean"
+                },
                 "category": {
                     "type": "string"
                 },

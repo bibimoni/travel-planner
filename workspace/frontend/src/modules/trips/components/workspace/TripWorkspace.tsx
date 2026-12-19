@@ -39,6 +39,7 @@ import { countdown, STATE_STYLE } from '@/modules/trips/components/TripCard';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
+import { restoreSuggestions } from '@/modules/assistant-mock/services/suggestions.restore';
 import { AssistantChatPanel } from '@/modules/assistant-mock/components/AssistantChatPanel';
 import {
   Tabs,
@@ -60,10 +61,6 @@ import {
   SheetContent,
   SheetDescription,
 } from '@/shared/components/ui/sheet';
-import {
-  hideSuggestions,
-  restoreSuggestions,
-} from '@/modules/assistant-mock/services/suggestions.restore';
 import {
   AssistantPlanResults,
   useAssistantKeptPlans,
@@ -565,12 +562,6 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                       readOnly={readOnly}
                       result={assistantResult}
                       onSuggest={() => setSuggesting(true)}
-                      onHideResult={() => {
-                        if (assistantResult)
-                          hideSuggestions(tripId, assistantResult);
-                        setAssistantResult(null);
-                        go('/itinerary', { replace: true });
-                      }}
                       onPlanKept={plan =>
                         setAssistantResult(
                           current =>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { LockIcon } from 'lucide-react';
 
+import { ApiError } from '@/shared/lib/api';
 import { Logo } from '@/shared/components/Logo';
 import { ROUTES } from '@/shared/constants/routes';
 import { formatDateRange } from '@/shared/lib/format';
@@ -47,7 +48,11 @@ export function InviteLinkCard({ code }: { code: string }) {
         {preview.isPending ? (
           <PageLoader className='min-h-48' />
         ) : preview.isError ? (
-          <FormAlert>{preview.error.message}</FormAlert>
+          <FormAlert>
+            {ApiError.from(preview.error).status === 401
+              ? 'Đăng nhập rồi mở lại liên kết để xem lời mời.'
+              : preview.error.message}
+          </FormAlert>
         ) : (
           <>
             <p className='mb-4 flex items-center gap-3 text-[15px]'>

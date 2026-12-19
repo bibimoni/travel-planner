@@ -3,12 +3,6 @@ import type { AssistantSuggestions } from '../types';
 import { planIdsFromToolResult } from './assistant.runner';
 import { assistantApi, listAssistantRequests } from './assistant.api';
 
-const hiddenKey = (tripId: string) => `harmotrek.hidden-suggestion.${tripId}`;
-
-/** "Ẩn": the same plans stay hidden after a reload. */
-export const hideSuggestions = (tripId: string, result: AssistantSuggestions) =>
-  localStorage.setItem(hiddenKey(tripId), result.plans[0]?.id ?? '');
-
 /**
  * The member's latest suggestion, rebuilt from their own request history so a
  * reload does not lose plans the server still holds.
@@ -29,8 +23,6 @@ export async function restoreSuggestions(
       ),
     ];
     if (!ids.length) continue;
-    if (ids.includes(localStorage.getItem(hiddenKey(tripId)) ?? ''))
-      return null;
     const found = await Promise.allSettled(
       ids.map(id => assistantApi.getPlan(tripId, id))
     );

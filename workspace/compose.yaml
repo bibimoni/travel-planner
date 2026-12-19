@@ -49,6 +49,8 @@ services:
         NEXT_PUBLIC_API_MOCKING: ${WEB_API_MOCKING:-partial}
         NEXT_PUBLIC_MATRIX_HOMESERVER_URL: ""
         NEXT_PUBLIC_GRAFANA_URL: /grafana
+        # Basemap tile template with its key; empty uses the default in LeafletMap.
+        NEXT_PUBLIC_MAP_TILE_URL: ${MAP_TILE_URL:-}
     image: harmotrek/web:local
     env_file:
       - ./config/web/web.env          # non-secret runtime settings

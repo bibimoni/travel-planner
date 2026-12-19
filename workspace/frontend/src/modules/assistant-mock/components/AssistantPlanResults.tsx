@@ -58,10 +58,12 @@ export const useKeepAssistantPlan = (tripId: string) => {
 function PlanSummary({
   plan,
   onKeep,
+  number,
   heading,
 }: {
   plan: Plan;
   heading: string;
+  number?: number;
   onKeep?: (name: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -96,7 +98,9 @@ function PlanSummary({
       </p>
       <div className='mt-2 flex flex-wrap gap-2'>
         <Button asChild size='sm' variant='outline'>
-          <Link href={ROUTES.TRIPS.PLAN(plan.tripId, plan.id)}>
+          <Link
+            href={`${ROUTES.TRIPS.PLAN(plan.tripId, plan.id)}${number ? `?n=${number}` : ''}`}
+          >
             Xem chi tiết
           </Link>
         </Button>
@@ -139,17 +143,19 @@ export function AssistantPlanResults({
   readOnly,
   onSuggest,
   onPlanKept,
-  onHideResult,
 }: {
   tripId: string;
   readOnly: boolean;
   onSuggest: () => void;
-  onHideResult: () => void;
   onPlanKept: (plan: Plan) => void;
   result: null | AssistantSuggestions;
 }) {
   const kept = useAssistantKeptPlans(tripId, true);
   const keepPlan = useKeepAssistantPlan(tripId);
+  // Keeping one settles the round: the other suggestions are dropped.
+  const settled = result?.plans.some(plan =>
+    kept.data?.some(item => item.id === plan.id)
+  );
 
   const keep = async (id: string, name: string) => {
     const plan = await keepPlan(id, name);
@@ -172,7 +178,7 @@ export function AssistantPlanResults({
           <SparklesIcon /> Gợi ý phương án
         </Button>
       </div>
-      {result && (
+      {result && !settled && (
         <section
           aria-label='Gợi ý cho riêng bạn'
           className='space-y-3 rounded-lg border border-private/40 bg-private-tint p-3'
@@ -182,12 +188,6 @@ export function AssistantPlanResults({
               <LockIcon className='size-4' /> Gợi ý cho riêng bạn ·{' '}
               {result.plans.length} phương án
             </h3>
-            <button
-              onClick={onHideResult}
-              className='text-xs font-bold text-private hover:underline'
-            >
-              Ẩn
-            </button>
           </div>
           <p className='text-xs text-muted-foreground'>
             Các phương án đã được kiểm tra lại giờ mở cửa và thời gian di
@@ -197,11 +197,10 @@ export function AssistantPlanResults({
             {result.plans.map((plan, i) => (
               <PlanSummary
                 key={plan.id}
+                number={i + 1}
+                heading={plan.title || `Phương án ${i + 1}`}
                 plan={kept.data?.find(item => item.id === plan.id) ?? plan}
                 onKeep={readOnly ? undefined : name => keep(plan.id, name)}
-                heading={[`Gợi ý ${i + 1}`, plan.title]
-                  .filter(Boolean)
-                  .join(' · ')}
               />
             ))}
           </ul>

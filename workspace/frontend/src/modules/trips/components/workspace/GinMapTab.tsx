@@ -3,15 +3,14 @@
 import { useState } from 'react';
 
 import dynamic from 'next/dynamic';
-import { useQuery } from '@tanstack/react-query';
 
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
-import { planDate } from '@/modules/assistant-mock/planView';
 import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
-import { assistantApi } from '@/modules/assistant-mock/services/assistant.api';
+import { useMapPlaces } from '@/modules/assistant-mock/useMapPlaces';
+import { planDate, categoryLabel } from '@/modules/assistant-mock/planView';
 import { useAssistantKeptPlans } from '@/modules/assistant-mock/components/AssistantPlanResults';
 
 // Leaflet touches `window` on import.
@@ -42,11 +41,8 @@ export function GinMapTab({
   const [day, setDay] = useState(0);
   const [pick, setPick] = useState(0);
   const [showOthers, setShowOthers] = useState(false);
-  const places = useQuery({
-    enabled: showOthers,
-    queryKey: ['map-places'],
-    queryFn: () => assistantApi.mapPlaces(),
-  });
+  const places = useMapPlaces();
+  const lodging = places.data?.find(p => p.base);
 
   if (plans.isPending) return <Skeleton className='h-96 w-full' />;
   if (plans.isError)
@@ -82,20 +78,20 @@ export function GinMapTab({
   const inPlan = new Set(stops.map(s => s.id));
   const others = showOthers
     ? (places.data ?? [])
-        .filter(p => !inPlan.has(p.id))
+        .filter(p => !p.base && !inPlan.has(p.id))
         .map(p => ({
           id: p.id,
           lat: p.lat,
           lon: p.lon,
           title: p.name,
-          detail: p.category,
+          detail: categoryLabel(p.category),
         }))
     : [];
 
   return (
     <div className='space-y-3'>
       <div className='flex flex-wrap items-center gap-2'>
-        {plans.data.map(p => (
+        {plans.data.map((p, n) => (
           <button
             key={p.id}
             type='button'
@@ -107,7 +103,7 @@ export function GinMapTab({
               setPick(0);
             }}
           >
-            {p.title || 'Phương án'}
+            {p.title || `Phương án ${n + 1}`}
           </button>
         ))}
         <Button
@@ -132,6 +128,7 @@ export function GinMapTab({
           current={idx}
           others={others}
           onSelect={setPick}
+          base={lodging && { ...lodging, title: lodging.name }}
         />
       </div>
       <p className='text-xs text-muted-foreground'>

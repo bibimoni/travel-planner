@@ -55,11 +55,11 @@ export const useTripInvitations = (tripId: string) =>
     queryFn: () => tripsApi.invitations(tripId),
   });
 
-export const useContacts = (q: string) =>
+export const useContacts = (q: string, tripId?: string) =>
   useQuery({
-    queryKey: tripKeys.contacts(q),
     placeholderData: keepPreviousData,
-    queryFn: () => tripsApi.contacts(q),
+    queryFn: () => tripsApi.contacts(q, tripId),
+    queryKey: [...tripKeys.contacts(q), tripId ?? null],
   });
 
 /** Everything trip-related is cheap to refetch; invalidate broadly. */
