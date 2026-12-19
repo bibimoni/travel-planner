@@ -51,6 +51,30 @@ type AskUserOption struct {
 	Label string `json:"label"`
 }
 
+// UnmarshalJSON normalizes numeric option values from stored model calls to the form's string values.
+func (o *AskUserOption) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Value json.RawMessage `json:"value"`
+		Label string          `json:"label"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*o = AskUserOption{Label: raw.Label}
+	if len(raw.Value) == 0 {
+		return nil
+	}
+	if err := json.Unmarshal(raw.Value, &o.Value); err == nil {
+		return nil
+	}
+	var number json.Number
+	if err := json.Unmarshal(raw.Value, &number); err != nil {
+		return err
+	}
+	o.Value = number.String()
+	return nil
+}
+
 type AskUserResult struct {
 	Answers map[string]any `json:"answers"`
 	Skipped []string       `json:"skipped"`
