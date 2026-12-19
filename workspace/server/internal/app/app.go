@@ -15,6 +15,7 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/middleware"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/platform"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/router"
@@ -115,12 +116,18 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
 	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
 
+	coverSvc := service.NewCoverService(objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
+		OutputSide: cfg.Storage.CoverOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
+		MaxConcurrentDecodes: cfg.Storage.AvatarMaxConcurrentDecodes,
+	})
 	tripRepo := repository.NewTripRepository(db)
 	tripSvc := service.NewTripService(tripRepo)
 	memberRepo := repository.NewMemberRepository(db)
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
-	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc)
+	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
+		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxMembers: cfg.Groups.MaxMembers,
+	})
 
 	requestRepo := repository.NewSystemRequestRepository(db)
 	requestSvc := service.NewSystemRequestService(requestRepo)
@@ -198,6 +205,11 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
 	})
 
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, userSvc, chatSvc, inviteSvc, notificationSvc, coverSvc)
+	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
+	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
+		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength})
+
 	handler := router.New(
 		router.Middlewares{
 			RequestLogger: middleware.RequestLogger(),
@@ -208,6 +220,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			}),
 			Authenticate:    middleware.Authenticate(authSvc, sessionSvc, userSvc),
 			RequireTripRole: middleware.RequireMember(memberSvc),
+			RequireDeputy:   middleware.RequireTripRole(memberSvc, model.MemberDeputy),
+			RequireLeader:   middleware.RequireTripRole(memberSvc, model.MemberLeader),
 			RequireRunTool:  func(tool string) gin.HandlerFunc { return middleware.RequireRunTool(runTokenSvc, tool) },
 			RequireHarness:  middleware.RequireServiceToken(cfg.Harness.ServiceToken),
 			RequireRun:      middleware.RequireRunToken(runTokenSvc),
@@ -219,8 +233,12 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				Usecase: userUC, AvatarMaxSize: cfg.Storage.AvatarMaxBytes,
 				AvatarMultipartOverhead: cfg.Storage.AvatarMultipartOverheadBytes,
 			}),
+			Uploads: controller.NewUploadController(usecase.NewUploadUsecase(coverSvc),
+				cfg.Storage.AvatarMaxBytes, cfg.Storage.AvatarMultipartOverheadBytes),
 			Friends:      controller.NewFriendController(friendUC),
 			Trip:         controller.NewTripController(tripUC),
+			Group:        controller.NewGroupController(groupUC),
+			Invites:      controller.NewInviteController(inviteUC),
 			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,

@@ -75,11 +75,18 @@ graph LR
   FriendService --> InviteUC
   UserService --> InviteUC
   NotificationService --> InviteUC
+  TripService --> InviteUC
+  ChatService --> InviteUC
 
   TripService --> TripUC
   MemberService --> TripUC
   ChatService --> TripUC
   UserService --> TripUC
+  InviteService --> TripUC
+  NotificationService --> TripUC
+  CoverService --> TripUC
+  CoverService --> GroupUC
+  CoverService --> UploadUC
 
   MessageService --> MessageUC
   ChatService --> MessageUC

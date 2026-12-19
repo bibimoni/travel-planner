@@ -31,8 +31,14 @@ export const REAL_API_PATHS: RealRoute[] = [
   { url: api('/notifications') },
   { url: api('/notifications/*') },
   { method: 'POST', url: api('/trips') },
+  { method: 'POST', url: api('/uploads/images') },
   {
     method: 'GET',
+    url: api('/trips/:tripId'),
+    when: p => UUID.test(String(p.tripId)),
+  },
+  {
+    method: 'PATCH',
     url: api('/trips/:tripId'),
     when: p => UUID.test(String(p.tripId)),
   },

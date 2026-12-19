@@ -23,6 +23,13 @@ database:
 matrix:
   server_name: harmotrek.local
 
+groups:
+  max_members: 20
+
+invites:
+  direct_ttl: 168h
+  link_ttl: 168h
+
 users:
   search_result_limit: 50
   search_query_max_length: 200
@@ -65,6 +72,7 @@ storage:
   avatar_max_bytes: 5242880
   avatar_multipart_overhead_bytes: 65536
   avatar_output_side: 512
+  cover_output_side: 1600
   avatar_max_axis: 10000
   avatar_max_pixels: 25000000
   avatar_max_concurrent_decodes: 2
