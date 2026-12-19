@@ -764,14 +764,11 @@
         <mxCell id="m3-tntv-message_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="&lt;u&gt;message_id&lt;/u&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="374" y="570" as="geometry" />
         </mxCell>
-        <mxCell id="m3-tntv-edited_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="edited_at" vertex="1">
+        <mxCell id="m3-tntv-deleted_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="deleted_at" vertex="1">
           <mxGeometry height="40" width="120" x="494" y="570" as="geometry" />
         </mxCell>
-        <mxCell id="m3-tntv-deleted_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="deleted_at" vertex="1">
-          <mxGeometry height="40" width="120" x="614" y="570" as="geometry" />
-        </mxCell>
         <mxCell id="m3-tntv-author_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="author_id" vertex="1">
-          <mxGeometry height="40" width="120" x="734" y="570" as="geometry" />
+          <mxGeometry height="40" width="120" x="614" y="570" as="geometry" />
         </mxCell>
         <mxCell id="m3-tdk-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Tệp đính kèm&lt;/b&gt;" vertex="1">
           <mxGeometry height="40" width="220" x="144" y="666" as="geometry" />
@@ -928,7 +925,7 @@
         <mxCell id="m3-e7" edge="1" parent="1" source="m3-tntv-author_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m3-kdl-user_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="794" y="622" />
+              <mxPoint x="674" y="622" />
               <mxPoint x="108" y="622" />
               <mxPoint x="108" y="1084" />
               <mxPoint x="434" y="1084" />
@@ -2951,12 +2948,12 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram name="Mapping 8. Quỹ nhóm, quyết toán và xác nhận chuyển tiền" id="40rpiHTwKsXJA-stMKOo">
+  <diagram name="Mapping 8. Quỹ nhóm, khoản nợ và chuyển tiền" id="40rpiHTwKsXJA-stMKOo">
     <mxGraphModel dx="2030" dy="1209" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2400" pageHeight="1600" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="m8-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontStyle=1;fontFamily=Helvetica;fontSize=22;" value="Data model mapping – 8. Quỹ nhóm, quyết toán và xác nhận chuyển tiền" vertex="1">
+        <mxCell id="m8-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontStyle=1;fontFamily=Helvetica;fontSize=22;" value="Data model mapping – 8. Quỹ nhóm, khoản nợ và chuyển tiền" vertex="1">
           <mxGeometry height="40" width="1200" x="144" y="20" as="geometry" />
         </mxCell>
         <mxCell id="m8-qn-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Quỹ nhóm&lt;/b&gt;" vertex="1">
@@ -3007,20 +3004,17 @@
         <mxCell id="m8-kn-amount" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="amount" vertex="1">
           <mxGeometry height="40" width="120" x="494" y="282" as="geometry" />
         </mxCell>
-        <mxCell id="m8-kn-status" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="status" vertex="1">
+        <mxCell id="m8-kn-created_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="created_at" vertex="1">
           <mxGeometry height="40" width="120" x="614" y="282" as="geometry" />
         </mxCell>
-        <mxCell id="m8-kn-created_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="created_at" vertex="1">
+        <mxCell id="m8-kn-ledger_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="ledger_id" vertex="1">
           <mxGeometry height="40" width="120" x="734" y="282" as="geometry" />
         </mxCell>
-        <mxCell id="m8-kn-ledger_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="ledger_id" vertex="1">
+        <mxCell id="m8-kn-debtor_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="debtor_id" vertex="1">
           <mxGeometry height="40" width="120" x="854" y="282" as="geometry" />
         </mxCell>
-        <mxCell id="m8-kn-debtor_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="debtor_id" vertex="1">
-          <mxGeometry height="40" width="120" x="974" y="282" as="geometry" />
-        </mxCell>
         <mxCell id="m8-kn-creditor_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="creditor_id" vertex="1">
-          <mxGeometry height="40" width="130" x="1094" y="282" as="geometry" />
+          <mxGeometry height="40" width="130" x="974" y="282" as="geometry" />
         </mxCell>
         <mxCell id="m8-kch-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Khoản chuyển&lt;/b&gt;" vertex="1">
           <mxGeometry height="40" width="220" x="144" y="378" as="geometry" />
@@ -3040,20 +3034,17 @@
         <mxCell id="m8-kch-method" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="method" vertex="1">
           <mxGeometry height="40" width="120" x="954" y="378" as="geometry" />
         </mxCell>
-        <mxCell id="m8-kch-status" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="status" vertex="1">
+        <mxCell id="m8-kch-marked_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="marked_at" vertex="1">
           <mxGeometry height="40" width="120" x="1074" y="378" as="geometry" />
         </mxCell>
-        <mxCell id="m8-kch-marked_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="marked_at" vertex="1">
-          <mxGeometry height="40" width="120" x="1194" y="378" as="geometry" />
-        </mxCell>
         <mxCell id="m8-kch-confirmed_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="confirmed_at" vertex="1">
-          <mxGeometry height="40" width="140" x="1314" y="378" as="geometry" />
+          <mxGeometry height="40" width="140" x="1194" y="378" as="geometry" />
         </mxCell>
         <mxCell id="m8-kch-sender_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="sender_id" vertex="1">
-          <mxGeometry height="40" width="120" x="1454" y="378" as="geometry" />
+          <mxGeometry height="40" width="120" x="1334" y="378" as="geometry" />
         </mxCell>
         <mxCell id="m8-kch-receiver_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="receiver_id" vertex="1">
-          <mxGeometry height="40" width="130" x="1574" y="378" as="geometry" />
+          <mxGeometry height="40" width="130" x="1454" y="378" as="geometry" />
         </mxCell>
         <mxCell id="m8-gq-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Góp quỹ&lt;/b&gt;" vertex="1">
           <mxGeometry height="40" width="220" x="144" y="474" as="geometry" />
@@ -3140,7 +3131,7 @@
         <mxCell id="m8-e4" edge="1" parent="1" source="m8-kn-ledger_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m8-sct-ledger_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="914" y="346" />
+              <mxPoint x="794" y="346" />
               <mxPoint x="120" y="346" />
               <mxPoint x="120" y="962" />
               <mxPoint x="434" y="962" />
@@ -3150,7 +3141,7 @@
         <mxCell id="m8-e5" edge="1" parent="1" source="m8-kn-debtor_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m8-kdl-user_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1034" y="350" />
+              <mxPoint x="914" y="350" />
               <mxPoint x="116" y="350" />
               <mxPoint x="116" y="884" />
               <mxPoint x="434" y="884" />
@@ -3160,7 +3151,7 @@
         <mxCell id="m8-e6" edge="1" parent="1" source="m8-kn-creditor_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m8-kdl-user_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1159" y="330" />
+              <mxPoint x="1039" y="330" />
               <mxPoint x="112" y="330" />
               <mxPoint x="112" y="888" />
               <mxPoint x="434" y="888" />
@@ -3170,7 +3161,7 @@
         <mxCell id="m8-e7" edge="1" parent="1" source="m8-kch-sender_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m8-kdl-user_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1514" y="430" />
+              <mxPoint x="1394" y="430" />
               <mxPoint x="108" y="430" />
               <mxPoint x="108" y="892" />
               <mxPoint x="434" y="892" />
@@ -3180,7 +3171,7 @@
         <mxCell id="m8-e8" edge="1" parent="1" source="m8-kch-receiver_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m8-kdl-user_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1639" y="434" />
+              <mxPoint x="1519" y="434" />
               <mxPoint x="104" y="434" />
               <mxPoint x="104" y="896" />
               <mxPoint x="434" y="896" />

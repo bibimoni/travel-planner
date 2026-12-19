@@ -1,7 +1,7 @@
 \subsubsection{Hiện thực Frontend}
 \label{sec:hien-thuc-frontend}
 
-\subsubsubsection{Cấu trúc thư mục}
+\textit{\textbf{Cấu trúc thư mục}}
 
 Ứng dụng web HarmoTrek nằm tại \path{workspace/frontend/} và sử dụng Next.js App Router với TypeScript theo giải pháp trình bày ở Mục~\ref{sec:gpcn-frontend}. Nhóm tổ chức các điểm vào của màn hình trong \path{src/app/} và đặt mã của từng chức năng trong \path{src/modules/}. Thành phần giao diện và tiện ích dùng chung giữa các chức năng nằm trong \path{src/shared/}.
 
@@ -15,41 +15,6 @@ Các thư mục chính đảm nhiệm những phần sau.
     \item \textbf{Hình ảnh, tài liệu tĩnh và định dạng giao diện:} \path{public/} chứa hình ảnh và tài liệu tĩnh phục vụ trực tiếp cho trình duyệt. \path{src/styles/} khai báo phông chữ, còn các thiết lập CSS toàn cục nằm trong \path{src/app/globals.css}.
 \end{itemize}
 
-Hình~\ref{fig:hien-thuc-frontend-cau-truc-thu-muc} trình bày cây thư mục của ứng dụng web.
-
-\begin{figure}[htbp]
-    \centering
-    \begin{minipage}[t]{0.48\linewidth}
-        \vspace{0pt}
-        \includegraphics[width=\linewidth]{Pictures/hien-thuc-frontend-cau-truc-thu-muc-1.png}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.48\linewidth}
-        \vspace{0pt}
-        \includegraphics[width=\linewidth]{Pictures/hien-thuc-frontend-cau-truc-thu-muc-2.png}
-    \end{minipage}
-    \caption{Cấu trúc thư mục Frontend của HarmoTrek}
-    \label{fig:hien-thuc-frontend-cau-truc-thu-muc}
-\end{figure}
-\FloatBarrier
+Cây thư mục và cách chạy dự án được trình bày ở Phụ lục~\ref{app:hien-thuc}.
 
 Màn hình chuyến đi minh họa cách các thư mục phối hợp. Tuyến \path{/trips/[tripId]} lấy mã chuyến đi từ URL, sau đó layout của nhóm route \texttt{(workspace)} truyền mã này vào \texttt{TripWorkspace} thuộc module \path{trips/}. Thành phần này đọc đường dẫn hiện tại để chọn nội dung hiển thị, chẳng hạn khai báo hoặc lịch trình, trong cùng bố cục của chuyến đi. Để tải thông tin chuyến đi, \texttt{TripWorkspace} dùng hook \texttt{useTrip} trong \path{trips.query.ts}. Hook lưu dữ liệu truy vấn theo mã chuyến đi bằng TanStack Query và gọi \path{trips.api.ts}, nơi gửi yêu cầu qua API client trong \path{src/shared/lib/api.ts}.
-
-\subsubsubsection{Hướng dẫn chạy dự án}
-
-Môi trường phát triển frontend cần Node.js từ phiên bản 22 và trình quản lý gói pnpm. Từ thư mục gốc của kho mã nguồn, cài đặt các gói phụ thuộc rồi tạo tệp cấu hình cục bộ từ tệp mẫu.
-
-\begin{lstlisting}[style=CStyle]
-cd workspace/frontend
-pnpm install
-cp .env.example .env.local
-\end{lstlisting}
-
-Trong \path{.env.local}, \path{NEXT_PUBLIC_API_URL} khai báo tiền tố của Gin API và \path{API_PROXY_TARGET} trỏ tới địa chỉ Nginx của môi trường đang chạy. Tệp mẫu đặt \path{NEXT_PUBLIC_API_MOCKING} thành \texttt{partial}. Ở chế độ này, các yêu cầu được chuyển tiếp vẫn cần Gin API hoạt động. Đặt giá trị thành \texttt{off} để tắt MSW khi cần gọi API trực tiếp.
-
-Sau khi cấu hình, chạy lệnh sau từ \path{workspace/frontend/}.
-
-\begin{lstlisting}[style=CStyle]
-pnpm dev
-\end{lstlisting}
-
-Truy cập \url{http://localhost:3000} khi máy chủ phát triển sử dụng cổng mặc định.
