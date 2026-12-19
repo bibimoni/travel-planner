@@ -8,6 +8,8 @@ const (
 	ParamSessionID      = "session_id"
 	ParamUserID         = "user_id"
 	ParamPlanID         = "plan_id"
+	ParamInviteID       = "invite_id"
+	ParamToken          = "token"
 )
 
 const (
@@ -46,15 +48,30 @@ const (
 	PathAccept   = "/accept"
 	PathDecline  = "/decline"
 
-	PathMembers      = "/members"
-	PathPlaces       = "/map/places"
-	PathRequirements = "/requirements"
+	PathMembers = "/members"
+	PathQuick   = "/quick"
+	PathEnd     = "/end"
+	PathArchive = "/archive"
+	PathLeave   = "/leave"
+	PathRole    = "/role"
+	PathLeader  = "/leader"
+	PathPlaces  = "/map/places"
 
-	PathTrips      = "/trips"
-	PathTripID     = "/:" + ParamTripID
-	PathMatrix     = "/matrix"
-	PathLoginToken = "/login-token"
-	PathJoin       = "/join"
+	PathInviteCandidates = "/invite-candidates"
+	PathInviteLink       = "/invite-link"
+	PathInvitations      = "/invitations"
+	PathByToken          = "/by-token"
+	PathToken            = "/:" + ParamToken
+	PathInviteID         = "/:" + ParamInviteID
+	PathRevoke           = "/revoke"
+	PathRequirements     = "/requirements"
+
+	PathTrips        = "/trips"
+	PathUploadImages = "/uploads/images"
+	PathTripID       = "/:" + ParamTripID
+	PathMatrix       = "/matrix"
+	PathLoginToken   = "/login-token"
+	PathJoin         = "/join"
 
 	PathSystemRequests = "/system-requests"
 	PathRequestID      = "/:" + ParamRequestID

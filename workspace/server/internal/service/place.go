@@ -15,16 +15,19 @@ type PlaceChoice struct {
 // PlaceService is the read-only place catalog used by agent tools.
 type PlaceService interface {
 	Choices(ctx context.Context) ([]PlaceChoice, error)
-	// Markers lists the places a map can pin; the lodging base is not one of them.
+	// Markers lists the places a map can pin, marking the lodging base plans start from.
 	Markers(ctx context.Context) ([]PlaceMarker, error)
 }
 
 type PlaceMarker struct {
-	ID       string
-	Name     string
-	Category string
-	Lat      float64
-	Lon      float64
+	ID           string
+	Name         string
+	Category     string
+	Lat          float64
+	Lon          float64
+	Base         bool
+	VisitMinutes int
+	Windows      []repository.PlaceWindow
 }
 
 type placeService struct {
@@ -56,9 +59,8 @@ func (s *placeService) Markers(ctx context.Context) ([]PlaceMarker, error) {
 	}
 	markers := make([]PlaceMarker, 0, len(rows))
 	for _, row := range rows {
-		if !row.IsBase {
-			markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Lat: row.Lat, Lon: row.Lon})
-		}
+		markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Lat: row.Lat, Lon: row.Lon, Base: row.IsBase,
+			VisitMinutes: row.VisitMinutes, Windows: row.Windows})
 	}
 	return markers, nil
 }

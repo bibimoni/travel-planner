@@ -9,10 +9,17 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { UserPlusIcon, EllipsisVerticalIcon } from 'lucide-react';
+import {
+  CrownIcon,
+  UserXIcon,
+  ShieldIcon,
+  RepeatIcon,
+  UserPlusIcon,
+} from 'lucide-react';
 
+import { cn } from '@/shared/lib/utils';
+import { formatDm } from '@/shared/lib/format';
 import { ROUTES } from '@/shared/constants/routes';
-import { Badge } from '@/shared/components/ui/badge';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
@@ -57,13 +64,8 @@ import {
   useArchiveTrip,
   useRemoveMember,
 } from '@/modules/trips/services/trips.query';
-import {
-  DropdownMenu,
-  DropdownMenuItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from '@/shared/components/ui/dropdown-menu';
+
+import { RoleDialog } from './RoleDialog';
 
 const ROLE_LABEL: Record<GroupRole, string> = {
   deputy: 'Phó nhóm',
@@ -79,8 +81,7 @@ const DECLARATION_LABEL = {
 type Action =
   | { type: 'leave' }
   | { type: 'archive' }
-  | { type: 'remove'; member: TripMember }
-  | { type: 'role'; role: GroupRole; member: TripMember };
+  | { type: 'remove'; member: TripMember };
 
 type Props = {
   trip: Trip;
@@ -118,6 +119,7 @@ export function TripDetailsDialog({
   const archive = useArchiveTrip(trip.id);
   const [action, setAction] = useState<null | Action>(null);
   const [ending, setEnding] = useState(false);
+  const [roleFor, setRoleFor] = useState<null | TripMember>(null);
   const [error, setError] = useState<null | string>(null);
 
   const myRole = trip.myRole;
@@ -141,17 +143,6 @@ export function TripDetailsDialog({
           close();
         },
       });
-    } else if (action.type === 'role') {
-      role.mutate(
-        { role: action.role, userId: action.member.user.id },
-        {
-          onError: fail,
-          onSuccess: () => {
-            toast.success('Đã đổi vai trò.');
-            close();
-          },
-        }
-      );
     } else if (action.type === 'leave') {
       leave.mutate(undefined, {
         onError: fail,
@@ -215,27 +206,13 @@ export function TripDetailsDialog({
         </p>
       ),
     },
-    role: {
-      label: 'Xác nhận đổi vai trò',
-      title:
-        action?.type === 'role' && action.role === 'leader'
-          ? 'Chuyển vai trò Trưởng nhóm?'
-          : 'Đổi vai trò?',
-      body:
-        action?.type === 'role' ? (
-          <>
-            <p>
-              {action.member.user.fullName} sẽ trở thành{' '}
-              <strong>{ROLE_LABEL[action.role]}</strong>.
-              {action.role === 'leader' && ' Bạn sẽ là Phó nhóm.'}
-            </p>
-            <p>
-              Yêu cầu cá nhân của các thành viên vẫn được giữ riêng tư, người
-              mới nhận vai trò không xem được.
-            </p>
-          </>
-        ) : null,
-    },
+  };
+
+  const others = members.filter(m => m.user.id !== me.id);
+  const canRole = !readOnly && myRole === 'leader' && others.length > 0;
+  const openRole = (member: TripMember) => {
+    setError(null);
+    setRoleFor(member);
   };
 
   const membersBody = (
@@ -249,13 +226,10 @@ export function TripDetailsDialog({
             myRole={myRole}
             readOnly={readOnly}
             isMe={m.user.id === me.id}
+            onRole={canRole ? () => openRole(m) : undefined}
             onRemove={() => {
               setError(null);
               setAction({ member: m, type: 'remove' });
-            }}
-            onRole={r => {
-              setError(null);
-              setAction({ role: r, member: m, type: 'role' });
             }}
           />
         ))}
@@ -324,6 +298,27 @@ export function TripDetailsDialog({
 
   const actionDialogs = (
     <>
+      {roleFor && (
+        <RoleDialog
+          error={error}
+          members={others}
+          initial={roleFor}
+          pending={role.isPending}
+          onClose={() => setRoleFor(null)}
+          onConfirm={(member, next) =>
+            role.mutate(
+              { role: next, userId: member.user.id },
+              {
+                onError: fail,
+                onSuccess: () => {
+                  toast.success('Đã đổi vai trò.');
+                  setRoleFor(null);
+                },
+              }
+            )
+          }
+        />
+      )}
       {action && (
         <ConfirmDialog
           open
@@ -353,9 +348,16 @@ export function TripDetailsDialog({
       <section className='overflow-hidden rounded-lg border bg-card shadow-card'>
         <header className='flex items-center justify-between gap-3 px-6 py-4'>
           <h2 className='text-lg font-bold'>Thành viên · {members.length}</h2>
-          <span className='text-xs text-muted-foreground'>
-            Vai trò của bạn: {ROLE_LABEL[myRole]}
-          </span>
+          <div className='flex items-center gap-3'>
+            <span className='text-sm text-muted-foreground'>
+              Vai trò của bạn: {ROLE_LABEL[myRole]}
+            </span>
+            {canRole && (
+              <Button onClick={() => openRole(others[0]!)}>
+                <RepeatIcon /> Đổi vai trò
+              </Button>
+            )}
+          </div>
         </header>
         {membersBody}
         {actionDialogs}
@@ -386,7 +388,11 @@ export function TripDetailsDialog({
             </TabsList>
 
             <TabsContent value='info' className='px-6 pb-6'>
-              <InfoForm trip={trip} canEdit={canManage} />
+              <InfoForm
+                trip={trip}
+                canEdit={canManage}
+                onSaved={() => onOpenChange(false)}
+              />
             </TabsContent>
 
             <TabsContent value='members' className='pb-0'>
@@ -413,8 +419,9 @@ function MemberRow({
   isMe: boolean;
   myRole: GroupRole;
   readOnly: boolean;
+  /** Only the leader gets it. */
+  onRole?: () => void;
   onRemove: () => void;
-  onRole: (r: GroupRole) => void;
 }) {
   const friends = useFriends();
   const requests = useFriendRequests();
@@ -426,53 +433,35 @@ function MemberRow({
 
   const canRemove =
     !readOnly &&
+    !isMe &&
     (myRole === 'leader'
       ? m.role !== 'leader'
       : myRole === 'deputy' && m.role === 'member');
-  const canRole = !readOnly && myRole === 'leader' && !isMe;
-  const canBefriend = !isMe && !isFriend && !requested;
-  const hasMenu = canRemove || canRole || canBefriend;
+  // Members who may manage nobody get no action column at all.
+  const manages = !readOnly && myRole !== 'member';
+  const RoleIcon =
+    m.role === 'leader' ? CrownIcon : m.role === 'deputy' ? ShieldIcon : null;
 
   return (
-    <li className='flex items-center gap-3 px-6 py-3'>
+    <li className='flex items-center gap-4 px-6 py-3.5'>
       <UserAvatar size='lg' user={m.user} />
       <div className='min-w-0 flex-1'>
-        <p className='flex flex-wrap items-center gap-2 font-semibold'>
-          {isMe ? 'Bạn' : m.user.fullName}
-          <Badge
-            size='sm'
-            variant={
-              m.role === 'leader'
-                ? 'warning'
-                : m.role === 'deputy'
-                  ? 'tint'
-                  : 'secondary'
-            }
-          >
-            {ROLE_LABEL[m.role]}
-          </Badge>
+        <p className='truncate font-bold'>
+          {m.user.fullName}
+          {isMe && ' (bạn)'}
         </p>
-        <p className='text-xs text-muted-foreground'>
-          @{m.user.username} · {DECLARATION_LABEL[m.declaration]}
-          {isFriend && !isMe && ' · Bạn bè'}
-          {requested && ' · Đã gửi lời mời kết bạn'}
-        </p>
-      </div>
-      {hasMenu && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size='icon-sm'
-              variant='ghost'
-              aria-label={`Tùy chọn cho ${m.user.fullName}`}
-            >
-              <EllipsisVerticalIcon />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end'>
-            {canBefriend && (
-              <DropdownMenuItem
-                onSelect={() =>
+        <p className='text-sm text-muted-foreground'>
+          Tham gia {formatDm(new Date(m.joinedAt))} ·{' '}
+          {DECLARATION_LABEL[m.declaration].toLowerCase()}
+          {!isMe && isFriend && ' · bạn bè'}
+          {requested && ' · đã gửi lời mời kết bạn'}
+          {!isMe && !isFriend && !requested && (
+            <>
+              {' · '}
+              <button
+                type='button'
+                className='font-semibold text-primary hover:underline'
+                onClick={() =>
                   received
                     ? toast.info(
                         'Người này đã gửi lời mời kết bạn cho bạn. Hãy trả lời ở trang Bạn bè.'
@@ -487,47 +476,59 @@ function MemberRow({
                 }
               >
                 Kết bạn
-              </DropdownMenuItem>
-            )}
-            {canRole && (
-              <>
-                {m.role !== 'leader' && (
-                  <DropdownMenuItem onSelect={() => onRole('leader')}>
-                    Chuyển Trưởng nhóm cho người này
-                  </DropdownMenuItem>
-                )}
-                {m.role !== 'deputy' && (
-                  <DropdownMenuItem onSelect={() => onRole('deputy')}>
-                    Đặt làm Phó nhóm
-                  </DropdownMenuItem>
-                )}
-                {m.role !== 'member' && (
-                  <DropdownMenuItem onSelect={() => onRole('member')}>
-                    Đặt làm thành viên
-                  </DropdownMenuItem>
-                )}
-              </>
-            )}
-            {canRemove && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={onRemove}
-                  className='text-destructive-text'
-                >
-                  Loại khỏi chuyến đi
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+      <p
+        className={cn(
+          'flex w-32 shrink-0 items-center gap-1.5 text-sm font-semibold',
+          m.role === 'leader'
+            ? 'text-warning-text'
+            : m.role === 'deputy'
+              ? 'text-primary'
+              : 'text-muted-foreground'
+        )}
+      >
+        {RoleIcon && <RoleIcon className='size-4' />}
+        {ROLE_LABEL[m.role]}
+      </p>
+      {manages && (
+        <div className='flex w-28 shrink-0 justify-end gap-1.5'>
+          {onRole && !isMe && (
+            <Button size='sm' onClick={onRole} variant='outline'>
+              Vai trò
+            </Button>
+          )}
+          {canRemove && (
+            <Button
+              size='icon-sm'
+              variant='outline'
+              onClick={onRemove}
+              className='text-destructive-text'
+              aria-label={`Loại ${m.user.fullName}`}
+            >
+              <UserXIcon />
+            </Button>
+          )}
+        </div>
       )}
     </li>
   );
 }
 
-function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
+function InfoForm({
+  trip,
+  canEdit,
+  onSaved,
+}: {
+  trip: Trip;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
   const update = useUpdateTrip(trip.id);
+  const datesLocked = !canEdit;
   const form = useForm<TripInfoInput>({
     resolver: zodResolver(tripInfoSchema),
     values: {
@@ -542,7 +543,10 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
   const onSubmit = (input: TripInfoInput) =>
     update.mutate(input, {
       onError: e => applyApiErrorsToForm(e, form.setError),
-      onSuccess: () => toast.success('Đã lưu thông tin chuyến đi.'),
+      onSuccess: () => {
+        toast.success('Đã lưu thông tin chuyến đi.');
+        onSaved();
+      },
     });
 
   return (
@@ -588,7 +592,7 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
               <FormItem>
                 <FormLabel>Ngày đi</FormLabel>
                 <FormControl>
-                  <Input {...field} type='date' disabled={!canEdit} />
+                  <Input {...field} type='date' disabled={datesLocked} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -601,7 +605,7 @@ function InfoForm({ trip, canEdit }: { trip: Trip; canEdit: boolean }) {
               <FormItem>
                 <FormLabel>Ngày về</FormLabel>
                 <FormControl>
-                  <Input {...field} type='date' disabled={!canEdit} />
+                  <Input {...field} type='date' disabled={datesLocked} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

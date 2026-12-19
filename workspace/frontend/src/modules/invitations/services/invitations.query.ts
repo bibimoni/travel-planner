@@ -1,4 +1,3 @@
-import type { Trip } from '@/modules/trips/types';
 import type {
   Invitation,
   InviteLinkPreview,
@@ -9,18 +8,42 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
-import { ENDPOINTS } from '@/shared/constants/endpoints';
+import {
+  toUser,
+  type WireInvitation,
+} from '@/modules/trips/services/invites.gin';
+
+const toInvitation = (row: WireInvitation): Invitation => ({
+  id: row.id,
+  joinedMembers: [],
+  createdAt: row.createdAt,
+  inviter: toUser(row.inviter),
+  trip: {
+    location: '',
+    endDate: null,
+    id: row.tripId,
+    coverUrl: null,
+    startDate: null,
+    name: row.tripName,
+  },
+});
+
+const byToken = (code: string) => `/invitations/by-token/${code}`;
 
 export const invitationsApi = {
-  mine: () => api.get<Invitation[]>(ENDPOINTS.INVITATIONS.MINE),
-  accept: (id: string) => api.post<Trip>(ENDPOINTS.INVITATIONS.ACCEPT(id)),
-  decline: (id: string) => api.post<null>(ENDPOINTS.INVITATIONS.DECLINE(id)),
+  decline: (id: string) => api.post<null>(`/invitations/${id}/decline`),
+  accept: (id: string) => api.post<{ id: string }>(`/invitations/${id}/accept`),
   joinLink: (code: string) =>
-    api.post<Trip>(ENDPOINTS.INVITATIONS.JOIN_LINK(code)),
-  preview: (code: string) =>
-    api.get<InviteLinkPreview>(ENDPOINTS.INVITATIONS.LINK(code), {
+    api.post<{ id: string }>(`${byToken(code)}/accept`),
+  mine: async () =>
+    (await api.get<WireInvitation[]>('/me/invitations')).map(toInvitation),
+  preview: async (code: string): Promise<InviteLinkPreview> => {
+    const row = await api.get<WireInvitation>(byToken(code), {
       skipAuthRedirect: true,
-    }),
+    });
+    const { trip, inviter, joinedMembers } = toInvitation(row);
+    return { code, trip, inviter, joinedMembers, expired: false };
+  },
 };
 
 export const invitationKeys = {
@@ -45,7 +68,7 @@ export const useInviteLinkPreview = (code: string) =>
 const useAfterJoin = () => {
   const qc = useQueryClient();
   const router = useRouter();
-  return (trip: Trip) => {
+  return (trip: { id: string }) => {
     qc.invalidateQueries({ queryKey: invitationKeys.mine });
     qc.invalidateQueries({ queryKey: ['trips'] });
     qc.invalidateQueries({ queryKey: ['home'] });

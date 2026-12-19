@@ -47,9 +47,10 @@ services:
         NEXT_PUBLIC_API_URL: /api/v1
         # partial: MSW mocks only routes the Gin API lacks; off: nothing is mocked.
         NEXT_PUBLIC_API_MOCKING: ${WEB_API_MOCKING:-partial}
-        NEXT_PUBLIC_TERMS_VERSION: ${WEB_TERMS_VERSION:-2026-01-01}
         NEXT_PUBLIC_MATRIX_HOMESERVER_URL: ""
         NEXT_PUBLIC_GRAFANA_URL: /grafana
+        # Basemap tile template with its key; empty uses the default in LeafletMap.
+        NEXT_PUBLIC_MAP_TILE_URL: ${MAP_TILE_URL:-}
     image: harmotrek/web:local
     env_file:
       - ./config/web/web.env          # non-secret runtime settings
@@ -96,7 +97,9 @@ services:
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
       synapse: { condition: service_healthy }
-      embedding-backfill: { condition: service_completed_successfully }
+      # Not waiting for embedding-backfill: a slow LLM must not keep the stack down.
+      seed: { condition: service_completed_successfully }
+      embedding-init: { condition: service_completed_successfully }
     networks:
       default:
         ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address

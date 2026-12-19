@@ -36,8 +36,9 @@ export const useTrip = (tripId: string) =>
     queryFn: () => tripsApi.get(tripId),
   });
 
-export const useTripMembers = (tripId: string) =>
+export const useTripMembers = (tripId: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: tripKeys.members(tripId),
     queryFn: () => tripsApi.members(tripId),
   });
@@ -54,11 +55,11 @@ export const useTripInvitations = (tripId: string) =>
     queryFn: () => tripsApi.invitations(tripId),
   });
 
-export const useContacts = (q: string) =>
+export const useContacts = (q: string, tripId?: string) =>
   useQuery({
-    queryKey: tripKeys.contacts(q),
     placeholderData: keepPreviousData,
-    queryFn: () => tripsApi.contacts(q),
+    queryFn: () => tripsApi.contacts(q, tripId),
+    queryKey: [...tripKeys.contacts(q), tripId ?? null],
   });
 
 /** Everything trip-related is cheap to refetch; invalidate broadly. */
@@ -168,11 +169,12 @@ export const useInviteLink = (tripId: string, enabled = true) =>
     queryKey: ['trips', tripId, 'invite-link'] as const,
   });
 
-/** Creating a new link revokes the old one (UC-04-0002 2.2). */
+/** Sets how long the link works; the link itself stays (UC-04-0002). */
 export const useCreateInviteLink = (tripId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => tripsApi.createInviteLink(tripId),
     onSuccess: link => qc.setQueryData(['trips', tripId, 'invite-link'], link),
+    mutationFn: (expiresInDays?: number) =>
+      tripsApi.createInviteLink(tripId, expiresInDays),
   });
 };

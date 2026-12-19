@@ -21,7 +21,7 @@ export default async function Layout({
   const { tripId } = await params;
   return (
     <Suspense>
-      <TripWorkspace tripId={tripId} />
+      <TripWorkspace key={tripId} tripId={tripId} />
       {children}
     </Suspense>
   );

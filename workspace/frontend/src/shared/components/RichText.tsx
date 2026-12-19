@@ -2,11 +2,12 @@ import { Fragment } from 'react';
 
 import { cn } from '@/shared/lib/utils';
 
-const REF = /([@#!])\[([^\]]+)\]\(([a-z]+):([^)]+)\)|\*\*([^*]+)\*\*/g;
+const REF =
+  /([@#!])\[([^\]]+)\]\(([a-z]+):([^)]+)\)|\*\*([^*]+)\*\*|(@HarmoTrek AI)/g;
 
 const REF_STYLE: Record<string, string> = {
-  '@': 'text-primary',
   '!': 'bg-kinetic-tint text-kinetic-text',
+  '@': 'bg-primary-tint text-primary-hover',
   '#': 'bg-primary-tint text-primary-hover',
 };
 
@@ -34,7 +35,19 @@ export function RichText({
   let last = 0;
   for (const m of text.matchAll(REF)) {
     if (m.index > last) parts.push(text.slice(last, m.index));
-    if (m[5]) {
+    if (m[6]) {
+      parts.push(
+        <span
+          key={m.index}
+          className={cn(
+            'rounded px-1 font-semibold whitespace-nowrap',
+            (onDark ? REF_STYLE_ON_DARK : REF_STYLE)['@']
+          )}
+        >
+          {m[6]}
+        </span>
+      );
+    } else if (m[5]) {
       parts.push(<strong key={m.index}>{m[5]}</strong>);
     } else {
       const [, sigil, label] = m;

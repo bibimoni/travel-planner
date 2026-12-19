@@ -17,11 +17,8 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { createTripSchema } from '@/modules/trips/validators';
 import { tripsApi } from '@/modules/trips/services/trips.api';
-import {
-  useTrips,
-  useContacts,
-  useCreateTrip,
-} from '@/modules/trips/services/trips.query';
+import { useFriends } from '@/modules/friends/services/friends.query';
+import { useTrips, useCreateTrip } from '@/modules/trips/services/trips.query';
 import {
   Select,
   SelectItem,
@@ -69,13 +66,15 @@ export function CreateTripDialog({
   onOpenChange,
 }: CreateTripDialogProps) {
   const create = useCreateTrip();
-  const friends = useContacts('');
+  const friends = useFriends();
   const trips = useTrips({});
   const [previousTrip, setPreviousTrip] = useState<string>('');
 
   const form = useForm<CreateTripInput>({
     resolver: zodResolver(createTripSchema),
     values: {
+      endDate: '',
+      startDate: '',
       inviteeIds: [],
       coverUrl: null,
       name: defaults?.name ?? '',
@@ -97,7 +96,7 @@ export function CreateTripDialog({
   const pickPreviousTrip = async (tripId: string) => {
     setPreviousTrip(tripId);
     const members = await tripsApi.members(tripId);
-    const mine = new Set(friends.data?.map(f => f.id));
+    const mine = new Set(friends.data?.map(f => f.user.id));
     form.setValue(
       'inviteeIds',
       members.map(m => m.user.id).filter(id => mine.has(id)),
@@ -136,6 +135,44 @@ export function CreateTripDialog({
               </FormItem>
             )}
           />
+          <div className='grid gap-4 sm:grid-cols-2'>
+            <FormField
+              name='startDate'
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Ngày đi{' '}
+                    <span className='font-normal text-muted-foreground'>
+                      (không bắt buộc)
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} type='date' />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              name='endDate'
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Ngày về{' '}
+                    <span className='font-normal text-muted-foreground'>
+                      (không bắt buộc)
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} type='date' />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
           <FormField
             name='description'
             control={form.control}
@@ -203,7 +240,7 @@ export function CreateTripDialog({
               <Skeleton className='h-9 w-full' />
             ) : friends.data?.length ? (
               <div className='flex flex-wrap gap-2'>
-                {friends.data.map(f => {
+                {friends.data.map(({ user: f }) => {
                   const on = invitees.includes(f.id);
                   return (
                     <button

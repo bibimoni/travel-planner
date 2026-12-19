@@ -3,8 +3,8 @@
 import { useState } from 'react';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { BellIcon, InboxIcon } from 'lucide-react';
+import { useRouter, usePathname } from 'next/navigation';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
@@ -12,6 +12,7 @@ import { formatRelative } from '@/shared/lib/format';
 import { RichText } from '@/shared/components/RichText';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { UserAvatar } from '@/shared/components/UserAvatar';
+import { InvitationsDialog } from '@/modules/invitations/components/InvitationsDialog';
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -37,12 +38,19 @@ export function NotificationBell() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const list = useNotifications();
   useNotificationStream();
+  // Open only on the page it was opened from: accepting moves to the trip.
+  const pathname = usePathname();
+  const [invitesAt, setInvitesAt] = useState<null | string>(null);
 
   const items = list.data ?? [];
   const unread = items.filter(n => !n.read).length;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
+      <InvitationsDialog
+        open={invitesAt === pathname}
+        onClose={() => setInvitesAt(null)}
+      />
       <PopoverTrigger
         aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
         className='relative grid size-10 place-items-center rounded-md text-foreground transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary'
@@ -80,6 +88,7 @@ export function NotificationBell() {
           filter={filter}
           onOpened={() => setOpen(false)}
           className='max-h-[420px] overflow-y-auto'
+          onInvitations={() => setInvitesAt(pathname)}
         />
         <Link
           href={ROUTES.NOTIFICATIONS}
@@ -98,10 +107,12 @@ export function NotificationList({
   filter,
   onOpened,
   className,
+  onInvitations,
 }: {
   className?: string;
   onOpened?: () => void;
   filter: 'all' | 'unread';
+  onInvitations: () => void;
 }) {
   const router = useRouter();
   const list = useNotifications();
@@ -114,7 +125,9 @@ export function NotificationList({
       onSuccess: result => {
         onOpened?.();
         // Target deleted or no longer visible: show the notification only.
-        if (result.available) router.push(link);
+        if (!result.available) return;
+        if (link === ROUTES.INVITATIONS) onInvitations();
+        else router.push(link);
       },
     });
 

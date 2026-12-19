@@ -4,7 +4,7 @@ import type { Trip } from '@/modules/trips/types';
 import type { PollMessage } from '@/modules/chat/types';
 
 import Link from 'next/link';
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, Loader2Icon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
@@ -23,11 +23,19 @@ export function TripProgress({
   keptCount,
   onDeclare,
   onSuggest,
+  suggestion,
 }: {
   trip: Trip;
   keptCount: number;
   onDeclare: () => void;
   onSuggest: () => void;
+  /** A running or waiting AI suggestion, shown on the suggest step. */
+  suggestion?: {
+    busy: boolean;
+    stage: string;
+    attention: boolean;
+    onCancel?: () => void;
+  };
 }) {
   const planning = trip.status === 'planning';
   const settled = !planning;
@@ -61,16 +69,37 @@ export function TripProgress({
       title: 'Gợi ý và giữ phương án',
       state: settled ? 'done' : 'active',
       body: `${keptCount} phương án đã giữ · ai cũng giữ thêm được`,
-      action: planning && !readOnly && (
-        <Button
-          size='sm'
-          variant='outline'
-          onClick={onSuggest}
-          className='border-private/30 bg-private-tint text-private hover:bg-private-tint/70'
-        >
-          Gợi ý phương án
-        </Button>
-      ),
+      action:
+        planning && !readOnly && suggestion?.busy ? (
+          <div className='space-y-2'>
+            <p
+              role='status'
+              className='flex items-center gap-2 text-xs font-semibold text-private'
+            >
+              <Loader2Icon className='size-4 shrink-0 animate-spin' />
+              {suggestion.stage}
+            </p>
+            {suggestion.onCancel && (
+              <Button size='sm' variant='outline' onClick={suggestion.onCancel}>
+                Hủy yêu cầu
+              </Button>
+            )}
+          </div>
+        ) : (
+          planning &&
+          !readOnly && (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={onSuggest}
+              className='border-private/30 bg-private-tint text-private hover:bg-private-tint/70'
+            >
+              {suggestion?.attention
+                ? 'Xem phản hồi của AI'
+                : 'Gợi ý phương án'}
+            </Button>
+          )
+        ),
     },
     {
       title: 'Chốt phương án',

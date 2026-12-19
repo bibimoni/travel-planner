@@ -24,6 +24,14 @@
           "maxTokens": 32768
         },
         {
+          "id": "gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash Lite",
+          "input": ["text"],
+          "reasoning": false,
+          "contextWindow": 1048576,
+          "maxTokens": 32768
+        },
+        {
           "id": "z-ai/glm-5.3:free",
           "name": "GLM 5.3 (OpenRouter free)",
           "input": ["text"],

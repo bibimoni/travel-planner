@@ -17,13 +17,15 @@ environment: development
 server: {port: 8080}
 database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, conn_max_lifetime: 30m}
 users: {search_result_limit: 50, search_query_max_length: 200}
+groups: {max_members: 20}
+invites: {direct_ttl: 168h, link_ttl: 168h}
 auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h
   password_reset_queue: {capacity: 1000, poll_interval: 100ms, max_attempts: 3, visibility_timeout: 30s}
 rate_limit: {login: {email_count: 50}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
-storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
+storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, cover_output_side: 1600, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
 requests:
   default_page_size: 20
   max_page_size: 50
