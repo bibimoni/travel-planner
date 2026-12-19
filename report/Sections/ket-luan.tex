@@ -71,25 +71,19 @@ Bảng~\ref{tab:doi-chieu-muc-tieu} so sánh sản phẩm dự kiến của từ
 \label{sec:ke-hoach-datn}
 Để triển khai các công việc trên, nhóm lập kế hoạch 15 tuần gồm bốn giai đoạn. Tám tuần đầu dành cho việc hoàn thiện các chức năng hiện có, các tuần còn lại dành cho ứng dụng di động, kiểm thử và đánh giá lại hệ thống. Phân công và tiến độ dự kiến của từng công việc được thể hiện trong Bảng~\ref{tab:ke-hoach-gantt}.
 
-\begingroup
+\begin{sidewaystable}[p]
+\centering
 \footnotesize
-\setlength{\tabcolsep}{1.5pt}
-\renewcommand{\arraystretch}{1.3}
-\begin{xltabular}{\linewidth}{|c|>{\raggedright\arraybackslash}X|l|*{15}{>{\centering\arraybackslash}p{0.36cm}|}}
-  \caption{Kế hoạch, phân công và Gantt chart của Đồ án tốt nghiệp}
-  \label{tab:ke-hoach-gantt} \\
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\caption{Kế hoạch, phân công và Gantt chart của Đồ án tốt nghiệp}
+\label{tab:ke-hoach-gantt}
+\begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|l|*{15}{>{\centering\arraybackslash}p{0.42cm}|}}
   \hline
   \textbf{STT} & \textbf{Công việc} & \textbf{Phân công} & \multicolumn{15}{c|}{\textbf{Tuần}} \\
   \cline{4-18}
   & & & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
   \hline
-  \endfirsthead
-  \hline
-  \textbf{STT} & \textbf{Công việc} & \textbf{Phân công} & \multicolumn{15}{c|}{\textbf{Tuần}} \\
-  \cline{4-18}
-  & & & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
-  \hline
-  \endhead
   \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 1 (tuần 1--4): Hoàn thiện nền tảng nhóm và lịch trình}} \\
   \hline
   1 & Cải tiến luồng thành viên, lời mời, hội thoại và bổ sung bình chọn & Thịnh & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
@@ -140,5 +134,5 @@ Bảng~\ref{tab:doi-chieu-muc-tieu} so sánh sản phẩm dự kiến của từ
   \hline
   21 & Triển khai phiên bản cuối, đóng gói và release & Cả nhóm &  &  &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} \\
   \hline
-\end{xltabular}
-\endgroup
+\end{tabularx}
+\end{sidewaystable}
