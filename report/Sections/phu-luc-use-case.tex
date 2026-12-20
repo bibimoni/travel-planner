@@ -945,7 +945,7 @@ Người được mời xem thông tin chuyến đi rồi chấp nhận hoặc t
     \hline
     \textbf{Basic Flow} & 1. Hệ thống hiển thị tên chuyến đi và người mời. \newline 2. Khách du lịch chọn chấp nhận. \newline 3. Hệ thống thêm Khách du lịch vào nhóm với vai trò thành viên và mở chuyến đi. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Người mở liên kết chưa đăng nhập: hệ thống yêu cầu đăng nhập hoặc đăng ký (UC-01-0002, UC-01-0001); sau đó use case quay lại bước 1. \newline 1.2. Khách du lịch đã là thành viên, ví dụ đã tham gia bằng mã QR rồi mở tiếp liên kết: hệ thống báo đã tham gia và mở chuyến đi; use case kết thúc. \newline 2.1. Khách du lịch chọn từ chối: hệ thống ghi nhận và đóng lời mời; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Người mở liên kết chưa đăng nhập: hệ thống yêu cầu đăng ký hoặc đăng nhập (UC-01-0001, UC-01-0002) trước; sau đó hệ thống đưa người đó quay lại đúng lời mời và use case quay lại bước 1. \newline 1.2. Khách du lịch đã là thành viên, ví dụ đã tham gia bằng mã QR rồi mở tiếp liên kết: hệ thống báo đã tham gia và mở chuyến đi; use case kết thúc. \newline 2.1. Khách du lịch chọn từ chối: hệ thống ghi nhận và đóng lời mời; use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Nếu chấp nhận, Khách du lịch là thành viên của chuyến đi. Nếu từ chối, Khách du lịch không tham gia chuyến đi. \\
     \hline
@@ -1033,7 +1033,7 @@ Các thông tin khác được bổ sung sau.
     \hline
     \textbf{Trigger} & Khách du lịch nhập địa điểm vào ô tạo nhanh ở trang chính. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch nhập địa điểm muốn đến, ví dụ ``Đà Lạt'', và chọn tạo. \newline 2. Hệ thống tạo chuyến đi có tên là địa điểm vừa nhập và gán Khách du lịch vừa tạo làm Trưởng nhóm. \newline 3. Hệ thống mở chuyến đi ở tab ``HarmoTrek AI'' và gửi địa điểm vừa nhập làm câu hỏi đầu tiên (UC-05-0007), để trợ lý gợi ý cho Khách du lịch. \\
+    \textbf{Basic Flow} & 1. Khách du lịch nhập địa điểm muốn đến, ví dụ ``Đà Lạt'', và chọn tạo. \newline 2. Hệ thống tạo chuyến đi có tên là địa điểm vừa nhập và gán Khách du lịch vừa tạo làm Trưởng nhóm. \newline 3. Hệ thống mở chuyến đi ở tab ``HarmoTrek AI'' và gửi địa điểm vừa nhập làm yêu cầu đầu tiên (UC-05-0007), để trợ lý gợi ý ngay cho Khách du lịch. \\
     \hline
     \textbf{Alternative Flow} & 1.1. Khách du lịch đang có một chuyến đi trùng tên: hệ thống hỏi mở chuyến đi đó hay tạo mới. Nếu mở, use case chuyển sang UC-05-0003; nếu tạo mới, use case tiếp tục bước 2. \\
     \hline
@@ -1402,9 +1402,9 @@ Trưởng nhóm là người quyết định.
     \hline
     \textbf{Basic Flow} & 1. Hệ thống hiển thị biểu mẫu gồm câu hỏi, các lựa chọn, tùy chọn cho phép chọn nhiều đáp án và tùy chọn đặt thời điểm tự động đóng. \newline 2. Khách du lịch nhập câu hỏi và ít nhất hai lựa chọn, đặt các tùy chọn nếu cần, rồi chọn tạo. \newline 3. Hệ thống hiển thị bình chọn trong tab ``Nhóm'' cho mọi thành viên. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Khách du lịch gắn tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm vào câu hỏi hay lựa chọn: thực hiện như UC-05-0005; use case quay lại bước 2. \newline 2.2. Khách du lịch lưu nháp: chỉ Khách du lịch thấy bình chọn và có thể mở cho cả nhóm sau; use case kết thúc. \\
+    \textbf{Alternative Flow} & 2.1. Khách du lịch gắn tham chiếu tới một người, một phương án lịch trình hoặc một địa điểm vào câu hỏi hay lựa chọn: thực hiện như UC-05-0005; use case quay lại bước 2. \newline 2.2. Khách du lịch lưu nháp: chỉ Khách du lịch thấy và sửa được bình chọn nháp, rồi mở cho cả nhóm sau; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Bình chọn đang mở và mọi thành viên bỏ phiếu được. \\
+    \textbf{Post-Condition} & Bình chọn đang mở và mọi thành viên bỏ phiếu được. Từ lúc này bình chọn không sửa được nữa, chỉ thêm được lựa chọn mới. \\
     \hline
     \textbf{Exception Flow} & Tại bước 2: câu hỏi để trống, có ít hơn hai lựa chọn, hoặc thời điểm đóng đã qua, hệ thống chỉ rõ chỗ bị lỗi; use case quay lại bước 2. \\
     \hline
@@ -1473,7 +1473,7 @@ Người tạo bình chọn đóng bình chọn, hoặc hệ thống tự đóng
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch chọn đóng bình chọn. \newline 2. Hệ thống yêu cầu xác nhận. \newline 3. Khách du lịch xác nhận. \newline 4. Hệ thống đóng bình chọn và đăng kết quả vào tab ``Nhóm'', gồm số phiếu của từng lựa chọn và số người tham gia. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Tới thời điểm đóng đã đặt (UC-05-0011), hoặc người tạo rời nhóm hay bị loại: hệ thống tự đóng bình chọn; use case tiếp tục bước 4. \newline 1.2. Khách du lịch gia hạn: Khách du lịch chọn thời điểm đóng muộn hơn, hệ thống lưu và bình chọn tiếp tục mở; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Tới thời điểm đóng đã đặt (UC-05-0011), hoặc người tạo rời nhóm hay bị loại: hệ thống tự đóng bình chọn; use case tiếp tục bước 4. \\
     \hline
     \textbf{Post-Condition} & Bình chọn không nhận thêm phiếu; mọi thành viên xem được kết quả. \\
     \hline
@@ -1614,13 +1614,13 @@ Thành viên gửi ảnh, video hoặc tài liệu cho nhóm kèm theo tin nhắ
     \hline
     \textbf{Trigger} & Khách du lịch chọn biểu tượng đính kèm tệp. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn một hoặc nhiều tệp từ thiết bị. Hệ thống nhận ảnh, video, PDF, Word, Excel và tệp văn bản, mỗi tệp tối đa 25 MB. \newline 2. Hệ thống kiểm tra và hiển thị các tệp đã chọn trong ô soạn tin. \newline 3. Khách du lịch gửi tin nhắn, có thể không kèm nội dung chữ. \newline 4. Hệ thống đăng tin nhắn kèm tệp. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn một hoặc nhiều tệp từ thiết bị. Hệ thống nhận tệp png, jpeg, webp, pdf, docx, mp4 và mov, mỗi tệp tối đa 25 MB. \newline 2. Hệ thống kiểm tra và hiển thị các tệp đã chọn trong ô soạn tin. \newline 3. Khách du lịch gửi tin nhắn, có thể không kèm nội dung chữ. \newline 4. Hệ thống đăng tin nhắn kèm tệp. \\
     \hline
     \textbf{Alternative Flow} & 2.1. Khách du lịch bỏ một tệp đã chọn: hệ thống gỡ tệp khỏi ô soạn tin; use case tiếp tục bước 3. \\
     \hline
     \textbf{Post-Condition} & Mọi thành viên xem và tải được tệp. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 2: tệp quá 25 MB hoặc không đúng loại, hệ thống không nhận tệp đó và nêu lý do; use case quay lại bước 1. \newline Tại bước 4: tải tệp lên bị lỗi, hệ thống giữ tin nhắn đang soạn và cho gửi lại; use case quay lại bước 3. \\
+    \textbf{Exception Flow} & Tại bước 2: tệp quá 25 MB hoặc không đúng định dạng, hệ thống không nhận tệp đó và nêu lý do; use case quay lại bước 1. \newline Tại bước 4: tải tệp lên bị lỗi, hệ thống giữ tin nhắn đang soạn và cho gửi lại; use case quay lại bước 3. \\
     \hline
   \end{tabularx}
 \end{table}
