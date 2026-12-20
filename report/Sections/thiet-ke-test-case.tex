@@ -1,13 +1,7 @@
 \subsubsection{Thiết kế test case}
 \label{sec:thiet-ke-test-case}
 
-Nhóm thiết kế test case theo hướng kiểm thử hộp đen (black-box testing): mỗi test case được xây dựng từ đặc tả use case ở Phụ lục~\ref{app:use-case} và chỉ quan sát dữ liệu vào, thao tác của người dùng cùng phản hồi của hệ thống, không phụ thuộc vào cấu trúc mã nguồn. Để giữ số lượng kịch bản ở mức kiểm soát được mà vẫn phủ các luồng chính, luồng thay thế và luồng ngoại lệ, nhóm kết hợp ba kỹ thuật sau:
-
-\begin{itemize}
-    \item \textbf{Kiểm thử theo use case (Use-case testing):} Test case đi theo luồng cơ bản, luồng thay thế và luồng ngoại lệ của từng use case. Kỹ thuật này kiểm tra các tình huống sử dụng thực tế, kể cả tình huống mã OTP hết hạn hoặc đã được sử dụng.
-    \item \textbf{Phân vùng tương đương (Equivalence Partitioning -- ECP):} Dữ liệu đầu vào được chia thành các lớp mà hệ thống xử lý giống nhau. Mỗi lớp chỉ cần một giá trị đại diện, nhờ đó số test case giảm mà mỗi lớp vẫn được kiểm tra.
-    \item \textbf{Phân tích giá trị biên (Boundary Value Analysis -- BVA):} Kỹ thuật này kiểm tra các giá trị nằm ngay tại và ngay dưới ngưỡng của ràng buộc. 
-\end{itemize}
+Nhóm thiết kế test case theo hướng kiểm thử hộp đen từ đặc tả use case ở Phụ lục~\ref{app:use-case}. Để giữ số lượng kịch bản ở mức kiểm soát được mà vẫn phủ các luồng chính, luồng thay thế và luồng ngoại lệ, nhóm kết hợp ba kỹ thuật ở Mục~\ref{sec:ky-thuat-thiet-ke-test-case}: kiểm thử theo use case, phân vùng tương đương (ECP) và phân tích giá trị biên (BVA).
 
 Phạm vi kiểm thử là ba tính năng nối tiếp nhau ở đầu hành trình của người dùng trên ứng dụng web: \textit{Đăng ký tài khoản}, \textit{Tạo chuyến đi và khai báo yêu cầu cá nhân}, và \textit{Chọn địa điểm cho chuyến đi}. Đây là phần cung cấp dữ liệu đầu vào cho việc lập lịch trình, nên sai sót ở đây sẽ ảnh hưởng đến các bước sau.
 

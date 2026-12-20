@@ -5,8 +5,8 @@
 \textit{\textbf{Các vấn đề đã giải quyết}}
 
 \begin{itemize}
-    \item \textbf{Lịch trình khó bảo đảm đi được trên thực tế:} Bộ giải viết bằng Rust tạo lịch trình bằng chèn tham lam hoặc ALNS, và Rust worker chỉ trả về phương án đã vượt qua bước đánh giá ràng buộc. Tính khả thi này được xét trên dữ liệu thí điểm, trong đó giờ mở cửa, phí và sức chứa là dữ liệu tổng hợp.
-    \item \textbf{Mô hình ngôn ngữ chưa đủ tin cậy để tự lập lịch:} Mô hình chỉ hiểu yêu cầu và gọi công cụ, còn Gin API dựng nhiệm vụ cho bộ giải từ dữ liệu chuyến đi.
+    \item \textbf{Bảo đảm lịch trình đi được trên thực tế:} Lịch trình lập thủ công dễ rơi vào giờ địa điểm đóng cửa, thiếu thời gian di chuyển hoặc vượt ngân sách. HarmoTrek giao việc xếp lịch cho bộ giải viết bằng Rust. Bộ giải kiểm tra các điều kiện này trên từng phương án và chỉ trả về những phương án thỏa toàn bộ. Dữ liệu thí điểm hiện dùng giờ mở cửa, phí và sức chứa tổng hợp, nên tính khả thi ngoài thực tế còn phải được kiểm chứng bằng dữ liệu thật.
+    \item \textbf{Không để mô hình ngôn ngữ tự lập lịch:} Mô hình ngôn ngữ có thể viết ra một lịch trình nghe hợp lý nhưng vi phạm giờ mở cửa hoặc ngân sách. Vì vậy, trong HarmoTrek, mô hình chỉ đọc hiểu yêu cầu của người dùng và gọi công cụ. Backend lấy dữ liệu chuyến đi để tạo đầu vào cho bộ giải, còn bộ giải chọn địa điểm và xếp thời gian.
     \item \textbf{Ràng buộc và sở thích khác nhau trong nhóm:} Bộ giải nhận thông tin của từng thành viên, đưa công bằng theo thành viên và theo ngày vào hàm mục tiêu, đồng thời kiểm soát độ khác biệt giữa các phương án. Ứng dụng đã gợi ý và giữ được phương án ở mức cơ bản, còn bình chọn và chốt lịch chưa hoàn thiện.
 \end{itemize}
 
@@ -71,68 +71,79 @@ Bảng~\ref{tab:doi-chieu-muc-tieu} so sánh sản phẩm dự kiến của từ
 \label{sec:ke-hoach-datn}
 Để triển khai các công việc trên, nhóm lập kế hoạch 15 tuần gồm bốn giai đoạn. Tám tuần đầu dành cho việc hoàn thiện các chức năng hiện có, các tuần còn lại dành cho ứng dụng di động, kiểm thử và đánh giá lại hệ thống. Phân công và tiến độ dự kiến của từng công việc được thể hiện trong Bảng~\ref{tab:ke-hoach-gantt}.
 
-\begin{sidewaystable}[p]
-\centering
+\begin{landscape}
+\begingroup
 \footnotesize
+\setlength{\LTcapwidth}{\linewidth}
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{1.05}
-\caption{Kế hoạch, phân công và Gantt chart của Đồ án tốt nghiệp}
-\label{tab:ke-hoach-gantt}
-\begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|l|*{15}{>{\centering\arraybackslash}p{0.42cm}|}}
+\begin{xltabular}{\linewidth}{|c|>{\raggedright\arraybackslash}X|l|*{15}{>{\centering\arraybackslash}p{0.42cm}|}}
+  \caption{Kế hoạch, phân công và Gantt chart của Đồ án tốt nghiệp}
+  \label{tab:ke-hoach-gantt} \\
   \hline
   \textbf{STT} & \textbf{Công việc} & \textbf{Phân công} & \multicolumn{15}{c|}{\textbf{Tuần}} \\
   \cline{4-18}
   & & & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
   \hline
-  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 1 (tuần 1--4): Hoàn thiện nền tảng nhóm và lịch trình}} \\
+  \endfirsthead
+  \multicolumn{18}{c}{\tablename~\thetable{} -- tiếp theo} \\
   \hline
-  1 & Cải tiến luồng thành viên, lời mời, hội thoại và bổ sung bình chọn & Thịnh & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  \textbf{STT} & \textbf{Công việc} & \textbf{Phân công} & \multicolumn{15}{c|}{\textbf{Tuần}} \\
+  \cline{4-18}
+  & & & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
   \hline
-  2 & Cải tiến luồng khai báo yêu cầu và lựa chọn địa điểm & Thịnh &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  \endhead
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 1 (tuần 1--4): Hoàn thiện nền tảng nhóm và lịch trình}} \\*
   \hline
-  3 & Chỉnh màn hình nhóm, hội thoại, khai báo theo luồng mới & Như & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  1 & Mời, thu hồi lời mời, loại và phân quyền thành viên. Gửi, trả lời, xóa tin nhắn và đính kèm tệp. Tạo, bỏ phiếu và đóng bình chọn & Thịnh & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
   \hline
-  4 & Bổ sung bộ kiểm tra độc lập và hoàn thiện bộ giải & Bảo & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  2 & Lưu nháp, xác nhận và chia sẻ từng trường yêu cầu cá nhân. Chọn, bỏ địa điểm và đặt mức ưu tiên hoặc bắt buộc & Thịnh &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
   \hline
-  5 & Cập nhật dữ liệu địa điểm & Cả nhóm &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  3 & Màn hình thành viên và lời mời, hội thoại, bình chọn, biểu mẫu khai báo và chọn địa điểm: nối API, xử lý trạng thái tải, trống và lỗi & Như & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
   \hline
-  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 2 (tuần 5--8): Hoàn thiện chức năng còn lại và AI Agent}} \\
+  4 & Viết bộ kiểm tra tính lại mọi ràng buộc tách biệt với bộ giải. Đo tỷ lệ phương án hợp lệ, thời gian giải và xử lý trường hợp không có phương án & Bảo & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
   \hline
-  6 & Cải tiến gợi ý và giữ phương án, chốt, theo dõi, điều chỉnh lịch trình & Thịnh &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  \\
+  5 & Thay giờ mở cửa, phí và sức chứa tổng hợp bằng dữ liệu đã kiểm tra, ghi nguồn và mức tin cậy cho từng địa điểm & Cả nhóm &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
   \hline
-  7 & Chi tiêu nhóm, khám phá cộng đồng, quản trị hệ thống & Thịnh &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 2 (tuần 5--8): Hoàn thiện chức năng còn lại và AI Agent}} \\*
   \hline
-  8 & Cải tiến màn hình phương án. Nối theo dõi, cộng đồng với Backend & Như &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  \\
+  6 & Gợi ý, giữ, xóa và chốt phương án. Theo dõi tiến độ, điểm kế tiếp, sớm hoặc trễ. Đề xuất và áp dụng điều chỉnh phần chuyến đi còn lại & Thịnh &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  \\
   \hline
-  9 & Màn hình chi tiêu, kiểm duyệt và quản trị tài khoản & Như &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  7 & API ghi và chia khoản chi, quỹ nhóm, tính nợ, mã VietQR. API đăng và gỡ chuyến đi tham khảo. API duyệt địa điểm và cấp vai trò quản trị & Thịnh &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
   \hline
-  10 & Cải thiện ngữ cảnh, prompt, skill và tool của AI Agent & Bảo &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  8 & Màn hình so sánh, giữ và chốt phương án. Nối màn hình theo dõi chuyến đi và khám phá cộng đồng với API của Backend & Như &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  \\
   \hline
-  11 & Xây dựng test case cho AI Agent và bộ giải & Bảo &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  9 & Màn hình sổ chi tiêu, chia khoản chi, quỹ, nợ và VietQR. Màn hình duyệt địa điểm, gỡ bài đăng và quản trị tài khoản & Như &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
   \hline
-  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 3 (tuần 9--12): Ứng dụng di động và kiểm thử}} \\
+  10 & Quản lý cửa sổ ngữ cảnh. Quy định trong system prompt, skill và tool phần việc của LLM và phần việc tất định của công cụ & Bảo &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
   \hline
-  12 & Xây dựng ứng dụng di động & Như &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  11 & Ca đủ dữ liệu, thiếu, mâu thuẫn, đổi ý qua nhiều lượt. Bài toán khả thi, sát giới hạn, không khả thi theo quy mô nhóm, số ngày, ngân sách & Bảo &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
   \hline
-  13 & Kiểm thử chức năng và tích hợp toàn hệ thống & Như &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  \noalign{\break} % tiêu đề giai đoạn 3 đi cùng các công việc của nó
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 3 (tuần 9--12): Ứng dụng di động và kiểm thử}} \\*
   \hline
-  14 & Đo đối sánh, tinh chỉnh AI Agent và bộ giải & Bảo &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  \\
+  12 & Ứng dụng React Native: xem lịch trình và ghi chi tiêu khi không có mạng, đồng bộ khi có mạng, nhận thông báo đẩy trong chuyến đi & Như &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
   \hline
-  15 & Sửa lỗi Backend và tối ưu API & Thịnh &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  13 & Kiểm thử theo test case của từng nhóm use case và luồng đầu cuối: tạo chuyến, mời, khai báo, gợi ý, bình chọn, chốt, theo dõi, chia chi phí & Như &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
   \hline
-  16 & Tối ưu hiệu năng trên di động & Như &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  14 & Đo độ chính xác trích xuất, gọi công cụ, chất lượng giải thích. Đo tỷ lệ hợp lệ, độ đa dạng, thời gian giải rồi tinh chỉnh thiết lập & Bảo &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  \\
   \hline
-  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 4 (tuần 13--15): Đánh giá lại và hoàn tất}} \\
+  15 & Sửa lỗi phát hiện khi kiểm thử, đo thời gian phản hồi và tối ưu truy vấn của các API chậm & Thịnh &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
   \hline
-  17 & Đánh giá lại Frontend & Như &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
+  16 & Giảm JavaScript tải về và thời gian chặn luồng chính (TBT) trên di động, giảm LCP và CLS ở các trang vượt ngưỡng & Như &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
   \hline
-  18 & Đánh giá lại Backend & Thịnh &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 4 (tuần 13--15): Đánh giá lại và hoàn tất}} \\*
   \hline
-  19 & Đánh giá lại AI Agent và bộ giải & Bảo &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
+  17 & Đo lại Lighthouse trên Desktop và Mobile, so sánh Performance, LCP, TBT, CLS với kết quả hiện tại & Như &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
   \hline
-  20 & Đối chiếu kết quả kiểm thử & Cả nhóm &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  \\
+  18 & Đối chiếu từng yêu cầu chức năng với API đã hiện thực, ghi lại phần đạt, chưa đạt và thời gian phản hồi & Thịnh &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
   \hline
-  21 & Triển khai phiên bản cuối, đóng gói và release & Cả nhóm &  &  &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} \\
+  19 & Chạy lại bộ test case, chấm bằng chương trình và bộ kiểm tra độc lập, so với lần đo trước & Bảo &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
   \hline
-\end{tabularx}
-\end{sidewaystable}
+  20 & Các thành viên chấm độc lập câu hỏi và phần diễn giải theo cùng biểu mẫu, thống nhất các trường hợp khác nhau & Cả nhóm &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  \\
+  \hline
+  21 & Đóng gói bằng Docker Compose, triển khai lên máy chủ, kiểm tra sau triển khai và phát hành phiên bản cuối & Cả nhóm &  &  &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} \\
+  \hline
+\end{xltabular}
+\endgroup
+\end{landscape}
