@@ -29,7 +29,8 @@ Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình tr�
   \renewcommand{\arraystretch}{1.2}
   \caption{Các quy tắc nghiệp vụ chính}
   \label{tab:quy-tac-nghiep-vu}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+  \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Phạm vi} & \textbf{Quy tắc} \\
     \hline
@@ -41,9 +42,9 @@ Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình tr�
     \hline
     Vòng đời chuyến đi & Chuyến đi đã kết thúc chỉ cho xem lại nhóm, hội thoại và lịch trình. Sổ chi tiêu vẫn mở cho tới khi chuyến đi được lưu trữ. \\
     \hline
-    Chi tiêu nhóm & Tổng các phần chia bằng đúng số tiền của khoản chi và tổng số dư ròng của nhóm bằng không. \\
+    Chi tiêu nhóm & Tổng các phần chia bằng đúng số tiền của khoản chi và tổng số dư ròng của nhóm bằng không. Quỹ nhóm do một Phó nhóm giữ. \\
     \hline
-  \end{tabularx}
+  \end{tabularx}}
 \end{table}
 
 \subsubsection{Chính sách, pháp lý và đạo đức}
@@ -79,117 +80,60 @@ HarmoTrek là một nền tảng web lập kế hoạch du lịch cho cá nhân 
 \subsection{Mô tả người dùng và các bên liên quan}
 \label{subsec:cac-ben-lien-quan}
 
-Ứng dụng hỗ trợ một cá nhân hoặc một nhóm lập, thống nhất và theo dõi lịch
-trình du lịch. Người tương tác trực tiếp với ứng dụng gồm khách chưa đăng nhập,
-khách du lịch tham gia chuyến đi, Trưởng nhóm, Phó nhóm và hai vai trò quản
-trị (Business Admin, System Admin); dữ liệu địa điểm, bản đồ và định tuyến đến từ các nguồn bên ngoài. Các
-mục dưới đây mô tả từng bên liên quan (stakeholder), nhu cầu và lợi ích của họ
-đối với hệ thống.
+Các mục dưới đây mô tả vai trò, nhu cầu và lợi ích của các bên liên quan
+(stakeholder), gồm người dùng trực tiếp ứng dụng và các nguồn cung cấp dữ liệu
+địa điểm, bản đồ.
 
 \subsubsection{Khách (Guest)}
 \label{subsubsec:stakeholder-guest}
 
-Khách là người truy cập ứng dụng nhưng chưa đăng nhập, chẳng hạn người mở
-liên kết mời tham gia chuyến đi do bạn bè gửi. Hệ thống cho phép
-khách đăng ký tài khoản sau khi đồng ý với Điều khoản sử dụng và Chính sách
-quyền riêng tư, đăng nhập bằng email và mật khẩu hoặc tài khoản
-Google, và khôi phục mật khẩu khi cần. Sau khi xác thực, người dùng được đưa về
-đúng ngữ cảnh ban đầu, ví dụ lời mời tham gia chuyến đi.
-
-Lợi ích của khách là tạo tài khoản hoặc đăng nhập nhanh và tham gia chuyến đi
-được mời mà không phải tìm lại lời mời. Đổi lại, khách không được truy cập nhóm,
-chuyến đi, hội thoại riêng tư hay dữ liệu của người dùng khác. Đây
-là stakeholder có mức ảnh hưởng thấp đến bài toán lập lịch nhưng quyết định
-khả năng thu hút và đưa thành viên mới vào nhóm.
+Khách là người truy cập ứng dụng nhưng chưa đăng nhập, chẳng hạn người mở liên
+kết mời tham gia chuyến đi do bạn bè gửi. Khách có thể đăng ký tài khoản sau khi
+đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư, đăng nhập và khôi
+phục mật khẩu. Sau khi đăng nhập, khách được đưa về đúng trang trước đó, như lời
+mời tham gia chuyến đi. Khách không xem được dữ liệu của chuyến đi hay của người
+dùng khác.
 
 \subsubsection{Khách du lịch (cá nhân hoặc thành viên nhóm)}
 \label{subsubsec:stakeholder-thanh-vien}
 
-Khách du lịch là nhóm stakeholder chính và là đối tượng trực tiếp sử dụng hệ
-thống. Người dùng cung cấp các thông tin liên quan đến chuyến đi như thời gian,
-ngân sách, sở thích, địa điểm mong muốn, địa điểm cần tránh và các giới hạn cá
-nhân. Trong một chuyến đi của nhóm, mỗi thành viên có thể có sở thích và điều kiện
-tham gia khác nhau.
-
-Hệ thống hỗ trợ khách du lịch quản lý thông tin cá nhân, tham gia chuyến đi cùng nhóm của chuyến đi đó, trao đổi và hỏi hệ thống trong hội thoại của nhóm, khai báo yêu cầu
-và sở thích, xem và so sánh các phương án lịch trình được
-đề xuất, sau đó lựa chọn phương án phù hợp. Người dùng cũng có thể theo dõi và
-điều chỉnh lịch trình khi điều kiện thực tế thay đổi, ghi và chia các khoản
-chi chung trong chuyến đi, rồi chuyển khoản trả tiền bằng mã VietQR theo các
-khoản tiền cần trả mà hệ thống tự tính.
-
-Đây là stakeholder có mức độ ảnh hưởng rất cao vì các yêu cầu và ràng buộc do
-người dùng cung cấp là đầu vào trực tiếp của bài toán lập lịch trình. Khách du
-lịch đồng thời là chủ thể nắm giữ thông tin về sở thích, ngân sách, khả năng
-tham gia và các giới hạn cá nhân mà những nguồn dữ liệu khác không thể cung cấp
-thay thế.
+Khách du lịch là người dùng chính của hệ thống, đi một mình hoặc cùng nhóm. Mỗi
+người khai báo thời gian, ngân sách, sở thích, địa điểm muốn đến hoặc cần tránh
+và các giới hạn cá nhân; đây là đầu vào để lập lịch trình. Thành viên trao đổi
+và đặt câu hỏi trong hội thoại của chuyến đi, so sánh và chọn phương án được đề
+xuất, theo dõi và điều chỉnh lịch trình khi đang đi, ghi và chia các khoản chi
+chung, rồi trả tiền bằng mã VietQR theo số tiền hệ thống tính.
 
 \subsubsection{Người tổ chức nhóm (Trưởng nhóm)}
 \label{subsubsec:stakeholder-truong-nhom}
 
-Người tổ chức nhóm là thành viên chịu trách nhiệm khởi tạo và điều phối
-nhóm du lịch. Người này tạo chuyến đi, qua đó tạo luôn nhóm và hội thoại của chuyến đi,
-thiết lập các thông tin chung,
-mời thành viên và theo dõi quá trình cung cấp yêu cầu của từng người.
-
-Hệ thống cung cấp cho Trưởng nhóm khả năng quản lý thành viên, theo dõi trạng
-thái hoàn thành thông tin, thiết lập các ràng buộc chung như thời gian và ngân
-sách, đồng thời xem, chốt và chia sẻ các phương án lịch trình. Stakeholder
-này giữ vai trò kết hợp yêu cầu cá nhân của nhiều thành viên thành một bài toán
-lập lịch chung và điều phối quá trình đi đến quyết định cuối cùng. Khi nhóm
-đông, Trưởng nhóm có thể giao bớt việc điều phối cho Phó nhóm
-(Mục~\ref{subsubsec:stakeholder-pho-nhom}).
+Trưởng nhóm là người tạo chuyến đi, qua đó tạo luôn nhóm và hội thoại của chuyến
+đi. Trưởng nhóm thiết lập các thông tin và ràng buộc chung như thời gian, ngân
+sách, mời và quản lý thành viên, theo dõi ai đã khai báo xong, chốt và chia sẻ
+phương án lịch trình. Khi nhóm đông, Trưởng nhóm có thể giao bớt việc điều phối
+cho Phó nhóm (Mục~\ref{subsubsec:stakeholder-pho-nhom}).
 
 \subsubsection{Phó nhóm}
 \label{subsubsec:stakeholder-pho-nhom}
 
-Phó nhóm là thành viên được Trưởng nhóm chỉ định để cùng điều phối một chuyến
-đi. Người giữ vai trò này được chỉnh sửa thông tin chuyến đi, mời và thu hồi lời
-mời, loại thành viên khỏi nhóm của chuyến đi (trừ Trưởng nhóm và Phó nhóm
-khác), chuyển vai trò Phó nhóm của mình cho một thành viên thường, cũng như xóa
-bất kỳ phương án đã giữ của chuyến đi.
+Phó nhóm là thành viên được Trưởng nhóm chỉ định để cùng điều phối chuyến đi.
+Phó nhóm được chỉnh sửa thông tin chuyến đi, mời và thu hồi lời mời, loại thành
+viên (trừ Trưởng nhóm và Phó nhóm khác), chuyển vai trò Phó nhóm của mình cho
+một thành viên thường và xóa các phương án đã giữ. Nếu chuyến đi có quỹ nhóm, Trưởng
+nhóm chọn một Phó nhóm giữ quỹ. Việc chốt phương án, kết thúc
+chuyến đi, chuyển vai trò Trưởng nhóm và lưu trữ chuyến đi chỉ thuộc Trưởng
+nhóm.
 
-Lợi ích của Phó nhóm, và của cả nhóm, là chia sẻ khối lượng điều phối với
-Trưởng nhóm: việc mời thành viên và cập nhật thông tin chung không bị dồn vào
-một người. Các quyết định có ảnh hưởng lớn như chốt phương án, kết thúc chuyến đi, chuyển vai
-trò Trưởng nhóm và lưu trữ chuyến đi vẫn chỉ thuộc Trưởng nhóm, nên mỗi chuyến đi luôn có một người chịu trách nhiệm cuối cùng.
-
-\subsubsection{Nhà cung cấp dữ liệu địa điểm và bản đồ}
+\subsubsection{Nguồn cung cấp dữ liệu địa điểm và bản đồ}
 \label{subsubsec:stakeholder-nha-cung-cap-ban-do}
 
-Nhóm stakeholder này bao gồm các nguồn cung cấp dữ liệu địa điểm, bản đồ và
-định tuyến mà hệ thống sử dụng để lập lịch trình, chẳng hạn OpenStreetMap và
-các dịch vụ bản đồ hoặc định tuyến bên ngoài. Các nguồn này cung cấp vị trí địa
-lý, khoảng cách, tuyến đường và các thuộc tính liên quan đến địa điểm. Chất
-lượng của dữ liệu ảnh hưởng trực tiếp đến việc ước lượng thời gian di chuyển và
-kiểm tra tính khả thi của lịch trình.
-
-Trong phạm vi hiện tại, OpenStreetMap được sử dụng làm nguồn dữ liệu có thể tải
-và lưu trữ nội bộ, trong khi các dịch vụ bên ngoài có thể bổ sung những trường
-thông tin cần thiết. Dữ liệu điểm đến và dữ liệu về sở thích, ràng buộc của
-người dùng là hai nhóm dữ liệu cốt lõi mà hệ thống phải kết hợp.
-
-\subsubsection{Cơ sở cung cấp thông tin địa điểm}
-\label{subsubsec:stakeholder-co-so-dia-diem}
-
-Đây là các đơn vị quản lý hoặc vận hành điểm tham quan, bảo tàng, khu vui chơi,
-khu du lịch và những địa điểm khác có thông tin được sử dụng trong hệ thống.
-Các đơn vị này cung cấp hoặc là nguồn tham chiếu cho các thuộc tính quan trọng,
-bao gồm:
-
-\begin{itemize}
-    \item vị trí của địa điểm;
-    \item giờ mở cửa và đóng cửa;
-    \item thời lượng tham quan dự kiến;
-    \item giá vé và các chi phí liên quan;
-    \item sức chứa;
-    \item quy định hoặc điều kiện tham gia.
-\end{itemize}
-
-Những thông tin trên tác động trực tiếp đến quá trình kiểm tra tính khả thi của
-lịch trình. Vì vậy, hệ thống cần ghi nhận nguồn, thời điểm cập nhật và mức độ
-tin cậy của từng trường dữ liệu thay vì mặc định mọi thông tin đều chính xác và
-còn hiệu lực.
+Nhóm này gồm các dịch vụ bản đồ, định tuyến và các đơn vị quản lý điểm tham
+quan, bảo tàng, khu vui chơi. Hệ thống dùng OpenStreetMap làm nguồn dữ liệu được
+tải và lưu nội bộ, các dịch vụ bên ngoài có thể bổ sung những trường còn thiếu.
+Dữ liệu cần dùng gồm vị trí, khoảng cách, tuyến đường, giờ mở cửa, thời lượng
+tham quan, giá vé, sức chứa và điều kiện tham gia. Các thông tin này quyết định
+kết quả kiểm tra tính khả thi, nên hệ thống cần ghi lại nguồn, thời điểm cập
+nhật và mức độ tin cậy của từng trường.
 
 % Chuyên gia du lịch chỉ tham gia kế hoạch đánh giá tại
 % Mục~\ref{sec:danh-gia-chuyen-gia}, không phải vai trò sử dụng sản phẩm.
@@ -214,21 +158,17 @@ còn hiệu lực.
 \subsubsection{Quản trị viên kinh doanh (Business Admin)}
 \label{subsubsec:stakeholder-quan-tri-vien}
 
-Business Admin quản lý dữ liệu dùng chung của nền tảng. Business Admin rà soát
-và cập nhật dữ liệu địa điểm, duyệt đề xuất địa điểm mới và gỡ chuyến đi tham
-khảo vi phạm. Lợi ích của vai trò này là dữ liệu địa điểm nhất quán và truy
-được nguồn.
+Business Admin quản lý dữ liệu dùng chung của nền tảng: rà soát và cập nhật dữ
+liệu địa điểm, duyệt đề xuất địa điểm mới và gỡ chuyến đi tham khảo vi phạm.
 
 \subsubsection{Quản trị viên hệ thống (System Admin)}
 \label{subsubsec:stakeholder-quan-tri-he-thong}
 
-System Admin vận hành nền tảng. System Admin theo dõi lỗi và trace của ứng
-dụng, log và số đo (metrics) của các thành phần phía máy chủ, cấp và thu hồi
-vai trò quản trị cho tài khoản khác, khóa và mở khóa tài khoản. Vai trò này
-không sửa dữ liệu nghiệp vụ. Tài khoản System Admin đầu tiên được tạo sẵn khi
-khởi tạo hệ thống. Lợi ích của vai trò này là phát hiện sự cố sớm, tìm được
-thành phần gây lỗi, và quyền quản trị được giao có kiểm soát với mỗi lần thay
-đổi đều được ghi lại.
+System Admin vận hành nền tảng: theo dõi lỗi và trace của ứng dụng, log và số đo
+(metrics) của các thành phần phía máy chủ, cấp và thu hồi vai trò quản trị, khóa
+và mở khóa tài khoản. Vai trò này không sửa dữ liệu nghiệp vụ. Tài khoản System
+Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống, và mỗi thay đổi quyền quản
+trị đều được ghi lại.
 
 \subsection{Yêu cầu chức năng}
 \label{subsec:yeu-cau-chuc-nang}
@@ -238,18 +178,19 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
 \begin{table}[H]
   \centering
   \small
-  \renewcommand{\arraystretch}{1.2}
+  \renewcommand{\arraystretch}{1.1}
   \caption{Tóm tắt các nhóm yêu cầu chức năng}
   \label{tab:fr-tom-tat}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|P{2.9cm}|}
+  \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+  \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|P{2.7cm}|}
     \hline
     \textbf{Nhóm} & \textbf{Nội dung chính} & \textbf{Mã} \\
     \hline
-    Khách (Guest) & Đăng ký, đăng nhập bằng email hoặc Google, khôi phục mật khẩu. Người có tài khoản đang bị khóa không đăng nhập được. & FR-01--FR-05 \\
+    Khách (Guest) & Đăng ký, đăng nhập bằng email hoặc Google, khôi phục mật khẩu. Tài khoản bị khóa không đăng nhập được. & FR-01--FR-05 \\
     \hline
-    Khách du lịch & Hồ sơ, bạn bè, chuyến đi, lời mời, hội thoại và bình chọn, khai báo yêu cầu, địa điểm, phương án lịch trình, theo dõi và chuyến đi tham khảo. & FR-06--FR-54 \\
+    Khách du lịch & Hồ sơ, bạn bè, chuyến đi, lời mời, hội thoại, bình chọn, khai báo yêu cầu, địa điểm, phương án lịch trình, theo dõi và chuyến đi tham khảo. & FR-06--FR-54 \\
     \hline
-    Trưởng nhóm và Phó nhóm & Quản lý chuyến đi và thành viên, mời và loại thành viên, chốt và điều chỉnh lịch trình, cùng một số quyền đăng và gỡ chuyến đi tham khảo. & FR-55--FR-68 \\
+    Trưởng nhóm và Phó nhóm & Quản lý chuyến đi, mời và loại thành viên, chốt và điều chỉnh lịch trình, một số quyền đăng và gỡ chuyến đi tham khảo. & FR-55--FR-68 \\
     \hline
     Chi tiêu nhóm & Chia khoản chi, ảnh hóa đơn, sổ chi tiêu, quỹ nhóm, tính khoản nợ và chuyển khoản bằng VietQR. & FR-69--FR-80 \\
     \hline
@@ -257,7 +198,7 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
     \hline
     Quản trị viên hệ thống & Theo dõi lỗi, log và số đo, cấp và thu hồi vai trò quản trị, khóa và mở khóa tài khoản. & FR-86--FR-88 \\
     \hline
-  \end{tabularx}
+  \end{tabularx}}
 \end{table}
 \FloatBarrier
 
@@ -272,8 +213,10 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
 \LTchunksize=100\relax
-\newcommand{\nfrGroupRule}{\hline}
-\begin{xltabular}{\linewidth}{|P{1.55cm}|>{\raggedright\arraybackslash}X|P{2.3cm}|P{1.65cm}|}
+\setlength{\LTleft}{-10mm}% nới đều mỗi bên 10mm
+\setlength{\LTright}{-10mm plus 1fil}
+\newcommand{\nfrGroupRule}{\noalign{\moveleft10mm\vbox{\hrule width\dimexpr\linewidth+20mm\relax height\arrayrulewidth}\nobreak}}
+\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{1.55cm}|>{\raggedright\arraybackslash}X|P{2.3cm}|P{1.65cm}|}
   \caption{Yêu cầu phi chức năng và mức ưu tiên}
   \label{tab:yeu-cau-phi-chuc-nang} \\
   \hline
@@ -287,63 +230,63 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
   \endhead
   \hline
   \endfoot
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính bí mật (Confidentiality)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính bí mật (Confidentiality)}} \\*
   \nfrGroupRule
-  NFR-01 & Dữ liệu chuyến đi và thông tin cá nhân phải được mã hóa khi truyền giữa ứng dụng và máy chủ. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-02 & Mật khẩu chỉ được lưu dưới dạng băm. Các trường thông tin cá nhân nhạy cảm phải được mã hóa khi lưu trữ. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-03 & Chỉ thành viên được truy cập và thao tác trên chuyến đi, nhóm và hội thoại của chuyến đi đó, trong phạm vi quyền được cấp. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-04 & Thông tin cá nhân được đánh dấu riêng tư chỉ hiển thị cho chính chủ. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-05 & Chỉ người còn khoản góp hoặc khoản nợ phải trả cho một thành viên mới xem được số tài khoản ngân hàng của thành viên đó. Ảnh hóa đơn chỉ hiển thị cho thành viên chuyến đi. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-06 & Hệ thống phải chặn tài khoản không có vai trò System Admin truy cập bảng giám sát, thay đổi quyền quản trị hoặc thay đổi trạng thái khóa tài khoản. & Cao & Cao \\
+  NFR-01 & Dữ liệu chuyến đi và thông tin cá nhân phải được mã hóa khi truyền giữa ứng dụng và máy chủ. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính toàn vẹn (Integrity)}} \\*
-  \nfrGroupRule
-  NFR-07 & Hệ thống phải giới hạn quyền điều phối của Phó nhóm trong chuyến đi được phân công và từ chối yêu cầu loại Trưởng nhóm hoặc Phó nhóm khác do Phó nhóm gửi. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-08 & Hệ thống phải từ chối yêu cầu chốt lịch, áp dụng điều chỉnh, kết thúc chuyến đi hoặc thay đổi vai trò trong nhóm nếu người yêu cầu không phải Trưởng nhóm của chuyến đi. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-09 & Hệ thống phải kiểm tra quyền khi chỉnh sửa thông tin nhóm hoặc mời thành viên và từ chối mọi yêu cầu không đủ quyền. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-10 & Yêu cầu lưu trữ chuyến đi từ người không phải Trưởng nhóm phải bị từ chối và trạng thái chuyến đi phải được giữ nguyên. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-11 & Phương án đã giữ không được sửa hay ghi đè. Việc xóa phương án phải tuân theo quyền quy định ở FR-48. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-12 & Yêu cầu lập lịch mới không được làm thay đổi lịch trình đang có hiệu lực, kể cả khi gặp lỗi hoặc hết thời gian xử lý. Lịch trình của chuyến đi đã kết thúc chỉ được xem. & Trung bình & Cao \\*
-  \nfrGroupRule
-  NFR-13 & Hệ thống phải chặn tài khoản không có vai trò Business Admin truy cập các chức năng quản trị dữ liệu địa điểm và kiểm duyệt chuyến đi tham khảo. & Cao & Cao \\
+  NFR-02 & Mật khẩu chỉ được lưu dưới dạng băm. Các trường thông tin cá nhân nhạy cảm phải được mã hóa khi lưu trữ. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Hiệu năng (Performance efficiency) -- Hành vi thời gian (Time behaviour)}} \\*
-  \nfrGroupRule
-  NFR-14 & Thời gian từ khi người dùng thao tác đến khi giao diện báo đã nhận thao tác có trung vị (p50) $\leq$ 1 giây. & Trung bình & Trung bình \\
+  NFR-03 & Chỉ thành viên được truy cập và thao tác trên chuyến đi, nhóm và hội thoại của chuyến đi đó, trong phạm vi quyền được cấp. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính tự mô tả (Self-descriptiveness)}} \\*
+  NFR-04 & Thông tin cá nhân được đánh dấu riêng tư chỉ hiển thị cho chủ tài khoản. & Cao & Cao \\
+  \hline
+  NFR-05 & Ngoài chủ tài khoản, chỉ người còn khoản góp hoặc khoản nợ phải trả cho một thành viên mới xem được số tài khoản ngân hàng của thành viên đó. Ảnh hóa đơn chỉ hiển thị cho thành viên chuyến đi. & Cao & Cao \\
+  \hline
+  NFR-06 & Chỉ tài khoản System Admin được truy cập bảng giám sát, thay đổi quyền quản trị và khóa hoặc mở khóa tài khoản. & Cao & Cao \\
+  \hline
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính toàn vẹn (Integrity)}} \\*
   \nfrGroupRule
-  NFR-15 & Với yêu cầu xử lý quá 10 giây, giao diện hiển thị giai đoạn hiện tại cho đến khi xử lý kết thúc. & Trung bình & Trung bình \\*
+  NFR-07 & Phó nhóm chỉ có quyền điều phối trong chuyến đi được phân công và không loại được Trưởng nhóm hay Phó nhóm khác. & Cao & Cao \\
+  \hline
+  NFR-08 & Chỉ Trưởng nhóm được chốt lịch, áp dụng điều chỉnh, kết thúc chuyến đi và thay đổi vai trò của thành viên, trừ trường hợp Phó nhóm chuyển vai trò của mình cho một thành viên thường (FR-62). & Cao & Cao \\
+  \hline
+  NFR-09 & Yêu cầu sửa thông tin nhóm hoặc mời thành viên từ người không đủ quyền phải bị từ chối. & Cao & Cao \\
+  \hline
+  NFR-10 & Yêu cầu lưu trữ chuyến đi từ người không phải Trưởng nhóm phải bị từ chối và trạng thái chuyến đi phải được giữ nguyên. & Cao & Cao \\
+  \hline
+  NFR-11 & Phương án đã giữ không được sửa hay ghi đè. Việc xóa phương án phải tuân theo quyền quy định ở FR-48. & Cao & Cao \\
+  \hline
+  NFR-12 & Yêu cầu lập lịch mới không được làm thay đổi lịch trình đang có hiệu lực, kể cả khi gặp lỗi hoặc hết thời gian xử lý. Lịch trình của chuyến đi đã kết thúc chỉ được xem. & Trung bình & Cao \\
+  \hline
+  NFR-13 & Chỉ tài khoản Business Admin được dùng chức năng quản trị dữ liệu địa điểm và kiểm duyệt chuyến đi tham khảo. & Cao & Cao \\
+  \hline
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Hiệu năng (Performance efficiency) -- Hành vi thời gian (Time behaviour)}} \\*
   \nfrGroupRule
-  NFR-16 & Người dùng phải xem được nguồn và thời điểm cập nhật của từng trường thông tin địa điểm. & Cao & Cao \\*
+  NFR-14 & Trung vị (p50) thời gian từ lúc người dùng thao tác đến lúc giao diện báo đã nhận không quá 1 giây. & Trung bình & Trung bình \\
+  \hline
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính tự mô tả (Self-descriptiveness)}} \\*
   \nfrGroupRule
+  NFR-15 & Với yêu cầu xử lý lâu hơn 10 giây, giao diện cho biết đang xử lý đến giai đoạn nào cho đến khi xử lý kết thúc. & Trung bình & Trung bình \\
+  \hline
+  NFR-16 & Người dùng phải xem được nguồn và thời điểm cập nhật của từng trường thông tin địa điểm. & Cao & Cao \\
+  \hline
   NFR-17 & Giao diện phải ghi rõ địa điểm chưa xác minh và trường không có dữ liệu. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Khả năng vận hành (Operability)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Khả năng vận hành (Operability)}} \\*
   \nfrGroupRule
-  NFR-18 & Người dùng có thể hủy yêu cầu đang xử lý. Yêu cầu đã hủy phải dừng và không được công bố kết quả. & Trung bình & Trung bình \\*
-  \nfrGroupRule
+  NFR-18 & Người dùng có thể hủy yêu cầu đang xử lý. Yêu cầu đã hủy phải dừng và không được công bố kết quả. & Trung bình & Trung bình \\
+  \hline
   NFR-19 & Trên màn hình nhỏ, các nút và vùng chạm phải đủ lớn và bố trí cách nhau để người dùng chạm đúng mà không cần phóng to giao diện. & Trung bình & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính bao trùm (Inclusivity)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính bao trùm (Inclusivity)}} \\*
   \nfrGroupRule
   NFR-20 & Mọi trạng thái quan trọng phải có nhãn chữ hoặc biểu tượng để nhận biết. & Cao & Thấp \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Tính linh hoạt (Flexibility) -- Khả năng thích ứng (Adaptability)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Tính linh hoạt (Flexibility) -- Khả năng thích ứng (Adaptability)}} \\*
   \nfrGroupRule
   NFR-21 & Ứng dụng web phải hiển thị đầy đủ nội dung và cho phép thao tác trên trình duyệt điện thoại. & Trung bình & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Phù hợp chức năng (Functional suitability) -- Tính đúng đắn chức năng (Functional correctness)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Phù hợp chức năng (Functional suitability) -- Tính đúng đắn chức năng (Functional correctness)}} \\*
   \nfrGroupRule
   NFR-22 & Tổng các phần chia phải bằng số tiền khoản chi đến từng đồng. Tổng số dư ròng của nhóm phải bằng không và mỗi khoản góp quỹ chỉ được tính một lần. Khoản chi của chuyến đi đã lưu trữ phải ở chế độ chỉ đọc. & Cao & Cao \\
   \hline
