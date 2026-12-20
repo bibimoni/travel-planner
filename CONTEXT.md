@@ -68,7 +68,7 @@ What a user lastingly likes and dislikes, set after registering and editable in 
 Everything one gợi ý phương án is solved with: days, dates, budget, number of phương án, required and preferred places, and each member's tình trạng and sở thích, each with where it came from. The sender confirms or edits them before solving unless they turned confirmation off.
 
 **Bình chọn** (poll)
-A question put to the members of a hội thoại on any topic. It is advisory: the Trưởng nhóm decides. Only its creator closes it; the system closes it at the set time, or when the creator leaves or is removed.
+A question put to the members of a hội thoại on any topic. It is advisory: the Trưởng nhóm decides. Once created it cannot be edited; members can only add options. Only its creator closes it; the system closes it at the set time, or when the creator leaves or is removed.
 
 **Tham chiếu** (reference)
 A mention inside a message of a person (`@`), a phương án (`!`) or a place (`#`).
