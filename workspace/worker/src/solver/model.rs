@@ -77,7 +77,9 @@ pub struct RawMode {
     #[serde(default)]
     pub fatigue_per_min: f64,
 }
-fn flat_kind() -> String { "flat".into() }
+fn flat_kind() -> String {
+    "flat".into()
+}
 
 #[derive(Deserialize, Clone)]
 pub struct RawTravel {
@@ -97,10 +99,16 @@ fn flatten_matrix(v: Option<serde_json::Value>, mode: &str) -> HashMap<String, f
     if let Some(m) = v {
         if let Some(top) = m.as_object() {
             let nested = top.values().next().map(|v| v.is_object()).unwrap_or(false);
-            let src = if nested { top.get(mode).and_then(|v| v.as_object()) } else { Some(top) };
+            let src = if nested {
+                top.get(mode).and_then(|v| v.as_object())
+            } else {
+                Some(top)
+            };
             if let Some(flat) = src {
                 for (k, v) in flat {
-                    if let Some(x) = v.as_f64() { out.insert(k.clone(), x); }
+                    if let Some(x) = v.as_f64() {
+                        out.insert(k.clone(), x);
+                    }
                 }
             }
         }
@@ -138,16 +146,20 @@ pub struct RawPlace {
     #[serde(default)]
     pub category: String,
 }
-fn per_person_kind() -> String { "per_person".into() }
-fn inf_cap() -> f64 { f64::INFINITY }
+fn per_person_kind() -> String {
+    "per_person".into()
+}
+fn inf_cap() -> f64 {
+    f64::INFINITY
+}
 
 #[derive(Clone)]
 pub struct Instance {
     pub iid: String,
-    pub places: Vec<RawPlace>,      // index = internal idx
+    pub places: Vec<RawPlace>, // index = internal idx
     pub place_index: HashMap<String, usize>,
     pub members: Vec<RawMember>,
-    pub normalizers: Vec<f64>,      // member-order
+    pub normalizers: Vec<f64>,           // member-order
     pub fatigue_limit: Vec<Option<f64>>, // member-order
     pub max_leg_minutes: Option<f64>,
     pub config: RawConfig,
@@ -159,7 +171,7 @@ pub struct Instance {
     pub end_base_fixed: Option<usize>,
     /// 0-based day idx -> base idx, derived from config.night_pins at load.
     pub night_pin_idx: HashMap<usize, usize>,
-    pub lodging: Vec<f64>,          // base idx -> cost/night
+    pub lodging: Vec<f64>, // base idx -> cost/night
     pub base_cache: std::cell::RefCell<HashMap<(usize, usize), f64>>,
 }
 
@@ -171,14 +183,19 @@ impl Instance {
 
     /// The worker's entry point: the instance travels in a Redis job, not in a file.
     pub fn load_json(text: &str) -> Result<Instance, String> {
-        let raw: RawInstance = serde_json::from_str(text).map_err(|e| format!("parse instance: {e}"))?;
+        let raw: RawInstance =
+            serde_json::from_str(text).map_err(|e| format!("parse instance: {e}"))?;
         raw.validate()
     }
 
-    pub fn n_members(&self) -> usize { self.members.len() }
+    pub fn n_members(&self) -> usize {
+        self.members.len()
+    }
 
     pub fn poi_indices(&self) -> Vec<usize> {
-        (0..self.places.len()).filter(|&i| self.places[i].kind == "poi").collect()
+        (0..self.places.len())
+            .filter(|&i| self.places[i].kind == "poi")
+            .collect()
     }
 
     pub fn haversine_km(&self, i: usize, j: usize) -> f64 {
@@ -194,7 +211,7 @@ impl Instance {
         let key = format!("{}|{}", self.places[i].id, self.places[j].id);
         if let Some(ov) = self.matrix.get(&key) {
             if let Some(km) = self.matrix_km.get(&key) {
-                return *km;  // real road km — immune to speed overrides
+                return *km; // real road km — immune to speed overrides
             }
             return ov * self.mode.speed_kmh / 60.0;
         }
@@ -256,7 +273,11 @@ impl Instance {
     }
 
     pub fn arc_cost(&self, i: usize, j: usize) -> f64 {
-        let mult = if self.mode.cost_kind == "flat" { 1.0 } else { self.n_members() as f64 };
+        let mult = if self.mode.cost_kind == "flat" {
+            1.0
+        } else {
+            self.n_members() as f64
+        };
         self.mode.cost_per_km * self.dist_km(i, j) * mult
     }
 
@@ -320,12 +341,17 @@ impl RawInstance {
             .collect();
         let mut night_pin_idx: HashMap<usize, usize> = HashMap::new();
         for (d, b) in self.config.night_pins.iter() {
-            let di: usize = d.parse()
+            let di: usize = d
+                .parse()
                 .map_err(|_| format!("night_pins key {d:?} is not a day number"))?;
             if di < 1 || di > self.config.days {
-                return Err(format!("night_pins day {di} out of range 1..={}", self.config.days));
+                return Err(format!(
+                    "night_pins day {di} out of range 1..={}",
+                    self.config.days
+                ));
             }
-            let bi = *place_index.get(b)
+            let bi = *place_index
+                .get(b)
                 .ok_or_else(|| format!("night_pins day {di}: {b} is not a place"))?;
             if self.places[bi].kind != "base" {
                 return Err(format!("night_pins day {di}: {b} is not a base"));

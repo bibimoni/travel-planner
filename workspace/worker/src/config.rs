@@ -55,7 +55,9 @@ pub struct Solver {
 #[serde(rename_all = "lowercase")]
 pub enum Method {
     Greedy,
+    Local,
     Alns,
+    Exact,
 }
 
 impl Default for Config {
@@ -120,7 +122,9 @@ impl Config {
             return Err("worker.concurrency must be positive".into());
         }
         if self.queue.visibility_timeout_s == 0 || self.queue.max_attempts == 0 {
-            return Err("queue.visibility_timeout_s and queue.max_attempts must be positive".into());
+            return Err(
+                "queue.visibility_timeout_s and queue.max_attempts must be positive".into(),
+            );
         }
         if self.solver.k == 0 {
             return Err("solver.k must be positive".into());
@@ -131,7 +135,10 @@ impl Config {
             return Err("solver.min_diversity must be between 0 and 1".into());
         }
         if self.solver.diversity_max_attempts == 0 || self.solver.diversity_top_jitter == 0 {
-            return Err("solver.diversity_max_attempts and solver.diversity_top_jitter must be positive".into());
+            return Err(
+                "solver.diversity_max_attempts and solver.diversity_top_jitter must be positive"
+                    .into(),
+            );
         }
         if self.solver.time_limit_s <= 0.0 || self.solver.max_days == 0 {
             return Err("solver.time_limit_s and solver.max_days must be positive".into());
@@ -169,9 +176,19 @@ mod tests {
     fn diversity_settings_are_bounded() {
         let mut config = Config::default();
         config.solver.min_diversity = 1.1;
-        assert!(config.validate().unwrap_err().contains("solver.min_diversity"));
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("solver.min_diversity")
+        );
         config.solver.min_diversity = 0.5;
         config.solver.diversity_max_attempts = 0;
-        assert!(config.validate().unwrap_err().contains("solver.diversity_max_attempts"));
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("solver.diversity_max_attempts")
+        );
     }
 }

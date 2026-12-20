@@ -6,6 +6,11 @@ environment: development # console logs, gin debug, CORS open, Swagger UI at /sw
 log:
   level: info
 
+observability:
+  enabled: true
+  otlp_endpoint: http://alloy:4317
+  sample_ratio: 1.0
+
 server:
   host: 0.0.0.0
   port: 8080
@@ -200,6 +205,7 @@ plans:
 
 # Pre-computed tags and vectors; no embedding or interpretation runs in a suggestion request.
 embedding:
+  worker_enabled: true
   base_url: http://embedding:11434/v1
   model: bge-m3 # Ollama's package of the pre-trained BAAI/bge-m3 model
   dimensions: 1024          # must match migration 000011's vector(1024) columns

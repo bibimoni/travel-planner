@@ -37,3 +37,4 @@ review
 
 # Rendered by workspace/tools/harness.sh from config/openshell/policy.yaml
 workspace/.openshell/
+workspace/benchmarks/backend/results/*

@@ -1,0 +1,67 @@
+// Alloy for the backend benchmark: OTLP traces -> Tempo + span metrics -> Prometheus.
+// Nginx, the API and Rust worker send OTLP to this receiver; the core runs in k3d.
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.batch.default.input]
+  }
+}
+
+otelcol.processor.batch "default" {
+  timeout = "1s"
+  send_batch_size = 512
+  output {
+    traces = [
+      otelcol.connector.spanmetrics.default.input,
+      otelcol.exporter.otlp.tempo.input,
+    ]
+  }
+}
+
+otelcol.connector.spanmetrics "default" {
+  dimension {
+    name    = "bench.scenario"
+    default = "none"
+  }
+  dimension {
+    name    = "db.system"
+    default = "none"
+  }
+  metrics_flush_interval = "2s"
+  histogram {
+    explicit {
+      buckets = [
+        "1ms", "2ms", "5ms", "10ms", "25ms", "50ms", "100ms", "250ms",
+        "500ms", "800ms", "1s", "1.5s", "2s", "3s", "5s", "8s", "9s",
+        "10s", "11s", "12s", "13s", "14s", "15s", "20s", "30s", "45s", "60s",
+      ]
+    }
+  }
+  output {
+    metrics = [otelcol.exporter.prometheus.default.input]
+  }
+}
+
+otelcol.exporter.prometheus "default" {
+  forward_to = [prometheus.remote_write.default.receiver]
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
