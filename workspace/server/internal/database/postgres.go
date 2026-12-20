@@ -45,6 +45,7 @@ func NewPostgres(ctx context.Context, url string, slowQueryThreshold time.Durati
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("ping postgres: %w", err)
 	}
+	InstallTracing(db)
 	return db, nil
 }
 

@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
@@ -60,6 +61,15 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	shutdownTracing, err := initTracing(ctx, cfg.Observability)
+	if err != nil {
+		return fmt.Errorf("init tracing: %w", err)
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = shutdownTracing(shutdownCtx)
+	}()
 	db, err := database.NewPostgres(ctx, cfg.Database.URL, cfg.Database.SlowQueryThreshold, database.PoolConfig{
 		MaxOpenConns: cfg.Database.MaxOpenConns, MaxIdleConns: cfg.Database.MaxIdleConns,
 		ConnMaxLifetime: cfg.Database.ConnMaxLifetime,
@@ -89,7 +99,11 @@ func run() error {
 	go func() { workerDone <- application.Notifications.RunEmailWorker(workerCtx) }()
 	go func() { workerDone <- application.Sessions.RunCleanup(workerCtx) }()
 	go func() { workerDone <- application.Auth.RunPasswordResetWorker(workerCtx) }()
-	go func() { workerDone <- application.EmbeddingJobs.Run(workerCtx) }()
+	workersRunning := 3
+	if cfg.Embedding.WorkerEnabled {
+		go func() { workerDone <- application.EmbeddingJobs.Run(workerCtx) }()
+		workersRunning++
+	}
 	// Every api replica collects solver results; the loop logs its own failures and only
 	// ends with the process, so it never counts as a worker that stopped.
 	go func() { _ = application.PlanCollector.Run(workerCtx) }()
@@ -99,7 +113,6 @@ func run() error {
 		errc <- srv.ListenAndServe()
 	}()
 
-	workersRunning := 4
 	var runtimeErr error
 	select {
 	case err := <-errc:

@@ -713,18 +713,20 @@ HarmoTrek dùng dịch vụ do Sentry vận hành. Nhóm tắt bản ghi phiên 
     \item \textbf{Cảnh báo:} Nhóm có thể đặt quy tắc gửi thông báo, chẳng hạn khi xuất hiện issue mới.
 \end{itemize}
 
-\paragraph{Bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
+\paragraph{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)}
 \label{sec:gpcn-grafana}
 
 \subparagraph{Giới thiệu}
-Bộ Grafana gồm bốn thành phần mã nguồn mở để thu và hiển thị log và chỉ số đo (metrics):
+Bộ Grafana gồm năm thành phần mã nguồn mở để thu và hiển thị log, chỉ số đo (metrics)
+và trace phân tán:
 \begin{itemize}
-    \item \textbf{Alloy} thu log và chỉ số đo.
+    \item \textbf{Alloy} thu log, chỉ số đo và span OpenTelemetry.
     \item \textbf{Loki} lưu log và cho phép truy vấn theo nhãn.
+    \item \textbf{Tempo} lưu và truy vấn các trace phân tán~\cite{tempo}.
     \item \textbf{Prometheus} lưu chỉ số đo theo chuỗi thời gian (time series).
-    \item \textbf{Grafana} hiển thị log, chỉ số đo và cảnh báo~\cite{grafana-readme}.
+    \item \textbf{Grafana} hiển thị log, chỉ số đo, trace và cảnh báo~\cite{grafana-readme}.
 \end{itemize}
-Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write}. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
+Alloy gửi log sang Loki, span sang Tempo và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write}. Alloy cũng tạo histogram độ trễ và bộ đếm request từ span. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
 
 \begin{table}[htbp]
     \centering
@@ -734,26 +736,48 @@ Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\c
     \label{tab:so-sanh-giam-sat}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Prometheus, Grafana)} \\
+        \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)} \\
         \hline
-        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh & \textbf{Giám sát chung}: chỉ số đo, log, trực quan hóa \\
+        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh & \textbf{Giám sát chung}: thu log, chỉ số đo và trace; trực quan hóa trên dashboard \\
         \hline
-        Đơn vị làm việc của nhà phát triển & \textbf{Issue}: gom các sự kiện giống nhau & \textbf{Dòng log}: tìm theo nhãn và truy vấn \\
+        Đơn vị làm việc của nhà phát triển & \textbf{Issue}: gom các sự kiện giống nhau & \textbf{Log và span}: tra theo nhãn và liên kết các bước của một request \\
         \hline
         Ngữ cảnh của lỗi & \textbf{Có sẵn}: stack trace, thẻ, breadcrumb & \textbf{Tự bổ sung}: nhóm phát triển ghi nội dung vào log \\
         \hline
         Cảnh báo & \textbf{Theo issue}: ví dụ khi có issue mới & \textbf{Theo quy tắc}: Grafana đánh giá quy tắc cảnh báo liên tục \\
         \hline
-        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust & \textbf{Bốn thành phần} do nhóm phát triển chạy và cấu hình: Alloy, Loki, Prometheus, Grafana \\
+        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust & \textbf{Năm thành phần} do nhóm phát triển chạy và cấu hình: Alloy, Loki, Tempo, Prometheus, Grafana \\
         \hline
-        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license} \\
+        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki, Tempo và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license,tempo-license} \\
         \hline
     \end{tabularx}
 \end{table}
 \FloatBarrier
 
 \subparagraph{Kết luận}
-HarmoTrek dùng Sentry để phát hiện và phân tích lỗi ứng dụng, còn bộ Grafana theo dõi hoạt động của các container, kể cả Synapse, PostgreSQL và Redis. System Admin mở Grafana qua \texttt{/grafana} (UC-10-0006). Cách triển khai này cần vận hành thêm bốn thành phần giám sát.
+HarmoTrek dùng Sentry để phát hiện và phân tích lỗi ứng dụng, còn bộ Grafana theo dõi hoạt động của các container, kể cả Synapse, PostgreSQL và Redis. System Admin mở Grafana qua \texttt{/grafana} (UC-10-0006). Cách triển khai này cần vận hành thêm năm thành phần giám sát.
+
+\subparagraph{Liên kết trace xuyên suốt một request}
+Nginx dùng module OpenTelemetry để tạo span gốc và truyền ngữ cảnh truy vết theo chuẩn
+W3C Trace Context qua header \texttt{traceparent}. Chuẩn này cho phép các thành phần liên kết
+ID của trace và vị trí span cha--con khi request đi qua một proxy hoặc dịch vụ khác, thay vì
+mỗi thành phần tạo một trace độc lập~\cite{w3c-trace-context}. Gin API tiếp tục trace,
+tạo server span cho route, ghi nhận các client span tới PostgreSQL và Redis, rồi chèn cùng
+ngữ cảnh vào job của bộ giải. Rust worker tạo span \texttt{worker.solve} dựa trên ngữ cảnh
+nhận được trong job. Do đó, một request gợi ý có thể được xem từ Nginx qua Gin API tới
+các thao tác dữ liệu và worker trong cùng một trace.
+
+Trong cấu hình triển khai, tên span của Nginx chỉ dùng phương thức HTTP để tránh đưa mã
+chuyến đi vào nhãn chuỗi chỉ số; thuộc tính HTTP vẫn giữ chi tiết request, và access log JSON
+có \texttt{trace\_id} cùng \texttt{span\_id} để liên kết với trace. Cấu hình benchmark dùng
+tên span gồm phương thức và URI để minh họa đường request, nên ảnh trace ở
+Phụ lục~\ref{app:grafana} hiển thị đường dẫn đầy đủ. Không dùng tên span benchmark làm dẫn
+chứng cho quy ước nhãn của cấu hình triển khai.
+
+Span của Nginx và Gin API bao gồm phần chờ các thành phần phía sau, không chỉ phần xử lý nội
+bộ của proxy hay API. \texttt{postgres.*} và \texttt{redis.*} là client span trong service API,
+không phải OTLP từ hai tiến trình cơ sở dữ liệu. Alloy chuyển span tới Tempo và chuyển chúng
+thành số đo độ trễ và số request trong Prometheus.
 
 \subparagraph{Nguồn dữ liệu giám sát}
 Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm log Docker, chỉ số đo của container qua cAdvisor và chỉ số đo của từng dịch vụ~\cite{alloy-components}. Alloy truy cập Docker daemon để thu dữ liệu container và chỉ nhận kết nối trong mạng nội bộ.
@@ -781,6 +805,12 @@ Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm 
         SeaweedFS & Chỉ số đo máy chủ lưu trữ & Thu qua cổng chỉ số đo~\cite{seaweedfs-metrics} \\
         \hline
         Nginx & Access log: đường dẫn, mã trạng thái, thời gian phản hồi & Qua log của container, như mọi container khác \\
+        \hline
+        Nginx (truy vết) & Span gốc và ngữ cảnh W3C Trace Context & OTLP từ module OpenTelemetry của Nginx \\
+        \hline
+        Gin API & Server span theo route và client span tới PostgreSQL hoặc Redis & OpenTelemetry SDK trong Gin API; ngữ cảnh được truyền tiếp vào job bộ giải \\
+        \hline
+        Rust worker & Span \texttt{worker.solve} & Job mang \texttt{traceparent}; worker xuất span bằng OTLP \\
         \hline
     \end{tabularx}
 \end{table}
@@ -867,7 +897,7 @@ Các thành phần trong kiến trúc hệ thống gồm:
     \item \textbf{Bộ điều phối và Harness (Pi):} Bộ điều phối chạy bằng Node.js trong sandbox OpenShell, nhận lần chạy từ Gin API và khởi chạy tiến trình Pi riêng cho từng lần chạy. Pi là Harness, điều khiển việc mô hình gọi tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}, Mục~\ref{sec:gpcn-dieu-phoi}). Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng; sự kiện được chuyển về Gin API rồi gửi tới trình duyệt qua SSE.
     \item \textbf{Synapse:} Synapse là Matrix homeserver chuyển tin nhắn chat giữa các thành viên (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Synapse lưu dữ liệu trong cơ sở dữ liệu PostgreSQL riêng (Homeserver DB). Gin API gọi Synapse qua Admin API của Synapse.
     \item \textbf{Kho dữ liệu (Data storage):} Nhóm này gồm PostgreSQL cho dữ liệu nghiệp vụ, Redis cho hàng đợi, pub/sub và bộ nhớ đệm, và SeaweedFS cho lưu trữ đối tượng theo S3 API (Mục~\ref{sec:gpcn-csdl} và Mục~\ref{sec:gpcn-luu-tru}).
-    \item \textbf{Bộ Grafana (Monitoring):} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Grafana truy vấn hai kho này để hiển thị dashboard và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
+    \item \textbf{Bộ Grafana (Monitoring):} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Các span OpenTelemetry từ Nginx, Gin API và Rust worker được chuyển tới Tempo. Alloy cũng sinh metric cho span vào Prometheus. Grafana truy vấn ba kho để hiển thị log, metric, trace và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
     \item \textbf{Dịch vụ bên ngoài:} Google cung cấp đăng nhập qua OpenID Connect (Mục~\ref{sec:gpcn-xac-thuc}), và OpenRouter là nhà cung cấp LLM của HarmoTrek (Mục~\ref{sec:gpcn-llm}). Bên cạnh đó, Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}).
 \end{itemize}
 

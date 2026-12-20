@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
@@ -200,6 +201,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	handler := router.New(
 		router.Middlewares{
+			Tracer:        otelgin.Middleware("harmotrek-api"),
+			ScenarioTag:   middleware.BenchmarkScenario(),
 			RequestLogger: middleware.RequestLogger(),
 			CORS: middleware.CORS(middleware.CORSPolicy{
 				AllowAnyOrigin: cfg.IsDevelopment(),

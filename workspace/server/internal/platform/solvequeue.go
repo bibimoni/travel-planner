@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -109,6 +111,9 @@ func (q *redisSolveQueue) keys() (results, processing, times string) {
 
 // Enqueue pushes one job, in the entry shape the worker's `queue.rs` decodes.
 func (q *redisSolveQueue) Enqueue(ctx context.Context, job service.SolverJob) error {
+	carrier := propagation.MapCarrier{}
+	otel.GetTextMapPropagator().Inject(ctx, carrier)
+	job.Traceparent = carrier.Get("traceparent")
 	entry, err := json.Marshal(service.SolverJobEntry{Job: job})
 	if err != nil {
 		return fmt.Errorf("encode solve job: %w", err)

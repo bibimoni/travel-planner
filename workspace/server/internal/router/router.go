@@ -13,6 +13,8 @@ import (
 type Docs gin.HandlerFunc
 
 type Middlewares struct {
+	Tracer        gin.HandlerFunc
+	ScenarioTag   gin.HandlerFunc
 	RequestLogger gin.HandlerFunc
 	CORS          gin.HandlerFunc
 	Authenticate  gin.HandlerFunc
@@ -42,7 +44,14 @@ type Controllers struct {
 
 func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Recovery(), mw.RequestLogger, mw.CORS)
+	r.Use(gin.Recovery())
+	if mw.Tracer != nil {
+		r.Use(mw.Tracer)
+	}
+	if mw.ScenarioTag != nil {
+		r.Use(mw.ScenarioTag)
+	}
+	r.Use(mw.RequestLogger, mw.CORS)
 
 	r.GET(common.PathHealth, c.Health.Check())
 	if docs != nil {

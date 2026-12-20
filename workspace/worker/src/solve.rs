@@ -10,6 +10,8 @@ use crate::contract::{
 };
 use crate::diversity;
 use crate::solver::eval::Eval;
+use crate::solver::exact;
+use crate::solver::localsearch;
 use crate::solver::model::{EPS, Instance};
 use crate::solver::search::{self, Searcher};
 
@@ -33,14 +35,25 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
     if requested == 0 {
         return Err("instance config.k_alternatives must be positive".into());
     }
-    let min_diversity = instance.config.min_diversity.unwrap_or(config.min_diversity);
+    if config.method == Method::Exact && requested > 1 {
+        return Err("exact supports k=1 only".into());
+    }
+    let min_diversity = instance
+        .config
+        .min_diversity
+        .unwrap_or(config.min_diversity);
     if !min_diversity.is_finite() || !(0.0..=1.0).contains(&min_diversity) {
         return Err("instance config.min_diversity must be between 0 and 1".into());
     }
 
     let mut plans = Vec::with_capacity(requested);
+    let mut exact_complete: Option<bool> = None;
     'alternatives: for alternative in 0..requested {
-        let attempts = if requested == 1 { 1 } else { config.diversity_max_attempts };
+        let attempts = if requested == 1 {
+            1
+        } else {
+            config.diversity_max_attempts
+        };
         for attempt in 0..attempts {
             let alternatives_left = requested - plans.len();
             let attempts_left = attempts - attempt;
@@ -61,15 +74,49 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             } else {
                 derive_seed(config.seed, alternative, attempt, config.method)
             };
-            let jitter = if alternative == 0 && attempt == 0 { 0 } else { config.diversity_top_jitter };
+            let jitter = if alternative == 0 && attempt == 0 {
+                0
+            } else {
+                config.diversity_top_jitter
+            };
             let (_, _, eval, timed_out) = match config.method {
                 Method::Greedy => {
-                    let (routes, bases, eval) = search::greedy_solve_with_jitter(&instance, seed, jitter);
+                    let (routes, bases, eval) =
+                        search::greedy_solve_with_jitter(&instance, seed, jitter);
                     (routes, bases, eval, false)
                 }
+                Method::Local => {
+                    localsearch::local_search_solve(&instance, seed, 200, jitter, Some(remaining))
+                }
                 Method::Alns => search::alns_solve_with_jitter(
-                    &instance, seed, None, Some(remaining), false, jitter,
+                    &instance,
+                    seed,
+                    None,
+                    Some(remaining),
+                    false,
+                    jitter,
                 ),
+                Method::Exact => {
+                    let (routes, bases, eval, stats) =
+                        exact::exact_solve(&instance, Some(remaining), None);
+                    exact_complete = Some(stats.complete);
+                    match (routes, bases, eval) {
+                        (Some(routes), Some(bases), Some(eval)) => {
+                            (routes, bases, eval, !stats.complete)
+                        }
+                        _ => {
+                            return Ok(Output::no_feasible_plan(
+                                "the exact solver found no feasible plan",
+                                Metadata {
+                                    method: format!("{}-rust", method_name(config.method)),
+                                    seed: config.seed,
+                                    wall_time_s: started.elapsed().as_secs_f64(),
+                                    complete: Some(stats.complete),
+                                },
+                            ));
+                        }
+                    }
+                }
             };
             if timed_out && !eval.feasible {
                 if plans.is_empty() {
@@ -86,6 +133,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                         method: format!("{}-rust", method_name(config.method)),
                         seed: config.seed,
                         wall_time_s: started.elapsed().as_secs_f64(),
+                        complete: None,
                     };
                     let mut output = Output::no_feasible_plan(
                         "the solver found no plan meeting every constraint of the nhóm's preferences",
@@ -131,6 +179,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             method: format!("{}-rust", method_name(config.method)),
             seed: config.seed,
             wall_time_s: started.elapsed().as_secs_f64(),
+            complete: exact_complete,
         },
     })
 }
@@ -269,15 +318,19 @@ fn max_leg_relaxation(instance: &Instance, seed: u64) -> Option<i64> {
     if !eval.feasible {
         return None;
     }
-    let longest = eval.days.iter().enumerate().fold(0.0_f64, |longest, (index, day)| {
-        let mut previous = relaxed.config.day_start_abs[index];
-        let mut day_longest = longest;
-        for visit in &day.visits {
-            day_longest = day_longest.max(visit.arrive - previous);
-            previous = visit.depart;
-        }
-        day_longest.max(day.arrive_end - previous)
-    });
+    let longest = eval
+        .days
+        .iter()
+        .enumerate()
+        .fold(0.0_f64, |longest, (index, day)| {
+            let mut previous = relaxed.config.day_start_abs[index];
+            let mut day_longest = longest;
+            for visit in &day.visits {
+                day_longest = day_longest.max(visit.arrive - previous);
+                previous = visit.depart;
+            }
+            day_longest.max(day.arrive_end - previous)
+        });
     Some(longest.ceil() as i64)
 }
 
@@ -304,7 +357,9 @@ fn must_visit_relaxation(instance: &Instance, seed: u64) -> Option<String> {
 fn method_name(method: Method) -> &'static str {
     match method {
         Method::Greedy => "greedy",
+        Method::Local => "local",
         Method::Alns => "alns",
+        Method::Exact => "exact",
     }
 }
 

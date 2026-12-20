@@ -10,6 +10,7 @@ pub mod diversity;
 pub mod queue;
 pub mod solve;
 pub mod solver;
+pub mod telemetry;
 pub mod worker;
 
 /// Result list Gin API pops from; jobs use `queue.name` from the config.

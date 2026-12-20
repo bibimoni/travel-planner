@@ -21,7 +21,7 @@ services:
   # ───────────────────────────── edge ─────────────────────────────
   nginx:
     <<: *restart
-    image: nginx:1.30.9-alpine
+    image: nginx:1.30.9-alpine-otel
     ports:
       - "80:80"
     networks:
@@ -71,6 +71,9 @@ services:
       - ./config/worker:/config/worker:ro
     environment:
       APP_ENVIRONMENT: ${APP_ENVIRONMENT:-production}
+      HARMOTREK_OBSERVABILITY__ENABLED: "${OTEL_ENABLED:-true}"
+      HARMOTREK_OBSERVABILITY__OTLP_ENDPOINT: ${HARMOTREK_OBSERVABILITY__OTLP_ENDPOINT:-http://alloy:4317}
+      HARMOTREK_OBSERVABILITY__SAMPLE_RATIO: "${OTEL_SAMPLE_RATIO:-1.0}"
       # Runtime login: harmotrek_rw rights only (no DDL). See config/postgres/initdb.
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
@@ -121,6 +124,7 @@ services:
       # RUST_LOG tunes the log level; the redis URL is the fallback in config.yaml.
       RUST_LOG: ${RUST_LOG:-info}
       RUST_WORKER_REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_WORKER_EXPORTER_OTLP_ENDPOINT:-http://alloy:4318}
     deploy:
       replicas: 2                   # worker count; each replica runs `worker.concurrency` takes
       resources:
@@ -438,7 +442,7 @@ services:
       - /:/rootfs:ro
       - /sys:/sys:ro
       - /var/lib/docker:/var/lib/docker:ro
-    depends_on: [loki, prometheus]
+    depends_on: [loki, prometheus, tempo]
 
   loki:
     <<: *restart
@@ -447,6 +451,16 @@ services:
     volumes:
       - ./config/loki:/config/loki:ro
       - loki-data:/loki
+
+  # Distributed traces, private to the Compose network. Alloy forwards OTLP here and
+  # converts the same spans to Prometheus metrics for the application dashboard.
+  tempo:
+    <<: *restart
+    image: grafana/tempo:2.9.0
+    command: ["-config.file=/config/tempo/tempo.yaml"]
+    volumes:
+      - ./config/tempo:/config/tempo:ro
+      - tempo-data:/var/tempo
 
   prometheus:
     <<: *restart
@@ -464,14 +478,14 @@ services:
     <<: *restart
     image: grafana/grafana:13.4.0
     ports:
-      - "127.0.0.1:3000:3000"         # local admin access; the public path is /grafana via Nginx
+      - "127.0.0.1:${GRAFANA_HTTP_PORT:-3000}:3000"  # loopback admin; /grafana stays behind Nginx
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
     volumes:
       - ./config/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
-    depends_on: [loki, prometheus]
+    depends_on: [loki, prometheus, tempo]
 
 networks:
   default:
@@ -487,6 +501,7 @@ volumes:
   seaweedfs-data:
   synapse-data:
   loki-data:
+  tempo-data:
   prometheus-data:
   grafana-data:
   alloy-data:

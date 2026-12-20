@@ -10,7 +10,7 @@
 //! (ticket 05's read side already assumes collection through the queue).
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use tokio::task::JoinSet;
 use tracing::{error, info, warn};
@@ -54,7 +54,10 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
     let Some(entry) = &leased.entry else {
         // Nothing can read this envelope, and it carries no attempt count to retry
         // against: dead-letter it verbatim instead of starving the queue.
-        warn!(raw = leased.raw.as_str(), "undecodable job envelope, dead-lettering");
+        warn!(
+            raw = leased.raw.as_str(),
+            "undecodable job envelope, dead-lettering"
+        );
         if let Err(error) = queue.release(leased, true).await {
             error!(%error, "dead-letter failed");
         }
@@ -65,7 +68,10 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
         // A result without a plan could not be routed back to anyone.
         warn!("job envelope has no plan_id, dead-lettering");
         let dead = Leased {
-            entry: Some(Entry { job: job.clone(), attempts: config.queue.max_attempts }),
+            entry: Some(Entry {
+                job: job.clone(),
+                attempts: config.queue.max_attempts,
+            }),
             raw: leased.raw.clone(),
         };
         if let Err(error) = queue.release(&dead, true).await {
@@ -75,6 +81,7 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
     }
 
     let started = Instant::now();
+    let wall_started = SystemTime::now();
     let output = match solve::solve(&job.instance, &config.solver) {
         Ok(mut output) => {
             output.plan_id = job.plan_id.clone();
@@ -84,7 +91,10 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
             // An instance the solver cannot even read will never succeed: dead-letter.
             warn!(%error, plan_id = job.plan_id, "job cannot be solved, dead-lettering");
             let dead = Leased {
-                entry: Some(Entry { job: job.clone(), attempts: config.queue.max_attempts }),
+                entry: Some(Entry {
+                    job: job.clone(),
+                    attempts: config.queue.max_attempts,
+                }),
                 raw: leased.raw.clone(),
             };
             if let Err(error) = queue.release(&dead, true).await {
@@ -93,6 +103,22 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
             return;
         }
     };
+    let status = match output.status {
+        crate::contract::OutputStatus::Feasible => "feasible",
+        crate::contract::OutputStatus::NoFeasiblePlan => "no_feasible_plan",
+    };
+    let _ = tokio::time::timeout(
+        Duration::from_millis(500),
+        crate::telemetry::emit_solve_span(
+            job,
+            wall_started,
+            SystemTime::now(),
+            status,
+            &output.metadata.method,
+            output.metadata.wall_time_s,
+        ),
+    )
+    .await;
     if let Err(error) = queue.publish(&output).await {
         error!(%error, plan_id = job.plan_id, "publish failed");
         if let Err(error) = queue.release(leased, true).await {
