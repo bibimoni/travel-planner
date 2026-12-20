@@ -3,11 +3,42 @@
 
 \subsection{Kết quả đạt được}
 
+Trong giai đoạn Đồ án chuyên ngành, nhóm đã đạt được các kết quả sau.
+
+\begin{itemize}
+    \item \textbf{Phân tích yêu cầu:} Nhóm xác định người dùng, yêu cầu chức năng, yêu cầu phi chức năng và yêu cầu dữ liệu của HarmoTrek, đồng thời đặc tả 84 use case thuộc 11 họ và mô hình hoá các quy trình tiêu biểu bằng sơ đồ hoạt động.
+    \item \textbf{Thiết kế hệ thống:} Nhóm đã thiết kế kiến trúc, sitemap, lược đồ lớp, cơ sở dữ liệu, API, giao diện, thành phần AI cùng mô hình ràng buộc và thuật toán lập lịch.
+    \item \textbf{Hiện thực Backend:} Backend hỗ trợ xác thực, hồ sơ và sở thích, bạn bè, thông báo, tạo chuyến đi, khai báo yêu cầu, yêu cầu hệ thống và gợi ý phương án lịch trình.
+    \item \textbf{Hiện thực Frontend:} Ứng dụng web có các màn hình cho luồng chính. Phần xác thực, tài khoản, bạn bè, thông báo và tạo chuyến đi đã gọi Backend, các màn hình còn lại dùng dữ liệu mô phỏng.
+    \item \textbf{Hiện thực hệ thống AI:} Bộ điều phối chạy mô hình ngôn ngữ qua Pi, gọi công cụ của Backend và gửi phản hồi theo thời gian thực, còn bộ giải lập lịch trình được hiện thực bằng Rust.
+    \item \textbf{Đánh giá Frontend:} Trên Desktop, các trang được đo đạt từ 92 điểm Performance trở lên theo Google Lighthouse.
+\end{itemize}
+
+\subsection{Hạn chế}
+
+Ở giai đoạn này, đồ án còn các hạn chế sau.
+
+\begin{itemize}
+    \item \textbf{Chức năng chưa hoàn thiện:} Sổ chi tiêu, các trang quản trị và một số chức năng nhóm chưa được hiện thực đầy đủ, nên nhiều màn hình vẫn dùng dữ liệu mô phỏng.
+    \item \textbf{Phạm vi dữ liệu:} Dữ liệu địa điểm ban đầu mới tập trung ở khu vực Hoàn Kiếm, Hà Nội, nên chưa phản ánh được các chuyến đi liên tỉnh. Ngoài ra, giờ hoạt động, phí và sức chứa hiện là dữ liệu tổng hợp.
+    \item \textbf{Kiểm thử và đánh giá:} Hệ thống chưa được kiểm thử đầy đủ, còn Backend và AI Agent chưa được đánh giá định lượng.
+    \item \textbf{Hiệu năng trên di động:} Điểm Performance ở cấu hình Mobile thấp hơn Desktop, chủ yếu do thời gian chặn luồng chính.
+\end{itemize}
+
 \subsection{Hướng phát triển}
 
-\newpage
-\section*{Kế hoạch thực hiện Đồ án tốt nghiệp}
-\addcontentsline{toc}{section}{Kế hoạch thực hiện Đồ án tốt nghiệp}
+Về lâu dài, HarmoTrek có thể được mở rộng thêm các chức năng sau.
+
+\begin{itemize}
+    \item \textbf{Ứng dụng di động:} Xây dựng ứng dụng di động, cho phép xem lịch trình và ghi chi tiêu khi không có mạng, đồng thời gửi thông báo đẩy trong lúc đi.
+    \item \textbf{Dữ liệu thời gian thực:} Kết nối nguồn thời tiết và giao thông để cảnh báo sớm và gợi ý điều chỉnh lịch trình khi điều kiện thực tế thay đổi.
+    \item \textbf{Đặt dịch vụ:} Liên kết với các nền tảng đặt vé, lưu trú và phương tiện để thành viên đặt chỗ ngay từ lịch trình đã chốt.
+    \item \textbf{Cá nhân hoá gợi ý:} Học từ các chuyến đi trước và phản hồi của người dùng để gợi ý địa điểm, lịch trình sát sở thích hơn.
+    \item \textbf{Mở rộng phạm vi:} Hỗ trợ chuyến đi liên tỉnh, nhiều phương tiện di chuyển và thêm ngôn ngữ cho du khách quốc tế.
+\end{itemize}
+
+\subsection{Kế hoạch thực hiện Đồ án tốt nghiệp}
+\label{sec:ke-hoach-datn}
 
 Trong giai đoạn Đồ án tốt nghiệp, nhóm dự kiến hoàn thiện các chức năng còn lại của hệ thống, cải thiện AI Agent và thực hiện kiểm thử.
 

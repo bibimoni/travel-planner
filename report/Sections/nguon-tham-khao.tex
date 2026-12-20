@@ -2,649 +2,118 @@
     \expandafter\newcommand\csname reportsource@#1\endcsname{#2}%
 }
 \newcommand{\ReportSourceText}[1]{\csname reportsource@#1\endcsname}
-\newcommand{\DeclareReportSourceTitle}[2]{%
-    \expandafter\newcommand\csname reportsourcetitle@#1\endcsname{#2}%
-}
-\newcommand{\DeclareReportSourceURL}[2]{%
-    \expandafter\newcommand\csname reportsourceurl@#1\endcsname{#2}%
-}
-\newcommand{\ReportSourceCite}[1]{%
-    \nocite{#1}\hyperlink{cite.#1}{[\textit{\csname reportsourcetitle@#1\endcsname}]}%
-    \footnote{Đường dẫn kiểm tra: \url{\csname reportsourceurl@#1\endcsname}}%
-}
-\newcommand{\ReportSourceCiteNoFootnote}[1]{%
-    \nocite{#1}\hyperlink{cite.#1}{[\textit{\csname reportsourcetitle@#1\endcsname}]}%
-}
-\newcommand{\ReportSourceTableCite}[1]{%
-    \nocite{#1}\hyperlink{cite.#1}{[\textit{\csname reportsourcetitle@#1\endcsname}]}%
-    \tablefootnote{Đường dẫn kiểm tra: \url{\csname reportsourceurl@#1\endcsname}}%
-}
 
-\DeclareReportSourceTitle{travel-planning-survey}{New Priceline research finds average traveler spends two full work days to plan and book trips}
-\DeclareReportSourceTitle{groupthink}{Groupthink (Irving Janis)}
-\DeclareReportSourceTitle{ai-itinerary-survey}{Adobe Analytics: Traffic to U.S. retail websites from generative AI sources jumps 1,200 percent}
-\DeclareReportSourceTitle{travelplanner}{TravelPlanner: A benchmark for real-world planning with language agents}
-\DeclareReportSourceTitle{personal-travel-solver}{Personal Travel Solver: A preference-driven LLM-solver system for travel planning}
-\DeclareReportSourceTitle{arrow-theorem}{Arrow's theorem}
-\DeclareReportSourceTitle{vietnam-tourism-2025}{Du lịch Việt Nam năm 2025: Dấu mốc bứt phá, khẳng định vị thế mới}
-\DeclareReportSourceTitle{openstreetmap}{OpenStreetMap}
-\DeclareReportSourceTitle{overpass}{Overpass API}
-\DeclareReportSourceTitle{nextjs-docs}{Next.js Docs}
-\DeclareReportSourceTitle{nextjs-layouts-pages}{Next.js: Layouts and Pages}
-\DeclareReportSourceTitle{nextjs-server-client}{Next.js: Server and Client Components}
-\DeclareReportSourceTitle{nextjs-route-handlers}{Next.js: Route Handlers}
-\DeclareReportSourceTitle{nextjs-typescript}{Next.js: TypeScript}
-\DeclareReportSourceTitle{nextjs-fetching-data}{Next.js: Fetching Data}
-\DeclareReportSourceTitle{nextjs-metadata}{Next.js: Metadata and OG images}
-\DeclareReportSourceTitle{react-scratch}{React: Build a React app from Scratch}
-\DeclareReportSourceTitle{nuxt-rendering}{Nuxt: Rendering Modes}
-\DeclareReportSourceTitle{nuxt-pages}{Nuxt: pages directory}
-\DeclareReportSourceTitle{nuxt-data}{Nuxt: Data Fetching}
-\DeclareReportSourceTitle{angular-ssr}{Angular: Server and hybrid rendering}
-\DeclareReportSourceTitle{tailwind-utility}{Tailwind CSS: Styling with utility classes}
-\DeclareReportSourceTitle{tailwind-theme}{Tailwind CSS: Theme variables}
-\DeclareReportSourceTitle{shadcn-docs}{shadcn/ui: Introduction}
-\DeclareReportSourceTitle{radix-a11y}{Radix Primitives: Accessibility}
-\DeclareReportSourceTitle{mui-install}{Material UI: Installation}
-\DeclareReportSourceTitle{mui-theming}{Material UI: Theming}
-\DeclareReportSourceTitle{antd-intro}{Ant Design: Introduction}
-\DeclareReportSourceTitle{antd-theme}{Ant Design: Customize Theme}
-\DeclareReportSourceTitle{chakra-install}{Chakra UI: Installation}
-\DeclareReportSourceTitle{chakra-theming}{Chakra UI: Theming}
-\DeclareReportSourceTitle{chakra-home}{Chakra UI}
-\DeclareReportSourceTitle{rn-home}{React Native: Introduction}
-\DeclareReportSourceTitle{rn-components}{React Native: Core Components and Native Components}
-\DeclareReportSourceTitle{expo-sdk}{Expo SDK reference}
-\DeclareReportSourceTitle{flutter-home}{Flutter}
-\DeclareReportSourceTitle{flutter-dart}{Flutter: Dart}
-\DeclareReportSourceTitle{flutter-arch}{Flutter: Architectural overview}
-\DeclareReportSourceTitle{android-kotlin}{Android: Kotlin}
-\DeclareReportSourceTitle{apple-swift}{Apple: Swift}
-\DeclareReportSourceTitle{mdn-pwa}{MDN: Progressive web apps}
-\DeclareReportSourceTitle{go-docs}{Go: Documentation}
-\DeclareReportSourceTitle{effective-go}{Effective Go}
-\DeclareReportSourceTitle{gin-docs}{Gin: Documentation}
-\DeclareReportSourceTitle{gin-binding}{Gin: Model binding and validation}
-\DeclareReportSourceTitle{fastapi}{FastAPI}
-\DeclareReportSourceTitle{nestjs}{NestJS: Introduction}
-\DeclareReportSourceTitle{nestjs-ws}{NestJS: Gateways}
-\DeclareReportSourceTitle{springboot}{Spring Boot: Virtual threads}
-\DeclareReportSourceTitle{spring-ws}{Spring Framework: WebSockets}
-\DeclareReportSourceTitle{rust-lang}{Rust Programming Language}
-\DeclareReportSourceTitle{rust-ownership}{The Rust Book: What Is Ownership?}
-\DeclareReportSourceTitle{rust-enum}{The Rust Book: Defining an Enum}
-\DeclareReportSourceTitle{rust-match}{The Rust Book: The match Control Flow Construct}
-\DeclareReportSourceTitle{cpp-faq}{C++ FAQ: Big Picture Issues}
-\DeclareReportSourceTitle{python-about}{Python: About}
-\DeclareReportSourceTitle{grpc-intro}{gRPC: Introduction}
-\DeclareReportSourceTitle{matrix-elements}{Matrix: Elements of Matrix}
-\DeclareReportSourceTitle{matrix-client-server-api}{Matrix Specification: Client-Server API}
-\DeclareReportSourceTitle{matrix-servers}{Matrix: Servers}
-\DeclareReportSourceTitle{mdn-sse}{MDN: Using server-sent events}
-\DeclareReportSourceTitle{whatwg-sse}{HTML Standard: Server-sent events}
-\DeclareReportSourceTitle{anthropic-streaming}{Claude API: Streaming Messages}
-\DeclareReportSourceTitle{mdn-websocket}{MDN: WebSockets API}
-\DeclareReportSourceTitle{postgres-about}{PostgreSQL: About}
-\DeclareReportSourceTitle{postgres-tx}{PostgreSQL: Transactions}
-\DeclareReportSourceTitle{postgres-json}{PostgreSQL: JSON Types}
-\DeclareReportSourceTitle{mysql-innodb}{MySQL: Introduction to InnoDB}
-\DeclareReportSourceTitle{mysql-json}{MySQL: The JSON Data Type}
-\DeclareReportSourceTitle{mongo-tx}{MongoDB: Transactions}
-\DeclareReportSourceTitle{mongo-model}{MongoDB: Data Modeling}
-\DeclareReportSourceTitle{sqlite-when}{SQLite: Appropriate Uses For SQLite}
-\DeclareReportSourceTitle{sqlite-about}{SQLite: About}
-\DeclareReportSourceTitle{choice-overload}{When choice is demotivating: Can one desire too much of a good thing?}
-\DeclareReportSourceTitle{optimus}{OptiMUS: Scalable optimization modeling with (MI)LP solvers and large language models}
-\DeclareReportSourceTitle{tourism-glossary}{Glossary of tourism terms}
-\DeclareReportSourceTitle{vansteenwegen2011op}{The orienteering problem: A survey}
-\DeclareReportSourceTitle{gunawan2017sails}{Well-tuned algorithms for the team orienteering problem with time windows}
-\DeclareReportSourceTitle{gavalas2014ttdp}{A survey on algorithmic approaches for solving tourist trip design problems}
-\DeclareReportSourceTitle{anagnostopoulos2017tour}{Tour recommendation for groups}
-\DeclareReportSourceTitle{masthoff2004group}{Group modeling: Selecting a sequence of television items to suit a group of viewers}
-\DeclareReportSourceTitle{smart-tourism}{Smart tourism: Foundations and developments}
-\DeclareReportSourceTitle{tourism-barometer-2026}{International tourist arrivals up 4\% in 2025}
-\DeclareReportSourceTitle{ameryahia2019grouptravel}{GroupTravel: Customizing travel packages for groups}
-\DeclareReportSourceTitle{expectation-confirmation}{A cognitive model of the antecedents and consequences of satisfaction decisions}
-\DeclareReportSourceTitle{peak-end-rule}{When more pain is preferred to less: Adding a better end}
-\DeclareReportSourceTitle{procedural-justice}{Procedural justice: A psychological analysis}
-\DeclareReportSourceTitle{nasa-tlx}{Development of NASA-TLX (Task Load Index): Results of empirical and theoretical research}
-\DeclareReportSourceTitle{system-usability-scale}{SUS: A quick and dirty usability scale}
-
-\DeclareReportSourceTitle{yao2022react}{ReAct}
-\DeclareReportSourceTitle{wang2023agentsurvey}{Survey of LLM-based Agents}
-\DeclareReportSourceTitle{pi-readme}{Pi}
-\DeclareReportSourceTitle{pi-rpc}{Pi: RPC Mode}
-\DeclareReportSourceTitle{pi-releases}{Pi: Releases}
-\DeclareReportSourceTitle{openshell}{OpenShell}
-\DeclareReportSourceTitle{openshell-release}{OpenShell: v0.1.5}
-\DeclareReportSourceTitle{signal-docs}{Signal Technical Documentation}
-\DeclareReportSourceTitle{vodozemac}{vodozemac}
-\DeclareReportSourceTitle{minio-repo}{MinIO}
-\DeclareReportSourceTitle{minio-advisories}{MinIO Security Advisories}
-\DeclareReportSourceTitle{opencode-go}{OpenCode Go}
-\DeclareReportSourceTitle{openrouter-faq}{OpenRouter FAQ}
-\DeclareReportSourceTitle{openrouter-zdr}{OpenRouter: Zero Data Retention}
-\DeclareReportSourceTitle{openrouter-auto}{OpenRouter: Auto Router}
-\DeclareReportSourceTitle{openrouter-fallbacks}{OpenRouter: Model Fallbacks}
-\DeclareReportSourceTitle{openrouter-models}{OpenRouter: Models API}
-\DeclareReportSourceTitle{anthropic-pricing}{Anthropic API Pricing}
-\DeclareReportSourceTitle{anthropic-consumer-terms}{Anthropic Consumer Terms of Service}
-\DeclareReportSourceTitle{openai-your-data}{OpenAI: Data controls}
-\DeclareReportSourceTitle{deepseek-pricing}{DeepSeek API Pricing}
-\DeclareReportSourceTitle{deepseek-privacy}{DeepSeek Privacy Policy}
-\DeclareReportSourceTitle{seaweedfs}{SeaweedFS}
-\DeclareReportSourceTitle{agui-repo}{AG-UI}
-\DeclareReportSourceTitle{agui-events}{AG-UI: Events}
-\DeclareReportSourceTitle{agui-encoder}{AG-UI: @ag-ui/encoder}
-\DeclareReportSourceTitle{redis-readme}{Redis}
-\DeclareReportSourceTitle{aws-s3-intro}{Amazon S3: Introduction}
-\DeclareReportSourceTitle{rfc6749}{RFC 6749: OAuth 2.0}
-\DeclareReportSourceTitle{rfc7519}{RFC 7519: JWT}
-\DeclareReportSourceTitle{docker-overview}{Docker overview}
-\DeclareReportSourceTitle{docker-compose}{Docker Compose}
-\DeclareReportSourceTitle{sentry-docs}{Get started with Sentry}
-\DeclareReportSourceTitle{sentry-issues}{Sentry Issues}
-\DeclareReportSourceTitle{sentry-grouping}{Sentry Issue Grouping}
-\DeclareReportSourceTitle{sentry-breadcrumbs}{Sentry Breadcrumbs}
-\DeclareReportSourceTitle{sentry-alerts}{Sentry Alerts}
-\DeclareReportSourceTitle{sentry-license}{Sentry LICENSE}
-\DeclareReportSourceTitle{loki-readme}{Grafana Loki}
-\DeclareReportSourceTitle{loki-license}{Grafana Loki: giấy phép}
-\DeclareReportSourceTitle{alloy-readme}{Grafana Alloy}
-\DeclareReportSourceTitle{alloy-license}{Grafana Alloy: giấy phép}
-\DeclareReportSourceTitle{grafana-readme}{Grafana}
-\DeclareReportSourceTitle{grafana-license}{Grafana: giấy phép}
-\DeclareReportSourceTitle{nginx-home}{nginx}
-\DeclareReportSourceTitle{nginx-proxy}{nginx: Module ngx\_http\_proxy\_module}
-\DeclareReportSourceTitle{synapse-readme}{Synapse}
-\DeclareReportSourceTitle{synapse-metrics}{Synapse: Monitoring with Prometheus}
-\DeclareReportSourceTitle{prometheus-overview}{Prometheus: Overview}
-\DeclareReportSourceTitle{prometheus-license}{Prometheus: giấy phép}
-\DeclareReportSourceTitle{synapse-reverse-proxy}{Synapse: Using a reverse proxy}
-\DeclareReportSourceTitle{traefik-docs}{Traefik Documentation}
-\DeclareReportSourceTitle{traefik-docker}{Traefik: Docker Provider}
-\DeclareReportSourceTitle{caddy-https}{Caddy: Automatic HTTPS}
-\DeclareReportSourceTitle{haproxy-home}{HAProxy}
-\DeclareReportSourceTitle{signal-ecosystem}{Signal: Reflections: The ecosystem is moving}
-\DeclareReportSourceTitle{libsignal}{libsignal}
-\DeclareReportSourceTitle{rfc6120}{RFC 6120: XMPP Core}
-\DeclareReportSourceTitle{xep-0384}{XEP-0384: OMEMO Encryption}
-\DeclareReportSourceTitle{alloy-components}{Components}
-\DeclareReportSourceTitle{seaweedfs-metrics}{SeaweedFS: System Metrics}
-\DeclareReportSourceTitle{google-oidc}{Google: OpenID Connect}
-\DeclareReportSourceTitle{nextjs-self-hosting}{Next.js: Self-Hosting}
-\DeclareReportSourceTitle{synapse-admin-users}{Synapse: User Admin API}
-\DeclareReportSourceTitle{synapse-config}{Synapse: Configuration Manual}
-\DeclareReportSourceTitle{openshell-compose}{OpenShell: docker-compose.yml (v0.1.5)}
-\DeclareReportSourceTitle{docker-security}{Docker Engine security}
-\DeclareReportSourceTitle{nginx-auth-request}{nginx: Module ngx\_http\_auth\_request\_module}
-\DeclareReportSourceTitle{grafana-auth-proxy}{Grafana: Configure auth proxy authentication}
-\DeclareReportSourceTitle{webkit-web-push}{WebKit: Web Push for Web Apps on iOS and iPadOS}
-\DeclareReportSourceTitle{rn-network}{React Native: Networking}
-\DeclareReportSourceTitle{python-memory}{Python Design and History FAQ}
-\DeclareReportSourceTitle{ortools}{Google OR-Tools}
-\DeclareReportSourceTitle{mdn-eventsource}{MDN: EventSource() constructor}
-\DeclareReportSourceTitle{anthropic-retention}{Anthropic: data retention for organizations}
-\DeclareReportSourceTitle{redis-persistence}{Redis persistence}
-\DeclareReportSourceTitle{memcached-about}{Memcached: About}
-\DeclareReportSourceTitle{postgres-select}{PostgreSQL: SELECT}
-\DeclareReportSourceTitle{postgres-notify}{PostgreSQL: NOTIFY}
-\DeclareReportSourceTitle{traefik-acme}{Traefik: ACME certificate resolver}
-\DeclareReportSourceTitle{odbl}{ODbL 1.0 Summary}
-\DeclareReportSourceTitle{sentry-nextjs-options}{Sentry for Next.js: Options}
-\DeclareReportSourceTitle{alloy-remote-write}{Grafana Alloy: prometheus.remote\_write}
-\DeclareReportSourceTitle{prometheus-remote-write}{Prometheus: HTTP API, Remote Write Receiver}
-\DeclareReportSourceTitle{rfc8446}{RFC 8446: TLS 1.3}
-\DeclareReportSourceTitle{dify-readme}{Dify}
-\DeclareReportSourceTitle{dify-compose}{Dify: docker-compose.yaml (v1.19.0)}
-\DeclareReportSourceTitle{dify-env-example}{Dify: docker/.env.example (v1.19.0)}
-\DeclareReportSourceTitle{dify-ssrf-defaults}{Dify: ssrf-proxy.defaults (v1.19.0)}
-\DeclareReportSourceTitle{dify-docker-compose-docs}{Dify: Deploy with Docker Compose}
-\DeclareReportSourceTitle{dify-agent-node}{Dify: Agent node}
-\DeclareReportSourceTitle{dify-error-handling}{Dify: Handle Errors}
-\DeclareReportSourceTitle{iso25010}{ISO/IEC 25010:2023: Product quality model}
-\DeclareReportSourceURL{travel-planning-survey}{https://press.priceline.com/new-priceline-research-finds-average-traveler-spends-two-full-work-days-to-plan-and-book-trips/}
-\DeclareReportSourceURL{groupthink}{https://med.stanford.edu/content/dam/sm/pedsendo-1/documents/Groupthink_by_Iriving_L_Janis_Summary_pd.pdf}
-\DeclareReportSourceURL{ai-itinerary-survey}{https://blog.adobe.com/en/publish/2025/03/17/adobe-analytics-traffic-to-us-retail-websites-from-generative-ai-sources-jumps-1200-percent}
-\DeclareReportSourceURL{travelplanner}{https://proceedings.mlr.press/v235/xie24j.html}
-\DeclareReportSourceURL{personal-travel-solver}{https://doi.org/10.18653/v1/2025.acl-long.1339}
-\DeclareReportSourceURL{arrow-theorem}{https://plato.stanford.edu/archives/win2025/entries/arrows-theorem/}
-\DeclareReportSourceURL{vietnam-tourism-2025}{https://bvhttdl.gov.vn/du-lich-viet-nam-nam-2025-dau-moc-but-pha-khang-dinh-vi-the-moi-20260108102401774.htm}
-\DeclareReportSourceURL{tourism-law-2017}{https://vanban.chinhphu.vn/default.aspx?pageid=27160\&docid=190290}
-\DeclareReportSourceURL{openstreetmap}{https://www.openstreetmap.org}
-\DeclareReportSourceURL{overpass}{https://overpass-api.de/}
-\DeclareReportSourceURL{nextjs-docs}{https://nextjs.org/docs}
-\DeclareReportSourceURL{nextjs-layouts-pages}{https://nextjs.org/docs/app/getting-started/layouts-and-pages}
-\DeclareReportSourceURL{nextjs-server-client}{https://nextjs.org/docs/app/getting-started/server-and-client-components}
-\DeclareReportSourceURL{nextjs-route-handlers}{https://nextjs.org/docs/app/getting-started/route-handlers}
-\DeclareReportSourceURL{nextjs-typescript}{https://nextjs.org/docs/app/api-reference/config/typescript}
-\DeclareReportSourceURL{nextjs-fetching-data}{https://nextjs.org/docs/app/getting-started/fetching-data}
-\DeclareReportSourceURL{nextjs-metadata}{https://nextjs.org/docs/app/getting-started/metadata-and-og-images}
-\DeclareReportSourceURL{react-scratch}{https://react.dev/learn/build-a-react-app-from-scratch}
-\DeclareReportSourceURL{nuxt-rendering}{https://nuxt.com/docs/4.x/guide/concepts/rendering}
-\DeclareReportSourceURL{nuxt-pages}{https://nuxt.com/docs/4.x/directory-structure/app/pages}
-\DeclareReportSourceURL{nuxt-data}{https://nuxt.com/docs/4.x/getting-started/data-fetching}
-\DeclareReportSourceURL{angular-ssr}{https://angular.dev/guide/ssr}
-\DeclareReportSourceURL{tailwind-utility}{https://tailwindcss.com/docs/styling-with-utility-classes}
-\DeclareReportSourceURL{tailwind-theme}{https://tailwindcss.com/docs/theme}
-\DeclareReportSourceURL{shadcn-docs}{https://ui.shadcn.com/docs}
-\DeclareReportSourceURL{radix-a11y}{https://www.radix-ui.com/primitives/docs/overview/accessibility}
-\DeclareReportSourceURL{mui-install}{https://mui.com/material-ui/getting-started/installation/}
-\DeclareReportSourceURL{mui-theming}{https://mui.com/material-ui/customization/theming/}
-\DeclareReportSourceURL{antd-intro}{https://ant.design/docs/react/introduce}
-\DeclareReportSourceURL{antd-theme}{https://ant.design/docs/react/customize-theme}
-\DeclareReportSourceURL{chakra-install}{https://chakra-ui.com/docs/get-started/installation}
-\DeclareReportSourceURL{chakra-theming}{https://chakra-ui.com/docs/theming/overview}
-\DeclareReportSourceURL{chakra-home}{https://chakra-ui.com/}
-\DeclareReportSourceURL{rn-home}{https://reactnative.dev/}
-\DeclareReportSourceURL{rn-components}{https://reactnative.dev/docs/intro-react-native-components}
-\DeclareReportSourceURL{expo-sdk}{https://docs.expo.dev/versions/latest/}
-\DeclareReportSourceURL{flutter-home}{https://flutter.dev/}
-\DeclareReportSourceURL{flutter-dart}{https://docs.flutter.dev/get-started/fundamentals/dart}
-\DeclareReportSourceURL{flutter-arch}{https://docs.flutter.dev/resources/architectural-overview}
-\DeclareReportSourceURL{android-kotlin}{https://developer.android.com/kotlin}
-\DeclareReportSourceURL{apple-swift}{https://developer.apple.com/swift/}
-\DeclareReportSourceURL{mdn-pwa}{https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps}
-\DeclareReportSourceURL{go-docs}{https://go.dev/doc/}
-\DeclareReportSourceURL{effective-go}{https://go.dev/doc/effective_go}
-\DeclareReportSourceURL{gin-docs}{https://gin-gonic.com/en/docs/}
-\DeclareReportSourceURL{gin-binding}{https://gin-gonic.com/en/docs/binding/}
-\DeclareReportSourceURL{fastapi}{https://fastapi.tiangolo.com/}
-\DeclareReportSourceURL{nestjs}{https://docs.nestjs.com/}
-\DeclareReportSourceURL{nestjs-ws}{https://docs.nestjs.com/websockets/gateways}
-\DeclareReportSourceURL{springboot}{https://docs.spring.io/spring-boot/reference/features/spring-application.html}
-\DeclareReportSourceURL{spring-ws}{https://docs.spring.io/spring-framework/reference/web/websocket.html}
-\DeclareReportSourceURL{rust-lang}{https://www.rust-lang.org/}
-\DeclareReportSourceURL{rust-ownership}{https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html}
-\DeclareReportSourceURL{rust-enum}{https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html}
-\DeclareReportSourceURL{rust-match}{https://doc.rust-lang.org/book/ch06-02-match.html}
-\DeclareReportSourceURL{cpp-faq}{https://isocpp.org/wiki/faq/big-picture}
-\DeclareReportSourceURL{python-about}{https://www.python.org/about/}
-\DeclareReportSourceURL{grpc-intro}{https://grpc.io/docs/what-is-grpc/introduction/}
-\DeclareReportSourceURL{matrix-elements}{https://matrix.org/docs/matrix-concepts/elements-of-matrix/}
-\DeclareReportSourceURL{matrix-client-server-api}{https://spec.matrix.org/latest/client-server-api/}
-\DeclareReportSourceURL{matrix-servers}{https://matrix.org/ecosystem/servers/}
-\DeclareReportSourceURL{mdn-sse}{https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events}
-\DeclareReportSourceURL{whatwg-sse}{https://html.spec.whatwg.org/multipage/server-sent-events.html}
-\DeclareReportSourceURL{anthropic-streaming}{https://platform.claude.com/docs/en/build-with-claude/streaming}
-\DeclareReportSourceURL{mdn-websocket}{https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API}
-\DeclareReportSourceURL{postgres-about}{https://www.postgresql.org/about/}
-\DeclareReportSourceURL{postgres-tx}{https://www.postgresql.org/docs/current/tutorial-transactions.html}
-\DeclareReportSourceURL{postgres-json}{https://www.postgresql.org/docs/current/datatype-json.html}
-\DeclareReportSourceURL{mysql-innodb}{https://dev.mysql.com/doc/refman/8.4/en/innodb-introduction.html}
-\DeclareReportSourceURL{mysql-json}{https://dev.mysql.com/doc/refman/8.4/en/json.html}
-\DeclareReportSourceURL{mongo-tx}{https://www.mongodb.com/docs/manual/core/transactions/}
-\DeclareReportSourceURL{mongo-model}{https://www.mongodb.com/docs/manual/core/data-modeling-introduction/}
-\DeclareReportSourceURL{sqlite-when}{https://www.sqlite.org/whentouse.html}
-\DeclareReportSourceURL{sqlite-about}{https://www.sqlite.org/about.html}
-\DeclareReportSourceURL{choice-overload}{https://doi.org/10.1037/0022-3514.79.6.995}
-\DeclareReportSourceURL{optimus}{https://proceedings.mlr.press/v235/ahmaditeshnizi24a.html}
-\DeclareReportSourceURL{tourism-glossary}{https://www.unwto.org/glossary-tourism-terms}
-\DeclareReportSourceURL{vansteenwegen2011op}{https://doi.org/10.1016/j.ejor.2010.03.045}
-\DeclareReportSourceURL{gunawan2017sails}{https://doi.org/10.1057/s41274-017-0244-1}
-\DeclareReportSourceURL{gavalas2014ttdp}{https://doi.org/10.1007/s10732-014-9242-5}
-\DeclareReportSourceURL{anagnostopoulos2017tour}{https://doi.org/10.1007/s10618-016-0477-7}
-\DeclareReportSourceURL{masthoff2004group}{https://doi.org/10.1023/B:USER.0000010138.79319.fd}
-\DeclareReportSourceURL{smart-tourism}{https://doi.org/10.1007/s12525-015-0196-8}
-\DeclareReportSourceURL{tourism-barometer-2026}{https://www.untourism.int/news/international-tourist-arrivals-up-4-in-2025-reflecting-strong-travel-demand-around-the-world}
-\DeclareReportSourceURL{ameryahia2019grouptravel}{https://doi.org/10.5441/002/edbt.2019.13}
-\DeclareReportSourceURL{expectation-confirmation}{https://www.jstor.org/stable/3150499}
-\DeclareReportSourceURL{peak-end-rule}{https://doi.org/10.1111/j.1467-9280.1993.tb00589.x}
-\DeclareReportSourceURL{procedural-justice}{https://books.google.com/books/about/Procedural_Justice.html?id=2l5_QgAACAAJ}
-\DeclareReportSourceURL{nasa-tlx}{https://doi.org/10.1016/S0166-4115(08)62386-9}
-\DeclareReportSourceURL{system-usability-scale}{https://doi.org/10.1201/9781498710411-35}
-
-\DeclareReportSourceURL{yao2022react}{https://arxiv.org/abs/2210.03629}
-\DeclareReportSourceURL{wang2023agentsurvey}{https://arxiv.org/abs/2308.11432}
-\DeclareReportSourceURL{pi-readme}{https://github.com/earendil-works/pi}
-\DeclareReportSourceURL{pi-rpc}{https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/rpc.md}
-\DeclareReportSourceURL{pi-releases}{https://github.com/earendil-works/pi/releases}
-\DeclareReportSourceURL{openshell}{https://github.com/NVIDIA/OpenShell}
-\DeclareReportSourceURL{openshell-release}{https://github.com/NVIDIA/OpenShell/releases/tag/v0.1.5}
-\DeclareReportSourceURL{signal-docs}{https://signal.org/docs/}
-\DeclareReportSourceURL{vodozemac}{https://github.com/matrix-org/vodozemac}
-\DeclareReportSourceURL{minio-repo}{https://github.com/minio/minio}
-\DeclareReportSourceURL{minio-advisories}{https://github.com/minio/minio/security/advisories}
-\DeclareReportSourceURL{opencode-go}{https://opencode.ai/docs/go/}
-\DeclareReportSourceURL{openrouter-faq}{https://openrouter.ai/docs/faq}
-\DeclareReportSourceURL{openrouter-zdr}{https://openrouter.ai/docs/guides/features/zdr}
-\DeclareReportSourceURL{openrouter-auto}{https://openrouter.ai/docs/guides/routing/routers/auto-router}
-\DeclareReportSourceURL{openrouter-fallbacks}{https://openrouter.ai/docs/guides/routing/model-fallbacks}
-\DeclareReportSourceURL{openrouter-models}{https://openrouter.ai/api/v1/models}
-\DeclareReportSourceURL{anthropic-pricing}{https://platform.claude.com/docs/en/about-claude/pricing}
-\DeclareReportSourceURL{anthropic-consumer-terms}{https://www.anthropic.com/legal/consumer-terms}
-\DeclareReportSourceURL{openai-your-data}{https://platform.openai.com/docs/guides/your-data}
-\DeclareReportSourceURL{deepseek-pricing}{https://api-docs.deepseek.com/quick_start/pricing}
-\DeclareReportSourceURL{deepseek-privacy}{https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html}
-\DeclareReportSourceURL{seaweedfs}{https://github.com/seaweedfs/seaweedfs}
-\DeclareReportSourceURL{agui-repo}{https://github.com/ag-ui-protocol/ag-ui}
-\DeclareReportSourceURL{agui-events}{https://github.com/ag-ui-protocol/ag-ui/blob/main/docs/concepts/events.mdx}
-\DeclareReportSourceURL{agui-encoder}{https://github.com/ag-ui-protocol/ag-ui/tree/main/sdks/typescript/packages/encoder}
-\DeclareReportSourceURL{redis-readme}{https://github.com/redis/redis}
-\DeclareReportSourceURL{aws-s3-intro}{https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html}
-\DeclareReportSourceURL{rfc6749}{https://datatracker.ietf.org/doc/html/rfc6749}
-\DeclareReportSourceURL{rfc7519}{https://datatracker.ietf.org/doc/html/rfc7519}
-\DeclareReportSourceURL{docker-overview}{https://docs.docker.com/get-started/docker-overview/}
-\DeclareReportSourceURL{docker-compose}{https://docs.docker.com/compose/}
-\DeclareReportSourceURL{sentry-docs}{https://docs.sentry.io/}
-\DeclareReportSourceURL{sentry-issues}{https://docs.sentry.io/product/issues/}
-\DeclareReportSourceURL{sentry-grouping}{https://docs.sentry.io/concepts/data-management/event-grouping/}
-\DeclareReportSourceURL{sentry-breadcrumbs}{https://docs.sentry.io/product/issues/issue-details/breadcrumbs/}
-\DeclareReportSourceURL{sentry-alerts}{https://docs.sentry.io/product/alerts/}
-\DeclareReportSourceURL{sentry-license}{https://github.com/getsentry/sentry/blob/master/LICENSE.md}
-\DeclareReportSourceURL{loki-readme}{https://github.com/grafana/loki}
-\DeclareReportSourceURL{loki-license}{https://github.com/grafana/loki/blob/main/LICENSE}
-\DeclareReportSourceURL{alloy-readme}{https://github.com/grafana/alloy}
-\DeclareReportSourceURL{alloy-license}{https://github.com/grafana/alloy/blob/main/LICENSE}
-\DeclareReportSourceURL{grafana-readme}{https://github.com/grafana/grafana}
-\DeclareReportSourceURL{grafana-license}{https://github.com/grafana/grafana/blob/main/LICENSE}
-\DeclareReportSourceURL{nginx-home}{https://nginx.org/en/}
-\DeclareReportSourceURL{nginx-proxy}{https://nginx.org/en/docs/http/ngx_http_proxy_module.html}
-\DeclareReportSourceURL{synapse-readme}{https://github.com/element-hq/synapse}
-\DeclareReportSourceURL{synapse-metrics}{https://element-hq.github.io/synapse/latest/metrics-howto.html}
-\DeclareReportSourceURL{prometheus-overview}{https://prometheus.io/docs/introduction/overview/}
-\DeclareReportSourceURL{prometheus-license}{https://github.com/prometheus/prometheus/blob/main/LICENSE}
-\DeclareReportSourceURL{synapse-reverse-proxy}{https://element-hq.github.io/synapse/latest/reverse_proxy.html}
-\DeclareReportSourceURL{traefik-docs}{https://doc.traefik.io/traefik/}
-\DeclareReportSourceURL{traefik-docker}{https://doc.traefik.io/traefik/reference/install-configuration/providers/docker/}
-\DeclareReportSourceURL{caddy-https}{https://caddyserver.com/docs/automatic-https}
-\DeclareReportSourceURL{haproxy-home}{https://www.haproxy.org/}
-\DeclareReportSourceURL{signal-ecosystem}{https://signal.org/blog/the-ecosystem-is-moving/}
-\DeclareReportSourceURL{libsignal}{https://github.com/signalapp/libsignal}
-\DeclareReportSourceURL{rfc6120}{https://www.rfc-editor.org/rfc/rfc6120}
-\DeclareReportSourceURL{xep-0384}{https://xmpp.org/extensions/xep-0384.html}
-\DeclareReportSourceURL{alloy-components}{https://grafana.com/docs/alloy/latest/reference/components/}
-\DeclareReportSourceURL{seaweedfs-metrics}{https://github.com/seaweedfs/seaweedfs/wiki/System-Metrics}
-\DeclareReportSourceURL{google-oidc}{https://developers.google.com/identity/openid-connect/openid-connect}
-\DeclareReportSourceURL{nextjs-self-hosting}{https://nextjs.org/docs/app/guides/self-hosting}
-\DeclareReportSourceURL{synapse-admin-users}{https://element-hq.github.io/synapse/latest/admin_api/user_admin_api.html}
-\DeclareReportSourceURL{synapse-config}{https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html}
-\DeclareReportSourceURL{openshell-compose}{https://github.com/NVIDIA/OpenShell/blob/v0.1.5/deploy/docker/docker-compose.yml}
-\DeclareReportSourceURL{docker-security}{https://docs.docker.com/engine/security/}
-\DeclareReportSourceURL{nginx-auth-request}{https://nginx.org/en/docs/http/ngx_http_auth_request_module.html}
-\DeclareReportSourceURL{grafana-auth-proxy}{https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/auth-proxy/}
-\DeclareReportSourceURL{webkit-web-push}{https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/}
-\DeclareReportSourceURL{rn-network}{https://reactnative.dev/docs/network}
-\DeclareReportSourceURL{python-memory}{https://docs.python.org/3/faq/design.html}
-\DeclareReportSourceURL{ortools}{https://developers.google.com/optimization/introduction}
-\DeclareReportSourceURL{mdn-eventsource}{https://developer.mozilla.org/en-US/docs/Web/API/EventSource/EventSource}
-\DeclareReportSourceURL{anthropic-retention}{https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data}
-\DeclareReportSourceURL{redis-persistence}{https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/}
-\DeclareReportSourceURL{memcached-about}{https://memcached.org/about}
-\DeclareReportSourceURL{postgres-select}{https://www.postgresql.org/docs/current/sql-select.html}
-\DeclareReportSourceURL{postgres-notify}{https://www.postgresql.org/docs/current/sql-notify.html}
-\DeclareReportSourceURL{traefik-acme}{https://doc.traefik.io/traefik/reference/install-configuration/tls/certificate-resolvers/acme/}
-\DeclareReportSourceURL{odbl}{https://opendatacommons.org/licenses/odbl/summary/}
-\DeclareReportSourceURL{sentry-nextjs-options}{https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/}
-\DeclareReportSourceURL{alloy-remote-write}{https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.remote_write/}
-\DeclareReportSourceURL{prometheus-remote-write}{https://prometheus.io/docs/prometheus/latest/querying/api/}
-\DeclareReportSourceURL{rfc8446}{https://www.rfc-editor.org/rfc/rfc8446}
-\DeclareReportSourceURL{dify-readme}{https://github.com/langgenius/dify/blob/1.19.0/README.md}
-\DeclareReportSourceURL{dify-compose}{https://github.com/langgenius/dify/blob/1.19.0/docker/docker-compose.yaml}
-\DeclareReportSourceURL{dify-env-example}{https://github.com/langgenius/dify/blob/1.19.0/docker/.env.example}
-\DeclareReportSourceURL{dify-ssrf-defaults}{https://github.com/langgenius/dify/blob/1.19.0/docker/envs/infrastructure/ssrf-proxy.defaults}
-\DeclareReportSourceURL{dify-docker-compose-docs}{https://github.com/langgenius/dify-docs/blob/673611f08974b1a183289e858275b22397a8f84a/en/self-host/deploy/quick-start/docker-compose.mdx}
-\DeclareReportSourceURL{dify-agent-node}{https://github.com/langgenius/dify-docs/blob/673611f08974b1a183289e858275b22397a8f84a/en/self-host/use-dify/nodes/agent.mdx}
-\DeclareReportSourceURL{dify-error-handling}{https://github.com/langgenius/dify-docs/blob/673611f08974b1a183289e858275b22397a8f84a/en/self-host/use-dify/build/predefined-error-handling-logic.mdx}
-\DeclareReportSourceURL{iso25010}{https://www.iso.org/standard/78176.html}
-\DeclareReportSource{tourism-law-2017}{Quốc hội. (2017, ngày 19 tháng 6). \textit{Luật Du lịch số 09/2017/QH14}. Cổng Thông tin điện tử Chính phủ. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=190290}}
-
-\DeclareReportSource{travel-planning-survey}{Priceline. (2024, February 13). \textit{New Priceline research finds average traveler spends two full work days to plan and book trips}. Priceline Press Center. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://press.priceline.com/new-priceline-research-finds-average-traveler-spends-two-full-work-days-to-plan-and-book-trips/}}
-
-\DeclareReportSource{groupthink}{Stanford Medicine. (n.d.). \textit{Groupthink (Irving Janis)} [Tài liệu tóm tắt]. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://med.stanford.edu/content/dam/sm/pedsendo-1/documents/Groupthink_by_Iriving_L_Janis_Summary_pd.pdf}}
-
-\DeclareReportSource{smart-tourism}{Gretzel, U., Sigala, M., Xiang, Z., \& Koo, C. (2015). Smart tourism: Foundations and developments. \textit{Electronic Markets}, \textit{25}(3), 179--188. \url{https://doi.org/10.1007/s12525-015-0196-8}}
-
-\DeclareReportSource{tourism-barometer-2026}{UN Tourism. (2026, ngày 20 tháng 1). \textit{International tourist arrivals up 4\% in 2025 reflecting strong travel demand around the world} [Thông cáo về World Tourism Barometer, tháng 1 năm 2026]. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://www.untourism.int/news/international-tourist-arrivals-up-4-in-2025-reflecting-strong-travel-demand-around-the-world}}
-
-\DeclareReportSource{vietnam-tourism-2025}{Thông tấn xã Việt Nam. (2026, ngày 8 tháng 1). \textit{Du lịch Việt Nam năm 2025: Dấu mốc bứt phá, khẳng định vị thế mới}. Bộ Văn hóa, Thể thao và Du lịch. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://bvhttdl.gov.vn/du-lich-viet-nam-nam-2025-dau-moc-but-pha-khang-dinh-vi-the-moi-20260108102401774.htm}}
-
-\DeclareReportSource{ai-itinerary-survey}{Pandya, V. (2025, March 17). \textit{Adobe Analytics: Traffic to U.S. retail websites from generative AI sources jumps 1,200 percent}. Adobe Blog. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://blog.adobe.com/en/publish/2025/03/17/adobe-analytics-traffic-to-us-retail-websites-from-generative-ai-sources-jumps-1200-percent}}
-
-\DeclareReportSource{grouptravelbench}{Cheng, X., Hu, Y., Zheng, L., Zhang, X., Pan, Z., Li, X., \& Liu, Y. (2026). \textit{GroupTravelBench: Benchmarking LLM agents on multi-person travel planning}. arXiv. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://doi.org/10.48550/arXiv.2605.25200}}
-
-\DeclareReportSource{trek}{Qi, J., Zhang, W., Ng, S. M., Xu, F., Chen, Y., Li, Y., \& King, I. (2026). \textit{TREK: A travel reasoning and evaluation kit for LLM agents in complex trip planning}. arXiv. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://doi.org/10.48550/arXiv.2607.26977}}
-
-\DeclareReportSource{arrow-theorem}{Morreau, M. (2025). Arrow's theorem. Trong E. N. Zalta \& U. Nodelman (Chủ biên), \textit{The Stanford Encyclopedia of Philosophy} (Winter 2025 ed.). Metaphysics Research Lab, Stanford University. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://plato.stanford.edu/archives/win2025/entries/arrows-theorem/}}
-
-\DeclareReportSource{choice-overload}{Iyengar, S. S., \& Lepper, M. R. (2000). When choice is demotivating: Can one desire too much of a good thing? \textit{Journal of Personality and Social Psychology}, \textit{79}(6), 995--1006. \url{https://doi.org/10.1037/0022-3514.79.6.995}}
-
-\DeclareReportSource{optimus}{Ahmaditeshnizi, A., Gao, W., \& Udell, M. (2024). OptiMUS: Scalable optimization modeling with (MI)LP solvers and large language models. Trong \textit{Proceedings of the 41st International Conference on Machine Learning} (PMLR, tập 235, tr. 577--596). Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://proceedings.mlr.press/v235/ahmaditeshnizi24a.html}}
-
-\DeclareReportSource{expectation-confirmation}{Oliver, R. L. (1980). A cognitive model of the antecedents and consequences of satisfaction decisions. \textit{Journal of Marketing Research}, \textit{17}(4), 460--469. \url{https://www.jstor.org/stable/3150499}}
-
-\DeclareReportSource{peak-end-rule}{Kahneman, D., Fredrickson, B. L., Schreiber, C. A., \& Redelmeier, D. A. (1993). When more pain is preferred to less: Adding a better end. \textit{Psychological Science}, \textit{4}(6), 401--405. \url{https://doi.org/10.1111/j.1467-9280.1993.tb00589.x}}
-
-\DeclareReportSource{procedural-justice}{Thibaut, J. W., \& Walker, L. (1975). \textit{Procedural justice: A psychological analysis}. Hillsdale, NJ: L. Erlbaum Associates.}
-
-\DeclareReportSource{nasa-tlx}{Hart, S. G., \& Staveland, L. E. (1988). Development of NASA-TLX (Task Load Index): Results of empirical and theoretical research. Trong P. A. Hancock \& N. Meshkati (Chủ biên), \textit{Human mental workload} (Advances in Psychology, tập 52, tr. 139--183). North-Holland. \url{https://doi.org/10.1016/S0166-4115(08)62386-9}}
-
-\DeclareReportSource{system-usability-scale}{Brooke, J. (1996). SUS: A quick and dirty usability scale. Trong P. W. Jordan, B. Thomas, B. A. Weerdmeester, \& I. L. McClelland (Chủ biên), \textit{Usability evaluation in industry} (tr. 189--194). London: Taylor \& Francis. \url{https://doi.org/10.1201/9781498710411-35}}
-
-% --- Các nguồn được trích dẫn, chuẩn APA, đặt theo thứ tự \cite xuất hiện ---
-
-\DeclareReportSource{travelplanner}{Xie, J., Zhang, K., Chen, J., Zhu, T., Lou, R., Tian, Y., Xiao, Y., \& Su, Y. (2024). TravelPlanner: A benchmark for real-world planning with language agents. Trong \textit{Proceedings of the 41st International Conference on Machine Learning} (PMLR, tập 235, tr. 54590--54613). Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://proceedings.mlr.press/v235/xie24j.html}}
-
-\DeclareReportSource{vansteenwegen2011op}{Vansteenwegen, P., Souffriau, W., \& Van Oudheusden, D. (2011). The orienteering problem: A survey. \textit{European Journal of Operational Research}, \textit{209}(1), 1--10. \url{https://doi.org/10.1016/j.ejor.2010.03.045}}
-
-\DeclareReportSource{gunawan2017sails}{Gunawan, A., Lau, H. C., Vansteenwegen, P., \& Lu, K. (2017). Well-tuned algorithms for the team orienteering problem with time windows. \textit{Journal of the Operational Research Society}, \textit{68}(8), 861--876. \url{https://doi.org/10.1057/s41274-017-0244-1}}
-
-\DeclareReportSource{gavalas2014ttdp}{Gavalas, D., Konstantopoulos, C., Mastakas, K., \& Pantziou, G. (2014). A survey on algorithmic approaches for solving tourist trip design problems. \textit{Journal of Heuristics}, \textit{20}(3), 291--328. \url{https://doi.org/10.1007/s10732-014-9242-5}}
-
-\DeclareReportSource{marzal2024variable}{Marzal, E., \& Sebastia, L. (2024). Solving the tourist trip design problem with time windows and variable profit using incremental local search. \textit{Applied Soft Computing}, \textit{155}, Bài 111399. \url{https://doi.org/10.1016/j.asoc.2024.111399}}
-
-\DeclareReportSource{zhong2023multiday}{Zhong, J., Wang, X., \& Li, L. (2023). Optimization for the multiday urban personalized trip design problem with time windows and transportation mode recommendations. \textit{Transportation Research Record}, \textit{2677}(5), 1349--1366. \url{https://doi.org/10.1177/03611981221143116}}
-
-\DeclareReportSource{lim2015perstour}{Lim, K. H., Chan, J., Leckie, C., \& Karunasekera, S. (2015). Personalized tour recommendation based on user interests and points of interest visit durations. Trong \textit{Proc. IJCAI 2015} (tr. 1778--1784). \url{https://www.ijcai.org/Abstract/15/253} (Truy xuất ngày 23/9/2026).}
-
-\DeclareReportSource{anagnostopoulos2017tour}{Anagnostopoulos, A., Atassi, R., Becchetti, L., Fazzone, A., \& Silvestri, F. (2017). Tour recommendation for groups. \textit{Data Mining and Knowledge Discovery}, \textit{31}(5), 1157--1188. \url{https://doi.org/10.1007/s10618-016-0477-7}}
-
-\DeclareReportSource{masthoff2004group}{Masthoff, J. (2004). Group modeling: Selecting a sequence of television items to suit a group of viewers. \textit{User Modeling and User-Adapted Interaction}, \textit{14}, 37--85. \url{https://doi.org/10.1023/B:USER.0000010138.79319.fd}}
-
-\DeclareReportSource{nagata2006grouptours}{Nagata, M., Murata, Y., Shibata, N., Yasumoto, K., \& Ito, M. (2006). A method to plan group tours with joining and forking. Trong \textit{Proc. SEAL 2006} (LNCS 4247, tr. 881--888). \url{https://doi.org/10.1007/11903697_111}}
-
-\DeclareReportSource{ameryahia2019grouptravel}{Amer-Yahia, S., Elbassuoni, S., Omidvar-Tehrani, B., Borromeo, R. M., \& Farokhnejad, M. (2019). GroupTravel: Customizing travel packages for groups. Trong \textit{Proc. EDBT 2019} (tr. 133--144). \url{https://doi.org/10.5441/002/edbt.2019.13}}
-
-\DeclareReportSource{friggstad2018orienteering}{Friggstad, Z., Gollapudi, S., Kollias, K., Sarlos, T., Swamy, C., \& Tomkins, A. (2018). Orienteering algorithms for generating travel itineraries. Trong \textit{Proc. WSDM 2018} (tr. 180--188). \url{https://doi.org/10.1145/3159652.3159697}}
-
-\DeclareReportSource{ropke2006alns}{R{\o}pke, S., \& Pisinger, D. (2006). An adaptive large neighborhood search heuristic for the pickup and delivery problem with time windows. \textit{Transportation Science}, \textit{40}(4), 455--472. \url{https://doi.org/10.1287/trsc.1050.0135}}
-
-\DeclareReportSource{shaw1998cplns}{Shaw, P. (1998). Using constraint programming and local search methods to solve vehicle routing problems. Trong M. J. Maher \& J.-F. Puget (Chủ biên), \textit{Principles and Practice of Constraint Programming --- CP-98 (Proceedings, Pisa, tháng 10 năm 1998)}, Lecture Notes in Computer Science \textit{1520} (ISBN 3-540-65224-8). Springer.}
-
-\DeclareReportSource{danna2007multiple}{Danna, E., Fenelon, M., Gu, Z., \& Wunderling, R. (2007). Generating multiple solutions for mixed integer programming problems. Trong \textit{Proc. IPCO 2007} (LNCS 4513, tr. 280--294). \url{https://doi.org/10.1007/978-3-540-72792-7_22}}
-
-\DeclareReportSource{gendreau2015tdr}{Gendreau, M., Ghiani, G., \& Guerriero, E. (2015). Time-dependent routing problems: A review. \textit{Computers \& Operations Research}, \textit{64}, 189--197. \url{https://doi.org/10.1016/j.cor.2015.06.001}}
-
-\DeclareReportSource{guastalla2025topstmin}{Guastalla, A., Aringhieri, R., \& Hosteins, P. (2025). The team orienteering problem with service times and mandatory \& incompatible nodes (TOP-ST-MIN). \textit{Computers \& Operations Research}, \textit{183}, Bài 107170. \url{https://doi.org/10.1016/j.cor.2025.107170}}
-
-\DeclareReportSource{personal-travel-solver}{Shao, Z., Wu, J., Chen, W., \& Wang, X. (2025). Personal Travel Solver: A preference-driven LLM-solver system for travel planning. Trong \textit{Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)} (tr. 27622--27642). Association for Computational Linguistics. \url{https://doi.org/10.18653/v1/2025.acl-long.1339}}
-
-\DeclareReportSource{tourism-glossary}{World Tourism Organization. (2019). \textit{Glossary of tourism terms}. UN Tourism. Truy xuất ngày 24 tháng 9 năm 2026, từ \url{https://www.unwto.org/glossary-tourism-terms}}
-
-\DeclareReportSource{openstreetmap}{OpenStreetMap contributors. (n.d.). \textit{OpenStreetMap}. Truy xuất ngày 23 tháng 9 năm 2026, từ \url{https://www.openstreetmap.org} (Dữ liệu \copyright\ OpenStreetMap contributors, mở theo giấy phép Open Database License (ODbL) 1.0, \url{https://opendatacommons.org/licenses/odbl/1-0/}).}
-
-\DeclareReportSource{overpass}{Olbricht, R. (n.d.). \textit{Overpass API}. Truy xuất ngày 23 tháng 9 năm 2026, từ \url{https://overpass-api.de/}}
-\DeclareReportSource{nextjs-docs}{Vercel, Inc. (n.d.). \textit{Next.js Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nextjs.org/docs}}
-\DeclareReportSource{nextjs-layouts-pages}{Vercel, Inc. (n.d.). \textit{Layouts and Pages}. \textit{Next.js Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nextjs.org/docs/app/getting-started/layouts-and-pages}}
-\DeclareReportSource{nextjs-server-client}{Vercel, Inc. (n.d.). \textit{Server and Client Components}. \textit{Next.js Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nextjs.org/docs/app/getting-started/server-and-client-components}}
-\DeclareReportSource{nextjs-route-handlers}{Vercel, Inc. (n.d.). \textit{Route Handlers}. \textit{Next.js Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nextjs.org/docs/app/getting-started/route-handlers}}
-\DeclareReportSource{nextjs-typescript}{Vercel, Inc. (n.d.). \textit{TypeScript}. \textit{Next.js Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nextjs.org/docs/app/api-reference/config/typescript}}
-\DeclareReportSource{nextjs-fetching-data}{Vercel, Inc. (n.d.). \textit{Fetching Data}. \textit{Next.js Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nextjs.org/docs/app/getting-started/fetching-data}}
-\DeclareReportSource{nextjs-metadata}{Vercel, Inc. (n.d.). \textit{Metadata and OG images}. \textit{Next.js Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nextjs.org/docs/app/getting-started/metadata-and-og-images}}
-\DeclareReportSource{react-scratch}{Meta Open Source (n.d.). \textit{Build a React app from Scratch}. \textit{React Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://react.dev/learn/build-a-react-app-from-scratch}}
-\DeclareReportSource{nuxt-rendering}{Nuxt (n.d.). \textit{Rendering Modes}. \textit{Nuxt Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nuxt.com/docs/4.x/guide/concepts/rendering}}
-\DeclareReportSource{nuxt-pages}{Nuxt (n.d.). \textit{pages/}. \textit{Nuxt Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nuxt.com/docs/4.x/directory-structure/app/pages}}
-\DeclareReportSource{nuxt-data}{Nuxt (n.d.). \textit{Data Fetching}. \textit{Nuxt Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://nuxt.com/docs/4.x/getting-started/data-fetching}}
-\DeclareReportSource{angular-ssr}{Google (n.d.). \textit{Server and hybrid rendering}. \textit{Angular Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://angular.dev/guide/ssr}}
-\DeclareReportSource{tailwind-utility}{Tailwind Labs (n.d.). \textit{Styling with utility classes}. \textit{Tailwind CSS Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://tailwindcss.com/docs/styling-with-utility-classes}}
-\DeclareReportSource{tailwind-theme}{Tailwind Labs (n.d.). \textit{Theme variables}. \textit{Tailwind CSS Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://tailwindcss.com/docs/theme}}
-\DeclareReportSource{shadcn-docs}{shadcn (n.d.). \textit{Introduction}. \textit{shadcn/ui Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://ui.shadcn.com/docs}}
-\DeclareReportSource{radix-a11y}{Radix UI (n.d.). \textit{Accessibility}. \textit{Radix Primitives Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.radix-ui.com/primitives/docs/overview/accessibility}}
-\DeclareReportSource{mui-install}{MUI (n.d.). \textit{Installation}. \textit{Material UI Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://mui.com/material-ui/getting-started/installation/}}
-\DeclareReportSource{mui-theming}{MUI (n.d.). \textit{Theming}. \textit{Material UI Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://mui.com/material-ui/customization/theming/}}
-\DeclareReportSource{antd-intro}{Ant Design (n.d.). \textit{Ant Design of React}. \textit{Ant Design Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://ant.design/docs/react/introduce}}
-\DeclareReportSource{antd-theme}{Ant Design (n.d.). \textit{Customize Theme}. \textit{Ant Design Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://ant.design/docs/react/customize-theme}}
-\DeclareReportSource{chakra-install}{Chakra UI (n.d.). \textit{Installation}. \textit{Chakra UI Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://chakra-ui.com/docs/get-started/installation}}
-\DeclareReportSource{chakra-theming}{Chakra UI (n.d.). \textit{Theming}. \textit{Chakra UI Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://chakra-ui.com/docs/theming/overview}}
-\DeclareReportSource{chakra-home}{Chakra UI (n.d.). \textit{Chakra UI}. \textit{Chakra UI Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://chakra-ui.com/}}
-\DeclareReportSource{rn-home}{Meta Open Source (n.d.). \textit{React Native}. \textit{React Native Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://reactnative.dev/}}
-\DeclareReportSource{rn-components}{Meta Open Source (n.d.). \textit{Core Components and Native Components}. \textit{React Native Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://reactnative.dev/docs/intro-react-native-components}}
-\DeclareReportSource{expo-sdk}{Expo (n.d.). \textit{Expo SDK reference}. \textit{Expo Documentation}. Truy xuất ngày 17 tháng 12 năm 2026, từ \url{https://docs.expo.dev/versions/latest/}}
-\DeclareReportSource{flutter-home}{Google (n.d.). \textit{Flutter}. \textit{Flutter Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://flutter.dev/}}
-\DeclareReportSource{flutter-dart}{Google (n.d.). \textit{Dart language}. \textit{Flutter Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://docs.flutter.dev/get-started/fundamentals/dart}}
-\DeclareReportSource{flutter-arch}{Google (n.d.). \textit{Architectural overview}. \textit{Flutter Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://docs.flutter.dev/resources/architectural-overview}}
-\DeclareReportSource{android-kotlin}{Google (n.d.). \textit{Kotlin and Android}. \textit{Android Developers}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://developer.android.com/kotlin}}
-\DeclareReportSource{apple-swift}{Apple Inc. (n.d.). \textit{Swift}. \textit{Apple Developer}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://developer.apple.com/swift/}}
-\DeclareReportSource{mdn-pwa}{MDN contributors (n.d.). \textit{Progressive web apps}. \textit{MDN Web Docs}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps}}
-\DeclareReportSource{go-docs}{The Go Authors (n.d.). \textit{Documentation}. \textit{go.dev}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://go.dev/doc/}}
-\DeclareReportSource{effective-go}{The Go Authors (n.d.). \textit{Effective Go}. \textit{go.dev}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://go.dev/doc/effective_go}}
-\DeclareReportSource{gin-docs}{Gin contributors (n.d.). \textit{Gin Web Framework}. \textit{Gin Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://gin-gonic.com/en/docs/}}
-\DeclareReportSource{gin-binding}{Gin contributors (n.d.). \textit{Model binding and validation}. \textit{Gin Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://gin-gonic.com/en/docs/binding/}}
-\DeclareReportSource{fastapi}{Ramírez, S. (n.d.). \textit{FastAPI}. \textit{FastAPI Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://fastapi.tiangolo.com/}}
-\DeclareReportSource{nestjs}{Kamil Myśliwiec (n.d.). \textit{Introduction}. \textit{NestJS Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://docs.nestjs.com/}}
-\DeclareReportSource{nestjs-ws}{Kamil Myśliwiec (n.d.). \textit{Gateways}. \textit{NestJS Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://docs.nestjs.com/websockets/gateways}}
-\DeclareReportSource{springboot}{Broadcom Inc. (n.d.). \textit{SpringApplication: Virtual threads}. \textit{Spring Boot Reference Documentation}. Truy xuất ngày 14 tháng 12 năm 2026, từ \url{https://docs.spring.io/spring-boot/reference/features/spring-application.html}}
-\DeclareReportSource{spring-ws}{Broadcom Inc. (n.d.). \textit{WebSockets}. \textit{Spring Framework Reference}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://docs.spring.io/spring-framework/reference/web/websocket.html}}
-\DeclareReportSource{rust-lang}{The Rust Project (n.d.). \textit{Rust Programming Language}. \textit{rust-lang.org}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.rust-lang.org/}}
-\DeclareReportSource{rust-ownership}{Klabnik, S., \& Nichols, C. (n.d.). \textit{What Is Ownership?}. \textit{The Rust Programming Language}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html}}
-\DeclareReportSource{rust-enum}{Klabnik, S., \& Nichols, C. (n.d.). \textit{Defining an Enum}. \textit{The Rust Programming Language}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html}}
-\DeclareReportSource{rust-match}{Klabnik, S., \& Nichols, C. (n.d.). \textit{The match Control Flow Construct}. \textit{The Rust Programming Language}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://doc.rust-lang.org/book/ch06-02-match.html}}
-\DeclareReportSource{cpp-faq}{Standard C++ Foundation (n.d.). \textit{Big Picture Issues}. \textit{C++ FAQ}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://isocpp.org/wiki/faq/big-picture}}
-\DeclareReportSource{python-about}{Python Software Foundation (n.d.). \textit{About Python}. \textit{python.org}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.python.org/about/}}
-\DeclareReportSource{grpc-intro}{The gRPC Authors (n.d.). \textit{Introduction to gRPC}. \textit{gRPC Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://grpc.io/docs/what-is-grpc/introduction/}}
-\DeclareReportSource{matrix-elements}{The Matrix.org Foundation (n.d.). \textit{Elements of Matrix}. \textit{Matrix Documentation}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://matrix.org/docs/matrix-concepts/elements-of-matrix/}}
-\DeclareReportSource{matrix-client-server-api}{The Matrix.org Foundation (n.d.). \textit{Client-Server API}. \textit{Matrix Specification}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://spec.matrix.org/latest/client-server-api/}}
-\DeclareReportSource{matrix-servers}{The Matrix.org Foundation (n.d.). \textit{Servers}. \textit{Matrix Ecosystem}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://matrix.org/ecosystem/servers/}}
-\DeclareReportSource{mdn-sse}{MDN contributors (n.d.). \textit{Using server-sent events}. \textit{MDN Web Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events}}
-\DeclareReportSource{whatwg-sse}{WHATWG (n.d.). \textit{Server-sent events}. \textit{HTML Standard}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://html.spec.whatwg.org/multipage/server-sent-events.html}}
-\DeclareReportSource{anthropic-streaming}{Anthropic (n.d.). \textit{Streaming Messages}. \textit{Claude API Documentation}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://platform.claude.com/docs/en/build-with-claude/streaming}}
-\DeclareReportSource{mdn-websocket}{MDN contributors (n.d.). \textit{WebSockets API}. \textit{MDN Web Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API}}
-\DeclareReportSource{postgres-about}{PostgreSQL Global Development Group (n.d.). \textit{About PostgreSQL}. \textit{postgresql.org}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.postgresql.org/about/}}
-\DeclareReportSource{postgres-tx}{PostgreSQL Global Development Group (n.d.). \textit{Transactions}. \textit{PostgreSQL Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.postgresql.org/docs/current/tutorial-transactions.html}}
-\DeclareReportSource{postgres-json}{PostgreSQL Global Development Group (n.d.). \textit{JSON Types}. \textit{PostgreSQL Documentation}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.postgresql.org/docs/current/datatype-json.html}}
-\DeclareReportSource{mysql-innodb}{Oracle Corporation (n.d.). \textit{Introduction to InnoDB}. \textit{MySQL 8.4 Reference Manual}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://dev.mysql.com/doc/refman/8.4/en/innodb-introduction.html}}
-\DeclareReportSource{mysql-json}{Oracle Corporation (n.d.). \textit{The JSON Data Type}. \textit{MySQL 8.4 Reference Manual}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://dev.mysql.com/doc/refman/8.4/en/json.html}}
-\DeclareReportSource{mongo-tx}{MongoDB, Inc. (n.d.). \textit{Transactions}. \textit{MongoDB Manual}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.mongodb.com/docs/manual/core/transactions/}}
-\DeclareReportSource{mongo-model}{MongoDB, Inc. (n.d.). \textit{Data Modeling}. \textit{MongoDB Manual}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.mongodb.com/docs/manual/core/data-modeling-introduction/}}
-\DeclareReportSource{sqlite-when}{SQLite Consortium (n.d.). \textit{Appropriate Uses For SQLite}. \textit{sqlite.org}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.sqlite.org/whentouse.html}}
-\DeclareReportSource{sqlite-about}{SQLite Consortium (n.d.). \textit{About SQLite}. \textit{sqlite.org}. Truy xuất ngày 20 tháng 10 năm 2026, từ \url{https://www.sqlite.org/about.html}}
-
-\DeclareReportSource{jaccard1901}{Jaccard, P. (1901). \'Etude comparative de la distribution florale dans une portion des Alpes et du Jura. \textit{Bulletin de la Soci\'et\'e Vaudoise des Sciences Naturelles}, \textit{37}(142), 547--579. \url{https://doi.org/10.5169/seals-266450}}
-
-\DeclareReportSource{evers2012stochastic}{Evers, L., Glorie, K. M., van der Ster, S., Barros, A. I., \& Monsuur, H. (2012). \textit{The orienteering problem under uncertainty: Stochastic programming and robust optimization compared} (Báo cáo EI 2012-21, tr. 1--25). Econometric Institute, Erasmus University Rotterdam. \url{https://repub.eur.nl/pub/37193}}
-
-\DeclareReportSource{tau-bench}{Yao, S., Shinn, N., Razavi, P., \& Narasimhan, K. (2024). \textit{$\tau$-bench: A benchmark for tool-agent-user interaction in real-world domains}. arXiv. \url{https://doi.org/10.48550/arXiv.2406.12045}}
-
-\DeclareReportSource{llm-as-judge}{Zheng, L., Chiang, W.-L., Sheng, Y., et al. (2023). Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. Trong \textit{Proc. NeurIPS 2023, Datasets and Benchmarks Track}. \url{https://arxiv.org/abs/2306.05685} (Truy xuất ngày 23/9/2026).}
-
-% Energy-model sources introduced by the R3 recast (verified via in-repo freezes):
-\DeclareReportSource{fao2004energy}{Food and Agriculture
- Organization, World Health Organization \& United Nations
- University. (2004). \textit{Human energy requirements: Report
- of a Joint FAO/WHO/UNU Expert Consultation} (FAO Food and
- Nutrition Technical Report Series No.~1, ISBN 92-5-105212-3).
- FAO, Rome. \url{https://www.fao.org/4/y5686e/y5686e.pdf}}
-\DeclareReportSource{ainsworth2011compendium}{Ainsworth, B. E., Haskell, W. L., Herrmann, S. D., Meckes, N., Bassett, D. R., Tudor-Locke, C., Greer, J. L., Vezina, J., Whitt-Glover, M. C., \& Leon, A. S. (2011). 2011 Compendium of Physical Activities: A second update of codes and MET values. \textit{Medicine \& Science in Sports \& Exercise}, \textit{43}(8), 1575--1581. \url{https://doi.org/10.1249/MSS.0b013e31821ece12}}
-\DeclareReportSource{yao2022react}{Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., \& Cao, Y. (2023). \textit{ReAct: Synergizing reasoning and acting in language models}. Trong \textit{International Conference on Learning Representations (ICLR 2023)}. \url{https://doi.org/10.48550/arXiv.2210.03629}}
-\DeclareReportSource{wang2023agentsurvey}{Wang, L., Ma, C., Feng, X., Zhang, Z., Yang, H., Zhang, J., Chen, Z., Tang, J., Chen, X., Lin, Y., Zhao, W. X., Wei, Z., \& Wen, J.-R. (2023). \textit{A survey on large language model based autonomous agents}. arXiv. \url{https://doi.org/10.48550/arXiv.2308.11432}}
-\DeclareReportSource{pi-readme}{Earendil Works (n.d.). \textit{Pi}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/earendil-works/pi}}
-\DeclareReportSource{pi-rpc}{Earendil Works (n.d.). \textit{RPC Mode}. \textit{Pi Documentation}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/rpc.md}}
-\DeclareReportSource{pi-releases}{Earendil Works (n.d.). \textit{Releases}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/earendil-works/pi/releases}}
-\DeclareReportSource{openshell}{NVIDIA (n.d.). \textit{OpenShell}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/NVIDIA/OpenShell}}
-\DeclareReportSource{openshell-release}{NVIDIA (n.d.). \textit{OpenShell v0.1.5}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/NVIDIA/OpenShell/releases/tag/v0.1.5}}
-\DeclareReportSource{signal-docs}{Signal Messenger (n.d.). \textit{Signal Technical Documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://signal.org/docs/}}
-\DeclareReportSource{vodozemac}{The Matrix.org Foundation (n.d.). \textit{vodozemac}. \textit{GitHub}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://github.com/matrix-org/vodozemac}}
-\DeclareReportSource{minio-repo}{MinIO, Inc. (n.d.). \textit{MinIO}. \textit{GitHub}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://github.com/minio/minio}}
-\DeclareReportSource{minio-advisories}{MinIO, Inc. (n.d.). \textit{Security advisories}. \textit{GitHub}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://github.com/minio/minio/security/advisories}}
-\DeclareReportSource{opencode-go}{Anomaly (n.d.). \textit{Go}. \textit{OpenCode Docs}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://opencode.ai/docs/go/}}
-\DeclareReportSource{openrouter-faq}{OpenRouter (n.d.). \textit{FAQ}. \textit{OpenRouter Docs}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://openrouter.ai/docs/faq}}
-\DeclareReportSource{openrouter-zdr}{OpenRouter (n.d.). \textit{Zero Data Retention}. \textit{OpenRouter Docs}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://openrouter.ai/docs/guides/features/zdr}}
-\DeclareReportSource{openrouter-auto}{OpenRouter (n.d.). \textit{Auto Router}. \textit{OpenRouter Docs}. Truy xuất ngày 12 tháng 12 năm 2026, từ \url{https://openrouter.ai/docs/guides/routing/routers/auto-router}}
-\DeclareReportSource{openrouter-fallbacks}{OpenRouter (n.d.). \textit{Model Fallbacks}. \textit{OpenRouter Docs}. Truy xuất ngày 12 tháng 12 năm 2026, từ \url{https://openrouter.ai/docs/guides/routing/model-fallbacks}}
-\DeclareReportSource{openrouter-models}{OpenRouter (n.d.). \textit{Models API}. \textit{OpenRouter Docs}. Truy xuất ngày 14 tháng 12 năm 2026, từ \url{https://openrouter.ai/api/v1/models}}
-\DeclareReportSource{anthropic-pricing}{Anthropic (n.d.). \textit{Pricing}. \textit{Claude API Docs}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://platform.claude.com/docs/en/about-claude/pricing}}
-\DeclareReportSource{anthropic-consumer-terms}{Anthropic (n.d.). \textit{Consumer Terms of Service}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://www.anthropic.com/legal/consumer-terms}}
-\DeclareReportSource{openai-your-data}{OpenAI (n.d.). \textit{Data controls in the OpenAI platform}. \textit{OpenAI API Docs}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://platform.openai.com/docs/guides/your-data}}
-\DeclareReportSource{deepseek-pricing}{DeepSeek (n.d.). \textit{Models and Pricing}. \textit{DeepSeek API Docs}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://api-docs.deepseek.com/quick_start/pricing}}
-\DeclareReportSource{deepseek-privacy}{DeepSeek (n.d.). \textit{Privacy Policy}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html}}
-\DeclareReportSource{seaweedfs}{SeaweedFS contributors (n.d.). \textit{SeaweedFS}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/seaweedfs/seaweedfs}}
-\DeclareReportSource{agui-repo}{AG-UI Protocol contributors (n.d.). \textit{AG-UI: The Agent-User Interaction Protocol}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/ag-ui-protocol/ag-ui}}
-\DeclareReportSource{agui-events}{AG-UI Protocol contributors (n.d.). \textit{Events}. \textit{AG-UI Documentation}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/ag-ui-protocol/ag-ui/blob/main/docs/concepts/events.mdx}}
-\DeclareReportSource{agui-encoder}{AG-UI Protocol contributors (n.d.). \textit{@ag-ui/encoder}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/ag-ui-protocol/ag-ui/tree/main/sdks/typescript/packages/encoder}}
-\DeclareReportSource{redis-readme}{Redis contributors (n.d.). \textit{Redis README}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/redis/redis}}
-\DeclareReportSource{aws-s3-intro}{Amazon Web Services (n.d.). \textit{What is Amazon S3?}. \textit{Amazon S3 User Guide}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html}}
-\DeclareReportSource{rfc6749}{Hardt, D. (Ed.) (2012). \textit{The OAuth 2.0 Authorization Framework} (RFC 6749). IETF. \url{https://datatracker.ietf.org/doc/html/rfc6749}}
-\DeclareReportSource{rfc7519}{Jones, M., Bradley, J., \& Sakimura, N. (2015). \textit{JSON Web Token (JWT)} (RFC 7519). IETF. \url{https://datatracker.ietf.org/doc/html/rfc7519}}
-\DeclareReportSource{docker-overview}{Docker Inc. (n.d.). \textit{What is Docker?} \textit{Docker Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://docs.docker.com/get-started/docker-overview/}}
-\DeclareReportSource{docker-compose}{Docker Inc. (n.d.). \textit{Docker Compose}. \textit{Docker Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://docs.docker.com/compose/}}
-\DeclareReportSource{sentry-docs}{Functional Software, Inc. (n.d.). \textit{Get started with Sentry}. \textit{Sentry Documentation}. Truy xuất ngày 17 tháng 12 năm 2026, từ \url{https://docs.sentry.io/}}
-\DeclareReportSource{sentry-issues}{Functional Software, Inc. (n.d.). \textit{Issues}. \textit{Sentry Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://docs.sentry.io/product/issues/}}
-\DeclareReportSource{sentry-grouping}{Functional Software, Inc. (n.d.). \textit{Issue Grouping}. \textit{Sentry Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://docs.sentry.io/concepts/data-management/event-grouping/}}
-\DeclareReportSource{sentry-breadcrumbs}{Functional Software, Inc. (n.d.). \textit{Using Breadcrumbs}. \textit{Sentry Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://docs.sentry.io/product/issues/issue-details/breadcrumbs/}}
-\DeclareReportSource{sentry-alerts}{Functional Software, Inc. (n.d.). \textit{Alerts}. \textit{Sentry Docs}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://docs.sentry.io/product/alerts/}}
-\DeclareReportSource{sentry-license}{Functional Software, Inc. (n.d.). \textit{Functional Source License, Version 1.1, Apache 2.0 Future License}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/getsentry/sentry/blob/master/LICENSE.md}}
-\DeclareReportSource{loki-readme}{Grafana Labs (n.d.). \textit{Loki}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/grafana/loki}}
-\DeclareReportSource{loki-license}{Grafana Labs (n.d.). \textit{Loki: LICENSE (AGPL-3.0)}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/grafana/loki/blob/main/LICENSE}}
-\DeclareReportSource{alloy-readme}{Grafana Labs (n.d.). \textit{Alloy}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/grafana/alloy}}
-\DeclareReportSource{alloy-license}{Grafana Labs (n.d.). \textit{Alloy: LICENSE (Apache-2.0)}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/grafana/alloy/blob/main/LICENSE}}
-\DeclareReportSource{grafana-readme}{Grafana Labs (n.d.). \textit{Grafana}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/grafana/grafana}}
-\DeclareReportSource{grafana-license}{Grafana Labs (n.d.). \textit{Grafana: LICENSE (AGPL-3.0)}. \textit{GitHub}. Truy xuất ngày 22 tháng 10 năm 2026, từ \url{https://github.com/grafana/grafana/blob/main/LICENSE}}
-\DeclareReportSource{nginx-home}{nginx (n.d.). \textit{nginx}. \textit{nginx.org}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://nginx.org/en/}}
-\DeclareReportSource{nginx-proxy}{nginx (n.d.). \textit{Module ngx\_http\_proxy\_module}. \textit{nginx documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://nginx.org/en/docs/http/ngx_http_proxy_module.html}}
-\DeclareReportSource{synapse-readme}{Element (n.d.). \textit{Synapse}. \textit{GitHub}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://github.com/element-hq/synapse}}
-\DeclareReportSource{synapse-metrics}{Element (n.d.). \textit{How to monitor Synapse metrics using Prometheus}. \textit{Synapse Documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://element-hq.github.io/synapse/latest/metrics-howto.html}}
-\DeclareReportSource{prometheus-overview}{Prometheus Authors (n.d.). \textit{Overview}. \textit{Prometheus Documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://prometheus.io/docs/introduction/overview/}}
-\DeclareReportSource{prometheus-license}{Prometheus Authors (n.d.). \textit{Prometheus: LICENSE (Apache-2.0)}. \textit{GitHub}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://github.com/prometheus/prometheus/blob/main/LICENSE}}
-\DeclareReportSource{synapse-reverse-proxy}{Element (n.d.). \textit{Using a reverse proxy with Synapse}. \textit{Synapse Documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://element-hq.github.io/synapse/latest/reverse_proxy.html}}
-\DeclareReportSource{traefik-docs}{Traefik Labs (n.d.). \textit{Traefik Proxy Documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://doc.traefik.io/traefik/}}
-\DeclareReportSource{traefik-docker}{Traefik Labs (n.d.). \textit{Docker Provider}. \textit{Traefik Proxy Documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://doc.traefik.io/traefik/reference/install-configuration/providers/docker/}}
-\DeclareReportSource{caddy-https}{Caddy (n.d.). \textit{Automatic HTTPS}. \textit{Caddy Documentation}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://caddyserver.com/docs/automatic-https}}
-\DeclareReportSource{haproxy-home}{HAProxy (n.d.). \textit{HAProxy: The Reliable, High Performance TCP/HTTP Load Balancer}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://www.haproxy.org/}}
-\DeclareReportSource{signal-ecosystem}{Marlinspike, M. (2016, May 10). \textit{Reflections: The ecosystem is moving}. \textit{Signal Blog}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://signal.org/blog/the-ecosystem-is-moving/}}
-\DeclareReportSource{libsignal}{Signal Messenger, LLC (n.d.). \textit{libsignal}. \textit{GitHub}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://github.com/signalapp/libsignal}}
-\DeclareReportSource{rfc6120}{Saint-Andre, P. (2011). \textit{Extensible Messaging and Presence Protocol (XMPP): Core} (RFC 6120). RFC Editor. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://www.rfc-editor.org/rfc/rfc6120}}
-\DeclareReportSource{xep-0384}{XMPP Standards Foundation (n.d.). \textit{XEP-0384: OMEMO Encryption}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://xmpp.org/extensions/xep-0384.html}}
-\DeclareReportSource{alloy-components}{Grafana Labs (n.d.). \textit{Components}. \textit{Grafana Alloy Documentation}. Truy xuất ngày 17 tháng 12 năm 2026, từ \url{https://grafana.com/docs/alloy/latest/reference/components/}}
-\DeclareReportSource{seaweedfs-metrics}{SeaweedFS contributors (n.d.). \textit{System Metrics}. \textit{SeaweedFS Wiki, GitHub}. Truy xuất ngày 23 tháng 10 năm 2026, từ \url{https://github.com/seaweedfs/seaweedfs/wiki/System-Metrics}}
-\DeclareReportSource{google-api-user-data-policy}{Google (2024). \textit{Google API Services User Data Policy}. \textit{Google for Developers}. Truy xuất ngày 17 tháng 12 năm 2026, từ \url{https://developers.google.com/terms/api-services-user-data-policy}}
-\DeclareReportSource{google-oidc}{Google (n.d.). \textit{OpenID Connect}. \textit{Google for Developers}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://developers.google.com/identity/openid-connect/openid-connect}}
-\DeclareReportSource{nextjs-self-hosting}{Vercel, Inc. (n.d.). \textit{How to self-host your Next.js application}. \textit{Next.js Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://nextjs.org/docs/app/guides/self-hosting}}
-\DeclareReportSource{synapse-admin-users}{Element (n.d.). \textit{User Admin API}. \textit{Synapse Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://element-hq.github.io/synapse/latest/admin_api/user_admin_api.html}}
-\DeclareReportSource{synapse-config}{Element (n.d.). \textit{Configuration Manual}. \textit{Synapse Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html}}
-\DeclareReportSource{openshell-compose}{NVIDIA (2026). \textit{deploy/docker/docker-compose.yml} (OpenShell v0.1.5). \textit{GitHub}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://github.com/NVIDIA/OpenShell/blob/v0.1.5/deploy/docker/docker-compose.yml}}
-\DeclareReportSource{docker-security}{Docker Inc. (n.d.). \textit{Docker Engine security}. \textit{Docker Docs}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://docs.docker.com/engine/security/}}
-\DeclareReportSource{nginx-auth-request}{nginx (n.d.). \textit{Module ngx\_http\_auth\_request\_module}. \textit{nginx documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://nginx.org/en/docs/http/ngx_http_auth_request_module.html}}
-\DeclareReportSource{grafana-auth-proxy}{Grafana Labs (n.d.). \textit{Configure auth proxy authentication}. \textit{Grafana Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/auth-proxy/}}
-\DeclareReportSource{webkit-web-push}{WebKit (2023, February 16). \textit{Web Push for Web Apps on iOS and iPadOS}. \textit{WebKit Blog}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/}}
-\DeclareReportSource{rn-network}{Meta Platforms, Inc. (n.d.). \textit{Networking}. \textit{React Native Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://reactnative.dev/docs/network}}
-\DeclareReportSource{python-memory}{Python Software Foundation (n.d.). \textit{Design and History FAQ: How does Python manage memory?}. \textit{Python Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://docs.python.org/3/faq/design.html}}
-\DeclareReportSource{ortools}{Google (n.d.). \textit{About OR-Tools}. \textit{Google for Developers}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://developers.google.com/optimization/introduction}}
-\DeclareReportSource{mdn-eventsource}{Mozilla (n.d.). \textit{EventSource: EventSource() constructor}. \textit{MDN Web Docs}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://developer.mozilla.org/en-US/docs/Web/API/EventSource/EventSource}}
-\DeclareReportSource{anthropic-retention}{Anthropic (n.d.). \textit{How long do you store my organization's data?}. \textit{Anthropic Privacy Center}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data}}
-\DeclareReportSource{redis-persistence}{Redis Ltd. (n.d.). \textit{Redis persistence}. \textit{Redis Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/}}
-\DeclareReportSource{memcached-about}{Memcached (n.d.). \textit{About Memcached}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://memcached.org/about}}
-\DeclareReportSource{postgres-select}{PostgreSQL Global Development Group (n.d.). \textit{SELECT}. \textit{PostgreSQL Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://www.postgresql.org/docs/current/sql-select.html}}
-\DeclareReportSource{postgres-notify}{PostgreSQL Global Development Group (n.d.). \textit{NOTIFY}. \textit{PostgreSQL Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://www.postgresql.org/docs/current/sql-notify.html}}
-\DeclareReportSource{traefik-acme}{Traefik Labs (n.d.). \textit{ACME}. \textit{Traefik Proxy Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://doc.traefik.io/traefik/reference/install-configuration/tls/certificate-resolvers/acme/}}
-\DeclareReportSource{odbl}{Open Data Commons (n.d.). \textit{Open Database License (ODbL) v1.0: Summary}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://opendatacommons.org/licenses/odbl/summary/}}
-\DeclareReportSource{sentry-nextjs-options}{Functional Software, Inc. (n.d.). \textit{Options}. \textit{Sentry Docs for Next.js}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/}}
-\DeclareReportSource{alloy-remote-write}{Grafana Labs (n.d.). \textit{prometheus.remote\_write}. \textit{Grafana Alloy Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.remote_write/}}
-\DeclareReportSource{prometheus-remote-write}{Prometheus Authors (n.d.). \textit{HTTP API: Remote Write Receiver}. \textit{Prometheus Documentation}. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://prometheus.io/docs/prometheus/latest/querying/api/}}
-\DeclareReportSource{rfc8446}{Rescorla, E. (2018). \textit{The Transport Layer Security (TLS) Protocol Version 1.3} (RFC 8446). RFC Editor. Truy xuất ngày 24 tháng 10 năm 2026, từ \url{https://www.rfc-editor.org/rfc/rfc8446}}
-\DeclareReportSource{dify-readme}{LangGenius (2026). \textit{Dify} (README, v1.19.0). \textit{GitHub}. Truy xuất ngày 4 tháng 11 năm 2026, từ \url{https://github.com/langgenius/dify/blob/1.19.0/README.md}}
-\DeclareReportSource{dify-compose}{LangGenius (2026). \textit{docker/docker-compose.yaml} (Dify v1.19.0). \textit{GitHub}. Truy xuất ngày 4 tháng 11 năm 2026, từ \url{https://github.com/langgenius/dify/blob/1.19.0/docker/docker-compose.yaml}}
-\DeclareReportSource{dify-env-example}{LangGenius (2026). \textit{docker/.env.example} (Dify v1.19.0). \textit{GitHub}. Truy xuất ngày 4 tháng 11 năm 2026, từ \url{https://github.com/langgenius/dify/blob/1.19.0/docker/.env.example}}
-\DeclareReportSource{dify-ssrf-defaults}{LangGenius (2026). \textit{docker/envs/infrastructure/ssrf-proxy.defaults} (Dify v1.19.0). \textit{GitHub}. Truy xuất ngày 4 tháng 11 năm 2026, từ \url{https://github.com/langgenius/dify/blob/1.19.0/docker/envs/infrastructure/ssrf-proxy.defaults}}
-\DeclareReportSource{dify-docker-compose-docs}{LangGenius (n.d.). \textit{Deploy with Docker Compose}. \textit{Dify Documentation}. Truy xuất ngày 4 tháng 11 năm 2026, từ \url{https://github.com/langgenius/dify-docs/blob/673611f08974b1a183289e858275b22397a8f84a/en/self-host/deploy/quick-start/docker-compose.mdx}}
-\DeclareReportSource{dify-agent-node}{LangGenius (n.d.). \textit{Agent}. \textit{Dify Documentation: Nodes}. Truy xuất ngày 4 tháng 11 năm 2026, từ \url{https://github.com/langgenius/dify-docs/blob/673611f08974b1a183289e858275b22397a8f84a/en/self-host/use-dify/nodes/agent.mdx}}
-\DeclareReportSource{dify-error-handling}{LangGenius (n.d.). \textit{Handle Errors}. \textit{Dify Documentation}. Truy xuất ngày 4 tháng 11 năm 2026, từ \url{https://github.com/langgenius/dify-docs/blob/673611f08974b1a183289e858275b22397a8f84a/en/self-host/use-dify/build/predefined-error-handling-logic.mdx}}
-\DeclareReportSource{iso25010}{ISO/IEC (2023). \textit{ISO/IEC 25010:2023 Systems and software engineering --- Systems and software Quality Requirements and Evaluation (SQuaRE) --- Product quality model}. International Organization for Standardization. \url{https://www.iso.org/standard/78176.html}}
-\DeclareReportSource{recommender-systems-handbook}{Ricci, F., Rokach, L., \& Shapira, B. (Chủ biên). (2015). \textit{Recommender Systems Handbook} (ấn bản thứ 2). Springer. \url{https://doi.org/10.1007/978-1-4899-7637-6}}
-\DeclareReportSource{context-aware-recommender-systems}{Adomavicius, G., \& Tuzhilin, A. (2015). Context-aware recommender systems. Trong F. Ricci, L. Rokach, \& B. Shapira (Chủ biên), \textit{Recommender Systems Handbook} (ấn bản thứ 2, tr. 191--226). Springer. \url{https://doi.org/10.1007/978-1-4899-7637-6_6}}
-\DeclareReportSource{goodfellow2016deep-learning}{Goodfellow, I., Bengio, Y., \& Courville, A. (2016). \textit{Deep Learning}. MIT Press. \url{https://www.deeplearningbook.org/}}
-\DeclareReportSource{vaswani2017attention}{Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, {\L}., \& Polosukhin, I. (2017). Attention is all you need. Trong \textit{Advances in Neural Information Processing Systems 30}. Curran Associates, Inc. \url{https://proceedings.neurips.cc/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html}}
-\DeclareReportSource{ji2023hallucination}{Ji, Z., Lee, N., Frieske, R., Yu, T., Su, D., Xu, Y., Ishii, E., Bang, Y. J., Madotto, A., \& Fung, P. (2023). Survey of hallucination in natural language generation. \textit{ACM Computing Surveys}, \textit{55}(12), Bài 248, 1--38. \url{https://doi.org/10.1145/3571730}}
-
+% Định dạng IEEE, theo thứ tự \cite xuất hiện
+\DeclareReportSource{travel-planning-survey}{Priceline, ``New Priceline research finds average traveler spends two full work days to plan and book trips,'' \textit{Priceline Press Center}, Feb. 13, 2024. Accessed: Sep. 24, 2026. [Online]. Available: \url{https://press.priceline.com/new-priceline-research-finds-average-traveler-spends-two-full-work-days-to-plan-and-book-trips/}}
+\DeclareReportSource{groupthink}{Stanford Medicine, ``Groupthink (Irving Janis).'' Accessed: Sep. 24, 2026. [Online]. Available: \url{https://med.stanford.edu/content/dam/sm/pedsendo-1/documents/Groupthink_by_Iriving_L_Janis_Summary_pd.pdf}}
+\DeclareReportSource{ai-itinerary-survey}{V. Pandya, ``Adobe Analytics: Traffic to U.S. retail websites from generative AI sources jumps 1,200 percent,'' \textit{Adobe Blog}, Mar. 17, 2025. Accessed: Sep. 24, 2026. [Online]. Available: \url{https://blog.adobe.com/en/publish/2025/03/17/adobe-analytics-traffic-to-us-retail-websites-from-generative-ai-sources-jumps-1200-percent}}
+\DeclareReportSource{travelplanner}{J. Xie \textit{et al.}, ``TravelPlanner: A benchmark for real-world planning with language agents,'' in \textit{Proc. 41st Int. Conf. Mach. Learn. (ICML)}, PMLR vol. 235, 2024, pp. 54590--54613. Accessed: Sep. 24, 2026. [Online]. Available: \url{https://proceedings.mlr.press/v235/xie24j.html}}
+\DeclareReportSource{personal-travel-solver}{Z. Shao, J. Wu, W. Chen, and X. Wang, ``Personal Travel Solver: A preference-driven LLM-solver system for travel planning,'' in \textit{Proc. 63rd Annu. Meeting Assoc. Comput. Linguistics (Vol. 1: Long Papers)}, 2025, pp. 27622--27642, doi: 10.18653/v1/2025.acl-long.1339.}
+\DeclareReportSource{arrow-theorem}{M. Morreau, ``Arrow's theorem,'' in \textit{The Stanford Encyclopedia of Philosophy}, E. N. Zalta and U. Nodelman, Eds., Winter 2025 ed. Stanford University, 2025. Accessed: Sep. 24, 2026. [Online]. Available: \url{https://plato.stanford.edu/archives/win2025/entries/arrows-theorem/}}
+\DeclareReportSource{vietnam-tourism-2025}{Thông tấn xã Việt Nam, ``Du lịch Việt Nam năm 2025: Dấu mốc bứt phá, khẳng định vị thế mới,'' \textit{Bộ Văn hóa, Thể thao và Du lịch}, Jan. 8, 2026. Accessed: Sep. 24, 2026. [Online]. Available: \url{https://bvhttdl.gov.vn/du-lich-viet-nam-nam-2025-dau-moc-but-pha-khang-dinh-vi-the-moi-20260108102401774.htm}}
+\DeclareReportSource{openstreetmap}{OpenStreetMap contributors, ``OpenStreetMap.'' Accessed: Sep. 23, 2026. [Online]. Available: \url{https://www.openstreetmap.org} (Dữ liệu \copyright\ OpenStreetMap contributors, mở theo giấy phép Open Database License (ODbL) 1.0, \url{https://opendatacommons.org/licenses/odbl/1-0/}).}
+\DeclareReportSource{choice-overload}{S. S. Iyengar and M. R. Lepper, ``When choice is demotivating: Can one desire too much of a good thing?'' \textit{J. Pers. Soc. Psychol.}, vol. 79, no. 6, pp. 995--1006, 2000, doi: 10.1037/0022-3514.79.6.995.}
+\DeclareReportSource{optimus}{A. AhmadiTeshnizi, W. Gao, and M. Udell, ``OptiMUS: Scalable optimization modeling with (MI)LP solvers and large language models,'' in \textit{Proc. 41st Int. Conf. Mach. Learn. (ICML)}, PMLR vol. 235, 2024, pp. 577--596. Accessed: Sep. 24, 2026. [Online]. Available: \url{https://proceedings.mlr.press/v235/ahmaditeshnizi24a.html}}
+\DeclareReportSource{tourism-glossary}{World Tourism Organization, \textit{Glossary of Tourism Terms}. Madrid, Spain: UNWTO, 2019. Accessed: Sep. 24, 2026. [Online]. Available: \url{https://www.unwto.org/glossary-tourism-terms}}
+\DeclareReportSource{smart-tourism}{U. Gretzel, M. Sigala, Z. Xiang, and C. Koo, ``Smart tourism: Foundations and developments,'' \textit{Electron. Mark.}, vol. 25, no. 3, pp. 179--188, 2015, doi: 10.1007/s12525-015-0196-8.}
+\DeclareReportSource{expectation-confirmation}{R. L. Oliver, ``A cognitive model of the antecedents and consequences of satisfaction decisions,'' \textit{J. Mark. Res.}, vol. 17, no. 4, pp. 460--469, 1980. [Online]. Available: \url{https://www.jstor.org/stable/3150499}}
+\DeclareReportSource{peak-end-rule}{D. Kahneman, B. L. Fredrickson, C. A. Schreiber, and D. A. Redelmeier, ``When more pain is preferred to less: Adding a better end,'' \textit{Psychol. Sci.}, vol. 4, no. 6, pp. 401--405, 1993, doi: 10.1111/j.1467-9280.1993.tb00589.x.}
+\DeclareReportSource{procedural-justice}{J. W. Thibaut and L. Walker, \textit{Procedural Justice: A Psychological Analysis}. Hillsdale, NJ, USA: L. Erlbaum Associates, 1975.}
+\DeclareReportSource{recommender-systems-handbook}{F. Ricci, L. Rokach, and B. Shapira, Eds., \textit{Recommender Systems Handbook}, 2nd ed. Boston, MA, USA: Springer, 2015, doi: 10.1007/978-1-4899-7637-6.}
+\DeclareReportSource{context-aware-recommender-systems}{G. Adomavicius and A. Tuzhilin, ``Context-aware recommender systems,'' in \textit{Recommender Systems Handbook}, 2nd ed., F. Ricci, L. Rokach, and B. Shapira, Eds. Boston, MA, USA: Springer, 2015, pp. 191--226, doi: 10.1007/978-1-4899-7637-6\_6.}
+\DeclareReportSource{masthoff2004group}{J. Masthoff, ``Group modeling: Selecting a sequence of television items to suit a group of viewers,'' \textit{User Model. User-Adapt. Interact.}, vol. 14, pp. 37--85, 2004, doi: 10.1023/B:USER.0000010138.79319.fd.}
+\DeclareReportSource{anagnostopoulos2017tour}{A. Anagnostopoulos, R. Atassi, L. Becchetti, A. Fazzone, and F. Silvestri, ``Tour recommendation for groups,'' \textit{Data Min. Knowl. Discov.}, vol. 31, no. 5, pp. 1157--1188, 2017, doi: 10.1007/s10618-016-0477-7.}
+\DeclareReportSource{friggstad2018orienteering}{Z. Friggstad, S. Gollapudi, K. Kollias, T. Sarlos, C. Swamy, and A. Tomkins, ``Orienteering algorithms for generating travel itineraries,'' in \textit{Proc. 11th ACM Int. Conf. Web Search Data Mining (WSDM)}, 2018, pp. 180--188, doi: 10.1145/3159652.3159697.}
+\DeclareReportSource{vansteenwegen2011op}{P. Vansteenwegen, W. Souffriau, and D. Van Oudheusden, ``The orienteering problem: A survey,'' \textit{Eur. J. Oper. Res.}, vol. 209, no. 1, pp. 1--10, 2011, doi: 10.1016/j.ejor.2010.03.045.}
+\DeclareReportSource{gunawan2017sails}{A. Gunawan, H. C. Lau, P. Vansteenwegen, and K. Lu, ``Well-tuned algorithms for the team orienteering problem with time windows,'' \textit{J. Oper. Res. Soc.}, vol. 68, no. 8, pp. 861--876, 2017, doi: 10.1057/s41274-017-0244-1.}
+\DeclareReportSource{gavalas2014ttdp}{D. Gavalas, C. Konstantopoulos, K. Mastakas, and G. Pantziou, ``A survey on algorithmic approaches for solving tourist trip design problems,'' \textit{J. Heuristics}, vol. 20, no. 3, pp. 291--328, 2014, doi: 10.1007/s10732-014-9242-5.}
+\DeclareReportSource{ropke2006alns}{S. R{\o}pke and D. Pisinger, ``An adaptive large neighborhood search heuristic for the pickup and delivery problem with time windows,'' \textit{Transp. Sci.}, vol. 40, no. 4, pp. 455--472, 2006, doi: 10.1287/trsc.1050.0135.}
+\DeclareReportSource{shaw1998cplns}{P. Shaw, ``Using constraint programming and local search methods to solve vehicle routing problems,'' in \textit{Principles and Practice of Constraint Programming --- CP98} (Lecture Notes in Computer Science, vol. 1520), M. J. Maher and J.-F. Puget, Eds. Berlin, Germany: Springer, 1998.}
+\DeclareReportSource{goodfellow2016deep-learning}{I. Goodfellow, Y. Bengio, and A. Courville, \textit{Deep Learning}. Cambridge, MA, USA: MIT Press, 2016. [Online]. Available: \url{https://www.deeplearningbook.org/}}
+\DeclareReportSource{vaswani2017attention}{A. Vaswani \textit{et al.}, ``Attention is all you need,'' in \textit{Advances in Neural Information Processing Systems 30}, 2017. [Online]. Available: \url{https://proceedings.neurips.cc/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html}}
+\DeclareReportSource{ji2023hallucination}{Z. Ji \textit{et al.}, ``Survey of hallucination in natural language generation,'' \textit{ACM Comput. Surv.}, vol. 55, no. 12, Art. no. 248, pp. 1--38, 2023, doi: 10.1145/3571730.}
+\DeclareReportSource{gendreau2015tdr}{M. Gendreau, G. Ghiani, and E. Guerriero, ``Time-dependent routing problems: A review,'' \textit{Comput. Oper. Res.}, vol. 64, pp. 189--197, 2015, doi: 10.1016/j.cor.2015.06.001.}
+\DeclareReportSource{marzal2024variable}{E. Marzal and L. Sebastia, ``Solving the tourist trip design problem with time windows and variable profit using incremental local search,'' \textit{Appl. Soft Comput.}, vol. 155, Art. no. 111399, 2024, doi: 10.1016/j.asoc.2024.111399.}
+\DeclareReportSource{zhong2023multiday}{J. Zhong, X. Wang, and L. Li, ``Optimization for the multiday urban personalized trip design problem with time windows and transportation mode recommendations,'' \textit{Transp. Res. Rec.}, vol. 2677, no. 5, pp. 1349--1366, 2023, doi: 10.1177/03611981221143116.}
+\DeclareReportSource{lim2015perstour}{K. H. Lim, J. Chan, C. Leckie, and S. Karunasekera, ``Personalized tour recommendation based on user interests and points of interest visit durations,'' in \textit{Proc. 24th Int. Joint Conf. Artif. Intell. (IJCAI)}, 2015, pp. 1778--1784. Accessed: Sep. 23, 2026. [Online]. Available: \url{https://www.ijcai.org/Abstract/15/253}}
+\DeclareReportSource{nagata2006grouptours}{M. Nagata, Y. Murata, N. Shibata, K. Yasumoto, and M. Ito, ``A method to plan group tours with joining and forking,'' in \textit{Proc. 6th Int. Conf. Simulated Evol. Learn. (SEAL)} (LNCS, vol. 4247), 2006, pp. 881--888, doi: 10.1007/11903697\_111.}
+\DeclareReportSource{ameryahia2019grouptravel}{S. Amer-Yahia, S. Elbassuoni, B. Omidvar-Tehrani, R. M. Borromeo, and M. Farokhnejad, ``GroupTravel: Customizing travel packages for groups,'' in \textit{Proc. 22nd Int. Conf. Extending Database Technol. (EDBT)}, 2019, pp. 133--144, doi: 10.5441/002/edbt.2019.13.}
+\DeclareReportSource{danna2007multiple}{E. Danna, M. Fenelon, Z. Gu, and R. Wunderling, ``Generating multiple solutions for mixed integer programming problems,'' in \textit{Proc. 12th Int. Conf. Integer Program. Combinatorial Optim. (IPCO)} (LNCS, vol. 4513), 2007, pp. 280--294, doi: 10.1007/978-3-540-72792-7\_22.}
+\DeclareReportSource{guastalla2025topstmin}{A. Guastalla, R. Aringhieri, and P. Hosteins, ``The team orienteering problem with service times and mandatory \& incompatible nodes (TOP-ST-MIN),'' \textit{Comput. Oper. Res.}, vol. 183, Art. no. 107170, 2025, doi: 10.1016/j.cor.2025.107170.}
+\DeclareReportSource{iso25010}{\textit{Systems and Software Engineering --- Systems and Software Quality Requirements and Evaluation (SQuaRE) --- Product Quality Model}, ISO/IEC 25010:2023, 2023. [Online]. Available: \url{https://www.iso.org/standard/78176.html}}
+\DeclareReportSource{nextjs-docs}{Vercel, Inc., ``Next.js Documentation.'' Accessed: Oct. 20, 2026. [Online]. Available: \url{https://nextjs.org/docs}}
+\DeclareReportSource{react-scratch}{Meta Open Source, ``Build a React app from Scratch,'' \textit{React Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://react.dev/learn/build-a-react-app-from-scratch}}
+\DeclareReportSource{nuxt-rendering}{Nuxt, ``Rendering Modes,'' \textit{Nuxt Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://nuxt.com/docs/4.x/guide/concepts/rendering}}
+\DeclareReportSource{rn-home}{Meta Open Source, ``React Native,'' \textit{React Native Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://reactnative.dev/}}
+\DeclareReportSource{tailwind-utility}{Tailwind Labs, ``Styling with utility classes,'' \textit{Tailwind CSS Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://tailwindcss.com/docs/styling-with-utility-classes}}
+\DeclareReportSource{shadcn-docs}{shadcn, ``Introduction,'' \textit{shadcn/ui Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://ui.shadcn.com/docs}}
+\DeclareReportSource{radix-a11y}{Radix UI, ``Accessibility,'' \textit{Radix Primitives Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://www.radix-ui.com/primitives/docs/overview/accessibility}}
+\DeclareReportSource{mui-install}{MUI, ``Installation,'' \textit{Material UI Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://mui.com/material-ui/getting-started/installation/}}
+\DeclareReportSource{antd-intro}{Ant Design, ``Ant Design of React,'' \textit{Ant Design Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://ant.design/docs/react/introduce}}
+\DeclareReportSource{chakra-install}{Chakra UI, ``Installation,'' \textit{Chakra UI Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://chakra-ui.com/docs/get-started/installation}}
+\DeclareReportSource{expo-sdk}{Expo, ``Expo SDK reference,'' \textit{Expo Documentation}. Accessed: Dec. 17, 2026. [Online]. Available: \url{https://docs.expo.dev/versions/latest/}}
+\DeclareReportSource{mdn-pwa}{MDN contributors, ``Progressive web apps,'' \textit{MDN Web Docs}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps}}
+\DeclareReportSource{webkit-web-push}{WebKit, ``Web Push for Web Apps on iOS and iPadOS,'' \textit{WebKit Blog}, Feb. 16, 2023. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/}}
+\DeclareReportSource{gin-docs}{Gin contributors, ``Gin Web Framework,'' \textit{Gin Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://gin-gonic.com/en/docs/}}
+\DeclareReportSource{fastapi}{S. Ramírez, ``FastAPI,'' \textit{FastAPI Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://fastapi.tiangolo.com/}}
+\DeclareReportSource{nestjs}{K. Myśliwiec, ``Introduction,'' \textit{NestJS Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://docs.nestjs.com/}}
+\DeclareReportSource{springboot}{Broadcom Inc., ``SpringApplication: Virtual threads,'' \textit{Spring Boot Reference Documentation}. Accessed: Dec. 14, 2026. [Online]. Available: \url{https://docs.spring.io/spring-boot/reference/features/spring-application.html}}
+\DeclareReportSource{rfc6749}{D. Hardt, Ed., ``The OAuth 2.0 authorization framework,'' IETF, RFC 6749, Oct. 2012. [Online]. Available: \url{https://datatracker.ietf.org/doc/html/rfc6749}}
+\DeclareReportSource{google-oidc}{Google, ``OpenID Connect,'' \textit{Google for Developers}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://developers.google.com/identity/openid-connect/openid-connect}}
+\DeclareReportSource{matrix-elements}{The Matrix.org Foundation, ``Elements of Matrix,'' \textit{Matrix Documentation}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://matrix.org/docs/matrix-concepts/elements-of-matrix/}}
+\DeclareReportSource{synapse-readme}{Element, ``Synapse,'' \textit{GitHub}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://github.com/element-hq/synapse}}
+\DeclareReportSource{xep-0384}{XMPP Standards Foundation, ``XEP-0384: OMEMO Encryption.'' Accessed: Oct. 23, 2026. [Online]. Available: \url{https://xmpp.org/extensions/xep-0384.html}}
+\DeclareReportSource{libsignal}{Signal Messenger, LLC, ``libsignal,'' \textit{GitHub}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://github.com/signalapp/libsignal}}
+\DeclareReportSource{pi-readme}{Earendil Works, ``Pi,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/earendil-works/pi}}
+\DeclareReportSource{agui-repo}{AG-UI Protocol contributors, ``AG-UI: The Agent-User Interaction Protocol,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/ag-ui-protocol/ag-ui}}
+\DeclareReportSource{dify-readme}{LangGenius, ``Dify (README, v1.19.0),'' \textit{GitHub}, 2026. Accessed: Nov. 4, 2026. [Online]. Available: \url{https://github.com/langgenius/dify/blob/1.19.0/README.md}}
+\DeclareReportSource{dify-compose}{LangGenius, ``docker/docker-compose.yaml (Dify v1.19.0),'' \textit{GitHub}, 2026. Accessed: Nov. 4, 2026. [Online]. Available: \url{https://github.com/langgenius/dify/blob/1.19.0/docker/docker-compose.yaml}}
+\DeclareReportSource{dify-ssrf-defaults}{LangGenius, ``docker/envs/infrastructure/ssrf-proxy.defaults (Dify v1.19.0),'' \textit{GitHub}, 2026. Accessed: Nov. 4, 2026. [Online]. Available: \url{https://github.com/langgenius/dify/blob/1.19.0/docker/envs/infrastructure/ssrf-proxy.defaults}}
+\DeclareReportSource{openshell}{NVIDIA, ``OpenShell,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/NVIDIA/OpenShell}}
+\DeclareReportSource{openrouter-faq}{OpenRouter, ``FAQ,'' \textit{OpenRouter Docs}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://openrouter.ai/docs/faq}}
+\DeclareReportSource{openrouter-zdr}{OpenRouter, ``Zero Data Retention,'' \textit{OpenRouter Docs}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://openrouter.ai/docs/guides/features/zdr}}
+\DeclareReportSource{anthropic-pricing}{Anthropic, ``Pricing,'' \textit{Claude API Docs}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://platform.claude.com/docs/en/about-claude/pricing}}
+\DeclareReportSource{deepseek-pricing}{DeepSeek, ``Models and Pricing,'' \textit{DeepSeek API Docs}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://api-docs.deepseek.com/quick_start/pricing}}
+\DeclareReportSource{anthropic-consumer-terms}{Anthropic, ``Consumer Terms of Service.'' Accessed: Oct. 23, 2026. [Online]. Available: \url{https://www.anthropic.com/legal/consumer-terms}}
+\DeclareReportSource{openshell-release}{NVIDIA, ``OpenShell v0.1.5,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/NVIDIA/OpenShell/releases/tag/v0.1.5}}
+\DeclareReportSource{openshell-compose}{NVIDIA, ``deploy/docker/docker-compose.yml (OpenShell v0.1.5),'' \textit{GitHub}, 2026. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://github.com/NVIDIA/OpenShell/blob/v0.1.5/deploy/docker/docker-compose.yml}}
+\DeclareReportSource{docker-security}{Docker Inc., ``Docker Engine security,'' \textit{Docker Docs}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://docs.docker.com/engine/security/}}
+\DeclareReportSource{postgres-about}{PostgreSQL Global Development Group, ``About PostgreSQL,'' \textit{postgresql.org}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://www.postgresql.org/about/}}
+\DeclareReportSource{postgres-json}{PostgreSQL Global Development Group, ``JSON Types,'' \textit{PostgreSQL Documentation}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://www.postgresql.org/docs/current/datatype-json.html}}
+\DeclareReportSource{mysql-innodb}{Oracle Corporation, ``Introduction to InnoDB,'' \textit{MySQL 8.4 Reference Manual}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://dev.mysql.com/doc/refman/8.4/en/innodb-introduction.html}}
+\DeclareReportSource{mongo-tx}{MongoDB, Inc., ``Transactions,'' \textit{MongoDB Manual}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://www.mongodb.com/docs/manual/core/transactions/}}
+\DeclareReportSource{sqlite-when}{SQLite Consortium, ``Appropriate Uses For SQLite,'' \textit{sqlite.org}. Accessed: Oct. 20, 2026. [Online]. Available: \url{https://www.sqlite.org/whentouse.html}}
+\DeclareReportSource{redis-readme}{Redis contributors, ``Redis README,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/redis/redis}}
+\DeclareReportSource{redis-persistence}{Redis Ltd., ``Redis persistence,'' \textit{Redis Documentation}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/}}
+\DeclareReportSource{postgres-notify}{PostgreSQL Global Development Group, ``NOTIFY,'' \textit{PostgreSQL Documentation}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://www.postgresql.org/docs/current/sql-notify.html}}
+\DeclareReportSource{postgres-select}{PostgreSQL Global Development Group, ``SELECT,'' \textit{PostgreSQL Documentation}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://www.postgresql.org/docs/current/sql-select.html}}
+\DeclareReportSource{seaweedfs}{SeaweedFS contributors, ``SeaweedFS,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/seaweedfs/seaweedfs}}
+\DeclareReportSource{minio-repo}{MinIO, Inc., ``MinIO,'' \textit{GitHub}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://github.com/minio/minio}}
+\DeclareReportSource{minio-advisories}{MinIO, Inc., ``Security advisories,'' \textit{GitHub}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://github.com/minio/minio/security/advisories}}
+\DeclareReportSource{nginx-home}{nginx, ``nginx,'' \textit{nginx.org}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://nginx.org/en/}}
+\DeclareReportSource{nginx-proxy}{nginx, ``Module ngx\_http\_proxy\_module,'' \textit{nginx documentation}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://nginx.org/en/docs/http/ngx_http_proxy_module.html}}
+\DeclareReportSource{synapse-reverse-proxy}{Element, ``Using a reverse proxy with Synapse,'' \textit{Synapse Documentation}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://element-hq.github.io/synapse/latest/reverse_proxy.html}}
+\DeclareReportSource{nginx-auth-request}{nginx, ``Module ngx\_http\_auth\_request\_module,'' \textit{nginx documentation}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://nginx.org/en/docs/http/ngx_http_auth_request_module.html}}
+\DeclareReportSource{grafana-auth-proxy}{Grafana Labs, ``Configure auth proxy authentication,'' \textit{Grafana Documentation}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/auth-proxy/}}
+\DeclareReportSource{sentry-docs}{Functional Software, Inc., ``Get started with Sentry,'' \textit{Sentry Documentation}. Accessed: Dec. 17, 2026. [Online]. Available: \url{https://docs.sentry.io/}}
+\DeclareReportSource{sentry-nextjs-options}{Functional Software, Inc., ``Options,'' \textit{Sentry Docs for Next.js}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/}}
+\DeclareReportSource{grafana-readme}{Grafana Labs, ``Grafana,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/grafana/grafana}}
+\DeclareReportSource{alloy-remote-write}{Grafana Labs, ``prometheus.remote\_write,'' \textit{Grafana Alloy Documentation}. Accessed: Oct. 24, 2026. [Online]. Available: \url{https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.remote_write/}}
+\DeclareReportSource{synapse-metrics}{Element, ``How to monitor Synapse metrics using Prometheus,'' \textit{Synapse Documentation}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://element-hq.github.io/synapse/latest/metrics-howto.html}}
+\DeclareReportSource{sentry-license}{Functional Software, Inc., ``Functional Source License, Version 1.1, Apache 2.0 Future License,'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/getsentry/sentry/blob/master/LICENSE.md}}
+\DeclareReportSource{loki-license}{Grafana Labs, ``Loki: LICENSE (AGPL-3.0),'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/grafana/loki/blob/main/LICENSE}}
+\DeclareReportSource{grafana-license}{Grafana Labs, ``Grafana: LICENSE (AGPL-3.0),'' \textit{GitHub}. Accessed: Oct. 22, 2026. [Online]. Available: \url{https://github.com/grafana/grafana/blob/main/LICENSE}}
+\DeclareReportSource{alloy-components}{Grafana Labs, ``Components,'' \textit{Grafana Alloy Documentation}. Accessed: Dec. 17, 2026. [Online]. Available: \url{https://grafana.com/docs/alloy/latest/reference/components/}}
+\DeclareReportSource{seaweedfs-metrics}{SeaweedFS contributors, ``System Metrics,'' \textit{SeaweedFS Wiki, GitHub}. Accessed: Oct. 23, 2026. [Online]. Available: \url{https://github.com/seaweedfs/seaweedfs/wiki/System-Metrics}}
+\DeclareReportSource{overpass}{R. Olbricht, ``Overpass API.'' Accessed: Sep. 23, 2026. [Online]. Available: \url{https://overpass-api.de/}}
+\DeclareReportSource{odbl}{Open Data Commons, ``Open Database License (ODbL) v1.0: Summary.'' Accessed: Oct. 24, 2026. [Online]. Available: \url{https://opendatacommons.org/licenses/odbl/summary/}}
+\DeclareReportSource{yao2022react}{S. Yao \textit{et al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023, doi: 10.48550/arXiv.2210.03629.}
+\DeclareReportSource{openrouter-fallbacks}{OpenRouter, ``Model Fallbacks,'' \textit{OpenRouter Docs}. Accessed: Dec. 12, 2026. [Online]. Available: \url{https://openrouter.ai/docs/guides/routing/model-fallbacks}}
 \DeclareReportSource{napas-vietqr-format}{NAPAS, \textit{Tài liệu quy định định dạng mã VietQR}, ver. 1.0, secs. 8.2 and 8.3.5. Accessed: Dec. 14, 2026. [Online]. Available: \url{https://kiemtrabank.com/documents/QR_Format_T&C_v1.0_VN_092021.pdf} (bản sao công khai).}
 \DeclareReportSource{openrouter-data-collection}{OpenRouter, ``Data Collection,'' \textit{OpenRouter Docs}. Accessed: Dec. 14, 2026. [Online]. Available: \url{https://openrouter.ai/docs/guides/privacy/data-collection}.}
-\DeclareReportSource{overpass-commons}{Overpass API, ``Commons,'' \textit{Overpass API User's Manual}, sec. ``Rate Limit.'' Accessed: Dec. 14, 2026. [Online]. Available: \url{https://dev.overpass-api.de/overpass-doc/en/preface/commons.html}.}
+\DeclareReportSource{google-api-user-data-policy}{Google, ``Google API Services User Data Policy,'' \textit{Google for Developers}, 2024. Accessed: Dec. 17, 2026. [Online]. Available: \url{https://developers.google.com/terms/api-services-user-data-policy}}
+\DeclareReportSource{fao2004energy}{Food and Agriculture Organization, World Health Organization, and United Nations University, ``Human energy requirements: Report of a joint FAO/WHO/UNU expert consultation,'' FAO, Rome, Italy, Food Nutr. Tech. Rep. Ser. 1, 2004. [Online]. Available: \url{https://www.fao.org/4/y5686e/y5686e.pdf}}
+\DeclareReportSource{ainsworth2011compendium}{B. E. Ainsworth \textit{et al.}, ``2011 compendium of physical activities: A second update of codes and MET values,'' \textit{Med. Sci. Sports Exerc.}, vol. 43, no. 8, pp. 1575--1581, 2011, doi: 10.1249/MSS.0b013e31821ece12.}
+\DeclareReportSource{jaccard1901}{P. Jaccard, ``\'Etude comparative de la distribution florale dans une portion des Alpes et du Jura,'' \textit{Bull. Soc. Vaudoise Sci. Nat.}, vol. 37, no. 142, pp. 547--579, 1901, doi: 10.5169/seals-266450.}
+\DeclareReportSource{evers2012stochastic}{L. Evers, K. M. Glorie, S. van der Ster, A. I. Barros, and H. Monsuur, ``The orienteering problem under uncertainty: Stochastic programming and robust optimization compared,'' Econometric Inst., Erasmus Univ. Rotterdam, Rotterdam, The Netherlands, Rep. EI 2012-21, 2012. [Online]. Available: \url{https://repub.eur.nl/pub/37193}}
+\DeclareReportSource{liu2023lost}{N. F. Liu \textit{et al.}, ``Lost in the middle: How language models use long contexts,'' \textit{Trans. Assoc. Comput. Linguistics}, vol. 12, pp. 157--173, 2024, doi: 10.1162/tacl\_a\_00638.}
