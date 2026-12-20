@@ -523,11 +523,11 @@ Chất lượng dữ liệu được xem xét qua tính đầy đủ (\emph{Comp
 \subsubsection{Kỹ thuật thiết kế test case}
 \label{sec:ky-thuat-thiet-ke-test-case}
 
-Test case là một kịch bản kiểm thử gồm điều kiện trước khi chạy, dữ liệu đầu vào, các bước thao tác và kết quả mong đợi. Kiểm thử hộp đen (\emph{Black-box Testing}) xây dựng test case từ đặc tả yêu cầu và quan sát đầu vào cùng phản hồi của hệ thống, không dựa vào cấu trúc mã nguồn. Vì không thể thử mọi tổ hợp dữ liệu, các kỹ thuật thiết kế test case giúp chọn ra một tập kịch bản vừa đủ nhỏ để thực hiện, vừa bao quát các tình huống dễ phát sinh lỗi. Ba kỹ thuật thường dùng gồm~\cite{istqb-ctfl-v31}:
+Test case là một kịch bản kiểm thử gồm điều kiện trước khi chạy, dữ liệu đầu vào, các bước thao tác và kết quả mong đợi. Kiểm thử hộp đen (\emph{Black-box Testing}) xây dựng test case từ đặc tả yêu cầu, không dựa vào mã nguồn. Do không thể thử mọi tổ hợp dữ liệu, các kỹ thuật thiết kế giúp chọn số kịch bản vừa đủ để bao quát những tình huống dễ lỗi. Ba kỹ thuật thường dùng gồm~\cite{istqb-ctfl-v31}:
 \begin{itemize}
-    \item \textbf{Kiểm thử theo use case (\emph{Use-case Testing}):} Use case mô tả cách tác nhân tương tác với hệ thống để đạt một mục tiêu, gồm tiền điều kiện, các bước thực hiện và hậu điều kiện. Test case được dựng theo luồng cơ bản (tình huống thành công thông thường), luồng thay thế (cách khác để đạt mục tiêu) và luồng ngoại lệ (xử lý lỗi). Kỹ thuật này phù hợp để kiểm tra trọn vẹn một chức năng gồm nhiều bước liên tiếp.
-    \item \textbf{Phân vùng tương đương (\emph{Equivalence Partitioning} -- ECP):} Dữ liệu đầu vào được chia thành các miền xác định, trong đó các giá trị cùng một lớp được hệ thống xử lý ra kết quả giống nhau. Mỗi lớp chỉ cần một giá trị đại diện, nhờ đó số test case giảm mà mỗi lớp vẫn được kiểm tra. Mỗi lớp không hợp lệ nên được kiểm tra riêng để lỗi này không che lỗi khác.
-    \item \textbf{Phân tích giá trị biên (\emph{Boundary Value Analysis} -- BVA):} Kỹ thuật này mở rộng phân vùng tương đương cho các lớp có thứ tự, như số, ngày hoặc độ dài chuỗi. Test case chọn các giá trị tại và sát ranh giới giữa các lớp, vì lỗi so sánh như nhầm giữa $<$ và $\leq$ thường xuất hiện ở đó.
+    \item \textbf{Kiểm thử theo use case (\emph{Use-case Testing}):} Test case được dựng theo luồng cơ bản, luồng thay thế và luồng ngoại lệ của use case, phù hợp để kiểm tra trọn vẹn một chức năng gồm nhiều bước.
+    \item \textbf{Phân vùng tương đương (\emph{Equivalence Partitioning} -- ECP):} Dữ liệu đầu vào được chia thành các lớp mà hệ thống xử lý giống nhau, mỗi lớp chọn một giá trị đại diện. Mỗi lớp không hợp lệ được kiểm tra riêng để lỗi này không che lỗi khác.
+    \item \textbf{Phân tích giá trị biên (\emph{Boundary Value Analysis} -- BVA):} Kỹ thuật này mở rộng ECP cho dữ liệu có thứ tự, như số, ngày hoặc độ dài chuỗi. Test case chọn các giá trị tại và sát ranh giới giữa các lớp, nơi thường xảy ra lỗi so sánh.
 \end{itemize}
 
 Ba kỹ thuật bổ sung cho nhau: kiểm thử theo use case xác định các luồng cần kiểm tra, còn ECP và BVA chọn dữ liệu đầu vào cho từng bước trong luồng.
