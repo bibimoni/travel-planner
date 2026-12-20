@@ -34,8 +34,10 @@ type Controllers struct {
 	User          *controller.UserController
 	Friends       *controller.FriendController
 	Trip          *controller.TripController
+	Matrix        *controller.MatrixController
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
+	Places        *controller.PlaceController
 	Plans         *controller.PlanController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
@@ -100,6 +102,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 
 	protected := v1.Group("", mw.Authenticate)
 	{
+		if c.Matrix != nil {
+			protected.POST(common.PathMatrix+common.PathLoginToken, c.Matrix.LoginToken())
+		}
 		me := protected.Group(common.PathMe)
 		{
 			me.GET("", c.User.ViewProfile())
@@ -132,6 +137,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				requests.POST(common.PathUserID+common.PathDecline, c.Friends.DeclineFriendRequest())
 			}
 		}
+		if c.Places != nil {
+			protected.GET(common.PathPlaces, c.Places.ListPlaces())
+		}
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
@@ -143,6 +151,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		}
 		{
 			memberTrips.POST(common.PathMembers, c.Trip.AddMember())
+			if c.Matrix != nil && mw.RequireTripRole != nil {
+				memberTrips.POST(common.PathMatrix+common.PathJoin, c.Matrix.JoinRoom())
+			}
 			if c.Requirements != nil {
 				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
 			}

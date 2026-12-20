@@ -463,12 +463,14 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error
 		PlaceID     string     `gorm:"column:place_id"`
 		PlaceName   string     `gorm:"column:name"`
 		Category    *string    `gorm:"column:category"`
+		Lat         float64    `gorm:"column:lat"`
+		Lon         float64    `gorm:"column:lon"`
 		ArriveAt    *time.Time `gorm:"column:arrive_at"`
 		DepartAt    *time.Time `gorm:"column:depart_at"`
 		EstCost     *int64     `gorm:"column:est_cost"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_items").
-		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost").
+		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost").
 		Joins("JOIN places ON places.place_id = itinerary_items.place_id").
 		Where("itinerary_items.itinerary_id IN ?", ids).
 		Order("itinerary_items.itinerary_id").Order("itinerary_items.day_no").Order("itinerary_items.seq_no").
@@ -480,6 +482,7 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error
 	for _, item := range items {
 		entry := model.ItineraryItem{
 			DayNo: item.DayNo, SeqNo: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
+			Lat: item.Lat, Lon: item.Lon,
 		}
 		if item.Category != nil {
 			entry.Category = *item.Category

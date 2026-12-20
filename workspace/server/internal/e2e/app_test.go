@@ -252,7 +252,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	_, embeddingRedis := app.NewEmbeddingJobs(cfg, db, redisClient)
 	embeddings := &recordingEmbeddingQueue{delegate: embeddingRedis}
 	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore,
-		EmbeddingQueue: embeddings, Lifetime: appCtx})
+		EmbeddingQueue: embeddings, Lifetime: appCtx, Matrix: service.NewMatrixStub(cfg.Matrix.ServerName)})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	composed := &testApp{

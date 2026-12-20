@@ -47,10 +47,14 @@ const (
 	PathDecline  = "/decline"
 
 	PathMembers      = "/members"
+	PathPlaces       = "/map/places"
 	PathRequirements = "/requirements"
 
-	PathTrips  = "/trips"
-	PathTripID = "/:" + ParamTripID
+	PathTrips      = "/trips"
+	PathTripID     = "/:" + ParamTripID
+	PathMatrix     = "/matrix"
+	PathLoginToken = "/login-token"
+	PathJoin       = "/join"
 
 	PathSystemRequests = "/system-requests"
 	PathRequestID      = "/:" + ParamRequestID

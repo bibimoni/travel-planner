@@ -12,15 +12,39 @@ type ChatService interface {
 	CreateRoom(ctx context.Context, name string) (roomID string, err error)
 }
 
-// matrixStub generates local room ids without calling Synapse.
-// Replace it with a client for the Matrix Client-Server API
-// (POST /_matrix/client/v3/createRoom) once Synapse is deployed.
+// MatrixService manages room membership and the exchange of Gin identity for a Matrix session.
+type MatrixService interface {
+	ChatService
+	IssueLoginToken(ctx context.Context, userID string) (string, error)
+	JoinRoom(ctx context.Context, room MatrixRoom, userID string) (string, error)
+	SendNotice(ctx context.Context, room MatrixRoom, eventID, text string) error
+}
+
+type MatrixRoom struct {
+	ConversationID string
+	Name           string
+	ReadOnly       bool
+}
+
+// matrixStub stands in for Synapse in API tests.
 type matrixStub struct {
 	serverName string
 }
 
-func NewMatrixStub(serverName string) ChatService {
+func NewMatrixStub(serverName string) MatrixService {
 	return &matrixStub{serverName: serverName}
+}
+
+func (s *matrixStub) IssueLoginToken(context.Context, string) (string, error) {
+	return "test-login-token", nil
+}
+
+func (s *matrixStub) JoinRoom(_ context.Context, trip MatrixRoom, _ string) (string, error) {
+	return trip.ConversationID, nil
+}
+
+func (s *matrixStub) SendNotice(context.Context, MatrixRoom, string, string) error {
+	return nil
 }
 
 func (s *matrixStub) CreateRoom(context.Context, string) (string, error) {

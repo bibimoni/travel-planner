@@ -359,6 +359,8 @@ type planItemResponse struct {
 	PlaceID    string    `json:"place_id"`
 	PlaceName  string    `json:"place_name"`
 	Category   string    `json:"category,omitempty"`
+	Lat        float64   `json:"lat"`
+	Lon        float64   `json:"lon"`
 	ArriveAt   time.Time `json:"arrive_at"`
 	DepartAt   time.Time `json:"depart_at"`
 	EstCostVND int64     `json:"est_cost_vnd"`
@@ -423,7 +425,7 @@ func presentPlan(plan model.Plan) planResponse {
 		for _, item := range day.Items {
 			presentedDay.Items = append(presentedDay.Items, planItemResponse{
 				Day: day.Day, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-				Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
+				Category: item.Category, Lat: item.Lat, Lon: item.Lon, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
 				EstCostVND: item.EstCostVND,
 			})
 		}
