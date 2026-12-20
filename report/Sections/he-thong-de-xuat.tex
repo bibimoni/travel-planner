@@ -4,9 +4,22 @@
 \subsection{Mô tả hệ thống}
 \label{subsec:mo-ta-he-thong}
 
-Hệ thống đề xuất là một nền tảng lập kế hoạch du lịch nhóm cá nhân hoá có AI hỗ trợ. Mỗi thành viên khai báo sở thích, ngân sách, lịch tham gia và giới hạn thể lực của mình; hệ thống mô hình hoá chi tiết của nhóm thành bài toán tối ưu với các ràng buộc cứng, đề xuất $K$ phương án lịch trình khả thi và công bằng giữa các thành viên, rồi để nhóm so sánh, bình chọn và chốt lịch. Mỗi chuyến đi là một không gian lên kế hoạch riêng, có nhóm và hội thoại của nhóm; thành viên lên kế hoạch trên giao diện của chuyến đi hoặc qua hội thoại. Mô hình ngôn ngữ lớn (LLM) chỉ đảm nhiệm thu thập yêu cầu bằng ngôn ngữ tự nhiên, trả lời câu hỏi của thành viên và giải thích kết quả; lịch trình do tầng tối ưu tất định đề xuất và được bộ kiểm tra độc lập chứng nhận trước khi trả về.
+HarmoTrek là một nền tảng web lập kế hoạch du lịch cho cá nhân và nhóm, có AI hỗ trợ. Hệ thống gồm năm module, được trình bày ở Hình~\ref{fig:cac-nhom-chuc-nang} cùng các chức năng chính của từng module.
 
-Các mục dưới đây trình bày người dùng và các bên liên quan (Mục~\ref{subsec:cac-ben-lien-quan}), yêu cầu chức năng (Mục~\ref{subsec:yeu-cau-chuc-nang}) và yêu cầu phi chức năng (Mục~\ref{subsec:yeu-cau-phi-chuc-nang}) của hệ thống.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{Pictures/module.png}
+  \caption{Các module của HarmoTrek}
+  \label{fig:cac-nhom-chuc-nang}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Module Tài khoản:} Người dùng đăng ký, đăng nhập bằng email hoặc Google, khôi phục và đổi mật khẩu. Sau khi đăng nhập, người dùng chỉnh sửa thông tin cá nhân, lập hồ sơ sở thích dùng chung cho các chuyến đi và quản lý danh sách bạn bè.
+    \item \textbf{Module Lập nhóm:} Người dùng tạo chuyến đi và mời người đi cùng bằng lời mời trực tiếp hoặc liên kết mời. Trong nhóm, các thành viên trao đổi trong hội thoại, bình chọn và khai báo yêu cầu cá nhân, kể cả bằng ngôn ngữ tự nhiên nhờ mô hình ngôn ngữ lớn (LLM). Trưởng nhóm và Phó nhóm quản lý thông tin chuyến đi và thành viên, còn việc lưu trữ chuyến đi chỉ thuộc Trưởng nhóm.
+    \item \textbf{Module Lập kế hoạch:} Người dùng xem gợi ý địa điểm và chọn địa điểm cho chuyến đi. Hệ thống đề xuất $K$ phương án lịch trình khả thi và công bằng giữa các thành viên, để nhóm giữ, so sánh rồi Trưởng nhóm chốt một phương án. Lịch trình do tầng tối ưu tất định tạo ra và được bộ kiểm tra độc lập chứng nhận, còn LLM giải thích kết quả.
+    \item \textbf{Module Thực hiện chuyến đi:} Trong thời gian đi, nhóm theo dõi tiến độ, đề xuất và áp dụng điều chỉnh, xuất và chia sẻ lịch trình, rồi kết thúc chuyến đi. Thành viên cũng ghi và chia các khoản chi, góp quỹ nhóm, xem sổ chi tiêu và trả nợ bằng mã VietQR.
+    \item \textbf{Module Cộng đồng và quản trị:} Người dùng đề xuất địa điểm mới, đăng chuyến đi tham khảo và tạo chuyến đi từ một chuyến đi tham khảo. Business Admin quản lý dữ liệu địa điểm, duyệt đề xuất và gỡ nội dung vi phạm. System Admin giám sát hệ thống, quản lý vai trò quản trị, khóa và mở khóa tài khoản.
+\end{itemize}
 
 \subsection{Mô tả người dùng và các bên liên quan}
 \label{subsec:cac-ben-lien-quan}
