@@ -29,7 +29,8 @@ Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình tr�
   \renewcommand{\arraystretch}{1.2}
   \caption{Các quy tắc nghiệp vụ chính}
   \label{tab:quy-tac-nghiep-vu}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+  \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Phạm vi} & \textbf{Quy tắc} \\
     \hline
@@ -41,9 +42,9 @@ Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình tr�
     \hline
     Vòng đời chuyến đi & Chuyến đi đã kết thúc chỉ cho xem lại nhóm, hội thoại và lịch trình. Sổ chi tiêu vẫn mở cho tới khi chuyến đi được lưu trữ. \\
     \hline
-    Chi tiêu nhóm & Tổng các phần chia bằng đúng số tiền của khoản chi và tổng số dư ròng của nhóm bằng không. \\
+    Chi tiêu nhóm & Tổng các phần chia bằng đúng số tiền của khoản chi và tổng số dư ròng của nhóm bằng không. Quỹ nhóm do một Phó nhóm giữ. \\
     \hline
-  \end{tabularx}
+  \end{tabularx}}
 \end{table}
 
 \subsubsection{Chính sách, pháp lý và đạo đức}
@@ -118,7 +119,8 @@ cho Phó nhóm (Mục~\ref{subsubsec:stakeholder-pho-nhom}).
 Phó nhóm là thành viên được Trưởng nhóm chỉ định để cùng điều phối chuyến đi.
 Phó nhóm được chỉnh sửa thông tin chuyến đi, mời và thu hồi lời mời, loại thành
 viên (trừ Trưởng nhóm và Phó nhóm khác), chuyển vai trò Phó nhóm của mình cho
-một thành viên thường và xóa các phương án đã giữ. Việc chốt phương án, kết thúc
+một thành viên thường và xóa các phương án đã giữ. Nếu chuyến đi có quỹ nhóm, Trưởng
+nhóm chọn một Phó nhóm giữ quỹ. Việc chốt phương án, kết thúc
 chuyến đi, chuyển vai trò Trưởng nhóm và lưu trữ chuyến đi chỉ thuộc Trưởng
 nhóm.
 

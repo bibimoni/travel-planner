@@ -16,7 +16,7 @@ The shared chat of a nhóm. Each nhóm has exactly one, created with it. Tin nh�
 _Avoid_: using it for the planning space; "chat" or "room".
 
 **Rời và loại thành viên** (leaving and removal)
-Leaving or being removed acts on the nhóm of one chuyến đi only. A Trưởng nhóm hands the role over before leaving; the last member ends and then archives the chuyến đi instead of leaving. When the Trưởng nhóm hands the role over, the two people swap roles. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and keep counting in the balances and debts. If the person was holding the quỹ nhóm, the Trưởng nhóm picks a new holder. If the person had declared yêu cầu cá nhân, what happens next depends on the chuyến đi. Before a phương án is chốt, the system tells the nhóm and suggests again from the remaining declarations; the older suggestions move to the lịch sử phương án đã gợi ý, marked *mất hiệu lực*. After that, the system re-evaluates the effective itinerary and reports to the Trưởng nhóm, who keeps it or asks for a đề xuất điều chỉnh that changes as little as possible.
+Leaving or being removed acts on the nhóm of one chuyến đi only. A Trưởng nhóm hands the role over before leaving; the last member ends and then archives the chuyến đi instead of leaving. When the Trưởng nhóm hands the role over, the two people swap roles. Members may leave at any time, and the Trưởng nhóm may remove anyone at any time, even with an unsettled balance or debt: their khoản chi, khoản góp and khoản nợ stay in the sổ chi tiêu and keep counting in the balances and debts. If the person was the Phó nhóm holding the quỹ nhóm, the Trưởng nhóm picks another Phó nhóm to hold it. If the person had declared yêu cầu cá nhân, what happens next depends on the chuyến đi. Before a phương án is chốt, the system tells the nhóm and suggests again from the remaining declarations; the older suggestions move to the lịch sử phương án đã gợi ý, marked *mất hiệu lực*. After that, the system re-evaluates the effective itinerary and reports to the Trưởng nhóm, who keeps it or asks for a đề xuất điều chỉnh that changes as little as possible.
 
 ## Plans
 
@@ -99,7 +99,7 @@ An amount in VND spent for the group: who paid (one or more members, or the qu�
 _Avoid_: "hóa đơn" for the expense itself; a hóa đơn is the receipt attached to it.
 
 **Quỹ nhóm** (group fund)
-Money members pay in advance into the real bank account of one member, the **người giữ quỹ**. HarmoTrek only keeps the ledger; it never holds or moves money. The balance follows the amounts the người giữ quỹ enters as received.
+Money members pay in advance into the real bank account of one Phó nhóm, chosen by the Trưởng nhóm. Holding the quỹ is a duty of a Phó nhóm, not a separate role; a chuyến đi without a Phó nhóm appoints one before it sets up a quỹ, and a holder who stops being a Phó nhóm is replaced by another. HarmoTrek only keeps the ledger; it never holds or moves money. The balance follows the amounts the Phó nhóm holding the quỹ enters as received.
 _Avoid_: "ví" (wallet), which implies the app holds the money.
 
 **Tài khoản nhận tiền** (payout account)
@@ -110,7 +110,7 @@ Who pays whom and how much. The system derives the khoản nợ from the members
 _Avoid_: "quyết toán" (settlement) as a step. It was dropped on 2026-11-20: there is no Trưởng nhóm action that closes or locks the sổ.
 
 **Xác nhận đã nhận tiền** (receipt confirmation)
-The receiver telling the nhóm that a transfer has arrived. For a khoản nợ it is only a notice: the debt gets the label "đã báo nhận tiền" and its amount stays the same; the receiver checks the amount in their own bank app. For a khoản góp, the người giữ quỹ enters the amount received and it is added to the quỹ nhóm.
+The receiver telling the nhóm that a transfer has arrived. For a khoản nợ it is only a notice: the debt gets the label "đã báo nhận tiền" and its amount stays the same; the receiver checks the amount in their own bank app. For a khoản góp, the Phó nhóm holding the quỹ enters the amount received and it is added to the quỹ nhóm.
 _Avoid_: "tất toán", "chờ xác nhận".
 
 ## Out of scope for this revision

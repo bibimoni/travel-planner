@@ -730,7 +730,7 @@ Thành viên tự rời khỏi một chuyến đi. Các chuyến đi khác của
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch chọn rời chuyến đi. \newline 2. Hệ thống yêu cầu xác nhận. \newline 3. Khách du lịch xác nhận. \newline 4. Hệ thống gỡ Khách du lịch khỏi nhóm và đưa về danh sách chuyến đi. \\
     \hline
-    \textbf{Alternative Flow} & 4.1. Khách du lịch đã khai báo yêu cầu cá nhân và chuyến đi chưa chốt phương án: hệ thống thông báo cho nhóm, gợi ý phương án mới từ khai báo của các thành viên còn lại (UC-07-0001) và chuyển các phương án cũ vào lịch sử với nhãn mất hiệu lực; use case kết thúc. \newline 4.2. Khách du lịch đã khai báo yêu cầu cá nhân và chuyến đi đã chốt phương án: hệ thống thông báo cho nhóm, tính lại lịch trình hiện tại theo số người còn lại rồi báo cho Trưởng nhóm chi phí mới của mỗi người và số thành viên phải đổi khai báo nếu giữ nguyên lịch trình. Hệ thống báo riêng cho từng thành viên đó mục cần đổi, ví dụ chi phí mỗi người tăng từ 3 triệu lên 3,5 triệu đồng thì người khai ngân sách 3,2 triệu đồng phải nâng ngân sách. Trưởng nhóm chọn một trong hai cách: giữ nguyên lịch trình, và các thành viên đó cập nhật khai báo (UC-05-0009); hoặc yêu cầu hệ thống lập đề xuất điều chỉnh lịch trình (UC-08-0003); use case kết thúc. \newline 4.3. Khách du lịch đang giữ quỹ nhóm: hệ thống yêu cầu Trưởng nhóm chọn người giữ quỹ mới (UC-11-0002); use case kết thúc. \\
+    \textbf{Alternative Flow} & 4.1. Khách du lịch đã khai báo yêu cầu cá nhân và chuyến đi chưa chốt phương án: hệ thống thông báo cho nhóm, gợi ý phương án mới từ khai báo của các thành viên còn lại (UC-07-0001) và chuyển các phương án cũ vào lịch sử với nhãn mất hiệu lực; use case kết thúc. \newline 4.2. Khách du lịch đã khai báo yêu cầu cá nhân và chuyến đi đã chốt phương án: hệ thống thông báo cho nhóm, tính lại lịch trình hiện tại theo số người còn lại rồi báo cho Trưởng nhóm chi phí mới của mỗi người và số thành viên phải đổi khai báo nếu giữ nguyên lịch trình. Hệ thống báo riêng cho từng thành viên đó mục cần đổi, ví dụ chi phí mỗi người tăng từ 3 triệu lên 3,5 triệu đồng thì người khai ngân sách 3,2 triệu đồng phải nâng ngân sách. Trưởng nhóm chọn một trong hai cách: giữ nguyên lịch trình, và các thành viên đó cập nhật khai báo (UC-05-0009); hoặc yêu cầu hệ thống lập đề xuất điều chỉnh lịch trình (UC-08-0003); use case kết thúc. \newline 4.3. Khách du lịch là Phó nhóm giữ quỹ: hệ thống yêu cầu Trưởng nhóm chọn Phó nhóm khác giữ quỹ (UC-11-0002); use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Khách du lịch không còn là thành viên và không mở được chuyến đi. Khai báo của người đó không còn được dùng để gợi ý phương án. Lịch trình đã chốt chỉ thay đổi khi Trưởng nhóm áp dụng đề xuất điều chỉnh (UC-08-0004). \\
     \hline
@@ -767,7 +767,7 @@ tính lại từ khai báo của những người còn lại.
     \hline
     \textbf{Basic Flow} & 1. Người thực hiện mở danh sách thành viên. Hệ thống chỉ hiển thị lựa chọn loại ở những người có vai trò thấp hơn người thực hiện. \newline 2. Người thực hiện chọn loại một thành viên. \newline 3. Hệ thống yêu cầu xác nhận. \newline 4. Người thực hiện xác nhận. \newline 5. Hệ thống gỡ người đó khỏi nhóm và gửi thông báo cho họ. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Thành viên đã khai báo yêu cầu cá nhân và chuyến đi chưa chốt phương án: hệ thống hỏi ``Nếu loại thành viên này, hệ thống sẽ gợi ý lại phương án không có khai báo của họ. Bạn có muốn tiếp tục?''. Nếu người thực hiện đồng ý, hệ thống thực hiện bước 5, thông báo cho nhóm và gợi ý lại phương án từ khai báo của các thành viên còn lại (UC-07-0001); use case kết thúc. \newline 3.2. Thành viên đã khai báo yêu cầu cá nhân và chuyến đi đã chốt phương án: hệ thống hỏi ``Nếu loại thành viên này, hệ thống sẽ tính lại lịch trình không có khai báo của họ. Bạn có muốn tiếp tục?''. Nếu người thực hiện đồng ý, hệ thống thực hiện bước 5, rồi xử lý như luồng 4.2 của UC-03-0003: báo những thay đổi cần có nếu giữ nguyên lịch trình, để Trưởng nhóm chọn giữ nguyên hoặc yêu cầu lập đề xuất điều chỉnh (UC-08-0003); use case kết thúc. \newline 5.1. Người bị loại đang giữ quỹ nhóm: hệ thống yêu cầu Trưởng nhóm chọn người giữ quỹ mới (UC-11-0002); use case kết thúc. \\
+    \textbf{Alternative Flow} & 3.1. Thành viên đã khai báo yêu cầu cá nhân và chuyến đi chưa chốt phương án: hệ thống hỏi ``Nếu loại thành viên này, hệ thống sẽ gợi ý lại phương án không có khai báo của họ. Bạn có muốn tiếp tục?''. Nếu người thực hiện đồng ý, hệ thống thực hiện bước 5, thông báo cho nhóm và gợi ý lại phương án từ khai báo của các thành viên còn lại (UC-07-0001); use case kết thúc. \newline 3.2. Thành viên đã khai báo yêu cầu cá nhân và chuyến đi đã chốt phương án: hệ thống hỏi ``Nếu loại thành viên này, hệ thống sẽ tính lại lịch trình không có khai báo của họ. Bạn có muốn tiếp tục?''. Nếu người thực hiện đồng ý, hệ thống thực hiện bước 5, rồi xử lý như luồng 4.2 của UC-03-0003: báo những thay đổi cần có nếu giữ nguyên lịch trình, để Trưởng nhóm chọn giữ nguyên hoặc yêu cầu lập đề xuất điều chỉnh (UC-08-0003); use case kết thúc. \newline 5.1. Người bị loại là Phó nhóm giữ quỹ: hệ thống yêu cầu Trưởng nhóm chọn Phó nhóm khác giữ quỹ (UC-11-0002); use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Người bị loại không còn truy cập được chuyến đi. Khai báo của họ không còn được dùng để gợi ý phương án. Lịch trình đã chốt chỉ thay đổi khi Trưởng nhóm áp dụng đề xuất điều chỉnh (UC-08-0004). \\
     \hline
@@ -804,7 +804,7 @@ thường.
     \hline
     \textbf{Basic Flow} & 1. Trưởng nhóm chọn một thành viên và chọn vai trò mới: Phó nhóm hoặc thành viên. \newline 2. Hệ thống yêu cầu xác nhận. \newline 3. Người thực hiện xác nhận. \newline 4. Hệ thống lưu vai trò mới và thông báo cho người được đổi vai trò. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Trưởng nhóm chọn chuyển vai trò Trưởng nhóm: sau khi xác nhận, hai người đổi vai trò cho nhau. Người được chọn trở thành Trưởng nhóm, Trưởng nhóm cũ nhận vai trò trước đó của người được chọn. Hệ thống thông báo cho người được chọn; use case kết thúc. \newline 1.2. Phó nhóm chọn chuyển vai trò của mình: hệ thống chỉ cho chọn thành viên thường. Sau khi xác nhận, người được chọn trở thành Phó nhóm, Phó nhóm cũ trở thành thành viên thường. Hệ thống thông báo cho người được chọn; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Trưởng nhóm chọn chuyển vai trò Trưởng nhóm: sau khi xác nhận, hai người đổi vai trò cho nhau. Người được chọn trở thành Trưởng nhóm, Trưởng nhóm cũ nhận vai trò trước đó của người được chọn. Hệ thống thông báo cho người được chọn; use case kết thúc. \newline 1.2. Phó nhóm chọn chuyển vai trò của mình: hệ thống chỉ cho chọn thành viên thường. Sau khi xác nhận, người được chọn trở thành Phó nhóm, Phó nhóm cũ trở thành thành viên thường. Hệ thống thông báo cho người được chọn; use case kết thúc. \newline 4.1. Sau khi đổi vai trò, kể cả ở luồng 1.1 và 1.2, người giữ quỹ nhóm không còn là Phó nhóm: hệ thống yêu cầu Trưởng nhóm chọn Phó nhóm khác giữ quỹ (UC-11-0002); use case kết thúc. \\
     \hline
     \textbf{Post-Condition} & Vai trò mới có hiệu lực ngay. Nhóm luôn có đúng một Trưởng nhóm. \\
     \hline
@@ -2907,12 +2907,12 @@ HarmoTrek không giữ tiền và không thực hiện chuyển khoản. Mọi k
 ra giữa tài khoản ngân hàng của các thành viên; hệ thống chỉ ghi sổ và tạo sẵn
 mã VietQR chứa tài khoản, số tiền và nội dung chuyển khoản. Hệ thống không đọc
 được giao dịch ngân hàng, nên người nhận tự kiểm tra tiền đã về đủ hay chưa.
-Với quỹ nhóm, người giữ quỹ nhập số tiền đã nhận và số dư quỹ được tính theo số
+Với quỹ nhóm, Phó nhóm giữ quỹ nhập số tiền đã nhận và số dư quỹ được tính theo số
 đó. Với khoản nợ, người nhận bấm xác nhận để báo cho các thành viên; thao tác
 này không làm thay đổi số nợ trong sổ (UC-11-0012).
 
 Hệ thống luôn tính số dư của từng thành viên: tổng tiền người đó đã trả cho các
-khoản chi và đã góp quỹ, trừ tổng phần người đó phải chịu; riêng người giữ quỹ
+khoản chi và đã góp quỹ, trừ tổng phần người đó phải chịu; riêng Phó nhóm giữ quỹ
 trừ thêm số dư quỹ còn lại mà mình đang giữ. Thành viên có số dư dương được
 nhận tiền, số dư âm phải trả. Từ các số dư này, hệ thống lần lượt ghép người nợ
 nhiều nhất với người được nhận nhiều nhất để tạo các khoản nợ, và tính lại mỗi
@@ -2961,7 +2961,7 @@ VietQR cho người đang có khoản phải chuyển cho chủ tài khoản.
 \label{subsubsec:uc-11-0002}
 
 Quỹ nhóm là khoản tiền các thành viên góp trước để chi chung, thay vì một người
-ứng tiền cho cả nhóm ở mỗi lần chi. Tiền nằm trong tài khoản của người giữ quỹ;
+ứng tiền cho cả nhóm ở mỗi lần chi. Tiền nằm trong tài khoản của Phó nhóm giữ quỹ;
 HarmoTrek chỉ ghi các khoản góp, các khoản chi từ quỹ và số dư còn lại.
 
 \begin{table}[H]
@@ -2974,7 +2974,7 @@ HarmoTrek chỉ ghi các khoản góp, các khoản chi từ quỹ và số dư 
     \hline
     \textbf{Use Case Name} & Thiết lập quỹ nhóm \\
     \hline
-    \textbf{Description} & Trưởng nhóm muốn thiết lập quỹ nhóm cho chuyến đi, chọn người giữ quỹ và mức góp đề xuất, để cả nhóm góp tiền trước và chi chung mà không phải ứng tiền riêng từng lần. \\
+    \textbf{Description} & Trưởng nhóm muốn thiết lập quỹ nhóm cho chuyến đi, chọn Phó nhóm giữ quỹ và mức góp đề xuất, để cả nhóm góp tiền trước và chi chung mà không phải ứng tiền riêng từng lần. \\
     \hline
     \textbf{Actor} & Trưởng nhóm. \\
     \hline
@@ -2982,13 +2982,13 @@ HarmoTrek chỉ ghi các khoản góp, các khoản chi từ quỹ và số dư 
     \hline
     \textbf{Trigger} & Trưởng nhóm chọn thiết lập quỹ nhóm trong sổ chi tiêu của chuyến đi. \\
     \hline
-    \textbf{Basic Flow} & 1. Trưởng nhóm chọn thiết lập quỹ nhóm. \newline 2. Hệ thống hiển thị danh sách thành viên kèm trạng thái đã khai tài khoản nhận tiền hay chưa. \newline 3. Trưởng nhóm chọn người giữ quỹ, nhập mức góp đề xuất cho mỗi người và hạn góp. \newline 4. Hệ thống kiểm tra người giữ quỹ đã có tài khoản nhận tiền. \newline 5. Trưởng nhóm xác nhận. \newline 6. Hệ thống tạo quỹ nhóm với số dư bằng không, đăng tin nhắn hệ thống vào hội thoại của chuyến đi kèm lối góp quỹ và thông báo cho từng thành viên mức góp đề xuất. \\
+    \textbf{Basic Flow} & 1. Trưởng nhóm chọn thiết lập quỹ nhóm. \newline 2. Hệ thống hiển thị danh sách Phó nhóm của chuyến đi kèm trạng thái đã khai tài khoản nhận tiền hay chưa. \newline 3. Trưởng nhóm chọn Phó nhóm giữ quỹ, nhập mức góp đề xuất cho mỗi người và hạn góp. \newline 4. Hệ thống kiểm tra Phó nhóm giữ quỹ đã có tài khoản nhận tiền. \newline 5. Trưởng nhóm xác nhận. \newline 6. Hệ thống tạo quỹ nhóm với số dư bằng không, đăng tin nhắn hệ thống vào hội thoại của chuyến đi kèm lối góp quỹ và thông báo cho từng thành viên mức góp đề xuất. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Chuyến đi đã có quỹ nhóm: Trưởng nhóm sửa mức góp, hạn góp hoặc đổi người giữ quỹ; khi đổi người giữ quỹ, người giữ cũ chuyển số dư còn lại cho người giữ mới bên ngoài HarmoTrek, và người giữ mới nhập số tiền đã nhận (UC-11-0012); use case tiếp tục bước 3. \newline 3.1. Trưởng nhóm không chọn người giữ quỹ: hệ thống đặt chính Trưởng nhóm làm người giữ quỹ; use case tiếp tục bước 4. \newline 3.2. Trưởng nhóm muốn mỗi người góp một mức khác nhau: hệ thống cho nhập mức góp riêng của từng thành viên; use case tiếp tục bước 4. \\
+    \textbf{Alternative Flow} & 1.1. Chuyến đi đã có quỹ nhóm: Trưởng nhóm sửa mức góp, hạn góp hoặc đổi Phó nhóm giữ quỹ; khi đổi, người giữ cũ chuyển số dư còn lại cho người giữ mới bên ngoài HarmoTrek, và người giữ mới nhập số tiền đã nhận (UC-11-0012); use case tiếp tục bước 3. \newline 2.1. Chuyến đi chưa có Phó nhóm: hệ thống đề nghị Trưởng nhóm chỉ định một thành viên làm Phó nhóm (UC-03-0005); use case quay lại bước 2. \newline 3.1. Trưởng nhóm muốn mỗi người góp một mức khác nhau: hệ thống cho nhập mức góp riêng của từng thành viên; use case tiếp tục bước 4. \\
     \hline
-    \textbf{Post-Condition} & Chuyến đi có một quỹ nhóm với người giữ quỹ đã có tài khoản nhận tiền; thành viên góp được theo UC-11-0003 và người giữ quỹ ghi được khoản chi trả từ quỹ theo UC-11-0004. \\
+    \textbf{Post-Condition} & Chuyến đi có một quỹ nhóm với Phó nhóm giữ quỹ đã có tài khoản nhận tiền; thành viên góp được theo UC-11-0003 và Phó nhóm giữ quỹ ghi được khoản chi trả từ quỹ theo UC-11-0004. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 4: người giữ quỹ được chọn chưa khai tài khoản nhận tiền, hệ thống gửi cho người đó đề nghị khai báo (UC-11-0001) và chưa tạo quỹ; use case dừng lại. \newline Tại bước 5: Trưởng nhóm hủy ở bước xác nhận, không quỹ nào được tạo; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống không tạo quỹ và không đăng tin nhắn nào; use case dừng lại. \\
+    \textbf{Exception Flow} & Tại bước 4: Phó nhóm giữ quỹ được chọn chưa khai tài khoản nhận tiền, hệ thống gửi cho người đó đề nghị khai báo (UC-11-0001) và chưa tạo quỹ; use case dừng lại. \newline Tại bước 5: Trưởng nhóm hủy ở bước xác nhận, không quỹ nào được tạo; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống không tạo quỹ và không đăng tin nhắn nào; use case dừng lại. \\
     \hline
   \end{tabularx}
 \end{table}
@@ -2997,8 +2997,8 @@ HarmoTrek chỉ ghi các khoản góp, các khoản chi từ quỹ và số dư 
 \subsubsection{Góp tiền vào quỹ nhóm}
 \label{subsubsec:uc-11-0003}
 
-Thành viên chuyển phần góp tới tài khoản của người giữ quỹ bằng mã VietQR mà hệ
-thống tạo sẵn. Số dư quỹ được tính theo số tiền mà người giữ quỹ nhập là đã
+Thành viên chuyển phần góp tới tài khoản của Phó nhóm giữ quỹ bằng mã VietQR mà hệ
+thống tạo sẵn. Số dư quỹ được tính theo số tiền mà Phó nhóm giữ quỹ nhập là đã
 nhận.
 
 \begin{table}[H]
@@ -3019,11 +3019,11 @@ nhận.
     \hline
     \textbf{Trigger} & Khách du lịch chọn góp quỹ từ tin nhắn hệ thống của quỹ nhóm hoặc từ sổ chi tiêu. \\
     \hline
-    \textbf{Basic Flow} & 1. Khách du lịch chọn góp quỹ. \newline 2. Hệ thống hiển thị mức góp đề xuất, số đã góp và số còn thiếu của Khách du lịch. \newline 3. Khách du lịch giữ hoặc sửa số tiền muốn góp. \newline 4. Hệ thống tạo mã VietQR chứa ngân hàng, số tài khoản và tên của người giữ quỹ, số tiền và nội dung chuyển khoản có mã tham chiếu. \newline 5. Khách du lịch quét mã bằng ứng dụng ngân hàng và chuyển khoản bên ngoài HarmoTrek. \newline 6. Khách du lịch chọn báo đã chuyển. \newline 7. Hệ thống gửi thông báo cho người giữ quỹ. \\
+    \textbf{Basic Flow} & 1. Khách du lịch chọn góp quỹ. \newline 2. Hệ thống hiển thị mức góp đề xuất, số đã góp và số còn thiếu của Khách du lịch. \newline 3. Khách du lịch giữ hoặc sửa số tiền muốn góp. \newline 4. Hệ thống tạo mã VietQR chứa ngân hàng, số tài khoản và tên của Phó nhóm giữ quỹ, số tiền và nội dung chuyển khoản có mã tham chiếu. \newline 5. Khách du lịch quét mã bằng ứng dụng ngân hàng và chuyển khoản bên ngoài HarmoTrek. \newline 6. Khách du lịch chọn báo đã chuyển. \newline 7. Hệ thống gửi thông báo cho Phó nhóm giữ quỹ. \\
     \hline
-    \textbf{Alternative Flow} & 3.1. Khách du lịch chính là người giữ quỹ: hệ thống cộng số tiền vào quỹ mà không tạo mã; use case kết thúc. \newline 4.1. Khách du lịch mở ứng dụng ngân hàng trên chính thiết bị đang dùng: hệ thống cho lưu ảnh mã hoặc sao chép số tài khoản, số tiền và nội dung chuyển khoản; use case tiếp tục bước 5. \newline 5.1. Khách du lịch đưa tiền mặt cho người giữ quỹ: use case tiếp tục bước 6. \\
+    \textbf{Alternative Flow} & 3.1. Khách du lịch chính là Phó nhóm giữ quỹ: hệ thống cộng số tiền vào quỹ mà không tạo mã; use case kết thúc. \newline 4.1. Khách du lịch mở ứng dụng ngân hàng trên chính thiết bị đang dùng: hệ thống cho lưu ảnh mã hoặc sao chép số tài khoản, số tiền và nội dung chuyển khoản; use case tiếp tục bước 5. \newline 5.1. Khách du lịch đưa tiền mặt cho Phó nhóm giữ quỹ: use case tiếp tục bước 6. \\
     \hline
-    \textbf{Post-Condition} & Người giữ quỹ nhận được thông báo. Số dư quỹ và phần góp của Khách du lịch tăng khi người giữ quỹ nhập số tiền đã nhận (UC-11-0012). \\
+    \textbf{Post-Condition} & Phó nhóm giữ quỹ nhận được thông báo. Số dư quỹ và phần góp của Khách du lịch tăng khi Phó nhóm giữ quỹ nhập số tiền đã nhận (UC-11-0012). \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND, hệ thống báo lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 4: chuyến đi vừa được lưu trữ, hệ thống báo quỹ đã đóng và không tạo mã; use case dừng lại. \newline Tại bước 6: Khách du lịch đóng mã mà không báo đã chuyển, hệ thống không gửi thông báo; use case dừng lại. \\
     \hline
@@ -3055,11 +3055,11 @@ và gắn địa điểm (UC-11-0007). Không dùng chúng, khoản chi vẫn đ
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch chọn thêm khoản chi. \newline 2. Hệ thống mở biểu mẫu, điền sẵn thời điểm hiện tại, người trả là Khách du lịch và người được chia là mọi thành viên. \newline 3. Khách du lịch nhập số tiền, nội dung, danh mục và sửa người trả hoặc người được chia nếu cần. \newline 4. Khách du lịch chọn cách chia: chia đều, theo số tiền của từng người hoặc theo số phần. \newline 5. Hệ thống tính phần của từng người, làm tròn đến đồng và phân phần lẻ theo thứ tự người được chia để tổng các phần bằng số tiền khoản chi. \newline 6. Hệ thống hiển thị bản xem trước phần của từng người. \newline 7. Khách du lịch xác nhận. \newline 8. Hệ thống lưu khoản chi, cập nhật số dư cùng các khoản nợ và thông báo cho những người được chia. \\
     \hline
-    \textbf{Alternative Flow} & 2.1. Chuyến đi đang diễn ra: hệ thống điền sẵn địa điểm của sự kiện đang diễn ra trong lịch trình đang có hiệu lực, Khách du lịch giữ hoặc bỏ; use case tiếp tục bước 3. \newline 3.1. Nhiều người cùng trả: Khách du lịch nhập số tiền của từng người trả; hệ thống kiểm tra tổng bằng số tiền khoản chi; use case tiếp tục bước 4. \newline 3.2. Người giữ quỹ chi từ quỹ nhóm: người giữ quỹ chọn người trả là quỹ nhóm; nếu số tiền vượt số dư quỹ, hệ thống ghi phần vượt là người giữ quỹ tự trả và nêu rõ trong bản xem trước; use case tiếp tục bước 4. \newline 3.3. Khách du lịch muốn đính kèm ảnh hóa đơn: use case chạy luồng mở rộng UC-11-0006 rồi quay lại bước 3 với các trường đã điền từ ảnh. \newline 3.4. Khách du lịch muốn gắn địa điểm: use case chạy luồng mở rộng UC-11-0007 rồi quay lại bước 3. \newline 4.1. Khách du lịch chọn chia theo món: use case chạy luồng mở rộng UC-11-0005 rồi tiếp tục bước 6. \\
+    \textbf{Alternative Flow} & 2.1. Chuyến đi đang diễn ra: hệ thống điền sẵn địa điểm của sự kiện đang diễn ra trong lịch trình đang có hiệu lực, Khách du lịch giữ hoặc bỏ; use case tiếp tục bước 3. \newline 3.1. Nhiều người cùng trả: Khách du lịch nhập số tiền của từng người trả; hệ thống kiểm tra tổng bằng số tiền khoản chi; use case tiếp tục bước 4. \newline 3.2. Phó nhóm giữ quỹ chi từ quỹ nhóm: Phó nhóm giữ quỹ chọn người trả là quỹ nhóm; nếu số tiền vượt số dư quỹ, hệ thống ghi phần vượt là Phó nhóm giữ quỹ tự trả và nêu rõ trong bản xem trước; use case tiếp tục bước 4. \newline 3.3. Khách du lịch muốn đính kèm ảnh hóa đơn: use case chạy luồng mở rộng UC-11-0006 rồi quay lại bước 3 với các trường đã điền từ ảnh. \newline 3.4. Khách du lịch muốn gắn địa điểm: use case chạy luồng mở rộng UC-11-0007 rồi quay lại bước 3. \newline 4.1. Khách du lịch chọn chia theo món: use case chạy luồng mở rộng UC-11-0005 rồi tiếp tục bước 6. \\
     \hline
     \textbf{Post-Condition} & Khoản chi được lưu với người ghi, thời điểm, người trả và phần của từng người; tổng các phần bằng số tiền khoản chi, và số dư cùng các khoản nợ trong sổ chi tiêu (UC-11-0010) đã tính khoản chi này. \\
     \hline
-    \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND hoặc không có ai được chia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 3: Khách du lịch không phải người giữ quỹ mà chọn quỹ nhóm làm người trả, hệ thống từ chối lựa chọn này; use case quay lại bước 3. \newline Tại bước 5: tổng số tiền theo từng người, hoặc tổng của những người cùng trả, khác số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 4. \newline Tại bước 8: chuyến đi vừa được lưu trữ, hệ thống không lưu và báo sổ đã khóa; use case dừng lại. \newline Tại bước 8: mất kết nối, hệ thống giữ bản nháp trên thiết bị và cho gửi lại mà không tạo khoản chi trùng; use case dừng lại. \newline Tại bước 8: phiên đăng nhập đã hết hạn, hệ thống giữ bản nháp và yêu cầu đăng nhập lại (UC-01-0002); use case quay lại bước 7 sau khi đăng nhập. \\
+    \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND hoặc không có ai được chia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 3: Khách du lịch không phải Phó nhóm giữ quỹ mà chọn quỹ nhóm làm người trả, hệ thống từ chối lựa chọn này; use case quay lại bước 3. \newline Tại bước 5: tổng số tiền theo từng người, hoặc tổng của những người cùng trả, khác số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 4. \newline Tại bước 8: chuyến đi vừa được lưu trữ, hệ thống không lưu và báo sổ đã khóa; use case dừng lại. \newline Tại bước 8: mất kết nối, hệ thống giữ bản nháp trên thiết bị và cho gửi lại mà không tạo khoản chi trùng; use case dừng lại. \newline Tại bước 8: phiên đăng nhập đã hết hạn, hệ thống giữ bản nháp và yêu cầu đăng nhập lại (UC-01-0002); use case quay lại bước 7 sau khi đăng nhập. \\
     \hline
   \end{xltabular}}
 \FloatBarrier
@@ -3325,7 +3325,7 @@ báo lại cho nhóm (UC-11-0012).
 \label{subsubsec:uc-11-0012}
 
 Người nhận tự kiểm tra trong ứng dụng ngân hàng rồi báo cho nhóm biết tiền đã
-về. Với khoản nợ, xác nhận chỉ là một thông báo. Với quỹ nhóm, người giữ quỹ
+về. Với khoản nợ, xác nhận chỉ là một thông báo. Với quỹ nhóm, Phó nhóm giữ quỹ
 nhập số tiền đã nhận để hệ thống tính số dư quỹ.
 
 \begin{table}[H]
@@ -3342,15 +3342,15 @@ nhập số tiền đã nhận để hệ thống tính số dư quỹ.
     \hline
     \textbf{Actor} & Khách du lịch (người nhận tiền). \\
     \hline
-    \textbf{Pre-Condition} & Khách du lịch là người nhận của một khoản nợ, hoặc là người giữ quỹ nhóm; chuyến đi chưa được lưu trữ. \\
+    \textbf{Pre-Condition} & Khách du lịch là người nhận của một khoản nợ, hoặc là Phó nhóm giữ quỹ; chuyến đi chưa được lưu trữ. \\
     \hline
     \textbf{Trigger} & Khách du lịch mở thông báo có người đã chuyển tiền, hoặc mở sổ chi tiêu. \\
     \hline
     \textbf{Basic Flow} & 1. Khách du lịch mở khoản nợ mà mình là người nhận. \newline 2. Hệ thống hiển thị người trả, số tiền và nội dung chuyển khoản có mã tham chiếu. \newline 3. Khách du lịch kiểm tra tiền đã về trong ứng dụng ngân hàng và chọn ``Đã nhận tiền''. \newline 4. Hệ thống gửi thông báo cho các thành viên và gắn nhãn đã báo nhận tiền cho khoản nợ. \\
     \hline
-    \textbf{Alternative Flow} & 1.1. Khách du lịch là người giữ quỹ và nhận tiền góp: Khách du lịch chọn người góp và nhập số tiền đã nhận. Hệ thống cộng số tiền vào số dư quỹ và phần góp của người đó, rồi thông báo cho người góp; use case kết thúc. \\
+    \textbf{Alternative Flow} & 1.1. Khách du lịch là Phó nhóm giữ quỹ và nhận tiền góp: Khách du lịch chọn người góp và nhập số tiền đã nhận. Hệ thống cộng số tiền vào số dư quỹ và phần góp của người đó, rồi thông báo cho người góp; use case kết thúc. \\
     \hline
-    \textbf{Post-Condition} & Các thành viên biết khoản nợ đã được trả; số nợ trong sổ giữ nguyên. Với khoản góp, số dư quỹ tăng đúng bằng số tiền người giữ quỹ đã nhập. \\
+    \textbf{Post-Condition} & Các thành viên biết khoản nợ đã được trả; số nợ trong sổ giữ nguyên. Với khoản góp, số dư quỹ tăng đúng bằng số tiền Phó nhóm giữ quỹ đã nhập. \\
     \hline
     \textbf{Exception Flow} & Tại bước 3: tiền chưa về hoặc về thiếu, Khách du lịch không xác nhận và tự liên hệ người chuyển; use case dừng lại. \newline Tại luồng 1.1: số tiền không phải số nguyên dương tính bằng VND, hệ thống báo lỗi; use case quay lại luồng 1.1. \\
     \hline
