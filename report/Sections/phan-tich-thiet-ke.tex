@@ -17,7 +17,7 @@ Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nh�
 
 Hình~\ref{fig:usecase-uc-tong-hinh} trình bày toàn bộ use case của hệ thống cùng các tác nhân sử dụng chúng.
 
-\begin{figure}[!htb]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/UC-tong.png}
   \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-11}
@@ -47,7 +47,7 @@ Next.js là framework React để xây dựng ứng dụng web~\cite{nextjs-docs
 \subparagraph{So sánh Next.js và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-frontend} đối chiếu các lựa chọn cho ứng dụng web.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \caption{So sánh Next.js và các công nghệ frontend khác}
     \footnotesize
@@ -90,7 +90,7 @@ Tailwind CSS là framework theo hướng utility-first, dùng các lớp tiện 
 \subparagraph{So sánh shadcn/ui và các thư viện giao diện khác}
 Bảng~\ref{tab:so-sanh-ui} so sánh shadcn/ui với các thư viện giao diện truyền thống.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \caption{So sánh shadcn/ui với các thư viện giao diện truyền thống}
     \footnotesize
@@ -128,7 +128,7 @@ React Native là framework mã nguồn mở dùng React và TypeScript để xâ
 \subparagraph{So sánh React Native và các hướng làm ứng dụng di động khác}
 Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng khác.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \caption{So sánh React Native và các hướng xây ứng dụng di động khác}
     \footnotesize
@@ -171,7 +171,7 @@ Go là ngôn ngữ lập trình biên dịch kiểu tĩnh và hỗ trợ xử l�
 \subparagraph{So sánh Go (Gin) và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-backend} so sánh Gin với ba lựa chọn backend khác.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \caption{So sánh Go (Gin) và các công nghệ backend khác}
     \footnotesize
@@ -206,7 +206,7 @@ Rust là ngôn ngữ kiểu tĩnh, quản lý bộ nhớ bằng cơ chế sở h
 \subparagraph{So sánh Rust và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho Rust worker.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \caption{So sánh Rust và các công nghệ cho Rust worker}
     \footnotesize
@@ -277,7 +277,7 @@ Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan
 \subparagraph{So sánh các hướng làm kênh thời gian thực}
 Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với WebSocket và Polling.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \caption{So sánh các hướng làm kênh thời gian thực}
     \small
@@ -304,7 +304,7 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với We
 \subparagraph{So sánh Matrix với Signal và XMPP}
 Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ đặc tả mật mã dùng trong dịch vụ nhắn tin Signal, và XMPP, chuẩn nhắn tin dựa trên XML.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \caption{So sánh Matrix với Signal và XMPP}
     \small
@@ -352,7 +352,7 @@ Pi gọi mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Bộ điều phố
 \subparagraph{So sánh với các phương án khác}
 Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp khác, gồm gọi API mô hình trực tiếp từ Gin API và dùng Dify, nền tảng mã nguồn mở hỗ trợ agent, workflow và pipeline RAG~\cite{dify-readme}.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -388,7 +388,7 @@ Pi cung cấp vòng lặp gọi tool và quản lý ngữ cảnh, đồng thời
 \subparagraph{Kế hoạch đo}
 Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu của thành viên, gồm gọi API trực tiếp từ Gin API và dùng Harness (Pi). Bảng~\ref{tab:do-harness} liệt kê ba đại lượng dự kiến đo.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -437,7 +437,7 @@ OpenRouter cung cấp một API tương thích OpenAI để truy cập mô hình
 \subparagraph{So sánh các hướng truy cập LLM}
 Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực tiếp nhà cung cấp hàng đầu (frontier) và nhà cung cấp giá rẻ.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -499,7 +499,7 @@ PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng
 \subparagraph{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
 Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. Mỗi ô dựa trên tài liệu chính thức.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
@@ -543,7 +543,7 @@ Redis là kho dữ liệu lưu trong bộ nhớ. Redis hỗ trợ nhiều cấu 
 \subparagraph{So sánh Redis và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương án dùng PostgreSQL làm cache và hàng đợi.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -589,7 +589,7 @@ HarmoTrek tự vận hành SeaweedFS. Khi cần chuyển sang Amazon S3, nhóm c
 \subparagraph{So sánh các lựa chọn lưu trữ}
 Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. Kho mã nguồn công khai của MinIO đã được lưu trữ (archive) và không còn được bảo trì~\cite{minio-repo}. Danh sách công bố ghi nhận 27 khuyến cáo bảo mật từ năm 2020, trong đó có 5 khuyến cáo mức nghiêm trọng (critical)~\cite{minio-advisories}.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -644,7 +644,7 @@ Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của 
 \subparagraph{So sánh Nginx và các reverse proxy khác}
 Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và HAProxy. Tài liệu Synapse có cấu hình mẫu cho Nginx, Caddy và HAProxy, nhưng không có cho Traefik.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -721,7 +721,7 @@ và trace phân tán:
 \end{itemize}
 Alloy gửi log sang Loki, span sang Tempo và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write}. Alloy cũng tạo histogram độ trễ và bộ đếm request từ span. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -775,7 +775,7 @@ thành số đo độ trễ và số request trong Prometheus.
 \subparagraph{Nguồn dữ liệu giám sát}
 Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm log Docker, chỉ số đo của container qua cAdvisor và chỉ số đo của từng dịch vụ~\cite{alloy-components}. Alloy truy cập Docker daemon để thu dữ liệu container và chỉ nhận kết nối trong mạng nội bộ.
 
-\begin{table}[!htb]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
@@ -901,7 +901,7 @@ Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự kh�
 
 Hình~\ref{fig:sitemap-tong-quan} trình bày sitemap tổng quan của HarmoTrek.
 
-\begin{figure}[!htb]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth,height=0.7\textwidth,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
     \caption{Sitemap tổng quan của HarmoTrek}
@@ -912,7 +912,7 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
 
 Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng viền đứt trong Hình~\ref{fig:sitemap-tong-quan}. Hình~\ref{fig:sitemap-man-hinh-chuyen-di} trình bày riêng nhánh này, còn mục đích của từng trang được liệt kê ở Bảng~\ref{tab:sitemap-man-hinh-chuyen-di} trong Phụ lục~\ref{app:sitemap}. Thông tin chuyến đi, Hội thoại và Thành viên chuyến đi là ba trang riêng. Chuyến đi đã kết thúc vẫn mở bằng các trang này ở chế độ chỉ đọc, nên không có trang xem lại riêng.
 
-\begin{figure}[!htb]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,keepaspectratio]{Pictures/sitemap/sitemap-man-hinh-chuyen-di.png}
     \caption{Sitemap chi tiết của Màn hình chuyến đi}
@@ -936,27 +936,27 @@ HarmoTrek sử dụng REST API để ứng dụng khách trao đổi dữ liệu
 
 Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet-ke-api-swagger-lich-trinh} trình bày các nhóm endpoint hiện có trong Swagger UI của Gin API.
 
-\begin{figure}[!htb]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\linewidth]{Pictures/swagger-1.png}
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-1.png}
     \par\medskip
-    \includegraphics[width=0.95\linewidth]{Pictures/swagger-2.png}
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-2.png}
     \caption{Swagger UI: AI Agent, xác thực, điều khoản, người dùng và bạn bè}
     \label{fig:thiet-ke-api-swagger}
 \end{figure}
 
-\begin{figure}[!htb]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\linewidth]{Pictures/swagger-3.png}
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-3.png}
     \par\medskip
-    \includegraphics[width=0.95\linewidth]{Pictures/swagger-4.png}
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-4.png}
     \caption{Swagger UI: tài khoản, thông báo, chuyến đi và khai báo yêu cầu}
     \label{fig:thiet-ke-api-swagger-tai-khoan}
 \end{figure}
 
-\begin{figure}[!htb]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.5\linewidth]{Pictures/swagger-5.png}
+    \includegraphics[width=0.75\linewidth]{Pictures/swagger-5.png}
     \caption{Swagger UI: phương án lịch trình, yêu cầu hệ thống và Harness}
     \label{fig:thiet-ke-api-swagger-lich-trinh}
 \end{figure}

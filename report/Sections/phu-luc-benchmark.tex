@@ -1,0 +1,771 @@
+\section{Chi tiết kết quả đánh giá}
+\label{app:benchmark}
+
+Phụ lục này trình bày số liệu chi tiết của Chương~\ref{sec:danh-gia-chuyen-gia}.
+
+\subsection{Báo cáo Lighthouse}
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}[t]{0.58\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-home-desktop-3.png}
+        \caption{Desktop}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.33\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-home-mobile-2.png}
+        \caption{Mobile}
+    \end{subfigure}
+    \caption{Báo cáo Lighthouse của trang giới thiệu}
+    \label{fig:fe-lh-trang-chu}
+\end{figure}
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}[t]{0.58\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-app-home-desktop-2.png}
+        \caption{Desktop}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.33\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-app-home-mobile-1.png}
+        \caption{Mobile}
+    \end{subfigure}
+    \caption{Báo cáo Lighthouse của màn hình Trang của tôi (sau đăng nhập)}
+    \label{fig:fe-lh-app-home}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Benchmark theo hạn mức tài nguyên}
+\label{sec:backend-han-muc}
+
+Benchmark này so sánh bốn hạn mức 2, 4, 6 và 8 vCPU cùng 2, 4, 6 và 8 GiB, mỗi
+hạn mức dùng hai worker. Tám phép đo gồm bốn lượt kịch bản đọc (5 VU trong 30\,s) và bốn
+lượt kịch bản gợi ý (2 VU, mỗi VU 8 lần); trong cả tám phép đo, mọi yêu cầu đều thành công
+và tỷ lệ lỗi bằng 0\%. Các kịch bản tải đồng thời được trình bày ở
+Phụ lục~\ref{sec:backend-tai-nguoi-dung}.
+
+\begin{table}[!htb]
+\centering
+\caption{Kết quả tổng thể kịch bản đọc trên bốn hạn mức tài nguyên, hai worker}
+\label{tab:backend-read}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi (\%) & p50 (ms) & p95 (ms) & p99 (ms) \\
+\midrule
+2 vCPU/2 GiB & 48\,194 & 1\,606,43 & 0,00 & 1,15 & 12,37 & 49,34 \\
+4 vCPU/4 GiB & 64\,039 & 2\,134,38 & 0,00 & 1,63 & 5,56 & 14,21 \\
+6 vCPU/6 GiB & 96\,076 & 3\,202,44 & 0,00 & 1,23 & 3,41 & 5,56 \\
+8 vCPU/8 GiB & 103\,131 & 3\,437,55 & 0,00 & 1,21 & 2,87 & 4,92 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{Kết quả tổng thể kịch bản gợi ý phương án trên bốn hạn mức tài nguyên, hai worker}
+\label{tab:backend-suggest}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi (\%) & p50 (s) & p95 (s) & p99 (s) \\
+\midrule
+2 vCPU/2 GiB & 16 & 0,17 & 0,00 & 11,552 & 11,768 & 11,768 \\
+4 vCPU/4 GiB & 16 & 0,17 & 0,00 & 11,545 & 11,982 & 12,103 \\
+6 vCPU/6 GiB & 16 & 0,17 & 0,00 & 11,529 & 11,566 & 11,577 \\
+8 vCPU/8 GiB & 16 & 0,17 & 0,00 & 11,530 & 11,563 & 11,572 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (4.1,0);
+\draw[->] (0,0) -- (0,3.6);
+\draw (-0.06,0.000)--(0,0.000) node[left] {0};
+\draw (-0.06,0.800)--(0,0.800) node[left] {1000};
+\draw (-0.06,1.600)--(0,1.600) node[left] {2000};
+\draw (-0.06,2.400)--(0,2.400) node[left] {3000};
+\draw (-0.06,3.200)--(0,3.200) node[left] {4000};
+\node[font=\scriptsize,align=center] at (0.5,-0.35) {2/2};
+\node[font=\scriptsize,align=center] at (1.5,-0.35) {4/4};
+\node[font=\scriptsize,align=center] at (2.5,-0.35) {6/6};
+\node[font=\scriptsize,align=center] at (3.5,-0.35) {8/8};
+\node[font=\scriptsize\bfseries] at (2.0,-0.90) {Hạn mức (vCPU/GiB)};
+\node[rotate=90] at (-1.0,1.65) {yêu cầu/s};
+\fill[blue!35] (0.20,0) rectangle ++(0.60,1.2848);
+\node[above] at (0.50,1.2848) {1\,606};
+\fill[blue!35] (1.20,0) rectangle ++(0.60,1.7075);
+\node[above] at (1.50,1.7075) {2\,134};
+\fill[blue!35] (2.20,0) rectangle ++(0.60,2.5616);
+\node[above] at (2.50,2.5616) {3\,202};
+\fill[blue!35] (3.20,0) rectangle ++(0.60,2.7504);
+\node[above] at (3.50,2.7504) {3\,438};
+\end{tikzpicture}
+\caption{Thông lượng đọc; tỷ lệ lỗi 0\%}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (4.1,0);
+\draw[->] (0,0) -- (0,3.6);
+\draw (-0.06,0.432)--(0,0.432) node[left] {1\,ms};
+\draw (-0.06,1.866)--(0,1.866) node[left] {10\,ms};
+\draw (-0.06,3.300)--(0,3.300) node[left] {100\,ms};
+\node[font=\scriptsize,align=center] at (0.37,-0.35) {2/2};
+\node[font=\scriptsize,align=center] at (1.39,-0.35) {4/4};
+\node[font=\scriptsize,align=center] at (2.41,-0.35) {6/6};
+\node[font=\scriptsize,align=center] at (3.43,-0.35) {8/8};
+\node[font=\scriptsize\bfseries] at (1.9,-0.90) {Hạn mức (vCPU/GiB)};
+\node[rotate=90] at (-1.30,1.65) {Độ trễ (ms; thang log)};
+\foreach \x/\a/\b/\c in {0.08/1.154/12.3664/49.34467,1.10/1.633/5.5571/14.20696,2.12/1.232/3.410/5.560,3.14/1.212/2.867/4.9227} {
+  \fill[blue!25] (\x,0) rectangle ++(0.23,{0.432+1.434*ln(\a)/ln(10)});
+  \fill[blue!55] (\x+0.28,0) rectangle ++(0.23,{0.432+1.434*ln(\b)/ln(10)});
+  \fill[blue!85] (\x+0.56,0) rectangle ++(0.23,{0.432+1.434*ln(\c)/ln(10)});
+}
+\fill[blue!25] (0.15,3.55) rectangle ++(0.14,0.10); \node[right] at (0.31,3.60) {p50};
+\fill[blue!55] (1.05,3.55) rectangle ++(0.14,0.10); \node[right] at (1.21,3.60) {p95};
+\fill[blue!85] (1.95,3.55) rectangle ++(0.14,0.10); \node[right] at (2.11,3.60) {p99};
+\end{tikzpicture}
+\caption{Độ trễ đọc tổng thể (thang log)}
+\end{subfigure}
+\caption{Tổng quan backend theo hạn mức tài nguyên}
+\label{fig:backend-tong-quan}
+\end{figure}
+
+Ở kịch bản đọc, hạn mức 4 vCPU/4 GiB đạt 2\,134,38 yêu cầu/s, gấp khoảng 1,33 lần thông
+lượng 1\,606,43 yêu cầu/s ở hạn mức 2 vCPU/2 GiB. Hai hạn mức 6 và 8 đạt lần lượt 3\,202,44
+và 3\,437,55 yêu cầu/s, nên thông lượng không tăng tuyến tính theo hạn mức. Trong khi đó p50
+dao động từ 1,1 đến 1,6\,ms; p95/p99 giảm từ 12,37/49,34\,ms ở hạn mức 2 xuống
+5,56/14,21\,ms ở hạn mức 4, 3,41/5,56\,ms ở hạn mức 6 và 2,87/4,92\,ms ở hạn mức 8. Ở lượt
+đo này, hạn mức 4 thấp hơn hai hạn mức 6 và 8; mỗi hạn mức chỉ có một lượt đọc 30\,s nên
+chênh lệch không được diễn giải thành hệ số mở rộng chắc chắn.
+
+\pagebreak
+Bảng~\ref{tab:backend-dich-vu}, Hình~\ref{fig:backend-dich-vu} và
+Hình~\ref{fig:backend-dich-vu-p95} trình bày độ trễ quan sát theo thành phần trong kịch bản
+gợi ý. Bảng phân biệt độ trễ bao hàm với thời gian xử lý nội bộ: \texttt{worker} có p50
+10,500\,s; \texttt{api} có p50 11,533\,s vì span server bao gồm thời gian chờ bộ giải và
+vòng thu kết quả; \texttt{nginx} có p50 khoảng 11,5\,s vì \texttt{request\_time} đo toàn bộ
+thời gian upstream. \texttt{postgres} và \texttt{redis} đều dưới 2\,ms ở p50. Trace View
+trong Phụ lục~\ref{app:grafana} cho thấy span \texttt{worker.solve} nằm trong span của
+\texttt{api}, nên độ trễ của \texttt{api} và \texttt{nginx} là thời gian chờ truyền xuống,
+không phải thời gian xử lý riêng của hai thành phần này.
+
+Ở kịch bản đọc, p50/p95/p99 của \texttt{api} là 0,74/4,75/47,17\,ms ở hạn mức 2 và
+1,14/4,71/15,25\,ms ở hạn mức 4; của \texttt{postgres} là 0,51/0,96/1,76\,ms và
+0,51/0,97/1,85\,ms; của \texttt{nginx} là 1/12/49\,ms và 1/5/14\,ms. Ở hạn mức 6 và 8, p95
+tương ứng của \texttt{api} là 3,46 và 2,73\,ms, của \texttt{postgres} là 0,96 và 0,96\,ms,
+của \texttt{nginx} là 3 và 3\,ms. Redis không xuất hiện trong các mẫu đọc vì đường đọc không
+gọi Redis.
+
+\begin{table}[!htb]
+\centering
+\caption{Độ trễ bao hàm và nội bộ theo thành phần trong kịch bản gợi ý phương án (đơn vị theo từng hàng)}
+\label{tab:backend-dich-vu}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllrrrrr@{}}
+\toprule
+Hạn mức & Thành phần & Phạm vi & Số mẫu & Đơn vị & p50 & p95 & p99 \\
+\midrule
+2 vCPU/2 GiB & nginx & Toàn trình & 16 & s & 11,550 & 11,767 & 11,767 \\
+2 vCPU/2 GiB & api & Toàn trình & 16 & s & 11,500 & 11,950 & 11,990 \\
+2 vCPU/2 GiB & worker & Nội bộ & 16 & s & 10,500 & 10,950 & 10,990 \\
+2 vCPU/2 GiB & postgres & Nội bộ & 1\,334 & ms & 0,539 & 1,352 & 1,973 \\
+2 vCPU/2 GiB & redis & Nội bộ & 16 & ms & 0,571 & 1,600 & 1,920 \\
+\midrule
+4 vCPU/4 GiB & nginx & Toàn trình & 16 & s & 11,543 & 12,131 & 12,131 \\
+4 vCPU/4 GiB & api & Toàn trình & 16 & s & 11,533 & 12,200 & 12,840 \\
+4 vCPU/4 GiB & worker & Nội bộ & 16 & s & 10,500 & 10,950 & 10,990 \\
+4 vCPU/4 GiB & postgres & Nội bộ & 1\,332 & ms & 0,548 & 1,579 & 4,275 \\
+4 vCPU/4 GiB & redis & Nội bộ & 16 & ms & 0,667 & 6,000 & 9,200 \\
+\midrule
+6 vCPU/6 GiB & nginx & Toàn trình & 16 & s & 11,530 & 11,581 & 11,581 \\
+6 vCPU/6 GiB & api & Toàn trình & 16 & s & 11,500 & 11,950 & 11,990 \\
+6 vCPU/6 GiB & worker & Nội bộ & 16 & s & 10,500 & 10,950 & 10,990 \\
+6 vCPU/6 GiB & postgres & Nội bộ & 1\,327 & ms & 0,536 & 1,358 & 4,012 \\
+6 vCPU/6 GiB & redis & Nội bộ & 16 & ms & 0,571 & 6,000 & 9,200 \\
+\midrule
+8 vCPU/8 GiB & nginx & Toàn trình & 16 & s & 11,529 & 11,573 & 11,573 \\
+8 vCPU/8 GiB & api & Toàn trình & 16 & s & 11,500 & 11,950 & 11,990 \\
+8 vCPU/8 GiB & worker & Nội bộ & 16 & s & 10,500 & 10,950 & 10,990 \\
+8 vCPU/8 GiB & postgres & Nội bộ & 1\,324 & ms & 0,542 & 1,459 & 4,306 \\
+8 vCPU/8 GiB & redis & Nội bộ & 16 & ms & 0,571 & 3,800 & 4,760 \\
+\bottomrule
+\end{tabular}
+
+\noindent\emph{Ghi chú: độ trễ phản hồi trong bảng chủ yếu gồm phần chờ bộ giải; riêng luồng
+trợ lý còn có phần chờ và phát văn bản của LLM. Đây là độ trễ bao hàm của từng yêu cầu,
+không phải thông lượng riêng của Nginx hay Gin API.}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=0.80cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (7.1,0);
+\draw[->] (0,0) -- (0,3.6);
+\draw (-0.06,0.368)--(0,0.368) node[left,font=\tiny] {1\,ms};
+\draw (-0.06,0.894)--(0,0.894) node[left,font=\tiny] {10\,ms};
+\draw (-0.06,1.421)--(0,1.421) node[left,font=\tiny] {100\,ms};
+\draw (-0.06,1.947)--(0,1.947) node[left,font=\tiny] {1\,s};
+\draw (-0.06,2.474)--(0,2.474) node[left,font=\tiny] {10\,s};
+\node[rotate=90,font=\scriptsize] at (-1.45,1.5) {Độ trễ (thang log)};
+\fill[blue!25] (0.35,0) rectangle ++(0.25,2.507);
+\fill[blue!55] (0.65,0) rectangle ++(0.25,2.511);
+\fill[blue!85] (0.95,0) rectangle ++(0.25,2.511);
+\node[align=center] at (0.75,-0.38) {nginx};
+\fill[blue!25] (1.73,0) rectangle ++(0.25,2.506);
+\fill[blue!55] (2.03,0) rectangle ++(0.25,2.514);
+\fill[blue!85] (2.33,0) rectangle ++(0.25,2.515);
+\node[align=center] at (2.13,-0.38) {api};
+\fill[blue!25] (3.11,0) rectangle ++(0.25,2.485);
+\fill[blue!55] (3.41,0) rectangle ++(0.25,2.494);
+\fill[blue!85] (3.71,0) rectangle ++(0.25,2.495);
+\node[align=center] at (3.51,-0.38) {worker};
+\fill[blue!25] (4.49,0) rectangle ++(0.25,0.227);
+\fill[blue!55] (4.79,0) rectangle ++(0.25,0.437);
+\fill[blue!85] (5.09,0) rectangle ++(0.25,0.523);
+\node[align=center] at (4.89,-0.38) {postgres};
+\fill[blue!25] (5.87,0) rectangle ++(0.25,0.240);
+\fill[blue!55] (6.17,0) rectangle ++(0.25,0.475);
+\fill[blue!85] (6.47,0) rectangle ++(0.25,0.517);
+\node[align=center] at (6.27,-0.38) {redis};
+\fill[blue!25] (0.50,3.45) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (0.76,3.50) {p50};
+\fill[blue!55] (1.75,3.45) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (2.01,3.50) {p95};
+\fill[blue!85] (3.00,3.45) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (3.26,3.50) {p99};
+\end{tikzpicture}
+\caption{2 vCPU/2 GiB}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=0.80cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (7.1,0);
+\draw[->] (0,0) -- (0,3.6);
+\draw (-0.06,0.368)--(0,0.368) node[left,font=\tiny] {1\,ms};
+\draw (-0.06,0.894)--(0,0.894) node[left,font=\tiny] {10\,ms};
+\draw (-0.06,1.421)--(0,1.421) node[left,font=\tiny] {100\,ms};
+\draw (-0.06,1.947)--(0,1.947) node[left,font=\tiny] {1\,s};
+\draw (-0.06,2.474)--(0,2.474) node[left,font=\tiny] {10\,s};
+\node[rotate=90,font=\scriptsize] at (-1.45,1.5) {Độ trễ (thang log)};
+\fill[blue!25] (0.35,0) rectangle ++(0.25,2.505);
+\fill[blue!55] (0.65,0) rectangle ++(0.25,2.516);
+\fill[blue!85] (0.95,0) rectangle ++(0.25,2.516);
+\node[align=center] at (0.75,-0.38) {nginx};
+\fill[blue!25] (1.73,0) rectangle ++(0.25,2.505);
+\fill[blue!55] (2.03,0) rectangle ++(0.25,2.517);
+\fill[blue!85] (2.33,0) rectangle ++(0.25,2.529);
+\node[align=center] at (2.13,-0.38) {api};
+\fill[blue!25] (3.11,0) rectangle ++(0.25,2.485);
+\fill[blue!55] (3.41,0) rectangle ++(0.25,2.494);
+\fill[blue!85] (3.71,0) rectangle ++(0.25,2.495);
+\node[align=center] at (3.51,-0.38) {worker};
+\fill[blue!25] (4.49,0) rectangle ++(0.25,0.231);
+\fill[blue!55] (4.79,0) rectangle ++(0.25,0.472);
+\fill[blue!85] (5.09,0) rectangle ++(0.25,0.700);
+\node[align=center] at (4.89,-0.38) {postgres};
+\fill[blue!25] (5.87,0) rectangle ++(0.25,0.275);
+\fill[blue!55] (6.17,0) rectangle ++(0.25,0.777);
+\fill[blue!85] (6.47,0) rectangle ++(0.25,0.875);
+\node[align=center] at (6.27,-0.38) {redis};
+\fill[blue!25] (0.50,3.45) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (0.76,3.50) {p50};
+\fill[blue!55] (1.75,3.45) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (2.01,3.50) {p95};
+\fill[blue!85] (3.00,3.45) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (3.26,3.50) {p99};
+\end{tikzpicture}
+\caption{4 vCPU/4 GiB}
+\end{subfigure}
+\caption{Độ trễ quan sát theo thành phần trong kịch bản gợi ý (\texttt{nginx}/\texttt{api} là độ trễ bao hàm; thang log)}
+\label{fig:backend-dich-vu}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=0.85cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (6.9,0);
+\draw[->] (0,0) -- (0,3.6);
+\draw (-0.06,0.368)--(0,0.368) node[left,font=\tiny] {1\,ms};
+\draw (-0.06,0.894)--(0,0.894) node[left,font=\tiny] {10\,ms};
+\draw (-0.06,1.421)--(0,1.421) node[left,font=\tiny] {100\,ms};
+\draw (-0.06,1.947)--(0,1.947) node[left,font=\tiny] {1\,s};
+\draw (-0.06,2.474)--(0,2.474) node[left,font=\tiny] {10\,s};
+\node[rotate=90,font=\scriptsize] at (-1.55,1.5) {Độ trễ (thang log)};
+\foreach \x/\name/\a/\b/\c/\d in {
+  0.12/nginx/11.767/12.131/11.581/11.573,
+  1.52/api/11.950/12.200/11.950/11.950,
+  2.92/worker/10.950/10.950/10.950/10.950,
+  4.32/postgres/0.001352/0.001579/0.001358/0.001459,
+  5.72/redis/0.001600/0.006000/0.006000/0.003800} {
+  \foreach \col/\off/\p in {blue!25/0/\a,blue!50/0.24/\b,blue!75/0.48/\c,blue!100/0.72/\d} {
+    \fill[\col] ({\x+\off},0) rectangle ++(0.22,{0.368+0.526*ln(\p*1000)/ln(10)});
+  }
+  \node[font=\tiny,align=center] at ({\x+0.47},-0.35) {\name};
+}
+\fill[blue!25] (7.15,3.43) rectangle ++(0.12,0.10); \node[anchor=west,inner xsep=2pt,font=\tiny] at (7.40,3.48) {2 vCPU/2 GiB};
+\fill[blue!50] (7.15,3.08) rectangle ++(0.12,0.10); \node[anchor=west,inner xsep=2pt,font=\tiny] at (7.40,3.13) {4 vCPU/4 GiB};
+\fill[blue!75] (7.15,2.73) rectangle ++(0.12,0.10); \node[anchor=west,inner xsep=2pt,font=\tiny] at (7.40,2.78) {6 vCPU/6 GiB};
+\fill[blue!100] (7.15,2.38) rectangle ++(0.12,0.10); \node[anchor=west,inner xsep=2pt,font=\tiny] at (7.40,2.43) {8 vCPU/8 GiB};
+\end{tikzpicture}
+\caption{p95 theo thành phần và hạn mức tài nguyên trong kịch bản gợi ý; mỗi cụm màu theo thứ tự
+2, 4, 6, 8 vCPU và cùng dung lượng GiB tương ứng}
+\label{fig:backend-dich-vu-p95}
+\end{figure}
+
+Các số liệu trên là mốc tham chiếu đo trên một máy cục bộ, không phải cam kết SLA hay NFR.
+Độ trễ theo thành phần được lấy từ histogram của span metrics do Alloy sinh và Prometheus
+lưu. Histogram chỉ giữ số lượng quan sát trong từng khoảng độ trễ, nên p50, p95 và p99 được ước
+lượng bằng nội suy tuyến tính trong khoảng chứa percentile; riêng Nginx lấy từ access log có
+độ phân giải 1\,ms.
+
+Các percentile Nginx ở cả bốn hạn mức được tính trên toàn bộ yêu cầu của kịch bản đọc, tương
+ứng 48\,194; 64\,039; 96\,076 và 103\,131 mẫu. Kịch bản gợi ý chỉ có 16 yêu cầu mỗi hạn mức,
+nên p99 gần như được quyết định bởi một vài mẫu cao nhất và kém ổn định hơn p50, p95. Ảnh
+chụp Trace View từ Grafana trong Phụ lục~\ref{app:grafana}
+minh họa cấu trúc span của một yêu cầu đọc và một yêu cầu gợi ý.
+
+\subsection{Benchmark theo số replica worker}
+\label{sec:backend-so-worker}
+
+Kịch bản này giữ hạn mức 4 vCPU/4 GiB và tổng ngân sách worker 800\,mCPU, 1\,536\,MiB,
+rồi thay số replica trong tập $\{1,2,4\}$; mỗi replica nhận 800/400/200\,mCPU,
+1\,536/768/384\,MiB và một VU gửi tám yêu cầu gợi ý. Tổng ngân sách worker không đổi, nên tăng
+số replica không làm tăng hạn mức tài nguyên của nhóm hay của toàn namespace.
+
+Khi số replica tăng từ 1 lên 2 và 4, thông lượng kịch bản gợi ý tăng từ 0,088 lên 0,172 rồi
+0,338 yêu cầu/s (Bảng~\ref{tab:backend-workers}); mức tăng khi nhân đôi số worker lần lượt
+khoảng 1,97 và 1,96 lần. Tất cả yêu cầu trong ba phép đo đều thành công, tỷ lệ lỗi 0\%.
+
+\begin{table}[!htb]
+\centering
+\caption{Kết quả gợi ý phương án theo số replica worker, cùng hạn mức 4 vCPU/4 GiB}
+\label{tab:backend-workers}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+Replica & mCPU/replica & MiB/replica & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & p50 (s) & p95 (s) & p99 (s) \\
+\midrule
+1 & 800 & 1\,536 & 8 & 0,088 & 11,375 & 11,547 & 11,553 \\
+2 & 400 & 768 & 16 & 0,172 & 11,545 & 11,982 & 12,103 \\
+4 & 200 & 384 & 32 & 0,338 & 11,739 & 12,943 & 12,944 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (4.7,0);
+\draw[->] (0,0) -- (0,3.6);
+\foreach \v/\y in {0{,}0/0,0{,}1/0.8,0{,}2/1.6,0{,}3/2.4,0{,}4/3.2} {
+  \draw (-0.06,\y)--(0,\y) node[left,font=\tiny] {\v};
+}
+\foreach \x/\w/\rps in {0.35/1/0.087573,1.75/2/0.172337,3.15/4/0.337616} {
+  \fill[blue!45] (\x,0) rectangle ++(0.70,{\rps*8});
+  \node[above,font=\tiny] at ({\x+0.35},{\rps*8}) {\pgfmathprintnumber[fixed,precision=3,use comma]{\rps}};
+  \node[font=\tiny,align=center] at ({\x+0.35},-0.38) {\w\,worker};
+}
+\node[rotate=90,font=\scriptsize] at (-0.95,1.65) {yêu cầu/s};
+\end{tikzpicture}
+\caption{Thông lượng gợi ý phương án}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (4.1,0);
+\draw[->] (0,0) -- (0,3.6);
+\foreach \v/\y in {0/0,3/0.69,6/1.38,9/2.07,12/2.76} {
+  \draw (-0.06,\y)--(0,\y) node[left] {\v};
+}
+\fill[blue!25] (0.10,0) rectangle ++(0.32,2.6163);
+\fill[blue!75] (0.50,0) rectangle ++(0.32,2.6557);
+\fill[blue!25] (1.50,0) rectangle ++(0.32,2.6554);
+\fill[blue!75] (1.90,0) rectangle ++(0.32,2.7557);
+\fill[blue!25] (2.90,0) rectangle ++(0.32,2.6999);
+\fill[blue!75] (3.30,0) rectangle ++(0.32,2.9766);
+\foreach \x/\w in {0.42/1,1.82/2,3.22/4} {
+  \node[font=\tiny,align=center] at (\x,-0.38) {\w\,worker};
+}
+\node[rotate=90,font=\scriptsize] at (-0.95,1.65) {Độ trễ (s)};
+\fill[blue!25] (0.50,3.40) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (0.76,3.45) {p50};
+\fill[blue!75] (1.75,3.40) rectangle ++(0.14,0.10); \node[anchor=west,inner xsep=2pt] at (2.01,3.45) {p95};
+\end{tikzpicture}
+\caption{p50 và p95 của phản hồi gợi ý phương án}
+\end{subfigure}
+\caption{Kết quả theo số replica worker với ngân sách tài nguyên worker cố định}
+\label{fig:backend-workers}
+\end{figure}
+
+Việc tăng số worker chủ yếu tăng khả năng xử lý đồng thời, không rút ngắn thời gian phản hồi.
+p95 toàn trình tăng từ 11,547\,s ở một worker lên 11,982\,s ở hai worker và 12,943\,s ở bốn
+worker; p95 của span nội bộ \texttt{worker.solve} tương ứng là 10,950\,s, 10,950\,s và
+11,600\,s. Từ hai lên bốn replica, p95 của worker tăng 0,650\,s và độ trễ phản hồi đầu cuối
+tăng khoảng 0,96\,s, trong khi thông lượng tăng gần gấp đôi. Đây là đánh đổi khi chia cùng một
+ngân sách tính toán cho nhiều tác vụ song song, không phải lợi ích tuyến tính có thể ngoại suy
+vô hạn.
+
+Span \texttt{worker.solve} là một phần của yêu cầu API, không phải khoảng thời gian cộng thêm
+vào p50/p95 của phản hồi. Với 8, 16 và 32 mẫu, kết quả cho thấy xu hướng trong thí nghiệm đã
+đo nhưng chưa đủ để kết luận về độ ổn định của p99, thông lượng tối đa hay cam kết SLA. Các
+worker có thể được lập lịch trên cùng một node, nên kết quả không đại diện cho phép đo trên
+nhiều máy vật lý độc lập.
+
+\subsection{Tải đọc theo tần suất yêu cầu và gợi ý theo mức đồng thời}
+\label{sec:backend-tai-nguoi-dung}
+
+Kịch bản tải đọc dùng executor \texttt{constant-arrival-rate} của k6. Executor
+này lên lịch một số yêu cầu cố định trên mỗi giây, không phụ thuộc vào thời gian phản hồi của
+yêu cầu trước. k6 phân bổ VU để gửi đủ số yêu cầu đã lên lịch; nếu thiếu VU, các lượt không
+khởi chạy được sẽ được ghi nhận riêng. Ba tần suất yêu cầu được đo là 100, 1\,000 và 167
+yêu cầu/s, mỗi tần suất trong 60\,s. Số người dùng 100, 1\,000 và 10\,000 là cách quy đổi tải
+từ tần suất yêu cầu và tần suất đọc giả định (1 lần/s hoặc 1 lần/60\,s);
+% k6 không khởi tạo số VU tương ứng.
+Các yêu cầu đi qua Nginx với token đã đăng nhập trước. Kịch bản gợi ý trực tiếp được đo ở 8,
+16, 24 và 32 yêu cầu đồng thời, ở hạn mức 4 vCPU/4 GiB với hai worker.
+
+Bảng~\ref{tab:backend-load-read} tóm tắt kết quả đọc ở ba tần suất yêu cầu. Cả ba tần suất đều
+không có phản hồi HTTP 4xx hay 5xx, kể cả 429. Ở 100 yêu cầu/s, toàn bộ 5\,948 yêu cầu nhận HTTP 200 và
+không có lỗi kết nối; p50/p95/p99 lần lượt là 1,91/5,57/594,92\,ms. Ở 1\,000 yêu cầu/s, toàn
+bộ 59\,888 yêu cầu nhận HTTP 200; các percentile tương ứng là 0,81/75,21/162,48\,ms. Ở 167
+yêu cầu/s, toàn bộ 9\,858 yêu cầu nhận HTTP 200 và có một lỗi kết nối EOF; p50/p95/p99 là
+1,41/136,34/1\,210,72\,ms. k6 ghi nhận 52, 113 và 162 lượt không khởi chạy theo lịch
+(0,87\%; 0,19\%; 1,62\%), nên tốc độ đạt lần lượt 99,13; 998,10 và 164,22 yêu cầu/s. Đường
+đọc không gọi worker hay LLM; các số đo phản ánh đường xử lý qua Nginx, Gin API và PostgreSQL
+trong cấu hình đã chọn.
+% Mỗi mức chỉ có một phép đo 60\,s, nên p99 chỉ là quan sát cho tải cụ thể, không phải ước lượng ổn định hay cam kết SLA.
+
+\begin{table}[!htb]
+\centering
+\caption{Kết quả đọc chuyến đi ở ba tần suất yêu cầu, mỗi tần suất đo trong 60\,s}
+\label{tab:backend-load-read}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+\begin{tabularx}{\dimexpr\linewidth+20mm\relax}{@{}>{\raggedright\arraybackslash}Xrrrrrrr@{}}
+\toprule
+\shortstack{Người dùng quy đổi\\(tần suất đọc)} & \shortstack{Mục tiêu / đạt\\(yêu cầu/s)} & Gửi & HTTP 200 & Lỗi & p50 (ms) & p95 (ms) & p99 (ms) \\
+\midrule
+100 / 1 lần/s & 100 / 99,13 & 5\,948 & 5\,948 & 0 & 1,91 & 5,57 & 594,92 \\
+1\,000 / 1 lần/s & 1\,000 / 998,10 & 59\,888 & 59\,888 & 0 & 0,81 & 75,21 & 162,48 \\
+10\,000 / 1 lần/60\,s & 167 / 164,22 & 9\,859 & 9\,858 & 1 & 1,41 & 136,34 & 1\,210,72 \\
+\bottomrule
+\end{tabularx}}
+
+\noindent\emph{Ghi chú: Lỗi là yêu cầu không nhận được phản hồi HTTP do lỗi kết nối.}
+\end{table}
+
+Bảng~\ref{tab:backend-load-suggest} ghi kết quả gợi ý trực tiếp. Ở 8 yêu cầu đồng thời, cả 8
+yêu cầu nhận HTTP 200 với p50 37,79\,s và p95 42,95\,s. Trong giới hạn chờ 60\,s, các mức 16,
+24 và 32 yêu cầu đồng thời tạo hàng đợi: chỉ 8, 8 và 10 yêu cầu nhận HTTP 200, phần lớn còn
+lại nhận HTTP 503 (kết quả của quá tải queue).
+
+\begin{table}[!htb]
+\centering
+\caption{Kết quả gợi ý trực tiếp theo mức đồng thời ở hạn mức 4 vCPU/4 GiB, hai worker}
+\label{tab:backend-load-suggest}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+Đồng thời & Gửi & HTTP 200 & HTTP 503 & Lỗi kết nối & p50 (s) & p95 (s) & \shortstack{p95 thành công\\(s)} \\
+\midrule
+8 & 8 & 8 & 0 & 0 & 37,792 & 42,950 & 42,950 \\
+16 & 16 & 8 & 5 & 3 & 42,529 & 60,104 & 49,225 \\
+24 & 24 & 8 & 16 & 0 & 60,349 & 60,530 & 42,579 \\
+32 & 32 & 10 & 22 & 0 & 60,463 & 60,478 & 53,247 \\
+\bottomrule
+\end{tabular}
+
+\noindent\emph{Ghi chú: p50 và p95 tính trên toàn bộ yêu cầu, gồm HTTP 503 và lỗi kết nối;
+cột cuối chỉ tính các yêu cầu nhận HTTP 200.}
+\end{table}
+
+Các phép đo đọc và gợi ý trực tiếp không gọi LLM nên không kiểm tra giới hạn tần suất của
+nhà cung cấp LLM bên ngoài; kịch bản SSE chạy tuần tự cũng không phải phép đo đồng thời
+hay giới hạn tần suất LLM. Giới hạn tần suất của hệ thống chỉ áp dụng cho nhóm xác thực;
+các VU dùng token đăng nhập trước nên không gặp giới hạn này và không có phản hồi HTTP 429
+trong các phép đo.
+
+\subsection{Độ trễ luồng trợ lý qua SSE}
+\label{sec:backend-sse}
+
+Benchmark SSE ghi các mốc thời gian phía client cho luồng trợ lý hai giai đoạn: nhận biểu
+mẫu xác nhận, rồi gửi câu trả lời để mô hình gọi lại công cụ, chờ bộ giải và sinh phản hồi.
+Phép đo chạy tuần tự trên 10 chuyến đi mới ở hạn mức 4 vCPU/4 GiB với hai worker.
+Bảng~\ref{tab:backend-assistant-sse} tổng hợp p50 và p95 của các mốc; khác với phản hồi JSON
+hoàn chỉnh ở đường gợi ý trực tiếp, cách đo này tách được giai đoạn chờ phương án và giai đoạn
+phát văn bản. Trong luồng AG-UI, mỗi sự kiện \texttt{TEXT\_MESSAGE\_CONTENT} mang trường \texttt{delta};
+trường này chứa một phần của câu trả lời được ghép dần theo thứ tự nhận, và mỗi
+\texttt{delta} có thể chứa nhiều token hoặc chỉ một phần của từ~\cite{agui-events}.
+
+\begin{table}[!htb]
+\centering
+\caption{Độ trễ và tốc độ phát văn bản trong kịch bản SSE hai giai đoạn (10 mẫu cho mỗi chỉ số)}
+\label{tab:backend-assistant-sse}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Giai đoạn & Chỉ số & Đơn vị & p50 & p95 \\
+\midrule
+Đầu & TTFB (nhận header HTTP) & ms & 14,01 & 114,95 \\
+Đầu & Sự kiện AG-UI đầu tiên & ms & 217,84 & 265,69 \\
+Đầu & Nhận biểu mẫu xác nhận & s & 1,945 & 3,862 \\
+Đầu & Kết thúc phản hồi HTTP & s & 1,945 & 3,863 \\
+\midrule
+Trả lời & TTFB (nhận header HTTP) & ms & 7,01 & 107,66 \\
+Trả lời & Sự kiện AG-UI đầu tiên & ms & 211,64 & 272,91 \\
+Trả lời & Nhận kết quả chứa phương án đầu tiên & s & 13,750 & 13,967 \\
+Trả lời & TTFT phía client (văn bản đầu tiên) & s & 16,116 & 17,089 \\
+Trả lời & Kết thúc phản hồi HTTP & s & 18,730 & 19,768 \\
+Trả lời & Số từ của câu trả lời & từ & 447 & 551 \\
+Trả lời & Khoảng lặng văn bản lớn nhất & ms & 150,91 & 563,24 \\
+Trả lời & Tốc độ phát văn bản theo từ & từ/s & 198,36 & 223,53 \\
+Trả lời & Tốc độ toàn giai đoạn trả lời & từ/s & 23,51 & 29,61 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cả 20 yêu cầu HTTP đều trả về mã 200; cả 10 giai đoạn trả lời đều có kết quả
+\texttt{plans} không rỗng và \texttt{delta} không rỗng. Các mốc thời gian do client ghi khi
+đọc sự kiện SSE, không lấy từ log máy chủ.
+
+Trong phép đo này, luồng AG-UI không kèm tổng số token đầu ra, nên mốc TTFT phía client được
+đo tại sự kiện \texttt{TEXT\_MESSAGE\_CONTENT} đầu tiên và là chỉ số thay thế, không phải TTFT theo token. Cũng vì vậy
+không thể suy ra token/s từ luồng này. Tốc độ phát văn bản theo từ (từ/s) được tính bằng số từ
+phân tách bởi khoảng trắng trên toàn bộ văn bản hoàn chỉnh chia cho cửa sổ phát văn bản, từ
+phần văn bản đầu tiên đến phần văn bản cuối cùng; tốc độ toàn giai đoạn dùng mẫu số là
+khoảng thời gian từ lúc gửi
+yêu cầu đến khi kết thúc phản hồi. Với 10 mẫu, p95 chỉ mang tính tham khảo.
+
+Dịch vụ mô hình trong môi trường đo được trình bày tại Phụ lục~\ref{app:grafana}.
+Hình~\ref{fig:vllm-ttft} cung cấp ngữ cảnh TTFT tại lớp dịch vụ mô hình; đây không phải cùng
+một phép đo với TTFT phía client trong Bảng~\ref{tab:backend-assistant-sse}.
+
+Trong kịch bản SSE, mốc nhận kết quả chứa phương án đầu tiên có p50 là 13,750\,s, lớn hơn
+p50 10,500\,s của span \texttt{worker.solve} trong kịch bản gợi ý trực tiếp ở cùng hạn mức
+(Bảng~\ref{tab:backend-dich-vu}). Hai p50 được tổng hợp từ hai thí nghiệm độc lập nên chỉ
+dùng để so sánh quy mô, không dùng để tách phần đóng góp của hàng đợi, mô hình hay các bước
+trung gian. Trong từng mẫu SSE, trung vị của khoảng cách từ mốc có phương án đến TTFT phía
+client là 2,48\,s. Trung vị thời gian phát văn bản, tính từ phần văn bản đầu tiên đến phần
+văn bản cuối cùng, là khoảng 2,27\,s. Phần chờ phương án và phần phát văn bản vì vậy chiếm tỷ phần
+đáng kể của giai đoạn trả lời; các số này không phải phép đo thông lượng riêng của Nginx hay
+Gin API.
+
+\subsection{Benchmark bộ giải Rust}
+\label{sec:danh-gia-bo-giai}
+
+Bộ giải trong Rust worker cung cấp bốn phương pháp: \texttt{greedy}, \texttt{local}, \texttt{alns}
+và \texttt{exact}. Benchmark gọi trực tiếp hàm \texttt{solve} trên CPU
+Apple M5 Pro. Tham số \texttt{--time-limit} là 3\,600\,s cho \texttt{greedy}, \texttt{local}
+và \texttt{alns}, và 60\,s cho \texttt{exact}; đây là giới hạn trên, không phải thời gian chạy
+cố định của mọi mẫu. Bộ instance gồm 12 instance Hoàn Kiếm với $n \in \{20,40,60\}$ (4 instance mỗi cỡ) và 4
+instance với $n=80$, tạo bằng cách thêm 20 POI tổng hợp vào bộ pilot (không phải dữ liệu OSM
+gốc). Mỗi phương pháp \texttt{greedy}, \texttt{local} và \texttt{alns} chạy 3 lần
+trên mỗi instance, tổng 12 mẫu mỗi cỡ. Phép đo \texttt{exact} dùng 6 instance nhỏ với
+$n \in \{6,8,10\}$ (2 instance mỗi cỡ), 10 lần lặp, tổng 20 mẫu mỗi cỡ. p50 và p95 được tổng
+hợp từ các lần lặp theo từng kích thước instance.
+
+Tất cả 168 lần chạy của bốn phương pháp đều trả về trạng thái khả thi; \texttt{exact} có
+60/60 lần chạy hoàn tất. Bảng~\ref{tab:solver-ket-qua} ghi lại số mẫu, p50, p95, số lần chạy
+khả thi, số lần chạy hoàn tất cùng giá trị mục tiêu trung bình $\overline{L_1}$ và
+$\overline{L_2}$. Hình~\ref{fig:solver-latency} biểu diễn p50 và p95 theo kích thước
+instance; hai panel dùng thang đo khác nhau để đọc được cả nhóm phương pháp nhanh và ALNS.
+
+\begin{table}[!htb]
+\centering
+\caption{Kết quả đo hiệu năng bộ giải Rust ($L_1$, $L_2$: trung bình các lần chạy khả thi)}
+\label{tab:solver-ket-qua}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Phương pháp & $n$ & Số mẫu & p50 (ms) & p95 (ms) & Khả thi & Hoàn tất & $\overline{L_1}$ & $\overline{L_2}$ \\
+\midrule
+greedy & 20 & 12 & 1,435 & 2,701 & 12/12 & -- & 0,798 & 815,296 \\
+greedy & 40 & 12 & 4,048 & 8,889 & 12/12 & -- & 0,607 & 832,408 \\
+greedy & 60 & 12 & 9,086 & 10,512 & 12/12 & -- & 0,473 & 1\,059,062 \\
+greedy & 80 & 12 & 12,948 & 15,328 & 12/12 & -- & 0,457 & 937,642 \\
+\midrule
+local & 20 & 12 & 1,279 & 1,767 & 12/12 & -- & 0,866 & 896,693 \\
+local & 40 & 12 & 5,515 & 14,221 & 12/12 & -- & 0,607 & 828,309 \\
+local & 60 & 12 & 15,018 & 25,748 & 12/12 & -- & 0,483 & 1\,056,164 \\
+local & 80 & 12 & 26,878 & 39,057 & 12/12 & -- & 0,470 & 946,259 \\
+\midrule
+alns & 20 & 12 & 322,894 & 450,444 & 12/12 & -- & 0,919 & 940,593 \\
+alns & 40 & 12 & 1\,879,872 & 3\,440,302 & 12/12 & -- & 0,769 & 1\,072,550 \\
+alns & 60 & 12 & 4\,500,770 & 5\,951,663 & 12/12 & -- & 0,643 & 1\,115,766 \\
+alns & 80 & 12 & 5\,586,475 & 10\,150,712 & 12/12 & -- & 0,672 & 1\,085,122 \\
+\midrule
+exact & 6 & 20 & 0,078 & 0,108 & 20/20 & 20/20 & 1,510 & 149,503 \\
+exact & 8 & 20 & 1,518 & 2,148 & 20/20 & 20/20 & 1,832 & 150,455 \\
+exact & 10 & 20 & 92,682 & 102,619 & 20/20 & 20/20 & 1,970 & 178,308 \\
+\bottomrule
+\end{tabular}
+
+\noindent\emph{Ghi chú: $L_1$ là điểm tiện ích--công bằng cần cực đại hóa, định nghĩa tại
+\eqref{eq:l1}; $L_2$ là tổng chi phí cộng tổng phút di chuyển, cần cực tiểu hóa khi phá hoà,
+định nghĩa tại \eqref{eq:l2}. Hai cột cuối lấy trung bình trên các lần chạy khả thi.}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (7.4,0);
+\draw[->] (0,0) -- (0,4.1);
+\foreach \v/\y in {0/0,10/0.95,20/1.90,30/2.85,40/3.80} {\draw (-0.06,\y)--(0,\y) node[left] {\v};}
+\node[rotate=90,font=\scriptsize] at (-0.95,2.0) {Độ trễ (ms)};
+\foreach \l/\x in {20/0.95,40/2.75,60/4.55,80/6.35} {\node at (\x,-0.25) {\l};}
+\node[font=\scriptsize\bfseries] at (3.6,-0.78) {số POI $n$};
+\fill[blue!25] (0.20,0) rectangle ++(0.30,0.1363);
+\fill[blue!65] (0.60,0) rectangle ++(0.30,0.2566);
+\fill[orange!30] (1.00,0) rectangle ++(0.30,0.1215);
+\fill[orange!75] (1.40,0) rectangle ++(0.30,0.1679);
+\fill[blue!25] (2.00,0) rectangle ++(0.30,0.3846);
+\fill[blue!65] (2.40,0) rectangle ++(0.30,0.8445);
+\fill[orange!30] (2.80,0) rectangle ++(0.30,0.5239);
+\fill[orange!75] (3.20,0) rectangle ++(0.30,1.3510);
+\fill[blue!25] (3.80,0) rectangle ++(0.30,0.8632);
+\fill[blue!65] (4.20,0) rectangle ++(0.30,0.9986);
+\fill[orange!30] (4.60,0) rectangle ++(0.30,1.4267);
+\fill[orange!75] (5.00,0) rectangle ++(0.30,2.4461);
+\fill[blue!25] (5.60,0) rectangle ++(0.30,1.2301);
+\fill[blue!65] (6.00,0) rectangle ++(0.30,1.4562);
+\fill[orange!30] (6.40,0) rectangle ++(0.30,2.5534);
+\fill[orange!75] (6.80,0) rectangle ++(0.30,3.7104);
+\fill[blue!25] (0.25,3.75) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (0.51,3.81) {greedy p50};
+\fill[blue!65] (2.20,3.75) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (2.46,3.81) {greedy p95};
+\fill[orange!30] (0.25,3.40) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (0.51,3.46) {local p50};
+\fill[orange!75] (2.20,3.40) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (2.46,3.46) {local p95};
+\end{tikzpicture}
+}
+\caption{Greedy và local}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (7.4,0);
+\draw[->] (0,0) -- (0,3.6);
+\foreach \l/\y in {0/0,3/0.85,6/1.70,9/2.55,12/3.40} {\draw (-0.06,\y)--(0,\y) node[left] {$\l$};}
+\node[rotate=90,font=\scriptsize] at (-0.95,1.7) {Độ trễ (s)};
+\foreach \l/\x in {20/0.95,40/2.75,60/4.55,80/6.35} {\node at (\x,-0.25) {\l};}
+\node[font=\scriptsize\bfseries] at (3.6,-0.78) {số POI $n$};
+\fill[blue!35] (0.50,0) rectangle ++(0.40,0.0915);
+\fill[blue!80] (1.00,0) rectangle ++(0.40,0.1276);
+\fill[blue!35] (2.30,0) rectangle ++(0.40,0.5326);
+\fill[blue!80] (2.80,0) rectangle ++(0.40,0.9748);
+\fill[blue!35] (4.10,0) rectangle ++(0.40,1.2752);
+\fill[blue!80] (4.60,0) rectangle ++(0.40,1.6863);
+\fill[blue!35] (5.90,0) rectangle ++(0.40,1.5828);
+\fill[blue!80] (6.40,0) rectangle ++(0.40,2.8760);
+\fill[blue!35] (0.25,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (0.51,3.36) {p50};
+\fill[blue!80] (1.65,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (1.91,3.36) {p95};
+\end{tikzpicture}
+}
+\caption{ALNS}
+\end{subfigure}
+\caption{Độ trễ bộ giải Rust theo kích thước instance (thang đo riêng theo nhóm phương pháp)}
+\label{fig:solver-latency}
+\end{figure}
+
+Trong nhóm phương pháp nhanh, khi $n$ tăng từ 20 lên 80, \texttt{greedy} có p50 tăng từ
+1,44\,ms lên 12,95\,ms và p95 từ 2,70\,ms lên 15,33\,ms; \texttt{local} có p50 từ 1,28\,ms
+lên 26,88\,ms và p95 từ 1,77\,ms lên 39,06\,ms. \texttt{alns} chạy lâu hơn với p50 từ
+322,89\,ms lên 5\,586,48\,ms và p95 từ 450,44\,ms lên 10\,150,71\,ms. \texttt{exact} tăng từ
+0,08\,ms ở $n=6$ lên 92,68\,ms ở $n=10$ (p95 0,11\,ms và 102,62\,ms) và hoàn tất 60/60 lần
+chạy. Các chỉ số $L_1$, $L_2$ trong bảng phản ánh chất lượng nghiệm thu được của từng phương
+pháp; do các phương pháp khác nhau về tiêu chí dừng và thời gian chạy, bảng không dùng để xếp
+hạng tuyệt đối giữa chúng.
+
+Về chất lượng nghiệm, \texttt{alns} có $\overline{L_1}$ trung bình cao nhất ở cả bốn cỡ
+$n=20,40,60,80$: 0,919; 0,769; 0,643 và 0,672, so với 0,866; 0,607; 0,483; 0,470 của
+\texttt{local} và 0,798; 0,607; 0,473; 0,457 của \texttt{greedy}. Đổi lại, \texttt{alns}
+chậm hơn rõ rệt và có $\overline{L_2}$ trung bình cao hơn: 940,593; 1\,072,550;
+1\,115,766; 1\,085,122 so với 815,296--896,693; 828,309--832,408; 1\,056,164--1\,059,062;
+937,642--946,259. Đây là đánh đổi giữa chất lượng mục tiêu chính và thời gian, chi phí;
+không phải \texttt{alns} tốt hơn trên mọi chỉ số. Hình~\ref{fig:solver-l1-l2} biểu diễn hai
+chỉ số này theo kích thước instance.
+
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (6.6,0);
+\draw[->] (0,0) -- (0,3.6);
+\foreach \v/\y in {0/0,0{,}2/0.68,0{,}4/1.36,0{,}6/2.04,0{,}8/2.72,1{,}0/3.40} {\draw (-0.06,\y)--(0,\y) node[left] {\v};}
+\node[rotate=90] at (-1.0,1.7) {$\overline{L_1}$ (càng cao càng tốt)};
+\foreach \l/\x in {20/0.98,40/2.58,60/4.18,80/5.78} {\node at (\x,-0.35) {\l};}
+\node[font=\scriptsize\bfseries] at (3.3,-0.85) {số POI $n$};
+\fill[blue!45] (0.40,0) rectangle ++(0.35,2.7132);
+\fill[orange!55] (0.80,0) rectangle ++(0.35,2.9444);
+\fill[green!45!black] (1.20,0) rectangle ++(0.35,3.1246);
+\fill[blue!45] (2.00,0) rectangle ++(0.35,2.0638);
+\fill[orange!55] (2.40,0) rectangle ++(0.35,2.0638);
+\fill[green!45!black] (2.80,0) rectangle ++(0.35,2.6146);
+\fill[blue!45] (3.60,0) rectangle ++(0.35,1.6082);
+\fill[orange!55] (4.00,0) rectangle ++(0.35,1.6422);
+\fill[green!45!black] (4.40,0) rectangle ++(0.35,2.1862);
+\fill[blue!45] (5.20,0) rectangle ++(0.35,1.5538);
+\fill[orange!55] (5.60,0) rectangle ++(0.35,1.5980);
+\fill[green!45!black] (6.00,0) rectangle ++(0.35,2.2848);
+\fill[blue!45] (0.25,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (0.51,3.36) {greedy};
+\fill[orange!55] (1.85,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (2.11,3.36) {local};
+\fill[green!45!black] (3.15,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (3.41,3.36) {alns};
+\end{tikzpicture}
+\caption{\(\overline{L_1}\) trung bình}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
+\draw[->] (0,0) -- (6.6,0);
+\draw[->] (0,0) -- (0,3.6);
+\foreach \v/\y in {0/0,300/0.75,600/1.50,900/2.25,1\,200/3.00} {\draw (-0.06,\y)--(0,\y) node[left] {\v};}
+\node[rotate=90] at (-1.2,1.7) {$\overline{L_2}$ (càng thấp càng tốt)};
+\foreach \l/\x in {20/0.98,40/2.58,60/4.18,80/5.78} {\node at (\x,-0.35) {\l};}
+\node[font=\scriptsize\bfseries] at (3.3,-0.85) {số POI $n$};
+\fill[blue!45] (0.40,0) rectangle ++(0.35,2.0382);
+\fill[orange!55] (0.80,0) rectangle ++(0.35,2.2417);
+\fill[green!45!black] (1.20,0) rectangle ++(0.35,2.3515);
+\fill[blue!45] (2.00,0) rectangle ++(0.35,2.0810);
+\fill[orange!55] (2.40,0) rectangle ++(0.35,2.0708);
+\fill[green!45!black] (2.80,0) rectangle ++(0.35,2.6814);
+\fill[blue!45] (3.60,0) rectangle ++(0.35,2.6477);
+\fill[orange!55] (4.00,0) rectangle ++(0.35,2.6404);
+\fill[green!45!black] (4.40,0) rectangle ++(0.35,2.7894);
+\fill[blue!45] (5.20,0) rectangle ++(0.35,2.3441);
+\fill[orange!55] (5.60,0) rectangle ++(0.35,2.3656);
+\fill[green!45!black] (6.00,0) rectangle ++(0.35,2.7128);
+\fill[blue!45] (0.25,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (0.51,3.36) {greedy};
+\fill[orange!55] (1.85,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (2.11,3.36) {local};
+\fill[green!45!black] (3.15,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (3.41,3.36) {alns};
+\end{tikzpicture}
+\caption{\(\overline{L_2}\) trung bình}
+\end{subfigure}
+\caption{So sánh \(\overline{L_1}\) và \(\overline{L_2}\) trung bình theo kích thước instance}
+\label{fig:solver-l1-l2}
+\end{figure}
+
+\FloatBarrier

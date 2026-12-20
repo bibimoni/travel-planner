@@ -9,7 +9,7 @@
 
 Trong HarmoTrek, mô hình ngôn ngữ lớn sẽ đảm nhận vai trò trung gian trong việc hiện thực yêu cầu người dùng thành đầu vào có cấu trúc (structured input) cho Backend. Điều này cho phép người dùng có thể đưa ra yêu cầu bằng ngôn ngữ tự nhiên, xác định rõ nhu cầu của mình. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
 
-LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Mục~\ref{sec:cong-cu-harness}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM.
+LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Phụ lục~\ref{sec:cong-cu-harness}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM.
 \subsubsubsection{Bộ điều phối và vòng đời một lần chạy}
 \label{sec:harness-luot-chay}
 Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ lớn và các công cụ. Pi chạy trong bộ điều phối (orchestrator), một tiến trình Node.js đặt trong sandbox OpenShell (Mục~\ref{sec:gpcn-dieu-phoi}). Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa Backend, bộ điều phối, Pi và LLM.
@@ -178,7 +178,7 @@ Từ các yêu cầu trên, hệ thống không dựa vào một câu lệnh đ�
     \item \textbf{ReAct:} Mô hình thực hiện một hành động, đọc kết quả rồi quyết định hành động tiếp theo. Với yêu cầu lập lịch, mô hình kiểm tra thông tin trước; nếu còn thiếu, hệ thống thu thập thêm từ thành viên, nếu đã sẵn sàng, mô hình yêu cầu tạo phương án rồi trình bày kết quả nhận được.
 \end{itemize}
 
-Các công cụ mà mô hình dùng để giao tiếp với hệ thống được mô tả ở Mục~\ref{sec:cong-cu-harness}.
+Các công cụ mà mô hình dùng để giao tiếp với hệ thống được mô tả ở Phụ lục~\ref{sec:cong-cu-harness}.
 
 \subsubsubsection{Thiết kế các nhóm chỉ dẫn}
 \label{sec:prompt-theo-tac-vu}

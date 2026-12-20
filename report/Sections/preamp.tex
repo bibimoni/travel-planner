@@ -1,6 +1,26 @@
 % !TeX root = ../main.tex
 \usepackage[fontsize=13pt]{scrextend} % cỡ chữ 13pt (lớp article chỉ hỗ trợ sẵn 10/11/12pt)
-\usepackage[utf8]{vntex}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{vntex}
+  \usepackage{mathptmx}
+\else % XeLaTeX: dùng font Times New Roman của hệ thống
+  \usepackage{mathptmx} % công thức kiểu Times
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+  \AtBeginDocument{% tên mục tiếng Việt (vncaps.tex chỉ dùng được với pdfLaTeX)
+    \renewcommand{\contentsname}{Mục lục}%
+    \renewcommand{\listfigurename}{Danh mục hình}%
+    \renewcommand{\listtablename}{Danh mục bảng}%
+    \renewcommand{\figurename}{Hình}%
+    \renewcommand{\tablename}{Bảng}%
+    \renewcommand{\refname}{Tài liệu tham khảo}%
+    \renewcommand{\appendixname}{Phụ lục}%
+    \renewcommand{\abstractname}{Tóm tắt}%
+    \renewcommand{\proofname}{Chứng minh}%
+  }
+  \frenchspacing
+\fi
 \usepackage[dvipsnames]{xcolor}
 %\usepackage[english,vietnam]{babel}
 %\usepackage[utf8]{inputenc}
@@ -124,7 +144,7 @@
    \end{picture}&
 	%\includegraphics[width=8mm, height=8mm]{hcmut.png} & %
 	\begin{tabular}{l}
-		\textbf{\bf \ttfamily Trường Đại học Bách khoa -- ĐHQG-HCM}\\
+		\textbf{\bf \ttfamily Trường Đại học Bách khoa – ĐHQG-HCM}\\
 		\textbf{\bf \ttfamily Khoa Khoa học và Kỹ thuật máy tính}
 	\end{tabular} 	
  \end{tabular}
@@ -135,7 +155,7 @@
 		\tiny \bf 
 	\end{tabular}  }
 \fancyfoot{} % clear all footer fields
-\fancyfoot[L]{\scriptsize \ttfamily Báo cáo Đồ án Chuyên ngành -- CO$4029$ \\ Năm học 2026 -- 2027}
+\fancyfoot[L]{\scriptsize \ttfamily Báo cáo Đồ án Chuyên ngành – CO$4029$ \\ Năm học 2026 – 2027}
 \fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}
