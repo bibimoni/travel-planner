@@ -332,11 +332,11 @@ Gợi ý dựa trên ngữ cảnh (\emph{Context-aware Recommendation}) xét th�
 
 \paragraph{Cá nhân hóa và biểu diễn sở thích}
 
-Cá nhân hóa (\emph{Personalization}) điều chỉnh nội dung hoặc phương án theo đặc điểm và nhu cầu từng người. Hồ sơ sở thích (\emph{Preference Profile}) có thể hình thành từ sở thích tường minh (\emph{Explicit Preference}), như điểm đánh giá và danh mục quan tâm, hoặc sở thích ngầm định (\emph{Implicit Preference}) suy ra từ lịch sử tìm kiếm, xem và lưu địa điểm. Giá trị tiện ích (\emph{Utility}) biểu diễn mức đáp ứng sở thích và tiêu chí đánh giá của người dùng đối với một phương án.
+Cá nhân hóa (\emph{Personalization}) là việc điều chỉnh nội dung gợi ý theo đặc điểm và nhu cầu của từng người dùng. Các thông tin này được lưu trong hồ sơ sở thích (\emph{Preference Profile}), gồm hai loại. Sở thích tường minh (\emph{Explicit Preference}) do người dùng trực tiếp cung cấp, ví dụ điểm đánh giá hoặc loại địa điểm quan tâm. Sở thích ngầm định (\emph{Implicit Preference}) được suy ra từ lịch sử tìm kiếm, xem và lưu địa điểm. Mức độ một phương án đáp ứng sở thích của người dùng được đo bằng giá trị tiện ích (\emph{Utility}).
 
 \paragraph{Hệ thống gợi ý cho nhóm}
 
-Hệ thống gợi ý cho nhóm (\emph{Group Recommender System}) xét đồng thời sở thích của nhiều người. Với tổng hợp hồ sơ sở thích (\emph{Preference Aggregation}), hệ thống kết hợp hồ sơ cá nhân thành hồ sơ nhóm rồi thực hiện gợi ý. Với tổng hợp kết quả gợi ý (\emph{Recommendation Aggregation}), hệ thống đánh giá phương án cho từng người trước khi tổng hợp để xếp hạng cho nhóm~\cite{masthoff2004group,anagnostopoulos2017tour}.
+Hệ thống gợi ý cho nhóm (\emph{Group Recommender System}) xét sở thích của nhiều người cùng lúc, thường theo một trong hai cách. Cách thứ nhất là tổng hợp hồ sơ sở thích (\emph{Preference Aggregation}): hồ sơ của các thành viên được gộp thành một hồ sơ nhóm, sau đó hệ thống gợi ý theo hồ sơ này. Cách thứ hai là tổng hợp kết quả gợi ý (\emph{Recommendation Aggregation}): hệ thống đánh giá phương án theo từng người, rồi tổng hợp các điểm số để xếp hạng cho cả nhóm~\cite{masthoff2004group,anagnostopoulos2017tour}.
 
 Bảng~\ref{tab:chien-luoc-tong-hop-so-thich} trình bày các chiến lược tổng hợp tiện ích và cách chúng phản ánh lợi ích thành viên.
 
