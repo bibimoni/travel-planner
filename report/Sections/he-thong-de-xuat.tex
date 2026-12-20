@@ -1,12 +1,80 @@
 \section{Hệ thống đề xuất}
 \label{sec:thu-thap-yeu-cau-nghiep-vu}
 
+\subsection{Ngữ cảnh nghiệp vụ}
+\label{subsec:ngu-canh-nghiep-vu}
+
+  \subsubsection{Miền nghiệp vụ và quy trình nghiệp vụ}
+\label{subsubsec:quy-trinh-nghiep-vu}
+
+Miền nghiệp vụ (business domain) là lĩnh vực hoạt động thực tế mà hệ thống phục vụ, cùng các khái niệm, quy trình và quy tắc của lĩnh vực đó. Miền nghiệp vụ của HarmoTrek là du lịch tự tổ chức của cá nhân và nhóm, trong đó người đi tự chọn địa điểm và lịch trình. Quy trình nghiệp vụ mà hệ thống hỗ trợ gồm các bước sau:
+
+\begin{itemize}
+    \item \textbf{Lập nhóm:} Quy trình bắt đầu khi một người tạo chuyến đi, sau đó mời những người đi cùng tham gia nếu chuyến đi có nhiều người.
+    \item \textbf{Thu thập yêu cầu:} Tiếp theo, mỗi thành viên khai báo sở thích, ngân sách, lịch tham gia và giới hạn cá nhân để hệ thống hiểu được điều kiện của từng người.
+    \item \textbf{Đề xuất phương án:} Từ những khai báo này, hệ thống lập ra các phương án lịch trình thỏa mãn ràng buộc của cả nhóm.
+    \item \textbf{Thống nhất:} Các thành viên so sánh những phương án được đề xuất, trao đổi và bình chọn với nhau, rồi Trưởng nhóm chốt phương án sẽ thực hiện.
+    \item \textbf{Thực hiện chuyến đi:} Trong thời gian đi, nhóm theo dõi lịch trình đã chốt và có thể đề xuất điều chỉnh khi điều kiện thực tế thay đổi.
+    \item \textbf{Quyết toán:} Các khoản chi phát sinh được thành viên ghi lại trong chuyến đi, làm căn cứ để mọi người trả nợ cho nhau.
+\end{itemize}
+
+\subsubsection{Quy tắc nghiệp vụ}
+\label{subsubsec:quy-tac-nghiep-vu}
+
+Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình trên.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \caption{Các quy tắc nghiệp vụ chính}
+  \label{tab:quy-tac-nghiep-vu}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Phạm vi} & \textbf{Quy tắc} \\
+    \hline
+    Quyết định của nhóm & Kết quả bình chọn chỉ có giá trị tham khảo. Quyền chốt phương án thuộc Trưởng nhóm. \\
+    \hline
+    Lịch trình & Phương án đã giữ không bị sửa hay ghi đè. Đề xuất điều chỉnh chỉ có hiệu lực khi Trưởng nhóm áp dụng. \\
+    \hline
+    Thay đổi thành viên & Khi một người đã khai báo yêu cầu rời nhóm, hệ thống tính lại phương án. Các khoản chi và khoản nợ của người đó vẫn nằm trong sổ. \\
+    \hline
+    Vòng đời chuyến đi & Chuyến đi đã kết thúc chỉ cho xem lại nhóm, hội thoại và lịch trình. Sổ chi tiêu vẫn mở cho tới khi chuyến đi được lưu trữ. \\
+    \hline
+    Chi tiêu nhóm & Tổng các phần chia bằng đúng số tiền của khoản chi và tổng số dư ròng của nhóm bằng không. \\
+    \hline
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Chính sách, pháp lý và đạo đức}
+\label{subsubsec:chinh-sach-phap-ly-dao-duc}
+
+HarmoTrek là một nền tảng trực tuyến và áp dụng một số chính sách đối với người dùng. Trước khi dùng ứng dụng, người dùng phải đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư, và được yêu cầu đồng ý lại khi các văn bản này có phiên bản mới. Địa điểm do người dùng đề xuất chỉ được đưa vào lập lịch sau khi quản trị viên chấp nhận. Đối với chuyến đi tham khảo, quản trị viên có thể gỡ những nội dung vi phạm. Khi cần thiết, quản trị viên có thể khóa một tài khoản và mở khóa lại sau đó.
+
+Về pháp lý, việc xử lý dữ liệu cá nhân của người dùng chịu sự điều chỉnh của Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15~\cite{pdpl-2025}. HarmoTrek không giữ tiền mà chỉ ghi sổ và tạo mã VietQR. Chính sách của các bên thứ ba được trình bày ở Mục~\ref{sec:chinh-sach-xu-ly-du-lieu}.
+
+Về đạo đức, hệ thống hướng tới ba nguyên tắc là công bằng, riêng tư và minh bạch. Khi đề xuất phương án, hệ thống cân nhắc mức đáp ứng đối với từng thành viên để sở thích của một người không lấn át cả nhóm. Những thông tin được đánh dấu riêng tư chỉ hiển thị cho chính chủ. Tương tự, chuyến đi tham khảo được công bố mà không kèm thành viên, tin nhắn hay yêu cầu cá nhân. Giao diện cho người dùng biết nguồn của dữ liệu địa điểm và chỉ rõ địa điểm nào chưa xác minh. Ngoài ra, LLM không tự quyết định lịch trình, vì mọi lịch trình đều phải được bộ kiểm tra độc lập chứng nhận.
+\FloatBarrier
+
 \subsection{Mô tả hệ thống}
 \label{subsec:mo-ta-he-thong}
 
-Hệ thống đề xuất là một nền tảng lập kế hoạch du lịch nhóm cá nhân hoá có AI hỗ trợ. Mỗi thành viên khai báo sở thích, ngân sách, lịch tham gia và giới hạn thể lực của mình; hệ thống mô hình hoá chi tiết của nhóm thành bài toán tối ưu với các ràng buộc cứng, đề xuất $K$ phương án lịch trình khả thi và công bằng giữa các thành viên, rồi để nhóm so sánh, bình chọn và chốt lịch. Mỗi chuyến đi là một không gian lên kế hoạch riêng, có nhóm và hội thoại của nhóm; thành viên lên kế hoạch trên giao diện của chuyến đi hoặc qua hội thoại. Mô hình ngôn ngữ lớn (LLM) chỉ đảm nhiệm thu thập yêu cầu bằng ngôn ngữ tự nhiên, trả lời câu hỏi của thành viên và giải thích kết quả; lịch trình do tầng tối ưu tất định đề xuất và được bộ kiểm tra độc lập chứng nhận trước khi trả về.
+HarmoTrek là một nền tảng web lập kế hoạch du lịch cho cá nhân và nhóm, có AI hỗ trợ. Hệ thống gồm năm module, được trình bày ở Hình~\ref{fig:cac-nhom-chuc-nang} cùng các chức năng chính của từng module.
 
-Các mục dưới đây trình bày người dùng và các bên liên quan (Mục~\ref{subsec:cac-ben-lien-quan}), yêu cầu chức năng (Mục~\ref{subsec:yeu-cau-chuc-nang}) và yêu cầu phi chức năng (Mục~\ref{subsec:yeu-cau-phi-chuc-nang}) của hệ thống.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{Pictures/module.png}
+  \caption{Các module của HarmoTrek}
+  \label{fig:cac-nhom-chuc-nang}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Module Tài khoản:} Người dùng đăng ký, đăng nhập bằng email hoặc Google, khôi phục và đổi mật khẩu. Sau khi đăng nhập, người dùng chỉnh sửa thông tin cá nhân, lập hồ sơ sở thích dùng chung cho các chuyến đi và quản lý danh sách bạn bè.
+    \item \textbf{Module Lập nhóm:} Người dùng tạo chuyến đi và mời người đi cùng bằng lời mời trực tiếp hoặc liên kết mời. Trong nhóm, các thành viên trao đổi trong hội thoại, bình chọn và khai báo yêu cầu cá nhân, kể cả bằng ngôn ngữ tự nhiên nhờ mô hình ngôn ngữ lớn (LLM). Trưởng nhóm và Phó nhóm quản lý thông tin chuyến đi và thành viên, còn việc lưu trữ chuyến đi chỉ thuộc Trưởng nhóm.
+    \item \textbf{Module Lập kế hoạch:} Người dùng xem gợi ý địa điểm và chọn địa điểm cho chuyến đi. Hệ thống đề xuất $K$ phương án lịch trình khả thi và công bằng giữa các thành viên, để nhóm giữ, so sánh rồi Trưởng nhóm chốt một phương án. Lịch trình do tầng tối ưu tất định tạo ra và được bộ kiểm tra độc lập chứng nhận, còn LLM giải thích kết quả.
+    \item \textbf{Module Thực hiện chuyến đi:} Trong thời gian đi, nhóm theo dõi tiến độ, đề xuất và áp dụng điều chỉnh, xuất và chia sẻ lịch trình, rồi kết thúc chuyến đi. Thành viên cũng ghi và chia các khoản chi, góp quỹ nhóm, xem sổ chi tiêu và trả nợ bằng mã VietQR.
+    \item \textbf{Module Cộng đồng và quản trị:} Người dùng đề xuất địa điểm mới, đăng chuyến đi tham khảo và tạo chuyến đi từ một chuyến đi tham khảo. Business Admin quản lý dữ liệu địa điểm, duyệt đề xuất và gỡ nội dung vi phạm. System Admin giám sát hệ thống, quản lý vai trò quản trị, khóa và mở khóa tài khoản.
+\end{itemize}
 
 \subsection{Mô tả người dùng và các bên liên quan}
 \label{subsec:cac-ben-lien-quan}
@@ -230,4 +298,4 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
 \subsection{Kết chương}
 \label{sec:ket-chuong-he-thong-de-xuat}
 
-Chương này đã mô tả hệ thống HarmoTrek, người dùng và các bên liên quan, cùng yêu cầu chức năng, yêu cầu phi chức năng và yêu cầu dữ liệu. Các yêu cầu chức năng được phân theo từng vai trò, từ Khách, thành viên, Trưởng nhóm và Phó nhóm đến quản trị nền tảng. Chương tiếp theo cụ thể hoá các yêu cầu này thành use case, giải pháp công nghệ và các thiết kế của hệ thống.
+Chương này đã trình bày ngữ cảnh nghiệp vụ, mô tả hệ thống HarmoTrek, người dùng và các bên liên quan, cùng yêu cầu chức năng, yêu cầu phi chức năng và yêu cầu dữ liệu. Các yêu cầu chức năng được phân theo từng vai trò, từ Khách, thành viên, Trưởng nhóm và Phó nhóm đến quản trị nền tảng. Chương tiếp theo cụ thể hoá các yêu cầu này thành use case, giải pháp công nghệ và các thiết kế của hệ thống.
