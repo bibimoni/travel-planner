@@ -12,12 +12,13 @@ Các trang được đo là những trang: trang giới thiệu (\texttt{/}), đ
 
 Bảng~\ref{tab:fe-lh-trang-chu} so sánh kết quả của trang giới thiệu giữa hai cấu hình.
 
-\begin{table}[H]
+\begin{table}[!htb]
     \centering
     \caption{So sánh kết quả Lighthouse của trang giới thiệu: Desktop và Mobile}
     \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|P{3.4cm}|P{1.7cm}|P{1.7cm}|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.4cm}|P{1.7cm}|P{1.7cm}|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Desktop} & \textbf{Mobile} & \textbf{Phân tích chênh lệch} \\
         \hline
@@ -37,11 +38,11 @@ Bảng~\ref{tab:fe-lh-trang-chu} so sánh kết quả của trang giới thiệu
         \hline
         Speed Index & 0,9\,s & 2,0\,s & \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:fe-lh-trang-chu}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
     \centering
     \begin{subfigure}[t]{0.58\linewidth}
         \centering
@@ -58,7 +59,7 @@ Bảng~\ref{tab:fe-lh-trang-chu} so sánh kết quả của trang giới thiệu
     \label{fig:fe-lh-trang-chu}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
     \centering
     \begin{subfigure}[t]{0.58\linewidth}
         \centering
@@ -74,17 +75,17 @@ Bảng~\ref{tab:fe-lh-trang-chu} so sánh kết quả của trang giới thiệu
     \caption{Báo cáo Lighthouse của màn hình Trang của tôi (sau đăng nhập)}
     \label{fig:fe-lh-app-home}
 \end{figure}
-\FloatBarrier
 
 Ở cấu hình Desktop, trang giới thiệu đạt 92 điểm Performance với LCP 1,2\,s. Ở cấu hình Mobile, điểm giảm xuống 61 chủ yếu do TBT: Lighthouse ghi nhận 6,2\,s công việc trên luồng chính, trong đó 4,6\,s thuộc thời gian thực thi JavaScript. Lighthouse cũng chỉ ra 70\,KiB JavaScript chưa dùng, 14\,KiB mã dành cho trình duyệt cũ và các yêu cầu chặn hiển thị có thể tiết kiệm 490\,ms. Các chỉ số này cho thấy hướng tối ưu tiếp theo là giảm JavaScript tải ở trang giới thiệu.
 Bảng~\ref{tab:fe-lh-cac-trang} tổng hợp chín trang đã đo.
 
-\begin{table}[H]
+\begin{table}[!htb]
     \centering
     \caption{Kết quả Lighthouse của các trang đã đo (Perf.: Performance, Acc.: Accessibility, BP: Best Practices)}
     \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|P{1.5cm}|P{1.1cm}|P{1.1cm}|P{1.1cm}|P{1.1cm}|P{1.4cm}|P{1.6cm}|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|>{\raggedright\arraybackslash}X|P{1.5cm}|P{1.1cm}|P{1.1cm}|P{1.1cm}|P{1.1cm}|P{1.4cm}|P{1.6cm}|}
         \hline
         \textbf{Trang} & \textbf{Cấu hình} & \textbf{Perf.} & \textbf{Acc.} & \textbf{BP} & \textbf{SEO} & \textbf{LCP} & \textbf{Dung lượng} \\
         \hline
@@ -124,7 +125,7 @@ Bảng~\ref{tab:fe-lh-cac-trang} tổng hợp chín trang đã đo.
         \cline{2-8}
         & Mobile & 75 & 100 & 100 & 100 & 1,3\,s & -- \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:fe-lh-cac-trang}
 \end{table}
 
@@ -162,14 +163,15 @@ Bảng~\ref{tab:backend-kich-ban} tóm tắt bảy kịch bản benchmark. Các 
 chiều thí nghiệm dùng chung thiết lập và chỉ khác mức của biến được khảo sát; chi tiết cấu
 hình được nêu tại từng mục kết quả.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Các kịch bản benchmark backend}
 \label{tab:backend-kich-ban}
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+\begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Kịch bản} & \textbf{Thiết lập} & \textbf{Mức và số mẫu} \\
 \hline
@@ -187,9 +189,8 @@ Luồng trợ lý SSE & Gọi API SSE; hai giai đoạn, chạy tuần tự & H�
 \hline
 Bộ giải Rust & Gọi trực tiếp \texttt{solve} & greedy/local/alns: $n \in \{20,40,60\}$, 12 mẫu mỗi cỡ; exact: $n \in \{6,8,10\}$, 20 mẫu mỗi cỡ \\
 \hline
-\end{tabularx}
+\end{tabularx}}
 \end{table}
-\FloatBarrier
 
 Trong các bảng và hình, dấu phẩy là dấu thập phân và khoảng trắng nhỏ ngăn cách hàng nghìn;
 độ trễ dài được ghi bằng giây, còn độ trễ dưới một giây chủ yếu dùng mili giây.
@@ -203,7 +204,7 @@ lượt kịch bản gợi ý (2 VU, mỗi VU 8 lần); trong cả tám phép đ
 và tỷ lệ lỗi bằng 0\%. Các kịch bản tải đồng thời được trình bày ở
 Mục~\ref{sec:backend-tai-nguoi-dung}.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Kết quả tổng thể kịch bản đọc trên bốn hạn mức tài nguyên, hai worker}
 \label{tab:backend-read}
@@ -220,7 +221,7 @@ Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi 
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Kết quả tổng thể kịch bản gợi ý phương án trên bốn hạn mức tài nguyên, hai worker}
 \label{tab:backend-suggest}
@@ -237,7 +238,7 @@ Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi 
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \begin{subfigure}[t]{0.49\linewidth}
 \centering
@@ -322,7 +323,7 @@ tương ứng của \texttt{api} là 3,46 và 2,73\,ms, của \texttt{postgres} 
 của \texttt{nginx} là 3 và 3\,ms. Redis không xuất hiện trong các mẫu đọc vì đường đọc không
 gọi Redis.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Độ trễ bao hàm và nội bộ theo thành phần trong kịch bản gợi ý phương án (đơn vị theo từng hàng)}
 \label{tab:backend-dich-vu}
@@ -363,7 +364,7 @@ trợ lý còn có phần chờ và phát văn bản của LLM. Đây là độ 
 không phải thông lượng riêng của Nginx hay Gin API.}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \begin{subfigure}[t]{0.49\linewidth}
 \centering
@@ -444,7 +445,7 @@ không phải thông lượng riêng của Nginx hay Gin API.}
 \label{fig:backend-dich-vu}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \begin{tikzpicture}[x=0.85cm,y=1cm,font=\scriptsize]
 \draw[->] (0,0) -- (6.9,0);
@@ -500,7 +501,7 @@ Khi số replica tăng từ 1 lên 2 và 4, thông lượng kịch bản gợi �
 0,338 yêu cầu/s (Bảng~\ref{tab:backend-workers}); mức tăng khi nhân đôi số worker lần lượt
 khoảng 1,97 và 1,96 lần. Tất cả yêu cầu trong ba phép đo đều thành công, tỷ lệ lỗi 0\%.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Kết quả gợi ý phương án theo số replica worker, cùng hạn mức 4 vCPU/4 GiB}
 \label{tab:backend-workers}
@@ -517,7 +518,7 @@ Replica & mCPU/replica & MiB/replica & Yêu cầu & \shortstack{Thông lượng\
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \begin{subfigure}[t]{0.49\linewidth}
 \centering
@@ -602,13 +603,14 @@ yêu cầu/s, toàn bộ 9\,858 yêu cầu nhận HTTP 200 và có một lỗi k
 trong cấu hình đã chọn.
 % Mỗi mức chỉ có một phép đo 60\,s, nên p99 chỉ là quan sát cho tải cụ thể, không phải ước lượng ổn định hay cam kết SLA.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Kết quả đọc chuyến đi ở ba tần suất yêu cầu, mỗi tần suất đo trong 60\,s}
 \label{tab:backend-load-read}
 \small
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrrrr@{}}
+\makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+\begin{tabularx}{\dimexpr\linewidth+20mm\relax}{@{}>{\raggedright\arraybackslash}Xrrrrrrr@{}}
 \toprule
 \shortstack{Người dùng quy đổi\\(tần suất đọc)} & \shortstack{Mục tiêu / đạt\\(yêu cầu/s)} & Gửi & HTTP 200 & Lỗi & p50 (ms) & p95 (ms) & p99 (ms) \\
 \midrule
@@ -616,7 +618,7 @@ trong cấu hình đã chọn.
 1\,000 / 1 lần/s & 1\,000 / 998,10 & 59\,888 & 59\,888 & 0 & 0,81 & 75,21 & 162,48 \\
 10\,000 / 1 lần/60\,s & 167 / 164,22 & 9\,859 & 9\,858 & 1 & 1,41 & 136,34 & 1\,210,72 \\
 \bottomrule
-\end{tabularx}
+\end{tabularx}}
 
 \noindent\emph{Ghi chú: Lỗi là yêu cầu không nhận được phản hồi HTTP do lỗi kết nối.}
 \end{table}
@@ -626,7 +628,7 @@ yêu cầu nhận HTTP 200 với p50 37,79\,s và p95 42,95\,s. Trong giới h�
 24 và 32 yêu cầu đồng thời tạo hàng đợi: chỉ 8, 8 và 10 yêu cầu nhận HTTP 200, phần lớn còn
 lại nhận HTTP 503 (kết quả của quá tải queue).
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Kết quả gợi ý trực tiếp theo mức đồng thời ở hạn mức 4 vCPU/4 GiB, hai worker}
 \label{tab:backend-load-suggest}
@@ -665,7 +667,7 @@ phát văn bản. Trong luồng AG-UI, mỗi sự kiện \texttt{TEXT\_MESSAGE\_
 trường này chứa một phần của câu trả lời được ghép dần theo thứ tự nhận, và mỗi
 \texttt{delta} có thể chứa nhiều token hoặc chỉ một phần của từ~\cite{agui-events}.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Độ trễ và tốc độ phát văn bản trong kịch bản SSE hai giai đoạn (10 mẫu cho mỗi chỉ số)}
 \label{tab:backend-assistant-sse}
@@ -707,7 +709,7 @@ yêu cầu đến khi kết thúc phản hồi. Với 10 mẫu, p95 chỉ mang t
 
 Dịch vụ mô hình trong môi trường đo được trình bày tại Phụ lục~\ref{app:grafana}.
 Hình~\ref{fig:vllm-ttft} cung cấp ngữ cảnh TTFT tại lớp dịch vụ mô hình; đây không phải cùng
-một phép đo với TTFT phía client trong bảng trên.
+một phép đo với TTFT phía client trong Bảng~\ref{tab:backend-assistant-sse}.
 
 Trong kịch bản SSE, mốc nhận kết quả chứa phương án đầu tiên có p50 là 13,750\,s, lớn hơn
 p50 10,500\,s của span \texttt{worker.solve} trong kịch bản gợi ý trực tiếp ở cùng hạn mức
@@ -739,7 +741,7 @@ khả thi, số lần chạy hoàn tất cùng giá trị mục tiêu trung bìn
 $\overline{L_2}$. Hình~\ref{fig:solver-latency} biểu diễn p50 và p95 theo kích thước
 instance; hai panel dùng thang đo khác nhau để đọc được cả nhóm phương pháp nhanh và ALNS.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \caption{Kết quả đo hiệu năng bộ giải Rust ($L_1$, $L_2$: trung bình các lần chạy khả thi)}
 \label{tab:solver-ket-qua}
@@ -775,10 +777,11 @@ exact & 10 & 20 & 92,682 & 102,619 & 20/20 & 20/20 & 1,970 & 178,308 \\
 định nghĩa tại \eqref{eq:l2}. Hai cột cuối lấy trung bình trên các lần chạy khả thi.}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \begin{subfigure}[t]{0.49\linewidth}
 \centering
+\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
 \draw[->] (0,0) -- (7.4,0);
 \draw[->] (0,0) -- (0,4.1);
@@ -807,11 +810,13 @@ exact & 10 & 20 & 92,682 & 102,619 & 20/20 & 20/20 & 1,970 & 178,308 \\
 \fill[orange!30] (0.25,3.40) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (0.51,3.46) {local p50};
 \fill[orange!75] (2.20,3.40) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (2.46,3.46) {local p95};
 \end{tikzpicture}
+}
 \caption{Greedy và local}
 \end{subfigure}
 \hfill
 \begin{subfigure}[t]{0.49\linewidth}
 \centering
+\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[x=0.95cm,y=1cm,font=\scriptsize]
 \draw[->] (0,0) -- (7.4,0);
 \draw[->] (0,0) -- (0,3.6);
@@ -830,6 +835,7 @@ exact & 10 & 20 & 92,682 & 102,619 & 20/20 & 20/20 & 1,970 & 178,308 \\
 \fill[blue!35] (0.25,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (0.51,3.36) {p50};
 \fill[blue!80] (1.65,3.30) rectangle ++(0.15,0.12); \node[anchor=west,inner xsep=2pt] at (1.91,3.36) {p95};
 \end{tikzpicture}
+}
 \caption{ALNS}
 \end{subfigure}
 \caption{Độ trễ bộ giải Rust theo kích thước instance (thang đo riêng theo nhóm phương pháp)}
@@ -855,7 +861,7 @@ không phải \texttt{alns} tốt hơn trên mọi chỉ số. Hình~\ref{fig:so
 chỉ số này theo kích thước instance.
 
 
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
 \begin{subfigure}[t]{0.49\linewidth}
 \centering
@@ -916,6 +922,7 @@ chỉ số này theo kích thước instance.
 \label{fig:solver-l1-l2}
 \end{figure}
 
+\FloatBarrier
 \subsection{Kết chương}
 \label{sec:ket-chuong-danh-gia}
 

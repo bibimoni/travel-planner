@@ -12,7 +12,7 @@ Lược đồ lớp ở Hình~\ref{fig:class-diagram} thể hiện cấu trúc t
     \item \textbf{Chi tiêu nhóm:} Mỗi chuyến đi có một \texttt{ExpenseLedger} chứa các \texttt{Expense}, và mỗi khoản chi có các \texttt{Share}, \texttt{ExpensePayer}, \texttt{ReceiptPhoto} cùng lịch sử \texttt{ExpenseHistory}. Lớp con \texttt{ItemizedExpense} biểu diễn khoản chi chia theo món với các \texttt{ExpenseItem}. Tiền chuyển giữa thành viên được ghi bằng lớp trừu tượng \texttt{Transfer} cùng ba lớp con \texttt{FundContribution}, \texttt{FundHandover} và \texttt{DebtPayment}, còn \texttt{Debt} được sổ tính lại từ số dư của các thành viên.
 \end{itemize}
 
-\begin{figure}[h!]
+\begin{figure}[!htb]
   \centering
   \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/eerd/class-diagram.png}
   \caption{Class diagram của HarmoTrek}

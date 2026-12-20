@@ -14,7 +14,7 @@ LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thô
 \label{sec:harness-luot-chay}
 Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ lớn và các công cụ. Pi chạy trong bộ điều phối (orchestrator), một tiến trình Node.js đặt trong sandbox OpenShell (Mục~\ref{sec:gpcn-dieu-phoi}). Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa Backend, bộ điều phối, Pi và LLM.
 
-\begin{figure}[htbp]
+\begin{figure}[!htb]
     \centering
     \definecolor{archInk}{HTML}{344054}
     \definecolor{archBlue}{HTML}{D9EAF7}
@@ -80,7 +80,6 @@ Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ 
     \caption{Quan hệ giữa Backend, bộ điều phối và các tiến trình Pi}
     \label{fig:harness-pi}
 \end{figure}
-\FloatBarrier
 
 Bộ điều phối xin lần chạy từ Backend, khởi động một tiến trình Pi cho mỗi lần chạy và chuyển sự kiện của Pi về Backend. Vì sandbox không nhận kết nối từ bên ngoài, bộ điều phối chủ động hỏi Backend thay vì chờ Backend gọi vào. Backend giữ hàng đợi lần chạy, dựng ngữ cảnh và cấp quyền truy cập riêng cho từng lần chạy. Pi chỉ gọi LLM và ba công cụ do Backend cung cấp: tạo biểu mẫu, tra cứu thông tin trợ giúp và gợi ý phương án lịch trình.
 
@@ -94,13 +93,12 @@ Cách tổ chức này giữ các quyết định có hệ quả ở Backend:
 
 \subsubsubsection{Luồng gợi ý lịch trình}
 Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành viên yêu cầu gợi ý lịch trình. Mặc định, người gửi xác nhận tham số gợi ý trước khi bộ giải chạy, nên yêu cầu đi qua hai lần chạy: lần chạy đầu dừng ở biểu mẫu, lần chạy sau nhận câu trả lời và lập lịch.
-\begin{figure}[htbp]
+\begin{figure}[!htb]
     \centering
     \includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{Pictures/sequence/luong-llm-bo-giai-default.png}
     \caption{Trình tự xử lý yêu cầu gợi ý lịch trình khi thành viên xác nhận tham số gợi ý}
     \label{fig:luong-llm-bo-giai}
 \end{figure}
-\FloatBarrier
 
 Hình cho thấy biểu mẫu là điểm kết thúc của lần chạy đầu. Backend đưa biểu mẫu vào kết quả công cụ, bộ điều phối dừng lần chạy, và giao diện hiển thị biểu mẫu từ dữ liệu Backend đã lưu. Chỉ lần chạy trả lời biểu mẫu mới được gửi tác vụ cho bộ giải. Khi người gửi đã tắt bước xác nhận, lần chạy đầu nhận kết quả báo tham số đã đủ, gọi lập lịch ngay và không có lần chạy thứ hai.
 
@@ -112,7 +110,7 @@ Vì mỗi lần chạy dùng một tiến trình Pi mới, Backend dựng ngữ 
 
 Một lần chạy bắt đầu khi bộ điều phối nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ biểu mẫu. Mỗi lần chạy có thể gọi mô hình nhiều lần. Bảng~\ref{tab:hien-thuc-gioi-han-ai} liệt kê các giới hạn đang cấu hình.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{Giới hạn xử lý của trợ lý AI}
     \label{tab:hien-thuc-gioi-han-ai}
@@ -146,7 +144,6 @@ Một lần chạy bắt đầu khi bộ điều phối nhận yêu cầu và k�
         \hline
     \end{tabularx}
 \end{table}
-\FloatBarrier
 
 Các giá trị trong bảng là tham số cấu hình, không nằm trong mã nguồn. Căn cứ chọn từng giá trị được trình bày ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
 

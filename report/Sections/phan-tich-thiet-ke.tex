@@ -15,13 +15,14 @@ Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap
 
 Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nhập), Khách du lịch, Phó nhóm, Trưởng nhóm, Business Admin và System Admin. Trưởng nhóm kế thừa quyền của Phó nhóm, còn Phó nhóm kế thừa quyền của Khách du lịch. Hai vai trò quản trị không kế thừa lẫn nhau. Ngoài ra, hệ thống có hai tác nhân phụ là Google (đăng nhập) và Sentry (theo dõi lỗi).
 
-\begin{figure}[h!]
+Hình~\ref{fig:usecase-uc-tong-hinh} trình bày toàn bộ use case của hệ thống cùng các tác nhân sử dụng chúng.
+
+\begin{figure}[!htb]
   \centering
   \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/UC-tong.png}
   \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-11}
   \label{fig:usecase-uc-tong-hinh}
 \end{figure}
-\FloatBarrier
 
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
@@ -46,12 +47,13 @@ Next.js là framework React để xây dựng ứng dụng web~\cite{nextjs-docs
 \subparagraph{So sánh Next.js và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-frontend} đối chiếu các lựa chọn cho ứng dụng web.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{So sánh Next.js và các công nghệ frontend khác}
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{1.9cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{1.9cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Next.js} & \textbf{React thuần (chạy ở trình duyệt)} & \textbf{Nuxt (Vue)} & \textbf{Angular} \\
         \hline
@@ -65,10 +67,9 @@ Bảng~\ref{tab:so-sanh-frontend} đối chiếu các lựa chọn cho ứng d�
         \hline
         Dùng chung kỹ năng với React Native & \textbf{Cao}: cùng cách khai báo thành phần React~\cite{rn-home} & \textbf{Cao}: cùng React & \textbf{Thấp}: Vue khác React & \textbf{Thấp}: Angular khác React \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:so-sanh-frontend}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Next.js vì framework này hỗ trợ dựng trang trên máy chủ và dùng cùng hệ sinh thái React với ứng dụng di động. Hai ứng dụng có thể dùng chung kiểu dữ liệu, logic gọi API và kỹ năng phát triển.
 
@@ -89,12 +90,13 @@ Tailwind CSS là framework theo hướng utility-first, dùng các lớp tiện 
 \subparagraph{So sánh shadcn/ui và các thư viện giao diện khác}
 Bảng~\ref{tab:so-sanh-ui} so sánh shadcn/ui với các thư viện giao diện truyền thống.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{So sánh shadcn/ui với các thư viện giao diện truyền thống}
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{shadcn/ui} & \textbf{Material UI} & \textbf{Ant Design} & \textbf{Chakra UI} \\
         \hline
@@ -104,10 +106,9 @@ Bảng~\ref{tab:so-sanh-ui} so sánh shadcn/ui với các thư viện giao diệ
         \hline
         Cách tạo kiểu & \textbf{Tailwind CSS} theo lớp tiện ích & \textbf{Emotion} & \textbf{CSS-in-JS} từ bản 5, bản 6 có chế độ không sinh CSS lúc chạy & \textbf{Emotion} \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:so-sanh-ui}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn shadcn/ui để có thể sửa trực tiếp mã thành phần giao diện và không cần cài như gói phụ thuộc.
 
@@ -127,12 +128,13 @@ React Native là framework mã nguồn mở dùng React và TypeScript để xâ
 \subparagraph{So sánh React Native và các hướng làm ứng dụng di động khác}
 Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng khác.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{So sánh React Native và các hướng xây ứng dụng di động khác}
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{React Native} & \textbf{Flutter} & \textbf{Native (Swift, Kotlin)} & \textbf{PWA (web)} \\
         \hline
@@ -144,10 +146,9 @@ Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng khác.
         \hline
         Trải nghiệm giao diện & \textbf{Tốt}: tạo ra các view native của Android và iOS & \textbf{Tốt}: tự vẽ mọi thành phần nên giao diện nhất quán giữa các phiên bản hệ điều hành & \textbf{Rất tốt}: dùng bộ công cụ giao diện của chính hệ điều hành & \textbf{Trung bình}: mang lại trải nghiệm giống ứng dụng nền tảng nhưng chạy bằng công nghệ web \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:so-sanh-di-dong}
 \end{table}
-\FloatBarrier
 
 PWA dùng lại được nhiều mã web hơn và có chi phí phát triển thấp. HarmoTrek chọn React Native vì nhóm cần nhận thông báo đẩy về điều chỉnh lịch trình, bình chọn và khoản nợ.
 
@@ -170,12 +171,13 @@ Go là ngôn ngữ lập trình biên dịch kiểu tĩnh và hỗ trợ xử l�
 \subparagraph{So sánh Go (Gin) và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-backend} so sánh Gin với ba lựa chọn backend khác.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{So sánh Go (Gin) và các công nghệ backend khác}
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Go (Gin)} & \textbf{FastAPI (Python)} & \textbf{NestJS (TypeScript)} & \textbf{Spring Boot (Java)} \\
         \hline
@@ -183,10 +185,9 @@ Bảng~\ref{tab:so-sanh-backend} so sánh Gin với ba lựa chọn backend khá
         \hline
         Kiểm tra kiểu và lược đồ & \textbf{Khá}: kiểu tĩnh và kiểm tra lược đồ lúc chạy & \textbf{Cao}: Pydantic kiểm tra dữ liệu và hỗ trợ sinh OpenAPI & \textbf{Khá}: hỗ trợ TypeScript & \textbf{Khá}: Java kiểu tĩnh \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:so-sanh-backend}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Go để duy trì các kết nối SSE lâu với chi phí tài nguyên thấp và phát hiện lỗi kiểu khi biên dịch. FastAPI là lựa chọn gần nhất nhờ khả năng kiểm tra lược đồ và hiệu năng được nêu trong tài liệu của framework.
 
@@ -205,12 +206,13 @@ Rust là ngôn ngữ kiểu tĩnh, quản lý bộ nhớ bằng cơ chế sở h
 \subparagraph{So sánh Rust và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho Rust worker.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{So sánh Rust và các công nghệ cho Rust worker}
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Rust} & \textbf{Go} & \textbf{C++} & \textbf{Python} \\
         \hline
@@ -220,10 +222,9 @@ Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho Rust worke
         \hline
         Phối hợp với Gin API & \textbf{Khá}: hai ngôn ngữ, giao tiếp qua hàng đợi Redis & \textbf{Rất tốt}: cùng ngôn ngữ với Gin API & \textbf{Khá}: hai ngôn ngữ, giao tiếp qua hàng đợi Redis & \textbf{Khá}: hai ngôn ngữ, giao tiếp qua hàng đợi Redis \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:so-sanh-rust}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Rust vì ngôn ngữ này không dùng bộ gom rác, kiểm tra an toàn bộ nhớ khi biên dịch và buộc xử lý đủ các trạng thái của phương án.
 
@@ -276,12 +277,13 @@ Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan
 \subparagraph{So sánh các hướng làm kênh thời gian thực}
 Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với WebSocket và Polling.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{So sánh các hướng làm kênh thời gian thực}
     \small
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Matrix (chat)} & \textbf{SSE (luồng AI)} & \textbf{WebSocket} & \textbf{Polling} \\
         \hline
@@ -295,20 +297,20 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với We
         \hline
         Phù hợp với HarmoTrek & \textbf{Cao} cho chat nhóm có sửa, trả lời, tệp đính kèm & \textbf{Cao} cho phản hồi AI từng đoạn & \textbf{Trung bình}: dùng được cho cả hai việc nhưng phải tự xây phần chat & \textbf{Thấp}: chỉ phù hợp tác vụ cập nhật thưa \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:so-sanh-thoi-gian-thuc}
 \end{table}
-\FloatBarrier
 
 \subparagraph{So sánh Matrix với Signal và XMPP}
 Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ đặc tả mật mã dùng trong dịch vụ nhắn tin Signal, và XMPP, chuẩn nhắn tin dựa trên XML.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{So sánh Matrix với Signal và XMPP}
     \small
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Matrix (được chọn)} & \textbf{Signal} & \textbf{XMPP} \\
         \hline
@@ -322,10 +324,9 @@ Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ
         \hline
         Phù hợp với HarmoTrek & \textbf{Cao}: có sẵn phòng, lịch sử, đồng bộ, sửa và trả lời tin nhắn & \textbf{Thấp}: thế mạnh là mã hóa đầu cuối, tính chất HarmoTrek không dùng; phải tự xây máy chủ, nhóm và đồng bộ & \textbf{Trung bình}: có chat nhóm qua phần mở rộng; máy chủ và máy khách phải cùng hỗ trợ các XEP cần dùng \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:so-sanh-giao-thuc-chat}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Matrix vì Synapse có thể tự vận hành và đã hỗ trợ phòng, lịch sử, đồng bộ, sửa và trả lời tin nhắn. Với Signal, nhóm phải tự xây máy chủ và phần đồng bộ, trong khi libsignal không hỗ trợ dùng ngoài Signal~\cite{libsignal}. Với XMPP, máy chủ và ứng dụng khách phải cùng hỗ trợ phần mở rộng chat nhóm XEP-0045.
 
@@ -351,13 +352,14 @@ Pi gọi mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Bộ điều phố
 \subparagraph{So sánh với các phương án khác}
 Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp khác, gồm gọi API mô hình trực tiếp từ Gin API và dùng Dify, nền tảng mã nguồn mở hỗ trợ agent, workflow và pipeline RAG~\cite{dify-readme}.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
     \label{tab:so-sanh-harness}
-    \begin{tabularx}{\linewidth}{|P{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Gin API gọi API trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
         \hline
@@ -375,9 +377,8 @@ Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp k
         \hline
         Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao một tiến trình~\cite{openshell} & \textbf{Nhiều container} \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 \subparagraph{Lý do chọn Pi}
 Gọi API trực tiếp giúp giảm thành phần triển khai, nhưng Gin API phải tự quản lý vòng lặp gọi tool, ngữ cảnh và việc thử lại. Dify có sẵn các tính năng này, song bổ sung cả cơ sở dữ liệu, bộ nhớ hội thoại và quản trị người dùng, vốn đã do các thành phần khác của HarmoTrek đảm nhiệm (Bảng~\ref{tab:so-sanh-harness}).
@@ -387,13 +388,14 @@ Pi cung cấp vòng lặp gọi tool và quản lý ngữ cảnh, đồng thời
 \subparagraph{Kế hoạch đo}
 Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu của thành viên, gồm gọi API trực tiếp từ Gin API và dùng Harness (Pi). Bảng~\ref{tab:do-harness} liệt kê ba đại lượng dự kiến đo.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{Các đại lượng dự kiến đo khi so sánh hai cách gọi mô hình ngôn ngữ}
     \label{tab:do-harness}
-    \begin{tabularx}{\linewidth}{|P{3cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
         \hline
         \textbf{Đại lượng} & \textbf{Cách đo} & \textbf{Đơn vị} \\
         \hline
@@ -403,9 +405,8 @@ Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu 
         \hline
         Chi phí vận hành & Đếm số token của mỗi yêu cầu & Token \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 
 \paragraph{Bộ điều phối (Node.js)}
@@ -436,13 +437,14 @@ OpenRouter cung cấp một API tương thích OpenAI để truy cập mô hình
 \subparagraph{So sánh các hướng truy cập LLM}
 Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực tiếp nhà cung cấp hàng đầu (frontier) và nhà cung cấp giá rẻ.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh các hướng truy cập LLM}
     \label{tab:so-sanh-llm}
-    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp hàng đầu, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} \\
         \hline
@@ -454,9 +456,8 @@ Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực 
         \hline
         Đổi nhà cung cấp & \textbf{Đổi cấu hình} & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 \paragraph{Sandbox (OpenShell)}
 \label{sec:gpcn-openshell}
@@ -498,13 +499,14 @@ PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng
 \subparagraph{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
 Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. Mỗi ô dựa trên tài liệu chính thức.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
     \label{tab:so-sanh-csdl}
-    \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{PostgreSQL} & \textbf{MySQL} & \textbf{MongoDB} & \textbf{SQLite} \\
         \hline
@@ -514,9 +516,8 @@ Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. M
         \hline
         Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC) & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn PostgreSQL vì cần giao dịch nhất quán cho dữ liệu nghiệp vụ và cấu trúc linh hoạt cho một số thuộc tính địa điểm. MySQL cũng đáp ứng phần lớn các nhu cầu này.
 
@@ -542,13 +543,14 @@ Redis là kho dữ liệu lưu trong bộ nhớ. Redis hỗ trợ nhiều cấu 
 \subparagraph{So sánh Redis và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương án dùng PostgreSQL làm cache và hàng đợi.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh Redis và các công nghệ khác}
     \label{tab:so-sanh-redis}
-    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Redis} & \textbf{Memcached} & \textbf{PostgreSQL làm cache và hàng đợi} \\
         \hline
@@ -560,9 +562,8 @@ Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương
         \hline
         Giấy phép & Từ bản 8.0: chọn một trong RSALv2, SSPLv1 hoặc AGPLv3 & --- & Mã nguồn mở \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 HarmoTrek dùng Redis để gom cache, pub/sub, hàng đợi và mã tạm thời vào một dịch vụ, đồng thời giảm tải cho PostgreSQL. PostgreSQL vẫn là lựa chọn khả thi nếu cần giảm số thành phần triển khai.
 
@@ -588,13 +589,14 @@ HarmoTrek tự vận hành SeaweedFS. Khi cần chuyển sang Amazon S3, nhóm c
 \subparagraph{So sánh các lựa chọn lưu trữ}
 Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. Kho mã nguồn công khai của MinIO đã được lưu trữ (archive) và không còn được bảo trì~\cite{minio-repo}. Danh sách công bố ghi nhận 27 khuyến cáo bảo mật từ năm 2020, trong đó có 5 khuyến cáo mức nghiêm trọng (critical)~\cite{minio-advisories}.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh các lựa chọn lưu trữ tệp}
     \label{tab:so-sanh-luu-tru}
-    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{SeaweedFS (được chọn)} & \textbf{MinIO} & \textbf{Amazon S3} \\
         \hline
@@ -610,9 +612,8 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. K
         \hline
         Chuyển sang Amazon S3 & \textbf{Đổi cấu hình và sao chép dữ liệu}: cùng giao thức S3 & \textbf{Đổi cấu hình và sao chép dữ liệu}: cùng giao thức S3 & Không áp dụng \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 \subsubsection{Triển khai và giám sát}
 \label{sec:gpcn-trien-khai}
@@ -643,13 +644,14 @@ Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của 
 \subparagraph{So sánh Nginx và các reverse proxy khác}
 Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và HAProxy. Tài liệu Synapse có cấu hình mẫu cho Nginx, Caddy và HAProxy, nhưng không có cho Traefik.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh Nginx và các reverse proxy khác}
     \label{tab:so-sanh-reverse-proxy}
-    \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Nginx (được chọn)} & \textbf{Traefik} & \textbf{Caddy} & \textbf{HAProxy} \\
         \hline
@@ -663,9 +665,8 @@ Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và H
         \hline
         Phù hợp với HarmoTrek & \textbf{Cao}: tuyến cố định theo đường dẫn, có mẫu cho Synapse, tắt được đệm cho SSE & \textbf{Trung bình}: phù hợp khi container thay đổi thường xuyên & \textbf{Cao}: HTTPS tự động, có mẫu cho Synapse & \textbf{Trung bình}: mạnh về cân bằng tải, nhu cầu chưa có ở một máy \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Nginx vì có hướng dẫn vận hành với Next.js và Synapse, đồng thời có thể tắt bộ đệm cho luồng SSE. Caddy là lựa chọn gần nhất và có thêm khả năng tự cấp chứng chỉ TLS. Kiến trúc một máy với các tuyến cố định chưa cần tự phát hiện dịch vụ như Traefik hay cân bằng tải như HAProxy.
 
@@ -720,13 +721,14 @@ và trace phân tán:
 \end{itemize}
 Alloy gửi log sang Loki, span sang Tempo và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write}. Alloy cũng tạo histogram độ trễ và bộ đếm request từ span. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
     \label{tab:so-sanh-giam-sat}
-    \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)} \\
         \hline
@@ -742,9 +744,8 @@ Alloy gửi log sang Loki, span sang Tempo và chỉ số đo sang Prometheus qu
         \hline
         Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki, Tempo và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license,tempo-license} \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 \subparagraph{Kết luận}
 HarmoTrek dùng Sentry để phát hiện và phân tích lỗi ứng dụng, còn bộ Grafana theo dõi hoạt động của các container, kể cả Synapse, PostgreSQL và Redis. System Admin mở Grafana qua \texttt{/grafana} (UC-10-0006). Cách triển khai này cần vận hành thêm năm thành phần giám sát.
@@ -774,13 +775,14 @@ thành số đo độ trễ và số request trong Prometheus.
 \subparagraph{Nguồn dữ liệu giám sát}
 Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm log Docker, chỉ số đo của container qua cAdvisor và chỉ số đo của từng dịch vụ~\cite{alloy-components}. Alloy truy cập Docker daemon để thu dữ liệu container và chỉ nhận kết nối trong mạng nội bộ.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{Nguồn dữ liệu giám sát và cách Alloy thu thập}
     \label{tab:nguon-giam-sat}
-    \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Nguồn} & \textbf{Dữ liệu} & \textbf{Cách thu bằng Alloy} \\
         \hline
@@ -804,9 +806,8 @@ Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm 
         \hline
         Rust worker & Span \texttt{worker.solve} & Job mang \texttt{traceparent}; worker xuất span bằng OTLP \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 Grafana hiển thị độ dài hàng đợi tác vụ để System Admin nhận biết khi tốc độ xử lý của Rust worker thấp hơn tốc độ gửi tác vụ từ Gin API (UC-10-0006).
 
@@ -826,13 +827,14 @@ OpenStreetMap thường thiếu giờ hoạt động, giá vé và đánh giá. 
 \subparagraph{So sánh các nguồn dữ liệu}
 Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng thái và vai trò trong HarmoTrek.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
     \caption{So sánh các nguồn dữ liệu địa điểm}
     \label{tab:so-sanh-nguon-du-lieu}
-    \begin{tabularx}{\linewidth}{|P{2.15cm}|P{2.95cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{2.15cm}|P{3.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{OpenStreetMap (Overpass)} & \textbf{Google Places API} & \textbf{Tripadvisor (nguồn được phép)} & \textbf{Thu thập tự động từ trang web} \\
         \hline
@@ -842,9 +844,8 @@ Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng 
         \hline
         Vai trò & Nguồn khởi tạo tọa độ và loại hình & Làm giàu ảnh, điểm và giờ hoạt động khi được phép & Làm giàu điểm và bài đánh giá khi được phép & Không dùng, vì thiết kế không cho thu thập hàng loạt \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
 \end{table}
-\FloatBarrier
 
 HarmoTrek dùng OpenStreetMap để khởi tạo dữ liệu. Google Places API và Tripadvisor chỉ được xem xét để bổ sung các trường mà dự án có quyền sử dụng.
 
@@ -872,7 +873,7 @@ Trước khi tích hợp một nguồn, nhóm rà soát điều kiện cấp ph�
 
 Hình~\ref{fig:kien-truc-tong-quan} trình bày chín thành phần của HarmoTrek, công nghệ và kết nối giữa chúng. Các thành phần phía máy chủ chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}), và hệ thống dùng thêm ba dịch vụ ngoài là Google, OpenRouter và Sentry.
 
-\begin{sidewaysfigure}[H]
+\begin{sidewaysfigure}[p]
     \centering
     \includegraphics[width=\linewidth,height=0.85\textwidth,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
     \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
@@ -894,14 +895,13 @@ Các thành phần trong kiến trúc hệ thống gồm:
 \end{itemize}
 
 Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với yêu cầu cần AI, Gin API giao lần chạy cho bộ điều phối. Bộ điều phối khởi chạy Pi, Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng của lần chạy. Sự kiện được gửi về Gin API để chuyển tới trình duyệt qua SSE.
-\newpage
 
 \subsubsection{Thiết kế sitemap}
 \label{sec:thiet-ke-sitemap}
 
 Hình~\ref{fig:sitemap-tong-quan} trình bày sitemap tổng quan của HarmoTrek.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
     \centering
     \includegraphics[width=\linewidth,height=0.7\textwidth,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
     \caption{Sitemap tổng quan của HarmoTrek}
@@ -912,7 +912,7 @@ Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm ng�
 
 Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng viền đứt trong Hình~\ref{fig:sitemap-tong-quan}. Hình~\ref{fig:sitemap-man-hinh-chuyen-di} trình bày riêng nhánh này, còn mục đích của từng trang được liệt kê ở Bảng~\ref{tab:sitemap-man-hinh-chuyen-di} trong Phụ lục~\ref{app:sitemap}. Thông tin chuyến đi, Hội thoại và Thành viên chuyến đi là ba trang riêng. Chuyến đi đã kết thúc vẫn mở bằng các trang này ở chế độ chỉ đọc, nên không có trang xem lại riêng.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
     \centering
     \includegraphics[width=\textwidth,keepaspectratio]{Pictures/sitemap/sitemap-man-hinh-chuyen-di.png}
     \caption{Sitemap chi tiết của Màn hình chuyến đi}
@@ -936,7 +936,7 @@ HarmoTrek sử dụng REST API để ứng dụng khách trao đổi dữ liệu
 
 Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet-ke-api-swagger-lich-trinh} trình bày các nhóm endpoint hiện có trong Swagger UI của Gin API.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
     \centering
     \includegraphics[width=0.95\linewidth]{Pictures/swagger-1.png}
     \par\medskip
@@ -945,7 +945,7 @@ Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet
     \label{fig:thiet-ke-api-swagger}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
     \centering
     \includegraphics[width=0.95\linewidth]{Pictures/swagger-3.png}
     \par\medskip
@@ -954,13 +954,12 @@ Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet
     \label{fig:thiet-ke-api-swagger-tai-khoan}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
     \centering
     \includegraphics[width=0.5\linewidth]{Pictures/swagger-5.png}
     \caption{Swagger UI: phương án lịch trình, yêu cầu hệ thống và Harness}
     \label{fig:thiet-ke-api-swagger-lich-trinh}
 \end{figure}
-\FloatBarrier
 
 \input{Sections/thiet-ke-giao-dien}
 
@@ -968,6 +967,7 @@ Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet
 
 \input{Sections/chinh-sach-xu-ly-du-lieu}
 
+\FloatBarrier
 \subsection{Kết chương}
 \label{sec:ket-chuong-phan-tich-thiet-ke}
 
