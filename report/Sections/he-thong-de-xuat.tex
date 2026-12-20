@@ -108,18 +108,19 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
 \begin{table}[H]
   \centering
   \small
-  \renewcommand{\arraystretch}{1.2}
+  \renewcommand{\arraystretch}{1.1}
   \caption{Tóm tắt các nhóm yêu cầu chức năng}
   \label{tab:fr-tom-tat}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|P{2.9cm}|}
+  \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+  \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|P{2.7cm}|}
     \hline
     \textbf{Nhóm} & \textbf{Nội dung chính} & \textbf{Mã} \\
     \hline
-    Khách (Guest) & Đăng ký, đăng nhập bằng email hoặc Google, khôi phục mật khẩu. Người có tài khoản đang bị khóa không đăng nhập được. & FR-01--FR-05 \\
+    Khách (Guest) & Đăng ký, đăng nhập bằng email hoặc Google, khôi phục mật khẩu. Tài khoản bị khóa không đăng nhập được. & FR-01--FR-05 \\
     \hline
-    Khách du lịch & Hồ sơ, bạn bè, chuyến đi, lời mời, hội thoại và bình chọn, khai báo yêu cầu, địa điểm, phương án lịch trình, theo dõi và chuyến đi tham khảo. & FR-06--FR-54 \\
+    Khách du lịch & Hồ sơ, bạn bè, chuyến đi, lời mời, hội thoại, bình chọn, khai báo yêu cầu, địa điểm, phương án lịch trình, theo dõi và chuyến đi tham khảo. & FR-06--FR-54 \\
     \hline
-    Trưởng nhóm và Phó nhóm & Quản lý chuyến đi và thành viên, mời và loại thành viên, chốt và điều chỉnh lịch trình, cùng một số quyền đăng và gỡ chuyến đi tham khảo. & FR-55--FR-68 \\
+    Trưởng nhóm và Phó nhóm & Quản lý chuyến đi, mời và loại thành viên, chốt và điều chỉnh lịch trình, một số quyền đăng và gỡ chuyến đi tham khảo. & FR-55--FR-68 \\
     \hline
     Chi tiêu nhóm & Chia khoản chi, ảnh hóa đơn, sổ chi tiêu, quỹ nhóm, tính khoản nợ và chuyển khoản bằng VietQR. & FR-69--FR-80 \\
     \hline
@@ -127,7 +128,7 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
     \hline
     Quản trị viên hệ thống & Theo dõi lỗi, log và số đo, cấp và thu hồi vai trò quản trị, khóa và mở khóa tài khoản. & FR-86--FR-88 \\
     \hline
-  \end{tabularx}
+  \end{tabularx}}
 \end{table}
 \FloatBarrier
 
@@ -142,8 +143,10 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
 \LTchunksize=100\relax
-\newcommand{\nfrGroupRule}{\noalign{\hrule height\arrayrulewidth\nobreak}}
-\begin{xltabular}{\linewidth}{|P{1.55cm}|>{\raggedright\arraybackslash}X|P{2.3cm}|P{1.65cm}|}
+\setlength{\LTleft}{-10mm}% nới đều mỗi bên 10mm
+\setlength{\LTright}{-10mm plus 1fil}
+\newcommand{\nfrGroupRule}{\noalign{\moveleft10mm\vbox{\hrule width\dimexpr\linewidth+20mm\relax height\arrayrulewidth}\nobreak}}
+\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{1.55cm}|>{\raggedright\arraybackslash}X|P{2.3cm}|P{1.65cm}|}
   \caption{Yêu cầu phi chức năng và mức ưu tiên}
   \label{tab:yeu-cau-phi-chuc-nang} \\
   \hline
@@ -157,63 +160,63 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
   \endhead
   \hline
   \endfoot
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính bí mật (Confidentiality)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính bí mật (Confidentiality)}} \\*
   \nfrGroupRule
-  NFR-01 & Dữ liệu chuyến đi và thông tin cá nhân phải được mã hóa khi truyền giữa ứng dụng và máy chủ. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-02 & Mật khẩu chỉ được lưu dưới dạng băm. Các trường thông tin cá nhân nhạy cảm phải được mã hóa khi lưu trữ. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-03 & Chỉ thành viên được truy cập và thao tác trên chuyến đi, nhóm và hội thoại của chuyến đi đó, trong phạm vi quyền được cấp. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-04 & Thông tin cá nhân được đánh dấu riêng tư chỉ hiển thị cho chính chủ. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-05 & Chỉ người còn khoản góp hoặc khoản nợ phải trả cho một thành viên mới xem được số tài khoản ngân hàng của thành viên đó. Ảnh hóa đơn chỉ hiển thị cho thành viên chuyến đi. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-06 & Hệ thống phải chặn tài khoản không có vai trò System Admin truy cập bảng giám sát, thay đổi quyền quản trị hoặc thay đổi trạng thái khóa tài khoản. & Cao & Cao \\
+  NFR-01 & Dữ liệu chuyến đi và thông tin cá nhân phải được mã hóa khi truyền giữa ứng dụng và máy chủ. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính toàn vẹn (Integrity)}} \\*
-  \nfrGroupRule
-  NFR-07 & Hệ thống phải giới hạn quyền điều phối của Phó nhóm trong chuyến đi được phân công và từ chối yêu cầu loại Trưởng nhóm hoặc Phó nhóm khác do Phó nhóm gửi. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-08 & Hệ thống phải từ chối yêu cầu chốt lịch, áp dụng điều chỉnh, kết thúc chuyến đi hoặc thay đổi vai trò trong nhóm nếu người yêu cầu không phải Trưởng nhóm của chuyến đi. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-09 & Hệ thống phải kiểm tra quyền khi chỉnh sửa thông tin nhóm hoặc mời thành viên và từ chối mọi yêu cầu không đủ quyền. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-10 & Yêu cầu lưu trữ chuyến đi từ người không phải Trưởng nhóm phải bị từ chối và trạng thái chuyến đi phải được giữ nguyên. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-11 & Phương án đã giữ không được sửa hay ghi đè. Việc xóa phương án phải tuân theo quyền quy định ở FR-48. & Cao & Cao \\*
-  \nfrGroupRule
-  NFR-12 & Yêu cầu lập lịch mới không được làm thay đổi lịch trình đang có hiệu lực, kể cả khi gặp lỗi hoặc hết thời gian xử lý. Lịch trình của chuyến đi đã kết thúc chỉ được xem. & Trung bình & Cao \\*
-  \nfrGroupRule
-  NFR-13 & Hệ thống phải chặn tài khoản không có vai trò Business Admin truy cập các chức năng quản trị dữ liệu địa điểm và kiểm duyệt chuyến đi tham khảo. & Cao & Cao \\
+  NFR-02 & Mật khẩu chỉ được lưu dưới dạng băm. Các trường thông tin cá nhân nhạy cảm phải được mã hóa khi lưu trữ. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Hiệu năng (Performance efficiency) -- Hành vi thời gian (Time behaviour)}} \\*
-  \nfrGroupRule
-  NFR-14 & Thời gian từ khi người dùng thao tác đến khi giao diện báo đã nhận thao tác có trung vị (p50) $\leq$ 1 giây. & Trung bình & Trung bình \\
+  NFR-03 & Chỉ thành viên được truy cập và thao tác trên chuyến đi, nhóm và hội thoại của chuyến đi đó, trong phạm vi quyền được cấp. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính tự mô tả (Self-descriptiveness)}} \\*
+  NFR-04 & Thông tin cá nhân được đánh dấu riêng tư chỉ hiển thị cho chủ tài khoản. & Cao & Cao \\
+  \hline
+  NFR-05 & Chỉ người còn khoản góp hoặc khoản nợ phải trả cho một thành viên mới xem được số tài khoản ngân hàng của thành viên đó. Ảnh hóa đơn chỉ hiển thị cho thành viên chuyến đi. & Cao & Cao \\
+  \hline
+  NFR-06 & Chỉ tài khoản System Admin được truy cập bảng giám sát, thay đổi quyền quản trị và khóa hoặc mở khóa tài khoản. & Cao & Cao \\
+  \hline
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính toàn vẹn (Integrity)}} \\*
   \nfrGroupRule
-  NFR-15 & Với yêu cầu xử lý quá 10 giây, giao diện hiển thị giai đoạn hiện tại cho đến khi xử lý kết thúc. & Trung bình & Trung bình \\*
+  NFR-07 & Phó nhóm chỉ có quyền điều phối trong chuyến đi được phân công và không loại được Trưởng nhóm hay Phó nhóm khác. & Cao & Cao \\
+  \hline
+  NFR-08 & Chỉ Trưởng nhóm được chốt lịch, áp dụng điều chỉnh, kết thúc chuyến đi và thay đổi vai trò của thành viên, trừ trường hợp Phó nhóm chuyển vai trò của mình cho một thành viên thường (FR-62). & Cao & Cao \\
+  \hline
+  NFR-09 & Yêu cầu sửa thông tin nhóm hoặc mời thành viên từ người không đủ quyền phải bị từ chối. & Cao & Cao \\
+  \hline
+  NFR-10 & Yêu cầu lưu trữ chuyến đi từ người không phải Trưởng nhóm phải bị từ chối và trạng thái chuyến đi phải được giữ nguyên. & Cao & Cao \\
+  \hline
+  NFR-11 & Phương án đã giữ không được sửa hay ghi đè. Việc xóa phương án phải tuân theo quyền quy định ở FR-48. & Cao & Cao \\
+  \hline
+  NFR-12 & Yêu cầu lập lịch mới không được làm thay đổi lịch trình đang có hiệu lực, kể cả khi gặp lỗi hoặc hết thời gian xử lý. Lịch trình của chuyến đi đã kết thúc chỉ được xem. & Trung bình & Cao \\
+  \hline
+  NFR-13 & Chỉ tài khoản Business Admin được dùng chức năng quản trị dữ liệu địa điểm và kiểm duyệt chuyến đi tham khảo. & Cao & Cao \\
+  \hline
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Hiệu năng (Performance efficiency) -- Hành vi thời gian (Time behaviour)}} \\*
   \nfrGroupRule
-  NFR-16 & Người dùng phải xem được nguồn và thời điểm cập nhật của từng trường thông tin địa điểm. & Cao & Cao \\*
+  NFR-14 & Trung vị (p50) thời gian từ lúc người dùng thao tác đến lúc giao diện báo đã nhận không quá 1 giây. & Trung bình & Trung bình \\
+  \hline
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính tự mô tả (Self-descriptiveness)}} \\*
   \nfrGroupRule
+  NFR-15 & Với yêu cầu xử lý lâu hơn 10 giây, giao diện cho biết đang xử lý đến giai đoạn nào cho đến khi hoàn tất. & Trung bình & Trung bình \\
+  \hline
+  NFR-16 & Người dùng phải xem được nguồn và thời điểm cập nhật của từng trường thông tin địa điểm. & Cao & Cao \\
+  \hline
   NFR-17 & Giao diện phải ghi rõ địa điểm chưa xác minh và trường không có dữ liệu. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Khả năng vận hành (Operability)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Khả năng vận hành (Operability)}} \\*
   \nfrGroupRule
-  NFR-18 & Người dùng có thể hủy yêu cầu đang xử lý. Yêu cầu đã hủy phải dừng và không được công bố kết quả. & Trung bình & Trung bình \\*
-  \nfrGroupRule
+  NFR-18 & Người dùng có thể hủy yêu cầu đang xử lý. Yêu cầu đã hủy phải dừng và không được công bố kết quả. & Trung bình & Trung bình \\
+  \hline
   NFR-19 & Trên màn hình nhỏ, các nút và vùng chạm phải đủ lớn và bố trí cách nhau để người dùng chạm đúng mà không cần phóng to giao diện. & Trung bình & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính bao trùm (Inclusivity)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính bao trùm (Inclusivity)}} \\*
   \nfrGroupRule
   NFR-20 & Mọi trạng thái quan trọng phải có nhãn chữ hoặc biểu tượng để nhận biết. & Cao & Thấp \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Tính linh hoạt (Flexibility) -- Khả năng thích ứng (Adaptability)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Tính linh hoạt (Flexibility) -- Khả năng thích ứng (Adaptability)}} \\*
   \nfrGroupRule
   NFR-21 & Ứng dụng web phải hiển thị đầy đủ nội dung và cho phép thao tác trên trình duyệt điện thoại. & Trung bình & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Phù hợp chức năng (Functional suitability) -- Tính đúng đắn chức năng (Functional correctness)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Phù hợp chức năng (Functional suitability) -- Tính đúng đắn chức năng (Functional correctness)}} \\*
   \nfrGroupRule
   NFR-22 & Tổng các phần chia phải bằng số tiền khoản chi đến từng đồng. Tổng số dư ròng của nhóm phải bằng không và mỗi khoản góp quỹ chỉ được tính một lần. Khoản chi của chuyến đi đã lưu trữ phải ở chế độ chỉ đọc. & Cao & Cao \\
   \hline
