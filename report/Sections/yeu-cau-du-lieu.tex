@@ -4,152 +4,100 @@
 \subsubsection{Mô tả dữ liệu}
 \label{sec:mo-ta-du-lieu}
 
-\begin{itemize}
-    \item \textbf{Dữ liệu tài khoản và xác thực:}
-    Bao gồm thông tin định danh, địa chỉ email, thông tin xác thực, trạng thái
-    tài khoản và vai trò của người dùng trong hệ thống. Dữ liệu được hình thành
-    từ quá trình đăng ký tài khoản hoặc thông qua nhà cung cấp dịch vụ xác thực
-    bên ngoài, phục vụ việc xác thực danh tính và kiểm soát quyền truy cập.
+Bảng~\ref{tab:nhom-du-lieu} liệt kê các nhóm dữ liệu mà hệ thống quản lý, nội
+dung và nguồn hình thành của từng nhóm.
 
-    \item \textbf{Dữ liệu hồ sơ sở thích:}
-    Bao gồm các sở thích về loại hình du lịch, hoạt động trải nghiệm, nhịp độ
-    du lịch và những giới hạn cá nhân của khách du lịch. Các thông tin này
-    do người dùng chủ động khai báo và cập nhật trong quá trình sử dụng
-    hệ thống, làm cơ sở cho việc cá nhân hóa các gợi ý địa điểm và lịch trình.
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\LTleft}{-10mm}% nới đều mỗi bên 10mm
+\setlength{\LTright}{-10mm plus 1fil}
+\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|P{4.3cm}|}
+    \caption{Các nhóm dữ liệu của hệ thống}
+    \label{tab:nhom-du-lieu} \\
+    \hline
+    \textbf{Nhóm dữ liệu} & \textbf{Nội dung} & \textbf{Nguồn} \\
+    \hline
+    \endfirsthead
+    \multicolumn{3}{c}{\tablename~\thetable{} -- tiếp theo} \\
+    \hline
+    \textbf{Nhóm dữ liệu} & \textbf{Nội dung} & \textbf{Nguồn} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    Tài khoản và xác thực & Thông tin định danh, email, thông tin xác thực, trạng thái tài khoản và vai trò. & Đăng ký tài khoản, nhà cung cấp xác thực bên ngoài. \\
+    \hline
+    Hồ sơ sở thích & Loại hình du lịch, hoạt động trải nghiệm, nhịp độ du lịch và giới hạn cá nhân. & Người dùng khai báo và cập nhật. \\
+    \hline
+    Nhóm và chuyến đi & Nhóm du lịch, thành viên và vai trò, lời mời, trạng thái chuyến đi, điểm đến, thời gian và ngân sách dự kiến. & Người dùng khi tạo và tổ chức chuyến đi. \\
+    \hline
+    Hội thoại & Nội dung tin nhắn, người gửi, thời điểm gửi, tệp đính kèm và đối tượng được tham chiếu. & Trao đổi giữa các thành viên và với hệ thống. \\
+    \hline
+    Yêu cầu lập lịch trình & Yêu cầu chung của nhóm và yêu cầu riêng của từng thành viên, như ngân sách cá nhân, thời gian tham gia, giới hạn thể lực, địa điểm bắt buộc hoặc cần tránh. & Nhóm và từng thành viên khai báo cho chuyến đi. \\
+    \hline
+    Địa điểm du lịch & Tên, địa chỉ, tọa độ, danh mục, hình ảnh, giờ mở cửa, chi phí dự kiến, thời lượng tham quan và điều kiện tham gia. & Nguồn được phép sử dụng, đề xuất của người dùng, rà soát của quản trị viên. \\
+    \hline
+    Di chuyển & Khoảng cách, thời gian và phương tiện di chuyển giữa các địa điểm. & Nguồn dữ liệu bản đồ và định tuyến. \\
+    \hline
+    Phương án lịch trình & Hoạt động theo từng ngày, giờ bắt đầu và kết thúc, thứ tự tham quan, chi phí dự kiến và mức độ phù hợp với từng thành viên. & Bộ giải và bộ kiểm tra. \\
+    \hline
+    Bình chọn và quyết định & Nội dung bình chọn, các lựa chọn, phiếu của từng thành viên, kết quả và quyết định đã thống nhất. & Thành viên bỏ phiếu trong hội thoại. \\
+    \hline
+    Chi tiêu nhóm & Tài khoản nhận tiền, quỹ nhóm, khoản đóng góp, khoản chi, hóa đơn, cách chia chi phí và các khoản nợ. & Người dùng ghi nhận, hệ thống tính toán. \\
+    \hline
+    Khám phá cộng đồng & Chuyến đi tham khảo và đề xuất bổ sung địa điểm. & Người dùng chia sẻ và đề xuất. \\
+    \hline
+    Quản trị hệ thống & Phân quyền quản trị, lịch sử cập nhật địa điểm, lịch sử xử lý đề xuất và dữ liệu giám sát. & Thao tác quản trị và giám sát hệ thống. \\
+    \hline
+\end{xltabular}
+\endgroup
+\FloatBarrier
 
-    \item \textbf{Dữ liệu nhóm và chuyến đi:}
-    Bao gồm thông tin về nhóm du lịch, danh sách thành viên, vai trò của từng
-    thành viên, lời mời tham gia và trạng thái của chuyến đi. Bên cạnh đó,
-    nhóm dữ liệu này còn chứa các thông tin chung như điểm đến, thời gian
-    và ngân sách dự kiến của chuyến đi, phục vụ quá trình tổ chức và phối hợp
-    giữa các thành viên.
-
-    \item \textbf{Dữ liệu hội thoại:}
-    Bao gồm nội dung tin nhắn, thông tin người gửi, thời điểm gửi, tệp đính
-    kèm và các đối tượng được tham chiếu trong tin nhắn. Dữ liệu được hình
-    thành từ quá trình trao đổi giữa các thành viên và tương tác với hệ
-    thống, hỗ trợ việc thảo luận và lưu lại nội dung trao đổi liên quan
-    đến chuyến đi.
-
-    \item \textbf{Dữ liệu yêu cầu lập lịch trình:}
-    Bao gồm các yêu cầu chung của nhóm và yêu cầu riêng của từng thành viên,
-    chẳng hạn như ngân sách cá nhân, thời gian có thể tham gia, giới hạn
-    thể lực, địa điểm bắt buộc và địa điểm cần tránh. Khác với hồ sơ sở
-    thích dùng chung, các yêu cầu này gắn với ngữ cảnh của một chuyến đi
-    cụ thể và là cơ sở để xác định các ràng buộc của bài toán lập lịch trình.
-
-    \item \textbf{Dữ liệu địa điểm du lịch:}
-    Bao gồm tên địa điểm, địa chỉ, tọa độ địa lý, danh mục, hình ảnh,
-    giờ mở cửa, chi phí dự kiến, thời lượng tham quan và các điều kiện
-    tham gia. Dữ liệu được thu thập từ các nguồn được phép sử dụng,
-    đồng thời được bổ sung thông qua đề xuất của người dùng và quá trình
-    rà soát của quản trị viên. Đây là nguồn dữ liệu phục vụ chức năng
-    khám phá địa điểm và xây dựng các phương án lịch trình.
-
-    \item \textbf{Dữ liệu di chuyển:}
-    Bao gồm khoảng cách, thời gian di chuyển giữa các địa điểm và thông tin
-    về phương tiện di chuyển. Các thông tin này được khai thác từ nguồn
-    cung cấp dữ liệu bản đồ và định tuyến, phục vụ việc xác định thứ tự
-    tham quan và kiểm tra tính khả thi về thời gian của lịch trình.
-
-    \item \textbf{Dữ liệu phương án lịch trình:}
-    Bao gồm danh sách hoạt động theo từng ngày, thời gian bắt đầu và kết thúc,
-    thứ tự tham quan, chi phí dự kiến và kết quả đánh giá mức độ phù hợp
-    đối với từng thành viên. Dữ liệu được hình thành từ quá trình xử lý
-    của bộ giải và bộ kiểm tra, làm cơ sở để người dùng xem xét, so sánh
-    và lựa chọn phương án phù hợp với nhóm.
-
-    \item \textbf{Dữ liệu bình chọn và quyết định:}
-    Bao gồm nội dung bình chọn, các lựa chọn, thông tin bỏ phiếu của
-    từng thành viên và kết quả bình chọn. Nhóm dữ liệu này hỗ trợ quá
-    trình thống nhất ý kiến, đồng thời ghi nhận các quyết định được
-    hình thành trong quá trình lập kế hoạch chuyến đi.
-
-    \item \textbf{Dữ liệu chi tiêu nhóm:}
-    Bao gồm thông tin tài khoản nhận tiền, quỹ nhóm, các khoản đóng góp,
-    khoản chi, hóa đơn, cách phân chia chi phí và các khoản nợ giữa
-    các thành viên. Dữ liệu được hình thành từ quá trình ghi nhận chi
-    tiêu của người dùng và kết quả tính toán của hệ thống, phục vụ
-    việc theo dõi chi phí và xác nhận thanh toán trong nhóm.
-
-    \item \textbf{Dữ liệu khám phá cộng đồng:}
-    Bao gồm các chuyến đi tham khảo được người dùng chia sẻ và các đề xuất
-    bổ sung địa điểm vào nguồn dữ liệu chung. Thông qua nhóm dữ liệu này,
-    người dùng có thể tham khảo kinh nghiệm lập kế hoạch của những khách
-    du lịch khác, đồng thời đóng góp thông tin địa điểm cho hệ thống.
-
-    \item \textbf{Dữ liệu quản trị hệ thống:}
-    Bao gồm thông tin phân quyền quản trị, lịch sử cập nhật dữ liệu
-    địa điểm, lịch sử xử lý các đề xuất và dữ liệu giám sát hoạt động
-    của hệ thống. Các thông tin này phục vụ công tác quản lý, rà soát
-    dữ liệu và truy xuất thông tin khi phát sinh vấn đề trong quá trình
-    vận hành.
-\end{itemize}
-
-Các nhóm dữ liệu trên có mối liên hệ với nhau trong suốt quá trình lập kế hoạch
-và thực hiện chuyến đi. Trong đó, dữ liệu về yêu cầu cá nhân, địa điểm và di
-chuyển là đầu vào trực tiếp của bài toán lập lịch trình, còn dữ liệu phương án
-lịch trình là kết quả của quá trình giải và kiểm tra các ràng buộc. Việc xác định
-các nhóm dữ liệu và mối liên hệ giữa chúng là cơ sở để xây dựng các yêu cầu
-về chất lượng dữ liệu và thiết kế cơ sở dữ liệu ở các phần tiếp theo.
+Yêu cầu cá nhân, địa điểm và di chuyển là đầu vào trực tiếp của bài toán lập
+lịch trình, còn phương án lịch trình là kết quả của quá trình giải và kiểm tra
+các ràng buộc. Hồ sơ sở thích dùng chung cho mọi chuyến đi, trong khi yêu cầu
+lập lịch trình gắn với một chuyến đi cụ thể.
 
 \subsubsection{Yêu cầu về chất lượng dữ liệu}
 \label{sec:yeu-cau-chat-luong-du-lieu}
 
 \begin{itemize}
     \item \textbf{Tính đầy đủ (Completeness):}
-    Dữ liệu phải chứa các thông tin cần thiết tương ứng với chức năng
-    nghiệp vụ mà nó phục vụ. Đối với bài toán lập lịch trình, các thông tin
-    đầu vào cần thiết về thời gian, ngân sách, yêu cầu của thành viên và
-    điều kiện tham quan tại địa điểm phải được xác định trước khi thực
-    hiện quá trình lập lịch.
+    Thời gian, ngân sách, yêu cầu của thành viên và điều kiện tham quan của địa
+    điểm phải được xác định trước khi lập lịch trình.
 
     \item \textbf{Tính chính xác (Accuracy):}
-    Dữ liệu cần phản ánh đúng thông tin do người dùng cung cấp hoặc thông tin
-    được ghi nhận từ nguồn dữ liệu tương ứng. Đối với dữ liệu địa điểm,
-    các thông tin như tọa độ, giờ mở cửa và chi phí cần được đối chiếu
-    với nguồn phù hợp trong quá trình rà soát và xác minh.
+    Tọa độ, giờ mở cửa và chi phí của địa điểm được đối chiếu với nguồn phù hợp
+    khi rà soát và xác minh.
 
     \item \textbf{Tính hợp lệ (Validity):}
-    Các giá trị dữ liệu phải tuân thủ định dạng, miền giá trị và quy tắc
-    nghiệp vụ đã xác định. Chẳng hạn, thời điểm kết thúc chuyến đi không
-    được trước thời điểm bắt đầu, các khoản chi phải có giá trị dương
-    và tọa độ địa lý phải nằm trong miền giá trị hợp lệ.
+    Thời điểm kết thúc chuyến đi không được trước thời điểm bắt đầu, khoản chi
+    phải có giá trị dương và tọa độ phải nằm trong miền giá trị hợp lệ.
 
     \item \textbf{Tính nhất quán (Consistency):}
-    Dữ liệu liên quan đến cùng một đối tượng nghiệp vụ không được mâu
-    thuẫn giữa các chức năng của hệ thống. Chẳng hạn, thông tin thành viên,
-    vai trò trong nhóm và quyền thực hiện các thao tác trên chuyến đi
-    phải phù hợp với nhau tại thời điểm xử lý.
+    Thông tin thành viên, vai trò trong nhóm và quyền thao tác trên chuyến đi
+    phải khớp nhau tại thời điểm xử lý.
 
     \item \textbf{Tính toàn vẹn (Integrity):}
-    Các mối liên hệ giữa các đối tượng dữ liệu phải được duy trì trong
-    quá trình thêm, cập nhật và xóa dữ liệu. Các thao tác thay đổi thông tin
-    của một đối tượng không được làm mất tính hợp lệ của những dữ liệu
-    có liên quan, đặc biệt đối với dữ liệu lịch trình và chi tiêu nhóm.
+    Việc thêm, cập nhật hoặc xóa một đối tượng không được làm sai lệch dữ liệu
+    liên quan, nhất là lịch trình và chi tiêu nhóm.
 
     \item \textbf{Tính duy nhất (Uniqueness):}
-    Mỗi đối tượng dữ liệu cần được định danh riêng biệt trong phạm vi
-    quản lý tương ứng. Hệ thống cần ngăn chặn các trường hợp trùng lặp
-    không hợp lệ, chẳng hạn như một địa chỉ email được sử dụng cho nhiều
-    tài khoản hoặc một người dùng có nhiều bản ghi thành viên đồng thời
-    trong cùng một nhóm.
+    Một địa chỉ email không được dùng cho nhiều tài khoản, và một người không có
+    nhiều bản ghi thành viên cùng lúc trong một nhóm.
 
     \item \textbf{Tính cập nhật (Timeliness):}
-    Dữ liệu cần phản ánh trạng thái phù hợp tại thời điểm được sử dụng.
-    Đối với những thông tin có khả năng thay đổi theo thời gian như
-    giờ mở cửa, chi phí và trạng thái hoạt động của địa điểm, hệ thống
-    cần ghi nhận thời điểm cập nhật hoặc xác minh gần nhất để phục vụ
-    quá trình rà soát và khai thác dữ liệu.
+    Giờ mở cửa, chi phí và trạng thái hoạt động của địa điểm phải kèm thời điểm
+    cập nhật hoặc xác minh gần nhất.
 
     \item \textbf{Khả năng truy xuất nguồn gốc (Traceability):}
-    Dữ liệu được thu thập từ các nguồn bên ngoài cần có thông tin về
-    nguồn cung cấp tương ứng. Đối với các thay đổi dữ liệu địa điểm,
-    hệ thống cần ghi nhận người thực hiện, thời điểm, nguồn dữ liệu
-    và lý do thay đổi để hỗ trợ quá trình kiểm tra và đối chiếu khi
-    phát sinh sai lệch.
+    Dữ liệu lấy từ bên ngoài phải ghi nguồn cung cấp. Mỗi thay đổi dữ liệu địa
+    điểm phải ghi người thực hiện, thời điểm, nguồn và lý do.
 \end{itemize}
 
+\Needspace{12\baselineskip}
 \subsubsection{Yêu cầu dữ liệu phục vụ lập lịch trình}
 \label{subsec:yeu-cau-du-lieu-lap-lich}
 
@@ -159,8 +107,10 @@ về chất lượng dữ liệu và thiết kế cơ sở dữ liệu ở các 
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
+\setlength{\LTleft}{-10mm}% nới đều mỗi bên 10mm
+\setlength{\LTright}{-10mm plus 1fil}
 
-\begin{longtable}{|P{3.5cm}|P{11.5cm}|}
+\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{3.5cm}|>{\raggedright\arraybackslash}X|}
     \caption{Yêu cầu dữ liệu đầu vào phục vụ lập lịch trình}
     \label{tab:yeu-cau-du-lieu-dau-vao} \\
     \hline
@@ -258,7 +208,7 @@ về chất lượng dữ liệu và thiết kế cơ sở dữ liệu ở các 
     các phương án lịch trình (F9). \\
     \hline
 
-\end{longtable}
+\end{xltabular}
 \endgroup
 
 \FloatBarrier
@@ -275,8 +225,10 @@ là cơ sở để đánh giá tiện ích của phương án đối với nhóm
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
+\setlength{\LTleft}{-10mm}% nới đều mỗi bên 10mm
+\setlength{\LTright}{-10mm plus 1fil}
 
-\begin{longtable}{|P{3.5cm}|P{11.5cm}|}
+\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{3.5cm}|>{\raggedright\arraybackslash}X|}
     \caption{Yêu cầu dữ liệu đầu ra của quá trình lập lịch trình}
     \label{tab:yeu-cau-du-lieu-dau-ra} \\
     \hline
@@ -338,7 +290,7 @@ là cơ sở để đánh giá tiện ích của phương án đối với nhóm
     kiểm chứng, kèm theo lý do trong phạm vi xác định được. \\
     \hline
 
-\end{longtable}
+\end{xltabular}
 \endgroup
 
 \FloatBarrier
