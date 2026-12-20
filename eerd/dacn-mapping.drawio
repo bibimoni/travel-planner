@@ -1201,9 +1201,6 @@
         <mxCell id="m4-bc-conversation_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="conversation_id" vertex="1">
           <mxGeometry height="40" width="170" x="1374" y="954" as="geometry" />
         </mxCell>
-        <mxCell id="m4-bc-ref_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="ref_id" vertex="1">
-          <mxGeometry height="40" width="120" x="1544" y="954" as="geometry" />
-        </mxCell>
         <mxCell id="m4-lc-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Lựa chọn&lt;/b&gt;" vertex="1">
           <mxGeometry height="40" width="220" x="144" y="1050" as="geometry" />
         </mxCell>
@@ -1216,14 +1213,11 @@
         <mxCell id="m4-lc-label" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="label" vertex="1">
           <mxGeometry height="40" width="120" x="614" y="1050" as="geometry" />
         </mxCell>
-        <mxCell id="m4-lc-ref_id" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="ref_id" vertex="1">
+        <mxCell id="m4-lc-added_by" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="added_by" vertex="1">
           <mxGeometry height="40" width="120" x="734" y="1050" as="geometry" />
         </mxCell>
-        <mxCell id="m4-lc-added_by" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="added_by" vertex="1">
-          <mxGeometry height="40" width="120" x="854" y="1050" as="geometry" />
-        </mxCell>
         <mxCell id="m4-lc-added_at" parent="1" style="whiteSpace=wrap;html=1;align=center;" value="added_at" vertex="1">
-          <mxGeometry height="40" width="120" x="974" y="1050" as="geometry" />
+          <mxGeometry height="40" width="120" x="854" y="1050" as="geometry" />
         </mxCell>
         <mxCell id="m4-lc-pkline" edge="1" parent="1" style="endArrow=none;html=1;rounded=0;" value="">
           <mxGeometry relative="1" as="geometry">
@@ -1284,12 +1278,6 @@
         </mxCell>
         <mxCell id="m4-tntv-message_id" parent="1" style="whiteSpace=wrap;html=1;align=center;dashed=1;" value="&lt;u&gt;message_id&lt;/u&gt;" vertex="1">
           <mxGeometry height="40" width="120" x="374" y="1636" as="geometry" />
-        </mxCell>
-        <mxCell id="m4-dttc-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Đối tượng tham chiếu&lt;/b&gt;" vertex="1">
-          <mxGeometry height="40" width="220" x="144" y="1718" as="geometry" />
-        </mxCell>
-        <mxCell id="m4-dttc-ref_id" parent="1" style="whiteSpace=wrap;html=1;align=center;dashed=1;" value="&lt;u&gt;ref_id&lt;/u&gt;" vertex="1">
-          <mxGeometry height="40" width="120" x="374" y="1718" as="geometry" />
         </mxCell>
         <mxCell id="m4-dd-lbl" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Địa điểm&lt;/b&gt;" vertex="1">
           <mxGeometry height="40" width="220" x="144" y="1800" as="geometry" />
@@ -1594,16 +1582,6 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="m4-e17" edge="1" parent="1" source="m4-bc-ref_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m4-dttc-ref_id">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1604" y="1022" />
-              <mxPoint x="68" y="1022" />
-              <mxPoint x="68" y="1774" />
-              <mxPoint x="434" y="1774" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
         <mxCell id="m4-e18" edge="1" parent="1" source="m4-lc-poll_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m4-bc-poll_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
@@ -1614,20 +1592,10 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="m4-e19" edge="1" parent="1" source="m4-lc-ref_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m4-dttc-ref_id">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="794" y="1102" />
-              <mxPoint x="60" y="1102" />
-              <mxPoint x="60" y="1782" />
-              <mxPoint x="434" y="1782" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
         <mxCell id="m4-e20" edge="1" parent="1" source="m4-lc-added_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="m4-kdl-user_id">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="914" y="1106" />
+              <mxPoint x="794" y="1106" />
               <mxPoint x="56" y="1106" />
               <mxPoint x="56" y="1458" />
               <mxPoint x="434" y="1458" />
