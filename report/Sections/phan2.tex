@@ -405,7 +405,8 @@ Bảng~\ref{tab:bien-the-orienteering} so sánh các biến thể OP theo số t
     \caption{Các biến thể của bài toán định hướng}
     \small
     \renewcommand{\arraystretch}{1.3}
-    \begin{tabularx}{\linewidth}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}
     {|P{1.6cm}|P{4.3cm}|
     >{\raggedright\arraybackslash}X|}
         \hline
@@ -439,7 +440,7 @@ Bảng~\ref{tab:bien-the-orienteering} so sánh các biến thể OP theo số t
         Kết hợp mô hình nhiều tuyến đi với các
         ràng buộc cửa sổ thời gian tại từng đỉnh. \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:bien-the-orienteering}
 \end{table}
 \FloatBarrier
@@ -525,8 +526,8 @@ Chất lượng dữ liệu được xem xét qua tính đầy đủ (\emph{Comp
 Test case là một kịch bản kiểm thử gồm điều kiện trước khi chạy, dữ liệu đầu vào, các bước thao tác và kết quả mong đợi. Kiểm thử hộp đen (\emph{Black-box Testing}) xây dựng test case từ đặc tả yêu cầu và quan sát đầu vào cùng phản hồi của hệ thống, không dựa vào cấu trúc mã nguồn. Vì không thể thử mọi tổ hợp dữ liệu, các kỹ thuật thiết kế test case giúp chọn ra một tập kịch bản vừa đủ nhỏ để thực hiện, vừa bao quát các tình huống dễ phát sinh lỗi. Ba kỹ thuật thường dùng gồm~\cite{istqb-ctfl-v31}:
 \begin{itemize}
     \item \textbf{Kiểm thử theo use case (\emph{Use-case Testing}):} Use case mô tả cách tác nhân tương tác với hệ thống để đạt một mục tiêu, gồm tiền điều kiện, các bước thực hiện và hậu điều kiện. Test case được dựng theo luồng cơ bản (tình huống thành công thông thường), luồng thay thế (cách khác để đạt mục tiêu) và luồng ngoại lệ (xử lý lỗi). Kỹ thuật này phù hợp để kiểm tra trọn vẹn một chức năng gồm nhiều bước liên tiếp.
-    \item \textbf{Phân vùng tương đương (\emph{Equivalence Partitioning} -- ECP):} Dữ liệu đầu vào được chia thành các miền xác định, trong đó các giá trị cùng một lớp được hệ thống xử lý ra kết quả giống nhau. Mỗi lớp chỉ cần một giá trị đại diện, nhờ đó số test case giảm mà mỗi lớp vẫn được kiểm tra. Mỗi lớp không hợp lệ nên được kiểm tra riêng để lỗi này không che lỗi khác. Chẳng hạn, với ô nhập chỉ nhận số nguyên từ 1 đến 10, ba lớp là nhỏ hơn 1, từ 1 đến 10 và lớn hơn 10.
-    \item \textbf{Phân tích giá trị biên (\emph{Boundary Value Analysis} -- BVA):} Kỹ thuật này mở rộng phân vùng tương đương cho các lớp có thứ tự, như số, ngày hoặc độ dài chuỗi. Test case chọn các giá trị tại và sát ranh giới giữa các lớp, vì lỗi so sánh như nhầm giữa $<$ và $\leq$ thường xuất hiện ở đó. Với ví dụ trên, các giá trị cần thử là 0, 1, 10 và 11.
+    \item \textbf{Phân vùng tương đương (\emph{Equivalence Partitioning} -- ECP):} Dữ liệu đầu vào được chia thành các miền xác định, trong đó các giá trị cùng một lớp được hệ thống xử lý ra kết quả giống nhau. Mỗi lớp chỉ cần một giá trị đại diện, nhờ đó số test case giảm mà mỗi lớp vẫn được kiểm tra. Mỗi lớp không hợp lệ nên được kiểm tra riêng để lỗi này không che lỗi khác.
+    \item \textbf{Phân tích giá trị biên (\emph{Boundary Value Analysis} -- BVA):} Kỹ thuật này mở rộng phân vùng tương đương cho các lớp có thứ tự, như số, ngày hoặc độ dài chuỗi. Test case chọn các giá trị tại và sát ranh giới giữa các lớp, vì lỗi so sánh như nhầm giữa $<$ và $\leq$ thường xuất hiện ở đó.
 \end{itemize}
 
 Ba kỹ thuật bổ sung cho nhau: kiểm thử theo use case xác định các luồng cần kiểm tra, còn ECP và BVA chọn dữ liệu đầu vào cho từng bước trong luồng.
