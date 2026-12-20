@@ -344,8 +344,9 @@ Bảng~\ref{tab:chien-luoc-tong-hop-so-thich} trình bày các chiến lược t
     \centering
     \caption{Các chiến lược tổng hợp tiện ích nhóm}
     \small
-    \renewcommand{\arraystretch}{1.3}
-    \begin{tabularx}{\linewidth}
+    \renewcommand{\arraystretch}{1.2}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}
     {|P{3.8cm}|>{\raggedright\arraybackslash}X|
     >{\raggedright\arraybackslash}X|}
         \hline
@@ -355,34 +356,25 @@ Bảng~\ref{tab:chien-luoc-tong-hop-so-thich} trình bày các chiến lược t
         \hline
 
         Trung bình (\emph{Average}) &
-        Sử dụng giá trị tiện ích trung bình
-        của các thành viên &
-        Phản ánh mức độ đáp ứng chung nhưng có
-        thể không thể hiện được sự chênh lệch
-        giữa các thành viên. \\
+        Lấy trung bình tiện ích của các thành viên &
+        Phản ánh mức đáp ứng chung của cả nhóm. \\
         \hline
 
         Tiện ích thấp nhất (\emph{Least Misery}) &
-        Sử dụng giá trị tiện ích của thành viên
-        có mức đáp ứng thấp nhất &
-        Chú trọng lợi ích của thành viên ít
-        được đáp ứng nhất. \\
+        Lấy tiện ích thấp nhất trong nhóm &
+        Ưu tiên thành viên ít được đáp ứng nhất. \\
         \hline
 
         Tiện ích cao nhất (\emph{Most Pleasure}) &
-        Sử dụng giá trị tiện ích cao nhất
-        trong nhóm &
-        Ưu tiên phương án mang lại mức tiện ích
-        cao cho ít nhất một thành viên. \\
+        Lấy tiện ích cao nhất trong nhóm &
+        Ưu tiên phương án đem lại tiện ích cao cho ít nhất một người. \\
         \hline
 
         Tổng có trọng số (\emph{Weighted Sum}) &
-        Tổng hợp tiện ích dựa trên trọng số
-        của từng thành viên &
-        Cho phép điều chỉnh mức độ ảnh hưởng
-        của từng thành viên đến kết quả chung. \\
+        Cộng tiện ích theo trọng số từng thành viên &
+        Điều chỉnh được mức ảnh hưởng của mỗi người. \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:chien-luoc-tong-hop-so-thich}
 \end{table}
 \FloatBarrier
