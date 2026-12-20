@@ -1,0 +1,92 @@
+\section{Cấu trúc thư mục và hướng dẫn chạy dự án}
+\label{app:hien-thuc}
+
+Phụ lục này bổ sung cây thư mục và cách chạy Frontend, Backend cho Mục~\ref{sec:hien-thuc-frontend} và Mục~\ref{sec:hien-thuc-backend}.
+
+\subsection{Frontend}
+
+Hình~\ref{fig:hien-thuc-frontend-cau-truc-thu-muc} trình bày cây thư mục của ứng dụng web.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.48\linewidth}
+        \vspace{0pt}
+        \includegraphics[width=\linewidth]{Pictures/hien-thuc-frontend-cau-truc-thu-muc-1.png}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \vspace{0pt}
+        \includegraphics[width=\linewidth]{Pictures/hien-thuc-frontend-cau-truc-thu-muc-2.png}
+    \end{minipage}
+    \caption{Cấu trúc thư mục Frontend của HarmoTrek}
+    \label{fig:hien-thuc-frontend-cau-truc-thu-muc}
+\end{figure}
+
+Môi trường phát triển frontend cần Node.js từ phiên bản 22 và trình quản lý gói pnpm. Từ thư mục gốc của kho mã nguồn, cài đặt các gói phụ thuộc rồi tạo tệp cấu hình cục bộ từ tệp mẫu.
+
+\begin{lstlisting}[style=CStyle]
+cd workspace/frontend
+pnpm install
+cp .env.example .env.local
+\end{lstlisting}
+
+Trong \path{.env.local}, \path{NEXT_PUBLIC_API_URL} khai báo tiền tố của Gin API và \path{API_PROXY_TARGET} trỏ tới địa chỉ Nginx của môi trường đang chạy. Tệp mẫu đặt \path{NEXT_PUBLIC_API_MOCKING} thành \texttt{partial}. Ở chế độ này, các yêu cầu được chuyển tiếp vẫn cần Gin API hoạt động. Đặt giá trị thành \texttt{off} để tắt MSW khi cần gọi API trực tiếp.
+
+Sau khi cấu hình, chạy lệnh sau từ \path{workspace/frontend/}.
+
+\begin{lstlisting}[style=CStyle]
+pnpm dev
+\end{lstlisting}
+
+Truy cập \url{http://localhost:3000} khi máy chủ phát triển sử dụng cổng mặc định.
+
+\subsection{Backend}
+
+Hình~\ref{fig:hien-thuc-backend-cau-truc-thu-muc} trình bày các thư mục backend trong \path{workspace/} và cách phân tầng bên trong Gin API.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.48\linewidth}
+        \vspace{0pt}
+        \centering
+        \IfFileExists{Pictures/hien-thuc-backend-cau-truc-thu-muc-1.png}{%
+            \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{Pictures/hien-thuc-backend-cau-truc-thu-muc-1.png}%
+        }{%
+            \fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering Chèn ảnh các thư mục backend trong \path{workspace/}:}}%
+        }
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \vspace{0pt}
+        \centering
+        \IfFileExists{Pictures/hien-thuc-backend-cau-truc-thu-muc-2.png}{%
+            \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{Pictures/hien-thuc-backend-cau-truc-thu-muc-2.png}%
+        }{%
+            \fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering Chèn ảnh các package trong \path{internal/}:}}%
+        }
+    \end{minipage}
+    \caption{Cấu trúc thư mục Backend của HarmoTrek}
+    \label{fig:hien-thuc-backend-cau-truc-thu-muc}
+\end{figure}
+
+Môi trường phát triển dùng Docker Compose để chạy backend cùng các dịch vụ phụ thuộc. Từ thư mục gốc của kho mã nguồn, tạo tệp \path{.env} từ mẫu trong \path{workspace/}.
+
+\begin{lstlisting}[style=CStyle]
+cd workspace
+cp .env.example .env
+\end{lstlisting}
+
+Điền các giá trị cấu hình cho môi trường phát triển trong \path{.env}, gồm thông tin kết nối, khóa xác thực và thông tin truy cập nhà cung cấp mô hình. Các thiết lập mặc định của Gin API nằm trong \path{config/api/config.yaml}. Khi khởi động, Compose gắn tệp cấu hình vào container và truyền các giá trị từ \path{.env} qua biến môi trường. Bộ thiết lập \texttt{dev} khởi động Mailpit để nhận thư trong quá trình phát triển.
+
+Chạy các lệnh sau từ \path{workspace/} để khởi động hệ thống và xem trạng thái các dịch vụ.
+
+\begin{lstlisting}[style=CStyle]
+docker compose --profile dev up -d --build
+docker compose --profile dev ps
+\end{lstlisting}
+
+Dịch vụ \texttt{migrate} áp dụng các tệp SQL trước khi Gin API khởi động. Sau khi hệ thống sẵn sàng, có thể kiểm tra kết nối của Gin API với PostgreSQL qua địa chỉ sau.
+
+\begin{lstlisting}[style=CStyle]
+curl -fsS http://localhost/healthz
+\end{lstlisting}
+
+Trong môi trường \texttt{development}, Swagger UI có tại \url{http://localhost/swagger/index.html}. Các yêu cầu tới \path{/api/v1/} đi qua Nginx trước khi tới Gin API.

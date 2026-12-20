@@ -1,7 +1,7 @@
 \subsubsection{Hiện thực Backend}
 \label{sec:hien-thuc-backend}
 
-\subsubsubsection{Cấu trúc thư mục}
+\textit{\textbf{Cấu trúc thư mục}}
 
 Mã nguồn backend của HarmoTrek nằm trong \path{workspace/}. Gin API tiếp nhận yêu cầu từ ứng dụng khách, Rust worker chạy bộ giải lịch trình, còn bộ điều phối xử lý tương tác với mô hình ngôn ngữ. Tệp \path{compose.yaml} khai báo cách khởi động các tiến trình này cùng các dịch vụ phụ thuộc. Các thư mục được tổ chức theo vai trò sau.
 
@@ -23,57 +23,6 @@ Trong \path{server/}, mã nguồn Gin API được tổ chức theo các tầng 
     \item \textbf{Tài liệu API và kiểm thử:} \path{docs/} chứa đặc tả Swagger của Gin API. \path{internal/archtest/} kiểm tra quy tắc phụ thuộc giữa các package, còn \path{internal/e2e/} chứa các kiểm thử gửi yêu cầu HTTP qua ứng dụng.
 \end{itemize}
 
-Hình~\ref{fig:hien-thuc-backend-cau-truc-thu-muc} trình bày các thư mục backend trong \path{workspace/} và cách phân tầng bên trong Gin API.
-
-\begin{figure}[htbp]
-    \centering
-    \begin{minipage}[t]{0.48\linewidth}
-        \vspace{0pt}
-        \centering
-        \IfFileExists{Pictures/hien-thuc-backend-cau-truc-thu-muc-1.png}{%
-            \includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{Pictures/hien-thuc-backend-cau-truc-thu-muc-1.png}%
-        }{%
-            \fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering Chèn ảnh các thư mục backend trong \path{workspace/}:}}%
-        }
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.48\linewidth}
-        \vspace{0pt}
-        \centering
-        \IfFileExists{Pictures/hien-thuc-backend-cau-truc-thu-muc-2.png}{%
-            \includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{Pictures/hien-thuc-backend-cau-truc-thu-muc-2.png}%
-        }{%
-            \fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering Chèn ảnh các package trong \path{internal/}:}}%
-        }
-    \end{minipage}
-    \caption{Cấu trúc thư mục Backend của HarmoTrek}
-    \label{fig:hien-thuc-backend-cau-truc-thu-muc}
-\end{figure}
-\FloatBarrier
+Cây thư mục và cách chạy dự án được trình bày ở Phụ lục~\ref{app:hien-thuc}.
 
 Luồng tạo chuyến đi minh họa cách các tầng phối hợp. Khi nhận yêu cầu \texttt{POST} tới \path{/api/v1/trips}, middleware xác thực người dùng, sau đó controller đọc tên và mô tả chuyến đi để gọi \texttt{CreateTrip}. Use case kiểm tra dữ liệu và lấy mã phòng từ dịch vụ hội thoại. Bản hiện thực hiện tại khởi tạo dịch vụ qua \texttt{NewMatrixStub} để sinh mã phòng cục bộ. Repository ghi nhóm, hội thoại, chuyến đi và vai trò Trưởng nhóm của người tạo trong cùng một giao dịch PostgreSQL. Khi thao tác hoàn tất, controller trả về thông tin chuyến đi với mã HTTP \texttt{201 Created}.
-
-\subsubsubsection{Hướng dẫn chạy dự án}
-
-Môi trường phát triển dùng Docker Compose để chạy backend cùng các dịch vụ phụ thuộc. Từ thư mục gốc của kho mã nguồn, tạo tệp \path{.env} từ mẫu trong \path{workspace/}.
-
-\begin{lstlisting}[style=CStyle]
-cd workspace
-cp .env.example .env
-\end{lstlisting}
-
-Điền các giá trị cấu hình cho môi trường phát triển trong \path{.env}, gồm thông tin kết nối, khóa xác thực và thông tin truy cập nhà cung cấp mô hình. Các thiết lập mặc định của Gin API nằm trong \path{config/api/config.yaml}. Khi khởi động, Compose gắn tệp cấu hình vào container và truyền các giá trị từ \path{.env} qua biến môi trường. Bộ thiết lập \texttt{dev} khởi động Mailpit để nhận thư trong quá trình phát triển.
-
-Chạy các lệnh sau từ \path{workspace/} để khởi động hệ thống và xem trạng thái các dịch vụ.
-
-\begin{lstlisting}[style=CStyle]
-docker compose --profile dev up -d --build
-docker compose --profile dev ps
-\end{lstlisting}
-
-Dịch vụ \texttt{migrate} áp dụng các tệp SQL trước khi Gin API khởi động. Sau khi hệ thống sẵn sàng, có thể kiểm tra kết nối của Gin API với PostgreSQL qua địa chỉ sau.
-
-\begin{lstlisting}[style=CStyle]
-curl -fsS http://localhost/healthz
-\end{lstlisting}
-
-Trong môi trường \texttt{development}, Swagger UI có tại \url{http://localhost/swagger/index.html}. Các yêu cầu tới \path{/api/v1/} đi qua Nginx trước khi tới Gin API.

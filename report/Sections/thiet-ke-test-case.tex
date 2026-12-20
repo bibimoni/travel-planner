@@ -9,56 +9,5 @@ Nhóm thiết kế test case theo hướng kiểm thử hộp đen (black-box te
     \item \textbf{Phân tích giá trị biên (Boundary Value Analysis -- BVA):} Kỹ thuật này kiểm tra các giá trị nằm ngay tại và ngay dưới ngưỡng của ràng buộc. 
 \end{itemize}
 
-Bộ test case hiện gồm 8 test case cho tính năng \textit{Đăng ký tài khoản} (\hyperref[subsubsec:uc-01-0001]{UC-01-0001}), trong đó có 3 test case Use-case, 3 test case ECP và 2 test case BVA. Mỗi test case có mã dạng TC-xx-yyy, trong đó xx là số thứ tự tính năng và yyy là số thứ tự test case trong tính năng. Bảng~\ref{tab:test-case-summary} liệt kê tên, mục đích và kỹ thuật của từng test case, còn tiền điều kiện, các bước thực hiện và kết quả mong đợi nằm ở Phụ lục~\ref{app:test-case}.
+Bộ test case hiện gồm 8 test case cho tính năng \textit{Đăng ký tài khoản} (\hyperref[subsubsec:uc-01-0001]{UC-01-0001}), trong đó có 3 test case Use-case, 3 test case ECP và 2 test case BVA. Mỗi test case có mã dạng TC-xx-yyy, trong đó xx là số thứ tự tính năng và yyy là số thứ tự test case trong tính năng. Phụ lục~\ref{app:test-case} trình bày tên, mục đích, tiền điều kiện, các bước thực hiện, kết quả mong đợi và kỹ thuật của từng test case.
 
-{\small\renewcommand{\arraystretch}{1.25}
-\begin{xltabular}{\linewidth}{|P{2.3cm}|P{4.6cm}|>{\raggedright\arraybackslash}X|P{1.9cm}|}
-    \caption{Danh sách test case}
-    \label{tab:test-case-summary} \\
-    \hline
-    \textbf{Mã test case} & \textbf{Tên test case} & \textbf{Mô tả} & \textbf{Kỹ thuật} \\
-    \hline
-    \endfirsthead
-    \caption[]{Danh sách test case (tiếp theo)} \\
-    \hline
-    \textbf{Mã test case} & \textbf{Tên test case} & \textbf{Mô tả} & \textbf{Kỹ thuật} \\
-    \hline
-    \endhead
-    \multicolumn{4}{|l|}{\textbf{01 -- Đăng ký tài khoản}} \\
-    \hline
-    TC-01-001 & Đăng ký tài khoản với thông tin hợp lệ & Kiểm tra luồng đăng ký bằng email và thiết lập tài khoản. & Use-case \\
-    \hline
-    TC-01-002 & Đăng ký với email sai định dạng & Kiểm tra dữ liệu email không hợp lệ. & ECP \\
-    \hline
-    TC-01-003 & Đăng ký với email đã tồn tại & Kiểm tra email thuộc tài khoản đã có mật khẩu. & ECP \\
-    \hline
-    TC-01-004 & Mật khẩu không đáp ứng yêu cầu & Kiểm tra mật khẩu thiếu chữ hoa hoặc chữ số. & ECP \\
-    \hline
-    TC-01-005 & Mật khẩu dưới độ dài tối thiểu & Kiểm tra giá trị ngay dưới ngưỡng 8 ký tự. & BVA \\
-    \hline
-    TC-01-006 & Mật khẩu bằng độ dài tối thiểu & Kiểm tra giá trị tại ngưỡng 8 ký tự. & BVA \\
-    \hline
-    TC-01-007 & Xác minh bằng mã OTP đã hết hạn & Kiểm tra khả năng xử lý khi người dùng nhập mã OTP đã hết thời hạn hiệu lực. & Use-case \\
-    \hline
-    TC-01-008 & Xác minh bằng mã OTP đã được sử dụng & Kiểm tra mã OTP chỉ được sử dụng một lần để xác minh email. & Use-case \\
-    \hline
-    % [Lưu trữ] Tính năng 02 chưa có hiện thực backend nên chưa thiết kế test case; chi tiết ở Sections/luu-tru/phu-luc-test-case-02-chon-dia-diem.tex
-    % \multicolumn{4}{|l|}{\textbf{02 -- Chọn địa điểm cho chuyến đi}} \\
-    % \hline
-    % TC-02-001 & Chọn địa điểm cho chuyến đi & Kiểm tra thêm địa điểm vào yêu cầu cá nhân. & Use-case \\
-    % \hline
-    % TC-02-002 & Chọn địa điểm đã được chọn trước đó & Kiểm tra đổi mức của địa điểm đã chọn. & Use-case \\
-    % \hline
-    % TC-02-003 & Chọn địa điểm không còn tồn tại & Kiểm tra địa điểm bị đánh dấu ngừng hoạt động trước khi xác nhận. & ECP \\
-    % \hline
-    % TC-02-004 & Chọn địa điểm khi không thuộc chuyến đi & Kiểm tra quyền khi thành viên vừa bị loại khỏi chuyến đi. & Use-case \\
-    % \hline
-    % TC-02-005 & Bỏ địa điểm đã chọn & Kiểm tra bỏ địa điểm khỏi yêu cầu cá nhân. & Use-case \\
-    % \hline
-    % TC-02-006 & Bỏ địa điểm không có trong danh sách đã chọn & Kiểm tra địa điểm đã bị bỏ ở phiên khác. & ECP \\
-    % \hline
-    % TC-02-007 & Chọn địa điểm khi chuyến đi đã kết thúc & Kiểm tra giới hạn thao tác theo trạng thái chuyến đi. & Use-case \\
-    % \hline
-    % TC-02-008 & Kiểm tra danh sách địa điểm sau khi thay đổi & Kiểm tra tính nhất quán của yêu cầu cá nhân sau khi chọn, đổi mức và bỏ địa điểm. & Use-case \\
-    % \hline
-\end{xltabular}}

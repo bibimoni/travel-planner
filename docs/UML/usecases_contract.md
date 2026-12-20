@@ -76,7 +76,7 @@ Anything else in the generator must match the table exactly. Changing either val
 
 ## 7. Specification in the report
 
-- **One table per use case**, in Appendix A (`report/Sections/phu-luc-use-case.tex`). It uses the 12-row template in `.agents/skills/thesis-report-contract/SKILL.md` §7: Use Case ID, Use Case Name, Related User Stories, Description, Actor, Pre-Condition, Trigger, Basic Flow, Alternative Flow, Post-Condition, Exception Flow, Special Requirement.
+- **One table per use case**, in Appendix A (`report/Sections/phu-luc-use-case.tex`). It uses the 10-row template in `.agents/skills/thesis-report-contract/SKILL.md` §7: Use Case ID, Use Case Name, Description, Actor, Pre-Condition, Trigger, Basic Flow, Alternative Flow, Post-Condition, Exception Flow.
 - **Language:** Vietnamese, following that skill's writing rules.
-- **Related User Stories** cites existing US-xx. A use case with no source story is marked so in the inventory until the requirements tables are updated.
-- **Special Requirement** cites existing FR and NFR codes only.
+- **US and FR codes** are traced in `docs/UML/usecases_inventory.md`, not in the specification table. A use case with no source story is marked so there until the requirements tables are updated.
+- **Limits** (a file size, how long a link lasts) are written in the step that applies them. Security and performance requirements stay in the NFR table.
