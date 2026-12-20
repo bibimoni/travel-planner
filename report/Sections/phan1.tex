@@ -113,8 +113,7 @@ hình ngôn ngữ tự sinh lịch trình hoàn chỉnh và tự chịu trách n
   \label{tab:benchmark-lap-lich-llm}
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{%
-  \begin{tabularx}{1.12\linewidth}{|P{3.8cm}|>{\raggedright\arraybackslash}X|P{5cm}|}
+  \begin{tabularx}{\linewidth}{|P{3.8cm}|>{\raggedright\arraybackslash}X|P{5cm}|}
     \hline
     \textbf{Bộ đánh giá} & \textbf{Quy mô} & \textbf{Kết quả ghi nhận} \\
     \hline
@@ -126,8 +125,7 @@ hình ngôn ngữ tự sinh lịch trình hoàn chỉnh và tự chịu trách n
     1.000 yêu cầu kiểm thử trên dữ liệu du lịch thực (RealTravel) &
     GPT-4o tự sinh lịch trình chỉ đạt 0,4\% kế hoạch hợp lệ; khi LLM được ghép với bộ giải, tỷ lệ hợp lệ đạt 96,6\%. \\
     \hline
-  \end{tabularx}%
-  }
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -231,9 +229,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
 \small
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.2}
-\setlength{\LTleft}{-10mm} % bảng lấn đều 10mm sang mỗi bên lề
-\setlength{\LTright}{-10mm plus 1fil}
-\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{0.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\begin{xltabular}{\linewidth}{|P{0.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
   \caption{Các mục tiêu cụ thể, sản phẩm bàn giao và tiêu chí đánh giá}
   \label{tab:muc-tieu-cu-the} \\
   \hline

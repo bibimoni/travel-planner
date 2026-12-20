@@ -184,6 +184,10 @@
 %space remove between caption, figure, and text
 %\captionsetup[table]{labelfont={small,bf},textfont={small,it},aboveskip=3pt,belowskip=6pt}
 \captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=-1pt,aboveskip=7pt}
+% bảng nằm trong table đã giãn dòng đơn, các bảng ngắt trang dưới đây giãn theo cho đồng bộ
+\AddToHook{env/longtable/begin}{\setstretch{1}}
+\AddToHook{env/xltabular/begin}{\setstretch{1}}
+\AddToHook{env/longtblr/begin}{\setstretch{1}}
 %space remove between caption, table, and text
 
 %\floatplacement{figure}{H}%forced here float placement automatically for figures

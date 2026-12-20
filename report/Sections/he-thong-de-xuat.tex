@@ -29,8 +29,7 @@ Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình tr�
   \renewcommand{\arraystretch}{1.2}
   \caption{Các quy tắc nghiệp vụ chính}
   \label{tab:quy-tac-nghiep-vu}
-  \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
-  \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Phạm vi} & \textbf{Quy tắc} \\
     \hline
@@ -44,7 +43,7 @@ Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình tr�
     \hline
     Chi tiêu nhóm & Tổng các phần chia bằng đúng số tiền của khoản chi và tổng số dư ròng của nhóm bằng không. Quỹ nhóm do một Phó nhóm giữ. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 
 \subsubsection{Chính sách, pháp lý và đạo đức}
@@ -181,8 +180,7 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
   \renewcommand{\arraystretch}{1.1}
   \caption{Tóm tắt các nhóm yêu cầu chức năng}
   \label{tab:fr-tom-tat}
-  \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
-  \begin{tabularx}{\dimexpr\linewidth+20mm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|P{2.7cm}|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|P{2.7cm}|}
     \hline
     \textbf{Nhóm} & \textbf{Nội dung chính} & \textbf{Mã} \\
     \hline
@@ -198,7 +196,7 @@ Yêu cầu chức năng được chia theo nhóm người dùng và nghiệp v�
     \hline
     Quản trị viên hệ thống & Theo dõi lỗi, log và số đo, cấp và thu hồi vai trò quản trị, khóa và mở khóa tài khoản. & FR-86--FR-88 \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -213,10 +211,8 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
 \LTchunksize=100\relax
-\setlength{\LTleft}{-10mm}% nới đều mỗi bên 10mm
-\setlength{\LTright}{-10mm plus 1fil}
-\newcommand{\nfrGroupRule}{\noalign{\moveleft10mm\vbox{\hrule width\dimexpr\linewidth+20mm\relax height\arrayrulewidth}\nobreak}}
-\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{1.55cm}|>{\raggedright\arraybackslash}X|P{2.3cm}|P{1.65cm}|}
+\newcommand{\nfrGroupRule}{\noalign{\hrule width\linewidth height\arrayrulewidth\nobreak}}
+\begin{xltabular}{\linewidth}{|P{1.55cm}|>{\raggedright\arraybackslash}X|P{2.3cm}|P{1.65cm}|}
   \caption{Yêu cầu phi chức năng và mức ưu tiên}
   \label{tab:yeu-cau-phi-chuc-nang} \\
   \hline
@@ -230,7 +226,7 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
   \endhead
   \hline
   \endfoot
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính bí mật (Confidentiality)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính bí mật (Confidentiality)}} \\*
   \nfrGroupRule
   NFR-01 & Dữ liệu chuyến đi và thông tin cá nhân phải được mã hóa khi truyền giữa ứng dụng và máy chủ. & Cao & Cao \\
   \hline
@@ -244,7 +240,7 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
   \hline
   NFR-06 & Chỉ tài khoản System Admin được truy cập bảng giám sát, thay đổi quyền quản trị và khóa hoặc mở khóa tài khoản. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính toàn vẹn (Integrity)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Bảo mật (Security) -- Tính toàn vẹn (Integrity)}} \\*
   \nfrGroupRule
   NFR-07 & Phó nhóm chỉ có quyền điều phối trong chuyến đi được phân công và không loại được Trưởng nhóm hay Phó nhóm khác. & Cao & Cao \\
   \hline
@@ -260,11 +256,11 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
   \hline
   NFR-13 & Chỉ tài khoản Business Admin được dùng chức năng quản trị dữ liệu địa điểm và kiểm duyệt chuyến đi tham khảo. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Hiệu năng (Performance efficiency) -- Hành vi thời gian (Time behaviour)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Hiệu năng (Performance efficiency) -- Hành vi thời gian (Time behaviour)}} \\*
   \nfrGroupRule
   NFR-14 & Trung vị (p50) thời gian từ lúc người dùng thao tác đến lúc giao diện báo đã nhận không quá 1 giây. & Trung bình & Trung bình \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính tự mô tả (Self-descriptiveness)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính tự mô tả (Self-descriptiveness)}} \\*
   \nfrGroupRule
   NFR-15 & Với yêu cầu xử lý lâu hơn 10 giây, giao diện cho biết đang xử lý đến giai đoạn nào cho đến khi xử lý kết thúc. & Trung bình & Trung bình \\
   \hline
@@ -272,21 +268,21 @@ theo đặc tính chất lượng và đặc tính con của ISO/IEC 25010:2023~
   \hline
   NFR-17 & Giao diện phải ghi rõ địa điểm chưa xác minh và trường không có dữ liệu. & Cao & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Khả năng vận hành (Operability)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Khả năng vận hành (Operability)}} \\*
   \nfrGroupRule
   NFR-18 & Người dùng có thể hủy yêu cầu đang xử lý. Yêu cầu đã hủy phải dừng và không được công bố kết quả. & Trung bình & Trung bình \\
   \hline
   NFR-19 & Trên màn hình nhỏ, các nút và vùng chạm phải đủ lớn và bố trí cách nhau để người dùng chạm đúng mà không cần phóng to giao diện. & Trung bình & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính bao trùm (Inclusivity)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Khả năng tương tác (Interaction capability) -- Tính bao trùm (Inclusivity)}} \\*
   \nfrGroupRule
   NFR-20 & Mọi trạng thái quan trọng phải có nhãn chữ hoặc biểu tượng để nhận biết. & Cao & Thấp \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Tính linh hoạt (Flexibility) -- Khả năng thích ứng (Adaptability)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Tính linh hoạt (Flexibility) -- Khả năng thích ứng (Adaptability)}} \\*
   \nfrGroupRule
   NFR-21 & Ứng dụng web phải hiển thị đầy đủ nội dung và cho phép thao tác trên trình duyệt điện thoại. & Trung bình & Cao \\
   \hline
-  \multicolumn{4}{|P{\dimexpr\linewidth+20mm-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Phù hợp chức năng (Functional suitability) -- Tính đúng đắn chức năng (Functional correctness)}} \\*
+  \multicolumn{4}{|P{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\textbf{Phù hợp chức năng (Functional suitability) -- Tính đúng đắn chức năng (Functional correctness)}} \\*
   \nfrGroupRule
   NFR-22 & Tổng các phần chia phải bằng số tiền khoản chi đến từng đồng. Tổng số dư ròng của nhóm phải bằng không và mỗi khoản góp quỹ chỉ được tính một lần. Khoản chi của chuyến đi đã lưu trữ phải ở chế độ chỉ đọc. & Cao & Cao \\
   \hline
