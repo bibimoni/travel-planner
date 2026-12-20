@@ -4,9 +4,11 @@
 \subsection{Kết quả đạt được}
 \textit{\textbf{Các vấn đề đã giải quyết}}
 
+Mục~\ref{subsec:van-de-dat-ra} đặt ra ba vấn đề. Phần dưới đây nêu cách HarmoTrek giải quyết từng vấn đề và phần còn lại.
+
 \begin{itemize}
-    \item \textbf{Bảo đảm lịch trình đi được trên thực tế:} Lịch trình lập thủ công dễ rơi vào giờ địa điểm đóng cửa, thiếu thời gian di chuyển hoặc vượt ngân sách. HarmoTrek giao việc xếp lịch cho bộ giải viết bằng Rust. Bộ giải kiểm tra các điều kiện này trên từng phương án và chỉ trả về những phương án thỏa toàn bộ. Dữ liệu thí điểm hiện dùng giờ mở cửa, phí và sức chứa tổng hợp, nên tính khả thi ngoài thực tế còn phải được kiểm chứng bằng dữ liệu thật.
-    \item \textbf{Không để mô hình ngôn ngữ tự lập lịch:} Mô hình ngôn ngữ có thể viết ra một lịch trình nghe hợp lý nhưng vi phạm giờ mở cửa hoặc ngân sách. Vì vậy, trong HarmoTrek, mô hình chỉ đọc hiểu yêu cầu của người dùng và gọi công cụ. Backend lấy dữ liệu chuyến đi để tạo đầu vào cho bộ giải, còn bộ giải chọn địa điểm và xếp thời gian.
+    \item \textbf{Lịch trình lập thủ công không bảo đảm đi được trên thực tế:} Người lập kế hoạch phải tự đối chiếu giờ mở cửa, thời gian di chuyển, quỹ thời gian trong ngày, ngân sách và các điểm bắt buộc, nên dễ bỏ sót. HarmoTrek xem các điều kiện này là ràng buộc cứng và để bộ giải kiểm tra trên từng phương án, chỉ trả về phương án thỏa toàn bộ. Dữ liệu thí điểm còn dùng giờ mở cửa, phí và sức chứa tổng hợp, nên tính khả thi ngoài thực tế cần được kiểm chứng bằng dữ liệu thật.
+    \item \textbf{Người dùng tin mô hình ngôn ngữ lớn hơn mức mô hình đáp ứng được:} Nhiều người đã giao việc tạo lịch trình cho AI, trong khi các bộ đánh giá cho thấy mô hình ngôn ngữ lớn tự sinh lịch trình có tỷ lệ hợp lệ rất thấp. HarmoTrek giới hạn AI Agent ở việc hiểu yêu cầu và gọi công cụ, còn lịch trình do bộ giải tạo ra. Bộ kiểm tra độc lập dùng để xác nhận lại kết quả chưa được hiện thực.
     \item \textbf{Ràng buộc và sở thích khác nhau trong nhóm:} Bộ giải nhận thông tin của từng thành viên, đưa công bằng theo thành viên và theo ngày vào hàm mục tiêu, đồng thời kiểm soát độ khác biệt giữa các phương án. Ứng dụng đã gợi ý và giữ được phương án ở mức cơ bản, còn bình chọn và chốt lịch chưa hoàn thiện.
 \end{itemize}
 
