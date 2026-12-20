@@ -16,6 +16,14 @@
           "maxTokens": 32768
         },
         {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "input": ["text"],
+          "reasoning": false,
+          "contextWindow": 262144,
+          "maxTokens": 32768
+        },
+        {
           "id": "gemini-3.1-flash-lite",
           "name": "Gemini 3.1 Flash Lite",
           "input": ["text"],
