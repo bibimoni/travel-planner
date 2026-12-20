@@ -27,11 +27,8 @@ Các nền tảng du lịch trực tuyến có thể được nhóm theo đối 
 
 Một nền tảng có thể kết hợp nhiều cách tạo doanh thu.
 
-\subsubsection{Du lịch nhóm và du lịch thông minh}
+\subsubsection{Du lịch nhóm}
 \label{sec:du-lich-nhom}
-\label{sec:du-lich-thong-minh}
-
-\paragraph*{Du lịch nhóm và đặc điểm lập lịch trình}
 
 Du lịch nhóm là hình thức nhiều người cùng tham gia một chuyến đi và phối hợp các hoạt động du lịch. Dù chia sẻ lịch trình chung, thành viên có thể khác nhau về sở thích, ngân sách, thời gian và khả năng di chuyển. Với nhóm tự tổ chức, việc lựa chọn địa điểm, dịch vụ và lịch trình do các thành viên chủ động thực hiện thay vì dùng toàn bộ chương trình có sẵn của doanh nghiệp lữ hành.
 
@@ -43,7 +40,8 @@ Kế hoạch nhóm cần kết hợp điều kiện cá nhân với thời gian,
     giữa các thành viên}
     \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}
     {|P{2.8cm}|>{\raggedright\arraybackslash}X|
     >{\raggedright\arraybackslash}X|}
         \hline
@@ -71,7 +69,7 @@ Kế hoạch nhóm cần kết hợp điều kiện cá nhân với thời gian,
         Có thể phân công cá nhân hoặc bộ phận
         phụ trách tổ chức \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:phan-khuc-nhom-du-lich}
 \end{table}
 \FloatBarrier
@@ -84,7 +82,8 @@ Bảng~\ref{tab:lap-lich-ca-nhan-va-nhom} so sánh lập lịch trình cá nhân
     và lập lịch trình nhóm}
     \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}
     {|P{3cm}|>{\raggedright\arraybackslash}X|
     >{\raggedright\arraybackslash}X|}
         \hline
@@ -125,12 +124,13 @@ Bảng~\ref{tab:lap-lich-ca-nhan-va-nhom} so sánh lập lịch trình cá nhân
         Xem xét ảnh hưởng đối với các thành viên
         có liên quan \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:lap-lich-ca-nhan-va-nhom}
 \end{table}
 \FloatBarrier
 
-\paragraph*{Du lịch thông minh}
+\subsubsection{Du lịch thông minh}
+\label{sec:du-lich-thong-minh}
 
 Du lịch thông minh (\emph{Smart Tourism}) ứng dụng công nghệ thông tin, dữ liệu và thiết bị kết nối để hỗ trợ trải nghiệm, quản lý và cung cấp dịch vụ du lịch. Ba thành phần chính gồm điểm đến thông minh (\emph{Smart Destination}), trải nghiệm thông minh (\emph{Smart Experience}) và hệ sinh thái kinh doanh thông minh (\emph{Smart Business Ecosystem})~\cite{smart-tourism}. Các thành phần này lần lượt nhấn mạnh hạ tầng số tại điểm đến, tương tác và cá nhân hóa theo ngữ cảnh, cùng sự kết nối và chia sẻ dữ liệu giữa các bên cung cấp dịch vụ.
 
@@ -157,7 +157,8 @@ Bảng~\ref{tab:nam-giai-doan-hanh-trinh} mô tả hành trình du lịch qua n�
     trong du lịch}
     \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}
     {|P{3cm}|>{\raggedright\arraybackslash}X|
     >{\raggedright\arraybackslash}X|}
         \hline
@@ -201,16 +202,12 @@ Bảng~\ref{tab:nam-giai-doan-hanh-trinh} mô tả hành trình du lịch qua n�
         Mạng xã hội, nền tảng đánh giá,
         công cụ lưu trữ hình ảnh \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:nam-giai-doan-hanh-trinh}
 \end{table}
 \FloatBarrier
 
-Các giai đoạn không nhất thiết diễn ra theo trình tự cố định. Khách du lịch có thể quay lại tìm kiếm thông tin hoặc lập kế hoạch khi nhu cầu, điều kiện thực tế hay thông tin dịch vụ thay đổi.
-
-\subsubsection*{Hành trình khách hàng trong du lịch nhóm}
-
-Trong du lịch nhóm, một người thay đổi thời gian, chi phí hoặc hoạt động có thể ảnh hưởng đến kế hoạch chung, nên phân tích hành trình cần xét cả trải nghiệm cá nhân và sự phối hợp trong nhóm.
+Các giai đoạn không nhất thiết diễn ra theo trình tự cố định. Khách du lịch có thể quay lại tìm kiếm thông tin hoặc lập kế hoạch khi nhu cầu, điều kiện thực tế hay thông tin dịch vụ thay đổi. Trong du lịch nhóm, một người thay đổi thời gian, chi phí hoặc hoạt động có thể ảnh hưởng đến kế hoạch chung, nên phân tích hành trình cần xét cả trải nghiệm cá nhân và sự phối hợp trong nhóm.
 
 \subsubsection{Bản đồ hành trình khách hàng}
 \label{sec:ban-do-hanh-trinh-nhom}
@@ -222,7 +219,8 @@ Bảng~\ref{tab:hanh-trinh-trai-nghiem} minh họa tám bước tổ chức chuy
     \caption{Bản đồ hành trình khách hàng trong du lịch nhóm}
     \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\linewidth}
+    \makebox[\linewidth][c]{% nới đều mỗi bên 10mm
+    \begin{tabularx}{\dimexpr\linewidth+20mm\relax}
     {|P{2.5cm}|>{\raggedright\arraybackslash}X|
     >{\raggedright\arraybackslash}X|
     >{\raggedright\arraybackslash}X|}
@@ -282,7 +280,7 @@ Bảng~\ref{tab:hanh-trinh-trai-nghiem} minh họa tám bước tổ chức chuy
         Lưu giữ thông tin và trải nghiệm &
         Khó tổng hợp chi phí và phản hồi \\
         \hline
-    \end{tabularx}
+    \end{tabularx}}
     \label{tab:hanh-trinh-trai-nghiem}
 \end{table}
 \FloatBarrier
@@ -290,9 +288,9 @@ Bảng~\ref{tab:hanh-trinh-trai-nghiem} minh họa tám bước tổ chức chuy
 \subsubsection{Chân dung khách hàng và nhu cầu}
 \label{subsec:persona-va-jtbd}
 
-Chân dung khách hàng (\emph{Persona}) đại diện cho nhóm khách hàng có đặc điểm, hành vi và mục tiêu tương đồng. Khung \emph{Jobs-to-be-Done} (JTBD) tiếp cận nhu cầu qua công việc hoặc mục tiêu mà khách hàng muốn hoàn thành. Hai cách nhìn này hỗ trợ mô tả đối tượng sử dụng và lý do họ cần một dịch vụ.
+Chân dung khách hàng (\emph{Persona}) là hình mẫu đại diện cho một nhóm khách hàng có đặc điểm, hành vi và mục tiêu giống nhau. Khung \emph{Jobs-to-be-Done} (JTBD) xem xét nhu cầu theo công việc mà khách hàng muốn hoàn thành. Persona cho biết ai sử dụng dịch vụ, còn JTBD giải thích vì sao họ cần dịch vụ đó.
 
-Trong chuyến đi nhóm, có thể xem xét nhu cầu thu thập thông tin và tổng hợp yêu cầu của người lập kế hoạch; nhu cầu cung cấp sở thích và góp ý của thành viên; cùng nhu cầu dự kiến ngân sách, theo dõi chi tiêu của người phụ trách chi phí. Các nhu cầu này được chia theo hoạt động, nhóm chưa khảo sát người dùng để lập persona. Một người cũng có thể đảm nhiệm nhiều hoạt động trong cùng chuyến đi.
+Trong một chuyến đi nhóm, mỗi vai trò có nhu cầu riêng. Người lập kế hoạch cần thu thập thông tin và tổng hợp yêu cầu. Thành viên cần nêu sở thích và góp ý. Người phụ trách chi phí cần dự tính ngân sách và theo dõi các khoản chi. Một người có thể đảm nhận nhiều vai trò trong cùng chuyến đi.
 
 \subsubsection{Cơ sở tâm lý học của trải nghiệm khách hàng}
 \label{sec:tam-ly-hoc-trai-nghiem}
@@ -311,23 +309,23 @@ Trải nghiệm khách hàng liên quan đến nhận thức, kỳ vọng và qu
 \subsubsection{Hệ thống gợi ý}
 \label{sec:he-thong-goi-y}
 
-Hệ thống gợi ý (\emph{Recommender System}) hỗ trợ lựa chọn đối tượng phù hợp với sở thích và nhu cầu của người dùng. Hệ thống khai thác đặc trưng người dùng, đối tượng và dữ liệu tương tác để tạo danh sách xếp hạng theo mức phù hợp~\cite{recommender-systems-handbook}. Trong du lịch, đối tượng được gợi ý có thể là điểm đến, địa điểm tham quan, cơ sở lưu trú hoặc dịch vụ; danh sách này chưa xác định thứ tự và thời gian thực hiện các hoạt động.
+Hệ thống gợi ý (\emph{Recommender System}) giúp người dùng chọn ra những gì hợp với sở thích và nhu cầu của mình. Hệ thống dựa vào thông tin về người dùng, về thứ được gợi ý và lịch sử tương tác để xếp hạng các lựa chọn~\cite{recommender-systems-handbook}. Trong du lịch, thứ được gợi ý có thể là điểm đến, địa điểm tham quan, nơi lưu trú hoặc dịch vụ. Kết quả mới là một danh sách, chưa cho biết đi đâu trước và vào lúc nào.
 
 \paragraph{Lọc dựa trên nội dung}
 
-Lọc dựa trên nội dung (\emph{Content-based Filtering}) so sánh đặc trưng đối tượng với hồ sơ sở thích người dùng. Các đối tượng tương đồng hơn được ưu tiên mà không phụ thuộc trực tiếp vào tương tác của người dùng khác. Chất lượng gợi ý vì vậy phụ thuộc vào cách biểu diễn đặc trưng và độ đầy đủ của hồ sơ.
+Lọc dựa trên nội dung (\emph{Content-based Filtering}) gợi ý những địa điểm khớp với sở thích trong hồ sơ người dùng. Chẳng hạn, người thích lịch sử được gợi ý bảo tàng và di tích. Cách này không cần dữ liệu của người khác, nhưng chỉ tốt khi địa điểm được mô tả rõ và hồ sơ đủ thông tin.
 
 \paragraph{Lọc cộng tác}
 
-Lọc cộng tác (\emph{Collaborative Filtering}) dùng dữ liệu đánh giá, lượt xem hoặc lượt lưu của nhiều người để dự đoán mức quan tâm. Hướng dựa trên người dùng (\emph{User-based Collaborative Filtering}) khai thác những người có tương tác tương đồng; hướng dựa trên đối tượng (\emph{Item-based Collaborative Filtering}) khai thác quan hệ giữa các đối tượng từ dữ liệu tương tác. Dữ liệu thưa gây khó khăn khi ước lượng các quan hệ này, còn bài toán khởi đầu lạnh (\emph{Cold-start Problem}) xảy ra khi người dùng hoặc đối tượng mới chưa có đủ lịch sử.
+Lọc cộng tác (\emph{Collaborative Filtering}) dựa vào đánh giá, lượt xem và lượt lưu của nhiều người để đoán mức quan tâm. Hướng dựa trên người dùng (\emph{User-based Collaborative Filtering}) tìm những người có lựa chọn giống nhau. Hướng dựa trên đối tượng (\emph{Item-based Collaborative Filtering}) tìm những địa điểm thường được cùng một nhóm người quan tâm. Cách này kém chính xác khi có ít dữ liệu, nhất là với người dùng mới hoặc địa điểm mới, gọi là vấn đề khởi đầu lạnh (\emph{Cold-start Problem}).
 
 \paragraph{Gợi ý kết hợp}
 
-Gợi ý kết hợp (\emph{Hybrid Recommendation}) phối hợp nhiều phương pháp hoặc nguồn thông tin. Việc kết hợp có thể thông qua tổng hợp điểm, chọn phương pháp theo điều kiện dữ liệu hoặc dùng kết quả của phương pháp này làm đầu vào cho phương pháp khác.
+Gợi ý kết hợp (\emph{Hybrid Recommendation}) dùng nhiều phương pháp để bù nhược điểm cho nhau. Có thể cộng điểm của các phương pháp, chọn phương pháp theo lượng dữ liệu đang có, hoặc lấy kết quả của phương pháp này làm đầu vào cho phương pháp khác.
 
 \paragraph{Gợi ý dựa trên ngữ cảnh}
 
-Gợi ý dựa trên ngữ cảnh (\emph{Context-aware Recommendation}) bổ sung điều kiện tại thời điểm phát sinh nhu cầu vào quan hệ người dùng--đối tượng. Trong du lịch, các điều kiện có thể gồm vị trí, thời gian, thời tiết và quỹ thời gian khả dụng. Mức phù hợp của cùng một địa điểm vì vậy có thể thay đổi theo hoàn cảnh chuyến đi~\cite{context-aware-recommender-systems}.
+Gợi ý dựa trên ngữ cảnh (\emph{Context-aware Recommendation}) xét thêm hoàn cảnh lúc người dùng cần gợi ý, như vị trí, thời gian, thời tiết và thời gian còn rảnh. Chẳng hạn, công viên hợp với ngày nắng hơn ngày mưa~\cite{context-aware-recommender-systems}.
 
 \subsubsection{Cá nhân hóa và tổng hợp sở thích nhóm}
 \label{sec:tong-hop-so-thich-nhom}
