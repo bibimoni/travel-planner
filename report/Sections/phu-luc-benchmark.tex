@@ -55,7 +55,7 @@ Phụ lục~\ref{sec:backend-tai-nguoi-dung}.
 \caption{Kết quả tổng thể kịch bản đọc trên bốn hạn mức tài nguyên, hai worker}
 \label{tab:backend-read}
 \small
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi (\%) & p50 (ms) & p95 (ms) & p99 (ms) \\
 \midrule
@@ -64,7 +64,7 @@ Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi 
 6 vCPU/6 GiB & 96\,076 & 3\,202,44 & 0,00 & 1,23 & 3,41 & 5,56 \\
 8 vCPU/8 GiB & 103\,131 & 3\,437,55 & 0,00 & 1,21 & 2,87 & 4,92 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 \begin{table}[!htb]
@@ -72,7 +72,7 @@ Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi 
 \caption{Kết quả tổng thể kịch bản gợi ý phương án trên bốn hạn mức tài nguyên, hai worker}
 \label{tab:backend-suggest}
 \small
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi (\%) & p50 (s) & p95 (s) & p99 (s) \\
 \midrule
@@ -81,7 +81,7 @@ Hạn mức & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & Lỗi 
 6 vCPU/6 GiB & 16 & 0,17 & 0,00 & 11,529 & 11,566 & 11,577 \\
 8 vCPU/8 GiB & 16 & 0,17 & 0,00 & 11,530 & 11,563 & 11,572 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 \begin{figure}[!htb]
@@ -175,7 +175,7 @@ gọi Redis.
 \label{tab:backend-dich-vu}
 \small
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lllrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrr@{}}
 \toprule
 Hạn mức & Thành phần & Phạm vi & Số mẫu & Đơn vị & p50 & p95 & p99 \\
 \midrule
@@ -203,7 +203,7 @@ Hạn mức & Thành phần & Phạm vi & Số mẫu & Đơn vị & p50 & p95 & 
 8 vCPU/8 GiB & postgres & Nội bộ & 1\,324 & ms & 0,542 & 1,459 & 4,306 \\
 8 vCPU/8 GiB & redis & Nội bộ & 16 & ms & 0,571 & 3,800 & 4,760 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 
 \noindent\emph{Ghi chú: độ trễ phản hồi trong bảng chủ yếu gồm phần chờ bộ giải; riêng luồng
 trợ lý còn có phần chờ và phát văn bản của LLM. Đây là độ trễ bao hàm của từng yêu cầu,
@@ -353,7 +353,7 @@ khoảng 1,97 và 1,96 lần. Tất cả yêu cầu trong ba phép đo đều th
 \label{tab:backend-workers}
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}rrrrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrrr@{}}
 \toprule
 Replica & mCPU/replica & MiB/replica & Yêu cầu & \shortstack{Thông lượng\\(yêu cầu/s)} & p50 (s) & p95 (s) & p99 (s) \\
 \midrule
@@ -361,7 +361,7 @@ Replica & mCPU/replica & MiB/replica & Yêu cầu & \shortstack{Thông lượng\
 2 & 400 & 768 & 16 & 0,172 & 11,545 & 11,982 & 12,103 \\
 4 & 200 & 384 & 32 & 0,338 & 11,739 & 12,943 & 12,944 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 \begin{figure}[!htb]
@@ -455,8 +455,7 @@ trong cấu hình đã chọn.
 \label{tab:backend-load-read}
 \small
 \setlength{\tabcolsep}{2.5pt}
-\makebox[\linewidth][c]{% nới đều mỗi bên 10mm
-\begin{tabularx}{\dimexpr\linewidth+20mm\relax}{@{}>{\raggedright\arraybackslash}Xrrrrrrr@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xrrrrrrr@{}}
 \toprule
 \shortstack{Người dùng quy đổi\\(tần suất đọc)} & \shortstack{Mục tiêu / đạt\\(yêu cầu/s)} & Gửi & HTTP 200 & Lỗi & p50 (ms) & p95 (ms) & p99 (ms) \\
 \midrule
@@ -464,7 +463,7 @@ trong cấu hình đã chọn.
 1\,000 / 1 lần/s & 1\,000 / 998,10 & 59\,888 & 59\,888 & 0 & 0,81 & 75,21 & 162,48 \\
 10\,000 / 1 lần/60\,s & 167 / 164,22 & 9\,859 & 9\,858 & 1 & 1,41 & 136,34 & 1\,210,72 \\
 \bottomrule
-\end{tabularx}}
+\end{tabularx}
 
 \noindent\emph{Ghi chú: Lỗi là yêu cầu không nhận được phản hồi HTTP do lỗi kết nối.}
 \end{table}
@@ -480,7 +479,7 @@ lại nhận HTTP 503 (kết quả của quá tải queue).
 \label{tab:backend-load-suggest}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}rrrrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrrr@{}}
 \toprule
 Đồng thời & Gửi & HTTP 200 & HTTP 503 & Lỗi kết nối & p50 (s) & p95 (s) & \shortstack{p95 thành công\\(s)} \\
 \midrule
@@ -489,7 +488,7 @@ lại nhận HTTP 503 (kết quả của quá tải queue).
 24 & 24 & 8 & 16 & 0 & 60,349 & 60,530 & 42,579 \\
 32 & 32 & 10 & 22 & 0 & 60,463 & 60,478 & 53,247 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 
 \noindent\emph{Ghi chú: p50 và p95 tính trên toàn bộ yêu cầu, gồm HTTP 503 và lỗi kết nối;
 cột cuối chỉ tính các yêu cầu nhận HTTP 200.}
@@ -519,7 +518,7 @@ trường này chứa một phần của câu trả lời được ghép dần t
 \label{tab:backend-assistant-sse}
 \small
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}llrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
 \toprule
 Giai đoạn & Chỉ số & Đơn vị & p50 & p95 \\
 \midrule
@@ -538,7 +537,7 @@ Trả lời & Khoảng lặng văn bản lớn nhất & ms & 150,91 & 563,24 \\
 Trả lời & Tốc độ phát văn bản theo từ & từ/s & 198,36 & 223,53 \\
 Trả lời & Tốc độ toàn giai đoạn trả lời & từ/s & 23,51 & 29,61 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 Cả 20 yêu cầu HTTP đều trả về mã 200; cả 10 giai đoạn trả lời đều có kết quả
@@ -593,7 +592,7 @@ instance; hai panel dùng thang đo khác nhau để đọc được cả nhóm 
 \label{tab:solver-ket-qua}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
 \toprule
 Phương pháp & $n$ & Số mẫu & p50 (ms) & p95 (ms) & Khả thi & Hoàn tất & $\overline{L_1}$ & $\overline{L_2}$ \\
 \midrule
@@ -616,7 +615,7 @@ exact & 6 & 20 & 0,078 & 0,108 & 20/20 & 20/20 & 1,510 & 149,503 \\
 exact & 8 & 20 & 1,518 & 2,148 & 20/20 & 20/20 & 1,832 & 150,455 \\
 exact & 10 & 20 & 92,682 & 102,619 & 20/20 & 20/20 & 1,970 & 178,308 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 
 \noindent\emph{Ghi chú: $L_1$ là điểm tiện ích--công bằng cần cực đại hóa, định nghĩa tại
 \eqref{eq:l1}; $L_2$ là tổng chi phí cộng tổng phút di chuyển, cần cực tiểu hóa khi phá hoà,

@@ -1,3 +1,5 @@
+% bảng use case ngắt trang không có tiêu đề, nên trả lại số bảng sau mỗi bảng; \theHtable giữ liên kết PDF không trùng
+\newcommand{\ucLongTable}{\small\renewcommand{\arraystretch}{1.2}\renewcommand{\theHtable}{uc.\thesubsubsection}}
 \section{Đặc tả use case}
 \label{app:use-case}
 \label{subsec:use-case}
@@ -45,8 +47,8 @@ Hình~\ref{fig:usecase-uc-tong-hinh-1} và Hình~\ref{fig:usecase-uc-tong-hinh-2
 
 Khách tạo tài khoản bằng email. Khách xác minh email trước, sau đó mới đặt mật khẩu. Khách phải đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư thì mới đăng ký được.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0001 \\
     \hline
@@ -68,7 +70,7 @@ Khách tạo tài khoản bằng email. Khách xác minh email trước, sau đ�
     \hline
     \textbf{Exception Flow} & Tại bước 3: email sai định dạng hoặc chưa đánh dấu đồng ý, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 3: email đã thuộc một tài khoản có mật khẩu, hệ thống báo ngay ``Email đã được sử dụng'' kèm lựa chọn đăng nhập (UC-01-0002) hoặc quên mật khẩu (UC-01-0004), không gửi mã; use case quay lại bước 3. \newline Tại bước 3: Khách đăng ký quá nhiều lần trong thời gian ngắn, hệ thống báo ``Bạn thử lại sau vài phút'' và không gửi mã; use case quay lại bước 3. \newline Tại bước 6: mã không đúng, hệ thống báo mã không đúng và giữ Khách ở trang nhập mã; use case quay lại bước 5. \newline Tại bước 6: mã đã hết hạn hoặc đã nhập sai quá số lần cho phép, hệ thống hủy mã, báo Khách và cho gửi lại mã; use case quay lại bước 4. \newline Tại bước 7: mật khẩu không hợp lệ hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 7. \newline Tại bước 8: mã hết hạn trong lúc Khách đặt mật khẩu, hệ thống đưa Khách về trang nhập mã và cho gửi lại mã; use case quay lại bước 4. \newline Tại bước 8: lỗi khi lưu, hệ thống báo lỗi, mã vẫn còn hiệu lực; use case quay lại bước 7. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Đăng nhập}
 \label{subsubsec:uc-01-0002}
@@ -79,7 +81,7 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0002 \\
     \hline
@@ -101,7 +103,7 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
     \hline
     \textbf{Exception Flow} & Tại bước 2: email không tồn tại hoặc mật khẩu sai, hệ thống báo thông tin đăng nhập không đúng mà không cho biết phần nào sai; use case quay lại bước 1. \newline Tại bước 2: đăng nhập sai quá nhiều lần trong thời gian ngắn, hệ thống báo ``Bạn thử lại sau vài phút'' và tạm không xác thực; use case dừng lại. \newline Tại bước 2: tài khoản bị khóa, hệ thống báo tài khoản đang bị khóa và hướng dẫn liên hệ hỗ trợ; use case dừng lại. \newline Tại bước 2: theo luồng 2.1, Khách không đồng ý điều khoản mới, hệ thống không mở phiên đăng nhập và đưa Khách về màn hình bắt đầu; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -114,7 +116,7 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0003 \\
     \hline
@@ -136,7 +138,7 @@ Khách đăng nhập bằng email và mật khẩu đã đăng ký. Đăng nhậ
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách hủy ở màn hình của Google, hệ thống trở về màn hình đăng nhập và không mở phiên nào; use case dừng lại. \newline Tại bước 3: Google không trả được danh tính, hệ thống báo không thể đăng nhập bằng Google và đề nghị đăng nhập bằng mật khẩu; use case dừng lại. \newline Tại bước 4: tài khoản bị khóa, hệ thống báo tài khoản đang bị khóa và hướng dẫn liên hệ hỗ trợ, không mở phiên; use case dừng lại. \newline Tại bước 4: theo luồng 4.2 hoặc 4.3, Khách không đồng ý điều khoản, hệ thống không tạo tài khoản, không mở phiên và đưa Khách về màn hình bắt đầu; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -148,7 +150,7 @@ Khách có thể đặt lại mật khẩu thông qua mã xác minh được g�
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0004 \\
     \hline
@@ -170,7 +172,7 @@ Khách có thể đặt lại mật khẩu thông qua mã xác minh được g�
     \hline
     \textbf{Exception Flow} & Tại bước 3: email chưa được đăng ký, hệ thống báo email chưa được đăng ký kèm lựa chọn đăng ký (UC-01-0001) và không gửi mã; use case quay lại bước 2. \newline Tại bước 3: email thuộc một tài khoản chỉ đăng nhập bằng Google, hệ thống báo tài khoản này đăng nhập bằng Google kèm lựa chọn đăng nhập bằng Google (UC-01-0003) và không gửi mã; use case quay lại bước 2. \newline Tại bước 3: Khách yêu cầu quá nhiều lần trong thời gian ngắn, hệ thống báo ``Bạn thử lại sau vài phút'' và không gửi mã; use case quay lại bước 2. \newline Tại bước 5: mã không đúng, hệ thống báo mã không đúng và giữ Khách ở trang nhập mã; use case quay lại bước 4. \newline Tại bước 5: mã đã hết hạn, đã dùng hoặc đã nhập sai quá số lần cho phép, hệ thống hủy mã và cho Khách nhập email để nhận mã mới; use case quay lại bước 2. \newline Tại bước 6: mật khẩu mới không đạt yêu cầu hoặc hai lần nhập không khớp, hệ thống chỉ rõ lỗi; use case quay lại bước 6. \newline Tại bước 7: mã hết hạn trong lúc Khách đặt mật khẩu, hệ thống đưa Khách về trang nhập mã và cho nhận mã mới; use case quay lại bước 2. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -183,7 +185,7 @@ Khách du lịch kết thúc phiên làm việc trên thiết bị hiện tại.
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0005 \\
     \hline
@@ -205,7 +207,7 @@ Khách du lịch kết thúc phiên làm việc trên thiết bị hiện tại.
     \hline
     \textbf{Exception Flow} & Tại bước 2: mất kết nối, hệ thống xóa thông tin phiên trên thiết bị và gửi lại yêu cầu thu hồi phiên tới máy chủ khi có kết nối; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -218,7 +220,7 @@ Khách du lịch đang dùng tài khoản email và mật khẩu liên kết th�
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0006 \\
     \hline
@@ -240,7 +242,7 @@ Khách du lịch đang dùng tài khoản email và mật khẩu liên kết th�
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy ở màn hình của Google, không có thay đổi nào; use case dừng lại. \newline Tại bước 4: tài khoản Google này, hoặc email của nó, đã thuộc một tài khoản HarmoTrek khác, hệ thống từ chối liên kết và giải thích lý do; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -253,7 +255,7 @@ Khách du lịch gỡ tài khoản Google khỏi tài khoản HarmoTrek. Hệ th
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0007 \\
     \hline
@@ -275,7 +277,7 @@ Khách du lịch gỡ tài khoản Google khỏi tài khoản HarmoTrek. Hệ th
     \hline
     \textbf{Exception Flow} & Tại bước 2: tài khoản chưa có mật khẩu nên hủy liên kết sẽ không còn cách đăng nhập, hệ thống từ chối và hướng dẫn đặt mật khẩu trước (UC-01-0008); use case dừng lại. \newline Tại bước 3: Khách du lịch hủy thao tác, tài khoản Google vẫn được liên kết; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -288,7 +290,7 @@ Khách du lịch đổi mật khẩu đang dùng, hoặc đặt mật khẩu l�
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-01-0008 \\
     \hline
@@ -310,7 +312,7 @@ Khách du lịch đổi mật khẩu đang dùng, hoặc đặt mật khẩu l�
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, mật khẩu giữ nguyên; use case dừng lại. \newline Tại bước 4: mật khẩu hiện tại không đúng, hệ thống báo sai và không đổi gì; use case quay lại bước 3. \newline Tại bước 4: mật khẩu mới không đạt yêu cầu, hệ thống chỉ rõ lỗi; use case quay lại bước 3. \newline Tại bước 5: lỗi khi lưu, hệ thống giữ mật khẩu cũ và các phiên đang mở; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -344,7 +346,7 @@ Ngay sau khi có tài khoản, Khách du lịch trả lời vài câu hỏi ng�
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0001 \\
     \hline
@@ -366,7 +368,7 @@ Ngay sau khi có tài khoản, Khách du lịch trả lời vài câu hỏi ng�
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch rời phần thiết lập trước khi rà soát, hệ thống giữ các câu đã trả lời dưới dạng nháp chưa xác nhận; use case dừng lại. \newline Tại bước 5: lỗi khi lưu, hệ thống giữ nguyên bản đã rà soát và cho phép thử lại, không xóa phần đã trả lời; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -379,7 +381,7 @@ Khác với hồ sơ sở thích, đây là các thông tin nhận diện cơ b�
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0002 \\
     \hline
@@ -401,7 +403,7 @@ Khác với hồ sơ sở thích, đây là các thông tin nhận diện cơ b�
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch đóng phần chỉnh sửa mà không gửi, không thay đổi nào được lưu; use case dừng lại. \newline Tại bước 3: dữ liệu không hợp lệ (tên trống, số điện thoại sai định dạng, ảnh sai định dạng hoặc quá dung lượng), hệ thống chỉ rõ trường lỗi và giữ phần đã nhập; use case quay lại bước 2. \newline Tại bước 4: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên dữ liệu cũ; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -414,7 +416,7 @@ Khách du lịch cập nhật sở thích của mình; các yêu cầu cá nhân
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0003 \\
     \hline
@@ -436,7 +438,7 @@ Khách du lịch cập nhật sở thích của mình; các yêu cầu cá nhân
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch đóng phần cập nhật mà không gửi, hồ sơ giữ nguyên; use case dừng lại. \newline Tại bước 3: dữ liệu không hợp lệ, hệ thống chỉ rõ mục lỗi và giữ phần đã sửa; use case quay lại bước 2. \newline Tại bước 3: lỗi khi lưu, hệ thống báo chưa lưu được và giữ nguyên hồ sơ cũ; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -450,7 +452,7 @@ của chuyến đi chung, rồi gửi lời mời kết bạn. Hai người ch�
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0004 \\
     \hline
@@ -472,7 +474,7 @@ của chuyến đi chung, rồi gửi lời mời kết bạn. Hai người ch�
     \hline
     \textbf{Exception Flow} & Tại bước 3: không tìm thấy tài khoản nào, hệ thống báo không có kết quả; use case dừng lại. \newline Tại bước 5: trong lúc đó hai người đã trở thành bạn bè hoặc đã có lời mời đang chờ giữa hai người, hệ thống báo rõ và không tạo lời mời mới; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -485,7 +487,7 @@ Người nhận chấp nhận hoặc từ chối một lời mời kết bạn �
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0005 \\
     \hline
@@ -507,7 +509,7 @@ Người nhận chấp nhận hoặc từ chối một lời mời kết bạn �
     \hline
     \textbf{Exception Flow} & Tại bước 2: người gửi đã thu hồi lời mời (UC-02-0008), hệ thống báo lời mời không còn hiệu lực; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -520,7 +522,7 @@ Hủy kết bạn chỉ xóa quan hệ bạn bè. Hai người vẫn là thành 
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0006 \\
     \hline
@@ -542,7 +544,7 @@ Hủy kết bạn chỉ xóa quan hệ bạn bè. Hai người vẫn là thành 
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, quan hệ bạn bè giữ nguyên; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -556,7 +558,7 @@ du lịch đi tới hủy kết bạn, phản hồi hoặc thu hồi lời mời
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0007 \\
     \hline
@@ -578,7 +580,7 @@ du lịch đi tới hủy kết bạn, phản hồi hoặc thu hồi lời mời
     \hline
     \textbf{Exception Flow} & Tại bước 2: Khách du lịch chưa có bạn bè nào, hệ thống hiển thị danh sách trống và gợi ý thêm bạn (UC-02-0004); use case tiếp tục bước 3. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -592,7 +594,7 @@ thu hồi được; khi đó muốn thôi làm bạn thì dùng hủy kết bạ
   \centering
   \small
   \renewcommand{\arraystretch}{1.2}
-  \makebox[\linewidth][c]{\begin{tabularx}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-02-0008 \\
     \hline
@@ -614,7 +616,7 @@ thu hồi được; khi đó muốn thôi làm bạn thì dùng hủy kết bạ
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch hủy thao tác, lời mời giữ nguyên; use case dừng lại. \newline Tại bước 4: người nhận đã chấp nhận trước đó, hệ thống báo hai người đã là bạn bè và không xóa gì; use case dừng lại. \newline Tại bước 4: người nhận đã từ chối trước đó, hệ thống chỉ cập nhật danh sách; use case dừng lại. \\
     \hline
-  \end{tabularx}}
+  \end{tabularx}
 \end{table}
 \FloatBarrier
 
@@ -1260,8 +1262,8 @@ use case này chứ không phải use case riêng. Các use case lên kế hoạ
 hàm use case này: chúng làm trên giao diện chuyến đi, còn hỏi trong hội thoại
 là luồng thay thế của từng use case.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-05-0007 \\
     \hline
@@ -1283,7 +1285,7 @@ là luồng thay thế của từng use case.
     \hline
     \textbf{Exception Flow} & Tại bước 2: phiên đăng nhập đã hết hạn, hệ thống giữ nội dung đã nhập và yêu cầu đăng nhập lại (UC-01-0002); use case quay lại bước 1 sau khi đăng nhập. \newline Tại bước 2: Khách du lịch vừa bị loại hoặc hội thoại vừa chuyển sang chỉ đọc, hệ thống từ chối tiếp nhận yêu cầu và giữ nguyên nội dung đã nhập; use case dừng lại. \newline Tại bước 3: xử lý lỗi hoặc hết thời gian chờ, hệ thống báo lỗi riêng cho người gửi, không đăng gì lên phần hội thoại chung, hoặc với yêu cầu công khai thì trả lời dưới câu hỏi rằng chưa xử lý được, và giữ yêu cầu ở trạng thái lỗi; use case dừng lại. \newline Tại bước 3: người gửi hủy yêu cầu trước khi có kết quả, hệ thống dừng xử lý và đánh dấu yêu cầu đã hủy cho riêng người gửi; nếu yêu cầu đã hoàn tất trước khi lệnh hủy tới thì kết quả vẫn được giao; use case dừng lại. \\
     \hline
-  \end{xltabular}}
+  \end{xltabular}\addtocounter{table}{-1}}
 \FloatBarrier
 
 \subsubsection{Khai báo yêu cầu cá nhân}
@@ -1671,8 +1673,8 @@ cũng có thể gửi yêu cầu gợi ý, chọn hoặc bỏ địa điểm qua
 Hệ thống lưu danh sách gợi ý cùng yêu cầu tương ứng để thành viên xem lại.
 Thành viên dùng danh sách này để cân nhắc chọn địa điểm cho yêu cầu cá nhân.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-06-0001 \\
     \hline
@@ -1694,13 +1696,13 @@ Thành viên dùng danh sách này để cân nhắc chọn địa điểm cho y
     \hline
     \textbf{Exception Flow} & Tại bước 2: chưa có hồ sơ sở thích nào và chưa có yêu cầu cá nhân nào để xếp hạng, hệ thống không gợi ý mà mời Khách du lịch khai báo trước (UC-05-0008); use case dừng lại. \newline Tại bước 3: không có địa điểm nào khớp ràng buộc, hệ thống báo không tìm được gợi ý phù hợp và không hiển thị danh sách; use case dừng lại. \newline Tại bước 4: xử lý bị lỗi hoặc hết thời gian chờ, hệ thống báo riêng cho Khách du lịch, không hiển thị danh sách dở dang và cho thử lại; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Xem chi tiết địa điểm}
 \label{subsubsec:uc-06-0002}
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-06-0002 \\
     \hline
@@ -1722,7 +1724,7 @@ Thành viên dùng danh sách này để cân nhắc chọn địa điểm cho y
     \hline
     \textbf{Exception Flow} & Tại bước 2: tải dữ liệu địa điểm bị lỗi, hệ thống báo lỗi và cho tải lại; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Chọn địa điểm cho chuyến đi}
 \label{subsubsec:uc-06-0003}
@@ -1730,8 +1732,8 @@ Thành viên dùng danh sách này để cân nhắc chọn địa điểm cho y
 Thành viên tự chọn địa điểm và mức ưu tiên hoặc bắt buộc trong yêu cầu cá nhân.
 Thao tác có trên tab Bản đồ, tab Khai báo và qua hội thoại của chuyến đi.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-06-0003 \\
     \hline
@@ -1753,7 +1755,7 @@ Thao tác có trên tab Bản đồ, tab Khai báo và qua hội thoại của c
     \hline
     \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại khỏi nhóm hoặc chuyến đi vừa kết thúc, hệ thống từ chối xử lý và không thêm địa điểm nào; use case dừng lại. \newline Tại bước 4: địa điểm đã bị đánh dấu ngừng hoạt động (UC-10-0002), hệ thống báo địa điểm không còn khả dụng, không thêm vào yêu cầu và giữ nguyên các lựa chọn đang có; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Bỏ địa điểm đã chọn}
 \label{subsubsec:uc-06-0004}
@@ -1762,8 +1764,8 @@ Bỏ địa điểm chỉ tác động lên yêu cầu cá nhân của chính ng
 viên bỏ ở tab Khai báo của chuyến đi; gõ yêu cầu trong hội thoại là luồng thay
 thế.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-06-0004 \\
     \hline
@@ -1785,7 +1787,7 @@ thế.
     \hline
     \textbf{Exception Flow} & Tại bước 1: Khách du lịch vừa bị loại khỏi nhóm hoặc chuyến đi vừa kết thúc, hệ thống không mở danh sách để sửa và báo lý do; use case dừng lại. \newline Tại bước 3: địa điểm đã được bỏ từ một phiên khác, hệ thống báo và giữ nguyên yêu cầu; use case dừng lại. \newline Tại bước 3: lưu bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên yêu cầu cá nhân trước đó; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \Needspace{0.65\textheight}
 \subsection{UC-07 -- Phương án lịch trình}
@@ -1821,8 +1823,8 @@ riêng lần gợi ý. Hệ thống lập các phương án dựa trên tham s�
 Kết quả mới nhất nằm ở phần chính của tab Lịch trình; kết quả của
 các lần trước được giữ trong lịch sử phương án đã gợi ý.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-07-0001 \\
     \hline
@@ -1929,7 +1931,7 @@ các lần trước được giữ trong lịch sử phương án đã gợi ý.
     hệ thống thông báo cho riêng khách du lịch và không
     trả phương án dở dang; use case kết thúc. \\
     \hline
-  \end{xltabular}}
+  \end{xltabular}\addtocounter{table}{-1}}
 \FloatBarrier
 
 \subsubsection{Giữ phương án}
@@ -2082,8 +2084,8 @@ từ trạng thái đang lên kế hoạch sang chưa bắt đầu hoặc đang 
 tùy theo ngày bắt đầu của lịch trình. Chỉ Trưởng nhóm được thực hiện
 thao tác này đối với phương án đã giữ của chính chuyến đi đó.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-07-0006 \\
     \hline
@@ -2158,7 +2160,7 @@ thao tác này đối với phương án đã giữ của chính chuyến đi đ
     chốt và gợi ý yêu cầu phương án mới (UC-07-0001).
     Trưởng nhóm xem thông báo; use case kết thúc. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \Needspace{0.65\textheight}
 \subsection{UC-08 -- Chuyến đi}
@@ -2185,8 +2187,8 @@ cách theo dõi và thời gian nhận nhắc nhở. Chỉ Trưởng nhóm đư�
 Khi thành viên chưa đến địa điểm theo lịch, ứng dụng có thể gợi ý điều chỉnh
 (UC-08-0003).
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-08-0001 \\
     \hline
@@ -2208,7 +2210,7 @@ Khi thành viên chưa đến địa điểm theo lịch, ứng dụng có thể
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi vừa bị Trưởng nhóm kết thúc (UC-08-0006), hệ thống chuyển sang chế độ xem lại và báo chuyến đi đã kết thúc; use case dừng lại. \newline Tại bước 4: không cập nhật được tiến độ do lỗi, hệ thống giữ tiến độ đang hiển thị, ghi thời điểm cập nhật gần nhất và thử lại khi có tín hiệu; use case quay lại bước 3. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Cấu hình theo dõi chuyến đi}
 \label{subsubsec:uc-08-0002}
@@ -2217,8 +2219,8 @@ Cấu hình theo dõi áp dụng cho mọi chuyến đi của mỗi người dù
 định đã đến là khoảng cách tối đa từ thiết bị tới địa điểm theo lịch. Vị trí
 chỉ được chia sẻ với người khác khi chính người dùng cho phép.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-08-0002 \\
     \hline
@@ -2240,7 +2242,7 @@ chỉ được chia sẻ với người khác khi chính người dùng cho phé
     \hline
     \textbf{Exception Flow} & Tại bước 3: Khách du lịch đóng phần cấu hình mà không đổi gì, cấu hình giữ nguyên; use case dừng lại. \newline Tại bước 4: một giá trị nằm ngoài khoảng cho phép, hệ thống báo giá trị không hợp lệ, giữ nguyên cấu hình đã lưu và yêu cầu nhập lại; use case quay lại bước 3. \newline Tại bước 4: lưu cấu hình bị lỗi, hệ thống báo cho Khách du lịch và giữ nguyên cấu hình trước đó; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Gửi đề xuất điều chỉnh}
 \label{subsubsec:uc-08-0003}
@@ -2252,8 +2254,8 @@ thành viên rời nhóm hoặc bị loại sau khi đã chốt phương án, Tr
 yêu cầu hệ thống lập đề xuất. Đề xuất không tự thay đổi lịch trình đang có hiệu
 lực.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-08-0003 \\
     \hline
@@ -2275,7 +2277,7 @@ lực.
     \hline
     \textbf{Exception Flow} & Tại bước 4: không lập được phương án điều chỉnh cho phần còn lại của chuyến đi, hệ thống báo riêng người gửi và giải thích điều kiện xung đột; use case dừng lại. \newline Tại bước 4: xử lý bị lỗi hoặc hết thời gian chờ, hệ thống báo riêng người gửi, không đăng đề xuất cho nhóm và giữ nguyên lịch trình đang có hiệu lực; use case dừng lại. \newline Tại bước 5: người gửi hủy trước khi xác nhận, hệ thống không lưu đề xuất, không đăng tin nhắn nào cho nhóm và giữ nguyên lịch trình; use case dừng lại. \newline Tại bước 6: đăng tin nhắn hệ thống bị lỗi, hệ thống báo người gửi rằng đề xuất chưa tới được nhóm và cho phép đăng lại; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Áp dụng đề xuất điều chỉnh}
 \label{subsubsec:uc-08-0004}
@@ -2287,8 +2289,8 @@ thái chờ áp dụng. Đề xuất tự chuyển sang hết hiệu lực khi m
 cùng chuyến đi được áp dụng, vì phương án của nó lập từ lịch cũ, hoặc khi chuyến
 đi kết thúc.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-08-0004 \\
     \hline
@@ -2310,7 +2312,7 @@ cùng chuyến đi được áp dụng, vì phương án của nó lập từ l�
     \hline
     \textbf{Exception Flow} & Tại bước 3: phương án điều chỉnh không còn hợp lệ, ví dụ một địa điểm vừa đóng cửa, hệ thống nêu lý do, không áp dụng và giữ nguyên lịch trình; use case dừng lại. \newline Tại bước 3: đề xuất đã hết hiệu lực vì một đề xuất khác đã được áp dụng sau khi đề xuất này được lập, hoặc vì chuyến đi đã kết thúc (UC-08-0006), hệ thống báo đề xuất đã hết hiệu lực. Nếu chuyến đi chưa kết thúc, Trưởng nhóm có thể gửi đề xuất mới (UC-08-0003). Use case dừng lại. \newline Tại bước 4: Trưởng nhóm không áp dụng, hệ thống giữ nguyên lịch trình đang có hiệu lực, đề xuất vẫn ở trạng thái chờ áp dụng và không đăng tin nhắn nào; use case dừng lại. \newline Tại bước 5: đề xuất đã hết hiệu lực sau khi Trưởng nhóm mở màn hình xác nhận, hệ thống từ chối áp dụng và báo trạng thái hiện tại. Use case dừng lại. \newline Tại bước 5: lưu thay đổi bị lỗi, hệ thống giữ nguyên lịch trình cũ, không đăng tin nhắn và báo cho Trưởng nhóm; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Xuất và chia sẻ lịch trình}
 \label{subsubsec:uc-08-0005}
@@ -2319,8 +2321,8 @@ Xuất lịch trình lấy lịch trình đang có hiệu lực của chuyến �
 đổi chuyến đi. Kết quả là một tệp iCalendar mà thành viên dùng được trong ứng
 dụng lịch hoặc ứng dụng khác.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-08-0005 \\
     \hline
@@ -2342,7 +2344,7 @@ dụng lịch hoặc ứng dụng khác.
     \hline
     \textbf{Exception Flow} & Tại bước 2: tạo tệp bị lỗi, hệ thống báo Khách du lịch và không để lại tệp dở; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Kết thúc chuyến đi}
 \label{subsubsec:uc-08-0006}
@@ -2353,8 +2355,8 @@ tiếp, thành viên không cần xác nhận mà chỉ nhận thông báo. Trư
 thúc được chuyến đi còn đang lên kế hoạch hoặc đang đi giữa chừng khi nhóm
 không đi nữa.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-08-0006 \\
     \hline
@@ -2376,7 +2378,7 @@ không đi nữa.
     \hline
     \textbf{Exception Flow} & Tại bước 2: chuyến đi vừa được kết thúc từ một phiên khác, hệ thống báo chuyến đi đã kết thúc; use case dừng lại. \newline Tại bước 3: Trưởng nhóm hủy ở bước xác nhận, chuyến đi giữ nguyên trạng thái; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \Needspace{0.65\textheight}
 \subsection{UC-09 -- Khám phá cộng đồng}
@@ -2403,8 +2405,8 @@ Tác giả có thể gỡ bản mình đã đăng, còn Business Admin có thể
 cho tới khi Business Admin duyệt. Người đề xuất xem được danh sách đề xuất của mình cùng trạng
 thái. Mỗi đề xuất kèm theo ảnh của địa điểm và mô tả.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-09-0001 \\
     \hline
@@ -2426,7 +2428,7 @@ thái. Mỗi đề xuất kèm theo ảnh của địa điểm và mô tả.
     \hline
     \textbf{Exception Flow} & Tại bước 4: thiếu trường bắt buộc, thiếu ảnh hoặc không xác định được vị trí, hệ thống báo lỗi tại trường tương ứng và giữ nội dung đã nhập; use case quay lại bước 3. \newline Tại bước 4: ảnh sai định dạng hoặc vượt dung lượng cho phép, hệ thống báo lỗi và giữ các trường đã nhập; use case quay lại bước 3. \newline Tại bước 4: đề xuất trùng với một đề xuất đang chờ duyệt, hệ thống báo đã có đề xuất chờ duyệt và chỉ đến đề xuất đã có trong phạm vi Khách du lịch được phép xem; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 \FloatBarrier
 
 \subsubsection{Đăng chuyến đi tham khảo}
@@ -2436,8 +2438,8 @@ Mỗi chuyến đi đã chốt phương án có thể có tối đa một bản 
 khai. Bất kỳ thành viên nào của chuyến đi cũng có thể đăng và trở thành tác giả
 của bản đó.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-09-0002 \\
     \hline
@@ -2459,7 +2461,7 @@ của bản đó.
     \hline
     \textbf{Exception Flow} & Tại bước 2 hoặc bước 4: nếu đã có một bản đang công khai, hệ thống đưa Khách du lịch đến bản đó; use case dừng lại. \newline Tại bước 3: Khách du lịch hủy ở bước xác nhận, không chuyến đi tham khảo nào được tạo; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo lỗi, không công bố chuyến đi tham khảo và giữ nguyên chuyến đi gốc; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Gỡ chuyến đi tham khảo của mình}
 \label{subsubsec:uc-09-0003}
@@ -2467,8 +2469,8 @@ của bản đó.
 Tác giả vẫn có quyền gỡ bản tham khảo sau khi đổi vai trò hoặc rời nhóm của
 chuyến đi gốc.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-09-0003 \\
     \hline
@@ -2490,7 +2492,7 @@ chuyến đi gốc.
     \hline
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai; use case dừng lại. \newline Tại bước 3: tác giả hủy ở bước xác nhận, chuyến đi tham khảo vẫn công khai; use case dừng lại. \newline Tại bước 4: lưu bị lỗi, hệ thống báo lỗi và giữ nguyên trạng thái công khai để tác giả thực hiện lại; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Xem chuyến đi tham khảo}
 \label{subsubsec:uc-09-0004}
@@ -2499,8 +2501,8 @@ Người xem có thể tìm chuyến đi tham khảo theo chủ đề hoặc đ�
 trình theo từng ngày. Muốn dùng lịch trình đó làm phương án ban đầu, người xem
 chọn tạo chuyến đi (UC-09-0005).
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-09-0004 \\
     \hline
@@ -2522,7 +2524,7 @@ chọn tạo chuyến đi (UC-09-0005).
     \hline
     \textbf{Exception Flow} & Tại bước 5: chuyến đi tham khảo vừa bị tác giả gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và đưa Khách du lịch về danh sách; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Tạo chuyến đi từ chuyến đi tham khảo}
 \label{subsubsec:uc-09-0005}
@@ -2532,8 +2534,8 @@ Hệ thống sao chép các địa điểm, thứ tự ghé thăm và giờ dự
 thống kiểm tra lại (UC-07-0006), hoặc yêu cầu phương án mới dựa trên yêu cầu của
 các thành viên trong nhóm mới (UC-07-0001).
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-09-0005 \\
     \hline
@@ -2555,7 +2557,7 @@ các thành viên trong nhóm mới (UC-07-0001).
     \hline
     \textbf{Exception Flow} & Tại bước 1: chuyến đi tham khảo vừa bị tác giả gỡ (UC-09-0003) hoặc bị Business Admin gỡ (UC-10-0004), hệ thống báo nội dung không còn công khai và không tạo chuyến đi; use case dừng lại. \newline Tại bước 2 hoặc bước 3: tạo bị lỗi, hệ thống báo không tạo được, không để lại chuyến đi, nhóm hay hội thoại dở dang và giữ Khách du lịch ở chuyến đi tham khảo; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \Needspace{0.65\textheight}
 \subsection{UC-10 -- Quản trị}
@@ -2628,8 +2630,8 @@ sửa, lý do và các trường đã đổi, nên lịch sử phiên bản củ
 của luồng này chứ không phải một use case riêng. Cập nhật gồm cả việc đổi ảnh
 đặc trưng; mỗi địa điểm có đúng một ảnh đặc trưng.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-10-0002 \\
     \hline
@@ -2651,7 +2653,7 @@ của luồng này chứ không phải một use case riêng. Cập nhật gồm
     \hline
     \textbf{Exception Flow} & Tại bước 4: nguồn để trống hoặc không hợp lệ, hệ thống từ chối lưu, nêu trường lỗi và giữ nguyên dữ liệu; use case quay lại bước 3. \newline Tại bước 4: nguồn mới mâu thuẫn với nguồn đang ghi, hệ thống đánh dấu cả địa điểm là chưa xác minh và yêu cầu Business Admin chọn nguồn tin cậy trước khi lưu; use case quay lại bước 3. \newline Tại bước 5: Business Admin hủy ở bước xác nhận, hệ thống không lưu gì; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên dữ liệu và lịch sử cũ, báo lỗi để Business Admin thực hiện lại; use case dừng lại. \newline Tại bước 6: một Business Admin khác vừa lưu thay đổi cho địa điểm này, hệ thống không ghi đè và hiển thị bản mới nhất; use case quay lại bước 2. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Duyệt đề xuất địa điểm}
 \label{subsubsec:uc-10-0003}
@@ -2661,8 +2663,8 @@ cho tới khi Business Admin có một trong ba quyết định: duyệt và th�
 yêu cầu bổ sung, hoặc từ chối. Chỉ đề xuất được duyệt mới trở thành dữ liệu
 dùng để lập lịch.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-10-0003 \\
     \hline
@@ -2699,7 +2701,7 @@ dùng để lập lịch.
     Tại bước 6: địa điểm trùng với một địa điểm đã có, hệ thống thông báo trùng lặp, không tạo địa điểm và đề nghị từ chối. Business Admin xem thông báo và có thể xem lại đề xuất tại bước 3, làm mới hàng chờ tại bước 1. \newline
     Tại bước 7: xảy ra lỗi khi tạo địa điểm, hệ thống thông báo lỗi, giữ đề xuất ở trạng thái chờ duyệt và không cập nhật trạng thái đề xuất; use case dừng lại. \\
     \hline
-\end{xltabular}}
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Gỡ chuyến đi tham khảo vi phạm}
 \label{subsubsec:uc-10-0004}
@@ -2818,11 +2820,8 @@ trò này rời nhau, nên mỗi tài khoản giữ tối đa một vai trò qu�
 System Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống và không bị thu hồi
 vai trò qua giao diện, nên luôn có người cấp được vai trò quản trị.
 
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-10-0007 \\
     \hline
@@ -2844,9 +2843,7 @@ vai trò qua giao diện, nên luôn có người cấp được vai trò quản
     \hline
     \textbf{Exception Flow} & Tại bước 3: không tìm thấy tài khoản với email đã nhập, hệ thống báo không tìm thấy; use case dừng lại. \newline Tại bước 5: System Admin chọn thu hồi vai trò của tài khoản System Admin được tạo sẵn khi khởi tạo hệ thống, hệ thống từ chối; use case dừng lại. \newline Tại bước 5: tài khoản đang giữ vai trò quản trị còn lại, hệ thống từ chối cấp vì một tài khoản chỉ giữ một trong hai vai trò Business Admin và System Admin; use case dừng lại. \newline Tại bước 5: tài khoản đã có vai trò được chọn để cấp, hoặc không có vai trò được chọn để thu hồi, hệ thống báo không có thay đổi; use case dừng lại. \newline Tại bước 7: System Admin hủy ở bước xác nhận, vai trò giữ nguyên; use case dừng lại. \newline Tại bước 8: lỗi khi lưu, hệ thống giữ nguyên vai trò, không ghi nhật ký và báo lỗi; use case dừng lại. \\
     \hline
-  \end{tabularx}
-\end{table}
-\FloatBarrier
+\end{xltabular}\addtocounter{table}{-1}}
 
 \subsubsection{Khóa và mở khóa tài khoản}
 \label{subsubsec:uc-10-0008}
@@ -3038,8 +3035,8 @@ nhận.
 người dùng cần: chia theo món (UC-11-0005), đính kèm ảnh hóa đơn (UC-11-0006)
 và gắn địa điểm (UC-11-0007). Không dùng chúng, khoản chi vẫn được ghi đầy đủ.
 
-{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\ucLongTable
+\begin{xltabular}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-11-0004 \\
     \hline
@@ -3061,7 +3058,7 @@ và gắn địa điểm (UC-11-0007). Không dùng chúng, khoản chi vẫn đ
     \hline
     \textbf{Exception Flow} & Tại bước 3: số tiền không phải số nguyên dương tính bằng VND hoặc không có ai được chia, hệ thống chỉ rõ lỗi và giữ phần đã nhập; use case quay lại bước 3. \newline Tại bước 3: Khách du lịch không phải Phó nhóm giữ quỹ mà chọn quỹ nhóm làm người trả, hệ thống từ chối lựa chọn này; use case quay lại bước 3. \newline Tại bước 5: tổng số tiền theo từng người, hoặc tổng của những người cùng trả, khác số tiền khoản chi, hệ thống hiện số chênh lệch; use case quay lại bước 4. \newline Tại bước 8: chuyến đi vừa được lưu trữ, hệ thống không lưu và báo sổ đã khóa; use case dừng lại. \newline Tại bước 8: mất kết nối, hệ thống giữ bản nháp trên thiết bị và cho gửi lại mà không tạo khoản chi trùng; use case dừng lại. \newline Tại bước 8: phiên đăng nhập đã hết hạn, hệ thống giữ bản nháp và yêu cầu đăng nhập lại (UC-01-0002); use case quay lại bước 7 sau khi đăng nhập. \\
     \hline
-  \end{xltabular}}
+  \end{xltabular}\addtocounter{table}{-1}}
 \FloatBarrier
 
 \subsubsection{Chia khoản chi theo món}
