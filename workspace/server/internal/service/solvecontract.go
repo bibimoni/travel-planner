@@ -13,9 +13,10 @@ import (
 // SolverJob is one Redis list entry: the solver instance Gin built, plus the plan row
 // it will fill. Entry JSON: {"job": {...}, "attempts": 0}.
 type SolverJob struct {
-	PlanID   string          `json:"plan_id"`
-	TripID   string          `json:"trip_id"`
-	Instance json.RawMessage `json:"instance"` // spip-instance/1
+	PlanID      string          `json:"plan_id"`
+	TripID      string          `json:"trip_id"`
+	Instance    json.RawMessage `json:"instance"` // spip-instance/1
+	Traceparent string          `json:"traceparent,omitempty"`
 }
 
 type SolverJobEntry struct {

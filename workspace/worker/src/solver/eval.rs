@@ -2,7 +2,7 @@
 //! replay per day (F3/F4), capacity/accessibility (F6), fatigue (F7),
 //! plan-level F1/F2/F5/F8, and the lexicographic objective (L1, L2, score).
 
-use crate::solver::model::{Instance, EPS};
+use crate::solver::model::{EPS, Instance};
 use std::collections::HashMap;
 
 #[derive(Clone)]
@@ -71,7 +71,10 @@ impl Evaluator {
                     .enumerate()
                     .map(|(m, _)| {
                         inst.members[m].weight
-                            * p.values.as_ref().and_then(|v| v.get(&inst.members[m].id)).unwrap_or(&0.0)
+                            * p.values
+                                .as_ref()
+                                .and_then(|v| v.get(&inst.members[m].id))
+                                .unwrap_or(&0.0)
                             / inst.normalizers[m]
                     })
                     .sum()
@@ -88,8 +91,18 @@ impl Evaluator {
             incompat: inst
                 .places
                 .iter()
-                .filter(|p| p.incompatible_with.as_ref().map(|v| !v.is_empty()).unwrap_or(false))
-                .map(|p| (p.id.clone(), p.incompatible_with.clone().unwrap_or_default()))
+                .filter(|p| {
+                    p.incompatible_with
+                        .as_ref()
+                        .map(|v| !v.is_empty())
+                        .unwrap_or(false)
+                })
+                .map(|p| {
+                    (
+                        p.id.clone(),
+                        p.incompatible_with.clone().unwrap_or_default(),
+                    )
+                })
                 .collect(),
             vals: inst
                 .places
@@ -97,7 +110,13 @@ impl Evaluator {
                 .map(|p| {
                     inst.members
                         .iter()
-                        .map(|m| p.values.as_ref().and_then(|v| v.get(&m.id)).copied().unwrap_or(0.0))
+                        .map(|m| {
+                            p.values
+                                .as_ref()
+                                .and_then(|v| v.get(&m.id))
+                                .copied()
+                                .unwrap_or(0.0)
+                        })
                         .collect()
                 })
                 .collect(),
@@ -157,11 +176,22 @@ impl Evaluator {
                 de.feasible = false;
             }
             for m in &inst.members {
-                if !p.accessible.as_ref().and_then(|a| a.get(&m.id)).copied().unwrap_or(true) {
+                if !p
+                    .accessible
+                    .as_ref()
+                    .and_then(|a| a.get(&m.id))
+                    .copied()
+                    .unwrap_or(true)
+                {
                     de.feasible = false;
                 }
             }
-            de.fees += p.fee * if p.fee_kind == "per_person" { inst.n_members() as f64 } else { 1.0 };
+            de.fees += p.fee
+                * if p.fee_kind == "per_person" {
+                    inst.n_members() as f64
+                } else {
+                    1.0
+                };
             de.utility += self.gval[idx];
             if self.gval[idx] > 0.0 {
                 de.has_value_visit = true;
@@ -182,7 +212,11 @@ impl Evaluator {
             let arrive = t + leg;
             // earliest feasible start inside one window with room for duration
             let mut best: Option<f64> = None;
-            if let Some(wins) = p.windows.as_ref().and_then(|w| w.get(day.to_string().as_str())) {
+            if let Some(wins) = p
+                .windows
+                .as_ref()
+                .and_then(|w| w.get(day.to_string().as_str()))
+            {
                 for [e, l] in wins {
                     let s = arrive.max(*e);
                     if s + p.duration <= *l && best.map(|b| s < b).unwrap_or(true) {
@@ -198,7 +232,12 @@ impl Evaluator {
                 }
             };
             let depart = s + p.duration;
-            de.visits.push(VisitEval { place: idx, arrive, start: s, depart });
+            de.visits.push(VisitEval {
+                place: idx,
+                arrive,
+                start: s,
+                depart,
+            });
             t = depart;
             cur = idx;
         }
@@ -281,7 +320,10 @@ impl Evaluator {
         if days.iter().any(|d| !d.feasible) {
             feasible = false;
         }
-        let money: f64 = days.iter().map(|d| d.fees + d.travel_cost + d.lodging).sum();
+        let money: f64 = days
+            .iter()
+            .map(|d| d.fees + d.travel_cost + d.lodging)
+            .sum();
         let travel_minutes: f64 = days.iter().map(|d| d.travel_minutes).sum();
 
         // F5
@@ -319,23 +361,25 @@ impl Evaluator {
             // Parity with python spip.evaluate.Evaluator._mu_days: a visitless
             // day enters mu at 0.0 when some unvisited POI still has an open
             // window on it; genuinely exhausted days stay excused.
-            days.iter().enumerate().filter_map(|(di, d)| {
-                if d.has_value_visit {
-                    Some(d.utility)
-                } else {
-                    let wasted = inst.places.iter().any(|p| {
-                        !visited.contains(&p.id)
-                            && p.windows
-                                .as_ref()
-                                .and_then(|w| w.get((di + 1).to_string().as_str()))
-                                .map_or(false, |w| !w.is_empty())
-                    });
-                    if wasted { Some(0.0) } else { None }
-                }
-            }).fold(f64::INFINITY, f64::min)
+            days.iter()
+                .enumerate()
+                .filter_map(|(di, d)| {
+                    if d.has_value_visit {
+                        Some(d.utility)
+                    } else {
+                        let wasted = inst.places.iter().any(|p| {
+                            !visited.contains(&p.id)
+                                && p.windows
+                                    .as_ref()
+                                    .and_then(|w| w.get((di + 1).to_string().as_str()))
+                                    .map_or(false, |w| !w.is_empty())
+                        });
+                        if wasted { Some(0.0) } else { None }
+                    }
+                })
+                .fold(f64::INFINITY, f64::min)
         } else {
-            days
-                .iter()
+            days.iter()
                 .filter(|d| d.has_value_visit)
                 .map(|d| d.utility)
                 .fold(f64::INFINITY, f64::min)
@@ -343,7 +387,9 @@ impl Evaluator {
         let mu = if mu.is_finite() { mu } else { 0.0 };
         let nu = v.iter().cloned().fold(f64::INFINITY, f64::min);
         let nu = if nu.is_finite() { nu } else { 0.0 };
-        let l1: f64 = (0..inst.members.len()).map(|j| inst.members[j].weight * v[j]).sum::<f64>()
+        let l1: f64 = (0..inst.members.len())
+            .map(|j| inst.members[j].weight * v[j])
+            .sum::<f64>()
             + inst.config.lambda_day * mu
             + inst.config.lambda_member * nu;
         let l2 = money + travel_minutes;

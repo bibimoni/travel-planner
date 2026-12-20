@@ -1,0 +1,52 @@
+\section{Kết quả đo lường thực tế}
+\label{app:grafana}
+
+Phần này trình bày ảnh chụp Trace View trong Grafana Explore của hai yêu cầu được gửi tới hệ
+thống trong quá trình đo. Cả hai trace đều bắt đầu bằng span của \texttt{harmotrek-nginx}.
+Gin API nhận ngữ cảnh truy vết theo chuẩn W3C Trace Context qua header \texttt{traceparent}
+từ Nginx rồi tạo span con. Ngữ cảnh này được gửi tiếp trong job tới Rust worker. Các lời gọi
+từ API vào PostgreSQL và Redis cũng nằm trong cùng một trace.
+
+Trong Hình~\ref{fig:grafana-read}, trace đọc chuyến đi qua
+\texttt{GET /api/v1/trips/\{trip\_id\}} gồm 10 span, kéo dài 4,77\,ms: span gốc của Nginx,
+span server của API và các span \texttt{postgres.query}, \texttt{postgres.row}. Span server
+của API kéo dài 3,99\,ms và không chứa span của worker vì đường đọc không gọi bộ giải.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{Pictures/benchmark/grafana-read-trace.png}
+\caption{Trace View trong Grafana của một yêu cầu đọc chuyến đi: Nginx → Gin API → PostgreSQL}
+\label{fig:grafana-read}
+\end{figure}
+
+Trong Hình~\ref{fig:grafana-suggest}, trace gợi ý phương án qua
+\texttt{POST /api/v1/trips/\{trip\_id\}/plans/suggest} gồm 87 span: span Nginx kéo dài
+11,89\,s, span con của API chiếm gần như toàn bộ khoảng này và chứa span
+\texttt{worker.solve} dài 10,36\,s. Các span còn lại gồm 73 lệnh \texttt{postgres.query},
+8 lệnh \texttt{postgres.row}, 2 lệnh \texttt{postgres.create} và một lệnh
+\texttt{redis.rpush}. Các truy vấn PostgreSQL ngắn xuất hiện khi dựng instance, trong các
+vòng kiểm tra trạng thái phương án mỗi 200\,ms trong lúc chờ worker và khi ghi kết quả.
+Span của Nginx và API bao gồm phần chờ worker và các lời gọi dữ liệu; chúng không được cộng
+với span của worker, PostgreSQL và Redis thành tổng độ trễ.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{Pictures/benchmark/grafana-suggest-trace.png}
+\caption{Trace View trong Grafana của một yêu cầu gợi ý phương án: các span Nginx, Gin API,
+PostgreSQL, Redis và worker thuộc cùng một trace}
+\label{fig:grafana-suggest}
+\end{figure}
+
+Trong môi trường đo, trợ lý dùng mô hình \texttt{deepseek-v4.1-flash} qua một dịch vụ vLLM
+riêng trên cụm GPU B300 tùy chỉnh; HarmoTrek khi triển khai gọi mô hình qua OpenRouter
+(Mục~\ref{sec:gpcn-llm}). Biểu đồ TTFT do người vận hành cung cấp
+(Hình~\ref{fig:vllm-ttft}) chỉ là ngữ cảnh tại lớp dịch vụ mô hình, không phải kết quả đo
+riêng của HarmoTrek.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{Pictures/benchmark/vllm-deepseek-ttft.png}
+\caption{Biểu đồ Time-To-First-Token Latency do vLLM ghi nhận cho dịch vụ mô hình trong môi
+trường đo; ảnh do người vận hành cung cấp, ảnh gốc không hiển thị đơn vị trục tung}
+\label{fig:vllm-ttft}
+\end{figure}
