@@ -2082,11 +2082,8 @@ từ trạng thái đang lên kế hoạch sang chưa bắt đầu hoặc đang 
 tùy theo ngày bắt đầu của lịch trình. Chỉ Trưởng nhóm được thực hiện
 thao tác này đối với phương án đã giữ của chính chuyến đi đó.
 
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-07-0006 \\
     \hline
@@ -2161,9 +2158,7 @@ thao tác này đối với phương án đã giữ của chính chuyến đi đ
     chốt và gợi ý yêu cầu phương án mới (UC-07-0001).
     Trưởng nhóm xem thông báo; use case kết thúc. \\
     \hline
-  \end{tabularx}
-\end{table}
-\FloatBarrier
+\end{xltabular}}
 
 \Needspace{0.65\textheight}
 \subsection{UC-08 -- Chuyến đi}
@@ -2633,11 +2628,8 @@ sửa, lý do và các trường đã đổi, nên lịch sử phiên bản củ
 của luồng này chứ không phải một use case riêng. Cập nhật gồm cả việc đổi ảnh
 đặc trưng; mỗi địa điểm có đúng một ảnh đặc trưng.
 
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+{\setlength{\LTleft}{-1.5cm}\setlength{\LTright}{-1.5cm}\small\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\dimexpr\linewidth+3cm\relax}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Use Case ID} & UC-10-0002 \\
     \hline
@@ -2659,9 +2651,7 @@ của luồng này chứ không phải một use case riêng. Cập nhật gồm
     \hline
     \textbf{Exception Flow} & Tại bước 4: nguồn để trống hoặc không hợp lệ, hệ thống từ chối lưu, nêu trường lỗi và giữ nguyên dữ liệu; use case quay lại bước 3. \newline Tại bước 4: nguồn mới mâu thuẫn với nguồn đang ghi, hệ thống đánh dấu cả địa điểm là chưa xác minh và yêu cầu Business Admin chọn nguồn tin cậy trước khi lưu; use case quay lại bước 3. \newline Tại bước 5: Business Admin hủy ở bước xác nhận, hệ thống không lưu gì; use case dừng lại. \newline Tại bước 6: lỗi khi lưu, hệ thống giữ nguyên dữ liệu và lịch sử cũ, báo lỗi để Business Admin thực hiện lại; use case dừng lại. \newline Tại bước 6: một Business Admin khác vừa lưu thay đổi cho địa điểm này, hệ thống không ghi đè và hiển thị bản mới nhất; use case quay lại bước 2. \\
     \hline
-  \end{tabularx}
-\end{table}
-\FloatBarrier
+\end{xltabular}}
 
 \subsubsection{Duyệt đề xuất địa điểm}
 \label{subsubsec:uc-10-0003}

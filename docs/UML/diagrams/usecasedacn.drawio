@@ -202,7 +202,7 @@
         <mxCell id="41ZET0FVDWGPd-QUa4L_-68" parent="41ZET0FVDWGPd-QUa4L_-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0008&#xa;Khóa và mở khóa tài khoản" vertex="1">
           <mxGeometry height="100" width="320" x="1090" y="2780" as="geometry" />
         </mxCell>
-        <mxCell id="41ZET0FVDWGPd-QUa4L_-69" parent="41ZET0FVDWGPd-QUa4L_-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0006&#xa;Theo dõi log, số đo và trace của hệ thống" vertex="1">
+        <mxCell id="41ZET0FVDWGPd-QUa4L_-69" parent="41ZET0FVDWGPd-QUa4L_-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0006&#xa;Theo dõi log và số đo của hệ thống" vertex="1">
           <mxGeometry height="100" width="320" x="1090" y="2916" as="geometry" />
         </mxCell>
         <mxCell id="41ZET0FVDWGPd-QUa4L_-70" parent="41ZET0FVDWGPd-QUa4L_-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0005&#xa;Theo dõi lỗi của hệ thống" vertex="1">
@@ -1385,7 +1385,7 @@
         <mxCell id="UC-10-0007" parent="sys" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0007&#xa;Cấp và thu hồi vai trò quản trị" vertex="1">
           <mxGeometry height="100" width="320" x="1110" y="1284" as="geometry" />
         </mxCell>
-        <mxCell id="UC-10-0006" parent="sys" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0006&#xa;Theo dõi log, số đo và trace của hệ thống" vertex="1">
+        <mxCell id="UC-10-0006" parent="sys" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0006&#xa;Theo dõi log và số đo của hệ thống" vertex="1">
           <mxGeometry height="100" width="320" x="1110" y="1556" as="geometry" />
         </mxCell>
         <mxCell id="UC-10-0005" parent="sys" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=22;" value="UC-10-0005&#xa;Theo dõi lỗi của hệ thống" vertex="1">
@@ -2419,7 +2419,7 @@
         <mxCell id="fyl2DUK2bsDtx5EBYzaD-5" parent="fyl2DUK2bsDtx5EBYzaD-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=18;" value="UC-10-0004&#xa;Gỡ chuyến đi tham khảo vi phạm" vertex="1">
           <mxGeometry height="90" width="320" x="50" y="450" as="geometry" />
         </mxCell>
-        <mxCell id="fyl2DUK2bsDtx5EBYzaD-6" parent="fyl2DUK2bsDtx5EBYzaD-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=18;" value="UC-10-0006&#xa;Theo dõi log, số đo và trace của hệ thống" vertex="1">
+        <mxCell id="fyl2DUK2bsDtx5EBYzaD-6" parent="fyl2DUK2bsDtx5EBYzaD-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=18;" value="UC-10-0006&#xa;Theo dõi log và số đo của hệ thống" vertex="1">
           <mxGeometry height="90" width="320" x="50" y="580" as="geometry" />
         </mxCell>
         <mxCell id="fyl2DUK2bsDtx5EBYzaD-7" parent="fyl2DUK2bsDtx5EBYzaD-1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1ba1e2;strokeColor=#006EAF;fontColor=#ffffff;fontFamily=Arial;fontSize=18;" value="UC-10-0005&#xa;Theo dõi lỗi của hệ thống" vertex="1">

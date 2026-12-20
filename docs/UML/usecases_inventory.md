@@ -181,7 +181,7 @@ Any member of the chuyến đi can publish it, whatever their role (changed 2026
 | UC-10-0003 | Duyệt đề xuất địa điểm | Business Admin |  | FR-71, FR-72, US-89 |
 | UC-10-0004 | Gỡ chuyến đi tham khảo vi phạm | Business Admin |  | FR-68, FR-74, US-90 |
 | UC-10-0005 | Theo dõi lỗi của hệ thống | System Admin; Sentry |  | FR-86, FR-88, US-91 |
-| UC-10-0006 | Theo dõi log, số đo và trace của hệ thống | System Admin |  | FR-87, US-92 |
+| UC-10-0006 | Theo dõi log và số đo của hệ thống | System Admin |  | FR-87, US-92 |
 | UC-10-0007 | Cấp và thu hồi vai trò quản trị | System Admin |  | FR-88, US-93 |
 | UC-10-0008 | Khóa và mở khóa tài khoản | System Admin |  | FR-92, NFR-06, US-108 |
 
