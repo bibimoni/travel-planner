@@ -4,19 +4,19 @@
 \subsection{Ngữ cảnh nghiệp vụ}
 \label{subsec:ngu-canh-nghiep-vu}
 
-\subsubsection{Miền nghiệp vụ và quy trình nghiệp vụ}
+  \subsubsection{Miền nghiệp vụ và quy trình nghiệp vụ}
 \label{subsubsec:quy-trinh-nghiep-vu}
 
 Miền nghiệp vụ (business domain) là lĩnh vực hoạt động thực tế mà hệ thống phục vụ, cùng các khái niệm, quy trình và quy tắc của lĩnh vực đó. Miền nghiệp vụ của HarmoTrek là du lịch tự tổ chức của cá nhân và nhóm, trong đó người đi tự chọn địa điểm và lịch trình. Quy trình nghiệp vụ mà hệ thống hỗ trợ gồm các bước sau:
 
-\begin{enumerate}
-    \item \textbf{Lập nhóm:} Một người tạo chuyến đi và mời những người đi cùng nếu có.
-    \item \textbf{Thu thập yêu cầu:} Mỗi thành viên khai báo sở thích, ngân sách, lịch tham gia và giới hạn cá nhân.
-    \item \textbf{Đề xuất phương án:} Hệ thống lập các phương án lịch trình thỏa ràng buộc của nhóm.
-    \item \textbf{Thống nhất:} Nhóm so sánh, trao đổi và bình chọn, sau đó Trưởng nhóm chốt một phương án.
-    \item \textbf{Thực hiện chuyến đi:} Nhóm theo dõi lịch trình và đề xuất điều chỉnh khi điều kiện thay đổi.
-    \item \textbf{Quyết toán:} Các thành viên ghi khoản chi trong chuyến đi và trả nợ cho nhau.
-\end{enumerate}
+\begin{itemize}
+    \item \textbf{Lập nhóm:} Quy trình bắt đầu khi một người tạo chuyến đi, sau đó mời những người đi cùng tham gia nếu chuyến đi có nhiều người.
+    \item \textbf{Thu thập yêu cầu:} Tiếp theo, mỗi thành viên khai báo sở thích, ngân sách, lịch tham gia và giới hạn cá nhân để hệ thống hiểu được điều kiện của từng người.
+    \item \textbf{Đề xuất phương án:} Từ những khai báo này, hệ thống lập ra các phương án lịch trình thỏa mãn ràng buộc của cả nhóm.
+    \item \textbf{Thống nhất:} Các thành viên so sánh những phương án được đề xuất, trao đổi và bình chọn với nhau, rồi Trưởng nhóm chốt phương án sẽ thực hiện.
+    \item \textbf{Thực hiện chuyến đi:} Trong thời gian đi, nhóm theo dõi lịch trình đã chốt và có thể đề xuất điều chỉnh khi điều kiện thực tế thay đổi.
+    \item \textbf{Quyết toán:} Các khoản chi phát sinh được thành viên ghi lại trong chuyến đi, làm căn cứ để mọi người trả nợ cho nhau.
+\end{itemize}
 
 \subsubsection{Quy tắc nghiệp vụ}
 \label{subsubsec:quy-tac-nghiep-vu}
@@ -49,23 +49,11 @@ Bảng~\ref{tab:quy-tac-nghiep-vu} nêu các quy tắc chi phối quy trình tr�
 \subsubsection{Chính sách, pháp lý và đạo đức}
 \label{subsubsec:chinh-sach-phap-ly-dao-duc}
 
-HarmoTrek là một nền tảng trực tuyến và áp dụng các chính sách sau:
-
-\begin{itemize}
-    \item \textbf{Điều khoản và quyền riêng tư:} Người dùng phải đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư trước khi dùng ứng dụng, và đồng ý lại khi có phiên bản mới.
-    \item \textbf{Kiểm soát nội dung:} Địa điểm do người dùng đề xuất chỉ được dùng để lập lịch sau khi được quản trị viên chấp nhận. Chuyến đi tham khảo vi phạm có thể bị gỡ.
-    \item \textbf{Xử lý tài khoản:} Quản trị viên có quyền khóa và mở khóa tài khoản.
-\end{itemize}
+HarmoTrek là một nền tảng trực tuyến và áp dụng một số chính sách đối với người dùng. Trước khi dùng ứng dụng, người dùng phải đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư, và được yêu cầu đồng ý lại khi các văn bản này có phiên bản mới. Địa điểm do người dùng đề xuất chỉ được đưa vào lập lịch sau khi quản trị viên chấp nhận. Đối với chuyến đi tham khảo, quản trị viên có thể gỡ những nội dung vi phạm. Khi cần thiết, quản trị viên có thể khóa một tài khoản và mở khóa lại sau đó.
 
 Về pháp lý, việc xử lý dữ liệu cá nhân của người dùng chịu sự điều chỉnh của Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15~\cite{pdpl-2025}. HarmoTrek không giữ tiền mà chỉ ghi sổ và tạo mã VietQR. Chính sách của các bên thứ ba được trình bày ở Mục~\ref{sec:chinh-sach-xu-ly-du-lieu}.
 
-Về đạo đức, hệ thống hướng tới ba nguyên tắc:
-
-\begin{itemize}
-    \item \textbf{Công bằng:} Phương án được đề xuất cân nhắc mức đáp ứng của từng thành viên, tránh để sở thích của một người lấn át cả nhóm.
-    \item \textbf{Riêng tư:} Thông tin được đánh dấu riêng tư chỉ hiển thị cho chính chủ, và chuyến đi tham khảo không chứa thành viên, tin nhắn hay yêu cầu cá nhân.
-    \item \textbf{Minh bạch:} Giao diện ghi rõ nguồn dữ liệu địa điểm và địa điểm chưa xác minh. LLM không tự quyết định lịch trình, vì lịch trình phải được bộ kiểm tra độc lập chứng nhận.
-\end{itemize}
+Về đạo đức, hệ thống hướng tới ba nguyên tắc là công bằng, riêng tư và minh bạch. Khi đề xuất phương án, hệ thống cân nhắc mức đáp ứng đối với từng thành viên để sở thích của một người không lấn át cả nhóm. Những thông tin được đánh dấu riêng tư chỉ hiển thị cho chính chủ. Tương tự, chuyến đi tham khảo được công bố mà không kèm thành viên, tin nhắn hay yêu cầu cá nhân. Giao diện cho người dùng biết nguồn của dữ liệu địa điểm và chỉ rõ địa điểm nào chưa xác minh. Ngoài ra, LLM không tự quyết định lịch trình, vì mọi lịch trình đều phải được bộ kiểm tra độc lập chứng nhận.
 \FloatBarrier
 
 \subsection{Mô tả hệ thống}
