@@ -231,7 +231,9 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
 \small
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\linewidth}{|P{0.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\setlength{\LTleft}{-10mm} % bảng lấn đều 10mm sang mỗi bên lề
+\setlength{\LTright}{-10mm plus 1fil}
+\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{0.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
   \caption{Các mục tiêu cụ thể, sản phẩm bàn giao và tiêu chí đánh giá}
   \label{tab:muc-tieu-cu-the} \\
   \hline
@@ -264,7 +266,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
 
   \textbf{M3} &
   \textbf{Xây dựng ứng dụng web:} Hiện thực Frontend và Backend cho việc quản lý nhóm, chuyến đi, hội thoại, lịch trình và bình chọn. &
-  Ứng dụng web đáp ứng chạy được, gồm giao diện, máy chủ ứng dụng và cơ sở dữ liệu. &
+  Ứng dụng web chạy được, gồm giao diện, máy chủ ứng dụng và cơ sở dữ liệu. &
   Các test case chức năng đạt kết quả mong đợi; điểm Google Lighthouse của Frontend. \\
   \hline
 
@@ -275,7 +277,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
   \hline
 
   \textbf{M5} &
-  \textbf{Tích hợp AI Agent:} Xây dựng tác tử dùng LLM để hiểu yêu cầu, gọi công cụ của hệ thống, trong đó có bộ giải để tạo phương án lịch trình và giải đáp thắc mắc. &
+  \textbf{Tích hợp AI Agent:} Xây dựng tác tử dùng LLM để hiểu yêu cầu, gọi công cụ của hệ thống (trong đó có bộ giải để tạo phương án lịch trình) và trả lời câu hỏi về cách sử dụng, điều khoản, quyền riêng tư. &
   AI Agent được tích hợp vào ứng dụng, gồm các công cụ tạo biểu mẫu, gọi bộ giải lập lịch trình và tra cứu trợ giúp. &
   Độ chính xác khi trích xuất yêu cầu và gọi công cụ; chất lượng câu hỏi làm rõ và phần giải thích. \\
   \hline
@@ -283,7 +285,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
   \textbf{M6} &
   \textbf{Kiểm thử, triển khai và đánh giá:} Kiểm thử, triển khai hệ thống và đánh giá theo từng thành phần. &
   Bộ test case, môi trường triển khai và báo cáo đánh giá. &
-  Kết quả kiểm thử và đánh giá Frontend, Backend, AI. \\
+  Kết quả kiểm thử và kết quả đánh giá Frontend, Backend, AI Agent. \\
   \hline
 \end{xltabular}
 \endgroup
