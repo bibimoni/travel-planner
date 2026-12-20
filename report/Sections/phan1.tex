@@ -176,12 +176,12 @@ di chuyển hoặc giới hạn ngân sách. Điều này cho thấy nhu cầu v
 khả năng kiểm tra các ràng buộc một cách có hệ thống, thay vì tiếp tục phụ
 thuộc hoàn toàn vào việc tổng hợp và đối chiếu thủ công.
 
-Việc AI sinh nội dung ngày càng được sử dụng trong khâu chuẩn bị chuyến đi còn
-làm tăng nguy cơ người dùng xem một lịch trình được diễn đạt thuyết phục như
-một phương án có thể thực hiện. Khoảng cách giữa khả năng trình bày và khả
-năng tuân thủ ràng buộc đã được phân tích ở trên. Vì vậy, yêu cầu cấp thiết là giới hạn mô hình
-ngôn ngữ ở vai trò phù hợp và đặt kết quả của nó dưới một cơ chế kiểm chứng tất
-định trước khi cung cấp cho người dùng.
+Người dùng ngày càng nhờ AI hỗ trợ chuẩn bị chuyến đi. Tuy nhiên, mô hình ngôn
+ngữ lớn có thể viết ra một lịch trình nghe hợp lý nhưng không thực hiện được,
+khiến người dùng dễ tin và làm theo mà không kiểm tra lại. Vì vậy, mô hình chỉ
+nên đảm nhiệm việc hiểu yêu cầu và diễn giải kết quả. Tính khả thi của lịch
+trình cần được một chương trình kiểm tra theo các quy tắc cố định trước khi đưa
+cho người dùng.
 
 Về phương diện nghiên cứu, các công trình được khảo sát mới giải quyết riêng
 lẻ từng khía cạnh của bài toán. Một số nghiên cứu tập trung vào tính khả thi
@@ -199,12 +199,14 @@ yêu cầu trên.
 \subsubsection{Mục tiêu tổng quát}
 Đề tài hướng đến việc xây dựng HarmoTrek, một ứng dụng web hỗ trợ lập kế hoạch
 du lịch cho cá nhân và nhóm, trọng tâm là du lịch nhóm. Đề tài thực hiện các bước phát triển phần mềm, gồm phân tích
-yêu cầu, thiết kế hệ thống, hiện thực, kiểm thử và triển khai. Hệ thống cho phép
-người dùng tự lập chuyến đi hoặc cùng nhóm tạo chuyến đi, trao đổi, khai báo sở thích và ràng buộc, sau
-đó nhận nhiều phương án lịch trình để so sánh và bình chọn. AI Agent hỗ trợ hiểu
-yêu cầu, gọi các công cụ của hệ thống và giải đáp thắc mắc. Bộ giải lập lịch
-trình tạo phương án, còn bộ kiểm tra độc lập xác nhận tính khả thi trước khi trả
-cho người dùng.
+yêu cầu, thiết kế hệ thống, hiện thực, kiểm thử và triển khai. Hệ thống cần cho
+phép người dùng tạo chuyến đi một mình hoặc theo nhóm. Các thành viên trao đổi
+với nhau, khai báo sở thích và ràng buộc của mình, sau đó nhận nhiều phương án
+lịch trình để so sánh và bình chọn. Trong quá trình này, AI Agent giúp hiểu yêu
+cầu, sử dụng các chức năng của hệ thống, trình bày các phương án lịch trình và
+trả lời câu hỏi về cách sử dụng, điều khoản, quyền riêng tư của HarmoTrek.
+Phương án lịch trình do bộ giải tạo ra và phải qua một bộ kiểm tra độc lập trước
+khi đến người dùng.
 
 Về độ tin cậy, lịch trình phải đáp ứng các ràng buộc của chuyến đi như giờ mở
 cửa, thời gian di chuyển, quỹ thời gian và ngân sách. Bộ kiểm tra hoạt động độc
@@ -220,7 +222,7 @@ chọn.
 \subsubsection{Mục tiêu cụ thể}
 \label{sec:muc-tieu-cu-the}
 
-Mục tiêu tổng quát được cụ thể hóa thành sáu mục tiêu theo quy trình phát triển
+Mục tiêu tổng quát được cụ thể hóa thành sáu mục tiêu chính theo quy trình phát triển
 phần mềm, từ phân tích yêu cầu đến triển khai và đánh giá. Mỗi mục tiêu
 gắn với một sản phẩm bàn giao và các tiêu chí đánh giá có thể kiểm chứng độc
 lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đề tài.
@@ -229,7 +231,9 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
 \small
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.2}
-\begin{xltabular}{\linewidth}{|P{0.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\setlength{\LTleft}{-10mm} % bảng lấn đều 10mm sang mỗi bên lề
+\setlength{\LTright}{-10mm plus 1fil}
+\begin{xltabular}{\dimexpr\linewidth+20mm\relax}{|P{0.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
   \caption{Các mục tiêu cụ thể, sản phẩm bàn giao và tiêu chí đánh giá}
   \label{tab:muc-tieu-cu-the} \\
   \hline
@@ -262,7 +266,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
 
   \textbf{M3} &
   \textbf{Xây dựng ứng dụng web:} Hiện thực Frontend và Backend cho việc quản lý nhóm, chuyến đi, hội thoại, lịch trình và bình chọn. &
-  Ứng dụng web đáp ứng chạy được, gồm giao diện, máy chủ ứng dụng và cơ sở dữ liệu. &
+  Ứng dụng web chạy được, gồm giao diện, máy chủ ứng dụng và cơ sở dữ liệu. &
   Các test case chức năng đạt kết quả mong đợi; điểm Google Lighthouse của Frontend. \\
   \hline
 
@@ -273,7 +277,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
   \hline
 
   \textbf{M5} &
-  \textbf{Tích hợp AI Agent:} Xây dựng tác tử dùng LLM để hiểu yêu cầu, gọi công cụ của hệ thống, trong đó có bộ giải để tạo phương án lịch trình và giải đáp thắc mắc. &
+  \textbf{Tích hợp AI Agent:} Xây dựng tác tử dùng LLM để hiểu yêu cầu, gọi công cụ của hệ thống (trong đó có bộ giải để tạo phương án lịch trình) và trả lời câu hỏi về cách sử dụng, điều khoản, quyền riêng tư. &
   AI Agent được tích hợp vào ứng dụng, gồm các công cụ tạo biểu mẫu, gọi bộ giải lập lịch trình và tra cứu trợ giúp. &
   Độ chính xác khi trích xuất yêu cầu và gọi công cụ; chất lượng câu hỏi làm rõ và phần giải thích. \\
   \hline
@@ -281,7 +285,7 @@ lập, qua đó tạo cơ sở để xem xét mức độ hoàn thành của đ�
   \textbf{M6} &
   \textbf{Kiểm thử, triển khai và đánh giá:} Kiểm thử, triển khai hệ thống và đánh giá theo từng thành phần. &
   Bộ test case, môi trường triển khai và báo cáo đánh giá. &
-  Kết quả kiểm thử và đánh giá Frontend, Backend, AI. \\
+  Kết quả kiểm thử và kết quả đánh giá Frontend, Backend, AI Agent. \\
   \hline
 \end{xltabular}
 \endgroup
@@ -296,18 +300,21 @@ HarmoTrek hỗ trợ cá nhân và nhóm du lịch tự tổ chức chuyến đi
 tâm là lập kế hoạch cho nhóm. Các chức năng chính gồm:
 
 \begin{itemize}
-  \item \textbf{Tài khoản và hồ sơ:} đăng ký, đăng nhập, quản lý hồ sơ và sở
-        thích du lịch.
-  \item \textbf{Chuyến đi nhóm:} tạo chuyến đi, mời thành viên, phân vai trò, trò
-        chuyện và bình chọn.
-  \item \textbf{Lập lịch trình:} khai báo yêu cầu, tạo nhiều phương án, kiểm tra
-        tính khả thi, so sánh và chốt phương án.
-  \item \textbf{AI Agent:} hiểu yêu cầu bằng ngôn ngữ tự nhiên, gọi công
-        cụ tạo lịch trình và giải đáp thắc mắc.
-  \item \textbf{Theo dõi chuyến đi:} điều chỉnh lịch trình khi thực tế thay đổi,
-        ghi và đối chiếu chi phí.
-  \item \textbf{Cộng đồng và quản trị:} chia sẻ, khám phá lịch trình, kiểm duyệt
-        nội dung và quản trị tài khoản.
+  \item \textbf{Tài khoản và hồ sơ:} Người dùng đăng ký, đăng nhập và quản lý hồ
+        sơ cá nhân, trong đó có sở thích du lịch.
+  \item \textbf{Chuyến đi nhóm:} Người dùng tạo chuyến đi, mời thành viên và
+        phân vai trò cho họ. Cả nhóm trao đổi qua khung trò chuyện và bình chọn
+        để thống nhất quyết định.
+  \item \textbf{Lập lịch trình:} Các thành viên khai báo yêu cầu của mình. Hệ
+        thống tạo nhiều phương án và kiểm tra tính khả thi để nhóm so sánh, chốt
+        một phương án.
+  \item \textbf{AI Agent:} Tác tử hiểu yêu cầu viết bằng ngôn ngữ tự nhiên, gọi
+        công cụ để tạo lịch trình và trả lời câu hỏi về cách sử dụng, điều
+        khoản, quyền riêng tư.
+  \item \textbf{Theo dõi chuyến đi:} Trong lúc đi, nhóm điều chỉnh lịch trình khi
+        thực tế thay đổi, ghi lại và đối chiếu các khoản chi.
+  \item \textbf{Cộng đồng và quản trị:} Người dùng chia sẻ và khám phá lịch
+        trình. Quản trị viên kiểm duyệt nội dung và quản lý tài khoản.
 \end{itemize}
 
 \subsubsection{Phạm vi kỹ thuật}
@@ -325,8 +332,8 @@ tâm là lập kế hoạch cho nhóm. Các chức năng chính gồm:
   \item \textbf{Dữ liệu và lưu trữ:} PostgreSQL cho dữ liệu nghiệp vụ, Redis cho
         bộ nhớ đệm và hàng đợi, SeaweedFS cho tệp.
   \item \textbf{Dữ liệu địa điểm:} dữ liệu từ OpenStreetMap~\cite{openstreetmap}.
-  \item \textbf{Nền tảng:} ứng dụng web đáp ứng, dùng được trên máy tính và
-        trình duyệt di động.
+  \item \textbf{Nền tảng:} ứng dụng web có giao diện đáp ứng (responsive), dùng
+        được trên trình duyệt máy tính và di động.
   \item \textbf{Triển khai và giám sát:} Docker Compose, Nginx, Sentry và Grafana.
   \item \textbf{Bảo mật:} đăng nhập bằng mật khẩu hoặc Google, xác thực bằng JWT,
         phân quyền theo vai trò và chỉ lưu mật khẩu dưới dạng băm.
@@ -337,26 +344,10 @@ tâm là lập kế hoạch cho nhóm. Các chức năng chính gồm:
 
 \subsubsection{Ý nghĩa thực tiễn}
 
-\textit{\textbf{Bối cảnh và vấn đề thực tiễn}}:
-
-Du lịch tự túc theo nhóm nhỏ cho phép các thành viên chủ động lựa chọn điểm
-đến, chi phí, nhịp độ và mức độ cá nhân hóa của chuyến đi. Tuy nhiên, sự
-chủ động này đồng thời chuyển phần lớn trách nhiệm lập kế hoạch sang chính nhóm
-du lịch, bao gồm thu thập nhu cầu, thống nhất phương án, sắp xếp địa điểm,
-ước lượng thời gian di chuyển và kiểm soát ngân sách. Quy trình này thường
-bị phân mảnh giữa nhóm chat, bản đồ, bảng tính và công cụ ghi chú. Do đó,
-mỗi thay đổi về sở thích hoặc ràng buộc đều có thể làm phát sinh thêm thao tác
-tổng hợp và đối chiếu thủ công. Vì vậy, nhu cầu thực tiễn không chỉ là tìm
-kiếm nhiều thông tin hơn, mà là chuyển các thông tin rời rạc thành một kế hoạch
-có cấu trúc, có thể kiểm tra và phù hợp với điều kiện cụ thể của nhóm.
-
 \subsubsubsection{Giá trị trực tiếp đối với nhóm du lịch}
-Sản phẩm hướng tới chuyển một quy trình hiện phụ thuộc nhiều vào thao tác thủ
-công và trí nhớ của người lập kế hoạch thành một quy trình được cấu trúc hóa
-và có thể kiểm chứng. Kiến trúc đề xuất phân tách trách nhiệm giữa ba thành
-phần: AI Agent hiểu yêu cầu và gọi công cụ, bộ giải xây dựng các phương
-án và bộ kiểm tra độc lập chứng nhận tính khả thi của đầu ra. Trên cơ sở
-đó, hệ thống mang lại bốn giá trị thực tiễn chính:
+HarmoTrek hướng tới chuyển việc lập kế hoạch từ chỗ phụ thuộc vào một người
+tổng hợp thủ công thành một quy trình có cấu trúc, cả nhóm cùng tham gia và kết
+quả kiểm tra được. Hệ thống mang lại bốn giá trị thực tiễn chính:
 
 \begin{itemize}
   \item \textbf{Giảm công sức phối hợp:} mỗi thành viên tự khai báo yêu cầu bằng
@@ -387,11 +378,6 @@ gian và ngân sách. Điều này tạo thêm cơ hội để doanh nghiệp nh
 năng phân bổ dòng khách sang nhiều điểm phù hợp hơn thay vì chỉ tập trung vào
 các địa điểm phổ biến.
 
-Tác động đối với doanh thu của doanh nghiệp địa phương hoặc mức giảm tải tại
-điểm du lịch chưa được đo trong phạm vi đề tài. Vì vậy, đây được xem là giá trị
-tiềm năng và hướng mở rộng cần kiểm chứng bằng dữ liệu vận hành, không phải kết
-quả thực nghiệm đã được khẳng định.
-
 \subsubsection{Ý nghĩa khoa học}
 \label{sec:y-nghia-khoa-hoc}
 
@@ -408,17 +394,18 @@ thể như sau:
         Cách phân chia này khai thác thế mạnh của từng thành phần.
   \item \textbf{Kiểm chứng độc lập:} một bộ kiểm tra tách khỏi bộ giải đối chiếu
         lại từng ràng buộc, tạo cơ sở để xác nhận tính khả thi của kết quả.
-  \item \textbf{Đa dạng phương án:} hệ thống tạo nhiều lịch trình với mức độ
-        khác biệt được kiểm soát, hỗ trợ việc ra quyết định tập thể.
-  \item \textbf{Cơ sở đánh giá:} bộ test case với đầu ra kỳ vọng giúp phân biệt
-        lỗi hiểu yêu cầu với lỗi tối ưu và có thể dùng cho các nghiên cứu tiếp
-        theo.
+  \item \textbf{Đa dạng phương án:} hệ thống tạo nhiều lịch trình khác nhau về
+        địa điểm hoặc ngày tham quan, để nhóm so sánh và cùng chọn một phương án.
+  \item \textbf{Cơ sở đánh giá:} bộ test case có ghi sẵn kết quả mong đợi giúp
+        xác định lỗi do AI Agent hiểu sai yêu cầu hay do bộ giải xếp lịch chưa
+        tốt, và có thể dùng lại cho các nghiên cứu sau.
 \end{itemize}
 
-Việc kết hợp mô hình ngôn ngữ với bộ giải đã có trong các công trình trước, như
-OptiMUS~\cite{optimus} và Personal Travel Solver.
-Đề tài kế thừa hướng này và áp dụng cho lịch trình nhóm, bổ sung yếu tố công bằng
-giữa các thành viên và bước kiểm chứng độc lập.
+Hướng kết hợp mô hình ngôn ngữ với bộ giải đã có trong các công trình trước, như
+OptiMUS~\cite{optimus} cho bài toán tối ưu nói chung và Personal Travel
+Solver~\cite{personal-travel-solver} cho lập kế hoạch du lịch cá nhân. Đề tài kế
+thừa hướng này cho lịch trình nhóm, xét thêm công bằng giữa các thành viên, tạo
+nhiều phương án khác nhau và thiết kế một bước kiểm chứng độc lập.
 
 \subsection{Cấu trúc báo cáo}
 \label{sec:cau-truc}
@@ -455,7 +442,7 @@ Báo cáo được tổ chức thành tám chương. Cấu trúc cụ thể như
 \end{itemize}
 
 Phần phụ lục bổ sung các nội dung chi tiết cho những chương chính. Phụ lục~\ref{app:yeu-cau-chuc-nang} đặc tả chi tiết yêu cầu chức năng. Các Phụ lục~\ref{app:use-case}, \ref{app:activity-diagram}
-và~\ref{app:thiet-ke-csdl} lần lượt trình bày đặc tả use case, lược đồ hoạt động và
+và~\ref{app:thiet-ke-csdl} lần lượt trình bày đặc tả use case, sơ đồ hoạt động và
 lược đồ cơ sở dữ liệu. Phụ lục~\ref{app:sitemap} mô tả các trang trong sitemap và Phụ lục~\ref{app:thiet-ke-giao-dien} trình bày các màn hình UI. Phụ
 lục~\ref{app:mo-hinh-thuat-toan} trình bày ký hiệu, ràng buộc, hàm mục tiêu và
 thuật toán lập lịch. Cuối cùng, Phụ lục~\ref{app:hien-thuc} trình bày cây thư mục và cách chạy dự án, còn Phụ lục~\ref{app:test-case} mô tả chi tiết các test case
