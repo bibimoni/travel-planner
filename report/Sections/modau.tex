@@ -7,8 +7,6 @@ Du lịch tự tổ chức theo nhóm đòi hỏi các thành viên phải thố
 
 Đề tài xây dựng HarmoTrek, một nền tảng lập kế hoạch du lịch cho cá nhân và nhóm, trọng tâm là du lịch nhóm. Hệ thống tách riêng hai phần việc: AI Agent hiểu yêu cầu và gọi công cụ, còn lịch trình do bộ giải (solver) tạo ra. Yêu cầu của người đi được mô hình hóa thành bài toán định hướng cho nhóm có cửa sổ thời gian (Team Orienteering Problem with Time Windows -- TOPTW). Hàm mục tiêu kết hợp tiện ích chung với công bằng theo thành viên và theo ngày. Bộ giải dùng tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS) để tạo nhiều phương án khác nhau thỏa các ràng buộc. Thiết kế còn có một bộ kiểm tra độc lập với bộ giải để xác nhận lại từng phương án.
 
-Ở giai đoạn đồ án chuyên ngành, nhóm đã hoàn thành phân tích, thiết kế và tích hợp bộ giải, AI Agent với Backend. Một số màn hình còn dùng dữ liệu mô phỏng. Bộ kiểm tra độc lập và việc đo đạc, đánh giá hệ thống được thực hiện ở giai đoạn đồ án tốt nghiệp.
-
 \vspace{0.5cm}
 \noindent\textbf{Từ khoá:} lập lịch trình du lịch, bài toán định hướng có cửa sổ thời gian, công bằng nhóm, kiểm chứng độc lập, mô hình ngôn ngữ lớn, ALNS.
 
@@ -21,8 +19,6 @@ Du lịch tự tổ chức theo nhóm đòi hỏi các thành viên phải thố
 Self-organized group travel requires members to agree on a shared itinerary even though each of them has different preferences, budgets, available time and physical stamina. Collecting requirements and checking the itinerary are currently done mostly by hand, which is time-consuming and makes it easy to overlook conditions. Large Language Models (LLMs) can draft itineraries quickly, but they generate text probabilistically and do not guarantee that every condition has been checked. An itinerary that reads well may still get opening hours wrong, leave too little travel time or exceed the budget.
 
 This project builds HarmoTrek, a travel planning platform for individuals and groups, with a focus on group travel. The system separates two responsibilities: the AI Agent understands requests and calls tools, while itineraries are produced by a solver. Travelers' requirements are modeled as a Team Orienteering Problem with Time Windows (TOPTW). The objective function combines overall utility with fairness across members and across days. The solver uses Adaptive Large Neighborhood Search (ALNS) to generate multiple different plans that satisfy the constraints. The design also includes a checker, independent of the solver, that verifies each plan again.
-
-In the specialized project phase, the team has completed the analysis and design and has integrated the solver and the AI Agent with the Backend. Some screens still use mock data. The independent checker and the measurement and evaluation of the system are carried out in the capstone project phase.
 
 \vspace{0.5cm}
 \noindent\textbf{Keywords:} travel itinerary planning, orienteering problem with time windows, group fairness, independent verification, large language models, ALNS.
