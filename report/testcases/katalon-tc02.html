@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head><meta content="text/html; charset=UTF-8" http-equiv="content-type" /><title>HarmoTrek TC-02</title></head>
+<body>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">00 Dang nhap</td></tr></thead>
+<tbody>
+<tr><td>store</td><td>http://localhost</td><td>baseUrl</td></tr>
+<tr><td>store</td><td>abc@test.com</td><td>email</td></tr>
+<tr><td>store</td><td>Abcd1234</td><td>password</td></tr>
+<tr><td>store</td><td>MA_CHUYEN_DI_DA_KET_THUC</td><td>endedTripId</td></tr>
+<tr><td>open</td><td>${baseUrl}/login</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="email"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"email\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${email}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"password\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${password}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementNotPresent</td><td>css=input[name="password"]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-001</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Katalon test");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"startDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-10");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"endDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-12");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementNotPresent</td><td>css=input[name="name"]</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>storeLocation</td><td>url</td><td></td></tr>
+<tr><td>storeEval</td><td>'${url}'.split('/trips/')[1].split('/')[0].split('?')[0]</td><td>tripId</td></tr>
+<tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>storeText</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]/span[1]/span[2]</td><td>placeName</td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Ưu tiên'][@aria-pressed]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Ưu tiên'][@aria-pressed]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]//span[normalize-space()='Ưu tiên']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//fieldset[legend[normalize-space()='Địa điểm đã chọn']]//span[normalize-space()='${placeName}']</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-002</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Bắt buộc'][@aria-pressed]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Bắt buộc'][@aria-pressed]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]//span[normalize-space()='Bắt buộc']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//fieldset[legend[normalize-space()='Địa điểm đã chọn']]//option[@value='required']</td><td></td></tr>
+<tr><td>assertXpathCount</td><td>//fieldset[legend[normalize-space()='Địa điểm đã chọn']]//li</td><td>1</td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-003</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[aria-label=\"Tìm địa điểm\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"xyz123");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//*[contains(text(),'Không có địa điểm nào khớp')]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-004</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>store</td><td>nha tu hoa lo</td><td>plain</td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[aria-label=\"Tìm địa điểm\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"${plain}");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='Nhà tù Hỏa Lò']]</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-005</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//button[normalize-space()='Bỏ']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//button[normalize-space()='Bỏ']</td><td></td></tr>
+<tr><td>pause</td><td>1000</td><td></td></tr>
+<tr><td>assertElementNotPresent</td><td>xpath=//ul[@aria-label='Danh sách địa điểm']//button[.//span[normalize-space()='${placeName}']]//span[normalize-space()='Bắt buộc']</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//fieldset[legend[normalize-space()='Địa điểm đã chọn']]</td><td></td></tr>
+<tr><td>pause</td><td>1000</td><td></td></tr>
+<tr><td>assertElementNotPresent</td><td>xpath=//fieldset[legend[normalize-space()='Địa điểm đã chọn']]//span[normalize-space()='${placeName}']</td><td></td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-006</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>storeText</td><td>xpath=//span[contains(@class,'tnum') and contains(.,'địa điểm')]</td><td>before</td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//span[contains(@class,'tnum') and contains(.,'địa điểm')]/preceding-sibling::button)[1]</td><td></td></tr>
+<tr><td>click</td><td>xpath=(//span[contains(@class,'tnum') and contains(.,'địa điểm')]/preceding-sibling::button)[1]</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>assertNotText</td><td>xpath=//span[contains(@class,'tnum') and contains(.,'địa điểm')]</td><td>${before}</td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-007</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/trips/new</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>css=input[name="name"]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"name\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"Katalon test");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"startDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-10");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.querySelector("input[name=\"endDate\"]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"2027-03-12");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>click</td><td>xpath=//form//button[@type='submit']</td><td></td></tr>
+<tr><td>waitForElementNotPresent</td><td>css=input[name="name"]</td><td></td></tr>
+<tr><td>pause</td><td>1500</td><td></td></tr>
+<tr><td>storeLocation</td><td>url</td><td></td></tr>
+<tr><td>storeEval</td><td>'${url}'.split('/trips/')[1].split('/')[0].split('?')[0]</td><td>tripId</td></tr>
+<tr><td>open</td><td>${baseUrl}/trips/${tripId}/declare</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>runScript</td><td>var e=document.evaluate("//input[@placeholder='800.000']",document,null,9,null).singleNodeValue;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"500000");e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));</td><td></td></tr>
+<tr><td>pause</td><td>500</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Chọn thêm địa điểm ở Khám phá')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>click</td><td>xpath=//a[contains(.,'Về khai báo')]</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=//input[@placeholder='800.000']</td><td></td></tr>
+<tr><td>assertValue</td><td>xpath=//input[@placeholder='800.000']</td><td>500.000</td></tr>
+</tbody></table>
+<table cellpadding="1" cellspacing="1" border="1">
+<thead><tr><td rowspan="1" colspan="3">TC-02-008</td></tr></thead>
+<tbody>
+<tr><td>open</td><td>${baseUrl}/explore?trip=${endedTripId}</td><td></td></tr>
+<tr><td>waitForElementPresent</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>pause</td><td>3000</td><td></td></tr>
+<tr><td>click</td><td>xpath=(//ul[@aria-label='Danh sách địa điểm']//button)[1]</td><td></td></tr>
+<tr><td>pause</td><td>1000</td><td></td></tr>
+<tr><td>assertElementNotPresent</td><td>xpath=//button[normalize-space()='Ưu tiên'][@aria-pressed]</td><td></td></tr>
+<tr><td>pause</td><td>1000</td><td></td></tr>
+<tr><td>assertElementNotPresent</td><td>xpath=//button[normalize-space()='Bắt buộc'][@aria-pressed]</td><td></td></tr>
+</tbody></table>
+</body></html>

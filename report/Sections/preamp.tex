@@ -34,12 +34,16 @@
 \usepackage{color}
 \usepackage{graphicx}							% Standard graphics package
 \usepackage{array}
+\usepackage{colortbl} % tô ô cho Gantt chart
+\usepackage{tabularray} % bảng test case: gộp ô theo số bước
+\DefTblrTemplate{conthead-text}{default}{(tiếp theo)}
+\DefTblrTemplate{contfoot-text}{default}{}
 \usepackage{tabularx, xltabular, caption}
 \usepackage{multirow}
 \usepackage{multicol}
 \usepackage{rotating}
 \usepackage{rotfloat} % cho phép sidewaysfigure[H]
-\usepackage{pdflscape} % trang ngang, PDF tự xoay trang
+\usepackage{lscape} % nội dung nằm ngang, trang PDF vẫn giữ dọc
 \usepackage{graphics}
 \usepackage{geometry}
 \usepackage{setspace}
@@ -83,9 +87,11 @@
 \def\thesislayout{	% A4: 210 × 297
 	\geometry{
 		a4paper,
-		total={160mm,240mm},  % fix over page
 		left=30mm,
-		top=30mm,
+		right=20mm,
+		top=20mm,
+		bottom=20mm,
+		includeheadfoot, % đầu trang và số trang nằm bên trong lề 2cm
 	}
 }
 \thesislayout
