@@ -112,6 +112,8 @@ var (
 	ErrPlanPast        = &Error{KindConflict, "PLAN_PAST", "Ngày cuối của phương án đã qua. Hãy yêu cầu phương án mới."}
 	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
 	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
+	// ErrNotFoundInTime means the solver did not find a plan within its time budget; no plan may exist.
+	ErrNotFoundInTime = &Error{KindConflict, "NOT_FOUND_IN_TIME", "Chưa tìm được phương án trong thời gian cho phép. Hãy thử lại hoặc nới lỏng điều kiện."}
 
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
@@ -205,6 +207,27 @@ func (e *InfeasiblePlan) Is(target error) bool {
 	return target == ErrNoFeasiblePlan
 }
 
+// SolverNotFoundInTime is the solver saying it ran out of search before finding a plan;
+// it is deliberately distinct from InfeasiblePlan (no plan may exist).
+type SolverNotFoundInTime struct {
+	Detail string
+	Relax  []PlanRelaxation
+}
+
+func (e *SolverNotFoundInTime) Error() string { return NotFoundInTime(e.Detail).Message }
+func (e *SolverNotFoundInTime) Is(target error) bool {
+	return target == ErrNotFoundInTime
+}
+
+// NotFoundInTime is NOT_FOUND_IN_TIME with the solver's explanation in the message.
+func NotFoundInTime(detail string) *Error {
+	if detail == "" {
+		return ErrNotFoundInTime
+	}
+	return &Error{KindConflict, ErrNotFoundInTime.Code,
+		"Chưa tìm được phương án trong thời gian cho phép: " + detail}
+}
+
 // Errors lists every client error a cause may be looked up in, for wrapping errors that
 // carry a domain code without being one.
 func Errors() []*Error {
@@ -216,7 +239,7 @@ func Errors() []*Error {
 		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
 		ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
 		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
-		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
+		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrNotFoundInTime, ErrEmailNotRegistered, ErrPasswordNotSet,
 		ErrPlanInvalid, ErrPlanPast, ErrNoItinerary, ErrTripFinalized, ErrTripDatesLocked,
 		ErrTripNotRunning, ErrAdjustmentNotFound, ErrAdjustmentExpired, ErrAdjustmentApplied, ErrAdjustmentInvalid, ErrItineraryChanged,
 		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,

@@ -29,8 +29,10 @@ type SolverStatus string
 const (
 	// SolverFeasible: every plan in the output passed the solver's evaluator.
 	SolverFeasible SolverStatus = "feasible"
-	// SolverNoFeasiblePlan: the solver reached no feasible plan; Reason says what to relax.
+	// SolverNoFeasiblePlan: the solver proved no plan can exist; Reason says what to relax.
 	SolverNoFeasiblePlan SolverStatus = "no_feasible_plan"
+	// SolverNotFoundInTime: the solver did not find a plan in time; not a proof of impossibility.
+	SolverNotFoundInTime SolverStatus = "not_found_in_time"
 )
 
 // SolveOutput is one entry of the worker's result list; Gin collects it and fills the

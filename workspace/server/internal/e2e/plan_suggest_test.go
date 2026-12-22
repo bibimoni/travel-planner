@@ -504,6 +504,51 @@ func TestUC_07_0001_Exception_NoFeasiblePlan(t *testing.T) {
 	assert.Zero(t, items, "and stores no half-made plan")
 }
 
+// TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible keeps the two failure answers
+// apart: a solver that ran out of time did not prove that no plan can exist.
+func TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-not-found", "Yến")
+	worker.respond(func(job service.SolverJob) any {
+		reason := "the solver did not find a feasible plan within its time budget"
+		return service.SolveOutput{
+			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
+			Reason: &reason, Plans: []service.SolvedPlan{},
+			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
+		}
+	})
+
+	suggested := suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	assert.Equal(t, http.StatusConflict, suggested.code())
+	assert.Equal(t, "NOT_FOUND_IN_TIME", suggested.envelope(t).Code)
+	assert.NotEqual(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
+	assert.Contains(t, suggested.envelope(t).Message, "Chưa tìm được phương án")
+}
+
+// TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible keeps the tool's typed outcome
+// distinct from infeasible as well, so the model can suggest retrying or relaxing.
+func TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-not-found", "Bình")
+	worker.respond(func(job service.SolverJob) any {
+		reason := "the solver did not find a feasible plan within its time budget"
+		return service.SolveOutput{
+			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
+			Reason: &reason, Plans: []service.SolvedPlan{},
+			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
+		}
+	})
+
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "not_found", outcome.Status)
+	assert.Equal(t, "NOT_FOUND_IN_TIME", outcome.Reason)
+	assert.Contains(t, outcome.Detail, "time budget")
+	assert.NotEqual(t, "infeasible", outcome.Status)
+}
+
 // TestUC_07_0001_Exception_RemovedMemberOrEndedTrip refuses the suggestion at step 1.
 func TestUC_07_0001_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 	app, _, worker := newPlanApp(t)

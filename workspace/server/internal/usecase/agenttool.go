@@ -793,6 +793,11 @@ func agentPlanOutcome(err error) (*AgentSuggestOutput, bool) {
 		return &AgentSuggestOutput{Status: "infeasible", Reason: infeasible.Reason,
 			Detail: infeasible.Detail, Relax: infeasible.Relax}, true
 	}
+	var notFound *model.SolverNotFoundInTime
+	if errors.As(err, &notFound) {
+		return &AgentSuggestOutput{Status: "not_found", Reason: model.ErrNotFoundInTime.Code,
+			Detail: notFound.Detail, Relax: notFound.Relax}, true
+	}
 	var domain *model.Error
 	if errors.As(err, &domain) && domain.Code == model.ErrNoFeasiblePlan.Code {
 		detail := strings.TrimPrefix(domain.Message, "Không lập được phương án: ")

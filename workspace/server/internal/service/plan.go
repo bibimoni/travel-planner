@@ -219,6 +219,10 @@ func (s *planService) settled(ctx context.Context, solve repository.Solve, planI
 				return nil, fmt.Errorf("decode no-plan output: %w", err)
 			}
 		}
+		if output.Status == SolverNotFoundInTime {
+			outcome := notFoundOutcome(output, solve.Reason)
+			return nil, &model.SolverNotFoundInTime{Detail: outcome.Detail, Relax: outcome.Relax}
+		}
 		return nil, infeasibleOutcome(output, solve.Reason)
 	}
 	if solve.Status != repository.SolveSolved {
@@ -235,6 +239,16 @@ func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (Collect
 	switch output.Status {
 	case SolverNoFeasiblePlan:
 		outcome := infeasibleOutcome(output, "")
+		encoded, err := json.Marshal(output)
+		if err != nil {
+			return CollectOutcome{Reason: err.Error()}, err
+		}
+		if err := s.plans.MarkNoPlan(ctx, output.PlanID, outcome.Detail, encoded); err != nil {
+			return CollectOutcome{Reason: err.Error()}, err
+		}
+		return CollectOutcome{Settled: true}, nil
+	case SolverNotFoundInTime:
+		outcome := notFoundOutcome(output, "")
 		encoded, err := json.Marshal(output)
 		if err != nil {
 			return CollectOutcome{Reason: err.Error()}, err
@@ -384,6 +398,23 @@ func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePl
 }
 
 // infeasibleOutcome maps the worker's diagnosis once for every API replica and both routes.
+func notFoundOutcome(output SolveOutput, fallback string) *model.InfeasiblePlan {
+	outcome := &model.InfeasiblePlan{Reason: model.ErrNotFoundInTime.Code,
+		Detail: fallback,
+		Relax:  output.Relax,
+	}
+	if outcome.Relax == nil {
+		outcome.Relax = []model.PlanRelaxation{}
+	}
+	if output.Reason != nil && *output.Reason != "" {
+		outcome.Detail = *output.Reason
+	}
+	if output.Detail != nil && *output.Detail != "" {
+		outcome.Detail = *output.Detail
+	}
+	return outcome
+}
+
 func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePlan {
 	outcome := &model.InfeasiblePlan{Reason: model.ErrNoFeasiblePlan.Code,
 		Detail: fallback, Relax: output.Relax}
