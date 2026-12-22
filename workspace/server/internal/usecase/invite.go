@@ -343,22 +343,18 @@ func (u *inviteUsecase) AcceptByToken(ctx context.Context, in *InvitationInput) 
 }
 
 func (u *inviteUsecase) accept(ctx context.Context, invitation model.Invitation, userID string) (*AcceptOutput, error) {
-	if err := u.invites.Accept(ctx, invitation.ID, userID); err != nil {
-		return nil, err
-	}
+	// Loaded first, so that nothing after the commit can stop the person from joining the room.
 	trip, err := u.trips.Get(ctx, invitation.TripID)
 	if err != nil {
 		return nil, err
 	}
-	members, err := u.members.List(ctx, trip.GroupID)
-	if err != nil {
+	if err := u.invites.Accept(ctx, invitation.ID, userID); err != nil {
 		return nil, err
 	}
-	for _, member := range members {
-		if member.UserID == userID {
-			logSideEffect(ctx, u.chat.MemberJoined(ctx, trip.ConversationID,
-				service.ChatMember{UserID: userID, DisplayName: member.DisplayName}), "join chat room")
-		}
+	members, err := u.members.List(ctx, trip.GroupID)
+	joinChat(ctx, u.chat, trip, members, userID)
+	if err != nil {
+		return nil, err
 	}
 	return &AcceptOutput{Trip: trip, Members: members, Role: model.MemberTraveler}, nil
 }

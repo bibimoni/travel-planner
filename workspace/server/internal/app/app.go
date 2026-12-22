@@ -113,19 +113,6 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 	passwordResetQueue := platform.NewRedisPasswordResetQueue(redisClient,
 		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
-	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, cfg.Auth.PasswordResetQueue.PollInterval)
-	profileRepo := repository.NewPreferenceProfileRepository(db)
-	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
-	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
-
-	coverSvc := service.NewCoverService(objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
-		OutputSide: cfg.Storage.CoverOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
-		MaxConcurrentDecodes: cfg.Storage.AvatarMaxConcurrentDecodes,
-	})
-	tripRepo := repository.NewTripRepository(db)
-	tripSvc := service.NewTripService(tripRepo)
-	memberRepo := repository.NewMemberRepository(db)
-	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	chatSvc := options.Matrix
 	if chatSvc == nil {
 		chatSvc = platform.NewMatrix(platform.MatrixConfig{
@@ -135,7 +122,20 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			MaxAttempts: cfg.Matrix.MaxAttempts, RetryWait: cfg.Matrix.RetryWait,
 		})
 	}
-	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc)
+	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, chatSvc, cfg.Auth.PasswordResetQueue.PollInterval)
+	profileRepo := repository.NewPreferenceProfileRepository(db)
+	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
+	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc, chatSvc)
+
+	coverSvc := service.NewCoverService(objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
+		OutputSide: cfg.Storage.CoverOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
+		MaxConcurrentDecodes: cfg.Storage.AvatarMaxConcurrentDecodes,
+	})
+	tripRepo := repository.NewTripRepository(db)
+	tripSvc := service.NewTripService(tripRepo)
+	memberRepo := repository.NewMemberRepository(db)
+	memberSvc := service.NewMemberService(memberRepo, tripRepo)
+	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc, userSvc)
 	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
 		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxMembers: cfg.Groups.MaxMembers,
 	})

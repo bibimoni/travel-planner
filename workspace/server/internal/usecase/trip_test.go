@@ -61,13 +61,20 @@ func (m *mockChat) CreateRoom(ctx context.Context, name string) (string, error) 
 	return args.String(0), args.Error(1)
 }
 
-func TestCreateTrip_CreatesRoomThenStoresTrip(t *testing.T) {
-	trips, chat := new(mockTripService), new(mockChat)
+func (m *mockChat) MemberJoined(ctx context.Context, conversationID string, member service.ChatMember) error {
+	return m.Called(ctx, conversationID, member).Error(0)
+}
+
+// The creator joins even when their name cannot be read.
+func TestCreateTrip_CreatesRoomThenStoresTripThenJoins(t *testing.T) {
+	trips, members, chat := new(mockTripService), new(mockMembers), new(mockChat)
+	members.On("List", mock.Anything, "g1").Return([]model.Member(nil), errors.New("database down"))
+	chat.On("MemberJoined", mock.Anything, "!room:test", service.ChatMember{UserID: "creator"}).Return(nil).Once()
 	chat.On("CreateRoom", mock.Anything, "Đà Lạt").Return("!room:test", nil).Once()
 	trips.On("Create", mock.Anything, model.TripDraft{Name: "Đà Lạt", Description: "3 ngày"}, "creator", "!room:test").
-		Return(model.Trip{ID: "t1", ConversationID: "!room:test"}, nil).Once()
+		Return(model.Trip{ID: "t1", GroupID: "g1", ConversationID: "!room:test"}, nil).Once()
 
-	out, err := usecase.NewTripUsecase(trips, new(mockMembers), chat, nil, nil, noCovers).CreateTrip(context.Background(),
+	out, err := usecase.NewTripUsecase(trips, members, chat, nil, nil, noCovers).CreateTrip(context.Background(),
 		&usecase.CreateTripInput{CreatorID: "creator", Name: "  Đà Lạt ", Description: " 3 ngày "})
 
 	require.NoError(t, err)

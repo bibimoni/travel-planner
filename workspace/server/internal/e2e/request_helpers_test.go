@@ -17,7 +17,6 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 // requestUser is one signed-in person plus the ids the request tests need.
@@ -320,13 +319,13 @@ func newReplicaApp(t *testing.T, shared *testApp, adjust ...func(*config.Config)
 	}
 	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
 	application, err := app.New(cfg, shared.DB, shared.Redis, app.Options{
-		Mailer: shared.Mailer, ObjectStore: shared.Objects, Matrix: service.NewMatrixStub(cfg.Matrix.ServerName),
+		Mailer: shared.Mailer, ObjectStore: shared.Objects, Matrix: shared.Matrix,
 	})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	replica := &testApp{
 		Handler: application.Handler, DB: shared.DB, Redis: shared.Redis,
-		Mailer: shared.Mailer, Objects: shared.Objects, EmailQueue: application.EmailQueue,
+		Mailer: shared.Mailer, Objects: shared.Objects, Matrix: shared.Matrix, EmailQueue: application.EmailQueue,
 		Notifications: application.Notifications, Sessions: application.Sessions,
 		Auth: application.Auth, Requests: application.Requests,
 		TokenSecret: shared.TokenSecret, TokenTTL: shared.TokenTTL,

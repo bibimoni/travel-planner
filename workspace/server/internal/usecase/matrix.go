@@ -11,6 +11,7 @@ import (
 type MatrixUsecase struct {
 	matrix service.MatrixService
 	trips  service.TripService
+	users  service.UserService
 }
 
 type MatrixRoom struct {
@@ -18,8 +19,8 @@ type MatrixRoom struct {
 	ReadOnly bool
 }
 
-func NewMatrixUsecase(matrix service.MatrixService, trips service.TripService) *MatrixUsecase {
-	return &MatrixUsecase{matrix: matrix, trips: trips}
+func NewMatrixUsecase(matrix service.MatrixService, trips service.TripService, users service.UserService) *MatrixUsecase {
+	return &MatrixUsecase{matrix: matrix, trips: trips, users: users}
 }
 
 func (u *MatrixUsecase) LoginToken(ctx context.Context, userID *string) (*string, error) {
@@ -27,7 +28,19 @@ func (u *MatrixUsecase) LoginToken(ctx context.Context, userID *string) (*string
 	if err != nil {
 		return nil, fmt.Errorf("%w: issue Matrix login token: %w", model.ErrUnavailable, err)
 	}
+	u.pushName(ctx, *userID)
 	return &token, nil
+}
+
+// pushName corrects accounts whose name never reached Matrix. It runs after the call that may fail the
+// request, so a dead Synapse costs one time limit and not two.
+func (u *MatrixUsecase) pushName(ctx context.Context, userID string) {
+	user, err := u.users.ByID(ctx, userID)
+	if err != nil {
+		logSideEffect(ctx, err, "read name for chat")
+		return
+	}
+	pushName(ctx, u.matrix, user)
 }
 
 // JoinRoom opens the group conversation after RequireMember verifies the caller.
@@ -44,5 +57,6 @@ func (u *MatrixUsecase) JoinRoom(ctx context.Context, in *GetTripInput) (*Matrix
 	if err != nil {
 		return nil, fmt.Errorf("%w: join Matrix room: %w", model.ErrUnavailable, err)
 	}
+	u.pushName(ctx, in.UserID)
 	return &MatrixRoom{ID: roomID, ReadOnly: room.ReadOnly}, nil
 }

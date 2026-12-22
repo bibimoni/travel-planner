@@ -60,6 +60,7 @@ graph LR
 
   UserService --> UserUC
   PreferenceService --> UserUC
+  ChatService --> UserUC
 
   FriendService --> FriendUC
   UserService --> FriendUC
@@ -89,6 +90,7 @@ graph LR
 
   ChatService --> MatrixUC
   TripService --> MatrixUC
+  UserService --> MatrixUC
 
   MessageService --> MessageUC
   ChatService --> MessageUC

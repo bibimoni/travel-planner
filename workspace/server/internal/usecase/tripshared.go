@@ -32,6 +32,23 @@ func logSideEffect(ctx context.Context, err error, what string) {
 	}
 }
 
+// joinChat puts a new member in the room after the commit. Without the member list they still join, under
+// the name Matrix already has.
+func joinChat(ctx context.Context, chat service.ChatService, trip model.Trip, members []model.Member, userID string) {
+	joining := service.ChatMember{UserID: userID}
+	for _, member := range members {
+		if member.UserID == userID {
+			joining.DisplayName = member.DisplayName
+		}
+	}
+	logSideEffect(ctx, chat.MemberJoined(ctx, trip.ConversationID, joining), "join chat room")
+}
+
+// pushName shows the person's current display name in the chat.
+func pushName(ctx context.Context, chat service.ChatService, user model.User) {
+	logSideEffect(ctx, chat.SetProfileName(ctx, service.ChatMember{UserID: user.ID, DisplayName: user.DisplayName}), "push name to chat")
+}
+
 func tripLink(tripID string) string { return "/trips/" + tripID }
 
 const invitationsLink = "/invitations"

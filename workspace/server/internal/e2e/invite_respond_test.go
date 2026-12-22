@@ -90,6 +90,49 @@ func TestUC_04_0003_Exception_GroupFull(t *testing.T) {
 	expect(t, answer(t, app, b, sent.InviteID, "accept"), http.StatusConflict, "GROUP_FULL")
 }
 
+func TestUC_04_0003_Extra_AcceptingPutsThePersonInTheConversation(t *testing.T) {
+	app := newGroupApp(t)
+	leader, guest, trip, inviteID := pendingInvite(t, app)
+	linked := seedFriendUser(t, app, "linked", "Chi")
+
+	expect(t, answer(t, app, guest, inviteID, "accept"), http.StatusOK, "")
+	expect(t, joinByLink(t, app, linked, createLink(t, app, leader, trip.ID).Token), http.StatusOK, "")
+
+	assert.Equal(t, map[string]string{leader.id: leader.displayName, guest.id: "Bình", linked.id: "Chi"},
+		chatRoom(t, app, trip.ID).Members)
+}
+
+func TestUC_04_0003_Extra_AcceptingWorksWithoutMatrix(t *testing.T) {
+	app := newGroupApp(t)
+	leader, guest, trip, inviteID := pendingInvite(t, app)
+	matrixDown(app)
+
+	reply, logs := callLogged(t, app, guest, http.MethodPost, "/invitations/"+inviteID+"/accept", nil)
+
+	expect(t, reply, http.StatusOK, "")
+	assertMatrixFailureLogged(t, logs)
+	assert.Len(t, listMembers(t, app, leader, trip.ID), 2)
+	assert.NotContains(t, chatRoom(t, app, trip.ID).Members, guest.id)
+
+	app.Matrix.FailWhen(nil)
+	expect(t, openChat(t, app, guest, trip.ID), http.StatusOK, "")
+	assert.Equal(t, "Bình", chatRoom(t, app, trip.ID).Members[guest.id], "opening the chat is the fallback")
+}
+
+// The trigger breaks every read of the member list from the moment the accept commits.
+func TestUC_04_0003_Extra_JoinsTheConversationEvenIfTheReplyFails(t *testing.T) {
+	app := newGroupApp(t)
+	_, guest, trip, inviteID := pendingInvite(t, app)
+	require.NoError(t, app.DB.Exec(`CREATE FUNCTION break_reads() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN ALTER TABLE travelers RENAME COLUMN display_name TO broken; RETURN NULL; END $$`).Error)
+	require.NoError(t, app.DB.Exec(`CREATE TRIGGER break_reads AFTER UPDATE ON invitation_recipients
+		FOR EACH ROW EXECUTE FUNCTION break_reads()`).Error)
+
+	expect(t, answer(t, app, guest, inviteID, "accept"), http.StatusInternalServerError, "INTERNAL_ERROR")
+
+	assert.Contains(t, chatRoom(t, app, trip.ID).Members, guest.id)
+}
+
 func TestUC_04_0003_Extra_RacingAcceptsNeverExceedTheLimit(t *testing.T) {
 	app := newGroupApp(t, withMaxMembers(3))
 	leader, trip := ownTrip(t, app)

@@ -137,8 +137,12 @@ func (u *tripUsecase) create(ctx context.Context, draft model.TripDraft, creator
 	}
 	trip, err := u.trips.Create(ctx, draft, creatorID, roomID)
 	if err != nil {
+		logSideEffect(ctx, u.chat.DeleteRoom(ctx, roomID), "delete chat room of a trip not stored")
 		return model.Trip{}, fmt.Errorf("store trip: %w", err)
 	}
+	members, err := u.members.List(ctx, trip.GroupID)
+	logSideEffect(ctx, err, "read the creator's name for the chat room")
+	joinChat(ctx, u.chat, trip, members, creatorID)
 	return trip, nil
 }
 

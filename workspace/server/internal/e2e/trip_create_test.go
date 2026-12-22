@@ -93,6 +93,42 @@ func TestUC_05_0002_Exception_SaveFailsLeavesNothing(t *testing.T) {
 	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM conversations"))
 }
 
+func TestUC_05_0002_Extra_CreatorIsInTheConversationAtOnce(t *testing.T) {
+	app := newGroupApp(t)
+	me := seedFriendUser(t, app, "form", "An")
+
+	trip := createGroupTrip(t, app, me, "Đà Lạt")
+
+	room := chatRoom(t, app, trip.ID)
+	assert.Equal(t, "Đà Lạt", room.Name)
+	assert.Equal(t, map[string]string{me.id: "An"}, room.Members)
+}
+
+func TestUC_05_0002_Extra_NoConversationNoTrip(t *testing.T) {
+	app := newGroupApp(t)
+	me := seedFriendUser(t, app, "form", "An")
+	matrixDown(app)
+
+	expect(t, create(t, app, me, map[string]any{"name": "Huế"}), http.StatusServiceUnavailable, "UNAVAILABLE")
+
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM trips"))
+}
+
+func TestUC_05_0002_Extra_SaveFailsDeletesTheConversation(t *testing.T) {
+	app := newGroupApp(t)
+	me := seedFriendUser(t, app, "form", "An")
+	failWrites(t, app, "trips", "INSERT")
+
+	expect(t, create(t, app, me, map[string]any{"name": "Huế"}), http.StatusInternalServerError, "INTERNAL_ERROR")
+	assert.Zero(t, app.Matrix.RoomCount())
+
+	matrixDown(app, "DeleteRoom")
+	reply, logs := callLogged(t, app, me, http.MethodPost, "/trips", map[string]any{"name": "Huế"})
+	expect(t, reply, http.StatusInternalServerError, "INTERNAL_ERROR")
+	assert.Contains(t, logs, "forced write failure", "the storage error is the one reported")
+	assertMatrixFailureLogged(t, logs)
+}
+
 func TestUC_05_0002_Extra_BadDaysCreateNothing(t *testing.T) {
 	app := newGroupApp(t)
 	me := seedFriendUser(t, app, "form", "An")
