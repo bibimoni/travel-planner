@@ -380,6 +380,8 @@ type planItemResponse struct {
 	PlaceID    string    `json:"place_id"`
 	PlaceName  string    `json:"place_name"`
 	Category   string    `json:"category,omitempty"`
+	Lat        float64   `json:"lat"`
+	Lon        float64   `json:"lon"`
 	ArriveAt   time.Time `json:"arrive_at"`
 	DepartAt   time.Time `json:"depart_at"`
 	EstCostVND int64     `json:"est_cost_vnd"`

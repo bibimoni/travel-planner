@@ -377,6 +377,11 @@ definitions:
     - code
     - email
     type: object
+  controller.createLinkRequest:
+    properties:
+      expires_in_days:
+        type: integer
+    type: object
   controller.createTripRequest:
     properties:
       cover_url:
@@ -491,6 +496,17 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.declarationStatusesResponse:
+    properties:
+      confirmed_count:
+        type: integer
+      members:
+        items:
+          $ref: '#/definitions/controller.memberDeclarationResponse'
+        type: array
+      my_status:
+        type: string
+    type: object
   controller.editTripRequest:
     properties:
       cover_url:
@@ -498,9 +514,14 @@ definitions:
         type: string
       description:
         type: string
+      end_date:
+        type: string
       name:
         type: string
       revision:
+        type: string
+      start_date:
+        description: 'StartDate and EndDate are YYYY-MM-DD: both or neither.'
         type: string
     type: object
   controller.faqResponse:
@@ -757,6 +778,22 @@ definitions:
       token:
         type: string
     type: object
+  controller.memberDeclarationResponse:
+    properties:
+      avatar_url:
+        type: string
+      declaration:
+        allOf:
+        - $ref: '#/definitions/controller.declarationResponse'
+        description: Declaration carries only the fields the caller may read.
+      display_name:
+        type: string
+      status:
+        description: Status is none, draft or confirmed.
+        type: string
+      user_id:
+        type: string
+    type: object
   controller.memberResponse:
     properties:
       avatar_url:
@@ -844,6 +881,36 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.placeResponse:
+    properties:
+      base:
+        description: Base marks the lodging every plan day starts from and returns
+          to.
+        type: boolean
+      category:
+        type: string
+      id:
+        type: string
+      lat:
+        type: number
+      lon:
+        type: number
+      name:
+        type: string
+      visit_minutes:
+        type: integer
+      windows:
+        items:
+          $ref: '#/definitions/controller.placeWindow'
+        type: array
+    type: object
+  controller.placeWindow:
+    properties:
+      close_minute:
+        type: integer
+      open_minute:
+        type: integer
+    type: object
   controller.planConditionEffectResponse:
     properties:
       kind:
@@ -895,6 +962,10 @@ definitions:
         type: string
       est_cost_vnd:
         type: integer
+      lat:
+        type: number
+      lon:
+        type: number
       place_id:
         type: string
       place_name:
@@ -2663,7 +2734,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: NO_PENDING_RECIPIENT
+          description: NO_PENDING_RECIPIENT; LINK_NOT_REVOCABLE
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "410":
@@ -2785,6 +2856,39 @@ paths:
       summary: Join through the link or QR code
       tags:
       - invitations
+  /api/v1/map/places:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.placeResponse'
+                  type: array
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List places with their coordinates
+      tags:
+      - places
   /api/v1/matrix/login-token:
     post:
       produces:
@@ -4259,6 +4363,11 @@ paths:
         name: trip_id
         required: true
         type: string
+      - description: 'expires_in_days: 1-30, Trưởng nhóm only; default from config'
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/controller.createLinkRequest'
       produces:
       - application/json
       responses:
@@ -4288,7 +4397,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
-          description: INVALID_INPUT
+          description: 'INVALID_INPUT; errors.expires_in_days: INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
@@ -4297,7 +4406,8 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Create the invite link, revoking the old one
+      summary: Get or renew the invite link; expires_in_days (Trưởng nhóm) moves its
+        expiry
       tags:
       - trips
   /api/v1/trips/{trip_id}/itinerary.ics:
@@ -5105,7 +5215,72 @@ paths:
       summary: Ask the solver for itinerary options for the trip
       tags:
       - plans
+  /api/v1/trips/{trip_id}/requirements:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationStatusesResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List the members' declaration statuses
+      tags:
+      - requirements
   /api/v1/trips/{trip_id}/requirements/me:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Get the caller's declaration for a trip
+      tags:
+      - requirements
     put:
       consumes:
       - application/json

@@ -65,6 +65,8 @@ export type PendingInvitation = {
   label: string;
   /** Set for invitations to a specific account (not for links). */
   userId?: string;
+  /** A real invitation can wait on several people. */
+  userIds?: string[];
   usedCount?: number;
   /** "Hết hạn sau 2 ngày" etc. is derived from these. */
   expiresAt: IsoDateTime;

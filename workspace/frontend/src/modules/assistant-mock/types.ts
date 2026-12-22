@@ -118,6 +118,8 @@ export type SystemRequestList = {
 export type PlanItem = {
   day: number;
   seq: number;
+  lat: number;
+  lon: number;
   placeId: string;
   arriveAt: string;
   departAt: string;
@@ -152,4 +154,18 @@ export type SuggestPlanInput = {
   days: number;
   budgetVnd: number;
   startDate?: string;
+};
+
+export type AssistantSuggestions = { plans: Plan[]; answer: string };
+
+export type MapPlace = {
+  id: string;
+  lat: number;
+  lon: number;
+  name: string;
+  /** The lodging every plan day starts from and returns to. */
+  base?: boolean;
+  category?: string;
+  visitMinutes?: number;
+  windows?: { openMinute: number; closeMinute: number }[];
 };

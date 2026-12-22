@@ -68,6 +68,7 @@ var (
 	ErrInviteNotFound     = &Error{KindNotFound, "INVITE_NOT_FOUND", "Không tìm thấy lời mời."}
 	ErrInviteExpired      = &Error{KindGone, "INVITE_EXPIRED", "Lời mời đã hết hạn."}
 	ErrInviteRevoked      = &Error{KindGone, "INVITE_REVOKED", "Lời mời đã bị thu hồi."}
+	ErrLinkNotRevocable   = &Error{KindConflict, "LINK_NOT_REVOCABLE", "Liên kết mời không thu hồi được, chỉ đổi được thời hạn."}
 	ErrInviteAnswered     = &Error{KindConflict, "INVITE_ANSWERED", "Bạn đã trả lời lời mời này."}
 	ErrNoPendingRecipient = &Error{KindConflict, "NO_PENDING_RECIPIENT", "Không còn ai đang chờ trả lời lời mời này."}
 	ErrGroupFull          = &Error{KindConflict, "GROUP_FULL", "Nhóm đã đủ số thành viên tối đa."}
@@ -220,6 +221,6 @@ func Errors() []*Error {
 		ErrTripNotRunning, ErrAdjustmentNotFound, ErrAdjustmentExpired, ErrAdjustmentApplied, ErrAdjustmentInvalid, ErrItineraryChanged,
 		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
 		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
-		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,
+		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrLinkNotRevocable, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,
 	}
 }
