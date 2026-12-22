@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 // A two-day plan: the solver numbers minutes from midnight of the trip's first date, so
@@ -75,4 +77,17 @@ func TestDecodeInstanceReadsTheSnapshotDates(t *testing.T) {
 
 	_, err = decodeInstance([]byte(`{"schema":"spip-instance/1"}`))
 	assert.ErrorIs(t, err, errNoPlanDates)
+}
+
+func TestDayOfPlanFollowsTheVietnamDate(t *testing.T) {
+	plan := model.Plan{StartDate: time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), EndDate: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)}
+	// Midnight in Vietnam is 17:00 UTC of the day before.
+	for now, want := range map[string]int{
+		"2026-12-30T16:59:59Z": 0, "2026-12-30T17:00:00Z": 1, "2026-12-31T16:59:59Z": 1,
+		"2026-12-31T17:00:00Z": 2, "2027-01-01T16:59:59Z": 2, "2027-01-01T17:00:00Z": 0,
+	} {
+		instant, err := time.Parse(time.RFC3339, now)
+		require.NoError(t, err)
+		assert.Equal(t, want, DayOfPlan(plan, instant), now)
+	}
 }

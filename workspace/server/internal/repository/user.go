@@ -88,6 +88,8 @@ type UserRepository interface {
 	Search(ctx context.Context, callerID, query string) ([]model.User, error)
 	UpdateProfile(ctx context.Context, userID string, displayName, phone *string) (model.User, error)
 	SetConfirmPlanParameters(ctx context.Context, userID string, enabled bool) error
+	TrackingSettings(ctx context.Context, userID string) (model.TrackingSettings, error)
+	SaveTrackingSettings(ctx context.Context, userID string, settings model.TrackingSettings) error
 	SetAvatarURL(ctx context.Context, userID string, expectedAvatarURL, avatarURL *string) error
 	CurrentTermsVersion(ctx context.Context) (string, error)
 	CurrentTerms(ctx context.Context) (model.Terms, error)
@@ -255,6 +257,35 @@ func (r *userRepository) SetConfirmPlanParameters(ctx context.Context, userID st
 		Update("confirm_plan_parameters", enabled)
 	if result.Error != nil {
 		return fmt.Errorf("save plan confirmation setting: %w", result.Error)
+	}
+	if result.RowsAffected != 1 {
+		return model.ErrNotFound
+	}
+	return nil
+}
+
+func (r *userRepository) TrackingSettings(ctx context.Context, userID string) (model.TrackingSettings, error) {
+	settings := model.TrackingSettings{}
+	result := r.db.WithContext(ctx).Raw(`SELECT gps_enabled AS gps, show_hints AS hints,
+			coalesce(radius_m, ?) AS radius_m, coalesce(remind_before_min, ?) AS remind_minutes
+		FROM travelers WHERE user_id = ?`,
+		model.DefaultTrackingRadiusM, model.DefaultTrackingRemindMinutes, userID).Scan(&settings)
+	if result.Error != nil {
+		return model.TrackingSettings{}, fmt.Errorf("read tracking settings: %w", result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return model.TrackingSettings{}, model.ErrNotFound
+	}
+	return settings, nil
+}
+
+func (r *userRepository) SaveTrackingSettings(ctx context.Context, userID string, settings model.TrackingSettings) error {
+	result := r.db.WithContext(ctx).Table("travelers").Where("user_id = ?", userID).Updates(map[string]any{
+		"gps_enabled": settings.GPS, "show_hints": settings.Hints,
+		"radius_m": settings.RadiusM, "remind_before_min": settings.RemindMinutes,
+	})
+	if result.Error != nil {
+		return fmt.Errorf("save tracking settings: %w", result.Error)
 	}
 	if result.RowsAffected != 1 {
 		return model.ErrNotFound

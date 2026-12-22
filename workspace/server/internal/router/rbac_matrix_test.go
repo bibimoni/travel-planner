@@ -50,6 +50,9 @@ func TestTripRoleMatrix(t *testing.T) {
 	}{
 		{http.MethodGet, "/members", 1},
 		{http.MethodPost, "/leave", 1},
+		{http.MethodGet, "/live", 1},
+		{http.MethodGet, "/itinerary.ics", 1},
+		{http.MethodPost, "/adjustments/a/post", 1},
 		{http.MethodPatch, "", 2},
 		{http.MethodDelete, "/members/u", 2},
 		{"QUERY", "/invite-candidates", 2},
@@ -57,6 +60,8 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodGet, "/invitations", 2},
 		{http.MethodPost, "/invite-link", 2},
 		{http.MethodPost, "/end", 3},
+		{http.MethodPost, "/plans/p/finalize", 3},
+		{http.MethodPost, "/adjustments/a/apply", 3},
 		{http.MethodPost, "/archive", 3},
 		{http.MethodPost, "/members/u/role", 3},
 		{http.MethodPost, "/leader", 3},
@@ -91,6 +96,7 @@ func matrixControllers() router.Controllers {
 		Invites:  controller.NewInviteController(usecase.NewInviteUsecase(nil, nil, nil, nil, nil, nil, nil, usecase.InviteUsecaseConfig{})),
 		Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}}),
 		Plans:    controller.NewPlanController(stubPlans{}), Agent: controller.NewAgentController(stubAgent{}),
+		TripRun:       controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil)),
 		Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{Usecase: usecase.NewNotificationUsecase(nil, usecase.NotificationConfig{})}),
 	}
 }

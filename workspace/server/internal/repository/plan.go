@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -120,13 +119,12 @@ type SavePlanParams struct {
 	Alternatives []SavePlanParams
 }
 
-// KeepPlanParams marks a phương án kept; the caller decides the sequence number.
+// KeepPlanParams marks a phương án kept; an empty title becomes "Phương án N".
 type KeepPlanParams struct {
-	PlanID  string
-	TripID  string
-	KeptBy  string
-	Title   string
-	KeptSeq int
+	PlanID string
+	TripID string
+	KeptBy string
+	Title  string
 }
 
 // KeepEventParams is the "đã giữ" event: a system event message in the trip's hội thoại,
@@ -176,12 +174,11 @@ type PlanRepository interface {
 	ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error)
 	// ListByInstance returns only the alternatives produced by one solve instance.
 	ListByInstance(ctx context.Context, instanceID string) ([]model.Plan, error)
-	// Keep marks a suggested plan kept by this member; PLAN_ALREADY_KEPT when it already is.
-	Keep(ctx context.Context, p KeepPlanParams) error
+	// Keep marks a suggested plan kept by this member, under the trip's next number, and returns its title;
+	// PLAN_ALREADY_KEPT when it already is.
+	Keep(ctx context.Context, p KeepPlanParams) (string, error)
 	// Delete soft-deletes one kept plan, for its owner or a deputy/leader.
 	Delete(ctx context.Context, p DeletePlanParams) (DeletePlanResult, error)
-	// KeptCount counts the trip's kept plans, for the default "Phương án N".
-	KeptCount(ctx context.Context, tripID string) (int, error)
 	// RecordKeepEvent posts the "đã giữ" event into the trip's hội thoại.
 	RecordKeepEvent(ctx context.Context, p KeepEventParams) error
 }
@@ -317,6 +314,7 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 	})
 }
 
+// insertAlternative writes a solved plan nobody kept: another answer of a solve, or the copy behind a đề xuất.
 func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 	var refID string
 	if err := tx.Raw(`INSERT INTO reference_objects DEFAULT VALUES RETURNING ref_id`).Scan(&refID).Error; err != nil {
@@ -331,7 +329,7 @@ func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 	plan := itineraryPlanRow{
 		ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID, RequestID: nullable(p.RequestID),
 		Status: model.PlanSuggested, Feasibility: "feasible", InputSnapshot: p.Instance,
-		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished,
+		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished, Title: nullable(p.Title),
 	}
 	if err := tx.Create(&plan).Error; err != nil {
 		return fmt.Errorf("insert alternative plan: %w", err)
@@ -384,7 +382,16 @@ func (r *planRepository) FailExpired(ctx context.Context, now time.Time) (int64,
 
 // visiblePlan is the rule every read of a phương án shares: a plan the solver has not
 // finished is not a plan yet, so it is never offered to a member.
-const visiblePlan = "itinerary_plans.solve_status = 'solved' AND itinerary_plans.deleted_at IS NULL"
+const visiblePlan = "itinerary_plans.solve_status = 'solved' AND itinerary_plans.deleted_at IS NULL AND " + notAProposal
+
+// notAProposal hides the copy behind a đề xuất điều chỉnh until it has been a lịch trình in force. A proposal older
+// than migration 000013 has no base and no copy: its plan is a real phương án.
+const notAProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments.plan_id = itinerary_plans.itinerary_id
+	AND adjustments.base_plan_id IS NOT NULL AND adjustments.status <> 'applied')`
+
+// notFromProposal is stricter: such a copy, applied or not, never joins the kept list.
+const notFromProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments.plan_id = itinerary_plans.itinerary_id
+	AND adjustments.base_plan_id IS NOT NULL)`
 
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
@@ -392,6 +399,14 @@ const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itin
 	travelers.display_name AS kept_by_name`
 
 func (r *planRepository) findPlans(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
+	plans, err := r.findWithoutDays(ctx, condition, args...)
+	if err != nil {
+		return nil, err
+	}
+	return plans, r.fillDays(ctx, plans, everyStop)
+}
+
+func (r *planRepository) findWithoutDays(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
 	var rows []struct {
 		ItineraryID string     `gorm:"column:itinerary_id"`
 		TripID      string     `gorm:"column:trip_id"`
@@ -441,14 +456,19 @@ func (r *planRepository) findPlans(ctx context.Context, condition string, args .
 		}
 		plans = append(plans, plan)
 	}
-	if err := r.fillDays(ctx, plans); err != nil {
-		return nil, err
-	}
 	return plans, nil
 }
 
-// fillDays reads the stops of the given plans, day by day, in one query.
-func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error {
+// Which stops fillDays reads.
+const (
+	everyStop = "true"
+	// changedDayStops are those on the day a đề xuất điều chỉnh changes.
+	changedDayStops = `EXISTS (SELECT 1 FROM adjustments
+		WHERE adjustments.plan_id = itinerary_items.itinerary_id AND adjustments.day_no = itinerary_items.day_no)`
+)
+
+// fillDays reads the chosen stops of the given plans, day by day, in one query.
+func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan, stops string) error {
 	if len(plans) == 0 {
 		return nil
 	}
@@ -466,11 +486,14 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error
 		ArriveAt    *time.Time `gorm:"column:arrive_at"`
 		DepartAt    *time.Time `gorm:"column:depart_at"`
 		EstCost     *int64     `gorm:"column:est_cost"`
+		Lat         float64    `gorm:"column:lat"`
+		Lon         float64    `gorm:"column:lon"`
+		Contact     *string    `gorm:"column:contact"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_items").
-		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost").
+		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact").
 		Joins("JOIN places ON places.place_id = itinerary_items.place_id").
-		Where("itinerary_items.itinerary_id IN ?", ids).
+		Where("itinerary_items.itinerary_id IN ? AND "+stops, ids).
 		Order("itinerary_items.itinerary_id").Order("itinerary_items.day_no").Order("itinerary_items.seq_no").
 		Find(&items).Error
 	if err != nil {
@@ -480,6 +503,10 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error
 	for _, item := range items {
 		entry := model.ItineraryItem{
 			DayNo: item.DayNo, SeqNo: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
+			Lat: item.Lat, Lon: item.Lon,
+		}
+		if item.Contact != nil {
+			entry.Phone = *item.Contact
 		}
 		if item.Category != nil {
 			entry.Category = *item.Category
@@ -528,14 +555,28 @@ func (r *planRepository) ListByInstance(ctx context.Context, instanceID string) 
 	return r.findPlans(ctx, "itinerary_plans.input_snapshot->>'id' = ? AND "+visiblePlan, instanceID)
 }
 
-func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, error) {
+	title := p.Title
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Members keeping at once take their numbers one after the other.
+		if err := tx.Exec("SELECT 1 FROM trips WHERE trip_id = ? FOR NO KEY UPDATE", p.TripID).Error; err != nil {
+			return fmt.Errorf("lock trip %s: %w", p.TripID, err)
+		}
+		// A deleted plan still holds its number, so that references to it stay valid.
+		var number int
+		if err := tx.Raw("SELECT coalesce(max(kept_seq), 0) + 1 FROM itinerary_plans WHERE trip_id = ?", p.TripID).
+			Scan(&number).Error; err != nil {
+			return fmt.Errorf("number kept plan: %w", err)
+		}
+		if title == "" {
+			title = model.DefaultPlanName(number)
+		}
 		result := tx.Table("itinerary_plans").
-			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL",
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL AND "+notFromProposal,
 				p.PlanID, p.TripID, SolveSolved).
 			Updates(map[string]any{
 				"kept_by": p.KeptBy, "kept_at": time.Now(), "status": model.PlanKept,
-				"title": p.Title, "kept_seq": p.KeptSeq,
+				"title": title, "kept_seq": number,
 			})
 		if result.Error != nil {
 			return fmt.Errorf("keep plan: %w", result.Error)
@@ -549,7 +590,7 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
 			KeptBy *string `gorm:"column:kept_by"`
 		}
 		if err := tx.Table("itinerary_plans").Select("trip_id, kept_by").
-			Where("itinerary_id = ? AND deleted_at IS NULL", p.PlanID).Take(&existing).Error; err != nil {
+			Where("itinerary_id = ? AND deleted_at IS NULL AND "+notFromProposal, p.PlanID).Take(&existing).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return model.ErrPlanNotFound
 			}
@@ -560,28 +601,40 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
 		}
 		return model.ErrPlanAlreadyKept
 	})
+	return title, err
 }
 
 func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (DeletePlanResult, error) {
 	var result DeletePlanResult
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var row struct {
-			KeptBy     string  `gorm:"column:kept_by"`
-			ScheduleID *string `gorm:"column:schedule_id"`
-			Title      *string `gorm:"column:title"`
+		// The nhóm's lock covers chốt and đề xuất điều chỉnh too: locking the plan first could leave both waiting.
+		trip, err := lockTripByID(tx, p.TripID)
+		if err != nil {
+			return err
 		}
-		err := tx.Table("itinerary_plans").
-			Select("itinerary_plans.kept_by, itinerary_plans.title, trips.schedule_id").
-			Joins("JOIN trips ON trips.trip_id = itinerary_plans.trip_id").
-			Where("itinerary_plans.itinerary_id = ? AND itinerary_plans.trip_id = ? AND itinerary_plans.kept_by IS NOT NULL AND itinerary_plans.deleted_at IS NULL", p.PlanID, p.TripID).
-			Clauses(clause.Locking{Strength: "UPDATE"}).Take(&row).Error
+		var row struct {
+			KeptBy string  `gorm:"column:kept_by"`
+			Title  *string `gorm:"column:title"`
+		}
+		err = tx.Table("itinerary_plans").Select("kept_by, title").
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", p.PlanID, p.TripID).
+			Take(&row).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return model.ErrPlanNotFound
 		}
 		if err != nil {
 			return fmt.Errorf("read plan to delete: %w", err)
 		}
-		if row.ScheduleID != nil && *row.ScheduleID == p.PlanID {
+		if trip.ScheduleID != nil && *trip.ScheduleID == p.PlanID {
+			return model.ErrPlanScheduled
+		}
+		// After an adjustment the lịch trình in force is a copy, but the plan it was chốt from stays protected.
+		var followed int64
+		err = tx.Table("adjustments").Where("base_plan_id = ? AND status = ?", p.PlanID, model.AdjustmentApplied).Count(&followed).Error
+		if err != nil {
+			return fmt.Errorf("read adjustments of plan to delete: %w", err)
+		}
+		if followed > 0 {
 			return model.ErrPlanScheduled
 		}
 		if !p.CanModerate && row.KeptBy != p.UserID {
@@ -603,16 +656,6 @@ func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (Delete
 		return nil
 	})
 	return result, err
-}
-
-func (r *planRepository) KeptCount(ctx context.Context, tripID string) (int, error) {
-	var count int64
-	err := r.db.WithContext(ctx).Table("itinerary_plans").
-		Where("trip_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", tripID).Count(&count).Error
-	if err != nil {
-		return 0, fmt.Errorf("count kept plans: %w", err)
-	}
-	return int(count), nil
 }
 
 // groupDays turns the flat item list into display days, adding a day that has no stop.

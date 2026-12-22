@@ -76,6 +76,9 @@ type ItineraryItem struct {
 	ArriveAt   time.Time
 	DepartAt   time.Time
 	EstCostVND int64
+	Lat        float64
+	Lon        float64
+	Phone      string
 }
 
 // PlanDay is one day of a phương án in display order.
@@ -107,7 +110,7 @@ type Plan struct {
 // Kept reports whether this phương án is in the chuyến đi's kept list.
 func (p Plan) Kept() bool { return p.Status == PlanKept }
 
-// DefaultPlanName is "Phương án N", numbered within the chuyến đi's kept list.
+// DefaultPlanName is "Phương án N", numbered in the order the chuyến đi's plans were kept.
 func DefaultPlanName(number int) string { return "Phương án " + strconv.Itoa(number) }
 
 // NewPlanName validates the optional name a member gives when keeping a phương án.

@@ -44,6 +44,7 @@ type Controllers struct {
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
 	Plans         *controller.PlanController
+	TripRun       *controller.TripRunController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
 	Harness       *controller.HarnessController
@@ -118,6 +119,8 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			me.DELETE(common.PathAvatar, c.User.RemoveAvatar())
 			me.PUT(common.PathPreferences, c.User.SavePreferences())
 			me.PUT(common.PathSettings, c.User.SaveSettings())
+			me.GET(common.PathTracking, c.TripRun.GetTrackingSettings())
+			me.PUT(common.PathTracking, c.TripRun.SaveTrackingSettings())
 			me.POST(common.PathPassword, c.Auth.ChangePassword())
 			sessions := me.Group(common.PathSessions)
 			{
@@ -181,6 +184,8 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			}
 			{
 				leader.POST(common.PathEnd, c.Trip.EndTrip())
+				leader.POST(common.PathPlans+common.PathPlanID+common.PathFinalize, c.Plans.FinalizePlan())
+				leader.POST(common.PathAdjustments+common.PathAdjustmentID+common.PathApply, c.TripRun.ApplyAdjustment())
 				if c.Group != nil {
 					leader.POST(common.PathArchive, c.Group.ArchiveTrip())
 					leader.POST(common.PathMembers+common.PathUserID+common.PathRole, c.Group.ChangeRole())
@@ -203,6 +208,11 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
 			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
+			memberTrips.GET(common.PathLive, c.TripRun.Live())
+			memberTrips.GET(common.PathItineraryICS, c.TripRun.ExportItinerary())
+			memberTrips.Handle(common.MethodQuery, common.PathAdjustments+common.PathAlternatives, c.TripRun.Alternatives())
+			memberTrips.POST(common.PathAdjustments, c.TripRun.Propose())
+			memberTrips.POST(common.PathAdjustments+common.PathAdjustmentID+common.PathPost, c.TripRun.PostAdjustment())
 		}
 
 		if c.Invites != nil {

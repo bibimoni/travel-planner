@@ -57,7 +57,7 @@ func TestUC_03_0006_Exception_SaveFails(t *testing.T) {
 	assert.False(t, openTrip(t, app, leader, trip.ID).Archived)
 }
 
-// Ending has no report use case of its own; it is the step before archiving.
+// Ending is UC-08-0006 (run_end_test.go); this is what it does to the nhóm before archiving.
 func TestUC_03_0006_Extra_EndTellsEveryMemberAndFreezesTheTrip(t *testing.T) {
 	app := newGroupApp(t)
 	leader, deputy, member, trip := trio(t, app)

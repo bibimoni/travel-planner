@@ -283,6 +283,23 @@ TEST_SYNAPSE_URL=http://localhost:8008 TEST_SYNAPSE_JWT_SECRET=... TEST_SYNAPSE_
   go test -count=1 -run TestLiveSynapse ./internal/platform
 ```
 
+## Browser journey on a real stack
+
+`tools/e2e-stack.sh` runs a separate copy of the stack: project `harmotrek-e2e`, its own images,
+subnet, volumes and generated secrets, on loopback ports 18080 (web) and 18025 (mail). It leaves out
+the Harness, OpenShell, embeddings and monitoring, so nothing calls a model.
+
+```sh
+tools/e2e-stack.sh up                          # build, start, wait
+cd frontend && pnpm install && pnpm exec playwright install chromium   # first time only
+pnpm e2e                                       # several people, each in their own browser
+cd .. && tools/e2e-stack.sh stop               # pause; `up` continues with the same data
+tools/e2e-stack.sh down                        # remove containers, volumes and secrets
+```
+
+The journey stops and restarts Synapse, so do not share the stack while it runs. Screenshots go to
+`.e2e/screenshots/`, which Git ignores. Several runs within a few minutes can hit the sign-in limits.
+
 ## Logs, metrics and distributed traces
 
 The normal Compose network runs Alloy, Loki, Tempo, Prometheus and Grafana. It retains the

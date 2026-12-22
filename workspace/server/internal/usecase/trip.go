@@ -79,14 +79,14 @@ type (
 type tripUsecase struct {
 	trips         service.TripService
 	members       service.MemberService
-	chat          service.ChatService
+	chat          service.MatrixService
 	invites       service.InviteService
 	notifications service.NotificationService
 	covers        service.CoverService
 	settleTimeout time.Duration
 }
 
-func NewTripUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
+func NewTripUsecase(trips service.TripService, members service.MemberService, chat service.MatrixService,
 	invites service.InviteService, notifications service.NotificationService, covers service.CoverService, settleTimeout time.Duration) TripUsecase {
 	return &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications,
 		covers: covers, settleTimeout: settleTimeout}
@@ -212,7 +212,7 @@ func (u *tripUsecase) ListTrips(ctx context.Context, in *ListTripsInput) (*ListT
 	return &ListTripsOutput{Trips: trips}, nil
 }
 
-// EndTrip closes a chuyến đi in any state (kết thúc chuyến đi); every member is told.
+// EndTrip is UC-08-0006: it closes a chuyến đi in any state, expires its pending đề xuất điều chỉnh and tells the nhóm.
 func (u *tripUsecase) EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error) {
 	trip, role, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
 	if err != nil {
@@ -221,19 +221,19 @@ func (u *tripUsecase) EndTrip(ctx context.Context, in *TripActionInput) (*TripDe
 	if role != model.MemberLeader {
 		return nil, model.ErrForbidden
 	}
-	if err := u.trips.End(ctx, trip.ID); err != nil {
-		return nil, err
-	}
-	logSideEffect(ctx, u.chat.RoomClosed(ctx, trip.ConversationID), "close chat room")
+	// Read first: once the trip has ended, nothing may answer that it has not.
 	members, err := u.members.List(ctx, trip.GroupID)
 	if err != nil {
 		return nil, err
 	}
-	recipients := make([]string, 0, len(members))
-	for _, member := range members {
-		recipients = append(recipients, member.UserID)
+	if err := u.trips.End(ctx, trip.ID); err != nil {
+		return nil, err
 	}
-	notify(ctx, u.notifications, recipients, model.NotificationEventTripEnded,
+	// The message goes first, while the room still takes messages.
+	logSideEffect(ctx, u.chat.SendNotice(ctx, chatRoom(trip), trip.ID+":ended",
+		"Chuyến đi đã kết thúc. Hội thoại và lịch trình chuyển sang chỉ xem."), "tell chat room about ended trip")
+	logSideEffect(ctx, u.chat.RoomClosed(ctx, trip.ConversationID), "close chat room")
+	notify(ctx, u.notifications, memberIDs(members), model.NotificationEventTripEnded,
 		"Chuyến đi đã kết thúc", "Chuyến đi “"+trip.Name+"” đã kết thúc.", tripLink(trip.ID))
 	trip.Status = model.TripEnded
 	return &TripDetailOutput{Trip: trip, Members: members, Role: role}, nil

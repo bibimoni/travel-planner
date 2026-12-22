@@ -101,9 +101,9 @@ func (tc *TripController) ListTrips() gin.HandlerFunc {
 	return Invoke(toListTripsInput, tc.uc.ListTrips, writeTripList)
 }
 
-// EndTrip implements the end of a chuyến đi (before UC-03-0006).
+// EndTrip implements UC-08-0006.
 //
-//	@Summary	End a trip in any state
+//	@Summary	End a trip in any state; its pending adjustment proposals expire
 //	@Tags		trips
 //	@Produce	json
 //	@Param		trip_id	path		string	true	"Trip id (UUID)"
@@ -244,6 +244,8 @@ type tripResponse struct {
 	Archived       bool      `json:"archived"`
 	StartDate      string    `json:"start_date,omitempty"`
 	EndDate        string    `json:"end_date,omitempty"`
+	// ScheduleID is the phương án the trip follows, absent until one is chốt.
+	ScheduleID string `json:"schedule_id,omitempty"`
 	// Revision is sent back with an edit so a newer change is not overwritten.
 	Revision string `json:"revision"`
 }
@@ -272,7 +274,7 @@ func presentTrip(t model.Trip) tripResponse {
 		ID: t.ID, GroupID: t.GroupID, ConversationID: t.ConversationID,
 		Name: t.Name, Description: t.Description, CoverURL: t.CoverURL, Status: string(t.Status), CreatedAt: t.CreatedAt,
 		Archived: t.ArchivedAt != nil, Revision: t.Revision(),
-		StartDate: day(t.StartDate), EndDate: day(t.EndDate),
+		StartDate: day(t.StartDate), EndDate: day(t.EndDate), ScheduleID: t.ScheduleID,
 	}
 }
 

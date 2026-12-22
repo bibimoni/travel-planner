@@ -1,0 +1,71 @@
+# Override for the browser journey's own copy of the stack. Use it through tools/e2e-stack.sh,
+# which sets the project name, the throwaway secrets and both files.
+#
+# Left out: Harness, OpenShell, embeddings and monitoring. No call leaves this machine.
+
+services:
+  nginx:
+    ports: !override
+      - "127.0.0.1:${E2E_HTTP_PORT:-18080}:80"
+    networks: !override
+      default:
+        ipv4_address: 172.29.0.10
+    # Nginx refuses to start when an upstream name does not resolve.
+    extra_hosts: ["grafana:127.0.0.1", "alloy:127.0.0.1"]
+    depends_on: !override
+      api: { condition: service_started }
+      web: { condition: service_started }
+      synapse: { condition: service_started }
+
+  web:
+    image: harmotrek-e2e/web:local
+
+  api:
+    image: harmotrek-e2e/api:local
+    environment:
+      HARMOTREK_EMBEDDING__WORKER_ENABLED: "false"
+    networks: !override
+      default:
+        ipv4_address: 172.29.0.20
+    depends_on: !override
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      seaweedfs: { condition: service_started }
+      synapse: { condition: service_started }
+      seed: { condition: service_completed_successfully }
+      seed-dev: { condition: service_completed_successfully }
+
+  seed:
+    image: harmotrek-e2e/api:local
+
+  seed-dev:
+    image: harmotrek-e2e/postgres:19-postgis-pgvector
+
+  worker:
+    image: harmotrek-e2e/worker:local
+    extra_hosts: ["alloy:127.0.0.1"]
+    deploy:
+      replicas: 1
+
+  synapse:
+    # Fixed: the journey stops Synapse while the API restarts, and Nginx resolves it only once.
+    networks:
+      default:
+        ipv4_address: 172.29.0.30
+
+  postgres:
+    image: harmotrek-e2e/postgres:19-postgis-pgvector
+
+  postgres-extensions:
+    image: harmotrek-e2e/postgres:19-postgis-pgvector
+
+  mailpit:
+    ports: !override
+      - "127.0.0.1:${E2E_MAIL_PORT:-18025}:8025"
+
+networks:
+  default:
+    ipam: !override
+      config:
+        - subnet: 172.29.0.0/16
+          ip_range: 172.29.1.0/24

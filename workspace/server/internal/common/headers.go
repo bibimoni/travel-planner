@@ -21,6 +21,7 @@ const (
 	AccelBufferingOff         = "no"
 	CacheControlNoCache       = "no-cache"
 	CacheControlNoStore       = "no-store"
+	ContentTypeCalendar       = "text/calendar; charset=utf-8"
 	ContentTypeEventStream    = "text/event-stream"
 	ContentTypeGIF            = "image/gif"
 	ContentTypeJPEG           = "image/jpeg"

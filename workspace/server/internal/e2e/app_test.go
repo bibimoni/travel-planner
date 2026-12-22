@@ -53,6 +53,7 @@ type testApp struct {
 	SolveCollector   platform.SolveCollector
 	Plans            service.PlanService
 	PlanCollector    *usecase.PlanCollector
+	TripStarter      *usecase.TripStarter
 	Embeddings       *recordingEmbeddingQueue
 	EmbeddingJobs    service.EmbeddingService
 	EmbeddingRedis   service.EmbeddingJobQueue
@@ -75,6 +76,8 @@ type testApp struct {
 	lastSenderID     string
 	authWorkerCancel context.CancelFunc
 	authWorkerDone   chan error
+	// now is the time the use cases of a running chuyến đi see; zero means the real time.
+	now time.Time
 }
 
 // stopPlanCollector stops the app's collector so a test can act as the only replica. The
@@ -253,11 +256,17 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	t.Cleanup(closeApp)
 	_, embeddingRedis := app.NewEmbeddingJobs(cfg, db, redisClient)
 	embeddings := &recordingEmbeddingQueue{delegate: embeddingRedis}
+	composed := &testApp{}
 	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore,
-		EmbeddingQueue: embeddings, Lifetime: appCtx, Matrix: matrix})
+		EmbeddingQueue: embeddings, Lifetime: appCtx, Matrix: matrix, Clock: func() time.Time {
+			if composed.now.IsZero() {
+				return time.Now()
+			}
+			return composed.now
+		}})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
-	composed := &testApp{
+	*composed = testApp{
 		ctx:              appCtx,
 		Handler:          application.Handler,
 		DB:               db,
@@ -275,6 +284,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		SolveCollector:   application.SolveCollector,
 		Plans:            application.Plans,
 		PlanCollector:    application.PlanCollector,
+		TripStarter:      application.TripStarter,
 		Embeddings:       embeddings,
 		EmbeddingJobs:    application.EmbeddingJobs,
 		EmbeddingRedis:   application.EmbeddingQueue,

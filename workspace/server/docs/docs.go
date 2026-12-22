@@ -2353,6 +2353,140 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/me/tracking-settings": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Someone who never saved gets the defaults: gps false, hints true, radius_m 100, remind_minutes 15.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Read how the caller follows their trips",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.trackingSettingsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Only the settings are stored: the device never sends its position or which stops were reached.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Replace how the caller follows their trips",
+                "parameters": [
+                    {
+                        "description": "All four settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.trackingSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.trackingSettingsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.gps, errors.hints: REQUIRED, INVALID_TYPE; errors.radius_m, errors.remind_minutes: REQUIRED, INVALID_TYPE, NOT_ALLOWED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/notifications": {
             "get": {
                 "security": [
@@ -3165,6 +3299,389 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/adjustments": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Repeat what the preview gave: plan_id, kind, day, seq, place_id and revision. posted is false when the chat did not get the message: post it again with /post. Only the author and the Trưởng nhóm read the note.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "adjustments"
+                ],
+                "summary": "Send one alternative to the group as an adjustment proposal",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The chosen alternative, the reason and a private note",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.proposeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.adjustmentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.plan_id, errors.kind, errors.day, errors.seq, errors.revision, errors.reason: REQUIRED, INVALID_TYPE; errors.kind, errors.reason: NOT_ALLOWED; errors.seq: INVALID; errors.note: TOO_LONG",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/adjustments/alternatives": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives, or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "adjustments"
+                ],
+                "summary": "Preview what can be done with one stop",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The stop, by the plan_id, day and seq that /live gave",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/controller.alternativesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.alternativesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.plan_id, errors.day, errors.seq: REQUIRED, INVALID_TYPE; errors.seq: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/adjustments/{adjustment_id}/apply": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The proposal is checked again at this moment. The other pending ones expire, and the trip's schedule_id changes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "adjustments"
+                ],
+                "summary": "Apply a proposal, so that it becomes the itinerary the trip follows",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Adjustment id (UUID)",
+                        "name": "adjustment_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.adjustmentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; ADJUSTMENT_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "ADJUSTMENT_EXPIRED; ADJUSTMENT_APPLIED; ADJUSTMENT_INVALID, whose message names the conflict",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id, errors.adjustment_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/adjustments/{adjustment_id}/post": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "For its author, while it is pending. A proposal already posted is answered as it is.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "adjustments"
+                ],
+                "summary": "Post a proposal to the chat again",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Adjustment id (UUID)",
+                        "name": "adjustment_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.adjustmentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; ADJUSTMENT_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "ADJUSTMENT_EXPIRED; ADJUSTMENT_APPLIED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id, errors.adjustment_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "503": {
+                        "description": "UNAVAILABLE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/archive": {
             "post": {
                 "security": [
@@ -3259,7 +3776,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "End a trip in any state",
+                "summary": "End a trip in any state; its pending adjustment proposals expire",
                 "parameters": [
                     {
                         "type": "string",
@@ -3676,6 +4193,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/itinerary.ics": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "An event keeps its UID in every later file, so importing a newer one updates it. A stop no longer visited stays in the file as a cancelled event.",
+                "produces": [
+                    "text/calendar"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Download the itinerary the trip follows as an iCalendar file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "NO_ITINERARY",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/leader": {
             "post": {
                 "security": [
@@ -3846,6 +4433,88 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/live": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Read the itinerary the trip follows",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.liveResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "NO_ITINERARY",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4610,6 +5279,95 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "TRIP_ENDED; PLAN_SCHEDULED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/plans/{plan_id}/finalize": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "On TRIP_ALREADY_FINALIZED, the trip's schedule_id names the option in force.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Choose the kept itinerary option the trip follows",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan id (UUID)",
+                        "name": "plan_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.tripResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED; FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INVALID; PLAN_PAST",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5578,6 +6336,74 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "controller.adjustmentResponse": {
+            "type": "object",
+            "properties": {
+                "applied_at": {
+                    "type": "string"
+                },
+                "applied_by": {
+                    "$ref": "#/definitions/controller.personResponse"
+                },
+                "author": {
+                    "$ref": "#/definitions/controller.personResponse"
+                },
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AdjustmentChange"
+                    }
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "day": {
+                    "description": "Day is the one that changes, and Stops is that whole day after the change.",
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "note": {
+                    "description": "Note is there only for its author and the Trưởng nhóm.",
+                    "type": "string"
+                },
+                "posted": {
+                    "description": "Posted is false while the hội thoại has not got the message.",
+                    "type": "boolean"
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "late",
+                        "weather",
+                        "tired",
+                        "closed",
+                        "other"
+                    ]
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "applied",
+                        "expired"
+                    ]
+                },
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planItemResponse"
+                    }
+                },
+                "summary": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.agentFieldErrorResponse": {
             "type": "object",
             "properties": {
@@ -5860,6 +6686,94 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.planParameterMessageResponse"
+                    }
+                }
+            }
+        },
+        "controller.alternativeResponse": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.AdjustmentChange"
+                    }
+                },
+                "cost_delta_vnd": {
+                    "type": "integer"
+                },
+                "day": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "later",
+                        "drop",
+                        "replace"
+                    ]
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "string"
+                },
+                "seq": {
+                    "type": "integer"
+                },
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planItemResponse"
+                    }
+                },
+                "summary": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.alternativesRequest": {
+            "type": "object",
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "seq": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.alternativesResponse": {
+            "type": "object",
+            "properties": {
+                "alternatives": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.alternativeResponse"
+                    }
+                },
+                "conflicts": {
+                    "description": "Conflicts say why nothing fits; only when Alternatives is empty.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "question": {
+                    "description": "Question and Stops answer a member who named no stop.",
+                    "type": "string"
+                },
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planItemResponse"
                     }
                 }
             }
@@ -6415,6 +7329,100 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.liveDayResponse": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "day": {
+                    "type": "integer"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.liveStopResponse"
+                    }
+                }
+            }
+        },
+        "controller.liveResponse": {
+            "type": "object",
+            "properties": {
+                "adjustments": {
+                    "description": "Adjustments are the pending đề xuất điều chỉnh and the latest applied or expired ones, newest first.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.adjustmentResponse"
+                    }
+                },
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.liveDayResponse"
+                    }
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "server_time": {
+                    "type": "string"
+                },
+                "settings": {
+                    "$ref": "#/definitions/controller.trackingSettingsResponse"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "not_started",
+                        "in_progress",
+                        "ended"
+                    ]
+                },
+                "title": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "integer",
+                    "x-nullable": true
+                }
+            }
+        },
+        "controller.liveStopResponse": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "type": "string"
+                },
+                "est_cost_vnd": {
+                    "type": "integer"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "place_name": {
+                    "type": "string"
+                },
+                "seq": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.loginRequest": {
             "type": "object",
             "required": [
@@ -6837,6 +7845,17 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.planPlaceResponse": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.planResponse": {
             "type": "object",
             "properties": {
@@ -6858,6 +7877,13 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "invalid_places": {
+                    "description": "InvalidPlaces stop this plan from being chốt; only the plan detail lists them.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planPlaceResponse"
+                    }
                 },
                 "kept_at": {
                     "type": "string"
@@ -7033,6 +8059,56 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.proposeRequest": {
+            "type": "object",
+            "required": [
+                "day",
+                "kind",
+                "plan_id",
+                "reason",
+                "revision",
+                "seq"
+            ],
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "later",
+                        "drop",
+                        "replace"
+                    ]
+                },
+                "note": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "description": "PlaceID is the replacement, for kind replace only.",
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "late",
+                        "weather",
+                        "tired",
+                        "closed",
+                        "other"
+                    ]
+                },
+                "revision": {
+                    "type": "string"
+                },
+                "seq": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.quickCreateRequest": {
             "type": "object",
             "properties": {
@@ -7083,6 +8159,10 @@ const docTemplate = `{
                 },
                 "revision": {
                     "description": "Revision is sent back with an edit so a newer change is not overwritten.",
+                    "type": "string"
+                },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
                     "type": "string"
                 },
                 "start_date": {
@@ -7345,6 +8425,66 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.trackingSettingsRequest": {
+            "type": "object",
+            "required": [
+                "gps",
+                "hints",
+                "radius_m",
+                "remind_minutes"
+            ],
+            "properties": {
+                "gps": {
+                    "type": "boolean"
+                },
+                "hints": {
+                    "type": "boolean"
+                },
+                "radius_m": {
+                    "type": "integer",
+                    "enum": [
+                        50,
+                        100,
+                        300
+                    ]
+                },
+                "remind_minutes": {
+                    "type": "integer",
+                    "enum": [
+                        10,
+                        15,
+                        30
+                    ]
+                }
+            }
+        },
+        "controller.trackingSettingsResponse": {
+            "type": "object",
+            "properties": {
+                "gps": {
+                    "type": "boolean"
+                },
+                "hints": {
+                    "type": "boolean"
+                },
+                "radius_m": {
+                    "type": "integer",
+                    "enum": [
+                        50,
+                        100,
+                        300
+                    ]
+                },
+                "remind_minutes": {
+                    "type": "integer",
+                    "enum": [
+                        10,
+                        15,
+                        30
+                    ]
+                }
+            }
+        },
         "controller.tripDetailResponse": {
             "type": "object",
             "properties": {
@@ -7388,6 +8528,10 @@ const docTemplate = `{
                 "role": {
                     "type": "string"
                 },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
                 },
@@ -7428,6 +8572,10 @@ const docTemplate = `{
                 },
                 "revision": {
                     "description": "Revision is sent back with an edit so a newer change is not overwritten.",
+                    "type": "string"
+                },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
                     "type": "string"
                 },
                 "start_date": {
@@ -7478,6 +8626,10 @@ const docTemplate = `{
                 "role": {
                     "type": "string"
                 },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
                 },
@@ -7507,6 +8659,30 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "model.AdjustmentChange": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "$ref": "#/definitions/model.AdjustmentKind"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.AdjustmentKind": {
+            "type": "string",
+            "enum": [
+                "later",
+                "drop",
+                "replace"
+            ],
+            "x-enum-varnames": [
+                "AdjustLater",
+                "AdjustDrop",
+                "AdjustReplace"
+            ]
         },
         "model.AskUserCall": {
             "type": "object",

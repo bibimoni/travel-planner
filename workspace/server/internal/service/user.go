@@ -18,6 +18,8 @@ type UserService interface {
 	Search(ctx context.Context, callerID, query string) ([]model.User, error)
 	UpdateProfile(ctx context.Context, userID string, displayName, phone *string) (model.User, error)
 	SetConfirmPlanParameters(ctx context.Context, userID string, enabled bool) error
+	TrackingSettings(ctx context.Context, userID string) (model.TrackingSettings, error)
+	SaveTrackingSettings(ctx context.Context, userID string, settings model.TrackingSettings) error
 	ReplaceAvatar(ctx context.Context, userID string, encoded []byte) (model.User, error)
 	RemoveAvatar(ctx context.Context, userID string) (model.User, error)
 	CurrentTermsVersion(ctx context.Context) (string, error)
@@ -83,6 +85,14 @@ func (s *userService) UpdateProfile(ctx context.Context, userID string, displayN
 
 func (s *userService) SetConfirmPlanParameters(ctx context.Context, userID string, enabled bool) error {
 	return s.users.SetConfirmPlanParameters(ctx, userID, enabled)
+}
+
+func (s *userService) TrackingSettings(ctx context.Context, userID string) (model.TrackingSettings, error) {
+	return s.users.TrackingSettings(ctx, userID)
+}
+
+func (s *userService) SaveTrackingSettings(ctx context.Context, userID string, settings model.TrackingSettings) error {
+	return s.users.SaveTrackingSettings(ctx, userID, settings)
 }
 
 func (s *userService) CurrentTermsVersion(ctx context.Context) (string, error) {

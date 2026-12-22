@@ -23,13 +23,18 @@ type TripService interface {
 	HasConversation(ctx context.Context, conversationID string) (bool, error)
 	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
 	Get(ctx context.Context, id string) (model.Trip, error)
-	// SetDates stores the days the trip was planned for.
+	// SetDates stores the days the trip was planned for, until a phương án is chốt.
 	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// IDs lists every chuyến đi, ended and archived included.
 	IDs(ctx context.Context) ([]string, error)
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update replaces name and description if the trip still reads as old.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
+	// SetSchedule is chốt by the Trưởng nhóm: the kept plan becomes the lịch trình, and the trip takes its dates
+	// and starts if its first day has come by now.
+	SetSchedule(ctx context.Context, tripID, planID, userID string, now time.Time) (model.Trip, error)
+	// StartDue starts every trip whose first day has come by now and returns how many it started.
+	StartDue(ctx context.Context, now time.Time) (int64, error)
 	End(ctx context.Context, tripID string) error
 	Archive(ctx context.Context, tripID string) error
 }
@@ -87,6 +92,14 @@ func (s *tripService) List(ctx context.Context, userID string, state model.TripS
 
 func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
 	return s.trips.Update(ctx, old, draft.Name, draft.Description, draft.CoverURL)
+}
+
+func (s *tripService) SetSchedule(ctx context.Context, tripID, planID, userID string, now time.Time) (model.Trip, error) {
+	return s.trips.SetSchedule(ctx, tripID, planID, userID, tripDay(now))
+}
+
+func (s *tripService) StartDue(ctx context.Context, now time.Time) (int64, error) {
+	return s.trips.StartDue(ctx, tripDay(now))
 }
 
 func (s *tripService) End(ctx context.Context, tripID string) error { return s.trips.End(ctx, tripID) }

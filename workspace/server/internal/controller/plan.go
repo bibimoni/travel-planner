@@ -125,6 +125,27 @@ func (pc *PlanController) GetPlan() gin.HandlerFunc {
 	return Invoke(toGetPlanInput, pc.uc.Get, writePlan)
 }
 
+// FinalizePlan implements UC-07-0006: a kept plan becomes the lịch trình and the trip takes its dates.
+//
+//	@Summary		Choose the kept itinerary option the trip follows
+//	@Description	On TRIP_ALREADY_FINALIZED, the trip's schedule_id names the option in force.
+//	@Tags			plans
+//	@Produce		json
+//	@Param			trip_id	path		string	true	"Trip id (UUID)"
+//	@Param			plan_id	path		string	true	"Plan id (UUID)"
+//	@Success		200		{object}	response.OKBody{data=tripResponse}
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED; FORBIDDEN"
+//	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; PLAN_NOT_FOUND"
+//	@Failure		409		{object}	response.ErrorBody	"TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INVALID; PLAN_PAST"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.plan_id: INVALID_FORMAT"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips/{trip_id}/plans/{plan_id}/finalize [post]
+func (pc *PlanController) FinalizePlan() gin.HandlerFunc {
+	return Invoke(toGetPlanInput, pc.uc.Finalize, writeTrip(response.OK))
+}
+
 // DeletePlan implements UC-07-0003: soft-delete one kept phương án without touching alternatives.
 //
 //	@Summary	Delete a kept itinerary option
@@ -389,6 +410,14 @@ type planResponse struct {
 	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
 	DiversitySatisfied *bool          `json:"diversity_satisfied,omitempty"`
 	Plans              []planResponse `json:"plans,omitempty"`
+	// InvalidPlaces stop this plan from being chốt; only the plan detail lists them.
+	InvalidPlaces []planPlaceResponse `json:"invalid_places,omitempty"`
+}
+
+// planPlaceResponse is one place that stopped operating.
+type planPlaceResponse struct {
+	PlaceID string `json:"place_id"`
+	Name    string `json:"name"`
 }
 
 type planListResponse struct {
@@ -418,22 +447,30 @@ func presentPlan(plan model.Plan) planResponse {
 		presented.EndDate = plan.EndDate.Format(time.DateOnly)
 	}
 	for _, day := range plan.Days {
-		presentedDay := planDayResponse{Day: day.Day, StartBase: day.StartBase, EndBase: day.EndBase,
-			Items: make([]planItemResponse, 0, len(day.Items))}
-		for _, item := range day.Items {
-			presentedDay.Items = append(presentedDay.Items, planItemResponse{
-				Day: day.Day, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-				Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
-				EstCostVND: item.EstCostVND,
-			})
-		}
-		presented.Days = append(presented.Days, presentedDay)
+		presented.Days = append(presented.Days, planDayResponse{
+			Day: day.Day, StartBase: day.StartBase, EndBase: day.EndBase, Items: presentStops(day.Items),
+		})
+	}
+	return presented
+}
+
+func presentStops(stops []model.ItineraryItem) []planItemResponse {
+	presented := make([]planItemResponse, 0, len(stops))
+	for _, item := range stops {
+		presented = append(presented, planItemResponse{
+			Day: item.DayNo, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
+			Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
+			EstCostVND: item.EstCostVND,
+		})
 	}
 	return presented
 }
 
 func writePlan(c *gin.Context, out *usecase.PlanOutput) {
 	presented := presentPlan(out.Plan)
+	for _, place := range out.ClosedPlaces {
+		presented.InvalidPlaces = append(presented.InvalidPlaces, planPlaceResponse{PlaceID: place.ID, Name: place.Name})
+	}
 	if len(out.Plans) > 0 {
 		presented.Requested, presented.Found = out.Requested, out.Found
 		presented.DiversitySatisfied = &out.DiversitySatisfied

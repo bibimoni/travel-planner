@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
@@ -34,6 +35,8 @@ type Options struct {
 	// Lifetime bounds work that outlives one request (run deadlines); nil means the
 	// background steps live as long as the process.
 	Lifetime context.Context
+	// Clock tells the use cases of a running chuyến đi what time it is; nil means the real time.
+	Clock func() time.Time
 }
 
 // Application exposes only the composed handler and handles needed by its caller.
@@ -51,6 +54,7 @@ type Application struct {
 	SolveQueueConfig platform.SolveQueueConfig
 	SolveCollector   platform.SolveCollector
 	PlanCollector    *usecase.PlanCollector
+	TripStarter      *usecase.TripStarter
 	EmbeddingJobs    service.EmbeddingService
 	EmbeddingQueue   service.EmbeddingJobQueue
 }
@@ -199,7 +203,17 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	clock := options.Clock
+	if clock == nil {
+		clock = time.Now
+	}
+	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), service.AdjustmentConfig{
+		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
+		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
+		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent,
+	})
+	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
@@ -255,6 +269,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Agent:   controller.NewAgentController(agentUC),
 			Harness: controller.NewHarnessController(requestUC),
 			Plans:   controller.NewPlanController(planUC),
+			TripRun: controller.NewTripRunController(tripRunUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
@@ -267,6 +282,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SolveQueueConfig: solveQueueConfig(cfg),
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
 		SolveQueue:       solveQueue, PlanCollector: planCollector,
+		TripStarter:   usecase.NewTripStarter(tripSvc, cfg.Trips.StartInterval),
 		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
 }
 

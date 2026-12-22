@@ -164,7 +164,7 @@ func TestUC_07_0002_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 }
 
 // TestUC_07_0002_Extra_KeepingNeverChangesTheEffectiveItinerary is NFR-10/FR-27: giữ only
-// fills the kept list, and chốt (a later slice) is what moves trips.schedule_id.
+// fills the kept list, and chốt (UC-07-0006) is what moves trips.schedule_id.
 func TestUC_07_0002_Extra_KeepingNeverChangesTheEffectiveItinerary(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "keep-schedule", "Lộc")
@@ -306,4 +306,50 @@ func TestUC_07_0002_Extra_TheConversationIsToldAboutAKeptPlan(t *testing.T) {
 	expect(t, reply, http.StatusOK, "")
 	assertMatrixFailureLogged(t, logs)
 	assert.Len(t, app.Matrix.Notices(conversation), 1)
+}
+
+// keepUnnamed keeps a plan without a name and returns the reply with the default title it got.
+func keepUnnamed(t *testing.T, app *testApp, who planUser, planID string) (reply groupReply, title string) {
+	t.Helper()
+	reply = call(t, app, who.asFriend(), http.MethodPost, "/trips/"+who.tripID+"/plans/"+planID+"/keep", nil)
+	if reply.Status == http.StatusOK {
+		title = read[struct{ Title string }](t, reply).Title
+	}
+	return reply, title
+}
+
+func TestUC_07_0002_Extra_ADeletedPlanKeepsItsNumber(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "keep-after-delete", "Hoa")
+	worker.answerFeasible()
+	first, second := planToKeep(t, app, member).Data, planToKeep(t, app, member).Data
+	for _, plan := range []string{first.ID, second.ID} {
+		reply, _ := keepUnnamed(t, app, member, plan)
+		expect(t, reply, http.StatusOK, "")
+	}
+
+	for i, deleted := range []string{first.ID, second.ID} {
+		require.Equal(t, http.StatusNoContent, deletePlan(t, app, member, deleted).Status)
+		reply, title := keepUnnamed(t, app, member, planToKeep(t, app, member).Data.ID)
+		expect(t, reply, http.StatusOK, "")
+		assert.Equal(t, []string{"Phương án 3", "Phương án 4"}[i], title)
+	}
+}
+
+func TestUC_07_0002_Extra_TwoMembersKeepAtOnce(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "keep-race", "Hà")
+	member := addTripMember(t, app, leader, "keep-race-2", "Linh")
+	worker.answerFeasible()
+	mine, theirs := planToKeep(t, app, leader).Data, planToKeep(t, app, member).Data
+	slowUpdates(t, app, "itinerary_plans")
+
+	var titles [2]string
+	first, second := overlap(
+		func() (reply groupReply) { reply, titles[0] = keepUnnamed(t, app, leader, mine.ID); return reply },
+		func() (reply groupReply) { reply, titles[1] = keepUnnamed(t, app, member, theirs.ID); return reply })
+
+	expect(t, first, http.StatusOK, "")
+	expect(t, second, http.StatusOK, "")
+	assert.Equal(t, [2]string{"Phương án 1", "Phương án 2"}, titles)
 }
