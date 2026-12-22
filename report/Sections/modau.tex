@@ -3,11 +3,22 @@
     {\Large\bfseries TÓM TẮT\par}
 \end{center}
 
-Khi một nhóm đi du lịch chung một lộ trình, từng thành viên lại mang theo sở thích, ngân sách, lịch tham gia và giới hạn thể lực khác nhau, nên một lịch trình tốt phải vừa khả thi về hậu cần vừa cân bằng lợi ích giữa các thành viên. Cách tiếp cận phổ biến hiện nay là nhờ mô hình ngôn ngữ lớn (Large Language Model -- LLM) tự viết lịch trình; tuy nhiên, các mô hình này thường chỉ tạo ra văn bản trôi chảy, đọc có vẻ hợp lý nhưng lại dễ dàng bị vỡ trong thực tế do vi phạm hàng loạt ràng buộc cứng liên hoàn như cửa sổ thời gian mở cửa, ma trận di chuyển phụ thuộc thời điểm hay trần ngân sách nhóm.
+Du lịch tự tổ chức theo nhóm đòi hỏi các thành viên phải thống nhất một lịch trình chung trong khi mỗi người có sở thích, ngân sách, thời gian và thể lực khác nhau. Việc tổng hợp yêu cầu và kiểm tra lịch trình hiện chủ yếu được thực hiện thủ công, tốn nhiều thời gian và dễ bỏ sót điều kiện. Các mô hình ngôn ngữ lớn (Large Language Model -- LLM) có thể soạn lịch trình nhanh, nhưng chúng sinh văn bản theo xác suất và không bảo đảm đã đối chiếu đủ các điều kiện. Một lịch trình đọc hợp lý vẫn có thể sai giờ mở cửa, thiếu thời gian di chuyển hoặc vượt ngân sách.
 
-Đồ án đề xuất một kiến trúc tách bạch tầng tương tác khỏi tầng quyết định. Chi tiết của nhóm được mô hình hoá thành bài toán tối ưu với tám ràng buộc cứng F1--F8 (ghé mỗi điểm tham quan tối đa một lần, chuỗi ngày liên tục, thời gian di chuyển và khung mở cửa, khung ngày, ngân sách, sức chứa và điều kiện tham gia, giới hạn thể lực, điểm bắt buộc và cặp không tương thích) cùng ràng buộc cứng F9 về độ đa dạng giữa các phương án theo kiểu bài toán định hướng có cửa sổ thời gian cho nhóm (Team Orienteering Problem with Time Windows -- TOPTW). Hàm mục tiêu kết hợp tiện ích chung với hai trục công bằng: theo thành viên ít hài lòng nhất (worst-member fairness) và theo ngày có giá trị thấp nhất (worst-day fairness), đồng thời sinh được $K$ phương án thay thế đa dạng. Vì bài toán là NP-hard, hệ thống dùng tổ hợp bộ giải (solver stack) gồm bộ giải tham lam (greedy), tìm kiếm cục bộ (local search), tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS), cùng một bộ giải chính xác phục vụ bài toán cỡ nhỏ và việc đối chứng. Mọi lịch trình trước khi trả về đều được chứng nhận bởi một bộ kiểm tra độc lập (independent checker) tự tính lại toàn bộ ràng buộc; LLM chỉ đảm nhiệm thu thập yêu cầu qua hội thoại và giải thích kết quả, không trực tiếp sinh lịch trình.
-
-Đến thời điểm báo cáo, phần thiết kế, hiện thực và kiểm chứng ở mức bộ giải đã có; đánh giá ở mức sản phẩm với chuyên gia du lịch hiện là kế hoạch thực nghiệm, được trình bày ở Chương~\ref{sec:danh-gia-chuyen-gia}.
+Đề tài xây dựng HarmoTrek, một nền tảng lập kế hoạch du lịch cho cá nhân và nhóm, trọng tâm là du lịch nhóm. Hệ thống tách riêng hai phần việc: AI Agent hiểu yêu cầu và gọi công cụ, còn lịch trình do bộ giải (solver) tạo ra. Yêu cầu của người đi được mô hình hóa thành bài toán định hướng cho nhóm có cửa sổ thời gian (Team Orienteering Problem with Time Windows -- TOPTW). Hàm mục tiêu kết hợp tiện ích chung với công bằng theo thành viên và theo ngày. Bộ giải dùng tìm kiếm lân cận lớn thích nghi (Adaptive Large Neighborhood Search -- ALNS) để tạo nhiều phương án khác nhau thỏa các ràng buộc. Thiết kế còn có một bộ kiểm tra độc lập với bộ giải để xác nhận lại từng phương án.
 
 \vspace{0.5cm}
 \noindent\textbf{Từ khoá:} lập lịch trình du lịch, bài toán định hướng có cửa sổ thời gian, công bằng nhóm, kiểm chứng độc lập, mô hình ngôn ngữ lớn, ALNS.
+
+\clearpage
+\thispagestyle{plain}
+\begin{center}
+    {\Large\bfseries ABSTRACT\par}
+\end{center}
+
+Self-organized group travel requires members to agree on a shared itinerary even though each of them has different preferences, budgets, available time and physical stamina. Collecting requirements and checking the itinerary are currently done mostly by hand, which is time-consuming and makes it easy to overlook conditions. Large Language Models (LLMs) can draft itineraries quickly, but they generate text probabilistically and do not guarantee that every condition has been checked. An itinerary that reads well may still get opening hours wrong, leave too little travel time or exceed the budget.
+
+This project builds HarmoTrek, a travel planning platform for individuals and groups, with a focus on group travel. The system separates two responsibilities: the AI Agent understands requests and calls tools, while itineraries are produced by a solver. Travelers' requirements are modeled as a Team Orienteering Problem with Time Windows (TOPTW). The objective function combines overall utility with fairness across members and across days. The solver uses Adaptive Large Neighborhood Search (ALNS) to generate multiple different plans that satisfy the constraints. The design also includes a checker, independent of the solver, that verifies each plan again.
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} travel itinerary planning, orienteering problem with time windows, group fairness, independent verification, large language models, ALNS.

@@ -10,14 +10,18 @@ import (
 type Kind string
 
 const (
-	KindMalformed       Kind = "malformed"
-	KindInvalid         Kind = "invalid"
-	KindUnauthenticated Kind = "unauthenticated"
-	KindForbidden       Kind = "forbidden"
-	KindNotFound        Kind = "not_found"
-	KindConflict        Kind = "conflict"
-	KindUnavailable     Kind = "unavailable"
-	KindInternal        Kind = "internal"
+	KindMalformed        Kind = "malformed"
+	KindInvalid          Kind = "invalid"
+	KindUnauthenticated  Kind = "unauthenticated"
+	KindForbidden        Kind = "forbidden"
+	KindNotFound         Kind = "not_found"
+	KindConflict         Kind = "conflict"
+	KindUnavailable      Kind = "unavailable"
+	KindRateLimited      Kind = "rate_limited"
+	KindFileTooLarge     Kind = "file_too_large"
+	KindUnsupportedMedia Kind = "unsupported_media"
+	KindGone             Kind = "gone"
+	KindInternal         Kind = "internal"
 )
 
 // Error is an error the client may see: its code and message are sent as-is.
@@ -41,20 +45,85 @@ var (
 	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Not found."}
 	ErrConflict        = &Error{KindConflict, "CONFLICT", "This conflicts with the current state."}
 	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "The service is temporarily unavailable."}
+	ErrRateLimited     = &Error{KindRateLimited, "RATE_LIMITED", "Bạn thử lại sau vài phút"}
 	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
 
 	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
+	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}
+
+	ErrTripNotEnded       = &Error{KindConflict, "TRIP_NOT_ENDED", "Chuyến đi chưa kết thúc."}
+	ErrTripArchived       = &Error{KindConflict, "TRIP_ARCHIVED", "Chuyến đi đã được lưu trữ, chỉ có thể xem."}
+	ErrTripEditConflict   = &Error{KindConflict, "TRIP_EDIT_CONFLICT", "Thông tin vừa được người khác sửa. Hãy xem bản mới nhất."}
+	ErrLedgerNotSettled   = &Error{KindConflict, "LEDGER_NOT_SETTLED", "Sổ chi tiêu chưa thanh toán xong."}
+	ErrLeaderMustHandOver = &Error{KindConflict, "LEADER_MUST_HAND_OVER", "Hãy chuyển vai trò Trưởng nhóm trước khi rời."}
+	ErrLastMember         = &Error{KindConflict, "LAST_MEMBER_MUST_ARCHIVE", "Bạn là thành viên duy nhất. Hãy lưu trữ chuyến đi thay vì rời."}
+	ErrCannotRemovePeer   = &Error{KindForbidden, "CANNOT_REMOVE_PEER", "Phó nhóm không loại được Trưởng nhóm hoặc Phó nhóm khác."}
+	ErrMemberNotFound     = &Error{KindNotFound, "MEMBER_NOT_FOUND", "Người này không còn trong nhóm."}
+	ErrAlreadyMember      = &Error{KindConflict, "ALREADY_MEMBER", "Người này đã là thành viên của chuyến đi."}
+	ErrInvitePending      = &Error{KindConflict, "INVITE_PENDING", "Đã có lời mời đang chờ."}
+	ErrInviteNotFound     = &Error{KindNotFound, "INVITE_NOT_FOUND", "Không tìm thấy lời mời."}
+	ErrInviteExpired      = &Error{KindGone, "INVITE_EXPIRED", "Lời mời đã hết hạn."}
+	ErrInviteRevoked      = &Error{KindGone, "INVITE_REVOKED", "Lời mời đã bị thu hồi."}
+	ErrInviteAnswered     = &Error{KindConflict, "INVITE_ANSWERED", "Bạn đã trả lời lời mời này."}
+	ErrNoPendingRecipient = &Error{KindConflict, "NO_PENDING_RECIPIENT", "Không còn ai đang chờ trả lời lời mời này."}
+	ErrGroupFull          = &Error{KindConflict, "GROUP_FULL", "Nhóm đã đủ số thành viên tối đa."}
+
+	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
+
+	ErrAlreadyFriends        = &Error{KindConflict, "ALREADY_FRIENDS", "Hai bạn đã là bạn bè."}
+	ErrFriendRequestPending  = &Error{KindConflict, "FRIEND_REQUEST_PENDING", "Đã có lời mời kết bạn đang chờ giữa hai tài khoản."}
+	ErrFriendRequestNotFound = &Error{KindNotFound, "FRIEND_REQUEST_NOT_FOUND", "Lời mời kết bạn không còn hiệu lực."}
+
+	ErrEmailTaken         = &Error{KindConflict, "EMAIL_TAKEN", "Email đã được sử dụng"}
+	ErrInvalidCredentials = &Error{KindUnauthenticated, "INVALID_CREDENTIALS", "Thông tin đăng nhập không đúng"}
+	ErrAccountLocked      = &Error{KindForbidden, "ACCOUNT_LOCKED", "Tài khoản đang bị khóa. Vui lòng liên hệ hỗ trợ."}
+	ErrTermsOutdated      = &Error{KindConflict, "TERMS_OUTDATED", "Điều khoản đã cập nhật. Vui lòng đồng ý phiên bản mới."}
+	ErrCodeInvalid        = &Error{KindInvalid, "CODE_INVALID", "Mã xác minh không đúng"}
+	ErrCodeExpired        = &Error{KindInvalid, "CODE_EXPIRED", "Mã xác minh đã hết hạn hoặc không còn hiệu lực"}
+	ErrSessionRevoked     = &Error{KindUnauthenticated, "SESSION_REVOKED", "Phiên đăng nhập đã kết thúc"}
+
+	ErrCannotAddMember = &Error{KindConflict, "CANNOT_ADD_MEMBER", "Không thêm được thành viên này vào nhóm."}
+
+	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "System request not found."}
+	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "This request has already finished."}
+	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Only a failed or cancelled request can be retried."}
+	ErrQuestionClosed        = &Error{KindConflict, "QUESTION_CLOSED", "This question has already been answered or skipped."}
+	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "The assistant is busy, please try again."}
+	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
+	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
+	ErrHarnessTokenInvalid   = &Error{KindUnauthenticated, "HARNESS_SERVICE_TOKEN_INVALID", "This Harness service token is not valid."}
+	// ErrRunGone is what a running Harness gets once its run stopped processing: the child
+	// that run belongs to has to be killed, so the answer is Gone rather than Unauthorized.
+	ErrRunGone = &Error{KindGone, "RUN_GONE", "This run is no longer processing."}
+
+	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
+	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}
+	ErrPlanScheduled   = &Error{KindConflict, "PLAN_SCHEDULED", "Không thể xóa phương án đã chốt làm lịch trình."}
+	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
+	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
+
+	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
+	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
+
+	ErrFileTooLarge     = &Error{KindFileTooLarge, "FILE_TOO_LARGE", "Ảnh đại diện vượt quá dung lượng cho phép."}
+	ErrCoverTooLarge    = &Error{KindFileTooLarge, "FILE_TOO_LARGE", "Ảnh bìa vượt quá dung lượng cho phép."}
+	ErrCoverUnsupported = &Error{KindUnsupportedMedia, "UNSUPPORTED_MEDIA", "Ảnh bìa phải là JPG, PNG hoặc WebP hợp lệ."}
+	ErrUnsupportedMedia = &Error{KindUnsupportedMedia, "UNSUPPORTED_MEDIA", "Ảnh đại diện phải là JPG, PNG hoặc WebP hợp lệ."}
 )
 
 var general = map[Kind]error{
-	KindMalformed:       ErrMalformed,
-	KindInvalid:         ErrInvalidInput,
-	KindUnauthenticated: ErrUnauthenticated,
-	KindForbidden:       ErrForbidden,
-	KindNotFound:        ErrNotFound,
-	KindConflict:        ErrConflict,
-	KindUnavailable:     ErrUnavailable,
-	KindInternal:        ErrInternal,
+	KindMalformed:        ErrMalformed,
+	KindInvalid:          ErrInvalidInput,
+	KindUnauthenticated:  ErrUnauthenticated,
+	KindForbidden:        ErrForbidden,
+	KindNotFound:         ErrNotFound,
+	KindConflict:         ErrConflict,
+	KindUnavailable:      ErrUnavailable,
+	KindRateLimited:      ErrRateLimited,
+	KindFileTooLarge:     ErrFileTooLarge,
+	KindUnsupportedMedia: ErrUnsupportedMedia,
+	KindGone:             ErrRunGone,
+	KindInternal:         ErrInternal,
 }
 
 // Rule is the code sent for one field in the "errors" map of a 422 response.
@@ -83,3 +152,51 @@ func (f InvalidFields) Error() string {
 }
 
 func (InvalidFields) Is(target error) bool { return target == ErrInvalidInput }
+
+// NoFeasiblePlan is NO_FEASIBLE_PLAN with the reason this input found no plan, so the
+// member learns what to relax; the code stays one, the message is the reason.
+func NoFeasiblePlan(reason string) *Error {
+	return &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án: " + reason}
+}
+
+// GroupFull is GROUP_FULL naming the configured limit.
+func GroupFull(limit int) *Error {
+	return &Error{KindConflict, ErrGroupFull.Code, fmt.Sprintf("Nhóm đã đủ số thành viên tối đa (%d).", limit)}
+}
+
+// PlanRelaxation is one solver-computed change that may make a plan feasible.
+type PlanRelaxation struct {
+	Field string `json:"field"`
+	To    *int64 `json:"to,omitempty"`
+	Drop  string `json:"drop,omitempty"`
+}
+
+// InfeasiblePlan carries the agent's typed outcome while remaining NO_FEASIBLE_PLAN for the UI.
+type InfeasiblePlan struct {
+	Reason string
+	Detail string
+	Relax  []PlanRelaxation
+}
+
+func (e *InfeasiblePlan) Error() string { return NoFeasiblePlan(e.Detail).Error() }
+func (e *InfeasiblePlan) Is(target error) bool {
+	return target == ErrNoFeasiblePlan
+}
+
+// Errors lists every client error a cause may be looked up in, for wrapping errors that
+// carry a domain code without being one.
+func Errors() []*Error {
+	return []*Error{
+		ErrMalformed, ErrInvalidInput, ErrUnauthenticated, ErrForbidden, ErrNotFound,
+		ErrConflict, ErrUnavailable, ErrRateLimited, ErrFileTooLarge, ErrUnsupportedMedia,
+		ErrTripNotFound, ErrTripEnded, ErrNotificationNotFound, ErrAlreadyFriends,
+		ErrFriendRequestPending, ErrFriendRequestNotFound, ErrEmailTaken, ErrInvalidCredentials,
+		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
+		ErrCannotAddMember, ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
+		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
+		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
+		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
+		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
+		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,
+	}
+}

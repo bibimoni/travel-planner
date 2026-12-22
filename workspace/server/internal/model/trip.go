@@ -3,6 +3,8 @@
 package model
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -27,7 +29,35 @@ type Trip struct {
 	Name           string
 	Description    string
 	Status         TripStatus
-	CreatedAt      time.Time
+	// CoverURL is empty when the trip has no cover photo.
+	CoverURL string
+	// StartDate and EndDate are the trip's planned days, zero when nobody chose them yet.
+	StartDate  time.Time
+	EndDate    time.Time
+	CreatedAt  time.Time
+	ArchivedAt *time.Time
+}
+
+// Revision changes with the editable fields, so an edit based on stale text can be refused (UC-03-0001).
+func (t Trip) Revision() string {
+	sum := sha256.Sum256([]byte(t.Name + "\x00" + t.Description + "\x00" + t.CoverURL))
+	return hex.EncodeToString(sum[:8])
+}
+
+// TripSummary is one row of a person's own list of chuyến đi.
+type TripSummary struct {
+	Trip
+	Role        MemberRole
+	MemberCount int
+}
+
+// ParseTripState accepts an empty filter or one of the trip states.
+func ParseTripState(state string) (TripStatus, error) {
+	switch s := TripStatus(state); s {
+	case "", TripPlanning, TripNotStarted, TripInProgress, TripEnded:
+		return s, nil
+	}
+	return "", InvalidFields{"state": RuleNotAllowed}
 }
 
 const MaxTripNameLen = 200
@@ -36,6 +66,36 @@ const MaxTripNameLen = 200
 type TripDraft struct {
 	Name        string
 	Description string
+	CoverURL    string
+	// StartDate and EndDate are zero when the creator chose no days yet.
+	StartDate time.Time
+	EndDate   time.Time
+}
+
+// WithDates adds the planned days, written YYYY-MM-DD: both or neither, the end not before the start.
+func (d TripDraft) WithDates(start, end string) (TripDraft, error) {
+	if start == "" && end == "" {
+		return d, nil
+	}
+	invalid := InvalidFields{}
+	parse := func(field, value string) time.Time {
+		day, err := time.Parse(time.DateOnly, value)
+		switch {
+		case value == "":
+			invalid[field] = RuleRequired
+		case err != nil:
+			invalid[field] = RuleFormat
+		}
+		return day
+	}
+	d.StartDate, d.EndDate = parse("start_date", start), parse("end_date", end)
+	if len(invalid) == 0 && d.EndDate.Before(d.StartDate) {
+		invalid["end_date"] = RuleInvalid
+	}
+	if len(invalid) > 0 {
+		return TripDraft{}, invalid
+	}
+	return d, nil
 }
 
 // NewTripDraft trims and validates the fields a new trip needs.

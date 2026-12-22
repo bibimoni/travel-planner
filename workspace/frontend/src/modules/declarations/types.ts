@@ -17,11 +17,7 @@ export type DeclaredPlace = {
 
 /** Fields a member can share; everything is private by default (UC-05-0010). */
 export type ShareableField =
-  | 'places'
-  | 'walking'
-  | 'freeDates'
-  | 'constraints'
-  | 'budgetPerDay';
+  'places' | 'walking' | 'freeDates' | 'constraints' | 'budgetPerDay';
 
 /** Yêu cầu cá nhân of the current user for one trip. */
 export type Declaration = {

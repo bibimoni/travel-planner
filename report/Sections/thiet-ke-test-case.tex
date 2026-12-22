@@ -1,0 +1,18 @@
+\subsubsection{Thiết kế test case}
+\label{sec:thiet-ke-test-case}
+
+Nhóm thiết kế test case theo hướng kiểm thử hộp đen từ đặc tả use case ở Phụ lục~\ref{app:use-case}. Để giữ số lượng kịch bản ở mức kiểm soát được mà vẫn phủ các luồng chính, luồng thay thế và luồng ngoại lệ, nhóm kết hợp ba kỹ thuật ở Mục~\ref{sec:ky-thuat-thiet-ke-test-case}: kiểm thử theo use case, phân vùng tương đương (ECP) và phân tích giá trị biên (BVA).
+
+Phạm vi kiểm thử là ba tính năng nối tiếp nhau ở đầu hành trình của người dùng trên ứng dụng web: \textit{Đăng ký tài khoản}, \textit{Tạo chuyến đi và khai báo yêu cầu cá nhân}, và \textit{Chọn địa điểm cho chuyến đi}. Đây là phần cung cấp dữ liệu đầu vào cho việc lập lịch trình, nên sai sót ở đây sẽ ảnh hưởng đến các bước sau.
+
+Với mỗi tính năng, nhóm áp dụng ba kỹ thuật trên:
+
+\begin{enumerate}
+    \item \textbf{Luồng cơ bản (Use-case):} Người dùng nhập dữ liệu hợp lệ và thao tác theo đúng luồng cơ bản của use case, chẳng hạn đăng ký tài khoản, tạo chuyến đi hoặc chọn một địa điểm ở mức Ưu tiên. Bước này xác nhận tính năng hoạt động được trước khi xét các trường hợp khác.
+    \item \textbf{Lớp dữ liệu (ECP):} Giữ nguyên trình tự thao tác và thay dữ liệu bằng một giá trị đại diện cho từng lớp, như email sai định dạng, email đã tồn tại, ngày về trước ngày đi hay từ khóa không khớp địa điểm nào.
+    \item \textbf{Giá trị biên (BVA):} Với dữ liệu có ngưỡng rõ ràng, kiểm tra tiếp các giá trị tại và sát ngưỡng, gồm mật khẩu 7 và 8 ký tự, tên chuyến đi 1 và 2 ký tự, và ngân sách bằng 0.
+\end{enumerate}
+
+Sau cùng, nhóm quay lại Use-case testing để kiểm tra các luồng thay thế và ngoại lệ. Đây là những trường hợp phức tạp hơn vì kết quả phụ thuộc vào thao tác hoặc trạng thái trước đó, chẳng hạn mã OTP đã hết hạn hoặc đã được sử dụng, chuyến đi đã kết thúc, hay dữ liệu đang khai báo dở khi chuyển sang màn hình khác.
+
+Tổng cộng có 24 test case tính năng, chia đều 8 test case cho mỗi tính năng. Mỗi test case có mã dạng TC-xx-yyy, trong đó xx là số thứ tự tính năng và yyy là số thứ tự test case trong tính năng. Phụ lục~\ref{app:test-case} trình bày tên, mục đích, tiền điều kiện, các bước thực hiện, kết quả mong đợi và kỹ thuật của từng test case.

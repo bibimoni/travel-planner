@@ -15,12 +15,16 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/controller"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
-type mockTripUsecase struct{ mock.Mock }
+type mockTripUsecase struct {
+	mock.Mock
+	usecase.TripUsecase
+}
 
 func (m *mockTripUsecase) CreateTrip(ctx context.Context, in *usecase.CreateTripInput) (*usecase.TripOutput, error) {
 	args := m.Called(ctx, in)
@@ -28,9 +32,17 @@ func (m *mockTripUsecase) CreateTrip(ctx context.Context, in *usecase.CreateTrip
 	return out, args.Error(1)
 }
 
-func (m *mockTripUsecase) GetTrip(ctx context.Context, in *usecase.GetTripInput) (*usecase.TripOutput, error) {
+func (m *mockTripUsecase) GetTrip(ctx context.Context, in *usecase.GetTripInput) (*usecase.TripDetailOutput, error) {
 	args := m.Called(ctx, in)
-	out, _ := args.Get(0).(*usecase.TripOutput)
+	if out, ok := args.Get(0).(*usecase.TripDetailOutput); ok {
+		return out, args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
+func (m *mockTripUsecase) AddMember(ctx context.Context, in *usecase.AddMemberInput) (*usecase.AddMemberOutput, error) {
+	args := m.Called(ctx, in)
+	out, _ := args.Get(0).(*usecase.AddMemberOutput)
 	return out, args.Error(1)
 }
 
@@ -49,10 +61,12 @@ func serve(t *testing.T, uc usecase.TripUsecase, method, path, body string) (int
 	r := gin.New()
 	r.POST("/trips", tc.CreateTrip())
 	r.GET("/trips/:trip_id", tc.GetTrip())
+	r.POST("/trips/:trip_id/members", tc.AddMember())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(common.HeaderContentType, common.ContentTypeJSON)
+	req = req.WithContext(model.WithPrincipal(req.Context(), model.Principal{UserID: "u1"}))
 	r.ServeHTTP(rec, req)
 
 	var env envelope
@@ -62,14 +76,14 @@ func serve(t *testing.T, uc usecase.TripUsecase, method, path, body string) (int
 
 func TestCreateTrip_Created(t *testing.T) {
 	uc := new(mockTripUsecase)
-	uc.On("CreateTrip", mock.Anything, &usecase.CreateTripInput{Name: "Đà Lạt"}).
+	uc.On("CreateTrip", mock.Anything, &usecase.CreateTripInput{CreatorID: "u1", Name: "Đà Lạt"}).
 		Return(&usecase.TripOutput{Trip: model.Trip{ID: "t1", Name: "Đà Lạt", ConversationID: "!r:x", Status: model.TripPlanning}}, nil)
 
 	status, env := serve(t, uc, http.MethodPost, "/trips", `{"name":"Đà Lạt"}`)
 
 	assert.Equal(t, http.StatusCreated, status)
 	assert.True(t, env.Success)
-	assert.JSONEq(t, `{"id":"t1","group_id":"","conversation_id":"!r:x","name":"Đà Lạt","status":"planning","created_at":"0001-01-01T00:00:00Z"}`, string(env.Data))
+	assert.JSONEq(t, `{"id":"t1","group_id":"","conversation_id":"!r:x","name":"Đà Lạt","status":"planning","created_at":"0001-01-01T00:00:00Z","archived":false,"revision":"`+model.Trip{Name: "Đà Lạt"}.Revision()+`"}`, string(env.Data))
 	uc.AssertExpectations(t)
 }
 
@@ -113,7 +127,7 @@ func TestErrorMapping(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			uc := new(mockTripUsecase)
-			uc.On("GetTrip", mock.Anything, &usecase.GetTripInput{TripID: "x"}).Return(nil, tt.err)
+			uc.On("GetTrip", mock.Anything, &usecase.GetTripInput{UserID: "u1", TripID: "x"}).Return(nil, tt.err)
 
 			status, env := serve(t, uc, http.MethodGet, "/trips/x", "")
 

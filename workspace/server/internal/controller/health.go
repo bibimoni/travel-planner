@@ -31,11 +31,18 @@ func NewHealthController(db Pinger) *HealthController {
 //	@Failure	503	{object}	response.ErrorBody	"UNAVAILABLE"
 //	@Router		/healthz [get]
 func (hc *HealthController) Check() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if err := hc.db.Ping(c.Request.Context()); err != nil {
-			response.Error(c, fmt.Errorf("ping database: %w: %w", err, model.ErrUnavailable))
-			return
-		}
-		response.OK(c, nil)
+	return InvokeNoContent(toHealthInput, hc.runCheck, writeHealth)
+}
+
+type healthInput struct{}
+
+func toHealthInput(*gin.Context) (*healthInput, error) { return &healthInput{}, nil }
+
+func writeHealth(c *gin.Context) { response.OK(c, nil) }
+
+func (hc *HealthController) runCheck(ctx context.Context, _ *healthInput) error {
+	if err := hc.db.Ping(ctx); err != nil {
+		return fmt.Errorf("ping database: %w: %w", err, model.ErrUnavailable)
 	}
+	return nil
 }

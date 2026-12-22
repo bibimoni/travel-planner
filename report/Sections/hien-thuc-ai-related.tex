@@ -1,0 +1,10 @@
+\subsubsection{Hiện thực hệ thống AI}
+\label{sec:hien-thuc-tro-ly-ai}
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
+
+Backend và bộ giải ở Mục~\ref{sec:thiet-ke-mo-hinh-ai} được hiện thực lần lượt bằng Gin API và Rust worker. Mỗi yêu cầu hệ thống của thành viên tạo một \emph{lần chạy} (run): từ lúc bộ điều phối nhận yêu cầu đến khi trợ lý trả lời xong hoặc dừng để chờ biểu mẫu. Câu trả lời cho một biểu mẫu tạo lần chạy mới trên cùng yêu cầu.
+
+Một lần chạy đi qua các bước sau. Gin API kiểm tra quyền truy cập chuyến đi, dựng ngữ cảnh và đưa lần chạy vào hàng đợi Redis. Bộ điều phối nhận lần chạy và khởi động một tiến trình Pi riêng ở chế độ RPC. Sự kiện của Pi được chuyển thành sự kiện AG-UI và truyền về giao diện qua SSE. Khi mô hình cần lập lịch, công cụ lập lịch gửi nhiệm vụ tới Rust worker và nhận lại phương án. Nếu còn thiếu tham số, lần chạy dừng để chờ thành viên trả lời biểu mẫu.
+
+Phụ lục~\ref{app:hien-thuc-ai} trình bày chi tiết từng phần, gồm cách tiếp nhận yêu cầu, các sự kiện AG-UI, công cụ của Harness, biểu mẫu xác nhận tham số, vòng lặp gọi công cụ lập lịch, dữ liệu trao đổi với bộ giải và cách dựng ngữ cảnh.

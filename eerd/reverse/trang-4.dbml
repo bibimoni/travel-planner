@@ -1,0 +1,318 @@
+// Trang 4. yêu cầu hệ thống, yêu cầu cá nhân, bình chọn, thông báo
+
+Enum "notify_channel" {
+  "in_app"
+  "email"
+}
+
+Enum "place_choice_level" {
+  "preferred"
+  "required"
+}
+
+Enum "poll_status" {
+  "draft"
+  "open"
+  "closed"
+}
+
+Enum "request_status" {
+  "processing"
+  "needs_clarification"
+  "completed"
+  "cancelled"
+  "failed"
+}
+
+Enum "request_visibility" {
+  "private"
+  "public"
+}
+
+Enum "requirement_status" {
+  "draft"
+  "confirmed"
+}
+
+Table "context_summaries" {
+  "conversation_id" text [not null]
+  "sender_id" uuid [not null]
+  "summary" text [not null]
+  "revision" bigint [not null, default: 1, note: 'chỉ chấp nhận cập nhật nối tiếp đúng revision đã gửi cho run']
+  "last_folded_request_id" uuid [not null, note: 'request cuối đã đưa vào bản tóm tắt']
+  "updated_at" timestamptz [not null, default: `now()`]
+
+  Checks {
+    `(revision > 0)` [name: 'context_summaries_revision_positive']
+  }
+
+  Indexes {
+    (conversation_id, sender_id) [pk, name: "context_summaries_pkey"]
+  }
+  Note: 'TÓM TẮT NGỮ CẢNH bằng Pi; mỗi KHÁCH DU LỊCH trong mỗi HỘI THOẠI có một checkpoint'
+}
+
+Table "notifications" {
+  "notification_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "user_id" uuid [not null]
+  "type" text [not null]
+  "title" text [not null]
+  "body" text
+  "channel" notify_channel [not null]
+  "link" text
+  "read_at" timestamptz
+  "created_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, created_at) [type: btree, name: "notifications_user_id_created_at_idx"]
+  }
+  Note: 'THÔNG BÁO; nhận: NGƯỜI DÙNG 1 : N'
+}
+
+Table "personal_requirement_activities" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "activity" text [not null]
+
+  Indexes {
+    (user_id, trip_id, activity) [pk, name: "personal_requirement_activities_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.activities (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'
+}
+
+Table "personal_requirement_avoid_items" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "avoid_item" text [not null]
+
+  Indexes {
+    (user_id, trip_id, avoid_item) [pk, name: "personal_requirement_avoid_items_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.avoid_list (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'
+}
+
+Table "personal_requirement_date_ranges" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "start_date" date [not null]
+  "end_date" date [not null]
+
+  Checks {
+    `(end_date >= start_date)` [name: 'date_ranges_ordered']
+  }
+
+  Indexes {
+    (user_id, trip_id, start_date, end_date) [pk, name: "personal_requirement_date_ranges_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.date_range (đa trị, phức hợp)'
+}
+
+Table "personal_requirement_place_types" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "place_type" text [not null]
+
+  Indexes {
+    (user_id, trip_id, place_type) [pk, name: "personal_requirement_place_types_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.place_types (đa trị); nạp sẵn từ HỒ SƠ SỞ THÍCH'
+}
+
+Table "personal_requirement_places" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "place_id" uuid [not null]
+  "level" place_choice_level [not null]
+  "chosen_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, trip_id, place_id) [pk, name: "personal_requirement_places_pkey"]
+  }
+  Note: 'chọn: YÊU CẦU CÁ NHÂN M : N ĐỊA ĐIỂM'
+}
+
+Table "personal_requirement_shared_fields" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "field_name" text [not null]
+
+  Indexes {
+    (user_id, trip_id, field_name) [pk, name: "personal_requirement_shared_fields_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN.shared_fields (đa trị); mặc định rỗng'
+}
+
+Table "personal_requirements" {
+  "user_id" uuid [not null]
+  "trip_id" uuid [not null]
+  "budget_max" bigint
+  "energy_limit" text
+  "travel_pace" text [note: 'nạp sẵn từ HỒ SƠ SỞ THÍCH.travel_pace']
+  "constraints" text
+  "status" requirement_status [not null, default: `'draft'::public.requirement_status`]
+  "confirmed_at" timestamptz
+  "condition_text" text
+  "embedding_tags" jsonb [not null, default: `'{}'::jsonb`]
+  "embedding" public.vector
+  "embedding_model" text
+
+  Checks {
+    `((budget_max IS NULL) OR (budget_max >= 0))` [name: 'personal_requirements_budget_nonneg']
+    `((embedding IS NULL) = (embedding_model IS NULL))` [name: 'personal_requirements_embedding_model_match']
+  }
+
+  Indexes {
+    (user_id, trip_id) [pk, name: "personal_requirements_pkey"]
+  }
+  Note: 'YÊU CẦU CÁ NHÂN (thực thể yếu; khai ← KHÁCH DU LỊCH, cho ← CHUYẾN ĐI)'
+}
+
+Table "poll_option_references" {
+  "poll_id" uuid [not null]
+  "option_no" integer [not null]
+  "ref_id" uuid [not null]
+
+  Indexes {
+    (poll_id, option_no, ref_id) [pk, name: "poll_option_references_pkey"]
+  }
+  Note: 'gắn: LỰA CHỌN M : N ĐỐI TƯỢNG THAM CHIẾU'
+}
+
+Table "poll_options" {
+  "poll_id" uuid [not null]
+  "option_no" integer [not null]
+  "label" text [not null]
+  "added_by" uuid
+  "added_at" timestamptz
+
+  Indexes {
+    (poll_id, option_no) [pk, name: "poll_options_pkey"]
+  }
+  Note: 'LỰA CHỌN (thực thể yếu; gồm ← BÌNH CHỌN; khóa riêng phần option_no); thêm: KHÁCH DU LỊCH 1 : N'
+}
+
+Table "poll_references" {
+  "poll_id" uuid [not null]
+  "ref_id" uuid [not null]
+
+  Indexes {
+    (poll_id, ref_id) [pk, name: "poll_references_pkey"]
+  }
+  Note: 'gắn: BÌNH CHỌN M : N ĐỐI TƯỢNG THAM CHIẾU'
+}
+
+Table "polls" {
+  "poll_id" uuid [pk, not null, default: `gen_random_uuid()`]
+  "creator_id" uuid [not null]
+  "conversation_id" text [not null]
+  "question" text [not null]
+  "status" poll_status [not null, default: `'draft'::public.poll_status`]
+  "allow_multiple" boolean [not null, default: false]
+  "close_at" timestamptz
+  "closed_at" timestamptz
+  "created_at" timestamptz [not null, default: `now()`]
+  Note: 'BÌNH CHỌN; tạo: KHÁCH DU LỊCH 1 : N; có: HỘI THOẠI 1 : N'
+}
+
+Table "system_requests" {
+  "request_id" uuid [pk, not null, default: `gen_random_uuid()`, note: 'runId của AG-UI']
+  "sender_id" uuid [not null]
+  "conversation_id" text [note: 'threadId của AG-UI']
+  "retry_of_id" uuid [note: 'thử lại: bản gốc 1 : N lần thử lại']
+  "source_message_id" text [unique, note: 'xuất phát từ: 1 : 1']
+  "result_message_id" text [unique, note: 'đăng kết quả: 1 : 1']
+  "visibility" request_visibility [not null]
+  "kind" text [not null]
+  "body" text
+  "input_messages" jsonb [not null, default: `'[]'::jsonb`, note: 'lịch sử riêng gửi cho Harness; thử lại phát lại nguyên văn, không tin client lần nữa']
+  "run_context" jsonb [not null, default: `'{}'::jsonb`, note: 'snapshot summary/fold/recent của run; retry dùng lại đúng summary của run gốc']
+  "status" request_status [not null, default: `'processing'::public.request_status`]
+  "result" jsonb
+  "itinerary_id" uuid [note: 'phương án yêu cầu này lập ra']
+  "created_at" timestamptz [not null, default: `now()`]
+  "finished_at" timestamptz
+
+  Indexes {
+    itinerary_id [type: btree, unique, name: "system_requests_one_plan"]
+  }
+  Note: 'YÊU CẦU HỆ THỐNG; gửi: KHÁCH DU LỊCH 1 : N; trong: HỘI THOẠI 1 : N'
+}
+
+Table "votes" {
+  "user_id" uuid [not null]
+  "poll_id" uuid [not null]
+  "option_no" integer [not null]
+  "voted_at" timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (user_id, poll_id, option_no) [pk, name: "votes_pkey"]
+    (poll_id, option_no) [type: btree, name: "votes_poll_id_option_no_idx"]
+  }
+  Note: 'bỏ phiếu: KHÁCH DU LỊCH M : N LỰA CHỌN'
+}
+
+Table "conversations" [headercolor: #95a5a6] {
+  "conversation_id" text [pk, not null, note: 'room_id của Matrix']
+}
+
+Table "itinerary_plans" [headercolor: #95a5a6] {
+  "itinerary_id" uuid [pk, not null]
+}
+
+Table "member_messages" [headercolor: #95a5a6] {
+  "message_id" text [pk, not null]
+}
+
+Table "places" [headercolor: #95a5a6] {
+  "place_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "reference_objects" [headercolor: #95a5a6] {
+  "ref_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "system_messages" [headercolor: #95a5a6] {
+  "message_id" text [pk, not null]
+}
+
+Table "travelers" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null]
+}
+
+Table "trips" [headercolor: #95a5a6] {
+  "trip_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Table "users" [headercolor: #95a5a6] {
+  "user_id" uuid [pk, not null, default: `gen_random_uuid()`]
+}
+
+Ref: context_summaries.conversation_id > conversations.conversation_id
+Ref: context_summaries.last_folded_request_id > system_requests.request_id
+Ref: context_summaries.sender_id > travelers.user_id
+Ref: notifications.user_id > users.user_id
+Ref: personal_requirement_activities.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_avoid_items.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_date_ranges.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_place_types.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_places.place_id > places.place_id
+Ref: personal_requirement_places.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirement_shared_fields.(user_id, trip_id) > personal_requirements.(user_id, trip_id)
+Ref: personal_requirements.trip_id > trips.trip_id
+Ref: personal_requirements.user_id > travelers.user_id
+Ref: poll_option_references.(poll_id, option_no) > poll_options.(poll_id, option_no)
+Ref: poll_option_references.ref_id > reference_objects.ref_id
+Ref: poll_options.added_by > travelers.user_id
+Ref: poll_options.poll_id > polls.poll_id
+Ref: poll_references.poll_id > polls.poll_id
+Ref: poll_references.ref_id > reference_objects.ref_id
+Ref: polls.conversation_id > conversations.conversation_id
+Ref: polls.creator_id > travelers.user_id
+Ref: system_requests.conversation_id > conversations.conversation_id
+Ref: system_requests.itinerary_id > itinerary_plans.itinerary_id
+Ref: system_requests.result_message_id - system_messages.message_id
+Ref: system_requests.retry_of_id > system_requests.request_id
+Ref: system_requests.sender_id > travelers.user_id
+Ref: system_requests.source_message_id - member_messages.message_id
+Ref: votes.(poll_id, option_no) > poll_options.(poll_id, option_no)
+Ref: votes.user_id > travelers.user_id

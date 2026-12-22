@@ -1,0 +1,121 @@
+\section{Xây dựng AI Agent}
+\label{app:prompt-ai}
+
+Phụ lục mô tả cách nhóm phát triển tạo AI Agent của HarmoTrek: các tệp cấu hình, cách tổ chức chỉ dẫn và cách kiểm tra hành vi. Phụ lục không chép toàn văn các prompt. Toàn văn nằm trong thư mục \path{workspace/config/harness/} của mã nguồn và thay đổi theo từng lần điều chỉnh.
+
+\subsection{Thành phần cấu hình của agent}
+AI Agent không phải một chương trình riêng mà là một tiến trình Pi được bộ điều phối khởi tạo cho từng lần chạy. Bảng~\ref{tab:phu-luc-tep-agent} liệt kê các tệp quyết định hành vi của tiến trình này.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các tệp tạo nên AI Agent}
+    \label{tab:phu-luc-tep-agent}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Tệp} & \textbf{Vai trò} \\
+        \hline
+        \path{config/harness/config.yaml} & Đường dẫn tới các tệp bên dưới, tên mô hình và nhà cung cấp, giới hạn của lần chạy và số câu hỏi tối đa của biểu mẫu. \\
+        \hline
+        \path{config/harness/SYSTEM.md} & Prompt hệ thống, thay hoàn toàn prompt mặc định của Pi. \\
+        \hline
+        \path{config/harness/skills/suggest-itinerary/SKILL.md} & Skill lên lịch: cách điền tham số và cách xử lý từng trạng thái của \texttt{suggest\_itinerary}. \\
+        \hline
+        \path{config/harness/skills/faq/SKILL.md} & Skill tra cứu FAQ, điều khoản và quyền riêng tư. \\
+        \hline
+        \path{config/harness/COMPACT.md} & Prompt cho lần gọi tóm tắt ngữ cảnh, không cấp công cụ. \\
+        \hline
+        \path{config/harness/models.json} & Nhà cung cấp, endpoint, cửa sổ ngữ cảnh và giới hạn đầu ra của từng mô hình. Khóa API được đọc từ biến môi trường. \\
+        \hline
+        \path{harness/src/gin-tools.ts} & Extension của Pi đăng ký ba công cụ, lược đồ tham số và mô tả của từng tham số. \\
+        \hline
+    \end{tabularx}
+\end{table}
+\FloatBarrier
+
+Bộ điều phối khởi động Pi với các cờ tắt mọi nguồn chỉ dẫn và công cụ mặc định: không lưu phiên, không đọc tệp ngữ cảnh trong thư mục làm việc, không nạp extension, MCP, skill hay công cụ dựng sẵn nào ngoài những gì được liệt kê. Sau đó bộ điều phối chỉ định đúng một extension, hai skill và một prompt hệ thống. Nhờ vậy, agent chỉ thấy ba công cụ của HarmoTrek và không đọc hay ghi được tệp trong sandbox. Token của lần chạy, địa chỉ Gin API và các giới hạn được truyền qua biến môi trường của tiến trình, nên mô hình không thấy token.
+
+\subsection{Cấu trúc prompt hệ thống}
+Prompt hệ thống viết bằng tiếng Việt và chia thành các khối có thẻ XML, mỗi khối trả lời một câu hỏi mà mô hình gặp trong lần chạy. Bảng~\ref{tab:phu-luc-khoi-prompt} liệt kê các khối theo thứ tự xuất hiện.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các khối của prompt hệ thống}
+    \label{tab:phu-luc-khoi-prompt}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|P{4.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Khối} & \textbf{Nội dung} \\
+        \hline
+        Vai trò (đoạn mở đầu) & Trợ lý du lịch nói tiếng Việt trong một chuyến đi nhóm; chỉ dùng lịch sử riêng của người gửi. \\
+        \hline
+        \texttt{nguoi\_dung} & Người dùng nói tự nhiên, viết tắt, dùng ngày tương đối và không biết tên công cụ; mỗi câu hỏi thừa làm họ mất kiên nhẫn. \\
+        \hline
+        \texttt{boi\_canh} & Cách dùng khối bối cảnh do Gin API gửi: ngày hôm nay để đổi ngày tương đối, khu vực lên lịch là bối cảnh chứ không phải địa điểm bắt buộc. \\
+        \hline
+        \texttt{cong\_cu} & Khi nào dùng từng công cụ và khi nào trả lời trực tiếp không cần công cụ. \\
+        \hline
+        \texttt{hieu\_yeu\_cau\_len\_lich} & Quy tắc đổi lời nói thành tham số: số ngày, ngày bắt đầu, ngân sách, số phương án, địa điểm bắt buộc và muốn tránh. \\
+        \hline
+        \texttt{khi\_nao\_hoi} & Gin API quyết định còn thiếu gì; mô hình chỉ tự hỏi khi kết quả công cụ yêu cầu và không hỏi lại điều người gửi đã nói. \\
+        \hline
+        \texttt{quy\_trinh\_len\_lich} & Các bước xử lý theo trạng thái của \texttt{suggest\_itinerary}, gồm cả cách suy diễn tình trạng và cách dùng câu trả lời biểu mẫu. \\
+        \hline
+        \texttt{trinh\_bay} & Cách trình bày phương án bằng tiếng Việt tự nhiên, không nhắc tên công cụ, tên trường hay JSON. \\
+        \hline
+        \texttt{vi\_du} & Bốn ví dụ yêu cầu tự nhiên kèm lần kiểm tra đầu tiên tương ứng, với một ngày hôm nay giả định. \\
+        \hline
+    \end{tabularx}
+\end{table}
+\FloatBarrier
+
+Ba nguyên tắc chi phối cách viết các khối trên. Thứ nhất, quyết định thuộc về Gin API: prompt yêu cầu mô hình luôn gọi kiểm tra trước, không tự hỏi trước và không tự điền giá trị người gửi chưa nói. Thứ hai, phần chuyển lời nói thành tham số dùng cả quy tắc lẫn ví dụ (few-shot), vì quy tắc đơn thuần không đủ để mô hình phân biệt ``phố cổ'' là bối cảnh với ``Hỏa Lò'' là địa điểm bắt buộc. Thứ ba, prompt mô tả người dùng thay vì ra lệnh từng trường hợp, để mô hình tự nhận ra ý định lên lịch dù người gửi diễn đạt theo cách nào. Ví dụ dưới đây là một mục trong khối \texttt{vi\_du}:
+
+\begin{quote}
+\small\raggedright
+Thành viên: ``Cuối tuần này đi dạo phố cổ 2 ngày nha, tầm 2 triệu thôi''\par
+Lần chạy kiểm tra đầu: \texttt{\{"check": true, "days": 2, "start\_date": "2026-12-19", "budget\_vnd": 2000000\}} --- ``phố cổ'' là bối cảnh, không phải \texttt{must\_visit}.
+\end{quote}
+
+\subsection{Skill theo tác vụ}
+Mỗi skill là một tệp Markdown có phần khai báo \texttt{name} và \texttt{description}, theo sau là chỉ dẫn chi tiết. Phần mô tả cho Pi biết khi nào skill liên quan. Skill \texttt{suggest-itinerary} là danh sách ánh xạ từ trạng thái trả về sang hành động: kết quả có \texttt{form} thì dừng và không hỏi lại, \texttt{invalid} ở phần suy diễn thì tự sửa, \texttt{ready} thì gọi lập lịch với đúng \texttt{input} đã chuẩn hóa. Skill \texttt{faq} yêu cầu chỉ trả lời từ các mục do công cụ trả về và kèm liên kết của mục đó.
+
+Skill lặp lại một phần quy trình trong prompt hệ thống ở dạng danh sách ngắn theo trạng thái. Khi sửa hành vi, nhóm sửa cả hai nơi và để kiểm thử của bộ điều phối phát hiện chỗ lệch giữa chúng.
+
+\subsection{Prompt tóm tắt ngữ cảnh}
+Prompt tóm tắt yêu cầu mô hình chỉ xuất bản tóm tắt, không tiếp tục hội thoại. Nếu có bản tóm tắt trước, mô hình giữ thông tin còn đúng, thêm thông tin mới và thay giá trị đã bị thành viên sửa. Con số, tên địa điểm, mã phương án và mã câu hỏi đang mở được giữ nguyên văn; kết quả công cụ chỉ còn kết luận. Bản tóm tắt theo một mẫu sáu mục cố định: mục tiêu, thông tin đã biết, sở thích và ràng buộc, đã làm, đang chờ và bước tiếp theo.
+
+\subsection{Kiểm tra hành vi của agent}
+Hành vi của agent được kiểm tra ở ba mức:
+\begin{itemize}
+    \item \textbf{Kiểm thử đơn vị của bộ điều phối:} Các kiểm thử đọc prompt và skill để bảo đảm các quy tắc chính vẫn còn, ví dụ quy tắc Gin API tự gửi biểu mẫu. Các kiểm thử khác kiểm tra lược đồ công cụ và cách lần chạy kết thúc khi kết quả có biểu mẫu.
+    \item \textbf{Kiểm thử đầu cuối của Gin API:} Các kiểm thử giả lập sự kiện của bộ điều phối để kiểm tra biểu mẫu được lưu đúng nguyên văn, chỉ một câu hỏi đang chờ và chỉ lần chạy trả lời biểu mẫu mới gửi tác vụ cho bộ giải.
+    \item \textbf{Đánh giá với mô hình thật:} Script \path{tools/assistant-eval.py} gửi tám yêu cầu tự nhiên, không nhắc tên công cụ, qua toàn bộ hệ thống đang chạy. Script kiểm tra lần kiểm tra đầu tiên mang đúng điều người gửi đã nói, trợ lý không hỏi lại điều đã nói và lần chạy cuối có phương án từ bộ giải.
+\end{itemize}
+
+\subsection{Căn cứ chọn giới hạn xử lý}
+\label{app:can-cu-gioi-han-ai}
+Mục này giải thích các giá trị ở Bảng~\ref{tab:hien-thuc-gioi-han-ai}. Kích thước được ước lượng theo cách của Pi: số đơn vị mã UTF-16 chia cho 4, làm tròn lên.
+
+\subsubsection{Kích thước các thành phần ngữ cảnh}
+Prompt hệ thống chiếm khoảng 2.200 token, hai skill khoảng 1.150 token và định nghĩa ba công cụ khoảng 1.900 token, tổng cộng khoảng 5.200 token. Khối bối cảnh của chuyến đi thường dưới 200 token. Kết quả lập lịch thành công chiếm nhiều token hơn các khối trên: với chuyến đi tối đa 7 ngày theo \texttt{max\_days}, một phương án có 6 điểm ghé mỗi ngày chiếm khoảng 2.800 token, còn phương án có 8 điểm ghé mỗi ngày chiếm khoảng 3.700 token. Một lần gọi có thể trả tới 3 phương án theo \texttt{max\_plan\_count}.
+
+\subsubsection{Phần lịch sử gần nhất giữ nguyên (8.000 token)}
+Khi tóm tắt, Gin API giữ nguyên từng lần chạy để lời gọi công cụ đi cùng kết quả, cộng dần từ lần chạy mới nhất đến khi đạt 8.000 token. Khi thành viên muốn chỉnh một ngày, mô hình cần đọc lại phương án vừa trả. Hai kết quả một phương án liên tiếp chiếm khoảng $2 \times 3.700 = 7.400$ token, nên mốc 8.000 token chừa thêm chỗ cho phần văn bản của hai lần chạy. Với $k$ phương án mỗi lần gọi, hai kết quả cần khoảng $2 \times k \times 3.700$ token, và phần vượt mốc được giữ đến hết lần chạy đang cộng.
+
+\subsubsection{Độ dài bản tóm tắt và ngưỡng bắt đầu tóm tắt}
+Phần cố định, bản tóm tắt tối đa và lịch sử gần nhất chiếm khoảng $5.200 + 4.096 + 8.000 \approx 17.300$ token, hoặc khoảng 21.000 token nếu lịch sử giữ thêm một phương án. Ngưỡng 32.000 token chừa khoảng 11.000 token cho hội thoại phát triển trước khi phải tóm tắt. Nhóm cũng tính đến kết quả nghiên cứu cho thấy mô hình xử lý kém hơn khi thông tin liên quan nằm giữa một ngữ cảnh dài~\cite{liu2023lost}. Để hiệu chỉnh ngưỡng, nhóm dự kiến chạy lại cùng bộ hội thoại nhiều lần chạy ở các ngưỡng khác nhau, ghi độ dài ngữ cảnh, số lần tóm tắt, chi phí token, độ trễ và khả năng giữ đúng ràng buộc đã nêu.
+
+\subsubsection{Giới hạn ngữ cảnh đầu vào (48.000 token)}
+Khoảng cách 16.000 token từ ngưỡng tóm tắt tương đương khoảng bốn phương án cỡ 3.700 token, dành cho lần chạy mới hoặc lịch sử gần nhất có kích thước lớn. Nếu đầu vào vượt 48.000 token, Gin API lần lượt bỏ các lần chạy cũ nhất khỏi phần lịch sử giữ lại; nếu vẫn vượt, Gin API báo nội dung quá dài. Với mô hình đang cấu hình, cửa sổ ngữ cảnh còn $262.144 - 32.768 = 229.376$ token sau khi dành chỗ cho đầu ra tối đa, nên mốc 48.000 token chiếm khoảng một phần năm dung lượng này.
+
+\subsubsection{Tổng token trong một lần chạy (200.000)}
+Harness gửi lại ngữ cảnh ở mỗi lần gọi mô hình, nên tổng token của một lần chạy lớn hơn giới hạn đầu vào của từng lần gọi. Khi khởi động, Gin API kiểm tra rằng ngân sách đủ cho ít nhất ba lần gọi ở mức đầu vào tối đa (\texttt{min\_turns\_per\_run}) cùng một bản tóm tắt: $3 \times 48.000 + 4.096 = 148.096 \le 200.000$. Ba lần là số lần gọi mô hình của luồng lập lịch khi người gửi đã tắt bước xác nhận: gọi kiểm tra, gọi lập lịch, rồi trình bày kết quả. Với ngữ cảnh dài, ngân sách token chạm giới hạn trước giới hạn số lần gọi công cụ.
+
+\subsubsection{Số lần gọi công cụ (20) và số câu hỏi (64)}
+Lần chạy có ghi chú tình trạng cần nhiều lần kiểm tra: kiểm tra đầu, suy diễn rồi kiểm tra lại, và có thể sửa lỗi suy diễn thêm vài lần trước khi Gin API trả biểu mẫu. Giới hạn 20 lần chừa chỗ cho các lần sửa này, đồng thời chặn vòng lặp gọi công cụ khi ngữ cảnh còn ngắn. Biểu mẫu tham số gợi ý chứa mọi tham số của từng thành viên, ghi chú của họ và một ô chọn mức độ cho mỗi tác động của tình trạng, nên một nhóm nhiều thành viên cần tới vài chục câu hỏi trong một biểu mẫu.
+
+\subsubsection{Thời gian của một lần chạy (300 giây)}
+Rust worker giới hạn thời gian chạy bộ giải ở 10 giây (\texttt{time\_limit\_s}), còn Gin API chờ kết quả tối đa 60 giây để tính cả thời gian xếp hàng. Mỗi lời gọi HTTP của công cụ có hạn 70 giây, dài hơn thời gian chờ bộ giải và 25 giây của một lần chờ nhận lần chạy. Phần còn lại của lần chạy sau một lần chờ bộ giải là 240 giây, tương đương khoảng 11 giây cho mỗi lần gọi mô hình nếu lần chạy dùng hết 20 lần gọi công cụ. Gin API chờ một lần chạy tối đa 310 giây; hàng đợi giữ lần chạy cho bộ điều phối đã nhận và token của lần chạy cùng có hiệu lực 330 giây, nên lần chạy không bị giao cho bộ điều phối thứ hai và công cụ không chạy với token đã hết hạn.

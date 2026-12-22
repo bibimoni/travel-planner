@@ -1,7 +1,15 @@
 package common
 
 const (
-	ParamTripID = "trip_id"
+	ParamTripID         = "trip_id"
+	ParamRunID          = "run_id"
+	ParamRequestID      = "request_id"
+	ParamNotificationID = "notification_id"
+	ParamSessionID      = "session_id"
+	ParamUserID         = "user_id"
+	ParamPlanID         = "plan_id"
+	ParamInviteID       = "invite_id"
+	ParamToken          = "token"
 )
 
 const (
@@ -9,9 +17,92 @@ const (
 	PathSwagger = "/swagger/*any"
 	PathAPIv1   = "/api/v1"
 
-	PathTrips  = "/trips"
-	PathTripID = "/:" + ParamTripID
+	PathAuth           = "/auth"
+	PathRegister       = "/register"
+	PathRegisterVerify = "/register/verify"
+	PathRegisterCode   = "/register/code"
+	PathLogin          = "/login"
+	PathRefresh        = "/refresh"
+	PathLogout         = "/logout"
+	PathPassword       = "/password"
+	PathForgotPassword = "/forgot"
+	PathResetPassword  = "/reset"
+	PathResetCode      = "/code"
+
+	PathTerms        = "/terms"
+	PathTermsCurrent = "/current"
+
+	PathMe          = "/me"
+	PathAvatar      = "/avatar"
+	PathPreferences = "/preferences"
+	PathSettings    = "/settings"
+	PathSessions    = "/sessions"
+	PathSessionID   = "/:" + ParamSessionID
+	PathUserID      = "/:" + ParamUserID
+
+	PathUsers  = "/users"
+	PathSearch = "/search"
+
+	PathFriends  = "/friends"
+	PathRequests = "/requests"
+	PathAccept   = "/accept"
+	PathDecline  = "/decline"
+
+	PathMembers = "/members"
+	PathQuick   = "/quick"
+	PathEnd     = "/end"
+	PathArchive = "/archive"
+	PathLeave   = "/leave"
+	PathRole    = "/role"
+	PathLeader  = "/leader"
+
+	PathInviteCandidates = "/invite-candidates"
+	PathInviteLink       = "/invite-link"
+	PathInvitations      = "/invitations"
+	PathByToken          = "/by-token"
+	PathToken            = "/:" + ParamToken
+	PathInviteID         = "/:" + ParamInviteID
+	PathRevoke           = "/revoke"
+	PathRequirements     = "/requirements"
+
+	PathTrips        = "/trips"
+	PathUploadImages = "/uploads/images"
+	PathTripID       = "/:" + ParamTripID
+
+	PathSystemRequests = "/system-requests"
+	PathRequestID      = "/:" + ParamRequestID
+	PathCancel         = "/cancel"
+	PathRetry          = "/retry"
+
+	PathAgent = "/agent"
+	PathFAQ   = "/faq"
+
+	// The Harness dials out to these: OpenShell gives no ingress into the sandbox.
+	PathInternalHarness = "/internal/harness"
+	PathRuns            = "/runs"
+	PathClaim           = "/claim"
+	PathRunID           = "/:" + ParamRunID
+	PathEvents          = "/events"
+
+	PathSuggestItinerary = "/suggest-itinerary"
+
+	PathPlans          = "/plans"
+	PathPlanParameters = "/plan-parameters"
+	PathSuggest        = "/suggest"
+	PathKeep           = "/keep"
+	PathPlanID         = "/:" + ParamPlanID
+
+	// QueryKept narrows the plan list to the kept options.
+	QueryKept = "kept"
+
+	PathNotifications           = "/notifications"
+	PathNotificationUnreadCount = "/unread-count"
+	PathNotificationReadByLink  = "/read-by-link"
+	PathNotificationStream      = "/stream"
+	PathNotificationOpen        = "/:" + ParamNotificationID + "/open"
 )
 
 // MethodQuery is the safe, idempotent HTTP method with a body (RFC 10008); register with group.Handle.
 const MethodQuery = "QUERY"
+
+const RefreshCookieName = "harmotrek_refresh"

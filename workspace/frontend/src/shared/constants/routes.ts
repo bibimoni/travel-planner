@@ -36,13 +36,14 @@ export const ROUTES = {
   AUTH: {
     LOGIN: '/login',
     SIGNUP: '/register',
-    WELCOME: '/welcome',
-    /** Sign-up step 2: "check your inbox". */
+    /** Sign-up step 2: enter the e-mailed code. */
     SIGNUP_SENT: '/register/sent',
-    RESET_PASSWORD: '/reset-password',
     FORGOT_PASSWORD: '/forgot-password',
-    /** Sign-up step 3: page the email link opens (?token=…). */
-    SIGNUP_COMPLETE: '/register/complete',
+    /** Sign-up step 3: set a password, only after the code was accepted. */
+    SIGNUP_PASSWORD: '/register/password',
+    /** Reset step 3: set the new password, only after the code was accepted. */
+    FORGOT_PASSWORD_NEW: '/forgot-password/new',
+    /** Reset step 2: enter the e-mailed code. */
     FORGOT_PASSWORD_SENT: '/forgot-password/sent',
   },
   TRIPS: {
@@ -71,7 +72,6 @@ export const PROTECTED_PREFIXES = [
   '/profile',
   '/onboarding',
   '/invitations',
-  '/welcome',
   '/terms',
   '/explore',
   '/community',

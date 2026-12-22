@@ -80,7 +80,7 @@ export function InviteDialog({
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='max-h-[92dvh] gap-0 overflow-y-auto p-0 sm:max-w-lg'>
+      <DialogContent className='max-h-[92dvh] grid-cols-[minmax(0,1fr)] gap-0 overflow-y-auto p-0 sm:max-w-lg'>
         <DialogHeader className='px-6 pt-5 pb-3'>
           <DialogTitle className='text-xl'>Mời bạn vào chuyến đi</DialogTitle>
           <DialogDescription>{tripName}</DialogDescription>

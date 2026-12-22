@@ -6,7 +6,7 @@ Gin API của HarmoTrek.
 |---|---|
 | Web | Gin |
 | CSDL | GORM trên PostgreSQL (driver pgx v5); lược đồ do `migrations/*.sql` quản lý, không dùng AutoMigrate |
-| Cấu hình | koanf: `config/api/config.yaml` (gốc repo) + biến môi trường |
+| Cấu hình | koanf: `workspace/config/api/config.yaml` + biến môi trường |
 | Log | zerolog (console có màu khi `environment: development`, JSON ở môi trường khác) |
 | Test | testify (`assert`, `require`, `mock`) |
 
@@ -21,10 +21,11 @@ Không lồng thư mục sâu. Mỗi tầng là một package ngay dưới `inte
 
 ```text
 workspace/server/
-├── cmd/api/main.go     # composition root: nơi duy nhất biết kiểu cụ thể, tiêm phụ thuộc qua constructor
+├── cmd/api/main.go     # vòng đời tiến trình và hạ tầng runtime
 ├── .env.example        # URL CSDL cho make test-integration / migrate-up; chép thành .env (git-ignored)
 ├── migrations/         # sinh từ eerd/mapping (build.sh); không sửa tay
 └── internal/
+    ├── app/            # composition root dùng chung cho API và e2e test app
     ├── model/          # thực thể + lỗi miền; chỉ dùng thư viện chuẩn
     ├── repository/     # truy cập dữ liệu (GORM); struct dòng bảng là private
     ├── service/        # nghiệp vụ dùng lại được + hệ thống ngoài (Matrix, …)
@@ -84,14 +85,14 @@ POST /api/v1/trips
   lỗi ở bất kỳ bước nào → response.Error: mã và thông báo lấy từ model.Error (model/errors.go); lỗi khác → 500 INTERNAL_ERROR
 ```
 
-Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `repository/poll.go`, `service/poll.go`, `usecase/poll.go`, `controller/poll.go`, khai báo route trong `router.go`, rồi nối các constructor trong `cmd/api/main.go`.
+Thêm một tính năng, ví dụ bình chọn: viết thêm `model/poll.go`, `repository/poll.go`, `service/poll.go`, `usecase/poll.go`, `controller/poll.go`, khai báo route trong `router.go`, rồi nối các constructor trong `internal/app`. E2e test app trong `internal/e2e/app_test.go` dùng lại composition root này.
 
 ## Cấu hình
 
 | Nguồn | Chứa gì | Ví dụ |
 |---|---|---|
-| `config/api/config.yaml` (gốc repo) | Mọi thứ không bí mật; Compose mount vào `/config/api/config.yaml` | `server.port: 8080`, `log.level: info` |
-| Biến môi trường | Bí mật, do `compose.yaml` lấy từ `.env` ở gốc repo; ghi đè tệp trên | `HARMOTREK_DATABASE__URL`, `HARMOTREK_SERVER__PORT=9000` |
+| `workspace/config/api/config.yaml` | Mọi thứ không bí mật; Compose mount vào `/config/api/config.yaml` | `server.port: 8080`, `log.level: info` |
+| Biến môi trường | Bí mật, do `compose.yaml` lấy từ `workspace/.env`; ghi đè tệp trên | `HARMOTREK_DATABASE__URL`, `HARMOTREK_SERVER__PORT=9000` |
 
 Tên biến: tiền tố `HARMOTREK_`, dùng `__` để tách cấp lồng nhau. Đường dẫn tệp đổi bằng `-config`.
 
@@ -100,7 +101,7 @@ Tên biến: tiền tố `HARMOTREK_`, dùng `__` để tách cấp lồng nhau.
 API chạy trong Docker Compose cùng cả hệ thống, xem `config/README.md`:
 
 ```sh
-docker compose up -d --build api     # ở gốc repo
+docker compose up -d --build api     # trong workspace/
 curl -X POST localhost/api/v1/trips -H 'Content-Type: application/json' -d '{"name":"Đà Lạt"}'
 ```
 

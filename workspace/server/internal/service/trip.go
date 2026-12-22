@@ -7,6 +7,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -15,10 +16,18 @@ import (
 )
 
 type TripService interface {
-	// Create stores a validated draft as a trip whose group owns the given Matrix room.
-	Create(ctx context.Context, draft model.TripDraft, conversationID string) (model.Trip, error)
+	// Create stores a validated draft as a trip whose group owns the given Matrix room and
+	// whose creator is its Trưởng nhóm.
+	Create(ctx context.Context, draft model.TripDraft, creatorID, conversationID string) (model.Trip, error)
 	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
 	Get(ctx context.Context, id string) (model.Trip, error)
+	// SetDates stores the days the trip was planned for.
+	SetDates(ctx context.Context, tripID string, start, end time.Time) error
+	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
+	// Update replaces name and description if the trip still reads as old.
+	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
+	End(ctx context.Context, tripID string) error
+	Archive(ctx context.Context, tripID string) error
 }
 
 type tripService struct {
@@ -29,15 +38,30 @@ func NewTripService(trips repository.TripRepository) TripService {
 	return &tripService{trips: trips}
 }
 
-func (s *tripService) Create(ctx context.Context, draft model.TripDraft, conversationID string) (model.Trip, error) {
+func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creatorID, conversationID string) (model.Trip, error) {
 	if conversationID == "" {
 		return model.Trip{}, fmt.Errorf("%w: conversation id is required", model.ErrInvalidInput)
+	}
+	// Every nhóm has a Trưởng nhóm from the moment it exists, so a creator is required.
+	if _, err := uuid.Parse(creatorID); err != nil {
+		return model.Trip{}, fmt.Errorf("%w: creator id is required", model.ErrInvalidInput)
 	}
 	return s.trips.Create(ctx, repository.CreateTripParams{
 		Name:           draft.Name,
 		Description:    draft.Description,
+		CoverURL:       draft.CoverURL,
 		ConversationID: conversationID,
+		CreatorID:      creatorID,
+		StartDate:      draft.StartDate,
+		EndDate:        draft.EndDate,
 	})
+}
+
+func (s *tripService) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
+	if _, err := uuid.Parse(tripID); err != nil {
+		return model.InvalidFields{"trip_id": model.RuleFormat}
+	}
+	return s.trips.SetDates(ctx, tripID, start, end)
 }
 
 func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
@@ -45,4 +69,18 @@ func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
 		return model.Trip{}, model.InvalidFields{"trip_id": model.RuleFormat}
 	}
 	return s.trips.GetByID(ctx, id)
+}
+
+func (s *tripService) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
+	return s.trips.List(ctx, userID, state, keyword)
+}
+
+func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
+	return s.trips.Update(ctx, old, draft.Name, draft.Description, draft.CoverURL)
+}
+
+func (s *tripService) End(ctx context.Context, tripID string) error { return s.trips.End(ctx, tripID) }
+
+func (s *tripService) Archive(ctx context.Context, tripID string) error {
+	return s.trips.Archive(ctx, tripID)
 }

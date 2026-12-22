@@ -1,0 +1,20 @@
+\subsubsection{Hiện thực Frontend}
+\label{sec:hien-thuc-frontend}
+
+\textit{\textbf{Cấu trúc thư mục}}
+
+Ứng dụng web HarmoTrek nằm tại \path{workspace/frontend/} và sử dụng Next.js App Router với TypeScript theo giải pháp trình bày ở Mục~\ref{sec:gpcn-frontend}. Nhóm tổ chức các điểm vào của màn hình trong \path{src/app/} và đặt mã của từng chức năng trong \path{src/modules/}. Thành phần giao diện và tiện ích dùng chung giữa các chức năng nằm trong \path{src/shared/}.
+
+Các thư mục chính đảm nhiệm những phần sau.
+
+\begin{itemize}
+    \item \textbf{Đường dẫn và bố cục trang:} Trong \path{src/app/}, các nhóm route \texttt{(marketing)}, \texttt{(auth)} và \texttt{(app)} lần lượt dành cho trang giới thiệu, trang xác thực và các màn hình bên trong ứng dụng. Tệp \path{providers.tsx} thiết lập TanStack Query và các thành phần hỗ trợ dùng chung.
+    \item \textbf{Tổ chức file và folder theo từng chức năng:} Trong \path{src/modules/}, \path{auth/} phụ trách xác thực, \path{trips/} phụ trách chuyến đi, \path{chat/} phụ trách hội thoại và \path{plans/} phụ trách các phương án lịch trình. Trong từng module, \path{components/} chứa thành phần giao diện, \path{services/} chứa mã gọi API hoặc các hook truy vấn, còn kiểu dữ liệu và quy tắc kiểm tra đầu vào được đặt cùng module khi cần.
+    \item \textbf{Thành phần và tiện ích dùng chung:} Trong \path{src/shared/}, \path{components/ui/} chứa các thành phần như nút, ô nhập liệu và hộp thoại. \path{lib/} chứa mã dùng chung để giao tiếp với API và quản lý phiên phía trình duyệt, còn \path{constants/} khai báo đường dẫn màn hình và các endpoint.
+    \item \textbf{Dữ liệu mẫu và phản hồi giả lập:} Trong \path{src/mocks/}, \path{fixtures/} chứa dữ liệu mẫu, còn \path{handlers/} khai báo cách Mock Service Worker (MSW) phản hồi một số yêu cầu ngay trong trình duyệt. Ở chế độ \texttt{partial}, \path{realApi.ts} xác định những yêu cầu được chuyển tiếp tới Gin API đã hiện thực trong giai đoạn hiện tại.
+    \item \textbf{Hình ảnh, tài liệu tĩnh và định dạng giao diện:} \path{public/} chứa hình ảnh và tài liệu tĩnh phục vụ trực tiếp cho trình duyệt. \path{src/styles/} khai báo phông chữ, còn các thiết lập CSS toàn cục nằm trong \path{src/app/globals.css}.
+\end{itemize}
+
+Cây thư mục và cách chạy dự án được trình bày ở Phụ lục~\ref{app:hien-thuc}.
+
+Màn hình chuyến đi minh họa cách các thư mục phối hợp. Tuyến \path{/trips/[tripId]} lấy mã chuyến đi từ URL, sau đó layout của nhóm route \texttt{(workspace)} truyền mã này vào \texttt{TripWorkspace} thuộc module \path{trips/}. Thành phần này đọc đường dẫn hiện tại để chọn nội dung hiển thị, chẳng hạn khai báo hoặc lịch trình, trong cùng bố cục của chuyến đi. Để tải thông tin chuyến đi, \texttt{TripWorkspace} dùng hook \texttt{useTrip} trong \path{trips.query.ts}. Hook lưu dữ liệu truy vấn theo mã chuyến đi bằng TanStack Query và gọi \path{trips.api.ts}, nơi gửi yêu cầu qua API client trong \path{src/shared/lib/api.ts}.
