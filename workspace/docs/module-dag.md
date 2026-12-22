@@ -25,6 +25,10 @@ graph LR
     PlanService
     PlanParameterService
     AdjustmentService
+    OutlineService
+    RoadService
+    FareService
+    WarningService
     ReferenceTripService
     LedgerService
     AuditService
@@ -33,6 +37,8 @@ graph LR
   subgraph adapters
     SolveQueue
     EmbeddingQueue
+    TrafficSource
+    WeatherSource
   end
 
   subgraph middleware
@@ -160,6 +166,37 @@ graph LR
 
   TripService --> TripStarter
 
+  RoadService --> PlanService
+  FareService --> PlanService
+  RoadService --> AdjustmentService
+  FareService --> AdjustmentService
+
+  OutlineService --> OutlineUC
+  TripService --> OutlineUC
+  MemberService --> OutlineUC
+  PlaceService --> OutlineUC
+  OutlineService --> PlanUC
+
+  OutlineService --> TripRunUC
+  FareService --> TripRunUC
+  WarningService --> TripRunUC
+
+  TripService --> TripWatcher
+  PlanService --> TripWatcher
+  AdjustmentService --> TripWatcher
+  WarningService --> TripWatcher
+  RoadService --> TripWatcher
+  NotificationService --> TripWatcher
+  ChatService --> TripWatcher
+  TrafficSource --> TripWatcher
+  WeatherSource --> TripWatcher
+
+  OutlineUC --> AgentToolUC
+  TripRunUC --> AgentToolUC
+
+  PlaceService --> RoadJob
+  RoadService --> RoadJob
+
   ReferenceTripService --> CommunityUC
   PlaceService --> CommunityUC
   PlanService --> CommunityUC
@@ -184,3 +221,7 @@ Neither request path calls the embedding or tag-interpreter adapters.
 enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/claim`, and
 `RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never
 dials in.
+
+Planned on `feat/planner-realism`: `OutlineService`, `RoadService`, `FareService`, `WarningService`, `TrafficSource`,
+`WeatherSource`, `OutlineUC`, `TripWatcher` and `RoadJob`. `RoadJob` is a command that runs on its own and is the only
+part that talks to Valhalla; the API reads the stored road times (`docs/adr/0004`).

@@ -35,6 +35,23 @@ The phương án a chuyến đi is following. An adjustment changes it only when
 **Đề xuất điều chỉnh** (adjustment proposal)
 A member's suggestion to change the effective itinerary. The Trưởng nhóm can also have the system draft one after a member leaves or is removed. It reaches the whole nhóm as a system message and does nothing until the Trưởng nhóm applies it.
 
+**Chặng** (leg)
+The travel between two consecutive stops of a phương án, made in one way: on foot, by motorbike or by car. Changing a chặng before a phương án is chốt makes a new phương án; during the trip it is a đề xuất điều chỉnh.
+
+**Khung chuyến đi** (trip outline)
+The frame of a long chuyến đi: which điểm đến in which order, how many days in each, how the nhóm travels between them, and which days are ngày nghỉ. The AI may draft it; it counts only once a member confirms it. The stops of each day are planned afterwards.
+_Avoid_: "lịch trình" for the frame, which has no stops yet.
+
+**Điểm đến** (destination)
+A city a chuyến đi stays in, with its hotel and its days. A địa điểm is one place to visit inside it.
+
+**Ngày nghỉ** (rest day)
+A day the nhóm keeps light on purpose: a late start and at most a couple of easy places near the hotel. A day that merely ended up empty is not one.
+
+**Cảnh báo hành trình** (trip warning)
+The system telling the nhóm that the lịch trình đang có hiệu lực may no longer work, with options. It changes nothing. A member can turn an option into a đề xuất điều chỉnh.
+_Avoid_: "đề xuất" for the warning itself; only a member sends one.
+
 ## People and roles
 
 **Khách du lịch** — a signed-in user. **Phó nhóm** — a Khách du lịch with delegated powers. **Trưởng nhóm** — the Phó nhóm with the final authority. Each role includes the powers of the one before it (Trưởng nhóm → Phó nhóm → Khách du lịch). Roles belong to a nhóm, not to the account.
