@@ -102,8 +102,8 @@ class Person {
     return this.page.screenshot({ path: join(shots, `${name}.png`) });
   }
 
-  /** One request to Gin as this person; answers the `data` of the wrapper. */
-  async call(method, path, body, expected = 200) {
+  /** One request to Gin as this person; answers the raw body. */
+  async fetch(method, path, body, expected = 200) {
     const response = await this.context.request.fetch(
       `${origin}/api/v1${path}`,
       {
@@ -115,6 +115,12 @@ class Person {
     );
     const text = await response.text();
     assert.equal(response.status(), expected, `${method} ${path}: ${text}`);
+    return text;
+  }
+
+  /** The same, for the `data` of the wrapper. */
+  async call(...request) {
+    const text = await this.fetch(...request);
     return text ? JSON.parse(text).data : undefined;
   }
 
@@ -254,7 +260,17 @@ const memberNames = async (person, tripId) =>
 
 const answers = path => async () => (await fetch(origin + path)).ok;
 
-async function journey(an, binh) {
+/** The lịch trình and its calendar file say nothing about the chuyến đi to this person. */
+async function seesNoItinerary(person, tripId) {
+  for (const route of ['live', 'itinerary.ics']) {
+    const path = `/trips/${tripId}/${route}`;
+    const answer = JSON.parse(await person.fetch('GET', path, undefined, 404));
+    assert.equal(answer.code, 'TRIP_NOT_FOUND');
+    assert.equal(answer.data, undefined);
+  }
+}
+
+async function journey(an, binh, chi) {
   await screen('An registers with the code from the e-mail', async () => {
     await register(an);
     await an.shot('01-an-registered');
@@ -364,6 +380,53 @@ async function journey(an, binh) {
     await binh.shot('05-binh-finalized');
   });
 
+  const settings = '/me/tracking-settings';
+  await http('Bình sets how they are tracked', async () => {
+    const defaults = await an.call('GET', settings);
+    const mine = { gps: true, hints: false, radius_m: 50, remind_minutes: 30 };
+    await binh.call('PUT', settings, { ...mine, radius_m: 51 }, 422);
+    await binh.call('PUT', settings, mine);
+    assert.deepEqual(await binh.call('GET', settings), mine);
+    assert.deepEqual(await an.call('GET', settings), defaults);
+  });
+  await http('Bình reads the lịch trình and downloads it', async () => {
+    const live = await binh.call('GET', `/trips/${tripId}/live`);
+    assert.deepEqual(
+      [live.plan_id, live.status, live.today, live.settings.radius_m],
+      [plan.id, 'not_started', null, 50]
+    );
+    assert.deepEqual(
+      live.days.map(({ date, items }) => [date, items.map(i => i.place_id)]),
+      plan.days.map(({ items }, i) => [
+        ['2030-05-10', '2030-05-11'][i],
+        items.map(item => item.place_id),
+      ])
+    );
+    const stops = live.days.flatMap(({ items }) => items);
+    for (const { lat, lon } of stops)
+      assert.ok(lat > 20 && lat < 22 && lon > 105 && lon < 107, 'in Hà Nội');
+
+    const file = await binh.fetch('GET', `/trips/${tripId}/itinerary.ics`);
+    const starts = [...file.matchAll(/^DTSTART:(.+)\r$/gm)].map(m => m[1]);
+    assert.deepEqual(
+      starts,
+      stops.map(({ arrive_at }) =>
+        new Date(arrive_at).toISOString().replace(/[-:]|\.\d+/g, '')
+      )
+    );
+  });
+  await screen('Chi registers', () => register(chi));
+  await http('only while in the nhóm can Chi see the lịch trình', async () => {
+    await seesNoItinerary(chi, tripId);
+    await invite(an, chi, tripId);
+    await accept(chi, tripId);
+    const { plan_id } = await chi.call('GET', `/trips/${tripId}/live`);
+    assert.equal(plan_id, plan.id);
+    const { id } = await chi.call('GET', '/me');
+    await an.call('DELETE', `/trips/${tripId}/members/${id}`);
+    await seesNoItinerary(chi, tripId);
+  });
+
   await http('An ends the chuyến đi and its room is read-only', async () => {
     await binh.say(room, 'Tin cuối');
     await an.call('POST', `/trips/${tripId}/end`);
@@ -433,7 +496,7 @@ mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch();
 const people = [];
 try {
-  for (const name of ['Nguyễn An', 'Trần Binh'])
+  for (const name of ['Nguyễn An', 'Trần Binh', 'Lê Chi'])
     people.push(await Person.arrive(browser, name));
   await journey(...people);
   await outage(...people);

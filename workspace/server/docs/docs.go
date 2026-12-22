@@ -2353,6 +2353,140 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/me/tracking-settings": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Someone who never saved gets the defaults: gps false, hints true, radius_m 100, remind_minutes 15.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Read how the caller follows their trips",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.trackingSettingsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Only the settings are stored: the device never sends its position or which stops were reached.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "account"
+                ],
+                "summary": "Replace how the caller follows their trips",
+                "parameters": [
+                    {
+                        "description": "All four settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.trackingSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.trackingSettingsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.gps, errors.hints: REQUIRED, INVALID_TYPE; errors.radius_m, errors.remind_minutes: REQUIRED, INVALID_TYPE, NOT_ALLOWED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/notifications": {
             "get": {
                 "security": [
@@ -3676,6 +3810,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/itinerary.ics": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "An event keeps its UID in every later file, so importing a newer one updates it.",
+                "produces": [
+                    "text/calendar"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Download the itinerary the trip follows as an iCalendar file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "NO_ITINERARY",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/leader": {
             "post": {
                 "security": [
@@ -3846,6 +4050,88 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/live": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Read the itinerary the trip follows",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.liveResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "NO_ITINERARY",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6504,6 +6790,93 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.liveDayResponse": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "day": {
+                    "type": "integer"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.liveStopResponse"
+                    }
+                }
+            }
+        },
+        "controller.liveResponse": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.liveDayResponse"
+                    }
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "server_time": {
+                    "type": "string"
+                },
+                "settings": {
+                    "$ref": "#/definitions/controller.trackingSettingsResponse"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "not_started",
+                        "in_progress",
+                        "ended"
+                    ]
+                },
+                "title": {
+                    "type": "string"
+                },
+                "today": {
+                    "type": "integer",
+                    "x-nullable": true
+                }
+            }
+        },
+        "controller.liveStopResponse": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "type": "string"
+                },
+                "est_cost_vnd": {
+                    "type": "integer"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "place_name": {
+                    "type": "string"
+                },
+                "seq": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.loginRequest": {
             "type": "object",
             "required": [
@@ -7453,6 +7826,66 @@ const docTemplate = `{
                 },
                 "version": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.trackingSettingsRequest": {
+            "type": "object",
+            "required": [
+                "gps",
+                "hints",
+                "radius_m",
+                "remind_minutes"
+            ],
+            "properties": {
+                "gps": {
+                    "type": "boolean"
+                },
+                "hints": {
+                    "type": "boolean"
+                },
+                "radius_m": {
+                    "type": "integer",
+                    "enum": [
+                        50,
+                        100,
+                        300
+                    ]
+                },
+                "remind_minutes": {
+                    "type": "integer",
+                    "enum": [
+                        10,
+                        15,
+                        30
+                    ]
+                }
+            }
+        },
+        "controller.trackingSettingsResponse": {
+            "type": "object",
+            "properties": {
+                "gps": {
+                    "type": "boolean"
+                },
+                "hints": {
+                    "type": "boolean"
+                },
+                "radius_m": {
+                    "type": "integer",
+                    "enum": [
+                        50,
+                        100,
+                        300
+                    ]
+                },
+                "remind_minutes": {
+                    "type": "integer",
+                    "enum": [
+                        10,
+                        15,
+                        30
+                    ]
                 }
             }
         },

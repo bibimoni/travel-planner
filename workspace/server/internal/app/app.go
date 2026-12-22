@@ -201,6 +201,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
@@ -256,6 +257,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Agent:   controller.NewAgentController(agentUC),
 			Harness: controller.NewHarnessController(requestUC),
 			Plans:   controller.NewPlanController(planUC),
+			TripRun: controller.NewTripRunController(tripRunUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),

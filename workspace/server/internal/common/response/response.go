@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -30,6 +31,12 @@ func Created(c *gin.Context, data any) {
 
 func Accepted(c *gin.Context, data any) {
 	c.JSON(http.StatusAccepted, OKBody{Success: true, Data: data})
+}
+
+// File sends a finished file for the browser to save; the name must be plain ASCII without quotes.
+func File(c *gin.Context, contentType, name string, body []byte) {
+	c.Header(common.HeaderContentDisposition, `attachment; filename="`+name+`"`)
+	c.Data(http.StatusOK, contentType, body)
 }
 
 // NoContent answers nothing to claim or nothing more to send, so the caller simply asks again.

@@ -52,6 +52,7 @@ var (
 	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}
 
 	ErrTripFinalized      = &Error{KindConflict, "TRIP_ALREADY_FINALIZED", "Chuyến đi đã chốt phương án. Hãy xem lịch trình đang có hiệu lực."}
+	ErrNoItinerary        = &Error{KindConflict, "NO_ITINERARY", "Chuyến đi chưa có lịch trình đang có hiệu lực."}
 	ErrTripDatesLocked    = &Error{KindConflict, "TRIP_DATES_LOCKED", "Ngày của chuyến đi theo lịch trình đã chốt nên không sửa được."}
 	ErrTripNotEnded       = &Error{KindConflict, "TRIP_NOT_ENDED", "Chuyến đi chưa kết thúc."}
 	ErrTripArchived       = &Error{KindConflict, "TRIP_ARCHIVED", "Chuyến đi đã được lưu trữ, chỉ có thể xem."}
@@ -203,7 +204,7 @@ func Errors() []*Error {
 		ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
 		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
 		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
-		ErrPlanInvalid, ErrPlanPast, ErrTripFinalized, ErrTripDatesLocked,
+		ErrPlanInvalid, ErrPlanPast, ErrNoItinerary, ErrTripFinalized, ErrTripDatesLocked,
 		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
 		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
 		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,

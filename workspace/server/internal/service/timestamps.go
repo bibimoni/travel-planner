@@ -22,6 +22,22 @@ func tripDay(now time.Time) (string, error) {
 	return now.In(location).Format(time.DateOnly), nil
 }
 
+// DayOfPlan is the number of the plan's day that is today on the trip's clock, or 0 before and after the plan.
+func DayOfPlan(plan model.Plan, now time.Time) (int, error) {
+	date, err := tripDay(now)
+	if err != nil {
+		return 0, err
+	}
+	today, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return 0, err
+	}
+	if today.Before(plan.StartDate) || today.After(plan.EndDate) {
+		return 0, nil
+	}
+	return int(today.Sub(plan.StartDate).Hours()/24) + 1, nil
+}
+
 // errNoPlanDates is a stored instance that cannot place a plan's times on any date.
 var errNoPlanDates = model.ErrPlanNotFound
 

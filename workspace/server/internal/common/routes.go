@@ -36,6 +36,7 @@ const (
 	PathAvatar      = "/avatar"
 	PathPreferences = "/preferences"
 	PathSettings    = "/settings"
+	PathTracking    = "/tracking-settings"
 	PathSessions    = "/sessions"
 	PathSessionID   = "/:" + ParamSessionID
 	PathUserID      = "/:" + ParamUserID
@@ -95,6 +96,8 @@ const (
 	PathKeep           = "/keep"
 	PathFinalize       = "/finalize"
 	PathPlanID         = "/:" + ParamPlanID
+	PathLive           = "/live"
+	PathItineraryICS   = "/itinerary.ics"
 
 	// QueryKept narrows the plan list to the kept options.
 	QueryKept = "kept"

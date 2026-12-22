@@ -76,6 +76,9 @@ type ItineraryItem struct {
 	ArriveAt   time.Time
 	DepartAt   time.Time
 	EstCostVND int64
+	Lat        float64
+	Lon        float64
+	Phone      string
 }
 
 // PlanDay is one day of a phương án in display order.

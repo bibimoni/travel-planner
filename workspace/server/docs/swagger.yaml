@@ -553,6 +553,64 @@ definitions:
       state:
         type: string
     type: object
+  controller.liveDayResponse:
+    properties:
+      date:
+        type: string
+      day:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/controller.liveStopResponse'
+        type: array
+    type: object
+  controller.liveResponse:
+    properties:
+      days:
+        items:
+          $ref: '#/definitions/controller.liveDayResponse'
+        type: array
+      plan_id:
+        type: string
+      server_time:
+        type: string
+      settings:
+        $ref: '#/definitions/controller.trackingSettingsResponse'
+      status:
+        enum:
+        - not_started
+        - in_progress
+        - ended
+        type: string
+      title:
+        type: string
+      today:
+        type: integer
+        x-nullable: true
+    type: object
+  controller.liveStopResponse:
+    properties:
+      arrive_at:
+        type: string
+      category:
+        type: string
+      depart_at:
+        type: string
+      est_cost_vnd:
+        type: integer
+      lat:
+        type: number
+      lon:
+        type: number
+      phone:
+        type: string
+      place_id:
+        type: string
+      place_name:
+        type: string
+      seq:
+        type: integer
+    type: object
   controller.loginRequest:
     properties:
       accepted_terms_version:
@@ -1182,6 +1240,49 @@ definitions:
         type: string
       version:
         type: string
+    type: object
+  controller.trackingSettingsRequest:
+    properties:
+      gps:
+        type: boolean
+      hints:
+        type: boolean
+      radius_m:
+        enum:
+        - 50
+        - 100
+        - 300
+        type: integer
+      remind_minutes:
+        enum:
+        - 10
+        - 15
+        - 30
+        type: integer
+    required:
+    - gps
+    - hints
+    - radius_m
+    - remind_minutes
+    type: object
+  controller.trackingSettingsResponse:
+    properties:
+      gps:
+        type: boolean
+      hints:
+        type: boolean
+      radius_m:
+        enum:
+        - 50
+        - 100
+        - 300
+        type: integer
+      remind_minutes:
+        enum:
+        - 10
+        - 15
+        - 30
+        type: integer
     type: object
   controller.tripDetailResponse:
     properties:
@@ -2949,6 +3050,89 @@ paths:
       summary: Set whether suggestion parameters require confirmation
       tags:
       - account
+  /api/v1/me/tracking-settings:
+    get:
+      description: 'Someone who never saved gets the defaults: gps false, hints true,
+        radius_m 100, remind_minutes 15.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.trackingSettingsResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Read how the caller follows their trips
+      tags:
+      - account
+    put:
+      consumes:
+      - application/json
+      description: 'Only the settings are stored: the device never sends its position
+        or which stops were reached.'
+      parameters:
+      - description: All four settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.trackingSettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.trackingSettingsResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.gps, errors.hints: REQUIRED, INVALID_TYPE;
+            errors.radius_m, errors.remind_minutes: REQUIRED, INVALID_TYPE, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Replace how the caller follows their trips
+      tags:
+      - account
   /api/v1/notifications:
     get:
       parameters:
@@ -3691,6 +3875,52 @@ paths:
       summary: Create the invite link, revoking the old one
       tags:
       - trips
+  /api/v1/trips/{trip_id}/itinerary.ics:
+    get:
+      description: An event keeps its UID in every later file, so importing a newer
+        one updates it.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - text/calendar
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: NO_ITINERARY
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Download the itinerary the trip follows as an iCalendar file
+      tags:
+      - trips
   /api/v1/trips/{trip_id}/leader:
     post:
       consumes:
@@ -3801,6 +4031,58 @@ paths:
       security:
       - BearerAuth: []
       summary: Leave the trip
+      tags:
+      - trips
+  /api/v1/trips/{trip_id}/live:
+    get:
+      description: Works in every state of the trip, before its first day and after
+        its end. today is the number of the day that is now in Vietnam, null when
+        none is.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.liveResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: NO_ITINERARY
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Read the itinerary the trip follows
       tags:
       - trips
   /api/v1/trips/{trip_id}/matrix/join:
