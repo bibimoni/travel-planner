@@ -129,7 +129,6 @@ func (r *adjustmentRepository) List(ctx context.Context, tripID string, recent i
 func (r *adjustmentRepository) find(ctx context.Context, stops, condition string, args ...any) ([]model.Adjustment, error) {
 	var rows []struct {
 		AdjustmentID string                 `gorm:"column:adjustment_id"`
-		TripID       string                 `gorm:"column:trip_id"`
 		PlanID       string                 `gorm:"column:plan_id"`
 		BasePlanID   string                 `gorm:"column:base_plan_id"`
 		Status       model.AdjustmentStatus `gorm:"column:status"`
@@ -148,7 +147,7 @@ func (r *adjustmentRepository) find(ctx context.Context, stops, condition string
 	}
 	// Rows older than migration 000013 have no author, base or day.
 	err := r.db.WithContext(ctx).Table("adjustments").
-		Select(`adjustments.adjustment_id, adjustments.trip_id, adjustments.plan_id, coalesce(adjustments.base_plan_id::text, '') AS base_plan_id,
+		Select(`adjustments.adjustment_id, adjustments.plan_id, coalesce(adjustments.base_plan_id::text, '') AS base_plan_id,
 			adjustments.status, coalesce(adjustments.reason, '') AS reason, coalesce(adjustments.note, '') AS note,
 			coalesce(adjustments.diff_summary, '') AS diff_summary, adjustments.changes, coalesce(adjustments.day_no, 0) AS day_no,
 			adjustments.created_at, adjustments.posted_at, adjustments.applied_by, adjustments.applied_at,
@@ -182,7 +181,7 @@ func (r *adjustmentRepository) find(ctx context.Context, stops, condition string
 	found := make([]model.Adjustment, 0, len(rows))
 	for _, row := range rows {
 		adjustment := model.Adjustment{
-			ID: row.AdjustmentID, TripID: row.TripID, Status: row.Status, Reason: row.Reason, Note: row.Note,
+			ID: row.AdjustmentID, Status: row.Status, Reason: row.Reason, Note: row.Note,
 			Author:  model.Person{UserID: row.AuthorID, DisplayName: row.AuthorName},
 			Summary: row.Summary, Day: row.DayNo, BasePlanID: row.BasePlanID, Plan: planOf[row.PlanID],
 			CreatedAt: row.CreatedAt, PostedAt: row.PostedAt, AppliedAt: row.AppliedAt,

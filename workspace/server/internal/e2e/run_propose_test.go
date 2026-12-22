@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -42,6 +43,7 @@ func TestUC_08_0003_Basic_PreviewThenSend(t *testing.T) {
 	require.Len(t, live.Adjustments, 1)
 	assert.Equal(t, sent, live.Adjustments[0])
 	assert.Equal(t, trip.planID, live.PlanID, "the lịch trình in force has not changed")
+	assert.Equal(t, today("08:30"), live.ServerTime.Format(time.RFC3339), "one clock for following and adjusting")
 	assert.Equal(t, original, itinerary(t, app, trip.member))
 }
 

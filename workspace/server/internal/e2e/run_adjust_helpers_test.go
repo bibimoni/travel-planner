@@ -103,7 +103,7 @@ func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, runni
 	return app, trip
 }
 
-// setClock makes it this time in Vietnam on the first day of the chuyến đi, for the adjustment rules only.
+// setClock makes it this time in Vietnam on the first day of the chuyến đi, for following and adjusting it only.
 func setClock(t *testing.T, app *testApp, hhmm string) {
 	t.Helper()
 	now, err := time.Parse(time.RFC3339, today(hhmm))

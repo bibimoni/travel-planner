@@ -88,8 +88,6 @@ func TestDayOfPlanFollowsTheVietnamDate(t *testing.T) {
 	} {
 		instant, err := time.Parse(time.RFC3339, now)
 		require.NoError(t, err)
-		day, err := DayOfPlan(plan, instant)
-		require.NoError(t, err)
-		assert.Equal(t, want, day, now)
+		assert.Equal(t, want, DayOfPlan(plan, instant), now)
 	}
 }

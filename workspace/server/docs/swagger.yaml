@@ -1,20 +1,13 @@
 basePath: /
 definitions:
-  controller.adjustmentPersonResponse:
-    properties:
-      display_name:
-        type: string
-      user_id:
-        type: string
-    type: object
   controller.adjustmentResponse:
     properties:
       applied_at:
         type: string
       applied_by:
-        $ref: '#/definitions/controller.adjustmentPersonResponse'
+        $ref: '#/definitions/controller.personResponse'
       author:
-        $ref: '#/definitions/controller.adjustmentPersonResponse'
+        $ref: '#/definitions/controller.personResponse'
       changes:
         items:
           $ref: '#/definitions/model.AdjustmentChange'

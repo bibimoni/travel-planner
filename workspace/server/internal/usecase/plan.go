@@ -257,11 +257,7 @@ func (u *planUsecase) Finalize(ctx context.Context, in *GetPlanInput) (*TripOutp
 		"Phương án “"+plan.Title+"” đã được chốt làm lịch trình của chuyến đi."), "tell chat room about finalized plan "+plan.ID)
 	members, err := u.members.List(ctx, trip.GroupID)
 	logSideEffect(ctx, err, "list members to notify about finalized plan "+plan.ID)
-	recipients := make([]string, 0, len(members))
-	for _, member := range members {
-		recipients = append(recipients, member.UserID)
-	}
-	notify(ctx, u.notifications, recipients, model.NotificationEventPlanFinalized, "Phương án đã được chốt",
+	notify(ctx, u.notifications, memberIDs(members), model.NotificationEventPlanFinalized, "Phương án đã được chốt",
 		"Chuyến đi “"+trip.Name+"” sẽ theo phương án “"+plan.Title+"”.", tripLink(trip.ID))
 	return &TripOutput{Trip: trip}, nil
 }

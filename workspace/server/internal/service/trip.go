@@ -95,19 +95,11 @@ func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.Tr
 }
 
 func (s *tripService) SetSchedule(ctx context.Context, tripID, planID, userID string, now time.Time) (model.Trip, error) {
-	today, err := tripDay(now)
-	if err != nil {
-		return model.Trip{}, err
-	}
-	return s.trips.SetSchedule(ctx, tripID, planID, userID, today)
+	return s.trips.SetSchedule(ctx, tripID, planID, userID, tripDay(now))
 }
 
 func (s *tripService) StartDue(ctx context.Context, now time.Time) (int64, error) {
-	today, err := tripDay(now)
-	if err != nil {
-		return 0, err
-	}
-	return s.trips.StartDue(ctx, today)
+	return s.trips.StartDue(ctx, tripDay(now))
 }
 
 func (s *tripService) End(ctx context.Context, tripID string) error { return s.trips.End(ctx, tripID) }

@@ -35,7 +35,7 @@ type Options struct {
 	// Lifetime bounds work that outlives one request (run deadlines); nil means the
 	// background steps live as long as the process.
 	Lifetime context.Context
-	// Clock tells the adjustment rules what time it is; nil means the real time.
+	// Clock tells the use cases of a running chuyến đi what time it is; nil means the real time.
 	Clock func() time.Time
 }
 

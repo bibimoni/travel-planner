@@ -23,28 +23,17 @@ var tripLocation = func() *time.Location {
 }()
 
 // tripDay is the date on the trip's clock at one instant, as YYYY-MM-DD.
-func tripDay(now time.Time) (string, error) {
-	location, err := time.LoadLocation(TripTimeZone)
-	if err != nil {
-		return "", fmt.Errorf("load %s: %w", TripTimeZone, err)
-	}
-	return now.In(location).Format(time.DateOnly), nil
-}
+func tripDay(now time.Time) string { return now.In(tripLocation).Format(time.DateOnly) }
 
 // DayOfPlan is the number of the plan's day that is today on the trip's clock, or 0 before and after the plan.
-func DayOfPlan(plan model.Plan, now time.Time) (int, error) {
-	date, err := tripDay(now)
-	if err != nil {
-		return 0, err
-	}
-	today, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return 0, err
-	}
+func DayOfPlan(plan model.Plan, now time.Time) int {
+	year, month, day := now.In(tripLocation).Date()
+	// The plan's dates are read as midnight UTC.
+	today := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
 	if today.Before(plan.StartDate) || today.After(plan.EndDate) {
-		return 0, nil
+		return 0
 	}
-	return int(today.Sub(plan.StartDate).Hours()/24) + 1, nil
+	return int(today.Sub(plan.StartDate).Hours()/24) + 1
 }
 
 // errNoPlanDates is a stored instance that cannot place a plan's times on any date.
@@ -85,16 +74,12 @@ func decodeInstance(raw []byte) (storedInstance, error) {
 // dates: minute 480 on day 1 is 08:00 on the trip's first date, minute 1920 is 08:00 the
 // next day.
 func timestamps(startDate time.Time, plans []SolvedPlan) ([]model.PlanDay, error) {
-	location, err := time.LoadLocation(TripTimeZone)
-	if err != nil {
-		return nil, fmt.Errorf("load %s: %w", TripTimeZone, err)
-	}
 	if len(plans) == 0 {
 		return nil, model.ErrNoFeasiblePlan
 	}
 	// The solver's epoch is midnight of the trip's first date: its absolute minutes already
 	// carry each day's own start (day_start_abs), so nothing is added to them here.
-	epoch := time.Date(startDate.Year(), startDate.Month(), startDate.Day(), 0, 0, 0, 0, location)
+	epoch := time.Date(startDate.Year(), startDate.Month(), startDate.Day(), 0, 0, 0, 0, tripLocation)
 	days := make([]model.PlanDay, 0, len(plans[0].Days))
 	for _, day := range plans[0].Days {
 		presented := model.PlanDay{Day: int(day.Day), StartBase: day.StartBase, EndBase: day.EndBase}

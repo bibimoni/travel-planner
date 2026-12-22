@@ -51,7 +51,6 @@ type Alternative struct {
 // Adjustment is a ĐỀ XUẤT ĐIỀU CHỈNH of a chuyến đi.
 type Adjustment struct {
 	ID     string
-	TripID string
 	Status AdjustmentStatus
 	Author Person
 	// Reason is one of the reasons the API accepts.

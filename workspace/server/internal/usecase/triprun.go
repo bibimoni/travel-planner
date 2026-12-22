@@ -128,11 +128,7 @@ func (u *tripRunUsecase) Live(ctx context.Context, in *TripRunInput) (*LiveOutpu
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now()
-	today, err := service.DayOfPlan(plan, now)
-	if err != nil {
-		return nil, err
-	}
+	now := u.now()
 	stops := map[int][]model.ItineraryItem{}
 	for _, day := range plan.Days {
 		stops[day.Day] = day.Items
@@ -142,7 +138,7 @@ func (u *tripRunUsecase) Live(ctx context.Context, in *TripRunInput) (*LiveOutpu
 		number := len(plan.Days) + 1
 		plan.Days = append(plan.Days, model.PlanDay{Day: number, Items: stops[number]})
 	}
-	return &LiveOutput{Trip: trip, Plan: plan, Today: today, Now: now, Settings: settings, Adjustments: proposals}, nil
+	return &LiveOutput{Trip: trip, Plan: plan, Today: service.DayOfPlan(plan, now), Now: now, Settings: settings, Adjustments: proposals}, nil
 }
 
 // Export is UC-08-0005: the lịch trình in force, for the member's own calendar.
@@ -155,7 +151,7 @@ func (u *tripRunUsecase) Export(ctx context.Context, in *TripRunInput) (*ExportO
 	if err != nil {
 		return nil, err
 	}
-	return &ExportOutput{Trip: trip, Plan: plan, Replaced: replaced, Now: time.Now()}, nil
+	return &ExportOutput{Trip: trip, Plan: plan, Replaced: replaced, Now: u.now()}, nil
 }
 
 // itinerary is the lịch trình in force, for a member, whatever the state of the chuyến đi.

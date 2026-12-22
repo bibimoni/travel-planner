@@ -6336,17 +6336,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "controller.adjustmentPersonResponse": {
-            "type": "object",
-            "properties": {
-                "display_name": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
         "controller.adjustmentResponse": {
             "type": "object",
             "properties": {
@@ -6354,10 +6343,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "applied_by": {
-                    "$ref": "#/definitions/controller.adjustmentPersonResponse"
+                    "$ref": "#/definitions/controller.personResponse"
                 },
                 "author": {
-                    "$ref": "#/definitions/controller.adjustmentPersonResponse"
+                    "$ref": "#/definitions/controller.personResponse"
                 },
                 "changes": {
                     "type": "array",

@@ -76,7 +76,7 @@ type testApp struct {
 	lastSenderID     string
 	authWorkerCancel context.CancelFunc
 	authWorkerDone   chan error
-	// now is the time the adjustment rules see; zero means the real time.
+	// now is the time the use cases of a running chuyến đi see; zero means the real time.
 	now time.Time
 }
 
