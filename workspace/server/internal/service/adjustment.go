@@ -34,7 +34,7 @@ type AdjustmentService interface {
 	Get(ctx context.Context, id, tripID string) (model.Adjustment, error)
 	List(ctx context.Context, tripID string) ([]model.Adjustment, error)
 	MarkPosted(ctx context.Context, id string) error
-	Apply(ctx context.Context, id, tripID, userID string) error
+	Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error)
 }
 
 type AdjustmentConfig struct {
@@ -345,14 +345,10 @@ func stopLabel(stop model.ItineraryItem) string {
 
 func (s *adjustmentService) Create(ctx context.Context, plan model.Plan, authorID, reason, note string, chosen model.Alternative) (model.Adjustment, error) {
 	chosen.Plan.ID = uuid.NewString()
-	id, err := s.adjustments.Create(ctx, repository.CreateAdjustmentParams{
+	return s.adjustments.Create(ctx, repository.CreateAdjustmentParams{
 		TripID: plan.TripID, AuthorID: authorID, BasePlanID: plan.ID, Reason: reason, Note: note,
 		Summary: chosen.Summary, Changes: chosen.Changes, Day: chosen.Day, Plan: chosen.Plan,
 	})
-	if err != nil {
-		return model.Adjustment{}, err
-	}
-	return s.adjustments.Get(ctx, id, plan.TripID)
 }
 
 func (s *adjustmentService) Get(ctx context.Context, id, tripID string) (model.Adjustment, error) {
@@ -370,6 +366,6 @@ func (s *adjustmentService) MarkPosted(ctx context.Context, id string) error {
 	return s.adjustments.MarkPosted(ctx, id)
 }
 
-func (s *adjustmentService) Apply(ctx context.Context, id, tripID, userID string) error {
+func (s *adjustmentService) Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error) {
 	return s.adjustments.Apply(ctx, id, tripID, userID)
 }

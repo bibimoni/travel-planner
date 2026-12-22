@@ -275,14 +275,14 @@ func (u *tripRunUsecase) ApplyAdjustment(ctx context.Context, in *AdjustmentInpu
 	if err := u.changes.Check(current, proposal.Plan, places, u.now()); err != nil {
 		return nil, err
 	}
-	if err := u.changes.Apply(ctx, proposal.ID, trip.ID, in.UserID); err != nil {
+	proposal, err = u.changes.Apply(ctx, proposal.ID, trip.ID, in.UserID)
+	if err != nil {
 		return nil, err
 	}
 	logSideEffect(ctx, u.chat.SendNotice(ctx, chatRoom(trip), proposal.ID+":applied",
 		"Lịch trình đã được điều chỉnh theo đề xuất của "+proposal.Author.DisplayName+": "+proposal.Summary+"."),
 		"tell chat room about applied adjustment "+proposal.ID)
-	proposal, err = u.changes.Get(ctx, proposal.ID, trip.ID)
-	return &AdjustmentOutput{Adjustment: proposal}, err
+	return &AdjustmentOutput{Adjustment: proposal}, nil
 }
 
 // proposal loads one đề xuất điều chỉnh for a member.

@@ -26,10 +26,11 @@ type CreateAdjustmentParams struct {
 }
 
 // AdjustmentRepository owns ĐỀ XUẤT ĐIỀU CHỈNH. Its writes lock the nhóm first, as chốt, deleting a plan, ending
-// the chuyến đi and handing over the leadership do.
+// the chuyến đi and handing over the leadership do. Create and Apply read the proposal before the commit, so that
+// an error always means nothing was stored.
 type AdjustmentRepository interface {
 	// Create stores a pending proposal, while its author is a member and the lịch trình is still BasePlanID.
-	Create(ctx context.Context, p CreateAdjustmentParams) (string, error)
+	Create(ctx context.Context, p CreateAdjustmentParams) (model.Adjustment, error)
 	Get(ctx context.Context, id, tripID string) (model.Adjustment, error)
 	// List returns every proposal of the trip, newest first.
 	List(ctx context.Context, tripID string) ([]model.Adjustment, error)
@@ -37,7 +38,7 @@ type AdjustmentRepository interface {
 	MarkPosted(ctx context.Context, id string) error
 	// Apply makes the proposal's plan the lịch trình in force and expires the other pending ones, for the
 	// person who is Trưởng nhóm at that moment.
-	Apply(ctx context.Context, id, tripID, userID string) error
+	Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error)
 }
 
 type adjustmentRepository struct {
@@ -48,12 +49,12 @@ func NewAdjustmentRepository(db *gorm.DB) AdjustmentRepository {
 	return &adjustmentRepository{db: db}
 }
 
-func (r *adjustmentRepository) Create(ctx context.Context, p CreateAdjustmentParams) (string, error) {
+func (r *adjustmentRepository) Create(ctx context.Context, p CreateAdjustmentParams) (model.Adjustment, error) {
 	changes, err := json.Marshal(p.Changes)
 	if err != nil {
-		return "", fmt.Errorf("encode adjustment changes: %w", err)
+		return model.Adjustment{}, fmt.Errorf("encode adjustment changes: %w", err)
 	}
-	var id string
+	var created model.Adjustment
 	err = r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		trip, err := lockTripByID(tx, p.TripID)
 		if err != nil {
@@ -78,15 +79,17 @@ func (r *adjustmentRepository) Create(ctx context.Context, p CreateAdjustmentPar
 		}); err != nil {
 			return err
 		}
+		var id string
 		err = tx.Raw(`INSERT INTO adjustments (trip_id, plan_id, base_plan_id, proposed_by, reason, note, diff_summary, changes, day_no)
 			VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?) RETURNING adjustment_id`,
 			p.TripID, p.Plan.ID, p.BasePlanID, p.AuthorID, p.Reason, nullable(p.Note), p.Summary, string(changes), p.Day).Scan(&id).Error
 		if err != nil {
 			return fmt.Errorf("insert adjustment: %w", err)
 		}
-		return nil
+		created, err = (&adjustmentRepository{db: tx}).Get(ctx, id, p.TripID)
+		return err
 	})
-	return id, err
+	return created, err
 }
 
 func (r *adjustmentRepository) Get(ctx context.Context, id, tripID string) (model.Adjustment, error) {
@@ -180,8 +183,9 @@ func (r *adjustmentRepository) MarkPosted(ctx context.Context, id string) error 
 	return nil
 }
 
-func (r *adjustmentRepository) Apply(ctx context.Context, id, tripID, userID string) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+func (r *adjustmentRepository) Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error) {
+	var applied model.Adjustment
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		trip, err := lockTripAsLeader(ctx, tx, tripID, userID)
 		if err != nil {
 			return err
@@ -211,8 +215,13 @@ func (r *adjustmentRepository) Apply(ctx context.Context, id, tripID, userID str
 		if err != nil {
 			return fmt.Errorf("mark adjustment %s applied: %w", id, err)
 		}
-		return expirePending(tx, tripID)
+		if err := expirePending(tx, tripID); err != nil {
+			return err
+		}
+		applied, err = (&adjustmentRepository{db: tx}).Get(ctx, id, tripID)
+		return err
 	})
+	return applied, err
 }
 
 // expirePending ends the proposals still waiting, once the lịch trình they were made from is no longer followed.

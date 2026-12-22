@@ -116,6 +116,20 @@ func TestUC_08_0003_Exception_WorkingItOutFails(t *testing.T) {
 		"no copy is left behind")
 }
 
+func TestUC_08_0003_Exception_ReadingItBackFails(t *testing.T) {
+	app, trip := startRunning(t)
+	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
+	restore := spoilAdjustments(t, app, "INSERT")
+
+	expect(t, send(t, app, trip.member, trip.planID, option, ""), http.StatusInternalServerError, "INTERNAL_ERROR")
+
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM adjustments"), "an error means that nothing was sent")
+	assertUntouched(t, app, trip)
+	restore()
+	expect(t, send(t, app, trip.member, trip.planID, option, ""), http.StatusCreated, "")
+	assert.Len(t, openLive(t, app, trip.member).Adjustments, 1, "trying again makes no second proposal")
+}
+
 func TestUC_08_0003_Exception_CancelBeforeSending(t *testing.T) {
 	app, trip := startRunning(t)
 

@@ -136,6 +136,21 @@ func TestUC_08_0004_Exception_SaveFails(t *testing.T) {
 	assert.Len(t, app.Matrix.Notices(trip.room), told)
 }
 
+func TestUC_08_0004_Exception_ReadingItBackFails(t *testing.T) {
+	app, trip := startRunning(t)
+	proposal := propose(t, app, trip.member, 2, "drop")
+	told := len(app.Matrix.Notices(trip.room))
+	restore := spoilAdjustments(t, app, "UPDATE")
+
+	expect(t, apply(t, app, trip.leader, proposal.ID), http.StatusInternalServerError, "INTERNAL_ERROR")
+
+	assert.Equal(t, trip.planID, openLive(t, app, trip.leader).PlanID, "an error means that nothing was applied")
+	assert.Equal(t, map[string]string{proposal.ID: "pending"}, statuses(t, app, trip.leader))
+	assert.Len(t, app.Matrix.Notices(trip.room), told)
+	restore()
+	expect(t, apply(t, app, trip.leader, proposal.ID), http.StatusOK, "")
+}
+
 func TestUC_08_0004_Extra_TellingTheRoomCannotUndoIt(t *testing.T) {
 	app, trip := startRunning(t)
 	proposal := propose(t, app, trip.member, 2, "drop")

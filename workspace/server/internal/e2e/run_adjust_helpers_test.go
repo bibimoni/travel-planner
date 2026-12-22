@@ -143,6 +143,19 @@ func propose(t *testing.T, app *testApp, who planUser, seq int, kind string) adj
 	return read[adjustment](t, expect(t, send(t, app, who, planID, option, "Mình đau chân"), http.StatusCreated, ""))
 }
 
+// spoilAdjustments stores every written proposal in a way that cannot be read back, until the returned call.
+func spoilAdjustments(t *testing.T, app *testApp, operation string) (stop func()) {
+	t.Helper()
+	require.NoError(t, app.DB.Exec(`CREATE FUNCTION spoil_changes() RETURNS trigger AS $$
+		BEGIN NEW.changes = '{}'; RETURN NEW; END $$ LANGUAGE plpgsql`).Error)
+	require.NoError(t, app.DB.Exec("CREATE TRIGGER spoil_changes BEFORE "+operation+
+		" ON adjustments FOR EACH ROW EXECUTE FUNCTION spoil_changes()").Error)
+	return func() {
+		t.Helper()
+		require.NoError(t, app.DB.Exec("DROP TRIGGER spoil_changes ON adjustments").Error)
+	}
+}
+
 func apply(t *testing.T, app *testApp, who planUser, adjustmentID string) groupReply {
 	t.Helper()
 	return call(t, app, who.asFriend(), http.MethodPost, "/trips/"+who.tripID+"/adjustments/"+adjustmentID+"/apply", nil)
