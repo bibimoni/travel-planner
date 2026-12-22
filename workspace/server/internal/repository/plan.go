@@ -384,12 +384,14 @@ func (r *planRepository) FailExpired(ctx context.Context, now time.Time) (int64,
 // finished is not a plan yet, so it is never offered to a member.
 const visiblePlan = "itinerary_plans.solve_status = 'solved' AND itinerary_plans.deleted_at IS NULL AND " + notAProposal
 
-// notAProposal hides the copy behind a đề xuất điều chỉnh until it has been a lịch trình in force.
-const notAProposal = `NOT EXISTS (SELECT 1 FROM adjustments
-	WHERE adjustments.plan_id = itinerary_plans.itinerary_id AND adjustments.status <> 'applied')`
+// notAProposal hides the copy behind a đề xuất điều chỉnh until it has been a lịch trình in force. A proposal older
+// than migration 000013 has no base and no copy: its plan is a real phương án.
+const notAProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments.plan_id = itinerary_plans.itinerary_id
+	AND adjustments.base_plan_id IS NOT NULL AND adjustments.status <> 'applied')`
 
 // notFromProposal is stricter: such a copy, applied or not, never joins the kept list.
-const notFromProposal = "NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments.plan_id = itinerary_plans.itinerary_id)"
+const notFromProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments.plan_id = itinerary_plans.itinerary_id
+	AND adjustments.base_plan_id IS NOT NULL)`
 
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
