@@ -93,16 +93,13 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             };
             let deadline = Some(Instant::now() + Duration::from_secs_f64(remaining.max(0.0)));
             let (_, _, eval, timed_out) = match config.method {
-                Method::Greedy => {
-                    let (routes, bases, eval) = search::greedy_solve_with_jitter(
-                        &instance,
-                        seed,
-                        jitter,
-                        config.mandatory_max_nodes,
-                        deadline,
-                    );
-                    (routes, bases, eval, false)
-                }
+                Method::Greedy => search::greedy_solve_with_jitter(
+                    &instance,
+                    seed,
+                    jitter,
+                    config.mandatory_max_nodes,
+                    deadline,
+                ),
                 Method::Local => localsearch::local_search_solve(
                     &instance,
                     seed,
@@ -239,15 +236,9 @@ fn verify_output(
     let value = serde_json::to_value(&output).map_err(|e| format!("encode output: {e}"))?;
     let violations = checker::check_output_with_floor(instance_json, &value, min_diversity);
     if !violations.is_empty() {
-        tracing::error!(
-            plan_id = %output.plan_id,
-            violations = ?violations,
-            "independent checker rejected solver output"
-        );
         return Err(format!(
-            "independent checker rejected solver output: {} violation(s), first {:?}",
-            violations.len(),
-            violations[0]
+            "independent checker rejected solver output: {} violation(s): {violations:?}",
+            violations.len()
         ));
     }
     Ok(output)
@@ -568,7 +559,7 @@ fn build_plan(instance: &Instance, eval: &Eval, money_unit_vnd: u64) -> Plan {
                 .iter()
                 .map(|visit| Visit {
                     place_id: instance.places[visit.place].id.clone(),
-                    offset: visit.start,
+                    offset: visit.start - instance.config.day_start_abs[index],
                     arrive: visit.arrive,
                     start: visit.start,
                     depart: visit.depart,

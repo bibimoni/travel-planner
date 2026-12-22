@@ -36,6 +36,8 @@ func (e *Error) Error() string { return e.Message }
 // Is lets errors.Is(err, ErrNotFound) also match specific errors of that kind, like ErrTripNotFound.
 func (e *Error) Is(target error) bool { return target == general[e.Kind] }
 
+const notFoundInTimePrefix = "Chưa tìm được phương án trong thời gian cho phép"
+
 // Every error the client can see. Add one line per new error.
 var (
 	ErrMalformed       = &Error{KindMalformed, "MALFORMED_REQUEST", "The request body could not be read."}
@@ -112,10 +114,10 @@ var (
 	ErrPlanPast        = &Error{KindConflict, "PLAN_PAST", "Ngày cuối của phương án đã qua. Hãy yêu cầu phương án mới."}
 	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
 	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
-	// ErrNotFoundInTime means the solver did not find a plan within its time budget; no plan may exist.
-	ErrNotFoundInTime = &Error{KindConflict, "NOT_FOUND_IN_TIME", "Chưa tìm được phương án trong thời gian cho phép. Hãy thử lại hoặc nới lỏng điều kiện."}
-	// NotFoundInTimeFallback is the member-facing sentence when the solver gives no localized detail.
-	NotFoundInTimeFallback = "Chưa tìm được phương án trong thời gian cho phép. Hãy thử lại hoặc nới lỏng điều kiện."
+	// NotFoundInTimeFallback is the member-facing sentence when the solver gave no localized detail.
+	NotFoundInTimeFallback = notFoundInTimePrefix + ". Hãy thử lại hoặc nới lỏng điều kiện."
+	// ErrNotFoundInTime means the solver did not find a plan in its budget; it does not prove none exists.
+	ErrNotFoundInTime = &Error{KindConflict, "NOT_FOUND_IN_TIME", NotFoundInTimeFallback}
 
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
@@ -227,7 +229,7 @@ func NotFoundInTime(detail string) *Error {
 		return ErrNotFoundInTime
 	}
 	return &Error{KindConflict, ErrNotFoundInTime.Code,
-		"Chưa tìm được phương án trong thời gian cho phép: " + detail + "."}
+		notFoundInTimePrefix + ": " + detail + "."}
 }
 
 // Errors lists every client error a cause may be looked up in, for wrapping errors that

@@ -582,3 +582,26 @@ fn an_alns_timeout_after_a_failed_greedy_is_not_found_in_time() {
     assert!(output.constraint.is_none());
     assert!(output.relax.is_empty());
 }
+
+#[test]
+fn a_day_with_a_positive_stop_and_negative_day_sum_still_counts_for_mu() {
+    let mut negative = tiny_place("Negative", 60.0, 0.0);
+    negative["values"] = serde_json::json!({"h1": -10.0});
+    negative["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let mut positive = tiny_place("Positive", 60.0, 0.0);
+    positive["values"] = serde_json::json!({"h1": 5.0});
+    positive["windows"] = serde_json::json!({"1": [[540.0, 600.0]]});
+    let instance = tiny_instance(720.0, vec![negative, positive]);
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    assert_eq!(
+        output.status,
+        OutputStatus::Feasible,
+        "reason: {:?}",
+        output.reason
+    );
+    assert!(
+        output.plans[0].objective.mu < 0.0,
+        "day utility must enter mu"
+    );
+    assert_checker_accepts(&instance, &output);
+}

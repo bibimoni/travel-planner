@@ -99,6 +99,14 @@ fn checker_rejects_f3_timing_windows_and_departures() {
     output["plans"][0]["days"][0]["visits"][0]["arrive"] = json!(0.0);
     let vs = violations(&instance, &output);
     assert!(has(&vs, "F3"), "{vs:?}");
+
+    let (instance, mut output) = baseline();
+    let offset = output["plans"][0]["days"][0]["visits"][0]["offset"]
+        .as_f64()
+        .unwrap();
+    output["plans"][0]["days"][0]["visits"][0]["offset"] = json!(offset + 1.0);
+    let vs = violations(&instance, &output);
+    assert!(has(&vs, "F3"), "offset mismatch: {vs:?}");
 }
 
 #[test]

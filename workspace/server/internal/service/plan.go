@@ -396,7 +396,7 @@ func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePl
 	return DeletePlanResult{KeptBy: deleted.KeptBy, Title: deleted.Title}, err
 }
 
-// infeasibleOutcome maps the worker's diagnosis once for every API replica and both routes.
+// notFoundOutcome maps a not-found-in-time result once for every API replica and both routes.
 func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundInTime {
 	detail := fallback
 	if detail == "" {
@@ -410,6 +410,7 @@ func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundI
 	return &model.SolverNotFoundInTime{Detail: detail, Relax: relax}
 }
 
+// infeasibleOutcome maps the worker's proof-backed no-plan diagnosis once for every API replica and both routes.
 func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePlan {
 	outcome := &model.InfeasiblePlan{Reason: model.ErrNoFeasiblePlan.Code,
 		Detail: fallback, Relax: output.Relax}

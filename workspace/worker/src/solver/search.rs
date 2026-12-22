@@ -344,7 +344,9 @@ pub fn greedy_solve(
     mandatory_max_nodes: usize,
     deadline: Option<Instant>,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
-    greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes, deadline)
+    let (routes, bases, eval, _) =
+        greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes, deadline);
+    (routes, bases, eval)
 }
 
 fn timed_out(deadline: Option<Instant>) -> bool {
@@ -410,7 +412,7 @@ pub fn greedy_solve_with_jitter(
     top_jitter: usize,
     mandatory_max_nodes: usize,
     deadline: Option<Instant>,
-) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
     let (mut routes, end_bases) = s.empty_plan(inst);
@@ -426,6 +428,10 @@ pub fn greedy_solve_with_jitter(
     let mut end_bases = end_bases;
     let mut failed = false;
     for &i in &mandatory {
+        if timed_out(deadline) {
+            let ev = s.evaluate(inst, &routes, &end_bases);
+            return (routes, end_bases, ev, true);
+        }
         match s.best_insertion(inst, &routes, &end_bases, i, None, 0) {
             Some((_d, _r, nr, _ev, _p, _pos)) => routes = nr,
             None => {
@@ -462,13 +468,17 @@ pub fn greedy_solve_with_jitter(
             }
             None => {
                 let ev = s.evaluate(inst, &r2, &eb2);
-                return (r2, eb2, ev);
+                return (r2, eb2, ev, timed_out(deadline));
             }
         }
     }
 
     // regret-2 construction loop
     loop {
+        if timed_out(deadline) {
+            let ev = s.evaluate(inst, &routes, &end_bases);
+            return (routes, end_bases, ev, true);
+        }
         let remaining = s.unvisited(&routes);
         if remaining.is_empty() {
             break;
@@ -491,7 +501,7 @@ pub fn greedy_solve_with_jitter(
         }
     }
     let ev = s.evaluate(inst, &routes, &end_bases);
-    (routes, end_bases, ev)
+    (routes, end_bases, ev, false)
 }
 
 // --------------------------------------------------------------------- ALNS
@@ -890,7 +900,7 @@ pub fn alns_solve_with_jitter(
     let t_start = Instant::now();
     let deadline = time_limit_s.map(|limit| t_start + Duration::from_secs_f64(limit.max(0.0)));
 
-    let (routes0, end_bases, _) =
+    let (routes0, end_bases, _, greedy_timed_out) =
         greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes, deadline);
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
@@ -913,7 +923,7 @@ pub fn alns_solve_with_jitter(
     let mut t = delta0 / std::f64::consts::LN_2;
     let cooling = (1e-3f64).powf(1.0 / max_iter as f64);
     let pstep = (max_iter / 100).max(1);
-    let mut timed_out = false;
+    let mut timed_out = greedy_timed_out;
 
     for it in 0..max_iter {
         if let Some(limit) = time_limit_s

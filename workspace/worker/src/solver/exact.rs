@@ -469,12 +469,16 @@ impl<'a> ExactSolver<'a> {
             .iter()
             .map(|route| route.iter().map(|&i| self.ev.gval[i]).sum())
             .collect();
+        let has_value: Vec<bool> = day_routes
+            .iter()
+            .map(|route| route.iter().any(|&i| self.ev.gval[i] > 0.0))
+            .collect();
         let mu = if inst.config.mu_day_mode == "rest_penalized" {
             let visited_idx: HashSet<usize> =
                 day_routes.iter().flat_map(|r| r.iter().copied()).collect();
             let mut used = Vec::new();
             for (d, utility) in per_day_u.iter().enumerate().take(inst.config.days) {
-                if *utility > 0.0 {
+                if has_value[d] {
                     used.push(*utility);
                 } else {
                     let wasted = inst.places.iter().enumerate().any(|(idx, p)| {
@@ -494,7 +498,9 @@ impl<'a> ExactSolver<'a> {
             per_day_u
                 .iter()
                 .copied()
-                .filter(|u| *u > 0.0)
+                .zip(&has_value)
+                .filter(|(_, has)| **has)
+                .map(|(u, _)| u)
                 .fold(f64::INFINITY, f64::min)
         };
         let mu = if mu.is_finite() { mu } else { 0.0 };

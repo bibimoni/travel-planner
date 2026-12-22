@@ -801,6 +801,17 @@ impl CheckInstance {
                     ),
                 ));
             }
+            let offset = rec
+                .get("offset")
+                .and_then(Value::as_f64)
+                .unwrap_or(f64::NAN);
+            if !offset.is_finite() || (offset - (start - a_d)).abs() > TOL {
+                out.push(Violation::new(
+                    Some(plan_idx),
+                    "F3",
+                    format!("{pid} day {day}: offset {offset} != start {start} - day start {a_d}",),
+                ));
+            }
             // F7 running ledger: travel leg first, then the stop increment.
             for m in &self.members {
                 let f = fatigue.get_mut(m.as_str()).unwrap();
@@ -872,7 +883,7 @@ impl CheckInstance {
             } else {
                 1.0
             };
-            result.utility += self
+            let place_utility = self
                 .members
                 .iter()
                 .map(|m| {
@@ -888,6 +899,10 @@ impl CheckInstance {
                 })
                 .sum::<f64>()
                 / weight_sum;
+            result.utility += place_utility;
+            if place_utility > 0.0 {
+                result.has_value = true;
+            }
             result.travel_min += leg;
             prev_pid = pid.to_string();
             prev_dep = depart;
@@ -970,7 +985,6 @@ impl CheckInstance {
             day_arc_cost += self.booking_cost(&legs, mode);
         }
         result.money += day_arc_cost + self.lodging.get(end_pid).copied().unwrap_or(0.0);
-        result.has_value = result.utility > 0.0;
         result
     }
 }

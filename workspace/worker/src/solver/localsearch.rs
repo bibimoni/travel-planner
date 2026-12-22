@@ -36,10 +36,10 @@ pub fn local_search_solve(
     let searcher = Searcher::new(inst);
     let started = Instant::now();
     let deadline = time_limit_s.map(|limit| started + Duration::from_secs_f64(limit.max(0.0)));
-    let (mut routes, mut end_bases, _) =
+    let (mut routes, mut end_bases, _, greedy_timed_out) =
         search::greedy_solve_with_jitter(inst, seed, start_jitter, mandatory_max_nodes, deadline);
     let mut current = searcher.evaluate(inst, &routes, &end_bases);
-    let mut timed_out = false;
+    let mut timed_out = greedy_timed_out;
     let dn = inst.config.days;
     let bases: Vec<usize> = inst
         .places
