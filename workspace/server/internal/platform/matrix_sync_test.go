@@ -80,6 +80,10 @@ func newSynapse(t *testing.T, adjust ...func(*MatrixConfig)) (*imitationSynapse,
 	mux.HandleFunc("POST /_matrix/client/v3/login", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, 200, map[string]string{"access_token": "server-token"})
 	})
+	mux.HandleFunc(overrideRoute, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, testServerUser, r.PathValue("user"))
+		reply(w, 200, map[string]int{"messages_per_second": 0, "burst_count": 0})
+	})
 	mux.HandleFunc("PUT /_synapse/admin/v2/users/{user}", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			DisplayName *string `json:"displayname"`
@@ -305,6 +309,25 @@ func TestMatrixReconcileRepairsAllDrift(t *testing.T) {
 	}
 }
 
+// By default Synapse lets a user change rooms about ten times and then once in five seconds, admins included.
+func TestMatrixServerUserIsNotRateLimited(t *testing.T) {
+	synapse, client := newSynapse(t)
+	synapse.breakOn("/state/m.room.name", func(w http.ResponseWriter, _ int) bool {
+		if synapse.requests(overrideRoute) > 0 {
+			return false
+		}
+		w.WriteHeader(http.StatusTooManyRequests)
+		return true
+	})
+	room := newTripRoom(t, client)
+
+	require.NoError(t, client.RoomRenamed(t.Context(), room, "Huế"))
+	require.NoError(t, client.RoomRenamed(t.Context(), room, "Sa Pa"))
+
+	assert.Equal(t, "Sa Pa", synapse.rooms[room].name)
+	assert.Equal(t, 1, synapse.requests(overrideRoute), "once per sign-in")
+}
+
 func TestMatrixReconcileSkipsRoomNeverCreated(t *testing.T) {
 	synapse, client := newSynapse(t)
 
@@ -332,6 +355,8 @@ const (
 	renameRoute = "PUT /_matrix/client/v3/rooms/{room}/state/m.room.name"
 	userRoute   = "PUT /_synapse/admin/v2/users/{user}"
 	createRoute = "POST /_matrix/client/v3/createRoom"
+	// overrideRoute lifts Synapse's message limit for one user.
+	overrideRoute = "POST /_synapse/admin/v1/users/{user}/override_ratelimit"
 )
 
 func (s *imitationSynapse) requests(route string) int {

@@ -31,12 +31,17 @@ func matrixDown(app *testApp, calls ...string) {
 	})
 }
 
+func conversationOf(t *testing.T, app *testApp, tripID string) string {
+	t.Helper()
+	var id string
+	require.NoError(t, app.DB.Raw(`SELECT c.conversation_id FROM conversations c JOIN trips t ON t.group_id = c.group_id
+		WHERE t.trip_id = ?`, tripID).Scan(&id).Error)
+	return id
+}
+
 func chatRoom(t *testing.T, app *testApp, tripID string) service.StubRoom {
 	t.Helper()
-	var conversationID string
-	require.NoError(t, app.DB.Raw(`SELECT c.conversation_id FROM conversations c JOIN trips t ON t.group_id = c.group_id
-		WHERE t.trip_id = ?`, tripID).Scan(&conversationID).Error)
-	room, ok := app.Matrix.Room(conversationID)
+	room, ok := app.Matrix.Room(conversationOf(t, app, tripID))
 	require.True(t, ok, "the trip has no room")
 	return room
 }

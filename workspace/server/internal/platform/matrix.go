@@ -209,6 +209,12 @@ func (m *Matrix) admin(ctx context.Context, staleToken string) (string, error) {
 	if session.AccessToken == "" {
 		return "", errors.New("matrix admin login returned no access token")
 	}
+	// Synapse limits its admins too: about ten room changes, then one in five seconds. Zero lifts the limit.
+	_, err = m.request(ctx, http.MethodPost, synapseAdminPath+"/v1/users/"+url.PathEscape(m.userID(matrixAdmin))+"/override_ratelimit",
+		session.AccessToken, map[string]int{"messages_per_second": 0, "burst_count": 0})
+	if err != nil {
+		return "", err
+	}
 	m.adminToken = session.AccessToken
 	return session.AccessToken, nil
 }

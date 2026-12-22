@@ -49,10 +49,7 @@ func (u *MatrixUsecase) JoinRoom(ctx context.Context, in *GetTripInput) (*Matrix
 	if err != nil {
 		return nil, err
 	}
-	room := service.MatrixRoom{
-		ConversationID: trip.ConversationID, Name: trip.Name,
-		ReadOnly: trip.ArchivedAt != nil || trip.Status == model.TripEnded,
-	}
+	room := chatRoom(trip)
 	roomID, err := u.matrix.JoinRoom(ctx, room, in.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: join Matrix room: %w", model.ErrUnavailable, err)

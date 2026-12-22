@@ -32,6 +32,14 @@ func logSideEffect(ctx context.Context, err error, what string) {
 	}
 }
 
+// chatRoom is the hội thoại as its chuyến đi wants it.
+func chatRoom(trip model.Trip) service.MatrixRoom {
+	return service.MatrixRoom{
+		ConversationID: trip.ConversationID, Name: trip.Name,
+		ReadOnly: trip.ArchivedAt != nil || trip.Status == model.TripEnded,
+	}
+}
+
 // joinChat puts a new member in the room after the commit. Without the member list they still join, under
 // the name Matrix already has.
 func joinChat(ctx context.Context, chat service.ChatService, trip model.Trip, members []model.Member, userID string) {

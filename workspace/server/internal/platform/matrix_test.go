@@ -29,6 +29,8 @@ func TestMatrixCreatesPrivateRoomAndJoinsOnlyTheRequestedUser(t *testing.T) {
 			_, _ = io.WriteString(w, `{"user_id":"@harmotrek-server:harmotrek.local"}`)
 		case "POST /_matrix/client/v3/login":
 			_, _ = io.WriteString(w, `{"access_token":"server-token"}`)
+		case "POST /_synapse/admin/v1/users/@harmotrek-server:harmotrek.local/override_ratelimit":
+			_, _ = io.WriteString(w, `{}`)
 		default:
 			assert.Equal(t, "Bearer server-token", r.Header.Get("Authorization"))
 			switch r.Method + " " + r.URL.Path {

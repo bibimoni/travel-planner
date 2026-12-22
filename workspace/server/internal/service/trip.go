@@ -23,6 +23,8 @@ type TripService interface {
 	Get(ctx context.Context, id string) (model.Trip, error)
 	// SetDates stores the days the trip was planned for.
 	SetDates(ctx context.Context, tripID string, start, end time.Time) error
+	// IDs lists every chuyến đi, ended and archived included.
+	IDs(ctx context.Context) ([]string, error)
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update replaces name and description if the trip still reads as old.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
@@ -70,6 +72,8 @@ func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
 	}
 	return s.trips.GetByID(ctx, id)
 }
+
+func (s *tripService) IDs(ctx context.Context) ([]string, error) { return s.trips.IDs(ctx) }
 
 func (s *tripService) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
 	return s.trips.List(ctx, userID, state, keyword)

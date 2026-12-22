@@ -35,6 +35,8 @@ type TripRepository interface {
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
 	// GetByID returns model.ErrNotFound when no trip has this id.
 	GetByID(ctx context.Context, id string) (model.Trip, error)
+	// IDs lists every chuyến đi, ended and archived included, oldest first.
+	IDs(ctx context.Context) ([]string, error)
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update writes the new text only if the old one is still stored, else model.ErrTripEditConflict.
@@ -111,6 +113,14 @@ func mapErr(err error) error {
 		return fmt.Errorf("%w: %v", model.ErrConflict, err)
 	}
 	return err
+}
+
+func (r *tripRepository) IDs(ctx context.Context) ([]string, error) {
+	var ids []string
+	if err := r.db.WithContext(ctx).Table("trips").Order("created_at").Order("trip_id").Pluck("trip_id", &ids).Error; err != nil {
+		return nil, fmt.Errorf("list trip ids: %w", err)
+	}
+	return ids, nil
 }
 
 func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {

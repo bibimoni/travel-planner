@@ -115,12 +115,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
 	chatSvc := options.Matrix
 	if chatSvc == nil {
-		chatSvc = platform.NewMatrix(platform.MatrixConfig{
-			BaseURL: cfg.Matrix.BaseURL, ServerName: cfg.Matrix.ServerName,
-			JWTSecret: cfg.Matrix.JWTSecret, RegistrationSecret: cfg.Matrix.RegistrationSecret,
-			LoginTokenTTL: cfg.Matrix.LoginTokenTTL, RequestTimeout: cfg.Matrix.RequestTimeout,
-			MaxAttempts: cfg.Matrix.MaxAttempts, RetryWait: cfg.Matrix.RetryWait,
-		})
+		chatSvc = NewMatrix(cfg)
 	}
 	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, chatSvc, cfg.Auth.PasswordResetQueue.PollInterval)
 	profileRepo := repository.NewPreferenceProfileRepository(db)
@@ -273,6 +268,23 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
 		SolveQueue:       solveQueue, PlanCollector: planCollector,
 		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
+}
+
+// NewMatrix builds the Synapse adapter for the API and the reconcile command.
+func NewMatrix(cfg config.Config) service.MatrixService {
+	return platform.NewMatrix(platform.MatrixConfig{
+		BaseURL: cfg.Matrix.BaseURL, ServerName: cfg.Matrix.ServerName,
+		JWTSecret: cfg.Matrix.JWTSecret, RegistrationSecret: cfg.Matrix.RegistrationSecret,
+		LoginTokenTTL: cfg.Matrix.LoginTokenTTL, RequestTimeout: cfg.Matrix.RequestTimeout,
+		MaxAttempts: cfg.Matrix.MaxAttempts, RetryWait: cfg.Matrix.RetryWait,
+	})
+}
+
+// NewRoomReconciler needs neither Redis nor the object store, so the repair works while they are down.
+func NewRoomReconciler(db *gorm.DB, chat service.ChatService) *usecase.RoomReconciler {
+	trips := repository.NewTripRepository(db)
+	return usecase.NewRoomReconciler(service.NewTripService(trips),
+		service.NewMemberService(repository.NewMemberRepository(db), trips), chat)
 }
 
 // NewEmbeddingJobs shares the production worker and queue between the API and backfill command.
