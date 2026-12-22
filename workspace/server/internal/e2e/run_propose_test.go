@@ -265,6 +265,28 @@ func TestUC_08_0003_Extra_WalkingIsSlowerLater(t *testing.T) {
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Chùa 10:00-11:00", "Đền 11:16-12:16"}, stopsOf(options["later"].Stops))
 }
 
+func TestUC_08_0003_Extra_OpenLongEnoughForTheVisit(t *testing.T) {
+	app, trip := startRunning(t)
+	opensAt := func(minute int) {
+		t.Helper()
+		require.NoError(t, app.DB.Exec(`UPDATE places SET opening_hours = jsonb_build_array(jsonb_build_object('open_minute', ?::int, 'close_minute', 1320))
+			WHERE place_id = ?`, minute, trip.place["Đền"]).Error)
+	}
+	// Later, Đền is visited 11:15-12:15 and needs its 60 minutes.
+	opensAt(11*60 + 45)
+	assert.NotContains(t, offered(t, app, trip.member, trip.planID, 3), "later", "half an hour of it is not a visit")
+	opensAt(11*60 + 16)
+	assert.NotContains(t, offered(t, app, trip.member, trip.planID, 3), "later")
+	opensAt(11*60 + 15)
+	assert.Contains(t, offered(t, app, trip.member, trip.planID, 3), "later")
+
+	// As the solver plans it, one may also arrive early and wait.
+	require.NoError(t, app.DB.Exec("UPDATE itinerary_items SET depart_at = depart_at + interval '20 seconds', arrive_at = arrive_at - interval '20 minutes 20 seconds' WHERE itinerary_id = ? AND place_id = ?",
+		trip.planID, trip.place["Đền"]).Error)
+	opensAt(11*60 + 15)
+	assert.Contains(t, offered(t, app, trip.member, trip.planID, 3), "later", "arriving 10:54:40, inside from 11:15 to 12:15:20")
+}
+
 func TestUC_08_0003_Extra_OnlyWhatTheChangeTouchesIsJudged(t *testing.T) {
 	app, trip := startRunning(t)
 	require.NoError(t, app.DB.Exec("UPDATE places SET operating_status = 'closed' WHERE place_id IN ?", []string{trip.place["Chùa"], trip.place["Đền"]}).Error)

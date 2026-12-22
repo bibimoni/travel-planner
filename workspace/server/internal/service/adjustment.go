@@ -264,11 +264,12 @@ func visitConflict(plan model.Plan, stop model.ItineraryItem, places []Place, no
 	case arrive.Format(time.DateOnly) != plan.StartDate.AddDate(0, 0, stop.DayNo-1).Format(time.DateOnly):
 		return stop.PlaceName + " bị đẩy sang ngày khác"
 	}
-	from := minuteOfDay(arrive)
-	to := from + stop.DepartAt.Sub(arrive).Minutes()
-	// As for the solver, one may arrive early and wait, but the visit ends before closing.
+	midnight := time.Date(arrive.Year(), arrive.Month(), arrive.Day(), 0, 0, 0, 0, tripLocation)
+	visit := min(time.Duration(places[index].VisitMinutes)*time.Minute, stop.DepartAt.Sub(arrive))
+	// As for the solver, one may arrive early and wait, but the whole visit is between opening and closing.
 	if slices.ContainsFunc(places[index].Windows, func(window Window) bool {
-		return max(from, float64(window.Open)) <= to && to <= float64(window.Close)
+		begin := latest(arrive, midnight.Add(time.Duration(window.Open)*time.Minute))
+		return !begin.Add(visit).After(stop.DepartAt) && !stop.DepartAt.After(midnight.Add(time.Duration(window.Close)*time.Minute))
 	}) {
 		return ""
 	}
