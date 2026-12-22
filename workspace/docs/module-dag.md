@@ -152,9 +152,14 @@ graph LR
 
   TripService --> TripRunUC
   PlanService --> TripRunUC
+  MemberService --> TripRunUC
   AdjustmentService --> TripRunUC
-  MessageService --> TripRunUC
+  PlaceService --> TripRunUC
+  UserService --> TripRunUC
+  ChatService --> TripRunUC
   NotificationService --> TripRunUC
+
+  TripService --> TripStarter
 
   ReferenceTripService --> CommunityUC
   PlaceService --> CommunityUC
