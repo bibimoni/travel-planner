@@ -3,11 +3,12 @@ package usecase
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 	"strings"
 	"time"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 
 	"github.com/google/uuid"
 

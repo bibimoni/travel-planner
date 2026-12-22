@@ -76,6 +76,8 @@ export function CreateTripDialog({
   const form = useForm<CreateTripInput>({
     resolver: zodResolver(createTripSchema),
     values: {
+      endDate: '',
+      startDate: '',
       inviteeIds: [],
       coverUrl: null,
       name: defaults?.name ?? '',
@@ -136,6 +138,44 @@ export function CreateTripDialog({
               </FormItem>
             )}
           />
+          <div className='grid gap-4 sm:grid-cols-2'>
+            <FormField
+              name='startDate'
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Ngày đi{' '}
+                    <span className='font-normal text-muted-foreground'>
+                      (không bắt buộc)
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} type='date' />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              name='endDate'
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Ngày về{' '}
+                    <span className='font-normal text-muted-foreground'>
+                      (không bắt buộc)
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} type='date' />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
           <FormField
             name='description'
             control={form.control}
