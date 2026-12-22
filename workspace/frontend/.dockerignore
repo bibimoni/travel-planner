@@ -5,3 +5,4 @@ node_modules
 .husky
 .vscode
 docs
+e2e
