@@ -19,6 +19,25 @@ const RULE_MESSAGES: Record<string, string> = {
   NOT_ALLOWED: 'Giá trị này không được phép',
 };
 
+/** Codes for which Gin still answers in English. */
+const CODE_MESSAGES: Record<string, string> = {
+  TRIP_ENDED: 'Chuyến đi đã kết thúc.',
+  NOT_FOUND: 'Không tìm thấy nội dung này.',
+  FORBIDDEN: 'Bạn không có quyền làm việc này.',
+  INVALID_INPUT: 'Một số thông tin chưa hợp lệ.',
+  TRIP_NOT_FOUND: 'Không tìm thấy chuyến đi này.',
+  MALFORMED_REQUEST: 'Yêu cầu gửi đi chưa hợp lệ.',
+  UNAUTHENTICATED: 'Bạn cần đăng nhập để tiếp tục.',
+  ASSISTANT_BUSY: 'Trợ lý đang bận. Bạn thử lại sau nhé.',
+  CONFLICT: 'Dữ liệu vừa thay đổi. Hãy tải lại rồi thử tiếp.',
+  UNAVAILABLE: 'Dịch vụ tạm thời gián đoạn. Bạn thử lại sau nhé.',
+  ASSISTANT_UNAVAILABLE:
+    'Chức năng gợi ý tạm thời gián đoạn. Bạn thử lại sau nhé.',
+};
+
+/** Every Vietnamese sentence has a letter outside ASCII. */
+const isEnglish = (message = '') => /^[\x20-\x7e]*$/.test(message);
+
 /** Gin sends one rule per field; forms show one message per field. */
 const ruleDetails = (errors?: Record<string, string>) =>
   Object.fromEntries(
@@ -68,7 +87,9 @@ export class ApiError extends Error {
       const body = (error.response.data ?? {}) as ApiErrorBody;
       return new ApiError(
         error.response.status,
-        body.message || FALLBACK_MESSAGE,
+        isEnglish(body.message)
+          ? (CODE_MESSAGES[body.code ?? ''] ?? FALLBACK_MESSAGE)
+          : body.message!,
         body.code,
         ruleDetails(body.errors)
       );
