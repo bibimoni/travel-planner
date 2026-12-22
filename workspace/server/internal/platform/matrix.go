@@ -10,11 +10,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -28,22 +29,39 @@ const (
 	matrixLoginType  = "org.matrix.login.jwt"
 	matrixClientPath = "/_matrix/client/v3"
 	synapseAdminPath = "/_synapse/admin"
+	createRoomPath   = matrixClientPath + "/createRoom"
 )
 
 type MatrixConfig struct {
 	BaseURL, ServerName, JWTSecret, RegistrationSecret string
-	LoginTokenTTL, RequestTimeout                      time.Duration
+	LoginTokenTTL                                      time.Duration
+	// RequestTimeout bounds one call of this adapter, all its requests and retries included.
+	RequestTimeout time.Duration
+	MaxAttempts    int
+	// RetryWait precedes the second attempt and doubles before each later one.
+	RetryWait time.Duration
 }
 
 type Matrix struct {
-	config     MatrixConfig
-	client     *http.Client
-	mu         sync.Mutex
+	config MatrixConfig
+	client *http.Client
+	// signIn holds one slot guarding adminToken; unlike a mutex, waiting for it can time out.
+	signIn     chan struct{}
 	adminToken string
 }
 
 func NewMatrix(cfg MatrixConfig) *Matrix {
-	return &Matrix{config: cfg, client: &http.Client{Timeout: cfg.RequestTimeout}}
+	return &Matrix{config: cfg, client: &http.Client{}, signIn: make(chan struct{}, 1)}
+}
+
+// limit gives one call its time limit; the caller still sees the failure, so it may also cancel.
+func (m *Matrix) limit(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, m.config.RequestTimeout)
+}
+
+// detach is limit for a side effect of a committed change: it must finish even when the caller has left.
+func (m *Matrix) detach(ctx context.Context) (context.Context, context.CancelFunc) {
+	return m.limit(context.WithoutCancel(ctx))
 }
 
 type matrixResponse struct {
@@ -52,6 +70,15 @@ type matrixResponse struct {
 	Creator     string   `json:"creator"`
 	AccessToken string   `json:"access_token"`
 	Members     []string `json:"members"`
+	Chunk       []struct {
+		StateKey string `json:"state_key"`
+		Content  struct {
+			Membership  string `json:"membership"`
+			DisplayName string `json:"displayname"`
+		} `json:"content"`
+	} `json:"chunk"`
+	DisplayName string `json:"displayname"`
+	raw         []byte
 }
 
 type matrixFailure struct {
@@ -73,15 +100,43 @@ func matrixCode(err error, code string) bool {
 	return errors.As(err, &failure) && failure.Code == code
 }
 
+// passing tells trouble that may be over on the next try from an answer that will not change.
+func passing(err error) bool {
+	var failure matrixFailure
+	if errors.As(err, &failure) {
+		return failure.status == http.StatusTooManyRequests || failure.status >= http.StatusInternalServerError
+	}
+	var network net.Error
+	return errors.As(err, &network) || errors.Is(err, io.ErrUnexpectedEOF)
+}
+
 func (m *Matrix) request(ctx context.Context, method, path, token string, body any) (matrixResponse, error) {
-	var result matrixResponse
-	var input bytes.Buffer
+	var input []byte
 	if body != nil {
-		if err := json.NewEncoder(&input).Encode(body); err != nil {
-			return result, err
+		var err error
+		if input, err = json.Marshal(body); err != nil {
+			return matrixResponse{}, err
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(m.config.BaseURL, "/")+path, &input)
+	wait := m.config.RetryWait
+	for attempt := 1; ; attempt++ {
+		result, err := m.send(ctx, method, path, token, input)
+		// A lost reply to createRoom may hide a created room, so repeating it could leave a second one.
+		if err == nil || !passing(err) || attempt >= m.config.MaxAttempts || path == createRoomPath {
+			return result, err
+		}
+		select {
+		case <-ctx.Done():
+			return result, err
+		case <-time.After(wait):
+		}
+		wait *= 2
+	}
+}
+
+func (m *Matrix) send(ctx context.Context, method, path, token string, body []byte) (matrixResponse, error) {
+	var result matrixResponse
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(m.config.BaseURL, "/")+path, bytes.NewReader(body))
 	if err != nil {
 		return result, err
 	}
@@ -101,7 +156,10 @@ func (m *Matrix) request(ctx context.Context, method, path, token string, body a
 		_ = json.NewDecoder(resp.Body).Decode(&failure)
 		return result, failure
 	}
-	err = json.NewDecoder(resp.Body).Decode(&result)
+	if result.raw, err = io.ReadAll(resp.Body); err != nil {
+		return result, err
+	}
+	err = json.Unmarshal(result.raw, &result)
 	return result, err
 }
 
@@ -120,8 +178,12 @@ func (m *Matrix) sign(localpart string) (string, error) {
 
 // The one server-owned user is bootstrapped with Synapse's shared-secret registration.
 func (m *Matrix) admin(ctx context.Context, staleToken string) (string, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	select {
+	case m.signIn <- struct{}{}:
+		defer func() { <-m.signIn }()
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
 	if m.adminToken != "" && m.adminToken != staleToken {
 		return m.adminToken, nil
 	}
@@ -183,16 +245,41 @@ func (m *Matrix) adminRequest(ctx context.Context, method, path string, body any
 	return m.request(ctx, method, path, token, body)
 }
 
-func (m *Matrix) ensureUser(ctx context.Context, userID string) error {
-	if _, err := uuid.Parse(userID); err != nil {
+// ensureUser creates the Matrix user if needed; an empty name leaves the current one alone.
+func (m *Matrix) ensureUser(ctx context.Context, user service.ChatMember) error {
+	if user.DisplayName != "" {
+		// Synapse counts every name write against the person's own message rate limit, even an unchanged one.
+		current, err := m.adminRequest(ctx, http.MethodGet, m.userPath(user.UserID), nil)
+		if err == nil && current.DisplayName == user.DisplayName {
+			return nil
+		}
+		if err != nil && !matrixStatus(err, http.StatusNotFound) {
+			return err
+		}
+	}
+	return m.putUser(ctx, user)
+}
+
+func (m *Matrix) userPath(userID string) string {
+	return synapseAdminPath + "/v2/users/" + url.PathEscape(m.userID(userID))
+}
+
+func (m *Matrix) putUser(ctx context.Context, user service.ChatMember) error {
+	if _, err := uuid.Parse(user.UserID); err != nil {
 		return err
 	}
-	_, err := m.adminRequest(ctx, http.MethodPut, synapseAdminPath+"/v2/users/"+url.PathEscape(m.userID(userID)), struct{}{})
+	body := map[string]string{}
+	if user.DisplayName != "" {
+		body["displayname"] = user.DisplayName
+	}
+	_, err := m.adminRequest(ctx, http.MethodPut, m.userPath(user.UserID), body)
 	return err
 }
 
 func (m *Matrix) IssueLoginToken(ctx context.Context, userID string) (string, error) {
-	if err := m.ensureUser(ctx, userID); err != nil {
+	ctx, cancel := m.limit(ctx)
+	defer cancel()
+	if err := m.ensureUser(ctx, service.ChatMember{UserID: userID}); err != nil {
 		return "", err
 	}
 	return m.sign(userID)
@@ -212,7 +299,7 @@ func (m *Matrix) createRoom(ctx context.Context, name, alias string) (string, er
 	if alias != "" {
 		body["room_alias_name"] = alias
 	}
-	result, err := m.adminRequest(ctx, http.MethodPost, matrixClientPath+"/createRoom", body)
+	result, err := m.adminRequest(ctx, http.MethodPost, createRoomPath, body)
 	if err == nil && result.RoomID == "" {
 		err = errors.New("matrix created a room without an ID")
 	}
@@ -220,6 +307,8 @@ func (m *Matrix) createRoom(ctx context.Context, name, alias string) (string, er
 }
 
 func (m *Matrix) CreateRoom(ctx context.Context, name string) (string, error) {
+	ctx, cancel := m.limit(ctx)
+	defer cancel()
 	return m.createRoom(ctx, name, "")
 }
 
@@ -261,7 +350,9 @@ func (m *Matrix) resolveRoom(ctx context.Context, trip service.MatrixRoom) (stri
 }
 
 func (m *Matrix) JoinRoom(ctx context.Context, trip service.MatrixRoom, userID string) (string, error) {
-	if err := m.ensureUser(ctx, userID); err != nil {
+	ctx, cancel := m.limit(ctx)
+	defer cancel()
+	if err := m.ensureUser(ctx, service.ChatMember{UserID: userID}); err != nil {
 		return "", err
 	}
 	roomID, err := m.resolveRoom(ctx, trip)
@@ -269,28 +360,34 @@ func (m *Matrix) JoinRoom(ctx context.Context, trip service.MatrixRoom, userID s
 		return "", err
 	}
 	if trip.ReadOnly {
-		if err := m.lockRoom(ctx, roomID); err != nil {
+		if err := m.setReadOnly(ctx, roomID, true); err != nil {
 			return "", err
 		}
 	}
+	if err := m.join(ctx, roomID, userID); err != nil {
+		return "", err
+	}
+	return roomID, nil
+}
+
+func (m *Matrix) join(ctx context.Context, roomID, userID string) error {
 	mxid := m.userID(userID)
-	_, err = m.adminRequest(ctx, http.MethodPost, synapseAdminPath+"/v1/join/"+url.PathEscape(roomID), map[string]string{
+	_, err := m.adminRequest(ctx, http.MethodPost, synapseAdminPath+"/v1/join/"+url.PathEscape(roomID), map[string]string{
 		"user_id": mxid,
 	})
 	// Synapse refuses an invite when the user already joined, including on refresh.
 	if matrixStatus(err, http.StatusForbidden) {
 		room, lookupErr := m.adminRequest(ctx, http.MethodGet, synapseAdminPath+"/v1/rooms/"+url.PathEscape(roomID)+"/members", nil)
 		if lookupErr == nil && slices.Contains(room.Members, mxid) {
-			return roomID, nil
+			return nil
 		}
 	}
-	if err != nil {
-		return "", err
-	}
-	return roomID, nil
+	return err
 }
 
 func (m *Matrix) SendNotice(ctx context.Context, trip service.MatrixRoom, eventID, text string) error {
+	ctx, cancel := m.detach(ctx)
+	defer cancel()
 	roomID, err := m.resolveRoom(ctx, trip)
 	if err != nil {
 		return err
@@ -301,13 +398,22 @@ func (m *Matrix) SendNotice(ctx context.Context, trip service.MatrixRoom, eventI
 	return err
 }
 
-func (m *Matrix) lockRoom(ctx context.Context, roomID string) error {
+func (m *Matrix) setReadOnly(ctx context.Context, roomID string, readOnly bool) error {
 	path := matrixClientPath + "/rooms/" + url.PathEscape(roomID) + "/state/m.room.power_levels"
-	_, err := m.adminRequest(ctx, http.MethodPut, path, map[string]any{
-		"events_default": 100, "state_default": 100,
-		"invite": 100, "kick": 100, "ban": 100, "redact": 100,
-		"users": map[string]int{m.userID(matrixAdmin): 100},
-	})
+	current, err := m.adminRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return err
+	}
+	// Change one level and keep the rest: whether "users" may list the creator depends on the room version.
+	levels := map[string]any{}
+	if err := json.Unmarshal(current.raw, &levels); err != nil {
+		return err
+	}
+	levels["events_default"] = 0
+	if readOnly {
+		levels["events_default"] = 100
+	}
+	_, err = m.adminRequest(ctx, http.MethodPut, path, levels)
 	return err
 }
 
@@ -329,24 +435,108 @@ func (m *Matrix) findRoom(ctx context.Context, conversationID string) (string, e
 }
 
 func (m *Matrix) RoomRenamed(ctx context.Context, conversationID, name string) error {
+	ctx, cancel := m.detach(ctx)
+	defer cancel()
 	roomID, err := m.findRoom(ctx, conversationID)
 	if err != nil || roomID == "" {
 		return err
 	}
-	_, err = m.adminRequest(ctx, http.MethodPut, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/state/m.room.name", map[string]string{"name": name})
+	return m.rename(ctx, roomID, name)
+}
+
+func (m *Matrix) rename(ctx context.Context, roomID, name string) error {
+	_, err := m.adminRequest(ctx, http.MethodPut, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/state/m.room.name", map[string]string{"name": name})
 	return err
 }
 
-// MemberJoined has nothing to do: a member enters the room through JoinRoom when opening the chat.
-func (m *Matrix) MemberJoined(context.Context, string, string) error { return nil }
-
-// MemberRemoved takes the person out of the room, so they stop receiving its messages.
-func (m *Matrix) MemberRemoved(ctx context.Context, conversationID, userID string) error {
+// MemberJoined skips a room nobody created yet; JoinRoom creates it when the chat is opened.
+func (m *Matrix) MemberJoined(ctx context.Context, conversationID string, member service.ChatMember) error {
+	ctx, cancel := m.detach(ctx)
+	defer cancel()
+	if err := m.ensureUser(ctx, member); err != nil {
+		return err
+	}
 	roomID, err := m.findRoom(ctx, conversationID)
 	if err != nil || roomID == "" {
 		return err
 	}
-	_, err = m.adminRequest(ctx, http.MethodPost, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/kick", map[string]string{"user_id": m.userID(userID)})
+	return m.join(ctx, roomID, member.UserID)
+}
+
+func (m *Matrix) SetProfileName(ctx context.Context, user service.ChatMember) error {
+	ctx, cancel := m.detach(ctx)
+	defer cancel()
+	return m.ensureUser(ctx, user)
+}
+
+func (m *Matrix) DeleteRoom(ctx context.Context, conversationID string) error {
+	ctx, cancel := m.detach(ctx)
+	defer cancel()
+	roomID, err := m.findRoom(ctx, conversationID)
+	if err != nil || roomID == "" {
+		return err
+	}
+	_, err = m.adminRequest(ctx, http.MethodDelete, synapseAdminPath+"/v1/rooms/"+url.PathEscape(roomID), map[string]bool{"purge": true})
+	return err
+}
+
+// ReconcileRoom removes people before anything else, and one failure does not stop the other repairs.
+func (m *Matrix) ReconcileRoom(ctx context.Context, room service.MatrixRoom, members []service.ChatMember) error {
+	ctx, cancel := m.limit(ctx)
+	defer cancel()
+	roomID, err := m.findRoom(ctx, room.ConversationID)
+	if err != nil || roomID == "" {
+		return err
+	}
+	// The client API also lists open invites, which would let a removed person back in.
+	current, err := m.adminRequest(ctx, http.MethodGet, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/members", nil)
+	if err != nil {
+		return err
+	}
+	keep := map[string]bool{m.userID(matrixAdmin): true}
+	for _, member := range members {
+		keep[m.userID(member.UserID)] = true
+	}
+	joined := map[string]string{}
+	var errs []error
+	for _, person := range current.Chunk {
+		membership := person.Content.Membership
+		if membership == "join" {
+			joined[person.StateKey] = person.Content.DisplayName
+		}
+		if !keep[person.StateKey] && (membership == "join" || membership == "invite") {
+			errs = append(errs, m.kick(ctx, roomID, person.StateKey))
+		}
+	}
+	errs = append(errs, m.setReadOnly(ctx, roomID, room.ReadOnly), m.rename(ctx, roomID, room.Name))
+	for _, member := range members {
+		shown, inside := joined[m.userID(member.UserID)]
+		if inside && shown == member.DisplayName {
+			continue
+		}
+		// The profile can be right while this room still shows an old name, so write it regardless.
+		err := m.putUser(ctx, member)
+		if err == nil && !inside {
+			err = m.join(ctx, roomID, member.UserID)
+		}
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+// MemberRemoved takes the person out of the room, so they stop receiving its messages.
+func (m *Matrix) MemberRemoved(ctx context.Context, conversationID, userID string) error {
+	ctx, cancel := m.detach(ctx)
+	defer cancel()
+	roomID, err := m.findRoom(ctx, conversationID)
+	if err != nil || roomID == "" {
+		return err
+	}
+	return m.kick(ctx, roomID, m.userID(userID))
+}
+
+func (m *Matrix) kick(ctx context.Context, roomID, mxid string) error {
+	_, err := m.adminRequest(ctx, http.MethodPost, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/kick", map[string]string{"user_id": mxid})
 	// Synapse answers 403 for someone who never joined.
 	if matrixStatus(err, http.StatusForbidden) {
 		return nil
@@ -355,9 +545,11 @@ func (m *Matrix) MemberRemoved(ctx context.Context, conversationID, userID strin
 }
 
 func (m *Matrix) RoomClosed(ctx context.Context, conversationID string) error {
+	ctx, cancel := m.detach(ctx)
+	defer cancel()
 	roomID, err := m.findRoom(ctx, conversationID)
 	if err != nil || roomID == "" {
 		return err
 	}
-	return m.lockRoom(ctx, roomID)
+	return m.setReadOnly(ctx, roomID, true)
 }

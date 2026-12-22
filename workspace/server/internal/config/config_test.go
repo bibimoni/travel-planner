@@ -17,6 +17,7 @@ environment: development
 server: {port: 8080}
 database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, conn_max_lifetime: 30m}
 users: {search_result_limit: 50, search_query_max_length: 200}
+matrix: {request_timeout: 11s, max_attempts: 4, retry_wait: 500ms}
 groups: {max_members: 20}
 invites: {direct_ttl: 168h, link_ttl: 168h}
 auth:
@@ -161,6 +162,9 @@ func TestTunableValidation(t *testing.T) {
 		{name: "database.max_open_conns", setting: "max_open_conns: 25"},
 		{name: "database.max_idle_conns", setting: "max_idle_conns: 10"},
 		{name: "database.conn_max_lifetime", setting: "conn_max_lifetime: 30m"},
+		{name: "matrix.request_timeout", setting: "request_timeout: 11s"},
+		{name: "matrix.max_attempts", setting: "max_attempts: 4"},
+		{name: "matrix.retry_wait", setting: "retry_wait: 500ms"},
 		{name: "users.search_result_limit", setting: "search_result_limit: 50"},
 		{name: "users.search_query_max_length", setting: "search_query_max_length: 200"},
 		{name: "rate_limit.login.email_count", setting: "email_count: 50"},

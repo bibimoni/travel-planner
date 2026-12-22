@@ -132,6 +132,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			BaseURL: cfg.Matrix.BaseURL, ServerName: cfg.Matrix.ServerName,
 			JWTSecret: cfg.Matrix.JWTSecret, RegistrationSecret: cfg.Matrix.RegistrationSecret,
 			LoginTokenTTL: cfg.Matrix.LoginTokenTTL, RequestTimeout: cfg.Matrix.RequestTimeout,
+			MaxAttempts: cfg.Matrix.MaxAttempts, RetryWait: cfg.Matrix.RetryWait,
 		})
 	}
 	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc)

@@ -89,6 +89,8 @@ type Matrix struct {
 	RegistrationSecret string        `koanf:"registration_secret"`
 	LoginTokenTTL      time.Duration `koanf:"login_token_ttl"`
 	RequestTimeout     time.Duration `koanf:"request_timeout"`
+	MaxAttempts        int           `koanf:"max_attempts"`
+	RetryWait          time.Duration `koanf:"retry_wait"`
 }
 
 type Groups struct {
@@ -446,6 +448,7 @@ func (c Config) validate() error {
 	for name, value := range map[string]int{
 		"server.port":                            c.Server.Port,
 		"users.search_result_limit":              c.Users.SearchResultLimit,
+		"matrix.max_attempts":                    c.Matrix.MaxAttempts,
 		"groups.max_members":                     c.Groups.MaxMembers,
 		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
 		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
@@ -498,6 +501,8 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]time.Duration{
+		"matrix.request_timeout":                       c.Matrix.RequestTimeout,
+		"matrix.retry_wait":                            c.Matrix.RetryWait,
 		"database.slow_query_threshold":                c.Database.SlowQueryThreshold,
 		"database.conn_max_lifetime":                   c.Database.ConnMaxLifetime,
 		"auth.session_cleanup_interval":                c.Auth.SessionCleanupInterval,

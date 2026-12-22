@@ -350,10 +350,15 @@ func (u *inviteUsecase) accept(ctx context.Context, invitation model.Invitation,
 	if err != nil {
 		return nil, err
 	}
-	logSideEffect(ctx, u.chat.MemberJoined(ctx, trip.ConversationID, userID), "join chat room")
 	members, err := u.members.List(ctx, trip.GroupID)
 	if err != nil {
 		return nil, err
+	}
+	for _, member := range members {
+		if member.UserID == userID {
+			logSideEffect(ctx, u.chat.MemberJoined(ctx, trip.ConversationID,
+				service.ChatMember{UserID: userID, DisplayName: member.DisplayName}), "join chat room")
+		}
 	}
 	return &AcceptOutput{Trip: trip, Members: members, Role: model.MemberTraveler}, nil
 }
