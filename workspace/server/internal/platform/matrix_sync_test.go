@@ -251,6 +251,29 @@ func TestMatrixRenamesPersonWithoutTouchingTheirRooms(t *testing.T) {
 	assert.Equal(t, map[string]string{lanMXID: "Lan Anh"}, synapse.inside(room), "signing in keeps the name")
 }
 
+// Synapse answers 403 both for someone who is not there and for a removal it refuses.
+func TestMatrixReportsARefusedRemoval(t *testing.T) {
+	synapse, client := newSynapse(t)
+	room := newTripRoom(t, client)
+	require.NoError(t, client.MemberRemoved(t.Context(), room, lanID), "she was never in the room")
+
+	synapse.breakOn("/kick", refuseWith(http.StatusForbidden))
+	for _, membership := range []string{"join", "invite"} {
+		synapse.rooms[room].membership[lanMXID] = membership
+		require.ErrorContains(t, client.MemberRemoved(t.Context(), room, lanID), "403", membership)
+	}
+	synapse.rooms[room].membership[lanMXID] = "leave"
+	require.NoError(t, client.MemberRemoved(t.Context(), room, lanID), "she already left")
+}
+
+func TestMatrixReportsARemovalItCannotCheck(t *testing.T) {
+	synapse, client := newSynapse(t)
+	room := newTripRoom(t, client)
+	synapse.breakOn("/members", refuseWith(http.StatusForbidden))
+
+	require.Error(t, client.MemberRemoved(t.Context(), room, lanID))
+}
+
 func TestMatrixDeletesRoomOnlyOnce(t *testing.T) {
 	synapse, client := newSynapse(t)
 	room := newTripRoom(t, client)

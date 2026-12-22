@@ -537,11 +537,20 @@ func (m *Matrix) MemberRemoved(ctx context.Context, conversationID, userID strin
 
 func (m *Matrix) kick(ctx context.Context, roomID, mxid string) error {
 	_, err := m.adminRequest(ctx, http.MethodPost, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/kick", map[string]string{"user_id": mxid})
-	// Synapse answers 403 for someone who never joined.
-	if matrixStatus(err, http.StatusForbidden) {
-		return nil
+	if !matrixStatus(err, http.StatusForbidden) {
+		return err
 	}
-	return err
+	// Synapse answers 403 both for someone who is not there and for a removal it refuses.
+	room, lookupErr := m.adminRequest(ctx, http.MethodGet, matrixClientPath+"/rooms/"+url.PathEscape(roomID)+"/members", nil)
+	if lookupErr != nil {
+		return errors.Join(err, lookupErr)
+	}
+	for _, person := range room.Chunk {
+		if person.StateKey == mxid && (person.Content.Membership == "join" || person.Content.Membership == "invite") {
+			return err
+		}
+	}
+	return nil
 }
 
 func (m *Matrix) RoomClosed(ctx context.Context, conversationID string) error {
