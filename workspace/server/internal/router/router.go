@@ -185,6 +185,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			{
 				leader.POST(common.PathEnd, c.Trip.EndTrip())
 				leader.POST(common.PathPlans+common.PathPlanID+common.PathFinalize, c.Plans.FinalizePlan())
+				leader.POST(common.PathAdjustments+common.PathAdjustmentID+common.PathApply, c.TripRun.ApplyAdjustment())
 				if c.Group != nil {
 					leader.POST(common.PathArchive, c.Group.ArchiveTrip())
 					leader.POST(common.PathMembers+common.PathUserID+common.PathRole, c.Group.ChangeRole())
@@ -209,6 +210,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
 			memberTrips.GET(common.PathLive, c.TripRun.Live())
 			memberTrips.GET(common.PathItineraryICS, c.TripRun.ExportItinerary())
+			memberTrips.Handle(common.MethodQuery, common.PathAdjustments+common.PathAlternatives, c.TripRun.Alternatives())
+			memberTrips.POST(common.PathAdjustments, c.TripRun.Propose())
+			memberTrips.POST(common.PathAdjustments+common.PathAdjustmentID+common.PathPost, c.TripRun.PostAdjustment())
 		}
 
 		if c.Invites != nil {

@@ -119,6 +119,10 @@ requests:
 
 trips:
   start_interval: 1m          # a trip becomes đang diễn ra at most this long after its first day begins, Vietnam time
+  adjustments:                # what a member may choose from when the day goes differently (UC-08-0003)
+    later_by: 30m             # "later" moves stops by this, or its first multiple that is still ahead
+    replace_radius_m: 1000    # a replacement is at most this far from the stop, in a straight line
+    max_alternatives: 5       # moving later and dropping come first, then the nearest places
 
 # Phương án lịch trình: the instance builder, the solve queue and the collection loop
 # (UC-07-0001/0002). Every limit and weight lives here, not in code.

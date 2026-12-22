@@ -315,6 +315,7 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 	})
 }
 
+// insertAlternative writes a solved plan nobody kept: another answer of a solve, or the copy behind a đề xuất.
 func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 	var refID string
 	if err := tx.Raw(`INSERT INTO reference_objects DEFAULT VALUES RETURNING ref_id`).Scan(&refID).Error; err != nil {
@@ -329,7 +330,7 @@ func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 	plan := itineraryPlanRow{
 		ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID, RequestID: nullable(p.RequestID),
 		Status: model.PlanSuggested, Feasibility: "feasible", InputSnapshot: p.Instance,
-		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished,
+		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished, Title: nullable(p.Title),
 	}
 	if err := tx.Create(&plan).Error; err != nil {
 		return fmt.Errorf("insert alternative plan: %w", err)
@@ -382,7 +383,14 @@ func (r *planRepository) FailExpired(ctx context.Context, now time.Time) (int64,
 
 // visiblePlan is the rule every read of a phương án shares: a plan the solver has not
 // finished is not a plan yet, so it is never offered to a member.
-const visiblePlan = "itinerary_plans.solve_status = 'solved' AND itinerary_plans.deleted_at IS NULL"
+const visiblePlan = "itinerary_plans.solve_status = 'solved' AND itinerary_plans.deleted_at IS NULL AND " + notAProposal
+
+// notAProposal hides the copy behind a đề xuất điều chỉnh until it has been a lịch trình in force.
+const notAProposal = `NOT EXISTS (SELECT 1 FROM adjustments
+	WHERE adjustments.plan_id = itinerary_plans.itinerary_id AND adjustments.status <> 'applied')`
+
+// notFromProposal is stricter: such a copy, applied or not, never joins the kept list.
+const notFromProposal = "NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments.plan_id = itinerary_plans.itinerary_id)"
 
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
@@ -550,7 +558,7 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 			title = model.DefaultPlanName(number)
 		}
 		result := tx.Table("itinerary_plans").
-			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL",
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL AND "+notFromProposal,
 				p.PlanID, p.TripID, SolveSolved).
 			Updates(map[string]any{
 				"kept_by": p.KeptBy, "kept_at": time.Now(), "status": model.PlanKept,
@@ -568,7 +576,7 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 			KeptBy *string `gorm:"column:kept_by"`
 		}
 		if err := tx.Table("itinerary_plans").Select("trip_id, kept_by").
-			Where("itinerary_id = ? AND deleted_at IS NULL", p.PlanID).Take(&existing).Error; err != nil {
+			Where("itinerary_id = ? AND deleted_at IS NULL AND "+notFromProposal, p.PlanID).Take(&existing).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return model.ErrPlanNotFound
 			}
@@ -602,6 +610,15 @@ func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (Delete
 			return fmt.Errorf("read plan to delete: %w", err)
 		}
 		if row.ScheduleID != nil && *row.ScheduleID == p.PlanID {
+			return model.ErrPlanScheduled
+		}
+		// After an adjustment the lịch trình in force is a copy, but the plan it was chốt from stays protected.
+		var followed int64
+		err = tx.Table("adjustments").Where("base_plan_id = ? AND status = ?", p.PlanID, model.AdjustmentApplied).Count(&followed).Error
+		if err != nil {
+			return fmt.Errorf("read adjustments of plan to delete: %w", err)
+		}
+		if followed > 0 {
 			return model.ErrPlanScheduled
 		}
 		if !p.CanModerate && row.KeptBy != p.UserID {

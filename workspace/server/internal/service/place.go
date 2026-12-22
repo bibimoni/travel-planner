@@ -16,6 +16,8 @@ type PlaceChoice struct {
 // PlaceService is the read-only place catalog.
 type PlaceService interface {
 	Choices(ctx context.Context) ([]PlaceChoice, error)
+	// Operating lists the places a lịch trình may use, with their opening hours and position.
+	Operating(ctx context.Context) ([]Place, error)
 	// ClosedIn lists the places a phương án visits that have stopped operating.
 	ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error)
 }
@@ -40,6 +42,11 @@ func (s *placeService) Choices(ctx context.Context) ([]PlaceChoice, error) {
 		}
 	}
 	return choices, nil
+}
+
+func (s *placeService) Operating(ctx context.Context) ([]Place, error) {
+	rows, err := s.places.List(ctx)
+	return placesFromRows(rows), err
 }
 
 func (s *placeService) ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error) {

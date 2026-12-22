@@ -47,7 +47,7 @@ type TripRepository interface {
 	SetSchedule(ctx context.Context, tripID, planID, today string) (model.Trip, error)
 	// StartDue starts every trip whose first day has come and returns how many it started.
 	StartDue(ctx context.Context, today string) (int64, error)
-	// End moves a non-ended trip to ended.
+	// End moves a non-ended trip to ended and expires its pending đề xuất điều chỉnh.
 	End(ctx context.Context, tripID string) error
 	// Archive freezes an ended trip whose sổ chi tiêu, if any, is settled.
 	Archive(ctx context.Context, tripID string) error
@@ -259,6 +259,9 @@ func (r *tripRepository) End(ctx context.Context, tripID string) error {
 			Updates(map[string]any{"status": model.TripEnded, "ended_at": time.Now()}).Error
 		if err != nil {
 			return fmt.Errorf("end trip: %w", err)
+		}
+		if err := expirePending(tx, tripID); err != nil {
+			return err
 		}
 		return nil
 	})

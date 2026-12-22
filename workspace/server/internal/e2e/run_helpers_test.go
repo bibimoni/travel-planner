@@ -20,7 +20,8 @@ type liveTrip struct {
 		Date  string     `json:"date"`
 		Items []liveStop `json:"items"`
 	} `json:"days"`
-	Settings trackingSettings `json:"settings"`
+	Settings    trackingSettings `json:"settings"`
+	Adjustments []adjustment     `json:"adjustments"`
 }
 
 type liveStop struct {

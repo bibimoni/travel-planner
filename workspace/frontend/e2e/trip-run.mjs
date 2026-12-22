@@ -437,6 +437,130 @@ async function journey(an, binh, chi) {
   });
 }
 
+/** The chuyến đi is under way, and the day turns out differently: UC-08-0003, 0004 and 0006. */
+async function adjust(an, binh, chi) {
+  const tripName = `Hôm nay ${run}`;
+  const tripId = await screen('An creates a chuyến đi for today', () =>
+    createTrip(an, tripName)
+  );
+  const trip = `/trips/${tripId}`;
+  const live = person => person.call('GET', `${trip}/live`);
+  const room = await http('Bình and Chi join it and its room', async () => {
+    const { room_id } = await an.call('POST', `${trip}/matrix/join`);
+    await chi.openChat();
+    for (const guest of [binh, chi]) {
+      await invite(an, guest, tripId);
+      await accept(guest, tripId);
+      await guest.call('POST', `${trip}/matrix/join`);
+    }
+    return room_id;
+  });
+  const first = await http('a plan from today starts it at once', async () => {
+    const today = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+    });
+    const plan = await an.call('POST', `${trip}/plans/suggest`, {
+      days: 2,
+      start_date: today,
+      budget_vnd: 2_000_000,
+    });
+    await an.call('POST', `${trip}/plans/${plan.id}/keep`, { name: 'Hôm nay' });
+    await an.call('POST', `${trip}/plans/${plan.id}/finalize`);
+    const shown = await live(binh);
+    assert.deepEqual(
+      [shown.status, shown.today, shown.adjustments],
+      ['in_progress', 1, []]
+    );
+    // Tomorrow's stops are ahead at whatever hour this runs.
+    assert.ok(shown.days[1].items.length >= 3, 'tomorrow has three stops');
+    return shown;
+  });
+
+  const preview = (person, body) =>
+    person.call('QUERY', `${trip}/adjustments/alternatives`, body);
+  const propose = async (person, planId, seq, note, wanted) => {
+    const { conflicts, alternatives } = await preview(person, {
+      seq,
+      day: 2,
+      plan_id: planId,
+    });
+    assert.ok(alternatives.length, `something fits: ${conflicts}`);
+    const chosen =
+      alternatives.find(({ kind }) => kind === wanted) ?? alternatives[0];
+    const sent = await person.call(
+      'POST',
+      `${trip}/adjustments`,
+      { ...chosen, note, plan_id: planId, reason: 'weather' },
+      201
+    );
+    assert.deepEqual([sent.status, sent.posted], ['pending', true]);
+    assert.deepEqual(sent.stops, chosen.stops, 'what was previewed is sent');
+    return sent;
+  };
+  const note = `Riêng tư ${run}`;
+  const proposed = await http(
+    'Bình, unsure, is asked and proposes',
+    async () => {
+      const asked = await preview(binh, {});
+      assert.ok(asked.question && asked.stops.length, 'asks which stop');
+      const sent = await propose(binh, first.plan_id, 2, note, 'replace');
+      assert.equal(sent.changes[0].kind, 'replace', sent.summary);
+      assert.ok(
+        await chi.hears(room, sent.summary),
+        'the room gets the summary'
+      );
+      assert.ok(!(await chi.hears(room, note)), 'but never the private note');
+      assert.equal((await live(an)).plan_id, first.plan_id, 'nothing changed');
+      return sent;
+    }
+  );
+  await http('only An, who decides, reads the private note', async () => {
+    assert.equal((await live(an)).adjustments[0].note, note);
+    assert.equal((await live(chi)).adjustments[0].note, undefined);
+  });
+  const second = await http('Chi proposes too but cannot apply', async () => {
+    const sent = await propose(chi, first.plan_id, 3, '', 'drop');
+    for (const { id } of [proposed, sent])
+      await chi.call('POST', `${trip}/adjustments/${id}/apply`, undefined, 403);
+    return sent;
+  });
+  const status = async (person, id) =>
+    (await live(person)).adjustments.find(sent => sent.id === id).status;
+  await http('An applies one and the other expires', async () => {
+    const calendar = await binh.fetch('GET', `${trip}/itinerary.ics`);
+    await an.call('POST', `${trip}/adjustments/${proposed.id}/apply`);
+    const now = await live(chi);
+    assert.notEqual(now.plan_id, first.plan_id);
+    assert.deepEqual(now.days[0], first.days[0], 'today stays as it was');
+    assert.deepEqual(
+      now.days[1].items.map(stop => [stop.place_id, stop.arrive_at]),
+      proposed.stops.map(stop => [stop.place_id, stop.arrive_at])
+    );
+    assert.equal(await status(binh, proposed.id), 'applied');
+    assert.equal(await status(chi, second.id), 'expired');
+    await an.call(
+      'POST',
+      `${trip}/adjustments/${second.id}/apply`,
+      undefined,
+      409
+    );
+    const events = file => file.replace(/^DTSTAMP:.*\r\n/gm, '');
+    const changed = await binh.fetch('GET', `${trip}/itinerary.ics`);
+    assert.notEqual(events(changed), events(calendar), 'the file changes');
+    assert.ok(await binh.hears(room, 'Lịch trình đã được điều chỉnh'));
+  });
+  await http('ending expires what is still pending', async () => {
+    const { plan_id } = await live(binh);
+    const last = await propose(binh, plan_id, 1, '', 'drop');
+    await an.call('POST', `${trip}/end`);
+    assert.equal(await status(binh, last.id), 'expired');
+    const shown = await live(binh);
+    assert.deepEqual([shown.status, shown.plan_id], ['ended', plan_id]);
+    assert.ok(await binh.hears(room, 'Chuyến đi đã kết thúc'), 'room is told');
+    await binh.say(room, 'Có ai không?', 403);
+  });
+}
+
 async function outage(an, binh) {
   const oldName = `Trước sự cố ${run}`;
   const newName = `Sau sự cố ${run}`;
@@ -499,6 +623,7 @@ try {
   for (const name of ['Nguyễn An', 'Trần Binh', 'Lê Chi'])
     people.push(await Person.arrive(browser, name));
   await journey(...people);
+  await adjust(...people);
   await outage(...people);
   console.log(`Passed. Screenshots: ${shots}`);
 } catch (error) {

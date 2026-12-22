@@ -1,5 +1,61 @@
 basePath: /
 definitions:
+  controller.adjustmentPersonResponse:
+    properties:
+      display_name:
+        type: string
+      user_id:
+        type: string
+    type: object
+  controller.adjustmentResponse:
+    properties:
+      applied_at:
+        type: string
+      applied_by:
+        $ref: '#/definitions/controller.adjustmentPersonResponse'
+      author:
+        $ref: '#/definitions/controller.adjustmentPersonResponse'
+      changes:
+        items:
+          $ref: '#/definitions/model.AdjustmentChange'
+        type: array
+      created_at:
+        type: string
+      date:
+        type: string
+      day:
+        description: Day is the one that changes, and Stops is that whole day after
+          the change.
+        type: integer
+      id:
+        type: string
+      note:
+        description: Note is there only for its author and the Trưởng nhóm.
+        type: string
+      posted:
+        description: Posted is false while the hội thoại has not got the message.
+        type: boolean
+      reason:
+        enum:
+        - late
+        - weather
+        - tired
+        - closed
+        - other
+        type: string
+      status:
+        enum:
+        - pending
+        - applied
+        - expired
+        type: string
+      stops:
+        items:
+          $ref: '#/definitions/controller.planItemResponse'
+        type: array
+      summary:
+        type: string
+    type: object
   controller.agentFieldErrorResponse:
     properties:
       field:
@@ -190,6 +246,65 @@ definitions:
       warnings:
         items:
           $ref: '#/definitions/controller.planParameterMessageResponse'
+        type: array
+    type: object
+  controller.alternativeResponse:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/model.AdjustmentChange'
+        type: array
+      cost_delta_vnd:
+        type: integer
+      day:
+        type: integer
+      kind:
+        enum:
+        - later
+        - drop
+        - replace
+        type: string
+      place_id:
+        type: string
+      revision:
+        type: string
+      seq:
+        type: integer
+      stops:
+        items:
+          $ref: '#/definitions/controller.planItemResponse'
+        type: array
+      summary:
+        type: string
+    type: object
+  controller.alternativesRequest:
+    properties:
+      day:
+        type: integer
+      plan_id:
+        type: string
+      seq:
+        type: integer
+    type: object
+  controller.alternativesResponse:
+    properties:
+      alternatives:
+        items:
+          $ref: '#/definitions/controller.alternativeResponse'
+        type: array
+      conflicts:
+        description: Conflicts say why nothing fits; only when Alternatives is empty.
+        items:
+          type: string
+        type: array
+      plan_id:
+        type: string
+      question:
+        description: Question and Stops answer a member who named no stop.
+        type: string
+      stops:
+        items:
+          $ref: '#/definitions/controller.planItemResponse'
         type: array
     type: object
   controller.authResponse:
@@ -566,6 +681,11 @@ definitions:
     type: object
   controller.liveResponse:
     properties:
+      adjustments:
+        description: Adjustments are all đề xuất điều chỉnh, newest first.
+        items:
+          $ref: '#/definitions/controller.adjustmentResponse'
+        type: array
       days:
         items:
           $ref: '#/definitions/controller.liveDayResponse'
@@ -1031,6 +1151,43 @@ definitions:
       phone:
         type: string
     type: object
+  controller.proposeRequest:
+    properties:
+      day:
+        type: integer
+      kind:
+        enum:
+        - later
+        - drop
+        - replace
+        type: string
+      note:
+        type: string
+      place_id:
+        description: PlaceID is the replacement, for kind replace only.
+        type: string
+      plan_id:
+        type: string
+      reason:
+        enum:
+        - late
+        - weather
+        - tired
+        - closed
+        - other
+        type: string
+      revision:
+        type: string
+      seq:
+        type: integer
+    required:
+    - day
+    - kind
+    - plan_id
+    - reason
+    - revision
+    - seq
+    type: object
   controller.quickCreateRequest:
     properties:
       create_anyway:
@@ -1404,6 +1561,23 @@ definitions:
       id:
         type: string
     type: object
+  model.AdjustmentChange:
+    properties:
+      kind:
+        $ref: '#/definitions/model.AdjustmentKind'
+      text:
+        type: string
+    type: object
+  model.AdjustmentKind:
+    enum:
+    - later
+    - drop
+    - replace
+    type: string
+    x-enum-varnames:
+    - AdjustLater
+    - AdjustDrop
+    - AdjustReplace
   model.AskUserCall:
     properties:
       conflicts:
@@ -3562,6 +3736,257 @@ paths:
       summary: Edit name and description (Phó nhóm and up)
       tags:
       - trips
+  /api/v1/trips/{trip_id}/adjustments:
+    post:
+      consumes:
+      - application/json
+      description: 'Repeat what the preview gave: plan_id, kind, day, seq, place_id
+        and revision. posted is false when the chat did not get the message: post
+        it again with /post. Only the author and the Trưởng nhóm read the note.'
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: The chosen alternative, the reason and a private note
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.proposeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.adjustmentResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED;
+            ADJUSTMENT_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.plan_id,
+            errors.kind, errors.day, errors.seq, errors.revision, errors.reason: REQUIRED,
+            INVALID_TYPE; errors.kind, errors.reason: NOT_ALLOWED; errors.seq: INVALID;
+            errors.note: TOO_LONG'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Send one alternative to the group as an adjustment proposal
+      tags:
+      - adjustments
+  /api/v1/trips/{trip_id}/adjustments/{adjustment_id}/apply:
+    post:
+      description: The proposal is checked again at this moment. The other pending
+        ones expire, and the trip's schedule_id changes.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Adjustment id (UUID)
+        in: path
+        name: adjustment_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.adjustmentResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN; ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; ADJUSTMENT_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ADJUSTMENT_EXPIRED; ADJUSTMENT_APPLIED; ADJUSTMENT_INVALID,
+            whose message names the conflict
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id, errors.adjustment_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Apply a proposal, so that it becomes the itinerary the trip follows
+      tags:
+      - adjustments
+  /api/v1/trips/{trip_id}/adjustments/{adjustment_id}/post:
+    post:
+      description: For its author, while it is pending. A proposal already posted
+        is answered as it is.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Adjustment id (UUID)
+        in: path
+        name: adjustment_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.adjustmentResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN; ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; ADJUSTMENT_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ADJUSTMENT_EXPIRED; ADJUSTMENT_APPLIED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id, errors.adjustment_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Post a proposal to the chat again
+      tags:
+      - adjustments
+  /api/v1/trips/{trip_id}/adjustments/alternatives:
+    get:
+      consumes:
+      - application/json
+      description: 'The wire method is QUERY (RFC 10008); GET is only a documentation
+        stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells
+        nobody. With a stop: the alternatives, or conflicts saying why none fits.
+        Without one, for a member who is unsure: a question and the stops that can
+        still change.'
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: The stop, by the plan_id, day and seq that /live gave
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/controller.alternativesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.alternativesResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.plan_id,
+            errors.day, errors.seq: REQUIRED, INVALID_TYPE; errors.seq: INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Preview what can be done with one stop
+      tags:
+      - adjustments
   /api/v1/trips/{trip_id}/archive:
     post:
       parameters:
@@ -3657,7 +4082,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: End a trip in any state
+      summary: End a trip in any state; its pending adjustment proposals expire
       tags:
       - trips
   /api/v1/trips/{trip_id}/invitations:

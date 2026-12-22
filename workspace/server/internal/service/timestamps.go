@@ -13,6 +13,15 @@ import (
 // TripTimeZone is the timezone a chuyến đi's days live in (see common.TripTimeZone).
 const TripTimeZone = common.TripTimeZone
 
+// tripLocation is that timezone; the server cannot run without it.
+var tripLocation = func() *time.Location {
+	location, err := time.LoadLocation(TripTimeZone)
+	if err != nil {
+		panic(err)
+	}
+	return location
+}()
+
 // tripDay is the date on the trip's clock at one instant, as YYYY-MM-DD.
 func tripDay(now time.Time) (string, error) {
 	location, err := time.LoadLocation(TripTimeZone)

@@ -131,12 +131,18 @@ type liveResponse struct {
 	Today      *int                     `json:"today" extensions:"x-nullable"`
 	Days       []liveDayResponse        `json:"days"`
 	Settings   trackingSettingsResponse `json:"settings"`
+	// Adjustments are all đề xuất điều chỉnh, newest first.
+	Adjustments []adjustmentResponse `json:"adjustments"`
 }
 
 func writeLive(c *gin.Context, out *usecase.LiveOutput) {
 	live := liveResponse{
 		PlanID: out.Plan.ID, Title: out.Plan.Title, Status: string(out.Trip.Status), ServerTime: out.Now.In(tripClock),
 		Days: make([]liveDayResponse, 0, len(out.Plan.Days)), Settings: trackingSettingsResponse(out.Settings),
+		Adjustments: make([]adjustmentResponse, 0, len(out.Adjustments)),
+	}
+	for _, proposal := range out.Adjustments {
+		live.Adjustments = append(live.Adjustments, presentAdjustment(proposal))
 	}
 	if out.Today > 0 {
 		live.Today = &out.Today

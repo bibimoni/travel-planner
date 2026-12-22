@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
@@ -34,6 +35,8 @@ type Options struct {
 	// Lifetime bounds work that outlives one request (run deadlines); nil means the
 	// background steps live as long as the process.
 	Lifetime context.Context
+	// Clock tells the adjustment rules what time it is; nil means the real time.
+	Clock func() time.Time
 }
 
 // Application exposes only the composed handler and handles needed by its caller.
@@ -201,7 +204,15 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
-	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc)
+	clock := options.Clock
+	if clock == nil {
+		clock = time.Now
+	}
+	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), service.AdjustmentConfig{
+		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
+		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
+	})
+	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{

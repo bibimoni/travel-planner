@@ -157,7 +157,6 @@ graph LR
   PlaceService --> TripRunUC
   UserService --> TripRunUC
   ChatService --> TripRunUC
-  NotificationService --> TripRunUC
 
   TripService --> TripStarter
 

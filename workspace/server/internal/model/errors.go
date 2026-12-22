@@ -54,6 +54,7 @@ var (
 	ErrTripFinalized      = &Error{KindConflict, "TRIP_ALREADY_FINALIZED", "Chuyến đi đã chốt phương án. Hãy xem lịch trình đang có hiệu lực."}
 	ErrNoItinerary        = &Error{KindConflict, "NO_ITINERARY", "Chuyến đi chưa có lịch trình đang có hiệu lực."}
 	ErrTripDatesLocked    = &Error{KindConflict, "TRIP_DATES_LOCKED", "Ngày của chuyến đi theo lịch trình đã chốt nên không sửa được."}
+	ErrTripNotRunning     = &Error{KindConflict, "TRIP_NOT_RUNNING", "Chỉ gửi đề xuất điều chỉnh khi chuyến đi đang diễn ra."}
 	ErrTripNotEnded       = &Error{KindConflict, "TRIP_NOT_ENDED", "Chuyến đi chưa kết thúc."}
 	ErrTripArchived       = &Error{KindConflict, "TRIP_ARCHIVED", "Chuyến đi đã được lưu trữ, chỉ có thể xem."}
 	ErrTripEditConflict   = &Error{KindConflict, "TRIP_EDIT_CONFLICT", "Thông tin vừa được người khác sửa. Hãy xem bản mới nhất."}
@@ -70,6 +71,12 @@ var (
 	ErrInviteAnswered     = &Error{KindConflict, "INVITE_ANSWERED", "Bạn đã trả lời lời mời này."}
 	ErrNoPendingRecipient = &Error{KindConflict, "NO_PENDING_RECIPIENT", "Không còn ai đang chờ trả lời lời mời này."}
 	ErrGroupFull          = &Error{KindConflict, "GROUP_FULL", "Nhóm đã đủ số thành viên tối đa."}
+
+	ErrAdjustmentNotFound = &Error{KindNotFound, "ADJUSTMENT_NOT_FOUND", "Không tìm thấy đề xuất điều chỉnh."}
+	ErrAdjustmentExpired  = &Error{KindConflict, "ADJUSTMENT_EXPIRED", "Đề xuất đã hết hiệu lực."}
+	ErrAdjustmentApplied  = &Error{KindConflict, "ADJUSTMENT_APPLIED", "Đề xuất này đã được áp dụng."}
+	ErrAdjustmentInvalid  = &Error{KindConflict, "ADJUSTMENT_INVALID", "Phương án điều chỉnh không còn hợp lệ."}
+	ErrItineraryChanged   = &Error{KindConflict, "ITINERARY_CHANGED", "Lịch trình vừa thay đổi. Hãy xem lại các phương án điều chỉnh."}
 
 	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
 
@@ -173,6 +180,11 @@ func PlanInvalid(places []string) *Error {
 		" đã ngừng hoạt động. Hãy yêu cầu phương án mới."}
 }
 
+// AdjustmentInvalid is ADJUSTMENT_INVALID naming the conflict.
+func AdjustmentInvalid(conflict string) *Error {
+	return &Error{KindConflict, ErrAdjustmentInvalid.Code, "Phương án điều chỉnh không còn hợp lệ: " + conflict + "."}
+}
+
 // PlanRelaxation is one solver-computed change that may make a plan feasible.
 type PlanRelaxation struct {
 	Field string `json:"field"`
@@ -205,6 +217,7 @@ func Errors() []*Error {
 		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
 		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
 		ErrPlanInvalid, ErrPlanPast, ErrNoItinerary, ErrTripFinalized, ErrTripDatesLocked,
+		ErrTripNotRunning, ErrAdjustmentNotFound, ErrAdjustmentExpired, ErrAdjustmentApplied, ErrAdjustmentInvalid, ErrItineraryChanged,
 		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
 		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
 		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,

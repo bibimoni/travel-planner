@@ -203,6 +203,14 @@ type Requests struct {
 type Trips struct {
 	// StartInterval is how often each replica starts the trips whose first day has come.
 	StartInterval time.Duration `koanf:"start_interval"`
+	Adjustments   Adjustments   `koanf:"adjustments"`
+}
+
+// Adjustments bounds the alternatives a member may choose from (UC-08-0003).
+type Adjustments struct {
+	LaterBy         time.Duration `koanf:"later_by"`
+	ReplaceRadiusM  int           `koanf:"replace_radius_m"`
+	MaxAlternatives int           `koanf:"max_alternatives"`
 }
 
 // Plans holds the phương án settings: the solve queue, the collection loop and the
@@ -477,6 +485,8 @@ func (c Config) validate() error {
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 		"plans.max_days":                         c.Plans.MaxDays,
 		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
+		"trips.adjustments.replace_radius_m":     c.Trips.Adjustments.ReplaceRadiusM,
+		"trips.adjustments.max_alternatives":     c.Trips.Adjustments.MaxAlternatives,
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.candidate_size":          c.Plans.Defaults.CandidateSize,
@@ -537,6 +547,7 @@ func (c Config) validate() error {
 		"harness.poll_interval":                        c.Harness.PollInterval,
 		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
 		"trips.start_interval":                         c.Trips.StartInterval,
+		"trips.adjustments.later_by":                   c.Trips.Adjustments.LaterBy,
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,

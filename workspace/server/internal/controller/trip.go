@@ -101,9 +101,9 @@ func (tc *TripController) ListTrips() gin.HandlerFunc {
 	return Invoke(toListTripsInput, tc.uc.ListTrips, writeTripList)
 }
 
-// EndTrip implements the end of a chuyến đi (before UC-03-0006).
+// EndTrip implements UC-08-0006.
 //
-//	@Summary	End a trip in any state
+//	@Summary	End a trip in any state; its pending adjustment proposals expire
 //	@Tags		trips
 //	@Produce	json
 //	@Param		trip_id	path		string	true	"Trip id (UUID)"

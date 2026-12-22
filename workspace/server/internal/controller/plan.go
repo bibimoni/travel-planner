@@ -447,16 +447,21 @@ func presentPlan(plan model.Plan) planResponse {
 		presented.EndDate = plan.EndDate.Format(time.DateOnly)
 	}
 	for _, day := range plan.Days {
-		presentedDay := planDayResponse{Day: day.Day, StartBase: day.StartBase, EndBase: day.EndBase,
-			Items: make([]planItemResponse, 0, len(day.Items))}
-		for _, item := range day.Items {
-			presentedDay.Items = append(presentedDay.Items, planItemResponse{
-				Day: day.Day, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-				Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
-				EstCostVND: item.EstCostVND,
-			})
-		}
-		presented.Days = append(presented.Days, presentedDay)
+		presented.Days = append(presented.Days, planDayResponse{
+			Day: day.Day, StartBase: day.StartBase, EndBase: day.EndBase, Items: presentStops(day.Items),
+		})
+	}
+	return presented
+}
+
+func presentStops(stops []model.ItineraryItem) []planItemResponse {
+	presented := make([]planItemResponse, 0, len(stops))
+	for _, item := range stops {
+		presented = append(presented, planItemResponse{
+			Day: item.DayNo, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
+			Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
+			EstCostVND: item.EstCostVND,
+		})
 	}
 	return presented
 }

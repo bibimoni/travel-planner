@@ -8,6 +8,7 @@ const (
 	ParamSessionID      = "session_id"
 	ParamUserID         = "user_id"
 	ParamPlanID         = "plan_id"
+	ParamAdjustmentID   = "adjustment_id"
 	ParamInviteID       = "invite_id"
 	ParamToken          = "token"
 )
@@ -98,6 +99,11 @@ const (
 	PathPlanID         = "/:" + ParamPlanID
 	PathLive           = "/live"
 	PathItineraryICS   = "/itinerary.ics"
+	PathAdjustments    = "/adjustments"
+	PathAlternatives   = "/alternatives"
+	PathAdjustmentID   = "/:" + ParamAdjustmentID
+	PathPost           = "/post"
+	PathApply          = "/apply"
 
 	// QueryKept narrows the plan list to the kept options.
 	QueryKept = "kept"
