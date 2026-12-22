@@ -117,3 +117,13 @@ func TestReconcileRoomsKeepsChangesMadeDuringTheRun(t *testing.T) {
 
 	assert.Equal(t, service.StubRoom{Name: "Sa Pa", ReadOnly: true, Members: map[string]string{an.id: "An"}}, chatRoom(t, app, second.ID))
 }
+
+func TestReconcileRoomsKeepsOutSomeoneRemovedDuringTheRepair(t *testing.T) {
+	app := newGroupApp(t)
+	leader, deputy, member, trip := trio(t, app)
+	duringMatrixCall(app, "ReconcileRoom", func() error { return endStint(app, member.id) })
+
+	require.NoError(t, reconcileRooms(t, app))
+
+	assert.Equal(t, map[string]string{leader.id: "An", deputy.id: "Bình"}, chatRoom(t, app, trip.ID).Members)
+}

@@ -3,15 +3,18 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 type MatrixUsecase struct {
-	matrix service.MatrixService
-	trips  service.TripService
-	users  service.UserService
+	matrix        service.MatrixService
+	trips         service.TripService
+	users         service.UserService
+	members       service.MemberService
+	settleTimeout time.Duration
 }
 
 type MatrixRoom struct {
@@ -19,8 +22,9 @@ type MatrixRoom struct {
 	ReadOnly bool
 }
 
-func NewMatrixUsecase(matrix service.MatrixService, trips service.TripService, users service.UserService) *MatrixUsecase {
-	return &MatrixUsecase{matrix: matrix, trips: trips, users: users}
+func NewMatrixUsecase(matrix service.MatrixService, trips service.TripService, users service.UserService,
+	members service.MemberService, settleTimeout time.Duration) *MatrixUsecase {
+	return &MatrixUsecase{matrix: matrix, trips: trips, users: users, members: members, settleTimeout: settleTimeout}
 }
 
 func (u *MatrixUsecase) LoginToken(ctx context.Context, userID *string) (*string, error) {
@@ -51,6 +55,14 @@ func (u *MatrixUsecase) JoinRoom(ctx context.Context, in *GetTripInput) (*Matrix
 	}
 	room := chatRoom(trip)
 	roomID, err := u.matrix.JoinRoom(ctx, room, in.UserID)
+	// Checked after a failure too: a join whose reply was lost still happened.
+	check, cancel := settling(ctx, u.settleTimeout)
+	defer cancel()
+	removed, checkErr := leaveIfRemoved(check, u.members, u.matrix, trip, in.UserID)
+	logSideEffect(ctx, checkErr, checkAgain)
+	if removed {
+		return nil, model.ErrTripNotFound
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: join Matrix room: %w", model.ErrUnavailable, err)
 	}

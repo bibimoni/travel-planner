@@ -86,7 +86,10 @@ type (
 	}
 )
 
-type InviteUsecaseConfig struct{ SearchQueryMaxLength int }
+type InviteUsecaseConfig struct {
+	SearchQueryMaxLength int
+	SettleTimeout        time.Duration
+}
 
 type inviteUsecase struct {
 	trips         service.TripService
@@ -353,6 +356,10 @@ func (u *inviteUsecase) accept(ctx context.Context, invitation model.Invitation,
 	}
 	members, err := u.members.List(ctx, trip.GroupID)
 	joinChat(ctx, u.chat, trip, members, userID)
+	check, cancel := settling(ctx, u.config.SettleTimeout)
+	defer cancel()
+	_, checkErr := leaveIfRemoved(check, u.members, u.chat, trip, userID)
+	logSideEffect(ctx, checkErr, checkAgain)
 	if err != nil {
 		return nil, err
 	}

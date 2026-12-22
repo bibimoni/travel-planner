@@ -130,7 +130,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	tripSvc := service.NewTripService(tripRepo)
 	memberRepo := repository.NewMemberRepository(db)
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
-	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc, userSvc)
+	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc, userSvc, memberSvc, cfg.Matrix.RequestTimeout)
 	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
 		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxMembers: cfg.Groups.MaxMembers,
 	})
@@ -211,10 +211,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
 	})
 
-	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, cfg.Matrix.RequestTimeout)
 	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
-		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength})
+		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
 
 	handler := router.New(
 		router.Middlewares{

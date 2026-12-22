@@ -35,8 +35,8 @@ func (r *RoomReconciler) ReconcileAll(ctx context.Context) (int, error) {
 	return len(ids), errors.Join(failures...)
 }
 
-// shortcut: a change made while this one room is being repaired can be undone, rerun the command; lock the
-// nhóm if it ever runs on a schedule.
+// shortcut: a change made while this one room is being repaired can be undone, except a removal; rerun the
+// command, or lock the nhóm if it ever runs on a schedule.
 func (r *RoomReconciler) reconcile(ctx context.Context, tripID string) error {
 	trip, err := r.trips.Get(ctx, tripID)
 	if err != nil {
@@ -54,5 +54,10 @@ func (r *RoomReconciler) reconcile(ctx context.Context, tripID string) error {
 	for _, member := range members {
 		people = append(people, service.ChatMember{UserID: member.UserID, DisplayName: member.DisplayName})
 	}
-	return r.chat.ReconcileRoom(ctx, chatRoom(trip), people)
+	errs := []error{r.chat.ReconcileRoom(ctx, chatRoom(trip), people)}
+	for _, member := range members {
+		_, err := leaveIfRemoved(ctx, r.members, r.chat, trip, member.UserID)
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
 }

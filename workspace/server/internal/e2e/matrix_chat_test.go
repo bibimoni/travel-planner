@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -77,6 +78,36 @@ func TestUC_05_0006_Exception_MatrixDown(t *testing.T) {
 	trip := createGroupTrip(t, app, me, "Huế")
 	matrixDown(app)
 
-	expect(t, call(t, app, me, http.MethodPost, "/matrix/login-token", nil), http.StatusServiceUnavailable, "UNAVAILABLE")
-	expect(t, openChat(t, app, me, trip.ID), http.StatusServiceUnavailable, "UNAVAILABLE")
+	for _, path := range []string{"/matrix/login-token", "/trips/" + trip.ID + "/matrix/join"} {
+		reply, logs := callLogged(t, app, me, http.MethodPost, path, nil)
+		expect(t, reply, http.StatusServiceUnavailable, "UNAVAILABLE")
+		assertMatrixFailureLogged(t, logs)
+	}
+}
+
+// The removal finds nobody to take out while the join is still being retried.
+func TestUC_05_0006_Exception_RemovedWhileOpeningTheChat(t *testing.T) {
+	app := newGroupApp(t)
+	leader, _, member, trip := trio(t, app)
+	require.NoError(t, app.Matrix.MemberRemoved(t.Context(), conversationOf(t, app, trip.ID), member.id))
+	ctx, leave := context.WithCancel(t.Context())
+	duringMatrixCall(app, "JoinRoom", func() error { leave(); return endStint(app, member.id) })
+
+	reply, _ := callLoggedWith(ctx, t, app, member, http.MethodPost, "/trips/"+trip.ID+"/matrix/join", nil)
+
+	expect(t, reply, http.StatusNotFound, "TRIP_NOT_FOUND")
+	assert.NotContains(t, chatRoom(t, app, trip.ID).Members, member.id)
+	assert.Contains(t, chatRoom(t, app, trip.ID).Members, leader.id)
+}
+
+func TestUC_05_0006_Extra_ChatOpensEvenIfMembershipCannotBeCheckedAgain(t *testing.T) {
+	app := newGroupApp(t)
+	me := seedFriendUser(t, app, "older", "Lan")
+	trip := createGroupTrip(t, app, me, "Huế")
+	duringMatrixCall(app, "JoinRoom", func() error { return breakMembership(app) })
+
+	reply, logs := callLogged(t, app, me, http.MethodPost, "/trips/"+trip.ID+"/matrix/join", nil)
+
+	expect(t, reply, http.StatusOK, "")
+	assertLogged(t, logs, "take out of chat room if no longer a member")
 }

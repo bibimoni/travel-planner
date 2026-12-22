@@ -91,6 +91,7 @@ graph LR
   ChatService --> MatrixUC
   TripService --> MatrixUC
   UserService --> MatrixUC
+  MemberService --> MatrixUC
 
   ChatService --> RoomReconciler
   TripService --> RoomReconciler

@@ -19,6 +19,8 @@ type TripService interface {
 	// Create stores a validated draft as a trip whose group owns the given Matrix room and
 	// whose creator is its Trưởng nhóm.
 	Create(ctx context.Context, draft model.TripDraft, creatorID, conversationID string) (model.Trip, error)
+	// HasConversation tells whether a stored trip's group owns this Matrix room.
+	HasConversation(ctx context.Context, conversationID string) (bool, error)
 	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
 	Get(ctx context.Context, id string) (model.Trip, error)
 	// SetDates stores the days the trip was planned for.
@@ -57,6 +59,10 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 		StartDate:      draft.StartDate,
 		EndDate:        draft.EndDate,
 	})
+}
+
+func (s *tripService) HasConversation(ctx context.Context, conversationID string) (bool, error) {
+	return s.trips.HasConversation(ctx, conversationID)
 }
 
 func (s *tripService) SetDates(ctx context.Context, tripID string, start, end time.Time) error {

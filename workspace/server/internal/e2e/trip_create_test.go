@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
@@ -109,8 +110,10 @@ func TestUC_05_0002_Extra_NoConversationNoTrip(t *testing.T) {
 	me := seedFriendUser(t, app, "form", "An")
 	matrixDown(app)
 
-	expect(t, create(t, app, me, map[string]any{"name": "Huế"}), http.StatusServiceUnavailable, "UNAVAILABLE")
+	reply, logs := callLogged(t, app, me, http.MethodPost, "/trips", map[string]any{"name": "Huế"})
 
+	expect(t, reply, http.StatusServiceUnavailable, "UNAVAILABLE")
+	assertMatrixFailureLogged(t, logs)
 	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM trips"))
 }
 
@@ -127,6 +130,32 @@ func TestUC_05_0002_Extra_SaveFailsDeletesTheConversation(t *testing.T) {
 	expect(t, reply, http.StatusInternalServerError, "INTERNAL_ERROR")
 	assert.Contains(t, logs, "forced write failure", "the storage error is the one reported")
 	assertMatrixFailureLogged(t, logs)
+}
+
+// The trigger breaks reading a trip back from the moment its last row is written.
+func TestUC_05_0002_Extra_AStoredTripNeverLosesItsConversation(t *testing.T) {
+	app := newGroupApp(t)
+	me := seedFriendUser(t, app, "form", "An")
+	require.NoError(t, app.DB.Exec(`CREATE FUNCTION break_reads() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN ALTER TABLE conversations RENAME COLUMN group_id TO broken; RETURN NULL; END $$`).Error)
+	require.NoError(t, app.DB.Exec(`CREATE TRIGGER break_reads AFTER INSERT ON group_members
+		FOR EACH ROW EXECUTE FUNCTION break_reads()`).Error)
+
+	expect(t, create(t, app, me, map[string]any{"name": "Huế"}), http.StatusInternalServerError, "INTERNAL_ERROR")
+
+	assert.EqualValues(t, countRows(t, app, "SELECT count(*) FROM conversations"), app.Matrix.RoomCount())
+}
+
+func TestUC_05_0002_Extra_CallerLeavesOnceTheConversationExists(t *testing.T) {
+	app := newGroupApp(t)
+	me := seedFriendUser(t, app, "form", "An")
+	ctx, leave := context.WithCancel(t.Context())
+	duringMatrixCall(app, "CreateRoom", func() error { leave(); return nil })
+
+	reply, _ := callLoggedWith(ctx, t, app, me, http.MethodPost, "/trips", map[string]any{"name": "Huế"})
+
+	trip := read[groupTrip](t, expect(t, reply, http.StatusCreated, ""))
+	assert.Contains(t, chatRoom(t, app, trip.ID).Members, me.id)
 }
 
 func TestUC_05_0002_Extra_BadDaysCreateNothing(t *testing.T) {

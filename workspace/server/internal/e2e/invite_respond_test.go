@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"net/http"
 	"sync"
 	"testing"
@@ -117,6 +118,30 @@ func TestUC_04_0003_Extra_AcceptingWorksWithoutMatrix(t *testing.T) {
 	app.Matrix.FailWhen(nil)
 	expect(t, openChat(t, app, guest, trip.ID), http.StatusOK, "")
 	assert.Equal(t, "Bình", chatRoom(t, app, trip.ID).Members[guest.id], "opening the chat is the fallback")
+}
+
+// The removal finds nobody to take out while the join is still being retried.
+func TestUC_04_0003_Extra_RemovedWhileStillJoiningTheConversation(t *testing.T) {
+	app := newGroupApp(t)
+	leader, guest, trip, inviteID := pendingInvite(t, app)
+	ctx, leave := context.WithCancel(t.Context())
+	duringMatrixCall(app, "MemberJoined", func() error { leave(); return endStint(app, guest.id) })
+
+	callLoggedWith(ctx, t, app, guest, http.MethodPost, "/invitations/"+inviteID+"/accept", nil)
+
+	assert.Equal(t, map[string]string{leader.id: leader.displayName}, chatRoom(t, app, trip.ID).Members)
+}
+
+func TestUC_04_0003_Extra_AcceptingWorksEvenIfMembershipCannotBeCheckedAgain(t *testing.T) {
+	app := newGroupApp(t)
+	_, guest, trip, inviteID := pendingInvite(t, app)
+	duringMatrixCall(app, "MemberJoined", func() error { return breakMembership(app) })
+
+	reply, logs := callLogged(t, app, guest, http.MethodPost, "/invitations/"+inviteID+"/accept", nil)
+
+	expect(t, reply, http.StatusOK, "")
+	assertLogged(t, logs, "take out of chat room if no longer a member")
+	assert.Contains(t, chatRoom(t, app, trip.ID).Members, guest.id)
 }
 
 // The trigger breaks every read of the member list from the moment the accept commits.
