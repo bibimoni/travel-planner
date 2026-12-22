@@ -32,7 +32,7 @@ impl Rng {
     pub fn randint(&mut self, lo: usize, hi: usize) -> usize {
         lo + self.randrange(hi - lo + 1)
     }
-    pub fn shuffle<T>(&mut self, v: &mut Vec<T>) {
+    pub fn shuffle<T>(&mut self, v: &mut [T]) {
         for i in (1..v.len()).rev() {
             let j = self.randrange(i + 1);
             v.swap(i, j);
@@ -41,6 +41,12 @@ impl Rng {
 }
 
 // ----------------------------------------------------------------- Searcher
+
+type InsertionCandidate = (f64, f64, Vec<Vec<usize>>, Eval, usize, usize);
+type RegretOption = (f64, f64, Vec<Vec<usize>>, Eval);
+type RegretHit = (f64, Vec<Vec<usize>>, Eval);
+type RegretChoice = ((f64, f64, f64), RegretHit);
+type RepairCandidate = (f64, usize, Vec<Vec<usize>>, Eval, f64);
 
 pub struct Searcher {
     pub ev: Evaluator,
@@ -150,8 +156,7 @@ impl Searcher {
                 }
                 let mut cur = if d > 0 { neb[d - 1] } else { inst.start_base };
                 if cur == tb { /* day already lands at target */ }
-                let ok = true;
-                for k in 0..d {
+                for (k, slot) in neb.iter_mut().enumerate().take(d) {
                     // hop to the base closest to tb, strictly closer than cur
                     let mut best: Option<usize> = None;
                     let mut best_gap = inst.dist_km(cur, tb);
@@ -175,21 +180,18 @@ impl Searcher {
                     match best {
                         Some(b) => {
                             if let Some(&pb) = inst.night_pin_idx.get(&k) {
-                                neb[k] = pb;
+                                *slot = pb;
                                 cur = pb;
                             } else {
-                                neb[k] = b;
+                                *slot = b;
                                 cur = b;
                             }
                         }
                         // already at the closest reachable base to tb: stay
                         // put (transfer done, sightseeing days follow) instead
                         // of rejecting the whole chain.
-                        None => neb[k] = cur,
+                        None => *slot = cur,
                     }
-                }
-                if !ok {
-                    continue;
                 }
                 if inst.night_pin_idx.contains_key(&d) {
                     // a pinned target day can only land at its pinned base;
@@ -202,11 +204,11 @@ impl Searcher {
                 // keep the chain at tb after arrival: unpinned later days
                 // inherit tb, otherwise the pinned far day still forces one
                 // impossible single-day leg from the old default base.
-                for j in (d + 1)..neb.len() {
+                for (j, slot) in neb.iter_mut().enumerate().skip(d + 1) {
                     if inst.night_pin_idx.contains_key(&j) {
                         break;
                     }
-                    neb[j] = tb;
+                    *slot = tb;
                 }
                 // try inserting p into day d under this chain
                 for pos in 0..=routes[d].len() {
@@ -256,9 +258,9 @@ impl Searcher {
         p: usize,
         rng: Option<&mut Rng>,
         _top_jitter: usize,
-    ) -> Option<(f64, f64, Vec<Vec<usize>>, Eval, usize, usize)> {
+    ) -> Option<InsertionCandidate> {
         let base_ev = self.evaluate_partial(inst, routes, eb);
-        let mut cands: Vec<(f64, f64, Vec<Vec<usize>>, Eval, usize, usize)> = Vec::new();
+        let mut cands: Vec<InsertionCandidate> = Vec::new();
         for (d, pos, nr, ev) in self.insertion_options(inst, routes, eb, p) {
             let (d_l1, ratio) = self.efficiency(inst, &base_ev, &ev);
             cands.push((d_l1, ratio, nr, ev, d, pos));
@@ -289,13 +291,16 @@ impl Searcher {
         eb: &[usize],
         candidates: &[usize],
         k: usize,
-        mut rng: Option<&mut Rng>,
-        top_jitter: usize,
-    ) -> Option<(f64, Vec<Vec<usize>>, Eval)> {
+        jitter: Option<(&mut Rng, usize)>,
+    ) -> Option<RegretHit> {
+        let (mut rng, top_jitter) = match jitter {
+            Some((r, j)) => (Some(r), j),
+            None => (None, 0),
+        };
         let base_ev = self.evaluate_partial(inst, routes, eb);
-        let mut best_choice: Option<((f64, f64, f64), (f64, Vec<Vec<usize>>, Eval))> = None;
+        let mut best_choice: Option<RegretChoice> = None;
         for &i in candidates {
-            let mut opts: Vec<(f64, f64, Vec<Vec<usize>>, Eval)> = Vec::new();
+            let mut opts: Vec<RegretOption> = Vec::new();
             for (_d, _pos, nr, ev) in self.insertion_options(inst, routes, eb, i) {
                 let (d_l1, ratio) = self.efficiency(inst, &base_ev, &ev);
                 opts.push((d_l1, ratio, nr, ev));
@@ -332,7 +337,11 @@ impl Searcher {
 
 // ------------------------------------------------------------------- greedy
 
-pub fn greedy_solve(inst: &Instance, seed: u64, mandatory_max_nodes: usize) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
+pub fn greedy_solve(
+    inst: &Instance,
+    seed: u64,
+    mandatory_max_nodes: usize,
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
     greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes)
 }
 
@@ -362,11 +371,11 @@ fn insert_mandatory_retry(
                 break;
             }
         }
-        if options.is_empty() {
-            if let Some((nr, neb)) = s.relocate_chain_insert(inst, &routes, &end_bases, place) {
-                *budget = budget.saturating_sub(1);
-                options.push((0.0, nr, neb));
-            }
+        if options.is_empty()
+            && let Some((nr, neb)) = s.relocate_chain_insert(inst, &routes, &end_bases, place)
+        {
+            *budget = budget.saturating_sub(1);
+            options.push((RELOCATE_RETRY_SCORE, nr, neb));
         }
         options.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
         let rests: Vec<usize> = mandatory
@@ -453,8 +462,7 @@ pub fn greedy_solve_with_jitter(
             &end_bases,
             &remaining,
             2,
-            Some(&mut rng),
-            top_jitter,
+            Some((&mut rng, top_jitter)),
         ) {
             None => break,
             Some((d_l1, nr, _ev)) => {
@@ -470,6 +478,9 @@ pub fn greedy_solve_with_jitter(
 }
 
 // --------------------------------------------------------------------- ALNS
+
+// Relocation is a feasibility retry; it ranks below real insertions during the search.
+const RELOCATE_RETRY_SCORE: f64 = 0.0;
 
 const SIGMA_BEST: f64 = 33.0;
 const SIGMA_BETTER: f64 = 9.0;
@@ -569,14 +580,17 @@ fn destroy_worst(
         } else {
             end_bases[d - 1]
         };
-        let prev_idx = if pos > 0 { seq[pos - 1] } else { day_start_base };
+        let prev_idx = if pos > 0 {
+            seq[pos - 1]
+        } else {
+            day_start_base
+        };
         let next_idx = if pos + 1 < seq.len() {
             seq[pos + 1]
         } else {
             end_bases[d]
         };
-        let detour = inst.travel_min(prev_idx, i, tau_mid)
-            + inst.travel_min(i, next_idx, tau_mid)
+        let detour = inst.travel_min(prev_idx, i, tau_mid) + inst.travel_min(i, next_idx, tau_mid)
             - inst.travel_min(prev_idx, next_idx, tau_mid);
         let net = s.ev.gval[i]
             - inst.config.cost_weight_time * detour
@@ -711,16 +725,15 @@ fn repair_greedy(
     let mut routes = routes.to_vec();
     let mut remaining = removed;
     while !remaining.is_empty() {
-        let mut best: Option<(f64, usize, Vec<Vec<usize>>, Eval, f64)> = None;
+        let mut best: Option<RepairCandidate> = None;
         for &i in &remaining {
-            if let Some(hit) = s.best_insertion(inst, &routes, eb, i, None, 0) {
-                if best
+            if let Some(hit) = s.best_insertion(inst, &routes, eb, i, None, 0)
+                && best
                     .as_ref()
                     .map(|b| (hit.1, hit.0) > (b.0, b.4))
                     .unwrap_or(true)
-                {
-                    best = Some((hit.1, i, hit.2, hit.3, hit.0));
-                }
+            {
+                best = Some((hit.1, i, hit.2, hit.3, hit.0));
             }
         }
         match best {
@@ -732,17 +745,16 @@ fn repair_greedy(
         }
     }
     for _fill in 0..3 {
-        let mut best2: Option<(f64, usize, Vec<Vec<usize>>, Eval, f64)> = None;
+        let mut best2: Option<RepairCandidate> = None;
         for i in fill_pool(s, inst, &routes) {
-            if let Some(hit) = s.best_insertion(inst, &routes, eb, i, None, 0) {
-                if hit.0 > 1e-12
-                    && best2
-                        .as_ref()
-                        .map(|b| (hit.1, hit.0) > (b.0, b.4))
-                        .unwrap_or(true)
-                {
-                    best2 = Some((hit.1, i, hit.2, hit.3, hit.0));
-                }
+            if let Some(hit) = s.best_insertion(inst, &routes, eb, i, None, 0)
+                && hit.0 > 1e-12
+                && best2
+                    .as_ref()
+                    .map(|b| (hit.1, hit.0) > (b.0, b.4))
+                    .unwrap_or(true)
+            {
+                best2 = Some((hit.1, i, hit.2, hit.3, hit.0));
             }
         }
         match best2 {
@@ -774,7 +786,7 @@ fn repair_regret(
                 pool.push(i);
             }
         }
-        match s.regret_insertion(inst, &routes, eb, &pool, k, None, 0) {
+        match s.regret_insertion(inst, &routes, eb, &pool, k, None) {
             None => break,
             Some((_d, nr, _ev)) => {
                 routes = nr;
@@ -796,7 +808,12 @@ fn repair_regret(
 fn roulette(weights: &[f64], rng: &mut Rng) -> usize {
     let total: f64 = weights.iter().sum();
     let fallback = total <= 0.0;
-    let r = rng.random() * if fallback { weights.len() as f64 } else { total };
+    let r = rng.random()
+        * if fallback {
+            weights.len() as f64
+        } else {
+            total
+        };
     let mut acc = 0.0;
     for (i, w) in weights.iter().enumerate() {
         acc += if fallback { 1.0 } else { *w };
@@ -828,7 +845,15 @@ pub fn alns_solve(
     progress: bool,
     mandatory_max_nodes: usize,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
-    alns_solve_with_jitter(inst, seed, max_iter, time_limit_s, progress, 0, mandatory_max_nodes)
+    alns_solve_with_jitter(
+        inst,
+        seed,
+        max_iter,
+        time_limit_s,
+        progress,
+        0,
+        mandatory_max_nodes,
+    )
 }
 
 pub fn alns_solve_with_jitter(
@@ -846,7 +871,8 @@ pub fn alns_solve_with_jitter(
     let d = inst.config.days;
     let max_iter = max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
 
-    let (routes0, end_bases, _) = greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes);
+    let (routes0, end_bases, _) =
+        greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes);
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
     let mut cur_routes = routes0.clone();
@@ -872,11 +898,11 @@ pub fn alns_solve_with_jitter(
     let mut timed_out = false;
 
     for it in 0..max_iter {
-        if let Some(limit) = time_limit_s {
-            if t_start.elapsed().as_secs_f64() > limit {
-                timed_out = true;
-                break;
-            }
+        if let Some(limit) = time_limit_s
+            && t_start.elapsed().as_secs_f64() > limit
+        {
+            timed_out = true;
+            break;
         }
         let dop = roulette(&w_d, &mut rng);
         let rop = roulette3(&w_r, &mut rng);
@@ -958,13 +984,17 @@ pub fn alns_solve_with_jitter(
     (best_routes, best_bases, final_ev, timed_out)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
 
-    fn linear_instance(places: Vec<serde_json::Value>, days: usize, bases: Vec<serde_json::Value>, start_base: &str) -> Instance {
+    fn linear_instance(
+        places: Vec<serde_json::Value>,
+        days: usize,
+        bases: Vec<serde_json::Value>,
+        start_base: &str,
+    ) -> Instance {
         let mut all = bases;
         all.extend(places);
         let day_start_abs: Vec<f64> = (0..days).map(|d| 480.0 + 1440.0 * d as f64).collect();
@@ -1042,7 +1072,10 @@ mod tests {
             vec![base("base0", 0.0)],
             "base0",
         );
-        assert_eq!(active_destroy_ops(&inst), vec!["random", "worst", "related", "day"]);
+        assert_eq!(
+            active_destroy_ops(&inst),
+            vec!["random", "worst", "related", "day"]
+        );
     }
 
     #[test]

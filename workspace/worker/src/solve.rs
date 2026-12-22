@@ -3,12 +3,12 @@
 use std::hash::{Hash, Hasher};
 use std::time::Instant;
 
+use crate::checker;
 use crate::config::{Method, Solver as SolverConfig};
 use crate::contract::{
     InfeasibleConstraint, Metadata, Objective, Output, OutputStatus, Plan, PlanDay, Relaxation,
     Visit,
 };
-use crate::checker;
 use crate::diversity;
 use crate::solver::eval::Eval;
 use crate::solver::exact;
@@ -93,8 +93,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             };
             let (_, _, eval, timed_out) = match config.method {
                 Method::Greedy => {
-                    let (routes, bases, eval) =
-                        search::greedy_solve_with_jitter(
+                    let (routes, bases, eval) = search::greedy_solve_with_jitter(
                         &instance,
                         seed,
                         jitter,
@@ -102,16 +101,14 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                     );
                     (routes, bases, eval, false)
                 }
-                Method::Local => {
-                    localsearch::local_search_solve(
-                        &instance,
-                        seed,
-                        200,
-                        jitter,
-                        Some(remaining),
-                        config.mandatory_max_nodes,
-                    )
-                }
+                Method::Local => localsearch::local_search_solve(
+                    &instance,
+                    seed,
+                    200,
+                    jitter,
+                    Some(remaining),
+                    config.mandatory_max_nodes,
+                ),
                 Method::Alns => search::alns_solve_with_jitter(
                     &instance,
                     seed,
@@ -254,7 +251,6 @@ fn verify_output(
     Ok(output)
 }
 
-
 fn no_plan_output(
     instance: &Instance,
     config: &SolverConfig,
@@ -292,13 +288,14 @@ fn no_plan_output(
 /// trip horizon, or mandatory fees plus the cheapest possible lodging above the budget.
 fn statically_infeasible(instance: &Instance) -> bool {
     let n = instance.n_members() as f64;
-    let mandatory: Vec<usize> = instance
+    let mut mandatory: Vec<usize> = instance
         .places
         .iter()
         .enumerate()
         .filter(|(_, p)| p.mandatory)
         .map(|(i, _)| i)
         .collect();
+    mandatory.sort_by(|&a, &b| instance.places[a].id.cmp(&instance.places[b].id));
     for &i in &mandatory {
         let p = &instance.places[i];
         if p.kind != "poi" {
@@ -320,7 +317,7 @@ fn statically_infeasible(instance: &Instance) -> bool {
             p.windows
                 .as_ref()
                 .and_then(|w| w.get(&d.to_string()))
-                .map_or(false, |wins| {
+                .is_some_and(|wins| {
                     wins.iter()
                         .any(|[open, close]| open + p.duration <= close + EPS)
                 })
@@ -333,18 +330,15 @@ fn statically_infeasible(instance: &Instance) -> bool {
         let p = &instance.places[i];
         if let Some(qs) = &p.incompatible_with {
             for q in qs {
-                if let Some(&j) = instance.place_index.get(q) {
-                    if instance.places[j].mandatory {
-                        return true;
-                    }
+                if let Some(&j) = instance.place_index.get(q)
+                    && instance.places[j].mandatory
+                {
+                    return true;
                 }
             }
         }
     }
-    let total_duration: f64 = mandatory
-        .iter()
-        .map(|&i| instance.places[i].duration)
-        .sum();
+    let total_duration: f64 = mandatory.iter().map(|&i| instance.places[i].duration).sum();
     let total_day_budget: f64 = instance.config.day_budget.iter().sum();
     if total_duration > total_day_budget + EPS {
         return true;
@@ -445,7 +439,8 @@ fn diagnose(instance: &Instance, config: &SolverConfig) -> Diagnosis {
 fn budget_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> {
     let mut relaxed = instance.clone();
     relaxed.config.money_budget = f64::INFINITY;
-    let (mut routes, bases, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
+    let (mut routes, bases, eval) =
+        search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
     if !eval.feasible {
         return None;
     }
@@ -589,7 +584,6 @@ fn build_plan(instance: &Instance, eval: &Eval, money_unit_vnd: u64) -> Plan {
         },
     }
 }
-
 
 #[cfg(test)]
 mod tests {

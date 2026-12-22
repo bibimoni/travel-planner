@@ -397,16 +397,15 @@ func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePl
 }
 
 // infeasibleOutcome maps the worker's diagnosis once for every API replica and both routes.
-const notFoundDetail = "hãy thử lại hoặc nới lỏng điều kiện"
-
 func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundInTime {
 	detail := fallback
 	if detail == "" {
-		detail = notFoundDetail
+		detail = model.NotFoundInTimeFallback
 	}
 	if output.Detail != nil && *output.Detail != "" {
 		detail = *output.Detail
 	}
+	// The worker's reason is English solver text; members get the localized fallback.
 	relax := output.Relax
 	if relax == nil {
 		relax = []model.PlanRelaxation{}

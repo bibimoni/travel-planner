@@ -109,14 +109,8 @@ fn main() {
     let config = Solver {
         method,
         seed,
-        k: 1,
-        min_diversity: 0.0,
-        diversity_max_attempts: 8,
-        diversity_top_jitter: 3,
-        mandatory_max_nodes: 2000,
         time_limit_s,
-        max_days: 7,
-        money_unit_vnd: 1000,
+        ..Solver::default()
     };
 
     let mut csv = String::from(

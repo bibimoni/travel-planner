@@ -52,12 +52,14 @@ impl Eval {
     }
 }
 
+type DayCache = std::cell::RefCell<HashMap<(usize, Vec<usize>, usize, usize), DayEval>>;
+
 pub struct Evaluator {
     pub gval: Vec<f64>, // place idx -> group value v_i^G
     mandatory: Vec<String>,
     incompat: Vec<(String, Vec<String>)>,
     vals: Vec<Vec<f64>>, // place idx -> member-order values
-    day_cache: std::cell::RefCell<HashMap<(usize, Vec<usize>, usize, usize), DayEval>>,
+    day_cache: DayCache,
 }
 
 impl Evaluator {
@@ -371,7 +373,7 @@ impl Evaluator {
                                 && p.windows
                                     .as_ref()
                                     .and_then(|w| w.get((di + 1).to_string().as_str()))
-                                    .map_or(false, |w| !w.is_empty())
+                                    .is_some_and(|w| !w.is_empty())
                         });
                         if wasted { Some(0.0) } else { None }
                     }

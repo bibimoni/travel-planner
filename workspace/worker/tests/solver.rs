@@ -4,9 +4,9 @@
 
 use std::time::Instant;
 
+use harmotrek_worker::checker;
 use harmotrek_worker::config::{Method, Solver};
 use harmotrek_worker::contract::OutputStatus;
-use harmotrek_worker::checker;
 use harmotrek_worker::diversity;
 use harmotrek_worker::solve;
 use harmotrek_worker::solver::eval::Eval;
@@ -20,11 +20,16 @@ fn seed_instance() -> serde_json::Value {
     serde_json::from_str(text).expect("the seed instance parses")
 }
 
-
-fn assert_checker_accepts(instance: &serde_json::Value, output: &harmotrek_worker::contract::Output) {
+fn assert_checker_accepts(
+    instance: &serde_json::Value,
+    output: &harmotrek_worker::contract::Output,
+) {
     let value = serde_json::to_value(output).unwrap();
     let violations = checker::check_output(instance, &value);
-    assert!(violations.is_empty(), "independent checker rejected: {violations:?}");
+    assert!(
+        violations.is_empty(),
+        "independent checker rejected: {violations:?}"
+    );
 }
 
 fn solver(method: Method, time_limit_s: f64) -> Solver {
@@ -123,6 +128,7 @@ fn impossible_diversity_floor_returns_fewer_plans_with_shortfall_flag() {
     assert_eq!(output.found, 1);
     assert_eq!(output.plans.len(), 1);
     assert!(!output.diversity_satisfied);
+    assert_checker_accepts(&instance, &output);
 }
 
 #[test]
@@ -365,7 +371,10 @@ fn a_heuristic_that_finds_no_plan_never_claims_it_is_impossible() {
     let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
-    assert!(output.constraint.is_none(), "not-found carries no infeasibility diagnosis");
+    assert!(
+        output.constraint.is_none(),
+        "not-found carries no infeasibility diagnosis"
+    );
     assert!(output.relax.is_empty());
 }
 
@@ -401,6 +410,10 @@ fn local_search_on_a_small_instance_is_feasible() {
     let instance = Instance::load_json(text).unwrap();
     let (_, _, eval, _) = localsearch::local_search_solve(&instance, 1, 200, 0, Some(5.0), 2000);
     assert!(eval.feasible);
+    let value: serde_json::Value = serde_json::from_str(text).unwrap();
+    let output = solve::solve(&value, &solver(Method::Local, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_checker_accepts(&value, &output);
 }
 
 #[test]
@@ -419,6 +432,10 @@ fn exact_on_a_small_instance_is_complete_and_at_least_as_good_as_greedy() {
         exact_eval.l1,
         greedy.l1
     );
+    let value: serde_json::Value = serde_json::from_str(text).unwrap();
+    let output = solve::solve(&value, &solver(Method::Exact, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_checker_accepts(&value, &output);
 }
 
 /// Writes the plan as a `spip-output/1` document so the reference checker from the
@@ -492,14 +509,65 @@ fn a_required_place_is_retried_in_other_positions_before_giving_up() {
         "lodging_cost": {"base": 0.0},
     });
     let output = solve::solve(&value, &solver(Method::Greedy, 5.0)).unwrap();
-    assert_eq!(output.status, OutputStatus::Feasible, "reason: {:?}", output.reason);
+    assert_eq!(
+        output.status,
+        OutputStatus::Feasible,
+        "reason: {:?}",
+        output.reason
+    );
     assert_checker_accepts(&value, &output);
-    let day1: Vec<&str> = output.plans[0].days[0].visits.iter().map(|v| v.place_id.as_str()).collect();
-    let day2: Vec<&str> = output.plans[0].days[1].visits.iter().map(|v| v.place_id.as_str()).collect();
+    let day1: Vec<&str> = output.plans[0].days[0]
+        .visits
+        .iter()
+        .map(|v| v.place_id.as_str())
+        .collect();
+    let day2: Vec<&str> = output.plans[0].days[1]
+        .visits
+        .iter()
+        .map(|v| v.place_id.as_str())
+        .collect();
     assert_eq!(day1, vec!["b_day_one_only"]);
     assert_eq!(day2, vec!["a_flexible"]);
 }
 
+#[test]
+fn alns_also_retries_a_required_place_before_giving_up() {
+    let value = serde_json::json!({
+        "schema": "spip-instance/1",
+        "id": "required-retry-alns",
+        "config": {
+            "days": 2, "day_start_abs": [480.0, 1920.0], "day_budget": [300.0, 300.0],
+            "money_budget": 1000.0, "lambda_day": 0.5, "lambda_member": 1.0,
+            "cost_weight_money": 0.002, "cost_weight_time": 0.001, "travel_mode": "walk",
+        },
+        "party": {"members": [{"id": "h1", "weight": 1.0}], "normalizers": {"h1": 1.0}},
+        "travel": {"modes": {"walk": {
+            "speed_kmh": 4.5, "cost_per_km": 0.0, "cost_kind": "flat", "fatigue_per_min": 0.0,
+        }}, "buckets": [[0.0, 1440.0, 1.0]]},
+        "places": [
+            {"id": "base", "name": "Base", "kind": "base", "lat": 0.0, "lon": 0.0,
+             "duration": 0.0, "fee": 0.0, "fee_kind": "flat", "values": {"h1": 0.0}},
+            {"id": "a_flexible", "name": "A", "kind": "poi", "lat": 0.0, "lon": 0.0,
+             "duration": 70.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+             "windows": {"1": [[520.0, 590.0]], "2": [[1960.0, 2030.0]]},
+             "values": {"h1": 1.0}, "fatigue": 0.0},
+            {"id": "b_day_one_only", "name": "B", "kind": "poi", "lat": 0.0, "lon": 0.0,
+             "duration": 60.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+             "windows": {"1": [[480.0, 540.0]]},
+             "values": {"h1": 1.0}, "fatigue": 0.0},
+        ],
+        "start_base": "base", "end_base_fixed": "base",
+        "lodging_cost": {"base": 0.0},
+    });
+    let output = solve::solve(&value, &solver(Method::Alns, 5.0)).unwrap();
+    assert_eq!(
+        output.status,
+        OutputStatus::Feasible,
+        "reason: {:?}",
+        output.reason
+    );
+    assert_checker_accepts(&value, &output);
+}
 
 #[test]
 fn an_alns_timeout_after_a_failed_greedy_is_not_found_in_time() {

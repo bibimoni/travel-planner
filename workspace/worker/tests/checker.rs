@@ -1,7 +1,7 @@
 //! The independent checker must accept every plan the solver accepts and reject a broken
 //! plan under each rule (F1-F9, OBJ, SCHEMA).
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use harmotrek_worker::checker;
 use harmotrek_worker::config::{Method, Solver};
@@ -23,9 +23,10 @@ fn solver(method: Method) -> Solver {
 }
 
 fn baseline() -> (Value, Value) {
-    let instance: Value =
-        serde_json::from_str(include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json"))
-            .unwrap();
+    let instance: Value = serde_json::from_str(include_str!(
+        "../../benchmarks/instances/small/small_n6_d1_p2_s1.json"
+    ))
+    .unwrap();
     let output = solve::solve(&instance, &solver(Method::Greedy)).unwrap();
     (instance, serde_json::to_value(output).unwrap())
 }
@@ -85,8 +86,12 @@ fn checker_rejects_f2_base_chain() {
 #[test]
 fn checker_rejects_f3_timing_windows_and_departures() {
     let (instance, mut output) = baseline();
-    output["plans"][0]["days"][0]["visits"][0]["depart"] =
-        json!(output["plans"][0]["days"][0]["visits"][0]["depart"].as_f64().unwrap() + 1.0);
+    output["plans"][0]["days"][0]["visits"][0]["depart"] = json!(
+        output["plans"][0]["days"][0]["visits"][0]["depart"]
+            .as_f64()
+            .unwrap()
+            + 1.0
+    );
     let vs = violations(&instance, &output);
     assert!(has(&vs, "F3"), "{vs:?}");
 
@@ -134,7 +139,10 @@ fn checker_rejects_f6_capacity_and_accessibility() {
 #[test]
 fn checker_rejects_f7_fatigue_limit() {
     let (mut instance, output) = baseline();
-    let member = instance["party"]["members"][0]["id"].as_str().unwrap().to_string();
+    let member = instance["party"]["members"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
     instance["party"]["fatigue_limit"] = json!({member: 0.0});
     let vs = violations(&instance, &output);
     assert!(has(&vs, "F7"), "{vs:?}");
@@ -179,11 +187,11 @@ fn checker_rejects_f9_diversity() {
 #[test]
 fn checker_rejects_obj_integrity() {
     let (instance, mut output) = baseline();
-    output["plans"][0]["objective"]["L1"] = json!(output["plans"][0]["objective"]["L1"].as_f64().unwrap() + 1.0);
+    output["plans"][0]["objective"]["L1"] =
+        json!(output["plans"][0]["objective"]["L1"].as_f64().unwrap() + 1.0);
     let vs = violations(&instance, &output);
     assert!(has(&vs, "OBJ"), "{vs:?}");
 }
-
 
 #[test]
 fn checker_rejects_uncertified_impossible_and_unknown_statuses() {
@@ -213,7 +221,10 @@ fn checker_rejects_uncertified_impossible_and_unknown_statuses() {
             break;
         }
     }
-    assert!(violations(&static_instance, &uncertified).is_empty(), "static proof certifies no_feasible_plan");
+    assert!(
+        violations(&static_instance, &uncertified).is_empty(),
+        "static proof certifies no_feasible_plan"
+    );
 }
 
 #[test]
@@ -247,7 +258,6 @@ fn checker_pins_requested_count_to_the_instance() {
     assert!(has(&vs, "SCHEMA"), "{vs:?}");
 }
 
-
 #[test]
 fn checker_accepts_greedy_plans_on_every_shipped_instance() {
     use std::fs;
@@ -261,14 +271,60 @@ fn checker_accepts_greedy_plans_on_every_shipped_instance() {
             .collect();
         paths.sort();
         for path in paths {
-            let instance: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+            let instance: Value =
+                serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
             let output = solve::solve(&instance, &solver(Method::Greedy)).unwrap();
-            if output.plans.is_empty() {
-                continue;
-            }
+            assert_eq!(
+                output.status,
+                harmotrek_worker::contract::OutputStatus::Feasible,
+                "{}",
+                path.display()
+            );
+            assert!(!output.plans.is_empty(), "{}", path.display());
             let value = serde_json::to_value(&output).unwrap();
             let vs = checker::check_output(&instance, &value);
             assert!(vs.is_empty(), "{}: {vs:?}", path.display());
         }
     }
+}
+
+#[test]
+fn solver_and_checker_agree_when_member_weights_are_not_normalized() {
+    let (mut instance, _) = baseline();
+    for member in instance["party"]["members"].as_array_mut().unwrap() {
+        member["weight"] = json!(1.0);
+    }
+    let output = solve::solve(&instance, &solver(Method::Greedy)).unwrap();
+    assert_eq!(
+        output.status,
+        harmotrek_worker::contract::OutputStatus::Feasible
+    );
+    let value = serde_json::to_value(&output).unwrap();
+    assert!(checker::check_output(&instance, &value).is_empty());
+}
+
+#[test]
+fn checker_rejects_not_found_with_diagnosis_and_honors_floor_when_null() {
+    let (instance, output) = baseline();
+    let mut not_found = output.clone();
+    not_found["status"] = json!("not_found_in_time");
+    not_found["plans"] = json!([]);
+    not_found["found"] = json!(0);
+    not_found["diversity_satisfied"] = json!(false);
+    not_found["constraint"] = json!("budget");
+    assert!(has(&violations(&instance, &not_found), "TRUST"));
+    not_found["constraint"] = json!(null);
+    not_found["relax"] = json!([{"field": "budget_vnd", "to": 1}]);
+    assert!(has(&violations(&instance, &not_found), "TRUST"));
+
+    let (mut instance, output) = baseline();
+    instance["config"]["min_diversity"] = json!(null);
+    let mut doubled = output;
+    let second = doubled["plans"][0].clone();
+    doubled["plans"].as_array_mut().unwrap().push(second);
+    doubled["requested"] = json!(2);
+    doubled["found"] = json!(2);
+    doubled["diversity_satisfied"] = json!(true);
+    let vs = checker::check_output_with_floor(&instance, &doubled, Some(0.5));
+    assert!(has(&vs, "F9"), "{vs:?}");
 }

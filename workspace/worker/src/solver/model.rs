@@ -96,19 +96,19 @@ pub struct RawTravel {
 
 fn flatten_matrix(v: Option<serde_json::Value>, mode: &str) -> HashMap<String, f64> {
     let mut out = HashMap::new();
-    if let Some(m) = v {
-        if let Some(top) = m.as_object() {
-            let nested = top.values().next().map(|v| v.is_object()).unwrap_or(false);
-            let src = if nested {
-                top.get(mode).and_then(|v| v.as_object())
-            } else {
-                Some(top)
-            };
-            if let Some(flat) = src {
-                for (k, v) in flat {
-                    if let Some(x) = v.as_f64() {
-                        out.insert(k.clone(), x);
-                    }
+    if let Some(m) = v
+        && let Some(top) = m.as_object()
+    {
+        let nested = top.values().next().map(|v| v.is_object()).unwrap_or(false);
+        let src = if nested {
+            top.get(mode).and_then(|v| v.as_object())
+        } else {
+            Some(top)
+        };
+        if let Some(flat) = src {
+            for (k, v) in flat {
+                if let Some(x) = v.as_f64() {
+                    out.insert(k.clone(), x);
                 }
             }
         }
@@ -339,6 +339,14 @@ impl RawInstance {
             .iter()
             .map(|m| fats.get(&m.id).copied())
             .collect();
+        let mut members = self.party.members;
+        let weight_sum: f64 = members.iter().map(|m| m.weight).sum();
+        if !weight_sum.is_finite() || weight_sum <= 0.0 {
+            return Err("party member weights must sum to a positive number".into());
+        }
+        for member in &mut members {
+            member.weight /= weight_sum;
+        }
         let mut night_pin_idx: HashMap<usize, usize> = HashMap::new();
         for (d, b) in self.config.night_pins.iter() {
             let di: usize = d
@@ -362,7 +370,7 @@ impl RawInstance {
             iid: self.id,
             places: self.places,
             place_index,
-            members: self.party.members,
+            members,
             normalizers,
             fatigue_limit,
             max_leg_minutes,
