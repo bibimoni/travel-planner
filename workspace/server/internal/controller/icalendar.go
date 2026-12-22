@@ -2,10 +2,13 @@ package controller
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
@@ -15,7 +18,8 @@ const (
 	icsLineOctets = 75
 )
 
-// iCalendar writes the lịch trình as an RFC 5545 file, one event for each stop.
+// iCalendar writes the lịch trình as an RFC 5545 file, one event for each stop, and a cancelled one for each stop
+// that only an earlier lịch trình had: an importing calendar would otherwise keep it.
 func iCalendar(out *usecase.ExportOutput) []byte {
 	var file strings.Builder
 	line := func(name, value string) { writeICSLine(&file, name+":"+value) }
@@ -23,24 +27,41 @@ func iCalendar(out *usecase.ExportOutput) []byte {
 	line("VERSION", "2.0")
 	line("PRODID", "-//HarmoTrek//Itinerary//VI")
 	line("X-WR-CALNAME", icsText(out.Trip.Name))
-	visits := map[string]int{}
-	for _, day := range out.Plan.Days {
-		for _, stop := range day.Items {
-			visits[stop.PlaceID]++
-			line("BEGIN", "VEVENT")
-			// Neither the plan nor the position: an applied đề xuất điều chỉnh changes both, and the event must stay the same.
-			line("UID", fmt.Sprintf("%s-%s-%d@harmotrek", out.Trip.ID, stop.PlaceID, visits[stop.PlaceID]))
-			line("DTSTAMP", out.Now.UTC().Format(icsTime))
-			line("DTSTART", stop.ArriveAt.UTC().Format(icsTime))
-			// RFC 5545 refuses an end that is not after the start; without one, the event lasts no time.
-			if stop.DepartAt.After(stop.ArriveAt) {
-				line("DTEND", stop.DepartAt.UTC().Format(icsTime))
+	written := map[string]bool{}
+	events := func(plan model.Plan, cancelled bool) {
+		visits := map[string]int{}
+		for _, day := range plan.Days {
+			for _, stop := range day.Items {
+				visits[stop.PlaceID]++
+				// Neither the plan nor the position: an applied đề xuất điều chỉnh changes both, and the event must stay the same.
+				uid := fmt.Sprintf("%s-%s-%d@harmotrek", out.Trip.ID, stop.PlaceID, visits[stop.PlaceID])
+				if written[uid] {
+					continue
+				}
+				written[uid] = true
+				line("BEGIN", "VEVENT")
+				line("UID", uid)
+				line("DTSTAMP", out.Now.UTC().Format(icsTime))
+				// Grows with every applied đề xuất, so that a calendar takes the newer file's word.
+				line("SEQUENCE", strconv.Itoa(len(out.Replaced)))
+				if cancelled {
+					line("STATUS", "CANCELLED")
+				}
+				line("DTSTART", stop.ArriveAt.UTC().Format(icsTime))
+				// RFC 5545 refuses an end that is not after the start; without one, the event lasts no time.
+				if stop.DepartAt.After(stop.ArriveAt) {
+					line("DTEND", stop.DepartAt.UTC().Format(icsTime))
+				}
+				line("SUMMARY", icsText(stop.PlaceName))
+				line("LOCATION", icsText(stop.PlaceName))
+				line("GEO", fmt.Sprintf("%.6f;%.6f", stop.Lat, stop.Lon))
+				line("END", "VEVENT")
 			}
-			line("SUMMARY", icsText(stop.PlaceName))
-			line("LOCATION", icsText(stop.PlaceName))
-			line("GEO", fmt.Sprintf("%.6f;%.6f", stop.Lat, stop.Lon))
-			line("END", "VEVENT")
 		}
+	}
+	events(out.Plan, false)
+	for _, plan := range slices.Backward(out.Replaced) {
+		events(plan, true)
 	}
 	line("END", "VCALENDAR")
 	return []byte(file.String())

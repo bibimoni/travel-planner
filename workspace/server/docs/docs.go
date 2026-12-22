@@ -4200,7 +4200,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "An event keeps its UID in every later file, so importing a newer one updates it.",
+                "description": "An event keeps its UID in every later file, so importing a newer one updates it. A stop no longer visited stays in the file as a cancelled event.",
                 "produces": [
                     "text/calendar"
                 ],

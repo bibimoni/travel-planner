@@ -34,6 +34,8 @@ type AdjustmentService interface {
 	Get(ctx context.Context, id, tripID string) (model.Adjustment, error)
 	// List returns every pending proposal and the latest others, newest first, each with the day that changes.
 	List(ctx context.Context, tripID string) ([]model.Adjustment, error)
+	// Replaced lists the lịch trình that applied proposals took the place of, oldest first.
+	Replaced(ctx context.Context, tripID string) ([]model.Plan, error)
 	MarkPosted(ctx context.Context, id string) error
 	Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error)
 }
@@ -365,6 +367,10 @@ func (s *adjustmentService) Get(ctx context.Context, id, tripID string) (model.A
 
 func (s *adjustmentService) List(ctx context.Context, tripID string) ([]model.Adjustment, error) {
 	return s.adjustments.List(ctx, tripID, s.config.Recent)
+}
+
+func (s *adjustmentService) Replaced(ctx context.Context, tripID string) ([]model.Plan, error) {
+	return s.adjustments.Replaced(ctx, tripID)
 }
 
 func (s *adjustmentService) MarkPosted(ctx context.Context, id string) error {

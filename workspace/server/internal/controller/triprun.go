@@ -43,7 +43,7 @@ func (tc *TripRunController) Live() gin.HandlerFunc {
 // ExportItinerary implements UC-08-0005; sharing the file is the device's part.
 //
 //	@Summary		Download the itinerary the trip follows as an iCalendar file
-//	@Description	An event keeps its UID in every later file, so importing a newer one updates it.
+//	@Description	An event keeps its UID in every later file, so importing a newer one updates it. A stop no longer visited stays in the file as a cancelled event.
 //	@Tags			trips
 //	@Produce		text/calendar
 //	@Param			trip_id	path		string	true	"Trip id (UUID)"

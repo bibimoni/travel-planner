@@ -38,6 +38,8 @@ type AdjustmentRepository interface {
 	// List returns the pending proposals of the trip and the latest others, this many, newest first. Their Plan holds
 	// only the day that changes.
 	List(ctx context.Context, tripID string, recent int) ([]model.Adjustment, error)
+	// Replaced returns the lịch trình that applied proposals took the place of, oldest first.
+	Replaced(ctx context.Context, tripID string) ([]model.Plan, error)
 	// MarkPosted records that the hội thoại has been told.
 	MarkPosted(ctx context.Context, id string) error
 	// Apply makes the proposal's plan the lịch trình in force and expires the other pending ones, for the
@@ -194,6 +196,12 @@ func (r *adjustmentRepository) find(ctx context.Context, stops, condition string
 		found = append(found, adjustment)
 	}
 	return found, nil
+}
+
+func (r *adjustmentRepository) Replaced(ctx context.Context, tripID string) ([]model.Plan, error) {
+	// The first is the kept phương án, which findPlans puts before the copies; those follow in the order they were made.
+	return (&planRepository{db: r.db}).findPlans(ctx,
+		"itinerary_plans.itinerary_id IN (SELECT base_plan_id FROM adjustments WHERE trip_id = ? AND status = 'applied')", tripID)
 }
 
 func (r *adjustmentRepository) MarkPosted(ctx context.Context, id string) error {

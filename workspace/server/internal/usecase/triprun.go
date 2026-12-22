@@ -45,7 +45,9 @@ type (
 	ExportOutput struct {
 		Trip model.Trip
 		Plan model.Plan
-		Now  time.Time
+		// Replaced are the earlier lịch trình, one for each applied đề xuất điều chỉnh, oldest first.
+		Replaced []model.Plan
+		Now      time.Time
 	}
 
 	TrackingSettingsInput struct{ UserID string }
@@ -149,7 +151,11 @@ func (u *tripRunUsecase) Export(ctx context.Context, in *TripRunInput) (*ExportO
 	if err != nil {
 		return nil, err
 	}
-	return &ExportOutput{Trip: trip, Plan: plan, Now: time.Now()}, nil
+	replaced, err := u.changes.Replaced(ctx, trip.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &ExportOutput{Trip: trip, Plan: plan, Replaced: replaced, Now: time.Now()}, nil
 }
 
 // itinerary is the lịch trình in force, for a member, whatever the state of the chuyến đi.
