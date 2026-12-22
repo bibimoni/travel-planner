@@ -432,9 +432,11 @@ func (c Config) validate() error {
 		}
 		for name, value := range map[string]string{
 			"database.url": c.Database.URL, "redis.url": c.Redis.URL,
-			"auth.access_token_secret": c.Auth.AccessTokenSecret,
-			"agent.run_token_secret":   c.Agent.RunTokenSecret,
-			"storage.access_key":       c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
+			"auth.access_token_secret":   c.Auth.AccessTokenSecret,
+			"matrix.jwt_secret":          c.Matrix.JWTSecret,
+			"matrix.registration_secret": c.Matrix.RegistrationSecret,
+			"agent.run_token_secret":     c.Agent.RunTokenSecret,
+			"storage.access_key":         c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
 			"embedding.interpreter.api_key": c.Embedding.Interpreter.APIKey,
 		} {
 			if secretMissing(value) {
@@ -501,6 +503,7 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]time.Duration{
+		"matrix.login_token_ttl":                       c.Matrix.LoginTokenTTL,
 		"matrix.request_timeout":                       c.Matrix.RequestTimeout,
 		"matrix.retry_wait":                            c.Matrix.RetryWait,
 		"database.slow_query_threshold":                c.Database.SlowQueryThreshold,
