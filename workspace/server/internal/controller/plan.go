@@ -461,7 +461,7 @@ func presentStops(stops []model.ItineraryItem) []planItemResponse {
 	for _, item := range stops {
 		presented = append(presented, planItemResponse{
 			Day: item.DayNo, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-			Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
+			Category: item.Category, Lat: item.Lat, Lon: item.Lon, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
 			EstCostVND: item.EstCostVND,
 		})
 	}
