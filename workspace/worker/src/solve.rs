@@ -1,7 +1,7 @@
 //! One job: parse the instance, solve it, emit the contract.
 
 use std::hash::{Hash, Hasher};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::checker;
 use crate::config::{Method, Solver as SolverConfig};
@@ -91,6 +91,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             } else {
                 config.diversity_top_jitter
             };
+            let deadline = Some(Instant::now() + Duration::from_secs_f64(remaining.max(0.0)));
             let (_, _, eval, timed_out) = match config.method {
                 Method::Greedy => {
                     let (routes, bases, eval) = search::greedy_solve_with_jitter(
@@ -98,6 +99,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                         seed,
                         jitter,
                         config.mandatory_max_nodes,
+                        deadline,
                     );
                     (routes, bases, eval, false)
                 }
@@ -440,7 +442,7 @@ fn budget_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> 
     let mut relaxed = instance.clone();
     relaxed.config.money_budget = f64::INFINITY;
     let (mut routes, bases, eval) =
-        search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
+        search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes, None);
     if !eval.feasible {
         return None;
     }
@@ -459,7 +461,8 @@ fn days_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> {
     for days in instance.config.days + 1..=config.max_days {
         let mut relaxed = instance.clone();
         extend_to_days(&mut relaxed, days);
-        let (_, _, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
+        let (_, _, eval) =
+            search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes, None);
         if eval.feasible {
             return Some(days as i64);
         }
@@ -500,7 +503,8 @@ fn max_leg_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64>
     instance.max_leg_minutes?;
     let mut relaxed = instance.clone();
     relaxed.max_leg_minutes = None;
-    let (_, _, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
+    let (_, _, eval) =
+        search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes, None);
     if !eval.feasible {
         return None;
     }
@@ -532,7 +536,8 @@ fn must_visit_relaxation(instance: &Instance, config: &SolverConfig) -> Option<S
     for (index, name) in mandatory {
         let mut relaxed = instance.clone();
         relaxed.places[index].mandatory = false;
-        let (_, _, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
+        let (_, _, eval) =
+            search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes, None);
         if eval.feasible {
             return Some(name);
         }

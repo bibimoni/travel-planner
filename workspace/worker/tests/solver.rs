@@ -238,13 +238,13 @@ fn longest_leg_minutes(instance: &Instance, eval: &Eval) -> f64 {
 fn seed_with_a_tight_leg_cap_never_emits_a_longer_leg() {
     let mut value = seed_instance();
     let uncapped = parsed_instance(&value);
-    let (_, _, baseline) = search::greedy_solve(&uncapped, 1, 2000);
+    let (_, _, baseline) = search::greedy_solve(&uncapped, 1, 2000, None);
     const CAP_MINUTES: f64 = 5.0;
     assert!(longest_leg_minutes(&uncapped, &baseline) > CAP_MINUTES);
 
     value["party"]["max_leg_minutes"] = serde_json::json!(CAP_MINUTES);
     let capped = parsed_instance(&value);
-    let (_, _, eval) = search::greedy_solve(&capped, 1, 2000);
+    let (_, _, eval) = search::greedy_solve(&capped, 1, 2000, None);
     assert!(eval.feasible);
     assert!(eval.days.iter().any(|day| !day.visits.is_empty()));
     assert!(longest_leg_minutes(&capped, &eval) <= CAP_MINUTES + 1e-9);
@@ -425,7 +425,7 @@ fn exact_on_a_small_instance_is_complete_and_at_least_as_good_as_greedy() {
     assert!(routes.is_some() && bases.is_some());
     let exact_eval = eval.expect("the small instance is feasible");
     assert!(exact_eval.feasible);
-    let (_, _, greedy) = search::greedy_solve(&instance, 1, 2000);
+    let (_, _, greedy) = search::greedy_solve(&instance, 1, 2000, None);
     assert!(
         exact_eval.l1 + 1e-9 >= greedy.l1,
         "exact L1 {} should not be worse than greedy L1 {}",

@@ -114,8 +114,8 @@ var (
 	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
 	// ErrNotFoundInTime means the solver did not find a plan within its time budget; no plan may exist.
 	ErrNotFoundInTime = &Error{KindConflict, "NOT_FOUND_IN_TIME", "Chưa tìm được phương án trong thời gian cho phép. Hãy thử lại hoặc nới lỏng điều kiện."}
-	// NotFoundInTimeFallback is the member-facing advice when the solver gives no localized detail.
-	NotFoundInTimeFallback = "hãy thử lại hoặc nới lỏng điều kiện"
+	// NotFoundInTimeFallback is the member-facing sentence when the solver gives no localized detail.
+	NotFoundInTimeFallback = "Chưa tìm được phương án trong thời gian cho phép. Hãy thử lại hoặc nới lỏng điều kiện."
 
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
@@ -223,7 +223,7 @@ func (e *SolverNotFoundInTime) Is(target error) bool {
 
 // NotFoundInTime is NOT_FOUND_IN_TIME with the solver's explanation in the message.
 func NotFoundInTime(detail string) *Error {
-	if detail == "" {
+	if detail == "" || detail == NotFoundInTimeFallback {
 		return ErrNotFoundInTime
 	}
 	return &Error{KindConflict, ErrNotFoundInTime.Code,

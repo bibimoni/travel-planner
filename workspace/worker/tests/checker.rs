@@ -134,6 +134,19 @@ fn checker_rejects_f6_capacity_and_accessibility() {
     }
     let vs = violations(&instance, &output);
     assert!(has(&vs, "F6"), "{vs:?}");
+
+    let (mut instance, output) = baseline();
+    let member = instance["party"]["members"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["id"] == visited {
+            place["accessible"] = json!({member.clone(): false});
+        }
+    }
+    let vs = violations(&instance, &output);
+    assert!(has(&vs, "F6"), "{vs:?}");
 }
 
 #[test]
@@ -168,6 +181,17 @@ fn checker_rejects_f8_mandatory_and_incompatible() {
     }
     let vs = violations(&instance, &output);
     assert!(has(&vs, "F8"), "{vs:?}");
+
+    let (mut instance, output) = baseline();
+    let visited = first_visit_place(&output);
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["kind"] == "poi" && place["id"] != visited {
+            place["mandatory"] = json!(true);
+            break;
+        }
+    }
+    let vs = violations(&instance, &output);
+    assert!(has(&vs, "F8"), "mandatory not visited: {vs:?}");
 }
 
 #[test]
@@ -327,4 +351,19 @@ fn checker_rejects_not_found_with_diagnosis_and_honors_floor_when_null() {
     doubled["diversity_satisfied"] = json!(true);
     let vs = checker::check_output_with_floor(&instance, &doubled, Some(0.5));
     assert!(has(&vs, "F9"), "{vs:?}");
+}
+
+#[test]
+fn checker_rejects_missing_requested_found_and_end_base() {
+    let (instance, mut output) = baseline();
+    output.as_object_mut().unwrap().remove("requested");
+    output.as_object_mut().unwrap().remove("found");
+    assert!(has(&violations(&instance, &output), "SCHEMA"));
+
+    let (instance, mut output) = baseline();
+    output["plans"][0]["days"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("end_base");
+    assert!(has(&violations(&instance, &output), "F2"));
 }

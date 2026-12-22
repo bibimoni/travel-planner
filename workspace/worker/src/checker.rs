@@ -893,10 +893,14 @@ impl CheckInstance {
             prev_dep = depart;
         }
 
-        let end_pid = drec
-            .get("end_base")
-            .and_then(Value::as_str)
-            .unwrap_or(&self.start_base);
+        let Some(end_pid) = drec.get("end_base").and_then(Value::as_str) else {
+            out.push(Violation::new(
+                Some(plan_idx),
+                "F2",
+                format!("day {day}: missing end_base"),
+            ));
+            return result;
+        };
         if self.places.get(end_pid).map(|p| p.kind.as_str()) != Some("base") {
             out.push(Violation::new(
                 Some(plan_idx),
@@ -1287,14 +1291,28 @@ pub fn check_output_with_floor(
         ));
         return out;
     }
-    let requested = output
-        .get("requested")
-        .and_then(Value::as_u64)
-        .unwrap_or(plans.len() as u64);
-    let found = output
-        .get("found")
-        .and_then(Value::as_u64)
-        .unwrap_or(plans.len() as u64);
+    let requested = match output.get("requested").and_then(Value::as_u64) {
+        Some(v) => v,
+        None => {
+            out.push(Violation::new(
+                None,
+                "SCHEMA",
+                "feasible output has no requested count",
+            ));
+            plans.len() as u64
+        }
+    };
+    let found = match output.get("found").and_then(Value::as_u64) {
+        Some(v) => v,
+        None => {
+            out.push(Violation::new(
+                None,
+                "SCHEMA",
+                "feasible output has no found count",
+            ));
+            plans.len() as u64
+        }
+    };
     if let Some(k) = inst.k_alternatives
         && requested != k as u64
     {

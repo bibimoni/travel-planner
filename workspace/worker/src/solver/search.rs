@@ -5,6 +5,7 @@
 use crate::solver::eval::{Eval, Evaluator};
 use crate::solver::model::Instance;
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 // --------------------------------------------------------------------- PRNG
 
@@ -341,8 +342,13 @@ pub fn greedy_solve(
     inst: &Instance,
     seed: u64,
     mandatory_max_nodes: usize,
+    deadline: Option<Instant>,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
-    greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes)
+    greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes, deadline)
+}
+
+fn timed_out(deadline: Option<Instant>) -> bool {
+    deadline.is_some_and(|d| Instant::now() >= d)
 }
 
 fn insert_mandatory_retry(
@@ -352,22 +358,23 @@ fn insert_mandatory_retry(
     routes: Vec<Vec<usize>>,
     end_bases: Vec<usize>,
     budget: &mut usize,
+    deadline: Option<Instant>,
 ) -> Option<(Vec<Vec<usize>>, Vec<usize>)> {
     if mandatory.is_empty() {
         return Some((routes, end_bases));
     }
-    if *budget == 0 {
+    if *budget == 0 || timed_out(deadline) {
         return None;
     }
     for (idx, &place) in mandatory.iter().enumerate() {
-        if *budget == 0 {
+        if *budget == 0 || timed_out(deadline) {
             return None;
         }
         let mut options: Vec<(f64, Vec<Vec<usize>>, Vec<usize>)> = Vec::new();
         for (_d, _pos, nr, ev) in s.insertion_options(inst, &routes, &end_bases, place) {
             *budget = budget.saturating_sub(1);
             options.push((ev.l1, nr, end_bases.clone()));
-            if *budget == 0 {
+            if *budget == 0 || timed_out(deadline) {
                 break;
             }
         }
@@ -385,10 +392,11 @@ fn insert_mandatory_retry(
             .map(|(_, &p)| p)
             .collect();
         for (_score, nr, neb) in options {
-            if *budget == 0 {
+            if *budget == 0 || timed_out(deadline) {
                 return None;
             }
-            if let Some(found) = insert_mandatory_retry(s, inst, &rests, nr, neb, budget) {
+            if let Some(found) = insert_mandatory_retry(s, inst, &rests, nr, neb, budget, deadline)
+            {
                 return Some(found);
             }
         }
@@ -401,6 +409,7 @@ pub fn greedy_solve_with_jitter(
     seed: u64,
     top_jitter: usize,
     mandatory_max_nodes: usize,
+    deadline: Option<Instant>,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
@@ -438,7 +447,15 @@ pub fn greedy_solve_with_jitter(
     if failed {
         let (r2, eb2) = s.empty_plan(inst);
         let mut budget = mandatory_max_nodes;
-        match insert_mandatory_retry(&s, inst, &mandatory, r2.clone(), eb2.clone(), &mut budget) {
+        match insert_mandatory_retry(
+            &s,
+            inst,
+            &mandatory,
+            r2.clone(),
+            eb2.clone(),
+            &mut budget,
+            deadline,
+        ) {
             Some((nr, neb)) => {
                 routes = nr;
                 end_bases = neb;
@@ -479,8 +496,8 @@ pub fn greedy_solve_with_jitter(
 
 // --------------------------------------------------------------------- ALNS
 
-// Relocation is a feasibility retry; it ranks below real insertions during the search.
-const RELOCATE_RETRY_SCORE: f64 = 0.0;
+// Relocation is a feasibility retry; it ranks after every real insertion option.
+const RELOCATE_RETRY_SCORE: f64 = f64::NEG_INFINITY;
 
 const SIGMA_BEST: f64 = 33.0;
 const SIGMA_BETTER: f64 = 9.0;
@@ -870,9 +887,11 @@ pub fn alns_solve_with_jitter(
     let n = s.poi_idx.len().max(1);
     let d = inst.config.days;
     let max_iter = max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
+    let t_start = Instant::now();
+    let deadline = time_limit_s.map(|limit| t_start + Duration::from_secs_f64(limit.max(0.0)));
 
     let (routes0, end_bases, _) =
-        greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes);
+        greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes, deadline);
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
     let mut cur_routes = routes0.clone();
@@ -893,7 +912,6 @@ pub fn alns_solve_with_jitter(
     let delta0 = (cur_ev.score.abs() * 0.05).max(1e-6);
     let mut t = delta0 / std::f64::consts::LN_2;
     let cooling = (1e-3f64).powf(1.0 / max_iter as f64);
-    let t_start = std::time::Instant::now();
     let pstep = (max_iter / 100).max(1);
     let mut timed_out = false;
 

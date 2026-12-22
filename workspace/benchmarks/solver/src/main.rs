@@ -21,7 +21,9 @@ fn usage() -> ! {
 }
 
 fn arg(args: &[String], flag: &str) -> Option<String> {
-    args.windows(2).find(|pair| pair[0] == flag).map(|pair| pair[1].clone())
+    args.windows(2)
+        .find(|pair| pair[0] == flag)
+        .map(|pair| pair[1].clone())
 }
 
 fn parse_method(value: &str) -> Method {
@@ -131,7 +133,10 @@ fn main() {
                 std::process::exit(1);
             }
         };
-        let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("instance");
+        let stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("instance");
         let n_pois = value["places"]
             .as_array()
             .map(|places| {

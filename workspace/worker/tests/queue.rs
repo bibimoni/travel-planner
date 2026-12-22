@@ -329,8 +329,10 @@ async fn an_unparsable_job_is_dead_lettered_at_once() {
         .await
         .unwrap();
     reset(&mut connection).await;
-    let mut config = Config::default();
-    config.queue = queue_config();
+    let config = Config {
+        queue: queue_config(),
+        ..Config::default()
+    };
     let queue = Queue::connect(&url, config.queue.clone()).await.unwrap();
     queue
         .enqueue(&Entry {
@@ -374,8 +376,10 @@ async fn another_process_finishes_a_crashed_workers_job() {
     )
     .await
     .unwrap();
-    let mut worker_config = Config::default();
-    worker_config.queue = config;
+    let mut worker_config = Config {
+        queue: config,
+        ..Config::default()
+    };
     worker_config.solver.time_limit_s = 2.0;
 
     surviving.enqueue(&entry("p-orphan")).await.unwrap();

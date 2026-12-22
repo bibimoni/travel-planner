@@ -402,9 +402,6 @@ func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundI
 	if detail == "" {
 		detail = model.NotFoundInTimeFallback
 	}
-	if output.Detail != nil && *output.Detail != "" {
-		detail = *output.Detail
-	}
 	// The worker's reason is English solver text; members get the localized fallback.
 	relax := output.Relax
 	if relax == nil {
