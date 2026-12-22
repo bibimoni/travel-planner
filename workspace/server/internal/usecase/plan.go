@@ -249,7 +249,7 @@ func (u *planUsecase) Finalize(ctx context.Context, in *GetPlanInput) (*TripOutp
 		}
 		return nil, model.PlanInvalid(names)
 	}
-	trip, err = u.trips.SetSchedule(ctx, trip.ID, plan.ID, time.Now())
+	trip, err = u.trips.SetSchedule(ctx, trip.ID, plan.ID, in.UserID, time.Now())
 	if err != nil {
 		return nil, err
 	}

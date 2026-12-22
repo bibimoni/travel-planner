@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -593,23 +592,25 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (DeletePlanResult, error) {
 	var result DeletePlanResult
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var row struct {
-			KeptBy     string  `gorm:"column:kept_by"`
-			ScheduleID *string `gorm:"column:schedule_id"`
-			Title      *string `gorm:"column:title"`
+		// The nhóm's lock covers chốt and đề xuất điều chỉnh too: locking the plan first could leave both waiting.
+		trip, err := lockTripByID(tx, p.TripID)
+		if err != nil {
+			return err
 		}
-		err := tx.Table("itinerary_plans").
-			Select("itinerary_plans.kept_by, itinerary_plans.title, trips.schedule_id").
-			Joins("JOIN trips ON trips.trip_id = itinerary_plans.trip_id").
-			Where("itinerary_plans.itinerary_id = ? AND itinerary_plans.trip_id = ? AND itinerary_plans.kept_by IS NOT NULL AND itinerary_plans.deleted_at IS NULL", p.PlanID, p.TripID).
-			Clauses(clause.Locking{Strength: "UPDATE"}).Take(&row).Error
+		var row struct {
+			KeptBy string  `gorm:"column:kept_by"`
+			Title  *string `gorm:"column:title"`
+		}
+		err = tx.Table("itinerary_plans").Select("kept_by, title").
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", p.PlanID, p.TripID).
+			Take(&row).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return model.ErrPlanNotFound
 		}
 		if err != nil {
 			return fmt.Errorf("read plan to delete: %w", err)
 		}
-		if row.ScheduleID != nil && *row.ScheduleID == p.PlanID {
+		if trip.ScheduleID != nil && *trip.ScheduleID == p.PlanID {
 			return model.ErrPlanScheduled
 		}
 		// After an adjustment the lịch trình in force is a copy, but the plan it was chốt from stays protected.

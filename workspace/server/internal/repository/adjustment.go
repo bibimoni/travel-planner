@@ -25,8 +25,8 @@ type CreateAdjustmentParams struct {
 	Plan       model.Plan
 }
 
-// AdjustmentRepository owns ĐỀ XUẤT ĐIỀU CHỈNH. Its writes lock the nhóm first, as ending the chuyến đi and
-// handing over the leadership do, then the plan, then the trip, as chốt and deleting a plan do.
+// AdjustmentRepository owns ĐỀ XUẤT ĐIỀU CHỈNH. Its writes lock the nhóm first, as chốt, deleting a plan, ending
+// the chuyến đi and handing over the leadership do.
 type AdjustmentRepository interface {
 	// Create stores a pending proposal, while its author is a member and the lịch trình is still BasePlanID.
 	Create(ctx context.Context, p CreateAdjustmentParams) (string, error)
@@ -182,18 +182,9 @@ func (r *adjustmentRepository) MarkPosted(ctx context.Context, id string) error 
 
 func (r *adjustmentRepository) Apply(ctx context.Context, id, tripID, userID string) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		trip, err := lockTripByID(tx, tripID)
+		trip, err := lockTripAsLeader(ctx, tx, tripID, userID)
 		if err != nil {
 			return err
-		}
-		role, err := (&memberRepository{db: tx}).Role(ctx, trip.GroupID, userID)
-		switch {
-		case errors.Is(err, model.ErrNotFound):
-			return model.ErrTripNotFound
-		case err != nil:
-			return err
-		case role != model.MemberLeader:
-			return model.ErrForbidden
 		}
 		var proposal struct {
 			PlanID     string                 `gorm:"column:plan_id"`

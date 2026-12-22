@@ -185,6 +185,19 @@ func TestUC_08_0003_Extra_AgainstAnApplyAtTheSameTime(t *testing.T) {
 	assert.Equal(t, map[string]string{first.ID: "applied"}, statuses(t, app, trip.leader))
 }
 
+func TestUC_08_0003_Extra_AgainstDeletingThePlanInForce(t *testing.T) {
+	app, trip := startRunning(t)
+	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
+	slowWrites(t, app, "itinerary_plans", "INSERT")
+
+	sent, deleted := overlap(
+		func() groupReply { return send(t, app, trip.member, trip.planID, option, "") },
+		func() groupReply { return deletePlan(t, app, trip.leader, trip.planID) })
+
+	assert.Equal(t, http.StatusCreated, sent.Status, sent.Code)
+	assert.Equal(t, "PLAN_SCHEDULED", deleted.Code, "neither waits for the other forever")
+}
+
 func TestUC_08_0003_Extra_AStopThatHasBegun(t *testing.T) {
 	app, trip := startRunning(t)
 	// Chùa began at 09:30 and is not over.
