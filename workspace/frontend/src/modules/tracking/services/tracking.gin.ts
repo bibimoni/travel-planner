@@ -93,7 +93,9 @@ export const toAlternatives = (wire: WireAlternatives): AlternativesResult => ({
       delta: costDelta(rest.costDeltaVnd),
       choice: { day, seq, kind, placeId, revision, planId: wire.planId },
       detail:
+        // From the stop before the change: the rest of the day stays the same.
         rest.stops
+          .slice(Math.max(0, seq - 2))
           .map(stop => `${clockOf(stop.arriveAt)} ${stop.placeName}`)
           .join(' → ') || 'Ngày này không còn điểm nào',
     })
