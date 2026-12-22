@@ -404,7 +404,7 @@ func (r *inviteRepository) Accept(ctx context.Context, inviteID, userID string, 
 		if len(members) >= maxMembers {
 			return model.GroupFull(maxMembers)
 		}
-		if _, err := (&memberRepository{db: tx}).Add(ctx, AddMemberParams{GroupID: row.GroupID, UserID: userID}); err != nil {
+		if err := (&memberRepository{db: tx}).Add(ctx, AddMemberParams{GroupID: row.GroupID, UserID: userID}); err != nil {
 			return err
 		}
 		return tx.Exec(`INSERT INTO invitation_recipients (invite_id, user_id, response_status, responded_at)

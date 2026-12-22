@@ -65,22 +65,13 @@ func NewMemberRepository(db *gorm.DB) MemberRepository {
 
 // Add inserts a stint; model.ErrConflict when the person is already an active member.
 // Not on MemberRepository: only accepting a lời mời may call it, inside its transaction.
-func (r *memberRepository) Add(ctx context.Context, p AddMemberParams) (model.Member, error) {
+func (r *memberRepository) Add(ctx context.Context, p AddMemberParams) error {
 	member := groupMemberRow{GroupID: p.GroupID, UserID: p.UserID, JoinedAt: time.Now(), Role: model.MemberTraveler}
 	if err := r.db.WithContext(ctx).Create(&member).Error; err != nil {
 		// The partial unique index group_members_one_active_stint keeps one active stint per person.
-		return model.Member{}, fmt.Errorf("insert group member: %w", mapErr(err))
+		return fmt.Errorf("insert group member: %w", mapErr(err))
 	}
-	var row groupMemberRow
-	err := r.db.WithContext(ctx).Table("group_members").
-		Select("group_members.*, travelers.display_name, travelers.avatar_url").
-		Joins("JOIN travelers ON travelers.user_id = group_members.user_id").
-		Where("group_members.group_id = ? AND group_members.user_id = ? AND group_members.left_at IS NULL",
-			p.GroupID, p.UserID).First(&row).Error
-	if err != nil {
-		return model.Member{}, fmt.Errorf("read group member: %w", err)
-	}
-	return row.toModel(), nil
+	return nil
 }
 
 func (r *memberRepository) List(ctx context.Context, groupID string) ([]model.Member, error) {
