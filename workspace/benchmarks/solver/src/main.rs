@@ -1,0 +1,211 @@
+//! Solver latency harness for the Rust worker solver methods.
+//!
+//! It deliberately invokes the same `solve::solve` entry point the worker uses,
+//! with one process per instance/method/repeat, so wall time includes JSON
+//! parsing, solving, and output shaping. It writes one CSV row per run.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use harmotrek_worker::config::{Method, Solver};
+use harmotrek_worker::contract::OutputStatus;
+use harmotrek_worker::solve;
+
+fn usage() -> ! {
+    eprintln!(
+        "usage: harmotrek-solver-bench --instances <dir> --method <greedy|local|alns|exact> \
+         [--repeats N] [--seed N] [--time-limit S] [--out <csv>]"
+    );
+    std::process::exit(2);
+}
+
+fn arg(args: &[String], flag: &str) -> Option<String> {
+    args.windows(2).find(|pair| pair[0] == flag).map(|pair| pair[1].clone())
+}
+
+fn parse_method(value: &str) -> Method {
+    match value {
+        "greedy" => Method::Greedy,
+        "local" => Method::Local,
+        "alns" => Method::Alns,
+        "exact" => Method::Exact,
+        other => {
+            eprintln!("unknown method {other}");
+            usage();
+        }
+    }
+}
+
+fn method_name(method: Method) -> &'static str {
+    match method {
+        Method::Greedy => "greedy",
+        Method::Local => "local",
+        Method::Alns => "alns",
+        Method::Exact => "exact",
+    }
+}
+
+fn status_name(status: OutputStatus) -> &'static str {
+    match status {
+        OutputStatus::Feasible => "feasible",
+        OutputStatus::NoFeasiblePlan => "no_feasible_plan",
+    }
+}
+
+fn collect_instances(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut files = Vec::new();
+    for entry in fs::read_dir(dir).map_err(|e| format!("read {}: {e}", dir.display()))? {
+        let entry = entry.map_err(|e| format!("read dir entry: {e}"))?;
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) == Some("json") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    if files.is_empty() {
+        return Err(format!("no .json instances in {}", dir.display()));
+    }
+    Ok(files)
+}
+
+fn csv_field(value: &str) -> String {
+    if value.contains(',') || value.contains('"') || value.contains('\n') {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_string()
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let Some(instances_dir) = arg(&args, "--instances") else {
+        usage();
+    };
+    let Some(method_arg) = arg(&args, "--method") else {
+        usage();
+    };
+    let method = parse_method(&method_arg);
+    let repeats: usize = arg(&args, "--repeats")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1);
+    let seed: u64 = arg(&args, "--seed")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1);
+    let time_limit_s: f64 = arg(&args, "--time-limit")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(3600.0);
+    let out_path = arg(&args, "--out");
+
+    let files = match collect_instances(Path::new(&instances_dir)) {
+        Ok(files) => files,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+    };
+
+    let config = Solver {
+        method,
+        seed,
+        k: 1,
+        min_diversity: 0.0,
+        diversity_max_attempts: 8,
+        diversity_top_jitter: 3,
+        time_limit_s,
+        max_days: 7,
+        money_unit_vnd: 1000,
+    };
+
+    let mut csv = String::from(
+        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2\n",
+    );
+    for path in files {
+        let text = match fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) => {
+                eprintln!("read {}: {error}", path.display());
+                std::process::exit(1);
+            }
+        };
+        let value: serde_json::Value = match serde_json::from_str(&text) {
+            Ok(value) => value,
+            Err(error) => {
+                eprintln!("parse {}: {error}", path.display());
+                std::process::exit(1);
+            }
+        };
+        let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("instance");
+        let n_pois = value["places"]
+            .as_array()
+            .map(|places| {
+                places
+                    .iter()
+                    .filter(|place| place["kind"].as_str() == Some("poi"))
+                    .count()
+            })
+            .unwrap_or(0);
+        let days = value["config"]["days"].as_u64().unwrap_or(0);
+        let party = value["party"]["members"]
+            .as_array()
+            .map(|members| members.len())
+            .unwrap_or(0);
+
+        for repeat in 1..=repeats {
+            let started = Instant::now();
+            let result = solve::solve(&value, &config);
+            let wall_ms = started.elapsed().as_secs_f64() * 1000.0;
+            let (status, complete, plans, l1, l2, inprocess_ms) = match result {
+                Ok(output) => {
+                    let (l1, l2) = output
+                        .plans
+                        .first()
+                        .map(|plan| (plan.objective.l1, plan.objective.l2))
+                        .unwrap_or((f64::NAN, f64::NAN));
+                    (
+                        status_name(output.status),
+                        output
+                            .metadata
+                            .complete
+                            .map(|value| value.to_string())
+                            .unwrap_or_default(),
+                        output.plans.len(),
+                        l1,
+                        l2,
+                        output.metadata.wall_time_s * 1000.0,
+                    )
+                }
+                Err(error) => {
+                    eprintln!("solve {} [{method_arg}]: {error}", path.display());
+                    ("error", String::new(), 0, f64::NAN, f64::NAN, f64::NAN)
+                }
+            };
+            csv.push_str(&format!(
+                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9}\n",
+                method_name(method),
+                csv_field(stem),
+                n_pois,
+                days,
+                party,
+                seed,
+                repeat,
+                wall_ms,
+                inprocess_ms,
+                status,
+                complete,
+                plans,
+                l1,
+                l2
+            ));
+        }
+    }
+
+    if let Some(path) = out_path {
+        if let Err(error) = fs::write(&path, &csv) {
+            eprintln!("write {path}: {error}");
+            std::process::exit(1);
+        }
+    } else {
+        print!("{csv}");
+    }
+}

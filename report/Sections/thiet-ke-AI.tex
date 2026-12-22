@@ -1,20 +1,20 @@
 \subsubsection{Thiết kế mô hình AI}
 \label{sec:thiet-ke-mo-hinh-ai}
 
-\subsubsubsection{Vai trò của mô hình ngôn ngữ}
+\subsubsubsection{Vai trò của mô hình ngôn ngữ lớn (LLM)}
 \label{sec:vai-tro-llm}
 % Trong HarmoTrek, Backend quyết định, còn mô hình ngôn ngữ lớn (LLM) chuyển lời nói tự nhiên thành tham số. Thành viên viết yêu cầu bằng tiếng Việt thông thường, ví dụ ``cuối tuần này đi 2 ngày, tầm 1tr5'', và không biết tên công cụ hay tên trường. LLM đổi ngày tương đối, số tiền viết tắt và số phương án mong muốn thành tham số của công cụ, suy ra tác động của tình trạng mà thành viên ghi bằng lời, rồi trình bày kết quả. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
  
 % Cách chia việc này giữ các quyết định có hệ quả ở phía Backend. LLM không tự tạo biểu mẫu xác nhận và không tự đánh dấu tham số là đã xác nhận, nên một câu trả lời sai của mô hình không thể bỏ qua bước xác nhận của người gửi. Harness tổ chức các lần chạy giữa Backend và mô hình, theo Mục~\ref{sec:harness-luot-chay}.
 
-Trong HarmoTrek, mô hình ngôn ngữ lớn (LLM) sẽ đảm nhận vai trò trung gian trong việc hiện thực yêu cầu người dùng thành đầu vào có cấu trúc (structured input) cho Backend. Điều này cho phép người dùng có thể đưa ra yêu cầu bằng ngôn ngữ tự nhiên, xác định rõ nhu cầu của mình. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
+Trong HarmoTrek, mô hình ngôn ngữ lớn sẽ đảm nhận vai trò trung gian trong việc hiện thực yêu cầu người dùng thành đầu vào có cấu trúc (structured input) cho Backend. Điều này cho phép người dùng có thể đưa ra yêu cầu bằng ngôn ngữ tự nhiên, xác định rõ nhu cầu của mình. Backend kiểm tra tham số, xác định trường còn thiếu, phát hành biểu mẫu và quyết định khi nào một phương án được coi là đã xác nhận. Bộ giải chọn địa điểm, xếp thứ tự, tính thời gian và chi phí, rồi trả phương án đã được bộ đánh giá chấp nhận.
 
-LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Mục~\ref{sec:cong-cu-harness}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM.
+LLM bắt buộc phải giao tiếp với người dùng cũng như Backend thông qua lời gọi công cụ bên trong Harness (Phụ lục~\ref{sec:cong-cu-harness}). việc thiết lập này sẽ bảo đảm sự liền mạch, nhất quán và luôn có sự xác nhận của người dùng và hệ thống giữa các lần tương tác. Đồng thời giữ cho những quyết định có tính hệ quả ra khỏi LLM.
 \subsubsubsection{Bộ điều phối và vòng đời một lần chạy}
 \label{sec:harness-luot-chay}
-Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ và các công cụ. Pi chạy trong bộ điều phối (orchestrator), một tiến trình Node.js đặt trong sandbox OpenShell (Mục~\ref{sec:gpcn-dieu-phoi}). Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa Backend, bộ điều phối, Pi và LLM.
+Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ lớn và các công cụ. Pi chạy trong bộ điều phối (orchestrator), một tiến trình Node.js đặt trong sandbox OpenShell (Mục~\ref{sec:gpcn-dieu-phoi}). Hình~\ref{fig:harness-pi} thể hiện quan hệ giữa Backend, bộ điều phối, Pi và LLM.
 
-\begin{figure}[htbp]
+\begin{figure}[!htb]
     \centering
     \definecolor{archInk}{HTML}{344054}
     \definecolor{archBlue}{HTML}{D9EAF7}
@@ -80,7 +80,6 @@ Harness là Pi, chương trình chạy vòng lặp giữa mô hình ngôn ngữ 
     \caption{Quan hệ giữa Backend, bộ điều phối và các tiến trình Pi}
     \label{fig:harness-pi}
 \end{figure}
-\FloatBarrier
 
 Bộ điều phối xin lần chạy từ Backend, khởi động một tiến trình Pi cho mỗi lần chạy và chuyển sự kiện của Pi về Backend. Vì sandbox không nhận kết nối từ bên ngoài, bộ điều phối chủ động hỏi Backend thay vì chờ Backend gọi vào. Backend giữ hàng đợi lần chạy, dựng ngữ cảnh và cấp quyền truy cập riêng cho từng lần chạy. Pi chỉ gọi LLM và ba công cụ do Backend cung cấp: tạo biểu mẫu, tra cứu thông tin trợ giúp và gợi ý phương án lịch trình.
 
@@ -94,13 +93,12 @@ Cách tổ chức này giữ các quyết định có hệ quả ở Backend:
 
 \subsubsubsection{Luồng gợi ý lịch trình}
 Hình~\ref{fig:luong-llm-bo-giai} trình bày luồng mặc định khi thành viên yêu cầu gợi ý lịch trình. Mặc định, người gửi xác nhận tham số gợi ý trước khi bộ giải chạy, nên yêu cầu đi qua hai lần chạy: lần chạy đầu dừng ở biểu mẫu, lần chạy sau nhận câu trả lời và lập lịch.
-\begin{figure}[htbp]
+\begin{figure}[!htb]
     \centering
-    \includegraphics[width=\textwidth,height=0.88\textheight,keepaspectratio]{Pictures/sequence/luong-llm-bo-giai-default.png}
+    \includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{Pictures/sequence/luong-llm-bo-giai-default.png}
     \caption{Trình tự xử lý yêu cầu gợi ý lịch trình khi thành viên xác nhận tham số gợi ý}
     \label{fig:luong-llm-bo-giai}
 \end{figure}
-\FloatBarrier
 
 Hình cho thấy biểu mẫu là điểm kết thúc của lần chạy đầu. Backend đưa biểu mẫu vào kết quả công cụ, bộ điều phối dừng lần chạy, và giao diện hiển thị biểu mẫu từ dữ liệu Backend đã lưu. Chỉ lần chạy trả lời biểu mẫu mới được gửi tác vụ cho bộ giải. Khi người gửi đã tắt bước xác nhận, lần chạy đầu nhận kết quả báo tham số đã đủ, gọi lập lịch ngay và không có lần chạy thứ hai.
 
@@ -112,7 +110,7 @@ Vì mỗi lần chạy dùng một tiến trình Pi mới, Backend dựng ngữ 
 
 Một lần chạy bắt đầu khi bộ điều phối nhận yêu cầu và kết thúc khi trợ lý trả lời hoặc dừng để chờ biểu mẫu. Mỗi lần chạy có thể gọi mô hình nhiều lần. Bảng~\ref{tab:hien-thuc-gioi-han-ai} liệt kê các giới hạn đang cấu hình.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \caption{Giới hạn xử lý của trợ lý AI}
     \label{tab:hien-thuc-gioi-han-ai}
@@ -146,11 +144,10 @@ Một lần chạy bắt đầu khi bộ điều phối nhận yêu cầu và k�
         \hline
     \end{tabularx}
 \end{table}
-\FloatBarrier
 
 Các giá trị trong bảng là tham số cấu hình, không nằm trong mã nguồn. Căn cứ chọn từng giá trị được trình bày ở Phụ lục~\ref{app:can-cu-gioi-han-ai}.
 
-\subsubsubsection{Lựa chọn mô hình ngôn ngữ}
+\subsubsubsection{Lựa chọn mô hình ngôn ngữ lớn}
 \label{sec:lua-chon-mo-hinh-ai}
 Theo kiến trúc ở Hình~\ref{fig:kien-truc-tong-quan}, Harness gọi mô hình qua OpenRouter. HarmoTrek cần mô hình xử lý yêu cầu bằng tiếng Việt, đọc lịch sử hội thoại và sử dụng kết quả công cụ. Thiết kế dùng một mô hình chính và một danh sách dự phòng.
 
@@ -162,19 +159,11 @@ Từ các giới hạn thiết kế trên, nhóm dùng các tiêu chí sau để
     \item \textbf{Chi phí ước tính mỗi lần chạy thấp.} Để so sánh đơn giá trên cùng một kịch bản, nhóm giả định lần chạy dùng hết 200.000 token, trong đó 90\% là đầu vào và 10\% là đầu ra.
 \end{enumerate}
 
-\subsubsubsection{Khảo sát và chọn mô hình ứng viên}
-\label{sec:khao-sat-mo-hinh}
-Các ứng viên là mô hình mới nhất ở phân khúc nhỏ, chi phí thấp của mỗi nhà phát triển trên OpenRouter, thỏa các tiêu chí ở Mục~\ref{sec:lua-chon-mo-hinh-ai}.
-
-\textbf{[Nội dung sẽ cập nhật sau khi có kết quả benchmark ở giai đoạn sau của đồ án.]}
-
 \subsubsubsection{Quyết định lựa chọn và mô hình dự phòng}
 \label{sec:quyet-dinh-mo-hinh}
 Theo thiết kế, mỗi yêu cầu gửi tới OpenRouter kèm một danh sách mô hình: mô hình chính đứng đầu, các mô hình dự phòng ở những vị trí tiếp theo. Nếu mô hình chính bị gỡ khỏi danh mục hoặc yêu cầu qua mô hình đó trả lỗi, OpenRouter thử mô hình tiếp theo trong cùng yêu cầu~\cite{openrouter-fallbacks}. Danh sách nên gồm các mô hình từ những nhà phát triển khác nhau, để sự cố của một nhà phát triển không làm hỏng cả danh sách.
 
 Chi phí chưa đủ để chọn mô hình chính và thứ tự dự phòng. Chưa có số liệu đo trực tiếp giữa các ứng viên về độ chính xác khi đổi lời nói tự nhiên thành tham số, việc tuân thủ quy trình gọi công cụ, độ trễ và chi phí thực tế mỗi lần chạy. Quyết định lựa chọn phụ thuộc kết quả chạy cùng bộ đánh giá ở Phụ lục~\ref{app:prompt-ai} trên từng ứng viên.
-
-\textbf{[Nội dung sẽ cập nhật sau khi có kết quả benchmark ở giai đoạn sau của đồ án.]}
 
 \subsubsubsection{Kiến trúc prompt}
 \label{sec:kien-truc-prompt}
@@ -189,7 +178,7 @@ Từ các yêu cầu trên, hệ thống không dựa vào một câu lệnh đ�
     \item \textbf{ReAct:} Mô hình thực hiện một hành động, đọc kết quả rồi quyết định hành động tiếp theo. Với yêu cầu lập lịch, mô hình kiểm tra thông tin trước; nếu còn thiếu, hệ thống thu thập thêm từ thành viên, nếu đã sẵn sàng, mô hình yêu cầu tạo phương án rồi trình bày kết quả nhận được.
 \end{itemize}
 
-Các công cụ mà mô hình dùng để giao tiếp với hệ thống được mô tả ở Mục~\ref{sec:cong-cu-harness}.
+Các công cụ mà mô hình dùng để giao tiếp với hệ thống được mô tả ở Phụ lục~\ref{sec:cong-cu-harness}.
 
 \subsubsubsection{Thiết kế các nhóm chỉ dẫn}
 \label{sec:prompt-theo-tac-vu}

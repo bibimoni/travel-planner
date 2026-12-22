@@ -1,32 +1,123 @@
 \section{Công trình liên quan}
 \label{sec:cong-trinh-lien-quan}
 
-Đề tài nằm ở giao điểm của bốn mạch nghiên cứu: bài toán định hướng và lập lịch trình du lịch, cá nhân hoá và gợi ý cho nhóm, thuật toán metaheuristic cho định tuyến có ràng buộc, và dùng mô hình ngôn ngữ lớn (large language model -- LLM) lập lịch trình. Cuối mỗi mạch, đoạn ``Liên hệ với đề tài'' nêu ranh giới giữa công trình đã có và đóng góp của đề tài.
+Đề tài nằm ở giao điểm của bốn hướng nghiên cứu. Thứ nhất, họ bài toán định hướng và lập lịch trình du lịch cung cấp mô hình toán học cho tuyến đi nhiều ngày. Thứ hai, cá nhân hoá và gợi ý cho nhóm cung cấp cách biểu diễn sở thích và tổng hợp tiện ích của nhiều người. Thứ ba, các metaheuristic cho định tuyến có ràng buộc cung cấp nền tảng thuật toán cho bộ giải. Thứ tư, các hệ thống và benchmark dùng mô hình ngôn ngữ lớn cho thấy khả năng cũng như giới hạn của lập lịch trình bằng tác tử AI. Mỗi hướng dưới đây được rà soát theo ba nội dung: vấn đề đã được giải quyết, phần còn thiếu khi đối chiếu với yêu cầu của đề tài, và phần đề tài kế thừa. Kết quả đối chiếu là cơ sở để xác định khoảng trống nghiên cứu ở cuối chương.
 
 \subsection{Bài toán định hướng và lập lịch trình du lịch}
 \label{subsec:op-ttdp}
 
-Bài toán định hướng (orienteering problem -- OP) chọn và sắp xếp một tập địa điểm để tổng điểm sở thích lớn nhất trong ngân sách thời gian~\cite{vansteenwegen2011op}. Thêm cửa sổ thời gian (OPTW) và nhiều tuyến đồng thời (TOP) cho TOPTW, mô tả tự nhiên chuyến đi nhiều ngày với mỗi ngày một tuyến; heuristic tốt cho TOPTW cần hiệu chỉnh kỹ từng toán tử~\cite{gunawan2017sails}. Trong du lịch, họ bài toán này gọi là TTDP (tourist trip design problem)~\cite{gavalas2014ttdp}, đã được mở rộng với giá trị điểm đến thay đổi theo giờ~\cite{marzal2024variable} và với cá nhân hoá nhiều ngày kèm gợi ý phương tiện~\cite{zhong2023multiday}, nhưng vẫn cho một du khách.
+Nền tảng toán học của bài toán lập lịch trình du lịch là bài toán định hướng (orienteering problem -- OP): chọn một tập con các địa điểm và sắp xếp thành một tuyến đi sao cho tổng điểm sở thích của các địa điểm được ghé là lớn nhất, dưới ràng buộc ngân sách thời gian cho trước. Vansteenwegen và cộng sự~\cite{vansteenwegen2011op} hệ thống hoá bài toán này cùng các biến thể và hướng giải phổ biến.
 
-\textbf{Liên hệ với đề tài:} Mô hình của đề tài kế thừa chuỗi OP $\rightarrow$ OPTW $\rightarrow$ TOPTW $\rightarrow$ TTDP; điểm khác là ràng buộc theo từng thành viên đặt trên tuyến chung.
+Hai biến thể quan trọng với đề tài là OP với cửa sổ thời gian (orienteering problem with time windows -- OPTW), trong đó mỗi địa điểm chỉ được ghé trong khoảng giờ cho phép; và OP nhiều tuyến (team orienteering problem -- TOP), trong đó mỗi địa điểm chỉ được tính điểm một lần trên toàn bộ các tuyến. Kết hợp cả hai cho TOP với cửa sổ thời gian (TOPTW), có thể biểu diễn chuyến đi nhiều ngày bằng cách coi mỗi ngày là một tuyến kèm khung giờ. 
+% Ở đây, \emph{team} chỉ tập tuyến, không phải nhóm du khách.
+Gunawan và cộng sự~\cite{gunawan2017sails} trình bày các thuật toán được tinh chỉnh cho TOPTW, cho thấy chất lượng của heuristic phụ thuộc vào việc điều chỉnh từng cách thay đổi tuyến đi theo đặc điểm của bài toán, thay vì dùng nguyên một quy trình tìm kiếm cho mọi trường hợp.
+
+Trong bối cảnh du lịch, họ bài toán trên được biết đến với tên gọi bài toán thiết kế chuyến đi du lịch (tourist trip design problem -- TTDP). Gavalas và cộng sự~\cite{gavalas2014ttdp} khảo sát các hướng thuật toán cho TTDP, gồm mô hình coi mỗi ngày là một tuyến của TOPTW cùng các ràng buộc về giờ mở--đóng cửa và thời lượng tham quan. Marzal và Sebastia~\cite{marzal2024variable} mở rộng TTDP với giá trị điểm đến biến thiên theo thời điểm trong ngày và giải bằng tìm kiếm cục bộ gia tăng (incremental local search). Zhong và cộng sự~\cite{zhong2023multiday} nghiên cứu lịch trình cá nhân hoá nhiều ngày kèm cửa sổ thời gian và gợi ý phương tiện di chuyển.
+
+Các mô hình trên giải quyết tốt việc chọn và sắp xếp địa điểm theo thời gian, nhưng thường gán cho mỗi địa điểm một giá trị chung hoặc một hồ sơ cho một du khách. Chúng chưa biểu diễn đồng thời tiện ích, điều kiện tiếp cận và giới hạn thể lực riêng của nhiều thành viên trên cùng một tuyến. Đề tài kế thừa cấu trúc OP $\rightarrow$ OPTW $\rightarrow$ TOP/TOPTW $\rightarrow$ TTDP, còn phần mở rộng nằm ở ngữ nghĩa nhóm đi chung chứ không phải một cấu trúc tuyến hoàn toàn mới.
 
 \subsection{Cá nhân hoá và lập lịch cho nhóm}
 \label{subsec:ca-nhan-hoa-nhom}
 
-PersTour cá nhân hoá tuyến theo sở thích và thời lượng tham quan của từng người~\cite{lim2015perstour}. Với nhóm, sở thích thành viên được tổng hợp thành một tiêu chí chung~\cite{anagnostopoulos2017tour}, và cách tổng hợp (trung bình, theo người khó tính nhất, luân phiên) ảnh hưởng trực tiếp tới sự hài lòng~\cite{masthoff2004group}. Một số công trình lập lịch cho nhóm tách và nhập lại trong ngày~\cite{nagata2006grouptours} hoặc tuỳ biến gói du lịch cho nhóm~\cite{ameryahia2019grouptravel}. Friggstad và cộng sự dùng mục tiêu max--min theo ngày cho lịch nhiều ngày và nêu việc mở rộng sang công bằng giữa thành viên là hướng còn để ngỏ~\cite{friggstad2018orienteering}.
+Ở phía một người dùng, hệ thống PersTour của Lim và cộng sự~\cite{lim2015perstour} cá nhân hoá tuyến tham quan theo sở thích và thời lượng tham quan ước lượng riêng của từng người, thay vì chỉ tối đa hoá độ nổi tiếng của địa điểm. Ở phía nhóm, Anagnostopoulos và cộng sự~\cite{anagnostopoulos2017tour} nghiên cứu gợi ý tour bằng cách tổng hợp sở thích của từng thành viên thành tiêu chí chung. Masthoff~\cite{masthoff2004group} cho thấy cách tổng hợp --- lấy trung bình, ưu tiên người ít hài lòng nhất hay phân phối sự thoả mãn giữa các lượt lựa chọn --- ảnh hưởng trực tiếp đến kết quả cho nhóm. Tuy nhiên, các quy tắc này chủ yếu tổng hợp mức độ hài lòng của từng thành viên để đánh giá một phương án chung. Chúng chưa xác định thứ tự tham quan và thời gian di chuyển giữa các địa điểm, nên chưa kiểm tra được lịch trình có thực hiện được trong các khung giờ cho phép hay không.
 
-\textbf{Liên hệ với đề tài:} Chưa có công trình nào trong số đã rà soát kết hợp tuyến chung có cửa sổ thời gian, ràng buộc theo thành viên và tiêu chí công bằng max--min theo hai trục thành viên $\times$ ngày; đề tài tiếp nối đúng kẽ hở này.
+Hai công trình xử lý trực tiếp chuyến đi nhóm theo những phạm vi khác nhau. Nagata và cộng sự~\cite{nagata2006grouptours} cho phép nhóm tách ra và nhập lại trong ngày (joining and forking), nên mỗi thành viên có tuyến và trạng thái thời gian riêng. GroupTravel của Amer-Yahia và cộng sự~\cite{ameryahia2019grouptravel} đề xuất các thành phần của gói du lịch dựa trên sở thích chung và những khác biệt giữa các thành viên. Tuy nhiên, kết quả này chưa phải một lịch trình nhiều ngày chi tiết: công trình chưa xác định thứ tự tham quan, thời gian di chuyển giữa các địa điểm và giờ mở cửa của từng nơi.
+
+Gần với yêu cầu công bằng của đề tài nhất, Friggstad và cộng sự~\cite{friggstad2018orienteering} dùng thuật toán định hướng để sinh lịch trình nhiều ngày với hàm mục tiêu max--min theo ngày, tức tối đa hoá giá trị của ngày có giá trị thấp nhất. Trong phần kết luận, các tác giả nêu việc mở rộng sang lịch trình cho nhóm bằng cách tối ưu giá trị thấp nhất giữa các du khách là một hướng nghiên cứu tiếp theo. Như vậy, công bằng theo ngày đã có tiền lệ, trong khi công bằng giữa thành viên trên lịch chung được chính các tác giả đặt ở phần việc còn mở.
+
+Hướng cá nhân hoá có tiện ích theo người nhưng thiếu quan hệ giữa các thành viên; hướng gợi ý nhóm có phép tổng hợp tiện ích nhưng thiếu lịch chung chịu ràng buộc thời gian; công trình về tách--nhập nhóm giải quyết một bài toán khác với việc cả nhóm đi cùng một tuyến. Trong phạm vi các công trình được rà soát, phần chưa được kết hợp là tuyến chung có cửa sổ thời gian, ràng buộc cứng theo từng thành viên và mục tiêu bảo vệ đồng thời thành viên ít hài lòng nhất lẫn ngày có giá trị thấp nhất. Đề tài kế thừa các phép tổng hợp tiện ích và mục tiêu max--min theo ngày để xây dựng mô hình công bằng hai trục, thay vì coi một quy tắc tổng hợp duy nhất là đủ.
 
 \subsection{Thuật toán metaheuristic và độ khó của tính khả thi}
 \label{subsec:metaheuristic}
 
-Tìm kiếm lân cận lớn thích nghi (ALNS) chọn toán tử huỷ và sửa theo thành tích trong lúc chạy~\cite{ropke2006alns}, dựa trên phép loại bỏ Shaw: huỷ cùng lúc các phần tử liên quan để bước tái chèn có ý nghĩa~\cite{shaw1998cplns}. Sinh nhiều nghiệm tốt từ một bài toán (solution pool)~\cite{danna2007multiple} là cơ sở để đề tài trình bày $K$ phương án. Thời gian di chuyển thực tế phụ thuộc thời điểm trong ngày~\cite{gendreau2015tdr}, một giới hạn của bảng thời gian tĩnh mà đề tài dùng. Với TOP có thời gian phục vụ và nút bắt buộc hoặc không tương thích (TOP-ST-MIN), ngay việc tìm một nghiệm khả thi đã là NP-complete~\cite{guastalla2025topstmin}.
+Tìm kiếm lân cận lớn thích nghi (adaptive large neighborhood search -- ALNS) của Røpke và Pisinger~\cite{ropke2006alns} chọn các toán tử phá huỷ và khôi phục (destroy/repair) theo thành tích trong quá trình chạy. Ý tưởng này có liên hệ với phép loại bỏ Shaw (Shaw removal) của Shaw~\cite{shaw1998cplns}: gỡ cùng lúc các phần tử liên quan để bước tái chèn có đủ khoảng tự do tạo ra một nghiệm khác. Các nghiên cứu này cung cấp cơ chế tìm kiếm, không trực tiếp xác định cách biểu diễn tiện ích và ràng buộc cứng của từng thành viên trong lịch trình du lịch nhóm.
 
-\textbf{Liên hệ với đề tài:} Vì tìm nghiệm khả thi đã khó, đề tài dùng ALNS với Shaw removal để đề xuất lịch và một bộ kiểm tra độc lập để thẩm định từng lịch, thay vì chứng nhận tối ưu.
+Để tạo nhiều lựa chọn cho người dùng, Danna và cộng sự~\cite{danna2007multiple} nghiên cứu việc sinh một tập nghiệm chất lượng cao (solution pool) cho bài toán tối ưu. Một tập gồm nhiều nghiệm tốt chưa mặc nhiên bảo đảm các nghiệm khác nhau đủ xa, nên đề tài cần thêm tiêu chí đa dạng khi trình bày $K$ phương án. Về dữ liệu di chuyển, Gendreau và cộng sự~\cite{gendreau2015tdr} khảo sát các bài toán định tuyến phụ thuộc thời gian (time-dependent routing), trong đó thời gian di chuyển thay đổi theo thời điểm khởi hành. Guastalla và cộng sự~\cite{guastalla2025topstmin} nghiên cứu biến thể TOP-ST-MIN, trong đó mỗi địa điểm có thời gian phục vụ, một số địa điểm bắt buộc phải được thăm và một số cặp địa điểm không thể cùng được lựa chọn. Các tác giả chỉ ra rằng ngay việc tìm một phương án đáp ứng tất cả những điều kiện này, chưa cần tìm phương án tốt nhất, cũng thuộc lớp NP-complete, tức hiện chưa có thuật toán nào được biết là giải nhanh trong mọi trường hợp.
 
-\subsection{Trí tuệ nhân tạo tạo lịch trình và benchmark}
+Việc sử dụng một metaheuristic đã được công bố không bảo đảm lịch trình tạo ra đáp ứng đầy đủ các ràng buộc của bài toán. Bộ giải cần toán tử phù hợp với mục tiêu công bằng, một cách kiểm tra độc lập với quá trình tìm kiếm và một mốc tối ưu để đánh giá heuristic trên bài toán nhỏ. Đề tài dùng ALNS với Shaw removal cho quá trình đề xuất lịch, bộ giải chính xác trong phạm vi bài toán nhỏ làm mốc đối chứng, và bộ kiểm tra độc lập cho từng phương án; bộ giải heuristic không tự tuyên bố tối ưu. Mô hình di chuyển tính theo thời điểm khởi hành kế thừa hướng time-dependent routing, còn kết luận khả thi chỉ có phạm vi trên dữ liệu đầu vào đã ghi nhận.
+
+\subsection{Lập lịch trình bằng AI và benchmark}
 \label{subsec:ai-benchmark}
 
-Trên benchmark TravelPlanner, tác tử LLM tốt nhất lúc công bố chỉ đạt 0,6\% kế hoạch thoả mọi ràng buộc cứng~\cite{travelplanner}. Personal Travel Solver ghép LLM khai thác sở thích với một bộ giải đảm bảo tính khả thi và cải thiện rõ so với LLM thuần, nhưng chỉ cho một người và không có bộ kiểm độc lập chỉ ra lỗi của từng phương án~\cite{personal-travel-solver}.
+TravelPlanner~\cite{travelplanner} đánh giá khả năng lập lịch của các tác tử AI (AI agent), tức các hệ thống AI có thể tự thực hiện nhiều bước như tìm thông tin và gọi công cụ. Ngay khi phải tự thu thập thông tin bằng công cụ trước khi lập lịch, tác tử tốt nhất cũng chỉ đạt 0,6\% kế hoạch thoả mọi ràng buộc cứng. Kết quả này không đồng nghĩa với việc LLM không hiểu được yêu cầu bằng ngôn ngữ tự nhiên; nó chỉ cho thấy LLM chưa đáng tin cậy khi phải tự xếp lịch thoả mãn mọi ràng buộc.
 
-\textbf{Liên hệ với đề tài:} Đề tài theo hướng lai này nhưng cho \emph{nhóm}: LLM chỉ làm giao diện hội thoại, bộ giải metaheuristic sinh lịch, và một bộ kiểm độc lập với bộ giải xác nhận tính khả thi của từng phương án trước khi trình bày; con số 0,6\% của TravelPlanner là lý do cho tầng kiểm chứng này.
+Một hướng khắc phục là tách bước hiểu sở thích khỏi bước tìm phương án. Personal Travel Solver (PTS) của Shao và cộng sự~\cite{personal-travel-solver} dùng LLM để chuyển sở thích của du khách thành dữ liệu đầu vào; bộ giải sau đó tìm lịch thoả các ràng buộc và tối ưu cho một người dùng. PTS cho thấy tổ hợp LLM--bộ giải cải thiện rõ kết quả so với lịch trình do LLM tự sinh. Theo cùng hướng nhưng trong bối cảnh sản phẩm, Google mô tả hệ thống dùng LLM đề xuất lịch ban đầu, đối chiếu giờ mở cửa và thời gian di chuyển cập nhật, rồi tối ưu lịch từng ngày bằng quy hoạch động và toàn chuyến bằng tìm kiếm cục bộ~\cite{google-hybrid-trip-planning}. Bài công bố này trình bày phương pháp và ví dụ minh hoạ, không cung cấp benchmark định lượng hay một bộ kiểm tra độc lập đi kèm.
+
+GroupTravelBench khảo sát khả năng trao đổi của tác tử với nhiều người qua hội thoại nhiều lượt, để thu thập sở thích riêng, xử lý xung đột và cân bằng tiện ích với công bằng nhóm~\cite{grouptravelbench}. TREK dùng các quy tắc cố định để kiểm tra đồng thời các ràng buộc của lịch thay vì chỉ nhờ LLM chấm điểm~\cite{trek}. Tuy vậy, các bộ chấm này chỉ đánh giá kết quả thí nghiệm; chúng không loại bỏ lịch vi phạm trước khi lịch được trình bày trong một sản phẩm. Chỉ số công bằng của GroupTravelBench xét sự khác biệt giữa thành viên, không phải mục tiêu đồng thời theo thành viên và theo ngày của đề tài.
+
+Tổ hợp LLM với bộ giải đã tồn tại nên không được xem là đóng góp mới của riêng đề tài. PTS và hệ thống được Google mô tả tập trung vào một du khách và tính khả thi trong bộ giải; các benchmark mới chưa cung cấp mô hình lịch chung có ràng buộc cứng theo thành viên, công bằng hai trục và bộ đối chứng tối ưu trên bài toán nhỏ theo cùng một thiết kế. Đề tài đặt LLM ở tầng hiểu yêu cầu và gọi công cụ, giao việc sinh lịch cho bộ giải và việc xác nhận lại tính khả thi cho một bộ kiểm tra độc lập (independent checker). Phần cần kiểm chứng là tổ hợp này có giảm được lỗi trên lịch trình nhóm hay không, chứ không phải giả định rằng cứ có LLM--solver thì kết quả đã đúng.
+
+\subsection{Đối chiếu phần còn thiếu và khoảng trống nghiên cứu}
+\label{subsec:tong-hop-khoang-trong}
+
+Bảng~\ref{tab:doi-chieu-cong-trinh} đánh giá các công trình theo sáu tiêu chí cần thiết cho bài toán của đề tài. Mỗi ô dùng một trong ba mức: $\checkmark$ = đáp ứng trực tiếp; $\sim$ = đáp ứng một phần hoặc có cơ chế tương tự nhưng không đúng với tiêu chí; -- = không có trong tài liệu đã rà soát. Việc không có trong bảng không suy rộng thành sự vắng mặt trên toàn bộ văn liệu hoặc trong các hệ thống thương mại chưa công bố.
+
+\begin{itemize}
+    \item \textbf{Lịch nhiều ngày theo thời gian:} lịch trình nhiều ngày có tính thời gian di chuyển và khung hoạt động; mức $\sim$ dành cho gói theo ngày hoặc cấu trúc tuyến chưa đầy đủ lịch trình theo thời gian.
+    \item \textbf{Sở thích theo thành viên:} giá trị hoặc hồ sơ sở thích được biểu diễn theo từng người; mức $\sim$ dành cho sở thích ngầm hoặc trường hợp chưa tách riêng tiện ích của từng thành viên.
+    \item \textbf{Ràng buộc cứng theo thành viên:} điều kiện bắt buộc được mô hình hoá theo từng thành viên; mức $\sim$ dành cho checklist, điều kiện chung của chuyến đi hoặc ràng buộc chỉ áp dụng cho một du khách.
+    \item \textbf{Công bằng nhóm:} có mục tiêu hoặc chỉ số trực tiếp đánh giá sự phân phối tiện ích giữa các thành viên; mức $\sim$ dành cho công bằng theo ngày, mức đồng thuận hoặc cách cân bằng khác với công bằng giữa thành viên.
+    \item \textbf{LLM kết hợp bộ giải:} LLM và bộ giải cùng tham gia tạo lịch, với bộ giải giữ vai trò tối ưu; mức $\sim$ dành cho tác tử LLM tự lập lịch hoặc benchmark của tác tử không có bộ giải.
+    \item \textbf{Kiểm chứng độc lập:} bộ kiểm tra hoạt động độc lập với bộ giải, tự tính lại các ràng buộc từ dữ liệu đầu vào rồi quyết định việc chấp nhận lịch; mức $\sim$ dành cho bộ chấm của benchmark hoặc kiểm tra bên trong bộ giải.
+\end{itemize}
+
+Các tiêu chí không thay thế nhau: một công trình đạt tiêu chí này vẫn có thể chưa đáp ứng tiêu chí khác. Vì vậy, bảng không cộng số dấu $\checkmark$ để xếp hạng các công trình.
+
+\begin{table}[H]
+    \centering
+    \caption{Đối chiếu các công trình liên quan theo sáu tiêu chí}
+    \scriptsize
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabularx}{\linewidth}{|P{3.5cm}|*{6}{>{\centering\arraybackslash}X|}}
+        \hline
+        \textbf{Công trình} & \textbf{Lịch nhiều ngày theo thời gian} & \textbf{Sở thích theo thành viên} & \textbf{Ràng buộc cứng theo thành viên} & \textbf{Công bằng nhóm} & \textbf{LLM + bộ giải} & \textbf{Kiểm chứng độc lập} \\
+        \hline
+        TOPTW và TTDP~\cite{gunawan2017sails,gavalas2014ttdp} & $\checkmark$ & -- & -- & -- & -- & -- \\
+        \hline
+        PersTour~\cite{lim2015perstour} & $\sim$ & $\checkmark$ & -- & -- & -- & -- \\
+        \hline
+        Tour Recommendation for Groups~\cite{anagnostopoulos2017tour} & -- & $\checkmark$ & -- & $\checkmark$ & -- & -- \\
+        \hline
+        GroupTravel~\cite{ameryahia2019grouptravel} & $\sim$ & $\checkmark$ & -- & $\checkmark$ & -- & -- \\
+        \hline
+        Group tours with joining/forking~\cite{nagata2006grouptours} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\sim$ & -- & -- \\
+        \hline
+        Friggstad và cộng sự~\cite{friggstad2018orienteering} & $\checkmark$ & -- & -- & $\sim$ (theo ngày) & -- & -- \\
+        \hline
+        TravelPlanner~\cite{travelplanner} & $\checkmark$ & $\sim$ & $\sim$ (checklist) & -- & $\sim$ (agent benchmark) & $\sim$ (bộ chấm) \\
+        \hline
+        Personal Travel Solver~\cite{personal-travel-solver} & $\checkmark$ & $\checkmark$ (đơn lẻ) & $\sim$ (đơn lẻ) & -- & $\checkmark$ & $\sim$ (trong solver) \\
+        \hline
+        Google hybrid trip planning~\cite{google-hybrid-trip-planning} & $\checkmark$ & $\sim$ (đơn lẻ) & $\sim$ (điều kiện chung) & -- & $\checkmark$ & $\sim$ (trong solver) \\
+        \hline
+        GroupTravelBench~\cite{grouptravelbench} & $\checkmark$ & $\checkmark$ & $\sim$ & $\checkmark$ & $\sim$ (agent benchmark) & $\sim$ (bộ chấm) \\
+        \hline
+        TREK~\cite{trek} & $\checkmark$ & $\sim$ (đơn lẻ) & $\sim$ (đơn lẻ) & -- & $\sim$ (agent benchmark) & $\sim$ (bộ chấm tất định) \\
+        \hline
+        \textbf{Đề tài} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ (thành viên và ngày) & $\checkmark$ & $\checkmark$ \\
+        \hline
+    \end{tabularx}
+    \label{tab:doi-chieu-cong-trinh}
+\end{table}
+\FloatBarrier
+
+Dấu $\checkmark$ ở cột công bằng chỉ cho biết công trình có cơ chế bảo vệ mức phân phối tiện ích giữa thành viên; riêng dòng đề tài đáp ứng đồng thời hai trục thành viên và ngày. Dấu $\sim$ ở cột kiểm chứng cho phép phân biệt bộ chấm ngoài tác tử hoặc kiểm tra trong bộ giải với bộ kiểm tra độc lập tính lại ràng buộc trước khi trình bày kết quả.
+
+Từ phép đối chiếu trên, khoảng trống nghiên cứu của đề tài được giới hạn trong các công trình OP/TOPTW/TTDP, gợi ý nhóm và lập lịch bằng AI đã rà soát, gồm bốn nội dung sau:
+
+\begin{enumerate}
+    \item \textbf{Mô hình tối ưu cho nhóm đi chung (G1).} Chưa thấy trong phạm vi rà soát mô hình nào xét đồng thời lịch chung nhiều ngày có ràng buộc thời gian, tiện ích riêng và điều kiện bắt buộc của từng thành viên. Đề tài chỉ chấp nhận lịch khi mọi thành viên đều có thể tham gia và không vượt giới hạn thể lực, thay vì chỉ cộng điểm sở thích của nhóm.
+    \item \textbf{Công bằng đồng thời theo thành viên và theo ngày (G2).} Các công trình gợi ý nhóm cân bằng tiện ích giữa các thành viên, còn công trình của Friggstad bảo vệ ngày có giá trị thấp nhất; hai mục tiêu này chưa được kết hợp trong các hệ thống được đối chiếu. Đề tài xét cả hai bên cạnh tổng tiện ích, đồng thời cần đánh giá việc ưu tiên công bằng ảnh hưởng ra sao đến tổng tiện ích, thay vì mặc định lịch công bằng hơn luôn tốt hơn.
+    \item \textbf{Kiểm tra độc lập kèm đối chứng chính xác trên bài toán nhỏ (G3).} TravelPlanner, GroupTravelBench và TREK dùng bộ chấm để đánh giá kết quả, còn PTS và hệ thống của Google kiểm soát ràng buộc trong bộ giải. Trong phạm vi rà soát, chưa có thiết kế nào kết hợp một bộ kiểm tra độc lập -- tự tính lại ràng buộc của từng lịch và độ đa dạng giữa các phương án -- với một bộ giải chính xác trên bài toán nhỏ làm mốc cho heuristic. Hai lớp này chỉ kiểm chứng kết quả trên dữ liệu đầu vào, không bảo đảm tối ưu cho mọi đầu vào hay dữ liệu đầu vào đúng ngoài thực tế.
+    \item \textbf{Phân định lỗi thu nhận yêu cầu và lỗi tối ưu (G4).} Một lịch sai có thể do LLM hiểu yêu cầu chưa đúng, tạo dữ liệu đầu vào sai, hoặc do bộ giải tìm phương án chưa tốt. Để tách hai nguồn lỗi này, đề tài dự kiến so sánh: (i) nhập dữ liệu có cấu trúc, không qua LLM; (ii) LLM tự lập lịch; (iii) LLM chuyển hội thoại thành dữ liệu rồi dùng cùng bộ giải và bộ kiểm tra. Đây là kế hoạch đánh giá, chưa phải kết quả đã đo.
+\end{enumerate}
+
+% Ngoài bốn khoảng trống về mô hình và phương pháp, dữ liệu cũng giới hạn phạm vi kết luận. Nguồn mở có thể cung cấp danh tính và vị trí địa điểm, nhưng sở thích thực, sức chứa khả dụng, giá và tình trạng còn chỗ không luôn đầy đủ hoặc mở. Đề tài không coi dữ liệu tổng hợp là bằng chứng lấp khoảng trống này; các trường thực, các trường tổng hợp và thời điểm dữ liệu cần được ghi nhận tách biệt khi đánh giá.
+
+Như vậy, đề tài không đặt tính mới ở cấu trúc TOPTW/TTDP, phép tổng hợp tiện ích nhóm, thuật toán ALNS hay nguyên tắc LLM gọi bộ giải. Đóng góp được nghiên cứu là cách kết hợp và kiểm chứng các thành phần trong cùng một hệ thống, gồm: mô hình lịch chung giữ tiện ích và ràng buộc riêng của thành viên; mục tiêu công bằng hai trục; các phương án đa dạng đi kèm điều kiện rõ ràng; bộ kiểm tra độc lập và đối chứng chính xác cỡ nhỏ; cùng thiết kế đánh giá tách lỗi hội thoại khỏi lỗi tối ưu. Đây là phạm vi đóng góp có thể kiểm tra được, không phải tuyên bố hệ thống đầu tiên trên toàn bộ văn liệu.
+
+\subsection{Kết chương}
+\label{sec:ket-chuong-cong-trinh-lien-quan}
+
+Chương này đã khảo sát bốn hướng nghiên cứu về bài toán định hướng, lập lịch cho nhóm, thuật toán metaheuristic và lập lịch trình bằng AI. Đề tài kế thừa mô hình TTDP, thuật toán ALNS và cách kết hợp LLM với bộ giải, đồng thời bổ sung ràng buộc theo từng thành viên, tiêu chí công bằng và bộ kiểm tra độc lập. Những điểm này là cơ sở để xác định yêu cầu của hệ thống đề xuất trong chương tiếp theo.

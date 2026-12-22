@@ -5,5 +5,7 @@
 //! sequential-K hooks stay limited to request fields and construction jitter.
 
 pub mod eval;
+pub mod exact;
+pub mod localsearch;
 pub mod model;
 pub mod search;

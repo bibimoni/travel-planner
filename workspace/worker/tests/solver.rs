@@ -6,11 +6,13 @@ use std::time::Instant;
 
 use harmotrek_worker::config::{Method, Solver};
 use harmotrek_worker::contract::OutputStatus;
+use harmotrek_worker::diversity;
 use harmotrek_worker::solve;
 use harmotrek_worker::solver::eval::Eval;
+use harmotrek_worker::solver::exact;
+use harmotrek_worker::solver::localsearch;
 use harmotrek_worker::solver::model::Instance;
 use harmotrek_worker::solver::search::{self, Searcher};
-use harmotrek_worker::diversity;
 
 fn seed_instance() -> serde_json::Value {
     let text = include_str!("data/pilot_hoankiem_n60_d2_p4.json");
@@ -97,9 +99,10 @@ fn impossible_diversity_floor_returns_fewer_plans_with_shortfall_flag() {
             kept_mandatory = true;
         }
     }
-    instance["places"].as_array_mut().unwrap().retain(|place| {
-        place["kind"] == "base" || place["mandatory"] == true
-    });
+    instance["places"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|place| place["kind"] == "base" || place["mandatory"] == true);
     instance["config"]["k_alternatives"] = serde_json::json!(2);
     instance["config"]["min_diversity"] = serde_json::json!(1.0);
     let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
@@ -240,7 +243,9 @@ fn evaluator_and_insertion_reject_a_leg_longer_than_the_cap() {
     let poi = instance.place_index["Far"];
 
     assert_eq!(
-        searcher.insertion_options(&instance, &routes, &bases, poi).count(),
+        searcher
+            .insertion_options(&instance, &routes, &bases, poi)
+            .count(),
         0,
         "a position with an over-cap outbound or return leg is not an insertion option"
     );
@@ -263,7 +268,12 @@ fn an_impossible_leg_cap_reports_the_travel_relaxation() {
         value["relax"][0],
         serde_json::json!({"field": "max_leg_minutes", "to": 15})
     );
-    assert!(output.reason.unwrap().contains("nới giới hạn quãng di chuyển"));
+    assert!(
+        output
+            .reason
+            .unwrap()
+            .contains("nới giới hạn quãng di chuyển")
+    );
 }
 
 #[test]
@@ -336,6 +346,32 @@ fn dump_seed_output() {
         serde_json::to_string_pretty(&output).unwrap(),
     )
     .unwrap();
+}
+
+#[test]
+fn local_search_on_a_small_instance_is_feasible() {
+    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+    let instance = Instance::load_json(text).unwrap();
+    let (_, _, eval, _) = localsearch::local_search_solve(&instance, 1, 200, 0, Some(5.0));
+    assert!(eval.feasible);
+}
+
+#[test]
+fn exact_on_a_small_instance_is_complete_and_at_least_as_good_as_greedy() {
+    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+    let instance = Instance::load_json(text).unwrap();
+    let (routes, bases, eval, stats) = exact::exact_solve(&instance, Some(5.0), None);
+    assert!(stats.complete);
+    assert!(routes.is_some() && bases.is_some());
+    let exact_eval = eval.expect("the small instance is feasible");
+    assert!(exact_eval.feasible);
+    let (_, _, greedy) = search::greedy_solve(&instance, 1);
+    assert!(
+        exact_eval.l1 + 1e-9 >= greedy.l1,
+        "exact L1 {} should not be worse than greedy L1 {}",
+        exact_eval.l1,
+        greedy.l1
+    );
 }
 
 /// Writes the plan as a `spip-output/1` document so the reference checker from the

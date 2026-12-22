@@ -11,41 +11,18 @@ Nhóm mô hình hoá 5 quy trình nghiệp vụ tiêu biểu của HarmoTrek b�
 \subsubsection{Mô hình hoá tương tác}
 \label{subsec:use-case-tom-tat}
 
-Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 85 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ và bạn bè (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Mỗi họ có một sơ đồ use case riêng, và mỗi use case có một bảng đặc tả gồm 11 trường. Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
+Các yêu cầu chức năng và phi chức năng ở Chương~\ref{sec:thu-thap-yeu-cau-nghiep-vu} được cụ thể hoá thành 84 use case, mỗi use case có mã dạng UC-xx-yyyy. Các use case này được chia thành 11 họ theo nhóm công việc của người dùng: tài khoản và xác thực (UC-01), hồ sơ và bạn bè (UC-02), nhóm (UC-03), lời mời (UC-04), hội thoại và chuyến đi (UC-05), địa điểm (UC-06), phương án lịch trình (UC-07), chuyến đi (UC-08), khám phá cộng đồng (UC-09), quản trị (UC-10) và chi tiêu nhóm (UC-11). Toàn bộ sơ đồ của từng họ và bảng đặc tả được trình bày ở Phụ lục~\ref{app:use-case}.
 
-Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nhập), Khách du lịch, Phó nhóm, Trưởng nhóm, Business Admin và System Admin. Trong sơ đồ, Trưởng nhóm tổng quát hoá thành Phó nhóm và Phó nhóm tổng quát hoá thành Khách du lịch, nên Trưởng nhóm làm được mọi việc của Phó nhóm và Phó nhóm làm được mọi việc của Khách du lịch. Quan hệ này chỉ là quy ước vẽ sơ đồ; trên thực tế, vai trò được xác định trong từng nhóm, kể cả nhóm riêng của một chuyến đi. Ngược lại, Business Admin và System Admin là hai vai trò quản trị rời nhau, không kế thừa lẫn nhau và gắn với tài khoản. Business Admin quản lý dữ liệu địa điểm, đề xuất địa điểm và chuyến đi tham khảo, còn System Admin theo dõi hệ thống, cấp và thu hồi vai trò quản trị, khoá và mở khoá tài khoản. Tài khoản System Admin đầu tiên được tạo sẵn khi khởi tạo hệ thống.
+Hệ thống có sáu tác nhân chính: Khách (người dùng chưa đăng nhập), Khách du lịch, Phó nhóm, Trưởng nhóm, Business Admin và System Admin. Trưởng nhóm kế thừa quyền của Phó nhóm, còn Phó nhóm kế thừa quyền của Khách du lịch. Hai vai trò quản trị không kế thừa lẫn nhau. Ngoài ra, hệ thống có hai tác nhân phụ là Google (đăng nhập) và Sentry (theo dõi lỗi).
 
-Ngoài ra, hệ thống có hai tác nhân phụ. Google là nhà cung cấp danh tính cho chức năng đăng nhập bằng Google, còn Sentry là dịch vụ theo dõi lỗi được dùng ở UC-10-0005. Thành viên và Người được mời chỉ là các vai trò được nhắc tới trong lời văn, không phải tác nhân của sơ đồ.
+Hình~\ref{fig:usecase-uc-tong-hinh} trình bày toàn bộ use case của hệ thống cùng các tác nhân sử dụng chúng.
 
-Hình~\ref{fig:usecase-uc-tong-hinh} trình bày trong một sơ đồ toàn bộ use case của mười họ đầu tiên, từ UC-01 đến UC-10, cùng các tác nhân sử dụng chúng.
-
-\begin{figure}[h!]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{Pictures/UC-tong.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-10}
+  \caption{Sơ đồ use case tổng quan của HarmoTrek: UC-01--UC-11}
   \label{fig:usecase-uc-tong-hinh}
 \end{figure}
-\FloatBarrier
-
-Mỗi use case và mỗi tác nhân chỉ xuất hiện một lần trong hình, nên các use case được xếp theo quan hệ giữa chúng thay vì theo thứ tự mã. Hình thể hiện các quan hệ «extend» đúng như trong bảng đặc tả, và không use case nào bao hàm («include») use case khác.
-
-Để dễ đọc, Hình~\ref{fig:usecase-uc-tong-hinh-1} và Hình~\ref{fig:usecase-uc-tong-hinh-2} tách nội dung của sơ đồ tổng quan thành hai phần, lần lượt gồm UC-01 đến UC-05 và UC-06 đến UC-10. Hai hình này không thêm quan hệ nào so với sơ đồ tổng quan.
-
-\begin{figure}[h!]
-  \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-1.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 1: UC-01--UC-05}
-  \label{fig:usecase-uc-tong-hinh-1}
-\end{figure}
-\FloatBarrier
-
-\begin{figure}[h!]
-  \centering
-  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{Pictures/UC-tong-2.png}
-  \caption{Sơ đồ use case tổng quan của HarmoTrek, phần 2: UC-06--UC-10}
-  \label{fig:usecase-uc-tong-hinh-2}
-\end{figure}
-\FloatBarrier
 
 \subsection{Giải pháp công nghệ}
 \label{sec:giai-phap-cong-nghe}
@@ -70,7 +47,7 @@ Next.js là framework React để xây dựng ứng dụng web~\cite{nextjs-docs
 \subparagraph{So sánh Next.js và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-frontend} đối chiếu các lựa chọn cho ứng dụng web.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \caption{So sánh Next.js và các công nghệ frontend khác}
     \footnotesize
@@ -92,7 +69,6 @@ Bảng~\ref{tab:so-sanh-frontend} đối chiếu các lựa chọn cho ứng d�
     \end{tabularx}
     \label{tab:so-sanh-frontend}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Next.js vì framework này hỗ trợ dựng trang trên máy chủ và dùng cùng hệ sinh thái React với ứng dụng di động. Hai ứng dụng có thể dùng chung kiểu dữ liệu, logic gọi API và kỹ năng phát triển.
 
@@ -113,7 +89,7 @@ Tailwind CSS là framework theo hướng utility-first, dùng các lớp tiện 
 \subparagraph{So sánh shadcn/ui và các thư viện giao diện khác}
 Bảng~\ref{tab:so-sanh-ui} so sánh shadcn/ui với các thư viện giao diện truyền thống.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \caption{So sánh shadcn/ui với các thư viện giao diện truyền thống}
     \footnotesize
@@ -131,7 +107,6 @@ Bảng~\ref{tab:so-sanh-ui} so sánh shadcn/ui với các thư viện giao diệ
     \end{tabularx}
     \label{tab:so-sanh-ui}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn shadcn/ui để có thể sửa trực tiếp mã thành phần giao diện và không cần cài như gói phụ thuộc.
 
@@ -151,7 +126,7 @@ React Native là framework mã nguồn mở dùng React và TypeScript để xâ
 \subparagraph{So sánh React Native và các hướng làm ứng dụng di động khác}
 Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng khác.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \caption{So sánh React Native và các hướng xây ứng dụng di động khác}
     \footnotesize
@@ -171,7 +146,6 @@ Bảng~\ref{tab:so-sanh-di-dong} so sánh React Native với ba hướng khác.
     \end{tabularx}
     \label{tab:so-sanh-di-dong}
 \end{table}
-\FloatBarrier
 
 PWA dùng lại được nhiều mã web hơn và có chi phí phát triển thấp. HarmoTrek chọn React Native vì nhóm cần nhận thông báo đẩy về điều chỉnh lịch trình, bình chọn và khoản nợ.
 
@@ -194,7 +168,7 @@ Go là ngôn ngữ lập trình biên dịch kiểu tĩnh và hỗ trợ xử l�
 \subparagraph{So sánh Go (Gin) và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-backend} so sánh Gin với ba lựa chọn backend khác.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \caption{So sánh Go (Gin) và các công nghệ backend khác}
     \footnotesize
@@ -210,7 +184,6 @@ Bảng~\ref{tab:so-sanh-backend} so sánh Gin với ba lựa chọn backend khá
     \end{tabularx}
     \label{tab:so-sanh-backend}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Go để duy trì các kết nối SSE lâu với chi phí tài nguyên thấp và phát hiện lỗi kiểu khi biên dịch. FastAPI là lựa chọn gần nhất nhờ khả năng kiểm tra lược đồ và hiệu năng được nêu trong tài liệu của framework.
 
@@ -229,7 +202,7 @@ Rust là ngôn ngữ kiểu tĩnh, quản lý bộ nhớ bằng cơ chế sở h
 \subparagraph{So sánh Rust và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho Rust worker.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \caption{So sánh Rust và các công nghệ cho Rust worker}
     \footnotesize
@@ -247,7 +220,6 @@ Bảng~\ref{tab:so-sanh-rust} so sánh Rust với ba lựa chọn cho Rust worke
     \end{tabularx}
     \label{tab:so-sanh-rust}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Rust vì ngôn ngữ này không dùng bộ gom rác, kiểm tra an toàn bộ nhớ khi biên dịch và buộc xử lý đủ các trạng thái của phương án.
 
@@ -300,7 +272,7 @@ Khi người dùng gọi trợ lý AI, Gin API đọc các tin nhắn liên quan
 \subparagraph{So sánh các hướng làm kênh thời gian thực}
 Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với WebSocket và Polling.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \caption{So sánh các hướng làm kênh thời gian thực}
     \small
@@ -322,12 +294,11 @@ Bảng~\ref{tab:so-sanh-thoi-gian-thuc} so sánh hai kênh đề xuất với We
     \end{tabularx}
     \label{tab:so-sanh-thoi-gian-thuc}
 \end{table}
-\FloatBarrier
 
 \subparagraph{So sánh Matrix với Signal và XMPP}
 Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ đặc tả mật mã dùng trong dịch vụ nhắn tin Signal, và XMPP, chuẩn nhắn tin dựa trên XML.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \caption{So sánh Matrix với Signal và XMPP}
     \small
@@ -349,7 +320,6 @@ Bảng~\ref{tab:so-sanh-giao-thuc-chat} đối chiếu Matrix với Signal, bộ
     \end{tabularx}
     \label{tab:so-sanh-giao-thuc-chat}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Matrix vì Synapse có thể tự vận hành và đã hỗ trợ phòng, lịch sử, đồng bộ, sửa và trả lời tin nhắn. Với Signal, nhóm phải tự xây máy chủ và phần đồng bộ, trong khi libsignal không hỗ trợ dùng ngoài Signal~\cite{libsignal}. Với XMPP, máy chủ và ứng dụng khách phải cùng hỗ trợ phần mở rộng chat nhóm XEP-0045.
 
@@ -359,7 +329,7 @@ HarmoTrek chọn Matrix vì Synapse có thể tự vận hành và đã hỗ tr�
 \subparagraph{Giới thiệu}
 Pi là Harness của HarmoTrek, dùng để mô hình gọi tool và nhận kết quả. HarmoTrek dùng Pi 1.7.0, mã nguồn mở, viết bằng TypeScript và chạy trên Node.js~\cite{pi-readme}. Nhóm bổ sung các tool để mô hình gọi Gin API.
 
-Mô hình hỗ trợ bốn việc: trích xuất ràng buộc, trả lời câu hỏi, tóm tắt đánh giá (Mục~\ref{sec:ai-review}) và diễn giải thay đổi. Bộ giải và bộ kiểm tra độc lập lập lịch và xác định tính khả thi. Harness chủ động lấy tác vụ từ Gin API để chạy trong sandbox OpenShell. Các tool gọi API bằng token giới hạn quyền, còn Gin API kiểm tra dữ liệu gửi về (Mục~\ref{sec:gpcn-gin}).
+Mô hình hỗ trợ bốn việc: trích xuất ràng buộc, trả lời câu hỏi, tóm tắt đánh giá và diễn giải thay đổi. Bộ giải và bộ kiểm tra độc lập lập lịch và xác định tính khả thi. Harness chủ động lấy tác vụ từ Gin API để chạy trong sandbox OpenShell. Các tool gọi API bằng token giới hạn quyền, còn Gin API kiểm tra dữ liệu gửi về (Mục~\ref{sec:gpcn-gin}).
 
 Pi gọi mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Bộ điều phối chuyển sự kiện Pi sang AG-UI~\cite{agui-repo} và gửi tới Gin API; Gin API chuyển tiếp tới trình duyệt qua SSE (Mục~\ref{sec:gpcn-thoi-gian-thuc}).
 
@@ -375,10 +345,12 @@ Pi gọi mô hình qua OpenRouter (Mục~\ref{sec:gpcn-llm}). Bộ điều phố
 \subparagraph{So sánh với các phương án khác}
 Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp khác, gồm gọi API mô hình trực tiếp từ Gin API và dùng Dify, nền tảng mã nguồn mở hỗ trợ agent, workflow và pipeline RAG~\cite{dify-readme}.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
+    \label{tab:so-sanh-harness}
     \begin{tabularx}{\linewidth}{|P{2.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Gin API gọi API trực tiếp} & \textbf{Harness (Pi)} & \textbf{Dify} \\
@@ -398,10 +370,7 @@ Bảng~\ref{tab:so-sanh-harness} đối chiếu Pi với hai cách tích hợp k
         Cô lập & \textbf{Cùng tiến trình} với Gin API & \textbf{Sandbox OpenShell} bao một tiến trình~\cite{openshell} & \textbf{Nhiều container} \\
         \hline
     \end{tabularx}
-    \caption{So sánh Harness (Pi), gọi API trực tiếp và Dify}
-    \label{tab:so-sanh-harness}
 \end{table}
-\FloatBarrier
 
 \subparagraph{Lý do chọn Pi}
 Gọi API trực tiếp giúp giảm thành phần triển khai, nhưng Gin API phải tự quản lý vòng lặp gọi tool, ngữ cảnh và việc thử lại. Dify có sẵn các tính năng này, song bổ sung cả cơ sở dữ liệu, bộ nhớ hội thoại và quản trị người dùng, vốn đã do các thành phần khác của HarmoTrek đảm nhiệm (Bảng~\ref{tab:so-sanh-harness}).
@@ -411,10 +380,12 @@ Pi cung cấp vòng lặp gọi tool và quản lý ngữ cảnh, đồng thời
 \subparagraph{Kế hoạch đo}
 Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu của thành viên, gồm gọi API trực tiếp từ Gin API và dùng Harness (Pi). Bảng~\ref{tab:do-harness} liệt kê ba đại lượng dự kiến đo.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{Các đại lượng dự kiến đo khi so sánh hai cách gọi mô hình ngôn ngữ}
+    \label{tab:do-harness}
     \begin{tabularx}{\linewidth}{|P{3cm}|>{\raggedright\arraybackslash}X|P{2.6cm}|}
         \hline
         \textbf{Đại lượng} & \textbf{Cách đo} & \textbf{Đơn vị} \\
@@ -426,10 +397,7 @@ Nhóm dự kiến so sánh hai cách trích xuất ràng buộc từ yêu cầu 
         Chi phí vận hành & Đếm số token của mỗi yêu cầu & Token \\
         \hline
     \end{tabularx}
-    \caption{Các đại lượng dự kiến đo khi so sánh hai cách gọi mô hình ngôn ngữ}
-    \label{tab:do-harness}
 \end{table}
-\FloatBarrier
 
 
 \paragraph{Bộ điều phối (Node.js)}
@@ -460,10 +428,12 @@ OpenRouter cung cấp một API tương thích OpenAI để truy cập mô hình
 \subparagraph{So sánh các hướng truy cập LLM}
 Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực tiếp nhà cung cấp hàng đầu (frontier) và nhà cung cấp giá rẻ.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh các hướng truy cập LLM}
+    \label{tab:so-sanh-llm}
     \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{OpenRouter (được chọn)} & \textbf{Nhà cung cấp hàng đầu, trực tiếp} & \textbf{Nhà cung cấp giá rẻ, trực tiếp} \\
@@ -477,10 +447,7 @@ Bảng~\ref{tab:so-sanh-llm} đối chiếu OpenRouter với cách gọi trực 
         Đổi nhà cung cấp & \textbf{Đổi cấu hình} & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp & \textbf{Phải thêm khóa mới} cho mỗi nhà cung cấp \\
         \hline
     \end{tabularx}
-    \caption{So sánh các hướng truy cập LLM}
-    \label{tab:so-sanh-llm}
 \end{table}
-\FloatBarrier
 
 \paragraph{Sandbox (OpenShell)}
 \label{sec:gpcn-openshell}
@@ -514,7 +481,7 @@ PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng
 
 \subparagraph{Ưu điểm}
 \begin{itemize}
-    \item \textbf{Giao dịch ACID:} PostgreSQL tuân thủ ACID từ năm 2001. Các bước của một giao dịch được ghi toàn bộ hoặc hủy toàn bộ~\cite{postgres-about}, giúp giữ nhất quán khi chuyển quyền Trưởng nhóm hoặc ghi phiếu cho một phiên bản cụ thể.
+    \item \textbf{Giao dịch ACID:} PostgreSQL tuân thủ ACID từ năm 2001. Các bước của một giao dịch được ghi toàn bộ hoặc hủy toàn bộ, giúp giữ nhất quán khi chuyển quyền Trưởng nhóm hoặc ghi phiếu cho một phiên bản cụ thể.
     \item \textbf{Kết hợp bảng quan hệ và JSONB:} Nhóm, thành viên và phiếu bầu dùng bảng quan hệ. Thuộc tính thay đổi theo địa điểm, như thẻ OpenStreetMap và giờ hoạt động, dùng JSONB để có thể lập chỉ mục~\cite{postgres-json}.
     \item \textbf{Mã nguồn mở:} PostgreSQL là phần mềm tự do và mã nguồn mở, có hơn 35 năm phát triển.
 \end{itemize}
@@ -522,10 +489,12 @@ PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ--đối tượng
 \subparagraph{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
 Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. Mỗi ô dựa trên tài liệu chính thức.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \footnotesize
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
+    \label{tab:so-sanh-csdl}
     \begin{tabularx}{\linewidth}{|P{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{PostgreSQL} & \textbf{MySQL} & \textbf{MongoDB} & \textbf{SQLite} \\
@@ -534,13 +503,10 @@ Bảng~\ref{tab:so-sanh-csdl} so sánh PostgreSQL với ba lựa chọn khác. M
         \hline
         Giao dịch và nhất quán & \textbf{Rất tốt}: hỗ trợ ACID & \textbf{Tốt}: InnoDB hỗ trợ ACID và là mặc định ở MySQL 8.4~\cite{mysql-innodb} & \textbf{Trung bình}: giao dịch nhiều tài liệu tốn tài nguyên hơn~\cite{mongo-tx} & \textbf{Tốt}: có ACID, giới hạn một người ghi tại một thời điểm~\cite{sqlite-when} \\
         \hline
-        Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC)~\cite{postgres-about} & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
+        Truy cập đồng thời & \textbf{Tốt}: hỗ trợ nhiều phiên bản dữ liệu (MVCC) & \textbf{Tốt}: khóa theo dòng và đọc nhất quán & \textbf{Chưa đối chiếu} & \textbf{Hạn chế}, chỉ một người ghi tại một thời điểm \\
         \hline
     \end{tabularx}
-    \caption{So sánh PostgreSQL và các hệ cơ sở dữ liệu khác}
-    \label{tab:so-sanh-csdl}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn PostgreSQL vì cần giao dịch nhất quán cho dữ liệu nghiệp vụ và cấu trúc linh hoạt cho một số thuộc tính địa điểm. MySQL cũng đáp ứng phần lớn các nhu cầu này.
 
@@ -566,10 +532,12 @@ Redis là kho dữ liệu lưu trong bộ nhớ. Redis hỗ trợ nhiều cấu 
 \subparagraph{So sánh Redis và các công nghệ khác}
 Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương án dùng PostgreSQL làm cache và hàng đợi.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Redis và các công nghệ khác}
+    \label{tab:so-sanh-redis}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Redis} & \textbf{Memcached} & \textbf{PostgreSQL làm cache và hàng đợi} \\
@@ -583,10 +551,7 @@ Bảng~\ref{tab:so-sanh-redis} đối chiếu Redis với Memcached và phương
         Giấy phép & Từ bản 8.0: chọn một trong RSALv2, SSPLv1 hoặc AGPLv3 & --- & Mã nguồn mở \\
         \hline
     \end{tabularx}
-    \caption{So sánh Redis và các công nghệ khác}
-    \label{tab:so-sanh-redis}
 \end{table}
-\FloatBarrier
 
 HarmoTrek dùng Redis để gom cache, pub/sub, hàng đợi và mã tạm thời vào một dịch vụ, đồng thời giảm tải cho PostgreSQL. PostgreSQL vẫn là lựa chọn khả thi nếu cần giảm số thành phần triển khai.
 
@@ -612,10 +577,12 @@ HarmoTrek tự vận hành SeaweedFS. Khi cần chuyển sang Amazon S3, nhóm c
 \subparagraph{So sánh các lựa chọn lưu trữ}
 Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. Kho mã nguồn công khai của MinIO đã được lưu trữ (archive) và không còn được bảo trì~\cite{minio-repo}. Danh sách công bố ghi nhận 27 khuyến cáo bảo mật từ năm 2020, trong đó có 5 khuyến cáo mức nghiêm trọng (critical)~\cite{minio-advisories}.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh các lựa chọn lưu trữ tệp}
+    \label{tab:so-sanh-luu-tru}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{SeaweedFS (được chọn)} & \textbf{MinIO} & \textbf{Amazon S3} \\
@@ -633,10 +600,7 @@ Bảng~\ref{tab:so-sanh-luu-tru} so sánh SeaweedFS với MinIO và Amazon S3. K
         Chuyển sang Amazon S3 & \textbf{Đổi cấu hình và sao chép dữ liệu}: cùng giao thức S3 & \textbf{Đổi cấu hình và sao chép dữ liệu}: cùng giao thức S3 & Không áp dụng \\
         \hline
     \end{tabularx}
-    \caption{So sánh các lựa chọn lưu trữ tệp}
-    \label{tab:so-sanh-luu-tru}
 \end{table}
-\FloatBarrier
 
 \subsubsection{Triển khai và giám sát}
 \label{sec:gpcn-trien-khai}
@@ -667,10 +631,12 @@ Các container còn lại chỉ nhận yêu cầu trong mạng nội bộ của 
 \subparagraph{So sánh Nginx và các reverse proxy khác}
 Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và HAProxy. Tài liệu Synapse có cấu hình mẫu cho Nginx, Caddy và HAProxy, nhưng không có cho Traefik.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Nginx và các reverse proxy khác}
+    \label{tab:so-sanh-reverse-proxy}
     \begin{tabularx}{\linewidth}{|P{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{Nginx (được chọn)} & \textbf{Traefik} & \textbf{Caddy} & \textbf{HAProxy} \\
@@ -686,10 +652,7 @@ Bảng~\ref{tab:so-sanh-reverse-proxy} so sánh Nginx với Traefik, Caddy và H
         Phù hợp với HarmoTrek & \textbf{Cao}: tuyến cố định theo đường dẫn, có mẫu cho Synapse, tắt được đệm cho SSE & \textbf{Trung bình}: phù hợp khi container thay đổi thường xuyên & \textbf{Cao}: HTTPS tự động, có mẫu cho Synapse & \textbf{Trung bình}: mạnh về cân bằng tải, nhu cầu chưa có ở một máy \\
         \hline
     \end{tabularx}
-    \caption{So sánh Nginx và các reverse proxy khác}
-    \label{tab:so-sanh-reverse-proxy}
 \end{table}
-\FloatBarrier
 
 HarmoTrek chọn Nginx vì có hướng dẫn vận hành với Next.js và Synapse, đồng thời có thể tắt bộ đệm cho luồng SSE. Caddy là lựa chọn gần nhất và có thêm khả năng tự cấp chứng chỉ TLS. Kiến trúc một máy với các tuyến cố định chưa cần tự phát hiện dịch vụ như Traefik hay cân bằng tải như HAProxy.
 
@@ -729,55 +692,80 @@ HarmoTrek dùng dịch vụ do Sentry vận hành. Nhóm tắt bản ghi phiên 
     \item \textbf{Cảnh báo:} Nhóm có thể đặt quy tắc gửi thông báo, chẳng hạn khi xuất hiện issue mới.
 \end{itemize}
 
-\paragraph{Bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
+\paragraph{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)}
 \label{sec:gpcn-grafana}
 
 \subparagraph{Giới thiệu}
-Bộ Grafana gồm bốn thành phần mã nguồn mở để thu và hiển thị log và chỉ số đo (metrics):
+Bộ Grafana gồm năm thành phần mã nguồn mở để thu và hiển thị log, chỉ số đo (metrics)
+và trace phân tán:
 \begin{itemize}
-    \item \textbf{Alloy} thu log và chỉ số đo.
+    \item \textbf{Alloy} thu log, chỉ số đo và span OpenTelemetry.
     \item \textbf{Loki} lưu log và cho phép truy vấn theo nhãn.
+    \item \textbf{Tempo} lưu và truy vấn các trace phân tán~\cite{tempo}.
     \item \textbf{Prometheus} lưu chỉ số đo theo chuỗi thời gian (time series).
-    \item \textbf{Grafana} hiển thị log, chỉ số đo và cảnh báo~\cite{grafana-readme}.
+    \item \textbf{Grafana} hiển thị log, chỉ số đo, trace và cảnh báo~\cite{grafana-readme}.
 \end{itemize}
-Alloy gửi log sang Loki và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write}. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
+Alloy gửi log sang Loki, span sang Tempo và chỉ số đo sang Prometheus qua Remote Write~\cite{alloy-remote-write}. Alloy cũng tạo histogram độ trễ và bộ đếm request từ span. Synapse cung cấp chỉ số đo qua một điểm truy cập riêng~\cite{synapse-metrics}. Bảng~\ref{tab:so-sanh-giam-sat} đối chiếu bộ Grafana với Sentry.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
+    \label{tab:so-sanh-giam-sat}
     \begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Prometheus, Grafana)} \\
+        \textbf{Tiêu chí} & \textbf{Sentry} & \textbf{Bộ Grafana (Alloy, Loki, Tempo, Prometheus, Grafana)} \\
         \hline
-        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh & \textbf{Giám sát chung}: chỉ số đo, log, trực quan hóa \\
+        Mục tiêu chính & \textbf{Lỗi của ứng dụng}: thu thập lỗi cùng ngữ cảnh & \textbf{Giám sát chung}: thu log, chỉ số đo và trace; trực quan hóa trên dashboard \\
         \hline
-        Đơn vị làm việc của nhà phát triển & \textbf{Issue}: gom các sự kiện giống nhau & \textbf{Dòng log}: tìm theo nhãn và truy vấn \\
+        Đơn vị làm việc của nhà phát triển & \textbf{Issue}: gom các sự kiện giống nhau & \textbf{Log và span}: tra theo nhãn và liên kết các bước của một request \\
         \hline
         Ngữ cảnh của lỗi & \textbf{Có sẵn}: stack trace, thẻ, breadcrumb & \textbf{Tự bổ sung}: nhóm phát triển ghi nội dung vào log \\
         \hline
         Cảnh báo & \textbf{Theo issue}: ví dụ khi có issue mới & \textbf{Theo quy tắc}: Grafana đánh giá quy tắc cảnh báo liên tục \\
         \hline
-        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust & \textbf{Bốn thành phần} do nhóm phát triển chạy và cấu hình: Alloy, Loki, Prometheus, Grafana \\
+        Cách tích hợp & \textbf{SDK} trong mã của Go, Next.js, Rust & \textbf{Năm thành phần} do nhóm phát triển chạy và cấu hình: Alloy, Loki, Tempo, Prometheus, Grafana \\
         \hline
-        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license} \\
+        Giấy phép & FSL-1.1-Apache-2.0~\cite{sentry-license} & Loki, Tempo và Grafana: AGPL-3.0. Alloy và Prometheus: Apache-2.0~\cite{loki-license,grafana-license,tempo-license} \\
         \hline
     \end{tabularx}
-    \caption{So sánh Sentry và bộ Grafana (Alloy, Loki, Prometheus, Grafana)}
-    \label{tab:so-sanh-giam-sat}
 \end{table}
-\FloatBarrier
 
 \subparagraph{Kết luận}
-HarmoTrek dùng Sentry để phát hiện và phân tích lỗi ứng dụng, còn bộ Grafana theo dõi hoạt động của các container, kể cả Synapse, PostgreSQL và Redis. System Admin mở Grafana qua \texttt{/grafana} (UC-10-0006). Cách triển khai này cần vận hành thêm bốn thành phần giám sát.
+HarmoTrek dùng Sentry để phát hiện và phân tích lỗi ứng dụng, còn bộ Grafana theo dõi hoạt động của các container, kể cả Synapse, PostgreSQL và Redis. System Admin mở Grafana qua \texttt{/grafana} (UC-10-0006). Cách triển khai này cần vận hành thêm năm thành phần giám sát.
+
+\subparagraph{Liên kết trace xuyên suốt một request}
+Nginx dùng module OpenTelemetry để tạo span gốc và truyền ngữ cảnh truy vết theo chuẩn
+W3C Trace Context qua header \texttt{traceparent}. Chuẩn này cho phép các thành phần liên kết
+ID của trace và vị trí span cha--con khi request đi qua một proxy hoặc dịch vụ khác, thay vì
+mỗi thành phần tạo một trace độc lập~\cite{w3c-trace-context}. Gin API tiếp tục trace,
+tạo server span cho route, ghi nhận các client span tới PostgreSQL và Redis, rồi chèn cùng
+ngữ cảnh vào job của bộ giải. Rust worker tạo span \texttt{worker.solve} dựa trên ngữ cảnh
+nhận được trong job. Do đó, một request gợi ý có thể được xem từ Nginx qua Gin API tới
+các thao tác dữ liệu và worker trong cùng một trace.
+
+Trong cấu hình triển khai, tên span của Nginx chỉ dùng phương thức HTTP để tránh đưa mã
+chuyến đi vào nhãn chuỗi chỉ số; thuộc tính HTTP vẫn giữ chi tiết request, và access log JSON
+có \texttt{trace\_id} cùng \texttt{span\_id} để liên kết với trace. Cấu hình benchmark dùng
+tên span gồm phương thức và URI để minh họa đường request, nên ảnh trace ở
+Phụ lục~\ref{app:grafana} hiển thị đường dẫn đầy đủ. Không dùng tên span benchmark làm dẫn
+chứng cho quy ước nhãn của cấu hình triển khai.
+
+Span của Nginx và Gin API bao gồm phần chờ các thành phần phía sau, không chỉ phần xử lý nội
+bộ của proxy hay API. \texttt{postgres.*} và \texttt{redis.*} là client span trong service API,
+không phải OTLP từ hai tiến trình cơ sở dữ liệu. Alloy chuyển span tới Tempo và chuyển chúng
+thành số đo độ trễ và số request trong Prometheus.
 
 \subparagraph{Nguồn dữ liệu giám sát}
 Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm log Docker, chỉ số đo của container qua cAdvisor và chỉ số đo của từng dịch vụ~\cite{alloy-components}. Alloy truy cập Docker daemon để thu dữ liệu container và chỉ nhận kết nối trong mạng nội bộ.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
+    \caption{Nguồn dữ liệu giám sát và cách Alloy thu thập}
+    \label{tab:nguon-giam-sat}
     \begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Nguồn} & \textbf{Dữ liệu} & \textbf{Cách thu bằng Alloy} \\
@@ -796,11 +784,14 @@ Bảng~\ref{tab:nguon-giam-sat} liệt kê các nguồn Alloy thu thập, gồm 
         \hline
         Nginx & Access log: đường dẫn, mã trạng thái, thời gian phản hồi & Qua log của container, như mọi container khác \\
         \hline
+        Nginx (truy vết) & Span gốc và ngữ cảnh W3C Trace Context & OTLP từ module OpenTelemetry của Nginx \\
+        \hline
+        Gin API & Server span theo route và client span tới PostgreSQL hoặc Redis & OpenTelemetry SDK trong Gin API; ngữ cảnh được truyền tiếp vào job bộ giải \\
+        \hline
+        Rust worker & Span \texttt{worker.solve} & Job mang \texttt{traceparent}; worker xuất span bằng OTLP \\
+        \hline
     \end{tabularx}
-    \caption{Nguồn dữ liệu giám sát và cách Alloy thu thập}
-    \label{tab:nguon-giam-sat}
 \end{table}
-\FloatBarrier
 
 Grafana hiển thị độ dài hàng đợi tác vụ để System Admin nhận biết khi tốc độ xử lý của Rust worker thấp hơn tốc độ gửi tác vụ từ Gin API (UC-10-0006).
 
@@ -808,7 +799,7 @@ Grafana hiển thị độ dài hàng đợi tác vụ để System Admin nhận
 \label{sec:gpcn-nguon-du-lieu}
 
 \subparagraph{Giới thiệu}
-HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap~\cite{openstreetmap}, truy vấn qua Overpass API~\cite{overpass}. Hiện tại, nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội); nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này, như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng, là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, phụ thuộc quyền truy cập và điều kiện cấp phép.
+HarmoTrek khởi tạo dữ liệu địa điểm từ OpenStreetMap, truy vấn qua Overpass API~\cite{overpass}. Hiện tại, nhóm đã thu thập tọa độ và loại hình địa điểm tại khu vực phố cổ Hoàn Kiếm (Hà Nội); nguồn và thời điểm thu thập được lưu trong \texttt{data/PROVENANCE.md}. Những trường không có trong nguồn này, như sở thích thành viên, giờ hoạt động, phí, sức chứa và mức tiêu hao năng lượng, là dữ liệu tổng hợp để phát triển và kiểm tra mô hình, không phải quan sát thực địa. Việc làm giàu từ Google Places API hoặc Tripadvisor vẫn là \emph{kế hoạch}, phụ thuộc quyền truy cập và điều kiện cấp phép.
 
 \subparagraph{Ưu điểm của OpenStreetMap và Overpass API}
 \begin{itemize}
@@ -820,11 +811,13 @@ OpenStreetMap thường thiếu giờ hoạt động, giá vé và đánh giá. 
 \subparagraph{So sánh các nguồn dữ liệu}
 Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng thái và vai trò trong HarmoTrek.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
     \centering
     \small
     \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{2.15cm}|P{2.95cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \caption{So sánh các nguồn dữ liệu địa điểm}
+    \label{tab:so-sanh-nguon-du-lieu}
+    \begin{tabularx}{\linewidth}{|P{2.15cm}|P{3.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Tiêu chí} & \textbf{OpenStreetMap (Overpass)} & \textbf{Google Places API} & \textbf{Tripadvisor (nguồn được phép)} & \textbf{Thu thập tự động từ trang web} \\
         \hline
@@ -835,10 +828,7 @@ Bảng~\ref{tab:so-sanh-nguon-du-lieu} đối chiếu các nguồn theo trạng 
         Vai trò & Nguồn khởi tạo tọa độ và loại hình & Làm giàu ảnh, điểm và giờ hoạt động khi được phép & Làm giàu điểm và bài đánh giá khi được phép & Không dùng, vì thiết kế không cho thu thập hàng loạt \\
         \hline
     \end{tabularx}
-    \caption{So sánh các nguồn dữ liệu địa điểm}
-    \label{tab:so-sanh-nguon-du-lieu}
 \end{table}
-\FloatBarrier
 
 HarmoTrek dùng OpenStreetMap để khởi tạo dữ liệu. Google Places API và Tripadvisor chỉ được xem xét để bổ sung các trường mà dự án có quyền sử dụng.
 
@@ -864,14 +854,14 @@ Trước khi tích hợp một nguồn, nhóm rà soát điều kiện cấp ph�
 \subsubsection{Thiết kế kiến trúc hệ thống}
 \label{sec:thiet-ke-kien-truc}
 
-Hệ thống HarmoTrek gồm chín thành phần: ứng dụng khách, máy chủ Next.js, Nginx, Gin API, Rust worker, Harness, Synapse, các kho dữ liệu và bộ Grafana. Hình~\ref{fig:kien-truc-tong-quan} trình bày các thành phần này, công nghệ của từng thành phần và các kết nối giữa chúng. Toàn bộ thành phần phía máy chủ được Docker đóng gói thành image và chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}). Ngoài ra, hệ thống dùng ba dịch vụ bên ngoài là Google, OpenRouter và Sentry. Tên các nhóm thành phần trong hình được giữ bằng tiếng Anh, ví dụ Client, Data storage và Monitoring.
+Hình~\ref{fig:kien-truc-tong-quan} trình bày chín thành phần của HarmoTrek, công nghệ và kết nối giữa chúng. Các thành phần phía máy chủ chạy bằng Docker Compose trên một máy (Mục~\ref{sec:gpcn-docker}), và hệ thống dùng thêm ba dịch vụ ngoài là Google, OpenRouter và Sentry.
 
-\begin{figure}[H]
+\begin{sidewaysfigure}[p]
     \centering
-    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
+    \includegraphics[width=\linewidth,height=0.85\textwidth,keepaspectratio]{Pictures/kien-truc-tong-quan.png}
     \caption{Tổng quan kiến trúc và công nghệ của từng thành phần}
     \label{fig:kien-truc-tong-quan}
-\end{figure}
+\end{sidewaysfigure}
 
 Các thành phần trong kiến trúc hệ thống gồm:
 \begin{itemize}
@@ -880,15 +870,14 @@ Các thành phần trong kiến trúc hệ thống gồm:
     \item \textbf{Máy chủ Next.js:} Máy chủ này chạy bằng lệnh \texttt{next start} và dựng các trang web của ứng dụng (Mục~\ref{sec:gpcn-nextjs}). Khi cần dữ liệu, máy chủ Next.js gọi Gin API qua HTTP.
     \item \textbf{Gin API:} Gin API là máy chủ ứng dụng viết bằng Go và Gin, cung cấp REST API và kênh SSE cho ứng dụng khách (Mục~\ref{sec:gpcn-gin}). Thành phần này là bên duy nhất cấp JWT và kiểm tra vai trò ở mỗi yêu cầu (Mục~\ref{sec:gpcn-xac-thuc}). Gin API lưu dữ liệu nghiệp vụ trong PostgreSQL, lưu tệp trong SeaweedFS và đẩy tác vụ nặng vào Hàng đợi Redis.
     \item \textbf{Rust worker:} Rust worker lấy tác vụ từ Hàng đợi Redis, chạy bộ giải và bộ kiểm tra, rồi ghi kết quả trở lại (Mục~\ref{sec:gpcn-rust}). Thành phần này không gọi mô hình ngôn ngữ.
-    \item \textbf{Bộ điều phối và Harness (Pi):} Bộ điều phối chạy bằng Node.js trong sandbox OpenShell, nhận lần chạy từ Gin API và khởi chạy tiến trình Pi riêng cho từng lần chạy. Pi là Harness, điều khiển việc mô hình gọi tool~\cite{yao2022react,pi-readme} (Mục~\ref{sec:gpcn-harness}, Mục~\ref{sec:gpcn-dieu-phoi}). Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng; sự kiện được chuyển về Gin API rồi gửi tới trình duyệt qua SSE.
+    \item \textbf{Bộ điều phối và Harness (Pi):} Bộ điều phối chạy bằng Node.js trong sandbox OpenShell, nhận lần chạy từ Gin API và khởi chạy tiến trình Pi riêng cho từng lần chạy. Pi là Harness, điều khiển việc mô hình gọi tool~\cite{yao2022react} (Mục~\ref{sec:gpcn-harness}, Mục~\ref{sec:gpcn-dieu-phoi}). Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng; sự kiện được chuyển về Gin API rồi gửi tới trình duyệt qua SSE.
     \item \textbf{Synapse:} Synapse là Matrix homeserver chuyển tin nhắn chat giữa các thành viên (Mục~\ref{sec:gpcn-thoi-gian-thuc}). Synapse lưu dữ liệu trong cơ sở dữ liệu PostgreSQL riêng (Homeserver DB). Gin API gọi Synapse qua Admin API của Synapse.
     \item \textbf{Kho dữ liệu (Data storage):} Nhóm này gồm PostgreSQL cho dữ liệu nghiệp vụ, Redis cho hàng đợi, pub/sub và bộ nhớ đệm, và SeaweedFS cho lưu trữ đối tượng theo S3 API (Mục~\ref{sec:gpcn-csdl} và Mục~\ref{sec:gpcn-luu-tru}).
-    \item \textbf{Bộ Grafana (Monitoring):} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Grafana truy vấn hai kho này để hiển thị dashboard và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
+    \item \textbf{Bộ Grafana (Monitoring):} Alloy đọc log của mọi container và chỉ số đo (metrics) của Synapse, PostgreSQL, Redis và SeaweedFS, rồi đẩy log vào Loki và chỉ số đo vào Prometheus. Các span OpenTelemetry từ Nginx, Gin API và Rust worker được chuyển tới Tempo. Alloy cũng sinh metric cho span vào Prometheus. Grafana truy vấn ba kho để hiển thị log, metric, trace và cảnh báo (Mục~\ref{sec:gpcn-grafana}).
     \item \textbf{Dịch vụ bên ngoài:} Google cung cấp đăng nhập qua OpenID Connect (Mục~\ref{sec:gpcn-xac-thuc}), và OpenRouter là nhà cung cấp LLM của HarmoTrek (Mục~\ref{sec:gpcn-llm}). Bên cạnh đó, Sentry nhận lỗi và trace của ứng dụng từ SDK trong Next.js, Gin API và Rust worker (Mục~\ref{sec:gpcn-sentry}).
 \end{itemize}
 
 Hai luồng xử lý chính đi qua các thành phần trên theo thứ tự khác nhau. Với một yêu cầu thông thường, ứng dụng khách gửi yêu cầu qua Nginx tới Gin API; Gin API xác thực, đọc hoặc ghi PostgreSQL, rồi trả kết quả. Nếu yêu cầu cần lập lịch trình, Gin API đẩy tác vụ vào Hàng đợi Redis, và Rust worker xử lý tác vụ đó rồi ghi kết quả về. Với yêu cầu cần AI, Gin API giao lần chạy cho bộ điều phối. Bộ điều phối khởi chạy Pi, Pi gọi mô hình qua OpenRouter và gọi tool của Gin API bằng token riêng của lần chạy. Sự kiện được gửi về Gin API để chuyển tới trình duyệt qua SSE.
-\newpage
 
 \subsubsection{Thiết kế sitemap}
 \label{sec:thiet-ke-sitemap}
@@ -897,129 +886,14 @@ Hình~\ref{fig:sitemap-tong-quan} trình bày sitemap tổng quan của HarmoTre
 
 \begin{figure}[H]
     \centering
-    \includegraphics[angle=90,width=\textwidth,height=0.85\textheight,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
+    \includegraphics[width=\linewidth,height=0.7\textwidth,keepaspectratio]{Pictures/sitemap/sitemap-tong-quan.png}
     \caption{Sitemap tổng quan của HarmoTrek}
     \label{fig:sitemap-tong-quan}
 \end{figure}
 
-Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm người dùng truy cập được trang đó. Hai ô xám HarmoTrek và Admin chỉ là nút gom nhóm. Quên mật khẩu nằm cùng cấp với Đăng nhập vì Khách mở trang này khi chưa đăng nhập được. HarmoTrek không có nhóm độc lập, nên sitemap không có trang Nhóm hay Tạo nhóm: nhóm được tạo cùng chuyến đi, và trang thành viên nằm trong Màn hình chuyến đi. Các bảng dưới đây tóm tắt các trang chính và mục đích của chúng theo từng nhóm người dùng.
+Mỗi ô màu trong sitemap là một trang, và màu nền cho biết nhóm người dùng truy cập được trang đó. Hai ô xám HarmoTrek và Admin chỉ là nút gom nhóm. Quên mật khẩu nằm cùng cấp với Đăng nhập vì Khách mở trang này khi chưa đăng nhập được. HarmoTrek không có nhóm độc lập, nên sitemap không có trang Nhóm hay Tạo nhóm: nhóm được tạo cùng chuyến đi, và trang thành viên nằm trong Màn hình chuyến đi. Các trang và mục đích của chúng theo từng nhóm người dùng được liệt kê ở Phụ lục~\ref{app:sitemap}.
 
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Page} & \textbf{Mục đích} \\
-        \hline
-        Trang giới thiệu & Điểm vào của Khách, giới thiệu HarmoTrek và dẫn tới đăng ký, đăng nhập. \\
-        \hline
-        Đăng ký & Tạo tài khoản mới bằng email (UC-01-0001). \\
-        \hline
-        Xác minh email & Nhập mã được gửi qua email để hoàn tất việc tạo tài khoản. \\
-        \hline
-        Thiết lập sở thích lần đầu & Trả lời bộ câu hỏi sở thích du lịch ngay sau khi tạo tài khoản (UC-02-0001). \\
-        \hline
-        Đăng nhập & Đăng nhập bằng email và mật khẩu hoặc bằng Google (UC-01-0002, UC-01-0003). \\
-        \hline
-        Quên mật khẩu & Gửi mã đặt lại mật khẩu tới email (UC-01-0004). \\
-        \hline
-        Đặt mật khẩu mới & Đặt mật khẩu mới từ liên kết trong email. \\
-        \hline
-        Liên kết mời & Mở lời mời vào chuyến đi khi chưa đăng nhập, rồi chuyển tới đăng ký hoặc đăng nhập (UC-04-0003). \\
-        \hline
-    \end{tabularx}
-    \caption{Sitemap dành cho Khách (người dùng chưa đăng nhập)}
-    \label{tab:sitemap-khach}
-\end{table}
-
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Page} & \textbf{Mục đích} \\
-        \hline
-        Chuyến đi (Trang của tôi) & Xem và mở lại các chuyến đi của người dùng (UC-05-0003). \\
-        \hline
-        Tạo chuyến đi & Tạo chuyến đi mới (UC-05-0001, UC-05-0002). \\
-        \hline
-        Lời mời đã nhận & Xem và xác nhận lời mời tham gia chuyến đi (UC-04-0003). \\
-        \hline
-        Màn hình chuyến đi & Xem thông tin, thành viên, hội thoại và kế hoạch của một chuyến đi; chi tiết ở Bảng~\ref{tab:sitemap-man-hinh-chuyen-di}. \\
-        \hline
-        Khám phá & Xem gợi ý địa điểm và chọn địa điểm cho chuyến đi (UC-06-0001, UC-06-0003). \\
-        \hline
-        Chi tiết địa điểm & Xem thông tin chi tiết và tóm tắt đánh giá của một địa điểm (UC-06-0002). \\
-        \hline
-        Cộng đồng & Xem các chuyến đi tham khảo do người dùng khác đăng (UC-09-0004). \\
-        \hline
-        Chi tiết chuyến đi tham khảo & Xem lịch trình của một chuyến đi tham khảo và tạo chuyến đi mới từ lịch trình đó (UC-09-0005). \\
-        \hline
-        Đăng chuyến đi tham khảo & Thành viên của một chuyến đi đã có lịch trình đăng lịch trình đó thành chuyến đi tham khảo; tác giả gỡ được bài đã đăng (UC-09-0002, UC-09-0003). \\
-        \hline
-        Đề xuất địa điểm mới & Gửi đề xuất thêm địa điểm để Business Admin duyệt (UC-09-0001). \\
-        \hline
-        Thông báo & Xem thông báo trong ứng dụng (UC-05-0014). \\
-        \hline
-        Hồ sơ & Quản lý thông tin tài khoản và sở thích du lịch. \\
-        \hline
-        Sở thích du lịch & Cập nhật hồ sơ sở thích dùng chung (UC-02-0003). \\
-        \hline
-        Thông tin cá nhân & Chỉnh sửa thông tin cá nhân (UC-02-0002). \\
-        \hline
-        Đăng nhập và bảo mật & Đổi mật khẩu, liên kết hoặc hủy liên kết tài khoản Google (UC-01-0006 đến UC-01-0008). \\
-        \hline
-        Tài khoản nhận tiền & Khai báo tài khoản nhận tiền để thành viên khác góp quỹ hoặc trả nợ bằng VietQR (UC-11-0001). \\
-        \hline
-        Đăng xuất & Đăng xuất khỏi hệ thống (UC-01-0005). \\
-        \hline
-    \end{tabularx}
-    \caption{Sitemap dành cho người dùng đã đăng nhập}
-    \label{tab:sitemap-nguoi-dung}
-\end{table}
-
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Page} & \textbf{Mục đích} \\
-        \hline
-        Admin & Khu quản trị, chia thành hai nhánh theo hai vai trò rời nhau là Business Admin và System Admin. \\
-        \hline
-        Business Admin & Quản lý dữ liệu địa điểm và nội dung cộng đồng. \\
-        \hline
-        Duyệt đề xuất địa điểm & Duyệt đề xuất địa điểm mới hoặc trả lại để người đề xuất bổ sung (UC-10-0003). \\
-        \hline
-        Dữ liệu địa điểm & Rà soát dữ liệu địa điểm (UC-10-0001). \\
-        \hline
-        Cập nhật dữ liệu địa điểm & Cập nhật thông tin của một địa điểm (UC-10-0002). \\
-        \hline
-        Chuyến đi tham khảo bị báo cáo & Xem các chuyến đi tham khảo bị người dùng báo cáo. \\
-        \hline
-        Gỡ chuyến đi vi phạm & Gỡ chuyến đi tham khảo vi phạm (UC-10-0004). \\
-        \hline
-        System Admin & Theo dõi hệ thống và quản lý tài khoản. \\
-        \hline
-        Theo dõi lỗi & Xem lỗi của hệ thống do Sentry thu thập (UC-10-0005). \\
-        \hline
-        Log, số đo và trace & Xem log, số đo và trace của hệ thống (UC-10-0006). \\
-        \hline
-        Tài khoản và vai trò & Xem danh sách tài khoản và vai trò quản trị. \\
-        \hline
-        Cấp và thu hồi vai trò & Cấp hoặc thu hồi vai trò quản trị của một tài khoản (UC-10-0007). \\
-        \hline
-        Khóa tài khoản & Khóa hoặc mở khóa một tài khoản (UC-10-0008). \\
-        \hline
-    \end{tabularx}
-    \caption{Sitemap dành cho Admin}
-    \label{tab:sitemap-admin}
-\end{table}
-
-Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng viền đứt trong Hình~\ref{fig:sitemap-tong-quan}. Hình~\ref{fig:sitemap-man-hinh-chuyen-di} trình bày riêng nhánh này, và Bảng~\ref{tab:sitemap-man-hinh-chuyen-di} tóm tắt mục đích của từng trang. Thông tin chuyến đi, Hội thoại và Thành viên chuyến đi là ba trang riêng. Chuyến đi đã kết thúc vẫn mở bằng các trang này ở chế độ chỉ đọc, nên không có trang xem lại riêng.
+Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng viền đứt trong Hình~\ref{fig:sitemap-tong-quan}. Hình~\ref{fig:sitemap-man-hinh-chuyen-di} trình bày riêng nhánh này, còn mục đích của từng trang được liệt kê ở Bảng~\ref{tab:sitemap-man-hinh-chuyen-di} trong Phụ lục~\ref{app:sitemap}. Thông tin chuyến đi, Hội thoại và Thành viên chuyến đi là ba trang riêng. Chuyến đi đã kết thúc vẫn mở bằng các trang này ở chế độ chỉ đọc, nên không có trang xem lại riêng.
 
 \begin{figure}[H]
     \centering
@@ -1027,67 +901,6 @@ Trang Màn hình chuyến đi có nhiều trang con nên được vẽ bằng vi
     \caption{Sitemap chi tiết của Màn hình chuyến đi}
     \label{fig:sitemap-man-hinh-chuyen-di}
 \end{figure}
-
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \renewcommand{\arraystretch}{1.25}
-    \begin{tabularx}{\linewidth}{|P{5.2cm}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Page} & \textbf{Mục đích} \\
-        \hline
-        Màn hình chuyến đi & Nơi các thành viên xem và lập kế hoạch cho một chuyến đi. \\
-        \hline
-        Thông tin chuyến đi & Xem trạng thái, ngày đi và mô tả của chuyến đi, và chỉnh sửa thông tin chuyến đi (UC-03-0001); chuyến đi đã kết thúc được xem lại tại đây ở chế độ chỉ đọc (UC-05-0003). \\
-        \hline
-        Hội thoại & Gửi và trả lời tin nhắn, đính kèm tệp và tạo bình chọn trong hội thoại của chuyến đi (họ UC-05). \\
-        \hline
-        Thành viên chuyến đi & Xem thành viên và vai trò, rời chuyến đi, loại thành viên, chuyển vai trò và lưu trữ chuyến đi (UC-03-0002 đến UC-03-0006). \\
-        \hline
-        Mời thành viên & Mời người dùng, chia sẻ liên kết hoặc mã QR và thu hồi lời mời (UC-04-0001, UC-04-0002, UC-04-0004). \\
-        \hline
-        Lịch trình & Xem các phương án lịch trình mà nhóm đã giữ. \\
-        \hline
-        Gợi ý phương án & Xem lại tham số và yêu cầu hệ thống lập phương án lịch trình (UC-07-0001). \\
-        \hline
-        Kết quả gợi ý & Xem phương án vừa lập, chỉ người yêu cầu thấy, và giữ phương án vào chuyến đi (UC-07-0002). \\
-        \hline
-        Chi tiết phương án & Xem chi tiết một phương án; Trưởng nhóm chốt phương án tại trang này (UC-07-0004, UC-07-0006). \\
-        \hline
-        So sánh hai phương án & So sánh hai phương án đã giữ (UC-07-0005). \\
-        \hline
-        Bản đồ & Xem các địa điểm của chuyến đi trên bản đồ. \\
-        \hline
-        Khai báo & Khai báo và cập nhật yêu cầu cá nhân cho chuyến đi (UC-05-0008, UC-05-0009). \\
-        \hline
-        Xem lại và chọn mục chia sẻ & Xem lại khai báo và chọn mục chia sẻ với nhóm trước khi xác nhận (UC-05-0010). \\
-        \hline
-        Chi tiêu & Xem tóm tắt chi tiêu của chuyến đi và mở sổ chi tiêu. \\
-        \hline
-        Sổ chi tiêu & Xem các khoản chi của chuyến đi (UC-11-0010). \\
-        \hline
-        Ghi khoản chi & Ghi khoản chi, chia đều hoặc theo món, đính kèm ảnh hóa đơn và gắn địa điểm (UC-11-0004 đến UC-11-0007). \\
-        \hline
-        Chi tiết khoản chi & Xem, sửa hoặc xóa một khoản chi (UC-11-0008, UC-11-0009). \\
-        \hline
-        Góp tiền vào quỹ nhóm & Góp tiền vào quỹ nhóm do Trưởng nhóm thiết lập (UC-11-0002, UC-11-0003). \\
-        \hline
-        Trả nợ bằng VietQR & Xem các khoản cần chuyển, trả khoản nợ bằng VietQR và xác nhận đã nhận tiền (UC-11-0011, UC-11-0012). \\
-        \hline
-        Chuyến đi đang diễn ra & Theo dõi tiến độ chuyến đi sau khi phương án được chốt; Trưởng nhóm áp dụng đề xuất điều chỉnh tại trang này (UC-08-0001, UC-08-0004). \\
-        \hline
-        Báo trễ, đổi kế hoạch & Chọn lý do trễ hoặc đổi kế hoạch (UC-08-0003). \\
-        \hline
-        Phương án thay thế & Xem các phương án thay thế và gửi đề xuất điều chỉnh cho nhóm (UC-08-0003). \\
-        \hline
-        Cài đặt theo dõi & Cấu hình theo dõi chuyến đi; Trưởng nhóm kết thúc chuyến đi tại trang này (UC-08-0002, UC-08-0006). \\
-        \hline
-        Xuất và chia sẻ lịch trình & Xuất và chia sẻ lịch trình (UC-08-0005). \\
-        \hline
-    \end{tabularx}
-    \caption{Sitemap của Màn hình chuyến đi}
-    \label{tab:sitemap-man-hinh-chuyen-di}
-\end{table}
 
 \subsubsection{Thiết kế lược đồ lớp}
 \label{sec:thiet-ke-luoc-do-lop}
@@ -1106,41 +919,30 @@ HarmoTrek sử dụng REST API để ứng dụng khách trao đổi dữ liệu
 
 Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet-ke-api-swagger-lich-trinh} trình bày các nhóm endpoint hiện có trong Swagger UI của Gin API.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-1.png}
-    \caption{Endpoint dành cho AI Agent, xác thực và tra cứu điều khoản}
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-1.png}
+    \par\medskip
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-2.png}
+    \caption{Swagger UI: AI Agent, xác thực, điều khoản, người dùng và bạn bè}
     \label{fig:thiet-ke-api-swagger}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-2.png}
-    \caption{Endpoint tìm kiếm người dùng và quản lý bạn bè}
-    \label{fig:thiet-ke-api-swagger-ban-be}
-\end{figure}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-3.png}
-    \caption{Endpoint quản lý hồ sơ, phiên đăng nhập và cài đặt tài khoản}
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-3.png}
+    \par\medskip
+    \includegraphics[width=0.78\linewidth]{Pictures/swagger-4.png}
+    \caption{Swagger UI: tài khoản, thông báo, chuyến đi và khai báo yêu cầu}
     \label{fig:thiet-ke-api-swagger-tai-khoan}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-4.png}
-    \caption{Endpoint thông báo, chuyến đi và khai báo yêu cầu cá nhân}
-    \label{fig:thiet-ke-api-swagger-chuyen-di}
-\end{figure}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\linewidth,height=0.7\textheight,keepaspectratio]{Pictures/swagger-5.png}
-    \caption{Endpoint chuyến đi, phương án lịch trình, yêu cầu hệ thống, kiểm tra trạng thái và Harness}
+    \includegraphics[width=0.75\linewidth]{Pictures/swagger-5.png}
+    \caption{Swagger UI: phương án lịch trình, yêu cầu hệ thống và Harness}
     \label{fig:thiet-ke-api-swagger-lich-trinh}
 \end{figure}
-\FloatBarrier
 
 \input{Sections/thiet-ke-giao-dien}
 
@@ -1148,4 +950,8 @@ Các hình từ Hình~\ref{fig:thiet-ke-api-swagger} đến Hình~\ref{fig:thiet
 
 \input{Sections/chinh-sach-xu-ly-du-lieu}
 
-\subsubsection{Kết chương}
+\FloatBarrier
+\subsection{Kết chương}
+\label{sec:ket-chuong-phan-tich-thiet-ke}
+
+Chương này đã phân tích quy trình nghiệp vụ và use case, lựa chọn giải pháp công nghệ, sau đó thiết kế kiến trúc, sitemap, lược đồ lớp, cơ sở dữ liệu, mô hình AI, API và giao diện. Nhóm cũng thiết kế test case và nêu các chính sách đối với dữ liệu được xử lý bởi hệ thống và bên thứ ba. Các thiết kế này là cơ sở cho phần hiện thực ở chương tiếp theo.

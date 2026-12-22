@@ -2,20 +2,149 @@
 \label{sec:ket-luan}
 
 \subsection{Kết quả đạt được}
+\textit{\textbf{Các vấn đề đã giải quyết}}
+
+Mục~\ref{subsec:van-de-dat-ra} đặt ra ba vấn đề. Phần dưới đây nêu cách HarmoTrek giải quyết từng vấn đề và phần còn lại.
+
+\begin{itemize}
+    \item \textbf{Lịch trình lập thủ công không bảo đảm đi được trên thực tế:} Người lập kế hoạch phải tự đối chiếu giờ mở cửa, thời gian di chuyển, quỹ thời gian trong ngày, ngân sách và các điểm bắt buộc, nên dễ bỏ sót. HarmoTrek xem các điều kiện này là ràng buộc cứng và để bộ giải kiểm tra trên từng phương án, chỉ trả về phương án thỏa toàn bộ. Dữ liệu thí điểm còn dùng giờ mở cửa, phí và sức chứa tổng hợp, nên tính khả thi ngoài thực tế cần được kiểm chứng bằng dữ liệu thật.
+    \item \textbf{Người dùng tin mô hình ngôn ngữ lớn hơn mức mô hình đáp ứng được:} Nhiều người đã giao việc tạo lịch trình cho AI, trong khi các bộ đánh giá cho thấy mô hình ngôn ngữ lớn tự sinh lịch trình có tỷ lệ hợp lệ rất thấp. HarmoTrek giới hạn AI Agent ở việc hiểu yêu cầu và gọi công cụ, còn lịch trình do bộ giải tạo ra. Bộ kiểm tra độc lập dùng để xác nhận lại kết quả chưa được hiện thực.
+    \item \textbf{Ràng buộc và sở thích khác nhau trong nhóm:} Bộ giải nhận thông tin của từng thành viên, đưa công bằng theo thành viên và theo ngày vào hàm mục tiêu, đồng thời kiểm soát độ khác biệt giữa các phương án. Ứng dụng đã gợi ý và giữ được phương án ở mức cơ bản, còn bình chọn và chốt lịch chưa hoàn thiện.
+\end{itemize}
+
+\textit{\textbf{Mức độ đạt mục tiêu}}
+
+Bảng~\ref{tab:doi-chieu-muc-tieu} so sánh sản phẩm dự kiến của từng mục tiêu với kết quả hiện có.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|P{1.9cm}|}
+  \caption{Đối chiếu kết quả đạt được với mục tiêu cụ thể}
+  \label{tab:doi-chieu-muc-tieu} \\
+  \hline
+  \textbf{Mục tiêu} & \textbf{Kết quả đạt được} & \textbf{Phần còn thiếu} & \textbf{Mức độ} \\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Mục tiêu} & \textbf{Kết quả đạt được} & \textbf{Phần còn thiếu} & \textbf{Mức độ} \\
+  \hline
+  \endhead
+  \hline
+  \endfoot
+  \textbf{M1:} Phân tích yêu cầu & Yêu cầu chức năng, phi chức năng, yêu cầu dữ liệu, 84 use case thuộc 11 họ và sơ đồ hoạt động cho các quy trình tiêu biểu. & Không còn sản phẩm bàn giao nào thiếu. & Đạt \\
+  \hline
+  \textbf{M2:} Thiết kế hệ thống & Kiến trúc, sitemap, lược đồ lớp, cơ sở dữ liệu, API, giao diện, thành phần AI, mô hình ràng buộc và thuật toán. & Thiết kế sẽ được rà soát lại khi hiện thực các chức năng còn lại. & Đạt \\
+  \hline
+  \textbf{M3:} Ứng dụng web & Xác thực, hồ sơ, bạn bè, thông báo và tạo chuyến đi đã nối Frontend với Backend. Hội thoại qua Matrix, gợi ý và giữ phương án chạy ở mức cơ bản. Trên Desktop, điểm Performance từ 92 trở lên. & Nhiều màn hình còn dùng dữ liệu mô phỏng. Sổ chi tiêu và quản trị chưa đầy đủ. & Đạt một phần \\
+  \hline
+  \textbf{M4:} Chức năng lập lịch trình & Bộ giải tạo phương án và được tích hợp với Backend qua hàng đợi Redis. & Chưa đo tỷ lệ phương án hợp lệ và thời gian giải. Chưa có bộ kiểm tra tách biệt khỏi bộ giải. & Đạt một phần \\
+  \hline
+  \textbf{M5:} Tích hợp AI Agent & Agent gọi công cụ của Backend, hỏi bằng biểu mẫu, gọi bộ giải và gửi phản hồi theo thời gian thực. & Chưa đo độ chính xác trích xuất, gọi công cụ và chất lượng giải thích. & Đạt một phần \\
+  \hline
+  \textbf{M6:} Kiểm thử, triển khai và đánh giá & Thiết kế test case, cấu hình Docker Compose và đánh giá Frontend bằng Lighthouse. & Chưa kiểm thử toàn hệ thống. & Đạt một phần \\
+\end{xltabular}
+\endgroup
 
 \subsection{Hướng phát triển}
 
-\newpage
-\section*{Kế hoạch thực hiện Đồ án tốt nghiệp}
-\addcontentsline{toc}{section}{Kế hoạch thực hiện Đồ án tốt nghiệp}
-
-Trong giai đoạn Đồ án tốt nghiệp, nhóm dự kiến hoàn thiện các chức năng còn lại của hệ thống, cải thiện AI Agent và thực hiện kiểm thử.
-
+\textit{\textbf{Hoàn thiện các phần chưa hoàn chỉnh}}
 \begin{itemize}
-    \item \textbf{Hoàn thiện Backend:} Hoàn tất các chức năng còn lại về quản lý thành viên và lời mời, hội thoại và bình chọn, khai báo yêu cầu, lựa chọn địa điểm và chốt phương án lịch trình. Bổ sung các chức năng theo dõi và điều chỉnh lịch trình khi chuyến đi đang diễn ra, quản lý chi tiêu và quyết toán nhóm, khám phá cộng đồng và quản trị hệ thống.
-    \item \textbf{Hoàn thiện Frontend:} Tích hợp các màn hình đang dùng dữ liệu mô phỏng với Backend, gồm quản lý nhóm, hội thoại, khai báo yêu cầu, lựa chọn địa điểm, phương án lịch trình, theo dõi chuyến đi và khám phá cộng đồng. Hoàn thiện các màn hình còn thiếu cho chi tiêu và quyết toán nhóm, kiểm duyệt nội dung và quản trị tài khoản.
-    \item \textbf{Cải thiện luồng AI:} Cải thiện cách quản lý cửa sổ ngữ cảnh và xác định những công cụ LLM được gọi qua Harness. Nhóm sẽ dùng system prompt, skill và tool trong Harness để quy định rõ phần việc có thể biến thiên theo phản hồi của LLM, như hiểu yêu cầu và diễn giải phương án, cùng các thao tác tất định do công cụ đảm nhiệm, như kiểm tra dữ liệu và ràng buộc. Cách phân bổ này nhằm giúp AI Agent hỏi đúng thông tin còn thiếu và phản hồi nhất quán hơn. Nhóm sẽ rà soát lỗi, chạy lại các testcase và đo đối sánh (benchmark) trên cùng bộ testcase để tinh chỉnh và chọn thiết lập phù hợp.
-    \item \textbf{Xây dựng testcase cho AI Agent và bộ giải:} Nhóm sẽ thiết kế bộ testcase theo nhiều nhóm tình huống. Với AI Agent, các testcase bao quát yêu cầu đầy đủ, thiếu dữ liệu, mâu thuẫn và thay đổi qua nhiều lượt trao đổi. Với bộ giải, các testcase thay đổi quy mô nhóm, số ngày, ngân sách và mức độ kết hợp các ràng buộc, gồm cả bài toán có phương án khả thi, sát giới hạn và không có phương án khả thi. Mỗi testcase sẽ ghi trước dữ liệu đầu vào, trạng thái ban đầu và đầu ra kỳ vọng, chẳng hạn trường cần trích xuất, câu hỏi cần làm rõ, nội dung cần giải thích hoặc điều kiện mà phương án do bộ giải trả về phải đáp ứng.
+    \item \textbf{Hoàn thiện Backend:} Hội thoại qua Matrix, gợi ý phương án và giữ phương án đã chạy ở mức cơ bản, nhóm sẽ cải tiến cho đúng luồng nghiệp vụ. Phần còn lại gồm quản lý thành viên và lời mời, bình chọn, khai báo yêu cầu, lựa chọn địa điểm và chốt phương án. Bổ sung các chức năng theo dõi và điều chỉnh lịch trình khi chuyến đi đang diễn ra, quản lý chi tiêu và khoản nợ trong nhóm, khám phá cộng đồng và quản trị hệ thống.
+    \item \textbf{Hoàn thiện Frontend:} Cải tiến các màn hình hội thoại và phương án lịch trình theo luồng nghiệp vụ. Tích hợp các màn hình đang dùng dữ liệu mô phỏng với Backend, gồm quản lý nhóm, khai báo yêu cầu, lựa chọn địa điểm, theo dõi chuyến đi và khám phá cộng đồng. Hoàn thiện các màn hình còn thiếu cho chi tiêu và khoản nợ trong nhóm, kiểm duyệt nội dung và quản trị tài khoản. Giảm thời gian chặn luồng chính trên di động.
+    \item \textbf{Xây dựng ứng dụng di động:} Xây dựng ứng dụng di động, cho phép xem lịch trình và ghi chi tiêu khi không có mạng, đồng thời gửi thông báo đẩy trong lúc đi.
+    \item \textbf{Cải thiện luồng AI:} Cải thiện cách quản lý cửa sổ ngữ cảnh và xác định những công cụ LLM được gọi qua Harness. Nhóm sẽ dùng system prompt, skill và tool trong Harness để quy định rõ phần việc có thể biến thiên theo phản hồi của LLM, như hiểu yêu cầu và diễn giải phương án, cùng các thao tác tất định do công cụ đảm nhiệm, như kiểm tra dữ liệu và ràng buộc. Cách phân bổ này nhằm giúp AI Agent hỏi đúng thông tin còn thiếu và phản hồi nhất quán hơn. Nhóm sẽ rà soát lỗi, chạy lại các test case và benchmark trên cùng bộ test case để tinh chỉnh và chọn thiết lập phù hợp.
+    \item \textbf{Xây dựng test case cho AI Agent và bộ giải:} Nhóm sẽ thiết kế bộ test case theo nhiều nhóm tình huống. Với AI Agent, các test case bao quát yêu cầu đầy đủ, thiếu dữ liệu, mâu thuẫn và thay đổi qua nhiều lượt trao đổi. Với bộ giải, các test case thay đổi quy mô nhóm, số ngày, ngân sách và mức độ kết hợp các ràng buộc, gồm cả bài toán có phương án khả thi, sát giới hạn và không có phương án khả thi. Mỗi test case sẽ ghi trước dữ liệu đầu vào, trạng thái ban đầu và đầu ra kỳ vọng, chẳng hạn trường cần trích xuất, câu hỏi cần làm rõ, nội dung cần giải thích hoặc điều kiện mà phương án do bộ giải trả về phải đáp ứng.
+    \item \textbf{Cập nhật dữ liệu địa điểm:} Thay giờ hoạt động, phí và sức chứa tổng hợp bằng dữ liệu đã được kiểm tra.
     \item \textbf{Đối chiếu kết quả kiểm thử AI trong nhóm:} Sau mỗi lần chạy, nhóm sẽ lưu kết quả, dùng chương trình để so khớp các trường dữ liệu và dùng bộ kiểm tra độc lập để xác nhận tính hợp lệ của từng lịch trình cùng độ đa dạng của tập phương án. Các thành viên sẽ chấm độc lập chất lượng câu hỏi và phần diễn giải theo cùng biểu mẫu, sau đó đối chiếu những trường hợp có nhận định khác nhau.
-    \item \textbf{Bổ sung đánh giá hệ thống:} Dùng Lighthouse để đo lại hiệu năng tải trang của Frontend, đánh giá mức độ đáp ứng yêu cầu chức năng còn lại của Backend và chất lượng đầu ra của AI Agent, sau đó tổng hợp kết quả và các hạn chế ghi nhận được theo từng tiêu chí.
+    \item \textbf{Đánh giá lại hệ thống:} Sau khi cải tiến, nhóm sẽ đánh giá lại từng thành phần để so với kết quả trước đó. Frontend được đo lại bằng Lighthouse, Backend được đánh giá theo mức độ đáp ứng yêu cầu chức năng, còn AI Agent và bộ giải được đánh giá theo chất lượng đầu ra. Kết quả và hạn chế được tổng hợp theo từng tiêu chí.
 \end{itemize}
+
+\textit{\textbf{Mở rộng phạm vi}}
+\begin{itemize}
+    \item \textbf{Dữ liệu thời gian thực:} Kết nối nguồn thời tiết và giao thông để cảnh báo sớm và gợi ý điều chỉnh lịch trình khi điều kiện thực tế thay đổi.
+    \item \textbf{Đặt dịch vụ:} Liên kết với các nền tảng đặt vé, lưu trú và phương tiện để thành viên đặt chỗ ngay từ lịch trình đã chốt.
+    \item \textbf{Cá nhân hoá gợi ý:} Học từ các chuyến đi trước và phản hồi của người dùng để gợi ý địa điểm, lịch trình sát sở thích hơn.
+    \item \textbf{Mở rộng chức năng:} Hỗ trợ chuyến đi liên tỉnh, nhiều phương tiện di chuyển và thêm ngôn ngữ cho du khách quốc tế.
+\end{itemize}
+
+\subsection{Kế hoạch thực hiện Đồ án tốt nghiệp}
+\label{sec:ke-hoach-datn}
+Để triển khai các công việc trên, nhóm lập kế hoạch 15 tuần gồm bốn giai đoạn. Tám tuần đầu dành cho việc hoàn thiện các chức năng hiện có, các tuần còn lại dành cho ứng dụng di động, kiểm thử và đánh giá lại hệ thống. Phân công và tiến độ dự kiến của từng công việc được thể hiện trong Bảng~\ref{tab:ke-hoach-gantt}.
+
+\begin{landscape}
+\begingroup
+\footnotesize
+\setlength{\LTcapwidth}{\linewidth}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{xltabular}{\linewidth}{|c|>{\raggedright\arraybackslash}X|l|*{15}{>{\centering\arraybackslash}p{0.42cm}|}}
+  \caption{Kế hoạch, phân công và Gantt chart của Đồ án tốt nghiệp}
+  \label{tab:ke-hoach-gantt} \\
+  \hline
+  \textbf{STT} & \textbf{Công việc} & \textbf{Phân công} & \multicolumn{15}{c|}{\textbf{Tuần}} \\
+  \cline{4-18}
+  & & & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+  \hline
+  \endfirsthead
+  \multicolumn{18}{c}{\tablename~\thetable{} -- tiếp theo} \\
+  \hline
+  \textbf{STT} & \textbf{Công việc} & \textbf{Phân công} & \multicolumn{15}{c|}{\textbf{Tuần}} \\
+  \cline{4-18}
+  & & & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+  \hline
+  \endhead
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 1 (tuần 1--4): Hoàn thiện nền tảng nhóm và lịch trình}} \\*
+  \noalign{\nobreak\hrule height\arrayrulewidth\nobreak} % không ngắt trang ngay sau tiêu đề giai đoạn
+  1 & Mời, thu hồi lời mời, loại và phân quyền thành viên. Gửi, trả lời, xóa tin nhắn và đính kèm tệp. Tạo, bỏ phiếu và đóng bình chọn & Thịnh & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  \hline
+  2 & Lưu nháp, xác nhận và chia sẻ từng trường yêu cầu cá nhân. Chọn, bỏ địa điểm và đặt mức ưu tiên hoặc bắt buộc & Thịnh &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  \hline
+  3 & Màn hình thành viên và lời mời, hội thoại, bình chọn, biểu mẫu khai báo và chọn địa điểm: nối API, xử lý trạng thái tải, trống và lỗi & Như & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  \hline
+  4 & Viết bộ kiểm tra tính lại mọi ràng buộc tách biệt với bộ giải. Đo tỷ lệ phương án hợp lệ, thời gian giải và xử lý trường hợp không có phương án & Bảo & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  \hline
+  5 & Thay giờ mở cửa, phí và sức chứa tổng hợp bằng dữ liệu đã kiểm tra, ghi nguồn và mức tin cậy cho từng địa điểm & Cả nhóm &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  &  &  \\
+  \hline
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 2 (tuần 5--8): Hoàn thiện chức năng còn lại và AI Agent}} \\*
+  \noalign{\nobreak\hrule height\arrayrulewidth\nobreak} % không ngắt trang ngay sau tiêu đề giai đoạn
+  6 & Gợi ý, giữ, xóa và chốt phương án. Theo dõi tiến độ, điểm kế tiếp, sớm hoặc trễ. Đề xuất và áp dụng điều chỉnh phần chuyến đi còn lại & Thịnh &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  \\
+  \hline
+  7 & API ghi và chia khoản chi, quỹ nhóm, tính nợ, mã VietQR. API đăng và gỡ chuyến đi tham khảo. API duyệt địa điểm và cấp vai trò quản trị & Thịnh &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  \hline
+  8 & Màn hình so sánh, giữ và chốt phương án. Nối màn hình theo dõi chuyến đi và khám phá cộng đồng với API của Backend & Như &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  &  &  \\
+  \hline
+  9 & Màn hình sổ chi tiêu, chia khoản chi, quỹ, nợ và VietQR. Màn hình duyệt địa điểm, gỡ bài đăng và quản trị tài khoản & Như &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  \hline
+  10 & Quản lý cửa sổ ngữ cảnh. Quy định trong system prompt, skill và tool phần việc của LLM và phần việc tất định của công cụ & Bảo &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  \hline
+  11 & Ca đủ dữ liệu, thiếu, mâu thuẫn, đổi ý qua nhiều lượt. Bài toán khả thi, sát giới hạn, không khả thi theo quy mô nhóm, số ngày, ngân sách & Bảo &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  &  &  &  \\
+  \hline
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 3 (tuần 9--12): Ứng dụng di động và kiểm thử}} \\*
+  \noalign{\nobreak\hrule height\arrayrulewidth\nobreak} % không ngắt trang ngay sau tiêu đề giai đoạn
+  12 & Ứng dụng React Native: xem lịch trình và ghi chi tiêu khi không có mạng, đồng bộ khi có mạng, nhận thông báo đẩy trong chuyến đi & Như &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  \hline
+  13 & Kiểm thử theo test case của từng nhóm use case và luồng đầu cuối: tạo chuyến, mời, khai báo, gợi ý, bình chọn, chốt, theo dõi, chia chi phí & Như &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  \hline
+  14 & Đo độ chính xác trích xuất, gọi công cụ, chất lượng giải thích. Đo tỷ lệ hợp lệ, độ đa dạng, thời gian giải rồi tinh chỉnh thiết lập & Bảo &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  &  \\
+  \hline
+  15 & Sửa lỗi phát hiện khi kiểm thử, đo thời gian phản hồi và tối ưu truy vấn của các API chậm & Thịnh &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  \hline
+  16 & Giảm JavaScript tải về và thời gian chặn luồng chính (TBT) trên di động, giảm LCP và CLS ở các trang vượt ngưỡng & Như &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  &  &  \\
+  \hline
+  \rowcolor{gray!25} \multicolumn{18}{|l|}{\textbf{Giai đoạn 4 (tuần 13--15): Đánh giá lại và hoàn tất}} \\*
+  \noalign{\nobreak\hrule height\arrayrulewidth\nobreak} % không ngắt trang ngay sau tiêu đề giai đoạn
+  17 & Đo lại Lighthouse trên Desktop và Mobile, so sánh Performance, LCP, TBT, CLS với kết quả hiện tại & Như &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
+  \hline
+  18 & Đối chiếu từng yêu cầu chức năng với API đã hiện thực, ghi lại phần đạt, chưa đạt và thời gian phản hồi & Thịnh &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
+  \hline
+  19 & Chạy lại bộ test case, chấm bằng chương trình và bộ kiểm tra độc lập, so với lần đo trước & Bảo &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} &  &  \\
+  \hline
+  20 & Các thành viên chấm độc lập câu hỏi và phần diễn giải theo cùng biểu mẫu, thống nhất các trường hợp khác nhau & Cả nhóm &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} & \cellcolor{blue!45} &  \\
+  \hline
+  21 & Đóng gói bằng Docker Compose, triển khai lên máy chủ, kiểm tra sau triển khai và phát hành phiên bản cuối & Cả nhóm &  &  &  &  &  &  &  &  &  &  &  &  &  &  & \cellcolor{blue!45} \\
+  \hline
+\end{xltabular}
+\endgroup
+\end{landscape}

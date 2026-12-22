@@ -10,7 +10,7 @@ This replaces the earlier 67-task inventory. It follows [the contract](usecases_
 - **Actor generalization:** Trưởng nhóm → Phó nhóm → Khách du lịch (child → parent). A group role applies within the nhóm concerned, which for a chuyến đi is its own nhóm. Business Admin and System Admin are disjoint children of an abstract ADMIN role that belongs to the account, not to a nhóm. The old Siêu quản trị viên and its generalization to Quản trị viên are dropped (decision 13 in `.scratch/harmotrek-trip-model/spec.md`).
 - **Model (2026-11-15):** a chuyến đi is the planning space from the moment it is created (đang lên kế hoạch → chưa bắt đầu when the Trưởng nhóm chốt a phương án → đang diễn ra → đã kết thúc). A nhóm is never created on its own: it is created together with its chuyến đi, so each chuyến đi has exactly one nhóm and every nhóm has exactly one hội thoại (chat). The standalone nhóm was dropped on 2026-11-18. Yêu cầu cá nhân, phương án, đề xuất điều chỉnh and the sổ chi tiêu belong to the chuyến đi; tin nhắn, bình chọn and yêu cầu hệ thống belong to the hội thoại. Planning works from the chuyến đi screen without chatting; slash commands in the chat are shortcuts to the same records.
 - **Relationships:** `inc` = «include», `ext` = «extend», `gen` = generalization. **GYC** = *Gửi yêu cầu đến hệ thống* (UC-05-0007). No planning use case includes GYC any more; GYC is the AI channel in the chat.
-- **Source:** the FR codes cited in the specification's Special Requirement row and the US keys of its Related User Stories row (2026-10-24).
+- **Source:** the FR codes and US keys each use case traces to. The specification tables do not carry them.
 - **Owner:** the family's original owner. **U** = you; **T** = a teammate, who should review it.
 
 ## UC-01 Tài khoản và xác thực (U)
@@ -54,30 +54,30 @@ Every use case here acts on the nhóm of a chuyến đi. There is no use case fo
 
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-03-0001 | Chỉnh sửa thông tin chuyến đi | Phó nhóm |  | FR-34, FR-43, FR-93, US-50, US-33 |
+| UC-03-0001 | Chỉnh sửa thông tin chuyến đi | Phó nhóm |  | FR-34, FR-93, US-50, US-33 |
 | UC-03-0002 | Xem thành viên | Khách du lịch |  | FR-13, US-36 |
-| UC-03-0003 | Rời nhóm | Khách du lịch |  | FR-14, FR-41, US-37 |
-| UC-03-0004 | Loại thành viên khỏi nhóm | Phó nhóm |  | FR-40, US-38 |
-| UC-03-0005 | Chuyển vai trò | Trưởng nhóm |  | FR-41, US-39 |
+| UC-03-0003 | Rời nhóm | Khách du lịch |  | FR-14, FR-41, FR-104, US-37 |
+| UC-03-0004 | Loại thành viên khỏi nhóm | Phó nhóm |  | FR-40, FR-104, US-38 |
+| UC-03-0005 | Chuyển vai trò | Phó nhóm |  | FR-41, US-39 |
 | UC-03-0006 | Lưu trữ chuyến đi | Trưởng nhóm |  | FR-35, US-53, US-34 |
 
-UC-03-0001 is how the Trưởng nhóm or a Phó nhóm changes a chuyến đi's name and description (FR-34, FR-43); the name must not be empty (FR-93). Rules: a Trưởng nhóm must transfer leadership before leaving; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm. Leaving (UC-03-0003) only affects that chuyến đi. UC-03-0006 archives the chuyến đi (its nhóm and hội thoại become read-only with it) and refuses when the chuyến đi has not ended or its sổ chi tiêu is not paid up.
+UC-03-0001 is how the Trưởng nhóm or a Phó nhóm changes a chuyến đi's name, description, cover photo and dates (FR-34); the name must not be empty (FR-93). Rules: a Trưởng nhóm must transfer leadership before leaving, and the two people swap roles; a Phó nhóm can hand their own role to a plain member, with the same swap; a Phó nhóm can remove members except another Phó nhóm and the Trưởng nhóm. Leaving (UC-03-0003) only affects that chuyến đi. UC-03-0006 archives the chuyến đi (its nhóm and hội thoại become read-only with it) and needs the chuyến đi to have ended; open khoản nợ do not block it. When a member who declared yêu cầu cá nhân leaves or is removed, the system suggests again (before chốt) or re-evaluates the effective itinerary (after chốt): the Trưởng nhóm sees the new cost per person and how many members would have to change their khai báo if the itinerary is kept, each of those members is told privately what to change, and the Trưởng nhóm keeps it or asks for an adjustment proposal (FR-104).
 
 ## UC-04 Lời mời (U)
 
-Each use case works for both targets: a nhóm and a chuyến đi (its own nhóm). The invitation lifetime comes from system configuration. A lời mời is an entity: one invitation can go to several people, and accepting or declining belongs to each recipient.
+Each use case acts on a chuyến đi (its own nhóm). A lời mời and an invitation link last 7 days by default; the inviter can change that. There is no limit on the number of members. A lời mời is an entity: one invitation can go to several people, and accepting or declining belongs to each recipient.
 
 | ID | Use case | Actor | Relations | Source |
 | --- | --- | --- | --- | --- |
-| UC-04-0001 | Mời người dùng | Phó nhóm | ext → UC-05-0002 | FR-38, FR-44, US-04, US-51 |
-| UC-04-0002 | Chia sẻ liên kết mời | Phó nhóm |  | FR-25, FR-38, US-04 |
+| UC-04-0001 | Mời người dùng | Phó nhóm | ext → UC-05-0002 | FR-38, US-04, US-51 |
+| UC-04-0002 | Chia sẻ liên kết mời | Phó nhóm | ext → UC-04-0001 | FR-38, US-04 |
 | UC-04-0003 | Xác nhận lời mời | Khách du lịch |  | FR-11, FR-12, US-52, US-54, US-55 |
 | UC-04-0004 | Thu hồi lời mời | Phó nhóm |  | FR-39, US-57 |
 
-- **UC-04-0001** re-invites people from a previous chuyến đi the inviter took part in (untick anyone not going; roles there are not copied) or searches by e-mail or name. Only existing accounts can be invited; when nobody is found, the app suggests sharing the link. Exceptions: invitation invalid or expired; an invitation to the same person in the same chuyến đi already pending.
-- **UC-04-0002** covers the link and the QR code, which share one token. Each nhóm has at most one active link; creating a new link revokes the old one. Exception: invitation invalid or expired.
+- **UC-04-0001** searches any account by e-mail. Alternatives: pick from the friend list (filtered by display name), or pick a previous chuyến đi the inviter took part in and choose from everyone who was on it, friends or not. Only existing accounts can be invited; when nobody is found, the app suggests sharing the link. People who are members or have a pending invitation cannot be selected.
+- **UC-04-0002** covers the link (basic flow) and the QR code of that link (alternative flow). Each nhóm has at most one active link; creating a new link revokes the old one. Exception: invitation invalid or expired.
 - **UC-04-0003** lets each invitee accept or decline. A guest registers or signs in first and then returns. Exceptions: expired or revoked; already a member. On acceptance the person is added as a member of the nhóm (for a chuyến đi, its own nhóm).
-- **UC-04-0004** exception: the invitation was already accepted or has expired. After revocation, pending recipients can no longer accept.
+- **UC-04-0004** revokes the invitation of one person who has not responded. The invitation link is unaffected. Exception: the person has just responded.
 
 ## UC-05 Hội thoại và chuyến đi (T: requests, polls, notifications; U: the rest)
 
@@ -85,36 +85,34 @@ Each use case works for both targets: a nhóm and a chuyến đi (its own nhóm)
 | --- | --- | --- | --- | --- |
 | UC-05-0001 | Tạo chuyến đi nhanh | Khách du lịch (becomes Trưởng nhóm) |  | FR-09, US-62 |
 | UC-05-0002 | Tạo chuyến đi | Khách du lịch (becomes Trưởng nhóm) |  | FR-09, FR-38, FR-93, US-31 |
-| UC-05-0003 | Xem và mở lại chuyến đi | Khách du lịch |  | FR-10, US-32 |
+| UC-05-0003 | Truy cập chuyến đi | Khách du lịch |  | FR-10, US-32 |
 | UC-05-0004 | Gửi tin nhắn cho hội thoại | Khách du lịch |  | FR-17, US-41 |
 | UC-05-0005 | Tham chiếu đối tượng trong tin nhắn | Khách du lịch | ext → UC-05-0004 | FR-17, US-63 |
 | UC-05-0006 | Đọc lịch sử hội thoại | Khách du lịch |  | FR-18, US-42, US-64 |
 | UC-05-0007 | Gửi yêu cầu đến hệ thống | Khách du lịch |  | FR-19, US-03, US-07, US-43, US-44, US-45 |
 | UC-05-0008 | Khai báo yêu cầu cá nhân | Khách du lịch |  | FR-13, FR-15, FR-19, US-02, US-05, US-40 |
 | UC-05-0009 | Cập nhật yêu cầu cá nhân | Khách du lịch |  | FR-13, FR-16, FR-19, US-02, US-05, US-09, US-40 |
-| UC-05-0010 | Xem trạng thái khai báo của thành viên | Khách du lịch |  | FR-13, FR-64, US-36 |
-| UC-05-0011 | Tạo bình chọn | Khách du lịch |  | FR-17, FR-19, FR-59, FR-62, US-71, US-74 |
+| UC-05-0010 | Xem trạng thái khai báo của thành viên | Khách du lịch | ext → UC-03-0002 | FR-13, FR-64, US-36 |
+| UC-05-0011 | Tạo bình chọn | Khách du lịch |  | FR-19, FR-59, FR-62, US-71, US-74 |
 | UC-05-0012 | Bỏ phiếu | Khách du lịch |  | FR-60, FR-62, US-72 |
-| UC-05-0013 | Đóng bình chọn | Phó nhóm; Khách du lịch |  | FR-61, FR-62, US-73, US-74 |
+| UC-05-0013 | Đóng bình chọn | Khách du lịch |  | FR-61, FR-96, FR-62, US-73, US-74 |
 | UC-05-0014 | Xem thông báo trong ứng dụng | Khách du lịch |  | FR-63, US-75 |
-| UC-05-0015 | Chỉnh sửa tin nhắn | Khách du lịch |  | FR-18, FR-55, US-65, US-66 |
-| UC-05-0016 | Xóa tin nhắn | Khách du lịch |  | FR-17, FR-18, FR-56, US-67, US-68 |
-| UC-05-0017 | Trả lời tin nhắn | Khách du lịch | ext → UC-05-0004 | FR-57, US-69 |
-| UC-05-0018 | Đính kèm tệp vào tin nhắn | Khách du lịch | ext → UC-05-0004 | FR-58, US-70 |
+| UC-05-0015 | Xóa tin nhắn | Khách du lịch |  | FR-17, FR-18, FR-56, US-67, US-68 |
+| UC-05-0016 | Trả lời tin nhắn | Khách du lịch | ext → UC-05-0004 | FR-57, US-69 |
+| UC-05-0017 | Đính kèm tệp vào tin nhắn | Khách du lịch | ext → UC-05-0004 | FR-58, US-70 |
 
-- **Family scope:** UC-05-0001…0003 create and reopen a chuyến đi; the chat use cases (UC-05-0004…0007, 0011…0018) act on the hội thoại of a chuyến đi's nhóm; UC-05-0008…0010 act on a chuyến đi.
-- **UC-05-0001:** typing in the input on the home page creates a chuyến đi straight away (own nhóm and hội thoại, state đang lên kế hoạch); metadata and invitations come later. **UC-05-0002:** a form with metadata and an optional step that re-invites people from a previous chuyến đi, which sends invitations. Whether these belong in UC-08 is open (Open items).
+- **Family scope:** UC-05-0001…0003 create and reopen a chuyến đi; the chat use cases (UC-05-0004…0007, 0011…0017) act on the hội thoại of a chuyến đi's nhóm; UC-05-0008…0010 act on a chuyến đi.
+- **UC-05-0001:** typing a destination on the home page creates a chuyến đi named after it; names may repeat; metadata and invitations come later. **UC-05-0002:** a form with metadata and an optional step that invites friends or people from a previous chuyến đi. Whether these belong in UC-08 is open (Open items).
 - **UC-05-0003:** the list includes ended chuyến đi (history, read-only: nhóm, hội thoại, sổ chi tiêu).
 - **UC-05-0005:** typing `@`, `#` or `!` shows a suggestion list: `@` lists the members of the nhóm, `#` lists places, `!` lists phương án of the chuyến đi tied to the hội thoại . `@HarmoTrek` is not a reference; choosing it makes a public request (UC-05-0007).
 - **UC-05-0007** is the AI channel in the chat, with free-form content (the chuyến đi, app features and the FAQ, which the AI reads through a tool, or anything else). Private ("chỉ mình bạn thấy") by default; the private result is saved for the sender. Typing `@HarmoTrek` makes it public: the whole nhóm sees the question and the system replies directly under it. A private result never replies to a message.  Cancel and retry are flows inside it.
 - **UC-05-0008 / 0009** are done in the Khai báo tab of the chuyến đi; `/khai-bao` in the chat is a shortcut. **UC-05-0010** shows, per chuyến đi, chưa khai, nháp or đã xác nhận.
-- **Polls** belong to the hội thoại of a chuyến đi. They are advisory and on any topic; the question and each option may carry an optional reference (person, phương án, place). A poll may allow multiple choices; that setting cannot change once there are votes. Members can add options to an open poll; an option with votes cannot be edited or removed. The creator or a Phó nhóm closes it, and the result (people per option and total participants) is posted to everyone. The Trưởng nhóm still decides.
+- **Polls** belong to the hội thoại of a chuyến đi. They are advisory and on any topic; they carry no references. A poll may allow multiple choices. Once created (opened to the nhóm) a poll cannot be edited: the question, existing options, the multiple-choice setting and the closing time stay as they are, and members can only add new options. A draft is still editable by its creator. Only the creator closes it; the system closes it at the set time or when the creator leaves or is removed. The result (people per option and total participants) is posted to everyone. The Trưởng nhóm still decides.
 - **Message extras (assumed, to confirm):**
-  - **UC-05-0015:** only the author edits their own group message; the message is marked "đã chỉnh sửa". There is no time limit unless configured.
-  - **UC-05-0016:** only the author deletes their own message; nobody else, including a Phó nhóm or Trưởng nhóm, can delete it. A placeholder "tin nhắn đã bị xóa" stays in the history.
-  - **UC-05-0017:** a reply quotes the original message and notifies its author. Replying to a deleted message is refused.
-  - **UC-05-0018:** images and files up to a size and type limit set by system configuration, visible to all members. Exceptions: file too large; type not allowed.
-  - Messages written by the system and private yêu cầu hệ thống cannot be edited or deleted by members.
+  - **UC-05-0015:** only the author deletes their own message; nobody else, including a Phó nhóm or Trưởng nhóm, can delete it. A placeholder "tin nhắn đã bị xóa" stays in the history.
+  - **UC-05-0016:** a reply quotes the original message and notifies its author. A deleted message cannot be picked; a reply stays when its original is deleted later.
+  - **UC-05-0017:** png, jpeg, webp, pdf, docx, xlsx, mp4 and mov files up to 25 MB each, visible to all members. Exceptions: file too large; format not allowed.
+  - Messages written by the system and private yêu cầu hệ thống cannot be deleted by members. Sent messages cannot be edited.
 - Leaving, removal and role changes act on the chuyến đi's nhóm (UC-03-0003 … UC-03-0005); archiving acts on the chuyến đi itself (UC-03-0006).
 
 ## UC-06 Địa điểm (U)
@@ -183,7 +181,7 @@ Any member of the chuyến đi can publish it, whatever their role (changed 2026
 | UC-10-0003 | Duyệt đề xuất địa điểm | Business Admin |  | FR-71, FR-72, US-89 |
 | UC-10-0004 | Gỡ chuyến đi tham khảo vi phạm | Business Admin |  | FR-68, FR-74, US-90 |
 | UC-10-0005 | Theo dõi lỗi của hệ thống | System Admin; Sentry |  | FR-86, FR-88, US-91 |
-| UC-10-0006 | Theo dõi log, số đo và trace của hệ thống | System Admin |  | FR-87, US-92 |
+| UC-10-0006 | Theo dõi log và số đo của hệ thống | System Admin |  | FR-87, US-92 |
 | UC-10-0007 | Cấp và thu hồi vai trò quản trị | System Admin |  | FR-88, US-93 |
 | UC-10-0008 | Khóa và mở khóa tài khoản | System Admin |  | FR-92, NFR-06, US-108 |
 
@@ -207,11 +205,11 @@ Every change in UC-10-0002 creates a version of the place recording source, time
 | UC-11-0012 | Xác nhận đã nhận tiền | Khách du lịch |  | FR-85, US-106 |
 
 - **HarmoTrek never holds or moves money.** Every transfer goes between members' own bank accounts; the app records it, builds the VietQR code and keeps the ledger. Holding members' money would make the app a payment intermediary, which needs a licence.
-- **Quỹ nhóm** is a ledger over the real account of one member, the người giữ quỹ. Contributions (UC-11-0003) and payments of debts (UC-11-0011) count only after the receiver confirms them (UC-11-0012), because the app cannot see bank transactions.
+- **Quỹ nhóm** is a ledger over the real account of one Phó nhóm, chosen by the Trưởng nhóm (UC-11-0002). Its balance follows the amounts that Phó nhóm enters as received (UC-11-0012). Confirming a debt payment (UC-11-0012) only notifies the nhóm and labels the khoản nợ; the amount owed does not change.
 - **UC-11-0004** covers equal, exact-amount and share-based splits and a payer that is one or several members or the quỹ nhóm. Itemised splitting (UC-11-0005), receipt photos (UC-11-0006) and places (UC-11-0007) extend it. Reading amounts and items from a receipt photo is a system step inside UC-11-0006, confirmed by the user.
 - **Sổ chi tiêu** belongs to the chuyến đi, one to one.
-- **No settlement step.** The old UC-11-0011 Quyết toán chi tiêu was dropped on 2026-11-20 and UC-11-0012/0013 renumbered to UC-11-0011/0012; its specification is archived in `report/Sections/luu-tru/phu-luc-use-case-quyet-toan.tex`. The system keeps every member's net balance (paid, contributed and debt payments sent, minus shares and debt payments received; the người giữ quỹ also subtracts the fund balance they hold) and turns the balances into at most n − 1 khoản nợ, recomputed whenever the sổ changes (FR-83). Debts include people who have left the chuyến đi's nhóm (FR-14). The sổ is paid up when every balance is zero and no transfer awaits confirmation; nobody locks it. Expenses stay editable until the chuyến đi is archived (UC-03-0006), which requires a paid-up sổ.
-- **Roles:** the person who recorded an expense, or the Trưởng nhóm, can edit or delete it. The người giữ quỹ and the receiving member are Khách du lịch in prose, not actors.
+- **No settlement step.** The old UC-11-0011 Quyết toán chi tiêu was dropped on 2026-11-20 and UC-11-0012/0013 renumbered to UC-11-0011/0012; its specification is archived in `report/Sections/luu-tru/phu-luc-use-case-quyet-toan.tex`. The system keeps every member's net balance (paid and contributed, minus shares; the Phó nhóm holding the quỹ also subtracts the fund balance they hold) and turns the balances into at most n − 1 khoản nợ, recomputed whenever the sổ changes (FR-83). Debts include people who have left the chuyến đi's nhóm (FR-14). Nobody settles or locks the sổ. Expenses stay editable until the chuyến đi is archived (UC-03-0006).
+- **Roles:** the person who recorded an expense, or the Trưởng nhóm, can edit or delete it. The quỹ is held by a Phó nhóm; that is a duty, not a separate role or actor. The receiving member is a Khách du lịch in prose, not an actor.
 
 ## Out of scope for this PR
 

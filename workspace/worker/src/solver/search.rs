@@ -59,7 +59,14 @@ impl Searcher {
             fee_eff: inst
                 .places
                 .iter()
-                .map(|p| p.fee * if p.fee_kind == "per_person" { inst.n_members() as f64 } else { 1.0 })
+                .map(|p| {
+                    p.fee
+                        * if p.fee_kind == "per_person" {
+                            inst.n_members() as f64
+                        } else {
+                            1.0
+                        }
+                })
                 .collect(),
         }
     }
@@ -107,7 +114,12 @@ impl Searcher {
 
     /// All base place indices of the instance (lodging nodes, kind="base").
     fn base_indices(&self, inst: &Instance) -> Vec<usize> {
-        inst.places.iter().enumerate().filter(|(_, p)| p.kind == "base").map(|(i, _)| i).collect()
+        inst.places
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.kind == "base")
+            .map(|(i, _)| i)
+            .collect()
     }
 
     /// Relocation-chain move (decision: grand-tour transfer days). When a
@@ -147,7 +159,9 @@ impl Searcher {
                     let mut best: Option<usize> = None;
                     let mut best_gap = inst.dist_km(cur, tb);
                     for &b in &bases {
-                        if b == cur { continue; }
+                        if b == cur {
+                            continue;
+                        }
                         let gap = inst.dist_km(b, tb);
                         if gap < best_gap - 1e-12 {
                             // transfer-day test: pure leg cur -> b inside day k's horizon
@@ -214,7 +228,11 @@ impl Searcher {
     pub fn unvisited(&self, routes: &[Vec<usize>]) -> Vec<usize> {
         let seen: std::collections::HashSet<usize> =
             routes.iter().flat_map(|s| s.iter().copied()).collect();
-        self.poi_idx.iter().copied().filter(|i| !seen.contains(i)).collect()
+        self.poi_idx
+            .iter()
+            .copied()
+            .filter(|i| !seen.contains(i))
+            .collect()
     }
 
     pub fn visited(&self, routes: &[Vec<usize>]) -> Vec<(usize, usize, usize)> {
@@ -251,7 +269,12 @@ impl Searcher {
         if cands.is_empty() {
             return None;
         }
-        cands.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap().then(a.4.cmp(&b.4)).then(a.5.cmp(&b.5)));
+        cands.sort_by(|a, b| {
+            b.1.partial_cmp(&a.1)
+                .unwrap()
+                .then(a.4.cmp(&b.4))
+                .then(a.5.cmp(&b.5))
+        });
         match rng {
             Some(r) if _top_jitter > 1 && cands.len() > 1 => {
                 let pick = r.randrange(_top_jitter.min(cands.len()));
@@ -287,8 +310,7 @@ impl Searcher {
             if opts[0].0 <= 1e-12 && !inst.places[i].mandatory {
                 continue;
             }
-            let mut regret: f64 =
-                (1..k.min(opts.len())).map(|j| opts[0].1 - opts[j].1).sum();
+            let mut regret: f64 = (1..k.min(opts.len())).map(|j| opts[0].1 - opts[j].1).sum();
             if opts.len() == 1 {
                 regret += 10.0; // only one feasible spot: very urgent
             }
@@ -299,7 +321,11 @@ impl Searcher {
                 _ => opts.swap_remove(0),
             };
             let key = (regret, chosen.1, chosen.0);
-            if best_choice.as_ref().map(|(bk, _)| key > *bk).unwrap_or(true) {
+            if best_choice
+                .as_ref()
+                .map(|(bk, _)| key > *bk)
+                .unwrap_or(true)
+            {
                 best_choice = Some((key, (chosen.0, chosen.2, chosen.3)));
             }
         }
@@ -323,8 +349,12 @@ pub fn greedy_solve_with_jitter(
     let (mut routes, end_bases) = s.empty_plan(inst);
 
     // mandatory first
-    let mut mandatory: Vec<usize> =
-        s.poi_idx.iter().copied().filter(|&i| inst.places[i].mandatory).collect();
+    let mut mandatory: Vec<usize> = s
+        .poi_idx
+        .iter()
+        .copied()
+        .filter(|&i| inst.places[i].mandatory)
+        .collect();
     mandatory.sort_unstable();
     let mut end_bases = end_bases;
     for i in mandatory {
@@ -354,7 +384,15 @@ pub fn greedy_solve_with_jitter(
         if remaining.is_empty() {
             break;
         }
-        match s.regret_insertion(inst, &routes, &end_bases, &remaining, 2, Some(&mut rng), top_jitter) {
+        match s.regret_insertion(
+            inst,
+            &routes,
+            &end_bases,
+            &remaining,
+            2,
+            Some(&mut rng),
+            top_jitter,
+        ) {
             None => break,
             Some((d_l1, nr, _ev)) => {
                 if d_l1 <= 1e-12 {
@@ -368,7 +406,6 @@ pub fn greedy_solve_with_jitter(
     (routes, end_bases, ev)
 }
 
-
 // --------------------------------------------------------------------- ALNS
 
 const SIGMA_BEST: f64 = 33.0;
@@ -381,11 +418,7 @@ const DESTROY_OPS: [&str; 5] = ["random", "worst", "related", "day", "relocate"]
 /// one day boundary's end base. Routes untouched; candidates go through the
 /// full evaluator. Night-pinned days are excluded from the choice set; the
 /// pinned end base never shifts.
-fn destroy_relocate(
-    inst: &Instance,
-    end_bases: &[usize],
-    rng: &mut Rng,
-) -> Vec<usize> {
+fn destroy_relocate(inst: &Instance, end_bases: &[usize], rng: &mut Rng) -> Vec<usize> {
     let mut free: Vec<usize> = (0..end_bases.len())
         .filter(|d| !inst.night_pin_idx.contains_key(d))
         .collect();
@@ -458,7 +491,11 @@ fn destroy_worst(
         }
         let seq = &routes[d];
         let tau_mid = inst.config.day_start_abs[d] + inst.config.day_budget[d] / 2.0;
-        let prev_idx = if pos > 0 { seq[pos - 1] } else { inst.start_base };
+        let prev_idx = if pos > 0 {
+            seq[pos - 1]
+        } else {
+            inst.start_base
+        };
         let mut detour = inst.travel_min(prev_idx, i, tau_mid);
         if pos + 1 < seq.len() {
             detour += inst.travel_min(i, seq[pos + 1], tau_mid)
@@ -470,8 +507,7 @@ fn destroy_worst(
         scored.push((net + rng.random() * 1e-6, (d, pos, i)));
     }
     scored.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-    let picked: Vec<(usize, usize, usize)> =
-        scored.iter().take(q).map(|&(_c, e)| e).collect();
+    let picked: Vec<(usize, usize, usize)> = scored.iter().take(q).map(|&(_c, e)| e).collect();
     let removed: Vec<usize> = picked.iter().map(|e| e.2).collect();
     (remove_entries(routes, &picked), removed)
 }
@@ -513,14 +549,17 @@ fn destroy_related(
                 .map(|w| w[0])
                 .unwrap_or(0.0);
             let time_diff = (p_open - seed_open).abs() / 1440.0;
-            let cat = if p.category == seed_p.category { 0.0 } else { 1.0 };
+            let cat = if p.category == seed_p.category {
+                0.0
+            } else {
+                1.0
+            };
             let day_diff = if e.0 == seed_e.0 { 0.0 } else { 1.0 };
             (4.0 * dist + 8.0 * time_diff + 2.0 * cat + 3.0 * day_diff, e)
         })
         .collect();
     ranked.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-    let picked: Vec<(usize, usize, usize)> =
-        ranked.iter().take(q).map(|&(_r, e)| e).collect();
+    let picked: Vec<(usize, usize, usize)> = ranked.iter().take(q).map(|&(_r, e)| e).collect();
     let removed: Vec<usize> = picked.iter().map(|e| e.2).collect();
     (remove_entries(routes, &picked), removed)
 }
@@ -541,10 +580,17 @@ fn destroy_day(
     }
     per_day.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
     let d = per_day[0].1;
-    let removed: Vec<usize> =
-        routes[d].iter().copied().filter(|&i| !inst.places[i].mandatory).collect();
+    let removed: Vec<usize> = routes[d]
+        .iter()
+        .copied()
+        .filter(|&i| !inst.places[i].mandatory)
+        .collect();
     let mut nr = routes.to_vec();
-    nr[d] = routes[d].iter().copied().filter(|&i| inst.places[i].mandatory).collect();
+    nr[d] = routes[d]
+        .iter()
+        .copied()
+        .filter(|&i| inst.places[i].mandatory)
+        .collect();
     (nr, removed)
 }
 
@@ -660,7 +706,11 @@ fn repair_regret(
 
 fn roulette(weights: &[f64; 5], rng: &mut Rng) -> usize {
     let total: f64 = weights.iter().sum();
-    let (ws, total) = if total <= 0.0 { ([1.0; 5], 5.0) } else { (*weights, total) };
+    let (ws, total) = if total <= 0.0 {
+        ([1.0; 5], 5.0)
+    } else {
+        (*weights, total)
+    };
     let r = rng.random() * total;
     let mut acc = 0.0;
     for (i, w) in ws.iter().enumerate() {
@@ -707,8 +757,7 @@ pub fn alns_solve_with_jitter(
     let s = Searcher::new(inst);
     let n = s.poi_idx.len().max(1);
     let d = inst.config.days;
-    let max_iter =
-        max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
+    let max_iter = max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
 
     let (routes0, end_bases, _) = greedy_solve_with_jitter(inst, seed, initial_jitter);
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);

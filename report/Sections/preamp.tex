@@ -1,6 +1,26 @@
 % !TeX root = ../main.tex
 \usepackage[fontsize=13pt]{scrextend} % cỡ chữ 13pt (lớp article chỉ hỗ trợ sẵn 10/11/12pt)
-\usepackage[utf8]{vntex}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{vntex}
+  \usepackage{mathptmx}
+\else % XeLaTeX: dùng font Times New Roman của hệ thống
+  \usepackage{mathptmx} % công thức kiểu Times
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+  \AtBeginDocument{% tên mục tiếng Việt (vncaps.tex chỉ dùng được với pdfLaTeX)
+    \renewcommand{\contentsname}{Mục lục}%
+    \renewcommand{\listfigurename}{Danh mục hình}%
+    \renewcommand{\listtablename}{Danh mục bảng}%
+    \renewcommand{\figurename}{Hình}%
+    \renewcommand{\tablename}{Bảng}%
+    \renewcommand{\refname}{Tài liệu tham khảo}%
+    \renewcommand{\appendixname}{Phụ lục}%
+    \renewcommand{\abstractname}{Tóm tắt}%
+    \renewcommand{\proofname}{Chứng minh}%
+  }
+  \frenchspacing
+\fi
 \usepackage[dvipsnames]{xcolor}
 %\usepackage[english,vietnam]{babel}
 %\usepackage[utf8]{inputenc}
@@ -34,10 +54,16 @@
 \usepackage{color}
 \usepackage{graphicx}							% Standard graphics package
 \usepackage{array}
+\usepackage{colortbl} % tô ô cho Gantt chart
+\usepackage{tabularray} % bảng test case: gộp ô theo số bước
+\DefTblrTemplate{conthead-text}{default}{(tiếp theo)}
+\DefTblrTemplate{contfoot-text}{default}{}
 \usepackage{tabularx, xltabular, caption}
 \usepackage{multirow}
 \usepackage{multicol}
 \usepackage{rotating}
+\usepackage{rotfloat} % cho phép sidewaysfigure[H]
+\usepackage{lscape} % nội dung nằm ngang, trang PDF vẫn giữ dọc
 \usepackage{graphics}
 \usepackage{geometry}
 \usepackage{setspace}
@@ -81,9 +107,11 @@
 \def\thesislayout{	% A4: 210 × 297
 	\geometry{
 		a4paper,
-		total={160mm,240mm},  % fix over page
 		left=30mm,
-		top=30mm,
+		right=20mm,
+		top=20mm,
+		bottom=20mm,
+		includeheadfoot, % đầu trang và số trang nằm bên trong lề 2cm
 	}
 }
 \thesislayout
@@ -116,7 +144,7 @@
    \end{picture}&
 	%\includegraphics[width=8mm, height=8mm]{hcmut.png} & %
 	\begin{tabular}{l}
-		\textbf{\bf \ttfamily Trường Đại học Bách khoa -- ĐHQG-HCM}\\
+		\textbf{\bf \ttfamily Trường Đại học Bách khoa – ĐHQG-HCM}\\
 		\textbf{\bf \ttfamily Khoa Khoa học và Kỹ thuật máy tính}
 	\end{tabular} 	
  \end{tabular}
@@ -127,7 +155,7 @@
 		\tiny \bf 
 	\end{tabular}  }
 \fancyfoot{} % clear all footer fields
-\fancyfoot[L]{\scriptsize \ttfamily Báo cáo Đồ án Chuyên ngành -- CO$4029$ \\ Năm học 2026 -- 2027}
+\fancyfoot[L]{\scriptsize \ttfamily Báo cáo Đồ án Chuyên ngành – CO$4029$ \\ Năm học 2026 – 2027}
 \fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}
@@ -141,7 +169,10 @@
                                      {-3.25ex\@plus -1ex \@minus -.2ex}%
                                      {1.5ex \@plus .2ex}%
                                      {\normalfont\normalsize\bfseries}}
-\newcommand*\l@subsubsubsection{\@dottedtocline{3}{7.0em}{3.5em}}
+\newcommand*\l@subsubsubsection{\@dottedtocline{3}{8.5em}{4.8em}}
+% Nới cột số trong mục lục để số dài (B.11.10) không dính vào tên mục
+\renewcommand*\l@subsection{\@dottedtocline{2}{1.5em}{3em}}
+\renewcommand*\l@subsubsection{\@dottedtocline{3}{4.5em}{4em}}
 \newcommand*{\subsubsubsectionmark}[1]{}
 \providecommand*{\toclevel@subsubsubsection}{4}
 \makeatother
@@ -153,6 +184,10 @@
 %space remove between caption, figure, and text
 %\captionsetup[table]{labelfont={small,bf},textfont={small,it},aboveskip=3pt,belowskip=6pt}
 \captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=-1pt,aboveskip=7pt}
+% bảng nằm trong table đã giãn dòng đơn, các bảng ngắt trang dưới đây giãn theo cho đồng bộ
+\AddToHook{env/longtable/begin}{\setstretch{1}}
+\AddToHook{env/xltabular/begin}{\setstretch{1}}
+\AddToHook{env/longtblr/begin}{\setstretch{1}}
 %space remove between caption, table, and text
 
 %\floatplacement{figure}{H}%forced here float placement automatically for figures
@@ -167,7 +202,7 @@
 %\renewcommand{\floatpagefraction}{0.8}
 %\renewcommand{\textfraction}{0.1}
 \setlength{\floatsep}{5pt plus 2pt minus 2pt}
-\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{14pt plus 3pt minus 3pt}
 \setlength{\intextsep}{10pt plus 2pt minus 2pt}
 
 \thesislayout

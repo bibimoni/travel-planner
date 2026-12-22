@@ -1,0 +1,204 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels:
+    app.kubernetes.io/part-of: harmotrek-benchmark
+spec:
+  backoffLimit: 12
+  template:
+    metadata:
+      labels:
+        app: migrate
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: wait-postgres
+          image: harmotrek/postgres:19-postgis-pgvector
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - until pg_isready -h postgres -p 5432 -U postgres >/dev/null 2>&1; do sleep 1; done
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+      containers:
+        - name: migrate
+          image: migrate/migrate:v4.20.1
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - exec /usr/local/bin/migrate -path=/migrations -database="$MIGRATE_DATABASE_URL" up
+          env:
+            - name: MIGRATE_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: bench-secrets
+                  key: MIGRATE_DATABASE_URL
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+      volumes:
+        - name: migrations
+          configMap:
+            name: migrations
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+  labels:
+    app.kubernetes.io/part-of: harmotrek-benchmark
+spec:
+  backoffLimit: 12
+  template:
+    metadata:
+      labels:
+        app: seed
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: wait-migrate
+          image: harmotrek/postgres:19-postgis-pgvector
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - until [ "$(psql -h postgres -U postgres -d harmotrek -tAc "SELECT to_regclass('public.places') IS NOT NULL")" = "t" ]; do sleep 1; done
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bench-secrets
+                  key: POSTGRES_PASSWORD
+      containers:
+        - name: seed
+          image: harmotrek/api:bench
+          imagePullPolicy: IfNotPresent
+          command: ["/api-seed"]
+          args:
+            - -config
+            - /config/api/config.yaml
+            - -worker-config
+            - /config/worker/config.yaml
+            - -file
+            - /seed/hoankiem/pilot_hoankiem_n60_d2_p4.json
+          envFrom:
+            - secretRef:
+                name: bench-secrets
+          volumeMounts:
+            - name: api-config
+              mountPath: /config/api
+              readOnly: true
+            - name: worker-config
+              mountPath: /config/worker
+              readOnly: true
+            - name: seed-file
+              mountPath: /seed/hoankiem
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+      volumes:
+        - name: api-config
+          configMap:
+            name: api-config
+        - name: worker-config
+          configMap:
+            name: worker-config
+        - name: seed-file
+          configMap:
+            name: seed-file
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-terms
+  labels:
+    app.kubernetes.io/part-of: harmotrek-benchmark
+spec:
+  backoffLimit: 12
+  template:
+    metadata:
+      labels:
+        app: seed-terms
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: wait-migrate
+          image: harmotrek/postgres:19-postgis-pgvector
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - until [ "$(psql -h postgres -U postgres -d harmotrek -tAc "SELECT to_regclass('public.terms') IS NOT NULL")" = "t" ]; do sleep 1; done
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bench-secrets
+                  key: POSTGRES_PASSWORD
+      containers:
+        - name: seed-terms
+          image: harmotrek/postgres:19-postgis-pgvector
+          imagePullPolicy: IfNotPresent
+          command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/01-terms.sql"]
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGDATABASE
+              value: harmotrek
+            - name: PGUSER
+              value: postgres
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bench-secrets
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: terms
+              mountPath: /seed
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+      volumes:
+        - name: terms
+          configMap:
+            name: terms-sql

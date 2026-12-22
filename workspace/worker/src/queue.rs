@@ -91,7 +91,11 @@ impl Queue {
             .get_multiplexed_async_connection_with_config(&no_response_timeout)
             .await
             .map_err(|e| format!("redis connect: {e}"))?;
-        Ok(Queue { connection, blocking: Arc::new(Mutex::new(blocking)), config })
+        Ok(Queue {
+            connection,
+            blocking: Arc::new(Mutex::new(blocking)),
+            config,
+        })
     }
 
     fn keys(&self) -> (String, String, String) {
@@ -230,7 +234,9 @@ impl Queue {
             .await
             .map_err(|e| format!("collect solve output: {e}"))?;
         raw.iter()
-            .map(|text| serde_json::from_str(text).map_err(|e| format!("malformed solve output: {e}")))
+            .map(|text| {
+                serde_json::from_str(text).map_err(|e| format!("malformed solve output: {e}"))
+            })
             .collect()
     }
 
@@ -257,5 +263,8 @@ impl Queue {
 }
 
 fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }

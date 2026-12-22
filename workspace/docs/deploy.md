@@ -22,7 +22,7 @@ browser ── Nginx ── Gin ── Redis/PostgreSQL
 - A Docker socket at `/var/run/docker.sock`. OpenShell creates sibling Harness/supervisor
   containers, so the gateway needs that socket; it does not run as a privileged container.
 - Enough disk for Go/Rust/Node builds and the PostgreSQL, Redis, Synapse, and monitoring volumes.
-- TCP port 80 free for Nginx. Grafana additionally binds `127.0.0.1:3000`; Mailpit, when explicitly
+- TCP port 80 free for Nginx. Grafana additionally binds `127.0.0.1:${GRAFANA_HTTP_PORT:-3000}`; Mailpit, when explicitly
   started for local smoke tests, binds `127.0.0.1:8025`.
 - Outbound access to the image registries, GitHub (the pinned OpenShell CLI download), and the LLM.
 - For the smoke script: Python 3.10+ and Docker Compose on `PATH`. No Python packages are needed.
@@ -259,6 +259,53 @@ The Make target reads database/Redis secrets from `server/.env`; endpoint overri
 API-key environment variables. Its seed import is idempotent and its stale-row paging respects queue
 capacity. Integration tests exercise this same backfill against fake embeddings/interpreter servers,
 Compose Postgres/Redis and all 61 seed places; no live LLM is a test dependency.
+
+## Logs, metrics and distributed traces
+
+The normal Compose network runs Alloy, Loki, Tempo, Prometheus and Grafana. It retains the
+existing cAdvisor/Postgres/Redis/Synapse/SeaweedFS metrics and Docker-container log collection;
+Tempo adds distributed traces rather than replacing those signals.
+
+- Nginx uses the matching `nginx:1.30.9-alpine-otel` image and its native `ngx_otel_module`.
+  It creates root spans, propagates W3C Trace Context through `traceparent`, and records
+  `request_id`, `trace_id` and `span_id` in JSON access logs. Its method-only span names avoid
+  making a Prometheus series for every chuyến đi UUID; native HTTP attributes retain the URL.
+- Gin accepts the W3C context, creates route-template server spans, and instruments GORM
+  Postgres and go-redis calls within request contexts. Its OTLP gRPC exporter sends to
+  `alloy:4317`.
+- Rust worker joins the same trace from the solve job's `traceparent` and sends its
+  `worker.solve` span through OTLP/HTTP JSON to `alloy:4318`.
+- Alloy forwards traces to Tempo and produces span-duration and span-count metrics in
+  Prometheus. Postgres/Redis appear as client operations under the API, not as independently
+  instrumented database servers.
+
+Tempo and the OTLP receivers are **private to the Compose network**, with no host port
+publication. Grafana stays authenticated at `/grafana` or `127.0.0.1:3000`; its `Tempo` and
+`Loki` data sources are provisioned automatically. The persistent dashboard is
+`/d/harmotrek-observability/harmotrek-application-observability` in folder `HarmoTrek`.
+Local Grafana access uses `GRAFANA_HTTP_PORT` (default 3000). If another application owns that
+port, set a free port such as `GRAFANA_HTTP_PORT=3100` when running Compose; do not stop that
+application. Grafana's internal port remains 3000, so Nginx's `/grafana` route is unchanged.
+The Nginx log panel contains a `TraceID` link back to the same trace, and Explore supports
+searching by trace ID in Tempo. Tempo uses the `tempo-data` volume and retains local trace
+blocks for 24 hours; do not use `down -v` when monitoring history must be retained.
+
+For an existing deployment, activate the new configuration and application binaries with:
+
+```sh
+docker compose up -d --build api worker nginx alloy tempo prometheus grafana
+```
+
+For a fresh deployment, continue using `docker compose up -d --build`. The API defaults to
+OTLP enabled with `sample_ratio=1.0` for complete local traces. `OTEL_ENABLED` and
+`OTEL_SAMPLE_RATIO` can override that Gin behavior; alternative non-secret exporter endpoints
+are `HARMOTREK_OBSERVABILITY__OTLP_ENDPOINT` for Gin and
+`OTEL_WORKER_EXPORTER_OTLP_ENDPOINT` for the worker. These endpoints contain no credentials.
+
+For inspection, enable trace export before generating traffic and allow a few seconds for the
+API, Alloy, Tempo and spanmetrics pipeline to settle. A missing export must not be interpreted
+as a request that omitted the solver: successful suggest responses still require a collected
+solver result.
 
 ## Scale solver workers
 

@@ -4,7 +4,7 @@
 \subsection{Đánh giá Frontend}
 \label{sec:danh-gia-frontend}
 
-\subsubsection{Đánh giá hiệu năng và chất lượng mã nguồn}
+\textit{\textbf{Đánh giá hiệu năng và chất lượng mã nguồn}}
 
 Nhóm đánh giá Frontend bằng Google Lighthouse 13.9.0. Lighthouse chấm bốn nhóm tiêu chí từ 0 đến 100: Performance, Accessibility, Best Practices và SEO. Riêng Performance dựa trên các chỉ số FCP, LCP, TBT, CLS và Speed Index.
 
@@ -12,7 +12,7 @@ Các trang được đo là những trang: trang giới thiệu (\texttt{/}), đ
 
 Bảng~\ref{tab:fe-lh-trang-chu} so sánh kết quả của trang giới thiệu giữa hai cấu hình.
 
-\begin{table}[H]
+\begin{table}[!htb]
     \centering
     \caption{So sánh kết quả Lighthouse của trang giới thiệu: Desktop và Mobile}
     \small
@@ -41,45 +41,10 @@ Bảng~\ref{tab:fe-lh-trang-chu} so sánh kết quả của trang giới thiệu
     \label{tab:fe-lh-trang-chu}
 \end{table}
 
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[t]{0.58\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-home-desktop-3.png}
-        \caption{Desktop}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.33\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-home-mobile-2.png}
-        \caption{Mobile}
-    \end{subfigure}
-    \caption{Báo cáo Lighthouse của trang giới thiệu}
-    \label{fig:fe-lh-trang-chu}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[t]{0.58\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-app-home-desktop-2.png}
-        \caption{Desktop}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.33\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{Pictures/danh-gia/frontend/lighthouse-app-home-mobile-1.png}
-        \caption{Mobile}
-    \end{subfigure}
-    \caption{Báo cáo Lighthouse của màn hình Trang của tôi (sau đăng nhập)}
-    \label{fig:fe-lh-app-home}
-\end{figure}
-\FloatBarrier
-
 Ở cấu hình Desktop, trang giới thiệu đạt 92 điểm Performance với LCP 1,2\,s. Ở cấu hình Mobile, điểm giảm xuống 61 chủ yếu do TBT: Lighthouse ghi nhận 6,2\,s công việc trên luồng chính, trong đó 4,6\,s thuộc thời gian thực thi JavaScript. Lighthouse cũng chỉ ra 70\,KiB JavaScript chưa dùng, 14\,KiB mã dành cho trình duyệt cũ và các yêu cầu chặn hiển thị có thể tiết kiệm 490\,ms. Các chỉ số này cho thấy hướng tối ưu tiếp theo là giảm JavaScript tải ở trang giới thiệu.
 Bảng~\ref{tab:fe-lh-cac-trang} tổng hợp chín trang đã đo.
 
-\begin{table}[H]
+\begin{table}[!htb]
     \centering
     \caption{Kết quả Lighthouse của các trang đã đo (Perf.: Performance, Acc.: Accessibility, BP: Best Practices)}
     \small
@@ -133,13 +98,108 @@ Ba trang xác thực đạt từ 99 đến 100 điểm Performance trên Desktop
 Năm trang sau đăng nhập có điểm Performance từ 96 đến 100 trên Desktop với LCP từ 0,4 đến 0,6\,s. Trên Mobile, điểm nằm trong khoảng 66--85 và LCP từ 1,3 đến 1,9\,s, thấp hơn ngưỡng 2,5\,s và thấp hơn các trang Khách. Phần điểm bị trừ còn lại chủ yếu đến từ TBT, lớn nhất ở trang Cộng đồng với 5\,386\,ms trên Mobile. Riêng trang Trang của tôi có CLS 0,159 trên Mobile và 0,107 trên Desktop, cao hơn ngưỡng 0,1.
 
 \subsection{Đánh giá Backend}
+\label{sec:danh-gia-backend}
 
-Phần đánh giá Backend sẽ được thực hiện ở giai đoạn sau của đồ án.
+\subsubsection{Môi trường đo và kịch bản}
+\label{sec:backend-phuong-phap}
 
-\subsection{Đánh giá AI}
-\label{sec:ba-nhanh}
-\label{sec:rubric-thuc-nghiem}
+Phép đo backend chạy trên cụm Kubernetes cục bộ tạo bằng k3d trên một máy. Namespace
+\texttt{harmotrek-core} gồm Nginx, web, Gin API, Rust worker, PostgreSQL, Redis và
+SeaweedFS. Benchmark dùng bốn hạn mức tài nguyên: 2, 4, 6 và 8 vCPU, với bộ nhớ tương ứng
+2, 4, 6 và 8 GiB. Mỗi dịch vụ chạy một replica, ngoại trừ worker. Không sử dụng HPA
+(Horizontal Pod Autoscaler). Các thành phần quan sát Alloy, Tempo, Prometheus và Grafana chạy
+ngoài hạn mức đo. Container web thuộc hạn mức trên nhưng không nằm trên đường xử lý API, nên
+không tham gia so sánh độ trễ dịch vụ backend (đã được đánh giá ở
+Mục~\ref{sec:danh-gia-frontend}). Trong bảng và hình, các nhãn \texttt{nginx},
+\texttt{api}, \texttt{worker}, \texttt{postgres} và \texttt{redis} lần lượt là Nginx,
+Gin API, Rust worker, PostgreSQL và Redis.
 
-Phần đánh giá AI sẽ được thực hiện ở giai đoạn sau của đồ án.
+Nginx, Gin API và Rust worker gửi span OTLP tới Alloy; Alloy ghi trace vào Tempo và sinh chỉ
+số từ span (span metrics) cho Prometheus. Nginx truyền ngữ cảnh truy vết theo chuẩn W3C Trace
+Context qua header \texttt{traceparent} sang API để ghép chuỗi xử lý vào cùng một trace, đồng
+thời ghi access log JSON có trường \texttt{request\_time}. Ba đường đo dùng các endpoint
+\texttt{GET /api/v1/trips/\{trip\_id\}} (đọc),
+\texttt{POST /api/v1/trips/\{trip\_id\}/plans/suggest} (gợi ý) và
+\texttt{POST /api/v1/trips/\{trip\_id\}/system-requests} (luồng trợ lý SSE). Các kịch bản
+dùng token đăng nhập trước nên giới hạn tần suất của nhóm xác thực không áp dụng cho phép đo.
+
+Bảng~\ref{tab:backend-kich-ban} tóm tắt bảy kịch bản benchmark. Các kịch bản thuộc cùng một
+chiều thí nghiệm dùng chung thiết lập và chỉ khác mức của biến được khảo sát; chi tiết cấu
+hình được nêu tại từng mục kết quả.
+
+\begin{table}[!htb]
+\centering
+\caption{Các kịch bản benchmark backend}
+\label{tab:backend-kich-ban}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|P{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Kịch bản} & \textbf{Thiết lập} & \textbf{Mức và số mẫu} \\
+\hline
+Đọc theo hạn mức & Gọi API đọc; 5 VU, 30\,s & Bốn hạn mức 2/4/6/8 vCPU; 2 worker; 48\,194/64\,039/96\,076/103\,131 yêu cầu \\
+\hline
+Gợi ý theo hạn mức & Gọi API gợi ý; 2 VU, mỗi VU 8 yêu cầu; ALNS \texttt{time\_limit\_s} = 10 & Cùng bốn hạn mức, 2 worker; 16 yêu cầu mỗi hạn mức \\
+\hline
+Số replica worker & Gọi API gợi ý; mỗi worker 1 VU, mỗi VU 8 yêu cầu & Hạn mức 4 vCPU/4 GiB; 1/2/4 replica; tổng 800\,mCPU, 1\,536\,MiB (800/400/200\,mCPU; 1\,536/768/384\,MiB mỗi replica); 8/16/32 yêu cầu \\
+\hline
+Tải đọc & Gọi API đọc; \texttt{constant-arrival-rate}, 60\,s cho mỗi tần suất & 100/1\,000/167 yêu cầu/s; quy đổi 100/1\,000/10\,000 người dùng \\
+\hline
+Gợi ý đồng thời & Gọi API gợi ý; mỗi VU gửi 1 yêu cầu; timeout 60\,s & Hạn mức 4 vCPU/4 GiB, 2 worker; 8/16/24/32 yêu cầu đồng thời \\
+\hline
+Luồng trợ lý SSE & Gọi API SSE; hai giai đoạn, chạy tuần tự & Hạn mức 4 vCPU/4 GiB, 2 worker; 10 chuyến đi mới, 10 mẫu mỗi chỉ số \\
+\hline
+Bộ giải Rust & Gọi trực tiếp \texttt{solve} & greedy/local/alns: $n \in \{20,40,60\}$, 12 mẫu mỗi cỡ; exact: $n \in \{6,8,10\}$, 20 mẫu mỗi cỡ \\
+\hline
+\end{tabularx}
+\end{table}
+
+Trong các bảng và hình, dấu phẩy là dấu thập phân và khoảng trắng nhỏ ngăn cách hàng nghìn;
+độ trễ dài được ghi bằng giây, còn độ trễ dưới một giây chủ yếu dùng mili giây.
+
+\subsubsection{Tóm tắt kết quả benchmark}
+\label{sec:backend-tom-tat}
+
+Bảng~\ref{tab:backend-tom-tat} tóm tắt kết quả chính của năm nhóm phép đo. Số liệu đầy đủ, biểu đồ và phân tích từng kịch bản được trình bày ở Phụ lục~\ref{app:benchmark}.
+
+\begin{table}[!htb]
+\centering
+\caption{Tóm tắt kết quả benchmark backend}
+\label{tab:backend-tom-tat}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|P{3.2cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Phép đo} & \textbf{Kết quả chính} \\
+\hline
+Đọc theo hạn mức & Thông lượng tăng từ 1\,606 yêu cầu/s (2 vCPU) lên 2\,134 (4 vCPU), 3\,202 (6 vCPU) và 3\,438 (8 vCPU); không có lỗi \\
+\hline
+Số replica worker & Thông lượng gợi ý tăng từ 0,088 yêu cầu/s (1 replica) lên 0,172 (2 replica); độ trễ từng phản hồi không giảm \\
+\hline
+Tải đọc & p95 là 5,57\,ms ở 100 yêu cầu/s và 75,21\,ms ở 1\,000 yêu cầu/s; không có phản hồi 4xx hay 5xx \\
+\hline
+Luồng trợ lý SSE & p50 nhận phương án đầu tiên là 13,75\,s và p50 có văn bản đầu tiên là 16,12\,s ở giai đoạn trả lời \\
+\hline
+Bộ giải Rust & Cả 168 lần chạy đều cho nghiệm khả thi; ALNS có $\overline{L_1}$ cao nhất nhưng chạy lâu hơn greedy và local search \\
+\hline
+\end{tabularx}
+\end{table}
 
 \subsection{Kết chương}
+\label{sec:ket-chuong-danh-gia}
+
+
+Chương này đã trình bày kết quả đo giao diện, backend, luồng trợ lý qua SSE và bộ giải Rust.
+Phép đo đọc cho thấy hạn mức 4 vCPU/4 GiB cải thiện thông lượng và độ trễ p95/p99 so với hạn
+mức 2 vCPU/2 GiB, nhưng việc tăng tài nguyên không tạo cùng một mức cải thiện ở mọi hạn mức. Đường
+gợi ý trực tiếp có phần chờ bộ giải đáng kể; luồng SSE còn có phần chờ phương án và phát văn
+bản. Tăng số replica worker trong cùng ngân sách tài nguyên làm thông lượng tăng nhưng không
+rút ngắn độ trễ của từng phản hồi. Các phương pháp bộ giải đều cho nghiệm khả thi trên tập
+instance đã chọn; \texttt{exact} hoàn tất trên các instance nhỏ được đo, còn ALNS có chi phí
+thời gian cao hơn greedy và local search.
+
+Các kết luận chỉ áp dụng cho cụm k3d cục bộ, cấu hình phần cứng và hạn mức tài nguyên đã nêu,
+cùng tập kịch bản và số mẫu thực tế. Một phép đo cho mỗi tần suất yêu cầu, 16 yêu cầu gợi ý ở
+mỗi hạn mức và 10 mẫu SSE không đủ để khẳng định phân phối đuôi ổn định, năng lực tối đa hay
+cam kết SLA.

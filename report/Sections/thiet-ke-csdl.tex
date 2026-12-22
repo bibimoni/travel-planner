@@ -4,167 +4,18 @@
 \subsubsubsection{Thiết kế ý niệm}
 \label{sec:thiet-ke-y-niem}
 
-Thiết kế ý niệm xây dựng một mô hình dữ liệu trừu tượng, độc lập với hệ quản trị cơ sở dữ liệu (DBMS) cụ thể, để mô tả các đối tượng dữ liệu và mối quan hệ giữa chúng trong hệ thống. Nhóm sử dụng lược đồ thực thể kết hợp mở rộng (EERD -- Enhanced Entity-Relationship Diagram) để biểu diễn cấu trúc thông tin của HarmoTrek. Lược đồ tổng thể ở Hình~\ref{fig:eerd-tong-quan} gồm mọi thực thể và mối quan hệ nhưng không vẽ thuộc tính. Các hình tiếp theo trình bày từng nhóm dữ liệu kèm đầy đủ thuộc tính và ràng buộc. Trong các hình này, thực thể vẽ bằng nét đứt là bản sao của một thực thể đã được vẽ thuộc tính ở hình khác.
+Thiết kế ý niệm xây dựng một mô hình dữ liệu trừu tượng, độc lập với hệ quản trị cơ sở dữ liệu cụ thể. Nhóm sử dụng lược đồ thực thể kết hợp mở rộng (EERD -- Enhanced Entity-Relationship Diagram) để biểu diễn cấu trúc thông tin của HarmoTrek. Phụ lục~\ref{app:csdl-y-niem} trình bày lược đồ tổng thể và lược đồ của từng nhóm dữ liệu kèm các thuộc tính và ràng buộc.
 
-\begin{sidewaysfigure}
-    \centering
-    \includegraphics[width=\textheight,height=0.95\textwidth,keepaspectratio]{Pictures/eerd/eerd-0-tong-quan.png}
-    \caption{Lược đồ EERD tổng thể của HarmoTrek}
-    \label{fig:eerd-tong-quan}
-\end{sidewaysfigure}
-
-Hình~\ref{fig:eerd-tai-khoan} trình bày tài khoản người dùng, phiên đăng nhập và các vai trò quản trị.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-1-tai-khoan.png}
-    \caption{Lược đồ EERD: tài khoản, xác thực và quản trị nền tảng}
-    \label{fig:eerd-tai-khoan}
-\end{figure}
-
-Hình~\ref{fig:eerd-nhom} trình bày nhóm, hội thoại và lời mời. Nhóm không được tạo độc lập mà ra đời cùng chuyến đi, nên mỗi chuyến đi có đúng một nhóm và mỗi nhóm có đúng một hội thoại.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-2-nhom-hoi-thoai.png}
-    \caption{Lược đồ EERD: nhóm, hội thoại và lời mời}
-    \label{fig:eerd-nhom}
-\end{figure}
-
-Hình~\ref{fig:eerd-tin-nhan} trình bày tin nhắn, tệp đính kèm và tham chiếu trong tin nhắn. Nội dung tin nhắn được lưu trong Synapse (Mục~\ref{sec:gpcn-thoi-gian-thuc}), còn PostgreSQL chỉ lưu mã sự kiện Matrix và các liên kết tới dữ liệu nghiệp vụ.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-3-tin-nhan.png}
-    \caption{Lược đồ EERD: tin nhắn, tệp đính kèm và tham chiếu}
-    \label{fig:eerd-tin-nhan}
-\end{figure}
-
-Hình~\ref{fig:eerd-yeu-cau} trình bày yêu cầu hệ thống, yêu cầu cá nhân của từng thành viên, bình chọn và thông báo. Yêu cầu cá nhân giữ riêng cho từng chuyến đi các sở thích của thành viên: loại địa điểm ưa thích, hoạt động ưa thích, điểm không thích và nhịp di chuyển. Khi khai báo, hệ thống nạp sẵn các giá trị này từ hồ sơ sở thích dùng chung; sửa bản khai không làm thay đổi hồ sơ (UC-05-0008). Bộ giải đọc sở thích theo chuyến đi, không đọc hồ sơ.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-4-yeu-cau.png}
-    \caption{Lược đồ EERD: yêu cầu hệ thống, yêu cầu cá nhân, bình chọn và thông báo}
-    \label{fig:eerd-yeu-cau}
-\end{figure}
-
-Hình~\ref{fig:eerd-dia-diem} trình bày địa điểm, nguồn dữ liệu của địa điểm và đề xuất địa điểm từ người dùng.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-5-dia-diem.png}
-    \caption{Lược đồ EERD: địa điểm, nguồn dữ liệu và đề xuất địa điểm}
-    \label{fig:eerd-dia-diem}
-\end{figure}
-
-Hình~\ref{fig:eerd-lich-trinh} trình bày phương án lịch trình, chuyến đi, đề xuất điều chỉnh và chuyến đi tham khảo trên trang cộng đồng.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-6-lich-trinh.png}
-    \caption{Lược đồ EERD: phương án lịch trình, chuyến đi và cộng đồng}
-    \label{fig:eerd-lich-trinh}
-\end{figure}
-
-Hình~\ref{fig:eerd-khoan-chi} trình bày sổ chi tiêu và các khoản chi của một chuyến đi.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-7-khoan-chi.png}
-    \caption{Lược đồ EERD: sổ chi tiêu và khoản chi}
-    \label{fig:eerd-khoan-chi}
-\end{figure}
-
-Hình~\ref{fig:eerd-quy} trình bày quỹ nhóm, khoản nợ giữa thành viên và các khoản chuyển tiền. HarmoTrek chỉ ghi sổ, không giữ hay chuyển tiền.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/eerd-8-quy-quyet-toan.png}
-    \caption{Lược đồ EERD: quỹ nhóm, quyết toán và xác nhận chuyển tiền}
-    \label{fig:eerd-quy}
-\end{figure}
-\FloatBarrier
-%%
 \subsubsubsection{Thiết kế luận lý}
 \label{sec:thiet-ke-luan-ly}
-%%
 Trên cơ sở mô hình dữ liệu ý niệm đã xây dựng, giai đoạn thiết kế luận lý 
 thực hiện chuyển đổi sơ đồ EERD thành lược đồ cơ sở dữ liệu quan hệ 
 phù hợp với yêu cầu lưu trữ và quản lý dữ liệu của hệ thống HarmoTrek.
 
-Quá trình thiết kế bao gồm việc ánh xạ các thực thể và mối quan hệ 
-thành các lược đồ quan hệ, xác định thuộc tính, khóa chính, khóa ngoại 
-và các ràng buộc toàn vẹn dữ liệu. Các lược đồ quan hệ được chuẩn hóa 
-nhằm hạn chế dư thừa dữ liệu, ngăn ngừa các bất thường trong quá trình 
-cập nhật và bảo đảm tính nhất quán của dữ liệu trong hệ thống.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-1.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: tài khoản, xác thực và quản trị nền tảng}
-    \label{fig:mapping-tai-khoan}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-2.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: nhóm, hội thoại và lời mời}
-    \label{fig:mapping-nhom}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-3.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: tin nhắn, tệp đính kèm và tham chiếu}
-    \label{fig:mapping-tin-nhan}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-4.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: yêu cầu hệ thống, yêu cầu cá nhân, bình chọn và thông báo}
-    \label{fig:mapping-yeu-cau}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-5.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: địa điểm, nguồn dữ liệu và đề xuất địa điểm}
-    \label{fig:mapping-dia-diem}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-6.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: phương án lịch trình, chuyến đi và cộng đồng}
-    \label{fig:mapping-lich-trinh}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-7.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: sổ chi tiêu và khoản chi}
-    \label{fig:mapping-khoan-chi}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Pictures/eerd/mapping/mapping-8.drawio.png}
-    \caption{Ánh xạ EERD sang lược đồ quan hệ: quỹ nhóm, quyết toán và xác nhận chuyển tiền}
-    \label{fig:mapping-quy}
-\end{figure}
-\FloatBarrier
+Các hình minh họa quá trình ánh xạ được trình bày trong Phụ lục~\ref{app:csdl-luan-ly}.
 
 \subsubsubsection{Thiết kế vật lý}
 \label{sec:thiet-ke-vat-ly}
 Phần này trình bày thiết kế vật lý cơ sở dữ liệu của hệ thống HarmoTrek thông qua sơ đồ cơ sở dữ liệu (Database Diagram). Sơ đồ thể hiện cấu trúc các bảng, thuộc tính, kiểu dữ liệu, khóa chính, khóa ngoại, các ràng buộc dữ liệu và mối quan hệ giữa các bảng. Đây là cơ sở cho việc triển khai cơ sở dữ liệu trên hệ quản trị PostgreSQL, bảo đảm tính toàn vẹn và nhất quán của dữ liệu trong quá trình vận hành hệ thống.
 
-Sơ đồ cơ sở dữ liệu được chia thành tám hình theo nhóm dữ liệu, cùng thứ tự với các lược đồ EERD ở phần thiết kế ý niệm. Hình~\ref{fig:db-diagram-1} trình bày nhóm tài khoản, xác thực và quản trị nền tảng; bảy hình còn lại được đặt ở Phụ lục~\ref{app:so-do-csdl}.
-
-\begin{figure}[h!]
-    \centering
-    \includegraphics[width=0.7\textwidth]{Pictures/db/db-diagram-1.png}
-    \caption{Sơ đồ cơ sở dữ liệu: tài khoản, xác thực và quản trị nền tảng}
-    \label{fig:db-diagram-1}
-\end{figure}
+Sơ đồ cơ sở dữ liệu được chia thành tám hình theo nhóm dữ liệu, cùng thứ tự với các lược đồ EERD ở phần thiết kế ý niệm, và được trình bày ở Phụ lục~\ref{app:csdl-vat-ly}.

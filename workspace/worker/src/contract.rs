@@ -10,6 +10,9 @@ pub struct Job {
     pub plan_id: String,
     pub trip_id: String,
     pub instance: Value,
+    /// W3C trace context injected by Gin so the worker span joins the request trace.
+    #[serde(default)]
+    pub traceparent: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -99,6 +102,9 @@ pub struct Metadata {
     pub method: String,
     pub seed: u64,
     pub wall_time_s: f64,
+    /// Set by the exact solver: false means enumeration stopped on its budget.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub complete: Option<bool>,
 }
 
 impl Output {
@@ -125,11 +131,14 @@ mod tests {
 
     #[test]
     fn job_round_trips_through_the_messages_gin_writes() {
-        let raw =
-            r#"{"plan_id":"p-1","trip_id":"t-1","instance":{"schema":"spip-instance/1","id":"i"}}"#;
+        let raw = r#"{"plan_id":"p-1","trip_id":"t-1","instance":{"schema":"spip-instance/1","id":"i"},"traceparent":"00-0123456789abcdef0123456789abcdef-0123456789abcdef-01"}"#;
         let job: Job = serde_json::from_str(raw).unwrap();
         assert_eq!(job.plan_id, "p-1");
         assert_eq!(job.instance["id"], "i");
+        assert_eq!(
+            job.traceparent,
+            "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01"
+        );
         let back: Job = serde_json::from_str(&serde_json::to_string(&job).unwrap()).unwrap();
         assert_eq!(job, back);
     }
@@ -142,6 +151,7 @@ mod tests {
                 method: "alns".into(),
                 seed: 1,
                 wall_time_s: 0.0,
+                complete: None,
             },
         );
         let text = serde_json::to_string(&out).unwrap();

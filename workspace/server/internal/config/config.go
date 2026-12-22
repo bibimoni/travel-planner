@@ -31,6 +31,7 @@ const EnvDevelopment = "development"
 type Config struct {
 	Environment   string        `koanf:"environment"`
 	Log           Log           `koanf:"log"`
+	Observability Observability `koanf:"observability"`
 	Server        Server        `koanf:"server"`
 	Database      Database      `koanf:"database"`
 	Redis         Redis         `koanf:"redis"`
@@ -53,6 +54,12 @@ type Config struct {
 
 type Log struct {
 	Level string `koanf:"level"`
+}
+
+type Observability struct {
+	Enabled      bool    `koanf:"enabled"`
+	OTLPEndpoint string  `koanf:"otlp_endpoint"`
+	SampleRatio  float64 `koanf:"sample_ratio"`
 }
 
 type Server struct {
@@ -255,6 +262,7 @@ type PlanPlaceTagRule struct {
 
 // Embedding holds the self-hosted vector model, free-text interpreter and job queue.
 type Embedding struct {
+	WorkerEnabled    bool              `koanf:"worker_enabled"`
 	BaseURL          string            `koanf:"base_url"`
 	Model            string            `koanf:"model"`
 	Dimensions       int               `koanf:"dimensions"`
@@ -466,6 +474,12 @@ func (c Config) validate() error {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
 		}
+	}
+	if c.Observability.SampleRatio < 0 || c.Observability.SampleRatio > 1 {
+		errs = append(errs, errors.New("observability.sample_ratio must be between 0 and 1"))
+	}
+	if c.Observability.Enabled && strings.TrimSpace(c.Observability.OTLPEndpoint) == "" {
+		errs = append(errs, errors.New("observability.otlp_endpoint is required when observability.enabled is true"))
 	}
 	for name, value := range map[string]int64{
 		"storage.avatar_max_bytes":                 c.Storage.AvatarMaxBytes,
