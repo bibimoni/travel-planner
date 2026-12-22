@@ -50,7 +50,7 @@ func (tc *TripRunController) Alternatives() gin.HandlerFunc {
 //	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure		409		{object}	response.ErrorBody	"TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID"
+//	@Failure		409		{object}	response.ErrorBody	"TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS"
 //	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.plan_id, errors.kind, errors.day, errors.seq, errors.revision, errors.reason: REQUIRED, INVALID_TYPE; errors.kind, errors.reason: NOT_ALLOWED; errors.seq: INVALID; errors.note: TOO_LONG"
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security		BearerAuth

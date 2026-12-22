@@ -211,6 +211,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), service.AdjustmentConfig{
 		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
+		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent,
 	})
 	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,

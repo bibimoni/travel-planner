@@ -20,7 +20,7 @@ users: {search_result_limit: 50, search_query_max_length: 200}
 matrix: {login_token_ttl: 55s, request_timeout: 11s, max_attempts: 4, retry_wait: 500ms}
 groups: {max_members: 20}
 invites: {direct_ttl: 168h, link_ttl: 168h}
-trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5}}
+trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10}}
 auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h

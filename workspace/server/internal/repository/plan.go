@@ -397,6 +397,14 @@ const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itin
 	travelers.display_name AS kept_by_name`
 
 func (r *planRepository) findPlans(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
+	plans, err := r.findWithoutDays(ctx, condition, args...)
+	if err != nil {
+		return nil, err
+	}
+	return plans, r.fillDays(ctx, plans, everyStop)
+}
+
+func (r *planRepository) findWithoutDays(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
 	var rows []struct {
 		ItineraryID string     `gorm:"column:itinerary_id"`
 		TripID      string     `gorm:"column:trip_id"`
@@ -446,14 +454,19 @@ func (r *planRepository) findPlans(ctx context.Context, condition string, args .
 		}
 		plans = append(plans, plan)
 	}
-	if err := r.fillDays(ctx, plans); err != nil {
-		return nil, err
-	}
 	return plans, nil
 }
 
-// fillDays reads the stops of the given plans, day by day, in one query.
-func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error {
+// Which stops fillDays reads.
+const (
+	everyStop = "true"
+	// changedDayStops are those on the day a đề xuất điều chỉnh changes.
+	changedDayStops = `EXISTS (SELECT 1 FROM adjustments
+		WHERE adjustments.plan_id = itinerary_items.itinerary_id AND adjustments.day_no = itinerary_items.day_no)`
+)
+
+// fillDays reads the chosen stops of the given plans, day by day, in one query.
+func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan, stops string) error {
 	if len(plans) == 0 {
 		return nil
 	}
@@ -478,7 +491,7 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan) error
 	err := r.db.WithContext(ctx).Table("itinerary_items").
 		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact").
 		Joins("JOIN places ON places.place_id = itinerary_items.place_id").
-		Where("itinerary_items.itinerary_id IN ?", ids).
+		Where("itinerary_items.itinerary_id IN ? AND "+stops, ids).
 		Order("itinerary_items.itinerary_id").Order("itinerary_items.day_no").Order("itinerary_items.seq_no").
 		Find(&items).Error
 	if err != nil {

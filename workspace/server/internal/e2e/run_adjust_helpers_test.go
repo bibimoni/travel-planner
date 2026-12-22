@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
 type adjustmentStop struct {
@@ -76,9 +78,9 @@ type running struct {
 	told           int
 }
 
-func startRunning(t *testing.T) (*testApp, running) {
+func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, running) {
 	t.Helper()
-	app, _, worker := newPlanApp(t)
+	app, _, worker := newPlanApp(t, adjust...)
 	leader := seedRequestUser(t, app, "adjust-leader", "Hà")
 	trip := running{leader: leader, member: addTripMember(t, app, leader, "adjust-member", "Linh"), place: map[string]string{}}
 	var ids []string

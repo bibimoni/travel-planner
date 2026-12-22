@@ -212,6 +212,32 @@ func TestUC_08_0003_Extra_AgainstDeletingThePlanInForce(t *testing.T) {
 	assert.Equal(t, "PLAN_SCHEDULED", deleted.Code, "neither waits for the other forever")
 }
 
+func TestUC_08_0003_Extra_OnlySoManyPending(t *testing.T) {
+	app, trip := startRunning(t)
+	limit := app.config.Trips.Adjustments.MaxPending
+	for range limit - 1 {
+		propose(t, app, trip.member, 3, "drop")
+	}
+	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
+	plans := func() int64 { return countRows(t, app, "SELECT count(*) FROM itinerary_plans") }
+	before := plans()
+	slowWrites(t, app, "itinerary_plans", "INSERT")
+
+	last, refused := overlap(
+		func() groupReply { return send(t, app, trip.member, trip.planID, option, "") },
+		func() groupReply { return send(t, app, trip.member, trip.planID, option, "") })
+
+	assert.Equal(t, http.StatusCreated, last.Status, last.Code)
+	assert.Equal(t, "TOO_MANY_PENDING_ADJUSTMENTS", refused.Code)
+	assert.Len(t, openLive(t, app, trip.member).Adjustments, limit)
+	assert.Equal(t, before+1, plans(), "no copy is left behind")
+
+	// Each member has their own, and those that expired no longer count.
+	theirs := propose(t, app, trip.leader, 2, "drop")
+	expect(t, apply(t, app, trip.leader, theirs.ID), http.StatusOK, "")
+	propose(t, app, trip.member, 2, "drop")
+}
+
 func TestUC_08_0003_Extra_AStopThatHasBegun(t *testing.T) {
 	app, trip := startRunning(t)
 	// Chùa began at 09:30 and is not over.

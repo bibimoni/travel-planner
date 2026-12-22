@@ -3379,7 +3379,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID",
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -7361,7 +7361,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "adjustments": {
-                    "description": "Adjustments are all đề xuất điều chỉnh, newest first.",
+                    "description": "Adjustments are the pending đề xuất điều chỉnh and the latest applied or expired ones, newest first.",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.adjustmentResponse"

@@ -37,7 +37,8 @@ type (
 		Today    int
 		Now      time.Time
 		Settings model.TrackingSettings
-		// Adjustments are all proposals, newest first; a note the reader may not see is left out.
+		// Adjustments are the pending proposals and the latest others, newest first; a note the reader may not see is
+		// left out.
 		Adjustments []model.Adjustment
 	}
 

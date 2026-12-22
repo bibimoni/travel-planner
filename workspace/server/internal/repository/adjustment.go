@@ -23,17 +23,21 @@ type CreateAdjustmentParams struct {
 	Changes    []model.AdjustmentChange
 	Day        int
 	Plan       model.Plan
+	// MaxPending is how many proposals of the author may be pending with this one.
+	MaxPending int
 }
 
 // AdjustmentRepository owns ĐỀ XUẤT ĐIỀU CHỈNH. Its writes lock the nhóm first, as chốt, deleting a plan, ending
 // the chuyến đi and handing over the leadership do. Create and Apply read the proposal before the commit, so that
 // an error always means nothing was stored.
 type AdjustmentRepository interface {
-	// Create stores a pending proposal, while its author is a member and the lịch trình is still BasePlanID.
+	// Create stores a pending proposal, while its author is a member with fewer than MaxPending others and the
+	// lịch trình is still BasePlanID.
 	Create(ctx context.Context, p CreateAdjustmentParams) (model.Adjustment, error)
 	Get(ctx context.Context, id, tripID string) (model.Adjustment, error)
-	// List returns every proposal of the trip, newest first.
-	List(ctx context.Context, tripID string) ([]model.Adjustment, error)
+	// List returns the pending proposals of the trip and the latest others, this many, newest first. Their Plan holds
+	// only the day that changes.
+	List(ctx context.Context, tripID string, recent int) ([]model.Adjustment, error)
 	// MarkPosted records that the hội thoại has been told.
 	MarkPosted(ctx context.Context, id string) error
 	// Apply makes the proposal's plan the lịch trình in force and expires the other pending ones, for the
@@ -73,6 +77,15 @@ func (r *adjustmentRepository) Create(ctx context.Context, p CreateAdjustmentPar
 		if err != nil {
 			return err
 		}
+		var pending int64
+		err = tx.Table("adjustments").Where("trip_id = ? AND proposed_by = ? AND status = ?", p.TripID, p.AuthorID, model.AdjustmentPending).
+			Count(&pending).Error
+		switch {
+		case err != nil:
+			return fmt.Errorf("count pending adjustments: %w", err)
+		case pending >= int64(p.MaxPending):
+			return model.ErrTooManyAdjustments
+		}
 		if err := insertAlternative(tx, SavePlanParams{
 			PlanID: p.Plan.ID, TripID: p.TripID, Title: p.Plan.Title,
 			StartDate: p.Plan.StartDate, EndDate: p.Plan.EndDate, Itinerary: p.Plan.Days,
@@ -93,7 +106,7 @@ func (r *adjustmentRepository) Create(ctx context.Context, p CreateAdjustmentPar
 }
 
 func (r *adjustmentRepository) Get(ctx context.Context, id, tripID string) (model.Adjustment, error) {
-	found, err := r.find(ctx, "adjustments.adjustment_id = ? AND adjustments.trip_id = ?", id, tripID)
+	found, err := r.find(ctx, everyStop, "adjustments.adjustment_id = ? AND adjustments.trip_id = ?", id, tripID)
 	if err != nil {
 		return model.Adjustment{}, err
 	}
@@ -103,11 +116,15 @@ func (r *adjustmentRepository) Get(ctx context.Context, id, tripID string) (mode
 	return found[0], nil
 }
 
-func (r *adjustmentRepository) List(ctx context.Context, tripID string) ([]model.Adjustment, error) {
-	return r.find(ctx, "adjustments.trip_id = ?", tripID)
+func (r *adjustmentRepository) List(ctx context.Context, tripID string, recent int) ([]model.Adjustment, error) {
+	// An applied one counts from when it was applied: that is news, however old the proposal was.
+	return r.find(ctx, changedDayStops, `adjustments.trip_id = @trip AND (adjustments.status = 'pending' OR adjustments.adjustment_id IN (
+		SELECT adjustment_id FROM adjustments WHERE trip_id = @trip AND status <> 'pending'
+		ORDER BY coalesce(applied_at, created_at) DESC, adjustment_id LIMIT @recent))`, map[string]any{"trip": tripID, "recent": recent})
 }
 
-func (r *adjustmentRepository) find(ctx context.Context, condition string, args ...any) ([]model.Adjustment, error) {
+// find reads proposals, newest first, with the chosen stops of their plans.
+func (r *adjustmentRepository) find(ctx context.Context, stops, condition string, args ...any) ([]model.Adjustment, error) {
 	var rows []struct {
 		AdjustmentID string                 `gorm:"column:adjustment_id"`
 		TripID       string                 `gorm:"column:trip_id"`
@@ -148,8 +165,12 @@ func (r *adjustmentRepository) find(ctx context.Context, condition string, args 
 	for _, row := range rows {
 		planIDs = append(planIDs, row.PlanID)
 	}
-	plans, err := (&planRepository{db: r.db}).findPlans(ctx, "itinerary_plans.itinerary_id IN ?", planIDs)
+	planRepo := &planRepository{db: r.db}
+	plans, err := planRepo.findWithoutDays(ctx, "itinerary_plans.itinerary_id IN ?", planIDs)
 	if err != nil {
+		return nil, err
+	}
+	if err := planRepo.fillDays(ctx, plans, stops); err != nil {
 		return nil, err
 	}
 	planOf := make(map[string]model.Plan, len(plans))

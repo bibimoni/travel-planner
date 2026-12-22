@@ -206,11 +206,15 @@ type Trips struct {
 	Adjustments   Adjustments   `koanf:"adjustments"`
 }
 
-// Adjustments bounds the alternatives a member may choose from (UC-08-0003).
+// Adjustments bounds the đề xuất điều chỉnh: what a member may choose from and how many are kept in view (UC-08-0003).
 type Adjustments struct {
 	LaterBy         time.Duration `koanf:"later_by"`
 	ReplaceRadiusM  int           `koanf:"replace_radius_m"`
 	MaxAlternatives int           `koanf:"max_alternatives"`
+	// MaxPending bounds the proposals of one member that wait for the Trưởng nhóm.
+	MaxPending int `koanf:"max_pending"`
+	// Recent is how many applied or expired proposals /live returns besides the pending ones.
+	Recent int `koanf:"recent"`
 }
 
 // Plans holds the phương án settings: the solve queue, the collection loop and the
@@ -487,6 +491,8 @@ func (c Config) validate() error {
 		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
 		"trips.adjustments.replace_radius_m":     c.Trips.Adjustments.ReplaceRadiusM,
 		"trips.adjustments.max_alternatives":     c.Trips.Adjustments.MaxAlternatives,
+		"trips.adjustments.max_pending":          c.Trips.Adjustments.MaxPending,
+		"trips.adjustments.recent":               c.Trips.Adjustments.Recent,
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.candidate_size":          c.Plans.Defaults.CandidateSize,

@@ -62,7 +62,7 @@ type Adjustment struct {
 	Changes []AdjustmentChange
 	// Day is the number of the day that changes.
 	Day int
-	// BasePlanID is the lịch trình it was made from; Plan is the copy that carries the change.
+	// BasePlanID is the lịch trình it was made from; Plan is the copy that carries the change, in a list only its Day.
 	BasePlanID string
 	Plan       Plan
 	CreatedAt  time.Time

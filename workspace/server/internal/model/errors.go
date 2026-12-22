@@ -76,6 +76,7 @@ var (
 	ErrAdjustmentExpired  = &Error{KindConflict, "ADJUSTMENT_EXPIRED", "Đề xuất đã hết hiệu lực."}
 	ErrAdjustmentApplied  = &Error{KindConflict, "ADJUSTMENT_APPLIED", "Đề xuất này đã được áp dụng."}
 	ErrAdjustmentInvalid  = &Error{KindConflict, "ADJUSTMENT_INVALID", "Phương án điều chỉnh không còn hợp lệ."}
+	ErrTooManyAdjustments = &Error{KindConflict, "TOO_MANY_PENDING_ADJUSTMENTS", "Bạn có quá nhiều đề xuất đang chờ. Hãy đợi Trưởng nhóm áp dụng một đề xuất."}
 	ErrItineraryChanged   = &Error{KindConflict, "ITINERARY_CHANGED", "Lịch trình vừa thay đổi. Hãy xem lại các phương án điều chỉnh."}
 
 	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}

@@ -131,7 +131,7 @@ type liveResponse struct {
 	Today      *int                     `json:"today" extensions:"x-nullable"`
 	Days       []liveDayResponse        `json:"days"`
 	Settings   trackingSettingsResponse `json:"settings"`
-	// Adjustments are all đề xuất điều chỉnh, newest first.
+	// Adjustments are the pending đề xuất điều chỉnh and the latest applied or expired ones, newest first.
 	Adjustments []adjustmentResponse `json:"adjustments"`
 }
 

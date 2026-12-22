@@ -32,6 +32,7 @@ type AdjustmentService interface {
 	// Create stores an alternative as pending while plan is still the lịch trình in force.
 	Create(ctx context.Context, plan model.Plan, authorID, reason, note string, chosen model.Alternative) (model.Adjustment, error)
 	Get(ctx context.Context, id, tripID string) (model.Adjustment, error)
+	// List returns every pending proposal and the latest others, newest first, each with the day that changes.
 	List(ctx context.Context, tripID string) ([]model.Adjustment, error)
 	MarkPosted(ctx context.Context, id string) error
 	Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error)
@@ -43,6 +44,9 @@ type AdjustmentConfig struct {
 	LaterBy         time.Duration
 	ReplaceRadiusM  int
 	MaxAlternatives int
+	// MaxPending bounds what one member has waiting, and Recent what List returns besides the pending ones.
+	MaxPending int
+	Recent     int
 }
 
 type adjustmentService struct {
@@ -348,6 +352,7 @@ func (s *adjustmentService) Create(ctx context.Context, plan model.Plan, authorI
 	return s.adjustments.Create(ctx, repository.CreateAdjustmentParams{
 		TripID: plan.TripID, AuthorID: authorID, BasePlanID: plan.ID, Reason: reason, Note: note,
 		Summary: chosen.Summary, Changes: chosen.Changes, Day: chosen.Day, Plan: chosen.Plan,
+		MaxPending: s.config.MaxPending,
 	})
 }
 
@@ -359,7 +364,7 @@ func (s *adjustmentService) Get(ctx context.Context, id, tripID string) (model.A
 }
 
 func (s *adjustmentService) List(ctx context.Context, tripID string) ([]model.Adjustment, error) {
-	return s.adjustments.List(ctx, tripID)
+	return s.adjustments.List(ctx, tripID, s.config.Recent)
 }
 
 func (s *adjustmentService) MarkPosted(ctx context.Context, id string) error {
