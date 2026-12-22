@@ -6,6 +6,7 @@ import { useMemo, useState, useEffect } from 'react';
 
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
   CheckIcon,
@@ -17,13 +18,17 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
+import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
-import { formatWeekdayDate } from '@/shared/lib/format';
+import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { useTrip } from '@/modules/trips/services/trips.query';
+import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
+import { useCurrentUser } from '@/modules/auth/services/auth.query';
 import {
   useLiveTrip,
   useMarkArrived,
@@ -38,10 +43,17 @@ import {
 } from './TrackingDialogs';
 
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const nowMin = () => {
-  const d = new Date();
-  return d.getHours() * 60 + d.getMinutes();
-};
+/** On Vietnam's clock, like the times of the lịch trình, wherever the device is. */
+const nowMin = () =>
+  toMin(
+    new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' })
+  );
+
+// Leaflet touches `window` on import.
+const LeafletMap = dynamic(() => import('@/shared/components/LeafletMap'), {
+  ssr: false,
+  loading: () => <Skeleton className='size-full' />,
+});
 
 /** Minutes since midnight, refreshed every 30 s (step 4: progress follows the clock). */
 function useClock() {
@@ -54,7 +66,7 @@ function useClock() {
 }
 
 const directions = (s: ItineraryStop) =>
-  `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${encodeURIComponent(`${s.placeName}, Hà Nội`)}`;
+  `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${encodeURIComponent(s.lat === undefined ? `${s.placeName}, Hà Nội` : `${s.lat},${s.lon}`)}`;
 
 /**
  * Trip in progress (UC-08-0001, frame on): today's effective itinerary on the
@@ -63,11 +75,13 @@ const directions = (s: ItineraryStop) =>
  */
 export function LivePage({ tripId }: { tripId: string }) {
   const highlight = useSearchParams().get('adjustment');
+  const me = useCurrentUser();
   const trip = useTrip(tripId);
   const live = useLiveTrip(tripId);
   const arrive = useMarkArrived(tripId);
   const now = useClock();
   const [dayPick, setDayPick] = useState<null | number>(null);
+  const [mapPick, setMapPick] = useState<null | number>(null);
   // Sub-pages of "Chuyến đi đang diễn ra" (sitemap): /live/report[/alternatives],
   // /live/settings[/export]. "Kết thúc" is a confirmation, not a page.
   const pathname = usePathname();
@@ -134,16 +148,48 @@ export function LivePage({ tripId }: { tripId: string }) {
         <Skeleton />
       </div>
     );
-  if (live.isError || !d || !trip.data) {
+  const failure = ApiError.from(live.error ?? trip.error);
+  const gone = [403, 404].includes(failure.status);
+  // One failed refresh keeps what is on screen; losing access does not.
+  if (gone || !d || !trip.data) {
+    const none = failure.is('NO_ITINERARY');
     return (
       <div className='container-app py-10'>
         <EmptyState
-          title='Chưa có lịch trình để theo dõi'
-          description='Trưởng nhóm cần chốt một phương án trước.'
+          description={
+            none
+              ? 'Trưởng nhóm cần chốt một phương án trước.'
+              : gone
+                ? undefined
+                : failure.message
+          }
+          title={
+            none
+              ? 'Chưa có lịch trình để theo dõi'
+              : gone
+                ? 'Bạn không còn trong chuyến đi này'
+                : 'Chưa tải được lịch trình'
+          }
           action={
-            <Button asChild variant='outline'>
-              <Link href={ROUTES.TRIPS.DETAIL(tripId)}>Về chuyến đi</Link>
-            </Button>
+            none || gone ? (
+              <Button asChild variant='outline'>
+                <Link
+                  href={gone ? ROUTES.TRIPS.LIST : ROUTES.TRIPS.DETAIL(tripId)}
+                >
+                  {gone ? 'Về danh sách chuyến đi' : 'Về chuyến đi'}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                variant='outline'
+                onClick={() => {
+                  void live.refetch();
+                  void trip.refetch();
+                }}
+              >
+                Tải lại
+              </Button>
+            )
           }
         />
       </div>
@@ -151,16 +197,37 @@ export function LivePage({ tripId }: { tripId: string }) {
   }
 
   const t = trip.data;
-  const ended = t.status === 'ended';
-  const ongoing = t.status === 'ongoing';
+  const ended = d.status === 'ended';
+  const ongoing = d.status === 'ongoing';
   const isLeader = t.myRole === 'leader';
   const stops = day?.stops ?? [];
   const nextIdx = isToday ? stops.findIndex(s => !done.has(s.id)) : -1;
   const next = nextIdx >= 0 ? stops[nextIdx] : undefined;
   // Positive = late, negative = early, against the planned start of the next stop.
   const late = next ? now - toMin(next.time) : 0;
-  const leaveIn = next ? toMin(next.time) - 10 - now : 0;
+  const startsIn = next ? toMin(next.time) - now : 0;
   const pending = d.adjustments.filter(a => a.status === 'pending');
+  // Every pending one can be applied, and a link must land on the one it names.
+  const shown = d.adjustments.filter(
+    (a, i) => i < 3 || a.status === 'pending' || a.id === highlight
+  );
+  const lostLink = !!highlight && !d.adjustments.some(a => a.id === highlight);
+  // What a proposal may still change: not left yet, whichever day is on screen.
+  const ahead =
+    d.todayIndex < 0
+      ? []
+      : d.days.flatMap((x, i) =>
+          i < d.todayIndex
+            ? []
+            : x.stops
+                .filter(
+                  s => i > d.todayIndex || toMin(s.leaveTime ?? s.time) > now
+                )
+                .map(stop => ({
+                  stop,
+                  label: `${i === d.todayIndex ? 'Hôm nay' : `Ngày ${i + 1}`} · ${stop.time} · ${stop.placeName}`,
+                }))
+        );
   const phone = next?.phone;
   const points = stops.map(s => ({
     x: ((s.mapX ?? 50) / 100) * 320,
@@ -170,12 +237,28 @@ export function LivePage({ tripId }: { tripId: string }) {
   return (
     <div className='grid min-h-[calc(100dvh-61px)] lg:h-[calc(100dvh-61px)] lg:grid-cols-[1fr_440px]'>
       <div className='relative h-[46dvh] min-h-72 bg-secondary lg:h-auto'>
-        <RouteMap
-          key={dayIndex}
-          stops={points}
-          className='absolute inset-0'
-          current={Math.max(0, nextIdx)}
-        />
+        {isGinTripId(tripId) ? (
+          <div className='absolute inset-0 pt-16'>
+            <LeafletMap
+              onSelect={setMapPick}
+              current={mapPick ?? Math.max(0, nextIdx)}
+              stops={stops.map(s => ({
+                id: s.id,
+                lat: s.lat!,
+                lon: s.lon!,
+                title: s.placeName,
+                detail: `${s.time} – ${s.leaveTime}`,
+              }))}
+            />
+          </div>
+        ) : (
+          <RouteMap
+            key={dayIndex}
+            stops={points}
+            className='absolute inset-0'
+            current={Math.max(0, nextIdx)}
+          />
+        )}
         <div className='absolute inset-x-3 top-3 flex items-center gap-2'>
           <Button
             asChild
@@ -202,17 +285,15 @@ export function LivePage({ tripId }: { tripId: string }) {
                 : 'Chưa bắt đầu'}{' '}
             · {t.name}
           </p>
-          {!ended && (
-            <Button
-              size='icon'
-              variant='outline'
-              aria-label='Cài đặt theo dõi'
-              onClick={() => setDialog('settings')}
-              className='rounded-full bg-card shadow-card'
-            >
-              <SlidersHorizontalIcon />
-            </Button>
-          )}
+          <Button
+            size='icon'
+            variant='outline'
+            onClick={() => setDialog('settings')}
+            className='rounded-full bg-card shadow-card'
+            aria-label='Cài đặt theo dõi và xuất lịch trình'
+          >
+            <SlidersHorizontalIcon />
+          </Button>
         </div>
         {!gps && ongoing && (
           <p className='absolute bottom-3 left-3 rounded-md bg-card px-3 py-1.5 text-xs shadow-card'>
@@ -222,6 +303,18 @@ export function LivePage({ tripId }: { tripId: string }) {
       </div>
 
       <aside className='space-y-4 overflow-y-auto border-l bg-background p-4 pb-28'>
+        {live.isError && (
+          <FormAlert>
+            Chưa cập nhật được. Đang hiện lịch trình lúc{' '}
+            {formatTime(new Date(live.dataUpdatedAt).toISOString())}.{' '}
+            <button
+              className='font-bold underline'
+              onClick={() => void live.refetch()}
+            >
+              Tải lại
+            </button>
+          </FormAlert>
+        )}
         {ended && (
           <p role='status' className='rounded-md bg-secondary p-3 text-sm'>
             Chuyến đi đã kết thúc. Lịch trình chỉ còn xem lại được.
@@ -258,11 +351,11 @@ export function LivePage({ tripId }: { tripId: string }) {
             <div className='flex items-center justify-between gap-3 border-t px-3 py-2.5'>
               <div>
                 <p className='text-xs text-muted-foreground'>
-                  {leaveIn > 0 ? 'Xuất phát sau' : 'Giờ dự kiến'}
+                  {startsIn > 0 ? 'Đến giờ dự kiến sau' : 'Giờ dự kiến'}
                 </p>
                 <p className='tnum text-2xl font-bold'>
-                  {leaveIn > 0
-                    ? `${Math.floor(leaveIn / 60)}:${String(leaveIn % 60).padStart(2, '0')}`
+                  {startsIn > 0
+                    ? `${Math.floor(startsIn / 60)}:${String(startsIn % 60).padStart(2, '0')}`
                     : next.time}
                 </p>
               </div>
@@ -345,7 +438,14 @@ export function LivePage({ tripId }: { tripId: string }) {
           </div>
         )}
 
-        {pending.length > 0 || d.adjustments.length > 0 ? (
+        {lostLink && (
+          <FormAlert tone='info'>
+            Đề xuất trong liên kết này không còn chờ áp dụng. Ở đây chỉ có các
+            đề xuất đang chờ và vài đề xuất gần nhất.
+          </FormAlert>
+        )}
+
+        {shown.length > 0 ? (
           <section className='space-y-2' aria-label='Đề xuất điều chỉnh'>
             <h3 className='text-sm font-bold'>
               Đề xuất điều chỉnh{' '}
@@ -355,11 +455,12 @@ export function LivePage({ tripId }: { tripId: string }) {
                 </span>
               )}
             </h3>
-            {d.adjustments.slice(0, 3).map(a => (
+            {shown.map(a => (
               <AdjustmentCard
                 adj={a}
                 key={a.id}
                 tripId={tripId}
+                isMine={a.author.id === me.id}
                 isLeader={isLeader && ongoing}
                 highlighted={a.id === highlight}
                 onSendNew={() => setDialog('report')}
@@ -390,8 +491,11 @@ export function LivePage({ tripId }: { tripId: string }) {
                 <button
                   role='tab'
                   key={x.date}
-                  onClick={() => setDayPick(i)}
                   aria-selected={i === dayIndex}
+                  onClick={() => {
+                    setDayPick(i);
+                    setMapPick(null);
+                  }}
                   className={cn(
                     'flex-1 rounded py-1 text-sm font-semibold',
                     i === dayIndex
@@ -421,6 +525,11 @@ export function LivePage({ tripId }: { tripId: string }) {
                 />
               ))}
             </div>
+          )}
+          {stops.length === 0 && (
+            <p className='text-sm text-muted-foreground'>
+              Ngày này không có điểm nào.
+            </p>
           )}
           <ol className='space-y-2'>
             {stops.map((s, i) => {
@@ -504,12 +613,12 @@ export function LivePage({ tripId }: { tripId: string }) {
         onOpenChange={o => setDialog(o ? 'settings' : null)}
       />
       <ReportDialog
+        stops={ahead}
         tripId={tripId}
-        key={next?.id ?? 'none'}
+        planId={d.planId}
         currentStopId={next?.id}
         open={dialog === 'report'}
         onOpenChange={o => setDialog(o ? 'report' : null)}
-        stops={isToday ? stops.filter(s => !done.has(s.id)) : stops}
         onAltsChange={showing =>
           router.replace(`${live$}/report${showing ? '/alternatives' : ''}`, {
             scroll: false,
@@ -528,7 +637,7 @@ export function LivePage({ tripId }: { tripId: string }) {
       />
       <EndTripDialog
         tripId={tripId}
-        status={t.status}
+        status={d.status}
         open={dialog === 'end'}
         onOpenChange={o => (o ? setDialog('end') : setEnding(false))}
       />

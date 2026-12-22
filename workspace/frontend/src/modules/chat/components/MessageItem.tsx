@@ -86,11 +86,30 @@ export function MessageItem(props: MessageItemProps) {
           </div>
         );
       {
+        // The server ends a proposal's notice with where to read and apply it.
+        const proposal =
+          /^([\s\S]+) Trưởng nhóm xem và áp dụng tại \S*\/live\?adjustment=([\w-]+)$/.exec(
+            m.text
+          );
         const line = (
           <div className='group/msg flex items-center justify-center gap-1.5'>
             <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
               <EventIcon text={m.text} />
-              <span>{m.text}</span>
+              <span>
+                {proposal ? (
+                  <>
+                    {proposal[1]}{' '}
+                    <Link
+                      className='font-bold text-primary hover:underline'
+                      href={ROUTES.TRIPS.LIVE(props.tripId, proposal[2])}
+                    >
+                      Mở đề xuất
+                    </Link>
+                  </>
+                ) : (
+                  m.text
+                )}
+              </span>
             </p>
             {!props.readOnly && (
               <button

@@ -15,7 +15,7 @@ const ginTrip: NonNullable<RealRoute['when']> = p =>
   typeof p.tripId === 'string' && isGinTripId(p.tripId);
 
 /**
- * Routes served by the Gin API (first slice): MSW lets them through, the rest
+ * Routes served by the Gin API: MSW lets them through, the rest
  * of the app stays mocked. Trip ids from Gin are UUIDs; mock trips are not.
  */
 export const REAL_API_PATHS: RealRoute[] = [
@@ -88,4 +88,15 @@ export const REAL_API_PATHS: RealRoute[] = [
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/invite-link') },
   { url: api('/invitations/*') },
   { when: ginTrip, method: 'DELETE', url: api('/trips/:tripId/plans/:planId') },
+  // Chốt and the chuyến đi under way.
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/plans/suggest') },
+  {
+    when: ginTrip,
+    method: 'POST',
+    url: api('/trips/:tripId/plans/:planId/finalize'),
+  },
+  { when: ginTrip, method: 'GET', url: api('/trips/:tripId/live') },
+  { when: ginTrip, method: 'GET', url: api('/trips/:tripId/itinerary.ics') },
+  { when: ginTrip, url: api('/trips/:tripId/adjustments') },
+  { when: ginTrip, url: api('/trips/:tripId/adjustments/*') },
 ];
