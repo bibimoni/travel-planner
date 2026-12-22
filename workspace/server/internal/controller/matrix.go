@@ -3,6 +3,7 @@ package controller
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/common/response"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
@@ -36,19 +37,10 @@ type matrixRoomResponse struct {
 //	@Security	BearerAuth
 //	@Router		/api/v1/matrix/login-token [post]
 func (mc *MatrixController) LoginToken() gin.HandlerFunc {
-	return Invoke(func(c *gin.Context) (*string, error) {
-		principal, err := authPrincipal(c)
-		if err != nil {
-			return nil, err
-		}
-		return &principal.UserID, nil
-	}, mc.uc.LoginToken, func(c *gin.Context, token *string) {
-		c.Header("Cache-Control", "no-store")
-		response.OK(c, matrixTokenResponse{Token: *token})
-	})
+	return Invoke(toLoginTokenInput, mc.uc.LoginToken, writeLoginToken)
 }
 
-// JoinRoom implements UC-05-0006 for the authenticated member of a trip.
+// JoinRoom supports UC-05-0006 by letting a member into the trip's Matrix room; Matrix itself serves the history.
 //
 //	@Summary	Open the Matrix room of a trip
 //	@Tags		matrix
@@ -59,11 +51,27 @@ func (mc *MatrixController) LoginToken() gin.HandlerFunc {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Failure	503		{object}	response.ErrorBody	"UNAVAILABLE"
 //	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/matrix/join [post]
 func (mc *MatrixController) JoinRoom() gin.HandlerFunc {
-	return Invoke(toGetTripInput, mc.uc.JoinRoom, func(c *gin.Context, room *usecase.MatrixRoom) {
-		response.OK(c, matrixRoomResponse{RoomID: room.ID, ReadOnly: room.ReadOnly})
-	})
+	return Invoke(toGetTripInput, mc.uc.JoinRoom, writeMatrixRoom)
+}
+
+func toLoginTokenInput(c *gin.Context) (*string, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	return &principal.UserID, nil
+}
+
+func writeLoginToken(c *gin.Context, token *string) {
+	c.Header(common.HeaderCacheControl, common.CacheControlNoStore)
+	response.OK(c, matrixTokenResponse{Token: *token})
+}
+
+func writeMatrixRoom(c *gin.Context, room *usecase.MatrixRoom) {
+	response.OK(c, matrixRoomResponse{RoomID: room.ID, ReadOnly: room.ReadOnly})
 }

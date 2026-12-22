@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"sync"
 
 	"github.com/google/uuid"
@@ -53,6 +54,7 @@ type MatrixStub struct {
 	mu         sync.Mutex
 	rooms      map[string]*stubRoom
 	names      map[string]string
+	notices    map[string][]string
 	fail       func(call, id string) error
 }
 
@@ -70,7 +72,7 @@ type StubRoom struct {
 }
 
 func NewMatrixStub(serverName string) *MatrixStub {
-	return &MatrixStub{serverName: serverName, rooms: map[string]*stubRoom{}, names: map[string]string{}}
+	return &MatrixStub{serverName: serverName, rooms: map[string]*stubRoom{}, names: map[string]string{}, notices: map[string][]string{}}
 }
 
 // FailWhen makes a call return fail's error; it gets the method name and the conversation, user or new room name.
@@ -101,6 +103,13 @@ func (s *MatrixStub) RoomCount() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.rooms)
+}
+
+// Notices lists what the server posted to the conversation, oldest first.
+func (s *MatrixStub) Notices(conversationID string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.notices[conversationID])
 }
 
 // ProfileName is the person's display name, "" when Matrix does not know them.
@@ -155,8 +164,10 @@ func (s *MatrixStub) JoinRoom(_ context.Context, trip MatrixRoom, userID string)
 	})
 }
 
-func (s *MatrixStub) SendNotice(_ context.Context, trip MatrixRoom, _, _ string) error {
-	return s.call("SendNotice", trip.ConversationID, func() {})
+func (s *MatrixStub) SendNotice(_ context.Context, trip MatrixRoom, _, text string) error {
+	return s.call("SendNotice", trip.ConversationID, func() {
+		s.notices[trip.ConversationID] = append(s.notices[trip.ConversationID], text)
+	})
 }
 
 func (s *MatrixStub) CreateRoom(_ context.Context, name string) (string, error) {

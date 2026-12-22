@@ -74,6 +74,7 @@ func (tc *TripController) GetTrip() gin.HandlerFunc {
 //	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.prompt: REQUIRED"
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Failure		503		{object}	response.ErrorBody	"UNAVAILABLE"
 //	@Security		BearerAuth
 //	@Router			/api/v1/trips/quick [post]
 func (tc *TripController) QuickCreateTrip() gin.HandlerFunc {

@@ -172,10 +172,8 @@ func (u *planUsecase) Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput,
 	if err != nil {
 		return nil, err
 	}
-	room := service.MatrixRoom{ConversationID: trip.ConversationID, Name: trip.Name}
-	if err := u.matrix.SendNotice(ctx, room, plan.ID+":kept", "Một phương án đã được giữ: "+plan.Title+"."); err != nil {
-		logger.Get(ctx).Error().Err(err).Str("plan_id", plan.ID).Msg("send kept plan to Matrix")
-	}
+	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":kept", "Một phương án đã được giữ: "+plan.Title+"."),
+		"tell chat room about kept plan "+plan.ID)
 	return &PlanOutput{Plan: plan}, nil
 }
 
