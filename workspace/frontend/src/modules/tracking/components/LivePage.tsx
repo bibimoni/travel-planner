@@ -296,7 +296,7 @@ export function LivePage({ tripId }: { tripId: string }) {
           </Button>
         </div>
         {!gps && ongoing && (
-          <p className='absolute bottom-3 left-3 rounded-md bg-card px-3 py-1.5 text-xs shadow-card'>
+          <p className='absolute top-18 right-3 rounded-md bg-card px-3 py-1.5 text-xs shadow-card'>
             GPS đang tắt · tiến độ chỉ tính theo thời gian
           </p>
         )}
