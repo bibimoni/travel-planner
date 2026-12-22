@@ -24,7 +24,7 @@ export const toStop = (
   leaveTime: clockOf(item.departAt),
   detail: [
     categoryLabel(item.category),
-    `đến ${clockOf(item.departAt)}`,
+    `rời đi ${clockOf(item.departAt)}`,
     item.estCostVnd ? formatVnd(item.estCostVnd) : 'Miễn phí',
   ]
     .filter(Boolean)
