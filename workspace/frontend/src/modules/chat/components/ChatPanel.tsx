@@ -18,8 +18,8 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useMessages } from '@/modules/chat/services/chat.query';
 
 import { Composer } from './Composer';
-import { MessageItem } from './MessageItem';
 import { CreatePollDialog } from './CreatePollDialog';
+import { proposalOf, MessageItem } from './MessageItem';
 
 type ChatPanelProps = {
   me: UserBrief;
@@ -44,20 +44,21 @@ type Group = {
   dayLabel: null | string;
 };
 
-/** Day separators + runs of system updates folded into one group. */
+/** Day separators + runs of system updates folded into one group, save those that wait for an answer. */
 const groupMessages = (list: ChatMessage[]) => {
   const out: Group[] = [];
   list.forEach((m, i) => {
     const newDay = i === 0 || dayKey(list[i - 1]!) !== dayKey(m);
     const last = out.at(-1);
-    if (m.kind === 'event' && !newDay && last?.events) {
+    const folds = m.kind === 'event' && !proposalOf(m.text);
+    if (folds && !newDay && last?.events) {
       last.events.push(m);
       return;
     }
     out.push({
       key: m.id,
       dayLabel: newDay ? formatDayLabel(m.sentAt) : null,
-      ...(m.kind === 'event' ? { events: [m] } : { message: m }),
+      ...(folds ? { events: [m] } : { message: m }),
     });
   });
   return out;

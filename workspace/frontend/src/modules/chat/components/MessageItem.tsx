@@ -51,6 +51,12 @@ type MessageItemProps = {
 /** Set by Gin on the assistant's public answers; only the server can post notices. */
 const AI_PREFIX = 'HarmoTrek AI: ';
 
+/** The server ends a proposal's notice with where to read and apply it. */
+export const proposalOf = (text: string) =>
+  /^([\s\S]+) Trưởng nhóm xem và áp dụng tại \S*\/live\?adjustment=([\w-]+)$/.exec(
+    text
+  );
+
 /** Icon for a system update, from what it is about. */
 function EventIcon({ text }: { text: string }) {
   const className = 'mt-px size-3.5 shrink-0 text-primary';
@@ -86,11 +92,7 @@ export function MessageItem(props: MessageItemProps) {
           </div>
         );
       {
-        // The server ends a proposal's notice with where to read and apply it.
-        const proposal =
-          /^([\s\S]+) Trưởng nhóm xem và áp dụng tại \S*\/live\?adjustment=([\w-]+)$/.exec(
-            m.text
-          );
+        const proposal = proposalOf(m.text);
         const line = (
           <div className='group/msg flex items-center justify-center gap-1.5'>
             <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
