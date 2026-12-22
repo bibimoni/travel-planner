@@ -7,6 +7,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
 func TestUC_08_0001_Basic_FollowTodaysStops(t *testing.T) {
@@ -114,6 +117,32 @@ func TestUC_08_0001_Extra_BeforeAndAfterTheTripsDays(t *testing.T) {
 	assert.Equal(t, "in_progress", live.Status)
 	assert.Nil(t, live.Today)
 	assert.Len(t, live.Days, 2)
+}
+
+func TestUC_08_0001_Extra_PendingProposalsAndTheLatestOthers(t *testing.T) {
+	app, trip := startRunning(t, func(cfg *config.Config) { cfg.Trips.Adjustments.Recent = 2 })
+	require.NoError(t, app.DB.Exec("INSERT INTO itinerary_items (itinerary_id, day_no, seq_no, place_id, arrive_at, depart_at) VALUES (?, 2, 1, ?, ?, ?)",
+		trip.planID, trip.place["Quán"], tripDate(1)+"T09:00:00+07:00", tripDate(1)+"T09:45:00+07:00").Error)
+	applied := propose(t, app, trip.member, 2, "drop")
+	propose(t, app, trip.member, 3, "later")
+	newest := propose(t, app, trip.member, 3, "drop")
+	expect(t, apply(t, app, trip.leader, applied.ID), http.StatusOK, "")
+	pending := []adjustment{propose(t, app, trip.member, 2, "drop"), propose(t, app, trip.member, 2, "later"), propose(t, app, trip.leader, 2, "drop")}
+
+	var seen []string
+	for _, proposal := range openLive(t, app, trip.member).Adjustments {
+		seen = append(seen, proposal.ID)
+	}
+
+	assert.Equal(t, []string{pending[2].ID, pending[1].ID, pending[0].ID, newest.ID, applied.ID}, seen,
+		"every pending one, then those that were created or applied last")
+	listed, err := repository.NewAdjustmentRepository(app.DB).List(t.Context(), trip.leader.tripID, 1)
+	require.NoError(t, err)
+	require.Len(t, listed, 4)
+	for _, proposal := range listed {
+		require.Len(t, proposal.Plan.Days, 1, "only the day that changes is read")
+		assert.Equal(t, 1, proposal.Plan.Days[0].Day)
+	}
 }
 
 func TestUC_08_0001_Extra_NothingToFollowYet(t *testing.T) {

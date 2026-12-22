@@ -3436,7 +3436,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID",
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4265,7 +4265,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "An event keeps its UID in every later file, so importing a newer one updates it.",
+                "description": "An event keeps its UID in every later file, so importing a newer one updates it. A stop no longer visited stays in the file as a cancelled event.",
                 "produces": [
                     "text/calendar"
                 ],
@@ -6513,17 +6513,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "controller.adjustmentPersonResponse": {
-            "type": "object",
-            "properties": {
-                "display_name": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
         "controller.adjustmentResponse": {
             "type": "object",
             "properties": {
@@ -6531,10 +6520,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "applied_by": {
-                    "$ref": "#/definitions/controller.adjustmentPersonResponse"
+                    "$ref": "#/definitions/controller.personResponse"
                 },
                 "author": {
-                    "$ref": "#/definitions/controller.adjustmentPersonResponse"
+                    "$ref": "#/definitions/controller.personResponse"
                 },
                 "changes": {
                     "type": "array",
@@ -7570,7 +7559,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "adjustments": {
-                    "description": "Adjustments are all đề xuất điều chỉnh, newest first.",
+                    "description": "Adjustments are the pending đề xuất điều chỉnh and the latest applied or expired ones, newest first.",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.adjustmentResponse"

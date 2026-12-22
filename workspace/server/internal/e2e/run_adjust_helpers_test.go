@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
 type adjustmentStop struct {
@@ -76,9 +78,9 @@ type running struct {
 	told           int
 }
 
-func startRunning(t *testing.T) (*testApp, running) {
+func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, running) {
 	t.Helper()
-	app, _, worker := newPlanApp(t)
+	app, _, worker := newPlanApp(t, adjust...)
 	leader := seedRequestUser(t, app, "adjust-leader", "Hà")
 	trip := running{leader: leader, member: addTripMember(t, app, leader, "adjust-member", "Linh"), place: map[string]string{}}
 	var ids []string
@@ -101,7 +103,7 @@ func startRunning(t *testing.T) (*testApp, running) {
 	return app, trip
 }
 
-// setClock makes it this time in Vietnam on the first day of the chuyến đi, for the adjustment rules only.
+// setClock makes it this time in Vietnam on the first day of the chuyến đi, for following and adjusting it only.
 func setClock(t *testing.T, app *testApp, hhmm string) {
 	t.Helper()
 	now, err := time.Parse(time.RFC3339, today(hhmm))
@@ -141,6 +143,19 @@ func propose(t *testing.T, app *testApp, who planUser, seq int, kind string) adj
 	option, ok := offered(t, app, who, planID, seq)[kind]
 	require.True(t, ok, "no %s for stop %d", kind, seq)
 	return read[adjustment](t, expect(t, send(t, app, who, planID, option, "Mình đau chân"), http.StatusCreated, ""))
+}
+
+// spoilAdjustments stores every written proposal in a way that cannot be read back, until the returned call.
+func spoilAdjustments(t *testing.T, app *testApp, operation string) (stop func()) {
+	t.Helper()
+	require.NoError(t, app.DB.Exec(`CREATE FUNCTION spoil_changes() RETURNS trigger AS $$
+		BEGIN NEW.changes = '{}'; RETURN NEW; END $$ LANGUAGE plpgsql`).Error)
+	require.NoError(t, app.DB.Exec("CREATE TRIGGER spoil_changes BEFORE "+operation+
+		" ON adjustments FOR EACH ROW EXECUTE FUNCTION spoil_changes()").Error)
+	return func() {
+		t.Helper()
+		require.NoError(t, app.DB.Exec("DROP TRIGGER spoil_changes ON adjustments").Error)
+	}
 }
 
 func apply(t *testing.T, app *testApp, who planUser, adjustmentID string) groupReply {

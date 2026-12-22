@@ -2,8 +2,12 @@ package e2e
 
 import (
 	"errors"
+	"net/http"
+	"net/url"
+	"path/filepath"
 	"testing"
 
+	migrate "github.com/golang-migrate/migrate/v4"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -56,4 +60,39 @@ func TestSchemaFoundationsE2E(t *testing.T) {
 	require.True(t, errors.As(err, &postgresError), "expected PostgreSQL uniqueness error, got %v", err)
 	assert.Equal(t, "23505", postgresError.Code)
 	assert.Equal(t, "users_email_lower_unique", postgresError.ConstraintName)
+}
+
+func TestAdjustmentsMigrationKeepsOlderRowsE2E(t *testing.T) {
+	app, trip := startRunning(t)
+	migrations, err := filepath.Abs("../../migrations")
+	require.NoError(t, err)
+	migration, err := migrate.New((&url.URL{Scheme: "file", Path: migrations}).String(), app.dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = migration.Close() })
+	latest, _, err := migration.Version()
+	require.NoError(t, err)
+	stored := func() (counts []int64) {
+		for _, table := range []string{"itinerary_plans", "itineraries", "itinerary_items", "reference_objects"} {
+			counts = append(counts, countRows(t, app, "SELECT count(*) FROM "+table))
+		}
+		return counts
+	}
+	expect(t, apply(t, app, trip.leader, propose(t, app, trip.member, 2, "drop").ID), http.StatusOK, "")
+	inForce, before := openLive(t, app, trip.leader).PlanID, stored()
+	propose(t, app, trip.member, 2, "drop")
+
+	require.NoError(t, migration.Migrate(12))
+
+	assert.Equal(t, before, stored(), "the copy nobody applied is gone, all of it")
+	assert.Equal(t, int64(1), countRows(t, app, "SELECT count(*) FROM trips WHERE schedule_id = ?", inForce))
+
+	// Before 000013, a proposal could point at a kept phương án, and so could another one.
+	for range 2 {
+		require.NoError(t, app.DB.Exec("INSERT INTO adjustments (trip_id, plan_id) VALUES (?, ?)", trip.leader.tripID, trip.planID).Error)
+	}
+	require.NoError(t, migration.Migrate(latest))
+
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM adjustments WHERE status = 'pending'"))
+	assert.Empty(t, viewPlan(t, app, trip.leader, trip.planID), "the kept phương án can still be opened")
+	assert.Equal(t, inForce, openLive(t, app, trip.leader).PlanID)
 }

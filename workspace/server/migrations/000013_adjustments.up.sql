@@ -20,7 +20,8 @@ COMMENT ON COLUMN "adjustments"."note" IS 'ghi chú riêng; chỉ người gửi
 COMMENT ON COLUMN "adjustments"."posted_at" IS 'lúc tin nhắn tóm tắt tới được hội thoại; trống thì người gửi đăng lại';
 
 CREATE INDEX "adjustments_trip_idx" ON "adjustments" ("trip_id", "created_at");
--- Mọi lần đọc phương án đều hỏi nó có phải bản sao của một đề xuất không.
-CREATE UNIQUE INDEX "adjustments_plan_unique" ON "adjustments" ("plan_id");
+-- Mọi lần đọc phương án đều hỏi nó có phải bản sao của một đề xuất không. Đề xuất cũ không có bản sao: nhiều dòng
+-- có thể cùng trỏ tới một phương án đã giữ.
+CREATE UNIQUE INDEX "adjustments_plan_unique" ON "adjustments" ("plan_id") WHERE "base_plan_id" IS NOT NULL;
 
 COMMIT;

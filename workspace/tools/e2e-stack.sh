@@ -4,7 +4,7 @@
 #
 #   tools/e2e-stack.sh up      build and start it, then wait until it answers
 #   tools/e2e-stack.sh down    remove its containers, network, volumes and secrets; images stay
-#   tools/e2e-stack.sh <any docker compose command>, e.g. `stop`, `ps`, `logs api`
+#   tools/e2e-stack.sh ps | logs | start | stop | restart | exec [arguments]   as in docker compose
 #
 # E2E_HTTP_PORT and E2E_MAIL_PORT, set before the first `up`, change ports 18080 and 18025.
 set -euo pipefail
@@ -13,6 +13,8 @@ workspace=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 project=harmotrek-e2e
 state=$workspace/.e2e
 env_file=$state/env
+
+usage="usage: tools/e2e-stack.sh up | down | ps | logs | start | stop | restart | exec [arguments]"
 
 die() { echo "e2e-stack: $*" >&2; exit 1; }
 
@@ -52,7 +54,7 @@ wait_for() {
 }
 
 command=${1:-}
-[ -n "$command" ] || die "usage: tools/e2e-stack.sh up | down | <docker compose command>"
+[ -n "$command" ] || die "$usage"
 shift
 
 if [ "$command" = up ] && [ ! -f "$env_file" ]; then
@@ -83,5 +85,7 @@ case $command in
     compose down --volumes --remove-orphans
     rm -f "$env_file"
     ;;
-  *) compose "$command" "$@" ;;
+  # Nothing that can build, pull or name another project: some services still carry the main project's images.
+  ps | logs | start | stop | restart | exec) compose "$command" "$@" ;;
+  *) die "$usage" ;;
 esac

@@ -37,14 +37,17 @@ type (
 		Today    int
 		Now      time.Time
 		Settings model.TrackingSettings
-		// Adjustments are all proposals, newest first; a note the reader may not see is left out.
+		// Adjustments are the pending proposals and the latest others, newest first; a note the reader may not see is
+		// left out.
 		Adjustments []model.Adjustment
 	}
 
 	ExportOutput struct {
 		Trip model.Trip
 		Plan model.Plan
-		Now  time.Time
+		// Replaced are the earlier lịch trình, one for each applied đề xuất điều chỉnh, oldest first.
+		Replaced []model.Plan
+		Now      time.Time
 	}
 
 	TrackingSettingsInput struct{ UserID string }
@@ -125,11 +128,7 @@ func (u *tripRunUsecase) Live(ctx context.Context, in *TripRunInput) (*LiveOutpu
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now()
-	today, err := service.DayOfPlan(plan, now)
-	if err != nil {
-		return nil, err
-	}
+	now := u.now()
 	stops := map[int][]model.ItineraryItem{}
 	for _, day := range plan.Days {
 		stops[day.Day] = day.Items
@@ -139,7 +138,7 @@ func (u *tripRunUsecase) Live(ctx context.Context, in *TripRunInput) (*LiveOutpu
 		number := len(plan.Days) + 1
 		plan.Days = append(plan.Days, model.PlanDay{Day: number, Items: stops[number]})
 	}
-	return &LiveOutput{Trip: trip, Plan: plan, Today: today, Now: now, Settings: settings, Adjustments: proposals}, nil
+	return &LiveOutput{Trip: trip, Plan: plan, Today: service.DayOfPlan(plan, now), Now: now, Settings: settings, Adjustments: proposals}, nil
 }
 
 // Export is UC-08-0005: the lịch trình in force, for the member's own calendar.
@@ -148,7 +147,11 @@ func (u *tripRunUsecase) Export(ctx context.Context, in *TripRunInput) (*ExportO
 	if err != nil {
 		return nil, err
 	}
-	return &ExportOutput{Trip: trip, Plan: plan, Now: time.Now()}, nil
+	replaced, err := u.changes.Replaced(ctx, trip.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &ExportOutput{Trip: trip, Plan: plan, Replaced: replaced, Now: u.now()}, nil
 }
 
 // itinerary is the lịch trình in force, for a member, whatever the state of the chuyến đi.
@@ -275,14 +278,14 @@ func (u *tripRunUsecase) ApplyAdjustment(ctx context.Context, in *AdjustmentInpu
 	if err := u.changes.Check(current, proposal.Plan, places, u.now()); err != nil {
 		return nil, err
 	}
-	if err := u.changes.Apply(ctx, proposal.ID, trip.ID, in.UserID); err != nil {
+	proposal, err = u.changes.Apply(ctx, proposal.ID, trip.ID, in.UserID)
+	if err != nil {
 		return nil, err
 	}
 	logSideEffect(ctx, u.chat.SendNotice(ctx, chatRoom(trip), proposal.ID+":applied",
 		"Lịch trình đã được điều chỉnh theo đề xuất của "+proposal.Author.DisplayName+": "+proposal.Summary+"."),
 		"tell chat room about applied adjustment "+proposal.ID)
-	proposal, err = u.changes.Get(ctx, proposal.ID, trip.ID)
-	return &AdjustmentOutput{Adjustment: proposal}, err
+	return &AdjustmentOutput{Adjustment: proposal}, nil
 }
 
 // proposal loads one đề xuất điều chỉnh for a member.

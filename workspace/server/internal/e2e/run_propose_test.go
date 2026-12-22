@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -42,6 +43,7 @@ func TestUC_08_0003_Basic_PreviewThenSend(t *testing.T) {
 	require.Len(t, live.Adjustments, 1)
 	assert.Equal(t, sent, live.Adjustments[0])
 	assert.Equal(t, trip.planID, live.PlanID, "the lịch trình in force has not changed")
+	assert.Equal(t, today("08:30"), live.ServerTime.Format(time.RFC3339), "one clock for following and adjusting")
 	assert.Equal(t, original, itinerary(t, app, trip.member))
 }
 
@@ -116,6 +118,20 @@ func TestUC_08_0003_Exception_WorkingItOutFails(t *testing.T) {
 		"no copy is left behind")
 }
 
+func TestUC_08_0003_Exception_ReadingItBackFails(t *testing.T) {
+	app, trip := startRunning(t)
+	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
+	restore := spoilAdjustments(t, app, "INSERT")
+
+	expect(t, send(t, app, trip.member, trip.planID, option, ""), http.StatusInternalServerError, "INTERNAL_ERROR")
+
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM adjustments"), "an error means that nothing was sent")
+	assertUntouched(t, app, trip)
+	restore()
+	expect(t, send(t, app, trip.member, trip.planID, option, ""), http.StatusCreated, "")
+	assert.Len(t, openLive(t, app, trip.member).Adjustments, 1, "trying again makes no second proposal")
+}
+
 func TestUC_08_0003_Exception_CancelBeforeSending(t *testing.T) {
 	app, trip := startRunning(t)
 
@@ -185,6 +201,45 @@ func TestUC_08_0003_Extra_AgainstAnApplyAtTheSameTime(t *testing.T) {
 	assert.Equal(t, map[string]string{first.ID: "applied"}, statuses(t, app, trip.leader))
 }
 
+func TestUC_08_0003_Extra_AgainstDeletingThePlanInForce(t *testing.T) {
+	app, trip := startRunning(t)
+	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
+	slowWrites(t, app, "itinerary_plans", "INSERT")
+
+	sent, deleted := overlap(
+		func() groupReply { return send(t, app, trip.member, trip.planID, option, "") },
+		func() groupReply { return deletePlan(t, app, trip.leader, trip.planID) })
+
+	assert.Equal(t, http.StatusCreated, sent.Status, sent.Code)
+	assert.Equal(t, "PLAN_SCHEDULED", deleted.Code, "neither waits for the other forever")
+}
+
+func TestUC_08_0003_Extra_OnlySoManyPending(t *testing.T) {
+	app, trip := startRunning(t)
+	limit := app.config.Trips.Adjustments.MaxPending
+	for range limit - 1 {
+		propose(t, app, trip.member, 3, "drop")
+	}
+	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
+	plans := func() int64 { return countRows(t, app, "SELECT count(*) FROM itinerary_plans") }
+	before := plans()
+	slowWrites(t, app, "itinerary_plans", "INSERT")
+
+	last, refused := overlap(
+		func() groupReply { return send(t, app, trip.member, trip.planID, option, "") },
+		func() groupReply { return send(t, app, trip.member, trip.planID, option, "") })
+
+	assert.Equal(t, http.StatusCreated, last.Status, last.Code)
+	assert.Equal(t, "TOO_MANY_PENDING_ADJUSTMENTS", refused.Code)
+	assert.Len(t, openLive(t, app, trip.member).Adjustments, limit)
+	assert.Equal(t, before+1, plans(), "no copy is left behind")
+
+	// Each member has their own, and those that expired no longer count.
+	theirs := propose(t, app, trip.leader, 2, "drop")
+	expect(t, apply(t, app, trip.leader, theirs.ID), http.StatusOK, "")
+	propose(t, app, trip.member, 2, "drop")
+}
+
 func TestUC_08_0003_Extra_AStopThatHasBegun(t *testing.T) {
 	app, trip := startRunning(t)
 	// Chùa began at 09:30 and is not over.
@@ -210,6 +265,28 @@ func TestUC_08_0003_Extra_WalkingIsSlowerLater(t *testing.T) {
 	options := offered(t, app, trip.member, trip.planID, 2)
 
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Chùa 10:00-11:00", "Đền 11:16-12:16"}, stopsOf(options["later"].Stops))
+}
+
+func TestUC_08_0003_Extra_OpenLongEnoughForTheVisit(t *testing.T) {
+	app, trip := startRunning(t)
+	opensAt := func(minute int) {
+		t.Helper()
+		require.NoError(t, app.DB.Exec(`UPDATE places SET opening_hours = jsonb_build_array(jsonb_build_object('open_minute', ?::int, 'close_minute', 1320))
+			WHERE place_id = ?`, minute, trip.place["Đền"]).Error)
+	}
+	// Later, Đền is visited 11:15-12:15 and needs its 60 minutes.
+	opensAt(11*60 + 45)
+	assert.NotContains(t, offered(t, app, trip.member, trip.planID, 3), "later", "half an hour of it is not a visit")
+	opensAt(11*60 + 16)
+	assert.NotContains(t, offered(t, app, trip.member, trip.planID, 3), "later")
+	opensAt(11*60 + 15)
+	assert.Contains(t, offered(t, app, trip.member, trip.planID, 3), "later")
+
+	// As the solver plans it, one may also arrive early and wait.
+	require.NoError(t, app.DB.Exec("UPDATE itinerary_items SET depart_at = depart_at + interval '20 seconds', arrive_at = arrive_at - interval '20 minutes 20 seconds' WHERE itinerary_id = ? AND place_id = ?",
+		trip.planID, trip.place["Đền"]).Error)
+	opensAt(11*60 + 15)
+	assert.Contains(t, offered(t, app, trip.member, trip.planID, 3), "later", "arriving 10:54:40, inside from 11:15 to 12:15:20")
 }
 
 func TestUC_08_0003_Extra_OnlyWhatTheChangeTouchesIsJudged(t *testing.T) {

@@ -28,9 +28,9 @@ type TripService interface {
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update saves the draft if the trip still reads as old; new dates only until a phương án is chốt.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
-	// SetSchedule is chốt: the kept plan becomes the lịch trình, and the trip takes its dates and starts if
-	// its first day has come by now.
-	SetSchedule(ctx context.Context, tripID, planID string, now time.Time) (model.Trip, error)
+	// SetSchedule is chốt by the Trưởng nhóm: the kept plan becomes the lịch trình, and the trip takes its dates
+	// and starts if its first day has come by now.
+	SetSchedule(ctx context.Context, tripID, planID, userID string, now time.Time) (model.Trip, error)
 	// StartDue starts every trip whose first day has come by now and returns how many it started.
 	StartDue(ctx context.Context, now time.Time) (int64, error)
 	End(ctx context.Context, tripID string) error
@@ -85,20 +85,12 @@ func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.Tr
 	return s.trips.Update(ctx, old, draft)
 }
 
-func (s *tripService) SetSchedule(ctx context.Context, tripID, planID string, now time.Time) (model.Trip, error) {
-	today, err := tripDay(now)
-	if err != nil {
-		return model.Trip{}, err
-	}
-	return s.trips.SetSchedule(ctx, tripID, planID, today)
+func (s *tripService) SetSchedule(ctx context.Context, tripID, planID, userID string, now time.Time) (model.Trip, error) {
+	return s.trips.SetSchedule(ctx, tripID, planID, userID, tripDay(now))
 }
 
 func (s *tripService) StartDue(ctx context.Context, now time.Time) (int64, error) {
-	today, err := tripDay(now)
-	if err != nil {
-		return 0, err
-	}
-	return s.trips.StartDue(ctx, today)
+	return s.trips.StartDue(ctx, tripDay(now))
 }
 
 func (s *tripService) End(ctx context.Context, tripID string) error { return s.trips.End(ctx, tripID) }

@@ -10,6 +10,12 @@ type TrackingSettings struct {
 	RemindMinutes int
 }
 
+// What a person may choose (UC-08-0002).
+var (
+	trackingRadiiM        = []int{50, 100, 300}
+	trackingRemindMinutes = []int{10, 15, 30}
+)
+
 // What a person who never chose gets; the database holds the defaults of the two switches.
 const (
 	DefaultTrackingRadiusM       = 100
@@ -19,10 +25,10 @@ const (
 // Validate refuses a radius or a reminder time outside the allowed sets.
 func (s TrackingSettings) Validate() error {
 	fields := InvalidFields{}
-	if !slices.Contains([]int{50, 100, 300}, s.RadiusM) {
+	if !slices.Contains(trackingRadiiM, s.RadiusM) {
 		fields["radius_m"] = RuleNotAllowed
 	}
-	if !slices.Contains([]int{10, 15, 30}, s.RemindMinutes) {
+	if !slices.Contains(trackingRemindMinutes, s.RemindMinutes) {
 		fields["remind_minutes"] = RuleNotAllowed
 	}
 	if len(fields) > 0 {

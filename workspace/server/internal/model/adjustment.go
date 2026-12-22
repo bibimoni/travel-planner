@@ -51,7 +51,6 @@ type Alternative struct {
 // Adjustment is a ĐỀ XUẤT ĐIỀU CHỈNH of a chuyến đi.
 type Adjustment struct {
 	ID     string
-	TripID string
 	Status AdjustmentStatus
 	Author Person
 	// Reason is one of the reasons the API accepts.
@@ -62,7 +61,7 @@ type Adjustment struct {
 	Changes []AdjustmentChange
 	// Day is the number of the day that changes.
 	Day int
-	// BasePlanID is the lịch trình it was made from; Plan is the copy that carries the change.
+	// BasePlanID is the lịch trình it was made from; Plan is the copy that carries the change, in a list only its Day.
 	BasePlanID string
 	Plan       Plan
 	CreatedAt  time.Time

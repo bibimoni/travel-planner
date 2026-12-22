@@ -123,6 +123,8 @@ trips:
     later_by: 30m             # "later" moves stops by this, or its first multiple that is still ahead
     replace_radius_m: 1000    # a replacement is at most this far from the stop, in a straight line
     max_alternatives: 5       # moving later and dropping come first, then the nearest places
+    max_pending: 5            # proposals one member may have waiting for the Trưởng nhóm
+    recent: 10                # applied or expired proposals /live returns besides every pending one
 
 # Phương án lịch trình: the instance builder, the solve queue and the collection loop
 # (UC-07-0001/0002). Every limit and weight lives here, not in code.

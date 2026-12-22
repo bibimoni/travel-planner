@@ -233,11 +233,7 @@ func (u *tripUsecase) EndTrip(ctx context.Context, in *TripActionInput) (*TripDe
 	logSideEffect(ctx, u.chat.SendNotice(ctx, chatRoom(trip), trip.ID+":ended",
 		"Chuyến đi đã kết thúc. Hội thoại và lịch trình chuyển sang chỉ xem."), "tell chat room about ended trip")
 	logSideEffect(ctx, u.chat.RoomClosed(ctx, trip.ConversationID), "close chat room")
-	recipients := make([]string, 0, len(members))
-	for _, member := range members {
-		recipients = append(recipients, member.UserID)
-	}
-	notify(ctx, u.notifications, recipients, model.NotificationEventTripEnded,
+	notify(ctx, u.notifications, memberIDs(members), model.NotificationEventTripEnded,
 		"Chuyến đi đã kết thúc", "Chuyến đi “"+trip.Name+"” đã kết thúc.", tripLink(trip.ID))
 	trip.Status = model.TripEnded
 	return &TripDetailOutput{Trip: trip, Members: members, Role: role}, nil

@@ -1,20 +1,13 @@
 basePath: /
 definitions:
-  controller.adjustmentPersonResponse:
-    properties:
-      display_name:
-        type: string
-      user_id:
-        type: string
-    type: object
   controller.adjustmentResponse:
     properties:
       applied_at:
         type: string
       applied_by:
-        $ref: '#/definitions/controller.adjustmentPersonResponse'
+        $ref: '#/definitions/controller.personResponse'
       author:
-        $ref: '#/definitions/controller.adjustmentPersonResponse'
+        $ref: '#/definitions/controller.personResponse'
       changes:
         items:
           $ref: '#/definitions/model.AdjustmentChange'
@@ -703,7 +696,8 @@ definitions:
   controller.liveResponse:
     properties:
       adjustments:
-        description: Adjustments are all đề xuất điều chỉnh, newest first.
+        description: Adjustments are the pending đề xuất điều chỉnh and the latest
+          applied or expired ones, newest first.
         items:
           $ref: '#/definitions/controller.adjustmentResponse'
         type: array
@@ -3889,7 +3883,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
         "409":
           description: TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED;
-            ADJUSTMENT_INVALID
+            ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
@@ -4413,7 +4407,8 @@ paths:
   /api/v1/trips/{trip_id}/itinerary.ics:
     get:
       description: An event keeps its UID in every later file, so importing a newer
-        one updates it.
+        one updates it. A stop no longer visited stays in the file as a cancelled
+        event.
       parameters:
       - description: Trip id (UUID)
         in: path

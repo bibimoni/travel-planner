@@ -120,6 +120,30 @@ func TestUC_08_0005_Alternative_AnotherImportUpdatesTheEvents(t *testing.T) {
 	assert.NotContains(t, download(t, app, other).uids(), before.uids()[0], "another chuyến đi to the same place is another event")
 }
 
+func TestUC_08_0005_Alternative_AStopNoLongerVisitedIsCancelled(t *testing.T) {
+	app, trip := startRunning(t)
+	before := download(t, app, trip.member)
+	written := func() (events []string) {
+		for _, event := range download(t, app, trip.member).events {
+			events = append(events, strings.TrimSpace(event["SUMMARY"]+" "+event["SEQUENCE"]+" "+event["STATUS"]))
+		}
+		return events
+	}
+	assert.Equal(t, []string{"Hồ 0", "Chùa 0", "Đền 0"}, written())
+
+	expect(t, apply(t, app, trip.leader, propose(t, app, trip.member, 2, "drop").ID), http.StatusOK, "")
+
+	assert.Equal(t, []string{"Hồ 1", "Đền 1", "Chùa 1 CANCELLED"}, written(), "importing it removes Chùa")
+	cancelled := download(t, app, trip.member).events[2]
+	assert.Equal(t, before.events[1]["UID"], cancelled["UID"])
+	assert.Equal(t, before.events[1]["DTSTART"], cancelled["DTSTART"])
+
+	// The farthest place that can replace Đền is Chùa, so that one comes back.
+	expect(t, apply(t, app, trip.leader, propose(t, app, trip.member, 2, "replace").ID), http.StatusOK, "")
+
+	assert.Equal(t, []string{"Hồ 2", "Chùa 2", "Đền 2 CANCELLED"}, written())
+}
+
 func TestUC_08_0005_Alternative_APlaceVisitedTwiceForNoTime(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	leader := seedRequestUser(t, app, "ics-twice", "Hà")

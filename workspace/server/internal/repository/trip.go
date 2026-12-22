@@ -41,8 +41,9 @@ type TripRepository interface {
 	// Update saves the draft in one write, only if the old text is still stored, else model.ErrTripEditConflict.
 	// New dates are refused with model.ErrTripDatesLocked once a phương án is chốt; the same dates are no change.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
-	// SetSchedule makes a kept plan the lịch trình of a trip still being planned; today is YYYY-MM-DD.
-	SetSchedule(ctx context.Context, tripID, planID, today string) (model.Trip, error)
+	// SetSchedule makes a kept plan the lịch trình of a trip still being planned, for the person who is Trưởng
+	// nhóm at that moment; today is YYYY-MM-DD.
+	SetSchedule(ctx context.Context, tripID, planID, userID, today string) (model.Trip, error)
 	// StartDue starts every trip whose first day has come and returns how many it started.
 	StartDue(ctx context.Context, today string) (int64, error)
 	// End moves a non-ended trip to ended and expires its pending đề xuất điều chỉnh.
@@ -101,21 +102,23 @@ func (r *tripRepository) HasConversation(ctx context.Context, conversationID str
 	return count > 0, nil
 }
 
-// setSchedule locks the plan before the trip, the order Delete uses, so a plan is never both chốt and deleted.
+// setSchedule runs under the nhóm's lock, as deleting a plan does, so a plan is never both chốt and deleted.
 const setSchedule = `WITH plan AS (
 		SELECT p.itinerary_id, p.trip_id, i.start_date, i.end_date, i.start_date <= CAST(@today AS date) AS started
 		FROM itinerary_plans p JOIN itineraries i ON i.itinerary_id = p.itinerary_id
 		WHERE p.itinerary_id = @plan AND p.trip_id = @trip AND p.kept_by IS NOT NULL AND p.deleted_at IS NULL
-			AND i.end_date >= CAST(@today AS date)
-		FOR UPDATE OF p)
+			AND i.end_date >= CAST(@today AS date))
 	UPDATE trips SET schedule_id = plan.itinerary_id, start_date = plan.start_date, end_date = plan.end_date,
 		status = CASE WHEN plan.started THEN 'in_progress' ELSE 'not_started' END::trip_status,
 		confirmed_at = now(), started_at = CASE WHEN plan.started THEN now() END
 	FROM plan WHERE trips.trip_id = plan.trip_id AND trips.status = 'planning'`
 
-func (r *tripRepository) SetSchedule(ctx context.Context, tripID, planID, today string) (model.Trip, error) {
+func (r *tripRepository) SetSchedule(ctx context.Context, tripID, planID, userID, today string) (model.Trip, error) {
 	var trip model.Trip
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if _, err := lockTripAsLeader(ctx, tx, tripID, userID); err != nil {
+			return err
+		}
 		result := tx.Exec(setSchedule, map[string]any{"trip": tripID, "plan": planID, "today": today})
 		if result.Error != nil {
 			return fmt.Errorf("set schedule of trip %s: %w", tripID, result.Error)
@@ -310,4 +313,22 @@ func lockTripByID(tx *gorm.DB, tripID string) (tripRow, error) {
 		return tripRow{}, fmt.Errorf("read trip %s: %w", tripID, err)
 	}
 	return lockGroup(tx, trip.GroupID)
+}
+
+// lockTripAsLeader is lockTripByID for what only the person who is Trưởng nhóm at that moment may do.
+func lockTripAsLeader(ctx context.Context, tx *gorm.DB, tripID, userID string) (tripRow, error) {
+	trip, err := lockTripByID(tx, tripID)
+	if err != nil {
+		return tripRow{}, err
+	}
+	role, err := (&memberRepository{db: tx}).Role(ctx, trip.GroupID, userID)
+	switch {
+	case errors.Is(err, model.ErrNotFound):
+		return tripRow{}, model.ErrTripNotFound
+	case err != nil:
+		return tripRow{}, err
+	case role != model.MemberLeader:
+		return tripRow{}, model.ErrForbidden
+	}
+	return trip, nil
 }

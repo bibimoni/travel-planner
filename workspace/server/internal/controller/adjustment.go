@@ -50,7 +50,7 @@ func (tc *TripRunController) Alternatives() gin.HandlerFunc {
 //	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure		409		{object}	response.ErrorBody	"TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID"
+//	@Failure		409		{object}	response.ErrorBody	"TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS"
 //	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.plan_id, errors.kind, errors.day, errors.seq, errors.revision, errors.reason: REQUIRED, INVALID_TYPE; errors.kind, errors.reason: NOT_ALLOWED; errors.seq: INVALID; errors.note: TOO_LONG"
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security		BearerAuth
@@ -209,16 +209,11 @@ func writeAlternatives(c *gin.Context, out *usecase.AlternativesOutput) {
 	response.OK(c, body)
 }
 
-type adjustmentPersonResponse struct {
-	UserID      string `json:"user_id"`
-	DisplayName string `json:"display_name"`
-}
-
 type adjustmentResponse struct {
-	ID     string                   `json:"id"`
-	Status string                   `json:"status" enums:"pending,applied,expired"`
-	Author adjustmentPersonResponse `json:"author"`
-	Reason string                   `json:"reason" enums:"late,weather,tired,closed,other"`
+	ID     string         `json:"id"`
+	Status string         `json:"status" enums:"pending,applied,expired"`
+	Author personResponse `json:"author"`
+	Reason string         `json:"reason" enums:"late,weather,tired,closed,other"`
 	// Note is there only for its author and the Trưởng nhóm.
 	Note    string                   `json:"note,omitempty"`
 	Summary string                   `json:"summary"`
@@ -228,23 +223,24 @@ type adjustmentResponse struct {
 	Date  string             `json:"date"`
 	Stops []planItemResponse `json:"stops"`
 	// Posted is false while the hội thoại has not got the message.
-	Posted    bool                      `json:"posted"`
-	CreatedAt time.Time                 `json:"created_at"`
-	AppliedBy *adjustmentPersonResponse `json:"applied_by,omitempty"`
-	AppliedAt *time.Time                `json:"applied_at,omitempty"`
+	Posted    bool            `json:"posted"`
+	CreatedAt time.Time       `json:"created_at"`
+	AppliedBy *personResponse `json:"applied_by,omitempty"`
+	AppliedAt *time.Time      `json:"applied_at,omitempty"`
 }
 
 func presentAdjustment(proposal model.Adjustment) adjustmentResponse {
 	presented := adjustmentResponse{
 		ID: proposal.ID, Status: string(proposal.Status), Reason: proposal.Reason, Note: proposal.Note,
-		Author:  adjustmentPersonResponse{UserID: proposal.Author.UserID, DisplayName: proposal.Author.DisplayName},
+		Author:  presentPerson(proposal.Author),
 		Summary: proposal.Summary, Changes: proposal.Changes, Day: proposal.Day,
 		Date:   proposal.Plan.StartDate.AddDate(0, 0, proposal.Day-1).Format(time.DateOnly),
 		Stops:  presentStops(stopsOnDay(proposal.Plan, proposal.Day)),
 		Posted: proposal.PostedAt != nil, CreatedAt: proposal.CreatedAt, AppliedAt: proposal.AppliedAt,
 	}
 	if proposal.AppliedBy != nil {
-		presented.AppliedBy = &adjustmentPersonResponse{UserID: proposal.AppliedBy.UserID, DisplayName: proposal.AppliedBy.DisplayName}
+		applier := presentPerson(*proposal.AppliedBy)
+		presented.AppliedBy = &applier
 	}
 	return presented
 }

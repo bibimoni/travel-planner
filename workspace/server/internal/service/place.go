@@ -64,10 +64,8 @@ func (s *placeService) Operating(ctx context.Context) ([]Place, error) {
 
 func (s *placeService) ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error) {
 	var visited []string
-	for _, day := range plan.Days {
-		for _, item := range day.Items {
-			visited = append(visited, item.PlaceID)
-		}
+	for _, stop := range allStops(plan) {
+		visited = append(visited, stop.PlaceID)
 	}
 	rows, err := s.places.Closed(ctx, visited)
 	if err != nil {

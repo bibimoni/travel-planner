@@ -246,13 +246,18 @@ func TestUC_07_0006_Extra_TellingPeopleCannotUndoIt(t *testing.T) {
 	assert.Equal(t, plan.ID, openTrip(t, app, leader.asFriend(), leader.tripID).ScheduleID)
 }
 
-// slowUpdates holds every update of a table open, so that a second request meets it halfway.
+// slowWrites holds every such write to a table open, so that a second request meets it halfway.
+func slowWrites(t *testing.T, app *testApp, table, operation string) {
+	t.Helper()
+	require.NoError(t, app.DB.Exec(`CREATE OR REPLACE FUNCTION slow_write() RETURNS trigger AS $$
+		BEGIN PERFORM pg_sleep(0.5); RETURN NEW; END $$ LANGUAGE plpgsql`).Error)
+	require.NoError(t, app.DB.Exec("CREATE TRIGGER slow_write AFTER "+operation+" ON "+table+
+		" FOR EACH ROW EXECUTE FUNCTION slow_write()").Error)
+}
+
 func slowUpdates(t *testing.T, app *testApp, table string) {
 	t.Helper()
-	require.NoError(t, app.DB.Exec(`CREATE OR REPLACE FUNCTION slow_update() RETURNS trigger AS $$
-		BEGIN PERFORM pg_sleep(0.5); RETURN NEW; END $$ LANGUAGE plpgsql`).Error)
-	require.NoError(t, app.DB.Exec("CREATE TRIGGER slow_update AFTER UPDATE ON "+table+
-		" FOR EACH ROW EXECUTE FUNCTION slow_update()").Error)
+	slowWrites(t, app, table, "UPDATE")
 }
 
 // overlap runs first, and second while first is still writing.
@@ -315,6 +320,24 @@ func TestUC_07_0006_Extra_AgainstDelete(t *testing.T) {
 		assert.Equal(t, "PLAN_SCHEDULED", deleted.Code)
 		assert.Empty(t, viewPlan(t, app, leader, plan.ID), "the lịch trình can still be opened")
 	})
+}
+
+func TestUC_07_0006_Extra_AgainstHandingOver(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "final-hand", "Hà")
+	member := addTripMember(t, app, leader, "final-hand-2", "Linh")
+	worker.answerFeasible()
+	plan := keptPlan(t, app, leader, "Phố cổ", 10).Data
+	slowUpdates(t, app, "group_members")
+
+	handed, finalized := overlap(
+		func() groupReply { return handOver(t, app, leader.asFriend(), leader.tripID, member.asFriend()) },
+		func() groupReply { return finalize(t, app, leader, plan.ID) })
+
+	assert.Equal(t, http.StatusOK, handed.Status, handed.Code)
+	assert.Equal(t, "FORBIDDEN", finalized.Code, "no longer the Trưởng nhóm when it is saved")
+	assertNotFinalized(t, app, leader, 1)
+	expect(t, finalize(t, app, member, plan.ID), http.StatusOK, "")
 }
 
 func TestUC_07_0006_Extra_TheTripStartsOnItsFirstDayInVietnam(t *testing.T) {
