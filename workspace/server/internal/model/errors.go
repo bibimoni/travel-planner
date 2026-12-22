@@ -82,8 +82,6 @@ var (
 	ErrCodeExpired        = &Error{KindInvalid, "CODE_EXPIRED", "Mã xác minh đã hết hạn hoặc không còn hiệu lực"}
 	ErrSessionRevoked     = &Error{KindUnauthenticated, "SESSION_REVOKED", "Phiên đăng nhập đã kết thúc"}
 
-	ErrCannotAddMember = &Error{KindConflict, "CANNOT_ADD_MEMBER", "Không thêm được thành viên này vào nhóm."}
-
 	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "System request not found."}
 	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "This request has already finished."}
 	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Only a failed or cancelled request can be retried."}
@@ -192,7 +190,7 @@ func Errors() []*Error {
 		ErrTripNotFound, ErrTripEnded, ErrNotificationNotFound, ErrAlreadyFriends,
 		ErrFriendRequestPending, ErrFriendRequestNotFound, ErrEmailTaken, ErrInvalidCredentials,
 		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
-		ErrCannotAddMember, ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
+		ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
 		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
 		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
 		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,

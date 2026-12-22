@@ -4004,104 +4004,6 @@ const docTemplate = `{
                         }
                     }
                 }
-            },
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Temporary: slice 2 replaces this endpoint with UC-04-0001 lời mời. No lời mời row and no notification are created.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "trips"
-                ],
-                "summary": "Add a member directly (temporary, replaced by lời mời)",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Trip id (UUID)",
-                        "name": "trip_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Person to add, by user id or e-mail",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/controller.addMemberRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/response.OKBody"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/controller.memberResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "MALFORMED_REQUEST",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "401": {
-                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "403": {
-                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "404": {
-                        "description": "TRIP_NOT_FOUND",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "409": {
-                        "description": "CANNOT_ADD_MEMBER; TRIP_ENDED",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "422": {
-                        "description": "INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT; errors.email: INVALID",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "500": {
-                        "description": "INTERNAL_ERROR",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    }
-                }
             }
         },
         "/api/v1/trips/{trip_id}/members/{user_id}": {
@@ -5664,17 +5566,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "controller.addMemberRequest": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                }
-            }
-        },
         "controller.agentFieldErrorResponse": {
             "type": "object",
             "properties": {

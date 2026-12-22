@@ -125,3 +125,15 @@ func TestUC_04_0001_Exception_EveryoneSkipped(t *testing.T) {
 	expect(t, inviteTo(t, app, leader, trip.ID, deputy), http.StatusConflict, "ALREADY_MEMBER")
 	expect(t, inviteTo(t, app, leader, trip.ID, pending, deputy), http.StatusConflict, "INVITE_PENDING")
 }
+
+// People join only by accepting: nobody can be put into a nhóm without being asked.
+func TestUC_04_0001_Extra_NoDirectAdd(t *testing.T) {
+	app := newGroupApp(t)
+	leader := seedFriendUser(t, app, "leader", "An")
+	guest := seedFriendUser(t, app, "guest", "Bình")
+	trip := createGroupTrip(t, app, leader, "Đà Lạt")
+
+	authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+trip.ID+"/members", map[string]any{"user_id": guest.id})
+
+	assert.Len(t, listMembers(t, app, leader, trip.ID), 1)
+}
