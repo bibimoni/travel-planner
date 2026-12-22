@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -64,6 +65,27 @@ func TestUC_01_0001_Basic_RegisterAndVerify(t *testing.T) {
 	assert.False(t, acceptedAt.IsZero())
 	assert.NotEqual(t, "Password1", passwordHash)
 	assert.NotEmpty(t, passwordHash)
+}
+
+func TestUC_01_0001_Extra_NameReachesTheChat(t *testing.T) {
+	app := newGroupApp(t)
+	verify := func(email string) (authFlowResponse, string) {
+		code := requestRegistrationCode(t, app, email)
+		reply, logs := callLogged(t, app, friendTestUser{}, http.MethodPost, "/auth/register/verify",
+			map[string]any{"email": email, "code": code, "password": "Password1"})
+		expect(t, reply, http.StatusCreated, "")
+		var out authFlowResponse
+		require.NoError(t, json.Unmarshal(reply.Data, &out.Data))
+		return out, logs
+	}
+
+	lan, _ := verify("Lan@example.com")
+	assert.Equal(t, "Lan", app.Matrix.ProfileName(lan.Data.User.ID))
+
+	matrixDown(app)
+	minh, logs := verify("Minh@example.com")
+	assert.NotEmpty(t, minh.Data.AccessToken, "chat trouble does not block the account")
+	assertMatrixFailureLogged(t, logs)
 }
 
 func TestUC_01_0001_Extra_CurrentTermsIsLatestVersion(t *testing.T) {

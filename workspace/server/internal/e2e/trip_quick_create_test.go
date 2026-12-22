@@ -65,6 +65,8 @@ func TestUC_05_0001_Exception_SaveFailsLeavesNothing(t *testing.T) {
 
 	expect(t, quick(t, app, me, map[string]any{"prompt": "Huế"}), http.StatusInternalServerError, "INTERNAL_ERROR")
 
+	assert.Zero(t, app.Matrix.RoomCount())
+
 	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM trips"))
 	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM groups"))
 	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM conversations"))

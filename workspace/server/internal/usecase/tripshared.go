@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
@@ -30,6 +31,48 @@ func logSideEffect(ctx context.Context, err error, what string) {
 	if err != nil {
 		logger.Get(ctx).Error().Err(err).Msg(what)
 	}
+}
+
+// chatRoom is the hội thoại as its chuyến đi wants it.
+func chatRoom(trip model.Trip) service.MatrixRoom {
+	return service.MatrixRoom{
+		ConversationID: trip.ConversationID, Name: trip.Name,
+		ReadOnly: trip.ArchivedAt != nil || trip.Status == model.TripEnded,
+	}
+}
+
+// joinChat puts a new member in the room after the commit. Without the member list they still join, under
+// the name Matrix already has.
+func joinChat(ctx context.Context, chat service.ChatService, trip model.Trip, members []model.Member, userID string) {
+	joining := service.ChatMember{UserID: userID}
+	for _, member := range members {
+		if member.UserID == userID {
+			joining.DisplayName = member.DisplayName
+		}
+	}
+	logSideEffect(ctx, chat.MemberJoined(ctx, trip.ConversationID, joining), "join chat room")
+}
+
+// settling gives work that must finish after the caller has left its own time limit.
+func settling(ctx context.Context, limit time.Duration) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), limit)
+}
+
+// leaveIfRemoved takes out of the room a person whose stint ended while they were still being put in: the
+// removal found nobody there to take out.
+func leaveIfRemoved(ctx context.Context, members service.MemberService, chat service.ChatService, trip model.Trip, userID string) (removed bool, err error) {
+	_, err = members.TripRole(ctx, trip.ID, userID)
+	if !errors.Is(err, model.ErrNotFound) {
+		return false, err
+	}
+	return true, chat.MemberRemoved(ctx, trip.ConversationID, userID)
+}
+
+const checkAgain = "take out of chat room if no longer a member"
+
+// pushName shows the person's current display name in the chat.
+func pushName(ctx context.Context, chat service.ChatService, user model.User) {
+	logSideEffect(ctx, chat.SetProfileName(ctx, service.ChatMember{UserID: user.ID, DisplayName: user.DisplayName}), "push name to chat")
 }
 
 func tripLink(tripID string) string { return "/trips/" + tripID }

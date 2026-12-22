@@ -260,6 +260,29 @@ API-key environment variables. Its seed import is idempotent and its stale-row p
 capacity. Integration tests exercise this same backfill against fake embeddings/interpreter servers,
 Compose Postgres/Redis and all 61 seed places; no live LLM is a test dependency.
 
+## Repairing the chat rooms
+
+After a long Synapse outage a room can differ from its group. This one-shot command, shipped in the
+API image, repairs the rooms of all trips, ended and archived ones included: members, display names,
+room name and read-only state. Run it while `api` and `synapse` are up:
+
+```sh
+docker compose exec api /api-reconcile-rooms
+```
+
+It continues past a room it cannot repair, lists every failure by trip id and then exits non-zero.
+Rooms nobody has created yet are skipped. It is safe to run again; do so if a group changed while it
+was running. A trip without active members is reported and its room is left alone.
+
+The adapter also has a live test, skipped unless these variables name a disposable Synapse whose
+server name is `harmotrek.local`:
+
+```sh
+cd server
+TEST_SYNAPSE_URL=http://localhost:8008 TEST_SYNAPSE_JWT_SECRET=... TEST_SYNAPSE_REGISTRATION_SECRET=... \
+  go test -count=1 -run TestLiveSynapse ./internal/platform
+```
+
 ## Logs, metrics and distributed traces
 
 The normal Compose network runs Alloy, Loki, Tempo, Prometheus and Grafana. It retains the

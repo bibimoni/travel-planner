@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -82,11 +83,13 @@ type tripUsecase struct {
 	invites       service.InviteService
 	notifications service.NotificationService
 	covers        service.CoverService
+	settleTimeout time.Duration
 }
 
 func NewTripUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
-	invites service.InviteService, notifications service.NotificationService, covers service.CoverService) TripUsecase {
-	return &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications, covers: covers}
+	invites service.InviteService, notifications service.NotificationService, covers service.CoverService, settleTimeout time.Duration) TripUsecase {
+	return &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications,
+		covers: covers, settleTimeout: settleTimeout}
 }
 
 // CreateTrip (UC-05-0002) validates first, then creates the group's Matrix room, then stores the
@@ -133,13 +136,34 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 func (u *tripUsecase) create(ctx context.Context, draft model.TripDraft, creatorID string) (model.Trip, error) {
 	roomID, err := u.chat.CreateRoom(ctx, draft.Name)
 	if err != nil {
-		return model.Trip{}, fmt.Errorf("create chat room: %w", err)
+		return model.Trip{}, fmt.Errorf("%w: create chat room: %w", model.ErrUnavailable, err)
 	}
-	trip, err := u.trips.Create(ctx, draft, creatorID, roomID)
+	// The room exists now, so the trip is stored even if the caller has left.
+	storing, cancel := settling(ctx, u.settleTimeout)
+	defer cancel()
+	trip, err := u.trips.Create(storing, draft, creatorID, roomID)
 	if err != nil {
+		u.dropUnusedRoom(ctx, roomID)
 		return model.Trip{}, fmt.Errorf("store trip: %w", err)
 	}
+	members, err := u.members.List(storing, trip.GroupID)
+	logSideEffect(ctx, err, "read the creator's name for the chat room")
+	joinChat(ctx, u.chat, trip, members, creatorID)
 	return trip, nil
+}
+
+// dropUnusedRoom deletes a room unless a stored trip may own it: a commit can succeed and still report an error.
+func (u *tripUsecase) dropUnusedRoom(ctx context.Context, roomID string) {
+	check, cancel := settling(ctx, u.settleTimeout)
+	defer cancel()
+	stored, err := u.trips.HasConversation(check, roomID)
+	if err != nil {
+		logSideEffect(ctx, fmt.Errorf("room %s: %w", roomID, err), "keep chat room, its trip may be stored")
+		return
+	}
+	if !stored {
+		logSideEffect(ctx, u.chat.DeleteRoom(ctx, roomID), "delete chat room of a trip not stored")
+	}
 }
 
 // QuickCreateTrip (UC-05-0001) names a trip after what was typed. The client then sends the same
