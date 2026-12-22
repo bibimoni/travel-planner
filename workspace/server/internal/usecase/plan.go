@@ -13,7 +13,7 @@ import (
 )
 
 // PlanUsecase is the phương án family: Gợi ý phương án (UC-07-0001), Giữ phương án
-// (UC-07-0002) and Xem chi tiết phương án (UC-07-0004, the view part).
+// (UC-07-0002), Xem chi tiết phương án (UC-07-0004, the view part) and Chốt phương án (UC-07-0006).
 type PlanUsecase interface {
 	Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanOutput, error)
 	Parameters(ctx context.Context, in *PlanParametersInput) (*PlanParametersOutput, error)
@@ -21,6 +21,7 @@ type PlanUsecase interface {
 	ListKept(ctx context.Context, in *ListPlansInput) (*ListPlansOutput, error)
 	Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, error)
 	Delete(ctx context.Context, in *GetPlanInput) error
+	Finalize(ctx context.Context, in *GetPlanInput) (*TripOutput, error)
 }
 
 type PlanParameterMessage = service.PlanParameterMessage
@@ -75,6 +76,8 @@ type (
 		Requested          int
 		Found              int
 		DiversitySatisfied bool
+		// ClosedPlaces make the plan invalid for chốt; only Get fills it.
+		ClosedPlaces []service.PlaceChoice
 	}
 
 	ListPlansOutput struct {
@@ -87,14 +90,15 @@ type planUsecase struct {
 	parameters    service.PlanParameterService
 	trips         service.TripService
 	members       service.MemberService
+	places        service.PlaceService
 	notifications service.NotificationService
 	matrix        service.MatrixService
 	maxDays       int
 	maxPlanCount  int
 }
 
-func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, notifications service.NotificationService, matrix service.MatrixService, maxDays, maxPlanCount int) PlanUsecase {
-	return &planUsecase{plans: plans, parameters: parameters, trips: trips, members: members, notifications: notifications,
+func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, places service.PlaceService, notifications service.NotificationService, matrix service.MatrixService, maxDays, maxPlanCount int) PlanUsecase {
+	return &planUsecase{plans: plans, parameters: parameters, trips: trips, members: members, places: places, notifications: notifications,
 		matrix: matrix, maxDays: maxDays, maxPlanCount: maxPlanCount}
 }
 
@@ -206,7 +210,60 @@ func (u *planUsecase) Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, e
 	if err != nil {
 		return nil, err
 	}
-	return &PlanOutput{Plan: plan}, nil
+	closed, err := u.places.ClosedIn(ctx, plan)
+	if err != nil {
+		return nil, err
+	}
+	return &PlanOutput{Plan: plan, ClosedPlaces: closed}, nil
+}
+
+// Finalize is UC-07-0006: the Trưởng nhóm makes one kept phương án the lịch trình of the chuyến đi.
+func (u *planUsecase) Finalize(ctx context.Context, in *GetPlanInput) (*TripOutput, error) {
+	trip, role, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
+	switch {
+	case err != nil:
+		return nil, err
+	case role != model.MemberLeader:
+		return nil, model.ErrForbidden
+	case trip.Status == model.TripEnded:
+		return nil, model.ErrTripEnded
+	case trip.Status != model.TripPlanning:
+		return nil, model.ErrTripFinalized
+	}
+	planID, err := planIDOf(in.PlanID)
+	if err != nil {
+		return nil, err
+	}
+	plan, err := u.plans.Get(ctx, planID, trip.ID)
+	if err != nil {
+		return nil, err
+	}
+	closed, err := u.places.ClosedIn(ctx, plan)
+	if err != nil {
+		return nil, err
+	}
+	if len(closed) > 0 {
+		names := make([]string, 0, len(closed))
+		for _, place := range closed {
+			names = append(names, place.Name)
+		}
+		return nil, model.PlanInvalid(names)
+	}
+	trip, err = u.trips.SetSchedule(ctx, trip.ID, plan.ID, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":finalized",
+		"Phương án “"+plan.Title+"” đã được chốt làm lịch trình của chuyến đi."), "tell chat room about finalized plan "+plan.ID)
+	members, err := u.members.List(ctx, trip.GroupID)
+	logSideEffect(ctx, err, "list members to notify about finalized plan "+plan.ID)
+	recipients := make([]string, 0, len(members))
+	for _, member := range members {
+		recipients = append(recipients, member.UserID)
+	}
+	notify(ctx, u.notifications, recipients, model.NotificationEventPlanFinalized, "Phương án đã được chốt",
+		"Chuyến đi “"+trip.Name+"” sẽ theo phương án “"+plan.Title+"”.", tripLink(trip.ID))
+	return &TripOutput{Trip: trip}, nil
 }
 
 // Delete is UC-07-0003: only one kept phương án is soft-deleted; a moderator tells its owner afterwards.

@@ -117,6 +117,9 @@ requests:
     - suggest_itinerary
     - ask_user
 
+trips:
+  start_interval: 1m          # a trip becomes đang diễn ra at most this long after its first day begins, Vietnam time
+
 # Phương án lịch trình: the instance builder, the solve queue and the collection loop
 # (UC-07-0001/0002). Every limit and weight lives here, not in code.
 plans:

@@ -13,6 +13,7 @@ const (
 	NotificationEventFriendRequestReceived NotificationEventType = "friend_request.received"
 	NotificationEventFriendRequestAccepted NotificationEventType = "friend_request.accepted"
 	NotificationEventPlanDeleted           NotificationEventType = "plan.deleted"
+	NotificationEventPlanFinalized         NotificationEventType = "plan.finalized"
 	NotificationEventTripInviteReceived    NotificationEventType = "trip_invite.received"
 	NotificationEventTripInviteRevoked     NotificationEventType = "trip_invite.revoked"
 	NotificationEventRoleChanged           NotificationEventType = "group.role_changed"

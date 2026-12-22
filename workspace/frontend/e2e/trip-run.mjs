@@ -1,5 +1,5 @@
 /**
- * The slice 1-3 journey as real people, each in their own browser, against the stack of
+ * The journey so far as real people, each in their own browser, against the stack of
  * `tools/e2e-stack.sh up`. Run it with `pnpm e2e`.
  *
  * `screen` steps use the web app. `http` steps have no screen served by Gin yet, so the signed-in
@@ -333,6 +333,35 @@ async function journey(an, binh) {
       [[plan.id, 'Phố cổ hai ngày', 'Trần Bình']]
     );
     assert.ok(await an.hears(room, 'Phố cổ hai ngày'), 'the room is told');
+  });
+
+  const finalize = `/trips/${tripId}/plans/${plan.id}/finalize`;
+  await http('only the Trưởng nhóm can chốt the phương án', async () => {
+    await binh.call('POST', finalize, undefined, 403);
+    assert.equal((await an.call('GET', `/trips/${tripId}`)).status, 'planning');
+    await an.call('POST', finalize);
+    await an.call('POST', finalize, undefined, 409);
+  });
+  await http('both see the lịch trình and the room is told', async () => {
+    for (const person of [an, binh]) {
+      const trip = await person.call('GET', `/trips/${tripId}`);
+      assert.deepEqual(
+        [trip.status, trip.schedule_id, trip.start_date, trip.end_date],
+        ['not_started', plan.id, '2030-05-10', '2030-05-11']
+      );
+    }
+    assert.ok(await binh.hears(room, 'đã được chốt'), 'the room is told');
+    await an.call(
+      'DELETE',
+      `/trips/${tripId}/plans/${plan.id}`,
+      undefined,
+      409
+    );
+  });
+  await screen('Bình reads the thông báo about it', async () => {
+    await binh.open('/notifications');
+    await binh.page.getByText('Phố cổ hai ngày').first().waitFor();
+    await binh.shot('05-binh-finalized');
   });
 
   await http('An ends the chuyến đi and its room is read-only', async () => {

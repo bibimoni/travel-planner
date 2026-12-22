@@ -51,6 +51,7 @@ type Application struct {
 	SolveQueueConfig platform.SolveQueueConfig
 	SolveCollector   platform.SolveCollector
 	PlanCollector    *usecase.PlanCollector
+	TripStarter      *usecase.TripStarter
 	EmbeddingJobs    service.EmbeddingService
 	EmbeddingQueue   service.EmbeddingJobQueue
 }
@@ -199,7 +200,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
@@ -267,6 +268,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SolveQueueConfig: solveQueueConfig(cfg),
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
 		SolveQueue:       solveQueue, PlanCollector: planCollector,
+		TripStarter:   usecase.NewTripStarter(tripSvc, cfg.Trips.StartInterval),
 		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
 }
 

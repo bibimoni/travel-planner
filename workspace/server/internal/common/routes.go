@@ -93,6 +93,7 @@ const (
 	PathPlanParameters = "/plan-parameters"
 	PathSuggest        = "/suggest"
 	PathKeep           = "/keep"
+	PathFinalize       = "/finalize"
 	PathPlanID         = "/:" + ParamPlanID
 
 	// QueryKept narrows the plan list to the kept options.

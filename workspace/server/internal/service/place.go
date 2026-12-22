@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
@@ -12,9 +13,11 @@ type PlaceChoice struct {
 	Name string
 }
 
-// PlaceService is the read-only place catalog used by agent tools.
+// PlaceService is the read-only place catalog.
 type PlaceService interface {
 	Choices(ctx context.Context) ([]PlaceChoice, error)
+	// ClosedIn lists the places a phương án visits that have stopped operating.
+	ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error)
 }
 
 type placeService struct {
@@ -37,4 +40,22 @@ func (s *placeService) Choices(ctx context.Context) ([]PlaceChoice, error) {
 		}
 	}
 	return choices, nil
+}
+
+func (s *placeService) ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error) {
+	var visited []string
+	for _, day := range plan.Days {
+		for _, item := range day.Items {
+			visited = append(visited, item.PlaceID)
+		}
+	}
+	rows, err := s.places.Closed(ctx, visited)
+	if err != nil {
+		return nil, err
+	}
+	closed := make([]PlaceChoice, 0, len(rows))
+	for _, row := range rows {
+		closed = append(closed, PlaceChoice{ID: row.PlaceID, Name: row.Name})
+	}
+	return closed, nil
 }

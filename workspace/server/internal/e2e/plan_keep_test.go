@@ -164,7 +164,7 @@ func TestUC_07_0002_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 }
 
 // TestUC_07_0002_Extra_KeepingNeverChangesTheEffectiveItinerary is NFR-10/FR-27: giữ only
-// fills the kept list, and chốt (a later slice) is what moves trips.schedule_id.
+// fills the kept list, and chốt (UC-07-0006) is what moves trips.schedule_id.
 func TestUC_07_0002_Extra_KeepingNeverChangesTheEffectiveItinerary(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "keep-schedule", "Lộc")

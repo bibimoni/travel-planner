@@ -57,6 +57,7 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodGet, "/invitations", 2},
 		{http.MethodPost, "/invite-link", 2},
 		{http.MethodPost, "/end", 3},
+		{http.MethodPost, "/plans/p/finalize", 3},
 		{http.MethodPost, "/archive", 3},
 		{http.MethodPost, "/members/u/role", 3},
 		{http.MethodPost, "/leader", 3},

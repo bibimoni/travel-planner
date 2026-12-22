@@ -13,6 +13,15 @@ import (
 // TripTimeZone is the timezone a chuyến đi's days live in (see common.TripTimeZone).
 const TripTimeZone = common.TripTimeZone
 
+// tripDay is the date on the trip's clock at one instant, as YYYY-MM-DD.
+func tripDay(now time.Time) (string, error) {
+	location, err := time.LoadLocation(TripTimeZone)
+	if err != nil {
+		return "", fmt.Errorf("load %s: %w", TripTimeZone, err)
+	}
+	return now.In(location).Format(time.DateOnly), nil
+}
+
 // errNoPlanDates is a stored instance that cannot place a plan's times on any date.
 var errNoPlanDates = model.ErrPlanNotFound
 

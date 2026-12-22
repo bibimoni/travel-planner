@@ -51,6 +51,8 @@ var (
 	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
 	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}
 
+	ErrTripFinalized      = &Error{KindConflict, "TRIP_ALREADY_FINALIZED", "Chuyến đi đã chốt phương án. Hãy xem lịch trình đang có hiệu lực."}
+	ErrTripDatesLocked    = &Error{KindConflict, "TRIP_DATES_LOCKED", "Ngày của chuyến đi theo lịch trình đã chốt nên không sửa được."}
 	ErrTripNotEnded       = &Error{KindConflict, "TRIP_NOT_ENDED", "Chuyến đi chưa kết thúc."}
 	ErrTripArchived       = &Error{KindConflict, "TRIP_ARCHIVED", "Chuyến đi đã được lưu trữ, chỉ có thể xem."}
 	ErrTripEditConflict   = &Error{KindConflict, "TRIP_EDIT_CONFLICT", "Thông tin vừa được người khác sửa. Hãy xem bản mới nhất."}
@@ -97,6 +99,8 @@ var (
 	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
 	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}
 	ErrPlanScheduled   = &Error{KindConflict, "PLAN_SCHEDULED", "Không thể xóa phương án đã chốt làm lịch trình."}
+	ErrPlanInvalid     = &Error{KindConflict, "PLAN_INVALID", "Phương án không còn hợp lệ. Hãy yêu cầu phương án mới."}
+	ErrPlanPast        = &Error{KindConflict, "PLAN_PAST", "Ngày cuối của phương án đã qua. Hãy yêu cầu phương án mới."}
 	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
 	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
 
@@ -162,6 +166,12 @@ func GroupFull(limit int) *Error {
 	return &Error{KindConflict, ErrGroupFull.Code, fmt.Sprintf("Nhóm đã đủ số thành viên tối đa (%d).", limit)}
 }
 
+// PlanInvalid is PLAN_INVALID naming the places that stopped operating.
+func PlanInvalid(places []string) *Error {
+	return &Error{KindConflict, ErrPlanInvalid.Code, "Phương án không còn hợp lệ: " + strings.Join(places, ", ") +
+		" đã ngừng hoạt động. Hãy yêu cầu phương án mới."}
+}
+
 // PlanRelaxation is one solver-computed change that may make a plan feasible.
 type PlanRelaxation struct {
 	Field string `json:"field"`
@@ -193,6 +203,7 @@ func Errors() []*Error {
 		ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
 		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
 		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
+		ErrPlanInvalid, ErrPlanPast, ErrTripFinalized, ErrTripDatesLocked,
 		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
 		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
 		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,

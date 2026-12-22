@@ -181,6 +181,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			}
 			{
 				leader.POST(common.PathEnd, c.Trip.EndTrip())
+				leader.POST(common.PathPlans+common.PathPlanID+common.PathFinalize, c.Plans.FinalizePlan())
 				if c.Group != nil {
 					leader.POST(common.PathArchive, c.Group.ArchiveTrip())
 					leader.POST(common.PathMembers+common.PathUserID+common.PathRole, c.Group.ChangeRole())

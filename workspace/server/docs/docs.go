@@ -4629,6 +4629,95 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plans/{plan_id}/finalize": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "On TRIP_ALREADY_FINALIZED, the trip's schedule_id names the option in force.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Choose the kept itinerary option the trip follows",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan id (UUID)",
+                        "name": "plan_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.tripResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED; FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INVALID; PLAN_PAST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plans/{plan_id}/keep": {
             "post": {
                 "security": [
@@ -6837,6 +6926,17 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.planPlaceResponse": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "place_id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.planResponse": {
             "type": "object",
             "properties": {
@@ -6858,6 +6958,13 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "invalid_places": {
+                    "description": "InvalidPlaces stop this plan from being chốt; only the plan detail lists them.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planPlaceResponse"
+                    }
                 },
                 "kept_at": {
                     "type": "string"
@@ -7083,6 +7190,10 @@ const docTemplate = `{
                 },
                 "revision": {
                     "description": "Revision is sent back with an edit so a newer change is not overwritten.",
+                    "type": "string"
+                },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
                     "type": "string"
                 },
                 "start_date": {
@@ -7388,6 +7499,10 @@ const docTemplate = `{
                 "role": {
                     "type": "string"
                 },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
                 },
@@ -7428,6 +7543,10 @@ const docTemplate = `{
                 },
                 "revision": {
                     "description": "Revision is sent back with an edit so a newer change is not overwritten.",
+                    "type": "string"
+                },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
                     "type": "string"
                 },
                 "start_date": {
@@ -7476,6 +7595,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "role": {
+                    "type": "string"
+                },
+                "schedule_id": {
+                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
                     "type": "string"
                 },
                 "start_date": {

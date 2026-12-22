@@ -45,6 +45,7 @@ type Config struct {
 	Storage       Storage       `koanf:"storage"`
 	Notifications Notifications `koanf:"notifications"`
 	Requests      Requests      `koanf:"requests"`
+	Trips         Trips         `koanf:"trips"`
 	Plans         Plans         `koanf:"plans"`
 	Embedding     Embedding     `koanf:"embedding"`
 	Harness       Harness       `koanf:"harness"`
@@ -197,6 +198,11 @@ type Requests struct {
 	HeartbeatInterval time.Duration `koanf:"heartbeat_interval"`
 	FAQPath           string        `koanf:"faq_path"`
 	Tools             []string      `koanf:"tools"`
+}
+
+type Trips struct {
+	// StartInterval is how often each replica starts the trips whose first day has come.
+	StartInterval time.Duration `koanf:"start_interval"`
 }
 
 // Plans holds the phương án settings: the solve queue, the collection loop and the
@@ -530,6 +536,7 @@ func (c Config) validate() error {
 		"harness.queue_lease":                          c.Harness.QueueLease,
 		"harness.poll_interval":                        c.Harness.PollInterval,
 		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
+		"trips.start_interval":                         c.Trips.StartInterval,
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,

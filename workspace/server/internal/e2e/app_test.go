@@ -53,6 +53,7 @@ type testApp struct {
 	SolveCollector   platform.SolveCollector
 	Plans            service.PlanService
 	PlanCollector    *usecase.PlanCollector
+	TripStarter      *usecase.TripStarter
 	Embeddings       *recordingEmbeddingQueue
 	EmbeddingJobs    service.EmbeddingService
 	EmbeddingRedis   service.EmbeddingJobQueue
@@ -275,6 +276,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		SolveCollector:   application.SolveCollector,
 		Plans:            application.Plans,
 		PlanCollector:    application.PlanCollector,
+		TripStarter:      application.TripStarter,
 		Embeddings:       embeddings,
 		EmbeddingJobs:    application.EmbeddingJobs,
 		EmbeddingRedis:   application.EmbeddingQueue,
