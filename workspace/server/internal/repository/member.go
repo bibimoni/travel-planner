@@ -39,8 +39,6 @@ type AddMemberParams struct {
 }
 
 type MemberRepository interface {
-	// Add inserts a stint; model.ErrConflict when the person is already an active member.
-	Add(ctx context.Context, p AddMemberParams) (model.Member, error)
 	// List returns the active members, Trưởng nhóm first, then by display name.
 	List(ctx context.Context, groupID string) ([]model.Member, error)
 	// Role returns the role of the caller's active stint, model.ErrNotFound when there is none.
@@ -65,6 +63,8 @@ func NewMemberRepository(db *gorm.DB) MemberRepository {
 	return &memberRepository{db: db}
 }
 
+// Add inserts a stint; model.ErrConflict when the person is already an active member.
+// Not on MemberRepository: only accepting a lời mời may call it, inside its transaction.
 func (r *memberRepository) Add(ctx context.Context, p AddMemberParams) (model.Member, error) {
 	member := groupMemberRow{GroupID: p.GroupID, UserID: p.UserID, JoinedAt: time.Now(), Role: model.MemberTraveler}
 	if err := r.db.WithContext(ctx).Create(&member).Error; err != nil {

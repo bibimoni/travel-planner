@@ -151,7 +151,6 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.Use(mw.RequireTripRole)
 		}
 		{
-			memberTrips.POST(common.PathMembers, c.Trip.AddMember())
 			if c.Group != nil {
 				memberTrips.GET(common.PathMembers, c.Group.ListMembers())
 				memberTrips.POST(common.PathLeave, c.Group.LeaveTrip())

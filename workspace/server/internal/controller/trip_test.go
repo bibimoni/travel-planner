@@ -40,12 +40,6 @@ func (m *mockTripUsecase) GetTrip(ctx context.Context, in *usecase.GetTripInput)
 	return nil, args.Error(1)
 }
 
-func (m *mockTripUsecase) AddMember(ctx context.Context, in *usecase.AddMemberInput) (*usecase.AddMemberOutput, error) {
-	args := m.Called(ctx, in)
-	out, _ := args.Get(0).(*usecase.AddMemberOutput)
-	return out, args.Error(1)
-}
-
 type envelope struct {
 	Success bool              `json:"success"`
 	Data    json.RawMessage   `json:"data"`
@@ -61,7 +55,6 @@ func serve(t *testing.T, uc usecase.TripUsecase, method, path, body string) (int
 	r := gin.New()
 	r.POST("/trips", tc.CreateTrip())
 	r.GET("/trips/:trip_id", tc.GetTrip())
-	r.POST("/trips/:trip_id/members", tc.AddMember())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))

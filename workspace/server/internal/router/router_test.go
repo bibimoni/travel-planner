@@ -95,10 +95,6 @@ func (stubTrips) GetTrip(context.Context, *usecase.GetTripInput) (*usecase.TripD
 	return nil, nil
 }
 
-func (stubTrips) AddMember(context.Context, *usecase.AddMemberInput) (*usecase.AddMemberOutput, error) {
-	return nil, nil
-}
-
 type stubRequests struct{}
 
 func (stubRequests) Send(context.Context, *usecase.SendRequestInput) (*usecase.RequestStream, error) {

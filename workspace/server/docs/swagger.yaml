@@ -1,12 +1,5 @@
 basePath: /
 definitions:
-  controller.addMemberRequest:
-    properties:
-      email:
-        type: string
-      user_id:
-        type: string
-    type: object
   controller.agentFieldErrorResponse:
     properties:
       field:
@@ -3779,69 +3772,6 @@ paths:
       security:
       - BearerAuth: []
       summary: List members with their roles
-      tags:
-      - trips
-    post:
-      consumes:
-      - application/json
-      description: 'Temporary: slice 2 replaces this endpoint with UC-04-0001 lời
-        mời. No lời mời row and no notification are created.'
-      parameters:
-      - description: Trip id (UUID)
-        in: path
-        name: trip_id
-        required: true
-        type: string
-      - description: Person to add, by user id or e-mail
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/controller.addMemberRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.OKBody'
-            - properties:
-                data:
-                  $ref: '#/definitions/controller.memberResponse'
-              type: object
-        "400":
-          description: MALFORMED_REQUEST
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "401":
-          description: UNAUTHENTICATED; SESSION_REVOKED
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "403":
-          description: FORBIDDEN; ACCOUNT_LOCKED
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "404":
-          description: TRIP_NOT_FOUND
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "409":
-          description: CANNOT_ADD_MEMBER; TRIP_ENDED
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "422":
-          description: 'INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT; errors.email:
-            INVALID'
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-        "500":
-          description: INTERNAL_ERROR
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
-      security:
-      - BearerAuth: []
-      summary: Add a member directly (temporary, replaced by lời mời)
       tags:
       - trips
   /api/v1/trips/{trip_id}/members/{user_id}:

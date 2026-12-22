@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/google/uuid"
-
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -15,7 +13,6 @@ import (
 type TripUsecase interface {
 	CreateTrip(ctx context.Context, in *CreateTripInput) (*TripOutput, error)
 	GetTrip(ctx context.Context, in *GetTripInput) (*TripDetailOutput, error)
-	AddMember(ctx context.Context, in *AddMemberInput) (*AddMemberOutput, error)
 	QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error)
 	ListTrips(ctx context.Context, in *ListTripsInput) (*ListTripsOutput, error)
 	EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error)
@@ -64,15 +61,6 @@ type (
 		TripID string
 	}
 
-	// AddMemberInput registers the person by user id or e-mail; the temporary
-	// stand-in for slice 2's lời mời.
-	AddMemberInput struct {
-		TripID      string
-		UserID      string
-		OtherUserID string
-		Email       string
-	}
-
 	TripOutput struct {
 		Trip    model.Trip
 		Members []model.Member
@@ -85,25 +73,20 @@ type (
 		Members []model.Member
 		Role    model.MemberRole
 	}
-
-	AddMemberOutput struct {
-		Member model.Member
-	}
 )
 
 type tripUsecase struct {
 	trips         service.TripService
 	members       service.MemberService
-	users         service.UserService
 	chat          service.ChatService
 	invites       service.InviteService
 	notifications service.NotificationService
 	covers        service.CoverService
 }
 
-func NewTripUsecase(trips service.TripService, members service.MemberService, users service.UserService, chat service.ChatService,
+func NewTripUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
 	invites service.InviteService, notifications service.NotificationService, covers service.CoverService) TripUsecase {
-	return &tripUsecase{trips: trips, members: members, users: users, chat: chat, invites: invites, notifications: notifications, covers: covers}
+	return &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications, covers: covers}
 }
 
 // CreateTrip (UC-05-0002) validates first, then creates the group's Matrix room, then stores the
@@ -251,62 +234,4 @@ func (u *tripUsecase) GetTrip(ctx context.Context, in *GetTripInput) (*TripDetai
 		return nil, err
 	}
 	return &TripDetailOutput{Trip: trip, Members: members, Role: role}, nil
-}
-
-// AddMember temporarily lets the Trưởng nhóm add a person by user id or e-mail.
-// shortcut: no lời mời, no notification, no role choice; slice 2 replaces this endpoint.
-func (u *tripUsecase) AddMember(ctx context.Context, in *AddMemberInput) (*AddMemberOutput, error) {
-	trip, err := u.trips.Get(ctx, in.TripID)
-	if err != nil {
-		return nil, err
-	}
-	role, err := u.members.TripRole(ctx, trip.ID, in.UserID)
-	if errors.Is(err, model.ErrNotFound) {
-		return nil, model.ErrTripNotFound
-	}
-	if err != nil {
-		return nil, err
-	}
-	if role != model.MemberLeader {
-		return nil, model.ErrForbidden
-	}
-	if trip.Status == model.TripEnded {
-		return nil, model.ErrTripEnded
-	}
-	userID, err := u.resolvePerson(ctx, in)
-	if err != nil {
-		return nil, err
-	}
-	member, err := u.members.Add(ctx, trip.GroupID, userID)
-	if errors.Is(err, model.ErrConflict) {
-		return nil, model.ErrCannotAddMember
-	}
-	if err != nil {
-		return nil, err
-	}
-	logSideEffect(ctx, u.chat.MemberJoined(ctx, trip.ConversationID, userID), "join chat room")
-	return &AddMemberOutput{Member: member}, nil
-}
-
-func (u *tripUsecase) resolvePerson(ctx context.Context, in *AddMemberInput) (string, error) {
-	if in.Email != "" {
-		user, err := u.users.ByEmail(ctx, in.Email)
-		if errors.Is(err, model.ErrNotFound) {
-			return "", model.InvalidFields{"email": model.RuleInvalid}
-		}
-		if err != nil {
-			return "", err
-		}
-		return user.ID, nil
-	}
-	if in.OtherUserID == "" {
-		return "", model.InvalidFields{"user_id": model.RuleRequired}
-	}
-	if _, err := uuid.Parse(in.OtherUserID); err != nil {
-		return "", model.InvalidFields{"user_id": model.RuleFormat}
-	}
-	if _, err := u.users.ByID(ctx, in.OtherUserID); err != nil {
-		return "", fmt.Errorf("find member %s: %w", in.OtherUserID, err)
-	}
-	return in.OtherUserID, nil
 }

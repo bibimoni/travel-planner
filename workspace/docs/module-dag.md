@@ -81,7 +81,6 @@ graph LR
   TripService --> TripUC
   MemberService --> TripUC
   ChatService --> TripUC
-  UserService --> TripUC
   InviteService --> TripUC
   NotificationService --> TripUC
   CoverService --> TripUC
