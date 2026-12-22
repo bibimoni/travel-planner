@@ -77,7 +77,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                         metadata,
                     );
                     output.requested = requested;
-                    return Ok(output);
+                    return verify_output(instance_json, output, None);
                 }
                 break;
             }
@@ -146,41 +146,49 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                                     true,
                                 );
                                 output.metadata = metadata;
-                                return Ok(output);
+                                return verify_output(instance_json, output, None);
                             }
                             let mut output = Output::not_found_in_time(
                                 "the exact solver stopped before finding or ruling out a plan",
                                 metadata,
                             );
                             output.requested = requested;
-                            return Ok(output);
+                            return verify_output(instance_json, output, None);
                         }
                     }
                 }
             };
             if timed_out && !eval.feasible {
                 if plans.is_empty() {
-                    return Ok(no_plan_output(
-                        &instance,
-                        config,
-                        started,
-                        requested,
-                        "the solver did not find a feasible plan within its time budget",
-                        false,
-                    ));
+                    return verify_output(
+                        instance_json,
+                        no_plan_output(
+                            &instance,
+                            config,
+                            started,
+                            requested,
+                            "the solver did not find a feasible plan within its time budget",
+                            false,
+                        ),
+                        None,
+                    );
                 }
                 break;
             }
             if !eval.feasible {
                 if plans.is_empty() {
-                    return Ok(no_plan_output(
-                        &instance,
-                        config,
-                        started,
-                        requested,
-                        "the solver found no plan meeting every constraint of the nhóm's preferences",
-                        false,
-                    ));
+                    return verify_output(
+                        instance_json,
+                        no_plan_output(
+                            &instance,
+                            config,
+                            started,
+                            requested,
+                            "the solver found no plan meeting every constraint of the nhóm's preferences",
+                            false,
+                        ),
+                        None,
+                    );
                 }
                 break;
             }
@@ -218,17 +226,19 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                 complete: exact_complete,
             },
         },
+        Some(min_diversity),
     )
 }
 
-/// Every emitted plan must pass the independent checker; a rejected plan is logged and
+/// Every emitted output must pass the independent checker; a rejected one is logged and
 /// never returned to the worker for sending.
-fn verify_output(instance_json: &serde_json::Value, output: Output) -> Result<Output, String> {
-    if output.plans.is_empty() {
-        return Ok(output);
-    }
+fn verify_output(
+    instance_json: &serde_json::Value,
+    output: Output,
+    min_diversity: Option<f64>,
+) -> Result<Output, String> {
     let value = serde_json::to_value(&output).map_err(|e| format!("encode output: {e}"))?;
-    let violations = checker::check_output(instance_json, &value);
+    let violations = checker::check_output_with_floor(instance_json, &value, min_diversity);
     if !violations.is_empty() {
         tracing::error!(
             plan_id = %output.plan_id,
@@ -266,12 +276,14 @@ fn no_plan_output(
         Output::not_found_in_time(reason, metadata)
     };
     output.requested = requested;
-    let diagnosis = diagnose(instance, config);
-    if proven && diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
-        output.reason = Some("nới giới hạn quãng di chuyển".into());
+    if proven {
+        let diagnosis = diagnose(instance, config);
+        if diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
+            output.reason = Some("nới giới hạn quãng di chuyển".into());
+        }
+        output.constraint = Some(diagnosis.constraint);
+        output.relax = diagnosis.relax;
     }
-    output.constraint = Some(diagnosis.constraint);
-    output.relax = diagnosis.relax;
     output
 }
 
@@ -343,6 +355,7 @@ fn statically_infeasible(instance: &Instance) -> bool {
             let p = &instance.places[i];
             match p.fee_kind.as_str() {
                 "per_person" => p.fee * n,
+                "per_minute" => p.fee * p.duration,
                 _ => p.fee,
             }
         })
@@ -590,9 +603,9 @@ mod tests {
         config.method = Method::Greedy;
         config.time_limit_s = 5.0;
         let output = solve(&instance, &config).unwrap();
-        assert!(verify_output(&instance, output.clone()).is_ok());
+        assert!(verify_output(&instance, output.clone(), None).is_ok());
         let mut bad = output;
         bad.plans[0].objective.l1 += 1.0;
-        assert!(verify_output(&instance, bad).is_err());
+        assert!(verify_output(&instance, bad, None).is_err());
     }
 }

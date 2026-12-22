@@ -220,8 +220,7 @@ func (s *planService) settled(ctx context.Context, solve repository.Solve, planI
 			}
 		}
 		if output.Status == SolverNotFoundInTime {
-			outcome := notFoundOutcome(output, solve.Reason)
-			return nil, &model.SolverNotFoundInTime{Detail: outcome.Detail, Relax: outcome.Relax}
+			return nil, notFoundOutcome(output, solve.Reason)
 		}
 		return nil, infeasibleOutcome(output, solve.Reason)
 	}
@@ -398,21 +397,21 @@ func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePl
 }
 
 // infeasibleOutcome maps the worker's diagnosis once for every API replica and both routes.
-func notFoundOutcome(output SolveOutput, fallback string) *model.InfeasiblePlan {
-	outcome := &model.InfeasiblePlan{Reason: model.ErrNotFoundInTime.Code,
-		Detail: fallback,
-		Relax:  output.Relax,
-	}
-	if outcome.Relax == nil {
-		outcome.Relax = []model.PlanRelaxation{}
-	}
-	if output.Reason != nil && *output.Reason != "" {
-		outcome.Detail = *output.Reason
+const notFoundDetail = "hãy thử lại hoặc nới lỏng điều kiện"
+
+func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundInTime {
+	detail := fallback
+	if detail == "" {
+		detail = notFoundDetail
 	}
 	if output.Detail != nil && *output.Detail != "" {
-		outcome.Detail = *output.Detail
+		detail = *output.Detail
 	}
-	return outcome
+	relax := output.Relax
+	if relax == nil {
+		relax = []model.PlanRelaxation{}
+	}
+	return &model.SolverNotFoundInTime{Detail: detail, Relax: relax}
 }
 
 func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePlan {

@@ -183,3 +183,92 @@ fn checker_rejects_obj_integrity() {
     let vs = violations(&instance, &output);
     assert!(has(&vs, "OBJ"), "{vs:?}");
 }
+
+
+#[test]
+fn checker_rejects_uncertified_impossible_and_unknown_statuses() {
+    let (instance, output) = baseline();
+
+    let mut uncertified = output.clone();
+    uncertified["status"] = json!("no_feasible_plan");
+    uncertified["plans"] = json!([]);
+    uncertified["found"] = json!(0);
+    uncertified["diversity_satisfied"] = json!(false);
+    assert!(has(&violations(&instance, &uncertified), "TRUST"));
+
+    let mut unknown = output.clone();
+    unknown["status"] = json!("definitely_not_a_status");
+    unknown["plans"] = json!([]);
+    assert!(has(&violations(&instance, &unknown), "SCHEMA"));
+
+    let mut found_with_plans = output.clone();
+    found_with_plans["status"] = json!("not_found_in_time");
+    assert!(has(&violations(&instance, &found_with_plans), "SCHEMA"));
+
+    let mut static_instance = instance.clone();
+    for place in static_instance["places"].as_array_mut().unwrap() {
+        if place["kind"] == "poi" {
+            place["mandatory"] = json!(true);
+            place["capacity"] = json!(0.0);
+            break;
+        }
+    }
+    assert!(violations(&static_instance, &uncertified).is_empty(), "static proof certifies no_feasible_plan");
+}
+
+#[test]
+fn checker_rejects_bad_modes_without_panicking() {
+    let (instance, mut output) = baseline();
+    output["plans"][0]["days"][0]["visits"][0]["mode"] = json!("teleport");
+    output["plans"][0]["days"][0]["return_mode"] = json!("magic_carpet");
+    let vs = violations(&instance, &output);
+    assert!(has(&vs, "SCHEMA"), "{vs:?}");
+}
+
+#[test]
+fn checker_rejects_missing_or_nonfinite_schedule_fields() {
+    let (instance, mut output) = baseline();
+    output["plans"][0]["days"][0]["visits"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("arrive");
+    let vs = violations(&instance, &output);
+    assert!(has(&vs, "F3"), "{vs:?}");
+}
+
+#[test]
+fn checker_pins_requested_count_to_the_instance() {
+    let (mut instance, mut output) = baseline();
+    instance["config"]["k_alternatives"] = json!(2);
+    output["requested"] = json!(1);
+    output["found"] = json!(1);
+    output["diversity_satisfied"] = json!(true);
+    let vs = violations(&instance, &output);
+    assert!(has(&vs, "SCHEMA"), "{vs:?}");
+}
+
+
+#[test]
+fn checker_accepts_greedy_plans_on_every_shipped_instance() {
+    use std::fs;
+    use std::path::Path;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../benchmarks/instances");
+    for sub in ["small", "pilot"] {
+        let mut paths: Vec<_> = fs::read_dir(root.join(sub))
+            .unwrap()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("json"))
+            .collect();
+        paths.sort();
+        for path in paths {
+            let instance: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+            let output = solve::solve(&instance, &solver(Method::Greedy)).unwrap();
+            if output.plans.is_empty() {
+                continue;
+            }
+            let value = serde_json::to_value(&output).unwrap();
+            let vs = checker::check_output(&instance, &value);
+            assert!(vs.is_empty(), "{}: {vs:?}", path.display());
+        }
+    }
+}

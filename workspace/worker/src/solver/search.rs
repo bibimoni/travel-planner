@@ -59,13 +59,10 @@ impl Searcher {
             fee_eff: inst
                 .places
                 .iter()
-                .map(|p| {
-                    p.fee
-                        * if p.fee_kind == "per_person" {
-                            inst.n_members() as f64
-                        } else {
-                            1.0
-                        }
+                .map(|p| match p.fee_kind.as_str() {
+                    "per_person" => p.fee * inst.n_members() as f64,
+                    "per_minute" => p.fee * p.duration,
+                    _ => p.fee,
                 })
                 .collect(),
         }
@@ -353,7 +350,6 @@ fn insert_mandatory_retry(
     if *budget == 0 {
         return None;
     }
-    let mut chosen: Option<(usize, Vec<(f64, Vec<Vec<usize>>, Vec<usize>)>)> = None;
     for (idx, &place) in mandatory.iter().enumerate() {
         if *budget == 0 {
             return None;
@@ -372,27 +368,20 @@ fn insert_mandatory_retry(
                 options.push((0.0, nr, neb));
             }
         }
-        if options.is_empty() {
-            return None;
-        }
-        if chosen.as_ref().map(|(_, best)| options.len() < best.len()).unwrap_or(true) {
-            chosen = Some((idx, options));
-        }
-    }
-    let (idx, mut options) = chosen?;
-    options.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    let rests: Vec<usize> = mandatory
-        .iter()
-        .enumerate()
-        .filter(|&(k, _)| k != idx)
-        .map(|(_, &p)| p)
-        .collect();
-    for (_score, nr, neb) in options {
-        if *budget == 0 {
-            return None;
-        }
-        if let Some(found) = insert_mandatory_retry(s, inst, &rests, nr, neb, budget) {
-            return Some(found);
+        options.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        let rests: Vec<usize> = mandatory
+            .iter()
+            .enumerate()
+            .filter(|&(k, _)| k != idx)
+            .map(|(_, &p)| p)
+            .collect();
+        for (_score, nr, neb) in options {
+            if *budget == 0 {
+                return None;
+            }
+            if let Some(found) = insert_mandatory_retry(s, inst, &rests, nr, neb, budget) {
+                return Some(found);
+            }
         }
     }
     None

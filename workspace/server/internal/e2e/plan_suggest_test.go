@@ -545,7 +545,7 @@ func TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible(t *testing.T) {
 	outcome := answer.outcome(t)
 	assert.Equal(t, "not_found", outcome.Status)
 	assert.Equal(t, "NOT_FOUND_IN_TIME", outcome.Reason)
-	assert.Contains(t, outcome.Detail, "time budget")
+	assert.Contains(t, outcome.Detail, "thử lại")
 	assert.NotEqual(t, "infeasible", outcome.Status)
 }
 

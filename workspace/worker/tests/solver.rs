@@ -289,6 +289,10 @@ fn an_impossible_leg_cap_reports_the_travel_relaxation() {
             .unwrap()
             .contains("nới giới hạn quãng di chuyển")
     );
+
+    let heuristic = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    assert_eq!(heuristic.status, OutputStatus::NotFoundInTime);
+    assert!(heuristic.plans.is_empty());
 }
 
 #[test]
@@ -361,6 +365,8 @@ fn a_heuristic_that_finds_no_plan_never_claims_it_is_impossible() {
     let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
+    assert!(output.constraint.is_none(), "not-found carries no infeasibility diagnosis");
+    assert!(output.relax.is_empty());
 }
 
 #[test]
@@ -492,4 +498,19 @@ fn a_required_place_is_retried_in_other_positions_before_giving_up() {
     let day2: Vec<&str> = output.plans[0].days[1].visits.iter().map(|v| v.place_id.as_str()).collect();
     assert_eq!(day1, vec!["b_day_one_only"]);
     assert_eq!(day2, vec!["a_flexible"]);
+}
+
+
+#[test]
+fn an_alns_timeout_after_a_failed_greedy_is_not_found_in_time() {
+    let mut first = tiny_place("First", 60.0, 0.0);
+    first["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let mut second = tiny_place("Second", 60.0, 0.0);
+    second["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let instance = tiny_instance(720.0, vec![first, second]);
+    let output = solve::solve(&instance, &solver(Method::Alns, 0.001)).unwrap();
+    assert_eq!(output.status, OutputStatus::NotFoundInTime);
+    assert!(output.plans.is_empty());
+    assert!(output.constraint.is_none());
+    assert!(output.relax.is_empty());
 }

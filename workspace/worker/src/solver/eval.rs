@@ -186,12 +186,11 @@ impl Evaluator {
                     de.feasible = false;
                 }
             }
-            de.fees += p.fee
-                * if p.fee_kind == "per_person" {
-                    inst.n_members() as f64
-                } else {
-                    1.0
-                };
+            de.fees += match p.fee_kind.as_str() {
+                "per_person" => p.fee * inst.n_members() as f64,
+                "per_minute" => p.fee * p.duration,
+                _ => p.fee,
+            };
             de.utility += self.gval[idx];
             if self.gval[idx] > 0.0 {
                 de.has_value_visit = true;

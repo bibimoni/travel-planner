@@ -65,7 +65,6 @@ struct PlaceRec {
 }
 
 struct CheckInstance {
-    id: String,
     days: usize,
     day_start: Vec<f64>,
     day_budget: Vec<f64>,
@@ -90,6 +89,7 @@ struct CheckInstance {
     end_base_fixed: Option<String>,
     lodging: HashMap<String, f64>,
     min_diversity: f64,
+    k_alternatives: Option<usize>,
     max_leg_minutes: Option<f64>,
 }
 
@@ -141,7 +141,6 @@ impl CheckInstance {
         if raw.get("schema").and_then(Value::as_str) != Some("spip-instance/1") {
             return Err("not a spip-instance/1 document".into());
         }
-        let id = text(raw, "id").unwrap_or("").to_string();
         let config = raw.get("config").ok_or("missing config")?;
         let days = config.get("days").and_then(Value::as_u64).ok_or("missing config.days")? as usize;
         let day_start = config
@@ -174,6 +173,10 @@ impl CheckInstance {
             }
         }
         let min_diversity = opt_num(config, "min_diversity").unwrap_or(0.0);
+        let k_alternatives = config
+            .get("k_alternatives")
+            .and_then(Value::as_u64)
+            .map(|v| v as usize);
         let mode_id = text(config, "travel_mode").ok_or("missing config.travel_mode")?.to_string();
 
         let travel = raw.get("travel").ok_or("missing travel")?;
@@ -287,7 +290,6 @@ impl CheckInstance {
         let end_base_fixed = text(raw, "end_base_fixed").map(str::to_string);
         let lodging = num_map(raw.get("lodging_cost"));
         Ok(CheckInstance {
-            id,
             days,
             day_start,
             day_budget,
@@ -312,6 +314,7 @@ impl CheckInstance {
             end_base_fixed,
             lodging,
             min_diversity,
+            k_alternatives,
             max_leg_minutes,
         })
     }
@@ -356,6 +359,92 @@ impl CheckInstance {
             }
         }
         Err("t_min did not converge".into())
+    }
+
+    fn statically_infeasible(&self) -> bool {
+        let mandatory: Vec<&PlaceRec> = self.places.values().filter(|p| p.mandatory).collect();
+        let n = self.members.len() as f64;
+        for p in &mandatory {
+            if p.kind != "poi" {
+                return true;
+            }
+            if n > p.capacity + LEDGER_TOL {
+                return true;
+            }
+            if self
+                .members
+                .iter()
+                .any(|m| p.accessible.get(m).copied() == Some(false))
+            {
+                return true;
+            }
+            let fits_any_day = (1..=self.days).any(|d| {
+                p.windows.get(&d.to_string()).map_or(false, |wins| {
+                    wins.iter().any(|[open, close]| {
+                        open + p.duration <= close + LEDGER_TOL
+                    })
+                })
+            });
+            if !fits_any_day {
+                return true;
+            }
+        }
+        for (id, p) in &self.places {
+            if !p.mandatory {
+                continue;
+            }
+            let _ = id;
+            for q in &p.incompatible_with {
+                if self.places.get(q).map(|other| other.mandatory).unwrap_or(false) {
+                    return true;
+                }
+            }
+        }
+        let total_duration: f64 = mandatory.iter().map(|p| p.duration).sum();
+        let total_budget: f64 = self.day_budget.iter().sum();
+        if total_duration > total_budget + LEDGER_TOL {
+            return true;
+        }
+        let fees: f64 = mandatory
+            .iter()
+            .map(|p| match p.fee_kind.as_str() {
+                "per_person" => p.fee * n,
+                "per_minute" => p.fee * p.duration,
+                _ => p.fee,
+            })
+            .sum();
+        let min_lodging = self
+            .places
+            .iter()
+            .filter(|(_, p)| p.kind == "base")
+            .map(|(id, _)| self.lodging.get(id).copied().unwrap_or(0.0))
+            .fold(f64::INFINITY, f64::min);
+        let lodging = if min_lodging.is_finite() {
+            min_lodging * self.days as f64
+        } else {
+            0.0
+        };
+        fees + lodging > self.money_budget + LEDGER_TOL
+    }
+
+    fn resolve_mode<'a>(
+        &'a self,
+        requested: Option<&str>,
+        context: &str,
+        plan_idx: usize,
+        day: usize,
+        out: &mut Vec<Violation>,
+    ) -> (String, &'a ModeRec) {
+        let mid = requested.unwrap_or(&self.mode_id);
+        if let Some(mode) = self.modes.get(mid) {
+            return (mid.to_string(), mode);
+        }
+        out.push(Violation::new(
+            Some(plan_idx),
+            "SCHEMA",
+            format!("day {day}: unknown {context} {mid:?}"),
+        ));
+        (self.mode_id.clone(), &self.modes[&self.mode_id])
     }
 
     fn dist(&self, i: &str, j: &str) -> f64 {
@@ -445,8 +534,6 @@ impl CheckInstance {
         let visits = drec.get("visits").and_then(Value::as_array).cloned().unwrap_or_default();
         let mut fatigue: HashMap<&str, f64> =
             self.members.iter().map(|m| (m.as_str(), 0.0)).collect();
-        let mut peak: HashMap<&str, f64> =
-            self.members.iter().map(|m| (m.as_str(), 0.0)).collect();
         let start_pid = drec
             .get("start_base")
             .and_then(Value::as_str)
@@ -469,24 +556,13 @@ impl CheckInstance {
                              to: &str,
                              dep: f64,
                              mode_id: &str,
-                             context: &str,
+                             mode: &ModeRec,
                              out: &mut Vec<Violation>,
                              leg_modes: &mut Vec<String>,
                              leg_dists: &mut Vec<f64>,
                              leg_bmins: &mut Vec<f64>,
                              day_arc_cost: &mut f64|
          -> f64 {
-            let mode = match self.modes.get(mode_id) {
-                Some(m) => m,
-                None => {
-                    out.push(Violation::new(
-                        Some(plan_idx),
-                        "SCHEMA",
-                        format!("day {day}: unknown {context} {mode_id:?}"),
-                    ));
-                    &self.modes[&self.mode_id]
-                }
-            };
             let leg = match self.t_min(from, to, dep, mode_id) {
                 Ok(v) => v,
                 Err(e) => {
@@ -539,13 +615,19 @@ impl CheckInstance {
                 ));
             }
             seen.insert(pid.to_string(), day);
-            let lmode = rec.get("mode").and_then(Value::as_str).unwrap_or(&self.mode_id).to_string();
+            let (lmode, mode) = self.resolve_mode(
+                rec.get("mode").and_then(Value::as_str),
+                "mode",
+                plan_idx,
+                day,
+                out,
+            );
             let leg = check_leg(
                 &prev_pid,
                 pid,
                 prev_dep,
                 &lmode,
-                "mode",
+                mode,
                 out,
                 &mut leg_modes,
                 &mut leg_dists,
@@ -555,14 +637,21 @@ impl CheckInstance {
             let arrive = rec.get("arrive").and_then(Value::as_f64).unwrap_or(f64::NAN);
             let start = rec.get("start").and_then(Value::as_f64).unwrap_or(f64::NAN);
             let depart = rec.get("depart").and_then(Value::as_f64).unwrap_or(f64::NAN);
-            if arrive < prev_dep + leg - TOL {
+            if !arrive.is_finite() || !start.is_finite() || !depart.is_finite() {
+                out.push(Violation::new(
+                    Some(plan_idx),
+                    "F3",
+                    format!("{pid} day {day}: missing or non-finite arrive/start/depart"),
+                ));
+            }
+            if !(arrive >= prev_dep + leg - TOL) {
                 out.push(Violation::new(
                     Some(plan_idx),
                     "F3",
                     format!("{pid} day {day}: arrive {arrive} < earliest {}", prev_dep + leg),
                 ));
             }
-            if start < arrive.max(a_d) - TOL {
+            if !start.is_finite() || !(start >= arrive.max(a_d) - TOL) {
                 out.push(Violation::new(
                     Some(plan_idx),
                     "F3",
@@ -570,9 +659,10 @@ impl CheckInstance {
                 ));
             }
             let wins = place.windows.get(&day.to_string()).cloned().unwrap_or_default();
-            if !wins
-                .iter()
-                .any(|[e, l]| *e - TOL <= start && start + place.duration <= *l + TOL)
+            if !start.is_finite()
+                || !wins
+                    .iter()
+                    .any(|[e, l]| *e - TOL <= start && start + place.duration <= *l + TOL)
             {
                 out.push(Violation::new(
                     Some(plan_idx),
@@ -583,7 +673,7 @@ impl CheckInstance {
                     ),
                 ));
             }
-            if (depart - (start + place.duration)).abs() > TOL {
+            if !depart.is_finite() || (depart - (start + place.duration)).abs() > TOL {
                 out.push(Violation::new(
                     Some(plan_idx),
                     "F3",
@@ -594,14 +684,9 @@ impl CheckInstance {
                 ));
             }
             // F7 running ledger: travel leg first, then the stop increment.
-            let mode = &self.modes[&lmode];
             for m in &self.members {
                 let f = fatigue.get_mut(m.as_str()).unwrap();
                 *f += mode.fpm_of(m) * leg;
-                let p = peak.get_mut(m.as_str()).unwrap();
-                if *f > *p {
-                    *p = *f;
-                }
                 if let Some(limit) = self.fatigue_limit.get(m) {
                     if *f > *limit + LEDGER_TOL {
                         out.push(Violation::new(
@@ -639,10 +724,6 @@ impl CheckInstance {
             for m in &self.members {
                 let f = fatigue.get_mut(m.as_str()).unwrap();
                 *f += self.visit_fatigue(place, m);
-                let p = peak.get_mut(m.as_str()).unwrap();
-                if *f > *p {
-                    *p = *f;
-                }
                 if let Some(limit) = self.fatigue_limit.get(m) {
                     if *f > *limit + LEDGER_TOL {
                         out.push(Violation::new(
@@ -689,13 +770,19 @@ impl CheckInstance {
                 ));
             }
         }
-        let rmode = drec.get("return_mode").and_then(Value::as_str).unwrap_or(&self.mode_id).to_string();
+        let (rmode, return_mode) = self.resolve_mode(
+            drec.get("return_mode").and_then(Value::as_str),
+            "return_mode",
+            plan_idx,
+            day,
+            out,
+        );
         let back = check_leg(
             &prev_pid,
             end_pid,
             prev_dep,
             &rmode,
-            "return_mode",
+            return_mode,
             out,
             &mut leg_modes,
             &mut leg_dists,
@@ -703,14 +790,10 @@ impl CheckInstance {
             &mut day_arc_cost,
         );
         result.travel_min += back;
-        let mode = &self.modes[&rmode];
+        let mode = return_mode;
         for m in &self.members {
             let f = fatigue.get_mut(m.as_str()).unwrap();
             *f += mode.fpm_of(m) * back;
-            let p = peak.get_mut(m.as_str()).unwrap();
-            if *f > *p {
-                *p = *f;
-            }
             if let Some(limit) = self.fatigue_limit.get(m) {
                 if *f > *limit + LEDGER_TOL {
                     out.push(Violation::new(
@@ -917,25 +1000,81 @@ fn check_plan(
 /// Checks an entire `harmotrek-solve-output/1` against a raw `spip-instance/1`.
 /// A non-empty result means the output must not be sent to anyone.
 pub fn check_output(instance: &Value, output: &Value) -> Vec<Violation> {
+    check_output_with_floor(instance, output, None)
+}
+
+/// Like [`check_output`], with the worker's configured diversity fallback when the
+/// instance itself omits `min_diversity`.
+pub fn check_output_with_floor(
+    instance: &Value,
+    output: &Value,
+    min_diversity: Option<f64>,
+) -> Vec<Violation> {
     let mut out = Vec::new();
     if output.get("schema").and_then(Value::as_str) != Some("harmotrek-solve-output/1") {
         out.push(Violation::new(None, "SCHEMA", "output is not harmotrek-solve-output/1"));
         return out;
     }
-    let inst = match CheckInstance::parse(instance) {
+    let mut inst = match CheckInstance::parse(instance) {
         Ok(inst) => inst,
         Err(e) => {
             out.push(Violation::new(None, "SCHEMA", format!("instance: {e}")));
             return out;
         }
     };
+    if let Some(floor) = min_diversity {
+        if instance
+            .get("config")
+            .and_then(|c| c.get("min_diversity"))
+            .is_none()
+        {
+            inst.min_diversity = floor;
+        }
+    }
     let status = output.get("status").and_then(Value::as_str).unwrap_or("");
     let plans = output.get("plans").and_then(Value::as_array).cloned().unwrap_or_default();
-    if status != "feasible" {
-        if !plans.is_empty() {
-            out.push(Violation::new(None, "SCHEMA", "non-feasible output carries plans"));
+    match status {
+        "not_found_in_time" => {
+            if !plans.is_empty() {
+                out.push(Violation::new(None, "SCHEMA", "not_found_in_time output carries plans"));
+            }
+            if output
+                .get("metadata")
+                .and_then(|m| m.get("complete"))
+                .and_then(Value::as_bool)
+                == Some(true)
+            {
+                out.push(Violation::new(
+                    None,
+                    "TRUST",
+                    "a complete enumeration cannot report not_found_in_time",
+                ));
+            }
+            return out;
         }
-        return out;
+        "no_feasible_plan" => {
+            if !plans.is_empty() {
+                out.push(Violation::new(None, "SCHEMA", "no_feasible_plan output carries plans"));
+            }
+            let complete = output
+                .get("metadata")
+                .and_then(|m| m.get("complete"))
+                .and_then(Value::as_bool)
+                == Some(true);
+            if !complete && !inst.statically_infeasible() {
+                out.push(Violation::new(
+                    None,
+                    "TRUST",
+                    "no_feasible_plan is not certified by complete exact search or a static proof",
+                ));
+            }
+            return out;
+        }
+        "feasible" => {}
+        other => {
+            out.push(Violation::new(None, "SCHEMA", format!("unknown solver status {other:?}")));
+            return out;
+        }
     }
     if plans.is_empty() {
         out.push(Violation::new(None, "SCHEMA", "feasible output has no plans"));
@@ -943,6 +1082,15 @@ pub fn check_output(instance: &Value, output: &Value) -> Vec<Violation> {
     }
     let requested = output.get("requested").and_then(Value::as_u64).unwrap_or(plans.len() as u64);
     let found = output.get("found").and_then(Value::as_u64).unwrap_or(plans.len() as u64);
+    if let Some(k) = inst.k_alternatives {
+        if requested != k as u64 {
+            out.push(Violation::new(
+                None,
+                "SCHEMA",
+                format!("requested={requested} but instance asks for k_alternatives={k}"),
+            ));
+        }
+    }
     if found as usize != plans.len() {
         out.push(Violation::new(
             None,
@@ -952,6 +1100,15 @@ pub fn check_output(instance: &Value, output: &Value) -> Vec<Violation> {
     }
     if found > requested {
         out.push(Violation::new(None, "SCHEMA", format!("found={found} > requested={requested}")));
+    }
+    if found < requested
+        && output.get("diversity_satisfied").and_then(Value::as_bool) != Some(false)
+    {
+        out.push(Violation::new(
+            None,
+            "SCHEMA",
+            format!("found={found} < requested={requested} without diversity_satisfied=false"),
+        ));
     }
     if output.get("diversity_satisfied").and_then(Value::as_bool) == Some(true)
         && found != requested
@@ -990,6 +1147,5 @@ pub fn check_output(instance: &Value, output: &Value) -> Vec<Violation> {
             }
         }
     }
-    let _ = inst.id;
     out
 }
