@@ -1,18 +1,22 @@
 package platform
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
@@ -25,6 +29,7 @@ const (
 )
 
 type synapseRoom struct {
+	creator    string
 	name       string
 	membership map[string]string
 	names      map[string]string
@@ -39,8 +44,10 @@ func v12Levels() map[string]any {
 
 // imitationSynapse keeps the state Synapse would, and can break any request through trouble.
 type imitationSynapse struct {
-	mu       sync.Mutex
-	rooms    map[string]*synapseRoom
+	mu    sync.Mutex
+	rooms map[string]*synapseRoom
+	// aliases maps a full alias to its room id.
+	aliases  map[string]string
 	profiles map[string]string
 	calls    map[string]int
 	// trouble answers in place of Synapse when it returns true; attempt counts from 1 per route.
@@ -49,7 +56,7 @@ type imitationSynapse struct {
 
 func newSynapse(t *testing.T, adjust ...func(*MatrixConfig)) (*imitationSynapse, *Matrix) {
 	t.Helper()
-	s := &imitationSynapse{rooms: map[string]*synapseRoom{}, profiles: map[string]string{}, calls: map[string]int{}}
+	s := &imitationSynapse{rooms: map[string]*synapseRoom{}, aliases: map[string]string{}, profiles: map[string]string{}, calls: map[string]int{}}
 	mux := http.NewServeMux()
 	reply := func(w http.ResponseWriter, status int, body any) {
 		w.Header().Set("Content-Type", "application/json")
@@ -112,18 +119,32 @@ func newSynapse(t *testing.T, adjust ...func(*MatrixConfig)) (*imitationSynapse,
 	})
 	mux.HandleFunc("POST /_matrix/client/v3/createRoom", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Name string `json:"name"`
+			Name  string `json:"name"`
+			Alias string `json:"room_alias_name"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		id := "!room" + string(rune('a'+len(s.rooms))) + ":harmotrek.local"
-		s.rooms[id] = &synapseRoom{name: body.Name, levels: v12Levels(), names: map[string]string{}, membership: map[string]string{testServerUser: "join"}}
+		if body.Alias != "" {
+			alias := "#" + body.Alias + ":harmotrek.local"
+			if s.aliases[alias] != "" {
+				refuse(w, 400, "M_ROOM_IN_USE")
+				return
+			}
+			s.aliases[alias] = id
+		}
+		s.rooms[id] = &synapseRoom{creator: testServerUser, name: body.Name, levels: v12Levels(), names: map[string]string{}, membership: map[string]string{testServerUser: "join"}}
 		reply(w, 200, map[string]string{"room_id": id})
 	})
-	mux.HandleFunc("GET /_matrix/client/v3/directory/room/{alias}", func(w http.ResponseWriter, _ *http.Request) {
-		refuse(w, 404, "M_NOT_FOUND")
+	mux.HandleFunc("GET /_matrix/client/v3/directory/room/{alias}", func(w http.ResponseWriter, r *http.Request) {
+		id := s.aliases[r.PathValue("alias")]
+		if id == "" {
+			refuse(w, 404, "M_NOT_FOUND")
+			return
+		}
+		reply(w, 200, map[string]string{"room_id": id})
 	})
-	mux.HandleFunc("GET /_synapse/admin/v1/rooms/{room}", inRoom(func(w http.ResponseWriter, _ *synapseRoom, _ map[string]any) {
-		reply(w, 200, map[string]string{"creator": testServerUser})
+	mux.HandleFunc("GET /_synapse/admin/v1/rooms/{room}", inRoom(func(w http.ResponseWriter, room *synapseRoom, _ map[string]any) {
+		reply(w, 200, map[string]string{"creator": room.creator})
 	}))
 	mux.HandleFunc("GET /_synapse/admin/v1/rooms/{room}/members", inRoom(func(w http.ResponseWriter, room *synapseRoom, _ map[string]any) {
 		joined := []string{}
@@ -278,6 +299,77 @@ func TestMatrixReportsARemovalItCannotCheck(t *testing.T) {
 	require.Error(t, client.MemberRemoved(t.Context(), room, lanID))
 }
 
+// A trip stored before Synapse existed has a room id Synapse never heard of; its real room is found by alias.
+func TestMatrixTripWithoutARoomGetsOneWhenTheChatIsOpened(t *testing.T) {
+	synapse, client := newSynapse(t)
+	trip := service.MatrixRoom{ConversationID: "!stub:harmotrek.local", Name: "Đà Lạt"}
+
+	room, err := client.JoinRoom(t.Context(), trip, lanID)
+	require.NoError(t, err)
+	again, err := client.JoinRoom(t.Context(), trip, minhID)
+	require.NoError(t, err)
+	assert.Equal(t, room, again)
+	assert.Len(t, synapse.rooms, 1)
+
+	require.NoError(t, client.MemberRemoved(t.Context(), trip.ConversationID, minhID))
+	assert.Len(t, synapse.inside(room), 1)
+	require.NoError(t, client.RoomRenamed(t.Context(), trip.ConversationID, "Huế"))
+	assert.Equal(t, "Huế", synapse.rooms[room].name)
+}
+
+func TestMatrixTwoPeopleOpeningAMissingRoomShareOne(t *testing.T) {
+	synapse, client := newSynapse(t)
+	trip := service.MatrixRoom{ConversationID: "!stub:harmotrek.local", Name: "Đà Lạt"}
+	first := ""
+	// The other person creates the room between this one's search and creation.
+	synapse.breakOn("/createRoom", func(_ http.ResponseWriter, attempt int) bool {
+		if attempt == 1 {
+			var err error
+			first, err = client.JoinRoom(context.Background(), trip, minhID)
+			assert.NoError(t, err)
+		}
+		return false
+	})
+
+	room, err := client.JoinRoom(t.Context(), trip, lanID)
+
+	require.NoError(t, err)
+	assert.Equal(t, first, room)
+	assert.Len(t, synapse.rooms, 1)
+}
+
+func TestMatrixNeverTouchesARoomSomeoneElseCreated(t *testing.T) {
+	const foreign = "!foreign:harmotrek.local"
+	alias := roomAlias("!stub:harmotrek.local")
+	for name, conversationID := range map[string]string{"by room id": foreign, "by alias": "!stub:harmotrek.local"} {
+		t.Run(name, func(t *testing.T) {
+			synapse, client := newSynapse(t)
+			synapse.aliases["#"+alias+":harmotrek.local"] = foreign
+			theirs := &synapseRoom{creator: minhMXID, name: "Của Minh", levels: v12Levels(), names: map[string]string{},
+				membership: map[string]string{minhMXID: "join", lanMXID: "join"}}
+			synapse.rooms[foreign] = theirs
+			trip := service.MatrixRoom{ConversationID: conversationID, Name: "Đà Lạt", ReadOnly: true}
+			lan := service.ChatMember{UserID: lanID, DisplayName: "Lan"}
+
+			_, err := client.JoinRoom(t.Context(), trip, lanID)
+			require.Error(t, err)
+			require.Error(t, client.MemberJoined(t.Context(), conversationID, lan))
+			require.Error(t, client.MemberRemoved(t.Context(), conversationID, lanID))
+			require.Error(t, client.RoomRenamed(t.Context(), conversationID, "Huế"))
+			require.Error(t, client.RoomClosed(t.Context(), conversationID))
+			require.Error(t, client.SendNotice(t.Context(), trip, "event", "Xin chào"))
+			require.Error(t, client.ReconcileRoom(t.Context(), trip, []service.ChatMember{lan}))
+			require.Error(t, client.DeleteRoom(t.Context(), conversationID))
+
+			assert.Same(t, theirs, synapse.rooms[foreign])
+			assert.Len(t, synapse.rooms, 1)
+			assert.Equal(t, "Của Minh", theirs.name)
+			assert.False(t, theirs.readOnly)
+			assert.Equal(t, map[string]string{minhMXID: "join", lanMXID: "join"}, theirs.membership)
+		})
+	}
+}
+
 func TestMatrixDeletesRoomOnlyOnce(t *testing.T) {
 	synapse, client := newSynapse(t)
 	room := newTripRoom(t, client)
@@ -326,6 +418,46 @@ func TestMatrixServerUserIsNotRateLimited(t *testing.T) {
 
 	assert.Equal(t, "Sa Pa", synapse.rooms[room].name)
 	assert.Equal(t, 1, synapse.requests(overrideRoute), "once per sign-in")
+}
+
+func TestMatrixSignsInEvenIfTheLimitCannotBeLifted(t *testing.T) {
+	for name, hang := range map[string]bool{"refused": false, "silent": true} {
+		t.Run(name, func(t *testing.T) {
+			synapse, client := newSynapse(t, func(cfg *MatrixConfig) { cfg.RequestTimeout = 400 * time.Millisecond })
+			release := make(chan struct{})
+			t.Cleanup(func() { close(release) })
+			var expired atomic.Bool
+			synapse.mu.Lock()
+			synapse.trouble = func(w http.ResponseWriter, r *http.Request, _ int) bool {
+				switch {
+				case strings.HasSuffix(r.URL.Path, "/override_ratelimit"):
+					if hang {
+						<-release
+					}
+					return refuseWith(http.StatusForbidden)(w, 0)
+				case strings.HasSuffix(r.URL.Path, "/createRoom") && expired.CompareAndSwap(true, false):
+					return refuseWith(http.StatusUnauthorized)(w, 0)
+				}
+				return false
+			}
+			synapse.mu.Unlock()
+			var logs bytes.Buffer
+			ctx := logger.WithContext(t.Context(), zerolog.New(&logs))
+
+			_, err := client.CreateRoom(ctx, "Đà Lạt")
+			require.NoError(t, err)
+			assert.Contains(t, logs.String(), "message limit")
+			assert.NotContains(t, logs.String(), "server-token")
+			_, err = client.CreateRoom(ctx, "Huế")
+			require.NoError(t, err)
+			assert.Equal(t, 1, synapse.requests(overrideRoute), "once per sign-in")
+
+			expired.Store(true)
+			_, err = client.CreateRoom(ctx, "Sa Pa")
+			require.NoError(t, err)
+			assert.Equal(t, 2, synapse.requests(overrideRoute), "tried again at the next sign-in")
+		})
+	}
 }
 
 func TestMatrixReconcileSkipsRoomNeverCreated(t *testing.T) {

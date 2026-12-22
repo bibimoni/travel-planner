@@ -21,6 +21,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
@@ -191,31 +192,31 @@ func (m *Matrix) admin(ctx context.Context, staleToken string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	login := func() (matrixResponse, error) {
-		return m.request(ctx, http.MethodPost, matrixClientPath+"/login", "", map[string]string{
-			"type": matrixLoginType, "token": token, "device_id": "HARMOTREK_SERVER",
-		})
-	}
 	// Registration must precede the first JWT login, which can auto-create a non-admin.
 	if m.adminToken == "" {
 		if err := m.registerAdmin(ctx); err != nil && !matrixCode(err, "M_USER_IN_USE") {
 			return "", err
 		}
 	}
-	session, err := login()
+	session, err := m.request(ctx, http.MethodPost, matrixClientPath+"/login", "", map[string]string{
+		"type": matrixLoginType, "token": token, "device_id": "HARMOTREK_SERVER",
+	})
 	if err != nil {
 		return "", err
 	}
 	if session.AccessToken == "" {
 		return "", errors.New("matrix admin login returned no access token")
 	}
+	m.adminToken = session.AccessToken
 	// Synapse limits its admins too: about ten room changes, then one in five seconds. Zero lifts the limit.
-	_, err = m.request(ctx, http.MethodPost, synapseAdminPath+"/v1/users/"+url.PathEscape(m.userID(matrixAdmin))+"/override_ratelimit",
+	// It only makes changes slower, so it may not fail them nor use up their time.
+	lifting, cancel := context.WithTimeout(ctx, m.config.RequestTimeout/2)
+	defer cancel()
+	_, err = m.request(lifting, http.MethodPost, synapseAdminPath+"/v1/users/"+url.PathEscape(m.userID(matrixAdmin))+"/override_ratelimit",
 		session.AccessToken, map[string]int{"messages_per_second": 0, "burst_count": 0})
 	if err != nil {
-		return "", err
+		logger.Get(ctx).Error().Err(err).Msg("lift the message limit of the server's Matrix user, tried again at its next sign-in")
 	}
-	m.adminToken = session.AccessToken
 	return session.AccessToken, nil
 }
 
@@ -322,37 +323,59 @@ func (m *Matrix) roomInfo(ctx context.Context, roomID string) (matrixResponse, e
 	return m.adminRequest(ctx, http.MethodGet, synapseAdminPath+"/v1/rooms/"+url.PathEscape(roomID), nil)
 }
 
-// A deterministic alias lets trips created with stub room IDs share one real room on retries.
-func (m *Matrix) resolveRoom(ctx context.Context, trip service.MatrixRoom) (string, error) {
-	info, err := m.roomInfo(ctx, trip.ConversationID)
-	if err == nil && info.Creator == m.userID(matrixAdmin) {
-		return trip.ConversationID, nil
+// checkOwner refuses a room the server's own user did not create, since others can create rooms and aliases too.
+func (m *Matrix) checkOwner(ctx context.Context, roomID string) error {
+	info, err := m.roomInfo(ctx, roomID)
+	if err == nil && info.Creator != m.userID(matrixAdmin) {
+		return fmt.Errorf("matrix room %s is not owned by HarmoTrek", roomID)
+	}
+	return err
+}
+
+// roomAlias lets trips created with stub room IDs share one real room on retries.
+func roomAlias(conversationID string) string {
+	return fmt.Sprintf("trip-%x", sha256.Sum256([]byte(conversationID)))
+}
+
+// findRoom looks for the room by its id, then by its alias: "" when nobody has opened the conversation yet.
+func (m *Matrix) findRoom(ctx context.Context, conversationID string) (string, error) {
+	err := m.checkOwner(ctx, conversationID)
+	if err == nil {
+		return conversationID, nil
 	}
 	if !matrixStatus(err, http.StatusNotFound) {
-		if err == nil {
-			err = errors.New("matrix room is not owned by HarmoTrek")
-		}
 		return "", err
 	}
-	hash := sha256.Sum256([]byte(trip.ConversationID))
-	alias := fmt.Sprintf("trip-%x", hash)
-	roomID, err := m.createRoom(ctx, trip.Name, alias)
+	alias := "#" + roomAlias(conversationID) + ":" + m.config.ServerName
+	room, err := m.adminRequest(ctx, http.MethodGet, matrixClientPath+"/directory/room/"+url.PathEscape(alias), nil)
+	if matrixStatus(err, http.StatusNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if err := m.checkOwner(ctx, room.RoomID); err != nil {
+		return "", err
+	}
+	return room.RoomID, nil
+}
+
+// resolveRoom is findRoom that creates a missing room.
+func (m *Matrix) resolveRoom(ctx context.Context, trip service.MatrixRoom) (string, error) {
+	roomID, err := m.findRoom(ctx, trip.ConversationID)
+	if err != nil || roomID != "" {
+		return roomID, err
+	}
+	roomID, err = m.createRoom(ctx, trip.Name, roomAlias(trip.ConversationID))
 	if !matrixCode(err, "M_ROOM_IN_USE") {
 		return roomID, err
 	}
-	path := matrixClientPath + "/directory/room/" + url.PathEscape("#"+alias+":"+m.config.ServerName)
-	room, err := m.adminRequest(ctx, http.MethodGet, path, nil)
-	if err != nil {
-		return "", err
+	// Somebody else opened the chat in the meantime.
+	found, findErr := m.findRoom(ctx, trip.ConversationID)
+	if findErr != nil || found == "" {
+		return "", errors.Join(err, findErr)
 	}
-	info, err = m.roomInfo(ctx, room.RoomID)
-	if err != nil {
-		return "", err
-	}
-	if info.Creator != m.userID(matrixAdmin) {
-		return "", errors.New("matrix alias is not owned by HarmoTrek")
-	}
-	return room.RoomID, nil
+	return found, nil
 }
 
 func (m *Matrix) JoinRoom(ctx context.Context, trip service.MatrixRoom, userID string) (string, error) {
@@ -421,23 +444,6 @@ func (m *Matrix) setReadOnly(ctx context.Context, roomID string, readOnly bool) 
 	}
 	_, err = m.adminRequest(ctx, http.MethodPut, path, levels)
 	return err
-}
-
-// findRoom is resolveRoom without creating: "" when nobody has opened the conversation yet.
-func (m *Matrix) findRoom(ctx context.Context, conversationID string) (string, error) {
-	info, err := m.roomInfo(ctx, conversationID)
-	if err == nil && info.Creator == m.userID(matrixAdmin) {
-		return conversationID, nil
-	}
-	if err != nil && !matrixStatus(err, http.StatusNotFound) {
-		return "", err
-	}
-	alias := fmt.Sprintf("#trip-%x:%s", sha256.Sum256([]byte(conversationID)), m.config.ServerName)
-	room, err := m.adminRequest(ctx, http.MethodGet, matrixClientPath+"/directory/room/"+url.PathEscape(alias), nil)
-	if matrixStatus(err, http.StatusNotFound) {
-		return "", nil
-	}
-	return room.RoomID, err
 }
 
 func (m *Matrix) RoomRenamed(ctx context.Context, conversationID, name string) error {
