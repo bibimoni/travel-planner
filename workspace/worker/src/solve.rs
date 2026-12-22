@@ -8,6 +8,7 @@ use crate::contract::{
     InfeasibleConstraint, Metadata, Objective, Output, OutputStatus, Plan, PlanDay, Relaxation,
     Visit,
 };
+use crate::checker;
 use crate::diversity;
 use crate::solver::eval::Eval;
 use crate::solver::exact;
@@ -62,10 +63,21 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                 / attempts_left as f64;
             if remaining <= 0.0 {
                 if plans.is_empty() {
-                    return Err(format!(
-                        "solver time limit of {}s elapsed without a feasible plan",
-                        config.time_limit_s
-                    ));
+                    let metadata = Metadata {
+                        method: format!("{}-rust", method_name(config.method)),
+                        seed: config.seed,
+                        wall_time_s: started.elapsed().as_secs_f64(),
+                        complete: None,
+                    };
+                    let mut output = Output::not_found_in_time(
+                        format!(
+                            "solver time limit of {}s elapsed before a feasible plan was found",
+                            config.time_limit_s
+                        ),
+                        metadata,
+                    );
+                    output.requested = requested;
+                    return Ok(output);
                 }
                 break;
             }
@@ -82,11 +94,23 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             let (_, _, eval, timed_out) = match config.method {
                 Method::Greedy => {
                     let (routes, bases, eval) =
-                        search::greedy_solve_with_jitter(&instance, seed, jitter);
+                        search::greedy_solve_with_jitter(
+                        &instance,
+                        seed,
+                        jitter,
+                        config.mandatory_max_nodes,
+                    );
                     (routes, bases, eval, false)
                 }
                 Method::Local => {
-                    localsearch::local_search_solve(&instance, seed, 200, jitter, Some(remaining))
+                    localsearch::local_search_solve(
+                        &instance,
+                        seed,
+                        200,
+                        jitter,
+                        Some(remaining),
+                        config.mandatory_max_nodes,
+                    )
                 }
                 Method::Alns => search::alns_solve_with_jitter(
                     &instance,
@@ -95,6 +119,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                     Some(remaining),
                     false,
                     jitter,
+                    config.mandatory_max_nodes,
                 ),
                 Method::Exact => {
                     let (routes, bases, eval, stats) =
@@ -105,48 +130,57 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                             (routes, bases, eval, !stats.complete)
                         }
                         _ => {
-                            return Ok(Output::no_feasible_plan(
-                                "the exact solver found no feasible plan",
-                                Metadata {
-                                    method: format!("{}-rust", method_name(config.method)),
-                                    seed: config.seed,
-                                    wall_time_s: started.elapsed().as_secs_f64(),
-                                    complete: Some(stats.complete),
-                                },
-                            ));
+                            let metadata = Metadata {
+                                method: format!("{}-rust", method_name(config.method)),
+                                seed: config.seed,
+                                wall_time_s: started.elapsed().as_secs_f64(),
+                                complete: Some(stats.complete),
+                            };
+                            if stats.complete {
+                                let mut output = no_plan_output(
+                                    &instance,
+                                    config,
+                                    started,
+                                    requested,
+                                    "the exact solver proved no feasible plan exists",
+                                    true,
+                                );
+                                output.metadata = metadata;
+                                return Ok(output);
+                            }
+                            let mut output = Output::not_found_in_time(
+                                "the exact solver stopped before finding or ruling out a plan",
+                                metadata,
+                            );
+                            output.requested = requested;
+                            return Ok(output);
                         }
                     }
                 }
             };
             if timed_out && !eval.feasible {
                 if plans.is_empty() {
-                    return Err(format!(
-                        "solver time limit of {}s elapsed without a feasible plan",
-                        config.time_limit_s
+                    return Ok(no_plan_output(
+                        &instance,
+                        config,
+                        started,
+                        requested,
+                        "the solver did not find a feasible plan within its time budget",
+                        false,
                     ));
                 }
                 break;
             }
             if !eval.feasible {
                 if plans.is_empty() {
-                    let metadata = Metadata {
-                        method: format!("{}-rust", method_name(config.method)),
-                        seed: config.seed,
-                        wall_time_s: started.elapsed().as_secs_f64(),
-                        complete: None,
-                    };
-                    let mut output = Output::no_feasible_plan(
+                    return Ok(no_plan_output(
+                        &instance,
+                        config,
+                        started,
+                        requested,
                         "the solver found no plan meeting every constraint of the nhóm's preferences",
-                        metadata,
-                    );
-                    output.requested = requested;
-                    let diagnosis = diagnose(&instance, config);
-                    if diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
-                        output.reason = Some("nới giới hạn quãng di chuyển".into());
-                    }
-                    output.constraint = Some(diagnosis.constraint);
-                    output.relax = diagnosis.relax;
-                    return Ok(output);
+                        false,
+                    ));
                 }
                 break;
             }
@@ -164,24 +198,168 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
     }
 
     let found = plans.len();
-    Ok(Output {
-        schema: "harmotrek-solve-output/1".into(),
-        plan_id: String::new(),
-        status: OutputStatus::Feasible,
-        reason: None,
-        constraint: None,
-        relax: Vec::new(),
-        requested,
-        found,
-        diversity_satisfied: found == requested,
-        plans,
-        metadata: Metadata {
-            method: format!("{}-rust", method_name(config.method)),
-            seed: config.seed,
-            wall_time_s: started.elapsed().as_secs_f64(),
-            complete: exact_complete,
+    verify_output(
+        instance_json,
+        Output {
+            schema: "harmotrek-solve-output/1".into(),
+            plan_id: String::new(),
+            status: OutputStatus::Feasible,
+            reason: None,
+            constraint: None,
+            relax: Vec::new(),
+            requested,
+            found,
+            diversity_satisfied: found == requested,
+            plans,
+            metadata: Metadata {
+                method: format!("{}-rust", method_name(config.method)),
+                seed: config.seed,
+                wall_time_s: started.elapsed().as_secs_f64(),
+                complete: exact_complete,
+            },
         },
-    })
+    )
+}
+
+/// Every emitted plan must pass the independent checker; a rejected plan is logged and
+/// never returned to the worker for sending.
+fn verify_output(instance_json: &serde_json::Value, output: Output) -> Result<Output, String> {
+    if output.plans.is_empty() {
+        return Ok(output);
+    }
+    let value = serde_json::to_value(&output).map_err(|e| format!("encode output: {e}"))?;
+    let violations = checker::check_output(instance_json, &value);
+    if !violations.is_empty() {
+        tracing::error!(
+            plan_id = %output.plan_id,
+            violations = ?violations,
+            "independent checker rejected solver output"
+        );
+        return Err(format!(
+            "independent checker rejected solver output: {} violation(s), first {:?}",
+            violations.len(),
+            violations[0]
+        ));
+    }
+    Ok(output)
+}
+
+
+fn no_plan_output(
+    instance: &Instance,
+    config: &SolverConfig,
+    started: Instant,
+    requested: usize,
+    reason: &str,
+    complete: bool,
+) -> Output {
+    let proven = complete || statically_infeasible(instance);
+    let metadata = Metadata {
+        method: format!("{}-rust", method_name(config.method)),
+        seed: config.seed,
+        wall_time_s: started.elapsed().as_secs_f64(),
+        complete: if complete { Some(true) } else { None },
+    };
+    let mut output = if proven {
+        Output::no_feasible_plan(reason, metadata)
+    } else {
+        Output::not_found_in_time(reason, metadata)
+    };
+    output.requested = requested;
+    let diagnosis = diagnose(instance, config);
+    if proven && diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
+        output.reason = Some("nới giới hạn quãng di chuyển".into());
+    }
+    output.constraint = Some(diagnosis.constraint);
+    output.relax = diagnosis.relax;
+    output
+}
+
+/// Cheap contradictions that hold without search: a mandatory stop the party cannot
+/// visit at all, an incompatible mandatory pair, more mandatory visit time than the whole
+/// trip horizon, or mandatory fees plus the cheapest possible lodging above the budget.
+fn statically_infeasible(instance: &Instance) -> bool {
+    let n = instance.n_members() as f64;
+    let mandatory: Vec<usize> = instance
+        .places
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.mandatory)
+        .map(|(i, _)| i)
+        .collect();
+    for &i in &mandatory {
+        let p = &instance.places[i];
+        if p.kind != "poi" {
+            return true;
+        }
+        if n > p.capacity + EPS {
+            return true;
+        }
+        if instance.members.iter().any(|m| {
+            !p.accessible
+                .as_ref()
+                .and_then(|a| a.get(&m.id))
+                .copied()
+                .unwrap_or(true)
+        }) {
+            return true;
+        }
+        let fit_any_day = (1..=instance.config.days).any(|d| {
+            p.windows
+                .as_ref()
+                .and_then(|w| w.get(&d.to_string()))
+                .map_or(false, |wins| {
+                    wins.iter()
+                        .any(|[open, close]| open + p.duration <= close + EPS)
+                })
+        });
+        if !fit_any_day {
+            return true;
+        }
+    }
+    for &i in &mandatory {
+        let p = &instance.places[i];
+        if let Some(qs) = &p.incompatible_with {
+            for q in qs {
+                if let Some(&j) = instance.place_index.get(q) {
+                    if instance.places[j].mandatory {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    let total_duration: f64 = mandatory
+        .iter()
+        .map(|&i| instance.places[i].duration)
+        .sum();
+    let total_day_budget: f64 = instance.config.day_budget.iter().sum();
+    if total_duration > total_day_budget + EPS {
+        return true;
+    }
+    let mandatory_fees: f64 = mandatory
+        .iter()
+        .map(|&i| {
+            let p = &instance.places[i];
+            match p.fee_kind.as_str() {
+                "per_person" => p.fee * n,
+                _ => p.fee,
+            }
+        })
+        .sum();
+    let min_lodging = instance
+        .places
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.kind == "base")
+        .map(|(i, _)| instance.lodging[i])
+        .fold(f64::INFINITY, f64::min);
+    let lodging = if min_lodging.is_finite() {
+        min_lodging * instance.config.days as f64
+    } else {
+        0.0
+    };
+    mandatory_fees + lodging > instance.config.money_budget + EPS
 }
 
 fn derive_seed(master: u64, alternative: usize, attempt: usize, method: Method) -> u64 {
@@ -220,7 +398,7 @@ fn diagnose(instance: &Instance, config: &SolverConfig) -> Diagnosis {
             }],
         };
     }
-    if let Some(required) = max_leg_relaxation(instance, config.seed) {
+    if let Some(required) = max_leg_relaxation(instance, config) {
         return Diagnosis {
             constraint: InfeasibleConstraint::MaxLegMinutes,
             relax: vec![Relaxation {
@@ -230,7 +408,7 @@ fn diagnose(instance: &Instance, config: &SolverConfig) -> Diagnosis {
             }],
         };
     }
-    if let Some(drop) = must_visit_relaxation(instance, config.seed) {
+    if let Some(drop) = must_visit_relaxation(instance, config) {
         return Diagnosis {
             constraint: InfeasibleConstraint::MustVisit,
             relax: vec![Relaxation {
@@ -254,7 +432,7 @@ fn diagnose(instance: &Instance, config: &SolverConfig) -> Diagnosis {
 fn budget_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> {
     let mut relaxed = instance.clone();
     relaxed.config.money_budget = f64::INFINITY;
-    let (mut routes, bases, eval) = search::greedy_solve(&relaxed, config.seed);
+    let (mut routes, bases, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
     if !eval.feasible {
         return None;
     }
@@ -273,7 +451,7 @@ fn days_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> {
     for days in instance.config.days + 1..=config.max_days {
         let mut relaxed = instance.clone();
         extend_to_days(&mut relaxed, days);
-        let (_, _, eval) = search::greedy_solve(&relaxed, config.seed);
+        let (_, _, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
         if eval.feasible {
             return Some(days as i64);
         }
@@ -310,11 +488,11 @@ fn extend_to_days(instance: &mut Instance, days: usize) {
     instance.config.days = days;
 }
 
-fn max_leg_relaxation(instance: &Instance, seed: u64) -> Option<i64> {
+fn max_leg_relaxation(instance: &Instance, config: &SolverConfig) -> Option<i64> {
     instance.max_leg_minutes?;
     let mut relaxed = instance.clone();
     relaxed.max_leg_minutes = None;
-    let (_, _, eval) = search::greedy_solve(&relaxed, seed);
+    let (_, _, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
     if !eval.feasible {
         return None;
     }
@@ -334,7 +512,7 @@ fn max_leg_relaxation(instance: &Instance, seed: u64) -> Option<i64> {
     Some(longest.ceil() as i64)
 }
 
-fn must_visit_relaxation(instance: &Instance, seed: u64) -> Option<String> {
+fn must_visit_relaxation(instance: &Instance, config: &SolverConfig) -> Option<String> {
     let mut mandatory = instance
         .places
         .iter()
@@ -346,7 +524,7 @@ fn must_visit_relaxation(instance: &Instance, seed: u64) -> Option<String> {
     for (index, name) in mandatory {
         let mut relaxed = instance.clone();
         relaxed.places[index].mandatory = false;
-        let (_, _, eval) = search::greedy_solve(&relaxed, seed);
+        let (_, _, eval) = search::greedy_solve(&relaxed, config.seed, config.mandatory_max_nodes);
         if eval.feasible {
             return Some(name);
         }
@@ -396,5 +574,25 @@ fn build_plan(instance: &Instance, eval: &Eval, money_unit_vnd: u64) -> Plan {
             travel_minutes: eval.travel_minutes,
             money_unit_vnd,
         },
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verify_output_accepts_a_real_plan_and_rejects_a_tampered_one() {
+        let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+        let instance: serde_json::Value = serde_json::from_str(text).unwrap();
+        let mut config = crate::config::Config::default().solver;
+        config.method = Method::Greedy;
+        config.time_limit_s = 5.0;
+        let output = solve(&instance, &config).unwrap();
+        assert!(verify_output(&instance, output.clone()).is_ok());
+        let mut bad = output;
+        bad.plans[0].objective.l1 += 1.0;
+        assert!(verify_output(&instance, bad).is_err());
     }
 }

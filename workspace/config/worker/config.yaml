@@ -37,6 +37,8 @@ solver:
   # Fresh-seed attempts per alternative and greedy fan-out used to escape near-duplicates.
   diversity_max_attempts: 8
   diversity_top_jitter: 3
+  # Node budget for retrying required-place insertion when the first pass fails.
+  mandatory_max_nodes: 2000
   # Wall-clock budget per job; a job solved faster keeps its best plan.
   time_limit_s: 10
   # Longer requests are dead-lettered (the instance builder never plans beyond a week).

@@ -335,14 +335,74 @@ impl Searcher {
 
 // ------------------------------------------------------------------- greedy
 
-pub fn greedy_solve(inst: &Instance, seed: u64) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
-    greedy_solve_with_jitter(inst, seed, 0)
+pub fn greedy_solve(inst: &Instance, seed: u64, mandatory_max_nodes: usize) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
+    greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes)
+}
+
+fn insert_mandatory_retry(
+    s: &Searcher,
+    inst: &Instance,
+    mandatory: &[usize],
+    routes: Vec<Vec<usize>>,
+    end_bases: Vec<usize>,
+    budget: &mut usize,
+) -> Option<(Vec<Vec<usize>>, Vec<usize>)> {
+    if mandatory.is_empty() {
+        return Some((routes, end_bases));
+    }
+    if *budget == 0 {
+        return None;
+    }
+    let mut chosen: Option<(usize, Vec<(f64, Vec<Vec<usize>>, Vec<usize>)>)> = None;
+    for (idx, &place) in mandatory.iter().enumerate() {
+        if *budget == 0 {
+            return None;
+        }
+        let mut options: Vec<(f64, Vec<Vec<usize>>, Vec<usize>)> = Vec::new();
+        for (_d, _pos, nr, ev) in s.insertion_options(inst, &routes, &end_bases, place) {
+            *budget = budget.saturating_sub(1);
+            options.push((ev.l1, nr, end_bases.clone()));
+            if *budget == 0 {
+                break;
+            }
+        }
+        if options.is_empty() {
+            if let Some((nr, neb)) = s.relocate_chain_insert(inst, &routes, &end_bases, place) {
+                *budget = budget.saturating_sub(1);
+                options.push((0.0, nr, neb));
+            }
+        }
+        if options.is_empty() {
+            return None;
+        }
+        if chosen.as_ref().map(|(_, best)| options.len() < best.len()).unwrap_or(true) {
+            chosen = Some((idx, options));
+        }
+    }
+    let (idx, mut options) = chosen?;
+    options.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    let rests: Vec<usize> = mandatory
+        .iter()
+        .enumerate()
+        .filter(|&(k, _)| k != idx)
+        .map(|(_, &p)| p)
+        .collect();
+    for (_score, nr, neb) in options {
+        if *budget == 0 {
+            return None;
+        }
+        if let Some(found) = insert_mandatory_retry(s, inst, &rests, nr, neb, budget) {
+            return Some(found);
+        }
+    }
+    None
 }
 
 pub fn greedy_solve_with_jitter(
     inst: &Instance,
     seed: u64,
     top_jitter: usize,
+    mandatory_max_nodes: usize,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
@@ -357,23 +417,37 @@ pub fn greedy_solve_with_jitter(
         .collect();
     mandatory.sort_unstable();
     let mut end_bases = end_bases;
-    for i in mandatory {
+    let mut failed = false;
+    for &i in &mandatory {
         match s.best_insertion(inst, &routes, &end_bases, i, None, 0) {
             Some((_d, _r, nr, _ev, _p, _pos)) => routes = nr,
             None => {
                 // same-day insert impossible — try relocating the base chain
-                // toward the POI (transfer days) before declaring infeasible
+                // toward the POI (transfer days) before retrying the order.
                 match s.relocate_chain_insert(inst, &routes, &end_bases, i) {
                     Some((nr, neb)) => {
                         routes = nr;
                         end_bases = neb;
                     }
                     None => {
-                        let (r2, eb2) = s.empty_plan(inst);
-                        let ev = s.evaluate(inst, &r2, &eb2);
-                        return (r2, eb2, ev);
+                        failed = true;
+                        break;
                     }
                 }
+            }
+        }
+    }
+    if failed {
+        let (r2, eb2) = s.empty_plan(inst);
+        let mut budget = mandatory_max_nodes;
+        match insert_mandatory_retry(&s, inst, &mandatory, r2.clone(), eb2.clone(), &mut budget) {
+            Some((nr, neb)) => {
+                routes = nr;
+                end_bases = neb;
+            }
+            None => {
+                let ev = s.evaluate(inst, &r2, &eb2);
+                return (r2, eb2, ev);
             }
         }
     }
@@ -412,7 +486,16 @@ const SIGMA_BEST: f64 = 33.0;
 const SIGMA_BETTER: f64 = 9.0;
 const SIGMA_ACCEPTED: f64 = 13.0;
 
-const DESTROY_OPS: [&str; 5] = ["random", "worst", "related", "day", "relocate"];
+const BASE_DESTROY_OPS: [&str; 4] = ["random", "worst", "related", "day"];
+
+fn active_destroy_ops(inst: &Instance) -> Vec<&'static str> {
+    let mut ops = BASE_DESTROY_OPS.to_vec();
+    let n_bases = inst.places.iter().filter(|p| p.kind == "base").count();
+    if n_bases > 1 && (inst.end_base_fixed.is_none() || !inst.night_pin_idx.is_empty()) {
+        ops.push("relocate");
+    }
+    ops
+}
 
 /// Multi-base relocation (parity with spip/alns.py destroy_relocate): resite
 /// one day boundary's end base. Routes untouched; candidates go through the
@@ -480,6 +563,7 @@ fn destroy_worst(
     s: &Searcher,
     inst: &Instance,
     routes: &[Vec<usize>],
+    end_bases: &[usize],
     rng: &mut Rng,
     q: usize,
 ) -> (Vec<Vec<usize>>, Vec<usize>) {
@@ -491,16 +575,20 @@ fn destroy_worst(
         }
         let seq = &routes[d];
         let tau_mid = inst.config.day_start_abs[d] + inst.config.day_budget[d] / 2.0;
-        let prev_idx = if pos > 0 {
-            seq[pos - 1]
-        } else {
+        let day_start_base = if d == 0 {
             inst.start_base
+        } else {
+            end_bases[d - 1]
         };
-        let mut detour = inst.travel_min(prev_idx, i, tau_mid);
-        if pos + 1 < seq.len() {
-            detour += inst.travel_min(i, seq[pos + 1], tau_mid)
-                - inst.travel_min(prev_idx, seq[pos + 1], tau_mid);
-        }
+        let prev_idx = if pos > 0 { seq[pos - 1] } else { day_start_base };
+        let next_idx = if pos + 1 < seq.len() {
+            seq[pos + 1]
+        } else {
+            end_bases[d]
+        };
+        let detour = inst.travel_min(prev_idx, i, tau_mid)
+            + inst.travel_min(i, next_idx, tau_mid)
+            - inst.travel_min(prev_idx, next_idx, tau_mid);
         let net = s.ev.gval[i]
             - inst.config.cost_weight_time * detour
             - inst.config.cost_weight_money * s.fee_eff[i];
@@ -592,6 +680,18 @@ fn destroy_day(
         .filter(|&i| inst.places[i].mandatory)
         .collect();
     (nr, removed)
+}
+
+fn acceptance_reward(new_best: bool, improves_cur: bool, accepted_worse: bool) -> f64 {
+    if new_best {
+        SIGMA_BEST
+    } else if improves_cur {
+        SIGMA_BETTER
+    } else if accepted_worse {
+        SIGMA_ACCEPTED
+    } else {
+        0.0
+    }
 }
 
 // ------------------------------------------------------------------ repairs
@@ -704,22 +804,18 @@ fn repair_regret(
 
 // ------------------------------------------------------------------ main loop
 
-fn roulette(weights: &[f64; 5], rng: &mut Rng) -> usize {
+fn roulette(weights: &[f64], rng: &mut Rng) -> usize {
     let total: f64 = weights.iter().sum();
-    let (ws, total) = if total <= 0.0 {
-        ([1.0; 5], 5.0)
-    } else {
-        (*weights, total)
-    };
-    let r = rng.random() * total;
+    let fallback = total <= 0.0;
+    let r = rng.random() * if fallback { weights.len() as f64 } else { total };
     let mut acc = 0.0;
-    for (i, w) in ws.iter().enumerate() {
-        acc += w;
+    for (i, w) in weights.iter().enumerate() {
+        acc += if fallback { 1.0 } else { *w };
         if r <= acc {
             return i;
         }
     }
-    ws.len() - 1
+    weights.len() - 1
 }
 
 fn roulette3(weights: &[f64; 3], rng: &mut Rng) -> usize {
@@ -741,8 +837,9 @@ pub fn alns_solve(
     max_iter: Option<usize>,
     time_limit_s: Option<f64>,
     progress: bool,
+    mandatory_max_nodes: usize,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
-    alns_solve_with_jitter(inst, seed, max_iter, time_limit_s, progress, 0)
+    alns_solve_with_jitter(inst, seed, max_iter, time_limit_s, progress, 0, mandatory_max_nodes)
 }
 
 pub fn alns_solve_with_jitter(
@@ -752,6 +849,7 @@ pub fn alns_solve_with_jitter(
     time_limit_s: Option<f64>,
     progress: bool,
     initial_jitter: usize,
+    mandatory_max_nodes: usize,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
@@ -759,7 +857,7 @@ pub fn alns_solve_with_jitter(
     let d = inst.config.days;
     let max_iter = max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
 
-    let (routes0, end_bases, _) = greedy_solve_with_jitter(inst, seed, initial_jitter);
+    let (routes0, end_bases, _) = greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes);
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
     let mut cur_routes = routes0.clone();
@@ -768,18 +866,13 @@ pub fn alns_solve_with_jitter(
     let mut cur_bases = end_bases.clone();
     let mut best_bases = end_bases.clone();
 
-    let n_bases = inst.places.iter().filter(|p| p.kind == "base").count();
-    // relocate is the 5th destroy op and joins the default inventory ONLY when
-    // the instance has >1 base and no pinned end (parity with spip/alns.py);
-    // single/pinned-base runs keep the identical RNG stream so every committed
-    // experiment number is preserved.
-    let relocate_on = n_bases > 1 && inst.end_base_fixed.is_none();
-
-    let mut w_d = [1.0f64; 5];
+    let destroy_ops = active_destroy_ops(inst);
+    let n_destroy = destroy_ops.len();
+    let mut w_d = vec![1.0f64; n_destroy];
     let mut w_r = [1.0f64; 3];
-    let mut seg_score_d = [0.0f64; 5];
+    let mut seg_score_d = vec![0.0f64; n_destroy];
     let mut seg_score_r = [0.0f64; 3];
-    let mut seg_used_d = [0usize; 5];
+    let mut seg_used_d = vec![0usize; n_destroy];
     let mut seg_used_r = [0usize; 3];
 
     let delta0 = (cur_ev.score.abs() * 0.05).max(1e-6);
@@ -805,13 +898,13 @@ pub fn alns_solve_with_jitter(
         let qmax = (0.35 * total_visits.max(1) as f64) as usize;
         let q = rng.randint(1, qmax.max(1));
 
-        let dop_name = DESTROY_OPS[dop];
+        let dop_name = destroy_ops[dop];
         let mut cand_bases = cur_bases.clone();
         let (cand_routes, removed) = match dop_name {
             "random" => destroy_random(&s, inst, &cur_routes, &mut rng, q),
-            "worst" => destroy_worst(&s, inst, &cur_routes, &mut rng, q),
+            "worst" => destroy_worst(&s, inst, &cur_routes, &cur_bases, &mut rng, q),
             "related" => destroy_related(&s, inst, &cur_routes, &mut rng, q),
-            "relocate" if relocate_on => {
+            "relocate" => {
                 cand_bases = destroy_relocate(inst, &cur_bases, &mut rng);
                 (cur_routes.clone(), Vec::new())
             }
@@ -826,25 +919,25 @@ pub fn alns_solve_with_jitter(
         let cand_aug = cand_ev.score;
         let mut reward = 0.0;
         if cand_ev.feasible {
-            if cand_ev.better_than(&best_ev) {
+            let new_best = cand_ev.better_than(&best_ev);
+            let improves_cur = cand_aug > cur_aug + 1e-9;
+            if new_best {
                 best_routes = cand_routes.clone();
                 best_bases = cand_bases.clone();
                 best_ev = cand_ev.clone();
-                reward = SIGMA_BEST;
             }
-            if cand_aug > cur_aug + 1e-9 {
+            let mut accepted_worse = false;
+            if improves_cur {
                 cur_routes = cand_routes;
                 cur_bases = cand_bases.clone();
                 cur_aug = cand_aug;
-                if reward == 0.0 {
-                    reward = SIGMA_BETTER;
-                }
             } else if rng.random() < ((cand_aug - cur_aug) / t).exp() {
                 cur_routes = cand_routes;
                 cur_bases = cand_bases.clone();
                 cur_aug = cand_aug;
-                reward = SIGMA_ACCEPTED;
+                accepted_worse = true;
             }
+            reward = acceptance_reward(new_best, improves_cur, accepted_worse);
         }
 
         if progress && (it + 1) % pstep == 0 {
@@ -853,7 +946,7 @@ pub fn alns_solve_with_jitter(
         seg_score_d[dop] += reward;
         seg_score_r[rop] += reward;
         if (it + 1) % 100 == 0 {
-            for op in 0..5 {
+            for op in 0..n_destroy {
                 if seg_used_d[op] > 0 {
                     w_d[op] = w_d[op] * 0.9 + 0.1 * seg_score_d[op] / seg_used_d[op] as f64;
                 }
@@ -874,4 +967,100 @@ pub fn alns_solve_with_jitter(
     // strict final evaluation (mandatory coverage + night pins enforced)
     let final_ev = s.evaluate(inst, &best_routes, &best_bases);
     (best_routes, best_bases, final_ev, timed_out)
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn linear_instance(places: Vec<serde_json::Value>, days: usize, bases: Vec<serde_json::Value>, start_base: &str) -> Instance {
+        let mut all = bases;
+        all.extend(places);
+        let day_start_abs: Vec<f64> = (0..days).map(|d| 480.0 + 1440.0 * d as f64).collect();
+        let day_budget = vec![4000.0; days];
+        let raw = json!({
+            "id": "worst-test",
+            "config": {
+                "days": days, "day_start_abs": day_start_abs, "day_budget": day_budget,
+                "money_budget": 100000.0, "lambda_day": 0.5, "lambda_member": 1.0,
+                "cost_weight_money": 0.002, "cost_weight_time": 0.001, "travel_mode": "walk",
+            },
+            "party": {"members": [{"id": "h1", "weight": 1.0}], "normalizers": {"h1": 1.0}},
+            "travel": {"modes": {"walk": {"speed_kmh": 4.5, "cost_per_km": 0.0, "cost_kind": "flat", "fatigue_per_min": 0.0}},
+                       "buckets": [[0.0, 1440.0, 1.0]]},
+            "places": all,
+            "start_base": start_base,
+            "end_base_fixed": null,
+            "lodging_cost": {},
+        });
+        Instance::load_json(&serde_json::to_string(&raw).unwrap()).unwrap()
+    }
+
+    fn base(id: &str, lat: f64) -> serde_json::Value {
+        json!({"id": id, "name": id, "kind": "base", "lat": lat, "lon": 0.0, "duration": 0.0,
+               "fee": 0.0, "fee_kind": "flat", "values": {"h1": 0.0}})
+    }
+
+    fn poi(id: &str, lat: f64, value: f64) -> serde_json::Value {
+        json!({"id": id, "name": id, "kind": "poi", "lat": lat, "lon": 0.0, "duration": 0.0,
+               "fee": 0.0, "fee_kind": "flat", "values": {"h1": value}, "fatigue": 0.0})
+    }
+
+    #[test]
+    fn worse_removal_measures_the_first_leg_from_that_days_base() {
+        // Day 2 starts and ends at base1; A sits between base0 and base1. The old
+        // trip-start basis sees no detour for A, so it removes P instead of the real worst A.
+        let inst = linear_instance(
+            vec![poi("P", 0.25, 1.0), poi("A", 0.25, 1.1)],
+            2,
+            vec![base("base0", 0.0), base("base1", 0.5)],
+            "base0",
+        );
+        let b = |id: &str| inst.place_index[id];
+        let routes = vec![vec![b("P")], vec![b("A")]];
+        let end_bases = vec![b("base1"), b("base1")];
+        let s = Searcher::new(&inst);
+        let (_routes, removed) = destroy_worst(&s, &inst, &routes, &end_bases, &mut Rng::new(1), 1);
+        assert_eq!(removed, vec![b("A")]);
+    }
+
+    #[test]
+    fn worse_removal_counts_the_leg_back_for_the_last_stop() {
+        // Q is the last stop and lies beyond P from the base: removing Q must pay the
+        // return leg, which flips the worst stop from P to Q.
+        let mut inst = linear_instance(
+            vec![poi("P", 0.2, 0.98), poi("Q", 0.3, 1.0)],
+            1,
+            vec![base("base0", 0.0)],
+            "base0",
+        );
+        inst.config.cost_weight_time = 0.0001;
+        let b = |id: &str| inst.place_index[id];
+        let routes = vec![vec![b("P"), b("Q")]];
+        let end_bases = vec![b("base0")];
+        let s = Searcher::new(&inst);
+        let (_routes, removed) = destroy_worst(&s, &inst, &routes, &end_bases, &mut Rng::new(1), 1);
+        assert_eq!(removed, vec![b("Q")]);
+    }
+
+    #[test]
+    fn single_base_instances_do_not_offer_relocate_as_a_fifth_destroy_op() {
+        let inst = linear_instance(
+            vec![poi("A", 0.01, 1.0)],
+            1,
+            vec![base("base0", 0.0)],
+            "base0",
+        );
+        assert_eq!(active_destroy_ops(&inst), vec!["random", "worst", "related", "day"]);
+    }
+
+    #[test]
+    fn new_best_reward_is_not_overwritten_by_an_accepted_worse_candidate() {
+        assert_eq!(acceptance_reward(true, false, true), SIGMA_BEST);
+        assert_eq!(acceptance_reward(true, true, false), SIGMA_BEST);
+        assert_eq!(acceptance_reward(false, false, true), SIGMA_ACCEPTED);
+        assert_eq!(acceptance_reward(false, true, false), SIGMA_BETTER);
+    }
 }

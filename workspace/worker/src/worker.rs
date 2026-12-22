@@ -106,6 +106,7 @@ pub async fn process(queue: &Queue, config: &Config, leased: &Leased) {
     let status = match output.status {
         crate::contract::OutputStatus::Feasible => "feasible",
         crate::contract::OutputStatus::NoFeasiblePlan => "no_feasible_plan",
+        crate::contract::OutputStatus::NotFoundInTime => "not_found_in_time",
     };
     let _ = tokio::time::timeout(
         Duration::from_millis(500),

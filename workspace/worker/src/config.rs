@@ -46,6 +46,8 @@ pub struct Solver {
     pub min_diversity: f64,
     pub diversity_max_attempts: usize,
     pub diversity_top_jitter: usize,
+    /// Node budget for retrying required-place insertion when one pass fails.
+    pub mandatory_max_nodes: usize,
     pub time_limit_s: f64,
     pub max_days: usize,
     pub money_unit_vnd: u64,
@@ -100,6 +102,7 @@ impl Default for Solver {
             min_diversity: 0.0,
             diversity_max_attempts: 8,
             diversity_top_jitter: 3,
+            mandatory_max_nodes: 2000,
             time_limit_s: 10.0,
             max_days: 7,
             money_unit_vnd: 1000,
@@ -140,8 +143,14 @@ impl Config {
                     .into(),
             );
         }
-        if self.solver.time_limit_s <= 0.0 || self.solver.max_days == 0 {
-            return Err("solver.time_limit_s and solver.max_days must be positive".into());
+        if self.solver.time_limit_s <= 0.0
+            || self.solver.max_days == 0
+            || self.solver.mandatory_max_nodes == 0
+        {
+            return Err(
+                "solver.time_limit_s, solver.max_days and solver.mandatory_max_nodes must be positive"
+                    .into(),
+            );
         }
         if self.solver.money_unit_vnd == 0 {
             return Err("solver.money_unit_vnd must be positive".into());

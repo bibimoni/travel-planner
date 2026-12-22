@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use harmotrek_worker::config::{Method, Solver};
 use harmotrek_worker::contract::OutputStatus;
+use harmotrek_worker::checker;
 use harmotrek_worker::diversity;
 use harmotrek_worker::solve;
 use harmotrek_worker::solver::eval::Eval;
@@ -19,6 +20,13 @@ fn seed_instance() -> serde_json::Value {
     serde_json::from_str(text).expect("the seed instance parses")
 }
 
+
+fn assert_checker_accepts(instance: &serde_json::Value, output: &harmotrek_worker::contract::Output) {
+    let value = serde_json::to_value(output).unwrap();
+    let violations = checker::check_output(instance, &value);
+    assert!(violations.is_empty(), "independent checker rejected: {violations:?}");
+}
+
 fn solver(method: Method, time_limit_s: f64) -> Solver {
     Solver {
         method,
@@ -27,6 +35,7 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         min_diversity: 0.0,
         diversity_max_attempts: 8,
         diversity_top_jitter: 3,
+        mandatory_max_nodes: 2000,
         time_limit_s,
         max_days: 7,
         money_unit_vnd: 1000,
@@ -62,6 +71,7 @@ fn seed_instance_solves_feasibly_within_the_time_limit() {
             .iter()
             .any(|day| !day.visits.is_empty())
     );
+    assert_checker_accepts(&instance, &output);
 
     // The objective the evaluator reports is the objective the contract carries.
     let objective = &output.plans[0].objective;
@@ -87,6 +97,7 @@ fn seed_instance_with_k_two_returns_two_diverse_plans() {
     assert!(output.diversity_satisfied);
     assert_eq!(output.plans.len(), 2);
     assert!(diversity::min_pairwise_distance(&output.plans) >= 0.05 - 1e-9);
+    assert_checker_accepts(&instance, &output);
 }
 
 #[test]
@@ -116,13 +127,15 @@ fn impossible_diversity_floor_returns_fewer_plans_with_shortfall_flag() {
 
 #[test]
 fn greedy_also_solves_the_seed_instance() {
-    let output = solve::solve(&seed_instance(), &solver(Method::Greedy, 10.0)).unwrap();
+    let instance = seed_instance();
+    let output = solve::solve(&instance, &solver(Method::Greedy, 10.0)).unwrap();
     assert_eq!(
         output.status,
         OutputStatus::Feasible,
         "reason: {:?}",
         output.reason
     );
+    assert_checker_accepts(&instance, &output);
 }
 
 #[test]
@@ -173,6 +186,7 @@ fn tiny_instance(day_budget: f64, mut places: Vec<serde_json::Value>) -> serde_j
     })];
     all.append(&mut places);
     serde_json::json!({
+        "schema": "spip-instance/1",
         "id": "tiny", "config": {
             "days": 1, "day_start_abs": [480.0], "day_budget": [day_budget],
             "money_budget": 1000.0, "lambda_day": 0.5, "lambda_member": 1.0,
@@ -218,13 +232,13 @@ fn longest_leg_minutes(instance: &Instance, eval: &Eval) -> f64 {
 fn seed_with_a_tight_leg_cap_never_emits_a_longer_leg() {
     let mut value = seed_instance();
     let uncapped = parsed_instance(&value);
-    let (_, _, baseline) = search::greedy_solve(&uncapped, 1);
+    let (_, _, baseline) = search::greedy_solve(&uncapped, 1, 2000);
     const CAP_MINUTES: f64 = 5.0;
     assert!(longest_leg_minutes(&uncapped, &baseline) > CAP_MINUTES);
 
     value["party"]["max_leg_minutes"] = serde_json::json!(CAP_MINUTES);
     let capped = parsed_instance(&value);
-    let (_, _, eval) = search::greedy_solve(&capped, 1);
+    let (_, _, eval) = search::greedy_solve(&capped, 1, 2000);
     assert!(eval.feasible);
     assert!(eval.days.iter().any(|day| !day.visits.is_empty()));
     assert!(longest_leg_minutes(&capped, &eval) <= CAP_MINUTES + 1e-9);
@@ -259,9 +273,10 @@ fn an_impossible_leg_cap_reports_the_travel_relaxation() {
     let mut instance = tiny_instance(720.0, vec![place]);
     instance["party"]["max_leg_minutes"] = serde_json::json!(1.0);
 
-    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    let output = solve::solve(&instance, &solver(Method::Exact, 5.0)).unwrap();
     let value = serde_json::to_value(&output).unwrap();
     assert_eq!(output.status, OutputStatus::NoFeasiblePlan);
+    assert_eq!(output.metadata.complete, Some(true));
     assert!(output.plans.is_empty());
     assert_eq!(value["constraint"], "max_leg_minutes");
     assert_eq!(
@@ -325,12 +340,38 @@ fn an_impossible_must_visit_reports_the_single_place_to_drop() {
 }
 
 #[test]
-fn exhausting_the_solver_time_limit_is_an_error_not_infeasibility() {
-    let mut place = tiny_place("Impossible", 60.0, 0.0);
-    place["capacity"] = serde_json::json!(0.0);
+fn exhausting_the_solver_time_limit_reports_not_found_in_time_not_impossible() {
+    let instance = seed_instance();
+    let output = solve::solve(&instance, &solver(Method::Alns, 0.000001)).unwrap();
+    assert_eq!(output.status, OutputStatus::NotFoundInTime);
+    assert!(output.plans.is_empty());
+    assert_ne!(output.status, OutputStatus::NoFeasiblePlan);
+}
+
+#[test]
+fn a_heuristic_that_finds_no_plan_never_claims_it_is_impossible() {
+    // Two required stops each fit their own window, but not both in the same 60-minute
+    // window: no static contradiction covers this, so greedy's failure is "not found in
+    // time", not a proof of infeasibility.
+    let mut first = tiny_place("First", 60.0, 0.0);
+    first["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let mut second = tiny_place("Second", 60.0, 0.0);
+    second["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let instance = tiny_instance(720.0, vec![first, second]);
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::NotFoundInTime);
+    assert!(output.plans.is_empty());
+}
+
+#[test]
+fn a_complete_exact_enumeration_proves_infeasibility() {
+    let mut place = tiny_place("Too short window", 60.0, 0.0);
+    place["windows"] = serde_json::json!({"1": [[480.0, 520.0]]});
     let instance = tiny_instance(720.0, vec![place]);
-    let error = solve::solve(&instance, &solver(Method::Alns, 0.000001)).unwrap_err();
-    assert!(error.contains("time limit"), "{error}");
+    let output = solve::solve(&instance, &solver(Method::Exact, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::NoFeasiblePlan);
+    assert_eq!(output.metadata.complete, Some(true));
+    assert!(output.plans.is_empty());
 }
 
 /// Writes the worker's own contract output so Gin's `service.SolveOutput` can be tested
@@ -352,7 +393,7 @@ fn dump_seed_output() {
 fn local_search_on_a_small_instance_is_feasible() {
     let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
     let instance = Instance::load_json(text).unwrap();
-    let (_, _, eval, _) = localsearch::local_search_solve(&instance, 1, 200, 0, Some(5.0));
+    let (_, _, eval, _) = localsearch::local_search_solve(&instance, 1, 200, 0, Some(5.0), 2000);
     assert!(eval.feasible);
 }
 
@@ -365,7 +406,7 @@ fn exact_on_a_small_instance_is_complete_and_at_least_as_good_as_greedy() {
     assert!(routes.is_some() && bases.is_some());
     let exact_eval = eval.expect("the small instance is feasible");
     assert!(exact_eval.feasible);
-    let (_, _, greedy) = search::greedy_solve(&instance, 1);
+    let (_, _, greedy) = search::greedy_solve(&instance, 1, 2000);
     assert!(
         exact_eval.l1 + 1e-9 >= greedy.l1,
         "exact L1 {} should not be worse than greedy L1 {}",
@@ -410,4 +451,45 @@ fn dump_reference_output() {
         serde_json::to_string_pretty(&document).unwrap(),
     )
     .unwrap();
+}
+
+/// The greedy mandatory pass tries the sorted order and gives up when a earlier
+/// required place was placed on the day the next one needs; moving it to the other
+/// day finds the plan.
+#[test]
+fn a_required_place_is_retried_in_other_positions_before_giving_up() {
+    let value = serde_json::json!({
+        "schema": "spip-instance/1",
+        "id": "required-retry",
+        "config": {
+            "days": 2, "day_start_abs": [480.0, 1920.0], "day_budget": [300.0, 300.0],
+            "money_budget": 1000.0, "lambda_day": 0.5, "lambda_member": 1.0,
+            "cost_weight_money": 0.002, "cost_weight_time": 0.001, "travel_mode": "walk",
+        },
+        "party": {"members": [{"id": "h1", "weight": 1.0}], "normalizers": {"h1": 1.0}},
+        "travel": {"modes": {"walk": {
+            "speed_kmh": 4.5, "cost_per_km": 0.0, "cost_kind": "flat", "fatigue_per_min": 0.0,
+        }}, "buckets": [[0.0, 1440.0, 1.0]]},
+        "places": [
+            {"id": "base", "name": "Base", "kind": "base", "lat": 0.0, "lon": 0.0,
+             "duration": 0.0, "fee": 0.0, "fee_kind": "flat", "values": {"h1": 0.0}},
+            {"id": "a_flexible", "name": "A", "kind": "poi", "lat": 0.0, "lon": 0.0,
+             "duration": 70.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+             "windows": {"1": [[520.0, 590.0]], "2": [[1960.0, 2030.0]]},
+             "values": {"h1": 1.0}, "fatigue": 0.0},
+            {"id": "b_day_one_only", "name": "B", "kind": "poi", "lat": 0.0, "lon": 0.0,
+             "duration": 60.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+             "windows": {"1": [[480.0, 540.0]]},
+             "values": {"h1": 1.0}, "fatigue": 0.0},
+        ],
+        "start_base": "base", "end_base_fixed": "base",
+        "lodging_cost": {"base": 0.0},
+    });
+    let output = solve::solve(&value, &solver(Method::Greedy, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible, "reason: {:?}", output.reason);
+    assert_checker_accepts(&value, &output);
+    let day1: Vec<&str> = output.plans[0].days[0].visits.iter().map(|v| v.place_id.as_str()).collect();
+    let day2: Vec<&str> = output.plans[0].days[1].visits.iter().map(|v| v.place_id.as_str()).collect();
+    assert_eq!(day1, vec!["b_day_one_only"]);
+    assert_eq!(day2, vec!["a_flexible"]);
 }

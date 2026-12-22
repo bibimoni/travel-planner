@@ -54,8 +54,12 @@ pub struct Relaxation {
 pub enum OutputStatus {
     /// Every plan below was accepted by the solver's evaluator (SPEC_CORE §4 F1–F8).
     Feasible,
-    /// The solver reached no feasible plan; `reason` says what to relax.
+    /// The solver proved no plan can exist for this instance (complete exact search or a
+    /// static contradiction); `reason` says what to relax.
     NoFeasiblePlan,
+    /// The solver did not find a plan within its time budget; this is not a proof that
+    /// no plan exists.
+    NotFoundInTime,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -109,10 +113,18 @@ pub struct Metadata {
 
 impl Output {
     pub fn no_feasible_plan(reason: impl Into<String>, metadata: Metadata) -> Self {
+        Self::without_plan(OutputStatus::NoFeasiblePlan, reason, metadata)
+    }
+
+    pub fn not_found_in_time(reason: impl Into<String>, metadata: Metadata) -> Self {
+        Self::without_plan(OutputStatus::NotFoundInTime, reason, metadata)
+    }
+
+    fn without_plan(status: OutputStatus, reason: impl Into<String>, metadata: Metadata) -> Self {
         Output {
             schema: "harmotrek-solve-output/1".into(),
             plan_id: String::new(),
-            status: OutputStatus::NoFeasiblePlan,
+            status,
             reason: Some(reason.into()),
             constraint: None,
             relax: Vec::new(),

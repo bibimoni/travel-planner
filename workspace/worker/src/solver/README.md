@@ -35,5 +35,5 @@ Worker integration and ticket-local extensions to the copied core:
 | `mod.rs` (new) | declares the three copied modules under `crate::solver` |
 | `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` delegates to `Instance::load_json`, so the instance can arrive in a Redis job; adds optional `party.max_leg_minutes` for ticket 02 |
 | `eval.rs` | module path (`crate::model` → `crate::solver::model`); also rejects outbound, inter-stop, return-to-base and relocation legs above `max_leg_minutes`; insertion inherits this feasibility rule |
-| `search.rs` | module paths; the `indicatif` progress bar is removed (no terminal under Compose) — `alns_solve` keeps its `progress` flag but no longer draws; and two lint cleanups that remove dead stores of `cur_ev`/`cur_aug` and a `mut` that was never needed, which never fed back into a decision |
+| `search.rs` | module paths; the `indicatif` progress bar is removed (no terminal under Compose) — `alns_solve` keeps its `progress` flag but no longer draws; two lint cleanups; and ticket 01 fixes: gated `relocate` destroy op, day-base + return leg in worst removal, best reward not overwritten, and required-place retry |
 | `main.rs` | not copied: the worker owns the entry point (`src/main.rs`) |

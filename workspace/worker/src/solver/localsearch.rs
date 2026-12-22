@@ -31,9 +31,11 @@ pub fn local_search_solve(
     max_rounds: usize,
     start_jitter: usize,
     time_limit_s: Option<f64>,
+    mandatory_max_nodes: usize,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
     let searcher = Searcher::new(inst);
-    let (mut routes, mut end_bases, _) = search::greedy_solve_with_jitter(inst, seed, start_jitter);
+    let (mut routes, mut end_bases, _) =
+        search::greedy_solve_with_jitter(inst, seed, start_jitter, mandatory_max_nodes);
     let mut current = searcher.evaluate(inst, &routes, &end_bases);
     let started = Instant::now();
     let mut timed_out = false;
