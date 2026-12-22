@@ -120,13 +120,12 @@ type SavePlanParams struct {
 	Alternatives []SavePlanParams
 }
 
-// KeepPlanParams marks a phương án kept; the caller decides the sequence number.
+// KeepPlanParams marks a phương án kept; an empty title becomes "Phương án N".
 type KeepPlanParams struct {
-	PlanID  string
-	TripID  string
-	KeptBy  string
-	Title   string
-	KeptSeq int
+	PlanID string
+	TripID string
+	KeptBy string
+	Title  string
 }
 
 // KeepEventParams is the "đã giữ" event: a system event message in the trip's hội thoại,
@@ -176,12 +175,11 @@ type PlanRepository interface {
 	ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error)
 	// ListByInstance returns only the alternatives produced by one solve instance.
 	ListByInstance(ctx context.Context, instanceID string) ([]model.Plan, error)
-	// Keep marks a suggested plan kept by this member; PLAN_ALREADY_KEPT when it already is.
-	Keep(ctx context.Context, p KeepPlanParams) error
+	// Keep marks a suggested plan kept by this member, under the trip's next number, and returns its title;
+	// PLAN_ALREADY_KEPT when it already is.
+	Keep(ctx context.Context, p KeepPlanParams) (string, error)
 	// Delete soft-deletes one kept plan, for its owner or a deputy/leader.
 	Delete(ctx context.Context, p DeletePlanParams) (DeletePlanResult, error)
-	// KeptCount counts the trip's kept plans, for the default "Phương án N".
-	KeptCount(ctx context.Context, tripID string) (int, error)
 	// RecordKeepEvent posts the "đã giữ" event into the trip's hội thoại.
 	RecordKeepEvent(ctx context.Context, p KeepEventParams) error
 }
@@ -528,14 +526,28 @@ func (r *planRepository) ListByInstance(ctx context.Context, instanceID string) 
 	return r.findPlans(ctx, "itinerary_plans.input_snapshot->>'id' = ? AND "+visiblePlan, instanceID)
 }
 
-func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, error) {
+	title := p.Title
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Members keeping at once take their numbers one after the other.
+		if err := tx.Exec("SELECT 1 FROM trips WHERE trip_id = ? FOR NO KEY UPDATE", p.TripID).Error; err != nil {
+			return fmt.Errorf("lock trip %s: %w", p.TripID, err)
+		}
+		// A deleted plan still holds its number, so that references to it stay valid.
+		var number int
+		if err := tx.Raw("SELECT coalesce(max(kept_seq), 0) + 1 FROM itinerary_plans WHERE trip_id = ?", p.TripID).
+			Scan(&number).Error; err != nil {
+			return fmt.Errorf("number kept plan: %w", err)
+		}
+		if title == "" {
+			title = model.DefaultPlanName(number)
+		}
 		result := tx.Table("itinerary_plans").
 			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL",
 				p.PlanID, p.TripID, SolveSolved).
 			Updates(map[string]any{
 				"kept_by": p.KeptBy, "kept_at": time.Now(), "status": model.PlanKept,
-				"title": p.Title, "kept_seq": p.KeptSeq,
+				"title": title, "kept_seq": number,
 			})
 		if result.Error != nil {
 			return fmt.Errorf("keep plan: %w", result.Error)
@@ -560,6 +572,7 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) error {
 		}
 		return model.ErrPlanAlreadyKept
 	})
+	return title, err
 }
 
 func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (DeletePlanResult, error) {
@@ -603,16 +616,6 @@ func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (Delete
 		return nil
 	})
 	return result, err
-}
-
-func (r *planRepository) KeptCount(ctx context.Context, tripID string) (int, error) {
-	var count int64
-	err := r.db.WithContext(ctx).Table("itinerary_plans").
-		Where("trip_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", tripID).Count(&count).Error
-	if err != nil {
-		return 0, fmt.Errorf("count kept plans: %w", err)
-	}
-	return int(count), nil
 }
 
 // groupDays turns the flat item list into display days, adding a day that has no stop.

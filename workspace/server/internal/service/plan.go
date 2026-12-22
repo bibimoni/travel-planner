@@ -354,15 +354,8 @@ func (s *planService) Keep(ctx context.Context, in KeepParams) (model.Plan, erro
 	if err != nil {
 		return model.Plan{}, err
 	}
-	count, err := s.plans.KeptCount(ctx, in.TripID)
-	if err != nil {
-		return model.Plan{}, err
-	}
-	if title == "" {
-		title = model.DefaultPlanName(count + 1)
-	}
-	err = s.plans.Keep(ctx, repository.KeepPlanParams{
-		PlanID: in.PlanID, TripID: in.TripID, KeptBy: in.UserID, Title: title, KeptSeq: count + 1,
+	title, err = s.plans.Keep(ctx, repository.KeepPlanParams{
+		PlanID: in.PlanID, TripID: in.TripID, KeptBy: in.UserID, Title: title,
 	})
 	if err != nil {
 		return model.Plan{}, err
