@@ -8,10 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 // tripDate is a day of the trip's clock, counted from today, as the API writes it.
@@ -354,16 +350,18 @@ func TestUC_07_0006_Extra_TheDatesAreLockedAfterwards(t *testing.T) {
 	leader := seedRequestUser(t, app, "final-dates", "Hà")
 	worker.answerFeasible()
 	plan := keptPlan(t, app, leader, "Phố cổ", 10).Data
-	// No route edits the dates yet; every one that will goes through SetDates.
-	setDates := func() error {
-		day := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
-		return service.NewTripService(repository.NewTripRepository(app.DB)).SetDates(t.Context(), leader.tripID, day, day)
+	save := func(name, start, end string) groupReply {
+		return edit(t, app, leader.asFriend(), leader.tripID, map[string]any{"name": name, "start_date": start, "end_date": end})
 	}
-	require.NoError(t, setDates())
+	expect(t, save("Huế", "2030-01-01", "2030-01-01"), http.StatusOK, "")
 	assert.Equal(t, "2030-01-01", openTrip(t, app, leader.asFriend(), leader.tripID).StartDate)
 	expect(t, finalize(t, app, leader, plan.ID), http.StatusOK, "")
 
-	require.ErrorIs(t, setDates(), model.ErrTripDatesLocked)
+	expect(t, save("Hội An", "2030-01-01", "2030-01-01"), http.StatusConflict, "TRIP_DATES_LOCKED")
+	assert.Equal(t, "Huế", openTrip(t, app, leader.asFriend(), leader.tripID).Name, "a refused edit saves nothing")
+	// The web form always sends the dates it shows.
+	expect(t, save("Hội An", tripDate(10), tripDate(11)), http.StatusOK, "")
+	assert.Equal(t, "Hội An", chatRoom(t, app, leader.tripID).Name)
 	keptPlan(t, app, leader, "Hồ Tây", 30)
 
 	trip := openTrip(t, app, leader.asFriend(), leader.tripID)

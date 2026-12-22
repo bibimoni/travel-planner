@@ -25,7 +25,7 @@ func NewGroupController(uc usecase.GroupUsecase) *GroupController { return &Grou
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_EDIT_CONFLICT; TRIP_DATES_LOCKED; TRIP_ENDED; TRIP_ARCHIVED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth

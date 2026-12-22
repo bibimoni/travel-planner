@@ -100,20 +100,13 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 	if err := u.trips.Update(ctx, trip, draft); err != nil {
 		return nil, err
 	}
-	if !draft.StartDate.IsZero() {
-		if err := u.trips.SetDates(ctx, trip.ID, draft.StartDate, draft.EndDate); err != nil {
-			return nil, err
-		}
-		fresh, err := u.trips.Get(ctx, trip.ID)
-		if err != nil {
-			return nil, err
-		}
-		trip = fresh
-	}
 	if draft.Name != trip.Name {
 		logSideEffect(ctx, u.chat.RoomRenamed(ctx, trip.ConversationID, draft.Name), "rename chat room")
 	}
 	trip.Name, trip.Description, trip.CoverURL = draft.Name, draft.Description, draft.CoverURL
+	if !draft.StartDate.IsZero() {
+		trip.StartDate, trip.EndDate = draft.StartDate, draft.EndDate
+	}
 	members, err := u.members.List(ctx, trip.GroupID)
 	if err != nil {
 		return nil, err

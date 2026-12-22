@@ -28,9 +28,6 @@ type CreateTripParams struct {
 
 // TripRepository reads and writes the chuyến đi and its planned dates.
 type TripRepository interface {
-	// SetDates records the days a trip was planned for; a suggestion needs them to give
-	// the solver's absolute minutes a real date. model.ErrTripDatesLocked once a phương án is chốt.
-	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// Create stores the group, its conversation, the trip and the creator's leader stint in one transaction.
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
 	// HasConversation tells whether a stored nhóm owns this Matrix room.
@@ -41,8 +38,9 @@ type TripRepository interface {
 	IDs(ctx context.Context) ([]string, error)
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
-	// Update writes the new text only if the old one is still stored, else model.ErrTripEditConflict.
-	Update(ctx context.Context, old model.Trip, name, description, coverURL string) error
+	// Update saves the draft in one write, only if the old text is still stored, else model.ErrTripEditConflict.
+	// New dates are refused with model.ErrTripDatesLocked once a phương án is chốt; the same dates are no change.
+	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// SetSchedule makes a kept plan the lịch trình of a trip still being planned; today is YYYY-MM-DD.
 	SetSchedule(ctx context.Context, tripID, planID, today string) (model.Trip, error)
 	// StartDue starts every trip whose first day has come and returns how many it started.
@@ -101,21 +99,6 @@ func (r *tripRepository) HasConversation(ctx context.Context, conversationID str
 		return false, fmt.Errorf("look up conversation: %w", err)
 	}
 	return count > 0, nil
-}
-
-func (r *tripRepository) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
-	result := r.db.WithContext(ctx).Table("trips").Where("trip_id = ? AND schedule_id IS NULL", tripID).
-		Updates(map[string]any{"start_date": start, "end_date": end})
-	if result.Error != nil {
-		return fmt.Errorf("set trip dates: %w", result.Error)
-	}
-	if result.RowsAffected == 0 {
-		if _, err := r.GetByID(ctx, tripID); err != nil {
-			return err
-		}
-		return model.ErrTripDatesLocked
-	}
-	return nil
 }
 
 // setSchedule locks the plan before the trip, the order Delete uses, so a plan is never both chốt and deleted.
@@ -232,15 +215,30 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 	return trips, nil
 }
 
-func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, description, coverURL string) error {
-	result := r.db.WithContext(ctx).Table("trips").
+func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
+	changes := map[string]any{"name": draft.Name, "description": nullable(draft.Description), "cover_url": nullable(draft.CoverURL)}
+	query := r.db.WithContext(ctx).Table("trips").
 		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND status <> 'ended'",
-			old.ID, old.Name, old.Description, old.CoverURL).
-		Updates(map[string]any{"name": name, "description": nullable(description), "cover_url": nullable(coverURL)})
+			old.ID, old.Name, old.Description, old.CoverURL)
+	newDates := !draft.StartDate.IsZero() && (!draft.StartDate.Equal(old.StartDate) || !draft.EndDate.Equal(old.EndDate))
+	if newDates {
+		changes["start_date"], changes["end_date"] = draft.StartDate, draft.EndDate
+		query = query.Where("schedule_id IS NULL")
+	}
+	result := query.Updates(changes)
 	if result.Error != nil {
 		return fmt.Errorf("update trip: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
+		if newDates {
+			trip, err := r.GetByID(ctx, old.ID)
+			if err != nil {
+				return err
+			}
+			if trip.ScheduleID != "" {
+				return model.ErrTripDatesLocked
+			}
+		}
 		return model.ErrTripEditConflict
 	}
 	return nil
