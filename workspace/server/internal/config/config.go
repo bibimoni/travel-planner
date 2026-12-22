@@ -83,7 +83,12 @@ type Redis struct {
 }
 
 type Matrix struct {
-	ServerName string `koanf:"server_name"`
+	ServerName         string        `koanf:"server_name"`
+	BaseURL            string        `koanf:"base_url"`
+	JWTSecret          string        `koanf:"jwt_secret"`
+	RegistrationSecret string        `koanf:"registration_secret"`
+	LoginTokenTTL      time.Duration `koanf:"login_token_ttl"`
+	RequestTimeout     time.Duration `koanf:"request_timeout"`
 }
 
 type Groups struct {

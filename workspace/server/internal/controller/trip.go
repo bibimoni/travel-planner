@@ -34,6 +34,7 @@ func NewTripController(uc usecase.TripUsecase) *TripController {
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.invitee_ids: REQUIRED, INVALID_FORMAT, INVALID; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT, INVALID"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Failure	503		{object}	response.ErrorBody	"UNAVAILABLE"
 //	@Security	BearerAuth
 //	@Router		/api/v1/trips [post]
 func (tc *TripController) CreateTrip() gin.HandlerFunc {

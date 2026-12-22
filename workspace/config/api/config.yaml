@@ -27,6 +27,9 @@ database:
 
 matrix:
   server_name: harmotrek.local
+  base_url: http://synapse:8008
+  login_token_ttl: 1m
+  request_timeout: 10s
 
 groups:
   max_members: 20
