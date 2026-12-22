@@ -528,7 +528,7 @@ function InfoForm({
   onSaved: () => void;
 }) {
   const update = useUpdateTrip(trip.id);
-  const datesLocked = !canEdit;
+  const datesLocked = !canEdit || !!trip.scheduleId;
   const form = useForm<TripInfoInput>({
     resolver: zodResolver(tripInfoSchema),
     values: {
@@ -629,6 +629,8 @@ function InfoForm({
           <>
             <p className='text-[13px] text-muted-foreground'>
               Trưởng nhóm và Phó nhóm sửa được.
+              {trip.scheduleId &&
+                ' Ngày đi và ngày về theo lịch trình đã chốt nên không sửa được.'}
             </p>
             <Button
               type='submit'

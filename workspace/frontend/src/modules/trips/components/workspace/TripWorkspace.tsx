@@ -40,7 +40,9 @@ import { useCurrentUser } from '@/modules/auth/services/auth.query';
 import { countdown, STATE_STYLE } from '@/modules/trips/components/TripCard';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
+import { SuggestDialog } from '@/modules/assistant-mock/components/SuggestDialog';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
+import { useSuggestPlans } from '@/modules/assistant-mock/components/useSuggestPlans';
 import { restoreSuggestions } from '@/modules/assistant-mock/services/suggestions.restore';
 import { AssistantChatPanel } from '@/modules/assistant-mock/components/AssistantChatPanel';
 import {
@@ -55,8 +57,6 @@ import {
   TooltipTrigger,
 } from '@/shared/components/ui/tooltip';
 import { GroupDeclarationStatus } from '@/modules/declarations/components/GroupDeclarationStatus';
-import { AssistantSuggestDialog } from '@/modules/assistant-mock/components/AssistantSuggestDialog';
-import { useAssistantSuggestion } from '@/modules/assistant-mock/components/useAssistantSuggestion';
 import {
   Sheet,
   SheetTitle,
@@ -137,7 +137,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const [suggested, setSuggested] = useState<null | PlanSuggestion[]>(null);
   // Cached across pages; after a reload it is rebuilt from the request history.
   const client = useQueryClient();
-  const resultKey = ['trips', tripId, 'assistant-result'];
+  // Not under ['trips', tripId]: refreshing the trip would replace these with the last AI ones.
+  const resultKey = ['assistant-result', tripId];
   const assistantResult =
     useQuery<null | AssistantSuggestions>({
       gcTime: Infinity,
@@ -200,19 +201,22 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     );
   const setDetails = (d: false | 'info' | 'members') =>
     go(d === 'info' ? '/info' : '/members', { replace: !d });
-  const assistant = useAssistantSuggestion(tripId, {
-    onQuestion: () => {
-      if (!suggesting)
-        toast('HarmoTrek AI cần bạn xác nhận.', {
-          action: { label: 'Trả lời', onClick: () => setSuggesting(true) },
-        });
+  // The solver takes up to a minute, and the person may have gone elsewhere meanwhile.
+  const onPage = (path: string) => window.location.pathname === base + path;
+  const suggest = useSuggestPlans(tripId, {
+    onError: error => {
+      if (!onPage('/itinerary/suggest')) toast.error(error.message);
     },
-    onResult: result => {
-      setAssistantResult(result);
-      if (tab === 'itinerary') go('/itinerary/results', { replace: true });
+    onResult: found => {
+      setAssistantResult({ answer: '', plans: found });
+      if (onPage('/itinerary/suggest') || onPage('/itinerary'))
+        go('/itinerary/results', { replace: true });
       else
-        toast.success('HarmoTrek AI đã có phương án.', {
-          action: { label: 'Xem', onClick: () => go('/itinerary/results') },
+        toast.success('Đã có phương án gợi ý.', {
+          action: {
+            label: 'Xem',
+            onClick: () => router.push(`${base}/itinerary/results`),
+          },
         });
     },
   });
@@ -540,30 +544,19 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
               <TripProgress
                 trip={t}
                 keptCount={keptCount}
+                suggesting={suggest.isPending}
                 onDeclare={() => setTab('declare')}
                 onSuggest={() => setSuggesting(true)}
-                suggestion={
-                  ginTrip
-                    ? {
-                        busy: assistant.busy,
-                        stage: assistant.stage,
-                        attention: assistant.attention,
-                        onCancel:
-                          assistant.requestId && !assistant.cancelling
-                            ? () => void assistant.cancel()
-                            : undefined,
-                      }
-                    : undefined
-                }
               />
               <div className='grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_340px]'>
                 <section className={cn(card, 'p-4')}>
                   {ginTrip ? (
                     <AssistantPlanResults
-                      tripId={tripId}
+                      trip={t}
                       readOnly={readOnly}
                       result={assistantResult}
                       onSuggest={() => setSuggesting(true)}
+                      onHide={() => setAssistantResult(null)}
                       onPlanKept={plan =>
                         setAssistantResult(
                           current =>
@@ -756,10 +749,14 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
       )}
 
       {ginTrip && suggesting && !readOnly && (
-        <AssistantSuggestDialog
+        <SuggestDialog
           tripId={tripId}
-          run={assistant}
+          suggest={suggest}
           onClose={() => go('/itinerary', { replace: true })}
+          onAskAI={() => {
+            setAIOpened(true);
+            go('/itinerary', { chat: 'ai', replace: true });
+          }}
         />
       )}
       <TripDetailsDialog

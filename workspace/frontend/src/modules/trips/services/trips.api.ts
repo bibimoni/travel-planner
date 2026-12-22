@@ -34,6 +34,7 @@ type WireTrip = {
   coverUrl?: string;
   archived?: boolean;
   startDate?: string;
+  scheduleId?: string;
   description?: string;
   members?: {
     userId: string;
@@ -72,6 +73,7 @@ const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   coverUrl: trip.coverUrl ?? null,
   archived: trip.archived ?? false,
   startDate: trip.startDate ?? null,
+  scheduleId: trip.scheduleId ?? null,
   description: trip.description ?? '',
   members: trip.members?.map(row => toMember(row).user) ?? (me ? [me] : []),
   status: (trip.status === 'in_progress'

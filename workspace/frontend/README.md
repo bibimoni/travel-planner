@@ -85,21 +85,21 @@ The Matrix client syncs messages through `/_matrix`. In local Next.js developmen
 `API_PROXY_TARGET` points to the stack's Nginx origin.
 
 Select the AI icon in **Hội thoại** to open the private **HarmoTrek AI** tab.
-The itinerary suggestion dialog and the AI tab use the app session and the Gin
+The AI tab uses the app session and the Gin
 SSE client in `src/modules/assistant-mock/`. The separate
 `/mock/trip?tripId=<uuid>` page still accepts an explicit Gin token for debugging.
 The routes below are relative to `NEXT_PUBLIC_API_URL` (normally `/api/v1`).
 
-| Method | Route                                                  | Use                                                                      |
-| ------ | ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `POST` | `/trips/{trip_id}/system-requests`                     | Send a private `RunAgentInput`; response is AG-UI SSE                    |
-| `GET`  | `/trips/{trip_id}/system-requests?page=1&page_size=50` | Read only the signed-in member's request history                         |
-| `POST` | `/trips/{trip_id}/system-requests/{request_id}/cancel` | Cancel first, then close the local stream                                |
-| `POST` | `/trips/{trip_id}/system-requests/{request_id}/retry`  | Start a new run on the original text; response is AG-UI SSE              |
-| `POST` | `/trips/{trip_id}/plans/suggest`                       | Solver-backed Gợi ý button (`days`, `budget_vnd`, optional `start_date`) |
-| `POST` | `/trips/{trip_id}/plans/{plan_id}/keep`                | Giữ with optional `name`                                                 |
-| `GET`  | `/trips/{trip_id}/plans?kept=true`                     | List the nhóm's kept phương án                                           |
-| `GET`  | `/trips/{trip_id}/plans/{plan_id}`                     | Open a full plan, including a plan returned by the AI tool               |
+| Method | Route                                                  | Use                                                                                                   |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `POST` | `/trips/{trip_id}/system-requests`                     | Send a private `RunAgentInput`; response is AG-UI SSE                                                 |
+| `GET`  | `/trips/{trip_id}/system-requests?page=1&page_size=50` | Read only the signed-in member's request history                                                      |
+| `POST` | `/trips/{trip_id}/system-requests/{request_id}/cancel` | Cancel first, then close the local stream                                                             |
+| `POST` | `/trips/{trip_id}/system-requests/{request_id}/retry`  | Start a new run on the original text; response is AG-UI SSE                                           |
+| `POST` | `/trips/{trip_id}/plans/suggest`                       | Gợi ý phương án form, no AI (`days`, `budget_vnd`, `start_date`, `plan_count`, `must_visit`, `avoid`) |
+| `POST` | `/trips/{trip_id}/plans/{plan_id}/keep`                | Giữ with optional `name`                                                                              |
+| `GET`  | `/trips/{trip_id}/plans?kept=true`                     | List the nhóm's kept phương án                                                                        |
+| `GET`  | `/trips/{trip_id}/plans/{plan_id}`                     | Open a full plan, including a plan returned by the AI tool                                            |
 
 Gin sends each JSON event as SSE `event: message` / `data: {...}`. `HttpAgent`
 parses and validates the stream. The page subscribes to `RUN_STARTED`,

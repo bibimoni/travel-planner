@@ -23,22 +23,18 @@ export function TripProgress({
   keptCount,
   onDeclare,
   onSuggest,
-  suggestion,
+  suggesting,
 }: {
   trip: Trip;
   keptCount: number;
+  /** The solver is working on a suggestion. */
+  suggesting?: boolean;
   onDeclare: () => void;
   onSuggest: () => void;
-  /** A running or waiting AI suggestion, shown on the suggest step. */
-  suggestion?: {
-    busy: boolean;
-    stage: string;
-    attention: boolean;
-    onCancel?: () => void;
-  };
 }) {
   const planning = trip.status === 'planning';
-  const settled = !planning;
+  // Gin can end a chuyến đi that never had a phương án chốt.
+  const settled = !planning && trip.scheduleId !== null;
   const ended = trip.status === 'ended';
   const readOnly = trip.archived || ended;
   const myDone = trip.myDeclaration === 'confirmed';
@@ -70,21 +66,14 @@ export function TripProgress({
       state: settled ? 'done' : 'active',
       body: `${keptCount} phương án đã giữ · ai cũng giữ thêm được`,
       action:
-        planning && !readOnly && suggestion?.busy ? (
-          <div className='space-y-2'>
-            <p
-              role='status'
-              className='flex items-center gap-2 text-xs font-semibold text-private'
-            >
-              <Loader2Icon className='size-4 shrink-0 animate-spin' />
-              {suggestion.stage}
-            </p>
-            {suggestion.onCancel && (
-              <Button size='sm' variant='outline' onClick={suggestion.onCancel}>
-                Hủy yêu cầu
-              </Button>
-            )}
-          </div>
+        planning && !readOnly && suggesting ? (
+          <p
+            role='status'
+            className='flex items-center gap-2 text-xs font-semibold text-private'
+          >
+            <Loader2Icon className='size-4 shrink-0 animate-spin' />
+            Đang xếp lịch…
+          </p>
         ) : (
           planning &&
           !readOnly && (
@@ -94,9 +83,7 @@ export function TripProgress({
               onClick={onSuggest}
               className='border-private/30 bg-private-tint text-private hover:bg-private-tint/70'
             >
-              {suggestion?.attention
-                ? 'Xem phản hồi của AI'
-                : 'Gợi ý phương án'}
+              Gợi ý phương án
             </Button>
           )
         ),
@@ -105,8 +92,10 @@ export function TripProgress({
       title: 'Chốt phương án',
       state: settled ? 'done' : 'todo',
       body: settled
-        ? 'Đã chốt, lịch trình đang áp dụng'
-        : 'Trưởng nhóm chốt khi cả nhóm đã khai báo',
+        ? 'Đã chốt, lịch trình đang có hiệu lực'
+        : ended
+          ? 'Chuyến đi kết thúc khi chưa chốt phương án'
+          : 'Trưởng nhóm chốt một phương án đã giữ',
     },
     {
       title: 'Đi và ghi chi tiêu',

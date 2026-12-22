@@ -33,6 +33,8 @@ export type TripSummary = {
 export type Trip = TripSummary & {
   location: string;
   description: string;
+  /** The phương án in force, null until one is chốt; demo trips mark the plan instead. */
+  scheduleId?: null | string;
   /** Group the trip was created from, if any. */
   sourceGroupName?: null | string;
   /** Why archiving is not possible yet (UC-03-0006 step 2); null when it is allowed. */

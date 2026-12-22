@@ -3,6 +3,7 @@ import type {
   MapPlace,
   SystemRequest,
   PlanParameters,
+  SuggestedPlans,
   SuggestPlanInput,
   SystemRequestList,
 } from '../types';
@@ -43,12 +44,6 @@ export const assistantApi = {
       ...auth(accessToken),
       params: { page, pageSize: 50 },
     }),
-  suggest: (tripId: string, input: SuggestPlanInput, accessToken: string) =>
-    api.post<Plan, SuggestPlanInput>(
-      `${plansPath(tripId)}/suggest`,
-      input,
-      auth(accessToken)
-    ),
   cancel: (tripId: string, requestId: string, accessToken?: string) =>
     api.post<SystemRequest>(
       `${requestsPath(tripId)}/${requestId}/cancel`,
@@ -60,6 +55,13 @@ export const assistantApi = {
       `${plansPath(tripId)}/${planId}/keep`,
       name ? { name } : undefined,
       auth(accessToken)
+    ),
+  suggest: (tripId: string, input: SuggestPlanInput, accessToken?: string) =>
+    api.post<SuggestedPlans, SuggestPlanInput>(
+      `${plansPath(tripId)}/suggest`,
+      input,
+      // Gin waits up to a minute for the solver (plans.suggest_timeout).
+      { ...auth(accessToken), timeout: 75_000 }
     ),
 };
 

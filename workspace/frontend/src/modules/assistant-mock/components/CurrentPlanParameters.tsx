@@ -212,9 +212,9 @@ export function CurrentPlanParameters({
       </section>
 
       <dl className='divide-y border-t'>
-        {(range || days) && (
+        {(range || !!days?.value) && (
           <Row label='Thời gian'>
-            {[range, days && `${String(days.value)} ngày`]
+            {[range, days?.value && `${String(days.value)} ngày`]
               .filter(Boolean)
               .join(' · ')}
           </Row>

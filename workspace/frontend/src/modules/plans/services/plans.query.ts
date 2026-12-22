@@ -10,24 +10,35 @@ import type {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/shared/lib/api';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
+import { assistantApi } from '@/modules/assistant-mock/services/assistant.api';
+
+import { toPlanDetail } from './plans.gin';
 
 export const plansApi = {
-  list: (tripId: string) => api.get<KeptPlan[]>(ENDPOINTS.TRIPS.PLANS(tripId)),
   params: (tripId: string) =>
     api.get<SuggestionParams>(ENDPOINTS.TRIPS.PLAN_PARAMS(tripId)),
   remove: (tripId: string, planId: string) =>
     api.delete(ENDPOINTS.TRIPS.PLAN(tripId, planId)),
   finalize: (tripId: string, planId: string) =>
     api.post<Trip>(ENDPOINTS.TRIPS.PLAN_FINALIZE(tripId, planId)),
-  detail: (tripId: string, planId: string) =>
-    api.get<PlanDetail>(ENDPOINTS.TRIPS.PLAN_DETAIL(tripId, planId)),
   itinerary: (tripId: string, planId: string) =>
     api.get<PlanItinerary>(ENDPOINTS.TRIPS.PLAN_ITINERARY(tripId, planId)),
   keep: (tripId: string, input: { name?: string; suggestionId: string }) =>
     api.post<KeptPlan>(ENDPOINTS.TRIPS.PLANS(tripId), input),
   suggest: (tripId: string, input: { extra?: string; notifyGroup?: boolean }) =>
     api.post<SuggestionResult>(ENDPOINTS.TRIPS.PLAN_SUGGEST(tripId), input),
+  detail: async (tripId: string, planId: string) =>
+    isGinTripId(tripId)
+      ? toPlanDetail(await assistantApi.getPlan(tripId, planId))
+      : api.get<PlanDetail>(ENDPOINTS.TRIPS.PLAN_DETAIL(tripId, planId)),
+  list: async (tripId: string) =>
+    isGinTripId(tripId)
+      ? (await assistantApi.keptPlans(tripId)).plans.map(
+          plan => toPlanDetail(plan).plan
+        )
+      : api.get<KeptPlan[]>(ENDPOINTS.TRIPS.PLANS(tripId)),
 };
 
 export const planKeys = {
@@ -104,6 +115,7 @@ export const useDeletePlan = (tripId: string) =>
 export const useFinalizePlan = (tripId: string) =>
   useMutation({
     meta: inline,
-    onSuccess: useRefresh(tripId),
+    // Refused too: somebody else may have chốt one, or a place just closed.
+    onSettled: useRefresh(tripId),
     mutationFn: (planId: string) => plansApi.finalize(tripId, planId),
   });
