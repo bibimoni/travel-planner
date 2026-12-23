@@ -136,27 +136,42 @@ def baseline_table(results: Path, title: str, pattern: str, cfg: tuple[int, int,
     print()
 
 
+def l1_drop(group, index: int) -> str:
+    drops = []
+    for row in group:
+        l1s = [float(value) for value in (row.get("plan_l1s") or "").split(";") if value]
+        if len(l1s) > index:
+            drops.append(gap_pct(l1s[0], l1s[index]))
+    return f"{statistics.mean(drops):.1f}% / {max(drops):.1f}%" if drops else "-"
+
+
+def least_distance(group) -> str:
+    distances = [float(row["min_distance"]) for row in group if row.get("min_distance")]
+    return f"{min(distances):.3f}" if distances else "-"
+
+
 def k3_table(results: Path, title: str, pattern: str):
     rows = load_seed_files(str(results / pattern))
     if not rows:
         return
     print(f"### {title}")
     print()
-    print("| places | days | runs | all 3 plans | shortfall | mean wall | max wall | mean attempts | iterations range |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| places | days | runs | 3 plans | 2 plans | 1 plan | mean wall | max wall | mean attempts | iterations range | plan 2 L1 below plan 1 (mean/max) | plan 3 L1 below plan 1 (mean/max) | least distance |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     groups = defaultdict(list)
     for row in rows:
         groups[(int(row["n_pois"]), int(row["days"]))].append(row)
     for (n, days), group in sorted(groups.items()):
-        full = sum(1 for row in group if int(row["plans"]) == 3)
+        counts = [sum(1 for row in group if int(row["plans"]) == k) for k in (3, 2, 1)]
         walls = [float(row["wall_ms"]) / 1000.0 for row in group]
         iters = [int(row["iterations"]) for row in group if row["iterations"] != ""]
         it_range = f"{min(iters)}-{max(iters)}" if iters else ""
         attempts = [int(row["attempts"]) for row in group if row.get("attempts", "") != ""]
         mean_attempts = f"{statistics.mean(attempts):.1f}" if attempts else "-"
         print(
-            f"| {n} | {days} | {len(group)} | {full} | {len(group) - full} | "
-            f"{statistics.mean(walls):.3f} s | {max(walls):.3f} s | {mean_attempts} | {it_range} |"
+            f"| {n} | {days} | {len(group)} | {counts[0]} | {counts[1]} | {counts[2]} | "
+            f"{statistics.mean(walls):.3f} s | {max(walls):.3f} s | {mean_attempts} | {it_range} | "
+            f"{l1_drop(group, 1)} | {l1_drop(group, 2)} | {least_distance(group)} |"
         )
     print()
 

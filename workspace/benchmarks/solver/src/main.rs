@@ -10,6 +10,7 @@ use std::time::Instant;
 
 use harmotrek_worker::config::{Method, Solver};
 use harmotrek_worker::contract::OutputStatus;
+use harmotrek_worker::diversity;
 use harmotrek_worker::solve;
 
 fn usage() -> ! {
@@ -171,7 +172,7 @@ fn main() {
     }
 
     let mut csv = String::from(
-        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts\n",
+        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts,plan_l1s,min_distance\n",
     );
     for path in files {
         let text = match fs::read_to_string(&path) {
@@ -227,8 +228,18 @@ fn main() {
             let started = Instant::now();
             let result = solve::solve(&value, &run_config);
             let wall_ms = started.elapsed().as_secs_f64() * 1000.0;
-            let (status, complete, plans, l1, l2, inprocess_ms, iterations, attempts) = match result
-            {
+            let (
+                status,
+                complete,
+                plans,
+                l1,
+                l2,
+                inprocess_ms,
+                iterations,
+                attempts,
+                plan_l1s,
+                min_distance,
+            ) = match result {
                 Ok(output) => {
                     let (l1, l2) = output
                         .plans
@@ -256,6 +267,17 @@ fn main() {
                             .attempts
                             .map(|v| v.to_string())
                             .unwrap_or_default(),
+                        output
+                            .plans
+                            .iter()
+                            .map(|plan| format!("{:.9}", plan.objective.l1))
+                            .collect::<Vec<_>>()
+                            .join(";"),
+                        if output.plans.len() > 1 {
+                            format!("{:.4}", diversity::min_pairwise_distance(&output.plans))
+                        } else {
+                            String::new()
+                        },
                     )
                 }
                 Err(error) => {
@@ -269,11 +291,13 @@ fn main() {
                         f64::NAN,
                         String::new(),
                         String::new(),
+                        String::new(),
+                        String::new(),
                     )
                 }
             };
             csv.push_str(&format!(
-                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9},{},{}\n",
+                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9},{},{},{},{}\n",
                 method_name(method),
                 csv_field(stem),
                 n_pois,
@@ -289,7 +313,9 @@ fn main() {
                 l1,
                 l2,
                 iterations,
-                attempts
+                attempts,
+                plan_l1s,
+                min_distance
             ));
         }
     }
