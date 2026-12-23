@@ -36,20 +36,26 @@ func (e *Error) Error() string { return e.Message }
 // Is lets errors.Is(err, ErrNotFound) also match specific errors of that kind, like ErrTripNotFound.
 func (e *Error) Is(target error) bool { return target == general[e.Kind] }
 
+// Failure reasons stored in a system request's result and shown to its sender.
+const (
+	AssistantTimeoutReason     = "Trợ lý đã hết thời gian chờ."
+	AssistantStoreFailedReason = "Không lưu được câu trả lời của trợ lý."
+)
+
 // Every error the client can see. Add one line per new error.
 var (
-	ErrMalformed       = &Error{KindMalformed, "MALFORMED_REQUEST", "The request body could not be read."}
-	ErrInvalidInput    = &Error{KindInvalid, "INVALID_INPUT", "Some fields are not valid."}
-	ErrUnauthenticated = &Error{KindUnauthenticated, "UNAUTHENTICATED", "Please log in."}
-	ErrForbidden       = &Error{KindForbidden, "FORBIDDEN", "You do not have permission for this action."}
-	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Not found."}
-	ErrConflict        = &Error{KindConflict, "CONFLICT", "This conflicts with the current state."}
-	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "The service is temporarily unavailable."}
+	ErrMalformed       = &Error{KindMalformed, "MALFORMED_REQUEST", "Yêu cầu gửi đi chưa hợp lệ."}
+	ErrInvalidInput    = &Error{KindInvalid, "INVALID_INPUT", "Một số thông tin chưa hợp lệ."}
+	ErrUnauthenticated = &Error{KindUnauthenticated, "UNAUTHENTICATED", "Bạn cần đăng nhập để tiếp tục."}
+	ErrForbidden       = &Error{KindForbidden, "FORBIDDEN", "Bạn không có quyền làm việc này."}
+	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Không tìm thấy nội dung này."}
+	ErrConflict        = &Error{KindConflict, "CONFLICT", "Dữ liệu vừa thay đổi. Hãy tải lại rồi thử tiếp."}
+	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "Dịch vụ tạm thời gián đoạn. Bạn thử lại sau nhé."}
 	ErrRateLimited     = &Error{KindRateLimited, "RATE_LIMITED", "Bạn thử lại sau vài phút"}
-	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
+	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Đã có lỗi xảy ra. Bạn thử lại sau nhé."}
 
-	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
-	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}
+	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Không tìm thấy chuyến đi này."}
+	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "Chuyến đi đã kết thúc."}
 
 	ErrTripFinalized      = &Error{KindConflict, "TRIP_ALREADY_FINALIZED", "Chuyến đi đã chốt phương án. Hãy xem lịch trình đang có hiệu lực."}
 	ErrNoItinerary        = &Error{KindConflict, "NO_ITINERARY", "Chuyến đi chưa có lịch trình đang có hiệu lực."}
@@ -80,7 +86,7 @@ var (
 	ErrTooManyAdjustments = &Error{KindConflict, "TOO_MANY_PENDING_ADJUSTMENTS", "Bạn có quá nhiều đề xuất đang chờ. Hãy đợi Trưởng nhóm áp dụng một đề xuất."}
 	ErrItineraryChanged   = &Error{KindConflict, "ITINERARY_CHANGED", "Lịch trình vừa thay đổi. Hãy xem lại các phương án điều chỉnh."}
 
-	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
+	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Không tìm thấy thông báo."}
 
 	ErrAlreadyFriends        = &Error{KindConflict, "ALREADY_FRIENDS", "Hai bạn đã là bạn bè."}
 	ErrFriendRequestPending  = &Error{KindConflict, "FRIEND_REQUEST_PENDING", "Đã có lời mời kết bạn đang chờ giữa hai tài khoản."}
@@ -94,17 +100,17 @@ var (
 	ErrCodeExpired        = &Error{KindInvalid, "CODE_EXPIRED", "Mã xác minh đã hết hạn hoặc không còn hiệu lực"}
 	ErrSessionRevoked     = &Error{KindUnauthenticated, "SESSION_REVOKED", "Phiên đăng nhập đã kết thúc"}
 
-	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "System request not found."}
-	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "This request has already finished."}
-	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Only a failed or cancelled request can be retried."}
-	ErrQuestionClosed        = &Error{KindConflict, "QUESTION_CLOSED", "This question has already been answered or skipped."}
-	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "The assistant is busy, please try again."}
-	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
-	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
-	ErrHarnessTokenInvalid   = &Error{KindUnauthenticated, "HARNESS_SERVICE_TOKEN_INVALID", "This Harness service token is not valid."}
+	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu hệ thống."}
+	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "Yêu cầu này đã kết thúc."}
+	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Chỉ thử lại được yêu cầu đã lỗi hoặc đã hủy."}
+	ErrQuestionClosed        = &Error{KindConflict, "QUESTION_CLOSED", "Câu hỏi này đã được trả lời hoặc bỏ qua."}
+	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "Trợ lý đang bận. Bạn thử lại sau nhé."}
+	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "Chức năng gợi ý tạm thời gián đoạn. Bạn thử lại sau nhé."}
+	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "Mã chạy này không hợp lệ."}
+	ErrHarnessTokenInvalid   = &Error{KindUnauthenticated, "HARNESS_SERVICE_TOKEN_INVALID", "Mã dịch vụ Harness này không hợp lệ."}
 	// ErrRunGone is what a running Harness gets once its run stopped processing: the child
 	// that run belongs to has to be killed, so the answer is Gone rather than Unauthorized.
-	ErrRunGone = &Error{KindGone, "RUN_GONE", "This run is no longer processing."}
+	ErrRunGone = &Error{KindGone, "RUN_GONE", "Lượt chạy này không còn xử lý nữa."}
 
 	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
 	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}

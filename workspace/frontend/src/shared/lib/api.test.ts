@@ -49,15 +49,18 @@ describe('error messages', () => {
       })
     ).message;
 
-  it('says in Vietnamese what Gin answers in English', () => {
-    expect(refusal('TRIP_ENDED', 'This trip has already ended.')).toBe(
+  it('keeps the reason the server sent', () => {
+    expect(refusal('TRIP_ENDED', 'Chuyến đi đã kết thúc.')).toBe(
       'Chuyến đi đã kết thúc.'
+    );
+    expect(refusal('FORBIDDEN', 'Chỉ Trưởng nhóm được chốt.')).toBe(
+      'Chỉ Trưởng nhóm được chốt.'
     );
   });
 
-  it('keeps the Vietnamese reason of the server', () => {
-    expect(refusal('FORBIDDEN', 'Chỉ Trưởng nhóm được chốt.')).toBe(
-      'Chỉ Trưởng nhóm được chốt.'
+  it('falls back to a Vietnamese sentence when a refusal has no message', () => {
+    expect(refusal('INTERNAL_ERROR', '')).toBe(
+      'Đã có lỗi xảy ra. Bạn thử lại sau nhé.'
     );
   });
 });

@@ -9158,7 +9158,7 @@ const docTemplate = `{
                 },
                 "message": {
                     "type": "string",
-                    "example": "Some fields are not valid."
+                    "example": "Một số thông tin chưa hợp lệ."
                 },
                 "success": {
                     "type": "boolean",

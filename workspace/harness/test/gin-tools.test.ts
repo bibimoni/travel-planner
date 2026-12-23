@@ -10,7 +10,7 @@ const bodies = {
   unprocessable: {
     success: false,
     code: "INVALID_INPUT",
-    message: "Some fields are not valid.",
+    message: "Một số thông tin chưa hợp lệ.",
     errors: { budget_vnd: "REQUIRED" },
   },
   infeasible: {
@@ -49,7 +49,7 @@ test("a Gin 422 body reaches the model with field names intact", async (t) => {
   assert.deepEqual(text, {
     status: "error",
     code: "INVALID_INPUT",
-    message: "Some fields are not valid.",
+    message: "Một số thông tin chưa hợp lệ.",
     errors: { budget_vnd: "REQUIRED" },
   });
   assert.deepEqual(result.details, text);

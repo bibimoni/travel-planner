@@ -1772,7 +1772,7 @@ definitions:
       errors:
         $ref: '#/definitions/model.InvalidFields'
       message:
-        example: Some fields are not valid.
+        example: Một số thông tin chưa hợp lệ.
         type: string
       success:
         example: false

@@ -191,7 +191,7 @@ it('does not call a linked proposal lost when the fresh read fails', async () =>
       body: {
         success: false,
         code: 'INTERNAL_ERROR',
-        message: 'Something went wrong.',
+        message: 'Đã có lỗi xảy ra. Bạn thử lại sau nhé.',
       },
     }),
   });
