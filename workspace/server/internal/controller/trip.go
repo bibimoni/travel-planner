@@ -81,34 +81,17 @@ func (tc *TripController) QuickCreateTrip() gin.HandlerFunc {
 	return Invoke(toQuickCreateInput, tc.uc.QuickCreateTrip, writeQuickTrip)
 }
 
-// ListTrips implements UC-05-0003.
-//
-//	@Summary		List the caller's trips
-//	@Description	The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. The body is optional.
-//	@Tags			trips
-//	@Accept			json
-//	@Produce		json
-//	@Param			body	body		listTripsRequest	false	"Filters"
-//	@Success		200		{object}	response.OKBody{data=[]tripSummaryResponse}
-//	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
-//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
-//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
-//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.state: NOT_ALLOWED"
-//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
-//	@Security		BearerAuth
-//	@Router			/api/v1/trips [get]
-//
 // ListDestinations lists the điểm đến and their hotels so a member can choose one.
 //
-//	@Summary		List the destinations and their hotels
-//	@Tags			trips
-//	@Produce		json
-//	@Success		200	{object}	response.OKBody{data=[]destinationResponse}
-//	@Failure		401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
-//	@Failure		403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
-//	@Failure		500	{object}	response.ErrorBody	"INTERNAL_ERROR"
-//	@Security		BearerAuth
-//	@Router			/api/v1/destinations [get]
+//	@Summary	List the destinations and their hotels
+//	@Tags		trips
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody{data=[]destinationResponse}
+//	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/destinations [get]
 func (tc *TripController) ListDestinations() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		choices, err := tc.uc.ListDestinations(c.Request.Context())
@@ -131,6 +114,22 @@ func (tc *TripController) ListDestinations() gin.HandlerFunc {
 	}
 }
 
+// ListTrips implements UC-05-0003.
+//
+//	@Summary		List the caller's trips
+//	@Description	The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. The body is optional.
+//	@Tags			trips
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		listTripsRequest	false	"Filters"
+//	@Success		200		{object}	response.OKBody{data=[]tripSummaryResponse}
+//	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.state: NOT_ALLOWED"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips [get]
 func (tc *TripController) ListTrips() gin.HandlerFunc {
 	return Invoke(toListTripsInput, tc.uc.ListTrips, writeTripList)
 }

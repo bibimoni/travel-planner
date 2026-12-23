@@ -1688,3 +1688,21 @@ func TestUC_07_0001_Extra_AgentResolvesPlaceInTripDestinationFirst(t *testing.T)
 	assert.Equal(t, []string{daNangMuseum}, daNangOutcome.Input.MustVisit)
 	assert.Zero(t, worker.tookJobs(), "check is validation only")
 }
+
+func TestUC_07_0001_Extra_AgentNamesClosedPlaceInTripDestination(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-names-closed-place", "Minh")
+	worker.answerFeasible()
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "TP. Hồ Chí Minh"), member.tripID).Error)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh"]}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "infeasible", outcome.Status)
+	assert.Equal(t, "MUST_VISIT_UNSCHEDULABLE", outcome.Reason)
+	assert.Contains(t, outcome.Detail, "Bảo tàng Hồ Chí Minh")
+	assert.Contains(t, outcome.Detail, "đã ngừng hoạt động")
+	require.NotEmpty(t, outcome.Relax)
+	assert.Equal(t, "Bảo tàng Hồ Chí Minh", outcome.Relax[0].Drop)
+}

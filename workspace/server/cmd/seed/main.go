@@ -80,6 +80,7 @@ func printReport(report seed.Report) {
 	}{
 		{"add", report.Added}, {"change", report.Changed}, {"remove", report.Removed}, {"hold back", report.HeldBack},
 		{"no destination", report.Unassigned}, {"no visit time", report.NoVisitTime},
+		{"unreadable hours", report.UnreadableHours},
 	} {
 		for _, name := range line.names {
 			fmt.Printf("%s %s: %s\n", verb, line.label, name)

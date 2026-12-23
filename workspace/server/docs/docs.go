@@ -719,34 +719,15 @@ const docTemplate = `{
                 "security": [
                     {
                         "BearerAuth": []
-                    },
-                    {
-                        "BearerAuth": []
                     }
                 ],
-                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. The body is optional.",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
-                    "application/json",
                     "application/json"
                 ],
                 "tags": [
-                    "trips",
                     "trips"
                 ],
                 "summary": "List the destinations and their hotels",
-                "parameters": [
-                    {
-                        "description": "Filters",
-                        "name": "body",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/controller.listTripsRequest"
-                        }
-                    }
-                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -769,12 +750,6 @@ const docTemplate = `{
                             ]
                         }
                     },
-                    "400": {
-                        "description": "MALFORMED_REQUEST",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
                     "401": {
                         "description": "UNAUTHENTICATED; SESSION_REVOKED",
                         "schema": {
@@ -783,12 +758,6 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "ACCOUNT_LOCKED",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "422": {
-                        "description": "INVALID_INPUT; errors.state: NOT_ALLOWED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -2948,9 +2917,6 @@ const docTemplate = `{
                 "security": [
                     {
                         "BearerAuth": []
-                    },
-                    {
-                        "BearerAuth": []
                     }
                 ],
                 "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. The body is optional.",
@@ -2958,14 +2924,12 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "produces": [
-                    "application/json",
                     "application/json"
                 ],
                 "tags": [
-                    "trips",
                     "trips"
                 ],
-                "summary": "List the destinations and their hotels",
+                "summary": "List the caller's trips",
                 "parameters": [
                     {
                         "description": "Filters",
@@ -2990,7 +2954,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/controller.destinationResponse"
+                                                "$ref": "#/definitions/controller.tripSummaryResponse"
                                             }
                                         }
                                     }

@@ -262,7 +262,10 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
-	notes := s.suggestionNotes(destination, rows, activeByID, lookupByID, preferredIDs, instance, in.StartDate, in.Request.Days)
+	notes, err := s.suggestionNotes(destination, rows, activeByID, lookupByID, preferredIDs, instance, in.StartDate, in.Request.Days)
+	if err != nil {
+		return nil, err
+	}
 	// The plan and its solve land together, so a queued job always has a row.
 	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
 		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID,
@@ -636,21 +639,25 @@ func uniqueIDs(request []string, members []model.PlanMember, mustVisit bool) []s
 	return out
 }
 
+func mustVisitAdvice(name string) string {
+	return "có thể bỏ '" + name + "' khỏi các địa điểm bắt buộc"
+}
+
 func requiredPlaceInfeasible(name, reason, field string) *model.InfeasiblePlan {
 	return &model.InfeasiblePlan{
 		Reason: "MUST_VISIT_UNSCHEDULABLE",
-		Detail: "Địa điểm bắt buộc '" + name + "' " + reason + "; có thể bỏ '" + name + "' khỏi các địa điểm bắt buộc.",
+		Detail: "Địa điểm bắt buộc '" + name + "' " + reason + "; " + mustVisitAdvice(name) + ".",
 		Relax:  []model.PlanRelaxation{{Field: field, Drop: name}},
 	}
 }
 
 func (s *planService) suggestionNotes(destination model.Destination, rows []repository.PlaceRow,
 	activeByID, lookupByID map[string]repository.PlaceRow, preferredIDs []string,
-	instance []byte, startDate time.Time, days int) []string {
+	instance []byte, startDate time.Time, days int) ([]string, error) {
 	notes := []string{}
 	var built solverInstance
 	if err := json.Unmarshal(instance, &built); err != nil {
-		return notes
+		return nil, fmt.Errorf("decode built instance for notes: %w", err)
 	}
 	builtIDs := make(map[string]bool, len(built.Places))
 	for _, place := range built.Places {
@@ -693,7 +700,8 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 	if threshold > 0 {
 		pool := 0
 		for _, row := range rows {
-			if !row.IsBase && row.DestinationID == destination.ID && row.VisitMinutes > 0 {
+			if !row.IsBase && row.DestinationID == destination.ID && row.VisitMinutes > 0 &&
+				rowHasOpenWindow(row, startDate, days, s.config.Defaults) {
 				pool++
 			}
 		}
@@ -703,12 +711,12 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 				destination.Name, pool, needed, days))
 		}
 	}
-	return notes
+	return notes, nil
 }
 
 func rowHasOpenWindow(row repository.PlaceRow, startDate time.Time, days int, defaults InstanceDefaults) bool {
 	if row.HoursState == model.PlaceFactUnknown {
-		return true
+		return defaults.UnknownHoursOpenMinute < defaults.UnknownHoursCloseMinute
 	}
 	for day := 1; day <= days; day++ {
 		weekday := tripWeekday(startDate, day)

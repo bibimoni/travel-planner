@@ -2291,18 +2291,7 @@ paths:
       - auth
   /api/v1/destinations:
     get:
-      consumes:
-      - application/json
-      description: The wire method is QUERY (RFC 10008); GET is only a documentation
-        stand-in because Swagger 2.0 has no QUERY method. The body is optional.
-      parameters:
-      - description: Filters
-        in: body
-        name: body
-        schema:
-          $ref: '#/definitions/controller.listTripsRequest'
       produces:
-      - application/json
       - application/json
       responses:
         "200":
@@ -2316,10 +2305,6 @@ paths:
                     $ref: '#/definitions/controller.destinationResponse'
                   type: array
               type: object
-        "400":
-          description: MALFORMED_REQUEST
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
         "401":
           description: UNAUTHENTICATED; SESSION_REVOKED
           schema:
@@ -2328,20 +2313,14 @@ paths:
           description: ACCOUNT_LOCKED
           schema:
             $ref: '#/definitions/response.ErrorBody'
-        "422":
-          description: 'INVALID_INPUT; errors.state: NOT_ALLOWED'
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
         "500":
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      - BearerAuth: []
       summary: List the destinations and their hotels
       tags:
-      - trips
       - trips
   /api/v1/friends:
     get:
@@ -3652,7 +3631,6 @@ paths:
           $ref: '#/definitions/controller.listTripsRequest'
       produces:
       - application/json
-      - application/json
       responses:
         "200":
           description: OK
@@ -3662,7 +3640,7 @@ paths:
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/controller.destinationResponse'
+                    $ref: '#/definitions/controller.tripSummaryResponse'
                   type: array
               type: object
         "400":
@@ -3687,10 +3665,8 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      - BearerAuth: []
-      summary: List the destinations and their hotels
+      summary: List the caller's trips
       tags:
-      - trips
       - trips
     post:
       consumes:

@@ -13,11 +13,15 @@ type PlaceChoice struct {
 	Name            string
 	DestinationID   string
 	DestinationName string
+	OperatingStatus string
+	HeldBack        bool
 }
 
 // PlaceService is the read-only place catalog.
 type PlaceService interface {
 	Choices(ctx context.Context) ([]PlaceChoice, error)
+	// AllChoices includes closed and held-back places so names can still be resolved with a reason.
+	AllChoices(ctx context.Context) ([]PlaceChoice, error)
 	// Operating lists the places a lịch trình may use, with their opening hours and position.
 	Operating(ctx context.Context) ([]Place, error)
 	// ClosedIn lists the places a phương án visits that have stopped operating.
@@ -60,6 +64,30 @@ func (s *placeService) Choices(ctx context.Context) ([]PlaceChoice, error) {
 		if !row.IsBase {
 			choices = append(choices, PlaceChoice{ID: row.PlaceID, Name: row.Name,
 				DestinationID: row.DestinationID, DestinationName: destinationNames[row.DestinationID]})
+		}
+	}
+	return choices, nil
+}
+
+func (s *placeService) AllChoices(ctx context.Context) ([]PlaceChoice, error) {
+	rows, err := s.places.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	destinations, err := s.places.Destinations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	destinationNames := make(map[string]string, len(destinations))
+	for _, destination := range destinations {
+		destinationNames[destination.ID] = destination.Name
+	}
+	choices := make([]PlaceChoice, 0, len(rows))
+	for _, row := range rows {
+		if !row.IsBase {
+			choices = append(choices, PlaceChoice{ID: row.PlaceID, Name: row.Name,
+				DestinationID: row.DestinationID, DestinationName: destinationNames[row.DestinationID],
+				OperatingStatus: row.OperatingStatus, HeldBack: row.HeldBack})
 		}
 	}
 	return choices, nil

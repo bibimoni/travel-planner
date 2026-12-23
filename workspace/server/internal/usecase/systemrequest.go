@@ -905,6 +905,14 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 	if err != nil {
 		return "", err
 	}
+	destinations, err := u.places.Destinations(ctx)
+	if err != nil {
+		return "", err
+	}
+	names := make([]string, 0, len(destinations))
+	for _, choice := range destinations {
+		names = append(names, choice.Destination.Name)
+	}
 	destinationName := ""
 	if trip.DestinationID != "" {
 		destination, err := u.places.Destination(ctx, trip.DestinationID)
@@ -913,15 +921,12 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 		}
 		destinationName = destination.Name
 	} else {
-		destinationName = u.config.DefaultDestination
-	}
-	destinations, err := u.places.Destinations(ctx)
-	if err != nil {
-		return "", err
-	}
-	names := make([]string, 0, len(destinations))
-	for _, choice := range destinations {
-		names = append(names, choice.Destination.Name)
+		for _, name := range names {
+			if name == u.config.DefaultDestination {
+				destinationName = name
+				break
+			}
+		}
 	}
 	return buildTripBlock(trip, len(members), kept, previous, senderID,
 		tripBlockClock{now: time.Now(), destination: destinationName, destinations: names}), nil

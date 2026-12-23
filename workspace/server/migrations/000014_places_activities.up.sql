@@ -119,11 +119,11 @@ BEGIN
       CONTINUE;
     END IF;
     FOR item IN SELECT value FROM jsonb_array_elements(p.opening_hours) LOOP
-      IF jsonb_typeof(item) <> 'object'
-         OR jsonb_typeof(item->'open_minute') <> 'number'
-         OR jsonb_typeof(item->'close_minute') <> 'number'
-         OR (item->>'open_minute') !~ '^[0-9]+$'
-         OR (item->>'close_minute') !~ '^[0-9]+$' THEN
+      IF jsonb_typeof(item) IS DISTINCT FROM 'object'
+         OR COALESCE(jsonb_typeof(item->'open_minute'), 'null') <> 'number'
+         OR COALESCE(jsonb_typeof(item->'close_minute'), 'null') <> 'number'
+         OR COALESCE(item->>'open_minute', '') !~ '^[0-9]+$'
+         OR COALESCE(item->>'close_minute', '') !~ '^[0-9]+$' THEN
         INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
         VALUES (p.place_id, item, 'missing or non-integer open_minute/close_minute');
         CONTINUE;

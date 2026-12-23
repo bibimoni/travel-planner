@@ -114,7 +114,6 @@ func TestUC_03_0001_Extra_ChangingDestinationKeepsPlansAndLocksAfterFinalize(t *
 	assert.Equal(t, daNang, after.DestinationID)
 	assert.Equal(t, before.StartDate, after.StartDate, "changing destination does not move dates")
 	assert.Equal(t, before.EndDate, after.EndDate)
-	assert.Equal(t, plan.ID, plan.ID)
 	listed := authorizedJSON(t, app, leader.token, http.MethodGet, "/api/v1/trips/"+leader.tripID+"/plans", nil)
 	assert.Equal(t, http.StatusOK, listed.Code, listed.Body.String())
 	assert.Contains(t, listed.Body.String(), plan.ID, "existing plans stay when the destination changes")

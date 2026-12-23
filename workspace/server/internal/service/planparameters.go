@@ -291,6 +291,26 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	for _, row := range rows {
 		names[row.PlaceID] = row.Name
 	}
+	var missing []string
+	for id := range required {
+		if _, ok := names[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+	for id := range preferred {
+		if _, ok := names[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 {
+		extra, err := s.places.ByIDs(ctx, missing)
+		if err != nil {
+			return PlanParameters{}, err
+		}
+		for _, row := range extra {
+			names[row.PlaceID] = row.Name
+		}
+	}
 	parameters.RequiredPlaces = sourcedPlaces(required, names)
 	parameters.PreferredPlaces = sourcedPlaces(preferred, names)
 	memberNames := make(map[string]string, len(parameters.Members))

@@ -699,7 +699,7 @@ func (u *agentToolUsecase) resolvePlaces(ctx context.Context, trip model.Trip, f
 	if len(names) == 0 {
 		return []string{}, nil, nil
 	}
-	choices, err := u.places.Choices(ctx)
+	choices, err := u.places.AllChoices(ctx)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -322,7 +322,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		details := make([]string, 0, len(blocked))
 		relax := make([]model.PlanRelaxation, 0, len(blocked))
 		for _, item := range blocked {
-			details = append(details, "Địa điểm bắt buộc '"+item.name+"' "+item.reason+"; có thể bỏ '"+item.name+"' khỏi các địa điểm bắt buộc.")
+			details = append(details, "Địa điểm bắt buộc '"+item.name+"' "+item.reason+"; "+mustVisitAdvice(item.name)+".")
 			relax = append(relax, model.PlanRelaxation{Field: "must_visit", Drop: item.name})
 		}
 		return nil, &model.InfeasiblePlan{Reason: "MUST_VISIT_UNSCHEDULABLE", Detail: strings.Join(details, " "), Relax: relax}

@@ -59,6 +59,8 @@ type PlaceRow struct {
 type PlaceRepository interface {
 	// List returns every active place not held back, base first, name order.
 	List(ctx context.Context) ([]PlaceRow, error)
+	// All returns every place in any state, including held back and closed.
+	All(ctx context.Context) ([]PlaceRow, error)
 	// ByIDs returns the given places in any state, including held back and closed.
 	ByIDs(ctx context.Context, placeIDs []string) ([]PlaceRow, error)
 	// Closed returns those of the given places that stopped operating.
@@ -113,6 +115,10 @@ const placeColumns = `place_id, ref_id, name, category, kind, destination_id, pr
 
 func (r *placeRepository) List(ctx context.Context) ([]PlaceRow, error) {
 	return r.find(ctx, "operating_status = '"+model.PlaceOperatingActive+"' AND held_back = false")
+}
+
+func (r *placeRepository) All(ctx context.Context) ([]PlaceRow, error) {
+	return r.find(ctx, "TRUE")
 }
 
 func (r *placeRepository) ByIDs(ctx context.Context, placeIDs []string) ([]PlaceRow, error) {

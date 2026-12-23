@@ -79,6 +79,8 @@ func withSearchPath(t *testing.T, rawDSN, searchPath string) string {
 	return parsed.String()
 }
 
+var testLegacyRadiusKM float64
+
 func shippedPlaces(t *testing.T) config.Places {
 	t.Helper()
 	configPath, err := filepath.Abs("../../../config/api/config.yaml")
@@ -89,6 +91,7 @@ func shippedPlaces(t *testing.T) config.Places {
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", workerConfig)
 	cfg, err := config.Load(configPath, "missing.env")
 	require.NoError(t, err)
+	testLegacyRadiusKM = cfg.Places.LegacyDestinationRadiusKM
 	return cfg.Places
 }
 
@@ -98,7 +101,7 @@ func shippedRules(t *testing.T) []config.PlaceActivityRule {
 }
 
 func opts(apply bool, rules []config.PlaceActivityRule) seed.ImportOptions {
-	return seed.ImportOptions{Apply: apply, ActivityRules: rules, LegacyDestinationRadiusKM: 50}
+	return seed.ImportOptions{Apply: apply, ActivityRules: rules, LegacyDestinationRadiusKM: testLegacyRadiusKM}
 }
 
 func TestReadKeepsRealFactsAndActivityTable(t *testing.T) {
@@ -759,6 +762,9 @@ func TestImportReportsPlacesWithoutActivitiesOrDuration(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, report.MissingActivities, "Đoan Môn")
 	assert.Contains(t, report.NoVisitTime, "Đoan Môn")
+	var inserted int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM places WHERE name = 'Đoan Môn'`).Scan(&inserted).Error)
+	assert.Zero(t, inserted, "a place with neither activities nor a duration is left out of the catalog")
 }
 
 func TestImportTakesAdvisoryLock(t *testing.T) {
@@ -789,6 +795,68 @@ func TestImportTakesAdvisoryLock(t *testing.T) {
 	assert.False(t, report.Applied)
 }
 
+func TestImportBootstrapsMissingSnapshotsAndKeepsPersonEdits(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	rules := shippedRules(t)
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state, activities, opts(true, rules))
+	require.NoError(t, err)
+	// Simulate a database migrated from before migration 000015: no snapshots yet.
+	require.NoError(t, db.Exec(`DELETE FROM import_snapshots`).Error)
+
+	museum := placeIDNamed(t, db, "Bảo tàng Hà Nội")
+	hoursPlace := placeIDNamed(t, db, "Bảo tàng Phụ nữ Việt Nam")
+	feePlace := placeIDNamed(t, db, "Nhà tù Hỏa Lò")
+	actPlace := placeIDNamed(t, db, "Đoan Môn")
+	var hanoiHotel, hcmHotel string
+	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'Hà Nội'`).Scan(&hanoiHotel).Error)
+	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&hcmHotel).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET operating_status = 'closed' WHERE place_id = ?`, museum).Error)
+	require.NoError(t, db.Exec(`UPDATE destinations SET hotel_place_id = ? WHERE name = 'Hà Nội'`, hcmHotel).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET hours_state = 'confirmed', hours_source = 'team', hours_checked_on = '2026-12-23' WHERE place_id = ?`, hoursPlace).Error)
+	require.NoError(t, db.Exec(`DELETE FROM place_opening_windows WHERE place_id = ?`, hoursPlace).Error)
+	require.NoError(t, db.Exec(`INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute) VALUES (?, 0, 500, 600)`, hoursPlace).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET fee_state = 'confirmed', fee_source = 'team', fee_checked_on = '2026-12-23', cost = 123000 WHERE place_id = ?`, feePlace).Error)
+	require.NoError(t, db.Exec(`DELETE FROM place_activities WHERE place_id = ?`, actPlace).Error)
+	require.NoError(t, db.Exec(`INSERT INTO place_activities (place_id, activity_code, minutes, origin, nearest_match) VALUES (?, '17190', 15, 'confirmed', false)`, actPlace).Error)
+
+	newer := state
+	newer.Places = append([]seed.Place(nil), state.Places...)
+	for i := range newer.Places {
+		if newer.Places[i].Name == "Dinh Độc Lập" {
+			fee := newer.Places[i].Fee
+			amount := int64(85000)
+			fee.AmountVND = &amount
+			newer.Places[i].Fee = fee
+		}
+	}
+	for round := 1; round <= 2; round++ {
+		_, err := importer.Import(ctx, newer, activities, opts(true, rules))
+		require.NoError(t, err)
+		var status string
+		require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE place_id = ?`, museum).Scan(&status).Error)
+		assert.Equal(t, "closed", status)
+		var hotel string
+		require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'Hà Nội'`).Scan(&hotel).Error)
+		assert.Equal(t, hcmHotel, hotel)
+		var hoursState, feeState string
+		var cost int64
+		require.NoError(t, db.Raw(`SELECT hours_state FROM places WHERE place_id = ?`, hoursPlace).Scan(&hoursState).Error)
+		assert.Equal(t, "confirmed", hoursState)
+		require.NoError(t, db.Raw(`SELECT fee_state, cost FROM places WHERE place_id = ?`, feePlace).Row().Scan(&feeState, &cost))
+		assert.Equal(t, []any{"confirmed", int64(123000)}, []any{feeState, cost})
+		var code string
+		require.NoError(t, db.Raw(`SELECT activity_code FROM place_activities WHERE place_id = ?`, actPlace).Scan(&code).Error)
+		assert.Equal(t, "17190", code)
+		var dinhCost int64
+		require.NoError(t, db.Raw(`SELECT cost FROM places WHERE name = 'Dinh Độc Lập'`).Scan(&dinhCost).Error)
+		assert.Equal(t, int64(85000), dinhCost, "newer source data still corrects an untouched row without a snapshot")
+	}
+}
 func TestImportAssignsNearestDestinationToLegacyPlaces(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -898,7 +966,7 @@ func TestMigrationSplitsOvernightHoursAndKeepsUnreadableOnes(t *testing.T) {
 	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&ref).Error)
 	require.NoError(t, db.Raw(`INSERT INTO places (ref_id, name, location, osm_tags, opening_hours)
 		VALUES (?, 'Overnight place', ST_SetSRID(ST_MakePoint(105.85, 21.03), 4326)::geography, '{}'::jsonb,
-		'[{"open_minute":1320,"close_minute":120},{"open_minute":480,"close_minute":600},{"open_minute":"bad","close_minute":600},{"open_minute":600,"close_minute":600}]'::jsonb)
+		'[{"open_minute":1320,"close_minute":120},{"open_minute":480,"close_minute":600},{"open_minute":"bad","close_minute":600},{"open_minute":600,"close_minute":600},{"close_minute":600},{"open_minute":600}]'::jsonb)
 		RETURNING place_id`, ref).Scan(&placeID).Error)
 	var badRef, badID string
 	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&badRef).Error)
@@ -916,7 +984,7 @@ func TestMigrationSplitsOvernightHoursAndKeepsUnreadableOnes(t *testing.T) {
 	assert.Equal(t, int64(21), total)
 	var unreadable int64
 	require.NoError(t, db.Raw(`SELECT count(*) FROM legacy_unreadable_hours WHERE place_id IN (?, ?)`, placeID, badID).Scan(&unreadable).Error)
-	assert.Equal(t, int64(3), unreadable, "malformed and zero-length items are kept in the migration list")
+	assert.Equal(t, int64(5), unreadable, "malformed, missing-key and zero-length items are kept in the migration list")
 }
 
 func countRows(t *testing.T, db *gorm.DB, query string, args ...any) int64 {
