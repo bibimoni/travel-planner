@@ -33,6 +33,15 @@ pub fn jaccard_distance(a: &Plan, b: &Plan) -> f64 {
     jaccard_distance_between(&assignment_pairs(a), &assignment_pairs(b))
 }
 
+pub fn is_diverse_from(
+    pairs: &AssignmentPairs,
+    kept: &[AssignmentPairs],
+    min_diversity: f64,
+) -> bool {
+    kept.iter()
+        .all(|other| jaccard_distance_between(pairs, other) >= min_diversity - EPS)
+}
+
 pub fn pairwise_ok(plans: &[Plan], min_diversity: f64) -> bool {
     plans.iter().enumerate().all(|(i, a)| {
         plans[i + 1..]

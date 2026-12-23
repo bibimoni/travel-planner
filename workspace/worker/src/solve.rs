@@ -181,13 +181,15 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         attempts += 1;
         last_iterations = result.iterations;
         exact_complete = result.exact_complete.or(exact_complete);
-        let mut improved = false;
-        for eval in [result.eval, result.overall_eval].into_iter().flatten() {
-            if eval.feasible {
-                let candidate = build_plan(&instance, &eval, config.money_unit_vnd);
-                improved |= accept_candidate(&mut plans, candidate, requested, min_diversity);
-            }
-        }
+        let primary = result
+            .eval
+            .filter(|eval| eval.feasible)
+            .map(|eval| build_plan(&instance, &eval, config.money_unit_vnd));
+        let overall = result
+            .overall_eval
+            .filter(|eval| eval.feasible)
+            .map(|eval| build_plan(&instance, &eval, config.money_unit_vnd));
+        let improved = accept_attempt(&mut plans, primary, overall, requested, min_diversity);
         if improved {
             no_improvement = 0;
         } else {
@@ -341,6 +343,21 @@ fn plan_better(a: &Plan, b: &Plan) -> bool {
     } else {
         a.objective.l2 < b.objective.l2 - EPS
     }
+}
+
+/// Accepts the better overall plan first so a diverse extra plan cannot block it.
+fn accept_attempt(
+    plans: &mut Vec<Plan>,
+    primary: Option<Plan>,
+    overall: Option<Plan>,
+    requested: usize,
+    min_diversity: f64,
+) -> bool {
+    let mut improved = false;
+    for candidate in [overall, primary].into_iter().flatten() {
+        improved |= accept_candidate(plans, candidate, requested, min_diversity);
+    }
+    improved
 }
 
 /// Adds the candidate when a slot is missing; otherwise lets a better candidate
@@ -1067,6 +1084,47 @@ mod tests {
         assert!(
             l1s.contains(&1.0) && l1s.contains(&0.9),
             "worst kept: {l1s:?}"
+        );
+    }
+
+    #[test]
+    fn a_better_overall_plan_is_accepted_before_the_diverse_one() {
+        let make = |l1: f64, places: &[&str]| Plan {
+            days: vec![PlanDay {
+                day: 1,
+                start_base: "base".into(),
+                end_base: "base".into(),
+                visits: places
+                    .iter()
+                    .map(|id| Visit {
+                        place_id: (*id).into(),
+                        offset: 0.0,
+                        arrive: 0.0,
+                        start: 0.0,
+                        depart: 60.0,
+                    })
+                    .collect(),
+            }],
+            objective: Objective {
+                l1,
+                l2: 10.0,
+                mu: 0.0,
+                nu: 0.0,
+                money: 0.0,
+                travel_minutes: 0.0,
+                money_unit_vnd: 1000,
+            },
+        };
+        let b1 = make(0.9, &["a", "b", "c", "d"]);
+        let b2 = make(1.0, &["a", "b", "c", "e"]);
+        let diverse = make(0.5, &["a", "b", "e", "f"]);
+        let mut plans = vec![b1];
+        assert!(accept_attempt(&mut plans, Some(diverse), Some(b2), 2, 0.5));
+        assert_eq!(plans.len(), 1);
+        assert!(
+            (plans[0].objective.l1 - 1.0).abs() < 1e-9,
+            "the better overall plan must win: {:?}",
+            plans.iter().map(|p| p.objective.l1).collect::<Vec<_>>()
         );
     }
 

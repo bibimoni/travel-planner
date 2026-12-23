@@ -225,6 +225,9 @@ fn parsed_instance(value: &serde_json::Value) -> Instance {
     Instance::load_json(&serde_json::to_string(value).unwrap()).unwrap()
 }
 
+const SMALL_N6_K1_L1: f64 = 1.509_834_477_592_654_9;
+const SMALL_N6_K1_L2: f64 = 139.503_473_458_377_73;
+
 fn plan_from_route(inst: &Instance, route: &[usize]) -> Plan {
     Plan {
         days: vec![PlanDay {
@@ -615,17 +618,20 @@ fn k_three_finds_three_diverse_plans_when_enumeration_shows_three_exist() {
     assert!(output.diversity_satisfied);
     assert!(diversity::min_pairwise_distance(&output.plans) >= 0.05 - 1e-9);
     assert_checker_accepts(&instance, &output);
-    let k1_l1 = 1.509_834_477_592_654_9;
     assert!(
-        output.plans[0].objective.l1 >= k1_l1 - 1e-9,
+        output.plans[0].objective.l1 >= SMALL_N6_K1_L1 - 1e-9,
         "best plan quality must not drop below the k=1 answer: {}",
         output.plans[0].objective.l1
     );
-    for other in &output.plans[1..] {
-        let better = output.plans[0].objective.l1 > other.objective.l1 + 1e-9
-            || ((output.plans[0].objective.l1 - other.objective.l1).abs() <= 1e-9
-                && output.plans[0].objective.l2 <= other.objective.l2 + 1e-9);
-        assert!(better, "best plan must come first");
+    for i in 0..output.plans.len() {
+        for j in i + 1..output.plans.len() {
+            let a = &output.plans[i];
+            let b = &output.plans[j];
+            let ordered = a.objective.l1 > b.objective.l1 + 1e-9
+                || ((a.objective.l1 - b.objective.l1).abs() <= 1e-9
+                    && a.objective.l2 <= b.objective.l2 + 1e-9);
+            assert!(ordered, "plans must be best-first: {i} before {j}");
+        }
     }
     assert!(
         started.elapsed().as_secs_f64() < 10.0 + 1.0,
@@ -692,8 +698,29 @@ fn k_one_keeps_the_same_plan_for_a_fixed_seed_when_the_clock_does_not_cut_it() {
         .map(|visit| visit.place_id.as_str())
         .collect();
     assert_eq!(visits, vec!["q4", "q2", "q1", "q3"]);
-    assert!((output.plans[0].objective.l1 - 1.509_834_477_592_654_9).abs() < 1e-9);
-    assert!((output.plans[0].objective.l2 - 139.503_473_458_377_73).abs() < 1e-9);
+    assert!((output.plans[0].objective.l1 - SMALL_N6_K1_L1).abs() < 1e-9);
+    assert!((output.plans[0].objective.l2 - SMALL_N6_K1_L2).abs() < 1e-9);
+    assert_checker_accepts(&instance, &output);
+}
+
+#[test]
+fn a_diverse_plan_is_found_by_leaving_out_an_optional_stop() {
+    let mut optional = tiny_place("Optional", 60.0, 0.0);
+    optional["mandatory"] = serde_json::json!(false);
+    let mut instance = tiny_instance(720.0, vec![tiny_place("Required", 60.0, 0.0), optional]);
+    instance["config"]["k_alternatives"] = serde_json::json!(2);
+    instance["config"]["min_diversity"] = serde_json::json!(0.5);
+    let output = solve::solve(&instance, &solver(Method::Alns, 10.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_eq!(output.plans.len(), 2);
+    assert!(output.diversity_satisfied);
+    assert!(diversity::min_pairwise_distance(&output.plans) >= 0.5 - 1e-9);
+    let second: Vec<&str> = output.plans[1].days[0]
+        .visits
+        .iter()
+        .map(|visit| visit.place_id.as_str())
+        .collect();
+    assert_eq!(second, vec!["Required"]);
     assert_checker_accepts(&instance, &output);
 }
 

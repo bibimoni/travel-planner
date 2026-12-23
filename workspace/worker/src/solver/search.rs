@@ -4,7 +4,7 @@
 
 use crate::diversity::{self, AssignmentPairs};
 use crate::solver::eval::{Eval, Evaluator};
-use crate::solver::model::{EPS, Instance};
+use crate::solver::model::Instance;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -932,11 +932,6 @@ fn route_pairs(inst: &Instance, routes: &[Vec<usize>]) -> AssignmentPairs {
         .collect()
 }
 
-fn diverse_from(pairs: &AssignmentPairs, kept: &[AssignmentPairs], min_diversity: f64) -> bool {
-    kept.iter()
-        .all(|other| diversity::jaccard_distance_between(pairs, other) >= min_diversity - EPS)
-}
-
 #[derive(Clone, Copy)]
 pub struct AlnsParams<'a> {
     pub seed: u64,
@@ -984,7 +979,7 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
     let mut diverse_best: Option<(Vec<Vec<usize>>, Vec<usize>, Eval)> = None;
     if track_diverse && cur_ev.feasible {
         let pairs = route_pairs(inst, &cur_routes);
-        if diverse_from(&pairs, kept, min_diversity) {
+        if diversity::is_diverse_from(&pairs, kept, min_diversity) {
             diverse_best = Some((cur_routes.clone(), cur_bases.clone(), cur_ev.clone()));
         }
     }
@@ -1054,7 +1049,7 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
                     .is_none_or(|(_, _, ev)| cand_ev.better_than(ev))
             {
                 let pairs = route_pairs(inst, &cand_routes);
-                if diverse_from(&pairs, kept, min_diversity) {
+                if diversity::is_diverse_from(&pairs, kept, min_diversity) {
                     diverse_best = Some((cand_routes.clone(), cand_bases.clone(), cand_ev.clone()));
                 }
             }
@@ -1096,9 +1091,17 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
         t *= cooling;
     }
 
-    // Repair re-adds every profitable optional stop; when no ALNS candidate cleared the
-    // floor, leave one optional stop out of the best construction to offer a diverse plan.
-    if track_diverse && diverse_best.is_none() {
+    // strict final evaluation (mandatory coverage + night pins enforced)
+    let mut selected: Option<(Vec<Vec<usize>>, Vec<usize>, Eval)> = None;
+    if let Some((diverse_routes, diverse_bases, _)) = diverse_best {
+        let ev = s.evaluate(inst, &diverse_routes, &diverse_bases);
+        if ev.feasible {
+            selected = Some((diverse_routes, diverse_bases, ev));
+        }
+    }
+    // Repair re-adds every profitable optional stop; when no strict-feasible diverse
+    // solution was found, leave one optional stop out of the best construction.
+    if track_diverse && selected.is_none() {
         for day in 0..best_routes.len() {
             for pos in (0..best_routes[day].len()).rev() {
                 if inst.places[best_routes[day][pos]].mandatory {
@@ -1111,36 +1114,34 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
                     continue;
                 }
                 let pairs = route_pairs(inst, &trial);
-                if diverse_from(&pairs, kept, min_diversity)
-                    && diverse_best
+                if diversity::is_diverse_from(&pairs, kept, min_diversity)
+                    && selected
                         .as_ref()
                         .is_none_or(|(_, _, best)| ev.better_than(best))
                 {
-                    diverse_best = Some((trial, best_bases.clone(), ev));
+                    let strict = s.evaluate(inst, &trial, &best_bases);
+                    if strict.feasible {
+                        selected = Some((trial, best_bases.clone(), strict));
+                    }
                 }
             }
         }
     }
-
-    // strict final evaluation (mandatory coverage + night pins enforced)
-    if let Some((diverse_routes, diverse_bases, _)) = diverse_best {
-        let diverse_ev = s.evaluate(inst, &diverse_routes, &diverse_bases);
-        if diverse_ev.feasible {
-            let differs = best_routes != diverse_routes || best_bases != diverse_bases;
-            let overall_eval = if differs {
-                let ev = s.evaluate(inst, &best_routes, &best_bases);
-                ev.feasible.then_some(ev)
-            } else {
-                None
-            };
-            return AlnsResult {
-                routes: diverse_routes,
-                bases: diverse_bases,
-                eval: diverse_ev,
-                overall_eval,
-                iterations: iterations_done,
-            };
-        }
+    if let Some((diverse_routes, diverse_bases, diverse_ev)) = selected {
+        let differs = best_routes != diverse_routes || best_bases != diverse_bases;
+        let overall_eval = if differs {
+            let ev = s.evaluate(inst, &best_routes, &best_bases);
+            ev.feasible.then_some(ev)
+        } else {
+            None
+        };
+        return AlnsResult {
+            routes: diverse_routes,
+            bases: diverse_bases,
+            eval: diverse_ev,
+            overall_eval,
+            iterations: iterations_done,
+        };
     }
     let final_ev = s.evaluate(inst, &best_routes, &best_bases);
     AlnsResult {
